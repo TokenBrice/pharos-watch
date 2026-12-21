@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { appendFileSync, existsSync } from "node:fs";
+import { loadRepoEnvLocal } from "../lib/smoke-runtime.mjs";
+import { appendFileSync } from "node:fs";
 import { serviceAccountAccessToken } from "../lib/google-service-account.mjs";
 import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeFileResolved } from "../lib/cli-args.mjs";
 
@@ -218,7 +219,7 @@ runDirectCli(import.meta.url, async () => {
   }
   const mode = values.mode;
   if (!["auto", "rating", "exact"].includes(mode)) throw new Error("--mode must be auto, rating or exact");
-  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+  loadRepoEnvLocal();
   const property = process.env.GA4_PROPERTY_ID;
   if (!property || !/^\d+$/.test(property)) throw new Error("Missing/invalid GA4_PROPERTY_ID: set the numeric GA4 property ID (not the G- measurement ID)");
   const days = parseCliInteger(values.days, { name: "--days", min: 1, max: 365 });

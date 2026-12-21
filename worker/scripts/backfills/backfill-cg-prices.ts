@@ -4,11 +4,12 @@ import { bucketUnixMillisecondsToUtcDay, bucketUnixSecondsToUtcDay } from "@shar
 import { cgUrl, cgHeaders } from "../../src/lib/coingecko";
 import { USER_AGENT } from "../../src/lib/constants";
 import { batchExecute } from "../../src/lib/db";
+import { CoinGeckoMarketChartSchema } from "../../src/lib/external-api-schemas";
 import { SUPPLY_HISTORY_MARKET_PRICE_SQL, SUPPLY_HISTORY_REPAIR_MARKET_QUOTE_SQL } from "../../src/lib/supply-history-db";
 import { fetchJsonWithRetry } from "../../src/lib/fetch-retry";
 import { jsonResponse } from "../../src/lib/api-response";
 import { RATE_LIMITS } from "../../src/lib/rate-limit";
-import { noCoinsInBatchResponse, selectBackfillCoins } from "../../src/lib/backfill-query";
+import { selectBackfillCoins } from "../../src/lib/backfill-query";
 import { isCoinGeckoSupplyAuthority } from "./backfill-supply-history";
 import {
   fetchMarketBackfillPriceSeries,
@@ -43,10 +44,6 @@ async function executeBackfillCgPrices(db: D1Database, url: URL, cgApiKey?: stri
   }
   const coins = selection.coins;
 
-  if (coins.length === 0) {
-    return noCoinsInBatchResponse();
-  }
-
   const apiKey = cgApiKey ?? null;
   let totalPricesFilled = 0;
   let totalRowsInserted = 0;
@@ -73,10 +70,7 @@ async function executeBackfillCgPrices(db: D1Database, url: URL, cgApiKey?: stri
 
     try {
       // Fetch historical prices + market caps from CoinGecko
-      const cgResult = await fetchJsonWithRetry<{
-        prices: [number, number][];
-        market_caps: [number, number][];
-      }>(
+      const cgResult = await fetchJsonWithRetry<unknown>(
         cgUrl(`/coins/${meta.geckoId}/market_chart?vs_currency=usd&days=max`, apiKey),
         { headers: cgHeaders({ "User-Agent": USER_AGENT }, apiKey) },
         2,
@@ -89,11 +83,18 @@ async function executeBackfillCgPrices(db: D1Database, url: URL, cgApiKey?: stri
       }
 
       const cgData = cgResult.body;
+      const parsedChart = CoinGeckoMarketChartSchema.safeParse(cgData);
+      if (!parsedChart.success) {
+        errors.push(`${meta.symbol}: CoinGecko market chart failed validation (${parsedChart.error.issues[0]?.path.join(".") ?? "body"}: ${parsedChart.error.issues[0]?.message})`);
+        continue;
+      }
 
-      const cgPrices = cgData.prices ?? [];
-      const cgMarketCaps = cgData.market_caps ?? [];
+      // ADR-29: only finite positive numbers with valid clocks reach numeric history.
+      const cgPrices = parsedChart.data.prices;
+      const cgMarketCaps = (parsedChart.data.market_caps ?? [])
+        .filter(([ts, mcap]) => Number.isSafeInteger(ts) && ts > 0 && Number.isFinite(mcap) && mcap > 0);
       const seedCoinGeckoPrices: PricePoint[] = cgPrices
-        .filter(([, price]) => price > 0)
+        .filter(([ts, price]) => Number.isSafeInteger(ts) && ts > 0 && price > 0)
         .map(([ts, price]) => ({ timestamp: Math.floor(ts / 1000), price }));
       const priceSeries = await fetchMarketBackfillPriceSeries(meta, meta.geckoId, {
         granularity: "daily",
@@ -115,7 +116,6 @@ async function executeBackfillCgPrices(db: D1Database, url: URL, cgApiKey?: stri
 
       const mcapByDate = new Map<number, number>();
       for (const [ts, mcap] of cgMarketCaps) {
-        if (mcap <= 0) continue;
         const snapshotDate = bucketUnixMillisecondsToUtcDay(ts) / 1000;
         mcapByDate.set(snapshotDate, mcap);
       }
@@ -148,9 +148,9 @@ async function executeBackfillCgPrices(db: D1Database, url: URL, cgApiKey?: stri
         } else {
           // No existing row -> insert with market cap only for an admitted CoinGecko-supply coin/day
           const mcap = mcapByDate.get(date);
-          if (mcap && mcap > 0 && !isCoinGeckoSupplyAuthority(meta, date)) {
+          if (mcap !== undefined && !isCoinGeckoSupplyAuthority(meta, date)) {
             supplyRowsSkipped++;
-          } else if (mcap && mcap > 0) {
+          } else if (mcap !== undefined) {
             supplyInserts.push(
               db
                 .prepare(

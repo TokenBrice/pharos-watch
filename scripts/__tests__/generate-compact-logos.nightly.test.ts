@@ -1,8 +1,7 @@
 // Nightly tier: PR coverage retained by scripts/maintenance/run-pr-static-checks.ts
 // (`check:generated-artifacts --only=compact-logos` runs the registered `--check` on affected PRs).
 import sharp from "sharp";
-import { fetchLogos } from "../maintenance/fetch-logos";
-import fs, {
+import {
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -13,7 +12,7 @@ import fs, {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   checkCompactLogos,
   generateCompactLogos,
@@ -204,51 +203,4 @@ describe("checkCompactLogos", () => {
     expect(result.ok).toBe(false);
     expect(result.problems.map((problem) => problem.kind)).toEqual(["collision", "collision"]);
   });
-});
-
-vi.mock("@shared/data/stablecoins/coins.generated.json", () => ({ default: [
-  { id: "fixture", geckoId: "fixture-gecko" },
-  { id: "xaut-tether", geckoId: "canonical-xaut" },
-  { id: "paxg-paxos", geckoId: "canonical-paxg" },
-  { id: "unlisted", geckoId: "unlisted-gecko" },
-] }));
-
-it("refreshes logos only from an existing valid seed or an absent file", async () => {
-  using write = vi.spyOn(fs, "writeFileSync").mockImplementation(() => {});
-  using read = vi.spyOn(fs, "readFileSync");
-  using mkdir = vi.spyOn(fs, "mkdirSync").mockReturnValue(undefined);
-  using request = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("unexpected request"));
-  await fetchLogos(["--help"]);
-  await expect(fetchLogos(["--bad"])).rejects.toMatchObject({ exitCode: 2 });
-  for (const spy of [request, mkdir, write]) expect(spy).not.toHaveBeenCalled();
-  const missing = Object.assign(new Error("missing"), { code: "ENOENT" });
-  const unreadable = Object.assign(new Error("unreadable"), { code: "EACCES" });
-  for (const seed of [JSON.stringify({ manual: "/logos/manual.svg" }), missing, "{broken", unreadable]) {
-    write.mockClear();
-    read.mockImplementation(() => { if (seed instanceof Error) throw seed; return seed; });
-    request.mockClear()
-      .mockResolvedValueOnce(Response.json({ peggedAssets: [{ gecko_id: "fixture-gecko" }, { gecko_id: "canonical-paxg" }] }))
-      .mockResolvedValueOnce(Response.json(["fixture-gecko", "canonical-paxg", "canonical-xaut"].map((id, i) => ({
-        id, image: `https://example.test/large/${["coin", "paxg", "xaut"][i]}.png`,
-      }))));
-    const result = fetchLogos([]);
-    if (seed === unreadable || seed === "{broken") {
-      await expect(result).rejects.toThrow(seed === unreadable ? "unreadable" : /JSON/);
-      expect(write).not.toHaveBeenCalled();
-    } else {
-      await result;
-      const expected = {
-        fixture: "https://example.test/small/coin.png",
-        "paxg-paxos": "https://example.test/small/paxg.png",
-        "xaut-tether": "https://example.test/small/xaut.png",
-        ...(seed === missing ? {} : { manual: "/logos/manual.svg" }),
-      };
-      expect(write).toHaveBeenCalledWith(join(process.cwd(), "data/logos.json"), JSON.stringify(expected, null, 2));
-    }
-    // The listed cohort keeps registry order; independent coverage uses the
-    // canonical CoinGecko identity and never reorders an already-listed asset.
-    expect(request.mock.calls[1]?.[0]).toBe(
-      "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=fixture-gecko,canonical-paxg,canonical-xaut&per_page=250&page=1&sparkline=false",
-    );
-  }
 });

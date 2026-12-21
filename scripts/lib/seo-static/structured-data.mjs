@@ -25,6 +25,13 @@ const DATASET_BASE_REQUIRED_PATHS = [
 // visible Q&A. FAQ rich results ended (2026-05-07) and HowTo rich results are
 // retired, so the FAQPage rows below are a markup-to-copy consistency guard,
 // not rich-result coverage. Do not add FAQ or HowTo nodes to win SERP space.
+function catalogDataset() {
+  return {
+    type: "Dataset",
+    requiredPaths: [...DATASET_BASE_REQUIRED_PATHS, "sameAs", "distribution.0.contentUrl", ...DATASET_DATA_CATALOG_REFERENCE_PATHS],
+  };
+}
+
 export const STRUCTURED_DATA_ROUTE_MATRIX = [
   {
     label: "home page",
@@ -100,30 +107,14 @@ export const STRUCTURED_DATA_ROUTE_MATRIX = [
     nodes: [
       { type: "CollectionPage", requiredPaths: ["name", "url"] },
       { type: "ItemList", requiredPaths: ["name", "numberOfItems", "itemListElement.0.url"] },
-      {
-        type: "Dataset",
-        requiredPaths: [
-          ...DATASET_BASE_REQUIRED_PATHS,
-          "sameAs",
-          "distribution.0.contentUrl",
-          ...DATASET_DATA_CATALOG_REFERENCE_PATHS,
-        ],
-      },
+      catalogDataset(),
     ],
   },
   {
     label: "depeg tracker",
     route: "/depeg/",
     nodes: [
-      {
-        type: "Dataset",
-        requiredPaths: [
-          ...DATASET_BASE_REQUIRED_PATHS,
-          "sameAs",
-          "distribution.0.contentUrl",
-          ...DATASET_DATA_CATALOG_REFERENCE_PATHS,
-        ],
-      },
+      catalogDataset(),
       { type: "FAQPage", requiredPaths: ["mainEntity.0.name", "mainEntity.0.acceptedAnswer.text"] },
     ],
   },
@@ -139,15 +130,7 @@ export const STRUCTURED_DATA_ROUTE_MATRIX = [
     label: "safety scores",
     route: "/safety-scores/",
     nodes: [
-      {
-        type: "Dataset",
-        requiredPaths: [
-          ...DATASET_BASE_REQUIRED_PATHS,
-          "sameAs",
-          "distribution.0.contentUrl",
-          ...DATASET_DATA_CATALOG_REFERENCE_PATHS,
-        ],
-      },
+      catalogDataset(),
       { type: "FAQPage", requiredPaths: ["mainEntity.0.name", "mainEntity.0.acceptedAnswer.text"] },
     ],
   },
@@ -329,12 +312,11 @@ function validateStructuredDataRouteMatrix(pageRecords, errors, matrix) {
         continue;
       }
 
-      for (const pathExpression of nodeExpectation.requiredPaths) {
-        if (!matchingNodes.some((node) => hasMeaningfulPathValue(node, pathExpression))) {
-          errors.push(
-            `${record.route}: ${expectation.label} ${nodeExpectation.type} structured data missing ${pathExpression}`,
-          );
-        }
+      const missingPaths = matchingNodes.map((node) =>
+        nodeExpectation.requiredPaths.filter((pathExpression) => !hasMeaningfulPathValue(node, pathExpression)),
+      ).sort((left, right) => left.length - right.length)[0];
+      for (const pathExpression of missingPaths) {
+        errors.push(`${record.route}: ${expectation.label} ${nodeExpectation.type} structured data missing ${pathExpression}`);
       }
     }
 

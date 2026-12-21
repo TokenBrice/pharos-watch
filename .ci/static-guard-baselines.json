@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "guards": {
     "g1-fail-open-reads": {
       "shared/lib/selector/recommendation.ts": {
@@ -320,23 +320,59 @@
     "g2-freshness-clock-hygiene": {},
     "g2-freshness-clock-hygiene-frontend": {},
     "g3-sql-d1-safety": {
-      "worker/scripts/backfills/audit-depeg-history/stability-recompute.ts": {
-        "d1-heavy-table-scan": {
+      "scripts/maintenance/cron-delivery.mjs": {
+        "interpolation": {
           "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
           "fingerprints": [
-            "b4e4bd9d9681611cccbe9a51"
+            "f0726ddcc5dee44d800af9ba"
           ]
         }
       },
-      "worker/scripts/backfills/backfill-depegs-window.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+      "scripts/maintenance/offload-public-snapshots.ts": {
+        "interpolation": {
+          "count": 4,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
           "fingerprints": [
-            "e9a2d0b7224de3d2fb85f887"
+            "febb21f2d16c02c8da3af972",
+            "b3ca159c1a4dca84def6dc74",
+            "cb1388cb6b7d0285402e6801",
+            "6fa92ec0c54d0c4cb396bd12"
+          ]
+        }
+      },
+      "scripts/maintenance/replay-reference-closures.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
+          "fingerprints": [
+            "2f568c51078fb5cf1acf9a8b"
+          ]
+        }
+      },
+      "scripts/maintenance/watch-worker-cron.mjs": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
+          "fingerprints": [
+            "8306e0f2f0c290b3d3750460"
+          ]
+        }
+      },
+      "scripts/maintenance/worker-incident-bundle.mjs": {
+        "interpolation": {
+          "count": 4,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
+          "fingerprints": [
+            "8de45c2a004f0c90e19d3bc1",
+            "d10267426aa747bcf820b506",
+            "888eeed696a752dc17d9119c",
+            "73e6b5e18115e52dab15344d"
           ]
         }
       },
@@ -350,6 +386,16 @@
           ]
         }
       },
+      "worker/scripts/backfills/backfill-tape.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
+          "fingerprints": [
+            "d6760cb3f86cd7e38e16a8ca"
+          ]
+        }
+      },
       "worker/scripts/backfills/repair-reference-market-artifacts.ts": {
         "d1-heavy-table-scan": {
           "count": 1,
@@ -360,14 +406,38 @@
           ]
         }
       },
-      "worker/scripts/reconcile-ddr-finalized-chronology.ts": {
-        "d1-heavy-table-scan": {
-          "count": 2,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+      "worker/scripts/prepare-depeg-ledger-manifest.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
           "fingerprints": [
-            "9bd0229c0c520ab42dbad24e",
-            "4e6ffe07900da2f6f204c497"
+            "56fa963f5591f70230c9d7ba"
+          ]
+        }
+      },
+      "worker/scripts/reconcile-night-watch-blacklist.ts": {
+        "interpolation": {
+          "count": 6,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
+          "fingerprints": [
+            "0a792c6d7c57e47d7f3c2b9f",
+            "6923ed6ac67ca4762a3167c6",
+            "d09af506921108880ade1db9",
+            "eb261fc8ed4132822467ebdd",
+            "90d80e52b4223e37b7f2e251",
+            "69f475e2943a23d0f0394a62"
+          ]
+        }
+      },
+      "worker/scripts/record-depeg-input-corruption.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
+          "fingerprints": [
+            "c9be36a6631f9f10b626a3ed"
           ]
         }
       },
@@ -380,6 +450,28 @@
             "6c89445bba7b5acf58e5fa5e",
             "474ca67ec85f83dd3fe514b5"
           ]
+        },
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
+          "fingerprints": [
+            "69f475e2943a23d0f0394a62"
+          ]
+        }
+      },
+      "worker/scripts/safety-score-movement-ledger.ts": {
+        "interpolation": {
+          "count": 5,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
+          "fingerprints": [
+            "e30ea3922ba27a779eac3768",
+            "f46159eff6a06e259393ddaf",
+            "105e5efaf023719b9e2f7650",
+            "d2ec3bd666defd0860d1d265",
+            "07c11a7714c66acd0b65048d"
+          ]
         }
       },
       "worker/scripts/yield-history-cleanup.ts": {
@@ -390,6 +482,16 @@
           "fingerprints": [
             "8e198956c353cc0c951a87f3",
             "110fcf85c60e7ad2d8d70cf1"
+          ]
+        },
+        "interpolation": {
+          "count": 3,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
+          "fingerprints": [
+            "e116878d5e52e897b3a21910",
+            "fd623b47e2ddfdff44eb776e",
+            "e948d668527932e61bb9e998"
           ]
         }
       },
@@ -424,23 +526,24 @@
           ]
         }
       },
-      "worker/src/cron/depeg-detection/persistence.ts": {
-        "d1-heavy-table-scan": {
+      "worker/src/cron/depeg-resolver/incident-state.ts": {
+        "interpolation": {
           "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
           "fingerprints": [
-            "88d325d8797f211113c4c47a"
+            "3454273849e43f2b874b2e77"
           ]
         }
       },
-      "worker/src/cron/dex-liquidity/persistence.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+      "worker/src/cron/measured-execution/persistence.ts": {
+        "interpolation": {
+          "count": 2,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
           "fingerprints": [
-            "5b8d30fcfda8fae41cf1e8ef"
+            "2657b1c5636d6066d65c1672",
+            "f354c31d05912f4d170f15c9"
           ]
         }
       },
@@ -464,53 +567,23 @@
           ]
         }
       },
-      "worker/src/cron/snapshot-psi.ts": {
-        "d1-heavy-table-scan": {
+      "worker/src/lib/blacklist-cache-invalidation.ts": {
+        "interpolation": {
           "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
           "fingerprints": [
-            "3219b3ff92d612826c1ff862"
+            "d3449e6b368c89a85f860ab0"
           ]
         }
       },
-      "worker/src/cron/snapshot-supply.ts": {
-        "d1-heavy-table-scan": {
+      "worker/src/lib/blacklist-gaps.ts": {
+        "interpolation": {
           "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
           "fingerprints": [
-            "961183338a854c85c8159789"
-          ]
-        }
-      },
-      "worker/src/cron/stability-index.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
-          "fingerprints": [
-            "9b7da1ac74e8aa40e76bb17e"
-          ]
-        }
-      },
-      "worker/src/cron/telegram/rollup/change-log.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
-          "fingerprints": [
-            "b0e5c78cc8e5acd1c917c6be"
-          ]
-        }
-      },
-      "worker/src/cron/yield-sync/history-repair.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
-          "fingerprints": [
-            "d62943884c8532370da40aea"
+            "9d02651afb25bbba3a757c72"
           ]
         }
       },
@@ -521,6 +594,15 @@
           "reason": "Existing D1 query pending a bounded or indexed replacement.",
           "fingerprints": [
             "fcd645d46af5fd3f73e47935"
+          ]
+        },
+        "interpolation": {
+          "count": 2,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "330d1dc823e315bba318dc5a",
+            "0f6a4c77d15509b2b06ff8b7"
           ]
         }
       },
@@ -534,6 +616,16 @@
           ]
         }
       },
+      "worker/src/lib/canary-checks-tape.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "92871ce4cb94c912288aee0a"
+          ]
+        }
+      },
       "worker/src/lib/depeg-resolver-errata-store.ts": {
         "d1-heavy-table-scan": {
           "count": 1,
@@ -541,6 +633,30 @@
           "reason": "Existing D1 query pending a bounded or indexed replacement.",
           "fingerprints": [
             "63849415c3e66117aa8d7bd0"
+          ]
+        }
+      },
+      "worker/src/lib/depeg-resolver-incident-store.ts": {
+        "interpolation": {
+          "count": 2,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "2e22b9c02cfc5b5285f684d5",
+            "b32ade47b4e069b320e480ef"
+          ]
+        }
+      },
+      "worker/src/lib/depeg-resolver-lock-opportunity-store.ts": {
+        "interpolation": {
+          "count": 4,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "e950e6c2a3f581804c169aea",
+            "307ac383fe5f65767193347d",
+            "d35c190aadf8cc2dfeb0f92c",
+            "d3458c89bc47b3092880face"
           ]
         }
       },
@@ -552,48 +668,88 @@
           "fingerprints": [
             "12fb8caec4273be22a750a6f"
           ]
+        },
+        "interpolation": {
+          "count": 2,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "878024f07952def459fda5cb",
+            "8bcafe4d5e8b5ba126437a26"
+          ]
+        }
+      },
+      "worker/src/lib/depeg-resolver-repair-store.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "1a1f5167a317ae7297eb4e43"
+          ]
         }
       },
       "worker/src/lib/dews/persistence.ts": {
         "d1-heavy-table-scan": {
-          "count": 4,
+          "count": 3,
           "kind": "d1-heavy-table-scan",
           "reason": "Existing D1 query pending a bounded or indexed replacement.",
           "fingerprints": [
             "ea562b358badeb0b9433d48b",
-            "5f98afbd44535a5effeb012d",
             "6ec1788ccb7033b8484aa207",
             "e3fc25a905d3491e24289c2a"
           ]
-        }
-      },
-      "worker/src/lib/mint-burn-pipeline/materialization-debt.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+        },
+        "interpolation": {
+          "count": 2,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
           "fingerprints": [
-            "627feee72549461e6df4f7d6"
+            "0315749539355ee65693172c",
+            "e4e23460f3decda47a0ed540"
           ]
         }
       },
-      "worker/src/lib/mint-burn-pipeline/persistence.ts": {
-        "d1-heavy-table-scan": {
+      "worker/src/lib/mint-burn-historical-price-repair.ts": {
+        "interpolation": {
           "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
           "fingerprints": [
-            "4bb6b5e03a8be6e265bb09df"
+            "253b2a82581a44a40f3d6135"
           ]
         }
       },
-      "worker/src/lib/mint-burn-pipeline/scan-coverage.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+      "worker/src/lib/redemption-backstops-store-write.ts": {
+        "interpolation": {
+          "count": 2,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
           "fingerprints": [
-            "9e78fe289c4657bcb40f0fb2"
+            "52bc0c4eb5533d4d34820c87",
+            "a2890a799596194a9b0a2d4e"
+          ]
+        }
+      },
+      "worker/src/lib/repair-tasks.ts": {
+        "interpolation": {
+          "count": 2,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "abe228ab2d44ae06ad942b68",
+            "57d593eda426390107b737e3"
+          ]
+        }
+      },
+      "worker/src/lib/reserve-checkpoint.ts": {
+        "interpolation": {
+          "count": 2,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "322a089d33598f3d4cf204c2",
+            "e3ff85b84f67940b42fbc402"
           ]
         }
       },
@@ -604,6 +760,16 @@
           "reason": "Existing D1 query pending a bounded or indexed replacement.",
           "fingerprints": [
             "522e1c6748bbaacbc8eff0a1"
+          ]
+        }
+      },
+      "worker/src/lib/reserve-producer-priority.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "9b7c827eaa7d0f64bbb5da64"
           ]
         }
       },
@@ -625,15 +791,45 @@
           "fingerprints": [
             "ef073381c6acdfd6afee9bbd"
           ]
+        },
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "45a0aa33af9fb1f1487bac74"
+          ]
         }
       },
-      "worker/src/lib/status/d1-capacity-store.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+      "worker/src/lib/status/cron-health.ts": {
+        "interpolation": {
+          "count": 3,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
           "fingerprints": [
-            "d0d7822dc3fa6f40463f1edb"
+            "fcf401d58d3931f0e7ebe9fc",
+            "8751c754cacf871f5380f804",
+            "5ffd40694e758d837d5f58e2"
+          ]
+        }
+      },
+      "worker/src/lib/status/yield-health.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "e3697070e8a547bbdab771e9"
+          ]
+        }
+      },
+      "worker/src/lib/tape-projectors/mint-burn.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
+          "fingerprints": [
+            "69ca87140ad9ff25381149b3"
           ]
         }
       }
@@ -645,35 +841,13 @@
       }
     },
     "inline-escape-comments": {
-      "scripts/ci/check-architecture-boundaries.ts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "every fragment is escaped source text from the import template literal",
-          "fingerprints": [
-            "a1a4e68eba0a1adc7edec289"
-          ]
-        }
-      },
-      "scripts/ci/check-worker-migrations.ts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppression predating required inline descriptions.",
-          "fingerprints": [
-            "72fdbdd838928c74b4f71179"
-          ]
-        }
-      },
       "scripts/ci/pharos-hook-fast.mjs": {
         "eslint-disable": {
-          "count": 3,
+          "count": 1,
           "kind": "eslint-disable",
           "reason": "Relocated from change-contract-hooks.ts and shell-command-analysis.ts into zero-tsx hook core",
           "fingerprints": [
-            "6755f1f2311e8008907033b0",
-            "852ece7e82adc91511969dbd",
-            "dadfd2225c3c78b89340ee09"
+            "852ece7e82adc91511969dbd"
           ]
         }
       },
@@ -689,37 +863,14 @@
       },
       "scripts/lib/critical-ownership.mts": {
         "eslint-disable": {
-          "count": 7,
+          "count": 4,
           "kind": "eslint-disable",
           "reason": "Legacy ESLint suppressions retained only for the listed statements.",
           "fingerprints": [
             "7b6ddccaa7115e6588cede65",
             "b0511c379a14ecdc6443f4ec",
             "dc95863f87573f32dcb5e1ea",
-            "4634ffed7e310bed8f23b998",
-            "2caf000a7490b96d344636be",
-            "78b5e3b8958ab88664e78b05",
-            "8ee3f5db684b4a006dc7cc35"
-          ]
-        }
-      },
-      "scripts/lib/doc-ownership-registry.mts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "the source is built from a restricted glob alphabet",
-          "fingerprints": [
-            "952fb651d5f63a7cc6ac8da0"
-          ]
-        }
-      },
-      "scripts/lib/glob-matcher.mts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "built from the constant project glob patterns",
-          "fingerprints": [
-            "39a75f43551bc8669a67162b"
+            "4634ffed7e310bed8f23b998"
           ]
         }
       },
@@ -779,17 +930,6 @@
           ]
         }
       },
-      "scripts/lib/independent-assurance-profiles/shared.ts": {
-        "eslint-disable": {
-          "count": 2,
-          "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
-          "fingerprints": [
-            "357f75c871c1d4ff6194df66",
-            "d8c51aac62f2b28e98186a2a"
-          ]
-        }
-      },
       "scripts/lib/independent-assurance-profiles/usat.ts": {
         "eslint-disable": {
           "count": 3,
@@ -832,18 +972,6 @@
           ]
         }
       },
-      "scripts/lib/isolate-local-state-registry-check.ts": {
-        "eslint-disable": {
-          "count": 3,
-          "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
-          "fingerprints": [
-            "367986111b28388f2e7675d6",
-            "3e49c1943e87c5277416b8c6",
-            "0b0246555942139e2df4f4b3"
-          ]
-        }
-      },
       "scripts/lib/mechanism-measurement/protocol-api.ts": {
         "eslint-disable": {
           "count": 1,
@@ -854,17 +982,6 @@
           ]
         }
       },
-      "scripts/lib/pr-import-graph.mts": {
-        "eslint-disable": {
-          "count": 2,
-          "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
-          "fingerprints": [
-            "e27e21e872766c3ae08c0aba",
-            "c77ffc47754c6608bbd13cb7"
-          ]
-        }
-      },
       "scripts/lib/seo-html-parse.mjs": {
         "eslint-disable": {
           "count": 1,
@@ -872,26 +989,6 @@
           "reason": "Legacy ESLint suppression predating required inline descriptions.",
           "fingerprints": [
             "19e2f9cdbcd494fee44d0adb"
-          ]
-        }
-      },
-      "scripts/maintenance/analyze-gsc-performance.mjs": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "operator-supplied pattern for a local read-only report",
-          "fingerprints": [
-            "97180783521042f84f069d85"
-          ]
-        }
-      },
-      "scripts/maintenance/build-ai-summary-staleness-candidates.ts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppression predating required inline descriptions.",
-          "fingerprints": [
-            "49cf82240ec5fecfbf30f9a3"
           ]
         }
       },
@@ -909,23 +1006,12 @@
       },
       "scripts/maintenance/generate-editorial-style.ts": {
         "eslint-disable": {
-          "count": 3,
+          "count": 2,
           "kind": "eslint-disable",
           "reason": "Pinned regex checks over checked-in editorial-policy.json",
           "fingerprints": [
             "4dd8ff947ad64926ae9a322b",
-            "536cf50a78b295fc6dab0323",
-            "e3857c79aac14285914e7288"
-          ]
-        }
-      },
-      "scripts/maintenance/generate-public-datasets.ts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "topic/variant are compile-time dataset literals",
-          "fingerprints": [
-            "c6d6faee4c1dabaad214fa91"
+            "536cf50a78b295fc6dab0323"
           ]
         }
       },
@@ -1259,25 +1345,6 @@
           ]
         }
       },
-      "worker/scripts/dex-liquidity-acceptance-capture.ts": {
-        "safety": {
-          "count": 11,
-          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
-          "fingerprints": [
-            "0129e214e7554f27de1cb510",
-            "c156098a747a9ebbd7964d14",
-            "ade27aa094cee9989783cc36",
-            "97b78192b7d0abf442c89aa0",
-            "911a7222ed6916a86b1d6de9",
-            "174f04062f944bd26b0b9c6f",
-            "4d647ed353692332c872d45a",
-            "9373d7389e0e78290633b676",
-            "1998d6383d9544f287d8526e",
-            "4a13871b0ef498d6a5292d57",
-            "bb120f92468e49f0b4f5f383"
-          ]
-        }
-      },
       "worker/scripts/export-safety-score-capture-archive.ts": {
         "safety": {
           "count": 4,
@@ -1314,10 +1381,9 @@
       },
       "worker/scripts/rebuild-blacklist-current-balances.ts": {
         "safety": {
-          "count": 4,
+          "count": 3,
           "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
           "fingerprints": [
-            "9ec6575a92cc347fce923983",
             "6a1e168f764c0b40bab56bc5",
             "cd93adbf4a3cf182dda60269",
             "9b590805275dcc6023b17b3f"
@@ -1350,16 +1416,6 @@
           "fingerprints": [
             "79fc2b92cde047d7fad6ebe9",
             "7c6cd09f6b1cecd26e7cf882"
-          ]
-        }
-      },
-      "worker/scripts/repair-tron-blacklist-amounts.ts": {
-        "safety": {
-          "count": 2,
-          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
-          "fingerprints": [
-            "272b43cf587f513d58ece66b",
-            "fd98db4840ae8a54f0e5e95f"
           ]
         }
       },

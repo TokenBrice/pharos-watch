@@ -3,6 +3,7 @@
 import { reportViolations, sourceViolation } from "../lib/report-violations.mts";
 import { readFileSync } from "node:fs";
 import { extname, relative, resolve } from "node:path";
+import { walkAst } from "./walk-ast.ts";
 import ts from "typescript";
 import { collectSourceFiles, collectSourceFilesUnderRoot } from "../lib/source-files.mts";
 import { splitLines } from "../lib/doc-files.mts";
@@ -366,11 +367,6 @@ export interface RuntimeEnvReadInventory {
   worker: ReadonlySet<string>;
   pages: ReadonlySet<string>;
   frontend: ReadonlySet<string>;
-}
-
-function walkAst(node: ts.Node, visit: (node: ts.Node) => void): void {
-  visit(node);
-  ts.forEachChild(node, (child) => walkAst(child, visit));
 }
 
 /**

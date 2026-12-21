@@ -26,6 +26,7 @@ import {
   renderWeeklyReport,
   summarizeCodeBytes,
   summarizeIssueHygiene,
+  validateWeeklyWindow,
   type IssueHygieneInput,
   type WeeklyJob,
   type WeeklyRun,
@@ -152,8 +153,8 @@ describe("weekly CI report", () => {
     expect(byLane["v9-resource-guard"].p50Seconds).toBe(240);
     expect(byLane["v9-resource-queue"].p50Seconds).toBe(220);
     expect(byLane["static-compile"].p50Seconds).toBeNull();
-    // The cancelled run and the run without a completion time are not latencies.
-    expect(excludedLaneJobs).toBe(2);
+    const s = buildLaneBudgets(runs, [...jobs, job(1, "Pages artifact", "2026-10-27T00:00:00Z", "2026-10-27T00:00:00Z", "skipped")]);
+    expect([excludedLaneJobs, s.rows.find((r) => r.lane === "pages-artifact")?.p50Seconds, s.excludedLaneJobs]).toEqual([2, 360, 3]);
   });
 
   it("attributes failures per lane once per run and excludes cancelled runs", () => {
@@ -341,6 +342,12 @@ describe("weekly CI report", () => {
       writeFileSync(issuesPath, JSON.stringify({ version: 9 }));
       expect(main([...baseArgs, "--issues", issuesPath])).toBe(0);
       expect(readFileSync(outPath, "utf8")).toContain("`issues:invalid:issues input must declare version 1`");
+      const w = (r: WeeklyRun[]) => () => validateWeeklyWindow(r, [], baseReport.since, baseReport.until);
+      expect(() => main([...baseArgs, "--expected-runs", "5"])).toThrow(/expected 5/);
+      expect(() => main([...baseArgs, "--max-runs", "2"])).toThrow(/2-run/);
+      expect(w(runs)).toThrow(/Incomplete jobs/);
+      expect(w(Array(401).fill(runs[2]).map((x, id) => ({ ...x, id })))).toThrow(/400-run/);
+      expect(() => validateWeeklyWindow(Array(3).fill(runs[2]).map((x, id) => ({ ...x, id })), [], baseReport.since, baseReport.until, undefined, 2)).toThrow(/2-run/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

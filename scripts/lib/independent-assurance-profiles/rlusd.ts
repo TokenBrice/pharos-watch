@@ -1,4 +1,4 @@
-import { linePattern, type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, linePattern, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "RLUSD",
@@ -41,7 +41,7 @@ export const PROFILE: CompilerProfile = {
     { label: "Deloitte signature", pattern: /Signed by Deloitte & Touche LLP/ },
     { label: "signature date", pattern: /November 23, 2026/ },
   ],
-  rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i }],
+  rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN }],
   reportedTotals: [
     { label: "outstanding RLUSD", expected: "2431297558", pattern: /^\s*Outstanding Stablecoin Units\s+[0-9,]+\s+([0-9,]+)\s*$/m },
     { label: "market value of reserve", expected: "2563810766", pattern: /^\s*Market value of the Reserves\s+\$\s*[0-9,]+\s+\$\s*([0-9,]+)\s*$/m },

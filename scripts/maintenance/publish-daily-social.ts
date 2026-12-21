@@ -1,7 +1,7 @@
+import { loadRepoEnvLocal } from "../lib/smoke-runtime.mjs";
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import sharp from "sharp";
 import { DailySocialSnapshotSchema, DailySocialTopicSchema, buildDailySocialAltText, buildDailySocialTweetText, type DailySocialSnapshot } from "@shared/lib/daily-social";
 import { DailySocialManifestSchema, dailySocialImageKey, dailySocialManifestKey, DAILY_SOCIAL_IMAGE_MAX_BYTES, type DailySocialManifest } from "@shared/lib/daily-social-manifest";
@@ -11,10 +11,8 @@ import {
   DAILY_SOCIAL_SNAPSHOT_DIGEST_SUFFIX,
   dailySocialSnapshotDigest,
 } from "../lib/daily-social-snapshot-digest";
-import { parseStrictCliArgs, assertCliUsage, runCliEntrypoint, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, assertCliUsage, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const HELP = `Usage: npx tsx scripts/maintenance/publish-daily-social.ts <plan|capture|publish> [options]
   --out-dir <path>   Local artifacts (default agents/daily-social/ci)
   --topic <name>     Capture-only preview of one rotation topic; cannot override publication schedule
@@ -175,7 +173,7 @@ export async function main(argv: string[]): Promise<void> {
   }
   if (mode === "capture") {
     const topic = DailySocialTopicSchema.parse(values.topic ?? edition.topic);
-    if (!process.env.PHAROS_API_KEY && existsSync(resolve(ROOT, ".env.local"))) process.loadEnvFile(resolve(ROOT, ".env.local"));
+    if (!process.env.PHAROS_API_KEY) loadRepoEnvLocal();
     const snapshot = await captureWithFallback(topic, edition, now);
     if (!values["dry-run"]) { mkdirSync(outDir, { recursive: true }); writeFileSync(resolve(outDir, "snapshot.json"), JSON.stringify(snapshot, null, 2) + "\n"); }
     process.stdout.write(buildDailySocialTweetText(snapshot) + "\n");
@@ -191,4 +189,4 @@ export async function main(argv: string[]): Promise<void> {
   process.stdout.write(`${status}: ${manifest.snapshot.editionDate}\n`);
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) void runCliEntrypoint(() => main(process.argv.slice(2)), { label: "daily-social", usage: HELP });
+runDirectCli(import.meta.url, () => main(process.argv.slice(2)), { label: "daily-social", usage: HELP });

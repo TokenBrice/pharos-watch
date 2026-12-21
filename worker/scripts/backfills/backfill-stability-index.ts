@@ -274,20 +274,19 @@ export async function handleBackfillStabilityIndex({
         count++;
       }
 
-      if (dryRun) {
-        return jsonResponse({
-          ok: true,
-          dryRun,
-          daysBackfilled: count,
-          daysEvaluated,
-          daysChanged,
-          skippedInsufficientData,
-          unavailableDays,
-          maxAbsoluteScoreDelta: Math.round(maxAbsoluteScoreDelta * 1000) / 1000,
-          startDay,
-          endDay,
-        });
-      }
+      const summary = {
+        ok: true,
+        dryRun,
+        daysBackfilled: count,
+        daysEvaluated,
+        daysChanged,
+        skippedInsufficientData,
+        unavailableDays,
+        maxAbsoluteScoreDelta: Math.round(maxAbsoluteScoreDelta * 1000) / 1000,
+        startDay,
+        endDay,
+      };
+      if (dryRun) return jsonResponse(summary);
 
       await batchExecute(db, stmts);
 
@@ -320,18 +319,7 @@ export async function handleBackfillStabilityIndex({
           .bind(startDay, endDay),
       ]);
 
-      return jsonResponse({
-        ok: true,
-        dryRun,
-        daysBackfilled: count,
-        daysEvaluated,
-        daysChanged,
-        skippedInsufficientData,
-        unavailableDays,
-        maxAbsoluteScoreDelta: Math.round(maxAbsoluteScoreDelta * 1000) / 1000,
-        startDay,
-        endDay,
-      });
+      return jsonResponse(summary);
     } finally {
       if (leaseHeartbeat) {
         clearInterval(leaseHeartbeat);

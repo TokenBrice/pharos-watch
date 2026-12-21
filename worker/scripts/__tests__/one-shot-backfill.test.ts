@@ -278,6 +278,48 @@ describe("remote D1 backfill statements", () => {
     expect(client.executeStatementsRaw).not.toHaveBeenCalled();
   });
 
+  it("admits TAPE CTE probes and CTE-leading writes without weakening write admission", async () => {
+    const { sqlite } = fixtures.open();
+    const client = {
+      queryRaw: vi.fn((sql: string) => {
+        const statement = sqlite.prepare(sql);
+        return statement.columns().length ? envelope(statement.all()) : envelope([], Number(statement.run().changes));
+      }),
+      executeStatementsRaw(statements: string[]) {
+        sqlite.exec("BEGIN");
+        try {
+          for (const sql of statements) this.queryRaw(sql);
+          sqlite.exec("COMMIT");
+          return envelope([{ "Total queries executed": statements.length }], 0);
+        } catch (error) { sqlite.exec("ROLLBACK"); throw error; }
+      },
+    };
+    const db = createBackfillDatabase(client, { atomicImports: true });
+    // The static projectors probe unprojected identities with a CTE SELECT batch.
+    const probed = await db.batch([
+      db.prepare("WITH requested(ordinal, source_table) AS (VALUES (0, ?), (1, ?)) SELECT requested.ordinal FROM requested WHERE source_table = ?")
+        .bind("tape_events", "tape_events", "tape_events"),
+    ]);
+    expect(probed[0]!.results).toEqual([{ ordinal: 0 }, { ordinal: 1 }]);
+    expect(client.queryRaw).toHaveBeenCalledTimes(1);
+    // The depeg peak-worsened checkpoint is a CTE-leading upsert committed with its claim batch.
+    const results = await db.batch([
+      db.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('peaks', '{}', 1)"),
+      db.prepare("WITH peaks AS (SELECT json_object('a', 1) AS value) INSERT INTO cache (key, value, updated_at) SELECT 'peaks', value, 2 FROM peaks WHERE value IS NOT NULL ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"),
+    ]);
+    expect(results.map((result) => result.meta.changes)).toEqual([1, 1]);
+    expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = 'peaks'").get()).toEqual({ value: '{"a":1}', updated_at: 2 });
+    // Stacked statements and RETURNING behind a CTE are still refused before any D1 call.
+    client.queryRaw.mockClear();
+    for (const sql of [
+      "WITH x AS (SELECT 1 AS v) SELECT v FROM x; DELETE FROM cache",
+      "WITH x AS (SELECT 1 AS v) INSERT INTO cache (key, value, updated_at) SELECT 'k', v, 1 FROM x RETURNING key",
+    ]) {
+      await expect(db.batch([db.prepare(sql)])).rejects.toThrow("nonreturning-writes");
+    }
+    expect(client.queryRaw).not.toHaveBeenCalled();
+  });
+
   it("decodes the aggregate remote import shape only via ordered receipts and cleans up after confirmed readback", async () => {
     // executeRemotely --file returns this single import envelope, never one per statement.
     const client = {

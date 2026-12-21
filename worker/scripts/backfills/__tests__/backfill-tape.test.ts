@@ -60,6 +60,31 @@ describe("handleBackfillTape", () => {
     expect(res.status).toBe(400);
   });
 
+  it.each([
+    ["since=typo", "Invalid since"],
+    ["until=1.5", "Invalid until"],
+    ["maxRows=foo", "Invalid maxRows"],
+    ["since=99999999999999999999", "Invalid since"],
+  ])("rejects a malformed %s bound with 400 before any projector runs", async (query, message) => {
+    const job = TAPE_PROJECTOR_JOBS.find(({ name }) => name === "depeg.opened")!;
+    const run = vi.spyOn(job, "run").mockResolvedValue({ projected: 0, advanced: null });
+    const path = `/api/backfill-tape?class=depeg.opened&${query}`;
+    const res = await handleBackfillTape({ db: emptyDb(), url: makeApiUrl(path) });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: expect.stringContaining(message) });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("rejects a non-integer JSON body bound instead of truncating it", async () => {
+    const path = "/api/backfill-tape?class=depeg.opened";
+    const res = await handleBackfillTape({
+      db: emptyDb(), url: makeApiUrl(path),
+      request: new Request(makeApiUrl(path), { method: "POST", body: JSON.stringify({ since: 1.5 }) }),
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: "Invalid since: must be a safe integer" });
+  });
+
   it("filters the run to the explicit class list", async () => {
     const res = await handleBackfillTape({ db: emptyDb(), url: makeApiUrl("/api/backfill-tape?class=depeg.opened&class=score.upgraded&dryRun=true"), trustedAdmin: true, request: makeApiRequest("/api/backfill-tape?class=depeg.opened&class=score.upgraded&dryRun=true", {
         method: "POST",

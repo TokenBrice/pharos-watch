@@ -39,7 +39,6 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { parseArgs } from "node:util";
 import { firefox, type Page } from "playwright";
 import sharp from "sharp";
 import type { ZodType } from "zod";
@@ -66,9 +65,9 @@ import {
   type PlacedAnnotation,
   type Rect,
 } from "../lib/map-annotations";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { isDirectRun, loadRepoEnvLocal } from "../lib/smoke-runtime.mjs";
 import { buildMaintenanceApiRequest, DEFAULT_MAINTENANCE_API_BASE_URL } from "../lib/maintenance-api";
-import { CliUsageError } from "../lib/cli-args.mjs";
+import { CliUsageError, parseStrictCliArgs } from "../lib/cli-args.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "../..");
@@ -334,34 +333,34 @@ function parseCliArgs(argv: readonly string[]): {
   out: string | null;
   edition: Edition;
   issue: number | null;
+  help: boolean;
 } {
-  const { values } = parseArgs({
-    args: [...argv],
+  const { values } = parseStrictCliArgs(argv, {
     options: {
       out: { type: "string" },
       edition: { type: "string" },
       issue: { type: "string" },
     },
   });
-  if (values.out != null && !/\.png$/.test(values.out)) {
+  if (values.help === true) return { out: null, edition: "daily", issue: null, help: true };
+  if (values.out != null && (typeof values.out !== "string" || !/\.png$/.test(values.out))) {
     throw new CliUsageError("--out must name a file ending in lowercase .png");
   }
   const edition = values.edition ?? "daily";
   if (edition !== "daily" && edition !== "monthly") {
-    throw new Error(`--edition must be "daily" or "monthly" (got "${edition}")`);
+    throw new CliUsageError(`--edition must be "daily" or "monthly" (got "${edition}")`);
   }
   let issue: number | null = null;
   if (values.issue != null) {
     issue = Number(values.issue);
-    if (!Number.isInteger(issue) || issue < 1) throw new Error(`--issue must be a positive integer (got "${values.issue}")`);
+    if (!Number.isInteger(issue) || issue < 1) throw new CliUsageError(`--issue must be a positive integer (got "${values.issue}")`);
   }
-  return { out: values.out ?? null, edition, issue };
+  return { out: typeof values.out === "string" ? values.out : null, edition, issue, help: false };
 }
 
 function loadApiKey(): string {
   if (!process.env.PHAROS_API_KEY) {
-    const envFile = resolve(REPO_ROOT, ".env.local");
-    if (existsSync(envFile)) process.loadEnvFile(envFile);
+    loadRepoEnvLocal();
   }
   const key = process.env.PHAROS_API_KEY?.trim();
   if (!key) throw new Error("PHAROS_API_KEY not found in env or .env.local");
@@ -2665,7 +2664,11 @@ async function buildMap(options: {
   io: SafetyScoreMapCliIo;
 }): Promise<void> {
   const { argv, apiKey: apiKeyOverride, baseUrl: baseUrlOverride, io } = options;
-  const { out, edition, issue } = parseCliArgs(argv);
+  const { out, edition, issue, help } = parseCliArgs(argv);
+  if (help) {
+    io.log("Usage: build-safety-score-map [--out file.png] [--edition daily|monthly] [--issue number]");
+    return;
+  }
   unsupportedGlyphs.clear();
   const apiKey = apiKeyOverride ?? loadApiKey();
   const baseUrl = baseUrlOverride?.trim() || process.env.PHAROS_API_BASE?.trim() || DEFAULT_MAINTENANCE_API_BASE_URL;

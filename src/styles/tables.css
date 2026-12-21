@@ -143,7 +143,7 @@
     height: var(--pharos-table-head-height);
   }
 
-  [data-slot="table-row"]:where([data-row-intent="interactive"], :not([data-row-intent])):hover {
+  [data-slot="table-row"]:where([data-row-intent="interactive"]):hover {
     border-left-color: var(--brand-accent);
     background-color: var(--table-row-hover);
   }
@@ -225,21 +225,13 @@
     background-attachment: local, local, scroll, scroll;
   }
 
-  /* Intent-aware table row interactions. Rows without an intent keep the
-     legacy affordance until table callers finish migrating to data-row-intent. */
   [data-slot="table-row"] {
     transition:
       background-color var(--motion-duration-fast) var(--motion-ease-standard),
       border-color var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
-  [data-slot="table-row"]:where([data-row-intent="interactive"], [data-row-intent="scan"], :not([data-row-intent])) {
-    transition:
-      background-color var(--motion-duration-fast) var(--motion-ease-standard),
-      border-color var(--motion-duration-fast) var(--motion-ease-standard);
-  }
-
-  [data-slot="table-row"]:where([data-row-intent="interactive"], :not([data-row-intent])) {
+  [data-slot="table-row"]:where([data-row-intent="interactive"]) {
     border-left: 3px solid transparent;
   }
 

@@ -65,7 +65,7 @@ function balanceProjection(events: readonly FrozenManifestEvent[]): Map<string, 
   return balances;
 }
 
-function makeD1(initiallyApplied = false): {
+function makeD1(initiallyApplied = false, substituteCursor = false): {
   d1: RemoteD1Client;
   executeStatements: ReturnType<typeof vi.fn>;
   setApplied(value: boolean): void;
@@ -85,8 +85,8 @@ function makeD1(initiallyApplied = false): {
             last_block: applied ? frozenManifest.cutoffInclusive : frozenManifest.cursorExclusive,
             last_observed_safe_head: frozenManifest.cutoffInclusive,
           },
-          ...Array.from({ length: 7 }, (_, index) => ({
-            config_key: `arbitrum-test-${index}`,
+          ...CONTRACT_CONFIGS.filter((item) => item.chain.chainId === "arbitrum").map((config, index) => ({
+            config_key: substituteCursor && index === 0 ? "arbitrum-unrelated" : config.configKey,
             cursor_value: 500_000_000 + index,
             last_block: 500_000_000 + index,
             last_observed_safe_head: 500_000_000 + index,
@@ -263,6 +263,13 @@ describe("Night Watch blacklist reconciliation", () => {
       destroyedAmountExpectedRaw: "8874287612325",
     });
     expect(executeStatements).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])("requires each configured Arbitrum frontier (apply=%s)", async (apply) => {
+    const { d1 } = makeD1(true, true);
+    expect(await runNightWatchBlacklistReconciliation(options(apply), dependencies(d1))).toMatchObject({
+      status: apply ? "failed" : "blocked", unresolvedManifestGapCount: 1,
+    });
   });
 
   it("applies only idempotent targeted writes and verifies exact parity", async () => {

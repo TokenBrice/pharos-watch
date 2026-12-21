@@ -1,4 +1,4 @@
-import { linePattern, type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, linePattern, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "PAXG",
@@ -32,7 +32,7 @@ export const PROFILE: CompilerProfile = {
     { label: "favorable opinion", pattern: /In our opinion, Management.s Assertion is fairly stated, in all material respects/ },
     { label: "frozen tokens backed by reserves", pattern: /These tokens remain outstanding and are fully backed by reserves at all times\./ },
   ],
-  rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i }],
+  rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN }],
   reportedTotals: [
     { label: "PAXG gold assets", expected: "446552", pattern: linePattern("Total redemption assets in fine troy ounces of gold \\(Exhibit B\\)") },
     { label: "PAXG natively minted tokens", expected: "446552", pattern: linePattern("Total PAXG natively minted tokens \\(Exhibit A line a\\)") },

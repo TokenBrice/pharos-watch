@@ -1,4 +1,4 @@
-import { type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 const AUD_AMOUNT = "([0-9][0-9,]*(?:\\.[0-9]+)?)";
 
@@ -40,7 +40,7 @@ export const PROFILE: CompilerProfile = {
     { label: "CEO signature", pattern: /Drew Bradford\s+CEO/ },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
     { label: "AUDM reserve total", expected: "3486912.78", pattern: new RegExp(`Total Reserve Accounts AUD\\s+\\$${AUD_AMOUNT}`) },

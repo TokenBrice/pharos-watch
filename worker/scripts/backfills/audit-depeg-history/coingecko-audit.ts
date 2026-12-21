@@ -13,7 +13,6 @@ import { getDepegThresholdBps } from "../../../src/lib/depeg-threshold-policy";
 import { getNativePegQueryCurrencies } from "../../../src/lib/native-peg-quotes";
 import { USER_AGENT } from "../../../src/lib/constants";
 import type { DepegRow } from "../../../src/lib/depeg-helpers";
-import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { fetchJsonWithRetry } from "../../../src/lib/fetch-retry";
 import {
   buildPriceValidationContext,
@@ -21,6 +20,7 @@ import {
   validatePriceCandidate,
 } from "../../../src/lib/price-validation";
 import { logWorkerEvent } from "../../../src/lib/structured-log";
+import { getDeviationSignal } from "./shared";
 
 export type Verdict = DepegAuditVerdict | "skipped" | "error";
 
@@ -95,10 +95,6 @@ function createFetchStartLimiter(intervalMs: number): () => Promise<void> {
       await sleep(waitMs);
     }
   };
-}
-
-function getDeviationSignal(price: number | null | undefined, pegReference: number) {
-  return price == null ? null : deriveDepegSignal(price, pegReference);
 }
 
 function toAuditedEvent(

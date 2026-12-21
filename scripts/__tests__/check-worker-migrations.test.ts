@@ -251,6 +251,9 @@ describe("validateRolloutSafetyAnnotation", () => {
     ["DROP TABLE old_table;", "DROP TABLE"],
     ["ALTER TABLE example RENAME TO renamed;", "ALTER TABLE ... RENAME TO"],
     ["ALTER TABLE example RENAME COLUMN old TO renamed;", "ALTER TABLE ... RENAME COLUMN"],
+    ["ALTER TABLE example RENAME old TO renamed;", "ALTER TABLE ... RENAME COLUMN"],
+    ["ALTER TABLE example DROP old;", "ALTER TABLE ... DROP COLUMN"],
+    ["ALTER TABLE example ADD value INTEGER NOT NULL DEFAULT NULL;", "NOT NULL without DEFAULT"],
     ["ALTER TABLE example DROP COLUMN old;", "ALTER TABLE ... DROP COLUMN"],
   ])("rejects the independently destructive operation %s", (statement, operation) => {
     expect(() => validateRolloutSafetyAnnotation("0071_replace_table.sql", withSafety(statement))).toThrow(operation);
@@ -292,6 +295,8 @@ describe("validateRolloutSafetyAnnotation", () => {
       ["REPLACE", "  INTO cron_runs (id, job, started_at, duration_ms, status)", "  VALUES (1, 'x', 1, 0, 'ok');"].join("\n"),
       "INSERT OR REPLACE",
     ],
+    ["UPDATE cron_runs AS c SET status = 'ok';", "UPDATE"],
+    ["INSERT INTO cron_runs(job) VALUES ('a;b') ON CONFLICT DO UPDATE SET job='c';", "INSERT ... ON CONFLICT ... DO UPDATE"],
     ["UPDATE main.cron_runs SET status = 'ok' WHERE id = 1;", "UPDATE"],
     ["UPDATE OR REPLACE cron_runs SET status = 'ok' WHERE id = 1;", "UPDATE"],
     [

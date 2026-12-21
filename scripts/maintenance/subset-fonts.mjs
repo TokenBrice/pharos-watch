@@ -30,6 +30,7 @@
  * and `--social-card` require Python with fontTools (and brotli, to read
  * woff2 sources) importable as `python3`.
  */
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -43,8 +44,6 @@ const SRC_DIR = resolve(REPO_ROOT, "src/assets/fonts");
 const ORIGINALS_DIR = resolve(REPO_ROOT, "assets/fonts/originals");
 const ALLOWLIST_PATH = resolve(REPO_ROOT, "data/fonts/glyphs-allowlist.txt");
 
-const CHECK_MODE = process.argv.includes("--check");
-const SOCIAL_CARD_ONLY = process.argv.includes("--social-card");
 
 const SOCIAL_CARD_DIR = resolve(REPO_ROOT, "worker/assets/fonts/social-card");
 /**
@@ -343,19 +342,19 @@ print(json.dumps(out))
   );
 }
 
-function main() {
-  if (CHECK_MODE) {
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { check: { type: "boolean" }, "social-card": { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, "Usage: subset-fonts [--check] [--social-card]")) return;
+  if (values.check) {
     structuralCheck();
     return;
   }
 
-  if (!SOCIAL_CARD_ONLY) {
+  if (!values["social-card"]) {
     ensureBinary("pyftsubset");
     regenerate(SRC_DIR);
     reportSizes(SRC_DIR, ORIGINALS_DIR, "regenerated woff2");
   }
   console.log("\n[subset-fonts] social-card instances:");
   buildSocialCardInstances();
-}
-
-main();
+});

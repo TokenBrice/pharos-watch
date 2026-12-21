@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { parseMarkdownSections } from "./doc-markdown.mts";
 import { getScriptKind } from "./ts-ast.mts";
 import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
 import { resolveCapacityBasis } from "@shared/lib/redemption-backstop-capacity";
@@ -819,8 +820,11 @@ function validateApiReferenceExample(
   apiDocsText: string | undefined,
 ): void {
   if (apiDocsText == null) return;
-  const sectionStart = apiDocsText.indexOf("### `GET /api/redemption-backstops`");
-  if (sectionStart < 0) {
+  const parsedDocs = parseMarkdownSections(apiDocsText);
+  const sectionRange = [...parsedDocs.sections.values()].find(
+    (range) => parsedDocs.lines[range.startLine]?.replace(/\r$/, "").trim() === "### `GET /api/redemption-backstops`",
+  );
+  if (!sectionRange) {
     addFinding(
       findings,
       "error",
@@ -830,7 +834,7 @@ function validateApiReferenceExample(
     return;
   }
 
-  const sectionText = apiDocsText.slice(sectionStart);
+  const sectionText = apiDocsText.slice(sectionRange.start, sectionRange.end);
   const match = /```json\n([\s\S]*?)\n```/.exec(sectionText);
   if (!match) {
     addFinding(

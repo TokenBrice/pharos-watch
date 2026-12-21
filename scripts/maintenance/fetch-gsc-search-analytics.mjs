@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { loadRepoEnvLocal } from "../lib/smoke-runtime.mjs";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { serviceAccountAccessToken } from "../lib/google-service-account.mjs";
@@ -123,7 +124,7 @@ runDirectCli(import.meta.url, async () => {
   const end = values.end ?? defaults.end;
   for (const date of [start, end]) if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new Error(`Invalid ISO date: ${date}`);
   if (start > end) throw new Error("--start must not be after --end");
-  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+  loadRepoEnvLocal();
   if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) throw new Error("Missing GOOGLE_APPLICATION_CREDENTIALS (path to a service-account JSON file with Search Console access)");
   const token = await serviceAccountAccessToken(process.env.GOOGLE_APPLICATION_CREDENTIALS, SCOPE, "Search Console");
   const url = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(values.site)}/searchAnalytics/query`;

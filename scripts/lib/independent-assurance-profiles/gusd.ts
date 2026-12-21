@@ -1,4 +1,4 @@
-import type { CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "GUSD",
@@ -57,7 +57,7 @@ export const PROFILE: CompilerProfile = {
     { label: "negative settlement pair", pattern: /timing and settlement differences\s*\d*\s+\([\d,]+\.\d+\)\s+\([\d,]+\.\d+\)/ },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
     {

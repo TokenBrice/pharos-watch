@@ -143,7 +143,7 @@ let smokeExit = 1;
 function runNpmScript(args) {
   return new Promise((resolve) => {
     const smoke = spawn("npm", args, { env: smokeEnv, stdio: "inherit" });
-    smoke.on("close", resolve);
+    smoke.on("close", (code) => resolve(code ?? 1));
   });
 }
 

@@ -2,6 +2,7 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { walkAst as visit } from "./walk-ast.ts";
 import ts from "typescript";
 import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { collectSourceFilesUnderRoot } from "../lib/source-files.mts";
@@ -110,10 +111,10 @@ export interface UnusedCodeScanResult {
 // are scanned but never reported on: they are legitimate consumers of shared and
 // worker modules (build-data generators, maintenance CLIs, CI checks), and before
 // they were walked every script-side consumer showed up as a false "unused export".
+const CONFIG_ROOTS = ["eslint.config.mjs", "eslint.typed.config.mjs", "vitest.config.ts", "next.config.ts"];
 const SOURCE_DIRS = ["src", "shared", "worker/src", "functions", "scripts", "worker/scripts"];
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".js", ".mjs"]);
 const REPORTABLE_DIR_PREFIXES = ["src/", "shared/", "worker/src/", "functions/"];
-const UNUSED_EXPORT_DIR_PREFIXES = ["src/", "shared/", "worker/src/", "functions/"];
 const VITEST_CONFIG = "vitest.config.ts";
 const VENDORED_UI_PREFIX = "src/components/ui/";
 const VENDORED_UI_EXEMPTION_REASON =
@@ -345,11 +346,10 @@ for (const file of files) {
   const info = moduleInfo.get(file);
   if (!info) throw new Error(`Missing module analysis for ${file}`);
   if (
-    !isReportableModule(rel) ||
+    (!isReportableModule(rel) && !rel.startsWith("scripts/lib/") && !rel.startsWith("worker/scripts/lib/")) ||
     isTestFile(rel) ||
     isTestSupportFile(rel) ||
     isRootEntrypoint(rel) ||
-    isScriptConsumerDir(rel) ||
     isStringReferencedEntrypoint(rel)
   ) {
     continue;
@@ -367,7 +367,7 @@ for (const file of files) {
     continue;
   }
 
-  if (!isUnusedExportReportable(rel) || isVendoredUiPrimitive(rel) || info.hasWildcardExports) continue;
+  if (!isReportableModule(rel) || isVendoredUiPrimitive(rel) || info.hasWildcardExports) continue;
 
   const usedNames = namedExportUsage.get(file) ?? new Set();
   const productionNames = productionExportUsage.get(file) ?? new Set();
@@ -502,10 +502,10 @@ function collectSourceFiles(): string[] {
   const excludedDirs = new Set(["node_modules", ".next", "out"]);
   const results = SOURCE_DIRS.flatMap((dir) =>
     collectSourceFilesUnderRoot(dir, ROOT, { extensions: SOURCE_EXTENSIONS, excludedDirs }).filter(
-      (f) => !f.endsWith(".d.ts"),
+      (f) => !/\.d\.[cm]?ts$/.test(f),
     ),
   );
-  return results.sort();
+  return [...results, ...CONFIG_ROOTS.map((file) => resolve(ROOT, file)).filter(existsSync)].sort();
 }
 
 function analyzeModule(file: string): ModuleInfo {
@@ -646,7 +646,39 @@ function analyzeModule(file: string): ModuleInfo {
         dependencies.push({ resolved, kind: "namespace", names: [], opaqueReason: "dynamic import result" });
       }
     }
+
+    // Track `new Worker(new URL("./worker.mjs", import.meta.url))` runtime thread edges.
+    if (
+      ts.isNewExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "Worker" &&
+      node.arguments &&
+      node.arguments.length >= 1
+    ) {
+      const firstArg = node.arguments[0]!;
+      if (
+        ts.isNewExpression(firstArg) &&
+        ts.isIdentifier(firstArg.expression) &&
+        firstArg.expression.text === "URL" &&
+        firstArg.arguments &&
+        firstArg.arguments.length >= 1 &&
+        ts.isStringLiteral(firstArg.arguments[0]!)
+      ) {
+        const resolved = resolveModule(file, firstArg.arguments[0]!.text);
+        if (resolved) {
+          dependencies.push({ resolved, kind: "side-effect", names: [] });
+        }
+      }
+    }
   });
+
+  // Track JSDoc `@typedef {import("../lib/...").Type}` type-check edges in plain JS/MJS files.
+  for (const match of sourceFile.text.matchAll(/@(?:typedef|type|param|returns)\s+\{[^}]*import\(\s*["']([^"']+)["']\s*\)/g)) {
+    const resolved = resolveModule(file, match[1]!);
+    if (resolved) {
+      dependencies.push({ resolved, kind: "side-effect", names: [] });
+    }
+  }
 
   // A type export used inside its defining module is an implementation detail,
   // not a declaration-only public surface. Only unreferenced exported types
@@ -761,37 +793,7 @@ function collectImportDependencies(
   if (!bindings) return deps;
 
   if (ts.isNamespaceImport(bindings)) {
-    const checker = getChecker();
-    const symbol = checker.getSymbolAtLocation(bindings.name);
-    if (!symbol) {
-      deps.push({ resolved, kind: "namespace", names: [], opaqueReason: "unresolved namespace binding" });
-      return deps;
-    }
-    const names = new Set<string>();
-    let opaqueReason: string | undefined;
-    visit(node.getSourceFile(), (reference) => {
-      if (!ts.isIdentifier(reference) || reference === bindings.name) return;
-      if (checker.getSymbolAtLocation(reference) !== symbol) return;
-      const parent = reference.parent;
-      if (ts.isPropertyAccessExpression(parent) && parent.expression === reference) {
-        names.add(parent.name.text);
-      } else if (ts.isQualifiedName(parent) && parent.left === reference) {
-        names.add(parent.right.text);
-      } else if (ts.isElementAccessExpression(parent) && parent.expression === reference &&
-                 (ts.isStringLiteral(parent.argumentExpression) || ts.isNoSubstitutionTemplateLiteral(parent.argumentExpression))) {
-        names.add(parent.argumentExpression.text);
-      } else if (ts.isCallExpression(parent) && parent.arguments[0] === reference &&
-                 ts.isPropertyAccessExpression(parent.expression) &&
-                 ts.isIdentifier(parent.expression.expression) &&
-                 ["vi", "jest"].includes(parent.expression.expression.text) &&
-                 parent.expression.name.text === "spyOn" &&
-                 parent.arguments[1] && ts.isStringLiteral(parent.arguments[1])) {
-        names.add(parent.arguments[1].text);
-      } else {
-        opaqueReason = "computed or escaping namespace";
-      }
-    });
-    deps.push({ resolved, kind: "namespace", names: [...names], opaqueReason });
+    deps.push(namespaceDependency(resolved, bindings.name, getChecker()));
     return deps;
   }
 
@@ -801,6 +803,38 @@ function collectImportDependencies(
     names: bindings.elements.map((element) => element.propertyName?.text ?? element.name.text),
   });
   return deps;
+}
+
+function namespaceDependency(resolved: string, binding: ts.Identifier, checker: ts.TypeChecker): Dependency {
+  const symbol = checker.getSymbolAtLocation(binding);
+  if (!symbol) {
+    return { resolved, kind: "namespace", names: [], opaqueReason: "unresolved namespace binding" };
+  }
+  const names = new Set<string>();
+  let opaqueReason: string | undefined;
+  visit(binding.getSourceFile(), (reference) => {
+    if (!ts.isIdentifier(reference) || reference === binding) return;
+    if (checker.getSymbolAtLocation(reference) !== symbol) return;
+    const parent = reference.parent;
+    if (ts.isPropertyAccessExpression(parent) && parent.expression === reference) {
+      names.add(parent.name.text);
+    } else if (ts.isQualifiedName(parent) && parent.left === reference) {
+      names.add(parent.right.text);
+    } else if (ts.isElementAccessExpression(parent) && parent.expression === reference &&
+               (ts.isStringLiteral(parent.argumentExpression) || ts.isNoSubstitutionTemplateLiteral(parent.argumentExpression))) {
+      names.add(parent.argumentExpression.text);
+    } else if (ts.isCallExpression(parent) && parent.arguments[0] === reference &&
+               ts.isPropertyAccessExpression(parent.expression) &&
+               ts.isIdentifier(parent.expression.expression) &&
+               ["vi", "jest"].includes(parent.expression.expression.text) &&
+               parent.expression.name.text === "spyOn" &&
+               parent.arguments[1] && ts.isStringLiteral(parent.arguments[1])) {
+      names.add(parent.arguments[1].text);
+    } else {
+      opaqueReason = "computed or escaping namespace";
+    }
+  });
+  return { resolved, kind: "namespace", names: [...names], opaqueReason };
 }
 
 function collectExportedNames(node: ts.Node, exports: Set<string>): void {
@@ -990,16 +1024,12 @@ function isReportableModule(relPath: string): boolean {
   return REPORTABLE_DIR_PREFIXES.some((prefix) => relPath.startsWith(prefix));
 }
 
-function isUnusedExportReportable(relPath: string): boolean {
-  return UNUSED_EXPORT_DIR_PREFIXES.some((prefix) => relPath.startsWith(prefix));
-}
-
 function isVendoredUiPrimitive(relPath: string): boolean {
   return relPath.startsWith(VENDORED_UI_PREFIX);
 }
 
 function isRootEntrypoint(relPath: string): boolean {
-  return ROOT_ENTRYPOINT_PATTERNS.some((pattern) => pattern.test(relPath)) || isNextAppRouterEntrypoint(relPath);
+  return CONFIG_ROOTS.includes(relPath) || ROOT_ENTRYPOINT_PATTERNS.some((pattern) => pattern.test(relPath)) || isNextAppRouterEntrypoint(relPath);
 }
 
 function isNextAppRouterEntrypoint(relPath: string): boolean {
@@ -1018,7 +1048,8 @@ function isTestSupportFile(relPath: string): boolean {
 }
 
 function isScriptConsumerDir(relPath: string): boolean {
-  return relPath.startsWith("scripts/") || relPath.startsWith("worker/scripts/");
+  return (relPath.startsWith("scripts/") || relPath.startsWith("worker/scripts/"))
+    && !relPath.includes("/lib/");
 }
 
 function isStringReferencedEntrypoint(relPath: string): boolean {
@@ -1160,9 +1191,4 @@ function collectRunStepBodies(yamlText: string): string[] {
 
 function isTestFile(relPath: string): boolean {
   return relPath.includes("/__tests__/") || /\.test\.[^/]+$/.test(relPath) || /\.spec\.[^/]+$/.test(relPath);
-}
-
-function visit(node: ts.Node, callback: (node: ts.Node) => void): void {
-  callback(node);
-  node.forEachChild((child) => visit(child, callback));
 }

@@ -420,7 +420,6 @@ function skipPackageManagerGlobalOptions(tokens, startIndex) {
   while (index < tokens.length && !isShellControlToken(tokens[index])) {
     const token = tokens[index];
     if (!token?.startsWith("-")) break;
-    // eslint-disable-next-line security/detect-possible-timing-attacks -- compares a policy delimiter, never a secret
     if (token === "--") return index + 1;
 
     const option = token.split("=", 1)[0];
@@ -1276,7 +1275,6 @@ function extractBashWritePaths(tokens) {
 function findCommandOptionValue(tokens, optionName) {
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];
-    // eslint-disable-next-line security/detect-possible-timing-attacks -- compares a policy option token, never a secret
     if (token === optionName) {
       return { found: true, value: tokens[index + 1] ?? null };
     }

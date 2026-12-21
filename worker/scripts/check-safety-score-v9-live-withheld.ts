@@ -214,6 +214,17 @@ export function mergeLiveWithheldCounterfactualReports(values: readonly unknown[
     if (part.status !== (part.failedAssets.length === 0 ? "complete" : "partial")) {
       throw new Error("Live-withheld shard status does not match its failed assets");
     }
+    // Every assigned asset is exactly one failure, assessed row or pre-assessment exclusion;
+    // a shard that silently dropped assets must not merge as complete.
+    const accounted = part.failedAssets.length + part.assessedCount +
+      part.excludedCounts["already-fallback"] + part.excludedCounts["no-live"] +
+      part.excludedCounts["baseline-pipeline-gap"] + part.excludedCounts["fallback-pipeline-gap"];
+    if (accounted !== assigned.size) {
+      throw new Error(`Live-withheld shard ${shard.index + 1}/${shard.count} accounts for ${accounted} of ${assigned.size} assigned assets`);
+    }
+    if (part.assessedCount !== part.rows.length + part.excludedCounts["unchanged-or-upgrade"]) {
+      throw new Error(`Live-withheld shard ${shard.index + 1}/${shard.count} assesses ${part.assessedCount} but emits ${part.rows.length} row(s) and ${part.excludedCounts["unchanged-or-upgrade"]} unchanged or upgraded outcome(s)`);
+    }
     for (const failure of part.failedAssets) {
       if (!assigned.has(failure.assetId) || rows.has(failure.assetId)) throw new Error(`Unexpected failed shard row ${failure.assetId}`);
       rows.add(failure.assetId);

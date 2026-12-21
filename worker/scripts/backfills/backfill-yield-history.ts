@@ -1,7 +1,7 @@
 import { getYieldHistorySampleAt, ZEPHYR_YIELD_HISTORY_POLICY } from "@shared/lib/yield-source-history";
 import { batchExecute } from "../../src/lib/db";
 import { jsonResponse } from "../../src/lib/api-response";
-import { noCoinsInBatchResponse, selectBackfillCoins } from "../../src/lib/backfill-query";
+import { selectBackfillCoins } from "../../src/lib/backfill-query";
 import { fetchZephyrZysSource } from "../../src/lib/yield-source-adapters/zephyr";
 
 const DEFAULT_BATCH_SIZE = 10;
@@ -70,10 +70,6 @@ export async function handleBackfillYieldHistory({
     return selection.response;
   }
   const coins = selection.coins;
-
-  if (coins.length === 0) {
-    return noCoinsInBatchResponse();
-  }
 
   let rowsInsertedCount = 0;
   const coinResults: CoinResult[] = [];

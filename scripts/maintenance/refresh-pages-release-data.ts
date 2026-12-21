@@ -18,7 +18,7 @@ import { formatUtcDateOnly } from "@shared/lib/format";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { PublicSnapshotEnvelopeSchema } from "@shared/types/public-snapshot";
 import { isProjectionEnvelope, PUBLIC_DATASETS_REQUIRE_CURRENT_SAFETY } from "../lib/public-dataset-projections";
-import { parseStrictCliArgs, runCliEntrypoint, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import {
   createSpawnCommand,
   runSpawnCommand,
@@ -26,7 +26,6 @@ import {
   type SpawnCommand,
 } from "../lib/command-runner.mts";
 import { localBin } from "../lib/local-bin.mts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import {
   fetchWithRetry,
   GENERATOR_API_URL_ENV_NAMES,
@@ -337,17 +336,15 @@ function parseArgs(argv: string[]) {
   };
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void runCliEntrypoint(async () => {
-    const options = parseArgs(process.argv.slice(2));
-    if (writeCliHelpIfRequested(options, USAGE)) return;
-    const result = await refreshPagesReleaseData(options);
-    if (shouldFailReleaseRefresh(result)) {
-      throw new Error(
-        !result.publicDatasets.ok && !result.publicDatasets.rolledBack
-          ? "Public-dataset refresh and rollback both failed"
-          : "Digest archive refresh failed or shrank",
-      );
-    }
-  }, { label: "refresh-pages-release-data", usage: USAGE });
-}
+runDirectCli(import.meta.url, async () => {
+  const options = parseArgs(process.argv.slice(2));
+  if (writeCliHelpIfRequested(options, USAGE)) return;
+  const result = await refreshPagesReleaseData(options);
+  if (shouldFailReleaseRefresh(result)) {
+    throw new Error(
+      !result.publicDatasets.ok && !result.publicDatasets.rolledBack
+        ? "Public-dataset refresh and rollback both failed"
+        : "Digest archive refresh failed or shrank",
+    );
+  }
+}, { label: "refresh-pages-release-data", usage: USAGE });

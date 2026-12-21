@@ -525,6 +525,7 @@ export function runReportBuildSize({
     return gzipSizeCache.get(filePath);
   }
 
+  const missingEagerChunks = [];
   function eagerJsForRoutes(routes) {
     return routes.flatMap((route) => {
       const htmlPath = path.join(outDir, route, "index.html");
@@ -544,7 +545,10 @@ export function runReportBuildSize({
       let scriptCount = 0;
       for (const src of scriptSrcs) {
         const chunkPath = path.join(outDir, decodeURIComponent(src).replace(/^\//, ""));
-        if (!existsSync(chunkPath)) continue;
+        if (!existsSync(chunkPath)) {
+          missingEagerChunks.push(`${route ? `/${route}/` : "/"} references missing eager JS chunk: ${src}`);
+          continue;
+        }
         eagerGzipBytes += gzipSizeOf(chunkPath);
         scriptCount += 1;
       }
@@ -603,17 +607,23 @@ export function runReportBuildSize({
 
   if (check) {
     const failures = [];
-    failures.push(...proseScriptLeaks);
+    failures.push(...proseScriptLeaks, ...missingEagerChunks);
     if (!existsSync(homeHtmlPath)) failures.push("homepage HTML is missing: out/index.html");
     const budgetedRoutes = [
-      ...Object.keys(ROUTE_EAGER_JS_BUDGETS),
-      ...Object.keys(HEAVY_ROUTE_HTML_BUDGETS),
-      ...GATED_DETAIL_ROUTES,
+      ...new Set([
+        ...Object.keys(ROUTE_EAGER_JS_BUDGETS),
+        ...Object.keys(HEAVY_ROUTE_HTML_BUDGETS),
+        ...GATED_DETAIL_ROUTES,
+        CEMETERY_ROUTE,
+      ]),
     ];
     for (const route of budgetedRoutes) {
       if (!existsSync(path.join(outDir, route, "index.html"))) {
         failures.push(`/${route}/ expected budgeted HTML is missing: out/${route}/index.html`);
       }
+    }
+    if (!existsSync(cemeteryFlightPath)) {
+      failures.push(`/${CEMETERY_ROUTE}/ expected RSC flight payload is missing: out/${CEMETERY_ROUTE}/index.txt`);
     }
     for (const route of missingDetailPageTxt) {
       failures.push(`/${route}/ expected __PAGE__.txt payload is missing: out/${route}/`);

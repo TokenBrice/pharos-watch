@@ -180,8 +180,10 @@ describe("doc-sync report-cards evidence log (#1683)", () => {
     expect(labels("")).toEqual(["issue-1683 evidence section"]);
     expect(labels(log + log)).toEqual(["issue-1683 evidence section"]);
     expect(labels(log.replace(/^\| sUSDe \| Aptos attribution.*$/m, "$&\n$&"))).toEqual(["issue-1683 susde-aptos-attribution-blocked"]);
-    expect(labels(log.replace(citation, "") + "\n" + citation)).toEqual(["issue-1683 susde-ton-citation-link"]);
-    expect(labels(log.replace("| Asset | Evidence | Disposition |", "| Asset | Evidence | Superseded |")).length).toBeGreaterThanOrEqual(9);
+    for (const bad of [log.replace(citation, "") + "\n" + citation, log.replace(citation, `<!-- ${citation} -->`)]) {
+      expect(labels(bad)).toEqual(["issue-1683 susde-ton-citation-link"]);
+    }
+    for (const [from, to] of [["| --- | --- | --- |", "| --- | --- |"], ["| Asset | Evidence | Disposition |", "| Asset | Evidence | Superseded |"]] as const) expect(labels(log.replace(from, to)).length).toBeGreaterThanOrEqual(9);
   });
 });
 
@@ -356,6 +358,7 @@ describe("doc-sync agent navigation contract", () => {
     expect(collectNavigationFailures("docs/x.md", doc("[Small](#small) · [Gone](#gone)")).map(({ label }) => label)).toEqual(["navigation anchor #gone"]);
     expect(collectNavigationFailures("docs/x.md", doc("[Big](#big) ~30 KB")).map(({ label }) => label)).toEqual(["navigation size #big"]);
     expect(collectNavigationFailures("docs/x.md", doc("[Small](#small) ~1 KB")).map(({ label }) => label)).toEqual(["navigation omits oversized section #big"]);
+    expect(collectNavigationFailures("docs/x.md", `# D\n\n> **Agent navigation** — [G](#g) · [F](#f)\n\nG\n---\n\n${body}\`\`\`md\n\`\`\`ts\n## F\n\`\`\`\n`).map(({ label }) => label)).toEqual(["navigation anchor #f"]);
   });
 
   it("requires a documented heading for every admin route", () => {

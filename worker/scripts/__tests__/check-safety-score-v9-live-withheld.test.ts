@@ -243,6 +243,22 @@ describe("buildLiveWithheldCounterfactualReport", () => {
     expect(() => mergeLiveWithheldCounterfactualReports(differentClock)).toThrow("different replay");
   });
 
+  it("rejects merged shards that do not account for every assigned asset", () => {
+    const { replay, metaById } = healthyReplay([], true, true);
+    const shards: LiveWithheldShardResult[] = [0, 1].map(index => ({
+      shard: { index, count: 2, baseInputGenerationId: replay.pipeline.fixedInput.baseInputGenerationId,
+        activeAssetIds: replay.pipeline.fixedInput.activeAssetIds },
+      report: buildLiveWithheldCounterfactualReport(replay, metaById, { shard: { index, count: 2 } }),
+    }));
+    expect(shards.map(({ report }) => report.assessedCount)).toEqual([1, 1]);
+    const silent = structuredClone(shards);
+    for (const shard of silent) {
+      shard.report = { ...shard.report, status: "complete", failedAssets: [], rows: [], assessedCount: 0,
+        excludedCounts: { "no-live": 0, "already-fallback": 0, "baseline-pipeline-gap": 0, "fallback-pipeline-gap": 0, "unchanged-or-upgrade": 0 } };
+    }
+    expect(() => mergeLiveWithheldCounterfactualReports(silent)).toThrow("shard 1/2 accounts for 0 of 1 assigned assets");
+  });
+
   it("builds only the target while preserving full-rebuild pipeline and report output", () => {
     const { replay, metaById, fixedInput } = healthyReplay([], true, true);
     const counterfactual = withheldInput(fixedInput, "alpha");

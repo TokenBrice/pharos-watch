@@ -24,7 +24,7 @@ const DURABLE_ARCHIVE_ROUTE_PATTERN = /^\/(?:depeg|digest|learn\/scenarios)\/[^/
 function normalizeSitemapUrl(value) {
   try {
     const url = new URL(value);
-    if (url.hostname !== PHAROS_HOSTNAME || url.search || url.hash) return null;
+    if (url.origin !== PHAROS_ORIGIN || url.username || url.password || url.search || url.hash) return null;
     const pathname = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
     return `${PHAROS_ORIGIN}${pathname}`;
   } catch {
@@ -39,6 +39,7 @@ export function findPublishedArchiveContinuityErrors(
   currentHtmlRoutes = new Set(),
 ) {
   const previousUrls = new Set(parseSitemapLocs(previousSitemapXml).map(normalizeSitemapUrl).filter(Boolean));
+  if (!previousUrls.size) return ["Previous sitemap has no admitted <loc> URLs"];
   const currentUrls = new Set(parseSitemapLocs(currentSitemapXml).map(normalizeSitemapUrl).filter(Boolean));
   const missing = [];
 
@@ -117,10 +118,8 @@ export function validateCrawlGraph(pageRecords, redirectEntries, redirectRules, 
   const routeSet = new Set(pageRecords.map((p) => p.route));
   const redirectedRouteMatchers = buildRedirectedRouteMatchers(redirectRules);
   const graph = new Map();
-  const inbound = new Map();
   for (const route of routeSet) {
     graph.set(route, new Set());
-    inbound.set(route, 0);
   }
 
   for (const record of pageRecords) {
@@ -151,7 +150,6 @@ export function validateCrawlGraph(pageRecords, redirectEntries, redirectRules, 
 
       if (routeSet.has(normalized)) {
         graph.get(record.route).add(normalized);
-        inbound.set(normalized, (inbound.get(normalized) ?? 0) + 1);
       }
     }
   }
@@ -183,9 +181,6 @@ export function validateCrawlGraph(pageRecords, redirectEntries, redirectRules, 
       errors.push(`${record.route}: indexable page depth is ${d} clicks (must be <= 3)`);
     }
 
-    if (record.route !== "/" && (inbound.get(record.route) ?? 0) === 0) {
-      errors.push(`${record.route}: indexable orphan page has zero internal inbound links`);
-    }
   }
 
   const sitemapPath = path.join(outDir, "sitemap.xml");

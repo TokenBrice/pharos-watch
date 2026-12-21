@@ -5,7 +5,8 @@ import {
   buildMeasuredFacts,
   deltaPpm,
   isWithinDeltaPpm,
-  readAddress,
+  readGetterAddress,
+  readGetterUint,
   readUint,
   requireCodePinCoverage,
   requirePass,
@@ -38,36 +39,21 @@ export async function measureLiquityV1ShockCoverage(
   const { token, troveManager, stabilityPool, priceFeed, borrowerOperations, gasPool, collSurplusPool } =
     target.contracts;
 
-  const derivedTroveManager = await readAddress(caller, {
-    name: "token.troveManagerAddress",
-    role: "graph",
-    to: token,
-    signature: "troveManagerAddress()",
-  });
+  const derivedTroveManager = await readGetterAddress(caller, "token", "graph", token, "troveManagerAddress()");
   requirePass(
     checks,
     "graph.trove-manager",
     derivedTroveManager === troveManager,
     `token TroveManager ${derivedTroveManager} matches pinned ${troveManager}`,
   );
-  const derivedStabilityPool = await readAddress(caller, {
-    name: "token.stabilityPoolAddress",
-    role: "graph",
-    to: token,
-    signature: "stabilityPoolAddress()",
-  });
+  const derivedStabilityPool = await readGetterAddress(caller, "token", "graph", token, "stabilityPoolAddress()");
   requirePass(
     checks,
     "graph.stability-pool",
     derivedStabilityPool === stabilityPool,
     `token StabilityPool ${derivedStabilityPool} matches pinned ${stabilityPool}`,
   );
-  const derivedPriceFeed = await readAddress(caller, {
-    name: "troveManager.priceFeed",
-    role: "graph",
-    to: troveManager,
-    signature: "priceFeed()",
-  });
+  const derivedPriceFeed = await readGetterAddress(caller, "troveManager", "graph", troveManager, "priceFeed()");
   requirePass(
     checks,
     "graph.price-feed",
@@ -75,127 +61,72 @@ export async function measureLiquityV1ShockCoverage(
     `TroveManager PriceFeed ${derivedPriceFeed} matches pinned ${priceFeed}`,
   );
 
-  const sortedTroves = await readAddress(caller, {
-    name: "troveManager.sortedTroves",
-    role: "graph",
-    to: troveManager,
-    signature: "sortedTroves()",
-  });
-  const activePool = await readAddress(caller, {
-    name: "troveManager.activePool",
-    role: "graph",
-    to: troveManager,
-    signature: "activePool()",
-  });
-  const defaultPool = await readAddress(caller, {
-    name: "troveManager.defaultPool",
-    role: "graph",
-    to: troveManager,
-    signature: "defaultPool()",
-  });
-  const derivedBorrowerOperations = await readAddress(caller, {
-    name: "troveManager.borrowerOperationsAddress",
-    role: "graph",
-    to: troveManager,
-    signature: "borrowerOperationsAddress()",
-  });
+  const sortedTroves = await readGetterAddress(caller, "troveManager", "graph", troveManager, "sortedTroves()");
+  const activePool = await readGetterAddress(caller, "troveManager", "graph", troveManager, "activePool()");
+  const defaultPool = await readGetterAddress(caller, "troveManager", "graph", troveManager, "defaultPool()");
+  const derivedBorrowerOperations = await readGetterAddress(
+    caller,
+    "troveManager",
+    "graph",
+    troveManager,
+    "borrowerOperationsAddress()",
+  );
   requirePass(
     checks,
     "graph.borrower-operations",
     derivedBorrowerOperations === borrowerOperations,
     `TroveManager BorrowerOperations ${derivedBorrowerOperations} matches pinned ${borrowerOperations}`,
   );
-  const derivedLusdToken = await readAddress(caller, {
-    name: "troveManager.lusdToken",
-    role: "graph",
-    to: troveManager,
-    signature: "lusdToken()",
-  });
+  const derivedLusdToken = await readGetterAddress(caller, "troveManager", "graph", troveManager, "lusdToken()");
   requirePass(
     checks,
     "graph.lusd-token",
     derivedLusdToken === token,
     `TroveManager LUSD token ${derivedLusdToken} matches pinned ${token}`,
   );
-  const surplusPoolTroveManager = await readAddress(caller, {
-    name: "collSurplusPool.troveManagerAddress",
-    role: "graph",
-    to: collSurplusPool,
-    signature: "troveManagerAddress()",
-  });
-  const surplusPoolActivePool = await readAddress(caller, {
-    name: "collSurplusPool.activePoolAddress",
-    role: "graph",
-    to: collSurplusPool,
-    signature: "activePoolAddress()",
-  });
+  const surplusPoolTroveManager = await readGetterAddress(
+    caller,
+    "collSurplusPool",
+    "graph",
+    collSurplusPool,
+    "troveManagerAddress()",
+  );
+  const surplusPoolActivePool = await readGetterAddress(
+    caller,
+    "collSurplusPool",
+    "graph",
+    collSurplusPool,
+    "activePoolAddress()",
+  );
   requirePass(
     checks,
     "graph.coll-surplus-pool",
     surplusPoolTroveManager === troveManager && surplusPoolActivePool === activePool,
     `CollSurplusPool links TroveManager ${surplusPoolTroveManager} and ActivePool ${surplusPoolActivePool}`,
   );
-  const priceAggregator = await readAddress(caller, {
-    name: "priceFeed.priceAggregator",
-    role: "oracle-graph",
-    to: priceFeed,
-    signature: "priceAggregator()",
-  });
-  const tellorCaller = await readAddress(caller, {
-    name: "priceFeed.tellorCaller",
-    role: "oracle-graph",
-    to: priceFeed,
-    signature: "tellorCaller()",
-  });
-  const priceAggregatorImplementation = await readAddress(caller, {
-    name: "priceAggregator.aggregator",
-    role: "oracle-graph",
-    to: priceAggregator,
-    signature: "aggregator()",
-  });
-  const tellorOracle = await readAddress(caller, {
-    name: "tellorCaller.tellor",
-    role: "oracle-graph",
-    to: tellorCaller,
-    signature: "tellor()",
-  });
+  const priceAggregator = await readGetterAddress(caller, "priceFeed", "oracle-graph", priceFeed, "priceAggregator()");
+  const tellorCaller = await readGetterAddress(caller, "priceFeed", "oracle-graph", priceFeed, "tellorCaller()");
+  const priceAggregatorImplementation = await readGetterAddress(
+    caller,
+    "priceAggregator",
+    "oracle-graph",
+    priceAggregator,
+    "aggregator()",
+  );
+  const tellorOracle = await readGetterAddress(caller, "tellorCaller", "oracle-graph", tellorCaller, "tellor()");
 
-  const price = await readUint(caller, {
-    name: "priceFeed.fetchPrice",
-    role: "state",
-    to: priceFeed,
-    signature: "fetchPrice()",
-  });
-  const protocolCollateral = await readUint(caller, {
-    name: "troveManager.getEntireSystemColl",
-    role: "state",
-    to: troveManager,
-    signature: "getEntireSystemColl()",
-  });
-  const protocolDebt = await readUint(caller, {
-    name: "troveManager.getEntireSystemDebt",
-    role: "state",
-    to: troveManager,
-    signature: "getEntireSystemDebt()",
-  });
-  const stabilityPoolDeposits = await readUint(caller, {
-    name: "stabilityPool.getTotalLUSDDeposits",
-    role: "state",
-    to: stabilityPool,
-    signature: "getTotalLUSDDeposits()",
-  });
-  const mcr = await readUint(caller, {
-    name: "troveManager.MCR",
-    role: "parameter",
-    to: troveManager,
-    signature: "MCR()",
-  });
-  const ccr = await readUint(caller, {
-    name: "troveManager.CCR",
-    role: "parameter",
-    to: troveManager,
-    signature: "CCR()",
-  });
+  const price = await readGetterUint(caller, "priceFeed", "state", priceFeed, "fetchPrice()");
+  const protocolCollateral = await readGetterUint(caller, "troveManager", "state", troveManager, "getEntireSystemColl()");
+  const protocolDebt = await readGetterUint(caller, "troveManager", "state", troveManager, "getEntireSystemDebt()");
+  const stabilityPoolDeposits = await readGetterUint(
+    caller,
+    "stabilityPool",
+    "state",
+    stabilityPool,
+    "getTotalLUSDDeposits()",
+  );
+  const mcr = await readGetterUint(caller, "troveManager", "parameter", troveManager, "MCR()");
+  const ccr = await readGetterUint(caller, "troveManager", "parameter", troveManager, "CCR()");
   const currentRecoveryModeRaw = await readUint(caller, {
     name: "troveManager.checkRecoveryMode",
     role: "state",
@@ -217,12 +148,7 @@ export async function measureLiquityV1ShockCoverage(
   );
 
   const positionCount = Number(
-    await readUint(caller, {
-      name: "troveManager.getTroveOwnersCount",
-      role: "enumeration",
-      to: troveManager,
-      signature: "getTroveOwnersCount()",
-    }),
+    await readGetterUint(caller, "troveManager", "enumeration", troveManager, "getTroveOwnersCount()"),
   );
   requirePass(
     checks,
@@ -231,12 +157,7 @@ export async function measureLiquityV1ShockCoverage(
     `TroveOwners count ${positionCount} is within [1, ${target.maxPositionsPerBranch}]`,
   );
   const sortedSize = Number(
-    await readUint(caller, {
-      name: "sortedTroves.getSize",
-      role: "liquidation-order",
-      to: sortedTroves,
-      signature: "getSize()",
-    }),
+    await readGetterUint(caller, "sortedTroves", "liquidation-order", sortedTroves, "getSize()"),
   );
   requirePass(
     checks,
@@ -244,18 +165,8 @@ export async function measureLiquityV1ShockCoverage(
     sortedSize === positionCount,
     `SortedTroves size ${sortedSize} equals TroveOwners count ${positionCount}`,
   );
-  const first = await readAddress(caller, {
-    name: "sortedTroves.getFirst",
-    role: "liquidation-order",
-    to: sortedTroves,
-    signature: "getFirst()",
-  });
-  const last = await readAddress(caller, {
-    name: "sortedTroves.getLast",
-    role: "liquidation-order",
-    to: sortedTroves,
-    signature: "getLast()",
-  });
+  const first = await readGetterAddress(caller, "sortedTroves", "liquidation-order", sortedTroves, "getFirst()");
+  const last = await readGetterAddress(caller, "sortedTroves", "liquidation-order", sortedTroves, "getLast()");
 
   const ownerSpecs: ShockEthCallSpec[] = Array.from({ length: positionCount }, (_, index) => ({
     name: `troveManager.owner[${index}]`,

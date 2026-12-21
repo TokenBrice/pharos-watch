@@ -276,6 +276,7 @@ jobs:
           compression-level: 0
           retention-days: 7
       - name: Open or update the sweep issue
+        id: publication
         if: always() && steps.generate.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -453,12 +454,7 @@ jobs:
           assert path.stat().st_size <= limit
           PY
 
-          issue_number=$(gh issue list --state open --search 'in:title "Safety Score curation expiry sweep" author:app/github-actions' --json number,title,author,body --jq '.[] | select(.title == "Safety Score curation expiry sweep" and .author.login == "app/github-actions" and (.body | contains("<!-- curation-expiry-sweep -->"))) | .number' | head -1)
-          if [ -n "$issue_number" ]; then
-            gh issue edit "$issue_number" --body-file "$body"
-          else
-            gh issue create --title "Safety Score curation expiry sweep" --body-file "$body"
-          fi
+          echo "body=$body" >> "$GITHUB_OUTPUT"
 
           # Fail the run, not just the issue body, when any generator broke —
           # same rationale as agent-maintenance-candidates: a green run must
@@ -467,3 +463,11 @@ jobs:
             echo "::error title=Curation sweep incomplete::See the sweep issue for command status and available output."
             exit 1
           fi
+      - name: Reconcile Safety Score curation expiry sweep issue
+        if: always() && steps.publication.outputs.body != ''
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: curation-expiry-sweep
+          title: Safety Score curation expiry sweep
+          outcome: failure
+          body-file: ${{ steps.publication.outputs.body }}

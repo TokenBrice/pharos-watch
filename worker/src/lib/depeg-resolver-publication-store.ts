@@ -879,7 +879,7 @@ async function mapReferencedPublicationManifest(
   return mapPublicationManifest({ ...row, base_payload_json: stableJsonStringifyV1(payload) });
 }
 
-export async function loadPublicationManifestByToken(
+async function loadPublicationManifestByToken(
   db: D1Database,
   snapshotToken: string,
 ): Promise<DdrPublicationManifest | null> {

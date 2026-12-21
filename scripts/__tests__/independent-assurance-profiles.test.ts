@@ -11,7 +11,8 @@ import { PROFILE as gusd } from "../lib/independent-assurance-profiles/gusd";
 import { PROFILE as myrc } from "../lib/independent-assurance-profiles/myrc";
 import { PROFILE as usdg } from "../lib/independent-assurance-profiles/usdg";
 import { PROFILE as rlusd } from "../lib/independent-assurance-profiles/rlusd";
-import { assertProfileText, prepareAssuranceExtractionText } from "../lib/independent-assurance-profiles/shared";
+import { assertProfileText, MODIFIED_OPINION_PATTERN, prepareAssuranceExtractionText } from "../lib/independent-assurance-profiles/shared";
+import { straitsxProfile } from "../lib/independent-assurance-profiles/straitsx";
 
 // Extracted layout of the October 2026 examination: two examined columns,
 // with footnote markers printed inline beside the row labels.
@@ -226,4 +227,8 @@ it("extracts AUDD November amounts above chain labels", () => {
     expect(amount(row.pattern, `${i === 1 ? "Value at Westpac " : ""}${m.liabilities[i].amount}\n${prefix}${row.label.replace(" AUDD circulation", "")}`)).toBe(m.liabilities[i].amount);
   }
   expect(audd.requiredText.find(({ label }) => label === "examined instant")!.pattern.test("11:59pm UTC on 30th November 2026")).toBe(true);
+  expect(MODIFIED_OPINION_PATTERN.test("unqualified opinion")).toBe(false);
+  for (const p of ["qualified\nopinion", "adverse  opinion", "disclaimer\nof\nopinion", "except\nfor"]) expect(MODIFIED_OPINION_PATTERN.test(p)).toBe(true);
+  expect(straitsxProfile("XSGD", "SGD", "1", "1").liabilityRows).toHaveLength(12);
+  expect(straitsxProfile("XUSD", "USD", "1", "1").liabilityRows.map((r) => r.code)).toEqual(["erc20", "bep20", "pos", "sol", "monad"]);
 });

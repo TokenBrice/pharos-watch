@@ -130,6 +130,30 @@ jobs:
           bootstrap-history: "true"
           node-modules-cache: "true"
           workspace-artifact: none
+      - name: Report oversized production files
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: |
+          python3 - <<'PYTHON'
+          import os, subprocess
+          base, head = os.environ["BASE"], os.environ["HEAD"]
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+          for path in git("diff", "--no-renames", "--diff-filter=AM", "--name-only", "-z", base, head,
+                          "--", "src/", "shared/", "functions/", "worker/src/").decode().split("\0"):
+              if not path.endswith((".ts", ".tsx", ".js", ".mjs", ".mts")) or any(
+                  token in path for token in ("/__tests__/", "/fixtures/", "/generated/", ".test.", ".test-support.")
+              ):
+                  continue
+              previous = subprocess.run(["git", "show", f"{base}:{path}"], capture_output=True)
+              before = len(previous.stdout.splitlines())
+              after = len(git("show", f"{head}:{path}").splitlines())
+              if after > 750 and after > before or after - before > 150:
+                  display = path.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                  print(f"::warning::{display} grew from {before} to {after} lines")
+          PYTHON
       - name: Classify PR changes
         id: classify
         env:
@@ -235,7 +259,8 @@ jobs:
           fi
           echo "exit-code=${budget_status}" >> "${GITHUB_OUTPUT}"
           if [[ -n "$plan_pid" ]]; then leaves+=(--leaf "plan=$plan_status"); fi
-          node scripts/ci/summarize-pr-failures.ts --record prepare --duration-ms "$(( $(date +%s%3N) - start ))" "${leaves[@]}"
+          dur=$(( $(date +%s%3N) - start ))
+          node scripts/ci/summarize-pr-failures.ts --record prepare --duration-ms "$(( dur < 0 ? 0 : dur ))" "${leaves[@]}"
 
           if [[ "${plan_status}" != "0" || "${donor_status}" != "0" || "${incident_status}" != "0" || "${new_asset_status}" != "0" ]]; then
             echo "::error::Prepare checks failed: plan=${plan_status}, donor=${donor_status}, incident-keys=${incident_status}, new-asset=${new_asset_status}"
@@ -274,8 +299,9 @@ jobs:
           export PHAROS_STATIC_RESULTS="$RUNNER_TEMP/static-results.json"
           status=0
           node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --run 2>&1 | tee "$RUNNER_TEMP/lane.log" || status=$?
+          dur=$(( $(date +%s%3N) - start ))
           node scripts/ci/summarize-pr-failures.ts --record "$PR_LANE_ID${PR_LANE_SHARD:+-$PR_LANE_SHARD}" \
-            --duration-ms "$(( $(date +%s%3N) - start ))" --exit-code "$status"
+            --duration-ms "$(( dur < 0 ? 0 : dur ))" --exit-code "$status"
           exit "$status"
       - name: Upload compact lane result
         if: ${{ always() && steps.classify.outputs.docs_only == 'true' }}

@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
+import { parseCliInteger, runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
 import { computeBlacklistAmountUsdAtEvent } from "@shared/lib/blacklist";
 import { buildBlacklistActiveRecords } from "@shared/lib/blacklist-active-records";
 import { getBlacklistConfigsForSymbolAndChain, type ContractEventConfig } from "../src/lib/blacklist-contracts";
@@ -12,9 +12,9 @@ import { tronBase58ToHex } from "../src/lib/tron-address";
 import type { BlacklistStablecoin } from "@shared/types/blacklist";
 import { BLACKLIST_CURRENT_BALANCE_WRITER_PAUSE_KEY } from "../src/lib/blacklist-current-balances";
 import { describeDestructiveOperationMode, parseDestructiveOperationArgs } from "./lib/destructive-operation-guard";
-import { parsePositiveInteger } from "./lib/kyc-rip";
 import { createWorkerD1Client, sqlString, type RemoteD1Client } from "./lib/remote-d1";
 import {
+  assertBlacklistRebuildWriterGuard,
   applyBlacklistCurrentBalanceMaintenance,
   type CurrentBalanceMaintenanceRow,
 } from "./lib/blacklist-current-balance-maintenance";
@@ -80,7 +80,6 @@ Options:
 
 type CurrentBalanceWriteRow = CurrentBalanceMaintenanceRow;
 
-type BlacklistRebuildD1Client = Pick<RemoteD1Client, "query">;
 
 
 export function parseArgs(argv: string[]): ScriptOptions {
@@ -109,10 +108,10 @@ export function parseArgs(argv: string[]): ScriptOptions {
     clearWriterPause: values["clear-writer-pause"] === true,
     concurrency: help || typeof values.concurrency !== "string"
       ? 20
-      : parsePositiveInteger(values.concurrency, "--concurrency"),
+      : parseCliInteger(values.concurrency, { name: "--concurrency", min: 1 }),
     requestsPerSecond: help || typeof values["requests-per-second"] !== "string"
       ? 8
-      : parsePositiveInteger(values["requests-per-second"], "--requests-per-second"),
+      : parseCliInteger(values["requests-per-second"], { name: "--requests-per-second", min: 1 }),
     chainId: String(values.chain ?? "tron").toLowerCase(),
     stablecoin: String(values.stablecoin ?? "USDT").toUpperCase(),
   };
@@ -158,25 +157,6 @@ export function assertBlacklistRebuildFailureRate(
   throw new Error(
     `Refusing rebuild: ${failedCount}/${activeCount} provider lookups failed (maximum ${MAX_PROVIDER_FAILURE_FRACTION * 100}%). Re-run with --force only after reviewing the failures.`,
   );
-}
-
-export function assertBlacklistRebuildWriterGuard(d1: BlacklistRebuildD1Client, nowSec = Math.floor(Date.now() / 1000)): void {
-  const pauseRows = d1.query<{ paused: number }>(
-    // SAFETY: constant key escaped via sqlString.
-    `SELECT 1 AS paused FROM cache WHERE key = ${sqlString(BLACKLIST_CURRENT_BALANCE_WRITER_PAUSE_KEY)} LIMIT 1`,
-  );
-  if (pauseRows[0]?.paused !== 1) {
-    throw new Error(
-      `Blacklist current-balance writer pause is not armed (${BLACKLIST_CURRENT_BALANCE_WRITER_PAUSE_KEY}).`,
-    );
-  }
-  const leaseRows = d1.query<{ lease_until?: number }>(
-    "SELECT lease_until FROM cron_leases WHERE job = 'sync-blacklist' LIMIT 1",
-  );
-  const leaseUntil = leaseRows[0]?.lease_until;
-  if (typeof leaseUntil === "number" && leaseUntil >= nowSec) {
-    throw new Error("sync-blacklist lease is active; aborting rebuild.");
-  }
 }
 
 export function applyCurrentBalanceRebuild(

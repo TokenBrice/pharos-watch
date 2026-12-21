@@ -27,14 +27,15 @@ function name(node) {
   return node?.name ?? node?.value;
 }
 
-const assertions = new Set(["TSAsExpression", "TSSatisfiesExpression", "TSNonNullExpression", "TSTypeAssertion"]);
+const assertions = new Set(["ChainExpression", "TSAsExpression", "TSSatisfiesExpression", "TSNonNullExpression", "TSTypeAssertion"]);
 
 function unwrap(node) {
-  while (assertions.has(node.type)) node = node.expression;
+  while (assertions.has(node?.type)) node = node.expression;
   return node;
 }
 
 function numeric(node) {
+  node = unwrap(node);
   return typeof node.value === "number" || (node.type === "BinaryExpression" && numeric(node.left) && numeric(node.right));
 }
 
@@ -132,8 +133,8 @@ export const hardRules = {
   }),
   "no-unbounded-worker-fanout": guard("Bound Worker fan-out with mapWithConcurrency.", (report) => ({
     "CallExpression[callee.object.name='Promise'][callee.property.name=/^all(Settled)?$/]"(node) {
-      const items = node.arguments[0];
-      const mapped = (item) => item?.type === "CallExpression" && property(item.callee) === "map";
+      const items = unwrap(node.arguments[0]);
+      const mapped = (item) => unwrap(item)?.type === "CallExpression" && property(unwrap(item).callee) === "map";
       if (mapped(items) || (items?.type === "ArrayExpression"
         && items.elements.some((item) => item?.type === "SpreadElement" && mapped(item.argument)))) report(node);
     },

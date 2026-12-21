@@ -1,4 +1,4 @@
-import type { CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 // The examined account total and the printed breakdown differ by MYR 0.03.
 // Keep both values; the runtime and offline reconciler share the same narrow tolerance.
@@ -42,7 +42,8 @@ export const PROFILE: CompilerProfile = {
     { label: "restricted reliance caveat", pattern: /This report is made solely to the Company[\s\S]*?We do not assume responsibility to any other person/ },
   ],
   rejectedText: [
-    { label: "unfavorable or non-assurance opinion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for|agreed-upon procedures|not an assurance engagement/i },
+    { label: "unfavorable or non-assurance opinion", pattern: MODIFIED_OPINION_PATTERN },
+    { label: "non-assurance engagement", pattern: /\b(?:agreed-upon\s+procedures|not\s+an\s+assurance\s+engagement)\b/i },
   ],
   reportedTotals: [
     { label: "asserted reserve account total", expected: "1800903.74", pattern: /^[ \t]*Total[ \t]+Malaysian[ \t]+Ringgit[ \t]+\(MYR\)[ \t]+([\d,]+\.\d{2})/m },

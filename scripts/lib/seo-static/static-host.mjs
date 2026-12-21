@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { readJsonFile } from "./inputs.mjs";
-import { getRobotsDirectives } from "./robots.mjs";
+import { getRobotsDirectives, isIndexable } from "./robots.mjs";
 import { isEvergreenImageHash } from "./runtime.mjs";
 
 const REQUIRED_STATIC_HEADER_RULES = [
@@ -288,7 +288,7 @@ export function collectNoindexHeaderRoutes(outDir) {
   const routes = [];
   for (const block of blocks) {
     const values = block.headers.get("x-robots-tag") ?? [];
-    if (values.length > 0 && getRobotsDirectives(values).has("noindex")) {
+    if (values.length > 0 && !isIndexable(values)) {
       routes.push(block.route);
     }
   }

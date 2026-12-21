@@ -1,8 +1,15 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-import { parseCliInteger, parseStrictCliArgs, runCliEntrypoint, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { buildMechanismCaptureSummary, resolveCaptureBody, summaryPathForCapture, type ResolveCaptureBodyOptions } from "../lib/mechanism-measurement/capture-summary";
+import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import {
+  buildMechanismCaptureSummary,
+  computeShockSummaryDigest,
+  parseMechanismCaptureSummary,
+  resolveCaptureBody,
+  summaryPathForCapture,
+  type ResolveCaptureBodyOptions,
+} from "../lib/mechanism-measurement/capture-summary";
 import { fetchBlockByNumber, pinBlock } from "../lib/mechanism-measurement/core";
 import { JournaledShockCaller, ReplayShockCaller } from "../lib/mechanism-measurement/shock-journal";
 import { measureConfiguredShockCoverageTarget } from "../lib/mechanism-measurement/shock-measure";
@@ -14,7 +21,6 @@ import {
   SHOCK_COVERAGE_TARGETS,
   type ShockCoverageTarget,
 } from "../lib/mechanism-measurement/shock-targets";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
 const DEFAULT_OUT_DIR = "shared/data/safety-score-v9/mechanism-measurements";
 
@@ -193,6 +199,27 @@ function assertExistingMeasurement(outPath: string, evidence: ShockCoverageEvide
   }
 }
 
+function assertExistingSummaryMatches(summaryPath: string, serialized: string, outPath: string): void {
+  const existing = parseMechanismCaptureSummary(JSON.parse(readFileSync(summaryPath, "utf8")), summaryPath);
+  const candidate = buildMechanismCaptureSummary(Buffer.from(serialized, "utf8"), outPath, process.cwd());
+  if (computeShockSummaryDigest(existing.summary) !== computeShockSummaryDigest(candidate.summary)) {
+    throw new Error(`Evidence summary ${summaryPath} exists with a different measurement; refusing to overwrite`);
+  }
+}
+
+function usesLegacyRateProviderCodePinMode(recorded: ShockCoverageEvidenceV1): boolean {
+  if (recorded.family !== "liquity-v2-shock-v1") return false;
+  const rateProviderBranches = recorded.branches.filter((branch) => branch.contracts.rateProvider !== null);
+  if (rateProviderBranches.length === 0) return false;
+  const pinNames = new Set(recorded.codePins.map((pin) => pin.name));
+  return rateProviderBranches.every(
+    (branch) =>
+      branch.contracts.rateProvider === branch.contracts.collateralToken &&
+      !pinNames.has(`rate-provider-${branch.branchIndex}`) &&
+      pinNames.has(`collateral-token-${branch.branchIndex}`),
+  );
+}
+
 /**
  * Only compact summaries are committed (raw bodies move to R2 later in the
  * refresh), and the attestation and registry generators discover journals
@@ -213,7 +240,9 @@ export async function replayEvidence(path: string, options: ResolveCaptureBodyOp
 
   const caller = new ReplayShockCaller(recorded.calls, recorded.codePins);
   const recomputed = ShockCoverageEvidenceV1Schema.parse(
-    await measureConfiguredShockCoverageTarget(caller, target, recorded.block, recorded.rpcUrl),
+    await measureConfiguredShockCoverageTarget(caller, target, recorded.block, recorded.rpcUrl, {
+      legacyOmitRedundantRateProviderCodePins: usesLegacyRateProviderCodePinMode(recorded),
+    }),
   );
   caller.assertExhausted();
   if (JSON.stringify(recomputed) !== JSON.stringify(recorded)) {
@@ -248,6 +277,12 @@ async function measureTarget(options: CliOptions, assetId: string): Promise<void
         join(options.outDir, evidence.assetId, `${date}-block-${evidence.block.number}-shock-coverage.json`),
       );
       const serialized = `${JSON.stringify(evidence, null, 2)}\n`;
+      const summaryPath = summaryPathForCapture(outPath);
+      if (existsSync(summaryPath) && !existsSync(outPath)) {
+        assertExistingSummaryMatches(summaryPath, serialized, outPath);
+        console.log(`[shock-coverage] ${assetId}: identical measurement summary already recorded at ${summaryPath}`);
+        return;
+      }
 
       mkdirSync(dirname(outPath), { recursive: true });
       try {
@@ -255,7 +290,8 @@ async function measureTarget(options: CliOptions, assetId: string): Promise<void
       } catch (error) {
         if (!(error && typeof error === "object" && "code" in error && error.code === "EEXIST")) throw error;
         assertExistingMeasurement(outPath, evidence);
-        writeCaptureSummary(outPath);
+        if (existsSync(summaryPath)) assertExistingSummaryMatches(summaryPath, serialized, outPath);
+        else writeCaptureSummary(outPath);
         console.log(`[shock-coverage] ${assetId}: identical measurement already recorded at ${outPath}`);
         return;
       }
@@ -280,7 +316,7 @@ async function measureTarget(options: CliOptions, assetId: string): Promise<void
   );
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) void runCliEntrypoint(
+runDirectCli(import.meta.url,
   async () => {
     const options = parseOptions(process.argv.slice(2));
     if (!options) return;

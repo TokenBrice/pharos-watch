@@ -1,18 +1,16 @@
 import { getDepegThresholdBps } from "../../../src/lib/depeg-threshold-policy";
 import type { DepegRow } from "../../../src/lib/depeg-helpers";
-import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import type { PsiDepegEventRow } from "../../../src/lib/psi-recompute";
-import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { formatDuration, formatPrice } from "@shared/lib/format";
 import { DEPEG_CLAIM_RETRACTED_REASON } from "@shared/types/tape-event-constants";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
 import { severityForDepegOpened } from "../../../src/lib/tape-event-helpers";
 import { admittedDepegRecoveryAt } from "../../../src/lib/tape-projectors/depeg";
+import { addAffectedDays, getDeviationSignal } from "./shared";
 
 const SYNTHETIC_SPLIT_MAX_GAP_SEC = 30 * 60;
 const SYNTHETIC_SPLIT_RECOVERY_BAR_BPS = 50;
 const SYNTHETIC_SPLIT_RESUME_MIN_BPS = 500;
-const DAY_SECONDS = 24 * 60 * 60;
 
 export interface SyntheticSplitRepairSummary {
   stablecoinId: string;
@@ -33,18 +31,6 @@ export interface SyntheticSplitMutationPlan {
   affectedDays: Set<number>;
   summaries: SyntheticSplitRepairSummary[];
   repairedEventCount: number;
-}
-
-function addAffectedDays(affectedDays: Set<number>, startedAt: number, endedAt: number): void {
-  const startDay = bucketUnixSecondsToUtcDay(startedAt);
-  const endDay = bucketUnixSecondsToUtcDay(endedAt);
-  for (let day = startDay; day <= endDay; day += DAY_SECONDS) {
-    affectedDays.add(day);
-  }
-}
-
-function getDeviationSignal(price: number | null | undefined, pegReference: number) {
-  return price == null ? null : deriveDepegSignal(price, pegReference);
 }
 
 function isSyntheticSplitPair(previous: DepegRow, next: DepegRow): boolean {

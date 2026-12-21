@@ -1476,7 +1476,6 @@
         "next.config.ts",
         "eslint.config.mjs",
         "eslint.typed.config.mjs",
-        "scripts/lib/eslint-architecture-rules.mjs",
         "scripts/lib/eslint-rules/**",
         "scripts/lib/agent-harness-dirs.mjs",
         "scripts/lib/script-catalog-manifest.mjs",

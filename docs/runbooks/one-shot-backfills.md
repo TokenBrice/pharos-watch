@@ -155,7 +155,7 @@ Protocol-TVL fallback additionally requires a commodity peg and a dedicated toke
 | `startDay`                      | `integer \| ISO date (YYYY-MM-DD)` | —       | Lower bound for UTC daily rows written                                                    |
 | `endDay`                        | `integer \| ISO date (YYYY-MM-DD)` | —       | Upper bound for UTC daily rows written; future values clamp to the last completed UTC day |
 | `windowDays`                    | `integer`                          | `30` when windowed | Window size (`1`–`90`); explicit values persist through cursors. Omitting all window/cursor/date parameters processes unbounded history. |
-| `cursor`                        | `string`                           | —       | Opaque continuation cursor; cursor-only requests resume the stored window size, while an explicit `windowDays` overrides and persists a new size |
+| `cursor`                        | `string`                           | —       | Opaque continuation cursor pinned to the original coin selection; cursor-only requests resume the stored coin scope and window size (conflicting coin/batch flags or legacy cursors reject with 400), while an explicit `windowDays` overrides and persists a new size |
 
 ## backfill-stability-index
 

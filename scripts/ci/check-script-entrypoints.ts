@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { existsSync, readFileSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { dirname, extname, relative, resolve } from "node:path";
 import { reportViolations } from "../lib/report-violations.mts";
 import { collectSourceFilesUnderRoots } from "../lib/source-files.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
@@ -39,7 +39,7 @@ const NODE_FLAGS_WITH_VALUE = [
 // deliberately excluded: a documentation row describes a script, it does not
 // keep it reachable, and doc mentions were what let a batch of never-executed
 // checks survive as orphans.
-const REVERSE_ENTRYPOINT_DIRS = ["scripts/maintenance", "scripts/ci", "scripts/build-data", ".github/scripts"];
+const REVERSE_ENTRYPOINT_DIRS = ["scripts/maintenance", "scripts/ci", "scripts/build-data", ".github/scripts", "worker/scripts"];
 const REVERSE_ENTRYPOINT_EXTENSIONS = new Set([".mjs", ".js", ".ts", ".mts"]);
 const REVERSE_REFERENCE_ROOTS = [...TOOL_ROOTS, "package.json", ".github"];
 // Reviewed data artifacts (the multi-MB curation ledger and its segments) cite
@@ -47,6 +47,21 @@ const REVERSE_REFERENCE_ROOTS = [...TOOL_ROOTS, "package.json", ".github"];
 // is the bulk of this check's I/O.
 const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [".github/artifacts/", "scripts/lib/cli-argv-policy.mjs", "scripts/lib/script-catalog-manifest.mjs"];
 const REVERSE_REFERENCE_EXTENSIONS = new Set([".md", ".mjs", ".js", ".ts", ".mts", ".tsx", ".json", ".yml", ".yaml"]);
+// Standalone operator CLIs under worker/scripts/ intentionally kept off
+// package.json (destructive/one-off runbook tools). Every entry must exist on
+// disk and remain documented under docs/; any new unreferenced worker/scripts/
+// entrypoint still fails the reverse check.
+const MANUAL_OPERATOR_WORKER_SCRIPTS = new Set([
+  "worker/scripts/export-safety-score-capture-archive.ts",
+  "worker/scripts/rebuild-blacklist-current-balances.ts",
+  "worker/scripts/reconcile-blacklist-current-balances-from-kyc-rip.ts",
+  "worker/scripts/reconcile-blacklist-events-from-kyc-rip.ts",
+  "worker/scripts/reconcile-night-watch-blacklist.ts",
+  "worker/scripts/record-depeg-input-corruption.ts",
+  "worker/scripts/replay-blacklist-config-history.ts",
+  "worker/scripts/safety-score-movement-ledger.ts",
+  "worker/scripts/yield-history-cleanup.ts",
+]);
 
 
 function isTestPath(path: string): boolean {
@@ -110,6 +125,8 @@ export function collectScriptEntrypoints(content: string, { allowLineBreaks = fa
         }
       }
 
+      const quote = content[pathStart];
+      if (quote === "'" || quote === '"') pathStart += 1;
       const hasRepoScriptPrefix = ["scripts/", ".github/scripts/", "worker/scripts/"].some((prefix) =>
         content.startsWith(prefix, pathStart),
       );
@@ -119,7 +136,9 @@ export function collectScriptEntrypoints(content: string, { allowLineBreaks = fa
       }
 
       let pathEnd = pathStart;
-      while (pathEnd < content.length && !SCRIPT_PATH_TERMINATORS.has(content[pathEnd] ?? "")) {
+      while (pathEnd < content.length && (quote === "'" || quote === '"'
+        ? content[pathEnd] !== quote && content[pathEnd] !== "\n"
+        : !SCRIPT_PATH_TERMINATORS.has(content[pathEnd] ?? ""))) {
         pathEnd += 1;
       }
 
@@ -131,7 +150,10 @@ export function collectScriptEntrypoints(content: string, { allowLineBreaks = fa
   return [...new Set(entrypoints)];
 }
 
-export function collectScriptEntrypointErrors({ root = process.cwd() }: { root?: string } = {}): { errors: string[]; scannedFileCount: number } {
+export function collectScriptEntrypointErrors({
+  root = process.cwd(),
+  manualOperatorWorkerScripts = resolve(root) === resolve(process.cwd()) ? MANUAL_OPERATOR_WORKER_SCRIPTS : new Set<string>(),
+}: { root?: string; manualOperatorWorkerScripts?: ReadonlySet<string> } = {}): { errors: string[]; scannedFileCount: number } {
   const files = collectSourceFilesUnderRoots(SCAN_ROOTS, root, {
     extensions: SOURCE_EXTENSIONS,
     excludedDirs: SKIP_DIRS,
@@ -178,11 +200,32 @@ export function collectScriptEntrypointErrors({ root = process.cwd() }: { root?:
     .filter((file) => !isTestPath(file) && !REVERSE_REFERENCE_EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix)))
     .map((file) => ({ file, content: readFileSync(resolve(root, file), "utf8") }));
 
+  const docContents = files
+    .filter((file) => file.startsWith("docs/"))
+    .map((file) => readFileSync(resolve(root, file), "utf8"));
+  for (const manualScript of manualOperatorWorkerScripts) {
+    if (!existsSync(resolve(root, manualScript))) {
+      errors.push(`${manualScript}: listed in MANUAL_OPERATOR_WORKER_SCRIPTS but missing on disk`);
+    } else if (!docContents.some((content) => content.includes(manualScript))) {
+      errors.push(`${manualScript}: listed in MANUAL_OPERATOR_WORKER_SCRIPTS but not documented in docs/`);
+    }
+  }
+
   for (const relPath of reverseCandidates) {
     if (isTestPath(relPath) || /\.d\.[cm]?ts$/.test(relPath)) continue;
+    if (manualOperatorWorkerScripts.has(relPath)) continue;
+    if (relPath.startsWith("worker/scripts/") && (relPath.includes("/lib/") || (relPath.slice("worker/scripts/".length).includes("/")
+      && !/runDirectCli\(|isDirectRun\(|^#!/m.test(readFileSync(resolve(root, relPath), "utf8"))))) continue;
     const bare = relPath.replace(/\.(mjs|js|ts|mts)$/, "");
     const referenced = referenceContents.some(
-      ({ file, content }) => file !== relPath && (content.includes(relPath) || content.includes(bare)),
+      ({ file, content }) => {
+        if (file === relPath) return false;
+        if (content.includes(relPath) || content.includes(bare)) return true;
+        const path = relative(dirname(file), bare).replaceAll("\\", "/");
+        const specifier = path.startsWith(".") ? path : "./" + path;
+        return [specifier, specifier + extname(relPath)].some((value) =>
+          content.includes(`"${value}"`) || content.includes(`'${value}'`));
+      },
     );
     if (!referenced) {
       errors.push(`${relPath}: unreferenced script — wire it into package.json/CI or delete it`);

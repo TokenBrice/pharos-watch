@@ -55,8 +55,10 @@ describe("curation sweep executable workflow contract", () => {
     expect(sentinels.run).toContain("--markdown agents/sweep/sentinel-resolutions.md");
     expect(collect.env?.sentinels_status).toBe("${{ steps.sentinels.outputs.status || '1' }}");
     expect(collect.run).toContain('echo "sentinels_status=$sentinels_status"');
-    const issue = steps.find((step) => step.run?.includes('gh issue edit'))!;
+    const issue = steps.find((step) => step.id === "publication")!;
+    const upsert = steps.find((step) => step.uses === "$/.github/actions/upsert-incident-issue")!;
     expect(issue.run).toContain("Curation sweep incomplete");
+    expect(upsert.with).toMatchObject({ key: "curation-expiry-sweep", "body-file": "${{ steps.publication.outputs.body }}" });
     // The sweep is process-only: a green run never writes the ledger or the repo.
     expect(issue.run).not.toContain("git push");
     expect(issue.run).not.toContain("gh pr merge");
@@ -111,9 +113,12 @@ describe("curation sweep executable workflow contract", () => {
       name: "curation-replay-raw", path: "agents/curation-replay-raw.tar.gz", "compression-level": 0, "retention-days": 7,
     });
     for (const step of [upload, raw]) expect(step.if).toContain("always()");
-    const issue = steps.find((step) => step.run?.includes("gh issue edit"))!;
+    const issue = steps.find((step) => step.id === "publication")!;
+    const upsert = steps.find((step) => step.uses === "$/.github/actions/upsert-incident-issue")!;
     expect(steps.indexOf(upload)).toBeLessThan(steps.indexOf(issue));
+    expect(steps.indexOf(issue)).toBeLessThan(steps.indexOf(upsert));
     expect(issue.if).toBe("always() && steps.generate.outcome == 'success'");
+    expect(upsert.if).toBe("always() && steps.publication.outputs.body != ''");
     expect(issue.env?.SNAPSHOT_URL).toBe("${{ steps.snapshots.outputs.artifact-url }}");
     expect(issue.env?.SNAPSHOT_STATUS).toBe("${{ steps.snapshots.outcome }}");
     expect(issue.env?.RAW_URL).toBe("${{ steps.raw.outputs.artifact-url }}");
@@ -175,12 +180,10 @@ describe("curation sweep executable workflow contract", () => {
       }
       const compact = spawnSync("bash", ["-c", stepRun("compact")], { cwd: dir, encoding: "utf8" });
       expect(compact.status, compact.stderr).toBe(0);
-      const ghPath = join(dir, "gh");
-      writeFileSync(ghPath, '#!/bin/bash\nif [ "$2" = list ]; then echo 945; else cp "$5" "$PUBLISHED_BODY"; fi\n');
-      chmodSync(ghPath, 0o755);
-      const result = spawnSync("bash", ["-c", steps.find((step) => step.run?.includes("gh issue edit"))!.run!], {
+      const outputPath = join(dir, "github-output");
+      const result = spawnSync("bash", ["-c", stepRun("publication")], {
         cwd: dir, encoding: "utf8", env: {
-          ...process.env, PATH: `${dir}:${process.env.PATH}`, PUBLISHED_BODY: join(dir, "published.md"),
+          ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: outputPath,
           GITHUB_SHA: "test-sha", GITHUB_RUN_ID: "1", GITHUB_RUN_ATTEMPT: "1",
           GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "example/pharos",
           SNAPSHOT_URL: "https://github.com/example/pharos/actions/runs/1/artifacts/2", SNAPSHOT_STATUS: "success",
@@ -191,7 +194,14 @@ describe("curation sweep executable workflow contract", () => {
         },
       });
       expect(result.stderr).toBe("");
-      return { status: result.status, body: readFileSync(join(dir, "published.md"), "utf8") };
+      const bodyLine = readFileSync(outputPath, "utf8").split("\n").find((line) => line.startsWith("body="));
+      const bodyFile = bodyLine?.slice("body=".length);
+      if (!bodyFile) throw new Error("Missing body output from publication step");
+      try {
+        return { status: result.status, body: readFileSync(bodyFile, "utf8") };
+      } finally {
+        rmSync(bodyFile, { force: true });
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

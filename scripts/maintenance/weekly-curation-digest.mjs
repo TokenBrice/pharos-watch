@@ -284,7 +284,7 @@ export function analyzeAnnotationQueue(queueText, curatedTimestamps, generation,
     warnings.push(`queue length ${rowCount} exceeds ${QUEUE_WARN_ROW_THRESHOLD}-row threshold`);
   }
   if (oldestDate) {
-    const age = daysBetween(oldestDate, todayIso());
+    const age = daysBetween(oldestDate, new Date(nowMs).toISOString().slice(0, 10));
     if (age != null && age > QUEUE_WARN_AGE_DAYS) {
       warnings.push(`oldest row is ${age} days old (>${QUEUE_WARN_AGE_DAYS}d)`);
     }
@@ -296,7 +296,9 @@ export function analyzeAnnotationQueue(queueText, curatedTimestamps, generation,
   const ageDays = generation.generatedAt ? Math.floor((nowMs - generation.generatedAtMs) / DAY_MS) : null;
   if (!generation.generatedAt) {
     problems.push({ label: "UNKNOWN", detail: `generation unverifiable (${generation.reason})` });
-  } else if (ageDays > QUEUE_FRESHNESS_BUDGET_DAYS) {
+  } else if (generation.generatedAtMs > nowMs) {
+    problems.push({ label: "INVALID", detail: `generation ${generation.generatedAt} is in the future` });
+  } else if (nowMs - generation.generatedAtMs > QUEUE_FRESHNESS_BUDGET_DAYS * DAY_MS) {
     problems.push({ label: "STALE", detail: `generation ${generation.generatedAt} is ${ageDays}d old (>${QUEUE_FRESHNESS_BUDGET_DAYS}d budget)` });
   }
   if (generation.generatedAt && generation.collection === "degraded") {

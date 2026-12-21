@@ -1,4 +1,4 @@
-import { type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 // Brazilian decimal format: dot thousands separators, comma decimal separator
 // (e.g. "R$ 231.887.240,50" = 231887240.50).
@@ -54,7 +54,8 @@ export const PROFILE: CompilerProfile = {
     { label: "no exceptions finding", pattern: /não identificamos exceções/i },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for|ressalva|opinião adversa|abstenção de opinião/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
+    { label: "Portuguese modified conclusion", pattern: /\bressalva\b|opinião\s+adversa|abstenção\s+de\s+opinião/i },
   ],
   reportedTotals: [
     { label: "BRLV circulation total", expected: "371246557.74", pattern: new RegExp(`Tokens em circulação\\s+R\\$\\s*${BRL_AMOUNT}`) },

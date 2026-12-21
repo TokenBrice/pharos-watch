@@ -149,7 +149,7 @@ describe("yield-history-cleanup", () => {
       const dependencies = { printJson: vi.fn() };
       if (!pause || leaseDelta >= 0) {
         const reason = pause ? /lease is active/ : /pause guard is not armed/;
-        await expect(runYieldHistoryCleanupCli(executeArgs, dependencies)).rejects.toThrow(reason);
+        await expect(runYieldHistoryCleanupCli([...executeArgs, "--export", restorePath], dependencies)).rejects.toThrow(reason);
         expect(readAllRows(path)).toEqual(before.hourly);
         await expect(runYieldHistoryCleanupCli([...executeArgs, "--restore", restorePath], dependencies)).rejects.toThrow(reason);
         expect(readHistory(path)).toEqual(before);
@@ -158,7 +158,7 @@ describe("yield-history-cleanup", () => {
         const exported = parseYieldHistoryCleanupArtifact(JSON.parse(readFileSync(restorePath, "utf8")));
         expect(exported.hourlyRows).toEqual(artifact.hourlyRows);
         expect(exported.dailyRows).toEqual(artifact.dailyRows);
-        await runYieldHistoryCleanupCli(executeArgs, dependencies);
+        await runYieldHistoryCleanupCli([...executeArgs, "--export", restorePath], dependencies);
         expect(readAllRows(path)).toEqual(before.hourly.filter((row) =>
           row.stablecoin_id === "susde-ethena" || row.source_key === "unrelated-pool"));
         await runYieldHistoryCleanupCli([...executeArgs, "--restore", restorePath], dependencies);
@@ -189,7 +189,7 @@ describe("yield-history-cleanup", () => {
           : { success: true, results: sqlite.prepare(sql).all() }]);
       });
       vi.mocked(createWorkerD1Client).mockReturnValue({ ...createD1Client("stablecoin-db"), executeStatements });
-      for (const operation of [executeArgs, [...executeArgs, "--restore", restorePath]]) {
+      for (const operation of [[...executeArgs, "--export", restorePath], [...executeArgs, "--restore", restorePath]]) {
         await expect(runYieldHistoryCleanupCli(operation, { printJson: vi.fn() })).rejects.toThrow("lease read unavailable");
       }
       expect(executeStatements).not.toHaveBeenCalled();
@@ -197,6 +197,40 @@ describe("yield-history-cleanup", () => {
     } finally {
       sqlite.close();
     }
+  });
+
+  it("refuses remote cleanup without an export artifact before any remote D1 read", async () => {
+    const client = { ...createD1Client("stablecoin-db"), query: vi.fn(() => []), executeStatements: vi.fn() };
+    vi.mocked(createWorkerD1Client).mockReturnValue(client);
+    await expect(runYieldHistoryCleanupCli(executeArgs, { printJson: vi.fn() }))
+      .rejects.toThrow("Remote cleanup requires --export <artifact> before --execute");
+    expect(createWorkerD1Client).not.toHaveBeenCalled();
+    expect(client.query).not.toHaveBeenCalled();
+    expect(client.executeStatements).not.toHaveBeenCalled();
+  });
+
+  it("rejects restore artifacts holding unrelated identities or duplicate tier rows before any write", async () => {
+    const path = createSeededDb();
+    const before = readHistory(path);
+    const artifact = cleanupArtifact(path);
+    const unrelated = { ...artifact.hourlyRows[0]!, stablecoin_id: "unrelated", source_key: "unrelated" };
+    const foreignSource = { ...artifact.hourlyRows[0]!, source_key: "not-handed-off" };
+    for (const [hourlyRows, reason] of [
+      [[...artifact.hourlyRows, unrelated], /outside the yield-history ownership handoffs/],
+      [[...artifact.hourlyRows, foreignSource], /outside the yield-history ownership handoffs/],
+      [[...artifact.hourlyRows, artifact.hourlyRows[0]!], /hourly row identity .* is duplicated/],
+    ] as const) {
+      expect(() => parseYieldHistoryCleanupArtifact({ ...artifact, hourlyRows, hourlyRowCount: hourlyRows.length })).toThrow(reason);
+    }
+    expect(() => parseYieldHistoryCleanupArtifact({
+      ...artifact, dailyRows: [...artifact.dailyRows, artifact.dailyRows[0]!], dailyRowCount: artifact.dailyRowCount + 1,
+    })).toThrow(/daily row identity .* is duplicated/);
+    const restorePath = path.replace("test.sqlite", "unrelated.json");
+    writeFileSync(restorePath, JSON.stringify({ ...artifact, hourlyRows: [...artifact.hourlyRows, unrelated], hourlyRowCount: artifact.hourlyRowCount + 1 }));
+    await expect(runYieldHistoryCleanupCli(["--sqlite", path, "--restore", restorePath, "--execute"], { printJson: vi.fn() })).rejects.toThrow(/outside/);
+    await expect(runYieldHistoryCleanupCli(["--restore", restorePath, ...executeArgs], { printJson: vi.fn() })).rejects.toThrow(/outside/);
+    expect(readHistory(path)).toEqual(before);
+    expect(createWorkerD1Client).not.toHaveBeenCalled();
   });
 
   it("parses destructive mode through the shared guard with remote dry-run as the default", () => {

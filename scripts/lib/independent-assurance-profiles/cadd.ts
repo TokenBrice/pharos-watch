@@ -1,4 +1,4 @@
-import { type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 // Use the later of the two examined instants in the signed report.
 export const PROFILE: CompilerProfile = {
@@ -31,7 +31,7 @@ export const PROFILE: CompilerProfile = {
     { label: "circulation spans Base, Solana, Arc, Tempo and Ethereum", pattern: /Base, Solana, Arc,\s+Tempo and Ethereum chains/i },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
     // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump.

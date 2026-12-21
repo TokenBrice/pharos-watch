@@ -7,17 +7,30 @@ type Client = {
 };
 
 const SQL_TOKEN = /'(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`|\[[^\]]*\]|--[^\n]*|\/\*[\s\S]*?\*\/|\?(\d*)/g;
+// SQLite CTE bodies are always SELECT/VALUES, so a DML keyword in a WITH statement is its outer write.
+const DML_BODY = /\b(?:INSERT\s+OR\s+(?:ROLLBACK|ABORT|REPLACE|FAIL|IGNORE)\s+INTO|INSERT\s+INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\b/i;
+
+/** Strip only code-external tokens; INSERT ... SELECT is still a write. */
+function statementCode(sql: string): string {
+  return sql.replace(SQL_TOKEN, (token) => token.startsWith("?") ? token : " ").trim().replace(/;$/, "").trim();
+}
+
+function isWriteStatement(code: string): boolean {
+  return /^(INSERT|UPDATE|DELETE|REPLACE|CREATE|DROP|ALTER)\b/i.test(code) || (/^WITH\b/i.test(code) && DML_BODY.test(code));
+}
+
+function isDmlStatement(code: string): boolean {
+  return /^(INSERT|UPDATE|DELETE|REPLACE)\b/i.test(code) || (/^WITH\b/i.test(code) && DML_BODY.test(code));
+}
 
 function writeSql(sql: string): { rendered: string; dml: boolean } {
-  // Strip only code-external tokens; INSERT ... SELECT is still a write.
   const tokens = sql.replace(SQL_TOKEN, (token) => token.startsWith("?") ? token : " ").trim();
   const code = tokens.replace(/;$/, "").trim();
-  if (!/^(INSERT|UPDATE|DELETE|REPLACE|CREATE|DROP|ALTER)\b/i.test(code) ||
-      /\bRETURNING\b/i.test(code) || code.includes(";")) {
+  if (!isWriteStatement(code) || /\bRETURNING\b/i.test(code) || code.includes(";")) {
     throw new Error("backfill-d1-batch-requires-nonreturning-writes");
   }
   // A newline terminates trailing -- comments before appending a receipt.
-  return { rendered: `${sql}\n${tokens.endsWith(";") ? "" : ";"}`, dml: /^(INSERT|UPDATE|DELETE|REPLACE)\b/i.test(code) };
+  return { rendered: `${sql}\n${tokens.endsWith(";") ? "" : ";"}`, dml: isDmlStatement(code) };
 }
 
 /** Render D1 positional bindings without treating quoted/commented question marks as parameters. */
@@ -83,8 +96,9 @@ export function createBackfillDatabase(client: Client, options: {
       return text();
     });
     const reads = texts.map((text) => {
-      const code = text.replace(SQL_TOKEN, (token) => token.startsWith("?") ? token : " ").trim().replace(/;$/, "").trim();
-      return /^SELECT\b/i.test(code) && !code.includes(";");
+      const code = statementCode(text);
+      // A WITH ... SELECT probe (TAPE projectors) is a read; a CTE leading a write is not.
+      return /^(SELECT|WITH)\b/i.test(code) && !isWriteStatement(code) && !code.includes(";");
     });
     // TAPE static projectors probe count/rows together. Keep reads on the query
     // API even in an import-enabled job; never import a mixed read/write batch.

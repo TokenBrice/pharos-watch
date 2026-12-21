@@ -8,6 +8,7 @@ import { CaseStudyContentSchema, MethodologyContentSchema, WeeklyContentSchema }
 import type { CaseStudy, MethodologyChangelogDetailBlock, SummaryHref } from "@shared/types/editorial-content";
 import { buildPrStaticCheckPlan, STRUCTURAL_CHECKS } from "../maintenance/run-pr-static-checks";
 import { validateMethodologyVersion } from "../lib/editorial-content";
+import { buildMethodologyVersionArtifacts, deriveMethodologyVersions } from "../build-data/generate-methodology-versions";
 import { checkEditorialContent } from "../ci/check-editorial-content";
 import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
 import { withTempRepo } from "./helpers/test-state";
@@ -39,6 +40,8 @@ describe("methodology declaration validation", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+    for (const a of buildMethodologyVersionArtifacts()) expect(readFileSync(a.path, "utf8")).toBe(a.contents);
+    withTempRepo("mv", { "shared/data/methodology-changelogs/pricing-pipeline/v1.json": '[{"version":"1.0","effectiveAt":1},{"version":"1.0","effectiveAt":2}]' }, (d) => expect(() => deriveMethodologyVersions(d)).toThrow(/duplicate/));
   });
 });
 

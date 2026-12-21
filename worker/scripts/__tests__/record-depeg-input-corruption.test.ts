@@ -38,18 +38,21 @@ const importEnvelope = [{ results: [{ "Total queries executed": 6, "Rows read": 
   finalBookmark: "fixture-bookmark", meta: { rows_read: 20, rows_written: 8, duration: 1, size_after: 1_000_000 } }];
 const progressPrefixedImport = `\u251c Checking if file needs uploading\n\u2502\n${JSON.stringify(importEnvelope, null, 2)}\n`;
 
+const confirmation = ["--confirm", "record-depeg-input-corruption"];
+
 describe("sealed input-corruption operator", () => {
   it("defaults to offline dry run and requires explicit remote opt-in for apply", () => {
     expect(parseInputCorruptionArgs(cli)).toMatchObject({ apply: false, input: { eventId: 1 } });
-    expect(() => parseInputCorruptionArgs([...cli, "--apply"])).toThrow("explicit --remote");
-    expect(parseInputCorruptionArgs([...cli, "--apply", "--remote"]).apply).toBe(true);
-    expect(() => parseInputCorruptionArgs(["--apply", "--remote"])).toThrow("--event-id is required");
+    expect(() => parseInputCorruptionArgs([...cli, "--apply", ...confirmation])).toThrow("explicit --remote");
+    expect(() => parseInputCorruptionArgs([...cli, "--apply", "--remote"])).toThrow("--confirm");
+    expect(parseInputCorruptionArgs([...cli, "--apply", "--remote", ...confirmation]).apply).toBe(true);
+    expect(() => parseInputCorruptionArgs(["--apply", "--remote", ...confirmation])).toThrow("--event-id is required");
     expect(() => parseInputCorruptionArgs([...cli, "--local"])).toThrow();
   });
 
   it("uses strict singleton options and supports help without reading evidence", async () => {
     expect(() => parseInputCorruptionArgs([...cli, "--event-id", "2"])).toThrow("--event-id may only be specified once");
-    expect(() => parseInputCorruptionArgs([...cli, "--apply", "--apply", "--remote"])).toThrow("--apply may only be specified once");
+    expect(() => parseInputCorruptionArgs([...cli, "--apply", "--apply", "--remote", ...confirmation])).toThrow("--apply may only be specified once");
     expect(() => parseInputCorruptionArgs([...cli, "unexpected"])).toThrow();
     expect(parseInputCorruptionArgs(["-h"])).toEqual({ help: true, apply: false, input: null });
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -85,7 +88,7 @@ describe("sealed input-corruption operator", () => {
       expect(output).toMatchObject({ dryRun: true, verdict: "disputed", reason: "input_corruption" });
       expect(output.statements).toEqual(buildInputCorruptionPlan({ ...base, evidencePath: path, evidenceSha256: output.evidenceSha256, createdAt: output.createdAt }).statements);
       vi.spyOn(FROZEN_IDS, "has").mockImplementation(() => { throw new Error("Frozen registry unavailable"); });
-      await expect(main([...args, "--apply", "--remote"])).rejects.toThrow("Frozen registry unavailable");
+      await expect(main([...args, "--apply", "--remote", ...confirmation])).rejects.toThrow("Frozen registry unavailable");
       expect(createRemoteD1Client).not.toHaveBeenCalled();
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
@@ -106,7 +109,7 @@ describe("sealed input-corruption operator", () => {
     const dir = mkdtempSync(join(tmpdir(), "depeg-erratum-apply-test-"));
     const path = join(dir, "evidence.json");
     writeFileSync(path, '{"finding":"mixed units"}');
-    const args = [...cli, "--apply", "--remote"];
+    const args = [...cli, "--apply", "--remote", ...confirmation];
     args[args.indexOf("--reviewed-evidence") + 1] = path;
     args[args.indexOf("--incident-key") + 1] = incident.incidentKey;
     args[args.indexOf("--prediction-id") + 1] = String(prediction.id);

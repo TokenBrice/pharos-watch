@@ -38,8 +38,9 @@ import {
   writeFileResolved,
 } from "../lib/cli-args.mjs";
 import { createR2MeasurementsClient } from "../lib/r2-measurements-client";
-import { R2ObjectExistsError, type R2ObjectClient, type R2PutOptions } from "../lib/r2-object-client";
-import { createD1Client, decodeD1Envelopes, type D1Client } from "../lib/remote-d1";
+import type { R2ObjectClient, R2PutOptions } from "../lib/r2-object-client";
+import { selectSingleD1Statement, putImmutableVerified } from "./archive-storage";
+import { createD1Client, type D1Client } from "../lib/remote-d1";
 import { loadPerCoinStablecoinEntries } from "../lib/stablecoin-catalog-sources";
 import { fetchWithRetry } from "../lib/sync-from-api";
 
@@ -485,23 +486,13 @@ export async function sealArchiveObject(
   const safeKey = assertValidationArchiveKey(key);
   const { allowIdenticalReuse = false, ...putOptions } = options;
   const expectedSha256 = sha256Hex(body);
-  try {
-    await client.put(safeKey, body, { ...putOptions, ifNoneMatch: "*" });
-    return { r2Key: safeKey, sha256: expectedSha256, bytes: body.byteLength, reused: false };
-  } catch (error) {
-    if (!(error instanceof R2ObjectExistsError) || !allowIdenticalReuse) throw error;
-    const existing = await client.get(safeKey);
-    if (existing === null) {
-      throw new Error(`R2 collision on ${safeKey} but verification GET returned null`);
-    }
-    const actualSha256 = sha256Hex(existing);
-    if (existing.byteLength !== body.byteLength || actualSha256 !== expectedSha256) {
-      throw new Error(
-        `Existing R2 payload mismatch on ${safeKey}: expected ${body.byteLength}B/${expectedSha256}, got ${existing.byteLength}B/${actualSha256}`,
-      );
-    }
-    return { r2Key: safeKey, sha256: expectedSha256, bytes: body.byteLength, reused: true };
-  }
+  const state = await putImmutableVerified(client, safeKey, body, putOptions, {
+    allowExisting: allowIdenticalReuse, readAfterWrite: false,
+    mismatch: (stored) => new Error(stored
+      ? `Existing R2 payload mismatch on ${safeKey}: expected ${body.byteLength}B/${expectedSha256}, got ${stored.byteLength}B/${sha256Hex(stored)}`
+      : `R2 collision on ${safeKey} but verification GET returned null`),
+  });
+  return { r2Key: safeKey, sha256: expectedSha256, bytes: body.byteLength, reused: state === "reused" };
 }
 
 function isCanonicalValidationPrefix(prefix: string): boolean {
@@ -898,6 +889,14 @@ function parseBookLevel(entry: unknown): [number, number] | null {
   return [price, qty];
 }
 
+function unavailableBook(reason: string, empty = false): BandMeasurementResult {
+  return {
+    schemaOk: empty, empty, reason,
+    bidDepthQuote1pct: null, askDepthQuote1pct: null,
+    bidDepthTruncated: null, askDepthTruncated: null,
+  };
+}
+
 /**
  * Measure +-1% orderbook depth strictly in quote currency.
  * Never silently drops malformed in-band levels and explicitly flags truncation
@@ -905,52 +904,20 @@ function parseBookLevel(entry: unknown): [number, number] | null {
  */
 export function measureOrderbookBand(rawBids: unknown, rawAsks: unknown): BandMeasurementResult {
   if (!Array.isArray(rawBids) || !Array.isArray(rawAsks)) {
-    return {
-      schemaOk: false,
-      empty: false,
-      bidDepthQuote1pct: null,
-      askDepthQuote1pct: null,
-      bidDepthTruncated: null,
-      askDepthTruncated: null,
-      reason: "malformed-orderbook-payload",
-    };
+    return unavailableBook("malformed-orderbook-payload");
   }
   if (rawBids.length === 0 || rawAsks.length === 0) {
-    return {
-      schemaOk: true,
-      empty: true,
-      bidDepthQuote1pct: null,
-      askDepthQuote1pct: null,
-      bidDepthTruncated: null,
-      askDepthTruncated: null,
-      reason: "empty-orderbook",
-    };
+    return unavailableBook("empty-orderbook", true);
   }
   const bestBidLevel = parseBookLevel(rawBids[0]);
   const bestAskLevel = parseBookLevel(rawAsks[0]);
   if (!bestBidLevel || !bestAskLevel) {
-    return {
-      schemaOk: false,
-      empty: false,
-      bidDepthQuote1pct: null,
-      askDepthQuote1pct: null,
-      bidDepthTruncated: null,
-      askDepthTruncated: null,
-      reason: "malformed-top-of-book",
-    };
+    return unavailableBook("malformed-top-of-book");
   }
   const [bestBid] = bestBidLevel;
   const [bestAsk] = bestAskLevel;
   if (bestBid > bestAsk) {
-    return {
-      schemaOk: false,
-      empty: false,
-      bidDepthQuote1pct: null,
-      askDepthQuote1pct: null,
-      bidDepthTruncated: null,
-      askDepthTruncated: null,
-      reason: "crossed-orderbook",
-    };
+    return unavailableBook("crossed-orderbook");
   }
 
   const mid = (bestBid + bestAsk) / 2;
@@ -1660,9 +1627,7 @@ export function loadActiveComplianceInputs(rootDir = REPO_ROOT): {
 }
 
 function selectD1Rows<T>(client: Pick<D1Client, "queryRaw">, sql: string, schema: { parse(value: unknown): T }): T[] {
-  const envelopes = decodeD1Envelopes(JSON.parse(client.queryRaw(sql)));
-  if (envelopes.length !== 1 || envelopes[0]!.success !== true) throw new Error("d1-validation-archive-query-failed");
-  return envelopes[0]!.results.map((row) => schema.parse(row));
+  return selectSingleD1Statement(client, sql, "d1-validation-archive").map((row) => schema.parse(row));
 }
 
 const ReserveHistoryArchiveRowSchema = z.object({
@@ -2553,6 +2518,12 @@ export async function runFreezeValidationArchiveCli(
     return 1;
   }
 
+  function malformedManifest(manifestKey: string, bytes: Buffer, detail: string): { manifestKey: string; result: VerifyArchiveResult } {
+    return { manifestKey, result: { ok: false, checked: 0, failures: [{
+      r2Key: manifestKey, reason: "malformed-manifest", expectedSha256: "", actualSha256: sha256Hex(bytes),
+      expectedBytes: 0, actualBytes: bytes.byteLength, detail,
+    }] } };
+  }
   const results: Array<{ manifestKey: string; result: VerifyArchiveResult }> = [];
   for (const manifestKey of manifestKeys) {
     const bytes = await r2.get(manifestKey);
@@ -2571,22 +2542,7 @@ export async function runFreezeValidationArchiveCli(
     try {
       raw = JSON.parse(bytes.toString("utf8"));
     } catch (error) {
-      results.push({
-        manifestKey,
-        result: {
-          ok: false,
-          checked: 0,
-          failures: [{
-            r2Key: manifestKey,
-            reason: "malformed-manifest",
-            expectedSha256: "",
-            actualSha256: sha256Hex(bytes),
-            expectedBytes: 0,
-            actualBytes: bytes.byteLength,
-            detail: error instanceof Error ? error.message : String(error),
-          }],
-        },
-      });
+      results.push(malformedManifest(manifestKey, bytes, error instanceof Error ? error.message : String(error)));
       continue;
     }
 
@@ -2594,22 +2550,7 @@ export async function runFreezeValidationArchiveCli(
     if (kind === "rolling-validation-day") {
       const parsed = RollingDayManifestSchema.safeParse(raw);
       if (!parsed.success) {
-        results.push({
-          manifestKey,
-          result: {
-            ok: false,
-            checked: 0,
-            failures: [{
-              r2Key: manifestKey,
-              reason: "malformed-manifest",
-              expectedSha256: "",
-              actualSha256: sha256Hex(bytes),
-              expectedBytes: 0,
-              actualBytes: bytes.byteLength,
-              detail: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
-            }],
-          },
-        });
+        results.push(malformedManifest(manifestKey, bytes, parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")));
         continue;
       }
       const objectCheck = await verifyArchiveManifest(r2, parsed.data);
@@ -2697,22 +2638,7 @@ export async function runFreezeValidationArchiveCli(
     if (kind === "pre-cliff-baseline") {
       const parsed = PreCliffBaselineManifestSchema.safeParse(raw);
       if (!parsed.success) {
-        results.push({
-          manifestKey,
-          result: {
-            ok: false,
-            checked: 0,
-            failures: [{
-              r2Key: manifestKey,
-              reason: "malformed-manifest",
-              expectedSha256: "",
-              actualSha256: sha256Hex(bytes),
-              expectedBytes: 0,
-              actualBytes: bytes.byteLength,
-              detail: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
-            }],
-          },
-        });
+        results.push(malformedManifest(manifestKey, bytes, parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")));
         continue;
       }
       const objectCheck = await verifyArchiveManifest(r2, parsed.data);
@@ -2797,22 +2723,7 @@ export async function runFreezeValidationArchiveCli(
       continue;
     }
 
-    results.push({
-      manifestKey,
-      result: {
-        ok: false,
-        checked: 0,
-        failures: [{
-          r2Key: manifestKey,
-          reason: "malformed-manifest",
-          expectedSha256: "",
-          actualSha256: sha256Hex(bytes),
-          expectedBytes: 0,
-          actualBytes: bytes.byteLength,
-          detail: `Unsupported manifest kind: ${String(kind)}`,
-        }],
-      },
-    });
+    results.push(malformedManifest(manifestKey, bytes, `Unsupported manifest kind: ${String(kind)}`));
   }
 
   const ok = results.every((entry) => entry.result.ok);

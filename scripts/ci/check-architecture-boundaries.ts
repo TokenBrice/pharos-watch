@@ -286,7 +286,6 @@ class DependencyGraph {
           const prefix = argument.head.text;
           const directory = resolve(dirname(absolute), prefix.slice(0, prefix.lastIndexOf("/") + 1));
           const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          // eslint-disable-next-line security/detect-non-literal-regexp -- every fragment is escaped source text from the import template literal
           const pattern = new RegExp(`^${escape(prefix)}${argument.templateSpans.map((span) => `.*${escape(span.literal.text)}`).join("")}$`);
           const matches = existsSync(directory) ? collectSourceFiles(directory).filter((file) => {
             const specifier = repoPath(dirname(absolute), file);
