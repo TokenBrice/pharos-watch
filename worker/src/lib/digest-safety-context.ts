@@ -155,6 +155,69 @@ export const DigestMentionedCoinsSchema = z.array(z.object({
 }));
 export type DigestMentionedCoins = z.infer<typeof DigestMentionedCoinsSchema>;
 
+const GradeTransitionBindingSchema = z.array(z.object({
+  stablecoinId: z.string().min(1).optional(),
+  symbol: z.string().min(1),
+  toGrade: z.string().min(1),
+  recordedAt: z.number().optional(),
+})).nullish();
+
+const AuthoredSafetyEvidenceSchema = z.object({
+  safetyScores: z.object({ mentionedCoins: DigestMentionedCoinsSchema }).nullish(),
+  gradeTransitions: GradeTransitionBindingSchema,
+  weeklySignals: z.object({ topGradeTransitions: GradeTransitionBindingSchema }).nullish(),
+  dailyDigests: z.array(z.object({
+    date: z.string().optional(),
+    inputData: z.object({
+      safetyScores: z.object({ mentionedCoins: DigestMentionedCoinsSchema }).nullish(),
+      gradeTransitions: GradeTransitionBindingSchema,
+    }).nullish(),
+  })).nullish(),
+});
+
+/**
+ * Extract at most one authored current rating per stablecoin ID/symbol across
+ * daily and weekly evidence packets. Prevents A->B->A historical transitions
+ * from binding conflicting grades for one coin while covering leaderboard-level
+ * weekly movers beyond the top-7 market-cap transition slice.
+ */
+export function extractAuthoredDigestSafetyCoins(rawInput: unknown): { ok: boolean; coins: DigestMentionedCoins } {
+  const parsed = AuthoredSafetyEvidenceSchema.safeParse(rawInput ?? {});
+  if (!parsed.success) return { ok: false, coins: [] };
+  const data = parsed.data;
+  const boundKeys = new Set<string>();
+  const coins: DigestMentionedCoins = [];
+  const bindOnce = (coin: DigestMentionedCoins[number]) => {
+    const key = coin.stablecoinId ?? `sym:${coin.symbol.toUpperCase()}`;
+    if (boundKeys.has(key)) return;
+    boundKeys.add(key);
+    coins.push(coin);
+  };
+  const bindTransitionsNewestFirst = (
+    rows: readonly { stablecoinId?: string; symbol: string; toGrade: string; recordedAt?: number }[] | null | undefined,
+  ) => {
+    if (!rows || rows.length === 0) return;
+    const sorted = [...rows].sort((a, b) => (b.recordedAt ?? 0) - (a.recordedAt ?? 0));
+    for (const row of sorted) {
+      bindOnce({ ...(row.stablecoinId ? { stablecoinId: row.stablecoinId } : {}), symbol: row.symbol, grade: row.toGrade });
+    }
+  };
+
+  for (const coin of data.safetyScores?.mentionedCoins ?? []) bindOnce(coin);
+  bindTransitionsNewestFirst(data.gradeTransitions);
+  bindTransitionsNewestFirst(data.weeklySignals?.topGradeTransitions);
+  if (data.dailyDigests && data.dailyDigests.length > 0) {
+    // Walk daily digests newest-first so each cited coin binds its latest authored grade.
+    for (let i = data.dailyDigests.length - 1; i >= 0; i--) {
+      const daily = data.dailyDigests[i]?.inputData;
+      if (!daily) continue;
+      for (const coin of daily.safetyScores?.mentionedCoins ?? []) bindOnce(coin);
+      bindTransitionsNewestFirst(daily.gradeTransitions);
+    }
+  }
+  return { ok: true, coins };
+}
+
 export const DIGEST_DELIVERY_MAX_AGE_SEC = DAY_SECONDS;
 
 /** A refresh can change the generation clocks, never the evaluator or the cited grades. */
@@ -195,26 +258,9 @@ export async function checkDigestSafetyContextForDelivery(
     const input: unknown = JSON.parse(row.input_data);
     const context = digestSafetyContextFromPersistedInput(input);
     if (context.status !== "available" || !safetyScorePublicationIdentitiesMatch(context.identity, authored.identity)) return stale;
-    const recovered = z.object({
-      safetyScores: z.object({ mentionedCoins: DigestMentionedCoinsSchema }).optional(),
-      gradeTransitions: z.array(z.object({
-        stablecoinId: z.string().min(1).optional(),
-        symbol: z.string().min(1),
-        toGrade: z.string().min(1),
-      })).optional(),
-      weeklySignals: z.object({
-        topGradeTransitions: z.array(z.object({
-          stablecoinId: z.string().min(1).optional(),
-          symbol: z.string().min(1),
-          toGrade: z.string().min(1),
-        })).optional(),
-      }).optional(),
-    }).parse(input);
-    mentionedCoins = [
-      ...(recovered.safetyScores?.mentionedCoins ?? []),
-      ...(recovered.gradeTransitions ?? []).map((t) => ({ ...(t.stablecoinId ? { stablecoinId: t.stablecoinId } : {}), symbol: t.symbol, grade: t.toGrade })),
-      ...(recovered.weeklySignals?.topGradeTransitions ?? []).map((t) => ({ ...(t.stablecoinId ? { stablecoinId: t.stablecoinId } : {}), symbol: t.symbol, grade: t.toGrade })),
-    ];
+    const extracted = extractAuthoredDigestSafetyCoins(input);
+    if (!extracted.ok) return stale;
+    mentionedCoins = extracted.coins;
   }
   // Never bypass identity checks across a newer generation when no coin-level
   // grade binding is available to verify unchanged ratings.

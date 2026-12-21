@@ -665,14 +665,17 @@ export async function collectRedemptionBackstops(
       const rawEntry = map[stablecoinId];
       if (!rawEntry) return [];
       const entry = projectMentoMarketPhase(rawEntry, ctx.nowSec);
-      const delayedSettlement = entry.settlementDelaySec != null && entry.settlementDelaySec > 0;
+      const settlementDelaySec = entry.settlementDelaySec != null && entry.settlementDelaySec > 0
+        ? entry.settlementDelaySec
+        : undefined;
       return [{
         stablecoinId,
         symbol,
         effectiveExitScore: exitScoreById.get(stablecoinId) ?? null,
         immediateCapacityUsd: entry.immediateCapacityUsd,
         immediateCapacityRatio: entry.immediateCapacityRatio,
-        queueEnabled: entry.queueEnabled || delayedSettlement,
+        queueEnabled: entry.queueEnabled,
+        ...(settlementDelaySec != null ? { settlementDelaySec } : {}),
         feeBps: entry.feeBps,
         routeFamily: entry.routeFamily,
       }];

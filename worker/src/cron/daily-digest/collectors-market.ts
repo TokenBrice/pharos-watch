@@ -250,8 +250,9 @@ export async function collectActiveDepegs(
         ...incident,
         lifecycleStartedAt: row.started_at,
         // Keep physical fragment start for joins with resolved depegs and triggers;
-        // `ageHours` carries the continuous incident duration from effectiveStartedAt.
+        // `incidentStartedAt` + `ageHours` carry continuous multi-fragment onset.
         startedAt: row.started_at,
+        ...(effectiveStartedAt !== row.started_at ? { incidentStartedAt: effectiveStartedAt } : {}),
         symbol: row.symbol,
         bps,
         direction,
@@ -289,6 +290,7 @@ export async function collectActiveDepegs(
           direction,
           mcapUsd,
           startedAt,
+          incidentStartedAt,
           ageHours,
           impactScore,
           peakBps,
@@ -311,6 +313,7 @@ export async function collectActiveDepegs(
           direction,
           mcapUsd,
           startedAt,
+          ...(incidentStartedAt != null ? { incidentStartedAt } : {}),
           ageHours,
           impactScore,
           peakBps,
@@ -833,6 +836,7 @@ export async function collectMintBurnFlows(
         return {
           stablecoinId: coin.id, symbol: coin.symbol, intensity: coin.intensity, net24hUsd: coin.net24hUsd,
           ...(baselineMultiple != null ? { baselineMultiple } : {}),
+          ...(baselineMultiple != null && coin.baselineDataDays != null ? { baselineDataDays: coin.baselineDataDays } : {}),
           gaugeWeightShare,
           gaugeContributionPts: gaugeWeightShare == null ? null : coin.intensity * gaugeWeightShare,
         };

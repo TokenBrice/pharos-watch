@@ -21,6 +21,12 @@ export function formatExitContextSummary(exit: DigestRedemptionBackstopContext):
   if (exit.immediateCapacityRatio != null) parts.push(`${round1(exit.immediateCapacityRatio * 100)}% of supply`);
   if (exit.slippage1mBps != null) parts.push(`$1M DEX slippage ${Math.round(exit.slippage1mBps)} bps`);
   if (exit.queueEnabled) parts.push("queue enabled");
+  if (exit.settlementDelaySec != null && exit.settlementDelaySec > 0) {
+    const delayLabel = exit.settlementDelaySec >= 3600
+      ? `~${Math.max(1, Math.round(exit.settlementDelaySec / 3600))}h`
+      : `~${Math.max(1, Math.round(exit.settlementDelaySec / 60))}m`;
+    parts.push(`settlement delayed ${delayLabel}`);
+  }
   if (exit.feeBps != null && exit.feeBps > 0) parts.push(`fee ${Math.round(exit.feeBps)} bps`);
   if (exit.routeFamily) parts.push(`route ${exit.routeFamily}`);
   return parts.join(", ");

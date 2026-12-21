@@ -369,7 +369,9 @@ function renderSnapshotLinkedText(
     const nodes: React.ReactNode[] = [];
     let lastIndex = 0;
     for (const match of segment.text.matchAll(SNAPSHOT_TOKEN_RE)) {
-      const symbol = match[0];
+      const raw = match[0];
+      const symbol = coinMap.has(raw) ? raw : raw.replace(/\.+$/, "");
+      if (symbol.length < 3) continue;
       const start = match.index;
       const end = start + symbol.length;
       const prev = start > 0 ? segment.text[start - 1] : "";

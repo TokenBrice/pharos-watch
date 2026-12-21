@@ -361,8 +361,11 @@ export function buildUserPrompt(
     if (topPressure.length > 0) {
       lines.push("  Top pressure shifts vs 30d baseline:");
       for (const pressure of topPressure) {
+        const baselineLabel = pressure.baselineDataDays != null && Number.isFinite(pressure.baselineDataDays)
+          ? `${Math.round(pressure.baselineDataDays)}d daily avg`
+          : "baseline daily avg";
         const pace = pressure.baselineMultiple != null && Number.isFinite(pressure.baselineMultiple)
-          ? `, gross flow ${round1(pressure.baselineMultiple)}x 30d daily avg`
+          ? `, gross flow ${round1(pressure.baselineMultiple)}x ${baselineLabel}`
           : "";
         lines.push(
           `    ${pressure.symbol}: ${Math.round(pressure.intensity)} (net ${formatCurrency(pressure.net24hUsd)} over 24h${pace}); ${digestGaugeWeightFact(pressure.gaugeWeightShare, pressure.gaugeContributionPts)}`,

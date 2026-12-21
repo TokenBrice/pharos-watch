@@ -17,10 +17,9 @@ import {
 import {
   checkDigestSafetyContextForDelivery,
   digestSafetyContextFromPersistedInput,
-  DigestMentionedCoinsSchema,
+  extractAuthoredDigestSafetyCoins,
   findUnboundDigestSafetyClaimMarkers,
   LEGACY_UNBOUND_DIGEST_SAFETY_REASON,
-  type DigestMentionedCoins,
 } from "../../lib/digest-safety-context";
 import type { TelegramCreds } from "../../telegram/delivery/telegram";
 import { prepareTelegramDigestAppendices, type PreparedTelegramDigestAppendices, type TelegramDigestSuccessAction } from "../../telegram/digest/digest-appendices";
@@ -236,38 +235,6 @@ function telegramDetails(raw: unknown) {
   return { tape, standing, dataNotes: input?.dataNotes ?? [] };
 }
 
-const GradeTransitionEvidenceSchema = z.array(z.object({
-  stablecoinId: z.string().min(1).optional(),
-  symbol: z.string().min(1),
-  toGrade: z.string().min(1),
-})).nullish();
-
-const DeliveryEvidenceSchema = z.object({
-  safetyScores: z.object({ mentionedCoins: DigestMentionedCoinsSchema }).nullish(),
-  gradeTransitions: GradeTransitionEvidenceSchema,
-  weeklySignals: z.object({ topGradeTransitions: GradeTransitionEvidenceSchema }).nullish(),
-});
-
-function collectCitedSafetyCoins(data: z.infer<typeof DeliveryEvidenceSchema> | undefined): DigestMentionedCoins {
-  if (!data) return [];
-  const seen = new Set<string>();
-  const coins: DigestMentionedCoins = [];
-  const add = (coin: DigestMentionedCoins[number]) => {
-    const key = `${coin.stablecoinId ?? coin.symbol.toUpperCase()}|${coin.grade}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    coins.push(coin);
-  };
-  for (const coin of data.safetyScores?.mentionedCoins ?? []) add(coin);
-  for (const row of data.gradeTransitions ?? []) {
-    add({ ...(row.stablecoinId ? { stablecoinId: row.stablecoinId } : {}), symbol: row.symbol, grade: row.toGrade });
-  }
-  for (const row of data.weeklySignals?.topGradeTransitions ?? []) {
-    add({ ...(row.stablecoinId ? { stablecoinId: row.stablecoinId } : {}), symbol: row.symbol, grade: row.toGrade });
-  }
-  return coins;
-}
-
 export async function deliverDigestEdition(
   input: DigestEditionDeliveryInput,
 ): Promise<DigestPublicationOutcome> {
@@ -281,11 +248,11 @@ export async function deliverDigestEdition(
       )
     : null;
   const mapHook = map ? digestMapTweetHook(map.manifest.date, map.freshness) || null : null;
-  const evidence = DeliveryEvidenceSchema.safeParse(input.inputData ?? {});
-  const mentionedCoins = collectCitedSafetyCoins(evidence.data);
+  const extractedSafety = extractAuthoredDigestSafetyCoins(input.inputData);
+  const mentionedCoins = extractedSafety.coins;
   const context = input.safetyContext ?? unavailableSafetyContext();
   const unbound = findUnboundDigestSafetyClaimMarkers(context, input.copy);
-  const safetyGate = !evidence.success || unbound.length > 0
+  const safetyGate = !extractedSafety.ok || unbound.length > 0
     ? "skipped: unbound-safety-copy"
     : context.reason === LEGACY_UNBOUND_DIGEST_SAFETY_REASON ? "skipped: stale-safety-identity" : null;
   if (safetyGate && !input.qualityGateStatus && (input.twitter?.creds || input.telegram?.creds)) {

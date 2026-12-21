@@ -102,9 +102,13 @@ function triggerDetail(trigger: TriggerWithoutDetail): string {
     case "supply-7d-usd":
       return `If ${symbol}'s 7-day supply move clears ${formatCurrency(threshold, 0)}, weekly market-share reallocation across issuers is accelerating.`;
     case "bank-run-gauge":
-      return trigger.comparator === "gte"
-        ? `If the Bank Run Gauge reaches ${trigger.thresholdLabel}, net issuance across scored issuers confirms broad inflow momentum.`
-        : `If the Bank Run Gauge drops ${trigger.thresholdLabel}, redemption pressure across the scored cohort crosses into a weaker gauge band.`;
+      if (trigger.comparator === "gte") {
+        return `If the Bank Run Gauge reaches ${trigger.thresholdLabel}, net issuance across scored issuers confirms broad inflow momentum.`;
+      }
+      if (trigger.comparator === "lte") {
+        return `If the Bank Run Gauge falls to ${trigger.thresholdLabel}, redemption pressure deepens further inside CRISIS territory across scored issuers.`;
+      }
+      return `If the Bank Run Gauge drops ${trigger.thresholdLabel}, redemption pressure across the scored cohort crosses into a weaker gauge band.`;
     case "dews-band":
       return `If ${symbol} escalates to ${trigger.thresholdLabel}, early-warning liquidity and peg stress have entered a higher risk tier.`;
     case "psi-score":

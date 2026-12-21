@@ -241,6 +241,7 @@ export const DigestRedemptionBackstopContextSchema = z.object({
   immediateCapacityUsd: z.number().nullable(),
   immediateCapacityRatio: z.number().nullable(),
   queueEnabled: z.boolean().optional(),
+  settlementDelaySec: z.number().nonnegative().nullable().optional(),
   feeBps: z.number().nullable().optional(),
   routeFamily: z.string().optional(),
   slippage1mBps: z.number().nullable().optional(),
@@ -441,6 +442,8 @@ export interface DigestInputData {
     direction?: DepegDirection;
     mcapUsd: number;
     startedAt?: number;
+    /** Continuous multi-fragment incident onset when earlier than physical fragment `startedAt`. */
+    incidentStartedAt?: number;
     ageHours?: number;
     impactScore?: number;
     peakBps?: number;
@@ -583,6 +586,7 @@ export interface DigestInputData {
       gaugeContributionPts?: number | null;
       /** Unclamped multiple of the coin's 30d baseline flow pace. */
       baselineMultiple?: number | null;
+      baselineDataDays?: number | null;
     }[];
     topChains?: {
       chainId: string;

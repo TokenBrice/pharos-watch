@@ -446,7 +446,15 @@ function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputDat
   const psiValid = value.stabilityIndex == null || (
     isRecord(value.stabilityIndex)
     && isFiniteNum(value.stabilityIndex.score)
+    && value.stabilityIndex.score >= 0
+    && value.stabilityIndex.score <= 100
     && typeof value.stabilityIndex.band === "string"
+  );
+  const biggestValid = value.biggestSupplyChange == null || (
+    isRecord(value.biggestSupplyChange)
+    && typeof value.biggestSupplyChange.symbol === "string"
+    && isFiniteNum(value.biggestSupplyChange.changeUsd)
+    && isFiniteNum(value.biggestSupplyChange.currentMcap)
   );
   const outcomesValid = isOptionalArrayOf(
     value.forwardLookOutcomes,
@@ -470,7 +478,8 @@ function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputDat
   );
   const gaugeScoreValid = value.mintBurnFlows == null || (
     isRecord(value.mintBurnFlows)
-    && (value.mintBurnFlows.gaugeScore == null || isFiniteNum(value.mintBurnFlows.gaugeScore))
+    && (value.mintBurnFlows.gaugeScore == null
+      || (isFiniteNum(value.mintBurnFlows.gaugeScore) && value.mintBurnFlows.gaugeScore >= -100 && value.mintBurnFlows.gaugeScore <= 100))
   );
   const supplyChangesValid = isOptionalArrayOf(
     value.supplyChanges7d,
@@ -485,14 +494,23 @@ function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputDat
   const yieldsValid = isOptionalArrayOf(
     value.yieldAnomalies,
     (entry): entry is Record<string, unknown> =>
-      isSymbolRecord(entry) && isFiniteNum(entry.currentApy) && isFiniteNum(entry.mcapUsd),
+      isSymbolRecord(entry) && isFiniteNum(entry.currentApy) && isFiniteNum(entry.mcapUsd) && isStringArray(entry.warnings),
   );
   const liquidityValid = isOptionalArrayOf(
     value.liquidityShifts,
     (entry): entry is Record<string, unknown> =>
       isSymbolRecord(entry) && isFiniteNum(entry.scoreDelta) && isFiniteNum(entry.mcapUsd),
   );
+  const dewsElevatedValid = value.dewsStress == null || (
+    isRecord(value.dewsStress)
+    && isOptionalArrayOf(
+      value.dewsStress.elevatedCoins,
+      (entry): entry is Record<string, unknown> =>
+        isSymbolRecord(entry) && isFiniteNum(entry.score) && isFiniteNum(entry.mcapUsd),
+    )
+  );
   return psiValid
+    && biggestValid
     && outcomesValid
     && depegsValid
     && resolvedValid
@@ -502,6 +520,7 @@ function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputDat
     && velocityValid
     && yieldsValid
     && liquidityValid
+    && dewsElevatedValid
     && isOptionalArrayOf(value.editorialCandidates, isEditorialCandidateRecord)
     && isOptionalArrayOf(value.gradeTransitions, isRecord)
     && (value.dataQuality == null || isRecord(value.dataQuality))
@@ -547,6 +566,7 @@ function parseDailyRows(
         inputData: quarantined.inputData,
       });
     } catch (error) {
+      degradedSources.add(`weekly-daily-row-malformed:${formatIsoDate(row.generated_at)}`);
       logMalformedJsonPath(
         {
           scope: "cron",
@@ -662,8 +682,9 @@ function depegStartedBeforeWindow(
 ): boolean {
   let estimatedStartSec: number | null = null;
   const capturedAt = row.inputData.dataQuality?.generatedAt ?? row.generatedAt;
-  if (depeg.startedAt != null) {
-    estimatedStartSec = depeg.startedAt;
+  const onsetAt = depeg.incidentStartedAt ?? depeg.startedAt;
+  if (onsetAt != null) {
+    estimatedStartSec = onsetAt;
   } else if (depeg.ageHours != null) {
     estimatedStartSec = capturedAt - depeg.ageHours * HOUR_SECONDS;
   } else {
@@ -684,9 +705,10 @@ function collectWeeklyTopSignals(
     return [
       ...(d.inputData.topDepegs ?? []).flatMap((depeg) => {
         const startedAt = depeg.startedAt;
+        const onsetAt = depeg.incidentStartedAt ?? startedAt;
         if (startedAt != null && (startedAt >= eventPeriod.end || startedAt > capturedAt)) return [];
-        const eventAt = startedAt != null && Number.isSafeInteger(startedAt) && startedAt >= eventPeriod.start
-          ? startedAt : undefined;
+        const eventAt = onsetAt != null && Number.isSafeInteger(onsetAt) && onsetAt >= eventPeriod.start && onsetAt < eventPeriod.end
+          ? onsetAt : undefined;
         const quoteAt = depeg.priceObservedAt;
         const observedAt = quoteAt != null && Number.isSafeInteger(quoteAt) &&
           quoteAt > 0 && quoteAt <= d.generatedAt && quoteAt >= eventPeriod.start && quoteAt < eventPeriod.end &&
