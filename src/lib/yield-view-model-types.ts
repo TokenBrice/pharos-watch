@@ -9,6 +9,7 @@ import type {
   YieldIncludeFundsFilter,
   YieldOpportunityFilter,
   YieldPegFilter,
+  YieldPresetKey,
   YieldSourceChangedFilter,
   YieldSourceConfidenceFilter,
   YieldSourcePostureFilter,
@@ -50,7 +51,7 @@ export interface YieldViewModelOptions {
   includeFunds: YieldFilterOption<YieldIncludeFundsFilter>[];
 }
 
-export type YieldPresetKey = "treasury-grade" | "best-dollar" | "non-usd" | "new-rising" | "watchlist-warnings";
+export type { YieldPresetKey };
 
 export interface YieldPresetState {
   key: YieldPresetKey;

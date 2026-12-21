@@ -1,3 +1,4 @@
+import { DAY_MS } from "@shared/lib/time-constants";
 import { formatUtcDayLabel } from "@shared/lib/format";
 import type { DateHistoryEntry, LaunchMilestone } from "@shared/types/stablecoin-meta-primitives";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -19,7 +20,6 @@ import {
  * that take `nowMs` are clock-dependent and run after mount (static export).
  */
 
-const DAY_MS = 86_400_000;
 
 export type FuzzyPrecision = "day" | "month" | "quarter" | "half" | "year";
 

@@ -257,9 +257,7 @@ export function foldIncidentEpisodes(
       endedAt,
       ongoing: endedAt == null,
       durationSec: startedAt == null ? null : Math.max(0, end - startedAt),
-      worstState: windowStartRecovery && recoveredFrom != null && recoveredFrom !== "healthy"
-        ? recoveredFrom
-        : open.members.some((member) => member.to === "stale") ? "stale" : "degraded",
+      worstState: recoveredFrom === "stale" || open.members.some((member) => member.to === "stale") ? "stale" : "degraded",
       causeCodes: windowStartRecovery
         ? null
         : [...new Set(open.members.flatMap((member) => member.causes.map((cause) => cause.code)))].sort(),

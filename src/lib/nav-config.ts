@@ -34,7 +34,6 @@ import {
   Unlink,
   createLucideIcon,
 } from "lucide-react";
-import { isRouteActive } from "@/lib/navigation";
 
 const LighthouseIcon = createLucideIcon("lighthouse", [
   ["path", { d: "M10 22V8l2-6 2 6v14", key: "tower" }],
@@ -397,3 +396,10 @@ export const NAV_ITEMS: NavItem[] = (() => {
   }
   return flat;
 })();
+
+function isRouteActive(pathname: string, href: string): boolean {
+  const normalizedPathname = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+  const normalizedHref = href === "/" ? "/" : href.replace(/\/+$/, "");
+  if (normalizedHref === "/") return normalizedPathname === "/";
+  return normalizedPathname === normalizedHref || normalizedPathname.startsWith(`${normalizedHref}/`);
+}

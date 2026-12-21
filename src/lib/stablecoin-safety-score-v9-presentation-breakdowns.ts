@@ -11,7 +11,7 @@ import { formatWholeUnitDurationSeconds } from "@shared/lib/relative-time";
 import { resolveV9EffectiveScoringWeight } from "@shared/types/safety-score-v9-public-causes";
 import { humanizeSafetyScoreV9Value } from "@/lib/stablecoin-safety-score-v9-presentation-helpers";
 import { describeExitCapacity, describeExitConversion, describeExitPayout, describeExitRouteVenue, describePartialEvidence, formatPartialEvidenceGap } from "@/lib/safety-score-reason-labels";
-import { resolveControlComponentRoles } from "@/lib/pillar-evidence-strips";
+import { resolveControlComponentRoles, scoreTone } from "@/lib/pillar-evidence-strips";
 import { V9_UNADMITTED_RESERVE_COMPONENT_KEY } from "@/lib/reserve-score-admission";
 import type { ControlComponentRole } from "@shared/lib/classification";
 import {
@@ -31,7 +31,6 @@ export type StablecoinSafetyScoreV9Card = SafetyScoreV9CurrentCard;
  * and 40 the floor of D — so a tinted bar always means "C or worse".
  */
 const WARN_BELOW_SCORE = 65;
-const CRITICAL_BELOW_SCORE = 40;
 
 /** Pillar-weight floor under which a component folds into the group tail. */
 const TAIL_WEIGHT_FLOOR = 0.02;
@@ -39,13 +38,6 @@ const TAIL_WEIGHT_FLOOR = 0.02;
 const MIN_TAIL_ROWS = 3;
 
 export type StablecoinSafetyScoreV9RowTone = "neutral" | "warn" | "critical";
-
-function scoreTone(score: number | null): StablecoinSafetyScoreV9RowTone {
-  if (score === null) return "neutral";
-  if (score < CRITICAL_BELOW_SCORE) return "critical";
-  if (score < WARN_BELOW_SCORE) return "warn";
-  return "neutral";
-}
 
 export interface StablecoinSafetyScoreV9BreakdownRow {
   key: string;

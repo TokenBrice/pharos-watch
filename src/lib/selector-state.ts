@@ -240,16 +240,6 @@ export function transition(
   const withoutSnapshot = { ...state, sid: null, ev: null };
   switch (action.type) {
     case "set-profile":
-      return {
-        ...withoutSnapshot,
-        profile: action.value,
-        pegCurrency: state.pegCurrency,
-        horizon: null,
-        depegTolerance: null,
-        venue: [],
-        exitSpeed: null,
-        step: 1,
-      };
     case "answer-profile":
       return {
         ...withoutSnapshot,
@@ -259,7 +249,7 @@ export function transition(
         depegTolerance: null,
         venue: [],
         exitSpeed: null,
-        step: 2,
+        step: action.type === "answer-profile" ? 2 : 1,
       };
     case "set-peg":
       return {
@@ -297,7 +287,7 @@ export function transition(
     case "answer-exit":
       return { ...withoutSnapshot, exitSpeed: action.value, step: "result" };
     case "advance-to-result":
-      return { ...withoutSnapshot, step: "result" };
+      return { ...withoutSnapshot, step: "result", exitSpeed: shouldSkipExitStep(state.profile, state.horizon, state.depegTolerance) ? "any" : state.exitSpeed };
     case "restore-session":
       return { ...action.state, sid: null, ev: null };
     case "start-over":

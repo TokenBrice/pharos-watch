@@ -13,19 +13,10 @@ export interface StatusCronDisplayMeta {
 
 export function getStatusCronDisplay(job: string): StatusCronDisplayMeta {
   const definition = getCronJobMeta(job);
-  if (!definition) {
-    return {
-      group: "other",
-      label: job,
-      schedule: null,
-      triggerMode: null,
-    };
-  }
-
   return {
-    group: definition.group,
-    label: definition.label,
-    schedule: definition.schedule,
-    triggerMode: definition.triggerMode,
+    group: definition?.group ?? "other",
+    label: definition?.label ?? job,
+    schedule: definition?.schedule ?? null,
+    triggerMode: definition?.triggerMode ?? null,
   };
 }

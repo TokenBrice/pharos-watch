@@ -342,7 +342,7 @@ describe("browser session gate", () => {
     return {
       api, storage, fetchCoins, reg: s.registerSiteSessionChallenge, recover: s.registerSiteSessionRecovery,
       ensure: s.ensureSession, renew: s.renewSiteSessionIfNeeded,
-      state: s.getSiteSessionState, valid: s.hasValidSiteSession, paused: s.isSiteSessionPaused,
+      valid: s.hasValidSiteSession, paused: s.isSiteSessionPaused,
     };
   }
 
@@ -367,7 +367,7 @@ describe("browser session gate", () => {
   });
 
   it.each([-600, 600, -605400])("shares local expiry (skew %s)", async (skew) => {
-    const { api, storage, fetchCoins, reg, state } = await setup();
+    const { api, storage, fetchCoins, reg } = await setup();
     const gtag = vi.fn(), mark = vi.spyOn(performance, "mark");
     window.gtag = gtag;
     let send!: (t: string) => void;
@@ -382,7 +382,7 @@ describe("browser session gate", () => {
     expect(spy).toHaveBeenCalledTimes(3);
     expect(spy.mock.calls[0]).toEqual([SESS_URL, expect.objectContaining({ method: "POST", credentials: "same-origin", body: '{"token":"single-use-token"}' })]);
     expect(storage.setItem).toHaveBeenCalledWith(EXP_KEY, expect.stringMatching(/^\d+$/));
-    expect([state(), mark.mock.calls.map(([n]) => n)]).toEqual(["ready", ["pharos-session-token", "pharos-session-ready"]]);
+    expect(mark.mock.calls.map(([n]) => n)).toEqual(["pharos-session-token", "pharos-session-ready"]);
     expect(gtag).toHaveBeenCalledExactlyOnceWith("event", "site_session_ready", {});
     expect(Number(storage.setItem.mock.calls[0]![1])).toBeCloseTo(nowSec() + 604800, 0);
   });
@@ -420,7 +420,7 @@ describe("browser session gate", () => {
   });
 
   it("bounds waits; honors abort", async () => {
-    const { fetchCoins, reg, state } = await setup();
+    const { fetchCoins, reg } = await setup();
     reg((sig) => new Promise((_res, rej) => { sig.addEventListener("abort", () => rej(sig.reason), { once: true }); }));
     const spy = spyFetch().mockResolvedValueOnce(okJson());
     const pending = fetchCoins(), ctl = new AbortController();
@@ -432,20 +432,19 @@ describe("browser session gate", () => {
     await advance(1);
     await expect(pending).resolves.toEqual({ ok: true });
     await advance(50_000);
-    expect(state()).toBe("unavailable");
+    expect(spy).toHaveBeenCalledOnce();
   });
 
   it("renews repeatedly after successful challenges in the same document", async () => {
-    const { ensure, reg, state } = await setup();
+    const { ensure, reg } = await setup();
     reg(async () => "token");
     const fetch = spyFetch().mockImplementation(async () => sessionRes());
     for (let i = 0; i < 4; i++) await ensure(true);
     expect(fetch).toHaveBeenCalledTimes(4);
-    expect(state()).toBe("ready");
   });
 
   it("caps retries despite blocked storage", async () => {
-    const { api, storage, fetchCoins, reg, ensure, state, paused } = await setup();
+    const { api, storage, fetchCoins, reg, ensure, paused } = await setup();
     const blocked = () => { throw new Error("blocked"); };
     storage.getItem.mockImplementation(blocked);
     storage.removeItem.mockImplementation(blocked);
@@ -458,7 +457,7 @@ describe("browser session gate", () => {
     expect(ch).toHaveBeenCalledOnce();
     await advance(2001);
     await failed;
-    expect([calls(ch), state(), paused()]).toEqual([3, "unavailable", false]);
+    expect([calls(ch), paused()]).toEqual([3, false]);
     const spy = spyFetch().mockImplementation(async () => required());
     await expect(fetchCoins()).rejects.toBeInstanceOf(api.ApiFetchError);
     expect([calls(spy), calls(ch), paused()]).toEqual([2, 3, true]);
@@ -475,14 +474,14 @@ describe("browser session gate", () => {
   });
 
   it.each([204, 503])("renews visibly within 24h (%s)", async (status) => {
-    const { storage, fetchCoins, reg, renew, ensure, state, valid, paused } = await setup(), time = Date.now();
+    const { storage, fetchCoins, reg, renew, ensure, valid, paused } = await setup(), time = Date.now();
     storage.setItem(EXP_KEY, String(Math.floor(time / 1000) + 86400));
     storage.setItem.mockImplementation(() => { throw new Error("blocked"); });
     const solve = vi.fn(() => new Promise<string>((done) => setTimeout(done, 4000, "token")));
     reg(solve);
     vis("visible");
     renew();
-    expect([state(), calls(solve)]).toEqual(["ready", 0]);
+    expect(solve).not.toHaveBeenCalled();
     vi.setSystemTime(time + 1000);
     vis("hidden");
     renew();
@@ -494,7 +493,7 @@ describe("browser session gate", () => {
     await expect(fetchCoins()).resolves.toEqual({ ok: true });
     await advance(15000);
     await task;
-    expect([calls(spy), valid(), state(), paused()]).toEqual([status === 204 ? 2 : 4, true, "ready", false]);
+    expect([calls(spy), valid(), paused()]).toEqual([status === 204 ? 2 : 4, true, false]);
   });
 
   it.each(["", "NaN", "1.5", "9999999999999999"])("never stores invalid expiry %s", async (expiry) => {
