@@ -249,6 +249,10 @@ describe("static guard site ratchet", () => {
       `function f(ids: string[]) { return \`SELECT 1 FROM t WHERE id IN (\${ids.map(() => "?").join(" OR ")})\`; }`,
       `function f(Array: any, n: number) { return \`INSERT INTO t(a) VALUES (\${Array(n).fill("?").join(",")})\`; }`,
       `const fake = { map: () => ["1 OR 1=1"] }; function f() { return \`SELECT 1 FROM t WHERE id IN (\${fake.map(() => "?").join(",")})\`; }`,
+      `const [elem] = [{ map: () => ["1 OR 1=1"] }]; function f() { return \`SELECT 1 FROM t WHERE id IN (\${elem.map(() => "?").join(",")})\`; }`,
+      `function f([elem]: [{ map: () => string[] }]) { return \`SELECT 1 FROM t WHERE id IN (\${elem.map(() => "?").join(",")})\`; }`,
+      `import { chunkArray } from "./lib/db"; function f(xs: { map: () => string[] }[]) { for (const [elem] of chunkArray(xs, 1)) { return \`SELECT 1 FROM t WHERE id IN (\${elem.map(() => "?").join(",")})\`; } }`,
+      `import { chunkArray } from "./lib/db"; function f(xs: { map: () => string[] }[]) { return chunkArray(xs, 1).map(([elem]) => \`SELECT 1 FROM t WHERE id IN (\${elem.map(() => "?").join(",")})\`); }`,
       `function f(fake: { map: (fn: () => string) => string[] }) { return \`SELECT 1 FROM t WHERE id IN (\${fake.map(() => "?").join(",")})\`; }`,
       // Major 2: shadowed literal const, aliased/foreign/unimported helper, or shadowed callback parameter
       `const dir = "ASC"; function f(dir: string) { return \`SELECT id FROM t ORDER BY \${dir}\`; }`,
@@ -259,13 +263,15 @@ describe("static guard site ratchet", () => {
       `function f(x: string[]) { const c = buildInClause(x); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { runChunkedInFilter } from "./lib/other"; function f(ids: string[]) { return runChunkedInFilter(ids, (sql: string) => \`SELECT 1 FROM t WHERE id IN (\${sql})\`, async () => {}); }`,
       `import { runChunkedInFilter } from "./lib/db"; function f(ids: string[], inner: string) { return runChunkedInFilter(ids, (sql: string) => { const g = (sql: string) => \`SELECT 1 FROM t WHERE id IN (\${sql})\`; return g(inner); }, async () => {}); }`,
-      // Major 3 & 4: dot/computed/Object.assign property mutation and chunk callback param reassignment
+      // Major 3 & 4: dot/computed/destructuring/Object.assign property mutation and chunk callback param reassignment
       `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); c.sql = "1 OR 1=1"; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); c["sql"] = "1 OR 1=1"; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); [c.sql] = ["1 OR 1=1"]; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); ({ x: c["sql"] } = { x: "1 OR 1=1" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[], k: string) { const c = buildInClause(ids); c[k] = "1 OR 1=1"; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); Object.assign(c, { sql: "1 OR 1=1" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { runChunkedInFilter } from "./lib/db"; function f(ids: string[], evil: string) { return runChunkedInFilter(ids, (sql: string) => { sql = evil; return \`SELECT 1 FROM t WHERE id IN (\${sql})\`; }, async () => {}); }`,
-      // Major 5: quoted comment delimiters, later VALUES/IN, parenthesized BETWEEN bounds, later ORDER BY directions, LIMIT/OFFSET
+      // Major 5: quoted comment delimiters, later VALUES/IN, grouped/parenthesized BETWEEN bounds, later ORDER BY directions, LIMIT/OFFSET
       `function f(x: string) { return \`INSERT INTO t(a, b) VALUES (?, \${x})\`; }`,
       `function f(x: string) { return \`INSERT INTO t(a, b) VALUES (?, '\${x}')\`; }`,
       `function f(x: string) { return \`INSERT INTO t(a, b) VALUES ('/*', \${x})\`; }`,
@@ -275,6 +281,8 @@ describe("static guard site ratchet", () => {
       `function f(x: string) { return \`SELECT 1 FROM t WHERE id IN ('a', '\${x}')\`; }`,
       `function f(x: string) { return \`SELECT 1 FROM t WHERE created_at BETWEEN ? AND \${x}\`; }`,
       `function f(x: string) { return \`SELECT 1 FROM t WHERE created_at BETWEEN ? AND (\${x})\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE (created_at BETWEEN ? AND \${x})\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE (created_at BETWEEN ? AND (\${x}))\`; }`,
       `function f(x: string) { return \`SELECT 1 FROM t WHERE created_at BETWEEN 'a' AND '\${x}'\`; }`,
       `function f(x: string) { return \`SELECT 1 FROM t ORDER BY id ASC, \${x}\`; }`,
       `function f(dir: string) { return \`SELECT 1 FROM t ORDER BY id ASC, name \${dir}\`; }`,
@@ -284,6 +292,11 @@ describe("static guard site ratchet", () => {
     for (const src of cases) {
       expect(scanSqlSafetySource("worker/src/a.ts", src).map((v) => v.rule), src).toEqual(["interpolation"]);
     }
+    // Nested shadow function inside an owning helper module must not inherit module export trust
+    expect(scanSqlSafetySource(
+      "worker/src/lib/d1-primitives.ts",
+      `function wrap(x: string) { function buildInClause(s: string) { return { sql: s }; } const c = buildInClause(x); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+    ).map((v) => v.rule)).toEqual(["interpolation"]);
 
     // Positive controls: proven arrays, owning helper exports, shadowed-param mutation does not taint outer binding, static literal ternary
     const safeCases = [

@@ -364,36 +364,36 @@ function isIdentifierBoundLocally(node: ts.Node, name: string, stopBefore?: ts.N
   return false;
 }
 
-function collectAssignmentTargetIdentifiers(target: ts.Expression, out: ts.Identifier[]): void {
+function collectAssignmentTargets(target: ts.Expression, out: ts.Expression[]): void {
   let current = target;
   while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isNonNullExpression(current)) {
     current = current.expression;
   }
-  if (ts.isIdentifier(current)) {
-    out.push(current);
-  } else if (ts.isArrayLiteralExpression(current)) {
+  if (ts.isArrayLiteralExpression(current)) {
     for (const el of current.elements) {
-      if (ts.isSpreadElement(el)) collectAssignmentTargetIdentifiers(el.expression, out);
-      else if (!ts.isOmittedExpression(el)) collectAssignmentTargetIdentifiers(el, out);
+      if (ts.isSpreadElement(el)) collectAssignmentTargets(el.expression, out);
+      else if (!ts.isOmittedExpression(el)) collectAssignmentTargets(el, out);
     }
   } else if (ts.isObjectLiteralExpression(current)) {
     for (const prop of current.properties) {
       if (ts.isShorthandPropertyAssignment(prop)) out.push(prop.name);
-      else if (ts.isPropertyAssignment(prop)) collectAssignmentTargetIdentifiers(prop.initializer, out);
-      else if (ts.isSpreadAssignment(prop)) collectAssignmentTargetIdentifiers(prop.expression, out);
+      else if (ts.isPropertyAssignment(prop)) collectAssignmentTargets(prop.initializer, out);
+      else if (ts.isSpreadAssignment(prop)) collectAssignmentTargets(prop.expression, out);
     }
   } else if (ts.isBinaryExpression(current) && current.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
-    collectAssignmentTargetIdentifiers(current.left, out);
+    collectAssignmentTargets(current.left, out);
+  } else {
+    out.push(current);
   }
 }
 
 function isBindingReassigned(scope: ts.Node, decl: ts.Node, name: string): boolean {
   let mutated = false;
   const checkTarget = (expr: ts.Expression): void => {
-    const ids: ts.Identifier[] = [];
-    collectAssignmentTargetIdentifiers(expr, ids);
-    for (const id of ids) {
-      if (id.text === name && resolveLexicalBinding(id, name)?.decl === decl) {
+    const targets: ts.Expression[] = [];
+    collectAssignmentTargets(expr, targets);
+    for (const target of targets) {
+      if (ts.isIdentifier(target) && target.text === name && resolveLexicalBinding(target, name)?.decl === decl) {
         mutated = true;
         return;
       }
@@ -457,16 +457,32 @@ function isMutatingPropertyTarget(expr: ts.Expression, decl: ts.Node, varName: s
 
 function isObjectPropertyMutated(scope: ts.Node, decl: ts.Node, varName: string, propName: string): boolean {
   let mutated = false;
+  const checkTargets = (expr: ts.Expression): void => {
+    const targets: ts.Expression[] = [];
+    collectAssignmentTargets(expr, targets);
+    for (const target of targets) {
+      if (isMutatingPropertyTarget(target, decl, varName, propName)) {
+        mutated = true;
+        return;
+      }
+    }
+  };
   const walk = (n: ts.Node): void => {
     if (mutated) return;
     if (
       ts.isBinaryExpression(n)
       && n.operatorToken.kind >= ts.SyntaxKind.FirstAssignment
       && n.operatorToken.kind <= ts.SyntaxKind.LastAssignment
-      && isMutatingPropertyTarget(n.left, decl, varName, propName)
     ) {
-      mutated = true;
-      return;
+      checkTargets(n.left);
+      if (mutated) return;
+    }
+    if (
+      (ts.isForInStatement(n) || ts.isForOfStatement(n))
+      && !ts.isVariableDeclarationList(n.initializer)
+    ) {
+      checkTargets(n.initializer);
+      if (mutated) return;
     }
     if (ts.isDeleteExpression(n) && isMutatingPropertyTarget(n.expression, decl, varName, propName)) {
       mutated = true;
@@ -524,7 +540,13 @@ function isTrustedHelperReference(
     const resolvedStem = resolveRepoModuleStem(ctx.relativePath, binding.importDecl.moduleSpecifier.text);
     return resolvedStem !== null && allowedModules.has(resolvedStem);
   }
-  if (binding.kind === "other" && ts.isFunctionDeclaration(binding.decl) && binding.decl.name?.text === canonicalName) {
+  if (
+    binding.kind === "other"
+    && ts.isSourceFile(binding.scope)
+    && ts.isFunctionDeclaration(binding.decl)
+    && binding.decl.name?.text === canonicalName
+    && binding.decl.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+  ) {
     return allowedModules.has(stripModuleExtension(normalizeBaselineFilePath(ctx.relativePath)));
   }
   return false;
@@ -671,9 +693,11 @@ function isProvenArrayExpression(
     if (!binding || visited.has(binding.decl)) return false;
     visited.add(binding.decl);
     if (binding.kind === "param") {
+      if (!ts.isIdentifier(binding.decl.name)) return false;
       if (isBindingReassigned(binding.scope, binding.decl, current.text)) return false;
+      if (isObjectPropertyMutated(binding.scope, binding.decl, current.text, "map")) return false;
       if (isArrayTypeAnnotation(binding.decl.type)) return true;
-      // First callback param of `chunkArray(...).map((chunk) => ...)` / `.flatMap` / `.forEach`.
+      // First simple-identifier callback param of `chunkArray(...).map((chunk) => ...)` / `.flatMap` / `.forEach`.
       const fn = binding.scope;
       if (
         (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn))
@@ -695,6 +719,8 @@ function isProvenArrayExpression(
       return false;
     }
     if (binding.kind === "const") {
+      if (!ts.isIdentifier(binding.decl.name)) return false;
+      if (isObjectPropertyMutated(binding.scope, binding.decl, current.text, "map")) return false;
       if (ts.isForOfStatement(binding.scope)) {
         const iter = unwrapConstOrParens(binding.scope.expression);
         return (
@@ -951,11 +977,48 @@ function sameScopePrefix(before: string): string {
   return out;
 }
 
+function hasUnsafeClauseContextAtPosition(cleaned: string, checkPos: number): boolean {
+  const scope = sameScopePrefix(cleaned.slice(0, checkPos));
+
+  // Inside BETWEEN lower or upper bound (`BETWEEN <lower> AND <upper>`).
+  const lastBetween = scope.search(/\bBETWEEN\b(?![\s\S]*\bBETWEEN\b)/i);
+  if (lastBetween >= 0) {
+    const betweenTail = scope.slice(lastBetween + "BETWEEN".length);
+    const hasTerminator =
+      /[,;]/.test(betweenTail)
+      || /\b(?:OR|ORDER|GROUP|HAVING|LIMIT|OFFSET|UNION|INTERSECT|EXCEPT|WHERE|SET|WHEN|THEN|ELSE|END)\b/i.test(betweenTail);
+    if (!hasTerminator) {
+      const andCount = [...betweenTail.matchAll(/\bAND\b/gi)].length;
+      if (andCount <= 1) return true;
+    }
+  }
+
+  // Inside ORDER BY clause (any column, expression, or direction on any column).
+  const lastOrderBy = scope.search(/\bORDER\s+BY\b(?![\s\S]*\bORDER\s+BY\b)/i);
+  if (lastOrderBy >= 0) {
+    const orderTail = scope.slice(lastOrderBy);
+    if (!/\b(?:LIMIT|OFFSET|UNION|INTERSECT|EXCEPT|FETCH|FOR|WINDOW)\b/i.test(orderTail)) {
+      return true;
+    }
+  }
+
+  // Inside LIMIT or OFFSET clause.
+  const lastLimitOrOffset = scope.search(/\b(?:LIMIT|OFFSET)\b(?![\s\S]*\b(?:LIMIT|OFFSET)\b)/i);
+  if (lastLimitOrOffset >= 0) {
+    const limitTail = scope.slice(lastLimitOrOffset);
+    if (!/\b(?:UNION|INTERSECT|EXCEPT|FOR)\b/i.test(limitTail)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 /**
  * Inspect each remaining dynamic `${}` span inside its enclosing SQL clause so
  * later VALUES tuple fields, later IN list members, BETWEEN operands (including
- * parenthesized expressions), ORDER BY columns/directions, and LIMIT/OFFSET
- * expressions cannot slip past the regex.
+ * grouped predicates and parenthesized expressions), ORDER BY columns/directions,
+ * and LIMIT/OFFSET expressions cannot slip past the regex.
  */
 function hasUnsafeDynamicClauseInterpolation(sql: string): boolean {
   if (!/^\s*(?:SELECT|DELETE|UPDATE|INSERT|REPLACE)\b/i.test(sql)) return false;
@@ -967,15 +1030,16 @@ function hasUnsafeDynamicClauseInterpolation(sql: string): boolean {
     searchFrom = pos + 3;
     const before = cleaned.slice(0, pos);
 
-    // 1. Inside any enclosing parentheses of VALUES (...) or IN (...) value lists.
-    //    Stop at subquery boundaries (`(SELECT ...` / `(WITH ...`), whose interior
-    //    is governed by the subquery's own clauses. Track outermost non-subquery `(`
-    //    so parenthesized operands inside BETWEEN / ORDER BY / LIMIT stay visible.
+    // Check clause context at the span itself first (catches grouped predicates
+    // like `WHERE (x BETWEEN ? AND ${x})`), then walk outward through each
+    // enclosing expression paren (stopping at `;` or `(SELECT`/`(WITH` subqueries).
+    if (hasUnsafeClauseContextAtPosition(cleaned, pos)) return true;
+
     let depth = 0;
-    let outerClausePos = pos;
     for (let i = before.length - 1; i >= 0; i--) {
       const ch = before[i];
       if (ch === ")") depth++;
+      else if (ch === ";" && depth === 0) break;
       else if (ch === "(") {
         if (depth === 0) {
           const beforeOpen = before.slice(0, i).trimEnd();
@@ -984,43 +1048,10 @@ function hasUnsafeDynamicClauseInterpolation(sql: string): boolean {
           if (/\bIN$/i.test(beforeOpen)) return true;
           if (/\bVALUES$/i.test(beforeOpen)) return true;
           if (beforeOpen.endsWith(",") && /\bVALUES\s*\(/i.test(beforeOpen)) return true;
-          outerClausePos = i;
+          if (hasUnsafeClauseContextAtPosition(cleaned, i)) return true;
         } else {
           depth--;
         }
-      }
-    }
-
-    const scope = sameScopePrefix(cleaned.slice(0, outerClausePos));
-
-    // 2. Inside BETWEEN lower or upper bound (`BETWEEN <lower> AND <upper>`).
-    const lastBetween = scope.search(/\bBETWEEN\b(?![\s\S]*\bBETWEEN\b)/i);
-    if (lastBetween >= 0) {
-      const betweenTail = scope.slice(lastBetween + "BETWEEN".length);
-      const hasTerminator =
-        /[,;]/.test(betweenTail)
-        || /\b(?:OR|ORDER|GROUP|HAVING|LIMIT|OFFSET|UNION|INTERSECT|EXCEPT|WHERE|SET|WHEN|THEN|ELSE|END)\b/i.test(betweenTail);
-      if (!hasTerminator) {
-        const andCount = [...betweenTail.matchAll(/\bAND\b/gi)].length;
-        if (andCount <= 1) return true;
-      }
-    }
-
-    // 3. Inside ORDER BY clause (any column, expression, or direction on any column).
-    const lastOrderBy = scope.search(/\bORDER\s+BY\b(?![\s\S]*\bORDER\s+BY\b)/i);
-    if (lastOrderBy >= 0) {
-      const orderTail = scope.slice(lastOrderBy);
-      if (!/\b(?:LIMIT|OFFSET|UNION|INTERSECT|EXCEPT|FETCH|FOR|WINDOW)\b/i.test(orderTail)) {
-        return true;
-      }
-    }
-
-    // 4. Inside LIMIT or OFFSET clause.
-    const lastLimitOrOffset = scope.search(/\b(?:LIMIT|OFFSET)\b(?![\s\S]*\b(?:LIMIT|OFFSET)\b)/i);
-    if (lastLimitOrOffset >= 0) {
-      const limitTail = scope.slice(lastLimitOrOffset);
-      if (!/\b(?:UNION|INTERSECT|EXCEPT|FOR)\b/i.test(limitTail)) {
-        return true;
       }
     }
   }
