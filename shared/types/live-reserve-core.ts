@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { StrictIsoDateSchema } from "./safety-schema-primitives";
-import { isValidIsoDateOnly } from "./date-primitives";
 
 const ADAPTER_KEYS = [
   "spark-usdc-v1-inventory",
@@ -203,10 +202,6 @@ export const baseLiveReserveConfigSchema = /* @__PURE__ */ (() => z.object({
   breakerScope: z.string().min(1).optional(),
   display: LiveReserveDisplaySchema.optional(),
   scoring: liveReserveScoringPolicySchema.optional(),
-  /** One bounded reserve-only prerequisite attempt; never authorizes listing. */
-  bootstrapForSupplyAdmission: z.object({
-    reviewBy: z.string().refine(isValidIsoDateOnly, "reviewBy must be a valid ISO calendar date"),
-  }).strict().optional(),
   // Registry loading strips suspended feeds; retain the full authoring config
   // and legacy format-only suspension dates without tightening admission here.
   suspended: z

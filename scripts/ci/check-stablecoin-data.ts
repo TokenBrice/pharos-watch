@@ -324,17 +324,6 @@ export function getTerminalLiveReserveConfigIssue(
     : null;
 }
 
-export function getExpiredReserveSupplyAdmissionBootstrapIssue(
-  coin: Pick<StablecoinMeta, "liveReservesConfig">,
-  nowMs = Date.now(),
-): string | null {
-  const reviewBy = coin.liveReservesConfig?.bootstrapForSupplyAdmission?.reviewBy;
-  return reviewBy != null && isValidIsoDateOnly(reviewBy)
-    && Date.parse(`${reviewBy}T00:00:00Z`) <= nowMs
-    ? `liveReservesConfig.bootstrapForSupplyAdmission expired at ${reviewBy}T00:00:00Z; remove or explicitly re-authorize it`
-    : null;
-}
-
 /**
  * Advisory: a quarantined row, or a launched pre-launch row, past its decision
  * date. Quarantine stays enforced; this only surfaces the manual follow-up.
@@ -1267,8 +1256,6 @@ function runStablecoinDataCheck(json: boolean): void {
       }
       const terminalConfigIssue = getTerminalLiveReserveConfigIssue(entry.coin);
       if (terminalConfigIssue) reportError(`${entry.file} (${entry.coin.id}): ${terminalConfigIssue}`);
-      const expiredBootstrapIssue = getExpiredReserveSupplyAdmissionBootstrapIssue(entry.coin);
-      if (expiredBootstrapIssue) reportError(`${entry.file} (${entry.coin.id}): ${expiredBootstrapIssue}`);
 
       const overdueListingReviewIssue = getOverdueListingStatusReviewIssue(entry.coin);
       if (overdueListingReviewIssue) reportWarning(`${entry.file} (${entry.coin.id}): ${overdueListingReviewIssue}`);
