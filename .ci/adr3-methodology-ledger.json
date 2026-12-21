@@ -27,7 +27,7 @@
     },
     "depeg-resolver": {
       "version": "v5.3",
-      "semanticDigest": "sha256:f744060ef312e2be72828f3c480da9f9b179ce754e771e4bd34dae5fca864848"
+      "semanticDigest": "sha256:1c29318d9b7849b6c9ade6fef8c98647484d73dcdb182e3109ba9dad5b3a88b2"
     },
     "yield": {
       "version": "v8.72",

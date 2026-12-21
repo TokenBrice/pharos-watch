@@ -2,6 +2,7 @@ import { economicPartitionInventoryDigest, chainSplitRowsSha256, economicProvide
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { SUPPLY_ATTRIBUTION_RPC_URLS } from "@shared/lib/chain-rpc-registry";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { WM_SUPPLY_ATTRIBUTION_MAX_POST_CLOCK_SEC } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -31,7 +32,6 @@ const REVIEWED_DEPLOYMENT_SUPPLY_MAX_AGE_SEC = V9_CANDIDATE_POLICY_V1.policy.sem
 export const SUPPLY_ATTRIBUTION_CARRY_FORWARD_EXTRA_AGE_SEC = 30 * 60;
 const REVIEWED_DEPLOYMENT_SUPPLY_MAX_SKEW_SEC = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.observationMaxSkewSec;
 
-const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/;
 const EVM_BLOCK_HASH_RE = /^0x[0-9a-f]{64}$/;
 const SOLANA_BLOCK_HASH_RE = /^[1-9A-HJ-NP-Za-km-z]{32,64}$/;
 const SHA256_RE = /^[0-9a-f]{64}$/;
@@ -604,7 +604,7 @@ export function reviewedDeploymentIdentityValidationError(
       }
       if (
         !SHA256_RE.test(row.runtimeCodeSha256) ||
-        !EVM_ADDRESS_RE.test(row.controllerAddress?.toLowerCase() ?? "")
+        !isEvmAddress(row.controllerAddress?.toLowerCase() ?? "")
       ) {
         return `malformed Centrifuge EVM identity for ${row.routeId}`;
       }
@@ -622,9 +622,9 @@ export function reviewedDeploymentIdentityValidationError(
     if (
       !SHA256_RE.test(row.runtimeCodeSha256) ||
       !SHA256_RE.test(row.implementationCodeSha256 ?? "") ||
-      !EVM_ADDRESS_RE.test(row.implementationAddress?.toLowerCase() ?? "") ||
-      !EVM_ADDRESS_RE.test(row.underlyingTokenAddress?.toLowerCase() ?? "") ||
-      !EVM_ADDRESS_RE.test(row.controllerAddress?.toLowerCase() ?? "")
+      !isEvmAddress(row.implementationAddress?.toLowerCase() ?? "") ||
+      !isEvmAddress(row.underlyingTokenAddress?.toLowerCase() ?? "") ||
+      !isEvmAddress(row.controllerAddress?.toLowerCase() ?? "")
     ) {
       return `malformed wM EVM identity for ${row.routeId}`;
     }

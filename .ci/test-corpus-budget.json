@@ -2,10 +2,10 @@
   "version": 2,
   "note": "Ceilings for the test corpus (docs/testing.md#test-corpus-budget), measured over the Git index by scripts/ci/check-test-corpus-budget.ts. Nightly checks all ceilings. PRs use net growth over the frozen base for testBytes. npm run test-corpus:update never raises a ceiling.",
   "metrics": {
-    "testFiles": 1730,
-    "testBytes": 32973187,
+    "testFiles": 1727,
+    "testBytes": 32896462,
     "testSupportFiles": 237,
     "testSupportBytes": 1398316,
-    "fixtureBytes": 1951660
+    "fixtureBytes": 1949073
   }
 }
