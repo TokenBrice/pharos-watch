@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTIVE_IDS, ACTIVE_STABLECOINS as COINS } from "@shared/lib/stablecoins/registry";
 import {
   ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS,
-  resolveStablecoinScheduledPriceClosures as resolveClosures,
   resolveStablecoinMarketHours as resolveMarketHours,
   resolveMentoFxMarketReopen,
   resolveStablecoinPriceGapReviews as resolveGapReviews,
@@ -606,8 +605,8 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     const nowSec = Date.parse(date) / 1000;
     const calendar = { ...MARKET_CALENDARS[0], reviewedAt: Date.UTC(2025, 0, 1) / 1000 };
     const ids = calendar.assets.map((asset) => asset.stablecoinId);
-    expect(resolveClosures(ids, nowSec - 1, [calendar]).size).toBe(ids.length);
-    expect(resolveClosures(ids, nowSec, [calendar]).size).toBe(0);
+    expect(resolveMarketHours(ids, nowSec - 1, [calendar]).closedById.size).toBe(ids.length);
+    expect(resolveMarketHours(ids, nowSec, [calendar]).closedById.size).toBe(0);
     expect(resolveMarketHours(ids, nowSec, [calendar]).alertSuppressedIds.size).toBe(ids.length);
     const gateSec = ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS * CRON_INTERVALS["sync-stablecoins"];
     expect(resolveMarketHours(ids, nowSec + gateSec, [calendar]).alertSuppressedIds.size).toBe(0);
@@ -697,11 +696,11 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
       expect(result.closedById.size).toBe(0);
       expect([...result.expiredCalendarIds, ...result.invalidCalendarIds]).toEqual([calendar.calendarId]);
     }
-    expect(resolveClosures(["usdc-circle"], nowSec).size).toBe(0);
-    expect(resolveClosures(ids, Number.NaN).size).toBe(0);
+    expect(resolveMarketHours(["usdc-circle"], nowSec).closedById.size).toBe(0);
+    expect(resolveMarketHours(ids, Number.NaN).closedById.size).toBe(0);
     const deadline = Date.UTC(2027, 9, 29, 22) / 1000;
     const reviewed = { ...calendar, reviewDeadline: deadline };
-    expect(resolveClosures(ids, deadline - 1, [reviewed]).size).toBe(ids.length);
+    expect(resolveMarketHours(ids, deadline - 1, [reviewed]).closedById.size).toBe(ids.length);
     const expired = resolveMarketHours(ids, deadline, [reviewed]);
     expect(expired.closedById.size).toBe(0);
     expect(expired.alertSuppressedIds.size).toBe(0);

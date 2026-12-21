@@ -11,7 +11,6 @@ import {
   getChainRpc,
   registryRpcEndpoints,
   logScanRpcEndpoints,
-  supplementalRpcEndpoints,
   type ChainRpcConfig,
 } from "../../lib/chain-registry";
 import { createBudget } from "../../lib/evm-logs";
@@ -153,7 +152,7 @@ describe("blacklist log scan", () => {
   it("keeps the fallback window for a public primary without admission", async () => {
     const chainRpcs = buildChainRpcs(undefined, "drpc-test");
     const bsc = getChainRpc(chainRpcs, "bsc")!;
-    expect(supplementalRpcEndpoints(bsc)).toHaveLength(0);
+    expect((bsc?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? [])).toHaveLength(0);
 
     const fetchMock = mockFetch([{
       match: () => true,

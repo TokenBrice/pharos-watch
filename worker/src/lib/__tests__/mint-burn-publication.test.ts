@@ -27,7 +27,6 @@ import {
   isGrandfatheredMintBurnConfig,
   mintBurnDisabledReason,
   resolveMintBurnDisabledSymbolPolicy,
-  resolveMintBurnDisabledSymbols,
   syncMintBurnPublicationPolicy,
 } from "../mint-burn-publication";
 import { aggregateFlowCacheKey } from "../mint-burn-flow-cache-keys";
@@ -278,7 +277,7 @@ describe("mint/burn durable publication admission", () => {
     }
     expect([...idsBySymbol.values()].some((ids) => ids.size > 1)).toBe(true);
     for (const [symbol, ids] of idsBySymbol) {
-      expect(resolveMintBurnDisabledSymbols(MINT_BURN_CONFIGS, new Set([symbol])).has(symbol), symbol).toBe(ids.size === 1);
+      expect(resolveMintBurnDisabledSymbolPolicy(MINT_BURN_CONFIGS, new Set([symbol])).symbols.has(symbol), symbol).toBe(ids.size === 1);
     }
   });
 

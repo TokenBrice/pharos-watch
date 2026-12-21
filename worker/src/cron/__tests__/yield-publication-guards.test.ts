@@ -7,13 +7,12 @@ import {
 import { computePysRewardShare, derivePysSourceRiskPenalty } from "@shared/lib/yield-scoring";
 
 import {
-  COMPARISON_ANCHOR_STALE_THRESHOLD_MS,
-  LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS,
   MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS,
   PRICE_DERIVED_STALE_THRESHOLD_MS,
   PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS,
   STALE_THRESHOLD_MS,
   SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS,
+  getComparisonAnchorStaleThresholdMs,
 } from "../../lib/yield-ranking-helpers";
 import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "../yield-sync/benchmarks";
 import { buildYieldRankingsPayloadFromEvaluatedSources } from "../yield-sync/publication-rankings";
@@ -178,7 +177,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
         sourceKey: "onchain:test-coin",
         sourceObservedAt: Math.floor(FIXED_NOW.getTime() / 1000),
         comparisonAnchorObservedAt:
-          Math.floor(FIXED_NOW.getTime() / 1000) - COMPARISON_ANCHOR_STALE_THRESHOLD_MS / 1000 + 60,
+          Math.floor(FIXED_NOW.getTime() / 1000) - getComparisonAnchorStaleThresholdMs("onchain") / 1000 + 60,
       },
       false,
       "canonical-holder",
@@ -192,7 +191,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
         sourceKey: "onchain:test-coin",
         sourceObservedAt: Math.floor(FIXED_NOW.getTime() / 1000),
         comparisonAnchorObservedAt:
-          Math.floor(FIXED_NOW.getTime() / 1000) - COMPARISON_ANCHOR_STALE_THRESHOLD_MS / 1000 - 60,
+          Math.floor(FIXED_NOW.getTime() / 1000) - getComparisonAnchorStaleThresholdMs("onchain") / 1000 - 60,
       },
       true,
       "degraded-canonical",
@@ -219,7 +218,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
         sourceKey: "price-derived",
         sourceObservedAt: Math.floor(FIXED_NOW.getTime() / 1000),
         comparisonAnchorObservedAt:
-          Math.floor(FIXED_NOW.getTime() / 1000) - LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS / 1000 - 60,
+          Math.floor(FIXED_NOW.getTime() / 1000) - getComparisonAnchorStaleThresholdMs("price-derived") / 1000 - 60,
       },
       true,
       "fallback-proxy",

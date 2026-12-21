@@ -1047,10 +1047,6 @@ const ENDPOINT_DEFINITION_BY_KEY = new Map<EndpointKey, EndpointDefinition>(
   ENDPOINT_DEFINITIONS.map((endpoint) => [endpoint.key as EndpointKey, endpoint] as const),
 );
 
-const MUTATING_ADMIN_PATHS = new Set<string>(
-  ENDPOINT_DEFINITIONS.filter((endpoint) => endpoint.mutatingAdmin).map((endpoint) => endpoint.path),
-);
-
 const CACHE_BYPASS_PATHS = new Set<string>(
   ENDPOINT_DEFINITIONS.filter((endpoint) => endpoint.cacheBypass).map((endpoint) => endpoint.path),
 );
@@ -1061,10 +1057,6 @@ const QUERY_FREE_CACHE_KEY_PATHS = new Set<string>(
 const STRICT_CONTRACT_PATHS = ENDPOINT_DEFINITIONS.filter((endpoint) => endpoint.strictContract).map(
   (endpoint) => endpoint.path,
 );
-
-export function isMutatingAdminPath(path: string): boolean {
-  return MUTATING_ADMIN_PATHS.has(path);
-}
 
 export function isCacheBypassPath(path: string): boolean {
   return CACHE_BYPASS_PATHS.has(path);

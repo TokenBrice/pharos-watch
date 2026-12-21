@@ -4,10 +4,9 @@ import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { discoveryContext } from "./discovery.test-support";
 import {
   crawlCosmosPoolsStage,
-  isNobleSwapDiscoveryDeployment,
-  isOsmosisSqsDiscoveryDeployment,
   resetCosmosDiscoveryStateForTests,
 } from "../crawl-cosmos-pools";
+import { isNobleSwapDiscoveryDeployment, isOsmosisSqsDiscoveryDeployment } from "@shared/lib/dex-deployment-coverage";
 
 const OSMOSIS_USDX_DENOM = "ibc/C78F65E1648A3DFE0BAEB6C4CDA69CC2A75437F1793C0E6386DFDA26393790AE";
 const OSMOSIS_OSMO_DENOM = "uosmo";

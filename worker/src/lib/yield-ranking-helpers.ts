@@ -74,8 +74,8 @@ export const SUPPLEMENTAL_FAMILY_COUNT_DROP_ACCEPT_RUNS = 6;
  */
 export const PRICE_DERIVED_STALE_THRESHOLD_MS = 30 * HOUR_MS;
 export const RATE_DERIVED_STALE_THRESHOLD_MS = 36 * HOUR_MS;
-export const COMPARISON_ANCHOR_STALE_THRESHOLD_MS = 14 * DAY_MS;
-export const LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS = 45 * DAY_MS;
+const COMPARISON_ANCHOR_STALE_THRESHOLD_MS = 14 * DAY_MS;
+const LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS = 45 * DAY_MS;
 
 export function resolveEvidenceNullReason(params: {
   sourceFreshness: YieldSourceFreshness;
@@ -121,11 +121,6 @@ function derivePysNullReasonFromComponents(
   if (effectiveYield <= 0) return "effective-yield-non-positive";
   if (components.sustainabilityMultiplier == null) return "missing-inputs";
   return null;
-}
-
-export function derivePysNullReason(input: PysNullReasonInput): YieldPysNullReason | null {
-  const components = computePysComponents(input);
-  return derivePysNullReasonFromComponents(input.apy30d, input.scalingFactor, components);
 }
 
 /** Callers own freshness acquisition and provenance preference; this consumes normalized evidence. */
@@ -217,11 +212,10 @@ export function getRankingAgingThresholdMs(dataSource: string, sourceKey?: strin
 export type YieldSourceAgeTier = "fresh" | "aging" | "stale" | "unknown";
 
 /**
- * Observation-age tier for a ranking row (B21). Unlike
- * {@link classifyYieldSourceFreshness} it ignores the published label and the
- * comparison anchor, so the read path can emit the second-tier `aging` signal
- * for an observation that missed its refresh slot without re-deriving the
- * provenance freshness contract.
+ * Observation-age tier for a ranking row (B21). Unlike the provenance freshness
+ * contract it ignores the published label and the comparison anchor, so the read
+ * path can emit the second-tier `aging` signal for an observation that missed its
+ * refresh slot without re-deriving that contract.
  */
 export function classifyYieldSourceAgeTier(input: {
   dataSource: string;
@@ -240,23 +234,6 @@ export function classifyYieldSourceAgeTier(input: {
   const ageMs = input.sourceAgeSeconds * 1000;
   if (ageMs > getRankingStaleThresholdMs(input.dataSource, input.sourceKey)) return "stale";
   return ageMs > getRankingAgingThresholdMs(input.dataSource, input.sourceKey) ? "aging" : "fresh";
-}
-
-export function classifyYieldSourceFreshness(input: {
-  dataSource: string;
-  sourceKey?: string | null;
-  sourceAgeSeconds: number | null;
-  comparisonAnchorAgeSeconds?: number | null;
-}): YieldSourceFreshness {
-  const staleThresholdMs = getRankingStaleThresholdMs(input.dataSource, input.sourceKey);
-  if (
-    input.comparisonAnchorAgeSeconds != null &&
-    input.comparisonAnchorAgeSeconds * 1000 > getComparisonAnchorStaleThresholdMs(input.dataSource, input.sourceKey)
-  ) {
-    return "stale";
-  }
-  if (input.sourceAgeSeconds == null || !Number.isFinite(input.sourceAgeSeconds)) return "unknown";
-  return input.sourceAgeSeconds * 1000 > staleThresholdMs ? "stale" : "fresh";
 }
 
 export function getComparisonAnchorStaleThresholdMs(

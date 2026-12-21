@@ -2,8 +2,8 @@
  * Scene kit marks: shapes as plain data, one SVG element per mark.
  *
  * Geometry never carries colour. Every mark has `cls`, a space-separated list of class tokens (`"lh-e e"`: lighthouse
- * east face + hairline edge); the renderer maps each token to a CSS class (`SceneMarks`' `classOf`, or the paint
- * resolver of `marksToSvgString`), and the colour lives in theme custom properties behind that class.
+ * east face + hairline edge); the renderer maps each token to a CSS class (`SceneMarks`' `classOf`), and the colour
+ * lives in theme custom properties behind that class.
  */
 import { project, roundPoint, type SceneMatrix, type ScenePoint, type SceneProjection } from "./projection";
 

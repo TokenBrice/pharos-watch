@@ -481,11 +481,6 @@ export function hasRegistryRpc(config: ChainRpcConfig | undefined): boolean {
     || config.endpoints.some((endpoint) => endpoint.position === "registry"));
 }
 
-/** Supplemental candidates only; method/pin eligibility belongs to the read resolver. */
-export function supplementalRpcEndpoints(config: ChainRpcConfig | undefined): readonly RpcEndpoint[] {
-  return (config?.endpoints ?? []).filter(endpoint => endpoint.position === "supplemental");
-}
-
 /** Admitted full-history log routes; retained ranges need explicit resolver context. */
 export function logScanRpcEndpoints(config: ChainRpcConfig | undefined): readonly RpcEndpoint[] {
   if (!hasRegistryRpc(config)) return [];

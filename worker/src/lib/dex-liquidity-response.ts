@@ -535,18 +535,6 @@ export function selectLiquidityObservation<T extends DexHistoryRow>(
   return selectHistoryObservation(history, targetSec, toleranceSec, null).baseline;
 }
 
-// TVL comparisons require the stored current identity, never the runtime
-// methodology. Explicit NULL is legacy epoch 0; an omitted projection is not.
-export function selectTrendBaseline<T extends DexHistoryRow>(
-  history: T[],
-  targetSec: number,
-  toleranceSec: number,
-  currentMethodologyVersion: string | null,
-): T | null {
-  if (currentMethodologyVersion === undefined) return null;
-  return selectHistoryObservation(history, targetSec, toleranceSec, liquidityTvlBasisEpoch(currentMethodologyVersion)).baseline;
-}
-
 export function getDexTvlObservedAt(
   volume: ReturnType<typeof parseDexVolumeAvailabilityRecord>,
   latestPossibleSec: number,

@@ -227,8 +227,6 @@ export type SupplyRestoreMode = z.infer<typeof SupplyRestoreModeSchema>;
 export const SupplyObservedAtKindSchema = z.enum(["pinned-state"]);
 export type SupplyObservedAtKind = z.infer<typeof SupplyObservedAtKindSchema>;
 
-export type SupplyQuantityBasis = "native-quantity" | "usd-value";
-
 const supplyQuantityFields = {
   circulatingNative: NonNegativeFiniteSchema.nullish(),
   valuationPriceUsd: z.number().finite().positive().nullish(),

@@ -24,15 +24,6 @@ export interface NativeEventPriceEvidence extends DepegQuoteDomain {
   recovery_price?: number | null;
 }
 
-/** Event peaks have no observation clock and cannot establish a contemporaneous quote. */
-export function getNativeEventPrice(
-  event: NativeEventPriceEvidence,
-  asOf: number,
-  currentQuote?: PersistedNativePegQuote | null,
-): number | null {
-  return getNativeEventPriceObservation(event, asOf, currentQuote)?.value ?? null;
-}
-
 /** Preserve the selected quote's clock without reproducing the native admission policy. */
 export function getNativeEventPriceObservation(
   event: NativeEventPriceEvidence,

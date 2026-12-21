@@ -5,13 +5,14 @@ import YIELD_RISK_EVIDENCE from "@shared/data/yield-source-risk-evidence.json";
 import {
   YIELD_DEPENDENCY_CONCENTRATION,
   YIELD_RISK_CONFIG,
-  YIELD_RISK_CONFIG_PROTOCOLS,
   YIELD_VARIANT_CHILD_VENUE_PROTOCOLS,
   findStaleVenueRiskScoresByEntries,
   resolveDependencyConcentration,
   resolveReviewedYieldRiskConfig,
   venueRiskTierOf,
 } from "@shared/lib/yield-source-risk-registry";
+
+const YIELD_RISK_CONFIG_PROTOCOLS = Object.keys(YIELD_RISK_CONFIG) as (keyof typeof YIELD_RISK_CONFIG)[];
 
 // Structural-integrity gate for the canonical shared/lib registry. Worker
 // publication code and the frontend both consume these reviewed values, so

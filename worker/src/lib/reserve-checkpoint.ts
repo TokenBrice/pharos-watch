@@ -19,7 +19,6 @@ import {
   type ReserveProducerPriority,
 } from "./reserve-producer-priority";
 import {
-  buildLiveReserveCheckpointItemStartedStatement,
   identityBinds,
   identityWhereSql,
   ScheduledCheckpointOwnershipLostError,
@@ -315,18 +314,6 @@ export async function loadLiveReserveCheckpoint(
       .first<ScheduledCheckpointRow>(),
   );
   return row ? mapCheckpointRow(row) : null;
-}
-
-
-export async function markLiveReserveCheckpointItemStarted(
-  db: D1Database,
-  identity: ScheduledCheckpointIdentity,
-  input: Parameters<typeof buildLiveReserveCheckpointItemStartedStatement>[2],
-): Promise<void> {
-  await requireChanged(
-    runWithOverloadRetry(() => buildLiveReserveCheckpointItemStartedStatement(db, identity, input).run()),
-    identity,
-  );
 }
 
 function buildScheduledCheckpointAdvanceStatement(

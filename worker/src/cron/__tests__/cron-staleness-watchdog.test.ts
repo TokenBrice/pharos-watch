@@ -42,7 +42,6 @@ import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import {
   CRON_STALENESS_ALERT_COOLDOWN_SEC,
   deriveCronFreshnessProducers,
-  evaluateCronStaleness,
   loadDetailWriteFailures,
   runCronStalenessWatchdog,
 } from "../cron-staleness-watchdog";
@@ -489,8 +488,6 @@ describe("cron staleness watchdog", () => {
       observation.laneKey === null && observation.publishedAt === publishedAt);
     expect(cron).toMatchObject({ publishedAt, generationId: null, assessedAt: now, ageSeconds: now - publishedAt });
     expect(cron.thresholdSec).toBeGreaterThan(0);
-    expect(evaluateCronStaleness({ "dex-liquidity": { ageSeconds: now - publishedAt, publishedAt, generationId: "dex-generation:42" } }, ["dexLiquidity"], now)[0])
-      .toMatchObject({ publishedAt, generationId: "dex-generation:42", assessedAt: now });
   });
 
   it("derives consumer freshness coverage from the canonical producer registry", () => {
@@ -538,22 +535,30 @@ describe("cron staleness watchdog", () => {
       .toEqual(excessSec === 0 ? [producer.job] : []);
   });
 
-  it("flags watched freshness lanes beyond twice their producer interval", () => {
-    expect(evaluateCronStaleness({
-      stablecoins: { ageSeconds: 1_801 }, "fx-rates": { ageSeconds: 1_799 }, "dex-liquidity": { ageSeconds: 14_401 }, "yield-data": { ageSeconds: 3_600 }, dews: { ageSeconds: 1_000 },
-      "stablecoin-charts": { ageSeconds: 0 }, "usds-status": { ageSeconds: 0 },
-    }).map((entry) => entry.cacheKey)).toEqual(["stablecoins", "dex-liquidity"]);
+  it("flags watched freshness lanes beyond twice their producer interval", async () => {
+    startClock();
+    mockCacheStatus({ stablecoins: 1_801, "fx-rates": 1_799, "dex-liquidity": 14_401, "yield-data": 3_600, dews: 1_000 });
+    const stale = meta(await runWatchdog(fakeDb([]))).stale.map((entry: { cacheKey: string }) => entry.cacheKey);
+    expect(stale).toEqual(["stablecoins", "dex-liquidity"]);
   });
 
-  it("treats missing or malformed watched cache freshness as stale", () => {
-    expect(evaluateCronStaleness({
-      stablecoins: { ageSeconds: Number.NaN }, "fx-rates": { ageSeconds: Number.POSITIVE_INFINITY }, "dex-liquidity": { ageSeconds: 0 }, dews: { ageSeconds: 0 },
-      "stablecoin-charts": { ageSeconds: 0 }, "usds-status": { ageSeconds: 0 },
-    }).map((entry) => entry.cacheKey)).toEqual(["stablecoins", "fx-rates", "yield-data"]);
+  it("treats missing or malformed watched cache freshness as stale", async () => {
+    startClock();
+    buildCacheStatusesMock.mockResolvedValue({
+      caches: {
+        stablecoins: { ageSeconds: Number.NaN }, "fx-rates": { ageSeconds: Number.POSITIVE_INFINITY }, "dex-liquidity": { ageSeconds: 0 }, dews: { ageSeconds: 0 },
+        "stablecoin-charts": { ageSeconds: 0 }, "usds-status": { ageSeconds: 0 },
+      },
+      warnings: [], failures: [], diagnostics: [],
+    });
+    const stale = meta(await runWatchdog(fakeDb([]))).stale.map((entry: { cacheKey: string }) => entry.cacheKey);
+    expect(stale).toEqual(["stablecoins", "fx-rates", "yield-data"]);
   });
 
-  it.each([-1, Number.NEGATIVE_INFINITY, 1_800])("keeps clamped or boundary cache age %s fresh", (ageSeconds) => {
-    expect(evaluateCronStaleness({ stablecoins: { ageSeconds } }, ["stablecoins"])).toEqual([]);
+  it.each([-1, Number.NEGATIVE_INFINITY, 1_800])("keeps clamped or boundary cache age %s fresh", async (ageSeconds) => {
+    startClock();
+    mockCacheStatus({ stablecoins: ageSeconds });
+    expect(meta(await runWatchdog(fakeDb([]))).stale).toEqual([]);
   });
 
   it("alerts FX publication degradation and a missed daily slot, then reports recovery", async () => {

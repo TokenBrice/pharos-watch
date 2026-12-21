@@ -1,5 +1,4 @@
 import { canonicalSorobanTokenId } from "@shared/lib/dex-soroban-identity";
-export { canonicalSorobanTokenId } from "@shared/lib/dex-soroban-identity";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { isAquariusSorobanDeployment } from "@shared/lib/dex-deployment-coverage";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
@@ -47,9 +46,6 @@ export interface SorobanPoolsStageResult {
   providerChecks: DexDeploymentProviderCheck[];
   stoppedEarly?: boolean;
 }
-
-/** The shared registry owns the nine-token Aquarius scope; keep the re-export for stage callers. */
-export { isAquariusSorobanDeployment };
 
 function parseFiniteNonNegative(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;

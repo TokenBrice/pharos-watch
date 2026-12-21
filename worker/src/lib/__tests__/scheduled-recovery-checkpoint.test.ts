@@ -9,7 +9,6 @@ import {
   continueLiveReserveCheckpoint,
   finishLiveReserveCheckpoint,
   loadLiveReserveCheckpoint,
-  markLiveReserveCheckpointItemStarted,
   prepareEligibleLiveReserveCheckpointRecoveries,
   prepareLiveReserveCheckpointRecoveryForSlot,
   retireSupersededLiveReserveCheckpoints,
@@ -17,8 +16,17 @@ import {
   setLiveReserveCheckpointChildDisposition,
   setLiveReserveCheckpointCohortGrading,
 } from "../reserve-checkpoint";
-import { ScheduledCheckpointOwnershipLostError } from "../scheduled-checkpoint-primitives";
+import {
+  buildLiveReserveCheckpointItemStartedStatement,
+  ScheduledCheckpointOwnershipLostError,
+} from "../scheduled-checkpoint-primitives";
 import { LIVE_RESERVE_QUEUE_HASH } from "../../cron/sync-live-reserves-shared";
+
+const markItemStarted = (
+  db: D1Database,
+  identity: Parameters<typeof buildLiveReserveCheckpointItemStartedStatement>[1],
+  input: Parameters<typeof buildLiveReserveCheckpointItemStartedStatement>[2],
+) => buildLiveReserveCheckpointItemStartedStatement(db, identity, input).run();
 
 const claimFixtureRecovery = (db: D1Database, owner: string, nowSec: number, leaseSec = 900) =>
   claimNextLiveReserveCheckpointRecovery(db, { owner, leaseSec, nowSec });
@@ -179,7 +187,7 @@ describe("scheduled recovery checkpoint", () => {
     for (let index = 0; index < 3; index++) {
       const oldOwner = owner;
       await setLiveReserveCheckpointChildDisposition(db, owner, "sync-live-reserves", "running", 1_701 + index);
-      await markLiveReserveCheckpointItemStarted(db, owner, {
+      await markItemStarted(db, owner, {
         itemKey: `coin-${index}`, domainAttemptId: `domain-${index}`, itemsDone: index, itemsTotal: 3, nowSec: 1_701 + index,
       });
       await advanceLiveReserveCheckpoint(db, owner, {
@@ -215,7 +223,7 @@ describe("scheduled recovery checkpoint", () => {
     const owner = await seedCheckpointFrontier(db, {
       slotStartedAt: 1_700, invocationId: "producer", nextItemKey: "coin", itemsTotal: 1,
     });
-    await markLiveReserveCheckpointItemStarted(db, owner, {
+    await markItemStarted(db, owner, {
       itemKey: "coin", domainAttemptId: "pending", itemsDone: 0, itemsTotal: 1,
     });
     await expect(continueLiveReserveCheckpoint(db, owner)).rejects.toBeInstanceOf(ScheduledCheckpointOwnershipLostError);
@@ -288,7 +296,7 @@ describe("scheduled recovery checkpoint", () => {
     const checkpoint = await seedCheckpointFrontier(db, {
       slotStartedAt: 1_700, invocationId: "original-owner", nextItemKey: "coin-suffix", itemsTotal: 10, nowSec: 1_701,
     });
-    await markLiveReserveCheckpointItemStarted(db, checkpoint, {
+    await markItemStarted(db, checkpoint, {
       itemKey: "coin-suffix", domainAttemptId: "abandoned-domain-attempt", itemsDone: 4, itemsTotal: 10, nowSec: 1_702,
     });
     await setLiveReserveCheckpointChildDisposition(db, checkpoint, "sync-kinesis-supply", "completed", 1_703);
@@ -380,7 +388,7 @@ describe("scheduled recovery checkpoint", () => {
     const old = await seedCheckpointFrontier(db, {
       slotStartedAt: 1000, invocationId: "old", queueHash: "obsolete", nowSec: 1000,
     });
-    await markLiveReserveCheckpointItemStarted(db, old, {
+    await markItemStarted(db, old, {
       itemKey: "coin-a", domainAttemptId: "old-attempt", itemsDone: 0, itemsTotal: old.itemsTotal, nowSec: 1000,
     });
     seedPendingAttempt(sqlite, "old-attempt");
@@ -412,9 +420,9 @@ describe("scheduled recovery checkpoint", () => {
     expect(JSON.parse(retired.superseded_by_json as string)).toEqual(supersededBy);
     const attempt = sqlite.prepare("SELECT metadata FROM reserve_sync_attempt_history").get()!;
     expect(JSON.parse(attempt.metadata as string)).toMatchObject({ supersededBy });
-    await expect(markLiveReserveCheckpointItemStarted(db, old, {
+    expect((await markItemStarted(db, old, {
       itemKey: "coin-a", domainAttemptId: "late", itemsDone: 0, itemsTotal: old.itemsTotal,
-    })).rejects.toBeInstanceOf(ScheduledCheckpointOwnershipLostError);
+    })).meta.changes).toBe(0);
     expect(sqlite.prepare("SELECT lease_owner FROM cron_leases").get()).toEqual({ lease_owner: "active" });
   });
 
@@ -480,7 +488,7 @@ describe("scheduled recovery checkpoint", () => {
   it("does not supersede against a changed identity between selection and the atomic retirement batch", async () => {
     const { sqlite, db } = harness();
     const old = await seedCheckpointFrontier(db, { slotStartedAt: 1000, invocationId: "old", queueHash: "obsolete", nowSec: 1000 });
-    await markLiveReserveCheckpointItemStarted(db, old, {
+    await markItemStarted(db, old, {
       itemKey: "coin-a", domainAttemptId: "pending", itemsDone: 0, itemsTotal: old.itemsTotal, nowSec: 1000,
     });
     seedPendingAttempt(sqlite, "pending");
@@ -503,7 +511,7 @@ describe("scheduled recovery checkpoint", () => {
     "preserves supersession and domain authority at the %s boundary", async (boundary) => {
       const { sqlite, db } = harness();
       const old = await seedCheckpointFrontier(db, { slotStartedAt: 1000, invocationId: "old", queueHash: "obsolete", nowSec: 1000 });
-      await markLiveReserveCheckpointItemStarted(db, old, {
+      await markItemStarted(db, old, {
         itemKey: "coin-a", domainAttemptId: "old-attempt", itemsDone: 0, itemsTotal: old.itemsTotal, nowSec: 1000,
       });
       seedPendingAttempt(sqlite, "new-attempt");
@@ -524,7 +532,7 @@ describe("scheduled recovery checkpoint", () => {
   it("fences an abandoned attempt, clears only its pending domain attempt, and creates attempt two", async () => {
     const { sqlite, db } = harness();
     const checkpoint = await seedFrontier(db, 1_000, 1_001, { workerVersion: "version-a" });
-    await markLiveReserveCheckpointItemStarted(db, checkpoint, {
+    await markItemStarted(db, checkpoint, {
       itemKey: "coin-b", domainAttemptId: "domain-attempt-1", itemsDone: 147, itemsTotal: 276, nowSec: 1_010,
     });
     seedPendingAttempt(sqlite, "domain-attempt-1", { coinId: "coin-b", adapter: "mento", breaker: "live-reserves:mento", attemptedAt: 1_011 });
@@ -578,7 +586,7 @@ describe("scheduled recovery checkpoint", () => {
     const checkpoint = await seedCheckpointFrontier(db, {
       slotStartedAt: 1_200, invocationId: "slot-owner-fault", nextItemKey: "coin-fault", itemsTotal: 10, nowSec: 1_201,
     });
-    await markLiveReserveCheckpointItemStarted(db, checkpoint, {
+    await markItemStarted(db, checkpoint, {
       itemKey: "coin-fault", domainAttemptId: "domain-attempt-fault", itemsDone: 4, itemsTotal: 10, nowSec: 1_210,
     });
     seedPendingAttempt(sqlite, "domain-attempt-fault", { coinId: "coin-fault", adapter: "adapter", breaker: "breaker", attemptedAt: 1210 });
@@ -684,7 +692,7 @@ describe("scheduled recovery checkpoint", () => {
     const second = await claimFixtureRecovery(db, "recovery-owner-2", 2_101, 60);
     expect(second).toMatchObject({ disposition: "claimed", checkpoint: { attemptNo: 2, state: "recovering" } });
     if (second.disposition !== "claimed") throw new Error("expected recovery claim");
-    await markLiveReserveCheckpointItemStarted(db, second.checkpoint, {
+    await markItemStarted(db, second.checkpoint, {
       itemKey: "coin-c", domainAttemptId: "domain-attempt-3", itemsDone: 200, itemsTotal: 276,
       recoveryLeaseUntil: 2_160, nowSec: 2_102,
     });

@@ -2,8 +2,6 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import {
-  COMPARISON_ANCHOR_STALE_THRESHOLD_MS,
-  LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS,
   MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS,
   PRICE_DERIVED_STALE_THRESHOLD_MS,
   PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS,
@@ -12,10 +10,10 @@ import {
   STALE_THRESHOLD_MS,
   SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS,
   classifyYieldSourceAgeTier,
-  derivePysNullReason,
   getComparisonAnchorStaleThresholdMs,
   getRankingAgingThresholdMs,
   getRankingStaleThresholdMs,
+  scoreYieldPys,
 } from "../../lib/yield-ranking-helpers";
 import {
   DETERMINISTIC_APY_SANITY_MAX,
@@ -127,15 +125,11 @@ describe("getRankingStaleThresholdMs", () => {
 
 describe("getComparisonAnchorStaleThresholdMs", () => {
   it("uses the full intentional anchor window for price-derived sources", () => {
-    expect(getComparisonAnchorStaleThresholdMs("price-derived", "price-derived")).toBe(
-      LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS,
-    );
+    expect(getComparisonAnchorStaleThresholdMs("price-derived", "price-derived")).toBe(45 * 24 * 3600 * 1000);
   });
 
   it("retains the two-week guard for ordinary exchange-rate anchors", () => {
-    expect(getComparisonAnchorStaleThresholdMs("onchain", "onchain:test")).toBe(
-      COMPARISON_ANCHOR_STALE_THRESHOLD_MS,
-    );
+    expect(getComparisonAnchorStaleThresholdMs("onchain", "onchain:test")).toBe(14 * 24 * 3600 * 1000);
   });
 });
 
@@ -182,34 +176,37 @@ describe("computeApyFromRate", () => {
   });
 });
 
-describe("derivePysNullReason", () => {
+const pysNullReasonOf = (input: Omit<Parameters<typeof scoreYieldPys>[0], "nullReason">) =>
+  scoreYieldPys({ ...input, nullReason: null }).pysNullReason;
+
+describe("scoreYieldPys null reason ladder", () => {
   it("returns null when inputs yield a positive PYS", () => {
     expect(
-      derivePysNullReason({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
+      pysNullReasonOf({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
     ).toBeNull();
   });
 
   it("flags apy-non-positive for zero or negative apy30d", () => {
     expect(
-      derivePysNullReason({ apy30d: 0, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
+      pysNullReasonOf({ apy30d: 0, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
     ).toBe("apy-non-positive");
     expect(
-      derivePysNullReason({ apy30d: -1, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
+      pysNullReasonOf({ apy30d: -1, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
     ).toBe("apy-non-positive");
   });
 
   it("flags missing-inputs when apy30d is not finite", () => {
     expect(
-      derivePysNullReason({ apy30d: Number.NaN, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
+      pysNullReasonOf({ apy30d: Number.NaN, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
     ).toBe("missing-inputs");
   });
 
   it("flags scaling-invalid for zero or non-finite scaling factor", () => {
     expect(
-      derivePysNullReason({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 0 }),
+      pysNullReasonOf({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 0 }),
     ).toBe("scaling-invalid");
     expect(
-      derivePysNullReason({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: Number.NaN }),
+      pysNullReasonOf({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: Number.NaN }),
     ).toBe("scaling-invalid");
   });
 
@@ -218,7 +215,7 @@ describe("derivePysNullReason", () => {
     // benchmarkAdjustment = -99.9 * 0.25 = -24.975
     // effectiveYield = max(0, apy30d + adjustment) = max(0, 0.1 - 24.975) = 0
     expect(
-      derivePysNullReason({
+      pysNullReasonOf({
         apy30d: 0.1,
         benchmarkRate: 100,
         safetyScore: 80,
@@ -230,11 +227,11 @@ describe("derivePysNullReason", () => {
 
   it("flags missing-inputs for source math outside the PYS envelope", () => {
     expect(
-      derivePysNullReason({ apy30d: 301, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
+      pysNullReasonOf({ apy30d: 301, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
     ).toBe("missing-inputs");
     // A finite but overflowing hurdle re-base makes effective yield infinite.
     expect(
-      derivePysNullReason({
+      pysNullReasonOf({
         apy30d: 5,
         benchmarkRate: -1e308,
         benchmarkCurrency: "EUR",
@@ -248,7 +245,7 @@ describe("derivePysNullReason", () => {
 
   it("flags missing-inputs when variance is unavailable", () => {
     expect(
-      derivePysNullReason({ apy30d: 5, safetyScore: 80, apyVarianceScore: null, scalingFactor: 8 }),
+      pysNullReasonOf({ apy30d: 5, safetyScore: 80, apyVarianceScore: null, scalingFactor: 8 }),
     ).toBe("missing-inputs");
   });
 });

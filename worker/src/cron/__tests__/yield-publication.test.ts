@@ -23,7 +23,7 @@ import { buildYieldSourceProvenance } from "../yield-sync/publication-decisions"
 import { loadPreviousYieldPublicationSnapshot } from "../yield-sync/publication-admission";
 import { cleanupFalseLinkedVariantSourceSwitches } from "../yield-sync/history-repair";
 import { materializeYieldHistoryDaily, pruneYieldTables } from "../yield-sync/history";
-import { classifyYieldSourceFreshness } from "../../lib/yield-ranking-helpers";
+import { getRankingStaleThresholdMs } from "../../lib/yield-ranking-helpers";
 import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { buildPreviewYieldRankingsArtifacts } from "../yield-sync/publication";
 import type { PreviousYieldPublicationSnapshot } from "../yield-sync/publication-admission";
@@ -1713,11 +1713,7 @@ describe("yield source provenance observation authority", () => {
     });
     expect(provenance.sourceObservedAt).toBe(provenanceNow - 37 * 3600);
     expect(provenance.sourceAgeSeconds).toBe(37 * 3600);
-    expect(classifyYieldSourceFreshness({
-      dataSource,
-      sourceKey: dataSource,
-      sourceAgeSeconds: provenance.sourceAgeSeconds as number,
-    })).toBe("stale");
+    expect((provenance.sourceAgeSeconds as number) * 1000 > getRankingStaleThresholdMs(dataSource, dataSource)).toBe(true);
   });
 
   it("does not synthesize a rate observation from a recent benchmark fetch", () => {

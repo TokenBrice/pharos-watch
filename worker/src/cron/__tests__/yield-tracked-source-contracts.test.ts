@@ -58,13 +58,19 @@ import { computeYieldCandidateStatistics } from "../yield-sync/candidate-statist
 import { readYieldRankingsCoinCache } from "../../lib/yield-rankings-coin-cache";
 import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary";
 import { buildSelectorRows } from "@shared/lib/selector/data-adapter";
-import { selectYieldSource } from "@shared/lib/selector/yield-source";
+import { resolveYieldSourceRail } from "@shared/lib/selector/yield-source";
+import type { MergedRow, RecommendedSource, SelectorInput } from "@shared/lib/selector/types";
 import { makeInput } from "@shared/lib/selector/__tests__/fixture";
 import { appendLinkedVariantParentYieldSources } from "../yield-sync/resolve-linked-variants";
 import { buildYieldHistoryEvaluationInputsCooperative } from "../yield-sync/history-evidence";
 import { computeApyFromRate } from "../yield-helpers";
 import { getPriceDerivedApy } from "../yield-sync/state";
 import { getPublishableNonOnchainCoverageIds } from "../yield-sync/health-policy";
+
+const selectYieldSource = (row: MergedRow, input: SelectorInput): RecommendedSource | null => {
+  const { rail, exclusion } = resolveYieldSourceRail(row, input);
+  return exclusion == null ? rail?.source ?? null : null;
+};
 
 const previousReasonCode = z.enum([
   "best-by-confidence-and-apy", "deterministic-preferred", "curated-over-discovered", "tier-preference",

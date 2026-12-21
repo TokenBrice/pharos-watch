@@ -190,10 +190,6 @@ export const YIELD_RISK_CONFIG = {
 
 export type YieldRiskConfigProtocol = keyof typeof YIELD_RISK_CONFIG;
 
-export const YIELD_RISK_CONFIG_PROTOCOLS = Object.keys(
-  YIELD_RISK_CONFIG,
-) as readonly YieldRiskConfigProtocol[];
-
 const YIELD_RISK_CONFIG_PROTOCOL_ALIASES: Record<string, YieldRiskConfigProtocol> = {
   aave: "aave-v3",
   compound: "compound-v3",
