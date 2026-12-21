@@ -1,7 +1,15 @@
 import { formatUnits, keccak256, parseAbi, zeroAddress } from "viem";
 import type { Address } from "viem";
-import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
+import type { ScenarioCheck, ScenarioCheckContext } from "./context";
+import {
+  compareEvidence,
+  memoizeRead,
+  readScenarioCodeHash,
+  requireScenarioChain,
+  scenarioDocumentWatch,
+  scenarioSourceAddress,
+  scenarioSourceBlock,
+} from "./context";
 
 const abi = parseAbi([
   "function owner() view returns (address)",
@@ -15,22 +23,6 @@ const abi = parseAbi([
   "function totalSupply() view returns (uint256)",
 ]);
 
-function baselineBlock(context: ScenarioCheckContext): bigint {
-  const source = context.record.sources.find((entry) => entry.id === "token");
-  if (source?.block === undefined) throw new Error("USDT token evidence block is missing");
-  return BigInt(source.block);
-}
-
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string) {
-  return { verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" as const : "changed" as const, observed, recorded, reason };
-}
-
-async function codeHash(context: ScenarioCheckContext, address: Address, blockNumber: bigint) {
-  const { client } = requireScenarioChain(context);
-  const code = await client.getBytecode({ address, blockNumber });
-  return code && code !== "0x" ? keccak256(code) : null;
-}
-
 function redirectPath(context: ScenarioCheckContext, blockNumber: bigint) {
   return memoizeRead(context, `USDT redirect path at ${blockNumber}`, async () => {
     const { client } = requireScenarioChain(context);
@@ -38,8 +30,8 @@ function redirectPath(context: ScenarioCheckContext, blockNumber: bigint) {
     const owner = await client.readContract({ address: token, abi, functionName: "owner", blockNumber });
     return {
       owner: owner.toLowerCase() as Address,
-      tokenCodeHash: await codeHash(context, token, blockNumber),
-      ownerCodeHash: await codeHash(context, owner, blockNumber),
+      tokenCodeHash: await readScenarioCodeHash(context, 1, token, blockNumber, keccak256, { allowEmpty: true }),
+      ownerCodeHash: await readScenarioCodeHash(context, 1, owner, blockNumber, keccak256, { allowEmpty: true }),
     };
   });
 }
@@ -51,11 +43,11 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const path = await redirectPath(context, blockNumber);
-      const baseline = await redirectPath(context, baselineBlock(context));
+      const baseline = await redirectPath(context, scenarioSourceBlock(context, "token"));
       if (!baseline.ownerCodeHash) {
         return { verdict: "unavailable", reason: "The evidence-pin token owner has no contract code, so the reviewed issuer wallet cannot be confirmed." };
       }
-      const pathDrift = compare(path, baseline, "The reviewed issuer wallet no longer owns Ethereum USDT, or the token or wallet runtime differs; three confirmations may no longer reach a redirect.");
+      const pathDrift = compareEvidence(path, baseline, "The reviewed issuer wallet no longer owns Ethereum USDT, or the token or wallet runtime differs; three confirmations may no longer reach a redirect.");
       if (pathDrift.verdict === "changed") return pathDrift;
       const threshold = context.record.keyFigures.find((entry) => entry.label === "Ethereum issuer signing threshold")?.value.match(/^(\d+) of \d+$/);
       if (!threshold) return { verdict: "unavailable", reason: "Recorded Ethereum issuer signing threshold is missing" };
@@ -75,7 +67,7 @@ const checks: readonly ScenarioCheck[] = [
       const { blockNumber } = requireScenarioChain(context);
       // Neither the token nor the wallet is a proxy, so a delay, veto or replacement
       // check can only enter through a new owner or new runtime: any drift fails closed.
-      return compare(await redirectPath(context, blockNumber), await redirectPath(context, baselineBlock(context)),
+      return compareEvidence(await redirectPath(context, blockNumber), await redirectPath(context, scenarioSourceBlock(context, "token")),
         "Owner or runtime drift is the only route for a delay, veto or replacement check to enter this path; review the new path before deciding the falsifier is met.");
     },
   },
@@ -90,7 +82,7 @@ const checks: readonly ScenarioCheck[] = [
         if (signers.length === 0) throw new Error("Issuer wallet returned an empty signer roster");
         return signers.map((address) => address.toLowerCase()).sort();
       }
-      return compare(await roster(blockNumber), await roster(baselineBlock(context)));
+      return compareEvidence(await roster(blockNumber), await roster(scenarioSourceBlock(context, "token")));
     },
   },
   {
@@ -101,7 +93,7 @@ const checks: readonly ScenarioCheck[] = [
       const token = scenarioSourceAddress(context.record, "token");
       const deprecated = await client.readContract({ address: token, abi, functionName: "deprecated", blockNumber });
       const upgradedAddress = await client.readContract({ address: token, abi, functionName: "upgradedAddress", blockNumber });
-      return compare({ deprecated, upgradedAddress: upgradedAddress.toLowerCase() },
+      return compareEvidence({ deprecated, upgradedAddress: upgradedAddress.toLowerCase() },
         { deprecated: false, upgradedAddress: zeroAddress }, "Review the active replacement before relying on the original settlement path.");
     },
   },
@@ -118,7 +110,7 @@ const checks: readonly ScenarioCheck[] = [
         const decimals = await client.readContract({ address: token, abi, functionName: "decimals", blockNumber: at });
         return formatUnits(supply, Number(decimals));
       }
-      return compare(await supply(blockNumber), await supply(baselineBlock(context)), "Contract units include treasury and bridge inventory.");
+      return compareEvidence(await supply(blockNumber), await supply(scenarioSourceBlock(context, "token")), "Contract units include treasury and bridge inventory.");
     },
   },
   {
@@ -138,9 +130,9 @@ const checks: readonly ScenarioCheck[] = [
         const decimals = await client.readContract({ address: token, abi, functionName: "decimals", blockNumber: at });
         const maxRate = BigInt(caps![1]);
         const maxFee = BigInt(caps![2]) * 10n ** decimals;
-        return { basisPointsRate: rate.toString(), maximumFee: maximumFee.toString(), decimals: decimals.toString(), maximumRateCap: maxRate.toString(), maximumFeeCap: maxFee.toString(), withinCaps: rate <= maxRate && maximumFee <= maxFee, tokenCodeHash: await codeHash(context, token, at) };
+        return { basisPointsRate: rate.toString(), maximumFee: maximumFee.toString(), decimals: decimals.toString(), maximumRateCap: maxRate.toString(), maximumFeeCap: maxFee.toString(), withinCaps: rate <= maxRate && maximumFee <= maxFee, tokenCodeHash: await readScenarioCodeHash(context, 1, token, at, keccak256, { allowEmpty: true }) };
       }
-      return compare(await fees(blockNumber), await fees(baselineBlock(context)), "The reviewed legacy runtime limits transfer fees to 19 basis points and 49 USDT.");
+      return compareEvidence(await fees(blockNumber), await fees(scenarioSourceBlock(context, "token")), "The reviewed legacy runtime limits transfer fees to 19 basis points and 49 USDT.");
     },
   },
   scenarioDocumentWatch("independent-recovery", "Independent guaranteed recovery",

@@ -3,7 +3,17 @@ import {
   type Address, type Hex,
 } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch } from "./context";
+import {
+  isExecutionRevert as isStandardExecutionRevert,
+  memoizeRead,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
+  requireScenarioChain,
+  requireScenarioStorageWord,
+  scenarioDocumentWatch,
+  simulateScenarioCall,
+} from "./context";
 
 // Evidence pins (2026-12-07 finalized blocks):
 // Ethereum: 26,575,648 (0x3ca99131f3f58cea1b28d47830257f3b9b6215152594963c89162d901e3f5045, 2026-12-07T03:28:23Z)
@@ -254,77 +264,44 @@ function verdict(
     : { verdict: "changed" as const, observed, recorded, reason };
 }
 
-function storageWord(raw: Hex | undefined, address: Address, slot: Hex): Hex {
-  if (!raw || !/^0x[0-9a-fA-F]{64}$/.test(raw)) {
-    throw new ScenarioReadUnavailableError(`Storage word unavailable at ${address} slot ${slot}: expected 32-byte hex`);
-  }
-  return raw;
-}
-
 function isExecutionRevert(error: unknown): boolean {
+  if (isStandardExecutionRevert(error)) return true;
   let current: unknown = error;
   const visited = new Set<unknown>();
   while (current && typeof current === "object" && !visited.has(current)) {
     visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; message?: string; cause?: unknown };
-    if (
-      entry.name === "ExecutionRevertedError"
-      || entry.code === 3
-      || /execution reverted/i.test(entry.details ?? "")
-      || /execution reverted/i.test(entry.message ?? "")
-    ) {
-      return true;
-    }
+    const entry = current as { message?: string; cause?: unknown };
+    if (/execution reverted/i.test(entry.message ?? "")) return true;
     current = entry.cause;
   }
   return false;
 }
 
-async function storedAddress(
+function storedAddress(
   context: ScenarioCheckContext, chainId: number, address: Address, slot: Hex,
 ): Promise<Address> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  return memoizeRead(context, `usd0:${chainId}:${blockNumber}:slot:${address}:${slot}`, async () => {
-    const raw = storageWord(await client.getStorageAt({ address, slot, blockNumber }), address, slot);
-    return `0x${raw.slice(-40).toLowerCase()}` as Address;
-  });
+  const { blockNumber } = requireScenarioChain(context, chainId);
+  return memoizeRead(context, `usd0:${chainId}:${blockNumber}:slot:${address}:${slot}`, () =>
+    readScenarioStoredAddress(context, chainId, address, slot, blockNumber));
 }
 
-async function codeHash(context: ScenarioCheckContext, chainId: number, address: Address): Promise<Hex> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  return memoizeRead(context, `usd0:${chainId}:${blockNumber}:codehash:${address}`, async () => {
-    const code = await client.getBytecode({ address, blockNumber });
-    if (!code || code === "0x" || code.length % 2 !== 0 || !/^0x[0-9a-fA-F]+$/.test(code)) {
-      throw new ScenarioReadUnavailableError(`Runtime bytecode unavailable at ${address} on chain ${chainId}`);
-    }
-    return keccak256(code);
-  });
+function codeHash(context: ScenarioCheckContext, chainId: number, address: Address): Promise<Hex> {
+  const { blockNumber } = requireScenarioChain(context, chainId);
+  return memoizeRead(context, `usd0:${chainId}:${blockNumber}:codehash:${address}`, () =>
+    readScenarioCodeHash(context, chainId, address, blockNumber, keccak256));
 }
 
-async function codeBytes(context: ScenarioCheckContext, chainId: number, address: Address): Promise<number> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  return memoizeRead(context, `usd0:${chainId}:${blockNumber}:codebytes:${address}`, async () => {
-    // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-    const code = await client.getBytecode({ address, blockNumber });
-    if (code === undefined || code === "0x") return 0;
-    if (typeof code !== "string" || code.length % 2 !== 0 || !/^0x[0-9a-fA-F]+$/.test(code)) {
-      throw new ScenarioReadUnavailableError(`Malformed or missing bytecode at ${address} on chain ${chainId}`);
-    }
-    return (code.length - 2) / 2;
-  });
+function codeBytes(context: ScenarioCheckContext, chainId: number, address: Address): Promise<number> {
+  const { blockNumber } = requireScenarioChain(context, chainId);
+  return memoizeRead(context, `usd0:${chainId}:${blockNumber}:codebytes:${address}`, () =>
+    readScenarioCodeBytes(context, chainId, address, blockNumber));
 }
 
-async function simulate(
+function simulate(
   context: ScenarioCheckContext, chainId: number, account: Address, to: Address, data: Hex,
 ): Promise<"call succeeded" | "execution reverted"> {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
-  try {
-    await client.call({ account, to, data, blockNumber });
-    return "call succeeded";
-  } catch (error) {
-    if (!isExecutionRevert(error)) throw error;
-    return "execution reverted";
-  }
+  const { blockNumber } = requireScenarioChain(context, chainId);
+  return simulateScenarioCall(context, chainId, account, to, data, blockNumber, isExecutionRevert);
 }
 
 async function safeState(context: ScenarioCheckContext, chainId: number, address: Address) {
@@ -334,9 +311,10 @@ async function safeState(context: ScenarioCheckContext, chainId: number, address
       client.readContract({ address, abi, functionName: "getThreshold", blockNumber }),
       client.readContract({ address, abi, functionName: "getOwners", blockNumber }),
       storedAddress(context, chainId, address, SAFE_GUARD_SLOT),
-      client.getStorageAt({ address, slot: SAFE_MODULE_HEAD_SLOT, blockNumber }),
+      requireScenarioStorageWord(context, chainId, address, SAFE_MODULE_HEAD_SLOT, blockNumber),
     ]);
-    const moduleHead = BigInt(storageWord(moduleHeadRaw, address, SAFE_MODULE_HEAD_SLOT));
+    if (threshold < 1n) throw new Error(`Safe ${address} on chain ${chainId} reported invalid zero threshold`);
+    const moduleHead = BigInt(moduleHeadRaw);
     return {
       threshold: Number(threshold),
       owners: owners.map((owner) => owner.toLowerCase()).sort(),

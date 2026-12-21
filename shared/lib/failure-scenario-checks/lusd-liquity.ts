@@ -1,8 +1,10 @@
 import { formatUnits, keccak256, parseAbi, toBytes } from "viem";
 import {
   memoizeRead,
+  readScenarioReviewedRuntimes,
   requireScenarioChain,
   scenarioSourceAddress,
+  scenarioSourceBlock,
   type ScenarioCheck,
   type ScenarioCheckContext,
   type ScenarioCheckValue,
@@ -58,12 +60,6 @@ const PAIRS = [
   { label: "WETH", address: "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2" },
 ] as const;
 
-function sourcePin(context: ScenarioCheckContext, sourceId: string): bigint {
-  const block = context.record.sources.find((entry) => entry.id === sourceId)?.block;
-  if (block == null) throw new Error(`No recorded source block for ${sourceId}`);
-  return BigInt(block);
-}
-
 async function addressValue(context: ScenarioCheckContext, sourceId: string, functionName: typeof ADDRESS_ABI[number]["name"]) {
   const { client, blockNumber } = requireScenarioChain(context);
   return (await client.readContract({ address: scenarioSourceAddress(context.record, sourceId), abi: ADDRESS_ABI, functionName, blockNumber })).toLowerCase();
@@ -74,24 +70,8 @@ async function uintValue(context: ScenarioCheckContext, sourceId: string, functi
   return client.readContract({ address: scenarioSourceAddress(context.record, sourceId), abi: UINT_ABI, functionName, blockNumber });
 }
 
-async function runtime(context: ScenarioCheckContext, sourceId: string, blockNumber: bigint) {
-  const { client } = requireScenarioChain(context);
-  return memoizeRead(context, `lusd-runtime:1:${sourceId}:${blockNumber}`, async () => {
-    const code = await client.getBytecode({ address: scenarioSourceAddress(context.record, sourceId), blockNumber });
-    if (!code || code === "0x") throw new Error(`No runtime bytecode for ${sourceId} at ${blockNumber}`);
-    return keccak256(code);
-  });
-}
-
-async function reviewedRuntimes(context: ScenarioCheckContext, sources: readonly string[]) {
-  const { blockNumber } = requireScenarioChain(context);
-  const recorded: Record<string, ScenarioCheckValue> = {};
-  const observed: Record<string, ScenarioCheckValue> = {};
-  for (const id of sources) {
-    recorded[id] = await runtime(context, id, sourcePin(context, id));
-    observed[id] = await runtime(context, id, blockNumber);
-  }
-  return { recorded, observed, unchanged: JSON.stringify(recorded) === JSON.stringify(observed) };
+function reviewedRuntimes(context: ScenarioCheckContext, sources: readonly string[]) {
+  return readScenarioReviewedRuntimes(context, "lusd", sources, keccak256);
 }
 
 function tellorRoute(context: ScenarioCheckContext) {
@@ -363,8 +343,8 @@ const checks: readonly ScenarioCheck[] = [
     label: "LUSD supply and entire system debt",
     async run(context) {
       const current = await system(context, requireScenarioChain(context).blockNumber);
-      const previous = await system(context, sourcePin(context, "trove-manager"));
-      return { verdict: current.debt === previous.debt && current.supply === previous.supply ? "holds" : "changed", recorded: { published: context.record.exposure.find((entry) => entry.label === "LUSD outstanding")!.detail, sourceBlock: sourcePin(context, "trove-manager").toString(), debtLusd: formatUnits(previous.debt, 18), supplyLusd: formatUnits(previous.supply, 18) }, observed: { debtLusd: formatUnits(current.debt, 18), supplyLusd: formatUnits(current.supply, 18), supplyMatchesDebt: current.supply === current.debt }, reason: "Outstanding supply/debt drift is informational, not an unbacked-mint conclusion." };
+      const previous = await system(context, scenarioSourceBlock(context, "trove-manager"));
+      return { verdict: current.debt === previous.debt && current.supply === previous.supply ? "holds" : "changed", recorded: { published: context.record.exposure.find((entry) => entry.label === "LUSD outstanding")!.detail, sourceBlock: scenarioSourceBlock(context, "trove-manager").toString(), debtLusd: formatUnits(previous.debt, 18), supplyLusd: formatUnits(previous.supply, 18) }, observed: { debtLusd: formatUnits(current.debt, 18), supplyLusd: formatUnits(current.supply, 18), supplyMatchesDebt: current.supply === current.debt }, reason: "Outstanding supply/debt drift is informational, not an unbacked-mint conclusion." };
     },
   },
   {
@@ -374,7 +354,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "System ETH collateral, Trove count and last-good price",
     async run(context) {
       const current = await system(context, requireScenarioChain(context).blockNumber);
-      const previous = await system(context, sourcePin(context, "trove-manager"));
+      const previous = await system(context, scenarioSourceBlock(context, "trove-manager"));
       return { verdict: current.collateral === previous.collateral && current.troves === previous.troves && current.lastGoodPrice === previous.lastGoodPrice ? "holds" : "changed", recorded: { published: context.record.exposure.find((entry) => entry.label === "Collateral behind it")!.detail, collateralEth: formatUnits(previous.collateral, 18), troves: previous.troves.toString(), lastGoodPriceUsd: formatUnits(previous.lastGoodPrice, 18) }, observed: { collateralEth: formatUnits(current.collateral, 18), troves: current.troves.toString(), lastGoodPriceUsd: formatUnits(current.lastGoodPrice, 18), collateralRatioPercent: percent(current.tcr) }, reason: "Collateral and price changes are informational. No hypothetical mint or liquidation is replayed against live chain state." };
     },
   },
@@ -385,7 +365,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Stability Pool deposits, ETH and share of outstanding protocol debt",
     async run(context) {
       const current = await system(context, requireScenarioChain(context).blockNumber);
-      const previous = await system(context, sourcePin(context, "stability-pool"));
+      const previous = await system(context, scenarioSourceBlock(context, "stability-pool"));
       const describe = (state: SystemState) => ({ depositsLusd: formatUnits(state.deposits, 18), poolEth: formatUnits(state.poolEth, 18), debtLusd: formatUnits(state.debt, 18), debtCoveragePercent: percent(state.deposits * WAD / state.debt), below25Percent: state.deposits * 4n < state.debt });
       return { verdict: current.deposits === previous.deposits && current.poolEth === previous.poolEth && current.debt === previous.debt ? "holds" : "changed", recorded: { published: context.record.exposure.find((entry) => entry.label === "Stability Pool depth")!.detail, ...describe(previous) }, observed: describe(current), reason: "Coverage divides by entire system debt, not a DEX float estimate. Crossing 25% is ordinary market drift and does not fail the run." };
     },
@@ -397,7 +377,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Known-venue LUSD balances and static Curve quotes",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
-      const pin = sourcePin(context, "curve-lusd-3crv");
+      const pin = scenarioSourceBlock(context, "curve-lusd-3crv");
       const current = await venues(context, blockNumber);
       const previous = await venues(context, pin);
       const quotes = async (block: bigint) => ({

@@ -1,7 +1,20 @@
 import { encodeFunctionData, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
 import type { Address, Hex } from "viem";
-import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
+import type { ScenarioCheck, ScenarioCheckContext } from "./context";
+import {
+  compareEvidence,
+  memoizeRead,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
+  replayScenarioTimelockRoles,
+  requireScenarioChain,
+  scenarioDocumentWatch,
+  scenarioSourceAddress,
+  scenarioSourceBlock,
+  scenarioStageTargetAddress,
+  simulateScenarioCall,
+} from "./context";
 
 // Both USDG and SupplyControl are UUPS ERC-1967 proxies.
 const erc1967ImplementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
@@ -45,101 +58,31 @@ const chains = [
 ] as const;
 type Chain = (typeof chains)[number];
 
-function baselineBlock(context: ScenarioCheckContext, chain: Chain): bigint {
-  const source = context.record.sources.find((entry) => entry.id === chain.sourceId);
-  if (source?.block === undefined) throw new Error(`USDG ${chain.sourceId} evidence block is missing`);
-  return BigInt(source.block);
-}
-
-function target(context: ScenarioCheckContext, label: string, chainId: number): Address {
-  const stages = [...context.record.stages, ...(context.record.branchPoint?.branches.flatMap((branch) => branch.stages) ?? [])];
-  const found = stages.flatMap((stage) => stage.targets ?? []).find((entry) => entry.label === label && entry.chainId === chainId);
-  if (!found) throw new Error(`Recorded target "${label}" on chain ${chainId} is missing`);
-  return found.address;
-}
-
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string) {
-  return { verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" as const : "changed" as const, observed, recorded, reason };
-}
-
-function isExecutionRevert(error: unknown): boolean {
-  let current: unknown = error;
-  const visited = new Set<unknown>();
-  while (current && typeof current === "object" && !visited.has(current)) {
-    visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; cause?: unknown };
-    if (entry.name === "ExecutionRevertedError" || entry.code === 3 || /execution reverted/i.test(entry.details ?? "")) return true;
-    current = entry.cause;
-  }
-  return false;
-}
-
-async function storedAddress(context: ScenarioCheckContext, chainId: number, address: Address, slot: Hex, blockNumber: bigint): Promise<Address> {
-  const { client } = requireScenarioChain(context, chainId);
-  const value = await client.getStorageAt({ address, slot, blockNumber });
-  if (!value || !/^0x[0-9a-fA-F]{64}$/.test(value)) {
-    throw new Error(`Unavailable address storage at ${address}, slot ${slot}, chain ${chainId}`);
-  }
-  return `0x${value.slice(-40).toLowerCase()}`;
-}
-
-async function codeBytes(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<number> {
-  const { client } = requireScenarioChain(context, chainId);
-  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-  const code = await client.getBytecode({ address, blockNumber });
-  if (code === undefined || code === "0x") return 0;
-  if (typeof code !== "string" || code.length % 2 !== 0 || !/^0x[0-9a-fA-F]*$/.test(code)) {
-    throw new Error(`Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return (code.length - 2) / 2;
-}
-
-async function codeHash(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<string> {
-  const { client } = requireScenarioChain(context, chainId);
-  const code = await client.getBytecode({ address, blockNumber });
-  if (!code || code === "0x" || code.length % 2 !== 0 || !/^0x[0-9a-fA-F]+$/.test(code)) {
-    throw new Error(`No contract code at ${address}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return keccak256(code);
-}
-
-/** eth_call from `account`: a deterministic revert is an observation, any other failure is unavailable. */
-async function simulate(context: ScenarioCheckContext, chainId: number, account: Address, to: Address, data: Hex, blockNumber: bigint) {
-  const { client } = requireScenarioChain(context, chainId);
-  try {
-    await client.call({ account, to, data, blockNumber });
-    return "call succeeded";
-  } catch (error) {
-    if (!isExecutionRevert(error)) throw error;
-    return "execution reverted";
-  }
-}
-
 function controlPlane(context: ScenarioCheckContext, chain: Chain, blockNumber: bigint) {
   return memoizeRead(context, `usdg:${chain.chainId}:${blockNumber}:control-plane`, async () => {
     const { client } = requireScenarioChain(context, chain.chainId);
-    const token = target(context, "USDG token proxy", chain.chainId);
-    const manager = target(context, "Control address", chain.chainId);
-    const timelock = target(context, "TimelockController", chain.chainId);
-    const tokenImplementation = await storedAddress(context, chain.chainId, token, erc1967ImplementationSlot, blockNumber);
+    const token = scenarioStageTargetAddress(context, "USDG token proxy", chain.chainId);
+    const manager = scenarioStageTargetAddress(context, "Control address", chain.chainId);
+    const timelock = scenarioStageTargetAddress(context, "TimelockController", chain.chainId);
+    const tokenImplementation = await readScenarioStoredAddress(context, chain.chainId, token, erc1967ImplementationSlot, blockNumber);
     const supplyControl = (await client.readContract({ address: token, abi, functionName: "supplyControl", blockNumber })).toLowerCase() as Address;
-    const supplyControlImplementation = await storedAddress(context, chain.chainId, supplyControl, erc1967ImplementationSlot, blockNumber);
+    const supplyControlImplementation = await readScenarioStoredAddress(context, chain.chainId, supplyControl, erc1967ImplementationSlot, blockNumber);
     const tokenDefaultAdmin = (await client.readContract({ address: token, abi, functionName: "defaultAdmin", blockNumber })).toLowerCase() as Address;
     const supplyControlDefaultAdmin = (await client.readContract({ address: supplyControl, abi, functionName: "defaultAdmin", blockNumber })).toLowerCase() as Address;
     const timelockMinDelay = await client.readContract({ address: timelock, abi, functionName: "getMinDelay", blockNumber });
     return {
       tokenImplementation,
-      tokenImplementationCodeHash: await codeHash(context, chain.chainId, tokenImplementation, blockNumber),
+      tokenImplementationCodeHash: await readScenarioCodeHash(context, chain.chainId, tokenImplementation, blockNumber, keccak256),
       supplyControl,
       supplyControlImplementation,
-      supplyControlCodeHash: await codeHash(context, chain.chainId, supplyControlImplementation, blockNumber),
+      supplyControlCodeHash: await readScenarioCodeHash(context, chain.chainId, supplyControlImplementation, blockNumber, keccak256),
       timelock: timelock.toLowerCase() as Address,
-      timelockCodeHash: await codeHash(context, chain.chainId, timelock, blockNumber),
+      timelockCodeHash: await readScenarioCodeHash(context, chain.chainId, timelock, blockNumber, keccak256),
       timelockMinDelay,
       paused: await client.readContract({ address: token, abi, functionName: "paused", blockNumber }),
       tokenDefaultAdmin,
       supplyControlDefaultAdmin,
-      managerCodeBytes: await codeBytes(context, chain.chainId, manager, blockNumber),
+      managerCodeBytes: await readScenarioCodeBytes(context, chain.chainId, manager, blockNumber),
       managerHoldsManagerRole: await client.readContract({ address: supplyControl, abi, functionName: "hasRole", args: [managerRole, manager], blockNumber }),
       managerHoldsPause: await client.readContract({ address: token, abi, functionName: "hasRole", args: [pauseRole, manager], blockNumber }),
       managerHoldsAssetProtection: await client.readContract({ address: token, abi, functionName: "hasRole", args: [assetProtectionRole, manager], blockNumber }),
@@ -154,48 +97,28 @@ function controlPlane(context: ScenarioCheckContext, chain: Chain, blockNumber: 
 }
 
 /** Replay RoleGranted/RoleRevoked logs on a USDG TimelockController from its reviewed baseline block. */
-async function replayTimelockRoles(
+function replayTimelockRoles(
   context: ScenarioCheckContext,
   chain: Chain,
   timelock: Address,
   controlAddress: Address,
   blockNumber: bigint,
 ) {
-  const { client } = requireScenarioChain(context, chain.chainId);
-  const baseline = baselineBlock(context, chain);
-  if (blockNumber < baseline) {
-    throw new Error(`Pinned block ${blockNumber} precedes ${chain.name} baseline block ${baseline}`);
-  }
-  const sets = {
-    admin: new Set<string>([timelock.toLowerCase()]),
-    proposer: new Set<string>([controlAddress.toLowerCase()]),
-    executor: new Set<string>([controlAddress.toLowerCase()]),
-    canceller: new Set<string>([controlAddress.toLowerCase()]),
-  };
-  const roleMap: Record<string, keyof typeof sets> = {
-    [defaultAdminRole]: "admin",
-    [proposerRole]: "proposer",
-    [executorRole]: "executor",
-    [cancellerRole]: "canceller",
-  };
-  for (let fromBlock = baseline + 1n; fromBlock <= blockNumber; fromBlock += 10_000n) {
-    const toBlock = fromBlock + 9_999n < blockNumber ? fromBlock + 9_999n : blockNumber;
-    const logs = await client.getLogs({ address: timelock, events: roleEvents, fromBlock, toBlock, strict: true });
-    for (const log of [...logs].sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.logIndex - b.logIndex)) {
-      if (log.removed) throw new Error(`Reorged role log observed on ${chain.name} timelock ${timelock} at block ${log.blockNumber}`);
-      const bucket = roleMap[log.args.role.toLowerCase()];
-      if (!bucket) continue;
-      const account = log.args.account.toLowerCase();
-      if (log.eventName === "RoleGranted") sets[bucket].add(account);
-      else sets[bucket].delete(account);
-    }
-  }
-  return {
-    admin: [...sets.admin].sort(),
-    proposer: [...sets.proposer].sort(),
-    executor: [...sets.executor].sort(),
-    canceller: [...sets.canceller].sort(),
-  };
+  return replayScenarioTimelockRoles(
+    context,
+    chain.chainId,
+    timelock,
+    controlAddress,
+    scenarioSourceBlock(context, chain.sourceId),
+    blockNumber,
+    roleEvents,
+    {
+      defaultAdmin: defaultAdminRole,
+      proposer: proposerRole,
+      executor: executorRole,
+      canceller: cancellerRole,
+    },
+  );
 }
 
 const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCheck[] => [
@@ -205,13 +128,13 @@ const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCh
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, chain.chainId);
       const plane = await controlPlane(context, chain, blockNumber);
-      const manager = target(context, "Control address", chain.chainId);
+      const manager = scenarioStageTargetAddress(context, "Control address", chain.chainId);
       const data = encodeFunctionData({ abi, functionName: "addSupplyController", args: [probeMinter, 0n, 0n, [], true] });
-      return compare(
+      return compareEvidence(
         {
           managerHoldsManagerRole: plane.managerHoldsManagerRole,
           managerCodeBytes: plane.managerCodeBytes,
-          uncappedControllerSimulation: await simulate(context, chain.chainId, manager, plane.supplyControl, data, blockNumber),
+          uncappedControllerSimulation: await simulateScenarioCall(context, chain.chainId, manager, plane.supplyControl, data, blockNumber),
         },
         { managerHoldsManagerRole: true, managerCodeBytes: 0, uncappedControllerSimulation: "call succeeded" },
         "RateLimit skips its check when refillPerSecond is zero; a successful simulated addSupplyController(probe, 0, 0, [], true) from the code-less manager confirms zero-delay uncapped minter registration bypassing the 24-hour TimelockController.",
@@ -224,9 +147,9 @@ const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCh
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, chain.chainId);
       const plane = await controlPlane(context, chain, blockNumber);
-      const token = target(context, "USDG token proxy", chain.chainId);
-      const manager = target(context, "Control address", chain.chainId);
-      const timelock = target(context, "TimelockController", chain.chainId);
+      const token = scenarioStageTargetAddress(context, "USDG token proxy", chain.chainId);
+      const manager = scenarioStageTargetAddress(context, "Control address", chain.chainId);
+      const timelock = scenarioStageTargetAddress(context, "TimelockController", chain.chainId);
       const upgradeData = encodeFunctionData({ abi, functionName: "upgradeTo", args: [plane.tokenImplementation] });
       const scheduleData = encodeFunctionData({
         abi,
@@ -240,7 +163,7 @@ const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCh
         executor: [manager.toLowerCase()],
         canceller: [manager.toLowerCase()],
       };
-      return compare(
+      return compareEvidence(
         {
           tokenDefaultAdmin: plane.tokenDefaultAdmin,
           supplyControlDefaultAdmin: plane.supplyControlDefaultAdmin,
@@ -252,8 +175,8 @@ const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCh
           managerHoldsExecutor: plane.managerHoldsExecutor,
           managerHoldsCanceller: plane.managerHoldsCanceller,
           timelockRoles,
-          timelockUpgradeSimulation: await simulate(context, chain.chainId, timelock, token, upgradeData, blockNumber),
-          managerScheduleSimulation: await simulate(context, chain.chainId, manager, timelock, scheduleData, blockNumber),
+          timelockUpgradeSimulation: await simulateScenarioCall(context, chain.chainId, timelock, token, upgradeData, blockNumber),
+          managerScheduleSimulation: await simulateScenarioCall(context, chain.chainId, manager, timelock, scheduleData, blockNumber),
         },
         {
           tokenDefaultAdmin: timelock.toLowerCase(),
@@ -284,7 +207,7 @@ const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCh
         managerHoldsAssetProtection: plane.managerHoldsAssetProtection,
         timelockMinDelay: plane.timelockMinDelay.toString(),
       });
-      return compare(pick(await controlPlane(context, chain, blockNumber)), pick(await controlPlane(context, chain, baselineBlock(context, chain))));
+      return compareEvidence(pick(await controlPlane(context, chain, blockNumber)), pick(await controlPlane(context, chain, scenarioSourceBlock(context, chain.sourceId))));
     },
   },
   {
@@ -301,9 +224,9 @@ const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCh
         timelock: plane.timelock,
         timelockCodeHash: plane.timelockCodeHash,
       });
-      return compare(
+      return compareEvidence(
         pick(await controlPlane(context, chain, blockNumber)),
-        pick(await controlPlane(context, chain, baselineBlock(context, chain))),
+        pick(await controlPlane(context, chain, scenarioSourceBlock(context, chain.sourceId))),
         "Changed logic requires source review of the UUPS upgrade, rate-limit, timelock and holder-control paths before relying on the recorded scenario.",
       );
     },
@@ -341,7 +264,7 @@ async function evmSupply(context: ScenarioCheckContext) {
   let total = 0n;
   for (const chain of chains) {
     const { client, blockNumber } = requireScenarioChain(context, chain.chainId);
-    total += await client.readContract({ address: target(context, "USDG token proxy", chain.chainId), abi, functionName: "totalSupply", blockNumber });
+    total += await client.readContract({ address: scenarioStageTargetAddress(context, "USDG token proxy", chain.chainId), abi, functionName: "totalSupply", blockNumber });
   }
   return total;
 }
@@ -349,7 +272,7 @@ async function evmSupply(context: ScenarioCheckContext) {
 async function curveUsdcExit(context: ScenarioCheckContext, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, 1);
   const pool = scenarioSourceAddress(context.record, "curve-usdc");
-  const usdg = target(context, "USDG token proxy", 1).toLowerCase();
+  const usdg = scenarioStageTargetAddress(context, "USDG token proxy", 1).toLowerCase();
   const [coin0, coin1] = await Promise.all([
     client.readContract({ address: pool, abi, functionName: "coins", args: [0n], blockNumber }),
     client.readContract({ address: pool, abi, functionName: "coins", args: [1n], blockNumber }),
@@ -378,7 +301,7 @@ export default [
       const recorded = context.record.keyFigures.find((entry) => entry.label === "USDG on Ethereum and Arbitrum")?.value;
       if (!recorded) return { verdict: "unavailable", reason: "Recorded EVM supply figure is missing" };
       const observed = `${(Number(await evmSupply(context) / 10n ** 6n) / 1e6).toFixed(1)}M USDG`;
-      return compare(observed, recorded, "Contract units include issuer and bridge inventory across Ethereum and Arbitrum only; other native chains are outside the EVM verifier.");
+      return compareEvidence(observed, recorded, "Contract units include issuer and bridge inventory across Ethereum and Arbitrum only; other native chains are outside the EVM verifier.");
     },
   },
   {
@@ -390,7 +313,7 @@ export default [
       const { blockNumber } = requireScenarioChain(context, 1);
       const recorded = context.record.keyFigures.find((entry) => entry.label === "Quoted near-par exit, Ethereum Curve USDG/USDC")?.value;
       if (!recorded) return { verdict: "unavailable", reason: "Recorded Curve exit-depth figure is missing" };
-      return compare(await curveUsdcExit(context, blockNumber), recorded, "Static single-pool quote for 10M USDG in; pool liquidity moves routinely.");
+      return compareEvidence(await curveUsdcExit(context, blockNumber), recorded, "Static single-pool quote for 10M USDG in; pool liquidity moves routinely.");
     },
   },
   scenarioDocumentWatch(

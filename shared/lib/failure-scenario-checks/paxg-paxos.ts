@@ -1,7 +1,21 @@
-import { decodeFunctionResult, encodeFunctionData, formatUnits, isHex, keccak256, parseAbi, parseAbiItem, toHex, zeroAddress } from "viem";
+import { decodeFunctionResult, encodeFunctionData, formatUnits, keccak256, parseAbi, parseAbiItem, toHex, zeroAddress } from "viem";
 import type { Address, Hex } from "viem";
-import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
+import type { ScenarioCheck, ScenarioCheckContext } from "./context";
+import {
+  compareEvidence,
+  isExecutionRevert as isStandardExecutionRevert,
+  memoizeRead,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
+  replayScenarioTimelockRoles,
+  requireScenarioChain,
+  scenarioDocumentWatch,
+  scenarioSourceAddress,
+  scenarioSourceBlock,
+  scenarioStageTargetAddress,
+  simulateScenarioCall,
+} from "./context";
 
 // ZeppelinOS AdminUpgradeabilityProxy slots (keccak256("org.zeppelinos.proxy.admin" / ".implementation")).
 const zosAdminSlot: Hex = "0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e7a1ff9390b";
@@ -56,94 +70,27 @@ const roleEvents = [
   parseAbiItem("event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)"),
 ];
 
-function baselineBlock(context: ScenarioCheckContext): bigint {
-  const source = context.record.sources.find((entry) => entry.id === "eth-state");
-  if (source?.block === undefined) throw new Error("PAXG eth-state evidence block is missing");
-  return BigInt(source.block);
-}
-
-function target(context: ScenarioCheckContext, label: string): Address {
-  const stages = [
-    ...context.record.stages,
-    ...(context.record.branchPoint?.branches.flatMap((branch) => branch.stages) ?? []),
-  ];
-  const found = stages.flatMap((stage) => stage.targets ?? []).find((entry) => entry.label === label && entry.chainId === 1);
-  if (!found) throw new Error(`Recorded target "${label}" on Ethereum is missing`);
-  return found.address;
-}
-
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string) {
-  return {
-    verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" as const : "changed" as const,
-    observed,
-    recorded,
-    reason,
-  };
-}
-
 function isExecutionRevert(error: unknown): boolean {
+  if (isStandardExecutionRevert(error)) return true;
   let current: unknown = error;
   const visited = new Set<unknown>();
   while (current && typeof current === "object" && !visited.has(current)) {
     visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; message?: string; cause?: unknown };
-    if (
-      entry.name === "ExecutionRevertedError"
-      || entry.code === 3
-      || /execution reverted/i.test(entry.details ?? "")
-      || /execution reverted/i.test(entry.message ?? "")
-    ) {
-      return true;
-    }
+    const entry = current as { message?: string; cause?: unknown };
+    if (/execution reverted/i.test(entry.message ?? "")) return true;
     current = entry.cause;
   }
   return false;
 }
 
-async function storedAddress(context: ScenarioCheckContext, address: Address, slot: Hex, blockNumber: bigint): Promise<Address> {
-  const { client } = requireScenarioChain(context, 1);
-  const value = await client.getStorageAt({ address, slot, blockNumber });
-  if (!value || !/^0x0{24}[0-9a-fA-F]{40}$/.test(value)) {
-    throw new Error(`Unavailable or malformed address storage at ${address}, slot ${slot}, block ${blockNumber}`);
-  }
-  return `0x${value.slice(-40).toLowerCase()}` as Address;
-}
-
-async function codeBytes(context: ScenarioCheckContext, address: Address, blockNumber: bigint): Promise<number> {
-  const { client } = requireScenarioChain(context, 1);
-  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-  const code = await client.getBytecode({ address, blockNumber });
-  if (code === undefined || code === "0x") return 0;
-  if (typeof code !== "string" || !isHex(code, { even: true })) throw new Error(`Malformed or missing bytecode at ${address}, block ${blockNumber}`);
-  return (code.length - 2) / 2;
-}
-
-async function codeHash(context: ScenarioCheckContext, address: Address, blockNumber: bigint): Promise<string> {
-  const { client } = requireScenarioChain(context, 1);
-  const code = await client.getBytecode({ address, blockNumber });
-  if (!code || code === "0x" || !isHex(code, { even: true })) {
-    throw new Error(`No contract code at ${address}, block ${blockNumber}`);
-  }
-  return keccak256(code);
-}
-
-/** eth_call from `account`: a deterministic revert is an observation, any other failure is unavailable. */
-async function simulate(context: ScenarioCheckContext, account: Address, to: Address, data: Hex, blockNumber: bigint) {
-  const { client } = requireScenarioChain(context, 1);
-  try {
-    await client.call({ account, to, data, blockNumber });
-    return "call succeeded" as const;
-  } catch (error) {
-    if (!isExecutionRevert(error)) throw error;
-    return "execution reverted" as const;
-  }
-}
+const simulate = (context: ScenarioCheckContext, account: Address, to: Address, data: Hex, blockNumber: bigint) =>
+  simulateScenarioCall(context, 1, account, to, data, blockNumber, isExecutionRevert);
 
 async function timelockState(context: ScenarioCheckContext, timelock: Address, controlAddress: Address, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, 1);
   const [minDelay, runtimeHash, selfAdmin, controlAdmin, controlProposer, controlExecutor, openExecutor, controlCanceller] = await Promise.all([
     client.readContract({ address: timelock, abi, functionName: "getMinDelay", blockNumber }),
-    codeHash(context, timelock, blockNumber),
+    readScenarioCodeHash(context, 1, timelock, blockNumber, keccak256),
     client.readContract({ address: timelock, abi, functionName: "hasRole", args: [defaultAdminRole, timelock], blockNumber }),
     client.readContract({ address: timelock, abi, functionName: "hasRole", args: [defaultAdminRole, controlAddress], blockNumber }),
     client.readContract({ address: timelock, abi, functionName: "hasRole", args: [proposerRole, controlAddress], blockNumber }),
@@ -167,15 +114,15 @@ async function timelockState(context: ScenarioCheckContext, timelock: Address, c
 function controlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
   return memoizeRead(context, `paxg:1:${blockNumber}:control-plane`, async () => {
     const { client } = requireScenarioChain(context, 1);
-    const token = target(context, "PAXG token proxy");
-    const controlAddress = target(context, "Control address");
+    const token = scenarioStageTargetAddress(context, "PAXG token proxy", 1);
+    const controlAddress = scenarioStageTargetAddress(context, "Control address", 1);
     const [outerTimelock, implementation, supplyControlRaw, tokenDefaultAdminRaw, paused, controlCodeBytes] = await Promise.all([
-      storedAddress(context, token, zosAdminSlot, blockNumber),
-      storedAddress(context, token, zosImplementationSlot, blockNumber),
+      readScenarioStoredAddress(context, 1, token, zosAdminSlot, blockNumber),
+      readScenarioStoredAddress(context, 1, token, zosImplementationSlot, blockNumber),
       client.readContract({ address: token, abi, functionName: "supplyControl", blockNumber }),
       client.readContract({ address: token, abi, functionName: "defaultAdmin", blockNumber }),
       client.readContract({ address: token, abi, functionName: "paused", blockNumber }),
-      codeBytes(context, controlAddress, blockNumber),
+      readScenarioCodeBytes(context, 1, controlAddress, blockNumber),
     ]);
     const supplyControl = supplyControlRaw.toLowerCase() as Address;
     const tokenDefaultAdmin = tokenDefaultAdminRaw.toLowerCase() as Address;
@@ -189,8 +136,8 @@ function controlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
       outer,
       defaultAdminTl,
     ] = await Promise.all([
-      codeHash(context, implementation, blockNumber),
-      storedAddress(context, supplyControl, erc1967ImplementationSlot, blockNumber),
+      readScenarioCodeHash(context, 1, implementation, blockNumber, keccak256),
+      readScenarioStoredAddress(context, 1, supplyControl, erc1967ImplementationSlot, blockNumber),
       client.readContract({ address: supplyControl, abi, functionName: "defaultAdmin", blockNumber }),
       client.readContract({ address: token, abi, functionName: "hasRole", args: [pauseRole, controlAddress], blockNumber }),
       client.readContract({ address: token, abi, functionName: "hasRole", args: [assetProtectionRole, controlAddress], blockNumber }),
@@ -198,7 +145,7 @@ function controlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
       timelockState(context, outerTimelock, controlAddress, blockNumber),
       timelockState(context, tokenDefaultAdmin, controlAddress, blockNumber),
     ]);
-    const supplyControlCodeHash = await codeHash(context, supplyControlImplementation, blockNumber);
+    const supplyControlCodeHash = await readScenarioCodeHash(context, 1, supplyControlImplementation, blockNumber, keccak256);
     return {
       token,
       controlAddress: controlAddress.toLowerCase() as Address,
@@ -220,47 +167,19 @@ function controlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
   });
 }
 
-async function replayTimelockRoles(
+function replayTimelockRoles(
   context: ScenarioCheckContext,
   timelock: Address,
   controlAddress: Address,
   baseline: bigint,
   blockNumber: bigint,
 ) {
-  const { client } = requireScenarioChain(context, 1);
-  if (blockNumber < baseline) {
-    throw new Error(`Pinned block ${blockNumber} precedes baseline block ${baseline}`);
-  }
-  const sets = {
-    admin: new Set<string>([timelock.toLowerCase()]),
-    proposer: new Set<string>([controlAddress.toLowerCase()]),
-    executor: new Set<string>([controlAddress.toLowerCase()]),
-    canceller: new Set<string>([controlAddress.toLowerCase()]),
-  };
-  const roleMap: Record<string, keyof typeof sets> = {
-    [defaultAdminRole]: "admin",
-    [proposerRole]: "proposer",
-    [executorRole]: "executor",
-    [cancellerRole]: "canceller",
-  };
-  for (let fromBlock = baseline + 1n; fromBlock <= blockNumber; fromBlock += 10_000n) {
-    const toBlock = fromBlock + 9_999n < blockNumber ? fromBlock + 9_999n : blockNumber;
-    const logs = await client.getLogs({ address: timelock, events: roleEvents, fromBlock, toBlock, strict: true });
-    for (const log of logs.sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.logIndex - b.logIndex)) {
-      if (log.removed) throw new Error(`Reorged role log observed on timelock ${timelock} at block ${log.blockNumber}`);
-      const bucket = roleMap[log.args.role.toLowerCase()];
-      if (!bucket) continue;
-      const account = log.args.account.toLowerCase();
-      if (log.eventName === "RoleGranted") sets[bucket].add(account);
-      else sets[bucket].delete(account);
-    }
-  }
-  return {
-    admin: [...sets.admin].sort(),
-    proposer: [...sets.proposer].sort(),
-    executor: [...sets.executor].sort(),
-    canceller: [...sets.canceller].sort(),
-  };
+  return replayScenarioTimelockRoles(context, 1, timelock, controlAddress, baseline, blockNumber, roleEvents, {
+    defaultAdmin: defaultAdminRole,
+    proposer: proposerRole,
+    executor: executorRole,
+    canceller: cancellerRole,
+  });
 }
 
 const twoDecimalFormatter = new Intl.NumberFormat("en-US", {
@@ -270,7 +189,7 @@ const twoDecimalFormatter = new Intl.NumberFormat("en-US", {
 
 async function quoteUniswapV3PaxgUsdc(context: ScenarioCheckContext, poolSourceId: string, amountPaxg: bigint, blockNumber: bigint): Promise<bigint> {
   const { client } = requireScenarioChain(context, 1);
-  const token = target(context, "PAXG token proxy");
+  const token = scenarioStageTargetAddress(context, "PAXG token proxy", 1);
   const pool = scenarioSourceAddress(context.record, poolSourceId);
   const quoter = scenarioSourceAddress(context.record, "uniswap-quoter");
   const [token0, token1, fee] = await Promise.all([
@@ -304,7 +223,7 @@ const checks: readonly ScenarioCheck[] = [
       const { blockNumber } = requireScenarioChain(context, 1);
       const plane = await controlPlane(context, blockNumber);
       const data = encodeFunctionData({ abi, functionName: "addSupplyController", args: [probeMinter, 0n, 0n, [], true] });
-      return compare(
+      return compareEvidence(
         {
           controlHoldsManagerRole: plane.controlHoldsManagerRole,
           controlCodeBytes: plane.controlCodeBytes,
@@ -324,10 +243,10 @@ const checks: readonly ScenarioCheck[] = [
     label: "Control address is sole proposer, executor and canceller of both PAXG TimelockControllers",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, 1);
-      const baseline = baselineBlock(context);
+      const baseline = scenarioSourceBlock(context, "eth-state");
       const plane = await controlPlane(context, blockNumber);
-      const recordedOuter = target(context, "Outer proxy-admin TimelockController").toLowerCase() as Address;
-      const recordedDefault = target(context, "Default-admin TimelockController").toLowerCase() as Address;
+      const recordedOuter = scenarioStageTargetAddress(context, "Outer proxy-admin TimelockController", 1).toLowerCase() as Address;
+      const recordedDefault = scenarioStageTargetAddress(context, "Default-admin TimelockController", 1).toLowerCase() as Address;
       const tokenUpgradeData = encodeFunctionData({ abi, functionName: "upgradeTo", args: [plane.implementation] });
       const scUpgradeData = encodeFunctionData({ abi, functionName: "upgradeTo", args: [plane.supplyControlImplementation] });
       const outerDelay = BigInt(plane.outerTimelock.minDelaySec);
@@ -361,7 +280,7 @@ const checks: readonly ScenarioCheck[] = [
           blockNumber,
         ),
       ]);
-      return compare(
+      return compareEvidence(
         {
           outerTimelock: plane.outerTimelock.address,
           tokenDefaultAdmin: plane.tokenDefaultAdmin,
@@ -436,7 +355,7 @@ const checks: readonly ScenarioCheck[] = [
         simulate(context, plane.controlAddress, plane.token, encodeFunctionData({ abi, functionName: "pause" }), blockNumber),
         simulate(context, plane.controlAddress, plane.token, encodeFunctionData({ abi, functionName: "freeze", args: [probeMinter] }), blockNumber),
       ]);
-      return compare(
+      return compareEvidence(
         {
           paused: plane.paused,
           controlHoldsPause: plane.controlHoldsPause,
@@ -475,9 +394,9 @@ const checks: readonly ScenarioCheck[] = [
         tokenDefaultAdmin: plane.tokenDefaultAdmin,
         defaultAdminTimelockCodeHash: plane.defaultAdminTimelock.codeHash,
       });
-      return compare(
+      return compareEvidence(
         pick(await controlPlane(context, blockNumber)),
-        pick(await controlPlane(context, baselineBlock(context))),
+        pick(await controlPlane(context, scenarioSourceBlock(context, "eth-state"))),
         "Changed logic requires source review of PAXG V2 mint, pause, freeze, SupplyControl rate-limit, and TimelockController paths before relying on this record.",
       );
     },
@@ -534,7 +453,7 @@ const checks: readonly ScenarioCheck[] = [
         encodeFunctionData({ abi, functionName: "feeRate" }),
         blockNumber,
       );
-      return compare(
+      return compareEvidence(
         { feeRateProbe: feeProbe },
         { feeRateProbe: "execution reverted" },
         "PAXG V2 removed the legacy v1 on-chain transfer-fee storage and fee-controller switches; fees are now assessed off-chain on conversion and redemption.",
@@ -550,13 +469,13 @@ const checks: readonly ScenarioCheck[] = [
       const { client, blockNumber } = requireScenarioChain(context, 1);
       const recorded = context.record.keyFigures.find((entry) => entry.label === "Ethereum PAXG contract supply")?.value;
       if (!recorded) return { verdict: "unavailable", reason: "Recorded Ethereum PAXG supply figure is missing" };
-      const token = target(context, "PAXG token proxy");
+      const token = scenarioStageTargetAddress(context, "PAXG token proxy", 1);
       const [supply, decimals] = await Promise.all([
         client.readContract({ address: token, abi, functionName: "totalSupply", blockNumber }),
         client.readContract({ address: token, abi, functionName: "decimals", blockNumber }),
       ]);
       const formatted = `${twoDecimalFormatter.format(Number(formatUnits(supply, decimals)))} PAXG`;
-      return compare(formatted, recorded, "Contract supply includes frozen access-restricted balances and issuer inventory.");
+      return compareEvidence(formatted, recorded, "Contract supply includes frozen access-restricted balances and issuer inventory.");
     },
   },
   {
@@ -574,7 +493,7 @@ const checks: readonly ScenarioCheck[] = [
       ]);
       const combinedUsdc = Number(out05 + out30) / 1e6;
       const formatted = `$${(combinedUsdc / 1e6).toFixed(2)}M`;
-      return compare(
+      return compareEvidence(
         formatted,
         recorded,
         `Static single-pool quotes for 100 PAXG each (0.05%: ${(Number(out05) / 1e6).toFixed(2)} USDC, 0.30%: ${(Number(out30) / 1e6).toFixed(2)} USDC); liquidity moves routinely.`,

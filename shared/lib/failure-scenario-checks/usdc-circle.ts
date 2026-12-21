@@ -1,12 +1,14 @@
 import { decodeFunctionResult, encodeFunctionData, formatUnits, isHex, keccak256, parseAbi, sha256, stringToBytes, toHex, zeroAddress } from "viem";
 import {
+  comparePublishedFigure,
   requireScenarioChain,
-  scenarioSourceAddress,
   scenarioDocumentWatch,
+  scenarioNormalizedDocumentWatch,
+  scenarioRecordedExposureMatch,
+  scenarioRecordedFigure,
+  scenarioSourceAddress,
+  scenarioSourceBlock,
   type ScenarioCheck,
-  type ScenarioCheckContext,
-  type ScenarioCheckVerdict,
-  type ScenarioDocument,
 } from "./context";
 
 const usdcAbi = parseAbi([
@@ -38,36 +40,14 @@ const implementationSlot = keccak256(toHex("org.zeppelinos.proxy.implementation"
 const reviewedImplementationHash = "0xcdfb7d322961af3acae7a8f7ee8b69c205b36f576cc5b077f170c7eb8ecbe3ea";
 const uniswapQuoteFigure = "USDT per USDC, 10M sale at pin";
 
-function recordedFigure(context: ScenarioCheckContext, label: string): string {
-  const figure = context.record.keyFigures.find((entry) => entry.label === label)?.value;
-  if (!figure) throw new Error(`Missing recorded key figure: ${label}`);
-  return figure;
-}
-
-function recordedExposure(context: ScenarioCheckContext, label: string, expression: RegExp): string {
-  const detail = context.record.exposure.find((entry) => entry.label === label)?.detail;
-  const figure = detail?.match(expression)?.[1];
-  if (!figure) throw new Error(`Cannot parse recorded exposure: ${label}`);
-  return figure;
-}
-
-// Compare at the precision actually published, not to a duplicated exact pin
-// balance. Integer rounding avoids floating-point loss on token base units.
-function comparePublished(amount: bigint, figure: string, decimals = 6): ScenarioCheckVerdict {
-  const match = figure.match(/^(\d+)\.(\d+)([BM])?\b/);
-  if (!match) throw new Error(`Cannot parse recorded numeric figure: ${figure}`);
-  const exponent = decimals + (match[3] === "B" ? 9 : match[3] === "M" ? 6 : 0) - match[2].length;
-  if (exponent < 0) throw new Error(`Recorded figure exceeds available token precision: ${figure}`);
-  const unit = 10n ** BigInt(exponent);
-  const expected = BigInt(match[1] + match[2]);
-  const rounded = (amount + unit / 2n) / unit;
-  return {
-    verdict: rounded === expected ? "holds" : "changed",
-    observed: formatUnits(amount, decimals),
-    recorded: figure,
-    reason: "Compared at the published rounding precision; this is token inventory/quote drift, not a reserve solvency or cash-access verdict.",
-  };
-}
+const comparePublished = (amount: bigint, figure: string, decimals = 6) =>
+  comparePublishedFigure(
+    amount,
+    figure,
+    decimals,
+    formatUnits,
+    "Compared at the published rounding precision; this is token inventory/quote drift, not a reserve solvency or cash-access verdict.",
+  );
 
 // Circle reprints "As of <date>" on its disclosure page every week, and nothing else in the
 // runner's page text moves on a routine refresh (Wayback captures of November 9-26, 2026).
@@ -76,27 +56,17 @@ function comparePublished(amount: bigint, figure: string, decimals = 6): Scenari
 const weeklyPage = "reserve-disclosures";
 const weeklyStamp = /\bAs of [A-Z][a-z]{2,8}\.? \d{1,2}, \d{4}\b/g;
 
-function withoutWeeklyStamp(document: ScenarioDocument): ScenarioDocument {
-  if (document.sourceId !== weeklyPage || !document.fingerprint || document.normalizedText === undefined) return document;
-  const normalizedText = document.normalizedText.replace(weeklyStamp, "As of <weekly date>");
-  return { ...document, normalizedText, fingerprint: { ...document.fingerprint, contentHash: `weekly-stamp-removed:${sha256(stringToBytes(normalizedText)).slice(2)}` } };
-}
-
 function weeklyDisclosureWatch(...args: Parameters<typeof scenarioDocumentWatch>): ScenarioCheck {
-  const watch = scenarioDocumentWatch(...args);
-  return {
-    ...watch,
-    run: (context) => watch.run(context.documentWatch ? {
-      ...context,
-      documentWatch: { recorded: context.documentWatch.recorded.map(withoutWeeklyStamp), fetched: context.documentWatch.fetched.map(withoutWeeklyStamp) },
-    } : context),
-  };
-}
-
-function baselineBlock(context: ScenarioCheckContext): bigint {
-  const block = context.record.sources.find((entry) => entry.id === "usdc-token")?.block;
-  if (block === undefined) throw new Error("No recorded USDC role baseline block");
-  return BigInt(block);
+  return scenarioNormalizedDocumentWatch(
+    {
+      sourceId: weeklyPage,
+      pattern: weeklyStamp,
+      replacement: "As of <weekly date>",
+      hashPrefix: "weekly-stamp-removed",
+      hashText: (normalizedText) => sha256(stringToBytes(normalizedText)).slice(2),
+    },
+    ...args,
+  );
 }
 
 const checks: readonly ScenarioCheck[] = [
@@ -142,7 +112,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const address = scenarioSourceAddress(context.record, "usdc-token");
-      const recorded = await client.readContract({ address, abi: usdcAbi, functionName, blockNumber: baselineBlock(context) });
+      const recorded = await client.readContract({ address, abi: usdcAbi, functionName, blockNumber: scenarioSourceBlock(context, "usdc-token") });
       const observed = await client.readContract({ address, abi: usdcAbi, functionName, blockNumber });
       const normalizedRecorded = typeof recorded === "string" ? recorded.toLowerCase() : recorded;
       const normalizedObserved = typeof observed === "string" ? observed.toLowerCase() : observed;
@@ -157,7 +127,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const amount = await client.readContract({ address: scenarioSourceAddress(context.record, "usdc-token"), abi: usdcAbi, functionName: "totalSupply", blockNumber });
-      return comparePublished(amount, recordedFigure(context, "Ethereum token supply"));
+      return comparePublished(amount, scenarioRecordedFigure(context, "Ethereum token supply"));
     },
   },
   {
@@ -173,7 +143,7 @@ const checks: readonly ScenarioCheck[] = [
       if (gem.toLowerCase() !== token.toLowerCase()) return { verdict: "changed", observed: gem, recorded: token, reason: "LitePSM gem is no longer the recorded Ethereum USDC token" };
       const pocket = await client.readContract({ address, abi: psmAbi, functionName: "pocket", blockNumber });
       const amount = await client.readContract({ address: token, abi: usdcAbi, functionName: "balanceOf", args: [pocket], blockNumber });
-      const verdict = comparePublished(amount, recordedFigure(context, "Sky LitePSM pocket holding"));
+      const verdict = comparePublished(amount, scenarioRecordedFigure(context, "Sky LitePSM pocket holding"));
       return { ...verdict, observed: { pocket, usdc: formatUnits(amount, 6) } };
     },
   },
@@ -219,7 +189,7 @@ const checks: readonly ScenarioCheck[] = [
         amount += balance;
         holdings[address] = formatUnits(balance, 6);
       }
-      const figure = recordedExposure(context, "Sampled pool inventory", /hold (\d+\.\d+M) USDC/);
+      const figure = scenarioRecordedExposureMatch(context, "Sampled pool inventory", /hold (\d+\.\d+M) USDC/);
       const verdict = comparePublished(amount, figure);
       return { ...verdict, observed: { totalUsdc: formatUnits(amount, 6), holdings } };
     },
@@ -250,7 +220,7 @@ const checks: readonly ScenarioCheck[] = [
       if (!call.data) return { verdict: "unavailable", reason: "Uniswap QuoterV2 returned no quote data" };
       const data = decodeFunctionResult({ abi: quoteAbi, functionName: "quoteExactInputSingle", data: call.data });
       // QuoterV2's non-view quote runs exclusively via eth_call, never a transaction.
-      return comparePublished(data[0], recordedFigure(context, uniswapQuoteFigure), 13);
+      return comparePublished(data[0], scenarioRecordedFigure(context, uniswapQuoteFigure), 13);
     },
   },
   {
@@ -267,7 +237,7 @@ const checks: readonly ScenarioCheck[] = [
         return { verdict: "changed", observed: [token, output], recorded: [scenarioSourceAddress(context.record, "usdc-token"), usdt], reason: "Curve 3pool token indices changed" };
       }
       const amount = await client.readContract({ address, abi: curveAbi, functionName: "get_dy", args: [1n, 2n, 100_000_000n * 10n ** 6n], blockNumber });
-      return comparePublished(amount, recordedExposure(context, "Static exit quotes", /quotes (\d+\.\d+M) USDT/));
+      return comparePublished(amount, scenarioRecordedExposureMatch(context, "Static exit quotes", /quotes (\d+\.\d+M) USDT/));
     },
   },
 ];
