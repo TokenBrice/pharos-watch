@@ -1,4 +1,4 @@
-import { encodeFunctionData, keccak256, parseAbi, toHex } from "viem";
+import { encodeFunctionData, isHex, keccak256, parseAbi, toHex } from "viem";
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
@@ -64,21 +64,29 @@ function isExecutionRevert(error: unknown): boolean {
 async function storedAddress(context: ScenarioCheckContext, chainId: number, address: Address, slot: Hex, blockNumber: bigint): Promise<Address> {
   const { client } = requireScenarioChain(context, chainId);
   const value = await client.getStorageAt({ address, slot, blockNumber });
-  if (!value || value.length !== 66) throw new Error(`Unavailable address storage at ${address}, slot ${slot}, chain ${chainId}`);
-  return `0x${value.slice(-40).toLowerCase()}`;
+  if (!value || !/^0x0{24}[0-9a-fA-F]{40}$/.test(value)) {
+    throw new Error(`Unavailable address storage at ${address}, slot ${slot}, chain ${chainId}`);
+  }
+  return `0x${value.slice(-40).toLowerCase()}` as Address;
 }
 
 async function codeBytes(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<number> {
   const { client } = requireScenarioChain(context, chainId);
-  // viem represents an eth_getCode result of 0x as undefined; RPC errors throw.
+  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
   const code = await client.getBytecode({ address, blockNumber });
-  return code ? (code.length - 2) / 2 : 0;
+  if (code === undefined || code === "0x") return 0;
+  if (typeof code !== "string" || !isHex(code, { even: true })) {
+    throw new Error(`Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
+  }
+  return (code.length - 2) / 2;
 }
 
 async function codeHash(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<string> {
   const { client } = requireScenarioChain(context, chainId);
   const code = await client.getBytecode({ address, blockNumber });
-  if (!code || code === "0x") throw new Error(`No contract code at ${address}, chain ${chainId}, block ${blockNumber}`);
+  if (!isHex(code, { even: true }) || code === "0x") {
+    throw new Error(`No contract code at ${address}, chain ${chainId}, block ${blockNumber}`);
+  }
   return keccak256(code);
 }
 
