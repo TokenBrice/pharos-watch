@@ -110,7 +110,11 @@ async function observedAsset() {
 describe("sFRAX current-token-stock perimeter", () => {
   it("dispatches the ordinary aggregate entry point to the complete stock reader, preferred over CG cap", async () => {
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
-    const result = await fetchCuratedAggregateOnChainMcap(meta, PRICE);
+    const chainRpcs = new Map();
+    const result = await fetchCuratedAggregateOnChainMcap(meta, PRICE, chainRpcs);
+    expect(evmRpc.fetchEvmBlockNumber).toHaveBeenCalledWith("metis", expect.objectContaining({
+      chainRpcs, extraRpcUrls: expect.arrayContaining(["https://metis-rpc.publicnode.com"]),
+    }));
     expect(result?.supplySource).toBe("onchain-circulating-supply");
     const derived = deriveSfraxStockPerimeter(result?.supplyPerimeter)!;
     expect(derived.totalSupplyRaw + BURNS).toBe(BigInt(capture.expectedFloatRaw18));

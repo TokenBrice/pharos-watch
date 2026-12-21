@@ -578,7 +578,7 @@ JPYm joins the clocked cohort in Pricing v7.63 with conserved Celo stock instead
 
 BRZ, IDRX, cNGN, WUSD and VNXAU retain upstream admission and ordinary restoration. Multiple deployments preclude single-contract fallback. Neither a partial sum nor agreement with the provider establishes complete liabilities. Refusing a roster imposes no whole-asset hold or permanent partition exclusion. USDC's Viction representation adds no independent issuance. See the [roster reviews](./process/supply-snapshot-appendix.md#reviewed-dwellir-roster-exclusions).
 
-**Reader admission is separate from roster review.** The supplemental supply reader can use admitted Dwellir state endpoints through the generic EVM resolver. The multichain reserve reader separately requires `hasRegistryRpc()` and registry endpoints. Missing credentials, denied routing, unsupported pins or an unreadable required leg withhold the complete observation. A review grants no public RPC override or registry promotion.
+**Reader admission is separate from roster review.** For supplemental EVM supply, the resolver tries eligible Dwellir endpoints, registry incumbents, reviewed supply URLs and then other supplemental endpoints. Explicit URLs remain usable without a registry route. Latest-only endpoints cannot serve pinned reads. The multichain reserve reader separately requires `hasRegistryRpc()` and registry endpoints. Missing credentials, denied routing, unsupported pins or an unreadable required leg withhold the complete observation. A review grants no public RPC override or registry promotion.
 
 ### Reviewed DefiLlama bindings
 

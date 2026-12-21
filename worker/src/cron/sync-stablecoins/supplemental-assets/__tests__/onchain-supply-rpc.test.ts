@@ -17,11 +17,11 @@ const ROBINHOOD_DWELLIR = "https://api-robinhood-mainnet-archive.n.dwellir.com";
 const REGISTRY_PRIMARY = "https://supply-primary.example";
 const REGISTRY_FALLBACK = "https://supply-fallback.example";
 
-function supplyResponse(shares: bigint): Response {
+function supplyResponse(shares: bigint, decimals = 18n): Response {
   return Response.json({
     jsonrpc: "2.0",
     id: 1,
-    result: `0x${(shares * 10n ** 18n).toString(16).padStart(64, "0")}`,
+    result: `0x${(shares * 10n ** decimals).toString(16).padStart(64, "0")}`,
   });
 }
 
@@ -178,19 +178,26 @@ describe("supplemental on-chain supply RPC routing", () => {
     });
   });
 
-  it("preserves the reviewed curated supply pin ahead of unrelated registry endpoints", async () => {
+  it("tries admitted Dwellir and registry before both curated Mantle URLs", async () => {
     const chainRpcs = keyedChainRpcs();
-    const hyperevm = chainRpcs.get("hyperevm")!;
-    hyperevm.endpoints = [registryEndpoint(REGISTRY_PRIMARY), ...hyperevm.endpoints];
-    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
-      supplyResponse(url === "https://rpc.hyperliquid.xyz/evm" ? 300n : 999n),
-    ));
+    const mantle = chainRpcs.get("mantle")!;
+    const dwellir = mantle.endpoints.find((endpoint) => endpoint.operator === "dwellir")!;
+    mantle.endpoints = [registryEndpoint(REGISTRY_PRIMARY), dwellir];
+    const { rpcUrl, fallbackRpcUrl } = SUPPLY_RPC_DEFAULTS.mantle;
+    const fetchMock = vi.fn(async (url: string) => [dwellir.url, REGISTRY_PRIMARY, rpcUrl].includes(url)
+      ? Response.json({ jsonrpc: "2.0", id: 1, result: null }) : supplyResponse(100n, 6n));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("xgld-unitas")!, 1, chainRpcs))
+      .resolves.toMatchObject({ chainCirculating: { Mantle: { current: 100 } } });
+    expect(fetchMock.mock.calls.map(([url]) => url).slice(-4)).toEqual([dwellir.url, REGISTRY_PRIMARY, rpcUrl, fallbackRpcUrl]);
+  });
 
-    await expect(fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("hbusdt-hyperbeat")!, 1.25, chainRpcs))
-      .resolves.toMatchObject({
-        mcap: 375,
-        chainCirculating: { HyperEVM: { current: 375, chainId: "hyperevm" } },
-      });
+  it("excludes stale HyperEVM Dwellir latest reads and uses the reviewed public URL", async () => {
+    const fetchMock = vi.fn(async () => supplyResponse(300n));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("hbusdt-hyperbeat")!, 1.25, keyedChainRpcs()))
+      .resolves.toMatchObject({ mcap: 375 });
+    expect(fetchMock.mock.calls).toEqual([[SUPPLY_RPC_DEFAULTS.hyperevm.rpcUrl, expect.anything()]]);
   });
 
   it("routes wm-m0 HyperEVM/Linea via EIP-1898 RPCs and keeps soneium/citrea out of PUBLIC_RPC_URLS", async () => {
@@ -208,7 +215,12 @@ describe("supplemental on-chain supply RPC routing", () => {
             : `0x${(1_000_000n).toString(16).padStart(64, "0")}`;
       return Response.json({ jsonrpc: "2.0", id: 1, result });
     }));
-    const res = await fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("wm-m0")!, 1, buildChainRpcs());
+    const chainRpcs = buildChainRpcs();
+    chainRpcs.set("sei", { ...chainRpcs.get("ethereum")!, chainId: "sei", endpoints: [registryEndpoint(REGISTRY_PRIMARY)] });
+    const res = await fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("wm-m0")!, 1, chainRpcs);
+    expect(urls.has(REGISTRY_PRIMARY)).toBe(true);
+    expect(urls.has(SUPPLY_RPC_DEFAULTS.sei.rpcUrl)).toBe(false);
+    expect(urls.has(SUPPLY_RPC_DEFAULTS.soneium.rpcUrl)).toBe(true);
     expect(res?.supplySource).toBe("onchain-total-supply");
     expect([urls.has("https://hyperliquid.drpc.org"), urls.has("https://rpc.linea.build")]).toEqual([true, true]);
     expect([urls.has("https://rpc.hyperliquid.xyz/evm"), urls.has("https://rpc.hypurrscan.io")]).toEqual([false, false]);

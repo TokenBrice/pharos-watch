@@ -102,7 +102,7 @@ export async function fetchSfraxStockSupply(
       const fallbackRpcUrl = "fallbackRpcUrl" in contract ? contract.fallbackRpcUrl : undefined;
       const options: EvmRpcOptions = {
         signal: supplySignal, timeoutMs: 10_000,
-        chainRpcs: rpcUrl ? undefined : chainRpcs,
+        chainRpcs,
         extraRpcUrls: [rpcUrl, fallbackRpcUrl].filter((url) => url !== undefined),
       };
       const number = await fetchEvmBlockNumber(contract.chain, options);
