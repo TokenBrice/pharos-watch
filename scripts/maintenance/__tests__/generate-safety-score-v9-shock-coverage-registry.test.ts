@@ -176,14 +176,18 @@ describe("Safety Score v9 shock-coverage measurement registry", () => {
     const withoutDigest = { ...f.attestation } as Record<string, unknown>;
     delete withoutDigest.summaryDigest;
     writeFileSync(f.attestationPath, JSON.stringify({ ...f.attestations, attestations: [withoutDigest] }));
-    await expect(runShockCoverageReplayAttestationsCli([], f.root))
-      .rejects.toThrow(/missing summaryDigest and raw capture .* is absent/);
+    for (const args of [[], ["--check"]] as const) {
+      await expect(runShockCoverageReplayAttestationsCli([...args], f.root))
+        .rejects.toThrow(/missing summaryDigest and raw capture .* is absent/);
+    }
 
     writeFileSync(f.attestationPath, JSON.stringify({
       ...f.attestations,
       attestations: [{ ...f.attestation, summaryDigest: "0".repeat(64) }],
     }));
-    await expect(runShockCoverageReplayAttestationsCli([], f.root))
-      .rejects.toThrow(/projection mismatch/);
+    for (const args of [[], ["--check"]] as const) {
+      await expect(runShockCoverageReplayAttestationsCli([...args], f.root))
+        .rejects.toThrow(/projection mismatch/);
+    }
   });
 });

@@ -45,10 +45,10 @@ runs:
         trap 'rm -f "$rendered_body_file"' EXIT
         if [[ "$OUTCOME" == failure ]]; then
           if [[ -n "$BODY_FILE" ]]; then
-            [[ -s "$BODY_FILE" ]]
+            [[ -f "$BODY_FILE" && -n "$(tr -d '[:space:]' < "$BODY_FILE")" ]]
             { printf '%s\n' "$marker"; cat "$BODY_FILE"; } > "$rendered_body_file"
           else
-            [[ -n "$RUNBOOK" ]]
+            [[ -n "${RUNBOOK//[[:space:]]/}" ]]
             printf '%s\n\n[Monitor run](%s) failed. [Runbook](%s/%s/blob/main/%s)\n' \
               "$marker" "$url" "$GITHUB_SERVER_URL" "$GH_REPO" "$RUNBOOK" > "$rendered_body_file"
           fi
@@ -69,7 +69,7 @@ runs:
           recovery="Recovered in $url"
           if [[ -n "$RECOVERY_FILE" ]]; then
             recovery=$(cat "$RECOVERY_FILE")
-            [[ -n "$recovery" ]]
+            [[ -n "${recovery//[[:space:]]/}" ]]
           fi
           for n in $numbers; do gh issue close "$n" --reason completed --comment "$recovery"; done
           exit 0
