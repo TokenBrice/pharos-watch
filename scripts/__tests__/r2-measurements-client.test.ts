@@ -442,13 +442,13 @@ describe("public snapshot archive CLI", () => {
         } else if (sql.includes("FROM public_snapshot_archive")) {
           results = rows.map(({ row }) => row);
         } else if (sql.includes("hex(substr(payload_gz,")) {
-          const date = /snapshot_date = '([^']+)'/.exec(sql)?.[1] ?? "";
+          const date = /snapshot_date (?:= |IN \()'([^']+)'/.exec(sql)?.[1] ?? "";
           const chunk = /hex\(substr\(payload_gz, (\d+), (\d+)\)\)/.exec(sql);
           const body = inline.get(date);
           const start = Number(chunk?.[1] ?? 0) - 1;
           results = body && chunk ? [{ payload_gz_hex: body.subarray(start, start + Number(chunk[2])).toString("hex") }] : [];
         } else if (sql.includes("length(payload_gz) AS inline_compressed_byte_size")) {
-          const date = /snapshot_date = '([^']+)'/.exec(sql)?.[1] ?? "";
+          const date = /snapshot_date (?:= |IN \()'([^']+)'/.exec(sql)?.[1] ?? "";
           const row = rows.find(({ row }) => row.snapshot_date === date)?.row;
           const body = inline.get(date);
           results = row && body ? [{
