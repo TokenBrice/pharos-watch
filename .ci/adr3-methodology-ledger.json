@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "lanes": {
     "pricing-pipeline": {
-      "version": "v7.65",
+      "version": "v7.66",
       "semanticDigest": "sha256:5797a1aa226a23a4f00801b1519f4cd2695fabb2b1a31a327555ef908ee3363f"
     },
     "stability-index": {
@@ -10,7 +10,7 @@
       "semanticDigest": "sha256:828f3934fe6f6de10786f9787823a9e9d2df1108a734706c4b0398ec9c3ccb3e"
     },
     "redemption-backstop": {
-      "version": "v4.69",
+      "version": "v4.70",
       "semanticDigest": "sha256:37b9add396e8213ab8e6ba4605b21f735fc06c9dc74b99664db1570a45670aec"
     },
     "mint-burn-flow": {

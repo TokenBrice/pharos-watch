@@ -12,8 +12,8 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
-  "collateral": "USDC deposited into Yearn's immutable Ethereum v3 USD yVault and allocated across whitelisted yield strategies. At finalized Ethereum block 26679224 on December 21, 2026, six funded strategies reconciled exactly to totalDebt (12,203,298.26 USDC, zero accounted idle): USDC to yvUSDS-1 Depositor (67.57%), Morpho Yearn OG USDC Compounder (11.07%), Katana yvUSDC Compounder (7.71%), siUSD/USDC Flex Looper (7.57%), USD3 Pendle PT Maxi (5.49%), and stcUSD/USDC Flex Looper (0.58%).",
-  "pegMechanism": "ERC-4626 Yearn v3 vault shares accrue value against USDC as underlying strategies realize yield and absorb strategy losses at NAV; ordinary withdrawals redeem for USDC from accounted idle balance and the vault's default withdrawal queue with no separate exit fee, while off-queue cross-chain, leveraged, and fixed-term positions can constrain larger immediate exits. Locked yvUSD is a separate lock wrapper that also acts as the vault accountant and retains a 10% gain bonus for lockers.",
+  "collateral": "USDC deposited into Yearn's immutable Ethereum v3 USD yVault and allocated across yield strategies. At finalized Ethereum block 26679224 on December 21, 2026, six funded strategies reconciled exactly to totalDebt (12,203,298.26 USDC, zero accounted idle): USDC to yvUSDS-1 Depositor (67.57%), Morpho Yearn OG USDC Compounder (11.07%), Katana yvUSDC Compounder (7.71%), siUSD/USDC Flex Looper (7.57%), USD3 Pendle PT Maxi (5.49%), and stcUSD/USDC Flex Looper (0.58%).",
+  "pegMechanism": "ERC-4626 Yearn v3 vault shares accrue value against USDC as underlying strategies realize yield and absorb strategy losses at NAV; ordinary withdrawals redeem for USDC from accounted idle balance and the vault's default withdrawal queue with no separate exit fee, while off-queue cross-chain, leveraged, and fixed-term positions can constrain larger immediate exits. Locked yvUSD is a separate lock wrapper that also acts as the vault accountant and adds a 10% locker bonus to vault-reported fees, paid as newly minted fee shares out of unlocked holders' realized gains.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,
   "mechanismArchetypeReview": {
@@ -144,6 +144,12 @@
         "basis": "At finalized Ethereum block 26679224 (2026-12-21T14:01:59Z), yvUSD totalAssets (12,203,298.256015 USDC) equals totalDebt with zero accounted idle across six active strategies spanning Sky yvUSDS-1 (67.57%), Morpho Yearn OG USDC (11.07%), cross-chain Katana VaultBridge/AggLayer (7.71%), leveraged Flex loopers over siUSD and stcUSD (8.15%), and fixed-term Pendle PT-USD3-15JUL2027 (5.49%). Because cross-chain, leveraged, and nested positions do not yield net USDC look-through weights at live runtime, live reserve telemetry publishes a pooled claim while measuring immediate Yearn v3 default-queue withdrawal capacity separately.",
         "reviewedAt": "2026-12-21",
         "sourceUrl": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+      },
+      "walletCashAccounting": {
+        "mode": "excluded",
+        "basis": "Yearn VaultV3 _redeem draws from accounted total_idle and queued strategies, never unsolicited wallet USDC donations.",
+        "reviewedAt": "2026-12-21",
+        "sourceUrl": "https://github.com/yearn/yearn-vaults-v3/blob/v3.0.4/contracts/VaultV3.vy#L571"
       },
       "redemptionLiquidity": {
         "source": "yearn-v3-withdrawable",

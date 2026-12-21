@@ -3,8 +3,8 @@
   "receiptMode": "prospective-offline",
   "kind": "safety-score-v9-new-asset-admission-receipt",
   "assetId": "yvusd-yearn",
-  "prospectiveInputId": "prospective-admission:v1:604fd48545cf27758760fd80d9bce9352204cfd13a14eed668722207c7b1caa7",
-  "admissionClockSec": 1797863804,
+  "prospectiveInputId": "prospective-admission:v1:c8d40fc55393df3fb14cce36c409227e4c1fcf27b38a1a92b5131e381242cd85",
+  "admissionClockSec": 1797865582,
   "evaluatedCohortIds": [
     "usdc-circle",
     "yvusd-yearn"
@@ -25,8 +25,8 @@
     "field": "eth_call(0x696d02Db93291651ED510704c9b286841d506987,26679224) totalSupply/1e6 * convertToAssets(1e6)/1e6 * USDC/USD 0.999869388 (coins.llama.fi,1797862699)",
     "retrievedAtSec": 1797862700
   },
-  "registryFingerprint": "52ca11e8403165b09a45adbc212135ade7612abadbffbb09dc5c324113526b5b",
-  "evaluationBuildDigest": "1fe42689a412be936bb82260a53f688961a91e28e226d2c6bc93c9babdd2da3e",
+  "registryFingerprint": "021edb260b2a6d66328eb09a5a5c881e676b1ab959e1e44a716330092129d361",
+  "evaluationBuildDigest": "3440aceed97f1b9eda2db05c6527980967b046174bf10d5916a902b04bc0fe13",
   "card": {
     "id": "yvusd-yearn",
     "openBucketQuestionsCarried": 5,

@@ -1,5 +1,18 @@
 [
   {
+    "version": "7.66",
+    "title": "Enroll yvUSD in authoritative ERC-4626 NAV pricing",
+    "date": "2026-12-21",
+    "effectiveAt": 1797865200,
+    "summary": "Adds Yearn USD Vault (yvUSD) to the on-chain ERC-4626 NAV pricing lane over canonical Ethereum USDC.",
+    "impact": [
+      "yvUSD is priced from its immutable Ethereum VaultV3 share-to-asset conversion rate over tracked Circle USDC, using the existing ERC-4626 NAV observation clock and parent dependency rules.",
+      "All other pricing sources, consensus weights, staleness budgets and supply admission rules are unchanged."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.65",
     "title": "Withdraw XO’s inherited price and preserve native supply observation times",
     "date": "2026-12-19",

@@ -434,6 +434,33 @@ describe("fetchErc4626SingleAssetReserves", () => {
       : []);
   });
 
+  it.each([0n, 30_000_000n, null] as const)("keeps excluded yvUSD wallet donations out of finalized capacity (%s)", async (totalIdle) => {
+    const vault = "0x696d02db93291651ed510704c9b286841d506987";
+    const emptyQueue = `0x${"20".padStart(64, "0")}${"0".repeat(64)}`;
+    installErc4626Network({
+      vault, asset: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", idleBalance: 50_000_000n, shutdown: 0, paused: 0,
+      extraHandlers: [({ call }) => {
+        if (call?.to?.toLowerCase() !== vault) return undefined;
+        if (call.data === "0x9aa7df94") return totalIdle == null ? null : jsonResponse({ result: uint256Result(totalIdle) });
+        if (call.data === "0xa9bbf1cc") return totalIdle == null ? null : jsonResponse({ result: emptyQueue });
+        return undefined;
+      }],
+    });
+    const { metadata, warnings } = await runTrackedVault("yvusd-yearn");
+    if (totalIdle == null) {
+      expect(metadata).not.toHaveProperty("redemptionCapacityRaw");
+      expect(metadata?.idleUnderlyingBalanceRaw).toBe("50000000");
+      expect(metadata?.redemption).toMatchObject({ capacityKind: "documented-eventual" });
+      expect(nonInfoWarnings(warnings)).toContainEqual(expect.objectContaining({ code: "yearn-v3-withdrawable-unavailable" }));
+    } else {
+      expect(metadata).toMatchObject({
+        idleUnderlyingBalanceRaw: "50000000", redemptionCapacityRaw: totalIdle.toString(),
+        redemptionCapacitySource: "yearn-v3-withdrawable", yearnV3WithdrawableRaw: totalIdle.toString(),
+        redemption: { capacityUsd: Number(totalIdle) / 1e6 },
+      });
+    }
+  });
+
   it.each([
     [0n, "open", "live-direct", "collateral-health gate open"],
     [7_500_001n, "degraded", "documented-bound", "exceeds maxCollInBold"],

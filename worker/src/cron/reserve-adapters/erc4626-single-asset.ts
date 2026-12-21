@@ -387,7 +387,7 @@ export async function fetchErc4626SingleAssetReserves(
         contractAddress,
         assetAddress,
         configured,
-        idleCapacityRaw: params.walletCashAccounting ? null : idleUnderlyingBalanceRaw,
+        idleCapacityRaw: excludesWalletCash ? null : idleUnderlyingBalanceRaw,
         underlyingDecimalsRaw,
         supplyAssetsRaw,
         call,
@@ -416,7 +416,8 @@ export async function fetchErc4626SingleAssetReserves(
       }
       redemptionCapacity = finalizeErc4626RedemptionCapacity({
         supplyAssetsRaw,
-        idleCapacityRaw: idleUnderlyingBalanceRaw,
+        idleCapacityRaw: excludesWalletCash ? null : idleUnderlyingBalanceRaw,
+        diagnosticIdleBalanceRaw: idleUnderlyingBalanceRaw,
         configured: configuredCapacity,
         pause: pauseProbe,
       });
@@ -621,7 +622,9 @@ export async function fetchErc4626SingleAssetReserves(
       ...(assetAddress ? { assetAddress } : {}),
       ...(redemptionCapacity
         ? projectErc4626RedemptionMetadata(redemptionCapacity)
-        : {}),
+        : excludesWalletCash && idleUnderlyingBalanceRaw != null
+          ? { idleUnderlyingBalanceRaw: idleUnderlyingBalanceRaw.toString() }
+          : {}),
       ...(totalSupplyRaw != null ? { totalSupplyRaw: totalSupplyRaw.toString() } : {}),
       ...(convertToAssetsRaw != null ? { convertToAssetsRaw: convertToAssetsRaw.toString() } : {}),
       redemption: {
