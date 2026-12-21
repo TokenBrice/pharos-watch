@@ -606,7 +606,15 @@ export async function computeSafetyScoreV9(
   v9SeedInput = null;
 
   if (options.queueMode === "on") {
-    const seedSignal = signal ?? new AbortController().signal;
+    const seedDeadlineMs = options.executionWindow?.deadlineMs;
+    const seedTimeoutSignal = seedDeadlineMs == null
+      ? null
+      : seedDeadlineMs > Date.now()
+        ? AbortSignal.timeout(seedDeadlineMs - Date.now())
+        : AbortSignal.abort(new DOMException("Publication deadline exhausted", "TimeoutError"));
+    const seedSignal = signal && seedTimeoutSignal
+      ? AbortSignal.any([signal, seedTimeoutSignal])
+      : signal ?? seedTimeoutSignal ?? new AbortController().signal;
     const seedBaseInput = fixedInputOwner.value!;
     let stage: "v9-enrichment" | "compile" = "v9-enrichment";
     let seeded;
@@ -639,18 +647,18 @@ export async function computeSafetyScoreV9(
       });
     } catch (error) {
       const failure = safeFailure(error, stage);
-      const deadlineExhausted =
-        options.executionWindow?.deadlineMs != null &&
-        Date.now() >= options.executionWindow.deadlineMs;
-      const isTimeoutError =
-        (seedSignal.aborted && seedSignal.reason instanceof Error && seedSignal.reason.name === "TimeoutError") ||
-        (error instanceof Error && error.name === "TimeoutError");
-      const abortSource = seedSignal.aborted
-        ? (deadlineExhausted || isTimeoutError ? "publication-deadline" : "caller")
-        : deadlineExhausted
+      const abortSource: V9PublicationAbortCause["source"] | null = seedSignal.aborted
+        ? signal?.aborted && seedSignal.reason === signal.reason
+          ? "caller"
+          : "publication-deadline"
+        : seedDeadlineMs != null && Date.now() >= seedDeadlineMs
           ? "publication-deadline"
           : null;
-      const abortReason = seedSignal.aborted ? seedSignal.reason : error;
+      const abortReason: unknown = abortSource === "caller"
+        ? signal?.reason
+        : seedTimeoutSignal?.aborted
+          ? seedTimeoutSignal.reason
+          : undefined;
       const abortCause: V9PublicationAbortCause | null = abortSource === null
         ? null
         : {

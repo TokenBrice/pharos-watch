@@ -322,12 +322,11 @@ const parseCommitContextBlob = (v: unknown) => {
       ],
     },
   );
-  if (
-    !Array.isArray(parsed.expiredRoutes.windowsByAssetId) ||
-    !Array.isArray(parsed.expiredRoutes.byAssetId)
-  ) {
-    throw new Error("Malformed V9 staged run_context[2] blob: expected array fields in expiredRoutes");
-  }
+  parseStagedEvalBlob(parsed.expiredRoutes, "run_context[2].expiredRoutes", {
+    numbers: ["clockSec"],
+    strings: ["dexGenerationId"],
+    arrays: ["windowsByAssetId", "byAssetId"],
+  });
   return parsed;
 };
 const parseCumulativeDocGapsBlob = (v: unknown) => parseStagedEvalBlob<V9EvalCumulativeDocGapsBlob>(

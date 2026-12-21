@@ -530,31 +530,56 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect(await countRows(f.db, "SELECT COUNT(*) AS c FROM v9_eval_chunks WHERE run_id = 'stale-run-1'")).toBe(0);
   }, 45_000);
 
-  it("persists failed publication attempt on scheduled-window timeout during queue seed and rejects incomplete chunk summaries", async () => {
-    const f = fixtures.open();
-    await seedDb(f.db);
+  it("persists failed publication attempt on caller and deadline timeouts during queue seed and rejects incomplete staged blobs", async () => {
+    const fCaller = fixtures.open();
+    await seedDb(fCaller.db);
     const ac = new AbortController();
     vi.spyOn(supplyAttrGen, "applySafetyScoreV9SupplyAttributionGeneration").mockImplementationOnce(() => {
-      const err = new DOMException("Publication window expired", "TimeoutError");
+      const err = new DOMException("Caller timeout", "TimeoutError");
       ac.abort(err);
       throw err;
     });
-    await expect(computeSafetyScoreV9(f.db, ac.signal, undefined, {
+    await expect(computeSafetyScoreV9(fCaller.db, ac.signal, undefined, {
       queueMode: "on",
       maxChunkAssets: 4,
       slotStartedAt: Math.floor(Date.now() / 1_000),
-      sourceInvocationId: "test:seed-timeout",
+      sourceInvocationId: "test:seed-caller-timeout",
       workerMetadata: V9_QUEUE_TEST_WORKER_META,
       executionWindow: { deadlineMs: Date.now() + 5_000, minimumRemainingMs: 1_000, slotStartedAtSec: Math.floor(Date.now() / 1_000) },
-    })).rejects.toThrow(/Publication window expired/);
-    const failedAttempt = await loadSafetyScoreV9FailedPublicationAttempt(f.db);
-    expect(failedAttempt).toMatchObject({
+    })).rejects.toThrow(/Caller timeout/);
+    expect(await loadSafetyScoreV9FailedPublicationAttempt(fCaller.db)).toMatchObject({
+      outcome: "failed",
+      failure: {
+        stage: "v9-enrichment",
+        abortCause: { source: "caller", name: "TimeoutError" },
+      },
+    });
+
+    const fDeadline = fixtures.open();
+    await seedDb(fDeadline.db);
+    const baseMs = Date.now();
+    const deadlineMs = baseMs + 5_000;
+    const callerAc = new AbortController();
+    vi.spyOn(supplyAttrGen, "applySafetyScoreV9SupplyAttributionGeneration").mockImplementationOnce(() => {
+      vi.spyOn(Date, "now").mockReturnValue(deadlineMs + 50);
+      throw new DOMException("Publication deadline exhausted", "TimeoutError");
+    });
+    await expect(computeSafetyScoreV9(fDeadline.db, callerAc.signal, undefined, {
+      queueMode: "on",
+      maxChunkAssets: 4,
+      slotStartedAt: Math.floor(baseMs / 1_000),
+      sourceInvocationId: "test:seed-deadline-timeout",
+      workerMetadata: V9_QUEUE_TEST_WORKER_META,
+      executionWindow: { deadlineMs, minimumRemainingMs: 1_000, slotStartedAtSec: Math.floor(baseMs / 1_000) },
+    })).rejects.toThrow(/Publication deadline exhausted/);
+    expect(await loadSafetyScoreV9FailedPublicationAttempt(fDeadline.db)).toMatchObject({
       outcome: "failed",
       failure: {
         stage: "v9-enrichment",
         abortCause: { source: "publication-deadline", name: "TimeoutError" },
       },
     });
+    atAge(0);
 
     const fBad = fixtures.open();
     const commitMsg = await readyCommit(fBad.db);
@@ -572,31 +597,39 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       foreignCauseGaps: [],
       projectionFailures: [],
     };
+    const commitFence = { executionGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch };
     await writeV9EvalChunk(fBad.db, {
-      runId: run.run_id,
-      chunkKind: "chunk_summary",
-      chunkIndex: 0,
-      quarantineEpoch: run.quarantine_epoch,
-      value: badSummary,
-      createdAt: COHORT_INPUT.clockSec,
-      fence: { executionGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch },
+      runId: run.run_id, chunkKind: "chunk_summary", chunkIndex: 0, quarantineEpoch: run.quarantine_epoch,
+      value: badSummary, createdAt: COHORT_INPUT.clockSec, fence: commitFence,
     });
     await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-summary", {
-      workerVersion: V9_QUEUE_TEST_WORKER_VERSION,
-      deadlineMs: Date.now() + 60_000,
+      workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
     })).rejects.toThrow(/expected array openEvidenceAssets/);
     await writeV9EvalChunk(fBad.db, {
-      runId: run.run_id,
-      chunkKind: "chunk_summary",
-      chunkIndex: 0,
-      quarantineEpoch: run.quarantine_epoch,
-      value: { ...badSummary, openEvidenceAssets: [], commonModeResults: "not-an-array" },
-      createdAt: COHORT_INPUT.clockSec,
-      fence: { executionGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch },
+      runId: run.run_id, chunkKind: "chunk_summary", chunkIndex: 0, quarantineEpoch: run.quarantine_epoch,
+      value: { ...badSummary, openEvidenceAssets: [], commonModeResults: "not-an-array" }, createdAt: COHORT_INPUT.clockSec, fence: commitFence,
     });
     await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-summary-2", {
-      workerVersion: V9_QUEUE_TEST_WORKER_VERSION,
-      deadlineMs: Date.now() + 60_000,
+      workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
     })).rejects.toThrow(/expected array commonModeResults/);
+
+    const commitCtx = (await readV9EvalChunk<Record<string, unknown>>(fBad.db, {
+      runId: run.run_id, chunkKind: "run_context", chunkIndex: 2, quarantineEpoch: run.quarantine_epoch,
+    }))!;
+    const expiredRoutes = commitCtx.expiredRoutes as Record<string, unknown>;
+    await writeV9EvalChunk(fBad.db, {
+      runId: run.run_id, chunkKind: "run_context", chunkIndex: 2, quarantineEpoch: run.quarantine_epoch,
+      value: { ...commitCtx, expiredRoutes: { ...expiredRoutes, clockSec: undefined } }, createdAt: COHORT_INPUT.clockSec, fence: commitFence,
+    });
+    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-expired-clock", {
+      workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
+    })).rejects.toThrow(/expected finite number clockSec/);
+    await writeV9EvalChunk(fBad.db, {
+      runId: run.run_id, chunkKind: "run_context", chunkIndex: 2, quarantineEpoch: run.quarantine_epoch,
+      value: { ...commitCtx, expiredRoutes: { ...expiredRoutes, dexGenerationId: 42 } }, createdAt: COHORT_INPUT.clockSec, fence: commitFence,
+    });
+    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-expired-gen", {
+      workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
+    })).rejects.toThrow(/expected string dexGenerationId/);
   }, 45_000);
 });
