@@ -377,8 +377,11 @@ export async function handleRiskCheck(db: D1Database, url: URL): Promise<Respons
               .all<DewsRow>()
           : db.prepare(
               `SELECT stablecoin_id, score, band, computed_at
-                 FROM stress_signals_latest
-                WHERE stablecoin_id IN (${idInClause.sql}) AND computed_at <= ?`,
+                 FROM stress_signals s
+                WHERE stablecoin_id IN (${idInClause.sql}) AND computed_at = (
+                  SELECT MAX(computed_at) FROM stress_signals
+                  WHERE stablecoin_id = s.stablecoin_id AND computed_at <= ?
+                )`,
             )
               .bind(...idInClause.binds, dewsPointer.computedAt)
               .all<DewsRow>()

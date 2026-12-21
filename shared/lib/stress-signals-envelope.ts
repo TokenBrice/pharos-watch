@@ -30,7 +30,13 @@ import { isRecord } from "./type-guards";
 export function unwrapStressSignalsEnvelope(parsed: unknown): StressSignalsEnvelope | null {
   if (!isRecord(parsed)) return null;
   const wrapped = parsed.signals;
-  const signals = isRecord(wrapped) ? wrapped : parsed;
+  let signals = isRecord(wrapped) ? wrapped : parsed;
+  // Earlier producers persisted a scoring sentinel as a measured ratio.
+  if (isRecord(signals.flow) && signals.flow.mintVolume24hUsd === 0 && "burnToMintRatio" in signals.flow) {
+    const flow: Record<string, unknown> = { ...signals.flow, burnToMintRatioUnavailableReason: "zero-mint-volume" };
+    delete flow.burnToMintRatio;
+    signals = { ...signals, flow };
+  }
   const rawAmplifiers = isRecord(parsed.signals) ? parsed.amplifiers : null;
   const amp = isRecord(rawAmplifiers) ? rawAmplifiers : null;
   const envelope: StressSignalsEnvelope = {

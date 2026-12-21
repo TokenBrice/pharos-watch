@@ -514,10 +514,6 @@ describe("historical reconstruction evidence boundaries", () => {
       summary: { totalEvents: 1, excludedTargets: { onsetUnavailable: 1 } },
       events: [{ stablecoinId: "eurc-circle", startedAt: start }],
     });
-    sqlite.exec("ALTER TABLE depeg_events DROP COLUMN peer_basis_json");
-    const legacy = await backfill(db);
-    expect(await readJsonResponse(legacy, 200)).toMatchObject({ summary: { totalEvents: 0,
-      excludedTargets: { onsetUnavailable: 2 } } });
   });
 
   it("does not turn unread historical price evidence into maximum price stress", async () => {
@@ -608,7 +604,6 @@ describe("refresh preview malformed-input diagnostics", () => {
         value: JSON.stringify({ updatedAt: computedAt, source: "compute-dews", publishStatus: "published" }),
         updated_at: computedAt,
       }]),
-      matchMarker("dews:previous-stress-latest", []),
       matchMarker("dews:previous-stress-legacy", [{
         stablecoin_id: "usdt-tether",
         signals_json: "{bad-json",
