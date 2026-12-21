@@ -1,5 +1,6 @@
 import { expectNoStore, queryRows } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
+import { registerCachedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { PEG_CURRENCY_VALUES, type PegCurrency } from "@shared/types/core";
 import { PegSummaryResponseSchema, type PegSummaryCoin, type PegSummaryResponse } from "@shared/types/peg";
@@ -308,8 +309,11 @@ describe("handlePegSummary", () => {
     expect(Object.fromEntries(PEG_CURRENCY_VALUES.map((c) => [c, __pegSummaryTestHooks.normalizePegTypeFromCurrency(c)]))).toEqual(expected);
   });
 
-  it("returns 503 when stablecoins cache is missing", async () => {
-    expect((await handlePegSummary(mockD1([{ match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [], first: null }]))).status).toBe(503);
+  registerCachedEndpointContract({
+    name: "peg summary",
+    invoke: handlePegSummary,
+    miss: { body: { error: "Data not yet available" }, cacheControl: null },
+    failedRead: { body: { error: "Cached stablecoins data is corrupt" }, cacheControl: null },
   });
 
   it("returns 503 when stablecoins cache payload is corrupt", async () => {

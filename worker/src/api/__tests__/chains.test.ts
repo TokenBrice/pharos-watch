@@ -1,4 +1,5 @@
 import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
+import { registerCachedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import { describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
@@ -202,16 +203,17 @@ describe("handleChains", () => {
       chains: [{ healthFactors: { pegStability: 100 }, pegStabilityCoverage: { coverage: 1 } }],
     });
   });
+  registerCachedEndpointContract({
+    name: "chains",
+    invoke: handleChains,
+    miss: { body: { error: "Data not yet available", reason: "missing-cache" } },
+    failedRead: { body: { error: "Stablecoins cache read failed", reason: "cache-read-failed" } },
+  });
   it.each([
-    [undefined, "missing-cache", "Data not yet available"],
-    [new Error("D1"), "cache-read-failed", "Stablecoins cache read failed"],
     ["{", "json-parse-failed", "Cached stablecoins payload is malformed"],
     ['{"peggedAssets":[{"id":"usdc-circle"}]}', "published-contract-invalid", "Cached stablecoins payload is malformed"],
   ] as const)("reports the cache failure without guessing first sync (%#)", async (value, reason, error) => {
-    const response = await handleChains(mockD1([{
-      match: "cache", rows: [], throwError: value instanceof Error ? value : undefined,
-      first: typeof value === "string" ? { value, updated_at: 100 } : null,
-    }]));
+    const response = await handleChains(mockD1([{ match: "cache", rows: [], first: { value, updated_at: 100 } }]));
     expect(response.status).toBe(503);
     expectNoStore(response);
     expect(await response.json()).toEqual({ error, reason });

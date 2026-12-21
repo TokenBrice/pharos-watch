@@ -1,5 +1,6 @@
 import { unixNowSec as nowSec } from "@shared/lib/time-constants";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
+import { registerCachedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { handleStablecoinSummary } from "../stablecoin-summary";
@@ -39,6 +40,13 @@ function cacheDb(value: string, updated_at = nowSec()) {
 const usdtSummary = (db: D1Database) => handleStablecoinSummary(db, "usdt-tether");
 
 describe("handleStablecoinSummary", () => {
+  registerCachedEndpointContract({
+    name: "stablecoin summary",
+    invoke: usdtSummary,
+    miss: { body: { error: "Cached stablecoins data is corrupt" }, cacheControl: null },
+    failedRead: { body: { error: "Cached stablecoins data is corrupt" }, cacheControl: null },
+  });
+
   it.each([
     ["returns 503 when stablecoins cache is corrupt", "{"],
     ["returns 503 when stablecoins cache payload is structurally invalid", JSON.stringify({ peggedAssets: null })],

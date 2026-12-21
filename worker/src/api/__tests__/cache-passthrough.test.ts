@@ -1,5 +1,6 @@
 import { unixNowSec } from "@shared/lib/time-constants";
-import { queryRows, registerEmptyCacheContract } from "./p4-route-response.test-support";
+import { queryRows } from "./p4-route-response.test-support";
+import { registerCachedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 /**
  * Contract tests for cache-backed public handlers.
@@ -8,6 +9,7 @@ import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { z } from "zod";
 import { mockD1 } from "@shared/test-utils/mock-d1";
+import { UsdsStatusResponseSchema } from "@shared/types/stability";
 import type { StablecoinChartPoint } from "@shared/types/supply";
 import {
   handleStablecoins,
@@ -48,7 +50,12 @@ afterEach(() => {
 });
 
 describe("cache-passthrough: handleStablecoins", () => {
-  registerEmptyCacheContract(handleStablecoins);
+  registerCachedEndpointContract({
+    name: "stablecoins",
+    invoke: handleStablecoins,
+    miss: { body: { error: "Data not yet available" }, cacheControl: null },
+    failedRead: { status: 500, body: { error: "Internal Server Error" }, cacheControl: null },
+  });
 
   it.each([false, true])("bounds the remaining runway for response-ready=%s", async (responseReady) => {
     const assessedAt = unixNowSec();
@@ -198,7 +205,12 @@ describe("cache-passthrough: handleStablecoins", () => {
 });
 
 describe("cache-passthrough: handleStablecoinCharts", () => {
-  registerEmptyCacheContract(handleStablecoinCharts);
+  registerCachedEndpointContract({
+    name: "stablecoin charts",
+    invoke: handleStablecoinCharts,
+    miss: { body: { error: "Data not yet available" }, cacheControl: null },
+    failedRead: { status: 500, body: { error: "Internal Server Error" }, cacheControl: null },
+  });
 
   it("serves unavailable historical bucket gaps without converting them to zero", async () => {
     const nowSec = unixNowSec();
@@ -284,6 +296,18 @@ describe("cache-passthrough: handleStablecoinCharts", () => {
 });
 
 describe("cache-passthrough: handleUsdsStatus", () => {
+  registerCachedEndpointContract({
+    name: "usds status",
+    invoke: handleUsdsStatus,
+    miss: { body: { error: "Data not yet available" }, cacheControl: null },
+    failedRead: { status: 500, body: { error: "Internal Server Error" }, cacheControl: null },
+    served: {
+      db: () => makeCacheDb("usds-status", makeUsdsStatus(), unixNowSec() - 42),
+      headers: { "Cache-Control": "public, s-maxage=300, max-age=60", "X-Data-Age": "42", "X-Data-Freshness": "fresh" },
+      schema: UsdsStatusResponseSchema,
+    },
+  });
+
   it("returns 200 with concrete _meta on cache hit", async () => {
     const nowSec = unixNowSec();
     const db = makeCacheDb("usds-status", makeUsdsStatus(), nowSec - 42);
