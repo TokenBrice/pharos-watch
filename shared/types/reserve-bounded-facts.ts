@@ -1,7 +1,7 @@
 import { z } from "zod";
 import rawPolicy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
 import { StrictIsoDateSchema, Sha256Schema, FractionSchema, UnixSecondsSchema } from "./safety-schema-primitives";
-import { compareText, V9FactStatusV2Schema } from "./safety-score-v9-fact-primitives";
+import { V9FactStatusV2Schema } from "./safety-score-v9-fact-primitives";
 import { RedemptionBusinessDayTermsSchema } from "./redemption";
 
 export const ReserveBoundedFactKindSchema = z.enum(["contractual-maturity-maximum", "observed-portfolio-maturity", "eligibility-envelope", "currently-liquid-fraction", "maturity-applicability", "stressed-realization-bound", "business-calendar-liquidity"]);
@@ -64,8 +64,8 @@ export const ReserveBoundedFactSchema = ReserveBoundedFactOutputSchema.superRefi
   if (fact.provenance.kind === "producer-observation" && !["currently-liquid-fraction", "observed-portfolio-maturity", "stressed-realization-bound"].includes(fact.kind)) reject("provenance", "Governing constraints require reviewed research");
 }).transform((fact) => {
   const sourceUrls = [...new Set(fact.sourceUrls)].sort();
-  if (fact.kind === "eligibility-envelope") return { ...fact, sourceUrls, allocations: [...fact.allocations].sort((a, b) => compareText(a.assetClass, b.assetClass)) };
-  if (fact.kind === "observed-portfolio-maturity") return { ...fact, sourceUrls, instruments: [...fact.instruments].sort((a, b) => compareText(a.instrumentId, b.instrumentId)) };
+  if (fact.kind === "eligibility-envelope") return { ...fact, sourceUrls, allocations: [...fact.allocations].sort((a, b) => a.assetClass.localeCompare(b.assetClass, "en-US")) };
+  if (fact.kind === "observed-portfolio-maturity") return { ...fact, sourceUrls, instruments: [...fact.instruments].sort((a, b) => a.instrumentId.localeCompare(b.instrumentId, "en-US")) };
   return { ...fact, sourceUrls };
 });
 export type ReserveBoundedFact = z.output<typeof ReserveBoundedFactSchema>;

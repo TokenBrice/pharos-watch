@@ -757,6 +757,16 @@ describe("reviewed curated reserve admission", () => {
       provenance: "curated-fallback",
       rows,
     });
+    const retiredAdapterMeta = reviewedMeta(rows);
+    retiredAdapterMeta.liveReservesConfig = {
+      ...LIVE_RESERVES_CONFIG,
+      adapter: "frnt-ledgerlens" as unknown as typeof LIVE_RESERVES_CONFIG.adapter,
+    };
+    expect(curatedFallbackRows(retiredAdapterMeta, CLOCK_SEC)).toMatchObject({
+      evidenceClass: "static-validated",
+      provenance: "curated-fallback",
+      rows,
+    });
     expect(standaloneRows(reviewedMeta(rows), CLOCK_SEC)).toMatchObject({
       evidenceClass: "static-validated",
       provenance: "curated",

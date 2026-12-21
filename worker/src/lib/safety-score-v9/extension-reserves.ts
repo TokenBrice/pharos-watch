@@ -763,7 +763,8 @@ export function buildSafetyScoreV9ReviewedCuratedFallbackReserveRows(
 ): ReviewedStaticReserveRows | null {
   if (meta.liveReservesConfig == null) return null;
   // A display-only probe cannot turn a separately reviewed observation into fallback evidence.
-  const provenance = LIVE_RESERVE_ADAPTER_DEFINITIONS[meta.liveReservesConfig.adapter].evidenceClass === "weak-live-probe" &&
+  // Optional chaining also keeps historical captures referencing retired adapter keys replayable.
+  const provenance = LIVE_RESERVE_ADAPTER_DEFINITIONS[meta.liveReservesConfig.adapter]?.evidenceClass === "weak-live-probe" &&
     hasIndependentReserveObservationDates(meta) ? "curated" : "curated-fallback";
   return buildSafetyScoreV9ReviewedCuratedReserveRows(meta, clockSec, provenance, fixedInput, namedAdmission, onRejected, ignoreCompositionAge);
 }
