@@ -14,8 +14,7 @@ import { buildInClause, executeAtomicBatch } from "../../src/lib/db";
 import { DEPEG_EVENTS_DEPEGROW_COLUMNS, type DepegRow } from "../../src/lib/depeg-helpers";
 import type { PsiDepegEventRow } from "../../src/lib/psi-recompute";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
-import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
-import { deriveDepegSignal, signalCrossesThreshold } from "@shared/lib/depeg-signals";
+import { signalCrossesThreshold } from "@shared/lib/depeg-signals";
 import {
   runCoinGeckoAuditBatch,
   type AuditCgErrorReason,
@@ -24,6 +23,7 @@ import {
   type Verdict,
 } from "./audit-depeg-history/coingecko-audit";
 import { parseAuditRequest, type AuditPaginatedRequest, type RepairMode } from "./audit-depeg-history/request";
+import { addAffectedDays, getDeviationSignal } from "./audit-depeg-history/shared";
 import { buildRecomputeStabilityStatements } from "./audit-depeg-history/stability-recompute";
 import { applyReferenceMarketClosureRule, loadSupplyHistoryRowsForWindow, loadPsiEligibleDepegEvents } from "../../src/lib/psi-replay-inputs";
 import {
@@ -183,10 +183,6 @@ interface AuditMutationPlan {
 interface AuditMutationBatchBound {
   requestedMutationCount: number;
   operation: string;
-}
-
-function getDeviationSignal(price: number | null | undefined, pegReference: number) {
-  return price == null ? null : deriveDepegSignal(price, pegReference);
 }
 
 function confidenceTierForVerdict(verdict: Verdict): "high" | "medium" | "low" {
@@ -360,14 +356,6 @@ function toDeletedEventSummary(event: DepegRow): { id: number; symbol: string; s
   };
 }
 
-function addAffectedDays(affectedDays: Set<number>, startedAt: number, endedAt: number): void {
-  const startDay = bucketUnixSecondsToUtcDay(startedAt);
-  const endDay = bucketUnixSecondsToUtcDay(endedAt);
-  for (let day = startDay; day <= endDay; day += DAY_SECONDS) {
-    affectedDays.add(day);
-  }
-}
-
 function getAuditMinSupplyHistoryWindow(events: readonly DepegRow[]): { startSec: number; endSec: number } | null {
   let minStartedAt = Infinity;
   let maxStartedAt = -Infinity;
@@ -414,7 +402,7 @@ async function commitAuditMutation(
   db: D1Database,
   mutationStatements: D1PreparedStatement[],
   failureMessage: string,
-  recomputePlan?: { affectedDays: Set<number>; remainingDepegEvents: PsiDepegEventRow[]; coingeckoApiKey?: string | null },
+  recomputePlan?: { affectedDays: Set<number>; remainingDepegEvents: PsiDepegEventRow[]; coingeckoApiKey: string | null },
   batchBound?: AuditMutationBatchBound,
 ): Promise<number> {
   // The mutation and stability recompute form one logical unit. Build the
@@ -500,6 +488,7 @@ async function executeDirectDelete(
   events: AuditDepegRow[],
   deleteIds: readonly number[],
   dryRun: boolean,
+  coingeckoApiKey: string | null,
 ): Promise<Response> {
   const toDelete = events.filter((event) => deleteIds.includes(event.id));
   if (toDelete.length === 0) {
@@ -535,7 +524,7 @@ async function executeDirectDelete(
     [guardAuditMutation(db, toDelete, true), ...mutationPlan.statements,
       retractDeletedTapeClaims(db, toDelete.map(({ id }) => id), Math.floor(Date.now() / 1000))],
     "Direct delete failed before the stability-index repair could finish",
-    { affectedDays: mutationPlan.affectedDays, remainingDepegEvents },
+    { affectedDays: mutationPlan.affectedDays, remainingDepegEvents, coingeckoApiKey },
     { requestedMutationCount: deleteIds.length, operation: "Direct delete" },
   );
 
@@ -549,6 +538,7 @@ async function executeDirectDelete(
 async function executeSyntheticSplitRepair(
   db: D1Database,
   request: AuditPaginatedRequest,
+  coingeckoApiKey: string | null,
 ): Promise<Response> {
   const allRows = await loadAllDepegEvents(db);
   const groupedCandidates = collectSyntheticSplitGroups(
@@ -597,6 +587,7 @@ async function executeSyntheticSplitRepair(
       remainingDepegEvents: applyReferenceMarketClosureRule(projectSyntheticSplitDepegEvents(
         await loadPsiEligibleDepegEvents(db, { replayClosureRule: false }), paginatedGroups,
       )),
+      coingeckoApiKey,
     },
     { requestedMutationCount: mutationPlan.statements.length, operation: "Synthetic split repair" },
   );
@@ -681,15 +672,16 @@ export async function handleAuditDepegHistoryTrusted({
     try {
       const auditRequest = parseAuditRequest(url, request);
       if (auditRequest instanceof Response) return auditRequest;
+      const normalizedCgApiKey = coingeckoApiKey ?? null;
 
       if (auditRequest.repairMode === "synthetic-splits") {
-        return await executeSyntheticSplitRepair(db, auditRequest);
+        return await executeSyntheticSplitRepair(db, auditRequest, normalizedCgApiKey);
       }
 
       const events = await loadClosedDepegEvents(db);
 
       if (auditRequest.deleteIds) {
-        return await executeDirectDelete(db, events, auditRequest.deleteIds, auditRequest.dryRun);
+        return await executeDirectDelete(db, events, auditRequest.deleteIds, auditRequest.dryRun, normalizedCgApiKey);
       }
 
       if (auditRequest.repairMode === "contradictory-recovery-price") {
@@ -703,7 +695,7 @@ export async function handleAuditDepegHistoryTrusted({
         offset: auditRequest.offset,
         limit: auditRequest.limit,
         dryRun: auditRequest.dryRun,
-        coingeckoApiKey: coingeckoApiKey ?? null,
+        coingeckoApiKey: normalizedCgApiKey,
       });
 
       return jsonResponse(result);

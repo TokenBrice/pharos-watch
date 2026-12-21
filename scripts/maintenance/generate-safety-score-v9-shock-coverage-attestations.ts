@@ -5,6 +5,7 @@ import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { buildMechanismCaptureSummary, computeShockSummaryDigest } from "../lib/mechanism-measurement/capture-summary";
 import {
   collectShockCoverageCaptureSources,
   SHOCK_COVERAGE_REPLAY_ATTESTATIONS_PATH,
@@ -28,19 +29,24 @@ Options:
 interface Attestation {
   journalPath: string;
   journalSha256: string;
+  summaryDigest: string;
   attestedAt: string;
   exactReplayPassed: boolean;
   callsConsumed: number;
   codePinsConsumed: number;
 }
 
-function loadPassingAttestations(path: string): Map<string, Attestation> {
+interface CachedAttestation extends Omit<Attestation, "summaryDigest"> {
+  summaryDigest?: string;
+}
+
+function loadPassingAttestations(path: string): Map<string, CachedAttestation> {
   if (!existsSync(path)) return new Map();
   const parsed = JSON.parse(readFileSync(path, "utf8")) as {
     attestedAt?: string;
-    attestations?: (Omit<Attestation, "attestedAt"> & { attestedAt?: string })[];
+    attestations?: (Omit<CachedAttestation, "attestedAt"> & { attestedAt?: string })[];
   };
-  const byKey = new Map<string, Attestation>();
+  const byKey = new Map<string, CachedAttestation>();
   for (const attestation of parsed.attestations ?? []) {
     if (!attestation.exactReplayPassed) continue;
     // Entries written before per-journal dates existed inherit the file-level
@@ -50,6 +56,7 @@ function loadPassingAttestations(path: string): Map<string, Attestation> {
     byKey.set(`${attestation.journalPath}@${attestation.journalSha256}`, {
       journalPath: attestation.journalPath,
       journalSha256: attestation.journalSha256,
+      ...(typeof attestation.summaryDigest === "string" ? { summaryDigest: attestation.summaryDigest } : {}),
       attestedAt,
       exactReplayPassed: attestation.exactReplayPassed,
       callsConsumed: attestation.callsConsumed,
@@ -75,22 +82,26 @@ function replayJournal(journalPath: string): void {
   process.stdout.write(result.stdout);
 }
 
-export async function runShockCoverageReplayAttestationsCli(argv = process.argv.slice(2)): Promise<void> {
+export async function runShockCoverageReplayAttestationsCli(
+  argv = process.argv.slice(2),
+  repoRoot = REPO_ROOT,
+): Promise<void> {
   const { values } = parseStrictCliArgs(argv, {
     options: { check: { type: "boolean" }, help: { type: "boolean", short: "h" } },
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
 
-  const outPath = resolve(REPO_ROOT, SHOCK_COVERAGE_REPLAY_ATTESTATIONS_PATH);
+  const outPath = resolve(repoRoot, SHOCK_COVERAGE_REPLAY_ATTESTATIONS_PATH);
   const cached = loadPassingAttestations(outPath);
   const attestations: Attestation[] = [];
   const runDate = new Date().toISOString().slice(0, 10);
   let replayed = 0;
 
-  for (const source of collectShockCoverageCaptureSources(REPO_ROOT)) {
+  for (const source of collectShockCoverageCaptureSources(repoRoot)) {
     const journalPath = String(source.summary.summary.journalPath ?? "");
     const journalSha256 = source.summary.sha256;
-    if (!journalPath) throw new Error(`Missing journalPath in ${relative(REPO_ROOT, source.summaryPath)}`);
+    if (!journalPath) throw new Error(`Missing journalPath in ${relative(repoRoot, source.summaryPath)}`);
+    const summaryDigest = computeShockSummaryDigest(source.summary.summary);
     const captureExists = existsSync(source.capturePath);
     if (captureExists) {
       const rawBytes = readFileSync(source.capturePath);
@@ -98,9 +109,24 @@ export async function runShockCoverageReplayAttestationsCli(argv = process.argv.
       if (actualSha256 !== journalSha256) {
         throw new Error(`Capture summary hash mismatch for ${journalPath}: ${actualSha256} !== ${journalSha256}`);
       }
+      const regeneratedSummary = buildMechanismCaptureSummary(rawBytes, source.capturePath, repoRoot);
+      const expectedSummaryDigest = computeShockSummaryDigest(regeneratedSummary.summary);
+      if (summaryDigest !== expectedSummaryDigest) {
+        throw new Error(
+          `Capture summary projection mismatch for ${journalPath}: ${summaryDigest} !== ${expectedSummaryDigest}`,
+        );
+      }
       const reusable = cached.get(`${journalPath}@${journalSha256}`);
-      if (reusable) {
-        attestations.push(reusable);
+      if (reusable && reusable.summaryDigest === expectedSummaryDigest) {
+        attestations.push({
+          journalPath: reusable.journalPath,
+          journalSha256: reusable.journalSha256,
+          summaryDigest: expectedSummaryDigest,
+          attestedAt: reusable.attestedAt,
+          exactReplayPassed: reusable.exactReplayPassed,
+          callsConsumed: reusable.callsConsumed,
+          codePinsConsumed: reusable.codePinsConsumed,
+        });
         continue;
       }
       replayJournal(journalPath);
@@ -109,6 +135,7 @@ export async function runShockCoverageReplayAttestationsCli(argv = process.argv.
       attestations.push({
         journalPath,
         journalSha256,
+        summaryDigest: expectedSummaryDigest,
         attestedAt: runDate,
         exactReplayPassed: true,
         callsConsumed: journal.calls?.length ?? 0,
@@ -121,7 +148,25 @@ export async function runShockCoverageReplayAttestationsCli(argv = process.argv.
     if (!reusable) {
       throw new Error(`Capture ${journalSha256} expired: non-replayable`);
     }
-    attestations.push(reusable);
+    if (!reusable.summaryDigest) {
+      throw new Error(
+        `Attestation for ${journalPath} is missing summaryDigest and raw capture ${journalSha256} is absent; cannot verify projection without raw capture.`,
+      );
+    }
+    if (reusable.summaryDigest !== summaryDigest) {
+      throw new Error(
+        `Capture summary projection mismatch for ${journalPath}: attested ${reusable.summaryDigest} !== summary ${summaryDigest}`,
+      );
+    }
+    attestations.push({
+      journalPath: reusable.journalPath,
+      journalSha256: reusable.journalSha256,
+      summaryDigest: reusable.summaryDigest,
+      attestedAt: reusable.attestedAt,
+      exactReplayPassed: reusable.exactReplayPassed,
+      callsConsumed: reusable.callsConsumed,
+      codePinsConsumed: reusable.codePinsConsumed,
+    });
   }
 
   attestations.sort((left, right) => (left.journalPath < right.journalPath ? -1 : 1));

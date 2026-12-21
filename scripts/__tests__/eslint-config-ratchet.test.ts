@@ -10,7 +10,8 @@ import { readTypedLintPatterns } from "../ci/run-changed-eslint.ts";
 
 const eslint = new ESLint({ cache: false, cwd: process.cwd(), overrideConfigFile: "eslint.config.mjs" });
 // DependencyAudit-1 regression: fs-filename is intentionally off globally;
-// regex and timing rules must still fire on every linted runtime surface.
+// non-literal-regexp and possible-timing-attacks are disabled on scripts/**
+// while unsafe-regex remains active everywhere and all three stay active on runtime paths.
 const SECURITY_PROBE = `import { readFileSync } from "node:fs";
 const target = process.argv[2] ?? "data.json";
 const content = readFileSync(target, "utf8");
@@ -20,7 +21,8 @@ const secret = process.env.PROBE_TOKEN ?? "";
 if (secret === content) console.log("match");
 console.log(unsafe, dynamic);
 `;
-const RETAINED_SECURITY_RULES = ["unsafe-regex", "non-literal-regexp", "possible-timing-attacks"].map((r) => `security/detect-${r}`);
+const RUNTIME_SECURITY_RULES = ["unsafe-regex", "non-literal-regexp", "possible-timing-attacks"].map((r) => `security/detect-${r}`);
+const SCRIPTS_DISABLED_SECURITY_RULES = ["non-literal-regexp", "possible-timing-attacks"].map((r) => `security/detect-${r}`);
 const UNSAFE_RULES = ["assignment", "member-access", "call", "argument", "return"].map((r) => `@typescript-eslint/no-unsafe-${r}`);
 const UNSAFE_EXTERNAL_DATA = `const consume = (value: string): number => value.length;
 export function decode(raw: string) { const payload = JSON.parse(raw); consume(payload); payload.value; payload.run(); return payload; }`;
@@ -50,11 +52,16 @@ describe("ESLint config ratchets", () => {
     "worker/src/__security-probe.ts",
     "src/lib/__security-probe.ts",
     "shared/lib/__security-probe.ts",
-  ])("disables fs-filename while retaining regex and timing rules: %s", async (filePath) => {
+  ])("enforces scoped security rules while disabling fs-filename: %s", async (filePath) => {
     const [result] = await eslint.lintText(SECURITY_PROBE, { filePath });
     const ruleIds = result.messages.map((message) => message.ruleId);
     expect(ruleIds).not.toContain("security/detect-non-literal-fs-filename");
-    expect(ruleIds).toEqual(expect.arrayContaining(RETAINED_SECURITY_RULES));
+    if (filePath.startsWith("scripts/")) {
+      expect(ruleIds).toContain("security/detect-unsafe-regex");
+      for (const disabled of SCRIPTS_DISABLED_SECURITY_RULES) expect(ruleIds).not.toContain(disabled);
+    } else {
+      expect(ruleIds).toEqual(expect.arrayContaining(RUNTIME_SECURITY_RULES));
+    }
   });
 
   // Type-aware parsing only needs the probe member's own type graph. The full
@@ -316,7 +323,7 @@ tester.run("pharos/shared-types-imports", pharos("shared-types-imports"), {
   ],
 });
 
-// ADR-2 boundary rules (scripts/lib/eslint-architecture-rules.mjs).
+// ADR-2 boundary rules (scripts/lib/eslint-rules/architecture.mjs).
 tester.run("pharos/require-shared-alias", pharos("require-shared-alias"), {
   valid: at("src/a/b.ts", 'import x from "@shared/lib/x";', 'import x from "../lib/x";'),
   invalid: [

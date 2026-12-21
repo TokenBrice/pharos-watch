@@ -1,4 +1,4 @@
-import { type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "AUDD",
@@ -48,7 +48,7 @@ export const PROFILE: CompilerProfile = {
     { label: "factual finding reserves at minimum equal onchain", pattern: /minimum equal to the AUDD[\s\S]*?Onchain amounts/i },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
     // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump.

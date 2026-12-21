@@ -110,6 +110,35 @@ const SAMPLE_METHODOLOGY = {
   isCurrent: true,
 };
 
+function samplePillarSummary(score: number) {
+  return {
+    score,
+    aggregationDisposition: "included",
+    supportedComponentKeys: ["reviewed"],
+    causeGapRefs: [],
+    limitedEvidenceCauses: [],
+    evidenceLevel: "adequate",
+    freshness: "current",
+    components: ["reviewed"],
+    reasons: [],
+  };
+}
+
+function sampleExitComponent(key: string, label: string, weight: number) {
+  const score = 82;
+  return {
+    key,
+    label,
+    score,
+    weight,
+    cause: null,
+    causeGapRefs: [],
+    scoringDisposition: "included",
+    effectiveScoringWeight: weight,
+    weightedContribution: score * weight,
+  };
+}
+
 /** One rated resolved V9 card for the keyed per-coin detail projection example. */
 const SAMPLE_V9_DETAIL_CARD = {
   localCauseGaps: [],
@@ -140,39 +169,9 @@ const SAMPLE_V9_DETAIL_CARD = {
   grade: "A-",
   qualityScore: 81.7,
   pillars: {
-    backing: {
-      score: 80,
-      aggregationDisposition: "included",
-      supportedComponentKeys: ["reviewed"],
-      causeGapRefs: [],
-      limitedEvidenceCauses: [],
-      evidenceLevel: "adequate",
-      freshness: "current",
-      components: ["reviewed"],
-      reasons: [],
-    },
-    exit: {
-      score: 82,
-      aggregationDisposition: "included",
-      supportedComponentKeys: ["reviewed"],
-      causeGapRefs: [],
-      limitedEvidenceCauses: [],
-      evidenceLevel: "adequate",
-      freshness: "current",
-      components: ["reviewed"],
-      reasons: [],
-    },
-    control: {
-      score: 84,
-      aggregationDisposition: "included",
-      supportedComponentKeys: ["reviewed"],
-      causeGapRefs: [],
-      limitedEvidenceCauses: [],
-      evidenceLevel: "adequate",
-      freshness: "current",
-      components: ["reviewed"],
-      reasons: [],
-    },
+    backing: samplePillarSummary(80),
+    exit: samplePillarSummary(82),
+    control: samplePillarSummary(84),
   },
   weakestPillar: { pillar: "backing", score: 80 },
   breakdowns: {
@@ -228,72 +227,12 @@ const SAMPLE_V9_DETAIL_CARD = {
         routeFamily: "protocol-redemption",
         score: 82,
         components: [
-          {
-            key: "access",
-            label: "Access",
-            score: 82,
-            weight: 0.2,
-            cause: null,
-            causeGapRefs: [],
-            scoringDisposition: "included",
-            effectiveScoringWeight: 0.2,
-            weightedContribution: 16.400000000000002,
-          },
-          {
-            key: "settlement",
-            label: "Settlement",
-            score: 82,
-            weight: 0.15,
-            cause: null,
-            causeGapRefs: [],
-            scoringDisposition: "included",
-            effectiveScoringWeight: 0.15,
-            weightedContribution: 12.299999999999999,
-          },
-          {
-            key: "executionCertainty",
-            label: "Execution certainty",
-            score: 82,
-            weight: 0.15,
-            cause: null,
-            causeGapRefs: [],
-            scoringDisposition: "included",
-            effectiveScoringWeight: 0.15,
-            weightedContribution: 12.299999999999999,
-          },
-          {
-            key: "capacity",
-            label: "Capacity",
-            score: 82,
-            weight: 0.25,
-            cause: null,
-            causeGapRefs: [],
-            scoringDisposition: "included",
-            effectiveScoringWeight: 0.25,
-            weightedContribution: 20.5,
-          },
-          {
-            key: "outputAssetQuality",
-            label: "Output asset quality",
-            score: 82,
-            weight: 0.15,
-            cause: null,
-            causeGapRefs: [],
-            scoringDisposition: "included",
-            effectiveScoringWeight: 0.15,
-            weightedContribution: 12.299999999999999,
-          },
-          {
-            key: "cost",
-            label: "Cost",
-            score: 82,
-            weight: 0.1,
-            cause: null,
-            causeGapRefs: [],
-            scoringDisposition: "included",
-            effectiveScoringWeight: 0.1,
-            weightedContribution: 8.200000000000001,
-          },
+          sampleExitComponent("access", "Access", 0.2),
+          sampleExitComponent("settlement", "Settlement", 0.15),
+          sampleExitComponent("executionCertainty", "Execution certainty", 0.15),
+          sampleExitComponent("capacity", "Capacity", 0.25),
+          sampleExitComponent("outputAssetQuality", "Output asset quality", 0.15),
+          sampleExitComponent("cost", "Cost", 0.1),
         ],
         confidenceFactor: 1,
         confidenceDimensions: {

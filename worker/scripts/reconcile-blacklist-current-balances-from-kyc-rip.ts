@@ -5,6 +5,7 @@ import { applyBlacklistCurrentBalanceMaintenance } from "./lib/blacklist-current
 import { runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
 import {
   fetchKycRipRows,
+  kycRipSummaryPrefix,
   getKycRipPairAdapter,
   formatKycRipCliUsage,
   parseKycRipCliArgs,
@@ -143,14 +144,7 @@ function buildSummary(
   existingTargetRows: number | null,
 ): Record<string, unknown> {
   return {
-    mode: options.apply ? "apply" : "dry-run",
-    remote: options.remote,
-    database: options.database,
-    providerUrl,
-    timeoutMs: options.timeoutMs,
-    minRows: options.minRows,
-    fetchedRows: stats.fetchedRows,
-    acceptedRows: stats.acceptedRows,
+    ...kycRipSummaryPrefix(options, providerUrl, stats),
     normalizedRows: snapshots.length,
     skippedUnsupportedRows: stats.skippedUnsupportedRows,
     malformedRows: stats.malformedRows,
@@ -187,9 +181,9 @@ export async function runCurrentBalanceReconciliation(
 
   const d1 = dependencies.d1 ?? createRemoteD1Client(options.database);
   const summary = buildSummary(options, providerUrl, stats, snapshots, loadExistingTargetCount(d1));
-  dependencies.log?.(JSON.stringify(summary, null, 2));
   const observedAt = Math.floor((dependencies.now?.() ?? Date.now()) / 1000);
   applyObservations(d1, snapshots, observedAt);
+  dependencies.log?.(JSON.stringify(summary, null, 2));
   return summary;
 }
 

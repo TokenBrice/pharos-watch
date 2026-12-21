@@ -64,6 +64,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
       - name: Open or update review issue
+        id: publication
         if: always() && steps.generate.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -134,12 +135,7 @@ jobs:
             echo "Pre-launch and funding research remain manual because they require external-source verification and explicit review."
           } > "$body"
 
-          issue_number=$(gh issue list --state open --search 'in:title "Agent maintenance candidates" author:app/github-actions' --json number,title,author,body --jq '.[] | select(.title == "Agent maintenance candidates" and .author.login == "app/github-actions" and (.body | contains("<!-- agent-maintenance-candidates -->"))) | .number' | head -1)
-          if [ -n "$issue_number" ]; then
-            gh issue edit "$issue_number" --body-file "$body"
-          else
-            gh issue create --title "Agent maintenance candidates" --body-file "$body"
-          fi
+          echo "body=$body" >> "$GITHUB_OUTPUT"
 
           # Fail the run, not just the issue body. A ::warning kept this job
           # green through three consecutive broken runs (2026-08-03, 08-10,
@@ -157,3 +153,11 @@ jobs:
             failed=1
           fi
           exit "$failed"
+      - name: Reconcile Agent maintenance candidates issue
+        if: always() && steps.publication.outputs.body != ''
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: agent-maintenance-candidates
+          title: Agent maintenance candidates
+          outcome: failure
+          body-file: ${{ steps.publication.outputs.body }}

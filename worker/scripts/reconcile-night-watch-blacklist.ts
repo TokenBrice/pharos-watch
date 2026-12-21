@@ -1,20 +1,18 @@
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { buildBlacklistContractBalanceKey } from "@shared/lib/blacklist";
 import { compareBlacklistEvents } from "@shared/lib/blacklist-event-order";
 import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
-import { runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
+import { parseCliInteger, runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
 import { tronBase58ToHex } from "../src/lib/tron-address";
 import { chunkArray } from "../src/lib/collections";
 import { CONTRACT_CONFIGS } from "../src/lib/blacklist-contracts";
 import { TRON_RELEASE_AMOUNT_NOT_TRACKED_REASON } from "../src/lib/blacklist/shared";
 import { BLACKLIST_DERIVED_GENERATION_ROTATION_SQL, getBlacklistDerivedCacheKeys } from "../src/lib/blacklist-cache-keys";
-import { fetchKycRipRows, parsePositiveInteger, type KycRipCurrentBalanceRow } from "./lib/kyc-rip";
+import { fetchKycRipRows, type KycRipCurrentBalanceRow } from "./lib/kyc-rip";
 import { parseDestructiveOperationArgs } from "./lib/destructive-operation-guard";
-import { createRemoteD1Client, sqlString, type RemoteD1Client } from "./lib/remote-d1";
+import { createRemoteD1Client, readCurrentTimeTravelBookmark, sqlString, type RemoteD1Client } from "./lib/remote-d1";
 import frozenManifestJson from "./data/night-watch-blacklist-manifest-2026-07-09.json";
 
 const SCRIPT_NAME = "worker/scripts/reconcile-night-watch-blacklist.ts";
@@ -25,8 +23,7 @@ const TRON_INDEXING_SAFETY_MS = 15 * 60_000;
 const MAX_PAGES_PER_EVENT = 100;
 const PAGE_LIMIT = 200;
 const USDT_DECIMALS = 6;
-const REQUIRED_ARBITRUM_CONFIG_COUNT = CONTRACT_CONFIGS.filter((config) => config.chain.chainId === "arbitrum").length;
-const WORKER_CWD = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const requiredArbitrumKeys = new Set(CONTRACT_CONFIGS.filter((config) => config.chain.chainId === "arbitrum").map((config) => config.configKey));
 
 const USAGE = `Usage: tsx ${SCRIPT_NAME} [options]
 
@@ -167,6 +164,7 @@ export type ReconciliationSummary = {
   };
   arbitrum: {
     configCount: number;
+    missingOrBehind: number;
     atSafeHeadCount: number;
     minCursor: number | null;
     minSafeHead: number | null;
@@ -291,7 +289,7 @@ export function parseReconciliationArgs(argv: string[]): ReconciliationOptions {
     database: typeof values.database === "string" ? values.database : DEFAULT_DATABASE,
     timeoutMs:
       typeof values["timeout-ms"] === "string"
-        ? parsePositiveInteger(values["timeout-ms"], "--timeout-ms")
+        ? parseCliInteger(values["timeout-ms"], { name: "--timeout-ms", min: 1 })
         : DEFAULT_TIMEOUT_MS,
     timeTravelBookmark,
     trongridApiKey: typeof values["trongrid-api-key"] === "string" ? values["trongrid-api-key"] : null,
@@ -300,14 +298,7 @@ export function parseReconciliationArgs(argv: string[]): ReconciliationOptions {
 }
 
 function verifyCurrentTimeTravelBookmark(database: string, bookmark: string): boolean {
-  const raw = execFileSync("npx", ["wrangler", "d1", "time-travel", "info", database, "--json"], {
-    cwd: WORKER_CWD,
-    encoding: "utf8",
-    stdio: "pipe",
-    maxBuffer: 1024 * 1024,
-  });
-  const parsed = JSON.parse(raw) as { bookmark?: unknown };
-  return typeof parsed.bookmark === "string" && parsed.bookmark === bookmark;
+  return readCurrentTimeTravelBookmark(database) === bookmark;
 }
 
 function getTronEventDefinitions(): Array<{
@@ -569,11 +560,11 @@ function loadCursorRows(d1: RemoteD1Client): { tron: CursorRow | null; arbitrum:
   const rows = d1.query<CursorRow>(
     `SELECT config_key, cursor_value, last_block, last_observed_safe_head
      FROM blacklist_sync_state
-     WHERE config_key = ${sqlString(manifest.configKey)} OR config_key LIKE 'arbitrum-%'`,
+     WHERE config_key IN (${[manifest.configKey, ...requiredArbitrumKeys].map(sqlString).join(", ")})`,
   );
   return {
     tron: rows.find((row) => row.config_key === manifest.configKey) ?? null,
-    arbitrum: rows.filter((row) => row.config_key.startsWith("arbitrum-")),
+    arbitrum: rows.filter((row) => requiredArbitrumKeys.has(row.config_key)),
   };
 }
 
@@ -780,19 +771,21 @@ function balanceUpsertStatement(expectation: BalanceExpectation, observedAt: num
 }
 
 function cursorValue(row: CursorRow | null): number | null {
-  if (!row) return null;
-  return Math.max(row.last_block ?? 0, row.cursor_value ?? 0);
+  if (row?.last_block == null) return row?.cursor_value ?? null;
+  return Math.max(row.last_block, row.cursor_value ?? row.last_block);
 }
 
 function summarizeArbitrum(rows: readonly CursorRow[]): ReconciliationSummary["arbitrum"] {
   const cursors = rows.map((row) => cursorValue(row)).filter((value): value is number => value != null);
   const safeHeads = rows.map((row) => row.last_observed_safe_head).filter((value): value is number => value != null);
+  const atSafeHeadCount = rows.filter((row) => {
+    const cursor = cursorValue(row);
+    return cursor != null && row.last_observed_safe_head != null && cursor >= row.last_observed_safe_head;
+  }).length;
   return {
     configCount: rows.length,
-    atSafeHeadCount: rows.filter((row) => {
-      const cursor = cursorValue(row);
-      return cursor != null && row.last_observed_safe_head != null && cursor >= row.last_observed_safe_head;
-    }).length,
+    atSafeHeadCount,
+    missingOrBehind: requiredArbitrumKeys.size - atSafeHeadCount,
     minCursor: cursors.length > 0 ? Math.min(...cursors) : null,
     minSafeHead: safeHeads.length === rows.length && safeHeads.length > 0 ? Math.min(...safeHeads) : null,
   };
@@ -834,7 +827,7 @@ function auditRunStatement(args: {
      ${args.balanceVerification.matchingCount}, ${args.unresolvedCount},
      ${args.cursorBefore ?? "NULL"}, ${args.cursorAfter ?? "NULL"}, ${args.safeHead},
      ${args.arbitrum.minCursor ?? "NULL"}, ${args.arbitrum.minSafeHead ?? "NULL"},
-     ${REQUIRED_ARBITRUM_CONFIG_COUNT}, ${args.arbitrum.atSafeHeadCount},
+     ${requiredArbitrumKeys.size}, ${args.arbitrum.atSafeHeadCount},
      ${sqlString(args.verificationJson)}, ${args.startedAt}, ${args.completedAt ?? "NULL"})
    ON CONFLICT(run_id) DO UPDATE SET
      status = excluded.status,
@@ -930,11 +923,11 @@ export async function runNightWatchBlacklistReconciliation(
       eventsBefore.identityConflicts.length +
       balancesBefore.mismatches.length +
       (tronCursorBefore != null && tronCursorBefore >= safeHeadMs ? 0 : 1) +
-      Math.max(0, arbitrumBefore.configCount - arbitrumBefore.atSafeHeadCount);
+      arbitrumBefore.missingOrBehind;
     const summary: ReconciliationSummary = {
       mode: "dry-run",
       status:
-        eventsBefore.duplicateIdentityCount === 0 && eventsBefore.identityConflicts.length === 0 ? "ready" : "blocked",
+        eventsBefore.duplicateIdentityCount === 0 && eventsBefore.identityConflicts.length === 0 && arbitrumBefore.missingOrBehind === 0 ? "ready" : "blocked",
       runId: null,
       manifestId: manifest.manifestId,
       manifestSha256: manifest.eventsSha256,
@@ -1036,7 +1029,6 @@ export async function runNightWatchBlacklistReconciliation(
   const arbitrumAfter = summarizeArbitrum(cursorRowsAfter.arbitrum);
   const destroyedMatches = eventsAfter.destroyedAmountRaw === manifest.expected.destroyedAmountRaw;
   const tronAtSafeHead = tronCursorAfter != null && tronCursorAfter >= safeHeadMs;
-  const arbitrumMissingOrBehind = Math.max(0, REQUIRED_ARBITRUM_CONFIG_COUNT - arbitrumAfter.atSafeHeadCount);
   const unresolved =
     eventsAfter.missingIds.length +
     eventsAfter.duplicateIdentityCount +
@@ -1044,14 +1036,14 @@ export async function runNightWatchBlacklistReconciliation(
     (destroyedMatches ? 0 : 1) +
     balancesAfter.mismatches.length +
     (tronAtSafeHead ? 0 : 1) +
-    arbitrumMissingOrBehind;
+    arbitrumAfter.missingOrBehind;
   const verified = unresolved === 0;
   const completedAt = Math.floor((dependencies.now?.() ?? Date.now()) / 1000);
   const samples = {
     missingIds: eventsAfter.missingIds.slice(0, 10),
     identityConflicts: eventsAfter.identityConflicts.slice(0, 10),
     balanceMismatches: balancesAfter.mismatches.slice(0, 10),
-    arbitrumExpectedConfigs: REQUIRED_ARBITRUM_CONFIG_COUNT,
+    arbitrumExpectedConfigs: requiredArbitrumKeys.size,
     arbitrumObservedConfigs: arbitrumAfter.configCount,
     arbitrumAtSafeHeadCount: arbitrumAfter.atSafeHeadCount,
   };
@@ -1120,7 +1112,8 @@ export async function runNightWatchBlacklistReconciliation(
 async function main(): Promise<void> {
   const options = parseReconciliationArgs(process.argv.slice(2));
   if (writeCliHelpIfRequested(options, USAGE)) return;
-  await runNightWatchBlacklistReconciliation(options, { log: console.log });
+  const summary = await runNightWatchBlacklistReconciliation(options, { log: console.log });
+  if (summary.status === "failed" || summary.status === "blocked") process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

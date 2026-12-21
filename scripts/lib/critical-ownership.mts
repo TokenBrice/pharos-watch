@@ -94,15 +94,12 @@ const MODULE_SCOPE_LITERAL =
   /^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*[[{]/gm;
 
 function moduleScopeLiteralIsWritten(source: string, name: string): boolean {
-  // eslint-disable-next-line security/detect-non-literal-regexp -- interpolates a captured identifier name, not caller input
   return new RegExp(
     `(?<!const\\s)(?<!let\\s)(?<!var\\s)\\b${name}\\b\\s*(?:\\[[^\\]]*\\]|\\.\\w+)?\\s*(?:[-+*/%]?=(?!=)|\\+\\+|--|\\.(?:push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin|set|add|delete|clear)\\s*\\()`,
   ).test(source);
 }
 
-// eslint-disable-next-line security/detect-non-literal-regexp -- the hook name comes from the reviewed WORKER_SHARED_RESET_HOOKS map
 const RESET_HOOK_EXPORT = (hook: string) => new RegExp(`export\\s+(?:async\\s+)?(?:function|const|let)\\s+${hook}\\b`);
-// eslint-disable-next-line security/detect-non-literal-regexp -- the hook name comes from the reviewed WORKER_SHARED_RESET_HOOKS map
 const RESET_HOOK_CALL = (hook: string) => new RegExp(`\\b${hook}\\s*\\(`);
 
 /** True when a module keeps mutable state a shared module cache would carry

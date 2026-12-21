@@ -220,6 +220,8 @@ def fetch_dl_map() -> FetchResult:
         for row in result.data["peggedAssets"]
         if isinstance(row, dict) and row.get("id") is not None
     }
+    if not any(mapping.values()):
+        return FetchResult("unavailable", detail="no usable DefiLlama gecko_id mappings")
     return FetchResult("ok", mapping)
 
 
@@ -325,6 +327,11 @@ def main() -> int:
     if args.coin:
         selected = [by_id[args.coin]]
     elif args.scan:
+        eligible = [coin for coin in assets if coin.get("llamaId")]
+        matched = sum(bool(dl_map.get(str(coin["llamaId"]))) for coin in eligible)
+        print(f"Scan coverage: {matched} matched, {len(eligible) - matched} unavailable")
+        if not matched:
+            return EXIT_UNAVAILABLE
         selected = [
             coin
             for coin in assets
@@ -333,7 +340,7 @@ def main() -> int:
             and dl_map.get(str(coin["llamaId"])) != coin.get("geckoId")
         ]
         if not selected:
-            print("SUMMARY: no DefiLlama/config geckoId mismatches found")
+            print(f"SUMMARY: no DefiLlama/config geckoId mismatches among {matched} comparable assets")
             return 0
     else:
         selected = assets

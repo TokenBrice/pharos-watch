@@ -78,8 +78,8 @@ export function validateStaticGuardBaselineDocument(raw, label = STATIC_GUARD_BA
   if (!isJsonMap(raw)) {
     throw new Error(`${label}: expected a JSON object`);
   }
-  if (raw.schemaVersion !== 1 && raw.schemaVersion !== 2) {
-    throw new Error(`${label}: expected schemaVersion 1 or 2`);
+  if (raw.schemaVersion !== 1 && raw.schemaVersion !== 2 && raw.schemaVersion !== 3) {
+    throw new Error(`${label}: expected schemaVersion 1, 2, or 3`);
   }
   if (!isJsonMap(raw.guards)) {
     throw new Error(`${label}: expected guards object`);
@@ -282,6 +282,9 @@ export function compareBaselineRatchet(baseDoc, currentDoc) {
         // v1 scanned pharos-allow-* only. Seed just the newly enrolled rules once.
         if (guardId === "inline-escape-comments" && baseDoc.schemaVersion === 1 && currentDoc.schemaVersion === 2
           && ["safety", "eslint-disable"].includes(ruleId) && !baseRules[ruleId]) continue;
+        // v2 scanned only `=` SQL interpolations. Seed the widened comparison/clause rule once on v2 -> v3.
+        if (guardId === "g3-sql-d1-safety" && baseDoc.schemaVersion === 2 && currentDoc.schemaVersion === 3
+          && ruleId === "interpolation" && !baseRules[ruleId]) continue;
         const count = countOf(entry);
         const base = baseRules[ruleId];
         const baseCount = countOf(base);
@@ -338,6 +341,19 @@ export function verifyStaticGuardBaselineRatchet({
 
   const trimmedBase = typeof baseRef === "string" ? baseRef.trim() : "";
   if (trimmedBase && !ZERO_SHA_PATTERN.test(trimmedBase)) {
+    let baseCommitAvailable = false;
+    try {
+      execGit(["cat-file", "-e", `${trimmedBase}^{commit}`], cwd);
+      baseCommitAvailable = true;
+    } catch {
+      baseCommitAvailable = false;
+    }
+    if (!baseCommitAvailable) {
+      errors.push(
+        `Base commit ${trimmedBase} is not available locally; fetch it before verifying ${STATIC_GUARD_BASELINE_PATH} ratchet.`,
+      );
+      return errors;
+    }
     let baseHasFile = false;
     try {
       execGit(["cat-file", "-e", `${trimmedBase}:${STATIC_GUARD_BASELINE_PATH}`], cwd);

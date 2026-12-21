@@ -6,10 +6,10 @@ import {
   assertCliUsage,
   parseCliInteger,
   parseStrictCliArgs,
-  runCliEntrypoint,
+  runDirectCli,
   writeCliHelpIfRequested,
 } from "../lib/cli-args.mjs";
-import { isDirectRun, parsePositiveInt, sleep } from "../lib/smoke-runtime.mjs";
+import { parsePositiveInt, sleep } from "../lib/smoke-runtime.mjs";
 
 const DEFAULT_ATTEMPTS = 24;
 const DEFAULT_DELAY_MS = 5_000;
@@ -134,6 +134,4 @@ export async function run(argv = process.argv.slice(2)) {
   throw new Error(`Timed out waiting for ${args.url} to serve commit ${expectedCommit}: ${lastDetail}`);
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void runCliEntrypoint(() => run(), { label: "release-marker", usage: USAGE });
-}
+runDirectCli(import.meta.url, () => run(), { label: "release-marker", usage: USAGE });

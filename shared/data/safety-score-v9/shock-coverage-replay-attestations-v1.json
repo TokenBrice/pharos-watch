@@ -11,6 +11,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-08-21-block-50259336-shock-coverage.json",
       "journalSha256": "95ebfb8c569bc9efded67574f8135198c7734dd0d4e89e471541a44d58761f4d",
+      "summaryDigest": "a2745f1eadcb444d490707fc1880312c4285e1122def048a5b582a897b33b4fd",
       "attestedAt": "2026-08-21",
       "exactReplayPassed": true,
       "callsConsumed": 224,
@@ -19,6 +20,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-08-23-block-50334110-shock-coverage.json",
       "journalSha256": "87e42f596c6a28fe0755689a0614dc6adeecbc2e55bccfd75de6738367cddc6b",
+      "summaryDigest": "d0b2711ff208f1bf2b74f3e76513d9702b2639d50f201123cebd765c87f493c9",
       "attestedAt": "2026-08-23",
       "exactReplayPassed": true,
       "callsConsumed": 230,
@@ -27,6 +29,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-08-25-block-50420508-shock-coverage.json",
       "journalSha256": "5c5a3b08e6dedd8dec078e80367574821b426fc502950551e5f9957f761b0150",
+      "summaryDigest": "1bf5effc9341f3dacdcacc8e60d3ec8e446562067370edb9bf7a5d9cc6da5edb",
       "attestedAt": "2026-08-25",
       "exactReplayPassed": true,
       "callsConsumed": 230,
@@ -35,6 +38,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-08-27-block-50525351-shock-coverage.json",
       "journalSha256": "200435925f00405faff2964fba625d728041cf82eb682a3c7cfead525389699f",
+      "summaryDigest": "546ebc76cd4d198080021f0fd83137f1a8c2cc3142866eb10c77099a4c438d19",
       "attestedAt": "2026-08-27",
       "exactReplayPassed": true,
       "callsConsumed": 236,
@@ -43,6 +47,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-08-29-block-50604249-shock-coverage.json",
       "journalSha256": "18c4a47b9ba808fdc65ebdd2341b05a0160e91e8e91993a69a1e6ba7b93040b1",
+      "summaryDigest": "fa6d13849b289ec33465d0df2c790780c2d17d39fd8a5a07d3a912ba2838a016",
       "attestedAt": "2026-08-29",
       "exactReplayPassed": true,
       "callsConsumed": 245,
@@ -51,6 +56,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-08-31-block-50690089-shock-coverage.json",
       "journalSha256": "e51c97cbba15fe1e6284d1befba6c12aa1f43525c8775c9e32cb50eb550c98a7",
+      "summaryDigest": "ee631786c6e82e35a8c5830a8c796f88b06dbad49aec6fa6e327ad7e314cdc8b",
       "attestedAt": "2026-08-31",
       "exactReplayPassed": true,
       "callsConsumed": 245,
@@ -59,6 +65,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-01-block-50731186-shock-coverage.json",
       "journalSha256": "a6c6f4b8e0aa901f3f392d42d411cf7129cbefabc7af15e39bc6522d64c95367",
+      "summaryDigest": "b063dd0685169d8160fcbbb5b2a5125f313c67382f3e7322c598a576d5758e62",
       "attestedAt": "2026-09-01",
       "exactReplayPassed": true,
       "callsConsumed": 245,
@@ -67,6 +74,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-03-block-50816420-shock-coverage.json",
       "journalSha256": "f36b48b5b97b58dd907def365d9c8afebc41dd1fe4b470cdc4ed7a942cbc4396",
+      "summaryDigest": "38c7860ac158b121ad793f1cdef3b0f16fcdf1cd19cc89a100822effaf2bec8a",
       "attestedAt": "2026-09-03",
       "exactReplayPassed": true,
       "callsConsumed": 245,
@@ -75,6 +83,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-11-block-51163570-shock-coverage.json",
       "journalSha256": "9af131c08b78ce4e14c0092cb4875e314429826de768b25118e54155aa723282",
+      "summaryDigest": "73af4d07247db23364f5d20918306d81f0315b9cbebbaec8c96202c99d1e0ec4",
       "attestedAt": "2026-09-11",
       "exactReplayPassed": true,
       "callsConsumed": 248,
@@ -83,6 +92,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-13-block-51248983-shock-coverage.json",
       "journalSha256": "f2b6c938608587405df31e84e7d2b332e1627d87d1e5ba69b22544400c25f297",
+      "summaryDigest": "20183ea77e1916be2d516776cfd1c0ca6eed7a2969613f6136989de6642b7e8d",
       "attestedAt": "2026-09-13",
       "exactReplayPassed": true,
       "callsConsumed": 248,
@@ -91,6 +101,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-14-block-51304295-shock-coverage.json",
       "journalSha256": "aa0c8764b22cdb8c10919b8e4b842bf4df258d92a1a9377c3ad335a0421c2601",
+      "summaryDigest": "80287fa707eefd0ecedfb51aced0b87947a6f18830709677d3aafbc92d190a19",
       "attestedAt": "2026-09-15",
       "exactReplayPassed": true,
       "callsConsumed": 248,
@@ -99,6 +110,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-17-block-51422382-shock-coverage.json",
       "journalSha256": "524219a3e054fb5d7a1d3b0a179101ed1ed04024ccb52fc288f6cfd05f1176ec",
+      "summaryDigest": "a5e6ddba1456757e41961bf88d485aa1ee1eaf2d491d6efbfc847acd23f9973b",
       "attestedAt": "2026-09-17",
       "exactReplayPassed": true,
       "callsConsumed": 251,
@@ -107,6 +119,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-19-block-51507635-shock-coverage.json",
       "journalSha256": "8b8928d9a2f24e43e98cb6c1ed65f08d45d19b9964745daa3772956d1c021690",
+      "summaryDigest": "c1ec9cd93ac6d13d6d2c155ec809593b9cccab7ef4363470fa6188b048a303dc",
       "attestedAt": "2026-09-19",
       "exactReplayPassed": true,
       "callsConsumed": 251,
@@ -115,6 +128,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-21-block-51595940-shock-coverage.json",
       "journalSha256": "4eb032a768d77fbd5dc10fe0755ccb8a9e83f97465aefcb67449de01e7e32dfa",
+      "summaryDigest": "d23e1f94d417576cdfe25ab66d08809a1f5cf3e7e484d89ee6b224822f4af394",
       "attestedAt": "2026-09-21",
       "exactReplayPassed": true,
       "callsConsumed": 251,
@@ -123,6 +137,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-23-block-51681374-shock-coverage.json",
       "journalSha256": "0187795bb380fcc3bc95145e426a4e44c9d84f67f44ac2f8a704d9101bc276b6",
+      "summaryDigest": "b96fbba350a23c0c9f14422a5db4c8a0a1c863cb91bb67cb5381b1bbbab3b519",
       "attestedAt": "2026-09-23",
       "exactReplayPassed": true,
       "callsConsumed": 251,
@@ -131,6 +146,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-25-block-51768374-shock-coverage.json",
       "journalSha256": "e951168821276c2c27688b869d7ca6fe1c30f06f25536c9ce27485cc7c336119",
+      "summaryDigest": "9be10d147f36738d54094ab509a57cc43078c9536439170a7fe8acd26a898916",
       "attestedAt": "2026-09-25",
       "exactReplayPassed": true,
       "callsConsumed": 251,
@@ -139,6 +155,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-27-block-51855523-shock-coverage.json",
       "journalSha256": "b238559a5c01071d0a8cb0736f5534d4750d45809083f9330e2a692dd578297d",
+      "summaryDigest": "a4448f69ef3660aeb98c50487f6080ba75a57a630d8459130380fc17f8de4fb6",
       "attestedAt": "2026-09-27",
       "exactReplayPassed": true,
       "callsConsumed": 251,
@@ -147,6 +164,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-09-29-block-51942878-shock-coverage.json",
       "journalSha256": "01d829b2b9397f5c250a1ba464bc910c22c16504ab822ce6c54ff941556e9915",
+      "summaryDigest": "cd8052b6b218565bc1a3021ebcbeea4fd66c85788d2c084069bdac46843215ea",
       "attestedAt": "2026-09-29",
       "exactReplayPassed": true,
       "callsConsumed": 230,
@@ -155,6 +173,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-01-block-52029872-shock-coverage.json",
       "journalSha256": "358705d8866f3e9e1385634ae0bb4bdd1635ff1c0b47ef3cd9136653df6a67aa",
+      "summaryDigest": "161ee187271abd23c70e5a840510d158526e3f566ff137c0f1018b65613045cf",
       "attestedAt": "2026-10-01",
       "exactReplayPassed": true,
       "callsConsumed": 230,
@@ -163,6 +182,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-03-block-52114526-shock-coverage.json",
       "journalSha256": "f697a358fe8fb80c8e6c3507589e3cf336fe811cbe9ee49a973f979f2b3493ab",
+      "summaryDigest": "af3c40eebdc1622d04528d115d5932fb11962e22ce45d321477b1b8a54b3b173",
       "attestedAt": "2026-10-03",
       "exactReplayPassed": true,
       "callsConsumed": 233,
@@ -171,6 +191,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-05-block-52203438-shock-coverage.json",
       "journalSha256": "fb26eecd1a70bec8d44082a5806cebb98a45fb0b4177be1ca98e6dc7c77a20e3",
+      "summaryDigest": "c9e0f4b15b2ff8e152ba9e9493b6cb742650f9c88a1e7f150404247b54091018",
       "attestedAt": "2026-10-05",
       "exactReplayPassed": true,
       "callsConsumed": 230,
@@ -179,6 +200,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-07-block-52289461-shock-coverage.json",
       "journalSha256": "883bd82321a616af39b479d790c188a03983dc4e237eb9eb961ba747722f5644",
+      "summaryDigest": "bd1d253dc51df6731bb99caa86f6337bea5b59071104ea3a94365b839230fb73",
       "attestedAt": "2026-10-07",
       "exactReplayPassed": true,
       "callsConsumed": 230,
@@ -187,6 +209,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-09-block-52376422-shock-coverage.json",
       "journalSha256": "59d35c2e37b1ff0e2c9d5299bfa12e74b6a6a4f4e13efa455c960c2878361d73",
+      "summaryDigest": "2b1dab40087d94721e59ff4191604750d4dcbf3250a64d3ca4c2a6c965479d70",
       "attestedAt": "2026-10-09",
       "exactReplayPassed": true,
       "callsConsumed": 230,
@@ -195,6 +218,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-11-block-52461656-shock-coverage.json",
       "journalSha256": "83ea131007519cae9b4d5d010ec3f4f15ca52dd7e9c71f7f06a49011592542f8",
+      "summaryDigest": "bf18dac7cf5a9ee60758469ffdf412274e8285359ea269d16b55c14f65c79907",
       "attestedAt": "2026-10-11",
       "exactReplayPassed": true,
       "callsConsumed": 230,
@@ -203,6 +227,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-13-block-52549409-shock-coverage.json",
       "journalSha256": "6a552298e32d803a5cdaa7f558bb211ad5e749e7596a78a31fe24812b795c898",
+      "summaryDigest": "080443c21351759bbd439f9d01cc14cb1c8d34aad4a1a35c644e11435d74b5e3",
       "attestedAt": "2026-10-13",
       "exactReplayPassed": true,
       "callsConsumed": 230,
@@ -211,6 +236,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-15-block-52631412-shock-coverage.json",
       "journalSha256": "a142888a4fb011a0b09a400030df418cc1ad71708b8fe2bd1dd348ab9c3a51e8",
+      "summaryDigest": "324f534d84d0ed05beffb6b57246661fac7fc02a181a5499be954823da80ac16",
       "attestedAt": "2026-10-15",
       "exactReplayPassed": true,
       "callsConsumed": 236,
@@ -219,6 +245,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-19-block-52805558-shock-coverage.json",
       "journalSha256": "468f99687f215ee70b542de8659f2e34fb8382487061894d2736d17d0bf93e47",
+      "summaryDigest": "792bc6d47ad893dfbb30c03c55918a3981e7112882648a847d7b1e73c0610213",
       "attestedAt": "2026-10-19",
       "exactReplayPassed": true,
       "callsConsumed": 233,
@@ -227,6 +254,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-21-block-52890988-shock-coverage.json",
       "journalSha256": "129cdcf56b5855129d92edb0c723af17e4839d67d0bdb2e924ad75f244fbbe5f",
+      "summaryDigest": "36c948a074f779669f7a760648f516ae025a5f66f77426e73285138fa1c0d794",
       "attestedAt": "2026-10-21",
       "exactReplayPassed": true,
       "callsConsumed": 236,
@@ -235,6 +263,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-23-block-52977396-shock-coverage.json",
       "journalSha256": "3cc83e9dcec10f56de38f2ee978d30168caf10488069ff479503937de6b5fe93",
+      "summaryDigest": "d67190c7d323d1a5ae70e687d41d9e05ea23a531c9c8ba124d04aef1087864cd",
       "attestedAt": "2026-10-23",
       "exactReplayPassed": true,
       "callsConsumed": 233,
@@ -243,6 +272,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-25-block-53063592-shock-coverage.json",
       "journalSha256": "85e899161ca24a50489f2965f980edb4ae108cb99cfa645b6e23e0d65bc87c57",
+      "summaryDigest": "dc9f82b7ba2ef84adc4df73f0e99355f5de51516a4609b12bac4bdd79899b836",
       "attestedAt": "2026-10-25",
       "exactReplayPassed": true,
       "callsConsumed": 233,
@@ -251,6 +281,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-27-block-53151132-shock-coverage.json",
       "journalSha256": "02871ee5f445855438648f42bac673208957fed1401857c92c570b6a3f20d79d",
+      "summaryDigest": "19eae189fd8fa1a6702e92985803bd193e46c875bd585f18b77942de43fb4fe2",
       "attestedAt": "2026-10-27",
       "exactReplayPassed": true,
       "callsConsumed": 227,
@@ -259,6 +290,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-28-block-53195488-shock-coverage.json",
       "journalSha256": "496190ab50531358a04804337ed0f3bc4fcdc8e1b31fab08b913d43c2bf811f1",
+      "summaryDigest": "49febbc58d59bd0d905eea6022cd183e9bbeef9163d040bab259cf2387df76cf",
       "attestedAt": "2026-10-28",
       "exactReplayPassed": true,
       "callsConsumed": 224,
@@ -267,6 +299,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-30-block-53282860-shock-coverage.json",
       "journalSha256": "b90acf510b7dc214e2bcdf8a03dae8bcfe59392e422a490bfeab7e1cff00d646",
+      "summaryDigest": "46e31c2b3f0b1ce17a239f2a81f95bfe9bc187c5210533413d29624b84c760d2",
       "attestedAt": "2026-10-30",
       "exactReplayPassed": true,
       "callsConsumed": 224,
@@ -275,6 +308,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-10-31-block-53325100-shock-coverage.json",
       "journalSha256": "c8b7ca99674cdf3f9b509a9eb6f7c80efad5f057d2cc204ddbb8a1d572091401",
+      "summaryDigest": "435190e88ad8ecfa7f5a32e7695cc7580d8b9800cd2a82b0b9039916b3f10370",
       "attestedAt": "2026-10-31",
       "exactReplayPassed": true,
       "callsConsumed": 221,
@@ -283,6 +317,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-01-block-53369635-shock-coverage.json",
       "journalSha256": "16ae1068fb7e9dd388cafe8b4ee7d7f654a06d89b738cac3f2fb418354c6c6bc",
+      "summaryDigest": "8e0f51e0d1e47409460b8b7fea42a2d2d8d989d6770901975e3208d891ad0b3e",
       "attestedAt": "2026-11-01",
       "exactReplayPassed": true,
       "callsConsumed": 221,
@@ -291,6 +326,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-02-block-53414574-shock-coverage.json",
       "journalSha256": "0c84b3ba799066f7bf4978f339669a547854fcb3dcd4f1aff17ce406475f0b1c",
+      "summaryDigest": "f729f491c660dee024ea55baa05da4b31c5f836447884d14293af8a2dbe36e75",
       "attestedAt": "2026-11-02",
       "exactReplayPassed": true,
       "callsConsumed": 221,
@@ -299,6 +335,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-03-block-53456992-shock-coverage.json",
       "journalSha256": "5147c965b6d28646a19b53818cfb3afee8bdde6aba163e42fb9b6b0328d525e7",
+      "summaryDigest": "fd91f7114e89e1a1b6435f7a2965371d86ba85914cc51aa7e0541d2f2b125aa3",
       "attestedAt": "2026-11-03",
       "exactReplayPassed": true,
       "callsConsumed": 221,
@@ -307,6 +344,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-04-block-53500591-shock-coverage.json",
       "journalSha256": "e64d222f2e1332496c1e18de5f013de2f64c5e5d344520921cae38a7a8e5cae1",
+      "summaryDigest": "f98fe6ed7e800f6cf1e3c593ebf9e11604a23df70387183a7ea212c6eb75c331",
       "attestedAt": "2026-11-04",
       "exactReplayPassed": true,
       "callsConsumed": 221,
@@ -315,6 +353,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-05-block-53543783-shock-coverage.json",
       "journalSha256": "34c23290941af75abd06a828c7fe63079637ba9232911b7f27f49a65ad5906d6",
+      "summaryDigest": "d98547d31554aff12cbd469a78ee9a95734637ba599d2e65903305855bb11aed",
       "attestedAt": "2026-11-05",
       "exactReplayPassed": true,
       "callsConsumed": 218,
@@ -323,6 +362,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-07-block-54283403-shock-coverage.json",
       "journalSha256": "4ff1921e34fb81ffae55bccf91e8c589ba5095b6bc298ea0ff51cb3d98a404c2",
+      "summaryDigest": "ba3d3903ebfeb809383a3551ad8b7e2c1269b0284d198e1b0388992e489592da",
       "attestedAt": "2026-11-07",
       "exactReplayPassed": true,
       "callsConsumed": 218,
@@ -331,6 +371,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-08-block-54715391-shock-coverage.json",
       "journalSha256": "de24cc104179dccc9dafb3bd41a554d2a8226b6d466991497f8fde02b79d1a74",
+      "summaryDigest": "c08c8c3df356c65a9f6815cade22a90cfc4c72a6e7dab892f98cd2db33f3acad",
       "attestedAt": "2026-11-08",
       "exactReplayPassed": true,
       "callsConsumed": 218,
@@ -339,6 +380,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-09-block-55170296-shock-coverage.json",
       "journalSha256": "6cd7835e32bd52ffc5d59537c6a1fc4d8204ccc77f757f1723d199058919d620",
+      "summaryDigest": "1961eae1e72e1dcc4d402cda95f3cc06f115b35c4811e7e551fdbf83b8be47ce",
       "attestedAt": "2026-11-09",
       "exactReplayPassed": true,
       "callsConsumed": 218,
@@ -347,6 +389,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-11-block-56024834-shock-coverage.json",
       "journalSha256": "dbd179602422542eaa9ab766e56ba4e3f9ffb482146bfc487de29cd9f1843c0e",
+      "summaryDigest": "942f5a903b0da64062068eb2aa4c8aba8bed5b0c369e04f99b5bb59ebde5f8c9",
       "attestedAt": "2026-11-11",
       "exactReplayPassed": true,
       "callsConsumed": 215,
@@ -355,6 +398,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-12-block-56462536-shock-coverage.json",
       "journalSha256": "86a10e6a9e7496265ecb6577774adc201106fac1e92e6879576af7f7d042389a",
+      "summaryDigest": "38417dafda72742089f65f14584376969ab48309fc33e6bf6f1216fe66eb88ca",
       "attestedAt": "2026-11-12",
       "exactReplayPassed": true,
       "callsConsumed": 212,
@@ -363,6 +407,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-13-block-56888768-shock-coverage.json",
       "journalSha256": "4f791888dc6c6ba12c70d781cf5ad42640fa9216921c88c115e3efde7827ae4d",
+      "summaryDigest": "d8112c05f573a802edb4bfc7b4f12ea0de374eedf77fecdcecc9f554cdb780e9",
       "attestedAt": "2026-11-13",
       "exactReplayPassed": true,
       "callsConsumed": 212,
@@ -371,6 +416,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-14-block-57311076-shock-coverage.json",
       "journalSha256": "33ab0460e345d7aa7250d00571f8e1b15342ea5f6c2bf3d7a4a431b20c320eff",
+      "summaryDigest": "c2a173a5717c1fbf0185f2b5e54b4ee94af4fcecec4e197b475ff453c780eb5a",
       "attestedAt": "2026-11-14",
       "exactReplayPassed": true,
       "callsConsumed": 212,
@@ -379,6 +425,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-15-block-57752577-shock-coverage.json",
       "journalSha256": "7c15273024a4f384484cfd2dcaf564640ac0273f506b0e3dcaa01a0e6a8f1b27",
+      "summaryDigest": "dba9aa0dffb429d2e1e73b746db697cabe7eb3541a6cfad2e913d0146f8f9283",
       "attestedAt": "2026-11-15",
       "exactReplayPassed": true,
       "callsConsumed": 212,
@@ -387,6 +434,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-17-block-58633990-shock-coverage.json",
       "journalSha256": "134e7f5e9f45224595913951528aab0632d83e232996779630f37f7e0316b4ce",
+      "summaryDigest": "36cbf4a1f50ffc5d56cca131858554bc1c3dd90eae9c0b6268d6b9eb1812404e",
       "attestedAt": "2026-11-17",
       "exactReplayPassed": true,
       "callsConsumed": 212,
@@ -395,6 +443,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-18-block-59062057-shock-coverage.json",
       "journalSha256": "ca17a11172068dd2e08e16dbc5f2fb8cfb8505b21dfe0897acfd1bceef919c4e",
+      "summaryDigest": "e21283893c6806f18ef493f97a09c07ec99a602f3bd3390565242cd1bec0ef03",
       "attestedAt": "2026-11-18",
       "exactReplayPassed": true,
       "callsConsumed": 209,
@@ -403,6 +452,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-19-block-59492214-shock-coverage.json",
       "journalSha256": "1e2de5a3dd8a976856cf50c53c501e484dcc711e8bff4dbebe1a9b786a377fa3",
+      "summaryDigest": "141f90bdd2676d20e7c8e44a1468e019f0302a715a876783b7fb4c14868534cd",
       "attestedAt": "2026-11-19",
       "exactReplayPassed": true,
       "callsConsumed": 209,
@@ -411,6 +461,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-20-block-59926177-shock-coverage.json",
       "journalSha256": "b0be76dee0dbf22a04ec91fce227888ae6bf230b3ec25e9a70c4d1e021a6c5a0",
+      "summaryDigest": "e840fc3e2b2d88e48b4348bd56341d5a19aa2c62e1c129bf4f078348924b80ea",
       "attestedAt": "2026-11-20",
       "exactReplayPassed": true,
       "callsConsumed": 209,
@@ -419,6 +470,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-21-block-60348551-shock-coverage.json",
       "journalSha256": "7a4ccb6e8593d7ce8145b53778fd25a3f8bb5d4f5acb9d43aefa4b465c8bca69",
+      "summaryDigest": "71662ee3284d7be70d0ab153c1b2f20bc1f6b95e1f34572d6caa5011d8fbbc3d",
       "attestedAt": "2026-11-21",
       "exactReplayPassed": true,
       "callsConsumed": 206,
@@ -427,6 +479,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-22-block-60786357-shock-coverage.json",
       "journalSha256": "f40e03317f3fb130fe7516044c54b4d91b22cdbc74cb882583b994ac7c838a23",
+      "summaryDigest": "e71e327d058eb0ce9c3947b0499a151c2c673b1cab63398273abd8bf66382ed6",
       "attestedAt": "2026-11-22",
       "exactReplayPassed": true,
       "callsConsumed": 206,
@@ -435,6 +488,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-11-24-block-61690667-shock-coverage.json",
       "journalSha256": "a7e2e3914a6c5938df5fb56ef524e4f06d42d31673f0fc6e72451143d608dff8",
+      "summaryDigest": "819a3a1901ffe9cf1ba43e05c3f77c2576910ebb2a3c9db8d8d73167aaff1548",
       "attestedAt": "2026-11-24",
       "exactReplayPassed": true,
       "callsConsumed": 206,
@@ -443,6 +497,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-07-16-block-25546976-shock-coverage.json",
       "journalSha256": "51bcb1b5c177ad7b31ff0faab0b055b300edc7ea30be86c0f318ab9fe4056751",
+      "summaryDigest": "c5c761c33fc85bba7d97fc9efbcc110006e0b9cf767d8b3bed2594d8833c5f47",
       "attestedAt": "2026-07-20",
       "exactReplayPassed": true,
       "callsConsumed": 746,
@@ -451,6 +506,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-07-17-block-25551407-shock-coverage.json",
       "journalSha256": "b881670992f4dae0cc94d616e56b6ec617039f45257f056f27cb58acbb76ae65",
+      "summaryDigest": "237a539e83582dad6de7d25959b7831234e07c11df4171d5b4c7c099d5ac2eb2",
       "attestedAt": "2026-07-20",
       "exactReplayPassed": true,
       "callsConsumed": 746,
@@ -459,6 +515,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-07-20-block-25573021-shock-coverage.json",
       "journalSha256": "95a8ff85bf8f80f38c010ee1a0d9bb5f01971a90f80ce57067dea74dadb538ad",
+      "summaryDigest": "78b91eecd7032e57975ff4f2379b05979462db379a5fbf5ff3a3547cfe9e3ede",
       "attestedAt": "2026-07-20",
       "exactReplayPassed": true,
       "callsConsumed": 743,
@@ -467,6 +524,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-07-23-block-25593509-shock-coverage.json",
       "journalSha256": "f6fdf36f3dbd88cab9d79109177169d013c560fc601574c03c9176e077421ccf",
+      "summaryDigest": "9ee525bd5b5915167e216fc115131c21300c6856a152e01e628eac473fe34cdb",
       "attestedAt": "2026-07-23",
       "exactReplayPassed": true,
       "callsConsumed": 746,
@@ -475,6 +533,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-07-25-block-25607795-shock-coverage.json",
       "journalSha256": "7269b540e4b2405feb5700a258f14c4af91c0253a7b690e40c13299d82cc4f84",
+      "summaryDigest": "df5bf5435332c4be39560a13cb9ab6ff49f8f2d8330fd6f3412f7a1606a1be5b",
       "attestedAt": "2026-07-25",
       "exactReplayPassed": true,
       "callsConsumed": 749,
@@ -483,6 +542,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-07-27-block-25622381-shock-coverage.json",
       "journalSha256": "586e60dfcf5d9c157d3a82d609a420a35eb90b9680f5a1c0891bed8c3c40638b",
+      "summaryDigest": "e4e55a0efa5d3d7c3d68437c4bd9d66443484ade0dfad852dbdde4e61efb6b15",
       "attestedAt": "2026-07-27",
       "exactReplayPassed": true,
       "callsConsumed": 755,
@@ -491,6 +551,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-07-29-block-25636564-shock-coverage.json",
       "journalSha256": "f2c61971b4c6725b17dfc0e00172128be2e1b2aaf20f143500a48e8df000964d",
+      "summaryDigest": "b77649b78caa15d22d4e06c210672f50ac63137e9cbe4391d1280e7d600abf9c",
       "attestedAt": "2026-07-29",
       "exactReplayPassed": true,
       "callsConsumed": 758,
@@ -499,6 +560,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-07-31-block-25650978-shock-coverage.json",
       "journalSha256": "293dcc3c83262055b1e9988df8f03fee6477221b77c1c2e60f50c24989815057",
+      "summaryDigest": "e31990f76cf7f0b0a76bb84349f4e451788477eae53ddfa338b0cb614d59783f",
       "attestedAt": "2026-07-31",
       "exactReplayPassed": true,
       "callsConsumed": 752,
@@ -507,6 +569,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-01-block-25658095-shock-coverage.json",
       "journalSha256": "b135715fde6e7d2bec7d398d6d8c9cc5b2994f9568bab797287b1d482aa8a9c9",
+      "summaryDigest": "a58a03f01f0fd46af1454cd9ef948df9765ede46e2d5b7f7f0330e89c4256267",
       "attestedAt": "2026-08-01",
       "exactReplayPassed": true,
       "callsConsumed": 752,
@@ -515,6 +578,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-03-block-25672602-shock-coverage.json",
       "journalSha256": "be9710e09005b156eee035ed394efd4b52b31426e408faa9c2dc60f7e64406bc",
+      "summaryDigest": "7dafefcdbde207982d132cf7ea2383e58a6a400786ee7b93d8f1dabf6d8ae64b",
       "attestedAt": "2026-08-03",
       "exactReplayPassed": true,
       "callsConsumed": 752,
@@ -523,6 +587,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-05-block-25686772-shock-coverage.json",
       "journalSha256": "10adb153ad8406fee42c3ef9d91c9e1cb5a83dbdabc1443520b55249eef7b71d",
+      "summaryDigest": "74ea5d3611dc7efbac60d2ac0c3109887d3253a5749bcd325b70ce4ba277e2d8",
       "attestedAt": "2026-08-05",
       "exactReplayPassed": true,
       "callsConsumed": 746,
@@ -531,6 +596,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-07-block-25700878-shock-coverage.json",
       "journalSha256": "d2130a4c6d4ebc00f868334d8236a408f96a6c05a331347d784e948e8bf6a8d4",
+      "summaryDigest": "f12fdc35bb3ae39711ae449dcab673a1af94125d08602de553aa170c6b992e87",
       "attestedAt": "2026-08-07",
       "exactReplayPassed": true,
       "callsConsumed": 746,
@@ -539,6 +605,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-09-block-25715050-shock-coverage.json",
       "journalSha256": "a2dfdd7e38f36fc252e50296b9ffb4ecaf3f210cb5fe267a4409e709635a2d4d",
+      "summaryDigest": "b2ff8d8fdc4342391ec6a0465ccdc292fd70a69ac4aa99675f22d4d990b85d13",
       "attestedAt": "2026-08-09",
       "exactReplayPassed": true,
       "callsConsumed": 752,
@@ -547,6 +614,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-11-block-25729422-shock-coverage.json",
       "journalSha256": "e4048b2f01104bc74cc8a96d0a52242795edd5a2f4f8b3009d8ecdc2d431c059",
+      "summaryDigest": "7afedeaae72df61db3e4a477c20c100ca0097aa9c7a85617df207a3790f05772",
       "attestedAt": "2026-08-11",
       "exactReplayPassed": true,
       "callsConsumed": 746,
@@ -555,6 +623,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-13-block-25743883-shock-coverage.json",
       "journalSha256": "10130e1aa9ca1989a372ac51db9402469f4da4d44192b2015b11db97d176b643",
+      "summaryDigest": "d6eb90ecc9ec393c82c58243b1b30cc5138d91359755bc893ec620c5ac05ce27",
       "attestedAt": "2026-08-13",
       "exactReplayPassed": true,
       "callsConsumed": 746,
@@ -563,6 +632,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-15-block-25757885-shock-coverage.json",
       "journalSha256": "a4fcb6bff4dad96d0e9cafbf7efc7c21e54e2452370e4b0c9155d0be544cbc6a",
+      "summaryDigest": "7bb0dc342a6c4db1646af2aa1ef91247bc3d4497d977192ff19b8d1e9604f9ce",
       "attestedAt": "2026-08-15",
       "exactReplayPassed": true,
       "callsConsumed": 746,
@@ -571,6 +641,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-17-block-25772302-shock-coverage.json",
       "journalSha256": "ecc9f4c028a05bb30de5a6389fe2170494a7210f0b6c1df90f099118f19b2afe",
+      "summaryDigest": "901d903db94da3b0e2eb92d8be49f3125886839b8bc5731bac023bd153c61030",
       "attestedAt": "2026-08-17",
       "exactReplayPassed": true,
       "callsConsumed": 743,
@@ -579,6 +650,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-19-block-25786625-shock-coverage.json",
       "journalSha256": "887297feb8a50f71b1cd056d73d0e632e9f64a2bdbe5e134cf5c6c7eef7a1c8f",
+      "summaryDigest": "59b997e51d2ed3c3a37e5d1a9d1bb7c6e52368ef6341eacbe94b7383a350e248",
       "attestedAt": "2026-08-19",
       "exactReplayPassed": true,
       "callsConsumed": 758,
@@ -587,6 +659,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-21-block-25801008-shock-coverage.json",
       "journalSha256": "72fd81f33da5831f52678f531b99b8310dc6976cb03cfa584127787aba2a4ce9",
+      "summaryDigest": "4e5314abbcb8935e51a0f62dc65c64a6c2dcf9a1c5b46b015c36f9184fb97e48",
       "attestedAt": "2026-08-21",
       "exactReplayPassed": true,
       "callsConsumed": 722,
@@ -595,6 +668,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-23-block-25815355-shock-coverage.json",
       "journalSha256": "3c19e3e57e738f8ea1a38da5f8f09eddcb4cdb2551cba6059a1663be7073c270",
+      "summaryDigest": "1d7f7c09bdbcfdc331969c19c33efd8af0a734a7fbe24e2b26f42fa32f3bc811",
       "attestedAt": "2026-08-23",
       "exactReplayPassed": true,
       "callsConsumed": 743,
@@ -603,6 +677,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-25-block-25829713-shock-coverage.json",
       "journalSha256": "757b20ba0de3a39b60cab4438e0d5ce32f12787599356da53c2cce9e9bc67417",
+      "summaryDigest": "33c8a55cf486b05329ea8b5623514b3a2a8cc9f4231b20ea4921b0532798542c",
       "attestedAt": "2026-08-25",
       "exactReplayPassed": true,
       "callsConsumed": 740,
@@ -611,6 +686,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-27-block-25847123-shock-coverage.json",
       "journalSha256": "655ceedcab06bde612786fa886b71ae6da12e601d90de7e23f94104fb1108973",
+      "summaryDigest": "bb53d32d4501ede996ea2d93a2c05e8cbb86cb844b70f770176995eb23966038",
       "attestedAt": "2026-08-27",
       "exactReplayPassed": true,
       "callsConsumed": 737,
@@ -619,6 +695,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-29-block-25860230-shock-coverage.json",
       "journalSha256": "9725b590aeadb79c95d067fe333804c058b0e55fe288e3feaba4bab1717a3190",
+      "summaryDigest": "6a8cea36e35a4ce1c189db5eca019908d6d291034342522a9ed3f8253e123d34",
       "attestedAt": "2026-08-29",
       "exactReplayPassed": true,
       "callsConsumed": 752,
@@ -627,6 +704,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-08-31-block-25874454-shock-coverage.json",
       "journalSha256": "bd8fa5c9630c3d4ef87719fb2d166afa7ee081e529223643eca1a64b5b1b4347",
+      "summaryDigest": "34a5e5ee1c49c886297c1a3b0a8cce6294be3a71c947d6a688b43499dfb8a05e",
       "attestedAt": "2026-08-31",
       "exactReplayPassed": true,
       "callsConsumed": 749,
@@ -635,6 +713,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-01-block-25881271-shock-coverage.json",
       "journalSha256": "0262dc64ef48debbddcf9ebf9effd496fe9e8956cda44541bf24bae729c5fe0d",
+      "summaryDigest": "844fda75724f482fa0d12a269b88bd535009639232e93e6ae1e2a7f66b97e10c",
       "attestedAt": "2026-09-01",
       "exactReplayPassed": true,
       "callsConsumed": 743,
@@ -643,6 +722,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-03-block-25895460-shock-coverage.json",
       "journalSha256": "b97d2f1b1a8e5b69068fa7c76925f70aa27d40942b0b041146130460869df1ca",
+      "summaryDigest": "2994564185c8af1e33850ea353ac30160cfd824fac6ba80449f803993e93b56f",
       "attestedAt": "2026-09-03",
       "exactReplayPassed": true,
       "callsConsumed": 743,
@@ -651,6 +731,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-11-block-25953096-shock-coverage.json",
       "journalSha256": "56a71b0c39cb1e36e300afa616c3a9a290541a561595d013166b86f94ae321e2",
+      "summaryDigest": "f48f0bdfc8a8934d098041d3828a403ad15f1ed931c28e7918adbdd435eb2b26",
       "attestedAt": "2026-09-11",
       "exactReplayPassed": true,
       "callsConsumed": 761,
@@ -659,6 +740,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-13-block-25967255-shock-coverage.json",
       "journalSha256": "73b3c1267fccd17fb77be280620fbe5805e4505835a2acc800d78f5781909f2e",
+      "summaryDigest": "77081bf955075aa4cddab81846753a7da36105e284efdf4aeb43b2b8cdf795a1",
       "attestedAt": "2026-09-13",
       "exactReplayPassed": true,
       "callsConsumed": 767,
@@ -667,6 +749,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-15-block-25981739-shock-coverage.json",
       "journalSha256": "9b89825a99eb0323fbc90cb73206c7974644eae7a12e268b6f0ccba41d5c7cc2",
+      "summaryDigest": "c9cb56ce65f0d72916f1f900972fd4a51de3830da841d19a39089fbb6d05b949",
       "attestedAt": "2026-09-15",
       "exactReplayPassed": true,
       "callsConsumed": 767,
@@ -675,6 +758,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-17-block-25996052-shock-coverage.json",
       "journalSha256": "8177bcf8cc6ea3970f71bb2e29c74cd211c6953641a5a026e24b652a27c1b136",
+      "summaryDigest": "827c6671af384950b11380ec5564af98a5f6c92a642a158c25c3b3bd1b8b6e92",
       "attestedAt": "2026-09-17",
       "exactReplayPassed": true,
       "callsConsumed": 764,
@@ -683,6 +767,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-19-block-26010243-shock-coverage.json",
       "journalSha256": "12975302bcd583519d758ec06482380b0e32043968bd1113801d5528ca30d284",
+      "summaryDigest": "b4d04c356390fef80b8a26f9914b60b84247643678065bf0065faa7663288aa3",
       "attestedAt": "2026-09-19",
       "exactReplayPassed": true,
       "callsConsumed": 770,
@@ -691,6 +776,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-21-block-26024861-shock-coverage.json",
       "journalSha256": "345e6145e7fd21003713ba5490e57764b153251dad605fd7ebbfeaf7a29c431e",
+      "summaryDigest": "3ad06a52dba8bbbaa5d3440d66a1bba7164715ed4646e9563102ccc57772bb4a",
       "attestedAt": "2026-09-21",
       "exactReplayPassed": true,
       "callsConsumed": 728,
@@ -699,6 +785,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-23-block-26039023-shock-coverage.json",
       "journalSha256": "dae8bfd6f1fbee25f928e33178ee8ea81277b4549edc2abd303e6674e01e596b",
+      "summaryDigest": "e53d4dd2c69ede08d90ab0df507e5897079e83a255ae538cf14dd783b73c32de",
       "attestedAt": "2026-09-23",
       "exactReplayPassed": true,
       "callsConsumed": 722,
@@ -707,6 +794,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-25-block-26053371-shock-coverage.json",
       "journalSha256": "0300d2699ae9ed3981955efc0686b0e07022b120cb9fe5c8ef3106d7a4959a7d",
+      "summaryDigest": "86c6bdce56bd4863907015de28439d1808a2d314d1833af682bf1603c885266c",
       "attestedAt": "2026-09-25",
       "exactReplayPassed": true,
       "callsConsumed": 725,
@@ -715,6 +803,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-27-block-26067825-shock-coverage.json",
       "journalSha256": "72326c922999197141fbf9445b479f4fdd1fd8455b67b18249a5325affc1adef",
+      "summaryDigest": "51ed8b0586ccc5367e1d5cd83e9e7899c732f29a4be56006e67caccd039d2d56",
       "attestedAt": "2026-09-27",
       "exactReplayPassed": true,
       "callsConsumed": 722,
@@ -723,6 +812,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-09-29-block-26082345-shock-coverage.json",
       "journalSha256": "979679720be257db36ec50dbe31b1764c3d55faa936fb6aa3b58f37c6746b5ea",
+      "summaryDigest": "e31ea0d37a1d2010d31f11b948cbafcbc4c6a489b0f7bec5affe5701c140b72b",
       "attestedAt": "2026-09-29",
       "exactReplayPassed": true,
       "callsConsumed": 716,
@@ -731,6 +821,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-01-block-26096787-shock-coverage.json",
       "journalSha256": "4446653f7596a2d8cf12d5dae2942ee7f38640c724d3caf76df07b7e2a1ed7fd",
+      "summaryDigest": "0398ee8c0c379272e2f93cdf782c3bd74b61fa679171d6528f95344fe679da0b",
       "attestedAt": "2026-10-01",
       "exactReplayPassed": true,
       "callsConsumed": 722,
@@ -739,6 +830,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-03-block-26110811-shock-coverage.json",
       "journalSha256": "f69a0b3b5e49049f88a988f306c9f7cd45865099349e141edf2367876160563f",
+      "summaryDigest": "9f5194e36ebf2d2cbfdbcbedd0ad4acd4ca9fb7c3b77dba10f8c939d73b869bb",
       "attestedAt": "2026-10-03",
       "exactReplayPassed": true,
       "callsConsumed": 725,
@@ -747,6 +839,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-05-block-26125584-shock-coverage.json",
       "journalSha256": "69de2e73aa651807465544bbe8e47f5f8a092af7a965c3c6e899d16458612fb5",
+      "summaryDigest": "604e701a85481fccf0484252db821adfc86c6f688d12c7ca81a7333b6dbc7969",
       "attestedAt": "2026-10-05",
       "exactReplayPassed": true,
       "callsConsumed": 725,
@@ -755,6 +848,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-07-block-26139859-shock-coverage.json",
       "journalSha256": "a0bd86e36624f14f393eca5699298dbef6051dc43f84f7fd3a329a089e10ab95",
+      "summaryDigest": "c52912cc2e46e7b033708bcbeaf97fca91699a7806b65cecdb5b1001dfb0c371",
       "attestedAt": "2026-10-07",
       "exactReplayPassed": true,
       "callsConsumed": 725,
@@ -763,6 +857,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-09-block-26154298-shock-coverage.json",
       "journalSha256": "26a4704114452b948cd477a1387ba57d286ea8d31a54435412960cb0d8992115",
+      "summaryDigest": "e8e04239bb132762fdee39335831db490041bf6463d8d0a04907300fa3c09eea",
       "attestedAt": "2026-10-09",
       "exactReplayPassed": true,
       "callsConsumed": 710,
@@ -771,6 +866,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-11-block-26168494-shock-coverage.json",
       "journalSha256": "700e06cbc383d2392e6c0ee485a3ff877a5d37a42f955dafb34e5d77ad508501",
+      "summaryDigest": "09106cccd9129ada884e71d3e20deb1ef09d601fec70d08ca5f6979533264612",
       "attestedAt": "2026-10-11",
       "exactReplayPassed": true,
       "callsConsumed": 710,
@@ -779,6 +875,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-13-block-26183047-shock-coverage.json",
       "journalSha256": "b766dd3ce4ee13465ae220b17d4e04090cba7954b22180236bae29d2804917c0",
+      "summaryDigest": "79e6e362d8d7e265fb1bc6942605a0a539f7001d3d1b3aaa71fb5980407f3c41",
       "attestedAt": "2026-10-13",
       "exactReplayPassed": true,
       "callsConsumed": 725,
@@ -787,6 +884,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-15-block-26196659-shock-coverage.json",
       "journalSha256": "41850a44b455db8a0e670800fbfb1dd6b4089b0a23570c025d9c470ff7c4f253",
+      "summaryDigest": "a3e5cb8e5c2561384b1a4e3ee05f35861debd10d1a80adab744deb7f60e9963d",
       "attestedAt": "2026-10-15",
       "exactReplayPassed": true,
       "callsConsumed": 710,
@@ -795,6 +893,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-19-block-26225592-shock-coverage.json",
       "journalSha256": "149e9b6979e9c35766ed16394ea5e419fcf1d309c2da847ab7e1284f1ea55066",
+      "summaryDigest": "116264dc61db28d8606d06ee790b202e6009745e38c4cf51654bd4eeeea21666",
       "attestedAt": "2026-10-19",
       "exactReplayPassed": true,
       "callsConsumed": 722,
@@ -803,6 +902,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-21-block-26239813-shock-coverage.json",
       "journalSha256": "d1f084191a38ae5cd06bf8ab0d274e5fb6a3b861ada3c688b175b40e98c548d5",
+      "summaryDigest": "1ccf8a0194e62c0d1fcad360e24a8827c9d6ae49e04020eaabee35cb9e4969a9",
       "attestedAt": "2026-10-21",
       "exactReplayPassed": true,
       "callsConsumed": 728,
@@ -811,6 +911,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-23-block-26254166-shock-coverage.json",
       "journalSha256": "19ad4d0406ced43392943bfb7914237baa9bcbf9e6b2edee796952509bc17fb4",
+      "summaryDigest": "05447796ca8fd96c7d528f87b79de05433348b3c921497e0c38bb72a598cd9da",
       "attestedAt": "2026-10-23",
       "exactReplayPassed": true,
       "callsConsumed": 731,
@@ -819,6 +920,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-25-block-26268499-shock-coverage.json",
       "journalSha256": "a4c2643995a625d9cdeedd644982dacd3e052a3735475469aa6cd53d07bccc6c",
+      "summaryDigest": "bbff8d84e826dca9bd9b88863321b1e66538845c62bfb60231559b6d5b0c37cc",
       "attestedAt": "2026-10-25",
       "exactReplayPassed": true,
       "callsConsumed": 734,
@@ -827,6 +929,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-27-block-26283011-shock-coverage.json",
       "journalSha256": "4ed7ab32a2f1733b86c4ad6c8c79d5d61c341de4c98b4fea6d0b344057e934b6",
+      "summaryDigest": "dc2ff4ab11d7bb3fcd584eb974d09d8ba6e3e91bea691b2c1289634faa5f70e5",
       "attestedAt": "2026-10-27",
       "exactReplayPassed": true,
       "callsConsumed": 719,
@@ -835,6 +938,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-28-block-26290416-shock-coverage.json",
       "journalSha256": "465f46ebc586d808eb3be35e661950f7d2254e5adfba831b7d69ac8cd1705d61",
+      "summaryDigest": "19d6bc023ac51a356e655e4991953526a256f6bdca6df50374f1399162e37941",
       "attestedAt": "2026-10-28",
       "exactReplayPassed": true,
       "callsConsumed": 719,
@@ -843,6 +947,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-30-block-26304890-shock-coverage.json",
       "journalSha256": "26070095b9f64a1949e7b3de8a79a3c2312b8ffc474764244eb90c3721ac1492",
+      "summaryDigest": "534cabb1702a5575e013eb2f25cc2cdb33dac096f2fe53fcfce1ae47aa5fc106",
       "attestedAt": "2026-10-30",
       "exactReplayPassed": true,
       "callsConsumed": 713,
@@ -851,6 +956,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-10-31-block-26311905-shock-coverage.json",
       "journalSha256": "62c8645a2d623015a554afb7d41543f451f0acd4382768ed2933641c68201be0",
+      "summaryDigest": "4e0e5c618cb5563f668679dc27dcae7c829cddd9947eb8127b7cba8f6872ca98",
       "attestedAt": "2026-10-31",
       "exactReplayPassed": true,
       "callsConsumed": 707,
@@ -859,6 +965,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-01-block-26319335-shock-coverage.json",
       "journalSha256": "a46e717a1a63c6a4c9af16f7d4ffb95d0e066d66a8c5e519bc0ea551bffb349c",
+      "summaryDigest": "cbdc7f30fb5f43a1e95b962eda634c99cc0bd3284cd1665942eb58eb55a4740a",
       "attestedAt": "2026-11-01",
       "exactReplayPassed": true,
       "callsConsumed": 707,
@@ -867,6 +974,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-02-block-26326766-shock-coverage.json",
       "journalSha256": "19ced5c6d4e49a51c298251dc2c3c95c462d2905a0e81aa18cc94da89fe6c196",
+      "summaryDigest": "0df4629962d4247adbb0c8bb987efee0864de29da06bfb6b262b77ffe6fff7bc",
       "attestedAt": "2026-11-02",
       "exactReplayPassed": true,
       "callsConsumed": 707,
@@ -875,6 +983,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-03-block-26333848-shock-coverage.json",
       "journalSha256": "c1aa74c5922b06590faaaedf9494e7337c0e087cf20bb9901ef1e1af0abccf61",
+      "summaryDigest": "2d816c0d88adf939ca94b1e7d454cf26112b2afa319a2f510e3db0565dad63a7",
       "attestedAt": "2026-11-03",
       "exactReplayPassed": true,
       "callsConsumed": 701,
@@ -883,6 +992,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-04-block-26341087-shock-coverage.json",
       "journalSha256": "9f455b261103745aef92df3fb4d2c70f1aa680f4c203b76418d49d5a6ee6b998",
+      "summaryDigest": "ae9cab35d06fc5f21705b6311ffc3e568a1f60c7a94ff29f256d420537de7b65",
       "attestedAt": "2026-11-04",
       "exactReplayPassed": true,
       "callsConsumed": 692,
@@ -891,6 +1001,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-05-block-26348270-shock-coverage.json",
       "journalSha256": "5672cd7099ca6e51b68ea7039d858262ccde8d0708ce2692c198e9094b6c0e80",
+      "summaryDigest": "f0e60d1ca0d7a6b08ebdcaa41b6e66131e788f3a8a3c4e3585782d4a422ba1ea",
       "attestedAt": "2026-11-05",
       "exactReplayPassed": true,
       "callsConsumed": 686,
@@ -899,6 +1010,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-07-block-26362358-shock-coverage.json",
       "journalSha256": "da4b534024bbc0cdaf67912f8a6280f5d9ad93a6a15610c57c2f5dd36500bc23",
+      "summaryDigest": "56aaad509469d2093fc372a062b207e9a9e189f8990b22a6c260e81642ec3ad3",
       "attestedAt": "2026-11-07",
       "exactReplayPassed": true,
       "callsConsumed": 686,
@@ -907,6 +1019,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-08-block-26369567-shock-coverage.json",
       "journalSha256": "36f2e2cc29f90642a329e301a1803709b3e9bcfd9f706d2d90378d0a6c802e43",
+      "summaryDigest": "790d2b42e8268b9f39bbfd6dec4358589aa59d4d12bbfcc6b6e218ae0dc63fa7",
       "attestedAt": "2026-11-08",
       "exactReplayPassed": true,
       "callsConsumed": 686,
@@ -915,6 +1028,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-09-block-26377132-shock-coverage.json",
       "journalSha256": "424ac3d8b3d1e56cff8e376a9deba061665686c194c9d3f8a57b91b67a8583a6",
+      "summaryDigest": "0c63a107b246025bbdbe7bbd675182d0c6fe9b315314791e86e0824f3f7b6bf4",
       "attestedAt": "2026-11-09",
       "exactReplayPassed": true,
       "callsConsumed": 683,
@@ -923,6 +1037,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-11-block-26391285-shock-coverage.json",
       "journalSha256": "599178c160517ac56143c5d192c5112cf8aacda5bb39f18b8a01464d4315d872",
+      "summaryDigest": "fbd73530f1155e81665fa9a6f050b6dbaf79c8b7d15cc2c21c22ace3bd552c53",
       "attestedAt": "2026-11-11",
       "exactReplayPassed": true,
       "callsConsumed": 683,
@@ -931,6 +1046,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-12-block-26398593-shock-coverage.json",
       "journalSha256": "74075fa08fa01c098d5214965872b3a02e41e2563710b1ce455a61b9ee4e3c77",
+      "summaryDigest": "c8427924b2bdbe5571b9756f0b7ecbbb2e4a81bd1c480299cb84fc49292d2e6c",
       "attestedAt": "2026-11-12",
       "exactReplayPassed": true,
       "callsConsumed": 689,
@@ -939,6 +1055,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-13-block-26405680-shock-coverage.json",
       "journalSha256": "66a6d4e8cb2c7dcefbb12ab706b0812a335d14bb1861adc61ef45f54dfd468d7",
+      "summaryDigest": "48e268efcf8f6acfbbdb5087792372a4c82901c5f36bc3fc2a408b8ab261c3cb",
       "attestedAt": "2026-11-13",
       "exactReplayPassed": true,
       "callsConsumed": 692,
@@ -947,6 +1064,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-14-block-26412669-shock-coverage.json",
       "journalSha256": "55cf618ff33332d90d97a29f550de0a8cef90123b1ab70ef8fbc00a9a3d16aaf",
+      "summaryDigest": "a6a65cd7cf157cc55560ff7f4cbb60570cf381ee7d57391fcfbbdb1ffc250307",
       "attestedAt": "2026-11-14",
       "exactReplayPassed": true,
       "callsConsumed": 701,
@@ -955,6 +1073,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-15-block-26420009-shock-coverage.json",
       "journalSha256": "d2a94463c57bfd3539a355dc9c02ae4933c6b2ee8a3025655385d5929da2de05",
+      "summaryDigest": "d0a9f0bae0e4944db5d566296353d69baec7298cc0b51d70d91d04a5310cc051",
       "attestedAt": "2026-11-15",
       "exactReplayPassed": true,
       "callsConsumed": 689,
@@ -963,6 +1082,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-17-block-26434690-shock-coverage.json",
       "journalSha256": "36be6b97676663cc581074b5234ee4321f771b8abb8d40ea86b68319d32f70b3",
+      "summaryDigest": "c671e31530e6feda4ce7450cacb00b44a6f9481e38525e7e9e02145755928339",
       "attestedAt": "2026-11-17",
       "exactReplayPassed": true,
       "callsConsumed": 683,
@@ -971,6 +1091,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-18-block-26441773-shock-coverage.json",
       "journalSha256": "fddca45b432ad3e67c3359f030e311a0e6d85380e9cb6dc89fcbe5a86a4ac8e3",
+      "summaryDigest": "d71914e0e13f2bf6cd538aed639ac8ee9cceebad260fe8189b9a6126559d7ecb",
       "attestedAt": "2026-11-18",
       "exactReplayPassed": true,
       "callsConsumed": 677,
@@ -979,6 +1100,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-19-block-26448923-shock-coverage.json",
       "journalSha256": "0e92b8b68ebbbc88138dc394a0d3cd68f50a98aa3c210208cfde298318cfd636",
+      "summaryDigest": "7501948546b22a5af5f4701eadf8e09b5e2cad5ff0426efed3652e69c52584ff",
       "attestedAt": "2026-11-19",
       "exactReplayPassed": true,
       "callsConsumed": 668,
@@ -987,6 +1109,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-20-block-26456136-shock-coverage.json",
       "journalSha256": "7e7bbcea9a9d6fdc2b8db79c30ec30a1997d7b497f15d7c032291632278f9acc",
+      "summaryDigest": "9b62b26dd4611ed19aba9010b393cb68ccafd46fc702ba66824158018e221964",
       "attestedAt": "2026-11-20",
       "exactReplayPassed": true,
       "callsConsumed": 662,
@@ -995,6 +1118,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-21-block-26463181-shock-coverage.json",
       "journalSha256": "51ae735422ca39b974029e046e84fa081c8be73d7a514657c1d3d22761114e9b",
+      "summaryDigest": "c1f7ecb9ad02da0555cea525df12f68fe14094eaa39e8cfaeecb60dc379c8373",
       "attestedAt": "2026-11-21",
       "exactReplayPassed": true,
       "callsConsumed": 662,
@@ -1003,6 +1127,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-22-block-26470421-shock-coverage.json",
       "journalSha256": "56cbc57e4b687119575e5af64262128453dbdfc345d8316d282e05a724921635",
+      "summaryDigest": "b2fdb9e2afaeae4433fa7180d36db4da546ab5b0c406375fea1a647b0c3182d7",
       "attestedAt": "2026-11-22",
       "exactReplayPassed": true,
       "callsConsumed": 662,
@@ -1011,6 +1136,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-24-block-26485484-shock-coverage.json",
       "journalSha256": "27dfd0f316d9fe899a7fe43c6f04aeebb812aa4f5736a9d763bce2ad4cb00bb0",
+      "summaryDigest": "9850b5f509fb2617feb9b2814d67eff4ebe1267efce080986d07b6727c4d78f2",
       "attestedAt": "2026-11-24",
       "exactReplayPassed": true,
       "callsConsumed": 674,
@@ -1019,6 +1145,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-25-block-26492408-shock-coverage.json",
       "journalSha256": "de709541fff25bb43faa9d53263ca733479e68889c464f9628d04d0db37b16b5",
+      "summaryDigest": "ee60563d22baaacbfb3a6f761e4302f4a33572eef3a46e3eadd8ccc2268ff5f2",
       "attestedAt": "2026-11-25",
       "exactReplayPassed": true,
       "callsConsumed": 674,
@@ -1027,6 +1154,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-26-block-26499490-shock-coverage.json",
       "journalSha256": "e71ff010711e1d6b299c5dcc6ce8cd7ef1503edc888f600bba9d01ad33476c80",
+      "summaryDigest": "6f08a74c0f6a19b5d53ef62144692ec98bacade55980a105cd1c4c112e6d2c41",
       "attestedAt": "2026-11-26",
       "exactReplayPassed": true,
       "callsConsumed": 665,
@@ -1035,6 +1163,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-27-block-26506626-shock-coverage.json",
       "journalSha256": "5cec65b255992fa79c5eec909f6053bc3c058695c419f4996e974f2a5f7927db",
+      "summaryDigest": "c5855a5d6db0b187a0969658ef58030c06fb68545875bf194b9c96d7add07a79",
       "attestedAt": "2026-11-27",
       "exactReplayPassed": true,
       "callsConsumed": 674,
@@ -1043,6 +1172,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-28-block-26513589-shock-coverage.json",
       "journalSha256": "5bf5aba417c9428af7b5bf926e6efa3193f2681bcb9ec2644c44518ded514866",
+      "summaryDigest": "278ba0a2b7bddd7c7e3d73e12fe4953b8d412ff1e1cb8042ffe587eefa787fdc",
       "attestedAt": "2026-11-28",
       "exactReplayPassed": true,
       "callsConsumed": 677,
@@ -1051,6 +1181,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-29-block-26520836-shock-coverage.json",
       "journalSha256": "cf1d4498a35375c067ef3a647f6a4954bfa928a9fd83c2f156939311f3b8f81c",
+      "summaryDigest": "a00a3a09143beacb87214dd0d30e8764e3cd05e599c69450ce3ecad6b13f0bee",
       "attestedAt": "2026-11-29",
       "exactReplayPassed": true,
       "callsConsumed": 680,
@@ -1059,6 +1190,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-11-30-block-26528592-shock-coverage.json",
       "journalSha256": "fd1903ddf1dcc7362d34497023b33f9572f0e004a78f04d305de2d29f767c788",
+      "summaryDigest": "611d646af41946ec819b8d7ac9acb77ee83e7a7f5ab9efc93e5fefb38b7aacc5",
       "attestedAt": "2026-11-30",
       "exactReplayPassed": true,
       "callsConsumed": 677,
@@ -1067,6 +1199,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-01-block-26538024-shock-coverage.json",
       "journalSha256": "72e1662ee9527eea8383ed09b036a5432a354f943a3fd06721f70c2d354bfb2b",
+      "summaryDigest": "ed745fc365177bdbce1617b387b4f63f67f5f1330060de62fb05d13f8deff544",
       "attestedAt": "2026-12-01",
       "exactReplayPassed": true,
       "callsConsumed": 680,
@@ -1075,6 +1208,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-03-block-26546729-shock-coverage.json",
       "journalSha256": "17fb35fff37f188a938479e9203a1f96598376a6fc7ac4be9d93b5726a7a6c74",
+      "summaryDigest": "0ca0d9495160a60772ba63cea2166e84a614418722a495fde978067c90f0f683",
       "attestedAt": "2026-12-03",
       "exactReplayPassed": true,
       "callsConsumed": 680,
@@ -1083,6 +1217,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-04-block-26554424-shock-coverage.json",
       "journalSha256": "004d1ceb02bc562252c59726e393d8b2901e46c6514f9520d5bd760b0780a79d",
+      "summaryDigest": "c94125fe85a81cb768e32e6120126d3944d8089693b786d7f886611ad32b3a2e",
       "attestedAt": "2026-12-04",
       "exactReplayPassed": true,
       "callsConsumed": 662,
@@ -1091,6 +1226,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-05-block-26563931-shock-coverage.json",
       "journalSha256": "17454af26af9c5c011163f7449ed3848e192424535a93ab1253ba96d6cfbc3dd",
+      "summaryDigest": "3011d6f4856eb0219fa49a24fffabf363aaa13bd33269ab666a29bebaae9f522",
       "attestedAt": "2026-12-05",
       "exactReplayPassed": true,
       "callsConsumed": 623,
@@ -1099,6 +1235,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-06-block-26571112-shock-coverage.json",
       "journalSha256": "9d0a1f9338ddadb552f0a88334f1ce94b13d799443fd96a40a44a2284013db88",
+      "summaryDigest": "0a6ad6f41054fcbaebd9952687185c5dffc8350696bc6ac3f5676ea806d64d67",
       "attestedAt": "2026-12-06",
       "exactReplayPassed": true,
       "callsConsumed": 599,
@@ -1107,6 +1244,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-07-block-26578774-shock-coverage.json",
       "journalSha256": "79a7d1af975619582d32c3550acd8f2945a8becaae2c787fb1e6ec27a8fbebb8",
+      "summaryDigest": "2efacc46aaab8f728162de59405338009d2b95583d40eecb1da7d95efd3b42dd",
       "attestedAt": "2026-12-07",
       "exactReplayPassed": true,
       "callsConsumed": 596,
@@ -1115,6 +1253,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-08-block-26586104-shock-coverage.json",
       "journalSha256": "1b14e3e13b83324d3f86ecc0a60c03927550c92098fbcb6e3ebb45268e721a03",
+      "summaryDigest": "6eac71c34c31e265cce2960b399cd92e0bd9e8e31057571312da65f2e1b32436",
       "attestedAt": "2026-12-08",
       "exactReplayPassed": true,
       "callsConsumed": 599,
@@ -1123,6 +1262,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-09-block-26593980-shock-coverage.json",
       "journalSha256": "648f6b17dbd4945365d2a402539c331b4dd5d3356bf78eea054e7b334b2ff3a6",
+      "summaryDigest": "1d9c7c5eb6631e7cbd0271343107407755d0c7cffc0a1589d0daf5802f98dc44",
       "attestedAt": "2026-12-09",
       "exactReplayPassed": true,
       "callsConsumed": 593,
@@ -1131,6 +1271,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-10-block-26601638-shock-coverage.json",
       "journalSha256": "1cbcf9b2309676b2b62828b8178e1cf3425f3e070b6b7999d471a87ef7399a60",
+      "summaryDigest": "f34e46c465fbb98abf57dbfab5a8e9c74b589281ce8a77ab7b5a77ee1929fba7",
       "attestedAt": "2026-12-10",
       "exactReplayPassed": true,
       "callsConsumed": 602,
@@ -1139,6 +1280,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-11-block-26609164-shock-coverage.json",
       "journalSha256": "dd6c27073e1a97eb7f85ca52ec0af29c4d97bb5b9d74b5aaf965e13bd24bf488",
+      "summaryDigest": "c342b0d9c1fe0bbbfaf8450748577edfbc8c79c18222e3ee09bfab5243b593dc",
       "attestedAt": "2026-12-11",
       "exactReplayPassed": true,
       "callsConsumed": 602,
@@ -1147,6 +1289,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-12-block-26615996-shock-coverage.json",
       "journalSha256": "c76ac6b0f9e81770883f06a812a21cbad69127f77f4adfb2462b7809fdd6ffe4",
+      "summaryDigest": "9a76dfd0c2b63dfae1c669b84f599232d70a72fc6b2648f0b351e16ebed66142",
       "attestedAt": "2026-12-12",
       "exactReplayPassed": true,
       "callsConsumed": 605,
@@ -1155,6 +1298,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-13-block-26623016-shock-coverage.json",
       "journalSha256": "323f201293533f9da18fe88c9fb234b920c0a015dde88372040f0d7a47217cb9",
+      "summaryDigest": "c50d03ce191af6ba8dd30123851cd981501874af02170c24d14c53435e4425bb",
       "attestedAt": "2026-12-13",
       "exactReplayPassed": true,
       "callsConsumed": 605,
@@ -1163,6 +1307,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-14-block-26630675-shock-coverage.json",
       "journalSha256": "61366dcef2e2f31c0ad398d09bbb5f622b418e034177ed2c0c15485e0a84a77c",
+      "summaryDigest": "3137c996936a7a96defad6df44127c51c835afbf12e58e4c1ea3fd509d6a51db",
       "attestedAt": "2026-12-14",
       "exactReplayPassed": true,
       "callsConsumed": 611,
@@ -1171,6 +1316,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-15-block-26639010-shock-coverage.json",
       "journalSha256": "4e0c56afa040f73f93a6a4dfd0268d8b6e1f8c1ed6e3b31ce848039eb433ce5a",
+      "summaryDigest": "0616673a9f6493bb649ebd36e6e01460d1c6c42965e8c163ca8020adee7090bb",
       "attestedAt": "2026-12-15",
       "exactReplayPassed": true,
       "callsConsumed": 617,
@@ -1179,6 +1325,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-16-block-26643511-shock-coverage.json",
       "journalSha256": "24c92f994cec9f1f7e60f930e8d4f86fd305cf11e0b610aa341e932a5047c1a1",
+      "summaryDigest": "b5270f30968d79659c1b3efbf0c05378cad57d185f987befff850d845ea4861a",
       "attestedAt": "2026-12-16",
       "exactReplayPassed": true,
       "callsConsumed": 617,
@@ -1187,6 +1334,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-17-block-26649378-shock-coverage.json",
       "journalSha256": "ea6baf13a63d0399f58cb454cb65a2c05fcccaed5779cade9b88380360a009cc",
+      "summaryDigest": "357068ddeed8a11d48299dd1d6bd3c8e3121fba53c73df18721b83ff7c1d052b",
       "attestedAt": "2026-12-17",
       "exactReplayPassed": true,
       "callsConsumed": 611,
@@ -1195,6 +1343,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-19-block-26663473-shock-coverage.json",
       "journalSha256": "24862dfaf97cb64f98ca71b313ba2ed5d4fcdd93eb84be35032a0d5a9f475405",
+      "summaryDigest": "c5371f21513989d42c358dce27991d3863d70364f129a0e3a5ee7d32b66f2fd1",
       "attestedAt": "2026-12-19",
       "exactReplayPassed": true,
       "callsConsumed": 611,
@@ -1203,6 +1352,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-20-block-26670686-shock-coverage.json",
       "journalSha256": "bc8e5ff567b6f2a0ebe79152b29b54ebb435dc4ef1dc61cbd6efdb5f61e01112",
+      "summaryDigest": "92987c15c1dc686290b66447bf114039efcc5aa10996c16a99e8507226f96e2e",
       "attestedAt": "2026-12-20",
       "exactReplayPassed": true,
       "callsConsumed": 620,
@@ -1211,6 +1361,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-21-block-26678299-shock-coverage.json",
       "journalSha256": "c8492c1aab81d272b79913ed7daff7edf111c49e83fcf9057c69a9619f4d514f",
+      "summaryDigest": "9e3d65f4220751944cfa81c2bdda3236a8bbeea65cc1aad4bacb6e78915edb09",
       "attestedAt": "2026-12-21",
       "exactReplayPassed": true,
       "callsConsumed": 629,
@@ -1219,6 +1370,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2021-05-19-block-12464949-shock-coverage.json",
       "journalSha256": "57c4df5ebea77928fabce5ce262ce8a1097e7562e0b70490a823793311328089",
+      "summaryDigest": "1aba5783c243a82419817a22574c0ef6b84ea4d0ad1604582deeb04413685404",
       "attestedAt": "2026-07-20",
       "exactReplayPassed": true,
       "callsConsumed": 2770,
@@ -1227,6 +1379,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2022-01-19-block-14039102-shock-coverage.json",
       "journalSha256": "8069ebeb9afa3e3fef9b1bb77249f6cce6813de4cee0b6927ddc66aaaa447e8e",
+      "summaryDigest": "a006d19bad34667ae13e9da1e2828051d44cd79254ad80c785911b171bd05d80",
       "attestedAt": "2026-07-20",
       "exactReplayPassed": true,
       "callsConsumed": 3559,
@@ -1235,6 +1388,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2022-06-18-block-14986729-shock-coverage.json",
       "journalSha256": "61be3ee0859b67571afe0b4edffb16fb4ef8a6f08d793364d4ae2236defd737b",
+      "summaryDigest": "52e2622ab4445596cceb5383da3efc5c7124a334ce9c6bc6a59726ddbb55ac38",
       "attestedAt": "2026-07-20",
       "exactReplayPassed": true,
       "callsConsumed": 1507,
@@ -1243,6 +1397,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-07-16-block-25546976-shock-coverage.json",
       "journalSha256": "82bc042b7276ab49adba285117d171baf63cb0de85759eaffdb33d437eb8612d",
+      "summaryDigest": "e4da020061174a821744882c82073e7474547007b11f26db3e63bb1214ecab19",
       "attestedAt": "2026-07-20",
       "exactReplayPassed": true,
       "callsConsumed": 265,
@@ -1251,6 +1406,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-07-17-block-25551407-shock-coverage.json",
       "journalSha256": "1743d17ab7921f5711926ae4c0eeac9cb25dbbade7f69ea6318aca5eb8e5ffca",
+      "summaryDigest": "d93b43ed8045608111ccfd485b72409c0e1e899f895ab0879b3856dd5c4fcd3d",
       "attestedAt": "2026-07-20",
       "exactReplayPassed": true,
       "callsConsumed": 265,
@@ -1259,6 +1415,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-07-20-block-25573021-shock-coverage.json",
       "journalSha256": "f6e8ff87c6ec7afa15100553cea5b9a24372951d8e4c164c2b2b72561bc9a6b6",
+      "summaryDigest": "0f8599ec9db0a9856b5cebebbc24ecb2bbdf33bae64791128cd26571047f9612",
       "attestedAt": "2026-07-20",
       "exactReplayPassed": true,
       "callsConsumed": 268,
@@ -1267,6 +1424,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-07-23-block-25593509-shock-coverage.json",
       "journalSha256": "aeeadc22ec7e4d7eb5045f0b2a5a8df526490a1b62ed5c719aed17e8e80d0cae",
+      "summaryDigest": "5f2b26798b2771470456b3b9db6eb6a192e2423ad343f6a5c3c19e06c9685a06",
       "attestedAt": "2026-07-23",
       "exactReplayPassed": true,
       "callsConsumed": 265,
@@ -1275,6 +1433,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-07-25-block-25607795-shock-coverage.json",
       "journalSha256": "d13c0e8bbcaf7def910df0bf6efd6d339cff8ce9c0625c4537270d96aa75274a",
+      "summaryDigest": "f2366dbf387149d07148ebc23d231561fe0d17959b8e73cd1ac1f1ee4a395b02",
       "attestedAt": "2026-07-25",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1283,6 +1442,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-07-27-block-25622381-shock-coverage.json",
       "journalSha256": "bbbbe09b2a54efff8c2c7ce7f08ea052156b5f921ca085a71800f13101b9fbe8",
+      "summaryDigest": "d3247e0aa0ca3688ca2cebd45098b0ab739944f851bd1392f4aa1fe2cc190283",
       "attestedAt": "2026-07-27",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1291,6 +1451,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-07-29-block-25636564-shock-coverage.json",
       "journalSha256": "a9db69d429c00661eb774232d42be350cc55eab835ff2db97ccd2a6f3a3e7f75",
+      "summaryDigest": "39267e79277b4801442c5ac63769102d09f19a24ecb9e4ff50729e83b85d3d99",
       "attestedAt": "2026-07-29",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1299,6 +1460,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-07-31-block-25650978-shock-coverage.json",
       "journalSha256": "8b602e285868ffd2f4ae8deb44298f6c9d5f7686d21389a89cad37ebda8b1e44",
+      "summaryDigest": "61f73b7c84aa5cd1a11c0b7021555a921d2aa79b6b7fb3dff428b963ae6d25d3",
       "attestedAt": "2026-07-31",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1307,6 +1469,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-01-block-25658095-shock-coverage.json",
       "journalSha256": "9a907e767327a4f718169f06dd5829c0e722ed7b2892566829c87e83b9235601",
+      "summaryDigest": "cb7418aeda83c004e3c3df7eb96b06b43c2b2d1af3a0e4d72da8ecd1632a7d31",
       "attestedAt": "2026-08-01",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1315,6 +1478,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-03-block-25672602-shock-coverage.json",
       "journalSha256": "d3f54d3bea26bc0118362a4eb1dcb98c624a05ab9da5db670bd5c06baf0ebf8a",
+      "summaryDigest": "1addae9964853ad5bb0f719146467b6d13d4ee75548c35d8b0ed24eb0407fa05",
       "attestedAt": "2026-08-03",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1323,6 +1487,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-05-block-25686772-shock-coverage.json",
       "journalSha256": "f2dcb5b29ebd212b3a2ac77ef50836b21130b4defe6a4eef3ce451816836ebe0",
+      "summaryDigest": "7f1bc49fcb134acabd7bad7f6e79f78a928d9cd98bd6141c47ec0db5eecf590b",
       "attestedAt": "2026-08-05",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1331,6 +1496,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-07-block-25700878-shock-coverage.json",
       "journalSha256": "1fdf711158621a61f2a9dc14fd8b12f7278856a04bb47d26112b9446d6025746",
+      "summaryDigest": "df5279000d5cc44e43fa40e59fb06ddea9c8704782d7de229bc294d948855676",
       "attestedAt": "2026-08-07",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1339,6 +1505,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-09-block-25715050-shock-coverage.json",
       "journalSha256": "c3c957a7728319254a3cc4d85392de74920fd31d37fc94f7138b4bccb21973da",
+      "summaryDigest": "dadc5606f107a936f066cfd113707972622f927c964c67feb42a2693f8d5f8c5",
       "attestedAt": "2026-08-09",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1347,6 +1514,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-11-block-25729422-shock-coverage.json",
       "journalSha256": "bf1f786377b92491e82bbfa163a050cce0992f7631193210981725ca34063699",
+      "summaryDigest": "90a59033537628faaf389844fda139a86afc8f27de103cd14da83bf616c99147",
       "attestedAt": "2026-08-11",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1355,6 +1523,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-13-block-25743883-shock-coverage.json",
       "journalSha256": "02f6c74552e1d7fb6b7fad6bc3c83e2114812601b84794f4d9e3dc6e96bbfc1c",
+      "summaryDigest": "83bc6a56685cca899e452125a8e922a15beee28de908d97a7a278c57e2f353d5",
       "attestedAt": "2026-08-13",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1363,6 +1532,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-15-block-25757885-shock-coverage.json",
       "journalSha256": "196c7c4ceaacc4735d3eb049883be0cba65d036de3d9432879cc8c9c44c7185f",
+      "summaryDigest": "e91ed0f1027d1dbff05df95612786d006f6549f675c875b5e6834ef5d2591858",
       "attestedAt": "2026-08-15",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1371,6 +1541,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-17-block-25772302-shock-coverage.json",
       "journalSha256": "6e08da5570d00d5014ac729488f805c47b55cf66e968aa7a39e69247b7cd4e1a",
+      "summaryDigest": "5270a024395b880a4b34dac41ad857e0c5d20584f68a484f3b0d475e8ac9ea64",
       "attestedAt": "2026-08-17",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1379,6 +1550,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-19-block-25786625-shock-coverage.json",
       "journalSha256": "490047d9456841faf4133ced58bc1fb982f20e93370073c05ad697a9011b693f",
+      "summaryDigest": "3c8fc53b8c17baf6a6130a3ccd15629ef323a2df12202b5e8de247e3225ebf8f",
       "attestedAt": "2026-08-19",
       "exactReplayPassed": true,
       "callsConsumed": 262,
@@ -1387,6 +1559,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-21-block-25801008-shock-coverage.json",
       "journalSha256": "9031351def76d58bd53fff24bd3db284af3bde4f8527df481b2629d687039de5",
+      "summaryDigest": "63d0b307d84cb3834fc5f44ab70bee530468e02d03fe9be566c1f5ca52b3cb41",
       "attestedAt": "2026-08-21",
       "exactReplayPassed": true,
       "callsConsumed": 250,
@@ -1395,6 +1568,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-23-block-25815355-shock-coverage.json",
       "journalSha256": "81f356d6e2c80551a3109f7c8061553840bcf70c1388c87de38f8304236fc260",
+      "summaryDigest": "09d835e9d3119768951671d2d6f52180ae6f291b2b09f790ed1ebdbee3463129",
       "attestedAt": "2026-08-23",
       "exactReplayPassed": true,
       "callsConsumed": 250,
@@ -1403,6 +1577,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-25-block-25829713-shock-coverage.json",
       "journalSha256": "7549966c7f72eed7a909742c20641c1e4157ce5a0b32285681e64b61f8097c77",
+      "summaryDigest": "c15423057eeccdebd5275ebbb2a42d53ed5f3f35d74d1b4f6528ed3423aa96a2",
       "attestedAt": "2026-08-25",
       "exactReplayPassed": true,
       "callsConsumed": 250,
@@ -1411,6 +1586,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-27-block-25847123-shock-coverage.json",
       "journalSha256": "a13077feec5501547c8bc1233fa0cf770fce5c43b76d0fda24c29232264c6808",
+      "summaryDigest": "685d1ff9defc4ef26f528652c2c5a3e31bca72d22e2f4919079310e12952d3be",
       "attestedAt": "2026-08-27",
       "exactReplayPassed": true,
       "callsConsumed": 250,
@@ -1419,6 +1595,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-29-block-25860230-shock-coverage.json",
       "journalSha256": "aaa7fea4e4c3c00288707a2a896dea5c3fc9689e7604d9a81a56c10eafb27994",
+      "summaryDigest": "6a0e87749783d3dcab1f14a8d08bdfd33101ebcbeab085166d872433f9265206",
       "attestedAt": "2026-08-29",
       "exactReplayPassed": true,
       "callsConsumed": 250,
@@ -1427,6 +1604,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-08-31-block-25874454-shock-coverage.json",
       "journalSha256": "0f03c44a620080440a95e73ba8d1222ffcc8b18089474d2b715427caf35c8508",
+      "summaryDigest": "8cd507414275b48f9723d402fb92c8b03d00e44284367e6957a69c9b1b136516",
       "attestedAt": "2026-08-31",
       "exactReplayPassed": true,
       "callsConsumed": 250,
@@ -1435,6 +1613,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-01-block-25881271-shock-coverage.json",
       "journalSha256": "59be2b2ffca3ef56d18264a90a75696431dc0dea216f6383bf49c2e4122cd08a",
+      "summaryDigest": "e8134afc5816598712fb1aa80f9d1ca44efe0f67ad15d2e5e7cd79036a9b1b87",
       "attestedAt": "2026-09-01",
       "exactReplayPassed": true,
       "callsConsumed": 250,
@@ -1443,6 +1622,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-03-block-25895460-shock-coverage.json",
       "journalSha256": "c7fce583e57e0bca69370d993af498d91b2a595d4a3c4a806746008530cd87dd",
+      "summaryDigest": "8aa5ae3c7ec76d863ae8724784777f31f03152860b4d7babab99a4a7fdd747eb",
       "attestedAt": "2026-09-03",
       "exactReplayPassed": true,
       "callsConsumed": 250,
@@ -1451,6 +1631,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-11-block-25953096-shock-coverage.json",
       "journalSha256": "52471c8bd25aedaef24169d729c2d0740d2c1e962e948ccf583038b59389cd2d",
+      "summaryDigest": "f3393fa68ee091fd9d5f17f2b7e4326c2830a6aa302401302a2ed2bafba01f4d",
       "attestedAt": "2026-09-11",
       "exactReplayPassed": true,
       "callsConsumed": 244,
@@ -1459,6 +1640,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-13-block-25967255-shock-coverage.json",
       "journalSha256": "09338119e1b18c9c1d46be3f920de47a0f5ebb9afd759a33d5ef3163e51a9834",
+      "summaryDigest": "d41807af8cb4f6c9641a0b798bb9f715caa096d469f0676d499eb76ceb0c7e35",
       "attestedAt": "2026-09-13",
       "exactReplayPassed": true,
       "callsConsumed": 241,
@@ -1467,6 +1649,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-15-block-25981739-shock-coverage.json",
       "journalSha256": "6014e2bc6a6d590a6f54e0d060e58cbecf55957eb4845f9197f03026da5516f1",
+      "summaryDigest": "ca1d9ad34487c8b1fe769fc175ae7dbcd602c0fb958eb46f067641bed549c674",
       "attestedAt": "2026-09-15",
       "exactReplayPassed": true,
       "callsConsumed": 241,
@@ -1475,6 +1658,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-17-block-25996052-shock-coverage.json",
       "journalSha256": "bff020efc1f7c7addb6985390c167f877c5bfa2c36ff853d9e836db630f9062c",
+      "summaryDigest": "3ff8c6b15abe82469ba6f4a093e83f73f4ed5e1a63af5da0cf1afb0dade4888f",
       "attestedAt": "2026-09-17",
       "exactReplayPassed": true,
       "callsConsumed": 238,
@@ -1483,6 +1667,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-19-block-26010243-shock-coverage.json",
       "journalSha256": "4769e41db01677658b9582d9f09ceaad82abe959c362f13730b5b0e7abc8259d",
+      "summaryDigest": "4d3c6308aab709524f51eb775b256ba2416f2fd401d0d6960e750f50399a0c17",
       "attestedAt": "2026-09-19",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1491,6 +1676,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-21-block-26024861-shock-coverage.json",
       "journalSha256": "d7d17eee222494ebe0ef4849b5d7f9bfe152093fc79ca5dc7357ab776ccf34bf",
+      "summaryDigest": "ed868c1a802a8a59a219c2c8fa2dd32e52b916cd24d1b5f0f1de61f88a242420",
       "attestedAt": "2026-09-21",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1499,6 +1685,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-23-block-26039023-shock-coverage.json",
       "journalSha256": "907ea183bf9e16be2d1a4baf6048397af06ddcebd0443efa695279304f6f3ee6",
+      "summaryDigest": "8fe4593f632e463c566334179b74f33397c2cb354231b1ba8869ed22b4330e73",
       "attestedAt": "2026-09-23",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1507,6 +1694,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-25-block-26053371-shock-coverage.json",
       "journalSha256": "cba1c7e956dbc22a1109b0f9be607e067c01fcd34a45749e6c32876ea2cef4a9",
+      "summaryDigest": "2bafc5f05f949bb24f16a6ddfd49b6c6fbfea43aeedc3894a9bc759b9113a667",
       "attestedAt": "2026-09-25",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1515,6 +1703,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-27-block-26067825-shock-coverage.json",
       "journalSha256": "e0fd590c125d8394aa5e8154fc5c26eed3bf76585625f3a91802d465ca0eada2",
+      "summaryDigest": "51b73aa01d8b186f35b502252a3e2406f7f9702684d40a7f657508b3f8d8ab73",
       "attestedAt": "2026-09-27",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1523,6 +1712,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-09-29-block-26082345-shock-coverage.json",
       "journalSha256": "4a6d230e3744b8cbec56a1354853c78bcc4c8862eb7f3848387a9f5f0e070e5b",
+      "summaryDigest": "00af9ffc73a58c1fade7e7481e8b9de5afbcc809f019504fe0a6e7b4a6b6cae1",
       "attestedAt": "2026-09-29",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1531,6 +1721,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-01-block-26096787-shock-coverage.json",
       "journalSha256": "7e5280e133e514a682257a2d5328ea7eaf0a814941680f5a90d91cfb6528b6f8",
+      "summaryDigest": "e701cc4b7cefdc5e9b3a6967d99c0b00eff6d7be4d7b1810f08a768bd8f24561",
       "attestedAt": "2026-10-01",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1539,6 +1730,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-03-block-26110811-shock-coverage.json",
       "journalSha256": "65669d924b530b943edd6e819ceb72c15b4c3fd6f5d2b07c3172e1209e94894c",
+      "summaryDigest": "4767e289d6a152a0bbc75664282c8d432a4a7df1d679ff12e8ef971299772652",
       "attestedAt": "2026-10-03",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1547,6 +1739,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-05-block-26125584-shock-coverage.json",
       "journalSha256": "3a140d85744e01a6c4bb45bf21fb32829881d0b3c8ff527ad093598ea23d7bb0",
+      "summaryDigest": "578059a9c6d08d9c87c79314eeb30b28f69974948c707d589ebd36910c8f1550",
       "attestedAt": "2026-10-05",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1555,6 +1748,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-07-block-26139859-shock-coverage.json",
       "journalSha256": "cda6d0b3cbfc47c5a7d26c8cf22105570f7e25c77046765e116c7e02c8b131da",
+      "summaryDigest": "0ad301f0519db6ff93c2714d7909127aefc18b813cbb3b06753078426cc73ffb",
       "attestedAt": "2026-10-07",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1563,6 +1757,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-09-block-26154298-shock-coverage.json",
       "journalSha256": "360b20098400ed5eea880ea805a59a7d279685cdde635173e94cceabfb454a8a",
+      "summaryDigest": "5cf552aca367ce091503cb48d0dd8ba23f919348e2a0fb7c20dd945b52b0ea8e",
       "attestedAt": "2026-10-09",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1571,6 +1766,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-11-block-26168494-shock-coverage.json",
       "journalSha256": "1bd13a8f11d44532dc7323304b442a14e4a049554b0a11fe80d2538218d7b626",
+      "summaryDigest": "5d946b3a4b4d78aa889c6275c41de86c0c51c5cfb777b372fc11c346c65229b0",
       "attestedAt": "2026-10-11",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1579,6 +1775,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-13-block-26183079-shock-coverage.json",
       "journalSha256": "ef123a72be26d5d52f3b4804db643d219b174348d80607145e1c84dcdfd4b87a",
+      "summaryDigest": "9512b941c44c2d28c491624f10a520de010ee25bddc5c451f31100b37e460d02",
       "attestedAt": "2026-10-13",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1587,6 +1784,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-15-block-26196659-shock-coverage.json",
       "journalSha256": "a4b72e167c1a1b37790d959f7232440ae1d800ea981d455aabb434fd00b5b978",
+      "summaryDigest": "fbf3e39994374463c925cfe1a9cc0e4fbd19a8b7c2464d28ee1b3ede604a9335",
       "attestedAt": "2026-10-15",
       "exactReplayPassed": true,
       "callsConsumed": 235,
@@ -1595,6 +1793,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-19-block-26225592-shock-coverage.json",
       "journalSha256": "2c79ff654a4c0a4b687da18ebb5e0b423b174134002ee3011ab82286443aeb98",
+      "summaryDigest": "ff861fa36638f7b3eb132ce35a81d5bfca596fcad8c18bf174437d1e0865aa75",
       "attestedAt": "2026-10-19",
       "exactReplayPassed": true,
       "callsConsumed": 232,
@@ -1603,6 +1802,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-21-block-26239813-shock-coverage.json",
       "journalSha256": "3d51a2c0b5a4f79f03652efaa4e9b2f3f0073b1eee81ec37cc949180a2a969a0",
+      "summaryDigest": "c4673b2791c30ef10f50ab601224086d8255189618288ca5dc2dbd9bf3a0fe7e",
       "attestedAt": "2026-10-21",
       "exactReplayPassed": true,
       "callsConsumed": 229,
@@ -1611,6 +1811,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-23-block-26254166-shock-coverage.json",
       "journalSha256": "dce33f91465e9620f4ce6c3d894d09b5f509a98b755ce0544d6ba178ab80bea5",
+      "summaryDigest": "1d532381d145770b94bbfe04667e6aee39b99cf75e1a680e46e7463111582e43",
       "attestedAt": "2026-10-23",
       "exactReplayPassed": true,
       "callsConsumed": 229,
@@ -1619,6 +1820,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-25-block-26268499-shock-coverage.json",
       "journalSha256": "ad0851ee61a7745cf6f86bc8c011d7747b2633ca6228f9d728ed44c5d4dd9948",
+      "summaryDigest": "ad0a358a414e776bedc7f2140db339d8de1483ee8b5ee5748b959b16d58d3e47",
       "attestedAt": "2026-10-25",
       "exactReplayPassed": true,
       "callsConsumed": 229,
@@ -1627,6 +1829,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-27-block-26283011-shock-coverage.json",
       "journalSha256": "e92c3ffb8286655af986252b9a248fcac122f707be61a80c312809650963073c",
+      "summaryDigest": "e2f8d1e48d65b09943a0a1433abce3322ffd20441ca8e1189e13c8618d139217",
       "attestedAt": "2026-10-27",
       "exactReplayPassed": true,
       "callsConsumed": 229,
@@ -1635,6 +1838,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-28-block-26290416-shock-coverage.json",
       "journalSha256": "d2ff5eb89aee3cc503827d2d2654f815381d94ebca6b095d2e90a8522ebf0157",
+      "summaryDigest": "7d98bc675390f358791f79edcc15699a4b2171b02b26e40ce9982d682d4dc8d7",
       "attestedAt": "2026-10-28",
       "exactReplayPassed": true,
       "callsConsumed": 229,
@@ -1643,6 +1847,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-30-block-26304890-shock-coverage.json",
       "journalSha256": "a5ba73c2332d6e482aca123a16e93795d60101efd13f2aeb6baa53d6e4eee9c9",
+      "summaryDigest": "beaa6a15bdb826358de89210709aad8955171617d4cbbbbfa9f3873bd44ba3ce",
       "attestedAt": "2026-10-30",
       "exactReplayPassed": true,
       "callsConsumed": 208,
@@ -1651,6 +1856,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-10-31-block-26311905-shock-coverage.json",
       "journalSha256": "bbd6fb84d205e6109d1c9bb35e254f75385c9ff8acb9ae0a942447f97e728838",
+      "summaryDigest": "f95af7885600ad27b1b79a35e2653cb61bb0de30ba367d46016acb556a465e0b",
       "attestedAt": "2026-10-31",
       "exactReplayPassed": true,
       "callsConsumed": 208,
@@ -1659,6 +1865,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-01-block-26319335-shock-coverage.json",
       "journalSha256": "0fe4daebe1012dd32af4cc97f793207e9922ce668334922ed5b3ec7817d690d0",
+      "summaryDigest": "8d829893cf5b2b366d8ec613c41d76f0d52a78df123ab41a80739508aa1658f1",
       "attestedAt": "2026-11-01",
       "exactReplayPassed": true,
       "callsConsumed": 208,
@@ -1667,6 +1874,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-02-block-26326766-shock-coverage.json",
       "journalSha256": "e722b664abb22da762c64916b3ee358b111a8035bd242a1093883db2eb629f4a",
+      "summaryDigest": "6e2d9ca3eb1e217e52f057095160839a179c3d21a9c85e6dc7e831b46ee3a467",
       "attestedAt": "2026-11-02",
       "exactReplayPassed": true,
       "callsConsumed": 208,
@@ -1675,6 +1883,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-03-block-26333848-shock-coverage.json",
       "journalSha256": "79d1904f551c084adf328f037a5f9e63fd82142c611698125289c2896ba3592d",
+      "summaryDigest": "613118a6795573352029cf413f31e58340fe717532343f1afa4d4b7f64bf49cf",
       "attestedAt": "2026-11-03",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1683,6 +1892,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-04-block-26341087-shock-coverage.json",
       "journalSha256": "fdf2d33defb84f53ffe2a1c47ea9cc221120b9635e53be884b4c7687b2d6ec29",
+      "summaryDigest": "da15f562e60694cea9b21554caaa83ddf17d378fa191c17b7fee9ed642b841ae",
       "attestedAt": "2026-11-04",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1691,6 +1901,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-05-block-26348270-shock-coverage.json",
       "journalSha256": "12ee9b5e572a5e8e507d1d41025de67fa25536e74ed561d7381086f7416950ed",
+      "summaryDigest": "598b706d7e6b23abf17b6483275d7dda8dd2eb271e116087283d8c9401b49780",
       "attestedAt": "2026-11-05",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -1699,6 +1910,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-07-block-26362358-shock-coverage.json",
       "journalSha256": "5982f157c062506d7543c8631eb1d0923f9fe77ec1f693c65eb1b33e1a7c3926",
+      "summaryDigest": "53846bc8af05ebe9acef3b1fee6d5938e008d32a0d6eeb1371f75e4030d3a975",
       "attestedAt": "2026-11-07",
       "exactReplayPassed": true,
       "callsConsumed": 220,
@@ -1707,6 +1919,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-08-block-26369567-shock-coverage.json",
       "journalSha256": "ca773c80525df9c8d5bca5d6fceddc704e86ae4b071bb81fe74faa5dcb74ec0c",
+      "summaryDigest": "3b6e6b1989c037b7287e2b5aa10b1c395b72387329fc31f17befc76142825ef0",
       "attestedAt": "2026-11-08",
       "exactReplayPassed": true,
       "callsConsumed": 220,
@@ -1715,6 +1928,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-09-block-26377132-shock-coverage.json",
       "journalSha256": "fba5aadd8ed16ed199a8b39abae5113ff7476b9a6c6c8d0a697d2b4e837e73bf",
+      "summaryDigest": "92208236f390e7fb2bb07bb5990d82e1d646987a9b155ec88a81fba278324900",
       "attestedAt": "2026-11-09",
       "exactReplayPassed": true,
       "callsConsumed": 220,
@@ -1723,6 +1937,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-11-block-26391285-shock-coverage.json",
       "journalSha256": "8c59c878ec8a0de9f2c22c8df4a392970a1298763b8e51fc3fa97664d5ee4bea",
+      "summaryDigest": "18bdde60c6074e18872f56057ced68e8da9ab0b7be1d873c0a22ebc40732ebed",
       "attestedAt": "2026-11-11",
       "exactReplayPassed": true,
       "callsConsumed": 220,
@@ -1731,6 +1946,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-12-block-26398593-shock-coverage.json",
       "journalSha256": "3d67bdaeaa7e456a49b88bdbb4eab44b7c18eb56f3715f400851c8c52347d9af",
+      "summaryDigest": "972826e468adb0a606e48c5e25f54fba620b5a6c242c10af0674755847acdd74",
       "attestedAt": "2026-11-12",
       "exactReplayPassed": true,
       "callsConsumed": 220,
@@ -1739,6 +1955,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-13-block-26405680-shock-coverage.json",
       "journalSha256": "a8df252444678765d36299c474ebdaff6df33c3fb7b94b1e7e8cff91f84b7765",
+      "summaryDigest": "329ccc673a8c3c20fa37940c6021f67b8c8acf93a338c8369db990520e095b42",
       "attestedAt": "2026-11-13",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -1747,6 +1964,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-14-block-26412669-shock-coverage.json",
       "journalSha256": "38a600753cec7858b55d071c310bcc5364bfaffc8e9a73dd69f9670c5e41d29e",
+      "summaryDigest": "ee2b21b5051ad67226b541cc9e5d6c6a9bda35a591b008d6d32a2c529be82fda",
       "attestedAt": "2026-11-14",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -1755,6 +1973,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-15-block-26420009-shock-coverage.json",
       "journalSha256": "7720f2ac40e10a5287ae9c5e7a23844997a12c153dd655c6774ffd36a871015b",
+      "summaryDigest": "80fc9bef7aeff49ac5c7253b44a71cfb1b847bcccce6ec8ea345a5014eb9bc6a",
       "attestedAt": "2026-11-15",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -1763,6 +1982,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-17-block-26434658-shock-coverage.json",
       "journalSha256": "a5dc14adbb78ff96aabc9d48ea8e5a445262a00afcc1e6500bc0384097baee9f",
+      "summaryDigest": "cfa75b5dca90f446eba2e2b908045184d3f6f95f8f17994a93c3f9c9fcfaa306",
       "attestedAt": "2026-11-17",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1771,6 +1991,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-18-block-26441773-shock-coverage.json",
       "journalSha256": "9863167e37732b73067dddc4899b557399931ac2e54d14efd3c1844baf2dc1b2",
+      "summaryDigest": "bf78c6510a6bf78ef88ea00d06dec5688ac6db79598106b6c9c2a823f69a88d0",
       "attestedAt": "2026-11-18",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1779,6 +2000,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-19-block-26448923-shock-coverage.json",
       "journalSha256": "87923b178839816e8838a94e214d6712499937f9da19f5cb5042d691b75e6b32",
+      "summaryDigest": "b0e7f18fc06f38f32f0a131bc364f2ab9abe9022f28ef23209f4af6357a2b3a4",
       "attestedAt": "2026-11-19",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1787,6 +2009,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-20-block-26456136-shock-coverage.json",
       "journalSha256": "6e04e292d55207f39f5ea92d7b2d96c2102c67292a3cfafc5271e9644f2f38df",
+      "summaryDigest": "29fcb83cc347830db3480a5fd4fb0e212920827205548887dfe58195e1c9cf5b",
       "attestedAt": "2026-11-20",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1795,6 +2018,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-21-block-26463181-shock-coverage.json",
       "journalSha256": "3774549c404da7154ee63e65dc47080cf2a31984248f8d53c09bd059ab984221",
+      "summaryDigest": "394cf262666209d5c125b58f56b41312abfda9f7a94024e4a1d236965381c3ef",
       "attestedAt": "2026-11-21",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1803,6 +2027,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-22-block-26470421-shock-coverage.json",
       "journalSha256": "dd57ad8db6eea8345f3bc43a2dabd7f796d1b5439db1067aacec071d85a95d99",
+      "summaryDigest": "b85da19be8d2ad5a690ff325d98dbb83d1b94e0efb7f7235d6695332cdf69d1b",
       "attestedAt": "2026-11-22",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1811,6 +2036,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-24-block-26485484-shock-coverage.json",
       "journalSha256": "9c1aa80cdda34f72fd1bb04e4ac3ba7a146e231300764d3424367c2696f33a29",
+      "summaryDigest": "a3081b4bd03246a793863db894aaa84824f22663deacccf6e7922d88db31c8f0",
       "attestedAt": "2026-11-24",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -1819,6 +2045,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-25-block-26492408-shock-coverage.json",
       "journalSha256": "bfd1255a8fc48acac1fae851fd0009bad9a7afe2ae0cb25cb9d54ac057c12673",
+      "summaryDigest": "c64e912b9080b51a770ccd64a8b4ded743cb5ff6493534330293eaaa029df1da",
       "attestedAt": "2026-11-25",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -1827,6 +2054,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-26-block-26499490-shock-coverage.json",
       "journalSha256": "218cd1e0e76378c803e9dd51c6e8a0aaef71d944f53e2849c699af68a6a5768d",
+      "summaryDigest": "2b09cfbf184fcaa76e322b654659e51cfbb1ce2e39f094c41890a36a6add8e1a",
       "attestedAt": "2026-11-26",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -1835,6 +2063,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-27-block-26506658-shock-coverage.json",
       "journalSha256": "f805c3d1cf55509cc33a3458b3c5a4ec9d0840771cf32e63c5e2f2c40c57fcf7",
+      "summaryDigest": "73cac5750371f71e0e52df07ebea385f4d5957366c3b668b0a45e91afb523f2f",
       "attestedAt": "2026-11-27",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -1843,6 +2072,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-28-block-26513589-shock-coverage.json",
       "journalSha256": "40df7782a70639cb49514298defb3136a4a3c4c6be3a7f5f3d22e10c748d89e4",
+      "summaryDigest": "8ba32ee19a3a0e9c0d3db7e74a772de302b653c4e06fcd9b88419a43bae51c68",
       "attestedAt": "2026-11-28",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -1851,6 +2081,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-29-block-26520836-shock-coverage.json",
       "journalSha256": "aeff8f745b79410c26155170e82f681a84e561eebc7ce640720d13e36de63fa1",
+      "summaryDigest": "aa2e8fa4fe355cce297e7bdb4cb85d129c4161d804137c7b38ab051792529f4c",
       "attestedAt": "2026-11-29",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1859,6 +2090,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-11-30-block-26528592-shock-coverage.json",
       "journalSha256": "04c3712ecc851e3cf47cbb7aca6c5825af44ed2ed0fa5f770b18d1c18b6d752b",
+      "summaryDigest": "848784e146bcbf2c230b94f53ee1c6a64d330fde0eb1749724a683578f9bc169",
       "attestedAt": "2026-11-30",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1867,6 +2099,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-01-block-26538024-shock-coverage.json",
       "journalSha256": "b45ba90a99166d80167e89a3802ea55c23524471388e97c0103ba33e8283f9b3",
+      "summaryDigest": "98693da46ee534da8a8d1f13918a8f2749b9432e5b06f0796369ba410b4d9110",
       "attestedAt": "2026-12-01",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1875,6 +2108,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-03-block-26546729-shock-coverage.json",
       "journalSha256": "181e034d263889af76c8a35b72aae2f5ae17ef6e14c6c0f5e4684861336e4e2d",
+      "summaryDigest": "229d7bb493936835c86042d66a9dfdef01d7aa11aa5abf9fd76276b51aad7f08",
       "attestedAt": "2026-12-03",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1883,6 +2117,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-04-block-26554424-shock-coverage.json",
       "journalSha256": "b6daafeab69e2c6740554cd4f5b850c54f5d41a629a8b925b2ba6b8d2b31a9ac",
+      "summaryDigest": "b717a87949b89d77d6bb02ead90da7e31af0c9ce81488bfd95fe4f6c9a798d2f",
       "attestedAt": "2026-12-04",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1891,6 +2126,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-05-block-26563931-shock-coverage.json",
       "journalSha256": "f6813ed569f28a4b2ef65abeb799e6527f30ee16ec825a82c915afc16734b9a3",
+      "summaryDigest": "f718ed2d86661c27dd008132efe8da1aa0c599378d4936660e85760859ab7eea",
       "attestedAt": "2026-12-05",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1899,6 +2135,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-06-block-26571112-shock-coverage.json",
       "journalSha256": "810dd45607d23bcd023cfc17a82ddc6ca162e09a532299d5e09fcaa7bcd15429",
+      "summaryDigest": "b7896eaec31b4ce459641ba0930d9c4e5fc1fe2a14b38346e2227b58c4b35696",
       "attestedAt": "2026-12-06",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1907,6 +2144,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-07-block-26578774-shock-coverage.json",
       "journalSha256": "ce955264bc510c3ecf42d861a2faf3fde171f485891951b107e0bf6785214bf2",
+      "summaryDigest": "573d3f5abd1fe235795fbe831d65afabee1138c9da13f421bb69782fedf95b24",
       "attestedAt": "2026-12-07",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1915,6 +2153,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-08-block-26586104-shock-coverage.json",
       "journalSha256": "3365ee507acc414025ea21a50bc754a952ddb7b999870a20c219cb03add5aad0",
+      "summaryDigest": "a8671f103b733962661c06ad9c492965ffe5eba5b72c9930e00ab085ebab6a2d",
       "attestedAt": "2026-12-08",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1923,6 +2162,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-09-block-26593980-shock-coverage.json",
       "journalSha256": "ac8440c0b68e47e0b903785fa60cfc00c05d86f5ecf99f2aede4e46bad94f287",
+      "summaryDigest": "13b21a7ad5e6ec68b6d2e3c7c5baaaf51bc5dee0f2d7b7c2e15c2bcbc42f5799",
       "attestedAt": "2026-12-09",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1931,6 +2171,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-10-block-26601638-shock-coverage.json",
       "journalSha256": "2ba900c3f93694c563b9dcbd08bb041b0f1e1cd551f68a1344bd40048cc54202",
+      "summaryDigest": "f843718b5acc165e54738a6dd5c4e6969402ee864eb41cd7a6769f2efeae7fdb",
       "attestedAt": "2026-12-10",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1939,6 +2180,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-11-block-26609164-shock-coverage.json",
       "journalSha256": "112567f74d04286018837894ae5ff3bff9a2770f61824de62043ff07cf17cf9d",
+      "summaryDigest": "0c9e248ac582b42dc6476326e85ba00967b6fa6e793a8e95ba60a61964ebaaff",
       "attestedAt": "2026-12-11",
       "exactReplayPassed": true,
       "callsConsumed": 211,
@@ -1947,6 +2189,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-12-block-26615996-shock-coverage.json",
       "journalSha256": "249281aa5b86c77aba7712c809340de496a2b77d22b88ccc7ae0fcc2b4f21ffd",
+      "summaryDigest": "84db1a33febb4123ab6fb87358dd5e0cf8fb6ac51430e53c9354424538c870db",
       "attestedAt": "2026-12-12",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1955,6 +2198,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-13-block-26623016-shock-coverage.json",
       "journalSha256": "732abda17530a29e8871afa3ea008aaf89ede72d2cb58e9e16bb7678ceff0446",
+      "summaryDigest": "979c1086d6e6eddbbe21e2c523694f26c658cc46cff5944f5571bdc43c9ff504",
       "attestedAt": "2026-12-13",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1963,6 +2207,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-14-block-26630675-shock-coverage.json",
       "journalSha256": "74ef725caf5243c44e143683a1bd281e110100af750ab31a9580e4b81383a6f5",
+      "summaryDigest": "9ba81e90acceda5f7a9f0e28e65b57a841df6d1083c9c7e347dacd85023bead3",
       "attestedAt": "2026-12-14",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1971,6 +2216,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-15-block-26639010-shock-coverage.json",
       "journalSha256": "2086550cfdb13ca4378294ea3fa2654b9d4bb764536a5800e4ebd2fa96f8b839",
+      "summaryDigest": "b820b7958be825699171a551aefdc15d857f02e9c2014aae99c59e83f40f3608",
       "attestedAt": "2026-12-15",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1979,6 +2225,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-16-block-26643511-shock-coverage.json",
       "journalSha256": "62f540784321f7dcbe109dd6a01f4a81f2bec89e62a9fadbc062b0584a34a545",
+      "summaryDigest": "ffd5b83044b788fd1943e1fe43f7ee538bac2ba88679331364001acb92c7bb65",
       "attestedAt": "2026-12-16",
       "exactReplayPassed": true,
       "callsConsumed": 214,
@@ -1987,6 +2234,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-17-block-26649378-shock-coverage.json",
       "journalSha256": "e6dd92d5454a2d29a5dfc0a462e3a6e2fcfc61258b75569ec3ce35ae7a670155",
+      "summaryDigest": "b8bf6d083bb29358add426df3386d4e1e98f2aa3fbfa33d7d2eeed75ea6b6128",
       "attestedAt": "2026-12-17",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -1995,6 +2243,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-19-block-26663473-shock-coverage.json",
       "journalSha256": "76ea66ef1b8eab06bb60da8674ccbe43738b4e85d6eb21fd6c40a5fb96d4c46a",
+      "summaryDigest": "9b1f11d431efe8aa8f5472b94e6563e054bbf9479863bf9effdc1d7bd7bd7957",
       "attestedAt": "2026-12-19",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -2003,6 +2252,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-20-block-26670686-shock-coverage.json",
       "journalSha256": "aa6b21516d8e37a23359f5a7f8d2f37b76fac236156cc4cc970ba201234b4403",
+      "summaryDigest": "6bdafb3a3e06520b5bbcbcaee4756afeb39bba71d63e94d02ca86fd1199ea2c7",
       "attestedAt": "2026-12-20",
       "exactReplayPassed": true,
       "callsConsumed": 217,
@@ -2011,6 +2261,7 @@
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-21-block-26678299-shock-coverage.json",
       "journalSha256": "dda12f6d0756b5788bd16a433653641a7a862ad4953ad7db785c7663134eadf8",
+      "summaryDigest": "4e4ab5f66f947ca3b51d2fb6a2fe97b0c4d27106abe43a93b1f6dd698311dadd",
       "attestedAt": "2026-12-21",
       "exactReplayPassed": true,
       "callsConsumed": 217,

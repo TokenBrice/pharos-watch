@@ -1,4 +1,4 @@
-import { linePattern, type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, linePattern, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "EUROP",
@@ -35,7 +35,7 @@ export const PROFILE: CompilerProfile = {
     { label: "favorable EUROP conclusion", pattern: /no matters to report/i },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
     { label: "EUROP circulation total", expected: "6840292.27", pattern: linePattern("EURØP in Circulation") },

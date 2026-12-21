@@ -51,6 +51,12 @@ describe("sync-depeg-events", () => {
   const missingManifest = () => Response.json({ reason: "ledger-manifest-unavailable" }, { status: 503 });
   const eursIncident = () => event({ id: 91041, stablecoinId: "eurs-stasis", symbol: "EURS", pegType: "peggedEUR", peakDeviationBps: -775 });
 
+  it("refuses to refresh an index with an unresolved slug", async () => {
+    const { args, indexPath } = depegSyncFixture();
+    writeFileSync(indexPath, JSON.stringify([{ ...event(), slug: "usdc-2026-05-15" }]));
+    await expectIntegrityFailure(args);
+  });
+
   it("uses an unverified traversal when the first page has no manifest", async () => {
     const { dataDir, args } = depegSyncFixture();
     const fetchMock = vi.fn(async (url: string) => new URL(url).searchParams.has("ledgerGeneration")

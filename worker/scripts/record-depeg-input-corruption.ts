@@ -4,7 +4,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { FROZEN_IDS } from "@shared/lib/stablecoins/registry";
-import { CliUsageError, parseStrictCliArgs, runCliEntrypoint } from "../../scripts/lib/cli-args.mjs";
+import { CliUsageError, runCliEntrypoint } from "../../scripts/lib/cli-args.mjs";
+import { parseDestructiveOperationArgs } from "./lib/destructive-operation-guard";
 import { decodeD1Envelopes } from "../../scripts/lib/remote-d1";
 import type { DdrRepairOperation } from "../src/lib/depeg-resolver-repair-store";
 import { createRemoteD1Client, sqlString } from "./lib/remote-d1";
@@ -27,21 +28,25 @@ const inputSchema = z.object({
 export type InputCorruptionPlanInput = z.infer<typeof inputSchema>;
 
 export function parseInputCorruptionArgs(argv: string[]) {
-  const { values } = parseStrictCliArgs(argv, { options: {
-    apply: { type: "boolean", default: false }, remote: { type: "boolean", default: false },
-    "event-id": { type: "string" },
-    "prediction-id": { type: "string" }, "stablecoin-id": { type: "string" },
-    "incident-key": { type: "string" }, "reviewed-evidence": { type: "string" },
-    "reviewed-by": { type: "string" }, note: { type: "string" },
-  } });
-  if (values.apply && !values.remote) throw new CliUsageError("--apply requires explicit --remote");
+  const { mode, values } = parseDestructiveOperationArgs({
+    argv,
+    scriptName: SCRIPT,
+    executeAliases: ["--apply"],
+    localAllowed: false,
+    cliOptions: {
+      "event-id": { type: "string" }, "prediction-id": { type: "string" },
+      "stablecoin-id": { type: "string" }, "incident-key": { type: "string" },
+      "reviewed-evidence": { type: "string" }, "reviewed-by": { type: "string" }, note: { type: "string" },
+    },
+  });
+  if (!mode.dryRun && (!values.apply || !mode.remote)) throw new CliUsageError("Live mutation requires --apply and explicit --remote");
   if (values.help) return { help: true as const, apply: false, input: null };
   const required = (key: keyof typeof values): string => {
     const value = values[key];
     if (typeof value !== "string" || !value.trim()) throw new CliUsageError(`--${key} is required`);
     return value;
   };
-  return { help: false as const, apply: values.apply === true, input: {
+  return { help: false as const, apply: !mode.dryRun, input: {
     eventId: positiveInteger.parse(Number(required("event-id"))),
     publicPredictionId: positiveInteger.parse(Number(required("prediction-id"))),
     stablecoinId: required("stablecoin-id"), incidentKey: required("incident-key"),
@@ -100,7 +105,7 @@ export function decodeInputCorruptionImportReceipt(stdout: string) {
 export async function main(argv: string[]): Promise<void> {
   const args = parseInputCorruptionArgs(argv);
   if (args.help) {
-    console.log(`Usage: npx tsx worker/scripts/${SCRIPT}.ts --event-id <id> --prediction-id <id> --stablecoin-id <id> --incident-key <key> --reviewed-evidence <file> --reviewed-by <reviewer> --note <finding> [--apply --remote]\nDefault: offline DRY-RUN, prints exact guarded SQL. Apply performs one atomic remote import; no raw event or sealed prediction is rewritten.`);
+    console.log(`Usage: npx tsx worker/scripts/${SCRIPT}.ts --event-id <id> --prediction-id <id> --stablecoin-id <id> --incident-key <key> --reviewed-evidence <file> --reviewed-by <reviewer> --note <finding> [--apply --remote --confirm ${SCRIPT}]\nDefault: offline DRY-RUN, prints exact guarded SQL. Apply performs one atomic remote import; no raw event or sealed prediction is rewritten.`);
     return;
   }
   const evidencePath = resolve(args.input.evidencePath);

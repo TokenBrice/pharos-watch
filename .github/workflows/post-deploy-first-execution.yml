@@ -98,29 +98,23 @@ jobs:
           printf 'status=%s\n' "$(jq -r '.status' "$verdict")" >> "$GITHUB_OUTPUT"
           printf 'can_close_issue=%s\n' "$(jq -r '.canCloseIssue == true' "$verdict")" >> "$GITHUB_OUTPUT"
 
-      - name: Reconcile the first-execution failure issue
+      - name: Prepare issue evidence
+        if: ${{ steps.evaluate.outputs.status == 'failed' || steps.evaluate.outputs.can_close_issue == 'true' }}
+        run: |
+          dir="$RUNNER_TEMP/post-deploy-first-execution"
+          jq -r '.summary' "$dir/verdict.json" > "$dir/issue.md"
+          jq -r '.recoveryComment' "$dir/verdict.json" > "$dir/recovery.md"
+      - name: Reconcile Post-deploy first-execution failure issue
         id: issue
         if: ${{ steps.evaluate.outputs.status == 'failed' || steps.evaluate.outputs.can_close_issue == 'true' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          STATUS: ${{ steps.evaluate.outputs.status }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          dir="$RUNNER_TEMP/post-deploy-first-execution"
-          issue_number=$(jq -r '.number // empty' "$dir/issue.json")
-          if [[ "$STATUS" == 'failed' ]]; then
-            jq -r '.summary' "$dir/verdict.json" > "$dir/issue.md"
-            if [[ -n "$issue_number" ]]; then
-              gh issue edit "$issue_number" --add-label 'ops:followup' --body-file "$dir/issue.md"
-            else
-              gh issue create --title 'Post-deploy first-execution failure' --label 'ops:followup' --body-file "$dir/issue.md"
-            fi
-          elif [[ -n "$issue_number" ]]; then
-            gh issue close "$issue_number" --reason completed --comment "$(jq -r '.recoveryComment' "$dir/verdict.json")"
-          fi
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: post-deploy-first-execution
+          title: Post-deploy first-execution failure
+          outcome: ${{ steps.evaluate.outputs.status == 'failed' && 'failure' || 'success' }}
+          body-file: ${{ runner.temp }}/post-deploy-first-execution/issue.md
+          label: ops:followup
+          recovery-comment-file: ${{ runner.temp }}/post-deploy-first-execution/recovery.md
 
       - name: Fail on an unsuccessful first execution or unavailable evidence
         if: ${{ !cancelled() && (steps.evaluate.outputs.status == 'failed' || steps.evaluate.outputs.status == 'unavailable') }}

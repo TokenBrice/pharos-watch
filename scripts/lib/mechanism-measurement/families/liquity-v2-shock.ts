@@ -6,6 +6,8 @@ import {
   deltaPpm,
   isWithinDeltaPpm,
   readAddress,
+  readGetterAddress,
+  readGetterUint,
   readUint,
   requireCodePinCoverage,
   requirePass,
@@ -61,126 +63,29 @@ async function readConfiguredBranchGraph(
 ): Promise<BranchGraph> {
   const configured = target.branches[configuredIndex]!;
   const to = configured.addressesRegistry;
-  const troveManager = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].troveManager`,
-    role: "graph",
-    to,
-    signature: "troveManager()",
-  });
-  const collateralToken = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].collToken`,
-    role: "graph",
-    to,
-    signature: "collToken()",
-  });
-  const stabilityPool = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].stabilityPool`,
-    role: "graph",
-    to,
-    ...LIQUITY_V2_CALLS.stabilityPool,
-  });
-  const priceFeed = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].priceFeed`,
-    role: "graph",
-    to,
-    signature: "priceFeed()",
-  });
-  const activePool = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].activePool`,
-    role: "graph",
-    to,
-    ...LIQUITY_V2_CALLS.activePool,
-  });
-  const defaultPool = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].defaultPool`,
-    role: "graph",
-    to,
-    signature: "defaultPool()",
-  });
-  const sortedTroves = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].sortedTroves`,
-    role: "graph",
-    to,
-    signature: "sortedTroves()",
-  });
-  const borrowerOperations = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].borrowerOperations`,
-    role: "graph",
-    to,
-    signature: "borrowerOperations()",
-  });
-  const troveNft = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].troveNFT`,
-    role: "graph",
-    to,
-    signature: "troveNFT()",
-  });
-  const gasPool = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].gasPoolAddress`,
-    role: "graph",
-    to,
-    signature: "gasPoolAddress()",
-  });
-  const collSurplusPool = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].collSurplusPool`,
-    role: "graph",
-    to,
-    signature: "collSurplusPool()",
-  });
-  const boldToken = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].boldToken`,
-    role: "graph",
-    to,
-    signature: "boldToken()",
-  });
-  const weth = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].WETH`,
-    role: "graph",
-    to,
-    signature: "WETH()",
-  });
-  const collateralRegistry = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].collateralRegistry`,
-    role: "graph",
-    to,
-    signature: "collateralRegistry()",
-  });
-  const interestRouter = await readAddress(caller, {
-    name: `addressesRegistry[${configuredIndex}].interestRouter`,
-    role: "graph",
-    to,
-    signature: "interestRouter()",
-  });
-  const mcr = await readUint(caller, {
-    name: `addressesRegistry[${configuredIndex}].MCR`,
-    role: "parameter",
-    to,
-    signature: "MCR()",
-  });
-  const ccr = await readUint(caller, {
-    name: `addressesRegistry[${configuredIndex}].CCR`,
-    role: "parameter",
-    to,
-    signature: "CCR()",
-  });
-  const scr = await readUint(caller, {
-    name: `addressesRegistry[${configuredIndex}].SCR`,
-    role: "parameter",
-    to,
-    signature: "SCR()",
-  });
-  const liquidationPenaltySp = await readUint(caller, {
-    name: `addressesRegistry[${configuredIndex}].LIQUIDATION_PENALTY_SP`,
-    role: "parameter",
-    to,
-    signature: "LIQUIDATION_PENALTY_SP()",
-  });
-  const liquidationPenaltyRedistribution = await readUint(caller, {
-    name: `addressesRegistry[${configuredIndex}].LIQUIDATION_PENALTY_REDISTRIBUTION`,
-    role: "parameter",
-    to,
-    signature: "LIQUIDATION_PENALTY_REDISTRIBUTION()",
-  });
+  const prefix = `addressesRegistry[${configuredIndex}]`;
+  const readGraph = (signature: string) => readGetterAddress(caller, prefix, "graph", to, signature);
+  const readParam = (signature: string) => readGetterUint(caller, prefix, "parameter", to, signature);
+  const troveManager = await readGraph("troveManager()");
+  const collateralToken = await readGraph("collToken()");
+  const stabilityPool = await readGraph(LIQUITY_V2_CALLS.stabilityPool.signature);
+  const priceFeed = await readGraph("priceFeed()");
+  const activePool = await readGraph(LIQUITY_V2_CALLS.activePool.signature);
+  const defaultPool = await readGraph("defaultPool()");
+  const sortedTroves = await readGraph("sortedTroves()");
+  const borrowerOperations = await readGraph("borrowerOperations()");
+  const troveNft = await readGraph("troveNFT()");
+  const gasPool = await readGraph("gasPoolAddress()");
+  const collSurplusPool = await readGraph("collSurplusPool()");
+  const boldToken = await readGraph("boldToken()");
+  const weth = await readGraph("WETH()");
+  const collateralRegistry = await readGraph("collateralRegistry()");
+  const interestRouter = await readGraph("interestRouter()");
+  const mcr = await readParam("MCR()");
+  const ccr = await readParam("CCR()");
+  const scr = await readParam("SCR()");
+  const liquidationPenaltySp = await readParam("LIQUIDATION_PENALTY_SP()");
+  const liquidationPenaltyRedistribution = await readParam("LIQUIDATION_PENALTY_REDISTRIBUTION()");
   return {
     configuredIndex,
     collateralSymbol: configured.collateralSymbol,
@@ -208,20 +113,27 @@ async function readConfiguredBranchGraph(
   };
 }
 
+export interface LiquityV2ShockReplayOptions {
+  /** Historical pre-2026-08-23 BOLD journals omitted the duplicate rate-provider pin when it equalled collateralToken. */
+  legacyOmitRedundantRateProviderCodePins?: boolean;
+}
+
 export async function measureLiquityV2ShockCoverage(
   caller: ShockCallJournal,
   target: LiquityV2ShockCoverageTarget,
   block: PinnedBlock,
   rpcUrl: string,
+  options: LiquityV2ShockReplayOptions = {},
 ) {
   const checks: PassCheck[] = [];
   const { token, collateralRegistry } = target.contracts;
-  const derivedRegistry = await readAddress(caller, {
-    name: "token.collateralRegistryAddress",
-    role: "graph",
-    to: token,
-    ...LIQUITY_V2_CALLS.collateralRegistryAddress,
-  });
+  const derivedRegistry = await readGetterAddress(
+    caller,
+    "token",
+    "graph",
+    token,
+    LIQUITY_V2_CALLS.collateralRegistryAddress.signature,
+  );
   requirePass(
     checks,
     "graph.collateral-registry",
@@ -229,12 +141,13 @@ export async function measureLiquityV2ShockCoverage(
     `token CollateralRegistry ${derivedRegistry} matches pinned ${collateralRegistry}`,
   );
   const branchCount = Number(
-    await readUint(caller, {
-      name: "collateralRegistry.totalCollaterals",
-      role: "enumeration",
-      to: collateralRegistry,
-      ...LIQUITY_V2_CALLS.totalCollaterals,
-    }),
+    await readGetterUint(
+      caller,
+      "collateralRegistry",
+      "enumeration",
+      collateralRegistry,
+      LIQUITY_V2_CALLS.totalCollaterals.signature,
+    ),
   );
   requirePass(
     checks,
@@ -358,21 +271,17 @@ export async function measureLiquityV2ShockCoverage(
       `${graph.collateralSymbol} TroveManager graph agrees with its AddressesRegistry`,
     );
 
-    const ethUsdAggregator = await readAddress(caller, {
-      name: `priceFeed[${branchIndex}].ethUsdOracle`,
-      role: "oracle-graph",
-      to: graph.priceFeed,
-      signature: "ethUsdOracle()",
-    });
+    const ethUsdAggregator = await readGetterAddress(
+      caller,
+      `priceFeed[${branchIndex}]`,
+      "oracle-graph",
+      graph.priceFeed,
+      "ethUsdOracle()",
+    );
     const configuredOracleGraph = target.branches[graph.configuredIndex]!.oracleGraph;
     const ethUsdAggregatorImplementation = configuredOracleGraph?.primaryImplementationAddress
       ? normalizeAddress(configuredOracleGraph.primaryImplementationAddress)
-      : await readAddress(caller, {
-          name: `ethUsdOracle[${branchIndex}].aggregator`,
-          role: "oracle-graph",
-          to: ethUsdAggregator,
-          signature: "aggregator()",
-        });
+      : await readGetterAddress(caller, `ethUsdOracle[${branchIndex}]`, "oracle-graph", ethUsdAggregator, "aggregator()");
     codeSpecs.push(
       {
         name: `eth-usd-oracle-${branchIndex}`,
@@ -402,12 +311,13 @@ export async function measureLiquityV2ShockCoverage(
       });
       secondaryAggregatorImplementation = secondaryOracleConfig?.implementationAddress
         ? normalizeAddress(secondaryOracleConfig.implementationAddress)
-        : await readAddress(caller, {
-            name: `secondaryOracle[${branchIndex}].aggregator`,
-            role: "oracle-graph",
-            to: secondaryAggregator,
-            signature: "aggregator()",
-          });
+        : await readGetterAddress(
+            caller,
+            `secondaryOracle[${branchIndex}]`,
+            "oracle-graph",
+            secondaryAggregator,
+            "aggregator()",
+          );
       codeSpecs.push(
         {
           name: `secondary-oracle-${branchIndex}`,
@@ -433,43 +343,52 @@ export async function measureLiquityV2ShockCoverage(
         signature: rateProviderConfig?.signature ?? "rateProviderAddress()",
       });
       const expectedRateProvider = normalizeAddress(rateProviderConfig?.expectedAddress ?? graph.collateralToken);
+      const legacyRateProviderMode =
+        options.legacyOmitRedundantRateProviderCodePins === true && rateProvider === graph.collateralToken;
       requirePass(
         checks,
         `branch[${branchIndex}].oracle-rate-provider`,
         rateProvider === expectedRateProvider,
-        `${graph.collateralSymbol} canonical rate provider ${rateProvider} matches pinned ${expectedRateProvider}`,
+        legacyRateProviderMode
+          ? `${graph.collateralSymbol} canonical rate provider equals the pinned collateral token`
+          : `${graph.collateralSymbol} canonical rate provider ${rateProvider} matches pinned ${expectedRateProvider}`,
       );
-      codeSpecs.push({
-        name: `rate-provider-${branchIndex}`,
-        role: "oracle-rate-provider",
-        address: rateProvider,
-      });
+      if (!legacyRateProviderMode) {
+        codeSpecs.push({
+          name: `rate-provider-${branchIndex}`,
+          role: "oracle-rate-provider",
+          address: rateProvider,
+        });
+      }
     }
 
-    const protocolCollateral = await readUint(caller, {
-      name: `troveManager[${branchIndex}].getEntireBranchColl`,
-      role: "state",
-      to: graph.troveManager,
-      ...LIQUITY_V2_CALLS.getEntireBranchColl,
-    });
-    const protocolDebt = await readUint(caller, {
-      name: `troveManager[${branchIndex}].getEntireBranchDebt`,
-      role: "state",
-      to: graph.troveManager,
-      ...LIQUITY_V2_CALLS.getEntireBranchDebt,
-    });
+    const protocolCollateral = await readGetterUint(
+      caller,
+      `troveManager[${branchIndex}]`,
+      "state",
+      graph.troveManager,
+      LIQUITY_V2_CALLS.getEntireBranchColl.signature,
+    );
+    const protocolDebt = await readGetterUint(
+      caller,
+      `troveManager[${branchIndex}]`,
+      "state",
+      graph.troveManager,
+      LIQUITY_V2_CALLS.getEntireBranchDebt.signature,
+    );
     const stabilityPoolDeposits = await readUint(caller, {
       name: `stabilityPool[${branchIndex}].deposits`,
       role: "state",
       to: graph.stabilityPool,
       signature: target.spDeposits.signature,
     });
-    const shutdownTime = await readUint(caller, {
-      name: `troveManager[${branchIndex}].shutdownTime`,
-      role: "state",
-      to: graph.troveManager,
-      ...LIQUITY_V2_CALLS.shutdownTime,
-    });
+    const shutdownTime = await readGetterUint(
+      caller,
+      `troveManager[${branchIndex}]`,
+      "state",
+      graph.troveManager,
+      LIQUITY_V2_CALLS.shutdownTime.signature,
+    );
     requirePass(
       checks,
       `branch[${branchIndex}].live`,
@@ -495,12 +414,7 @@ export async function measureLiquityV2ShockCoverage(
     );
 
     const positionCount = Number(
-      await readUint(caller, {
-        name: `troveManager[${branchIndex}].getTroveIdsCount`,
-        role: "enumeration",
-        to: graph.troveManager,
-        signature: "getTroveIdsCount()",
-      }),
+      await readGetterUint(caller, `troveManager[${branchIndex}]`, "enumeration", graph.troveManager, "getTroveIdsCount()"),
     );
     requirePass(
       checks,

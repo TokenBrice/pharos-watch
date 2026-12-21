@@ -1,4 +1,4 @@
-import { linePattern, type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, linePattern, type CompilerProfile } from "./shared";
 
 // The September 2026 MCCPA report examines management's assertion that the fair
 // value of SBC reserve assets equals or exceeds SBC issued as of September 30,
@@ -53,7 +53,7 @@ export const PROFILE: CompilerProfile = {
     { label: "supported blockchains", pattern: /Supported Blockchains/i },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
     {

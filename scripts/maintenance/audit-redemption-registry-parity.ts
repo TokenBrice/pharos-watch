@@ -88,11 +88,11 @@ function compareSection(section: string, beforeRows: unknown[], afterRows: unkno
 function rowsByStablecoinId(rows: unknown[]): Map<string, Record<string, unknown>> {
   const result = new Map<string, Record<string, unknown>>();
   for (const row of rows) {
-    if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+    if (!row || typeof row !== "object" || Array.isArray(row)) throw new Error("Invalid registry row");
     const stablecoinId = (row as Record<string, unknown>).stablecoinId;
-    if (typeof stablecoinId === "string" && stablecoinId.length > 0) {
-      result.set(stablecoinId, row as Record<string, unknown>);
-    }
+    if (typeof stablecoinId !== "string" || !stablecoinId.trim()) throw new Error("Registry row missing stablecoinId");
+    if (result.has(stablecoinId)) throw new Error(`Duplicate registry entry: ${stablecoinId}`);
+    result.set(stablecoinId, row as Record<string, unknown>);
   }
   return result;
 }

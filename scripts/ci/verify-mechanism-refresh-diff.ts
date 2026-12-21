@@ -1,23 +1,26 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import {
-  isSameProtocolApiSourceSnapshot,
+  PROTOCOL_API_TARGETS,
+  protocolApiEvidenceFilename,
   replayProtocolApiMeasurement,
+  serializeProtocolApiMeasurement,
+  type ProtocolApiAssetId,
 } from "../lib/mechanism-measurement/protocol-api";
 import { assertCliUsage, parseStrictCliArgs, runCliEntrypoint, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
 const USAGE = `Usage: node --import tsx scripts/ci/verify-mechanism-refresh-diff.ts \\
-  --asset <id> --stage <validate-branch|prepare-branch|restore-artifacts|verify-diff> [--artifacts-dir <path>]
+  --asset <id> --stage <validate-branch|prepare-branch|verify-diff>
 
 Validates ownership of an automated protocol API refresh branch, prepares that
-branch, restores captured artifacts without replacing identical snapshots, or
+branch, or
 verifies that its pull-request diff is append-only.`;
 
-type VerificationStage = "validate-branch" | "prepare-branch" | "restore-artifacts" | "verify-diff";
+type VerificationStage = "validate-branch" | "prepare-branch" | "verify-diff";
 
 interface CommandResult {
   status: number;
@@ -27,7 +30,6 @@ interface CommandResult {
 export interface MechanismRefreshVerifierOptions {
   asset: string;
   stage: VerificationStage;
-  artifactsDir?: string;
 }
 
 interface MechanismRefreshVerifierDependencies {
@@ -52,6 +54,18 @@ function requireSuccess(result: CommandResult, description: string): string {
   return result.stdout;
 }
 
+const KNOWN_PROTOCOL_API_ASSETS = Object.keys(PROTOCOL_API_TARGETS) as ProtocolApiAssetId[];
+
+function assertProtocolApiAsset(asset: string): ProtocolApiAssetId {
+  if (!Object.hasOwn(PROTOCOL_API_TARGETS, asset)) {
+    throw githubError(
+      "Unexpected mechanism asset",
+      `${asset} is not an allowlisted protocol API target (known: ${KNOWN_PROTOCOL_API_ASSETS.join(", ")}).`,
+    );
+  }
+  return asset as ProtocolApiAssetId;
+}
+
 export function parseMechanismRefreshVerifierArgs(
   argv: readonly string[],
 ): (MechanismRefreshVerifierOptions & { help: false }) | { help: true } {
@@ -59,35 +73,62 @@ export function parseMechanismRefreshVerifierArgs(
     options: {
       asset: { type: "string" },
       stage: { type: "string" },
-      "artifacts-dir": { type: "string" },
     },
   });
   if (values.help === true) return { help: true };
   assertCliUsage(typeof values.asset === "string" && values.asset.length > 0, "--asset is required");
   assertCliUsage(
-    values.stage === "validate-branch" || values.stage === "prepare-branch"
-      || values.stage === "restore-artifacts" || values.stage === "verify-diff",
-    "--stage must be validate-branch, prepare-branch, restore-artifacts, or verify-diff",
+    Object.hasOwn(PROTOCOL_API_TARGETS, values.asset),
+    `unknown --asset ${values.asset} (known: ${KNOWN_PROTOCOL_API_ASSETS.join(", ")})`,
   );
-  const artifactsDir = values["artifacts-dir"];
-  if (values.stage === "restore-artifacts") {
-    assertCliUsage(
-      typeof artifactsDir === "string" && artifactsDir.length > 0,
-      "--artifacts-dir is required only for restore-artifacts",
-    );
-    return { asset: values.asset, help: false, stage: values.stage, artifactsDir };
-  }
-  assertCliUsage(artifactsDir === undefined, "--artifacts-dir is required only for restore-artifacts");
+  assertCliUsage(
+    values.stage === "validate-branch" || values.stage === "prepare-branch"
+      || values.stage === "verify-diff",
+    "--stage must be validate-branch, prepare-branch, or verify-diff",
+  );
   return { asset: values.asset, help: false, stage: values.stage };
+}
+
+function validateProtocolApiFileForAsset(
+  asset: ProtocolApiAssetId,
+  filePath: string,
+  expectedDisplayPath: string,
+  checkFilename = true,
+) {
+  const raw = readFileSync(filePath, "utf8");
+  const artifact = replayProtocolApiMeasurement(JSON.parse(raw));
+  if (artifact.assetId !== asset) {
+    throw githubError(
+      "Mismatched mechanism artifact asset",
+      `${expectedDisplayPath} contains ${artifact.assetId} evidence under ${asset}.`,
+    );
+  }
+  if (serializeProtocolApiMeasurement(artifact) !== raw) {
+    throw githubError(
+      "Noncanonical mechanism artifact",
+      `${expectedDisplayPath} does not match canonical protocol API serialization.`,
+    );
+  }
+  if (checkFilename) {
+    const expectedName = protocolApiEvidenceFilename(artifact);
+    if (basename(filePath) !== expectedName) {
+      throw githubError(
+        "Unexpected mechanism artifact filename",
+        `${expectedDisplayPath} must be named ${expectedName}.`,
+      );
+    }
+  }
+  return artifact;
 }
 
 export function verifyAppendOnlyMechanismRefreshDiff(
   asset: string,
   dependencies: MechanismRefreshVerifierDependencies = {},
 ): void {
+  const targetAsset = assertProtocolApiAsset(asset);
   const cwd = dependencies.cwd ?? process.cwd();
   const run = dependencies.run ?? createCommandRunner(cwd);
-  const root = `shared/data/safety-score-v9/mechanism-measurements/${asset}`;
+  const root = `shared/data/safety-score-v9/mechanism-measurements/${targetAsset}`;
   const diff = requireSuccess(
     run("git", ["diff", "--name-status", "origin/main...HEAD"]),
     "Mechanism refresh diff inspection",
@@ -98,34 +139,15 @@ export function verifyAppendOnlyMechanismRefreshDiff(
     if (status !== "A") {
       throw githubError("Non-append-only mechanism PR", `${path} has status ${status}.`);
     }
-    if (!path?.startsWith(`${root}/`) || !path.endsWith("-protocol-api.json")) {
+    const rel = path?.startsWith(`${root}/`) ? path.slice(`${root}/`.length) : null;
+    if (!rel || rel.includes("/") || rel.includes("\\") || !rel.endsWith("-protocol-api.json")) {
       throw githubError("Unexpected mechanism PR diff", `${path} is outside the target artifact set.`);
     }
-  }
-}
-
-export function restoreMechanismRefreshArtifacts(asset: string, artifactsDir: string, cwd = process.cwd()): void {
-  const root = `shared/data/safety-score-v9/mechanism-measurements/${asset}`;
-  const capturedRoot = join(artifactsDir, root);
-  for (const entry of readdirSync(capturedRoot, { recursive: true, withFileTypes: true })) {
-    if (entry.isDirectory()) continue;
-    const source = join(entry.parentPath, entry.name);
-    const path = join(root, relative(capturedRoot, source));
-    if (!entry.isFile() || !path.endsWith("-protocol-api.json")) {
-      throw githubError("Unexpected mechanism artifact", `${path} is not a target protocol API artifact.`);
+    const absolutePath = join(cwd, path!);
+    if (!existsSync(absolutePath)) {
+      throw githubError("Missing mechanism artifact", `${path} is listed in the diff but absent on disk.`);
     }
-    const incoming = replayProtocolApiMeasurement(JSON.parse(readFileSync(source, "utf8")));
-    const destination = join(cwd, path);
-    if (existsSync(destination)) {
-      const existing = replayProtocolApiMeasurement(JSON.parse(readFileSync(destination, "utf8")));
-      if (!isSameProtocolApiSourceSnapshot(existing, incoming)) {
-        throw githubError("Conflicting mechanism artifact", `${path} exists with different source content or derivation.`);
-      }
-      // Preserve immutable first-capture metadata already present in the PR.
-      continue;
-    }
-    mkdirSync(dirname(destination), { recursive: true });
-    copyFileSync(source, destination);
+    validateProtocolApiFileForAsset(targetAsset, absolutePath, path!);
   }
 }
 
@@ -133,11 +155,12 @@ function inspectBranchState(
   options: MechanismRefreshVerifierOptions,
   dependencies: MechanismRefreshVerifierDependencies,
 ): void {
+  const targetAsset = assertProtocolApiAsset(options.asset);
   const cwd = dependencies.cwd ?? process.cwd();
   const run = dependencies.run ?? createCommandRunner(cwd);
   const repository = dependencies.repository ?? process.env.GITHUB_REPOSITORY;
   if (!repository) throw new Error("GITHUB_REPOSITORY is required");
-  const branch = `automated/protocol-api-mechanism-refresh/${options.asset}`;
+  const branch = `automated/protocol-api-mechanism-refresh/${targetAsset}`;
 
   requireSuccess(run("git", ["fetch", "origin", "main:refs/remotes/origin/main"]), "Main branch fetch");
   const historyText = requireSuccess(
@@ -214,19 +237,20 @@ function inspectBranchState(
       "Mechanism refresh branch head lookup",
     ).trim();
     // A historical merge of the same branch name cannot authorize deleting
-    // later, unreviewed commits. Match the current tip to the merged PR head.
+    // later, unreviewed commits. Match the current tip to the merged PR head,
+    // and mutate remote/local refs only in prepare-branch (never validate-branch).
     if (ancestor.status === 1 && mergedPrs.some((entry) => entry.headRefOid === branchHead)) {
-      requireSuccess(
-        run("gh", ["api", "--method", "DELETE", `repos/${repository}/git/refs/heads/${branch}`]),
-        "Merged mechanism refresh branch deletion",
-      );
-      // The next force-with-lease push must expect a missing remote branch,
-      // not the now-deleted tip left in this checkout's remote-tracking ref.
-      requireSuccess(
-        run("git", ["update-ref", "-d", `refs/remotes/origin/${branch}`]),
-        "Merged mechanism refresh tracking ref cleanup",
-      );
       if (options.stage === "prepare-branch") {
+        requireSuccess(
+          run("gh", ["api", "--method", "DELETE", `repos/${repository}/git/refs/heads/${branch}`]),
+          "Merged mechanism refresh branch deletion",
+        );
+        // The next force-with-lease push must expect a missing remote branch,
+        // not the now-deleted tip left in this checkout's remote-tracking ref.
+        requireSuccess(
+          run("git", ["update-ref", "-d", `refs/remotes/origin/${branch}`]),
+          "Merged mechanism refresh tracking ref cleanup",
+        );
         requireSuccess(run("git", ["checkout", "-B", branch, "origin/main"]), "Mechanism refresh branch checkout");
       }
       return;
@@ -245,11 +269,6 @@ export function verifyMechanismRefresh(
   options: MechanismRefreshVerifierOptions,
   dependencies: MechanismRefreshVerifierDependencies = {},
 ): void {
-  if (options.stage === "restore-artifacts") {
-    if (!options.artifactsDir) throw new Error("--artifacts-dir is required for restore-artifacts");
-    restoreMechanismRefreshArtifacts(options.asset, options.artifactsDir, dependencies.cwd);
-    return;
-  }
   if (options.stage === "verify-diff") {
     verifyAppendOnlyMechanismRefreshDiff(options.asset, dependencies);
     return;

@@ -5,7 +5,7 @@ Pharos enforces a strict layering rule: code under `worker/src/` must not import
 Enforcement is part of the ESLint configuration and runs on every changed file:
 
 - **frontend→worker** — `no-restricted-imports` handles static imports/re-exports and `pharos/frontend-dynamic-import-boundaries` handles literal dynamic imports, `require()`, `import("…").T` type queries and `import x = require()` in `eslint.config.mjs`; both run through `lint:changed`, even when no Worker file changes.
-- **worker→frontend** — the `pharos/worker-import-boundaries` custom rule (defined in `scripts/lib/eslint-architecture-rules.mjs`, configured in `eslint.config.mjs`), which bans frontend specifiers from `worker/src/`.
+- **worker→frontend** — the `pharos/worker-import-boundaries` custom rule (defined in `scripts/lib/eslint-rules/architecture.mjs`, configured in `eslint.config.mjs`), which bans frontend specifiers from `worker/src/`.
 - **worker lib→cron** — the same rule rejects value imports and re-exports from production `worker/src/lib/**` into `worker/src/cron/**` (type-only imports stay allowed). `WORKER_LIB_TO_CRON_VALUE_IMPORT_BASELINE` in `eslint.config.mjs` is drained to `0` (`{}`) and pinned by `scripts/__tests__/eslint-config-ratchet.test.ts`; any new lib→cron value import fails immediately. Keep shared runtime helpers in `worker/src/lib/` or `shared/`, never by raising the baseline.
 
 Bundle-graph enforcement is owned by `scripts/ci/check-runtime-reachability.ts` and its data table in `scripts/lib/runtime-reachability-policies.mts`. It detects transitive scheduled-runtime, mint/burn and memory-constrained-cron, public-safety-projection, Pages Functions and client-registry boundary violations that direct-import lint cannot see.

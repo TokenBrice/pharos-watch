@@ -2,10 +2,9 @@ import { STABLECOIN_SOURCE_DOMAIN_VALUES, type StablecoinSourceDomain } from "@s
 import {
   assertCliUsage,
   parseStrictCliArgs,
-  runCliEntrypoint,
+  runDirectCli,
   writeCliHelpIfRequested,
 } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { migrateStablecoinSidecar } from "../lib/stablecoin-sidecar-workflow";
 
 const USAGE = `Usage: npx tsx scripts/maintenance/migrate-stablecoin-sidecar.ts --domain <domain> --id <coin-id> [--id <coin-id> ...] [options]
@@ -92,9 +91,7 @@ export function runStablecoinSidecarMigration(argv = process.argv.slice(2)): voi
   }
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void runCliEntrypoint(() => runStablecoinSidecarMigration(), {
-    label: "migrate-stablecoin-sidecar",
-    usage: USAGE,
-  });
-}
+runDirectCli(import.meta.url, () => runStablecoinSidecarMigration(), {
+  label: "migrate-stablecoin-sidecar",
+  usage: USAGE,
+});

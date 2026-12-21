@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -58,7 +59,7 @@ Options:
 
 
 function validDate(value: string, flag: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
+  if (!isValidIsoDateOnly(value)) {
     throw new Error(`${flag} must use a valid YYYY-MM-DD date`);
   }
   return value;
@@ -186,20 +187,20 @@ async function main() {
     throw new Error(`Candidate date ${candidateDate} must be later than baseline ${baselineDate}`);
   }
 
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "pharos-worker-compatibility-"));
-  try {
-    if (options.dryRun) {
-      for (const role of ["public", "heavy"] as const) {
-        for (const [label, date] of [["baseline", baselineDate], ["candidate", candidateDate]] as const) {
-          const bundlePath = path.join(tempDirectory, `${role}-${label}.mjs`);
-          for (const [command, args] of commandPlan(role, date, bundlePath, !options.skipLocalSmoke)) {
-            console.log(`role=${role} config=${WORKER_CONFIGS[role]} date=${date} ${[command, ...args].join(" ")}`);
-          }
+  if (options.dryRun) {
+    for (const role of ["public", "heavy"] as const) {
+      for (const [label, date] of [["baseline", baselineDate], ["candidate", candidateDate]] as const) {
+        const bundlePath = path.join("<temp>", `${role}-${label}.mjs`);
+        for (const [command, args] of commandPlan(role, date, bundlePath, !options.skipLocalSmoke)) {
+          console.log(`role=${role} config=${WORKER_CONFIGS[role]} date=${date} ${[command, ...args].join(" ")}`);
         }
       }
-      return;
     }
+    return;
+  }
 
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "pharos-worker-compatibility-"));
+  try {
     const generatedAt = new Date().toISOString();
     const results: DateResult[] = [];
     for (const role of ["public", "heavy"] as const) {

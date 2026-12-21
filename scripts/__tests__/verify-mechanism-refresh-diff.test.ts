@@ -1,21 +1,13 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   parseMechanismRefreshVerifierArgs,
-  restoreMechanismRefreshArtifacts,
   verifyAppendOnlyMechanismRefreshDiff,
   verifyMechanismRefresh,
 } from "../ci/verify-mechanism-refresh-diff";
-import {
-  buildProtocolApiMeasurement,
-  FALCON_TRANSPARENCY_URL,
-  protocolApiEvidenceFilename,
-  serializeProtocolApiMeasurement,
-} from "../lib/mechanism-measurement/protocol-api";
-
 const TSX_LOADER = import.meta.resolve("tsx");
 const TSCONFIG = resolve("tsconfig.json");
 
@@ -64,47 +56,9 @@ describe("mechanism refresh append-only verifier", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
-});
-
-describe("mechanism refresh captured artifact handoff", () => {
-  const asset = "usdf-falcon";
-  const evidenceRoot = `shared/data/safety-score-v9/mechanism-measurements/${asset}`;
-
-  function artifact(capturedAt: string, supply = "90") {
-    return buildProtocolApiMeasurement(asset, [{
-      sourceId: "falcon-transparency",
-      url: FALCON_TRANSPARENCY_URL,
-      rawBody: Buffer.from(JSON.stringify({
-        snapshot_date: 1784750400, tvl: "100",
-        usdf: { supply, insurance_fund: "1", reserves: { ceffu: { stablecoins: "105" } },
-          venues: {}, breakdown: { assets: [{ label: "USDC", ceffu: "100" }] } },
-      })),
-      headers: { date: capturedAt },
-    }], new Date(capturedAt));
-  }
-
-  it("refuses a conflicting snapshot at an existing path without overwriting it", () => {
-    const root = mkdtempSync(join(tmpdir(), "pharos-mechanism-conflict-"));
-    const original = artifact("2026-07-22T20:05:00.000Z");
-    const incoming = artifact("2026-07-22T21:05:00.000Z", "91");
-    const path = `${evidenceRoot}/${protocolApiEvidenceFilename(original)}`;
-    try {
-      write(root, path, serializeProtocolApiMeasurement(original));
-      write(join(root, "captures"), path, serializeProtocolApiMeasurement(incoming));
-      expect(() => restoreMechanismRefreshArtifacts(asset, join(root, "captures"), root))
-        .toThrow("Conflicting mechanism artifact");
-      expect(readFileSync(join(root, path), "utf8")).toBe(serializeProtocolApiMeasurement(original));
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
-
-  it("requires an artifact directory only for restoration", () => {
-    expect(() => parseMechanismRefreshVerifierArgs(["--asset", asset, "--stage", "restore-artifacts"]))
-      .toThrow("--artifacts-dir is required only for restore-artifacts");
-    expect(() => parseMechanismRefreshVerifierArgs([
-      "--asset", asset, "--stage", "prepare-branch", "--artifacts-dir", "/tmp/captures",
-    ])).toThrow("--artifacts-dir is required only for restore-artifacts");
+  it("rejects unknown --asset values during argument parsing", () => {
+    expect(() => parseMechanismRefreshVerifierArgs(["--asset", "unknown-coin", "--stage", "verify-diff"]))
+      .toThrow("unknown --asset");
   });
 });
 
@@ -176,16 +130,17 @@ describe("mechanism refresh branch lifecycle", () => {
   }
 
   it.each(["validate-branch", "prepare-branch"] as const)(
-    "%s deletes only the squash-merged target branch before starting again from main",
+    "%s handles squash-merged branch (only prepare-branch deletes)",
     (stage) => {
       const run = branchRunner();
       verifyMechanismRefresh({ asset, stage }, { repository, run });
-      expect(run).toHaveBeenCalledWith("gh", deleteArgs);
-      expect(run).toHaveBeenCalledWith("git", deleteTrackingArgs);
-      expect(run.mock.calls.filter(([file, args]) => file === "gh" && args[0] === "api")).toHaveLength(1);
       if (stage === "prepare-branch") {
+        expect(run).toHaveBeenCalledWith("gh", deleteArgs);
+        expect(run).toHaveBeenCalledWith("git", deleteTrackingArgs);
         expect(run.mock.calls.at(-1)).toEqual(["git", checkoutMainArgs]);
       } else {
+        expect(run).not.toHaveBeenCalledWith("gh", deleteArgs);
+        expect(run).not.toHaveBeenCalledWith("git", deleteTrackingArgs);
         expect(run.mock.calls.some(([, args]) => args[0] === "checkout")).toBe(false);
       }
       expect(run).toHaveBeenCalledWith("git", ["fetch", "origin", "main:refs/remotes/origin/main"]);

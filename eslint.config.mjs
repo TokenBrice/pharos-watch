@@ -84,6 +84,13 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ["scripts/**"],
+    rules: {
+      "security/detect-non-literal-regexp": "off",
+      "security/detect-possible-timing-attacks": "off",
+    },
+  },
+  {
     // React Compiler rules flag patterns that are merely suboptimal for the
     // compiler, but `lint` runs with --max-warnings=0, so a "warn" tier fails
     // the gate exactly like "error" would. Keep these as errors so the

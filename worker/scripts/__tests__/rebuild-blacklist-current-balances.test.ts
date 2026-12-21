@@ -10,10 +10,11 @@ import {
 } from "./blacklist-current-balance-maintenance.test-support";
 import {
   assertBlacklistRebuildFailureRate,
-  assertBlacklistRebuildWriterGuard,
   applyCurrentBalanceRebuild,
   parseArgs,
 } from "../rebuild-blacklist-current-balances";
+
+import { assertBlacklistRebuildWriterGuard } from "../lib/blacklist-current-balance-maintenance";
 
 const SCRIPT_NAME = "rebuild-blacklist-current-balances";
 const fixtures = createLatestSchemaFixtureTracker();

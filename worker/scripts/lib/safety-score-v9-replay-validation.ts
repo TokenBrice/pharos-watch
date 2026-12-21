@@ -50,13 +50,18 @@ const CardProjectionSchema = z.object({
   grade: V9GradeSchema.nullable(),
   ratingStatus: V9RatingStatusSchema.optional(),
 }).loose().superRefine((card, ctx) => {
-  const status = card.ratingStatus ?? (card.grade === null ? "pipeline-gap" : card.grade === "NR" ? "not-rated" : "rated");
+  const status = inferV9RatingStatus(card);
   if ((status === "rated" && (card.score === null || card.grade === null || card.grade === "NR")) ||
     (status === "not-rated" && (card.score !== null || card.grade !== "NR")) ||
     (status === "pipeline-gap" && (card.score !== null || card.grade !== null))) {
     ctx.addIssue({ code: "custom", message: "inconsistent score/grade/rating status" });
   }
 });
+
+/** One rating-status inference for every projection consumer; an omitted status follows the grade. */
+export function inferV9RatingStatus(card: { grade: string | null; ratingStatus?: "rated" | "not-rated" | "pipeline-gap" }): "rated" | "not-rated" | "pipeline-gap" {
+  return card.ratingStatus ?? (card.grade === null ? "pipeline-gap" : card.grade === "NR" ? "not-rated" : "rated");
+}
 
 function uniqueIds(ids: readonly string[], label: string): string[] {
   if (ids.some(id => typeof id !== "string" || id.trim().length === 0) || new Set(ids).size !== ids.length) {

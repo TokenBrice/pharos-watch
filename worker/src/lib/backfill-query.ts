@@ -1,4 +1,5 @@
-import { errorResponse, jsonResponse } from "./api-response";
+import { errorResponse } from "./api-response";
+import { noAdminTargetsResponse } from "./admin-job";
 import { parseIntParam } from "./api-params";
 
 interface BackfillCoin {
@@ -19,7 +20,7 @@ interface SelectBackfillCoinsOptions {
 
 type SelectBackfillCoinsResult<T> =
   | { coins: T[] }
-  | { response: Response };
+  | { response: Response; emptyBatch?: true };
 
 /**
  * Shared parser for admin backfill target selection:
@@ -74,9 +75,6 @@ export function selectBackfillCoins<T extends BackfillCoin>(
     return { response: batch };
   }
   const start = batch * batchSize;
-  return { coins: allCoins.slice(start, start + batchSize) };
-}
-
-export function noCoinsInBatchResponse(): Response {
-  return jsonResponse({ message: "No coins in this batch" });
+  const coins = allCoins.slice(start, start + batchSize);
+  return coins.length ? { coins } : { response: noAdminTargetsResponse(), emptyBatch: true };
 }

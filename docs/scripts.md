@@ -38,7 +38,7 @@ Archive sync validates both incoming data and stored projections before publicat
 
 [One-shot backfills](./runbooks/one-shot-backfills.md#transport-safety) use remote `stablecoin-db` by default. Select a supported preview explicitly. Writes require `--execute` and atomic imports also require `--allow-atomic-import`. Preserve receipts and reconcile interrupted imports before retrying.
 
-For sealed-event input corruption, preview `worker/scripts/record-depeg-input-corruption.ts` offline. Remote recording requires both `--apply` and `--remote`. Never bypass evidence admission. Mint/burn backfills select configuration, sync state and diagnostics with the same `mintBurnConfigKey`.
+For sealed-event input corruption, preview `worker/scripts/record-depeg-input-corruption.ts` offline. Remote recording requires `--apply`, `--remote`, and `--confirm record-depeg-input-corruption`. Never bypass evidence admission. Mint/burn backfills select configuration, sync state and diagnostics with the same `mintBurnConfigKey`.
 
 ### Offline validation CLIs
 
@@ -69,12 +69,6 @@ Run `node --import tsx scripts/maintenance/freeze-validation-archive.ts --help` 
 Baseline runs after daily-0800. Seal only on the UTC capture day through 2026-12-31 with canonical API origin, all 14 snapshots and three live endpoints admitted and tracked design inputs matching HEAD. Roll waits 15 minutes after day end, respects 30-day D1 retention and forces a preview for local or alternate databases. Preserve live observation dates separately from the D1 day. Verify completeness, object hashes and design at the recorded Git SHA. Partial evidence requires explicit `--allow-partial`.
 
 [Daily roll](../.github/workflows/validation-archive-roll.yml) covers the previous UTC day at 00:30 and 02:30 on main, 2026-12-09 through 2027-04-19. Skip sealed days, verify the manifest and retry missed days. Dispatch defaults to dry-run. Scope D1 credentials to roll, API credentials to baseline and R2 keys to their owning steps.
-
-### DEX liquidity acceptance capture
-
-Capture daily with `worker/scripts/dex-liquidity-acceptance-capture.ts` and report weekly. Preserve exclusive-create evidence externally before seven-day pruning. Keep failed or truncated envelopes and fail required incomplete queries. Reports require seven complete UTC days from one database, deduplicate run identities and separate legacy targets from prospective evidence. Review every nonzero flip for root cause.
-
-Exclude only the first productive run after a confirmed same-job version change. Use ordinary median and nearest-rank p95. Missing anchors, prior weeks or telemetry stay unavailable. Partial D1 costs cannot pass. Compare complete hourly stage and publication reads including failed and neutral runs. Registry samples cannot establish unseen maxima.
 
 ## Safety Score Capture-Time Replay
 
@@ -122,7 +116,6 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [validation command index](#validation-command-index) | read-only | none | check | `check:incident-review-keys`, `check:inline-escape-comments`, `check:migrations`, `check:new-asset-evidence-packet`, `check:pages-artifact`, `check:phishing-signatures`, `check:provider-resilience`, `check:review-registry-wiring` |
 | [validation command index](#validation-command-index) | read-only | none | check | `check:runtime-reachability`, `check:safety-score-v9-data`, `check:script-entrypoints`, `check:sensitive-page-copy`, `check:sql-safety`, `check:stablecoin-data`, `check:structural`, `check:test-corpus-budget` |
 | [validation command index](#validation-command-index) | read-only | none | check | `check:test-tier`, `check:unused-code`, `check:verified-doc-links`, `check:worker-config`, `lint:typed`, `seo:check`, `typecheck:guards`, `validate:worker-scheduled-smoke` |
-| [validation command index](#validation-command-index) | read-only | none | check | `verify:mechanism-refresh-diff` |
 | [routing index](#routing-index) | local-write | none | check | `agent:scripts` |
 | [local workspace preparation](#local-workspace-preparation) | local-write | none | write | `agent:setup`, `prepare` |
 | [verified worktree bootstrap](#verified-worktree-bootstrap) | local-write | remote | dry-run | `agent:worktree` |
@@ -136,10 +129,8 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [curation audits](#curation-audits) | read-only | remote | check | `audit:pricing-providers`, `calibrate:yield-venue-risk`, `freeze-stablecoin`, `gate:runtime`, `ops:due-sweep`, `ops:dwellir-audit`, `verify:coin-live` |
 | [web vitals analysis](#web-vitals-analysis) | read-only | remote | check | `audit:seo-render-budget` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `bootstrap:generated`, `bootstrap:generated:all`, `bootstrap:generated:history`, `bootstrap:generated:worker`, `build:daily-social`, `build:og-cemetery`, `build:og-evergreen`, `build:world-map` |
-| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `generate:design-docs`, `generate:safety-score-v9-evaluation-build`, `generate:wrangler-crons`, `generated:compile-input`, `install:whyte-fonts`, `logos:cemetery-atlas`, `logos:compact`, `postbuild` |
-| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `subset:fonts` |
-| [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `build`, `dependency-scenarios:compute`, `generate:public-datasets`, `generated:post-refresh`, `generated:write`, `logos:fetch`, `prebuild`, `refresh:html-fixtures` |
-| [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `sync:digests` |
+| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `generate:design-docs`, `generate:safety-score-v9-evaluation-build`, `generate:wrangler-crons`, `generated:compile-input`, `logos:cemetery-atlas`, `logos:compact`, `postbuild`, `subset:fonts` |
+| [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `build`, `dependency-scenarios:compute`, `generate:public-datasets`, `generated:post-refresh`, `generated:write`, `prebuild`, `refresh:html-fixtures`, `sync:digests` |
 | [safety score map refresh](#safety-score-map-refresh) | local-write | remote | write | `build:safety-score-map`, `build:safety-score-map:monthly` |
 | [pr and release gates](#pr-and-release-gates) | local-write | none | write | `calibrate:v9-resource`, `coverage:critical:update-baseline`, `measure:v9-resource`, `qualify:worker-memory`, `test-corpus:update`, `test-timings:build` |
 | [curation audits](#curation-audits) | local-write | none | dry-run | `changelog:collect`, `scaffold:pre-launch-stub`, `v9:evidence` |
@@ -172,6 +163,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [safety score capture time replay](#safety-score-capture-time-replay) | read-only | none | check | `safety-score-v9:anchor-gate`, `safety-score-v9:check-monotonicity` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | read-only | remote | check | `safety-score-v9:attribution-evidence` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | local-write | remote | write | `safety-score-v9:live-withheld` |
+| [validation command index](#validation-command-index) | remote-write | remote | check | `verify:mechanism-refresh-diff` |
 
 <!-- GENERATED-END: scripts-routing-index -->
 

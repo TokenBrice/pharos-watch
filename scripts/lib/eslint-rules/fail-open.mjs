@@ -164,7 +164,7 @@ export const readRules = {
         while (stack.length > 0) {
           const cur = stack.pop();
           if (!cur || typeof cur !== "object") continue;
-          if (cur !== rootNode && isFunctionNode(cur)) continue;
+          if (cur !== rootNode && (cur.type === "CatchClause" || isFunctionNode(cur))) continue;
           if (cur.type === "ReturnStatement" && cur.argument) {
             const literal = describeFailOpenLiteral(cur.argument);
             if (literal !== null) {

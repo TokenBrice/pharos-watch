@@ -1,4 +1,4 @@
-import { scheduleAmountPattern, type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, scheduleAmountPattern, type CompilerProfile } from "./shared";
 
 
 export const PROFILE: CompilerProfile = {
@@ -44,7 +44,7 @@ export const PROFILE: CompilerProfile = {
     { label: "USAT accountant signature date", pattern: /November 20 ?, 2026/ },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
     // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump; bounded digit runs, no nested quantifier ambiguity.

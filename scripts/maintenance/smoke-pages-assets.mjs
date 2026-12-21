@@ -4,9 +4,6 @@ import { tsImport } from "tsx/esm/api";
 const { siteSessionCookie, siteDataSessionHeaders } = await tsImport("../lib/site-session.ts", import.meta.url);
 const { SITE_ORIGIN } = await tsImport("../../shared/lib/runtime-origins.ts", import.meta.url);
 
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import {
   WARM_CACHE_YIELD_CANARY_IDS,
   buildYieldDeepRoutes,
@@ -22,17 +19,16 @@ import {
 import {
   assert,
   chunkRoundRobin,
-  isDirectRun,
+  ensureHttpUrl,
+  loadRepoEnvLocal,
+  runSmokeCli,
   launchChromiumBrowser,
   loadChromium,
   readPositiveIntEnv,
   sleep,
 } from "../lib/smoke-runtime.mjs";
 
-const ENV_FILE = resolve(".env.local");
-if (existsSync(ENV_FILE)) {
-  process.loadEnvFile(ENV_FILE);
-}
+loadRepoEnvLocal();
 
 const DEFAULT_URL = process.env.SMOKE_PAGES_ASSET_URL ?? "https://pharos.watch";
 const DEFAULT_MODE = process.env.SMOKE_PAGES_ASSET_MODE ?? "local";
@@ -61,10 +57,6 @@ function ensureMode(value) {
   throw new Error(`Invalid mode "${value}". Expected "local" or "live".`);
 }
 
-function ensureBaseUrl(value) {
-  const url = new URL((value ?? "").trim());
-  return url.toString();
-}
 
 function resolveRankingsUrl(baseUrl, mode) {
   const explicit = process.env.SMOKE_PAGES_ASSET_RANKINGS_URL?.trim();
@@ -305,7 +297,7 @@ async function verifyBrowserRoute(browser, routeInfo, baseUrl, warmCacheIds, wai
 
 export async function run() {
   const args = parseArgs(process.argv.slice(2));
-  const baseUrl = ensureBaseUrl(args.url);
+  const baseUrl = ensureHttpUrl(args.url);
   const mode = ensureMode(args.mode);
   const rankingCount = readPositiveIntEnv("SMOKE_PAGES_ASSET_RANKING_COUNT", 25);
   const waitTimeoutMs = readPositiveIntEnv("SMOKE_PAGES_ASSET_TIMEOUT_MS", DEFAULT_WAIT_TIMEOUT_MS);
@@ -370,9 +362,4 @@ export async function run() {
   console.log("[smoke-pages-assets] All checks passed.");
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  run().catch((error) => {
-    console.error(`[smoke-pages-assets] FAILED: ${error instanceof Error ? error.message : String(error)}`);
-    process.exit(1);
-  });
-}
+runSmokeCli(import.meta.url, process.argv[1], "smoke-pages-assets", run);

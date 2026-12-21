@@ -19,47 +19,33 @@ function listDocs(directory = "docs"): string[] {
 }
 
 let docs: string[] | undefined;
-const slugCache = new Map<string, string[]>();
 
 interface Section {
   readonly level: number;
   readonly bytes: number;
 }
 
-/**
- * Renderer slugs depend only on heading text and order, so the renderer parses
- * a heading-only skeleton (cached across body edits) and byte ranges come
- * from the source lines.
- */
-function documentSections(content: string): Map<string, Section> {
-  const lines = content.split("\n");
-  const headings: { line: number; level: number }[] = [];
-  let fence: string | null = null;
-  lines.forEach((line, index) => {
-    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
-    if (fence) {
-      if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = null;
-    } else if (marker) fence = marker;
-    else {
-      const heading = /^ {0,3}(#{1,6})(?:\s|$)/.exec(line);
-      if (heading) headings.push({ line: index, level: heading[1].length });
-    }
-  });
-  const skeleton = headings.map(({ line }) => lines[line]).join("\n\n");
-  let ids = slugCache.get(skeleton);
-  if (!ids) {
-    ids = [...parseMarkdownSections(skeleton).sections.keys()];
-    slugCache.set(skeleton, ids);
+function headingLevelAt(lines: readonly string[], startLine: number, endLine: number): number {
+  const first = lines[startLine]?.replace(/\r$/, "") ?? "";
+  const atx = /^ {0,3}(#{1,6})(?=[ \t]|$)/.exec(first);
+  if (atx) return atx[1].length;
+  for (let cursor = startLine + 1; cursor < endLine; cursor++) {
+    const underline = lines[cursor]?.replace(/\r$/, "") ?? "";
+    if (/^ {0,3}(=+|-+)[ \t]*$/.test(underline)) return underline.includes("=") ? 1 : 2;
   }
-  if (ids.length !== headings.length) throw new Error("navigation: heading skeleton did not round-trip");
-  const lineBytes = lines.map((line, index) => Buffer.byteLength(line, "utf8") + (index < lines.length - 1 ? 1 : 0));
+  return 2;
+}
+
+/** Derive headings, slugs, and section byte ranges from the canonical Markdown parser. */
+function documentSections(content: string): Map<string, Section> {
+  const parsed = parseMarkdownSections(content);
   const sections = new Map<string, Section>();
-  headings.forEach(({ line, level }, index) => {
-    const end = headings.slice(index + 1).find((next) => next.level <= level)?.line ?? lines.length;
-    let bytes = 0;
-    for (let cursor = line; cursor < end; cursor++) bytes += lineBytes[cursor];
-    sections.set(ids[index], { level, bytes });
-  });
+  for (const [id, range] of parsed.sections) {
+    sections.set(id, {
+      level: headingLevelAt(parsed.lines, range.startLine, range.endLine),
+      bytes: Buffer.byteLength(content.slice(range.start, range.end), "utf8"),
+    });
+  }
   return sections;
 }
 

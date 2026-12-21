@@ -487,6 +487,7 @@ describe("check-seo-static", () => {
     await writePage(root, d);
     const errors = collectFixtureSeoResult(root).errors.join();
     expect(["back to /stablecoin/a/#how-it-breaks", "link its dossier", "Article is not about", "too thin"].filter((e) => !errors.includes(e))).toEqual([]);
+    expect(findPublishedArchiveContinuityErrors("<html>unavailable</html>", "")).toHaveLength(1);
     const old = `<loc>${pageUrl(d)}</loc>`;
     expect([findPublishedArchiveContinuityErrors(old, "", [], new Set([d])), findPublishedArchiveContinuityErrors(old, "")].map((e) => e.length)).toEqual([0, 1]);
   });

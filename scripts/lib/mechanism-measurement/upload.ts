@@ -1,14 +1,18 @@
+import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { dirname, relative, resolve } from "node:path";
 import { SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST } from "@shared/data/safety-score-v9/evaluation-build-manifest-v1";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../cli-args.mjs";
 import { createR2MeasurementsClient } from "../r2-measurements-client";
+import { R2ObjectExistsError, type R2ObjectClient } from "../r2-object-client";
 import {
   MECHANISM_MEASUREMENT_ROOT,
   buildMechanismCaptureSummary,
+  parseMechanismCaptureSummary,
   pinnedCaptureKey,
   summaryPathForCapture,
+  verifyCaptureBody,
 } from "./capture-summary";
 
 async function collectJsonFiles(directory: string): Promise<string[]> {
@@ -102,9 +106,34 @@ function blockTimestamp(value: unknown): number {
   return -1;
 }
 
+async function putImmutableCapture(
+  client: R2ObjectClient,
+  key: string,
+  compressed: Buffer,
+  expectedRawSha256: string,
+): Promise<void> {
+  try {
+    await client.put(key, compressed, {
+      contentType: "application/json",
+      contentEncoding: "gzip",
+      ifNoneMatch: "*",
+    });
+  } catch (error) {
+    if (!(error instanceof R2ObjectExistsError)) throw error;
+    const existing = await client.get(key);
+    if (!existing) throw new Error(`R2 object ${key} reported conflict but readback returned null`);
+    verifyCaptureBody(existing, expectedRawSha256);
+    return;
+  }
+  const readback = await client.get(key);
+  if (!readback) throw new Error(`R2 readback missing after upload for ${key}`);
+  verifyCaptureBody(readback, expectedRawSha256);
+}
+
 export async function uploadMechanismMeasurements(
   root: string,
   removeBodies = true,
+  client: R2ObjectClient = createR2MeasurementsClient(),
 ): Promise<{ uploaded: number; pinned: number; bytes: number; pinnedKeys: string[] }> {
   const captures = await prepareCaptures(root);
   const pinnedRefs = loadPinnedCaptureRefs();
@@ -118,29 +147,34 @@ export async function uploadMechanismMeasurements(
   }
   for (const capture of latestShockByAsset.values()) pinnedRefs.set(capture.summary.sha256, capture.summary.r2Key);
 
-  const client = createR2MeasurementsClient();
   let uploaded = 0;
   let pinned = 0;
   let bytes = 0;
   const pinnedKeys: string[] = [];
   for (const capture of captures) {
-    await client.put(capture.summary.r2Key, capture.compressed, {
-      contentType: "application/json",
-      contentEncoding: "gzip",
-    });
+    const summaryAbsPath = resolve(root, summaryPathForCapture(capture.relativePath));
+    if (existsSync(summaryAbsPath)) {
+      const existingSummary = parseMechanismCaptureSummary(
+        JSON.parse(await readFile(summaryAbsPath, "utf8")),
+        summaryAbsPath,
+      );
+      if (existingSummary.sha256 !== capture.summary.sha256) {
+        throw new Error(
+          `Existing capture summary ${summaryAbsPath} pins ${existingSummary.sha256}; refusing to overwrite with ${capture.summary.sha256}`,
+        );
+      }
+    }
+    await putImmutableCapture(client, capture.summary.r2Key, capture.compressed, capture.summary.sha256);
     const pinnedKey = pinnedRefs.get(capture.summary.sha256);
     if (pinnedKey) {
       const objectKey = pinnedCaptureKey(pinnedKey);
-      await client.put(objectKey, capture.compressed, {
-        contentType: "application/json",
-        contentEncoding: "gzip",
-      });
+      await putImmutableCapture(client, objectKey, capture.compressed, capture.summary.sha256);
       pinnedKeys.push(objectKey);
       pinned += 1;
     }
-    await mkdir(dirname(resolve(root, summaryPathForCapture(capture.relativePath))), { recursive: true });
+    await mkdir(dirname(summaryAbsPath), { recursive: true });
     await writeFile(
-      resolve(root, summaryPathForCapture(capture.relativePath)),
+      summaryAbsPath,
       `${JSON.stringify(capture.summary, null, 2)}\n`,
       "utf8",
     );

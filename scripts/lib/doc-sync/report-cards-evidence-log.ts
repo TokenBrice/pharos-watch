@@ -108,9 +108,35 @@ function splitRow(line: string): string[] {
   return cells.map((cell) => inlineText(cell.trim()));
 }
 
-function isDelimiterRow(line: string): boolean {
-  const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|");
-  return cells.every((cell) => /^\s*:?-+:?\s*$/.test(cell));
+function isDelimiterRow(line: string, expectedWidth: number): boolean {
+  const trimmed = line.trim();
+  if (!trimmed) return false;
+  const cells = trimmed.replace(/^\|/, "").replace(/\|$/, "").split("|");
+  return cells.length === expectedWidth && cells.every((cell) => /^\s*:?-+:?\s*$/.test(cell));
+}
+
+function stripLineHtmlComments(line: string, inComment: boolean): { text: string; inComment: boolean } {
+  let text = "";
+  let cursor = 0;
+  let active = inComment;
+  while (cursor < line.length) {
+    if (active) {
+      const close = line.indexOf("-->", cursor);
+      if (close === -1) return { text, inComment: true };
+      cursor = close + 3;
+      active = false;
+    } else {
+      const open = line.indexOf("<!--", cursor);
+      if (open === -1) {
+        text += line.slice(cursor);
+        return { text, inComment: false };
+      }
+      text += line.slice(cursor, open);
+      cursor = open + 4;
+      active = true;
+    }
+  }
+  return { text, inComment: active };
 }
 
 function hasCitationLink(markdown: string): boolean {
@@ -132,7 +158,23 @@ function parseEvidenceLog(source: string) {
   let inTableSection = false;
   let inSusde = false;
   let fence: string | null = null;
-  const lines = source.split("\n");
+  let inComment = false;
+  const rawLines = source.split("\n");
+  const lines = rawLines.map((rawLine) => {
+    const fenceMarker = /^ {0,3}(`{3,}|~{3,})/.exec(rawLine)?.[1];
+    if (fence) {
+      if (fenceMarker && fenceMarker[0] === fence[0] && fenceMarker.length >= fence.length) fence = null;
+      return rawLine;
+    }
+    if (!inComment && fenceMarker) {
+      fence = fenceMarker;
+      return rawLine;
+    }
+    const stripped = stripLineHtmlComments(rawLine, inComment);
+    inComment = stripped.inComment;
+    return stripped.text;
+  });
+  fence = null;
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     const fenceMarker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
@@ -158,17 +200,19 @@ function parseEvidenceLog(source: string) {
       inSusde = /^sUSDe\b/.test(inlineText(heading[2]).trim());
       continue;
     }
-    if (inTableSection && line.trimStart().startsWith("|") && isDelimiterRow(lines[index + 1] ?? "")) {
+    if (inTableSection && line.trimStart().startsWith("|")) {
       const header = splitRow(line);
       const width = header.length;
-      const matchesHeader = width === TABLE_HEADER.length && header.every((cell, cellIndex) => cell === TABLE_HEADER[cellIndex]);
-      for (index += 2; index < lines.length && lines[index].trimStart().startsWith("|"); index++) {
-        // GFM pads short rows and drops cells past the header width.
-        const cells = splitRow(lines[index]).slice(0, width);
-        if (matchesHeader) rows.push([...cells, ...Array<string>(width - cells.length).fill("")]);
+      if (width > 0 && isDelimiterRow(lines[index + 1] ?? "", width)) {
+        const matchesHeader = width === TABLE_HEADER.length && header.every((cell, cellIndex) => cell === TABLE_HEADER[cellIndex]);
+        for (index += 2; index < lines.length && lines[index].trimStart().startsWith("|"); index++) {
+          // GFM pads short rows and drops cells past the header width.
+          const cells = splitRow(lines[index]).slice(0, width);
+          if (matchesHeader) rows.push([...cells, ...Array<string>(width - cells.length).fill("")]);
+        }
+        index--;
+        continue;
       }
-      index--;
-      continue;
     }
     if (inSusde) cited ||= hasCitationLink(line);
   }

@@ -1,4 +1,4 @@
-import type { CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "PYUSD",
@@ -39,7 +39,7 @@ export const PROFILE: CompilerProfile = {
     { label: "unmodified conclusion", pattern: /In our opinion, Management.s Assertion is fairly stated, in all material respects/ },
     { label: "frozen tokens backed by reserves", pattern: /These tokens remain outstanding and are fully backed by reserves at all times\./ },
   ],
-  rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i }],
+  rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN }],
   reportedTotals: [
     { label: "Exhibit C redemption assets", expected: "2841351208", pattern: /^\s*Redemption assets\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
     { label: "Exhibit A natively minted tokens", expected: "2834081181", pattern: /^\s*tokens \(Exhibit A line a\)\s+[0-9][0-9,]*\s+([0-9][0-9,]*)\s*$/m },

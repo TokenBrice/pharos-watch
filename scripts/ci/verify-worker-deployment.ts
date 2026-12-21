@@ -53,6 +53,7 @@ export function verifyActiveWorkerDeployment(
     versions.length !== 1
     || version?.percentage !== 100
     || typeof version?.version_id !== "string"
+    || !version.version_id.trim()
     || message !== expectedMessage
   ) {
     throw new Error(
@@ -91,7 +92,10 @@ export function selectWorkerActivationAt({
   const listedVersions: readonly WorkerDeploymentVersion[] = Array.isArray(listed?.versions) ? listed.versions : [];
   const listedVersionMatches = listedVersions.some((candidate) => candidate?.version_id === workerVersion);
   const createdOn = typeof listed?.created_on === "string" ? listed.created_on : null;
-  const activationAtMs = createdOn === null ? Number.NaN : Date.parse(createdOn);
+  const utc = createdOn && /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:Z|\.\d+Z)$/.exec(createdOn);
+  const parsed = utc ? Date.parse(createdOn!) : NaN;
+  const activationAtMs = Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 19) === utc?.[1]
+    ? parsed : NaN;
   const activationAtSec = listedVersionMatches && Number.isFinite(activationAtMs)
     ? Math.floor(activationAtMs / 1000)
     : Number.NaN;

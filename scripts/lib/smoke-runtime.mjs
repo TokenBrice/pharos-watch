@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 
@@ -21,6 +21,27 @@ export function parseNonNegativeInt(value, fallback) {
 export function parseBoolean(value, fallback) {
   if (value == null || String(value).trim() === "") return fallback;
   return /^(1|true|yes|on)$/i.test(String(value).trim());
+}
+
+export function loadRepoEnvLocal() {
+  const file = new URL("../../.env.local", import.meta.url);
+  if (existsSync(file)) process.loadEnvFile(file);
+}
+
+export function runSmokeCli(importMetaUrl, argv1, label, run) {
+  if (isDirectRun(importMetaUrl, argv1)) {
+    run().catch((error) => {
+      console.error(`[${label}] FAILED: ${error instanceof Error ? error.message : String(error)}`);
+      process.exit(1);
+    });
+  }
+}
+
+export function smokeValue(setValue) {
+  return ({ readValue }) => {
+    setValue(readValue());
+    return "value";
+  };
 }
 
 export function readEnvFirst(keys, fallback = "") {
@@ -67,12 +88,12 @@ export function readCliValue(argv, index, optionName) {
  * @param {Record<string, (context: { arg: string, argv: string[], index: number, readValue: () => string }) => void | "value" | number>} handlers
  * @param {{ allowUnknown?: boolean }} [options]
  */
-export function parseCliOptions(argv, handlers, { allowUnknown = true } = {}) {
+export function parseCliOptions(argv, handlers, { allowUnknown = false } = {}) {
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    const handler = handlers[arg];
+    const handler = Object.hasOwn(handlers, arg) ? handlers[arg] : undefined;
     if (!handler) {
-      if (!allowUnknown && arg.startsWith("--")) {
+      if (!allowUnknown) {
         throw new Error(`Unknown argument: ${arg}`);
       }
       continue;
@@ -140,14 +161,6 @@ export function chunkRoundRobin(items, workerCount) {
   const count = Math.min(items.length, workerCount);
   const chunks = Array.from({ length: count }, () => []);
   items.forEach((item, index) => chunks[index % count].push(item));
-  return chunks;
-}
-
-export function chunkContiguous(items, workerCount) {
-  if (!Array.isArray(items) || items.length === 0 || workerCount <= 0) return [];
-  const chunkSize = Math.ceil(items.length / Math.min(items.length, workerCount));
-  const chunks = [];
-  for (let index = 0; index < items.length; index += chunkSize) chunks.push(items.slice(index, index + chunkSize));
   return chunks;
 }
 

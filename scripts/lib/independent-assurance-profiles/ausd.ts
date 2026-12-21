@@ -1,4 +1,4 @@
-import type { CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "AUSD",
@@ -86,7 +86,7 @@ export const PROFILE: CompilerProfile = {
     { label: "signature date", pattern: /November 30, 2026/i },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   reportedTotals: [
     { label: "October 31 reserve assets total", expected: "149579515", pattern: /^\s*Total AUSD Reserve Assets as of October 31, 2026\s+(149,579,515)\s*$/im },

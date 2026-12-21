@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { assert, isDirectRun, parseCliOptions, parsePositiveInt, readEnvFirst, readPositiveIntEnv } from "../lib/smoke-runtime.mjs";
+import { assert, ensureHttpUrl, runSmokeCli, parseCliOptions, smokeValue, parsePositiveInt, readEnvFirst, readPositiveIntEnv } from "../lib/smoke-runtime.mjs";
 
 const DEFAULT_TIMEOUT_MS = 12_000;
 const DEFAULT_API_URL = "http://api.pharos.watch/api/health?smoke=transport";
@@ -14,30 +14,16 @@ function parseArgs(argv) {
   };
 
   parseCliOptions(argv, {
-    "--api-url": ({ readValue }) => {
-      args.apiUrl = readValue();
-      return "value";
-    },
-    "--site-api-url": ({ readValue }) => {
-      args.siteApiUrl = readValue();
-      return "value";
-    },
-    "--timeout-ms": ({ readValue }) => {
-      args.timeoutMs = parsePositiveInt(readValue(), args.timeoutMs);
-      return "value";
-    },
+    "--api-url": smokeValue((value) => { args.apiUrl = value; }),
+    "--site-api-url": smokeValue((value) => { args.siteApiUrl = value; }),
+    "--timeout-ms": smokeValue((value) => { args.timeoutMs = parsePositiveInt(value, args.timeoutMs); }),
   });
 
   return args;
 }
 
-function ensureHttpUrl(input, label) {
-  const trimmed = (input ?? "").trim();
-  if (!trimmed) {
-    throw new Error(`Missing ${label} URL.`);
-  }
-
-  const url = new URL(trimmed);
+function ensureTransportUrl(input, label) {
+  const url = new URL(ensureHttpUrl(input, `Missing ${label} URL.`));
   assert(url.protocol === "http:", `${label} URL must use http:// so the edge redirect is exercised.`);
   return url;
 }
@@ -62,7 +48,7 @@ async function fetchRedirect(url, timeoutMs) {
 }
 
 async function runCheck(label, rawUrl, timeoutMs) {
-  const url = ensureHttpUrl(rawUrl, label);
+  const url = ensureTransportUrl(rawUrl, label);
   const expectedLocation = buildExpectedLocation(url);
 
   const result = await fetchRedirect(url.toString(), timeoutMs);
@@ -91,9 +77,4 @@ async function run() {
   console.log("[smoke-transport] All checks passed.");
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  run().catch((error) => {
-    console.error(`[smoke-transport] FAILED: ${error instanceof Error ? error.message : String(error)}`);
-    process.exit(1);
-  });
-}
+runSmokeCli(import.meta.url, process.argv[1], "smoke-transport", run);

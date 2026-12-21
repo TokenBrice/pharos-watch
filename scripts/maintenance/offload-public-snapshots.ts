@@ -40,8 +40,9 @@ import {
   runDirectCli,
   writeFileResolved,
 } from "../lib/cli-args.mjs";
-import { createD1Client, decodeD1Envelopes, sqlString, type D1Client } from "../lib/remote-d1";
-import { R2ObjectExistsError, SignedR2ObjectClient } from "../lib/r2-object-client";
+import { selectSingleD1Statement, putImmutableVerified } from "./archive-storage";
+import { createD1Client, sqlString, type D1Client } from "../lib/remote-d1";
+import { SignedR2ObjectClient } from "../lib/r2-object-client";
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const MODE_OPTIONS: Record<string, readonly string[]> = {
@@ -155,11 +156,7 @@ function datePredicate(column: string, dates: readonly string[]): string {
 }
 
 function selectRows<T>(d1: Pick<D1Client, "queryRaw">, sql: string): T[] {
-  const envelopes = decodeD1Envelopes(JSON.parse(d1.queryRaw(sql)));
-  if (envelopes.length !== 1) throw new Error("public-snapshot-query-envelope-invalid");
-  const envelope = envelopes[0]!;
-  if (envelope.success !== true) throw new Error("public-snapshot-query-failed");
-  return envelope.results as T[];
+  return selectSingleD1Statement(d1, sql, "public-snapshot") as T[];
 }
 
 function createD1(values: Record<string, unknown>, deps: OffloadSnapshotDeps) {
@@ -189,21 +186,10 @@ async function putVerifiedImmutable(
   body: Buffer | Uint8Array,
   contentType: string,
 ): Promise<"written" | "reused"> {
-  try {
-    await r2.put(key, body, { ifNoneMatch: "*", contentType });
-  } catch (error) {
-    if (!(error instanceof R2ObjectExistsError)) throw error;
-    const existing = await r2.get(key);
-    if (!existing || !existing.equals(Buffer.from(body))) {
-      throw new Error(`archive-existing-object-mismatch:${key}`);
-    }
-    return "reused";
-  }
-  const stored = await r2.get(key);
-  if (!stored || !stored.equals(Buffer.from(body))) {
-    throw new Error(`archive-readback-mismatch:${key}`);
-  }
-  return "written";
+  return putImmutableVerified(r2, key, body, { contentType }, {
+    allowExisting: true, readAfterWrite: true,
+    mismatch: (_stored, reused) => new Error(`${reused ? "archive-existing-object-mismatch" : "archive-readback-mismatch"}:${key}`),
+  });
 }
 
 function inflateAndVerifyArchiveRow(row: PublicSnapshotArchiveRow, compressed: Buffer): Buffer {
@@ -336,6 +322,15 @@ function listArchivePointers(
     FROM public_snapshot_archive
     WHERE 1 = 1${datePredicate("snapshot_date", dates)}
     ORDER BY snapshot_date ASC`);
+}
+
+function requireArchivePointers(d1: Pick<D1Client, "queryRaw">, dates: readonly string[]) {
+  const pointers = listArchivePointers(d1, dates);
+  const found = new Set(pointers.map((row) => row.snapshot_date));
+  for (const date of dates) {
+    if (!found.has(date)) throw new Error(`archive-pointer-missing:${date}`);
+  }
+  return pointers;
 }
 
 function listDeleteCandidates(
@@ -533,13 +528,7 @@ async function runCopy(values: Record<string, unknown>, deps: OffloadSnapshotDep
 async function runVerify(values: Record<string, unknown>, deps: OffloadSnapshotDeps): Promise<void> {
   const dates = parseDateSelection(values);
   const d1 = createD1(values, deps);
-  const pointers = listArchivePointers(d1, dates);
-  if (dates.length > 0) {
-    const found = new Set(pointers.map((row) => row.snapshot_date));
-    for (const date of dates) {
-      if (!found.has(date)) throw new Error(`archive-pointer-missing:${date}`);
-    }
-  }
+  const pointers = requireArchivePointers(d1, dates);
   const r2 = createR2(deps);
   const verified: Array<{ snapshotDate: string; compressedByteSize: number; byteSize: number }> = [];
   for (const row of pointers) {
@@ -618,13 +607,7 @@ async function runRestore(values: Record<string, unknown>, deps: OffloadSnapshot
   assertCliUsage(Boolean(sqlitePath), "--sqlite <scratch.sqlite> is required for restore");
   const dates = parseDateSelection(values);
   const d1 = createD1(values, deps);
-  const pointers = listArchivePointers(d1, dates);
-  if (dates.length > 0) {
-    const found = new Set(pointers.map((row) => row.snapshot_date));
-    for (const date of dates) {
-      if (!found.has(date)) throw new Error(`archive-pointer-missing:${date}`);
-    }
-  }
+  const pointers = requireArchivePointers(d1, dates);
   const r2 = createR2(deps);
   const sqlite = new DatabaseSync(resolve(process.cwd(), sqlitePath!));
   const restoredDates: string[] = [];

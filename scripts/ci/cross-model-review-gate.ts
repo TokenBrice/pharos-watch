@@ -4,10 +4,10 @@ import { collectChangedFiles } from "../lib/changed-files.mts";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const domains = {
-  "Safety Score": /^(?:shared\/(?:lib|data)|worker\/src\/lib)\/safety-score-v(?:9|10)\//,
+  "Safety Score": /^(?:shared\/(?:lib|data)|worker\/src\/lib)\/safety-score-v(?:9|10)(?:\/|-[^/]+\.ts$)/,
   supply: /^(?:shared\/lib\/supply\.ts$|worker\/src\/cron\/sync-stablecoins\/)/,
   "D1 migrations": /^worker\/migrations\//,
-  methodology: /^(?:shared\/lib\/classification|src\/lib\/methodology-content)\.ts$/,
+  methodology: /^(?:shared\/lib\/(?:classification(?:\.ts$|\/)|methodology-versions\/)|src\/lib\/methodology-content\.ts$)/,
   "CI policy": /^(?:\.github\/(?:workflows|actions)\/|scripts\/(?:ci|lib\/eslint-rules)\/|eslint(?:\.typed)?\.config\.mjs$|\.ci\/static-guard-baselines\.json$)/,
 };
 

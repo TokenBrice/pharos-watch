@@ -1,4 +1,4 @@
-import type { CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "FDUSD",
@@ -52,7 +52,7 @@ export const PROFILE: CompilerProfile = {
     { label: "favorable conclusion", pattern: /nothing has come to our attention[\s\S]*?not prepared, in all material respects/ },
   ],
   rejectedText: [
-    { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
+    { label: "qualified/adverse/disclaimed conclusion", pattern: MODIFIED_OPINION_PATTERN },
     { label: "unexpected fixed-deposit sleeve", pattern: /(?:^|\f)[ \t]*(?:Fixed\s+Deposits?\b|\(B\)\s+Sub-total:)/im },
   ],
   reportedTotals: [

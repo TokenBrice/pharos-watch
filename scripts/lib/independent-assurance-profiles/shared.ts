@@ -1,6 +1,8 @@
 import type { IndependentAssuranceManifest, IndependentAssuranceProduct } from "@shared/lib/independent-assurance";
 
 export const AMOUNT = "([0-9][0-9,]*(?:\\.[0-9]+)?)";
+export const MODIFIED_OPINION_PATTERN =
+  /\b(?:qualified\s+opinion|adverse\s+opinion|disclaimer\s+of\s+opinion|except\s+for)\b/i;
 
 export interface CompilerProfile {
   product: IndependentAssuranceProduct;
@@ -68,12 +70,10 @@ export function assertProfileText(text: string, config: CompilerProfile): void {
 }
 
 export function linePattern(label: string): RegExp {
-  // eslint-disable-next-line security/detect-non-literal-regexp -- labels are fixed literals from the reviewed extraction tables below.
   return new RegExp(`^\\s*${label}\\d*\\s+\\$?${AMOUNT}\\s*$`, "im");
 }
 
 export function scheduleAmountPattern(schedule: string, label: string): RegExp {
-  // eslint-disable-next-line security/detect-non-literal-regexp -- schedule/label are fixed literals from reviewed extraction tables.
   return new RegExp(`${schedule}[\\s\\S]*?^\\s*${label}\\s+\\$?${AMOUNT}\\s*$`, "im");
 }
 

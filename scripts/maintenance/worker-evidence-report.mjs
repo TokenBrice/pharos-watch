@@ -77,5 +77,14 @@ runDirectCli(import.meta.url, () => {
   const snapshot = JSON.parse(readFileSync(requireCliString(values.fixture, "--fixture"), "utf8"));
   if (!Array.isArray(snapshot.recentRuns)) throw new Error("Worker snapshot recentRuns must be an array");
   const summary = summarizeWorkerEvidence(snapshot.recentRuns, snapshot.publicationGenerations);
-  console.log(values.json ? JSON.stringify(summary, null, 2) : renderWorkerEvidenceTable(summary));
+  const coverage = {
+    complete: snapshot.complete ?? null,
+    readsSucceeded: snapshot.readsSucceeded ?? null,
+    truncated: snapshot.truncated ?? null,
+    probeErrors: snapshot.probeErrors ?? null,
+    artifactErrors: snapshot.artifactErrors ?? null,
+    artifactGaps: snapshot.artifactGaps ?? null,
+  };
+  console.log(values.json ? JSON.stringify({ ...summary, coverage }, null, 2)
+    : [renderWorkerEvidenceTable(summary), `Snapshot coverage: ${JSON.stringify(coverage)}`].join("\n"));
 });

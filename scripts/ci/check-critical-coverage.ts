@@ -375,20 +375,18 @@ export function runCriticalCoverageCheck({
   const parsed = parseLcov(lcov);
   const baseline = loadCoverageBaseline(baselinePath, { fsImpl, consoleImpl, exit });
   if (baseline === null) return;
-  if (baseline) {
-    const baselineErrors = validateCriticalCoverageBaseline(
-      baseline,
-      completenessOptions.criticalFiles ?? CRITICAL_FILES,
-      (file) => CRITICAL_COVERAGE_LINE_FLOORS[file] ?? threshold,
-    );
-    if (baselineErrors.length > 0) {
-      consoleImpl.error("[coverage] Invalid critical coverage baseline:");
-      for (const error of baselineErrors) {
-        consoleImpl.error(`  ${error}`);
-      }
-      exit(1);
-      return;
+  const baselineErrors = validateCriticalCoverageBaseline(
+    baseline,
+    completenessOptions.criticalFiles ?? CRITICAL_FILES,
+    (file) => CRITICAL_COVERAGE_LINE_FLOORS[file] ?? threshold,
+  );
+  if (baselineErrors.length > 0) {
+    consoleImpl.error("[coverage] Invalid critical coverage baseline:");
+    for (const error of baselineErrors) {
+      consoleImpl.error(`  ${error}`);
     }
+    exit(1);
+    return;
   }
   const changedFromEnv = parseChangedFilesFromEnv(env);
   let changedFiles = changedFromEnv;
@@ -427,14 +425,12 @@ export function runCriticalCoverageCheck({
   const coverageScope = ratchetAll || touchedCritical.length === 0 ? CRITICAL_FILES : touchedCritical;
   let failed = false;
   consoleImpl.log(`[coverage] Critical file line coverage threshold: ${threshold.toFixed(1)}%`);
-  if (baseline) {
-    if (ratchetAll) {
-      consoleImpl.log("[coverage] Ratchet targets: all critical files (CRITICAL_COVERAGE_RATCHET_ALL=1)");
-    } else if (touchedCritical.length > 0) {
-      consoleImpl.log(`[coverage] Ratchet targets (touched critical files): ${touchedCritical.join(", ")}`);
-    } else {
-      consoleImpl.log("[coverage] No touched critical files detected; ratchet checks skipped.");
-    }
+  if (ratchetAll) {
+    consoleImpl.log("[coverage] Ratchet targets: all critical files (CRITICAL_COVERAGE_RATCHET_ALL=1)");
+  } else if (touchedCritical.length > 0) {
+    consoleImpl.log(`[coverage] Ratchet targets (touched critical files): ${touchedCritical.join(", ")}`);
+  } else {
+    consoleImpl.log("[coverage] No touched critical files detected; ratchet checks skipped.");
   }
 
   for (const file of coverageScope) {
@@ -472,31 +468,29 @@ export function runCriticalCoverageCheck({
     }
   }
 
-  if (baseline) {
-    const ratchetTargets = ratchetAll ? CRITICAL_FILES : touchedCritical;
-    for (const file of ratchetTargets) {
-      const baselinePctRaw = baseline[file];
-      const baselinePct = Number.parseFloat(String(baselinePctRaw));
-      if (!Number.isFinite(baselinePct)) {
-        failed = true;
-        consoleImpl.error(`[coverage] MISSING BASELINE: ${file} in ${baselinePath}`);
-        continue;
-      }
-      const cov = findCoverageFor(file, parsed);
-      if (!cov) continue; // already failed above
+  const ratchetTargets = ratchetAll ? CRITICAL_FILES : touchedCritical;
+  for (const file of ratchetTargets) {
+    const baselinePctRaw = baseline[file];
+    const baselinePct = Number.parseFloat(String(baselinePctRaw));
+    if (!Number.isFinite(baselinePct)) {
+      failed = true;
+      consoleImpl.error(`[coverage] MISSING BASELINE: ${file} in ${baselinePath}`);
+      continue;
+    }
+    const cov = findCoverageFor(file, parsed);
+    if (!cov) continue; // already failed above
 
-      const currentPct = Number.parseFloat(cov.pct.toFixed(1));
-      const floor = baselinePct - ratchetTolerance;
-      if (currentPct + 1e-9 < floor) {
-        failed = true;
-        consoleImpl.error(
-          `[coverage] REGRESSION ${file}: ${currentPct.toFixed(1)}% < baseline ${baselinePct.toFixed(1)}% (tolerance ${ratchetTolerance.toFixed(1)}%)`,
-        );
-      } else {
-        consoleImpl.log(
-          `[coverage] RATCHET PASS ${file}: ${currentPct.toFixed(1)}% vs baseline ${baselinePct.toFixed(1)}%`,
-        );
-      }
+    const currentPct = Number.parseFloat(cov.pct.toFixed(1));
+    const floor = baselinePct - ratchetTolerance;
+    if (currentPct + 1e-9 < floor) {
+      failed = true;
+      consoleImpl.error(
+        `[coverage] REGRESSION ${file}: ${currentPct.toFixed(1)}% < baseline ${baselinePct.toFixed(1)}% (tolerance ${ratchetTolerance.toFixed(1)}%)`,
+      );
+    } else {
+      consoleImpl.log(
+        `[coverage] RATCHET PASS ${file}: ${currentPct.toFixed(1)}% vs baseline ${baselinePct.toFixed(1)}%`,
+      );
     }
   }
 

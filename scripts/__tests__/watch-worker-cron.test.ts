@@ -78,9 +78,11 @@ describe("watch-worker-cron artifact gap classification", () => {
       now: () => new Date("2026-08-28T00:00:00.000Z"),
     });
 
+    expect(report.probeErrors).toHaveLength(1);
     expect(optionSecretSeen).toBe(true);
 
     expect(report).toMatchObject({
+      complete: false,
       generatedAt: "2026-08-28T00:00:00.000Z",
       scope: "local",
       database: WORKER_WATCH_DEFAULTS.database,

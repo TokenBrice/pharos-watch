@@ -14,10 +14,8 @@ describe("agent engine integration", () => {
     const input = { model: "codex", hook_event_name: "PreToolUse", tool_name,
       tool_input: { command: tool_name === "apply_patch" ? "*** Begin Patch\n*** Add File: .env.local\n+test\n*** End Patch" : "git reset --hard" } };
     const config = buildCodexHookConfig();
-    // eslint-disable-next-line security/detect-non-literal-regexp -- exercise the generated production matcher
     expect(new RegExp(config.hooks.PreToolUse[0].matcher).test(tool_name)).toBe(true);
     expect(buildPreToolUseHookOutput(input)).toHaveProperty("hookSpecificOutput.permissionDecision", "deny");
-    // eslint-disable-next-line security/detect-non-literal-regexp -- exercise the generated production matcher
     expect(new RegExp(config.hooks.PermissionRequest[0].matcher).test(tool_name)).toBe(true);
     expect(buildPermissionRequestHookOutput(input)).toHaveProperty("hookSpecificOutput.decision.behavior", "deny");
     expect(getHookHarness(input)).toBe("codex");

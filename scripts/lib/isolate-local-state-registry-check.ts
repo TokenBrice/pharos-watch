@@ -36,7 +36,6 @@ const STATEFUL_CONTAINER_NAME = new RegExp(STATEFUL_CONTAINER_KEYWORDS, "i");
 // would swallow every declaration in between (a `//` inside a string is enough
 // to start one).
 const COMMENT_RUN = String.raw`(?:(?:/\*[\s\S]*?\*/|//[^\n]*)[ \t]*)*`;
-// eslint-disable-next-line security/detect-non-literal-regexp -- interpolates the module-level comment-run fragment, not caller input
 const MODULE_DECLARATION_START = new RegExp(
   String.raw`(?:^|[;{}][ \t]*)${COMMENT_RUN}(?:export[ \t]+${COMMENT_RUN})?(?:const|let|var)\b`,
   "gmu",
@@ -49,7 +48,6 @@ const LEADING_INDENT = /^[ \t]*(?=\S)/gm;
 // then the object/array literal. The name pattern omits the identifier prefix on
 // purpose: matching resumes at the keyword inside the name, which keeps the
 // Unicode case classes off the hot path for every statement.
-// eslint-disable-next-line security/detect-non-literal-regexp -- interpolates the module-level keyword vocabulary, not caller input
 const STATEFUL_LITERAL_DECLARATION = new RegExp(
   String.raw`(?:${STATEFUL_CONTAINER_KEYWORDS})[$\p{L}\p{N}_]*\s*(?::[\s\S]*?)?\s*(?:(?:/\*[\s\S]*?\*/|//[^\n]*)\s*)*=\s*(?:(?:/\*[\s\S]*?\*/|//[^\n]*)\s*)*[\[{]`,
   "iu",
@@ -113,7 +111,6 @@ function withoutCommonIndent(text: string): string {
   let shortest = indents[0]!.length;
   for (const indent of indents) shortest = Math.min(shortest, indent.length);
   if (shortest === 0) return text;
-  // eslint-disable-next-line security/detect-non-literal-regexp -- interpolates a measured indent width, not caller input
   return text.replace(new RegExp(String.raw`^[ \t]{${shortest}}`, "gm"), "");
 }
 

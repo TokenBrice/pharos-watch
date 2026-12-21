@@ -8,6 +8,9 @@ import { buildBlacklistActiveRecords } from "@shared/lib/blacklist-active-record
 import { mapBlacklistEventRow, type BlacklistEventRow } from "../../src/lib/blacklist-api";
 import { getBlacklistConfigsForSymbolAndChain } from "../../src/lib/blacklist-contracts";
 
+import { derivedCacheRows, seedDerivedCaches } from "./blacklist-current-balance-maintenance.test-support";
+import { BLACKLIST_DERIVED_GENERATION_KEY } from "../../src/lib/blacklist-cache-keys";
+
 const databases = createLatestSchemaFixtureTracker();
 afterEach(() => databases.closeAll());
 
@@ -27,7 +30,13 @@ const eventRows = [
 function sqliteD1(sqlite: DatabaseSync): RemoteD1Client {
   return {
     query: <T,>(sql: string) => sqlite.prepare(sql).all() as T[],
-    queryRaw: () => "[]",
+    queryRaw: (sql) => JSON.stringify([{ results: sqlite.prepare(sql).all(), success: true, meta: {} }]),
+    executeStatementsRaw: (statements) => {
+      sqlite.exec(`BEGIN;
+${statements.join("\n")}
+COMMIT;`);
+      return JSON.stringify([{ results: [], success: true, meta: {} }]);
+    },
     executeStatements: (statements) => { for (const sql of statements) sqlite.exec(sql); },
   };
 }
@@ -245,7 +254,10 @@ describe("event kyc.rip reconciliation", () => {
     const run = () => runEventReconciliation(applyOptions, {
       d1, client, fetchImpl: mockFeed([candidate, candidate]),
     });
-    expect(await run()).toMatchObject({ candidates: 2, inserted: 2 });
+    seedDerivedCaches(sqlite);
+    expect(await run()).toMatchObject({ candidates: 1, attempted: 1, inserted: 1 });
+    expect(derivedCacheRows(sqlite)).toHaveLength(0);
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(BLACKLIST_DERIVED_GENERATION_KEY)?.value).toMatch(/^[a-f0-9]{32}$/);
     const addedId = `ethereum-${candidate.tx_hash}-0x7`;
     expect(sqlite.prepare("SELECT id, event_type, tx_hash FROM blacklist_events WHERE id = ?").get(addedId))
       .toEqual({ id: addedId, event_type: "blacklist", tx_hash: candidate.tx_hash });
@@ -254,6 +266,8 @@ describe("event kyc.rip reconciliation", () => {
       .toMatchObject([{ address: candidate.address, blacklistedAt: 300, destroyedAt: null }]);
     expect(await run()).toMatchObject({ candidates: 0, inserted: 0 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM blacklist_events").get()).toEqual({ count: 4 });
-    expect(client.getTransactionReceipt).toHaveBeenCalledTimes(2);
+    expect(client.getTransactionReceipt).toHaveBeenCalledTimes(1);
+    d1.query = () => []; // Simulate a concurrent insert after the initial read.
+    expect(await run()).toMatchObject({ candidates: 1, attempted: 1, inserted: 0, byStablecoin: {} });
   });
 });

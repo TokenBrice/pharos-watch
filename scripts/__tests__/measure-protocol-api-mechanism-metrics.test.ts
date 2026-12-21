@@ -302,6 +302,11 @@ describe("protocol API CLI policy", () => {
     writeFileSync(aPath, js(a, null, 2));
     const cor = await runCli(["--replay-all"], dir);
     expect(cor.status).toBe(1); expect(cor.stderr).toContain(aPath); expect(cor.stderr).toMatch(/not canonical/);
+    const mis = join(tgt, artFile(buildF())); writeFileSync(mis, ser(buildF()));
+    expect((await runCli(["--replay", mis], dir)).status).toBe(1);
+    expect((await runCli(["--replay-all"], join(dir, "missing"))).status).toBe(1);
+    rmSync(aPath); rmSync(mis);
+    expect((await runCli(["--replay-all"], dir)).status).toBe(1);
   }));
 
   it("counts mixed verified V2, hash-verified V1 and unavailable V2 without claiming success", () => withTmp("pharos-protocol-mixed-", async (dir) => {

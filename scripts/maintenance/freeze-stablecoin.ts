@@ -25,17 +25,18 @@
  * epitaph, obituary, sourceUrl, sourceLabel) by hand and reviews the diff.
  */
 import process from "node:process";
+import { buildMaintenanceApiRequest } from "../lib/maintenance-api";
+import { API_ORIGIN } from "@shared/lib/runtime-origins";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import {
   assertCliUsage,
   parseStrictCliArgs,
-  runCliEntrypoint,
+  runDirectCli,
   writeCliHelpIfRequested,
 } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
-const API_BASE = process.env.PHAROS_API_BASE ?? "https://api.pharos.watch/api";
+const API_BASE = process.env.PHAROS_API_BASE ?? `${API_ORIGIN}/api`;
 const USAGE = `Usage: npx tsx scripts/maintenance/freeze-stablecoin.ts [options] <coinId>
 
 Options:
@@ -191,10 +192,16 @@ export function buildSupplyHistorySnapshot(input: {
   };
 }
 
+function fetchFreezeApi(path: string): Promise<Response> {
+  const url = new URL(`${API_BASE}/${path}`);
+  const headers = url.origin === API_ORIGIN
+    ? buildMaintenanceApiRequest(url.href, process.env.PHAROS_API_KEY).headers
+    : { accept: "application/json" };
+  return fetch(url.href, { headers, redirect: "error", signal: AbortSignal.timeout(30_000) });
+}
+
 async function fetchPeggedAssetRow(coinId: string): Promise<Record<string, unknown> & { id: string } | null> {
-  const apiKey = process.env.PHAROS_API_KEY;
-  if (!apiKey) throw new Error("PHAROS_API_KEY env var required");
-  const res = await fetch(`${API_BASE}/stablecoins`, { headers: { "X-API-Key": apiKey } });
+  const res = await fetchFreezeApi("stablecoins");
   if (!res.ok) throw new Error(`/api/stablecoins returned ${res.status}`);
   const body = (await res.json()) as { peggedAssets?: Array<Record<string, unknown> & { id?: unknown }> };
   const row = (body.peggedAssets ?? []).find((a) => String(a.id) === coinId);
@@ -203,16 +210,14 @@ async function fetchPeggedAssetRow(coinId: string): Promise<Record<string, unkno
 }
 
 async function fetchSupplyHistory(coinId: string, query: string): Promise<SupplyHistoryPoint[]> {
-  const apiKey = process.env.PHAROS_API_KEY;
-  if (!apiKey) throw new Error("PHAROS_API_KEY env var required");
-  const res = await fetch(`${API_BASE}/supply-history?stablecoin=${coinId}&${query}`, { headers: { "X-API-Key": apiKey } });
+  const res = await fetchFreezeApi(`supply-history?stablecoin=${encodeURIComponent(coinId)}&${query}`);
   if (!res.ok) throw new Error(`/api/supply-history returned ${res.status}`);
   const body = (await res.json()) as SupplyHistoryPoint[] | { history?: SupplyHistoryPoint[] };
   return Array.isArray(body) ? body : body.history ?? [];
 }
 
 async function fetchPeakMcap(coinId: string): Promise<number> {
-  const max = peakCirculatingUsd(await fetchSupplyHistory(coinId, "days=1825"));
+  const max = peakCirculatingUsd(await fetchSupplyHistory(coinId, "range=all"));
   if (!Number.isFinite(max) || max <= 0) {
     throw new Error(`unable to compute peakMcap from supply-history for ${coinId}`);
   }
@@ -276,9 +281,7 @@ export async function runFreezeStablecoin(argv = process.argv.slice(2)) {
   console.log("\nSee docs/freezing-stablecoins.md for the full procedure.");
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void runCliEntrypoint(() => runFreezeStablecoin(), {
-    label: "freeze-stablecoin",
-    usage: USAGE,
-  });
-}
+runDirectCli(import.meta.url, () => runFreezeStablecoin(), {
+  label: "freeze-stablecoin",
+  usage: USAGE,
+});

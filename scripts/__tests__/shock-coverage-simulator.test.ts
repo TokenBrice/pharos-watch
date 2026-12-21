@@ -26,8 +26,10 @@ import { buildMechanismCaptureSummary, summaryPathForCapture } from "../lib/mech
 import { createTempRepoTracker } from "./helpers/test-state";
 import { remote } from "./measure-cdp-mechanism-metrics.test-support";
 import { makeShockReplayFixture } from "./measure-cdp-shock-coverage.test-support";
-import { JournaledEthCaller, pinBlock } from "../lib/mechanism-measurement/core";
+import { pinBlock } from "../lib/mechanism-measurement/core";
 import { JournaledShockCaller, getShockRpcMaxBatchSize } from "../lib/mechanism-measurement/shock-journal";
+import { uploadMechanismMeasurements } from "../lib/mechanism-measurement/upload";
+import { R2ObjectExistsError } from "../lib/r2-object-client";
 
 const WAD = 10n ** 18n;
 
@@ -245,14 +247,13 @@ describe("shock measurement reconciliation", () => {
 });
 
 describe("shock-path applicability", () => {
-  it("forces MIM onto the visible legacy fallback", () => {
+  it("forces MIM onto legacy fallback and ignores prototype keys", () => {
+    const base = { applicable: false, completeSimulator: false, reconciledCommittedPool: false, selectedPath: "legacyLCR" };
     expect(assessShockCoverageApplicability("mim-abracadabra")).toEqual({
-      assetId: "mim-abracadabra",
-      applicable: false,
-      completeSimulator: false,
-      reconciledCommittedPool: false,
-      selectedPath: "legacyLCR",
-      failureReason: "no-reconciled-committed-pool-and-no-complete-family-simulator",
+      ...base, assetId: "mim-abracadabra", failureReason: "no-reconciled-committed-pool-and-no-complete-family-simulator",
+    });
+    expect(assessShockCoverageApplicability("constructor")).toEqual({
+      ...base, assetId: "constructor", failureReason: "unsupported-family-or-missing-complete-measurement",
     });
   });
 });
@@ -261,55 +262,32 @@ const NOW_SEC = 1_000_000;
 
 function measurement(assetId: string) {
   const entry = structuredClone(committedRegistry.measurements[0]);
-  return {
-    ...entry,
-    assetId,
-    block: {
-      ...entry.block,
-      timestampIso: new Date(NOW_SEC * 1_000).toISOString(),
-      timestampUnix: NOW_SEC,
-    },
-  };
+  return { ...entry, assetId, block: { ...entry.block, timestampIso: new Date(NOW_SEC * 1_000).toISOString(), timestampUnix: NOW_SEC } };
 }
 
 describe("shock coverage target authority", () => {
   it("keeps the target matrix derived from the canonical target definitions", () => {
     expect(SHOCK_COVERAGE_TARGET_IDS).toEqual(SHOCK_COVERAGE_TARGETS.map((target) => target.assetId));
-    expect(readRequiredAssetIds({
-      targets: SHOCK_COVERAGE_TARGET_IDS.map((assetId) => ({ assetId })),
-    })).toEqual(SHOCK_COVERAGE_TARGET_IDS);
+    expect(readRequiredAssetIds({ targets: SHOCK_COVERAGE_TARGET_IDS.map((assetId) => ({ assetId })) })).toEqual(SHOCK_COVERAGE_TARGET_IDS);
     expect(evaluateShockCoverageFreshness({
       registry: { measurements: SHOCK_COVERAGE_TARGET_IDS.map(measurement) },
-      maxAgeSec: 72 * 60 * 60,
-      nowSec: NOW_SEC,
-      requiredAssetIds: SHOCK_COVERAGE_TARGET_IDS,
+      maxAgeSec: 72 * 60 * 60, nowSec: NOW_SEC, requiredAssetIds: SHOCK_COVERAGE_TARGET_IDS,
     }).failures).toEqual([]);
   });
 
   it("rejects drift between the canonical catalog and derived target IDs", () => {
-    expect(() =>
-      readRequiredAssetIds(
-        { targets: SHOCK_COVERAGE_TARGET_IDS.map((assetId) => ({ assetId })) },
-        [...SHOCK_COVERAGE_TARGET_IDS].reverse(),
-      ),
-    ).toThrow("target assetIds must match the derived shock target IDs");
+    expect(() => readRequiredAssetIds({ targets: SHOCK_COVERAGE_TARGET_IDS.map((assetId) => ({ assetId })) }, [...SHOCK_COVERAGE_TARGET_IDS].reverse()))
+      .toThrow("target assetIds must match the derived shock target IDs");
   });
 
   it("puts a temporary canonical target in the matrix and fails freshness when its measurement is missing", () => {
     const expectedAssetIds = [...SHOCK_COVERAGE_TARGET_IDS, "temporary-shock-target"];
-    const catalog = { targets: expectedAssetIds.map((assetId) => ({ assetId })) };
-    const assetIds = readRequiredAssetIds(catalog, expectedAssetIds);
-    const registry = { measurements: SHOCK_COVERAGE_TARGET_IDS.map(measurement) };
-
+    const assetIds = readRequiredAssetIds({ targets: expectedAssetIds.map((assetId) => ({ assetId })) }, expectedAssetIds);
     expect(assetIds).toContain("temporary-shock-target");
     expect(evaluateShockCoverageFreshness({
-      registry,
-      maxAgeSec: 72 * 60 * 60,
-      nowSec: NOW_SEC,
-      requiredAssetIds: assetIds,
-    }).failures).toEqual([
-      "temporary-shock-target: no measurement in shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
-    ]);
+      registry: { measurements: SHOCK_COVERAGE_TARGET_IDS.map(measurement) },
+      maxAgeSec: 72 * 60 * 60, nowSec: NOW_SEC, requiredAssetIds: assetIds,
+    }).failures).toEqual(["temporary-shock-target: no measurement in shared/data/safety-score-v9/shock-coverage-measurements-v1.json"]);
   });
 });
 
@@ -392,29 +370,15 @@ describe("shock coverage registry admission", () => {
 });
 
 describe("shock coverage refresh workflow cadence", () => {
-  const workflow = readFileSync(
-    resolve(__dirname, "../../.github/workflows/shock-coverage-refresh.yml"),
-    "utf8",
-  );
-
-  it("acquires daily and gates the targets job on the same schedule", () => {
-    expect(workflow).toContain('- cron: "41 3 * * *"');
-    expect(workflow).toContain("github.event.schedule == '41 3 * * *'");
+  const workflow = readFileSync(resolve(__dirname, "../../.github/workflows/shock-coverage-refresh.yml"), "utf8");
+  it("acquires daily, checks freshness daily, and rejects 48h-old rows", () => {
+    for (const s of ['- cron: "41 3 * * *"', "github.event.schedule == '41 3 * * *'", '- cron: "11 9 * * *"', "github.event.schedule == '11 9 * * *'", "workflow_dispatch:"]) {
+      expect(workflow).toContain(s);
+    }
     expect(workflow).not.toContain("*/2");
-  });
-
-  it("keeps the independent daily freshness check and manual dispatch", () => {
-    expect(workflow).toContain('- cron: "11 9 * * *"');
-    expect(workflow).toContain("github.event.schedule == '11 9 * * *'");
-    expect(workflow).toContain("workflow_dispatch:");
-  });
-
-  it("rejects a complete attested row that is 48h old", () => {
     expect(evaluateShockCoverageFreshness({
       registry: { measurements: [measurement("bd-basedollar")] },
-      maxAgeSec: 72 * 60 * 60,
-      nowSec: NOW_SEC + 48 * 60 * 60,
-      requiredAssetIds: ["bd-basedollar"],
+      maxAgeSec: 72 * 60 * 60, nowSec: NOW_SEC + 48 * 60 * 60, requiredAssetIds: ["bd-basedollar"],
     }).failures).toEqual([expect.stringContaining("over the 36h refresh budget")]);
   });
 });
@@ -462,6 +426,19 @@ describe("shock coverage summary-backed replay", () => {
     writeFileSync(fixture.cachePath, "corrupt");
     await expect(replayEvidence(fixture.bodyPath, { rootDir: fixture.root })).rejects.toThrow("integrity mismatch");
   });
+
+  it("uploads with ifNoneMatch and verifies readback", async () => {
+    const f = await captureFixture(); writeFileSync(f.bodyPath, f.body);
+    const s = new Map<string, Buffer>(), c = {
+      put: vi.fn(async (k: string, d: Uint8Array, o?: { ifNoneMatch?: string }) => {
+        expect(o?.ifNoneMatch).toBe("*"); if (s.has(k)) throw new R2ObjectExistsError(k); s.set(k, Buffer.from(d));
+      }), get: vi.fn(async (k: string) => s.get(k) ?? null), head: vi.fn(async () => null),
+    };
+    await expect(uploadMechanismMeasurements(f.root, true, c)).resolves.toMatchObject({ uploaded: 1, pinned: 1 });
+    writeFileSync(f.bodyPath, f.body); s.set(f.summary.r2Key, gzipSync(Buffer.from("x")));
+    await expect(uploadMechanismMeasurements(f.root, true, c)).rejects.toThrow(/integrity mismatch/);
+    expect(readFileSync(f.bodyPath)).toEqual(f.body);
+  });
 });
 
 const ADDRESS = "0x0000000000000000000000000000000000000001";
@@ -476,20 +453,19 @@ describe("measurement journals cannot manufacture state pins", () => {
         ? { number: "0x64", hash: HASH, timestamp: "0x64" } : "0xdead" }));
     vi.stubGlobal("fetch", fetcher);
     expect((await pinBlock(url)).number).toBe(100);
-    const caller = new JournaledEthCaller(url, "0x64");
-    await expect(caller.call(SPEC)).rejects.toThrow("historical-state-unsupported");
-    expect(caller.calls).toEqual([]);
     expect(() => new JournaledShockCaller(url, { blockHash: HASH, requireCanonical: true })).toThrow("historical-state-unsupported");
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("rejects mismatched fallback block in pinBlock", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (_u: unknown, i?: RequestInit) => {
+      const { method, params } = JSON.parse(String(i?.body)) as { method: string; params: unknown[] };
+      return Response.json({ result: method === "eth_blockNumber" ? "0x64" : params[0] === "finalized" ? null : { number: "0x64", hash: HASH, timestamp: "0x64" } });
+    }));
+    await expect(pinBlock("https://ethereum.example")).rejects.toThrow("labelled as block 100");
   });
   it.each(["https://api.trongrid.io/jsonrpc", "https://tron-mainnet.g.alchemy.com/v2/test"])("rejects the historical journal on %s", async url => {
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);
-    for (const blockTag of ["0x64", "latest"]) {
-      const caller = new JournaledEthCaller(url, blockTag);
-      await expect(caller.call(SPEC)).rejects.toThrow("historical-state-unsupported");
-      expect(caller.calls).toEqual([]);
-    }
     expect(() => new JournaledShockCaller(url, { blockHash: HASH, requireCanonical: true })).toThrow("historical-state-unsupported");
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -506,16 +482,11 @@ describe("measurement journals cannot manufacture state pins", () => {
 
 describe("shock journal RPC batching", () => {
   it("applies provider limits only to exact hosts and subdomains", () => {
-    expect(getShockRpcMaxBatchSize("https://base.drpc.org")).toBe(3);
-    expect(getShockRpcMaxBatchSize("https://drpc.org/rpc")).toBe(3);
-    expect(getShockRpcMaxBatchSize("https://eth.blockscout.com/api")).toBe(5);
-    expect(getShockRpcMaxBatchSize("https://blockscout.com")).toBe(5);
-  });
-
-  it("does not infer the provider from another URL component or hostname substring", () => {
-    expect(getShockRpcMaxBatchSize("https://example.com/rpc/drpc.org")).toBe(50);
-    expect(getShockRpcMaxBatchSize("https://example.com/?provider=blockscout.com")).toBe(50);
-    expect(getShockRpcMaxBatchSize("https://drpc.org.example.com")).toBe(50);
-    expect(getShockRpcMaxBatchSize("https://notblockscout.com")).toBe(50);
+    for (const [u, n] of [
+      ["https://base.drpc.org", 3], ["https://drpc.org/rpc", 3],
+      ["https://eth.blockscout.com/api", 5], ["https://blockscout.com", 5],
+      ["https://example.com/rpc/drpc.org", 50], ["https://example.com/?provider=blockscout.com", 50],
+      ["https://drpc.org.example.com", 50], ["https://notblockscout.com", 50],
+    ] as const) expect(getShockRpcMaxBatchSize(u)).toBe(n);
   });
 });

@@ -25,7 +25,7 @@ const REQUIRED_ROUTES = [...new Set([...PROSE_ROUTES, ...gatedHtmlRoutes().map((
   .filter((route) => route && `out/${route}` !== DETAIL_ROUTE);
 const REQUIRED_DETAIL_ROUTES = REQUIRED_ROUTES.filter((route) => route.startsWith("stablecoin/"));
 const HTML_FILES = 2 + REQUIRED_ROUTES.length;
-const OUT_FILES = 8 + REQUIRED_ROUTES.length + REQUIRED_DETAIL_ROUTES.length;
+const OUT_FILES = 9 + REQUIRED_ROUTES.length + REQUIRED_DETAIL_ROUTES.length;
 // Every prose route exercises the same branch; these keep the special /status/
 // row and one ordinary static-docs row without rebuilding the tree per route.
 const PROSE_ROUTE_SAMPLES = [
@@ -70,6 +70,7 @@ function syntheticBuild({
     [ZOD_CHUNK]: "globalThis._zod={};/* _zod.traits */".padEnd(ZOD_CHUNK_BYTES, "x"),
     [`${DETAIL_ROUTE}/index.html`]: DETAIL_HTML,
     [`${DETAIL_ROUTE}/usdc-circle.__PAGE__.txt`]: "detail-payload".padEnd(DETAIL_TXT_BYTES, "0"),
+    "out/cemetery/index.txt": "",
     ...Object.fromEntries(REQUIRED_ROUTES.map((route) => [`out/${route}/index.html`, ""])),
     ...Object.fromEntries(REQUIRED_DETAIL_ROUTES.map((route) => [`out/${route}/__PAGE__.txt`, ""])),
     ...extraFiles,
@@ -155,7 +156,7 @@ describe("report-build-size", () => {
     expect(result.stdout).toContain(`CSS chunks: ${CSS_BYTES} B across 1 files`);
     expect(result.stdout).toContain(`static media: ${MEDIA_BYTES} B across 1 files`);
     expect(result.stdout).toContain(`HTML: ${HTML_BYTES} B across ${HTML_FILES} files`);
-    expect(result.stdout).toContain(`TXT/RSC helpers: ${TXT_BYTES} B across ${2 + REQUIRED_DETAIL_ROUTES.length} files`);
+    expect(result.stdout).toContain(`TXT/RSC helpers: ${TXT_BYTES} B across ${3 + REQUIRED_DETAIL_ROUTES.length} files`);
     expect(result.stdout).toContain("Font manifest sample\n  /layout: static/media/inter.woff2");
   });
 
@@ -337,26 +338,22 @@ describe("report-build-size", () => {
 
   it.each([
     [BUDGET_ROUTES[0], "index.html"], ["compliance", "index.html"], ["stablecoin/gho-aave", "index.html"],
-    [INACTIVE_DETAIL_ROUTE, "index.html"],
+    [INACTIVE_DETAIL_ROUTE, "index.html"], ["cemetery", "index.html"], ["cemetery", "index.txt"],
     ["stablecoin/usdc-circle", "usdc-circle.__PAGE__.txt"], ["stablecoin/gho-aave", "__PAGE__.txt"],
   ])("requires /%s/%s", (route, file) => {
     const build = syntheticBuild({ extraFiles: { [`out/${route}/yield/__PAGE__.txt`]: "" } });
     rmSync(join(build, "out", route, file));
-    const result = runReport(build);
-    expect(result.status).toBe(1);
-    const payload = file === "index.html" ? "budgeted HTML" : "__PAGE__.txt payload";
-    expect(result.stderr).toContain(`/${route}/ expected ${payload} is missing`);
+    const r = runReport(build);
+    expect([r.status, r.stderr]).toEqual([1, expect.stringContaining(`/${route}/ expected ${file === "index.html" ? "budgeted HTML" : file === "index.txt" ? "RSC flight payload" : "__PAGE__.txt payload"} is missing`)]);
   });
 
-  it("blocks a --check run with no build and stays advisory without it", () => {
+  it("blocks --check on missing build or eager chunk; advisory without --check", () => {
+    const m = runReport(syntheticBuild({ extraFiles: { "out/index.html": '<script src="/_next/static/chunks/m.js"></script>' } }));
+    expect([m.status, m.stderr]).toEqual([1, expect.stringContaining("missing eager JS chunk: /_next/static/chunks/m.js")]);
     const emptyRoot = emptyRoots.makeRoot();
 
-    const gated = runReportProcess(emptyRoot, { check: true });
-    const advisory = runReportProcess(emptyRoot, { check: false });
-
-    expect(existsSync(join(emptyRoot, "out"))).toBe(false);
-    expect(gated.status).toBe(1);
+    const gated = runReportProcess(emptyRoot, { check: true }), advisory = runReportProcess(emptyRoot, { check: false });
+    expect([existsSync(join(emptyRoot, "out")), gated.status, advisory.status]).toEqual([false, 1, 0]);
     expect(gated.stderr).toContain("[build-size] Missing out/. Run npm run build first.");
-    expect(advisory.status).toBe(0);
   });
 });

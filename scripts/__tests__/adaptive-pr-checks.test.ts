@@ -547,7 +547,7 @@ describe("adaptive PR checks", () => {
   });
 
   it("selects full lint and owner-triggered config, freeze and scenario guards", () => {
-    expect(staticNames(["scripts/lib/eslint-architecture-rules.mjs"])).toContain("lint");
+    expect(staticNames(["scripts/lib/eslint-rules/architecture.mjs"])).toContain("lint");
     for (const [check, file] of [
       ["check:worker-config", ".github/workflows/production-canaries.yml"],
       ["check:frozen-invariants", "shared/data/stablecoins/coins/usdt-tether.json"],
