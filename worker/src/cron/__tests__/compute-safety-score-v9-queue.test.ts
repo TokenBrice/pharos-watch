@@ -560,9 +560,12 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     const baseMs = Date.now();
     const deadlineMs = baseMs + 5_000;
     const callerAc = new AbortController();
-    vi.spyOn(supplyAttrGen, "applySafetyScoreV9SupplyAttributionGeneration").mockImplementationOnce(() => {
-      vi.spyOn(Date, "now").mockReturnValue(deadlineMs + 50);
-      throw new DOMException("Publication deadline exhausted", "TimeoutError");
+    const deadlineAc = new AbortController();
+    const origApplyForDeadline = supplyAttrGen.applySafetyScoreV9SupplyAttributionGeneration;
+    vi.spyOn(AbortSignal, "timeout").mockImplementationOnce(() => deadlineAc.signal);
+    vi.spyOn(supplyAttrGen, "applySafetyScoreV9SupplyAttributionGeneration").mockImplementationOnce((inp, gen, last) => {
+      deadlineAc.abort(new DOMException("Injected seed deadline", "TimeoutError"));
+      return origApplyForDeadline(inp, gen, last);
     });
     await expect(computeSafetyScoreV9(fDeadline.db, callerAc.signal, undefined, {
       queueMode: "on",
@@ -571,15 +574,15 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       sourceInvocationId: "test:seed-deadline-timeout",
       workerMetadata: V9_QUEUE_TEST_WORKER_META,
       executionWindow: { deadlineMs, minimumRemainingMs: 1_000, slotStartedAtSec: Math.floor(baseMs / 1_000) },
-    })).rejects.toThrow(/Publication deadline exhausted/);
+    })).rejects.toThrow(/Injected seed deadline/);
+    expect(callerAc.signal.aborted).toBe(false);
     expect(await loadSafetyScoreV9FailedPublicationAttempt(fDeadline.db)).toMatchObject({
       outcome: "failed",
       failure: {
         stage: "v9-enrichment",
-        abortCause: { source: "publication-deadline", name: "TimeoutError" },
+        abortCause: { source: "publication-deadline", name: "TimeoutError", message: "Injected seed deadline" },
       },
     });
-    atAge(0);
 
     const fBad = fixtures.open();
     const commitMsg = await readyCommit(fBad.db);
