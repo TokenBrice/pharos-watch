@@ -267,7 +267,7 @@ function f<T>(e: JsonRequestExecutor, { get: load, post: save }: JsonRequestExec
     } });
     const esc = "// pharos-allow-fail-open: reviewed\n";
     const repo = { ".ci/static-guard-baselines.json": doc(1), "worker/src/a.ts": `${esc}const s = "// pharos-allow-d1-scan: doc example";\n`, "src/x.test.ts": esc };
-    const scan = (files: Record<string, string>) => withTempRepo("inline", files, (cwd) => checkInlineEscapeComments(cwd).violations);
+    const scan = (files: Record<string, string>) => withTempRepo("inline", files, (cwd) => checkInlineEscapeComments(cwd, { checkRatchet: false }).violations);
     expect(scan(repo)).toEqual([]);
     expect(scan({ ...repo, "worker/scripts/b.ts": "const t = `a ${1} b`;\n// pharos-allow-d1-scan: reviewed\n" }))
       .toEqual([expect.stringContaining("worker/scripts/b.ts:2 unapproved escape")]);

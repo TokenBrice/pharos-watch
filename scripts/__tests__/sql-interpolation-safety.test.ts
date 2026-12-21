@@ -210,7 +210,7 @@ describe("static guard site ratchet", () => {
       expect(numeric.guards["inline-escape-comments"][file].safety).toBe(1);
       numeric.guards["inline-escape-comments"] = {};
       expect(JSON.parse(JSON.stringify(numeric)).guards).toEqual(guards);
-      return checkInlineEscapeComments(cwd).violations;
+      return checkInlineEscapeComments(cwd, { checkRatchet: false }).violations;
     });
     expect(check(code)).toEqual([expect.stringContaining("SAFETY requires")]);
     expect(check(code.replace("alert(s)", "alert(t)"))).toContainEqual(expect.stringContaining("expected --"));

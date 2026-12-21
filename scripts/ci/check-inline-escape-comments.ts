@@ -71,7 +71,7 @@ export function scanInlineEscapeComments(cwd = process.cwd()) {
   return { scannedFiles: files.length, sites };
 }
 
-export function checkInlineEscapeComments(cwd = process.cwd()) {
+export function checkInlineEscapeComments(cwd = process.cwd(), options: { checkRatchet?: boolean } = {}) {
   const { scannedFiles, sites } = scanInlineEscapeComments(cwd);
   const { violations, stale } = applyGuardBaselineToViolations(GUARD, sites, {
     cwd, baseline: loadStaticGuardBaselines(cwd, { required: true, rich: true }).guards[GUARD],
@@ -86,7 +86,7 @@ export function checkInlineEscapeComments(cwd = process.cwd()) {
     return `${file}:${line} ${message}: ${text}`;
   });
   for (const item of stale) errors.push(`${item.file}: ${item.text}`);
-  errors.push(...verifyStaticGuardBaselineRatchet({ cwd }));
+  if (options.checkRatchet !== false) errors.push(...verifyStaticGuardBaselineRatchet({ cwd }));
   return { scannedFiles, sites: sites.length, violations: errors };
 }
 
