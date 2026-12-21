@@ -23,40 +23,24 @@ import { createV9GapIndex, projectGapReasons } from "../safety-score-v9/gap-inde
 import { resolveV9ReasonTreatment, V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 
 describe("Safety Score v9 evidence, applicability, and reason helpers", () => {
+  const source = { sourceId: "source", sourceGenerationId: "source:g1" };
+  const asOfSec = 1_000;
+
   it("preserves observed, published, rejected, current, and stale source states", () => {
     const observed = createV9EvidenceReference(
-      {
-        evidenceId: "e:observed",
-        sourceId: "source",
-        sourceGenerationId: "source:g1",
-        disposition: "observed",
-        observedAtSec: 900,
-        maxAgeSec: 200,
-      },
-      1_000,
+      { ...source, evidenceId: "e:observed", disposition: "observed", observedAtSec: 900, maxAgeSec: 200 },
+      asOfSec,
     );
     const published = createV9EvidenceReference(
-      {
-        evidenceId: "e:published",
-        sourceId: "source",
-        sourceGenerationId: "source:g1",
-        disposition: "published",
-        observedAtSec: 700,
-        publishedAtSec: 710,
-        maxAgeSec: 200,
-      },
-      1_000,
+      { ...source, evidenceId: "e:published", disposition: "published", observedAtSec: 700, publishedAtSec: 710, maxAgeSec: 200 },
+      asOfSec,
     );
     const rejected = createV9EvidenceReference(
       {
-        evidenceId: "e:rejected",
-        sourceId: "source",
-        sourceGenerationId: "source:g1",
-        disposition: "rejected",
-        observedAtSec: 800,
+        ...source, evidenceId: "e:rejected", disposition: "rejected", observedAtSec: 800,
         rejection: { code: "conflict", reason: "Conflicts with the bound producer generation.", rejectedAtSec: 850 },
       },
-      1_000,
+      asOfSec,
     );
 
     expect(observed.freshness).toEqual({ state: "current", ageSec: 100, maxAgeSec: 200 });
@@ -69,72 +53,36 @@ describe("Safety Score v9 evidence, applicability, and reason helpers", () => {
   });
 
   it("keeps evidence current through maxAgeSec and expires it one second later", () => {
-    const source = {
-      evidenceId: "e:boundary", sourceId: "source", sourceGenerationId: "source:g1",
-      disposition: "observed" as const, observedAtSec: 800, maxAgeSec: 200,
-    };
-    expect(createV9EvidenceReference(source, 1_000).freshness).toEqual({
+    const boundary = { ...source, evidenceId: "e:boundary", disposition: "observed" as const, observedAtSec: 800, maxAgeSec: 200 };
+    expect(createV9EvidenceReference(boundary, asOfSec).freshness).toEqual({
       state: "current", ageSec: 200, maxAgeSec: 200,
     });
-    expect(createV9EvidenceReference(source, 1_001).freshness).toEqual({
+    expect(createV9EvidenceReference(boundary, asOfSec + 1).freshness).toEqual({
       state: "stale", ageSec: 201, maxAgeSec: 200,
     });
   });
 
   it("rejects future publication and rejection clocks independently of observation", () => {
-    const source = {
-      evidenceId: "e:clock", sourceId: "source", sourceGenerationId: "source:g1", observedAtSec: 900,
-    };
-    const published = { ...source, disposition: "published" as const, publishedAtSec: 1_000 };
+    const clockSource = { ...source, evidenceId: "e:clock", observedAtSec: 900 };
+    const published = { ...clockSource, disposition: "published" as const, publishedAtSec: 1_000 };
     const rejected = {
-      ...source, disposition: "rejected" as const,
+      ...clockSource, disposition: "rejected" as const,
       rejection: { code: "conflict", reason: "Conflicting generation", rejectedAtSec: 1_000 },
     };
-    expect(createV9EvidenceReference(published, 1_000).disposition).toBe("published");
-    expect(createV9EvidenceReference(rejected, 1_000).disposition).toBe("rejected");
-    expect(() => createV9EvidenceReference({ ...published, publishedAtSec: 1_001 }, 1_000)).toThrow();
+    expect(createV9EvidenceReference(published, asOfSec).disposition).toBe("published");
+    expect(createV9EvidenceReference(rejected, asOfSec).disposition).toBe("rejected");
+    expect(() => createV9EvidenceReference({ ...published, publishedAtSec: 1_001 }, asOfSec)).toThrow();
     expect(() => createV9EvidenceReference({
       ...rejected, rejection: { ...rejected.rejection, rejectedAtSec: 1_001 },
-    }, 1_000)).toThrow();
+    }, asOfSec)).toThrow();
   });
 
-  it("rejects future source times and contradictory source dispositions", () => {
-    expect(() =>
-      createV9EvidenceReference(
-        {
-          evidenceId: "e:future",
-          sourceId: "source",
-          sourceGenerationId: "source:g1",
-          disposition: "observed",
-          observedAtSec: 1_001,
-        },
-        1_000,
-      ),
-    ).toThrow("later than asOfSec");
-    expect(() =>
-      createV9EvidenceReference(
-        {
-          evidenceId: "e:published",
-          sourceId: "source",
-          sourceGenerationId: "source:g1",
-          disposition: "published",
-          observedAtSec: 900,
-        },
-        1_000,
-      ),
-    ).toThrow("Published evidence requires");
-    expect(() =>
-      createV9EvidenceReference(
-        {
-          evidenceId: "e:rejected",
-          sourceId: "source",
-          sourceGenerationId: "source:g1",
-          disposition: "rejected",
-          observedAtSec: 900,
-        },
-        1_000,
-      ),
-    ).toThrow("Rejected evidence requires");
+  it.each([
+    ["a future observation", { evidenceId: "e:future", disposition: "observed", observedAtSec: 1_001 }, "later than asOfSec"],
+    ["publication without a publication clock", { evidenceId: "e:published", disposition: "published", observedAtSec: 900 }, "Published evidence requires"],
+    ["rejection without rejection metadata", { evidenceId: "e:rejected", disposition: "rejected", observedAtSec: 900 }, "Rejected evidence requires"],
+  ] as const)("rejects %s", (_case, reference, error) => {
+    expect(() => createV9EvidenceReference({ ...reference, ...source }, asOfSec)).toThrow(error);
   });
 
   it("keeps applicability independent from observation state", () => {

@@ -160,122 +160,48 @@ describe("deriveStablecoinVerdict — rule precedence", () => {
     expect(archetype).toBe("distressed");
   });
 
-  it("returns yield-bearing-hybrid when yieldBearing && synthetic-delta-neutral", () => {
-    const archetype = archetypeOf({
-      yieldBearing: true,
-      mechanismArchetype: "synthetic-delta-neutral",
-      governance: "decentralized",
-    });
-    expect(archetype).toBe("yield-bearing-hybrid");
-  });
-
-  it("returns yield-bearing-hybrid when yieldBearing && tbill", () => {
-    const archetype = archetypeOf({
-      yieldBearing: true,
-      mechanismArchetype: "tbill",
-      governance: "centralized",
-    });
-    expect(archetype).toBe("yield-bearing-hybrid");
-  });
-
-  it("yield-bearing CDPs fall through to decentralized-benchmark, not yield-bearing-hybrid", () => {
-    const archetype = archetypeOf({
-      yieldBearing: true,
-      mechanismArchetype: "cdp",
-      governance: "decentralized",
-    });
-    expect(archetype).toBe("decentralized-benchmark");
-  });
-
-  it("returns decentralized-benchmark for decentralized CDP", () => {
-    const archetype = archetypeOf({
-      mechanismArchetype: "cdp",
-      governance: "decentralized",
-    });
-    expect(archetype).toBe("decentralized-benchmark");
-  });
-
-  it("does not return decentralized-benchmark when governance is centralized", () => {
-    const archetype = archetypeOf({
-      mechanismArchetype: "cdp",
-      governance: "centralized",
-    });
-    expect(archetype).toBe("uncategorized");
+  it.each<[string, StablecoinVerdictArchetype, Partial<VerdictInputs>]>([
+    ["yield-bearing synthetic-delta-neutral", "yield-bearing-hybrid",
+      { yieldBearing: true, mechanismArchetype: "synthetic-delta-neutral", governance: "decentralized" }],
+    ["yield-bearing tbill", "yield-bearing-hybrid",
+      { yieldBearing: true, mechanismArchetype: "tbill", governance: "centralized" }],
+    ["yield-bearing CDP (falls through, not yield-bearing-hybrid)", "decentralized-benchmark",
+      { yieldBearing: true, mechanismArchetype: "cdp", governance: "decentralized" }],
+    ["decentralized CDP", "decentralized-benchmark",
+      { mechanismArchetype: "cdp", governance: "decentralized" }],
+    ["CDP under centralized governance", "uncategorized",
+      { mechanismArchetype: "cdp", governance: "centralized" }],
+    ["centralized-dependent fiat-cash A (not institutional-default)", "uncategorized",
+      { mechanismArchetype: "fiat-cash", governance: "centralized-dependent", reportCardGrade: "A" }],
+    ["undefined mechanism archetype", "uncategorized",
+      { mechanismArchetype: undefined, governance: "centralized", reportCardGrade: "A" }],
+    ["centralized fiat-cash with null grade and no other match", "uncategorized",
+      { mechanismArchetype: "fiat-cash", governance: "centralized", reportCardGrade: null }],
+    ["centralized fiat-cash A with null DEWS band (non-distressed)", "institutional-default",
+      { dewsBand: null, reportCardGrade: "A", mechanismArchetype: "fiat-cash", governance: "centralized" }],
+    ["algorithmic-only decentralized C with no other match", "uncategorized",
+      { mechanismArchetype: "algorithmic", governance: "decentralized", reportCardGrade: "C" }],
+  ])("classifies %s as %s", (_label, expected, overrides) => {
+    expect(archetypeOf(overrides)).toBe(expected);
   });
 
   it.each([
-    ["A+"] as const,
-    ["A"] as const,
-    ["A-"] as const,
-    ["B+"] as const,
-    ["B"] as const,
-    ["B-"] as const,
-  ])("treats grade %s as institutional-default-eligible", (grade) => {
+    ["A+", "institutional-default"],
+    ["A", "institutional-default"],
+    ["A-", "institutional-default"],
+    ["B+", "institutional-default"],
+    ["B", "institutional-default"],
+    ["B-", "institutional-default"],
+    ["C+", "uncategorized"],
+    ["C", "uncategorized"],
+    ["C-", "uncategorized"],
+    ["NR", "uncategorized"],
+  ] as const)("treats grade %s as %s for fiat-cash centralized", (grade, expected) => {
     const archetype = archetypeOf({
       mechanismArchetype: "fiat-cash",
       governance: "centralized",
       reportCardGrade: grade,
     });
-    expect(archetype).toBe("institutional-default");
-  });
-
-  it.each([
-    ["C+"] as const,
-    ["C"] as const,
-    ["C-"] as const,
-    ["NR"] as const,
-  ])("treats grade %s as uncategorized for fiat-cash centralized (not institutional)", (grade) => {
-    const archetype = archetypeOf({
-      mechanismArchetype: "fiat-cash",
-      governance: "centralized",
-      reportCardGrade: grade,
-    });
-    expect(archetype).toBe("uncategorized");
-  });
-
-  it("centralized-dependent governance does not qualify for institutional-default", () => {
-    const archetype = archetypeOf({
-      mechanismArchetype: "fiat-cash",
-      governance: "centralized-dependent",
-      reportCardGrade: "A",
-    });
-    expect(archetype).toBe("uncategorized");
-  });
-
-  it("returns uncategorized when mechanismArchetype is undefined", () => {
-    const archetype = archetypeOf({
-      mechanismArchetype: undefined,
-      governance: "centralized",
-      reportCardGrade: "A",
-    });
-    expect(archetype).toBe("uncategorized");
-  });
-
-  it("returns uncategorized when grade is null but no other rule matches", () => {
-    const archetype = archetypeOf({
-      mechanismArchetype: "fiat-cash",
-      governance: "centralized",
-      reportCardGrade: null,
-    });
-    expect(archetype).toBe("uncategorized");
-  });
-
-  it("treats null DEWS band as non-distressed", () => {
-    const archetype = archetypeOf({
-      dewsBand: null,
-      reportCardGrade: "A",
-      mechanismArchetype: "fiat-cash",
-      governance: "centralized",
-    });
-    expect(archetype).toBe("institutional-default");
-  });
-
-  it("algorithmic-only coin without other matches lands at uncategorized", () => {
-    const archetype = archetypeOf({
-      mechanismArchetype: "algorithmic",
-      governance: "decentralized",
-      reportCardGrade: "C",
-    });
-    expect(archetype).toBe("uncategorized");
+    expect(archetype).toBe(expected);
   });
 });
