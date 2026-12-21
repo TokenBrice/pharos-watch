@@ -645,8 +645,8 @@ export function validateMintBurnParsedConservation(config: MintBurnContractConfi
   }
 }
 
-export const MINT_BURN_CONSERVATION_RPC_BATCH_MAX = 100;
-export const MINT_BURN_CONSERVATION_CHUNK_TIMEOUT_MS = 15_000;
+const MINT_BURN_CONSERVATION_RPC_BATCH_MAX = 100;
+const MINT_BURN_CONSERVATION_CHUNK_TIMEOUT_MS = 15_000;
 export const MINT_BURN_CONSERVATION_PREPASS_MAX_MS = 45_000;
 
 export interface ConservationBoundaryRequest {

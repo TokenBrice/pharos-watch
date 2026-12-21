@@ -281,7 +281,11 @@ describe("digest publication watchdog", () => {
       dataQuality: { degradedSources: ["psi-unavailable"] }, degradedSourcesThisWeek: ["psi-unavailable"],
     }), JSON.stringify({ type }));
     await runDigestPublicationWatchdog(db, now, options);
-    sqlite.prepare("UPDATE daily_digest SET input_data = ?").run(input);
+    sqlite.prepare("UPDATE daily_digest SET generated_at = ?").run(now + 3600);
+    const missing = JSON.parse((await runDigestPublicationWatchdog(db, now + 1, options)).metadata ?? "{}");
+    expect(missing.conditions[condition].state).toBe("unknown");
+    expect(missing.alertTransitions.recovered).not.toContain(condition);
+    sqlite.prepare("UPDATE daily_digest SET generated_at = ?, input_data = ?").run(now, input);
     const metadata = JSON.parse((await runDigestPublicationWatchdog(db, now + 1800, options)).metadata ?? "{}");
     expect(metadata.conditions[condition]).toMatchObject({ state: "stale", detail: "digest-input-data-unreadable" });
     expect(metadata.alertTransitions.recovered).not.toContain(condition);

@@ -380,23 +380,7 @@ export function buildDewsScoringResult(options: BuildDewsScoringResultOptions): 
       continue;
     }
     if (sourceState.liquidityHistory.liqHist7dMap.get(input.stablecoinId)?.date != null) liqHistCoverageCount++;
-    results.push({
-      stablecoinId: input.stablecoinId,
-      score: finalResult.score,
-      band: finalResult.band,
-      signals: finalResult.signals,
-      amplifiers: finalResult.amplifiers,
-      baseScore: finalResult.baseScore,
-      finalScore: finalResult.finalScore,
-      availableWeight: finalResult.availableWeight,
-      effectiveWeights: finalResult.effectiveWeights,
-      evidenceKinds: finalResult.evidenceKinds,
-      insufficientEvidenceReason: finalResult.insufficientEvidenceReason,
-      dataQualityScore: finalResult.dataQualityScore,
-      topContributors: finalResult.topContributors,
-      ...(finalResult.sourceAges ? { sourceAges: finalResult.sourceAges } : {}),
-      ...(finalResult.staleFlags ? { staleFlags: finalResult.staleFlags } : {}),
-    });
+    results.push({ stablecoinId: input.stablecoinId, ...finalResult });
   }
 
   return {

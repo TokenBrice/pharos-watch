@@ -111,13 +111,12 @@ export async function updateEventClassifications(
   options: MintBurnPersistenceOptions = {},
 ): Promise<ClassificationUpdateCounters> {
   // Standard mint replays also revoke stale bridge/internal exclusions.
-  const needsUpdate = rows;
-  if (needsUpdate.length === 0) {
+  if (rows.length === 0) {
     return { flowTypeChanges: 0, burnTypeChanges: 0, rowsUpdated: 0 };
   }
   throwIfAborted(options.signal);
 
-  const mutations = needsUpdate.map((row) => {
+  const mutations = rows.map((row) => {
     // `atomic_roundtrip` is a transaction-group classification: a replay that
     // observes only one side cannot revoke it, because the peer may be absent
     // from this batch. Only a group-wide sweep or the operator reverse pass may
@@ -179,8 +178,8 @@ export async function updateEventClassifications(
   // Per-column counters derived from classifier output rather than D1
   // meta.changes so a row that changed both columns counts once per column
   // without double-counting in the union (`rowsUpdated`).
-  const burnTypeChanges = needsUpdate.filter((r) => r.direction === "burn").length;
-  const flowTypeChanges = needsUpdate.filter((r) => r.flow_type !== "standard").length;
+  const burnTypeChanges = rows.filter((r) => r.direction === "burn").length;
+  const flowTypeChanges = rows.filter((r) => r.flow_type !== "standard").length;
   return { flowTypeChanges, burnTypeChanges, rowsUpdated };
 }
 

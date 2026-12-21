@@ -172,30 +172,12 @@ function latestErrataByPredictionId(
   return out;
 }
 
-function assessmentFromPrediction(
-  sealed: DdrSealedPublicPrediction,
-  incident: DdrCanonicalIncident,
-  publication: DdrFirstPublicationMembership,
-  lineage?: DdrrLineage,
-): DdrrAssessment | null {
-  const payload = (readRecord(sealed.sealedPayload) ?? {});
+function predictionAssessmentFields(payload: Record<string, unknown>) {
   const frozen = (readRecord(payload.frozen) ?? {});
   const resolution = (readRecord(frozen.resolution) ?? {});
   const duration = (readRecord(frozen.duration) ?? {});
   const iqr = arrayValue(duration.iqrSec);
-  const parsed = DdrrAssessmentSchema.safeParse({
-    ...baseFieldsForSealedExposure(sealed, incident, payload),
-    publicPredictionId: sealed.id,
-    assessmentId: sealed.assessmentId,
-    lockedAt: sealed.lockedAt,
-    publishedAt: publication.publishedAt,
-    publicationSnapshotToken: publication.snapshotToken,
-    assessedAt: sealed.lockedAt,
-    eventAgeSec: sealed.eventAgeAtLockSec,
-    checkpoint: "public_prediction",
-    methodologyVersion: sealed.predictionMethodologyVersion,
-    predictionMethodologyVersion: sealed.predictionMethodologyVersion,
-    predictionPolicyVersion: sealed.predictionPolicyVersion,
+  return {
     resolutionTier: resolution.tier,
     durationSuppressed: duration.suppressed === true,
     durationSuppressedReason: payloadStringValue(duration.suppressedReason),
@@ -204,20 +186,31 @@ function assessmentFromPrediction(
     horizonCells: arrayValue(duration.horizons),
     stratum: payloadStringValue(duration.stratum),
     factors: arrayValue(resolution.factors),
-    lineage,
-  });
-  return parsed.success ? parsed.data : null;
+  };
 }
 
-function assessmentFromNoCall(
+function noCallAssessmentFields(payload: Record<string, unknown>) {
+  const noCall = (readRecord(payload.noCall) ?? {});
+  const missingReasons = arrayValue(noCall.missingReasons).filter((entry): entry is string => typeof entry === "string");
+  return {
+    resolutionTier: "insufficient_signal",
+    durationSuppressed: true,
+    durationSuppressedReason: missingReasons[0] ?? "insufficient_signal",
+    predictedRemainingSec: null,
+    iqrRemainingSec: null,
+    horizonCells: [],
+    stratum: null,
+    factors: [],
+  };
+}
+
+function assessmentFromSeal(
   sealed: DdrSealedPublicPrediction,
   incident: DdrCanonicalIncident,
   publication: DdrFirstPublicationMembership,
   lineage?: DdrrLineage,
 ): DdrrAssessment | null {
   const payload = (readRecord(sealed.sealedPayload) ?? {});
-  const noCall = (readRecord(payload.noCall) ?? {});
-  const missingReasons = arrayValue(noCall.missingReasons).filter((entry): entry is string => typeof entry === "string");
   const parsed = DdrrAssessmentSchema.safeParse({
     ...baseFieldsForSealedExposure(sealed, incident, payload),
     publicPredictionId: sealed.id,
@@ -231,14 +224,7 @@ function assessmentFromNoCall(
     methodologyVersion: sealed.predictionMethodologyVersion,
     predictionMethodologyVersion: sealed.predictionMethodologyVersion,
     predictionPolicyVersion: sealed.predictionPolicyVersion,
-    resolutionTier: "insufficient_signal",
-    durationSuppressed: true,
-    durationSuppressedReason: missingReasons[0] ?? "insufficient_signal",
-    predictedRemainingSec: null,
-    iqrRemainingSec: null,
-    horizonCells: [],
-    stratum: null,
-    factors: [],
+    ...(sealed.outcomeKind === "no_call" ? noCallAssessmentFields(payload) : predictionAssessmentFields(payload)),
     lineage,
   });
   return parsed.success ? parsed.data : null;
@@ -312,9 +298,7 @@ async function buildDurableDdrV2ReviewSnapshot(
       continue;
     }
 
-    const assessment = sealed.outcomeKind === "no_call"
-      ? assessmentFromNoCall(sealed, incident, publication, lineage)
-      : assessmentFromPrediction(sealed, incident, publication, lineage);
+    const assessment = assessmentFromSeal(sealed, incident, publication, lineage);
     if (!assessment) {
       coverageRows.push({
         ...failedPublicationCoverageRow(sealed, incident, actual, (readRecord(sealed.sealedPayload) ?? {}), lineage),

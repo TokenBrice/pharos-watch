@@ -193,6 +193,26 @@ async function pacedRead<T>(read: () => Promise<D1Result<T>>, signal?: AbortSign
   return result;
 }
 
+const DURATION_RUN_FILTER = `WHERE job = ?
+  AND started_at > ?
+  AND status IN ('ok', 'degraded', 'error')
+  AND (error IS NULL OR error <> ?)
+  AND (
+    metadata IS NULL
+    OR CASE
+      WHEN json_valid(metadata) THEN COALESCE(json_extract(metadata, '$.reason') <> ?, 1)
+      ELSE 1
+    END
+  )
+  AND (
+    NOT json_valid(metadata)
+    OR COALESCE(json_extract(metadata, '$.schedulerTerminalSource'), '') <> 'synthetic'
+  )`;
+const UNPERSISTED_TRUNCATION = `json_extract(metadata, '$.runBudgetTruncated') = 1
+  AND COALESCE(json_extract(metadata, '$.cursorTailState'), '') <> 'complete'`;
+const DURATION_DIAGNOSTIC_FILTER = `${DURATION_RUN_FILTER}
+  AND (duration_ms >= ? OR (json_valid(metadata) AND ${UNPERSISTED_TRUNCATION}))`;
+
 async function loadDurationDiagnostics(
   db: D1Database,
   breachingStats: readonly JobDurationStats[],
@@ -212,7 +232,7 @@ async function loadDurationDiagnostics(
                  THEN CAST(json_extract(metadata, '$.stage') AS TEXT)
                WHEN json_valid(metadata) AND json_extract(metadata, '$.phase') IS NOT NULL
                  THEN CAST(json_extract(metadata, '$.phase') AS TEXT)
-               WHEN json_valid(metadata) AND json_extract(metadata, '$.runBudgetTruncated') = 1
+               WHEN json_valid(metadata) AND ${UNPERSISTED_TRUNCATION}
                  THEN 'run-budget-truncated'
                ELSE 'unknown'
              END AS stage_label,
@@ -223,32 +243,12 @@ async function loadDurationDiagnostics(
              SUM(
                CASE
                  WHEN json_valid(metadata) THEN
-                   CASE WHEN json_extract(metadata, '$.runBudgetTruncated') = 1 THEN 1 ELSE 0 END
+                   CASE WHEN ${UNPERSISTED_TRUNCATION} THEN 1 ELSE 0 END
                  ELSE 0
                END
              ) AS budget_truncations
            FROM cron_runs
-           WHERE job = ?
-             AND started_at > ?
-             AND (error IS NULL OR error <> ?)
-             AND (
-               metadata IS NULL
-               OR CASE
-                 WHEN json_valid(metadata) THEN COALESCE(json_extract(metadata, '$.reason') <> ?, 1)
-                 ELSE 1
-               END
-             )
-             AND (
-               NOT json_valid(metadata)
-               OR COALESCE(json_extract(metadata, '$.schedulerTerminalSource'), '') <> 'synthetic'
-             )
-             AND (
-               duration_ms >= ?
-               OR (
-                 json_valid(metadata)
-                 AND json_extract(metadata, '$.runBudgetTruncated') = 1
-               )
-             )
+           ${DURATION_DIAGNOSTIC_FILTER}
            GROUP BY stage_label
            ORDER BY cap_hits DESC, budget_truncations DESC, max_ms DESC
            LIMIT 8`,
@@ -271,27 +271,7 @@ async function loadDurationDiagnostics(
           .prepare(
             `SELECT started_at, duration_ms, status, error, metadata
              FROM cron_runs
-            WHERE job = ?
-              AND started_at > ?
-              AND (error IS NULL OR error <> ?)
-              AND (
-                metadata IS NULL
-                OR CASE
-                  WHEN json_valid(metadata) THEN COALESCE(json_extract(metadata, '$.reason') <> ?, 1)
-                  ELSE 1
-                END
-              )
-              AND (
-                NOT json_valid(metadata)
-                OR COALESCE(json_extract(metadata, '$.schedulerTerminalSource'), '') <> 'synthetic'
-              )
-              AND (
-                duration_ms >= ?
-                OR (
-                  json_valid(metadata)
-                  AND json_extract(metadata, '$.runBudgetTruncated') = 1
-                )
-              )
+            ${DURATION_DIAGNOSTIC_FILTER}
             ORDER BY started_at DESC
             LIMIT 5`,
           )
@@ -351,8 +331,7 @@ export async function runCronDurationWatchdog(
              CASE
                WHEN json_valid(metadata) THEN
                  CASE
-                   WHEN json_extract(metadata, '$.runBudgetTruncated') = 1
-                    AND COALESCE(json_extract(metadata, '$.cursorTailState'), '') <> 'complete'
+                   WHEN ${UNPERSISTED_TRUNCATION}
                    THEN 1 ELSE 0
                  END
                ELSE 0
@@ -362,8 +341,7 @@ export async function runCronDurationWatchdog(
              CASE
                WHEN json_valid(metadata) AND started_at > ? THEN
                  CASE
-                   WHEN json_extract(metadata, '$.runBudgetTruncated') = 1
-                    AND COALESCE(json_extract(metadata, '$.cursorTailState'), '') <> 'complete'
+                   WHEN ${UNPERSISTED_TRUNCATION}
                    THEN 1 ELSE 0
                  END
                ELSE 0
@@ -372,28 +350,13 @@ export async function runCronDurationWatchdog(
            MAX(
              CASE
                WHEN json_valid(metadata)
-                AND json_extract(metadata, '$.runBudgetTruncated') = 1
-                AND COALESCE(json_extract(metadata, '$.cursorTailState'), '') <> 'complete'
+                AND ${UNPERSISTED_TRUNCATION}
                  THEN started_at
                ELSE NULL
              END
            ) AS latest_budget_truncation_at
          FROM cron_runs
-         WHERE job = ?
-           AND started_at > ?
-           AND status IN ('ok', 'degraded', 'error')
-           AND (error IS NULL OR error <> ?)
-           AND (
-             metadata IS NULL
-             OR CASE
-               WHEN json_valid(metadata) THEN COALESCE(json_extract(metadata, '$.reason') <> ?, 1)
-               ELSE 1
-             END
-           )
-           AND (
-             NOT json_valid(metadata)
-             OR COALESCE(json_extract(metadata, '$.schedulerTerminalSource'), '') <> 'synthetic'
-           )`,
+         ${DURATION_RUN_FILTER}`,
       )
       .bind(
         timeoutMs,

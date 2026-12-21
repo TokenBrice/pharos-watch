@@ -128,8 +128,6 @@ const DEFAULT_SELF_URL = API_ORIGIN;
 const HEALTH_PROBE_PATH = "/api/health";
 const STATUS_SELF_CHECK_INTERVAL_SEC = CRON_INTERVALS["status-self-check"];
 export const STATUS_DEEP_PROBE_ROTATION_BUCKETS = 3;
-export const STATUS_DEEP_PROBE_FULL_SWEEP_WINDOW_SEC =
-  STATUS_SELF_CHECK_INTERVAL_SEC * STATUS_DEEP_PROBE_ROTATION_BUCKETS;
 const PROBE_TIMEOUT_MS = 10_000;
 const OPS_API_ACCESS_GATE_EXPECTED_STATUSES = [302, 403] as const;
 const SITE_API_ACCESS_GATE_EXPECTED_STATUSES = [401, 403] as const;
@@ -437,7 +435,14 @@ async function probePathExternally(
   },
   signal?: AbortSignal,
 ): Promise<ProbeResult> {
-  const startedAt = Date.now();
+  const identity = {
+    path,
+    label: config.label,
+    plane: config.plane,
+    lane: config.lane,
+    origin: probeBaseUrl.origin,
+    startedAt: Date.now(),
+  };
   const timeout = createTimeoutSignal({
     timeoutMs: PROBE_TIMEOUT_MS,
     timeoutReason: "probe-timeout",
@@ -457,12 +462,7 @@ async function probePathExternally(
       const ok = config.expectedStatuses.includes(status);
       await cancelResponseBodyQuietly(res);
       return buildProbeResult({
-        path,
-        label: config.label,
-        plane: config.plane,
-        lane: config.lane,
-        origin: probeBaseUrl.origin,
-        startedAt,
+        ...identity,
         status,
         ok,
         error: ok ? undefined : (config.expectedFailureMessage ?? `unexpected-status-${status}`),
@@ -470,12 +470,7 @@ async function probePathExternally(
     }
     const semantic = await evaluateProbeResponse(path, res);
     return buildProbeResult({
-      path,
-      label: config.label,
-      plane: config.plane,
-      lane: config.lane,
-      origin: probeBaseUrl.origin,
-      startedAt,
+      ...identity,
       status,
       ok: semantic.ok,
       error: semantic.error,
@@ -483,12 +478,7 @@ async function probePathExternally(
     });
   } catch (error) {
     return buildProbeResult({
-      path,
-      label: config.label,
-      plane: config.plane,
-      lane: config.lane,
-      origin: probeBaseUrl.origin,
-      startedAt,
+      ...identity,
       status: 0,
       ok: false,
       error: timeout.isTimedOut() ? "timeout" : toErrorMessage(error),
@@ -504,7 +494,7 @@ async function probePathInternally(
   probeBaseUrl: URL,
   ctx: ExecutionContext,
 ): Promise<ProbeResult> {
-  const startedAt = Date.now();
+  const identity = { path, plane: "internal", lane: "self-check", origin: probeBaseUrl.origin, startedAt: Date.now() } as const;
   try {
     const isAdminPath = ADMIN_PROBE_PATHS.includes(path);
     const url = new URL(path, isAdminPath ? DEFAULT_SELF_URL : probeBaseUrl);
@@ -527,11 +517,7 @@ async function probePathInternally(
     });
     if (!response) {
       return buildProbeResult({
-        path,
-        plane: "internal",
-        lane: "self-check",
-        origin: probeBaseUrl.origin,
-        startedAt,
+        ...identity,
         status: 404,
         ok: false,
         error: "route-not-found",
@@ -542,11 +528,7 @@ async function probePathInternally(
     if (bootstrapMiss) {
       await cancelResponseBodyQuietly(response);
       return buildProbeResult({
-        path,
-        plane: "internal",
-        lane: "self-check",
-        origin: probeBaseUrl.origin,
-        startedAt,
+        ...identity,
         status,
         ok: true,
         error: "bootstrap-cache-miss",
@@ -555,11 +537,7 @@ async function probePathInternally(
     }
     const semantic = await evaluateProbeResponse(path, response);
     return buildProbeResult({
-      path,
-      plane: "internal",
-      lane: "self-check",
-      origin: probeBaseUrl.origin,
-      startedAt,
+      ...identity,
       status,
       ok: semantic.ok,
       error: semantic.error,
@@ -567,11 +545,7 @@ async function probePathInternally(
     });
   } catch (error) {
     return buildProbeResult({
-      path,
-      plane: "internal",
-      lane: "self-check",
-      origin: probeBaseUrl.origin,
-      startedAt,
+      ...identity,
       status: 0,
       ok: false,
       error: toErrorMessage(error),

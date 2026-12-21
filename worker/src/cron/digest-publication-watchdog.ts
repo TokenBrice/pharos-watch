@@ -78,7 +78,7 @@ const DigestPublicationWatchdogStateSchema = z.object({
 
 interface DigestPublicationObservation {
   condition: DigestPublicationCondition;
-  state: ConditionState;
+  state: ConditionState | "unknown";
   detail: string;
   advisory: boolean;
 }
@@ -289,8 +289,8 @@ async function readPublicationObservations(
       },
       {
         condition: `${kind}-inputs`,
-        state: criticalInputs.state === "unreadable"
-          || (criticalInputs.state === "readable" && criticalInputs.sources.length > 0) ? "stale" : "ok",
+        state: criticalInputs.state === "missing" ? "unknown"
+          : criticalInputs.state === "unreadable" || criticalInputs.sources.length > 0 ? "stale" : "ok",
         detail: criticalInputs.state === "missing"
           ? "no published row to inspect"
           : criticalInputs.state === "unreadable"
@@ -371,7 +371,11 @@ export async function runDigestPublicationWatchdog(
 
   for (const observation of observations) {
     const sameScope = isWeeklyCondition(observation.condition) ? sameWeek : sameDay;
-    const prior = sameScope ? previous?.statuses[observation.condition] ?? "ok" : "ok";
+    const prior = sameScope ? previous?.statuses[observation.condition] : undefined;
+    if (observation.state === "unknown") {
+      if (prior) nextStatuses[observation.condition] = prior;
+      continue;
+    }
     nextStatuses[observation.condition] = observation.state;
     if (observation.state === "stale") {
       if (prior !== "stale" && !alerted.has(observation.condition)) {

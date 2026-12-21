@@ -152,7 +152,6 @@ const {
   isBootstrapCacheMiss,
   classifyProbeStatus,
   selectStatusProbePathsForRun,
-  STATUS_DEEP_PROBE_FULL_SWEEP_WINDOW_SEC,
 } = await import("../status-self-check");
 const { STATUS_PROBE_THRESHOLDS } = await import("@shared/lib/status-thresholds");
 
@@ -584,7 +583,7 @@ describe("runStatusSelfCheck", () => {
     expect(selectedAtStart.paths[0]).toBe("/api/health");
     expect(selectedNextBucket.paths[0]).toBe("/api/health");
     expect(selectedThirdBucket.paths[0]).toBe("/api/health");
-    expect(selectedAtStart.fullSweepWindowSec).toBe(STATUS_DEEP_PROBE_FULL_SWEEP_WINDOW_SEC);
+    expect(selectedAtStart.fullSweepWindowSec).toBe(3 * 900);
     expect([...selectedAtStart.paths, ...selectedNextBucket.paths, ...selectedThirdBucket.paths]).toEqual(
       expect.arrayContaining(["/api/a", "/api/b", "/api/c", "/api/d"]),
     );

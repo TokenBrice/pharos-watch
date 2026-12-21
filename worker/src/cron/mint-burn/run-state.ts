@@ -116,10 +116,6 @@ export async function loadActiveConfigDeferrals(
   return new Map(rows.results.map((row) => [row.config_key, row.deferred_until]));
 }
 
-export async function loadDeferredConfigs(db: D1Database, nowSec: number): Promise<Set<string>> {
-  return new Set((await loadActiveConfigDeferrals(db, nowSec)).keys());
-}
-
 export async function deferConfig(
   db: D1Database,
   configKey: string,

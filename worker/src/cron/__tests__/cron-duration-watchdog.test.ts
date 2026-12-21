@@ -249,6 +249,8 @@ describe("runCronDurationWatchdog", () => {
       insert.run("sync-stablecoins", NOW_SEC - 600 - index * 600, SYNC_TIMEOUT_MS, "ok", JSON.stringify({ stage: "prices" }));
     }
 
+    insert.run("sync-stablecoins", NOW_SEC - 1, 10, "ok", JSON.stringify({ runBudgetTruncated: 1, cursorTailState: "complete" }));
+    insert.run("sync-stablecoins", NOW_SEC - 2, SYNC_TIMEOUT_MS, "skipped_neutral", null);
     const result = await runCronSentinelSources(
       db,
       "daily",

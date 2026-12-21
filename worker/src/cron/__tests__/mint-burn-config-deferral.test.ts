@@ -15,7 +15,7 @@ import {
 } from "../mint-burn/sync-config";
 import {
   deferConfig,
-  loadDeferredConfigs,
+  loadActiveConfigDeferrals,
   shouldDeferConfig,
   resolveMintBurnResumeConfigKey,
   resolveRotatedConfigs,
@@ -113,14 +113,14 @@ describe("resolveMintBurnResumeConfigKey", () => {
   });
 });
 
-describe("loadDeferredConfigs", () => {
+describe("loadActiveConfigDeferrals", () => {
   it("returns only deferrals whose persisted expiry is after now", async () => {
     const { sqlite, db } = fixtures.open();
     seedDeferral(sqlite, "ethereum-0xactive", NOW_SEC + 1);
     seedDeferral(sqlite, "polygon-0xexpired", NOW_SEC);
 
-    await expect(loadDeferredConfigs(db, NOW_SEC)).resolves.toEqual(
-      new Set(["ethereum-0xactive"]),
+    await expect(loadActiveConfigDeferrals(db, NOW_SEC)).resolves.toEqual(
+      new Map([["ethereum-0xactive", NOW_SEC + 1]]),
     );
   });
 });

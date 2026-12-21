@@ -1,9 +1,11 @@
+import { createCronResult, type CronMetadataRecord } from "./cron-result";
 import { compareCodeUnits } from "@shared/lib/compare";
 import { sha256Hex } from "@shared/lib/sha256";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
 import { readRecord } from "@shared/lib/type-guards";
 import { getCache } from "./db-cache";
 import {
+  classifyStablecoinPublicationGap,
   evaluateStablecoinPublicationCoverage,
   resolveStablecoinPublicationWaivers,
   selectAppliedStablecoinPublicationWaivers,
@@ -167,6 +169,30 @@ function parseCanonicalOwnedRowIds(value: unknown): string[] | null {
   return ids.length === canonicalIds.length && ids.every((id, index) => id === canonicalIds[index])
     ? ids
     : null;
+}
+
+export function supplySnapshotCacheFailure(
+  preflight: Exclude<SupplySnapshotPreflightResult<unknown>, { kind: "ready" }>,
+): CronResult {
+  return createCronResult({
+    status: "degraded",
+    itemCount: 0,
+    metadata: preflight.kind === "cache-unavailable"
+      ? { reason: preflight.reason }
+      : { reason: "cache_stale", cacheAgeSec: preflight.cacheAgeSec, cacheClockReason: preflight.reason },
+  });
+}
+
+export function supplySnapshotGapMetadata(coverage: StablecoinPublicationCoverage) {
+  const publicationGapBand = classifyStablecoinPublicationGap(coverage);
+  const publicationGap: CronMetadataRecord = publicationGapBand === "none" ? {} : {
+    publicationGap: {
+      band: publicationGapBand,
+      missingActiveCount: coverage.missingActiveIds.length,
+      missingActiveIds: coverage.missingActiveIds.slice(0, 20),
+    },
+  };
+  return { publicationGapBand, publicationGap };
 }
 
 export function buildSupplySnapshotCoverageExpectation(

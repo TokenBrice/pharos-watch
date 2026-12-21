@@ -125,7 +125,7 @@ export async function fetchMintBurnLogs(endpoints: readonly RpcEndpoint[], contr
       result.complete = false;
       result.failureReason = "provider-head-lag";
     }
-    // Recursive recovery can return logs from the right half despite an unproven left half.
+    // Only the contiguous prefix can be retained across provider attempts.
     const provenLogs = result.complete ? result.logs : result.logs.filter((log) => Number(log.blockNumber) <= result.scannedToBlock);
     if (!combined) combined = { ...result, logs: provenLogs };
     else {

@@ -386,9 +386,7 @@ export async function runCronSentinelSources(
       continue;
     }
     const result = parseSourceResult(row.value);
-    const metadata = parseMetadata(result.metadata);
-    const disabled = source === "repair-debt" && metadata != null && typeof metadata === "object"
-      && "enabled" in metadata && metadata.enabled === false;
+    const disabled = isExplicitlyDisabledSource(source, result);
     const fresh = (assessFreshnessTimestamp(nowSec, row.updatedAt).ageSeconds ?? Infinity) <= maxAgeSec;
     results.push({
       source, result, observedAt: row.updatedAt, maxAgeSec,
