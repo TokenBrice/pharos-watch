@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HomeApiStrip } from "../homepage/home-api-strip";
 import { HomeMediaStrip } from "../homepage/home-media-strip";
 import { lazy, Suspense, type ComponentType } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { installIntersectionObserverMock } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeAltClient } from "@/components/homepage/home-alt-client";
@@ -54,6 +54,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  cleanup();
   if (originalScrollIntoView) {
     Object.defineProperty(Element.prototype, "scrollIntoView", originalScrollIntoView);
   } else {

@@ -704,6 +704,7 @@ describe("installAdapterNetwork block-method routing", () => {
     const numberPin = { blockNumber: "0x3039" };
     const mixedMalformed = { blockHash: hash, blockNumber: "0x3039" };
     const badCanonical = { blockHash: hash, requireCanonical: "yes" };
+    const extraKey = { blockNumber: "0x3039", extra: true };
 
     expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, hashPin])).result).toBeDefined();
     expect((await rpc(ETHEREUM_RPC_URL, "eth_getBalance", [contract, hashPin])).result).toBeDefined();
@@ -711,6 +712,7 @@ describe("installAdapterNetwork block-method routing", () => {
     expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, "0x3039"])).result).toBeDefined();
     expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, mixedMalformed])).result).toBeDefined();
     expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, badCanonical])).result).toBeDefined();
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, extraKey])).result).toBeDefined();
 
     expect(network.rpcCalls.map((call) => call.block)).toEqual([
       hashPin,
@@ -719,6 +721,7 @@ describe("installAdapterNetwork block-method routing", () => {
       "0x3039",
       JSON.stringify(mixedMalformed),
       JSON.stringify(badCanonical),
+      JSON.stringify(extraKey),
     ]);
     expect(network.unmatched).toEqual([]);
   });

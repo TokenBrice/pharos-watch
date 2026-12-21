@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeedbackButton } from "@/components/feedback-button";
 import { MobileUtilityDock } from "@/components/mobile-utility-dock";
@@ -16,6 +16,7 @@ vi.mock("@/components/feedback-modal-lazy", () => ({
 }));
 
 afterEach(() => {
+  cleanup();
   window.scrollY = 0;
   vi.clearAllMocks();
 });
