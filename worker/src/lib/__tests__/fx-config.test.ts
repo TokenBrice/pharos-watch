@@ -137,11 +137,8 @@ describe("fx cadence classification", () => {
 });
 
 function buildState(meta: Record<string, unknown>, rates: Record<string, number>) {
-  const nowSec = Math.floor(Date.now() / 1000);
-  return hydrateFxRateState(
-    { value: JSON.stringify(rates), updatedAt: nowSec - 60 },
-    { value: JSON.stringify(meta), updatedAt: nowSec - 60 },
-  );
+  const rows = verifiedRows(rates, meta, Math.floor(Date.now() / 1000) - 60);
+  return hydrateFxRateState(rows.rates, rows.meta);
 }
 
 describe("fx-rate-state cadence-aware freshness", () => {
@@ -168,7 +165,7 @@ describe("fx-rate-state cadence-aware freshness", () => {
     vi.setSystemTime(new Date("2026-11-18T14:59:00Z"));
     const rates = { peggedEUR: 1.10 };
     const legacyMeta = {
-      usableSyncAt: Date.now() / 1000 - 60, ratesSha256: sha256Hex(JSON.stringify(rates)), mode: "live",
+      usableSyncAt: Date.now() / 1000 - 60, mode: "live",
       sources: { frankfurter: "ok" }, sourceUpdatedAtByPeg: { peggedEUR: observedAtSec },
       sourceModeByPeg: { peggedEUR: "live" }, sourceCadenceByPeg: { peggedEUR: "business-daily" },
       sourceDateByPeg: { peggedEUR: "2026-11-16" },
@@ -245,10 +242,8 @@ describe("fx-rate-state cadence-aware freshness", () => {
   );
 
   it("does not attach source-success metadata from a rejected generation", () => {
-    const state = hydrateFxRateState(
-      { value: JSON.stringify({ peggedEUR: 1.08 }), updatedAt: 100 },
-      { value: JSON.stringify({ sourceLastSuccessAtBySource: { chainlink: 999 } }), updatedAt: 99 },
-    );
+    const rows = verifiedRows({ peggedEUR: 1.08 }, { sourceLastSuccessAtBySource: { chainlink: 999 } }, 99);
+    const state = hydrateFxRateState({ ...rows.rates, updatedAt: 100 }, rows.meta);
     expect(state?.metadataIdentity).toBe("generation-mismatch");
     expect(state?.sourceLastSuccessAtBySource).toEqual({});
   });
@@ -349,7 +344,7 @@ function liveMeta(syncAt: number, sourceUpdatedAt: number | null = syncAt - 60):
   };
 }
 
-function verifiedRows(rates: Record<string, number>, meta: FxRatesMeta, updatedAt: number) {
+function verifiedRows(rates: Record<string, number>, meta: object, updatedAt: number) {
   const ratesValue = JSON.stringify(rates);
   return {
     rates: { value: ratesValue, updatedAt },
@@ -452,34 +447,24 @@ describe("fx-rate-state generation identity", () => {
     });
   });
 
-  it.each([
-    ["rejects a legacy pre-digest metadata row whose timestamp does not match the rates row", {
-      metadataAge: 1_860,
-      identity: "generation-mismatch",
-      reference: "stale",
-    }],
-    ["admits a legacy pre-digest pair only when both rows share one publication clock", {
-      metadataAge: 60,
-      identity: "legacy-timestamp",
-      reference: "fresh",
-    }],
-  ])("%s", (_title, { metadataAge, identity, reference }) => {
+  it.each([undefined, null, "not-a-digest"])("rejects metadata with digest %s even when both row clocks match", (ratesSha256) => {
+    const updatedAt = NOW_SEC - 60;
     const state = hydrateFxRateState(
-      { value: JSON.stringify({ peggedEUR: 1.08 }), updatedAt: NOW_SEC - 60 },
-      { value: JSON.stringify(liveMeta(NOW_SEC - metadataAge)), updatedAt: NOW_SEC - metadataAge },
+      { value: JSON.stringify({ peggedEUR: 1.08 }), updatedAt },
+      { value: JSON.stringify({
+        ...liveMeta(updatedAt, updatedAt), ratesSha256,
+        observations: { peggedEUR: {
+          pegKey: "peggedEUR", usdPerUnit: 1.08, source: "openExchangeRates", cadence: "intraday", observedAtSec: updatedAt,
+        } },
+      }), updatedAt },
     );
 
-    expect(state?.metadataIdentity).toBe(identity);
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe(reference);
-  });
-
-  it("treats a corrupt digest as malformed metadata", () => {
-    const state = hydrateFxRateState(
-      { value: JSON.stringify({ peggedEUR: 1.08 }), updatedAt: NOW_SEC - 60 },
-      { value: JSON.stringify({ ...liveMeta(NOW_SEC - 60), ratesSha256: "not-a-digest" }), updatedAt: NOW_SEC - 60 },
-    );
-
-    expect(state?.metadataIdentity).toBe("malformed");
+    expect(state).toMatchObject({
+      metadataIdentity: "malformed", rates: { peggedEUR: 1.08 }, sourceUpdatedAtByPeg: { peggedEUR: null },
+    });
+    expect(state?.observations).toEqual({});
+    expect(state?.selectedReferenceEvidence).toEqual({});
+    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("stale");
     expect(buildFxCacheStatus(state, 1800, NOW_SEC).cacheStatus.degradedReason).toBe("fx-metadata-malformed");
   });
 
@@ -585,7 +570,7 @@ describe("fx-rate-state pair publication on real SQLite", () => {
   /** "A"/"B" when the rates and their metadata are one generation, "unavailable" when explicitly unverifiable. */
   function generationOf(state: FxRateState | null, syncA: number, syncB: number): string {
     if (!state) return "absent";
-    if (state.metadataIdentity !== "verified") return state.metadataIdentity === "legacy-timestamp" ? "legacy" : "unavailable";
+    if (state.metadataIdentity !== "verified") return "unavailable";
     const ratesGeneration = state.rates.peggedEUR === RATES_A.peggedEUR ? "A" : state.rates.peggedEUR === RATES_B.peggedEUR ? "B" : "?";
     const metaGeneration = state.usableSyncAt === syncA ? "A" : state.usableSyncAt === syncB ? "B" : "?";
     return ratesGeneration === metaGeneration ? ratesGeneration : `split:${ratesGeneration}/${metaGeneration}`;
@@ -656,7 +641,7 @@ describe("fx-rate-state pair publication on real SQLite", () => {
     const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
     // Legacy split: rates from a newer run, metadata from an older one.
     insert.run("fx-rates", JSON.stringify({ peggedEUR: 1.07 }), NOW_SEC - 600);
-    insert.run("fx-rates-meta", JSON.stringify(liveMeta(NOW_SEC - 3_600)), NOW_SEC - 3_600);
+    insert.run("fx-rates-meta", verifiedRows(RATES_A, liveMeta(NOW_SEC - 3_600), NOW_SEC - 3_600).meta.value, NOW_SEC - 3_600);
     expect((await loadFxRateState(db))?.metadataIdentity).toBe("generation-mismatch");
 
     // A run between the two clocks may not advance the older metadata row alone.
@@ -816,14 +801,12 @@ describe("FX carry-forward source metadata", () => {
   ] as const)("preserves explicit %s cadence and original age through carry eligibility and inheritance", (cadence, observed, assessed, sourceDate, status, carried) => {
     const observedAt = Date.parse(observed) / 1000;
     const now = Date.parse(assessed) / 1000;
-    const state = hydrateFxRateState(
-      { value: JSON.stringify({ peggedEUR: 1.08 }), updatedAt: observedAt },
-      { value: JSON.stringify({
-        usableSyncAt: observedAt, mode: "live", consecutiveFallbackRuns: 0,
-        sourceUpdatedAtByPeg: { peggedEUR: observedAt }, sourceModeByPeg: { peggedEUR: "live" },
-        sourceCadenceByPeg: { peggedEUR: cadence }, sourceDateByPeg: { peggedEUR: sourceDate },
-      }), updatedAt: observedAt },
-    );
+    const rows = verifiedRows({ peggedEUR: 1.08 }, {
+      usableSyncAt: observedAt, mode: "live", consecutiveFallbackRuns: 0,
+      sourceUpdatedAtByPeg: { peggedEUR: observedAt }, sourceModeByPeg: { peggedEUR: "live" },
+      sourceCadenceByPeg: { peggedEUR: cadence }, sourceDateByPeg: { peggedEUR: sourceDate },
+    }, observedAt);
+    const state = hydrateFxRateState(rows.rates, rows.meta);
     expect(state).not.toBeNull();
     expect(canCarryForwardFxRates(["peggedEUR"], state, { peggedEUR: 1.08 }, now)).toBe(carried);
     const maps = sourceMaps();
@@ -838,13 +821,11 @@ describe("FX carry-forward source metadata", () => {
 
   it("infers natural daily cadence only for legacy metadata with no recorded cadence", () => {
     const observedAt = Date.parse("2026-10-08T08:00:00Z") / 1000;
-    const state = hydrateFxRateState(
-      { value: JSON.stringify({ peggedEUR: 1.08 }), updatedAt: observedAt },
-      { value: JSON.stringify({
-        usableSyncAt: observedAt, mode: "live", consecutiveFallbackRuns: 0,
-        sourceUpdatedAtByPeg: { peggedEUR: observedAt }, sourceModeByPeg: { peggedEUR: "live" },
-      }), updatedAt: observedAt },
-    );
+    const rows = verifiedRows({ peggedEUR: 1.08 }, {
+      usableSyncAt: observedAt, mode: "live", consecutiveFallbackRuns: 0,
+      sourceUpdatedAtByPeg: { peggedEUR: observedAt }, sourceModeByPeg: { peggedEUR: "live" },
+    }, observedAt);
+    const state = hydrateFxRateState(rows.rates, rows.meta);
     const maps = sourceMaps();
     inheritFxSourceMetadata(state, "peggedEUR", maps.times, maps.modes, maps.cadences, maps.dates);
     expect(maps.cadences.peggedEUR).toBe("business-daily");

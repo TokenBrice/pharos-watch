@@ -278,8 +278,7 @@ export class FxSyncRunState {
 
   private previousUsesLegacyDetection(pegKey: string): boolean {
     const prior = this.prevState;
-    if (!prior || !(pegKey in prior.rates) ||
-      (prior.metadataIdentity !== "verified" && prior.metadataIdentity !== "legacy-timestamp")) return false;
+    if (!prior || !(pegKey in prior.rates) || prior.metadataIdentity !== "verified") return false;
     return prior.legacyDetectionPegs?.includes(pegKey) === true ||
       (prior.observations === undefined && prior.legacyRepricingByPeg === undefined && !prior.sources?.[pegKey]);
   }

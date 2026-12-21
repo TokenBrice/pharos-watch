@@ -38,18 +38,11 @@ export type FxSourceStatus = "fresh" | "degraded" | "stale" | "none";
  * - `verified`: both rows carry one `updated_at` and the metadata's `ratesSha256`
  *   matches the stored rates bytes, so the pair is one publication even when two
  *   runs share a clock second.
- * - `legacy-timestamp`: metadata written before `ratesSha256` existed; accepted only
- *   when both rows carry one `updated_at`. Transitional: the first publication by the
- *   current producer replaces it with a verified pair.
  * - `missing` / `malformed` / `generation-mismatch`: the rates are usable numbers,
  *   but no per-peg provenance can be attached to them.
  */
-export type FxMetadataIdentity = "verified" | "legacy-timestamp" | "missing" | "malformed" | "generation-mismatch";
-export type FxUnverifiableMetadataIdentity = Exclude<FxMetadataIdentity, "verified" | "legacy-timestamp">;
-
-function isFxMetadataUnverifiable(identity: FxMetadataIdentity): identity is FxUnverifiableMetadataIdentity {
-  return identity !== "verified" && identity !== "legacy-timestamp";
-}
+export type FxMetadataIdentity = "verified" | "missing" | "malformed" | "generation-mismatch";
+export type FxUnverifiableMetadataIdentity = Exclude<FxMetadataIdentity, "verified">;
 
 /**
  * Why a present non-USD rate has no admissible source provenance. Shared by pricing
@@ -208,8 +201,8 @@ function buildUnverifiableMeta(ratesCache: CacheRow, rates: Record<string, numbe
 function parseFxMeta(
   value: string,
   ratesCache: CacheRow,
-): { meta: FxRatesMeta; ratesSha256: string | null } | null {
-  const decoded = decodeJsonString<{ meta: FxRatesMeta; ratesSha256: string | null }, "json-parse-failed" | "invalid-payload">(value, {
+): { meta: FxRatesMeta; ratesSha256: string } | null {
+  const decoded = decodeJsonString<{ meta: FxRatesMeta; ratesSha256: string }, "json-parse-failed" | "invalid-payload">(value, {
     parseErrorReason: "json-parse-failed",
     normalize: (parsed) => {
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -217,8 +210,7 @@ function parseFxMeta(
       }
 
       const record = parsed as Record<string, unknown>;
-      // Absent digest = legacy writer; a present but unusable digest is corrupt metadata.
-      if (record.ratesSha256 !== undefined && (typeof record.ratesSha256 !== "string" || !SHA256_HEX_PATTERN.test(record.ratesSha256))) {
+      if (typeof record.ratesSha256 !== "string" || !SHA256_HEX_PATTERN.test(record.ratesSha256)) {
         return { ok: false, reason: "invalid-payload" };
       }
       const usableSyncAt =
@@ -235,7 +227,7 @@ function parseFxMeta(
       return {
         ok: true,
         payload: {
-          ratesSha256: typeof record.ratesSha256 === "string" ? record.ratesSha256 : null,
+          ratesSha256: record.ratesSha256,
           meta: {
             usableSyncAt,
             mode,
@@ -294,11 +286,11 @@ function resolveFxMetadata(
   if (!parsed) return { meta: buildUnverifiableMeta(ratesCache, rates), identity: "malformed" };
   if (
     metaCache.updatedAt !== ratesCache.updatedAt
-    || (parsed.ratesSha256 != null && parsed.ratesSha256 !== sha256Hex(ratesCache.value))
+    || parsed.ratesSha256 !== sha256Hex(ratesCache.value)
   ) {
     return { meta: buildUnverifiableMeta(ratesCache, rates), identity: "generation-mismatch" };
   }
-  return { meta: parsed.meta, identity: parsed.ratesSha256 == null ? "legacy-timestamp" : "verified" };
+  return { meta: parsed.meta, identity: "verified" };
 }
 
 export function getFxRatesMetaKey(): string {
@@ -526,7 +518,7 @@ export interface FxPegAdmission {
  * source can never be healthy in one and unusable in the other.
  */
 function assessFxPegAdmission(state: FxRateState, pegKey: string, nowSec: number): FxPegAdmission {
-  if (isFxMetadataUnverifiable(state.metadataIdentity)) {
+  if (state.metadataIdentity !== "verified") {
     return {
       status: "none",
       issue: `metadata-${state.metadataIdentity}`,
@@ -578,7 +570,7 @@ export function getFxReferenceTypeFromState(
 
   // Unverifiable metadata keeps its established pricing verdict: the rate exists
   // but can never be a fresh reference.
-  if (isFxMetadataUnverifiable(state.metadataIdentity)) return "stale";
+  if (state.metadataIdentity !== "verified") return "stale";
   const admission = assessFxPegAdmission(state, pegKey, nowSec);
   if (admission.issue) return "none";
   if (
@@ -667,7 +659,7 @@ export function hydrateFxRateState(
     }
   }
 
-  const legacy = (identity === "verified" || identity === "legacy-timestamp") && meta.usableSyncAt === ratesCache.updatedAt && meta.observations === undefined;
+  const legacy = identity === "verified" && meta.usableSyncAt === ratesCache.updatedAt && meta.observations === undefined;
   const omittedCloseCarryPegs = identity === "verified" && meta.usableSyncAt === ratesCache.updatedAt
     ? meta.omittedCloseCarryPegs?.filter((peg) => !(peg in rates) &&
       Object.values(referenceSourceSamples).some(({ observation }) =>
@@ -832,7 +824,7 @@ export function buildFxCacheStatus(
   let degradedReason: string | null = null;
   let admissionWarning: string | null = null;
   if (admissionIssues.length > 0) {
-    if (isFxMetadataUnverifiable(state.metadataIdentity)) {
+    if (state.metadataIdentity !== "verified") {
       degradedReason = `fx-metadata-${state.metadataIdentity}`;
       admissionWarning = `FX metadata ${state.metadataIdentity}: no verifiable source provenance for ${admissionIssues.length} rate${admissionIssues.length === 1 ? "" : "s"}`;
     } else {

@@ -312,7 +312,7 @@ export function assessDetectionReference(input: {
   const kind = pegKey ? pegRateSources[pegKey] : undefined;
   const contributors = pegKey && run?.selected?.contributors ? run.selected.contributors[pegKey] ?? [] : group?.contributors ?? [];
   const legacyWriter = !fxState || (fxState.observations === undefined &&
-    (fxState.metadataIdentity === "legacy-timestamp" || fxState.metadataIdentity === "verified") &&
+    fxState.metadataIdentity === "verified" &&
     fxState.legacyRepricingByPeg === undefined && (!pegKey || !fxState.sources?.[pegKey]));
   const legacyBullionMedian = market === "metal" && pegKey != null && hasVerifiedLegacyRate(fxState, pegKey);
   // A median made solely from the pending asset cannot replace its denominator.
