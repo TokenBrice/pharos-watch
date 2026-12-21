@@ -364,11 +364,22 @@ function isIdentifierBoundLocally(node: ts.Node, name: string, stopBefore?: ts.N
   return false;
 }
 
-function collectAssignmentTargets(target: ts.Expression, out: ts.Expression[]): void {
-  let current = target;
-  while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isNonNullExpression(current)) {
+function unwrapTransparentExpr(expr: ts.Expression): ts.Expression {
+  let current = expr;
+  while (
+    ts.isParenthesizedExpression(current)
+    || ts.isNonNullExpression(current)
+    || ts.isAsExpression(current)
+    || ts.isSatisfiesExpression(current)
+    || ts.isTypeAssertionExpression(current)
+  ) {
     current = current.expression;
   }
+  return current;
+}
+
+function collectAssignmentTargets(target: ts.Expression, out: ts.Expression[]): void {
+  const current = unwrapTransparentExpr(target);
   if (ts.isArrayLiteralExpression(current)) {
     for (const el of current.elements) {
       if (ts.isSpreadElement(el)) collectAssignmentTargets(el.expression, out);
@@ -425,27 +436,26 @@ function isBindingReassigned(scope: ts.Node, decl: ts.Node, name: string): boole
 }
 
 function isMutatingPropertyTarget(expr: ts.Expression, decl: ts.Node, varName: string, propName: string): boolean {
-  let current = expr;
-  while (ts.isParenthesizedExpression(current) || ts.isNonNullExpression(current)) {
-    current = current.expression;
-  }
+  const current = unwrapTransparentExpr(expr);
   if (ts.isPropertyAccessExpression(current)) {
+    const recv = unwrapTransparentExpr(current.expression);
     return (
       current.name.text === propName
-      && ts.isIdentifier(current.expression)
-      && current.expression.text === varName
-      && resolveLexicalBinding(current.expression, varName)?.decl === decl
+      && ts.isIdentifier(recv)
+      && recv.text === varName
+      && resolveLexicalBinding(recv, varName)?.decl === decl
     );
   }
   if (ts.isElementAccessExpression(current)) {
+    const recv = unwrapTransparentExpr(current.expression);
     if (
-      !ts.isIdentifier(current.expression)
-      || current.expression.text !== varName
-      || resolveLexicalBinding(current.expression, varName)?.decl !== decl
+      !ts.isIdentifier(recv)
+      || recv.text !== varName
+      || resolveLexicalBinding(recv, varName)?.decl !== decl
     ) {
       return false;
     }
-    const arg = current.argumentExpression;
+    const arg = unwrapTransparentExpr(current.argumentExpression);
     if (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) {
       return arg.text === propName;
     }
@@ -502,7 +512,7 @@ function isObjectPropertyMutated(scope: ts.Node, decl: ts.Node, varName: string,
       const mutatesFirstArg =
         (obj === "Object" && (method === "assign" || method === "defineProperty" || method === "defineProperties"))
         || (obj === "Reflect" && (method === "set" || method === "defineProperty" || method === "deleteProperty"));
-      const firstArg = n.arguments[0];
+      const firstArg = n.arguments[0] ? unwrapTransparentExpr(n.arguments[0]) : undefined;
       if (
         mutatesFirstArg
         && firstArg
@@ -1046,8 +1056,7 @@ function hasUnsafeDynamicClauseInterpolation(sql: string): boolean {
           const insideOpen = before.slice(i + 1).trimStart();
           if (/^(?:SELECT|WITH)\b/i.test(insideOpen)) break;
           if (/\bIN$/i.test(beforeOpen)) return true;
-          if (/\bVALUES$/i.test(beforeOpen)) return true;
-          if (beforeOpen.endsWith(",") && /\bVALUES\s*\(/i.test(beforeOpen)) return true;
+          if (/\bVALUES[\s,]*$/i.test(sameScopePrefix(beforeOpen))) return true;
           if (hasUnsafeClauseContextAtPosition(cleaned, i)) return true;
         } else {
           depth--;

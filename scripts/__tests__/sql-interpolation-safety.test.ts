@@ -267,6 +267,8 @@ describe("static guard site ratchet", () => {
       `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); c.sql = "1 OR 1=1"; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); c["sql"] = "1 OR 1=1"; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); [c.sql] = ["1 OR 1=1"]; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); [(c).sql] = ["1 OR 1=1"]; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); ({ x: (c)["sql"] } = { x: "1 OR 1=1" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); ({ x: c["sql"] } = { x: "1 OR 1=1" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[], k: string) { const c = buildInClause(ids); c[k] = "1 OR 1=1"; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); Object.assign(c, { sql: "1 OR 1=1" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
@@ -304,9 +306,11 @@ describe("static guard site ratchet", () => {
       `function f(desc: boolean) { const dir = desc ? "DESC" : "ASC"; return \`SELECT id FROM t ORDER BY id \${dir}\`; }`,
       `function f(ids: string[]) { const p = ids.map(() => "?").join(", "); return \`SELECT 1 FROM t WHERE id IN (\${p})\`; }`,
       `function f(n: number) { return \`INSERT INTO t(a,b) VALUES (\${new Array(n).fill("?").join(",")})\`; }`,
-      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); const inner = (c: { sql: string }) => { c.sql = "x"; }; inner({ sql: "" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `import { buildInClause } from "./lib/d1-primitives"; function f(ids: string[]) { const c = buildInClause(ids); const inner = (c: { sql: string }) => { [(c).sql] = ["x"]; }; inner({ sql: "" }); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
       `import { runChunkedInFilter } from "./lib/db"; function f(ids: string[]) { return runChunkedInFilter(ids, (sql: string) => \`SELECT 1 FROM t WHERE id IN (\${sql})\`, async () => {}); }`,
       `function f() { return \`SELECT 1 FROM t WHERE created_at BETWEEN 0 AND \${Number.MAX_SAFE_INTEGER}\`; }`,
+      `function f(expr: string) { return \`INSERT INTO t(a) VALUES (1); SELECT (a, \${expr}) FROM u\`; }`,
+      `function f(expr: string) { return \`SELECT (SELECT 1 FROM (VALUES (1))), (a, \${expr}) FROM u\`; }`,
     ];
     for (const src of safeCases) {
       expect(scanSqlSafetySource("worker/src/a.ts", src), src).toEqual([]);
