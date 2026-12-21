@@ -225,10 +225,29 @@ function withinReviewTolerance(value: number, reviewed: number): boolean {
 }
 
 /**
+ * A review vouches only for its own step: every observation the held interval
+ * actually rejected must sit at the reviewed level. An unrelated excursion (a
+ * spike that later reverted) stays withheld even when the latest value is an
+ * ordinary recovery inside the reviewed band.
+ */
+function rejectedIntervalAtReviewedLevel(
+  points: readonly StablecoinChartPoint[],
+  held: ChartBucketQuarantine,
+  reviewedBaselineUsd: number,
+): boolean {
+  return points.every((point) => {
+    if (point.date <= held.baselineDate || point.date > held.throughDate) return true;
+    const value = point.totalCirculatingUSD[held.bucket];
+    return value == null || !outsideChartBand(value, held.previous) || !outsideChartBand(value, reviewedBaselineUsd);
+  });
+}
+
+/**
  * Keep active baselines and historical rejection intervals across sampling gaps.
  * A recovered interval whose accepted value a later review re-baselined from is
- * released while the bucket holds the reviewed level: the review vouches for the
- * step, so its dates publish provider values.
+ * released while the bucket holds the reviewed level and the interval's rejected
+ * observations are that reviewed step: the review vouches for the step, so its
+ * dates publish provider values.
  */
 export function chartQuarantinesForPublication(
   prior: readonly ChartBucketQuarantine[],
@@ -250,7 +269,8 @@ export function chartQuarantinesForPublication(
     const value = latest.totalCirculatingUSD[held.bucket];
     if (value != null && rebaselines.some((review) => review.bucket === held.bucket
       && review.reviewedAt >= held.baselineDate && withinReviewTolerance(held.previous, review.previousUsd)
-      && !outsideChartBand(value, review.baselineUsd))) continue;
+      && !outsideChartBand(value, review.baselineUsd)
+      && rejectedIntervalAtReviewedLevel(points, held, review.baselineUsd))) continue;
     // Recovery admits the latest observation, even on a same-date revision.
     // An absent sample says nothing about the rest of the rejected interval.
     const throughDate = Math.min(held.throughDate, latest.date - 1);

@@ -241,6 +241,20 @@ describe("stablecoin chart continuity", () => {
     expect(publish({}, null)).toEqual([{ ...held, throughDate: NOW }]);
   });
 
+  it("keeps an unrelated rejected excursion withheld when the bucket merely recovers inside the reviewed band", () => {
+    const review = REVIEWED_CHART_BUCKET_REBASELINES[0]!;
+    const baselineDate = review.reviewedAt - 3 * DAY;
+    const held = { bucket: review.bucket, previous: review.previousUsd, baselineDate, throughDate: baselineDate + DAY };
+    const at = (date: number, peggedCAD: number | null) => ({ date, totalCirculatingUSD: { peggedUSD: 1, peggedCAD } });
+    const recovery = at(held.throughDate + DAY, 12_000_000);
+    // $12M sits inside 0.5–2× of the reviewed $22M, but the interval's $100M is not the reviewed step.
+    expect(chartQuarantinesForPublication([held], [], [at(held.throughDate, 100_000_000), recovery], held.throughDate, [review])).toEqual([held]);
+    // Dec 11's rejected $20.8M against the Dec 12 review is the reviewed step: the interval releases.
+    expect(chartQuarantinesForPublication([held], [], [at(held.throughDate, 20_779_231), recovery], held.throughDate, [review])).toEqual([]);
+    // A withheld (null) sample inside the interval says nothing and does not block the release.
+    expect(chartQuarantinesForPublication([held], [], [at(held.throughDate, null), recovery], held.throughDate, [review])).toEqual([]);
+  });
+
   it("includes the exact 2% bounds for both chart re-baseline totals", () => {
     const review = REVIEWED_CHART_BUCKET_REBASELINES[0]!;
     const options = { ...currentPerimeter, nowSec: review.reviewedAt };
