@@ -5,6 +5,7 @@ import {
 } from "@shared/lib/onchain-supply-probe";
 import { deriveSfraxStockPerimeter } from "@shared/lib/sfrax-supply";
 import {
+  SFRAX_BLAST_FROZEN_BLOCK,
   SFRAX_STOCK_MAX_AGE_SEC,
   SFRAX_STOCK_PERIMETER_METHOD,
   type SfraxStockPerimeterObservation,
@@ -92,12 +93,17 @@ export async function fetchSfraxStockSupply(
     for (const contract of profile.contracts) {
       throwIfAborted(supplySignal);
       if (contract.chain === "solana") continue;
+      if (contract.chain === "blast") {
+        blocks.blast = SFRAX_BLAST_FROZEN_BLOCK;
+        grossSupplyRaw.blast = profile.haltedChains.blast.rawSupply;
+        continue;
+      }
       const rpcUrl = "rpcUrl" in contract ? contract.rpcUrl : undefined;
       const fallbackRpcUrl = "fallbackRpcUrl" in contract ? contract.fallbackRpcUrl : undefined;
       const options: EvmRpcOptions = {
         signal: supplySignal, timeoutMs: 10_000,
         chainRpcs: rpcUrl ? undefined : chainRpcs,
-        extraRpcUrls: [rpcUrl, fallbackRpcUrl].filter((url): url is string => !!url),
+        extraRpcUrls: [rpcUrl, fallbackRpcUrl].filter((url) => url !== undefined),
       };
       const number = await fetchEvmBlockNumber(contract.chain, options);
       if (number == null) throw new Error(`${contract.chain}: head unavailable`);

@@ -19,7 +19,7 @@ export function deriveSfraxStockPerimeter(value: unknown) {
   let observedAt = observation.readCompletedAt;
   for (const chain of SFRAX_STOCK_CHAINS) {
     const block = observation.blocks[chain];
-    if (chain === "solana" ? !("slot" in block) : !("number" in block)) return null;
+    if ("frozen" in block) continue; // Provenance only. The schema binds this marker and its exact stock.
     if (block.timestamp > observation.readCompletedAt || observation.readCompletedAt - block.timestamp > SFRAX_STOCK_MAX_AGE_SEC) return null;
     observedAt = Math.min(observedAt, block.timestamp);
   }

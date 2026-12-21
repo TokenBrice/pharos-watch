@@ -1,5 +1,6 @@
 import { startOfUtcDaySec } from "./time-buckets";
 import { CHAIN_META } from "../types/chain-identity";
+import { SFRAX_HALTED_CHAIN_LIABILITIES } from "../types/sfrax-supply";
 import type { StablecoinMeta } from "../types/stablecoin-meta-schemas";
 import type { SupplyObservedAtKind, SupplyUnavailableReason } from "../types/supply";
 import { PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "./chain-rpc-registry";
@@ -80,12 +81,13 @@ const NON_EVM_PROBE_FAMILY_BY_CHAIN: Readonly<Record<string, OnchainSupplyProbeF
 /** Owner-reviewed current-token-stock perimeter; pending/retired claims are separate diagnostics. */
 export const SFRAX_STOCK_PERIMETER = {
   assetId: "sfrax-frax",
+  haltedChains: SFRAX_HALTED_CHAIN_LIABILITIES,
   contracts: [
     { chain: "ethereum", address: "0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32", decimals: 18 },
     { chain: "arbitrum", address: "0xe3b3fe7bca19ca77ad877a5bebab186becfad906", decimals: 18 },
     { chain: "avalanche", address: "0x3405e88af759992937b84e58f2fe691ef0eea320", decimals: 18 },
     { chain: "base", address: "0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e", decimals: 18 },
-    { chain: "blast", address: "0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e", decimals: 18, ...SUPPLY_RPC_DEFAULTS.blast },
+    { chain: "blast", address: "0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e", decimals: 18 },
     { chain: "bsc", address: "0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3", decimals: 18 },
     { chain: "fraxtal", address: "0x5bff88ca1442c2496f7e475e9e7786383bc070c0", decimals: 18, ...SUPPLY_RPC_DEFAULTS.fraxtal },
     { chain: "metis", address: "0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e", decimals: 18, ...SUPPLY_RPC_DEFAULTS.metis },
@@ -1008,7 +1010,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("mantle"),
       { chain: "arbitrum" },
       supplyProbeChain("manta"),
-      supplyProbeChain("blast"),
+      // Reviewed 2026-12-21. Blast halted 2026-11-04. Its stranded OFT stock
+      // remains fully conserved in "sUSDe unattributed OFT escrow" at the
+      // Ethereum adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2.
       { chain: "optimism" },
       supplyProbeChain("zksync"),
       { chain: "avalanche" },
