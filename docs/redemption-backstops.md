@@ -13,17 +13,11 @@ Modeled redemption-route coverage for tracked stablecoins. This subsystem estima
 - **Canonical source files:** `shared/lib/redemption-backstops.ts`, `shared/lib/redemption-backstop-configs/*`, `shared/lib/exit-route-scoring.ts`, `shared/lib/redemption-backstop-scoring.ts`, `shared/lib/methodology-versions/registry.ts`
 - **Structured changelog:** `shared/data/methodology-changelogs/redemption-backstop/`
 
-Earlier release history lives in `shared/data/methodology-changelogs/redemption-backstop/`; keep this document focused on the current contract.
+Standalone history is published at `/methodology/redemption-backstop-changelog/`. Unlike this route diagnostic, V9 Exit re-evaluates exact same-notional route evidence under V9 policy.
 
-The standalone history is published at `/methodology/redemption-backstop-changelog/`. The current methodology section distinguishes this route diagnostic from V9 Exit, which re-evaluates exact same-notional route evidence under the V9 policy.
+The independent DEX alternative in Safety Exit uses [source-fresh measured history](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/dex-liquidity-appendix.md#curve-capture-and-measured-profiles) with hash-bound provenance, executed-outcome proof, and the [FX target-admission gate](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/dex-liquidity-appendix.md#measured-evm-joining) (no stale/future non-USD fallback, number-only quote, or unavailable CryptoSwap kill probe). Expiring or unvalued DEX evidence neither refreshes issuer/protocol clocks, alters standalone redemption formulas/payout valuation, nor establishes redemption failure or zero capacity.
 
-The independent DEX alternative in Safety Exit uses [source-fresh measured history](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/dex-liquidity-appendix.md#curve-capture-and-measured-profiles), not a new redemption capacity observation. Expiring a DEX history constituent neither refreshes issuer/protocol evidence nor proves that the redemption route failed or has zero capacity.
-
-That DEX alternative also requires hash-bound source provenance and executed-outcome proof. A number-only quote or unavailable CryptoSwap kill probe establishes neither executable depth nor redemption failure; issuer/protocol routes retain their own admission and clocks. The measured-profile cutover does not create a new redemption observation or alter its formula.
-
-Measured DEX alternatives cannot use stale or future non-USD peg-reference fallback as current USD capacity. Their [FX target-admission gate](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/dex-liquidity-appendix.md#measured-evm-joining) leaves issuer/protocol payout valuation and standalone redemption formulas unchanged; unavailable DEX valuation establishes no redemption failure or zero.
-
-Selected-payout impairment belongs to the redemption methodology: reviewed output identity takes priority over backing composition, and unknown basket payout shares remain unquantified. Identity corrections do not authorize a new fiat rail or promote eventual issuer rights into funded token capacity.
+Selected-payout impairment belongs to the redemption methodology: reviewed output identity takes precedence over backing composition, unknown basket shares stay unquantified, and identity fixes neither authorize fiat rails nor promote eventual rights into funded token capacity.
 
 ---
 
@@ -35,7 +29,7 @@ Configured coverage is defined statically behind the thin facade in `shared/lib/
 - **Route families:** `offchain-issuer`, `stablecoin-redeem`, `collateral-redeem`, `queue-redeem`, `psm-swap`, and `basket-redeem`
 - **No discovery layer:** only coins present in `REDEMPTION_BACKSTOP_CONFIGS` are modeled
 
-The config registry is validated at module load time against `WORKER_TRACKED_META_BY_ID`, so unknown IDs fail fast during build/test/runtime startup without loading the full evidence-heavy stablecoin catalog. The shared config identity/docs helpers, Worker entry builder, availability checks, live metadata, capacity profiles, and route observations read `shared/lib/stablecoins/worker-runtime-registry.ts`. Its lossless slices preserve parent/peg-reference identity, dependency ID/weight and reserve coin-ID/percentage pairs, protocol identity, deployments, and the public documentation links consumed by these helpers; public/Pages documentation behavior is unchanged.
+The config registry validates against `WORKER_TRACKED_META_BY_ID` at module load so unknown IDs fail fast without loading the full catalog. Shared identity/docs helpers, the Worker entry builder, availability checks, live metadata, capacity profiles, and route observations read lossless slices from `shared/lib/stablecoins/worker-runtime-registry.ts` (parent/peg-reference identity, dependencies, reserve coin-ID/percentage pairs, protocol identity, deployments, and public doc links); Pages doc behavior is unchanged.
 
 Coverage is route-specific, not a second inventory of reserve holdings. Family configs own each asset's concrete payout, access, capacity model, terms, sources and outstanding gaps; `shared/data/coverage-dispositions/redemption-coverage-dispositions.ts` owns reviewed unconfigured assets. Known rights or outputs do not establish funded same-notional execution.
 
@@ -53,9 +47,9 @@ Coverage is route-specific, not a second inventory of reserve holdings. Family c
 - **Fees and replay:** issuer/protocol zero covers only its stated component. Frozen request-point costs take precedence; an observation scalar applies only when both notional and cost budget match. Other points resolve their own bounded terms. Formula-provenance repair requires captured formula confidence. Curation needs a new producer/accepted publication, never backdated fees or synthetic capacity.
 - **Calendars:** `v9RouteReviewTerms.businessDayTerms` retains jurisdiction, cutoff/timezone, binding-versus-target assurance, start event and unresolved/sequential gates. Safety walks the complete reviewed submission horizon, not a calendar-day guess or a rejected captured scalar. The coarse `days` label is **Multi-day**, never an implied seven-day maximum.
 
-For example, [OUSD partner redemption](https://tempo.xyz/developers/docs/guide/ousd) is a verified-customer USD eventual entitlement: Bridge's processing promise is not completed bank receipt, and zero issuer fee is not zero bank/partner/network cost. Its [dashboard](https://reserves.bridge.xyz/ousd) and [transparency endpoint](https://transparency.bridge.xyz/v0/stablecoins/ousd) are self-reported; no immediate-capacity floor is inferred. The independently attested major-issuer hot-buffer precedent is a separate admission review, not automatic promotion of a displayed cash percentage.
+For example, [OUSD partner redemption](https://tempo.xyz/developers/docs/guide/ousd) is a verified-customer eventual USD entitlement: Bridge's processing promise is not settled bank receipt, zero issuer fee is not zero bank/partner/network cost, and its [dashboard](https://reserves.bridge.xyz/ousd) and [transparency endpoint](https://transparency.bridge.xyz/v0/stablecoins/ousd) are self-reported (no immediate-capacity floor; attested major-issuer hot buffers require separate review).
 
-Current configs retain the exact source-backed distinctions for Ondo USDon versus separately gated USDC, native XAUt versus physical/dollar delivery, native wrappers versus parent issuer routes, and funded claims versus requests. Consult their sources rather than treating a historical coverage list as current.
+Configs preserve source-backed distinctions (Ondo USDon vs separately gated USDC, native XAUt vs physical/dollar delivery, native wrappers vs parent issuer rails, funded claims vs requests). Consult config sources directly.
 
 `npm run audit:coverage -- --domain=redemption-backstops --report <path>` emits each config's literal/resolved capacity basis, reviewed fallback source and daily limit. Registry parity uses `scripts/maintenance/audit-redemption-registry-parity.ts --snapshot <path>` and `--compare <before.json> <after.json>`; all authored fields survive, object/row order is irrelevant, array order remains meaningful, and no synthetic capacity/score projection is emitted.
 
