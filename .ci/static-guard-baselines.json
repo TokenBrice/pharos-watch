@@ -95,16 +95,6 @@
           ]
         }
       },
-      "worker/src/cron/dex-liquidity/fetch-slipstream.ts": {
-        "catchFailOpenReturn": {
-          "count": 1,
-          "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
-          "fingerprints": [
-            "d1ad3be9ce91d717fbf96e64"
-          ]
-        }
-      },
       "worker/src/cron/sync-live-reserves-finalize.ts": {
         "catchFailOpenReturn": {
           "count": 1,

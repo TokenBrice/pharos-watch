@@ -58,7 +58,7 @@ async function recoverSlipstreamPoolsFromStaging(input: {
   trackedStablecoinPrices: Map<string, number>;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
-}): Promise<DexApiPool[]> {
+}): Promise<{ ok: true; pools: DexApiPool[] } | { ok: false; error: string }> {
   const config = SLIPSTREAM_CONFIG[input.protocol];
   let rows: StagedPoolRecoveryRowWithFeeTier[];
   try {
@@ -69,7 +69,7 @@ async function recoverSlipstreamPoolsFromStaging(input: {
     });
   } catch (error) {
     if (input.signal?.aborted) throw error;
-    return [];
+    return { ok: false, error: `staged-pool-load-failed: ${toErrorMessage(error)}` };
   }
 
   const candidates = rows.flatMap((row) => {
@@ -93,7 +93,7 @@ async function recoverSlipstreamPoolsFromStaging(input: {
       : null;
     return [{ poolAddress, expectedTokens: new Set<string>([baseToken, quoteToken]), feeBps }];
   });
-  if (candidates.length === 0) return [];
+  if (candidates.length === 0) return { ok: true, pools: [] };
 
   try {
     const capture = await captureClSourcePools({
@@ -112,24 +112,27 @@ async function recoverSlipstreamPoolsFromStaging(input: {
         multicallBatchSize: 60,
       },
     });
-    return capture.pools.map((pool) => ({
-      source: input.protocol,
-      chain: config.chain,
-      poolAddress: pool.candidate.poolAddress,
-      poolType: classifyClPoolType(input.protocol, pool.candidate.feeBps),
-      tokens: pool.tokens,
-      price: pool.price,
-      ratioObservedAtSec: capture.blockTimestamp,
-      tvlUsd: pool.tvlUsd,
-      // On-chain state carries no trailing volume: no observation, not zero.
-      volume24hUsd: null,
-      feeRate: normalizeFeeRateFromBps(pool.candidate.feeBps),
-      tickSpacing: pool.parameter,
-      balances: pool.balances,
-    }));
+    return {
+      ok: true,
+      pools: capture.pools.map((pool) => ({
+        source: input.protocol,
+        chain: config.chain,
+        poolAddress: pool.candidate.poolAddress,
+        poolType: classifyClPoolType(input.protocol, pool.candidate.feeBps),
+        tokens: pool.tokens,
+        price: pool.price,
+        ratioObservedAtSec: capture.blockTimestamp,
+        tvlUsd: pool.tvlUsd,
+        // On-chain state carries no trailing volume: no observation, not zero.
+        volume24hUsd: null,
+        feeRate: normalizeFeeRateFromBps(pool.candidate.feeBps),
+        tickSpacing: pool.parameter,
+        balances: pool.balances,
+      })),
+    };
   } catch (error) {
     if (input.signal?.aborted) throw error;
-    return [];
+    return { ok: false, error: `staged-pool-capture-failed: ${toErrorMessage(error)}` };
   }
 }
 
@@ -446,7 +449,7 @@ export async function fetchSlipstreamPools(
     logWorkerEventArgs("handler", "warn", "[fetch-slipstream]", protocol, message);
   }
   if (db) {
-    const recovered = await recoverSlipstreamPoolsFromStaging({
+    const recovery = await recoverSlipstreamPoolsFromStaging({
       db,
       protocol,
       chainAddressToId,
@@ -454,19 +457,23 @@ export async function fetchSlipstreamPools(
       signal,
       chainRpcs,
     });
-    const known = new Set(pools.map((pool) => pool.poolAddress.toLowerCase()));
-    for (const pool of recovered) {
-      if (!known.has(pool.poolAddress.toLowerCase())) pools.push(pool);
-    }
-    if (recovered.length > 0) {
-      logWorkerEvent({
-        scope: "lib",
-        level: "info",
-        event: "slipstream-staged-pools-recovered",
-        job: "sync-dex-liquidity",
-        message: "Recovered staged Slipstream pools through exact on-chain verification",
-        metadata: { protocol, recoveredPoolCount: recovered.length },
-      });
+    if (!recovery.ok) {
+      logWorkerEventArgs("handler", "warn", "[fetch-slipstream]", protocol, recovery.error);
+    } else {
+      const known = new Set(pools.map((pool) => pool.poolAddress.toLowerCase()));
+      for (const pool of recovery.pools) {
+        if (!known.has(pool.poolAddress.toLowerCase())) pools.push(pool);
+      }
+      if (recovery.pools.length > 0) {
+        logWorkerEvent({
+          scope: "lib",
+          level: "info",
+          event: "slipstream-staged-pools-recovered",
+          job: "sync-dex-liquidity",
+          message: "Recovered staged Slipstream pools through exact on-chain verification",
+          metadata: { protocol, recoveredPoolCount: recovery.pools.length },
+        });
+      }
     }
   }
   if (pools.length > 0) logWorkerEventArgs("handler", "info", `[fetch-slipstream] ${protocol} fetched ${pools.length} pools`);
