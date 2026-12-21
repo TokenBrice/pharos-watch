@@ -117,3 +117,13 @@ export function bbox(pts: readonly ScenePoint[]): SceneBox {
 export function roundBox(b: SceneBox): SceneBox {
   return { x0: round1(b.x0), y0: round1(b.y0), x1: round1(b.x1), y1: round1(b.y1) };
 }
+
+export function pointInPolygon(px: number, py: number, poly: readonly ScenePoint[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}

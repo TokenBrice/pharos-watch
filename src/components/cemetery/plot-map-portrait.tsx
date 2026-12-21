@@ -237,16 +237,65 @@ const PortraitSvg = memo(function PortraitSvg({
   );
 });
 
+function PortraitYearTracks({ map }: { map: PortraitPlotMap }): ReactElement {
+  const [, vbY, , vbH] = map.viewBox;
+  const y = (v: number) => `${((v - vbY) / vbH) * 100}%`;
+  const h = (span: number) => `${(span / vbH) * 100}%`;
+  return (
+    <div className={styles.yearTracks} aria-hidden="true">
+      {map.blocks.map((b, k) => {
+        const { y0, y1 } = portraitYearTrackBounds(map.blocks, k, vbY, vbH);
+        if (b.empty) {
+          return (
+            <div
+              key={b.key}
+              className={styles.yearTrack}
+              style={{ top: y(y0), height: h(Math.max(1, y1 - y0)) }}
+              data-empty="true"
+              data-plot-year-band={b.key}
+            >
+              <div className={styles.yearEmpty}>
+                <span className={styles.yearLabel}>
+                  <span className={styles.mono}>{b.label}</span>
+                  <span className={styles.yearSep}>·</span>
+                  <span>{b.sub ?? "none recorded"}</span>
+                </span>
+                <span className={styles.yearRule} />
+              </div>
+            </div>
+          );
+        }
+        return (
+          <div
+            key={b.key}
+            className={styles.yearTrack}
+            style={{ top: y(y0), height: h(Math.max(1, y1 - y0)) }}
+            data-plot-year-band={b.key}
+          >
+            <div className={styles.yearBand} data-merged={b.sub ? "true" : undefined}>
+              <span className={styles.yearLabel}>
+                <span className={styles.mono}>{b.label}</span>
+                <span className={styles.yearSep}>·</span>
+                <small className={styles.mono}>{b.count}</small>
+                {b.sub ? <small className={styles.yearSub}>{b.sub}</small> : null}
+              </span>
+              <span className={styles.yearRule} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * Lightweight SSR placeholder for the portrait walk: exact column heads, ground/bed SVG at the final viewBox aspect,
  * and sticky year bands — zero stones, medallions, or hit anchors (~6 KB raw, 0 CLS on client swap).
  */
 export function PlotMapPortraitSkeleton({ map }: { map: PortraitPlotMap }): ReactElement {
   const site = portraitSiteMarks(map, { detail: false });
-  const [vbX, vbY, vbW, vbH] = map.viewBox;
+  const [vbX, , vbW] = map.viewBox;
   const x = (v: number) => `${((v - vbX) / vbW) * 100}%`;
-  const y = (v: number) => `${((v - vbY) / vbH) * 100}%`;
-  const h = (span: number) => `${(span / vbH) * 100}%`;
 
   return (
     <div className={`${styles.portrait} ${mobileStyles.walk}`} data-plot-portrait data-plot-portrait-skeleton aria-hidden="true">
@@ -277,49 +326,7 @@ export function PlotMapPortraitSkeleton({ map }: { map: PortraitPlotMap }): Reac
             ))}
           </g>
         </svg>
-        <div className={styles.yearTracks}>
-          {map.blocks.map((b, k) => {
-            const { y0, y1 } = portraitYearTrackBounds(map.blocks, k, vbY, vbH);
-            if (b.empty) {
-              return (
-                <div
-                  key={b.key}
-                  className={styles.yearTrack}
-                  style={{ top: y(y0), height: h(Math.max(1, y1 - y0)) }}
-                  data-empty="true"
-                  data-plot-year-band={b.key}
-                >
-                  <div className={styles.yearEmpty}>
-                    <span className={styles.yearLabel}>
-                      <span className={styles.mono}>{b.label}</span>
-                      <span className={styles.yearSep}>·</span>
-                      <span>{b.sub ?? "none recorded"}</span>
-                    </span>
-                    <span className={styles.yearRule} />
-                  </div>
-                </div>
-              );
-            }
-            return (
-              <div
-                key={b.key}
-                className={styles.yearTrack}
-                style={{ top: y(y0), height: h(Math.max(1, y1 - y0)) }}
-                data-plot-year-band={b.key}
-              >
-                <div className={styles.yearBand} data-merged={b.sub ? "true" : undefined}>
-                  <span className={styles.yearLabel}>
-                    <span className={styles.mono}>{b.label}</span>
-                    <span className={styles.yearSep}>·</span>
-                    <small className={styles.mono}>{b.count}</small>
-                    {b.sub ? <small className={styles.yearSub}>{b.sub}</small> : null}
-                  </span>
-                  <span className={styles.yearRule} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <PortraitYearTracks map={map} />
       </div>
     </div>
   );
@@ -361,7 +368,6 @@ export function PlotMapPortrait({
   const [vbX, vbY, vbW, vbH] = map.viewBox;
   const x = (v: number) => `${((v - vbX) / vbW) * 100}%`;
   const y = (v: number) => `${((v - vbY) / vbH) * 100}%`;
-  const h = (span: number) => `${(span / vbH) * 100}%`;
 
   const effectiveCause = activeLens?.kind === "cause" ? activeLens.cause : activeCause;
   return (
@@ -415,49 +421,7 @@ export function PlotMapPortrait({
           {KEYS_HINT}
         </p>
         <PortraitSvg map={map} atlas={atlas} hotId={pinnedId} activeCause={activeCause} activeLens={activeLens} flowers={flowers} />
-        <div className={styles.yearTracks} aria-hidden="true">
-          {map.blocks.map((b, k) => {
-            const { y0, y1 } = portraitYearTrackBounds(map.blocks, k, vbY, vbH);
-            if (b.empty) {
-              return (
-                <div
-                  key={b.key}
-                  className={styles.yearTrack}
-                  style={{ top: y(y0), height: h(Math.max(1, y1 - y0)) }}
-                  data-empty="true"
-                  data-plot-year-band={b.key}
-                >
-                  <div className={styles.yearEmpty}>
-                    <span className={styles.yearLabel}>
-                      <span className={styles.mono}>{b.label}</span>
-                      <span className={styles.yearSep}>·</span>
-                      <span>{b.sub ?? "none recorded"}</span>
-                    </span>
-                    <span className={styles.yearRule} />
-                  </div>
-                </div>
-              );
-            }
-            return (
-              <div
-                key={b.key}
-                className={styles.yearTrack}
-                style={{ top: y(y0), height: h(Math.max(1, y1 - y0)) }}
-                data-plot-year-band={b.key}
-              >
-                <div className={styles.yearBand} data-merged={b.sub ? "true" : undefined}>
-                  <span className={styles.yearLabel}>
-                    <span className={styles.mono}>{b.label}</span>
-                    <span className={styles.yearSep}>·</span>
-                    <small className={styles.mono}>{b.count}</small>
-                    {b.sub ? <small className={styles.yearSub}>{b.sub}</small> : null}
-                  </span>
-                  <span className={styles.yearRule} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <PortraitYearTracks map={map} />
         <div className={styles.hits} onClick={onHitsClick} onKeyDown={onHitsKeyDown} data-plot-hits>
           {map.graves.map((g) => (
             <a

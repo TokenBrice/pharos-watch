@@ -1,6 +1,7 @@
+import { formatRecordedAt } from "./cemetery-register-model";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { formatPercentFromRatio, formatUtcDayLabel } from "@shared/lib/format";
+import { formatPercentFromRatio } from "@shared/lib/format";
 import { buildRegisterHref, CEMETERY_PEAK_BUCKET_LABELS } from "@/lib/cemetery-selection";
 import { formatCemeteryPeak, type CemeteryStats } from "@/lib/cemetery-stats";
 import styles from "./cemetery-below-fold.module.css";
@@ -40,11 +41,6 @@ const NOT_RECORDED_VALUE = (
     <span className="sr-only">not recorded</span>
   </>
 );
-
-function formatRecordedAt(date: string): string {
-  const [year, month, day] = date.split("-").map(Number);
-  return formatUtcDayLabel(new Date(Date.UTC(year, month - 1, day)));
-}
 
 function trailingDetail(stats: CemeteryStats): string {
   const { trailing12, prior12 } = stats.keyFacts;

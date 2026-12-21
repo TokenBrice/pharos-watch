@@ -2,11 +2,12 @@
 
 import { memo, useMemo, useRef, useCallback, useState } from "react";
 import { AreaChart, Area, ReferenceArea, ReferenceLine } from "recharts";
+import { sentenceCaseBand } from "./band-label";
 import { Camera } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { downloadChartPng } from "@/lib/chart-export";
-import { ChartShellSkeleton, ChartSkeleton } from "@/components/chart-skeleton";
+import { ChartSkeleton } from "@/components/chart-skeleton";
 import { useChartShell } from "@/hooks/use-chart-shell";
 import { TimeRangeButtons } from "@/components/time-range-buttons";
 import { useTimeRangeFilter } from "@/hooks/use-time-range-filter";
@@ -28,10 +29,6 @@ import type { TimeRangeOption } from "@/lib/chart-time-range";
 const PSI_EVENT_LABEL_CLASS =
   "[fill:var(--text-secondary)] [paint-order:stroke] [stroke:var(--surface-overlay)] [stroke-width:4px] font-medium";
 
-function formatPsiGutterBandLabel(label: string): string {
-  return label.charAt(0).toUpperCase() + label.slice(1).toLowerCase();
-}
-
 const PSI_TABLE_COLUMNS: ChartDataTableColumn<{ ts: number; score: number }>[] = [
   { id: "date", label: "Date", format: (row) => formatChartDate(row.ts, "short-year") },
   { id: "score", label: "Score (0–100)", format: (row) => row.score.toFixed(1) },
@@ -39,14 +36,10 @@ const PSI_TABLE_COLUMNS: ChartDataTableColumn<{ ts: number; score: number }>[] =
 
 export const ScoreChart = memo(function ScoreChart({
   data,
-  excludeEvents,
-  showHeader = true,
   initialRange,
   onRangeChange,
 }: {
   data: { ts: number; score: number }[];
-  excludeEvents?: string[];
-  showHeader?: boolean;
   initialRange?: TimeRangeOption;
   onRangeChange?: (range: TimeRangeOption) => void;
 }) {
@@ -84,61 +77,56 @@ export const ScoreChart = memo(function ScoreChart({
     [timestampLabels, range],
   );
   const chartMargin = useMemo(
-    () => ({ top: showHeader ? 30 : 26, right: isMobile ? 56 : 68, bottom: showHeader ? 20 : 8, left: 5 }),
-    [isMobile, showHeader],
+    () => ({ top: 30, right: isMobile ? 56 : 68, bottom: 20, left: 5 }),
+    [isMobile],
   );
   const latestScore = filteredData.length > 0 ? filteredData[filteredData.length - 1]!.score : null;
 
   /* Hide overlapping event labels when zoomed into a tight range */
   const visibleEvents = useMemo(() => {
-    const events = excludeEvents ? PSI_EVENTS.filter((e) => !excludeEvents.includes(e.label)) : PSI_EVENTS;
     const min = filteredData[0]?.ts;
     const max = filteredData[filteredData.length - 1]?.ts;
-    return buildVisiblePsiChartEvents(events, min, max);
-  }, [filteredData, excludeEvents]);
+    return buildVisiblePsiChartEvents(PSI_EVENTS, min, max);
+  }, [filteredData]);
 
   return (
     <Card className="rounded-xl animate-in fade-in duration-300">
-      {showHeader && (
-        <CardHeader className="grid-cols-1! sm:grid-cols-[1fr_auto]!">
-          <CardTitle as="h2" className="min-w-0">
-            Pharos Stability Index History
-          </CardTitle>
-          <CardAction className="flex min-w-0 items-center gap-2 col-start-1! row-span-1! row-start-2! justify-self-start! sm:col-start-2! sm:row-span-2! sm:row-start-1! sm:justify-self-end!">
-            <TimeRangeButtons
-              options={options}
-              value={range}
-              onChange={(r) => {
-                trackEvent("time_range_changed", { page: "stability-index-score", range: r });
-                setRange(r);
-                onRangeChange?.(r);
-              }}
-            />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="shrink-0 aria-disabled:opacity-50"
-              onClick={handlePngExport}
-              aria-disabled={isExporting}
-              title="Save chart as PNG"
-              aria-label="Save chart as PNG"
-            >
-              <Camera className="h-4 w-4" />
-            </Button>
-          </CardAction>
-        </CardHeader>
-      )}
-      {showHeader && exportError ? (
+      <CardHeader className="grid-cols-1! sm:grid-cols-[1fr_auto]!">
+        <CardTitle as="h2" className="min-w-0">
+          Pharos Stability Index History
+        </CardTitle>
+        <CardAction className="flex min-w-0 items-center gap-2 col-start-1! row-span-1! row-start-2! justify-self-start! sm:col-start-2! sm:row-span-2! sm:row-start-1! sm:justify-self-end!">
+          <TimeRangeButtons
+            options={options}
+            value={range}
+            onChange={(r) => {
+              trackEvent("time_range_changed", { page: "stability-index-score", range: r });
+              setRange(r);
+              onRangeChange?.(r);
+            }}
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0 aria-disabled:opacity-50"
+            onClick={handlePngExport}
+            aria-disabled={isExporting}
+            title="Save chart as PNG"
+            aria-label="Save chart as PNG"
+          >
+            <Camera className="h-4 w-4" />
+          </Button>
+        </CardAction>
+      </CardHeader>
+      {exportError ? (
         <p className="px-6 pb-0 text-xs text-destructive" role="alert">
           {exportError}
         </p>
       ) : null}
-      <CardContent className={showHeader ? undefined : "px-4 pt-4 pb-2"}>
-        {(() => {
-          const chartHeight = showHeader ? CHART_HEIGHT : "h-[250px] sm:h-[336px]";
-          return filteredData.length > 0 ? (
+      <CardContent>
+        {filteredData.length > 0 ? (
           <div ref={chartRef}>
-            <div className={showHeader ? "mb-4 flex flex-wrap gap-4" : "mb-3 flex flex-wrap gap-4"}>
+            <div className="mb-4 flex flex-wrap gap-4">
               {BAND_ZONES.map((zone) => (
                 <div key={zone.label} className="pharos-chart-legend-chip">
                   <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: zone.color }} />
@@ -148,7 +136,7 @@ export const ScoreChart = memo(function ScoreChart({
             </div>
             <div
               ref={chartContainerRef}
-              className={`psi-chart ${chartHeight}`}
+              className={`psi-chart ${CHART_HEIGHT}`}
               role="figure"
               aria-label={`PSI score history chart showing ${filteredData.length} data points`}
             >
@@ -186,7 +174,7 @@ export const ScoreChart = memo(function ScoreChart({
                         fillOpacity={isCurrentBand ? CHART_BAND_OPACITY + 0.04 : CHART_BAND_OPACITY}
                         ifOverflow="extendDomain"
                         label={{
-                          value: formatPsiGutterBandLabel(zone.label),
+                          value: sentenceCaseBand(zone.label),
                           position: "right",
                           fontSize: 10,
                           fill: isCurrentBand ? "var(--color-foreground)" : CHART_TICK_FILL,
@@ -258,27 +246,17 @@ export const ScoreChart = memo(function ScoreChart({
                   />
                 </AreaChart>
                 </div>
-              ) : width > 0 && height > 0 ? (
-                <ChartShellSkeleton
-                  width={width}
-                  height={height}
-                  margin={chartMargin}
-                  yDomain={[0, 100]}
-                  xTickFormatter={formatTimestamp}
-                  ariaLabel="PSI score history chart loading"
-                />
               ) : (
                 <ChartSkeleton className="h-full w-full" />
               )}
             </div>
           </div>
         ) : (
-          <div className={`flex ${chartHeight} flex-col items-center justify-center text-muted-foreground`}>
+          <div className={`flex ${CHART_HEIGHT} flex-col items-center justify-center text-muted-foreground`}>
             <p>No score history available</p>
             <p className="mt-1 text-xs text-muted-foreground/70">Score history builds over time as data is collected.</p>
           </div>
-        );
-        })()}
+        )}
       </CardContent>
     </Card>
   );

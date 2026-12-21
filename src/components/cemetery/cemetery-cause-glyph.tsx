@@ -141,14 +141,12 @@ export function CemeteryCauseGlyphDefs(): ReactElement {
 export function CemeteryCauseGlyph({
   cause,
   size = "sm",
-  className,
 }: {
   cause: CauseOfDeath;
   size?: CemeteryCauseGlyphSize;
-  className?: string;
 }): ReactElement {
   return (
-    <svg aria-hidden="true" className={cn(styles.glyph, SIZE_CLASS[size], className)}>
+    <svg aria-hidden="true" className={cn(styles.glyph, SIZE_CLASS[size])}>
       <use href={`#${GLYPH_ID}-${cause}`} />
     </svg>
   );
