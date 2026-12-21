@@ -574,7 +574,7 @@ const DATED_ROLLING_OBJECT_KEY_SUFFIX: Record<string, (day: string) => string> =
   "v9-accepted": (day) => `v9-accepted/${day}.json.gz`,
 };
 
-/** Bind a rolling manifest's R2 key, dated object keys and observed dates to its own `day`/`observedDate`. */
+/** Bind a rolling manifest's R2 key, unique roles, exact dated/content-addressed object keys and observed dates. */
 export function collectRollingManifestBindingIssues(manifest: RollingDayManifest, manifestKey: string): string[] {
   const issues: string[] = [];
   const keyDay = CANONICAL_ROLLING_MANIFEST_KEY_PATTERN.exec(manifestKey)?.[1];
@@ -584,7 +584,12 @@ export function collectRollingManifestBindingIssues(manifest: RollingDayManifest
   } else if (keyDay !== manifest.day) {
     issues.push(`manifest key day ${keyDay} does not match manifest day ${manifest.day}`);
   }
+  const seenRoles = new Set<string>();
   for (const obj of manifest.objects) {
+    if (seenRoles.has(obj.role)) {
+      issues.push(`duplicate object role ${obj.role} in rolling manifest`);
+    }
+    seenRoles.add(obj.role);
     if (obj.date !== undefined && obj.date !== manifest.day) {
       issues.push(`object ${obj.role} date ${obj.date} does not match manifest day ${manifest.day}`);
     }
@@ -604,17 +609,20 @@ export function collectRollingManifestBindingIssues(manifest: RollingDayManifest
       }
     } else if (obj.role === "markets") {
       if (rollPrefix !== null && manifest.observedDate !== null) {
-        const expectedPrefix = `${rollPrefix}markets/${manifest.observedDate}.`;
-        if (!obj.r2Key.startsWith(expectedPrefix)) {
-          issues.push(`object markets r2Key ${obj.r2Key} does not match prefix ${expectedPrefix}`);
+        const expectedKey = `${rollPrefix}markets/${manifest.observedDate}.${obj.sha256.slice(0, 8)}.json.gz`;
+        if (obj.r2Key !== expectedKey) {
+          issues.push(`object markets r2Key ${obj.r2Key} does not match expected ${expectedKey}`);
         }
       }
     } else if (obj.role.startsWith("regional-eligibility:")) {
       const sourceId = obj.role.slice("regional-eligibility:".length);
-      if (rollPrefix !== null && manifest.observedDate !== null) {
-        const expectedPrefix = `${rollPrefix}eligibility/${manifest.observedDate}/${sourceId}.`;
-        if (!obj.r2Key.startsWith(expectedPrefix)) {
-          issues.push(`object ${obj.role} r2Key ${obj.r2Key} does not match prefix ${expectedPrefix}`);
+      const source = REGIONAL_ELIGIBILITY_SOURCES.find((spec) => spec.sourceId === sourceId);
+      if (!source) {
+        issues.push(`object ${obj.role} references unknown regional-eligibility source ${sourceId}`);
+      } else if (rollPrefix !== null && manifest.observedDate !== null) {
+        const expectedKey = `${rollPrefix}eligibility/${manifest.observedDate}/${sourceId}.${obj.sha256.slice(0, 8)}.${source.ext}.gz`;
+        if (obj.r2Key !== expectedKey) {
+          issues.push(`object ${obj.role} r2Key ${obj.r2Key} does not match expected ${expectedKey}`);
         }
       }
     }

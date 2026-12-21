@@ -44,8 +44,8 @@ export interface DigestCopyFields {
 const TRACKED_SYMBOLS = [...new Set([...WORKER_TRACKED_META_BY_ID.values()].flatMap(({ symbol }) => [symbol, symbol.toUpperCase()]))];
 const SYMBOL_PREFIX_BOUNDARY_RE = /[\p{L}\p{N}_-]$/u;
 const SYMBOL_GRADE_VERB_RE =
-  /[ \t\n\r]+(?:is|was|remains?|holds?|held|sits?|moved|fell|rose|slipped|climbed|dropped|declined)[ \t\n\r]+/gu;
-const SYMBOL_GRADE_PREPOSITION_RE = /^(?:at|an?|to|from)[ \t\n\r]+/;
+  /\s+(?:is|was|remains?|holds?|held|sits?|moved|fell|rose|slipped|climbed|dropped|declined)\s+/gu;
+const SYMBOL_GRADE_PREPOSITION_RE = /^(?:at|an?|to|from)\s+/;
 const SYMBOL_GRADE_VALUE_RE = /^(?:A[+-]?|B[+-]?|C[+-]?|D[+-]?|F|NR)(?![A-Za-z0-9])/;
 
 function hasTrackedSymbolGradeClaim(value: string): boolean {

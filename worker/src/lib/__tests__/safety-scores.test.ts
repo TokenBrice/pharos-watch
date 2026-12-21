@@ -286,6 +286,7 @@ describe("digest Safety Score delivery context", () => {
     expect(findDigestSafetyClaimMarkers({ text: "sUSD1+ remains at B-." })).toContain("symbol-grade");
     expect(findDigestSafetyClaimMarkers({ text: "nonUSDC is A." })).toEqual([]);
     expect(findDigestSafetyClaimMarkers({ text: "USDC slipped to B+." })).toContain("symbol-grade");
+    expect(findDigestSafetyClaimMarkers({ text: "USDC\u00a0is\u00a0at\u00a0A-." })).toContain("symbol-grade");
     expect(findDigestSafetyClaimMarkers({ text: "USDT fell from A to B." })).toContain("symbol-grade");
     expect(findUnboundDigestSafetyClaimMarkers({
       status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null,

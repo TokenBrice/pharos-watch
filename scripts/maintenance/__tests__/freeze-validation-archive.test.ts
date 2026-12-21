@@ -169,13 +169,31 @@ it("enforces 30d retention, canonical partial guards, post-midnight recovery, an
   // Markets payload exportDay/observedDate mismatch must fail closed.
   const marketsObj = doc.objects.find((obj) => obj.role === "markets")!;
   const origMarketsGz = env.store.get(marketsObj.r2Key)!;
+  const wrongNameKey = `${PREFIX}rolling/markets/${obs}.wrong-name`;
+  env.store.set(wrongNameKey, origMarketsGz);
+  env.store.set(mKey, Buffer.from(JSON.stringify({
+    ...doc,
+    objects: doc.objects.map((obj) => (obj.role === "markets" ? { ...obj, r2Key: wrongNameKey } : obj)),
+  })));
+  expect([await env.verify(mKey), env.rawOut()])
+    .toEqual([1, expect.stringContaining(`object markets r2Key ${wrongNameKey} does not match expected ${marketsObj.r2Key}`)]);
+  // Duplicate markets role entries must fail closed even when both blobs are validly content-addressed.
   const tamperedMarketsGz = gzipSync(Buffer.from(JSON.stringify({
     ...JSON.parse(gunzipSync(origMarketsGz).toString("utf8")), exportDay: "2027-01-06",
   })));
-  env.store.set(marketsObj.r2Key, tamperedMarketsGz);
+  const tamperedSha = createHash("sha256").update(tamperedMarketsGz).digest("hex");
+  const tamperedKey = `${PREFIX}rolling/markets/${obs}.${tamperedSha.slice(0, 8)}.json.gz`;
+  env.store.set(tamperedKey, tamperedMarketsGz);
   env.store.set(mKey, Buffer.from(JSON.stringify({
     ...doc,
-    objects: doc.objects.map((obj) => (obj.role === "markets" ? { ...obj, sha256: createHash("sha256").update(tamperedMarketsGz).digest("hex"), bytes: tamperedMarketsGz.byteLength } : obj)),
+    objects: [...doc.objects, { ...marketsObj, r2Key: tamperedKey, sha256: tamperedSha, bytes: tamperedMarketsGz.byteLength }],
+  })));
+  expect([await env.verify(mKey), env.rawOut()])
+    .toEqual([1, expect.stringContaining("duplicate object role markets in rolling manifest")]);
+  // Single content-addressed markets payload with wrong exportDay must fail closed.
+  env.store.set(mKey, Buffer.from(JSON.stringify({
+    ...doc,
+    objects: doc.objects.map((obj) => (obj.role === "markets" ? { ...obj, r2Key: tamperedKey, sha256: tamperedSha, bytes: tamperedMarketsGz.byteLength } : obj)),
   })));
   expect([await env.verify(mKey), env.rawOut()])
     .toEqual([1, expect.stringContaining("markets payload exportDay 2027-01-06 does not match manifest day 2027-01-07")]);
