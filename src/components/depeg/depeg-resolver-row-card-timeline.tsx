@@ -14,13 +14,14 @@ import {
   getPeakDeviationBps,
   getPredictionState,
   getResolution,
+  getTierClasses,
   getTierMeta,
   getTierVocabulary,
   isCumulativeIncidence,
   NOT_INFORMATIVE_CELL_LABEL,
-  NOW_DOT_TONE,
   timeToForwardX,
 } from "@/components/depeg/depeg-resolver-row-card-model";
+import { LivePingDot } from "@/components/depeg/depeg-board-primitives";
 import { DDR_TIMELINE_CLASSES } from "@shared/lib/classification";
 
 function PastDeviationSpark({ row }: { row: DdrV2ResponseRow }) {
@@ -240,20 +241,12 @@ export function ForecastTimeline({ row }: { row: DdrV2ResponseRow }) {
 
         <div className="relative flex w-3 items-center justify-center">
           <span className="absolute inset-y-1 left-1/2 w-px -translate-x-1/2 bg-border" aria-hidden="true" />
-          <span className="relative flex h-3.5 w-3.5 items-center justify-center">
-            {!terminal && !insufficient ? (
-              <span
-                className={cn(
-                  "absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping",
-                  NOW_DOT_TONE[tier],
-                )}
-                aria-hidden="true"
-              />
-            ) : null}
-            <span
-              className={cn("relative inline-flex h-3 w-3 rounded-full ring-4 ring-background", NOW_DOT_TONE[tier])}
-            />
-          </span>
+          <LivePingDot
+            animate={!terminal && !insufficient}
+            className="h-3.5 w-3.5"
+            pingClassName={cn("opacity-60", getTierClasses(tier).dot)}
+            dotClassName={cn("h-3 w-3 ring-4 ring-background", getTierClasses(tier).dot)}
+          />
         </div>
 
         <div className="relative flex-[1.85]">

@@ -18,6 +18,7 @@ import {
 import { FLOW_RECEIPT_TONE_CLASSES } from "@shared/lib/classification";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import type { MintBurnEvent } from "@shared/types/mint-burn";
+import { TABLE_PAGE_SIZE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 interface FlowEventFeedProps {
@@ -26,7 +27,6 @@ interface FlowEventFeedProps {
   scope?: "all" | "counted";
 }
 
-const DEFAULT_PAGE_SIZE = 25;
 // The fetched page opens truncated so the history module stays glanceable.
 const COLLAPSED_EVENT_COUNT = 6;
 const FLOW_EVENT_COLUMNS: readonly DataTableColumn[] = [
@@ -80,7 +80,7 @@ function formatFlowAmount(evt: MintBurnEvent): ReactNode {
 }
 
 export function FlowEventFeed({ stablecoinId, limit, scope = "all" }: FlowEventFeedProps) {
-  const pageSize = limit ?? DEFAULT_PAGE_SIZE;
+  const pageSize = limit ?? TABLE_PAGE_SIZE;
   const [page, setPage] = useState(0);
   const [showAllEvents, setShowAllEvents] = useState(false);
 
@@ -90,9 +90,17 @@ export function FlowEventFeed({ stablecoinId, limit, scope = "all" }: FlowEventF
     offset: page * pageSize,
   });
 
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const maxPage = totalPages - 1;
+  if (data && page > maxPage) {
+    setPage(maxPage);
+  }
+  const effectivePage = data ? Math.min(page, maxPage) : page;
+
   if (isLoading) return <EventFeedSkeleton variant="flow" />;
-  if (isError) return <QueryStateNotice label="Mint and burn event data" onRetry={refetch ? () => void refetch() : undefined} />;
-  if ((!data || data.events.length === 0) && page === 0) {
+  if (isError && !data) return <QueryStateNotice label="Mint and burn event data" onRetry={refetch ? () => void refetch() : undefined} />;
+  if ((!data || data.events.length === 0) && effectivePage === 0) {
     // The ledger keeps individual events only for a short recent window, while
     // window nets come from longer-retained hourly totals, so an empty ledger
     // must not read as "this coin never mints or burns".
@@ -105,15 +113,13 @@ export function FlowEventFeed({ stablecoinId, limit, scope = "all" }: FlowEventF
   }
 
   const events = data?.events ?? [];
-  const total = data?.total ?? 0;
   const isCollapsible = events.length > COLLAPSED_EVENT_COUNT;
   const visibleEvents = showAllEvents || !isCollapsible ? events : events.slice(0, COLLAPSED_EVENT_COUNT);
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const pagination = total > 0 && (showAllEvents || !isCollapsible) ? {
-    page,
+    page: effectivePage,
     totalPages,
-    rangeStart: Math.min(page * pageSize + 1, total),
-    rangeEnd: Math.min((page + 1) * pageSize, total),
+    rangeStart: Math.min(effectivePage * pageSize + 1, total),
+    rangeEnd: Math.min((effectivePage + 1) * pageSize, total),
     total,
     onPrevious: () => setPage((p) => Math.max(0, p - 1)),
     onNext: () => setPage((p) => Math.min(totalPages - 1, p + 1)),

@@ -165,6 +165,13 @@ describe("useFreezeWatchPageController", () => {
     rerender();
     expect(result.current.clampedPage).toBe(1);
     expect(useBlacklistEventsPageMock).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: undefined }));
+    // Returning to the original filter must stay on page 1 instead of resurrecting the old cursor stack.
+    act(() => result.current.handleStablecoinChange("USDT"));
+    rerender();
+    expect(result.current.clampedPage).toBe(1);
+    expect(useBlacklistEventsPageMock).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: undefined }));
+    act(() => result.current.handleStablecoinChange("all"));
+    rerender();
     const nextSearch = new URLSearchParams(currentSearch);
     expect(nextSearch.get("stablecoin")).toBeNull();
     expect(nextSearch.get("page")).toBeNull();
@@ -237,10 +244,10 @@ describe("useFreezeWatchPageController", () => {
 
   it("debounces search updates and scrolls the drilldown when the status bucket changes", () => {
     vi.useFakeTimers();
-    const { result, rerender } = renderHook(() => useFreezeWatchPageController());
     const drilldownEl = document.createElement("div");
     drilldownEl.scrollIntoView = vi.fn();
-    result.current.drilldownRef.current = drilldownEl;
+    const drilldownRef = { current: drilldownEl };
+    const { result, rerender } = renderHook(() => useFreezeWatchPageController(undefined, drilldownRef));
 
     act(() => {
       result.current.handleSearchChange("0xdeadbeef");
@@ -381,81 +388,40 @@ describe("useFreezeWatchPageController", () => {
     const stablecoinsError = new Error("stablecoin list unavailable");
     const refetchStablecoins = vi.fn();
     const refetchReportCards = vi.fn();
-    useStablecoinsMock.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: stablecoinsError,
-      refetch: refetchStablecoins,
-    });
-    useReportCardsV9Mock.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: new Error("report cards unavailable"),
-      refetch: refetchReportCards,
-    });
-
+    useStablecoinsMock.mockReturnValue({ data: undefined, isLoading: false, error: stablecoinsError, refetch: refetchStablecoins });
+    useReportCardsV9Mock.mockReturnValue({ data: undefined, isLoading: false, error: new Error("report cards unavailable"), refetch: refetchReportCards });
     const { result } = renderHook(() => useFreezeWatchPageController());
-
-    expect(result.current.error).toBe(stablecoinsError);
-    expect(result.current.stablecoinsError).toBe(stablecoinsError);
-    expect(result.current.blacklistStatusBuckets).toBeNull();
-
+    expect([result.current.error, result.current.stablecoinsError, result.current.blacklistStatusBuckets]).toEqual([stablecoinsError, stablecoinsError, null]);
     result.current.refetchSupport();
-
     expect(refetchStablecoins).toHaveBeenCalledOnce();
     expect(refetchReportCards).toHaveBeenCalledOnce();
   });
 
   it("does not raise a page-top error when optional reportCards fails while core reads resolve", () => {
-    const reportCardsError = new Error("report cards unavailable");
-    useReportCardsV9Mock.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: reportCardsError,
-      refetch: vi.fn(),
-    });
-
+    useReportCardsV9Mock.mockReturnValue({ data: undefined, isLoading: false, error: new Error("report cards unavailable"), refetch: vi.fn() });
     const { result } = renderHook(() => useFreezeWatchPageController());
-
-    expect(result.current.error).toBeNull();
-    expect(result.current.stablecoinsError).toBeNull();
+    expect([result.current.error, result.current.stablecoinsError]).toEqual([null, null]);
   });
 
   it("auto-clears conflicting ledger filters when running a complete address check and supports resetting all filters", () => {
     currentSearch = "?stablecoin=usdt&chain=tron&event=destroy&sortBy=event&sortDirection=asc";
     const fullAddress = "0x" + "cd".repeat(20);
     const { result, rerender } = renderHook(() => useFreezeWatchPageController());
-
-    act(() => {
-      result.current.handleHeroAddressChange(fullAddress);
-    });
+    act(() => result.current.handleHeroAddressChange(fullAddress));
     rerender();
-
     const params = new URLSearchParams(currentSearch);
-    expect(params.get("q")).toBe(fullAddress);
-    expect(params.get("stablecoin")).toBeNull();
-    expect(params.get("chain")).toBeNull();
-    expect(params.get("event")).toBeNull();
-    expect(params.get("sortBy")).toBeNull();
-    expect(params.get("sortDirection")).toBeNull();
+    expect(["q", "stablecoin", "chain", "event", "sortBy", "sortDirection"].map((k) => params.get(k)))
+      .toEqual([fullAddress, null, null, null, null, null]);
     expect(result.current.filtersClearedForAddressCheck).toBe(true);
-
-    act(() => {
-      result.current.handleResetFilters();
-    });
+    act(() => result.current.handleResetFilters());
     rerender();
-    expect(currentSearch).toBe("");
-    expect(result.current.searchInput).toBe("");
-    expect(result.current.filtersClearedForAddressCheck).toBe(false);
+    expect([currentSearch, result.current.searchInput, result.current.filtersClearedForAddressCheck]).toEqual(["", "", false]);
   });
 
   it("forwards the chain id when the summary (and its chain-name lookup) is unavailable", () => {
     currentSearch = "?chain=tron";
-    useBlacklistSummaryMock.mockReturnValue({
-      data: undefined, isLoading: false, error: new Error("HTTP 503"), refetch: vi.fn(),
-    });
+    useBlacklistSummaryMock.mockReturnValue({ data: undefined, isLoading: false, error: new Error("HTTP 503"), refetch: vi.fn() });
     const { result } = renderHook(() => useFreezeWatchPageController());
-
     const pageParams = useBlacklistEventsPageMock.mock.calls.at(-1)?.[0];
     expect(result.current.chainFilter).toBe("tron");
     expect(pageParams).toMatchObject({ chainId: "tron" });
@@ -465,7 +431,6 @@ describe("useFreezeWatchPageController", () => {
   it("forwards an unresolved chain id instead of silently querying every chain", () => {
     currentSearch = "?chain=bogus";
     const { result } = renderHook(() => useFreezeWatchPageController());
-
     expect(result.current.chainFilter).toBe("bogus");
     expect(useBlacklistEventsPageMock).toHaveBeenLastCalledWith(expect.objectContaining({ chainId: "bogus" }));
   });
@@ -473,27 +438,15 @@ describe("useFreezeWatchPageController", () => {
   it("removes stale chainId alias when updating the chain filter", () => {
     currentSearch = "?chainId=ethereum&page=2";
     const { result, rerender } = renderHook(() => useFreezeWatchPageController());
-
     expect(result.current.chainFilter).toBe("ethereum");
-
-    act(() => {
-      result.current.handleChainChange("all");
-    });
-
+    act(() => result.current.handleChainChange("all"));
     let nextParams = new URLSearchParams(currentSearch);
-    expect(nextParams.get("chain")).toBeNull();
-    expect(nextParams.get("chainId")).toBeNull();
-    expect(nextParams.get("page")).toBeNull();
-
+    expect([nextParams.get("chain"), nextParams.get("chainId"), nextParams.get("page")]).toEqual([null, null, null]);
     currentSearch = "?chainId=ethereum";
     rerender();
-    act(() => {
-      result.current.handleChainChange("tron");
-    });
-
+    act(() => result.current.handleChainChange("tron"));
     nextParams = new URLSearchParams(currentSearch);
-    expect(nextParams.get("chain")).toBe("tron");
-    expect(nextParams.get("chainId")).toBeNull();
+    expect([nextParams.get("chain"), nextParams.get("chainId")]).toEqual(["tron", null]);
   });
 });
 
@@ -501,8 +454,11 @@ const tron = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 it.each([["0x" + "a".repeat(40), true], [tron, true], ["0x" + "a".repeat(39), false], [tron.replace("Hq", "HQ"), false]])(
   "isCompleteAddress %s", (v, ok) => expect(isCompleteAddress(v)).toBe(ok));
 
-it("rejects a case typo in the Tron checker", () => {
+it("rejects a case typo in the Tron checker and suppresses client-aged stale verdicts", () => {
   const events = [{ address: tron, stablecoin: "USDT", timestamp: 1 }];
-  const meta = { status: "fresh", updatedAt: 1, ageSeconds: 0 } as const;
-  expect(resolveAddressCheck({ query: tron.replace("Hq", "HQ"), settled: true, meta, total: 1, events })).toBeNull();
+  const nowSec = 1_700_000_000;
+  const freshMeta = { status: "fresh", updatedAt: nowSec, ageSeconds: 0, freshBudgetSec: 60, degradedBudgetSec: 120 } as const;
+  expect(resolveAddressCheck({ query: tron.replace("Hq", "HQ"), settled: true, meta: freshMeta, total: 1, events, nowMs: nowSec * 1000 })).toBeNull();
+  expect(resolveAddressCheck({ query: tron, settled: true, meta: freshMeta, total: 0, events: [], nowMs: (nowSec + 121) * 1000 })).toBeNull();
+  expect(resolveAddressCheck({ query: tron, settled: true, meta: freshMeta, total: 0, events: [], nowMs: (nowSec + 60) * 1000 })).toEqual({ kind: "none" });
 });

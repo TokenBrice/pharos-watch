@@ -124,20 +124,29 @@ describe("LiquidityHero", () => {
     expect(within(ledger).getAllByText(formatCurrency(1_100)).length).toBeGreaterThan(0);
   });
 
-  it("updates the selected route readout from chain and throat interactions", () => {
-    renderHero({}, { ...TAIL_GLOBAL, chainTvl: { ethereum: 8_000, base: 2_000 } });
+  it("updates the selected route readout from chain and throat interactions and clears preview on blur", () => {
+    render(createElement(LiquidityHero, {
+      stats: makeStats(),
+      liquidityMap: { [DEX_GLOBAL_KEY]: { ...TAIL_GLOBAL, chainTvl: { ethereum: 8_000, base: 2_000 } } },
+      activeRouteFilter: { kind: "protocol", key: "curve", label: "Curve" },
+    }));
 
     const panel = screen.getByTestId("selected-exit-route-panel");
     expect(screen.getByText(/visible minimum at 0% to full width at 75%/)).toBeTruthy();
+    expect(screen.getByTestId("protocol-door-curve").getAttribute("aria-pressed")).toBe("true");
     fireEvent.focus(screen.getByTestId("chain-lane-ethereum"));
     expect(panel.textContent).toContain("80.0% of depth");
     fireEvent.focus(screen.getByTestId("chain-lane-base"));
     expect(panel.textContent).toContain("Base");
-    expect(screen.getByTestId("chain-lane-base").getAttribute("aria-pressed")).toBe("true");
+    // Keyboard preview must not report aria-pressed on an inactive route.
+    expect(screen.getByTestId("chain-lane-base").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("protocol-door-curve").getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.blur(screen.getByTestId("chain-lane-base"), { relatedTarget: null });
+    expect(panel.textContent).toContain("Curve");
 
     fireEvent.keyDown(screen.getByTestId("exit-throat"), { key: "Enter" });
     expect(panel.textContent).toContain("Exit throat");
-    expect(screen.getByTestId("exit-throat").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.keyDown(screen.getByTestId("protocol-door-curve"), { key: " " });
     expect(panel.textContent).toContain("Curve");

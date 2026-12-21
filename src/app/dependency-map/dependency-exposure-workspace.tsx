@@ -20,7 +20,19 @@ export function useDependencyExposureWorkspace(publication: DependencyGraphRespo
   const shareTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resultsTab = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const exposure = useDependencyExposureMode(publication, state.roots);
+  const publishedNodeIds = useMemo(
+    () => (publication ? new Set(publication.nodes.map((node) => node.id)) : null),
+    [publication],
+  );
+  const validRoots = useMemo(
+    () => (publishedNodeIds ? state.roots.filter((root) => publishedNodeIds.has(root)) : state.roots),
+    [publishedNodeIds, state.roots],
+  );
+  const unknownRoots = useMemo(
+    () => (publishedNodeIds ? state.roots.filter((root) => !publishedNodeIds.has(root)) : []),
+    [publishedNodeIds, state.roots],
+  );
+  const exposure = useDependencyExposureMode(publication, validRoots);
 
   useEffect(() => () => {
     if (shareTimer.current) clearTimeout(shareTimer.current);
@@ -46,10 +58,10 @@ export function useDependencyExposureWorkspace(publication: DependencyGraphRespo
     trackEvent("dependency_map_action", { action: "root_change", value: id });
     if (state.mode !== "exposure") trackEvent("dependency_map_action", { action: "mode_switch", value: "exposure" });
   };
-  const overlay = useMemo(() => state.mode === "exposure" && state.roots.length > 0 && exposure.result ? {
-    roots: state.roots, rows: new Map(exposure.result.rows.map(row => [row.id, row])),
+  const overlay = useMemo(() => state.mode === "exposure" && validRoots.length > 0 && exposure.result ? {
+    roots: validRoots, rows: new Map(exposure.result.rows.map(row => [row.id, row])),
     highlightedPaths: exposure.result.rows.find(row => row.id === inspectedId)?.paths ?? [],
-  } : null, [state, exposure.result, inspectedId]);
+  } : null, [state.mode, validRoots, exposure.result, inspectedId]);
   const switchMode = (mode: "explore" | "exposure") => {
     if (mode === "exposure") opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     update({ ...state, mode });
@@ -71,7 +83,7 @@ export function useDependencyExposureWorkspace(publication: DependencyGraphRespo
     trackEvent("dependency_map_action", { action: "share", value: "exposure" });
   };
   const modeControls = <div className="pharos-segmented m-3" role="group" aria-label="Dependency map mode">{(["explore", "exposure"] as const).map(mode => <button key={mode} data-exposure-mode={mode} type="button" aria-pressed={state.mode === mode} className="pharos-focus-ring pharos-segmented-item text-sm" onClick={() => switchMode(mode)}>{mode === "explore" ? "Explore" : "Exposure"}</button>)}</div>;
-  return { state, exposure, overlay, modeControls, addRoot, inspectedId, tab, setTab, resultsTab, shareStatus,
+  return { state, validRoots, unknownRoots, exposure, overlay, modeControls, addRoot, inspectedId, tab, setTab, resultsTab, shareStatus,
     removeRoot: (id: string) => { update({ ...state, roots: state.roots.filter(root => root !== id) }); trackEvent("dependency_map_action", { action: "root_change", value: id }); },
     reset: () => {
       update({ mode: "explore", roots: [] });
@@ -90,6 +102,8 @@ export function useDependencyExposureWorkspace(publication: DependencyGraphRespo
 
 export interface DependencyExposureWorkspaceState {
   state: DependencyExposureUrlState;
+  validRoots: readonly string[];
+  unknownRoots: readonly string[];
   exposure: { result: DependencyExposureResult | null; publication: DependencyGraphResponse | undefined; networkUpdated: boolean; held: boolean };
   overlay: { roots: readonly string[]; rows: ReadonlyMap<string, DependencyExposureRow>; highlightedPaths: readonly (readonly string[])[] } | null;
   modeControls: ReactNode;
@@ -113,7 +127,7 @@ export function DependencyExposureWorkspace({ workspace, options, quickTraceHubs
   logos?: Record<string, string>;
   children: ReactNode;
 }) {
-  const { state, exposure, tab, setTab } = workspace;
+  const { state, validRoots, unknownRoots, exposure, tab, setTab } = workspace;
   return <div className="space-y-4">
     {state.mode === "exposure" && <div className="flex flex-wrap gap-2 md:hidden">
       <div role="tablist" aria-label="Exposure workspace" className="pharos-segmented">
@@ -132,6 +146,6 @@ export function DependencyExposureWorkspace({ workspace, options, quickTraceHubs
       <div id="exposure-panel-graph" role={state.mode === "exposure" ? "tabpanel" : undefined} aria-labelledby={state.mode === "exposure" ? "exposure-tab-graph" : undefined} className={state.mode === "exposure" && tab !== "graph" ? "hidden min-w-0 md:block" : "min-w-0 md:col-span-1"}>{children}</div>
       {state.mode === "exposure" && <div id="exposure-panel-setup" role="tabpanel" aria-labelledby="exposure-tab-setup" className={tab !== "setup" ? "hidden md:block" : "block"}><DependencyExposureControls roots={state.roots} options={options} quickTraceHubs={quickTraceHubs} logos={logos} shareStatus={workspace.shareStatus} onAdd={workspace.addRoot} onRemove={workspace.removeRoot} onReset={workspace.reset} onShare={workspace.share} /></div>}
     </div>
-    {state.mode === "exposure" && exposure.result && exposure.publication && <div id="exposure-panel-results" role="tabpanel" aria-labelledby="exposure-tab-results" className={tab !== "results" ? "hidden md:block" : "block"}><DependencyExposureResults result={exposure.result} publication={exposure.publication} roots={state.roots} options={options} logos={logos} inspectedId={workspace.inspectedId} onInspect={workspace.inspect} networkUpdated={exposure.networkUpdated} held={exposure.held} /></div>}
+    {state.mode === "exposure" && exposure.result && exposure.publication && <div id="exposure-panel-results" role="tabpanel" aria-labelledby="exposure-tab-results" className={tab !== "results" ? "hidden md:block" : "block"}>{unknownRoots.length > 0 && <p role="status" className="mb-3 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">{unknownRoots.length === 1 ? "Unrecognized root excluded from this publication: " : "Unrecognized roots excluded from this publication: "}<span className="font-mono text-foreground">{unknownRoots.join(", ")}</span>.{validRoots.length === 0 ? " Exposure totals are unavailable until you choose a published upstream coin." : " Combined totals reflect only published roots."}</p>}<DependencyExposureResults result={exposure.result} publication={exposure.publication} roots={validRoots} options={options} logos={logos} inspectedId={workspace.inspectedId} onInspect={workspace.inspect} networkUpdated={exposure.networkUpdated} held={exposure.held} /></div>}
   </div>;
 }

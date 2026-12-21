@@ -51,22 +51,21 @@ function computeSpikeAnnotations(
   chartData: YieldHistoryChartPoint[],
 ): SpikeAnnotation[] {
   const result: SpikeAnnotation[] = [];
+  let runStart = 0;
   for (let i = 0; i < chartData.length; i++) {
     const point = chartData[i];
+    // A source switch is a sourceKey change; `sourceSwitch` alone also marks
+    // an is_best flip for the same source in source mode, which is not a
+    // baseline boundary.
+    if (i > 0 && chartData[i - 1]!.sourceKey !== point.sourceKey) {
+      runStart = i;
+    }
     if (!Number.isFinite(point.apy) || point.apy <= SPIKE_MIN_APY) continue;
 
     const windowStart = point.date - SPIKE_WINDOW_MS;
-    const trailingPoints: YieldHistoryChartPoint[] = [];
-    for (let j = i - 1; j >= 0; j--) {
-      const candidate = chartData[j];
-      // A source switch is a sourceKey change; `sourceSwitch` alone also marks
-      // an is_best flip for the same source in source mode, which is not a
-      // baseline boundary.
-      if (candidate.sourceKey !== point.sourceKey) break;
-      trailingPoints.unshift(candidate);
-    }
-
-    const windowPoints = trailingPoints.filter((p) => p.date >= windowStart && Number.isFinite(p.apy));
+    const windowPoints = chartData
+      .slice(runStart, i)
+      .filter((p) => p.date >= windowStart && Number.isFinite(p.apy));
     if (windowPoints.length < SPIKE_MIN_TRAILING_POINTS) continue;
 
     const avg = windowPoints.reduce((sum, p) => sum + p.apy, 0) / windowPoints.length;

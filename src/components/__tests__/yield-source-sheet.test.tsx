@@ -147,11 +147,11 @@ describe("YieldSourceSheet", () => {
     for (const t of ["Estimated", "Modeled proxy", "Benchmark model", "71% evidence"]) expectText(t);
   });
 
-  it("renders the source-risk sparkbar under the APY with the provided score", () => {
+  it("renders the source-risk sparkbar under the APY with the provided score and keeps missing penalty unavailable", () => {
     renderSheet({ ...mkRank("usdc", "best-usdc", "alt-usdc"), sourceRisk: { sourceRiskScore: 72, sourceAgeSeconds: null } });
     expect(screen.getAllByTestId("yield-source-risk-bar").map((n) => n.textContent)).toContain("72");
     expectText("Score"); expectText("72/100"); expectText("Penalty");
-    expect(screen.getAllByText("1.00x").length).toBeGreaterThan(0);
+    expect(screen.getByText("Penalty").nextElementSibling?.textContent).toBe("—");
   });
 
   it("renders the sparkbar in the unavailable variant when sourceRiskScore is missing", () => {

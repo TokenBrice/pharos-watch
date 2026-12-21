@@ -1,13 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useReportCardsV9Table } from "@/hooks/api-hooks";
 import { useBlacklistEventsPage, useBlacklistSummary } from "@/hooks/use-blacklist-events";
+import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { trackEvent, trackSearch } from "@/lib/analytics";
 import type { ApiMeta } from "@/lib/api";
 import { blacklistSummaryCatchUp } from "@/lib/blacklist-api";
+import { deriveDataHealth, isPublicWarning } from "@/lib/data-health";
+import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
 import { buildBlacklistStatusBuckets, type BlacklistStatusBucket } from "@shared/lib/blacklist-status-buckets";
 import { buildV9SafetyTableMap } from "@/lib/safety-score-v9-consumers";
 import type { StaleQuery } from "@/components/stale-data-banner";
@@ -98,10 +101,23 @@ export function resolveAddressCheck(input: {
   meta: ApiMeta | null;
   events: ReadonlyArray<{ address: string; chainId?: string; stablecoin: string; timestamp: number }>;
   total: number;
+  dataUpdatedAt?: number;
+  nowMs?: number;
 }): AddressCheck | null {
   const query = input.query.trim();
   if (!input.settled || !isCompleteAddress(query) || input.meta?.status === "stale") return null;
   if (input.meta?.updatedAt == null) return { kind: "unverified" };
+  const health = deriveDataHealth(
+    {
+      label: "Blacklist ledger",
+      dataUpdatedAt: input.dataUpdatedAt ?? 0,
+      staleTime: DATA_HEALTH_PRESETS.blacklist.staleTime,
+      hasData: true,
+      meta: input.meta,
+    },
+    input.nowMs,
+  );
+  if (isPublicWarning(health)) return null;
   if (input.events.length === 0) return input.total === 0 ? { kind: "none" } : null;
   const tronHex = query.startsWith("T") ? canonicalTronAddress(query) : null;
   const matches = input.events.filter(({ address, chainId }) => tronHex
@@ -112,7 +128,10 @@ export function resolveAddressCheck(input: {
   return { kind: "found", count: input.total, stablecoin: latest.stablecoin, timestamp: latest.timestamp };
 }
 
-export function useFreezeWatchPageController(initialCoin?: BlacklistStablecoin) {
+export function useFreezeWatchPageController(
+  initialCoin?: BlacklistStablecoin,
+  drilldownRef?: RefObject<HTMLDivElement | null>,
+) {
   const {
     data: summary,
     isLoading: summaryLoading,
@@ -155,7 +174,6 @@ export function useFreezeWatchPageController(initialCoin?: BlacklistStablecoin) 
 
   const { stablecoinFilter, chainFilter, eventTypeFilter, sortKey, sortDirection, searchQuery, statusBucket } =
     parsedFilters;
-  const drilldownRef = useRef<HTMLDivElement>(null);
   const previousStatusBucketRef = useRef<BlacklistStatusBucketKey | null>(statusBucket);
 
   const [searchInput, setSearchInput] = useState(() => searchQuery);
@@ -180,11 +198,15 @@ export function useFreezeWatchPageController(initialCoin?: BlacklistStablecoin) 
   const [navigation, setNavigation] = useState<{ key: string; cursors: Array<string | undefined>; index: number }>(
     () => ({ key: ledgerKey, cursors: [undefined], index: 0 }),
   );
+  if (navigation.key !== ledgerKey) {
+    setNavigation({ key: ledgerKey, cursors: [undefined], index: 0 });
+  }
   const activeNavigation = useMemo(
-    () => navigation.key === ledgerKey
-      ? navigation
-      : { key: ledgerKey, cursors: [undefined] as Array<string | undefined>, index: 0 },
-    [navigation, ledgerKey],
+    () =>
+      navigation.key === ledgerKey
+        ? navigation
+        : { key: ledgerKey, cursors: [undefined] as Array<string | undefined>, index: 0 },
+    [ledgerKey, navigation],
   );
   const page = activeNavigation.index + 1;
   const {
@@ -212,6 +234,18 @@ export function useFreezeWatchPageController(initialCoin?: BlacklistStablecoin) 
     preset: "blacklist", label: "Blacklist ledger", dataUpdatedAt: pageUpdatedAt,
     error: pageError, hasData: pageData != null, isLoading: pageQueryLoading, meta: pageMeta,
   };
+  const ledgerHealthInput = useMemo(
+    () => ({
+      label: "Blacklist ledger",
+      dataUpdatedAt: pageUpdatedAt,
+      staleTime: DATA_HEALTH_PRESETS.blacklist.staleTime,
+      hasData: pageData != null,
+      error: pageError,
+      meta: pageMeta ?? null,
+    }),
+    [pageData, pageError, pageMeta, pageUpdatedAt],
+  );
+  const ledgerHealthNowMs = useFreshnessBoundary([ledgerHealthInput], pageData != null && pageMeta?.updatedAt != null);
   const freshnessQueries: StaleQuery[] = initialCoin ? [ledgerFreshness] : [
     {
       preset: "blacklist", label: "Blacklist summary", dataUpdatedAt: summaryUpdatedAt,
@@ -272,10 +306,10 @@ export function useFreezeWatchPageController(initialCoin?: BlacklistStablecoin) 
 
   useEffect(() => {
     if (statusBucket && previousStatusBucketRef.current !== statusBucket) {
-      drilldownRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      drilldownRef?.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     previousStatusBucketRef.current = statusBucket;
-  }, [statusBucket]);
+  }, [drilldownRef, statusBucket]);
 
   const hasConflictingAddressFilters =
     stablecoinFilter !== (initialCoin ?? "all") ||
@@ -495,8 +529,9 @@ export function useFreezeWatchPageController(initialCoin?: BlacklistStablecoin) 
     pageLoading,
     pageSettled: pageData != null && !pageError && !pageQueryLoading && pageData.totalExact !== false,
     pageMeta,
+    pageUpdatedAt,
+    ledgerHealthNowMs,
     events,
-    drilldownRef,
     hasActiveLedgerFilters,
     hasConflictingAddressFilters,
     filtersClearedForAddressCheck,
