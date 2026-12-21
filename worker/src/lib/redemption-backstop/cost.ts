@@ -64,22 +64,13 @@ export function resolveCostScenarioScores(
   fallbackFeeBps: number | null,
   fiatReferences?: RedemptionFiatReferenceContext,
 ): NonNullable<RedemptionBackstopEntry["costScenarioScores"]> | undefined {
-  const costs = {
-    retail: resolveRedemptionCostBpsAtNotional(costModel, COST_SCENARIO_SIZES_USD.retail, fallbackFeeBps, fiatReferences),
-    activeUser: resolveRedemptionCostBpsAtNotional(costModel, COST_SCENARIO_SIZES_USD.activeUser, fallbackFeeBps, fiatReferences),
-    institutional: resolveRedemptionCostBpsAtNotional(
-      costModel,
-      COST_SCENARIO_SIZES_USD.institutional,
-      fallbackFeeBps,
-      fiatReferences,
-    ),
-  };
-  if (Object.values(costs).every((costBps) => costBps == null)) return undefined;
-  return {
-    retail: costs.retail == null ? null : resolveBoundedFeeScore(costs.retail),
-    activeUser: costs.activeUser == null ? null : resolveBoundedFeeScore(costs.activeUser),
-    institutional: costs.institutional == null ? null : resolveBoundedFeeScore(costs.institutional),
-  };
+  const entries = (Object.entries(COST_SCENARIO_SIZES_USD) as Array<[keyof typeof COST_SCENARIO_SIZES_USD, number]>)
+    .map(([scenario, notional]) => {
+      const costBps = resolveRedemptionCostBpsAtNotional(costModel, notional, fallbackFeeBps, fiatReferences);
+      return [scenario, costBps == null ? null : resolveBoundedFeeScore(costBps)] as const;
+    });
+  if (entries.every(([, score]) => score == null)) return undefined;
+  return Object.fromEntries(entries) as NonNullable<RedemptionBackstopEntry["costScenarioScores"]>;
 }
 
 
@@ -143,8 +134,7 @@ function resolveRedemptionCost(
   if (
     resolvedLiveMetadata.canUseFee &&
     resolvedLiveMetadata.redemptionFeeBps != null &&
-    costModel.kind === "dynamic-or-unclear" &&
-    feeConfidence === "formula"
+    (costModel.kind === "fee-bps" || feeConfidence === "formula")
   ) {
     const feeBps = resolvedLiveMetadata.redemptionFeeBps;
     return buildCost({
@@ -153,20 +143,8 @@ function resolveRedemptionCost(
       feeBps,
       costScenarioScores: resolveCostScenarioScores(costModel, feeBps),
       feeDescription: `Fresh live redemption fee telemetry: ${feeBps} bps.`,
-      notes: [],
-    });
-  }
-
-  if (resolvedLiveMetadata.canUseFee && resolvedLiveMetadata.redemptionFeeBps != null && costModel.kind === "fee-bps") {
-    const feeBps = resolvedLiveMetadata.redemptionFeeBps;
-    return buildCost({
-      selectedLiveFee: true,
-      score: resolveBoundedFeeScore(feeBps),
-      feeBps,
-      costScenarioScores: resolveCostScenarioScores(costModel, feeBps),
-      feeDescription: `Fresh live redemption fee telemetry: ${feeBps} bps.`,
       notes:
-        feeBps !== Math.max(0, costModel.feeBps)
+        costModel.kind === "fee-bps" && feeBps !== Math.max(0, costModel.feeBps)
           ? ["Using fresh live redemption fee telemetry in place of the reviewed fallback bound"]
           : [],
     });

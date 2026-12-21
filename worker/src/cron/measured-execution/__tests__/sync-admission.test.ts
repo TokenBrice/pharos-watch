@@ -1000,7 +1000,7 @@ describe("measured execution quote pacing", () => {
     bracketGapUsd: number | null;
   }
 
-  it("estimates remaining quote requests from uncovered probe notionals and open brackets", () => {
+  it("estimates remaining quote requests from uncovered probe notionals and stopped open brackets", () => {
     const states: PacingState[] = [
       // Complete five-notch ladder with no bracket: nothing remaining.
       {
@@ -1010,34 +1010,45 @@ describe("measured execution quote pacing", () => {
         points: [1_000, 100_000, 1_000_000, 10_000_000, 25_000_000].map((inputUsd) => ({ inputUsd })),
         bracketGapUsd: null,
       },
-      // Marginal only on the same ladder plus one open refinement bracket.
+      // Active ladder with 4 remaining probe notionals and no bracket yet.
       {
         target: target("susds-sky", 10_000_000, "susds-ladder"),
         failedReason: null,
         stopped: false,
         points: [{ inputUsd: 1_000 }],
-        bracketGapUsd: 0.5,
+        bracketGapUsd: null,
       },
-      // Failed and cost-bound-stopped targets never owe more work.
+      // Real cost-bound stop: applyQuoteOutcome sets stopped=true alongside the open bracket,
+      // so remaining ladder notionals are skipped while refinement rounds still owe 3 calls.
+      {
+        target: target("usds-sky", 10_000_000, "stopped-open-bracket"),
+        failedReason: null,
+        stopped: true,
+        points: [{ inputUsd: 1_000 }, { inputUsd: 100_000 }],
+        bracketGapUsd: 99_000,
+      },
+      // Failed targets never owe work even if a bracket was open before failure.
       {
         target: target("usdt-tether", 10_000_000, "failed"),
         failedReason: "pool-uninitialized-or-empty",
-        stopped: false,
-        points: [],
-        bracketGapUsd: null,
+        stopped: true,
+        points: [{ inputUsd: 1_000 }],
+        bracketGapUsd: 99_000,
       },
+      // Stopped without a bracket (failed at $1k) owes nothing.
       {
-        target: target("usdc-circle", 10_000_000, "stopped"),
+        target: target("usdc-circle", 10_000_000, "stopped-no-bracket"),
         failedReason: null,
         stopped: true,
         points: [{ inputUsd: 1_000 }],
         bracketGapUsd: null,
       },
     ];
-    const openLadderCalls = 4 + 3;
+    expect(estimateRemainingMeasuredQuoteRpcRequests(states, 1)).toBe(4 + 3);
     expect(estimateRemainingMeasuredQuoteRpcRequests(states)).toBe(
-      Math.ceil(openLadderCalls / CONSERVATIVE_MULTICALL_BATCH_SIZE),
+      Math.ceil((4 + 3) / CONSERVATIVE_MULTICALL_BATCH_SIZE),
     );
+    expect(estimateRemainingMeasuredQuoteRpcRequests(states, 1, 1)).toBe(4 + 1);
   });
 
   it("treats a probe notional within $0.02 of a recorded point as covered", () => {

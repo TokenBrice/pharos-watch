@@ -21,13 +21,13 @@ import {
   CURVE_USDG_USDC_STABLESWAP_NG_POLICY,
   createCurveStableSwapNgDeploymentVerifier,
   createCurveStableSwapNgQuoteExecutor,
-  decodeCurveStableSwapNgGetDy,
   encodeCurveStableSwapNgGetDy,
   evaluateCurveStableSwapNgEligibility,
   resolveCurveStableSwapNgTokenIndices,
   validateCurveStableSwapNgProfileProof,
   type CurveStableSwapNgRuntimeEvidence,
 } from "../curve-stableswap-ng";
+import { decodeCurveStableSwapGetDyResult } from "../curve-stableswap-execution-pipeline";
 import { isOperationalDexMeasuredFailure } from "../persistence";
 import { buildDexMeasuredExecutionProfile } from "../profiles";
 import { makeMeasuredTarget } from "@shared/test-utils/measured-execution.test-support";
@@ -484,7 +484,7 @@ describe("reviewed Curve StableSwap-NG quoting", () => {
       functionName: "get_dy",
       args: [0n, 1n, 10_000_000_000_000n],
     });
-    expect(decodeCurveStableSwapNgGetDy(
+    expect(decodeCurveStableSwapGetDyResult(
       encodeFunctionResult({
         abi: POOL_ABI,
         functionName: "get_dy",
