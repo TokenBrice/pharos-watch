@@ -253,11 +253,12 @@ describe("Safety Score v9 chain-maturity registry", () => {
 
 describe("Safety Score v9 chain common-mode maturity severity", () => {
   const materiality = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality;
+  const defaultReviews = new Map(resolveChainMaturityAdmissionsAt().reviews.map((review) => [review.chainSlug, review]));
 
   it("keeps a mature chain low at the 10% and 25% thresholds and at unknown share", () => {
     for (const share of [0.1, 0.25, null] as const) {
       expect(
-        commonModeSignalSeverity({ kind: "chain", key: "ethereum" }, chainContext("ethereum", share), materiality),
+        commonModeSignalSeverity({ kind: "chain", key: "ethereum" }, chainContext("ethereum", share), materiality, defaultReviews),
         `share=${share}`,
       ).toBe("low");
     }
@@ -265,13 +266,13 @@ describe("Safety Score v9 chain common-mode maturity severity", () => {
 
   it("grades an authored failure moderate at 10%, high at 25%, and high at unknown share", () => {
     expect(
-      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", 0.1), materiality),
+      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", 0.1), materiality, defaultReviews),
     ).toBe("moderate");
     expect(
-      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", 0.25), materiality),
+      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", 0.25), materiality, defaultReviews),
     ).toBe("high");
     expect(
-      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", null), materiality),
+      commonModeSignalSeverity({ kind: "chain", key: "celo" }, chainContext("celo", null), materiality, defaultReviews),
     ).toBe("high");
   });
 
@@ -279,7 +280,7 @@ describe("Safety Score v9 chain common-mode maturity severity", () => {
     for (const chain of [...PENDING_CHAINS, "xlayer", "robinhood", "unknown-l2"]) {
       for (const share of [0.1, 0.25, 1, null] as const) {
         expect(commonModeSignalSeverity(
-          { kind: "chain", key: chain }, chainContext(chain, share), materiality,
+          { kind: "chain", key: chain }, chainContext(chain, share), materiality, defaultReviews,
         ), `${chain}/${share}`).toBe("low");
       }
     }
@@ -289,7 +290,7 @@ describe("Safety Score v9 chain common-mode maturity severity", () => {
     expect(FAILED_CHAINS.length).toBeGreaterThan(0);
     for (const chain of FAILED_CHAINS) {
       expect(commonModeSignalSeverity(
-        { kind: "chain", key: chain }, chainContext(chain, 1), materiality,
+        { kind: "chain", key: chain }, chainContext(chain, 1), materiality, defaultReviews,
       ), chain).toBe("high");
     }
   });

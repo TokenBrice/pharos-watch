@@ -3,6 +3,7 @@ import { createV9ValueInterner, deepFreeze } from "./safety-score-v9-immutable";
 import { normalizeDeploymentId } from "./deployment-id";
 import { CHAIN_META } from "./chain-identity";
 import { V9ControlCapabilitySchema, V9ControlCapSemanticsSchema, V9ClaimImpairmentSchema, V9EconomicLossScopeSchema } from "./safety-score-v9-fact-input-primitives";
+import { compareText } from "./safety-score-v9-fact-primitives";
 
 // Pure scopes let bundlers omit unused schema graphs, including nested Zod
 // constructor arguments; annotating only the outer call leaves those allocated.
@@ -73,7 +74,7 @@ export const V9WeightedQuorumSchema = /* @__PURE__ */ (() => z.object({
   if (row.scheme === "xrpl" && (row.masterKey == null || row.regularKey == null)) ctx.addIssue({ code: "custom", message: "XRPL quorum requires explicit master and RegularKey observations" });
   if (row.scheme === "contract" && (row.masterKey != null || row.regularKey != null)) ctx.addIssue({ code: "custom", message: "Contract quorum cannot claim XRPL key state" });
   if (row.expiresAt < row.reviewedAt) ctx.addIssue({ code: "custom", message: "Weighted review expiry precedes review" });
-}).transform((row) => ({ ...row, signers: row.signers.map((signer) => ({ ...signer, account: row.scheme === "contract" ? signer.account.toLowerCase() : signer.account })).sort((a, b) => a.account.localeCompare(b.account)), totalWeight: row.signers.reduce((sum, signer) => sum + signer.weight, 0) })))();
+}).transform((row) => ({ ...row, signers: row.signers.map((signer) => ({ ...signer, account: row.scheme === "contract" ? signer.account.toLowerCase() : signer.account })).sort((a, b) => compareText(a.account, b.account)), totalWeight: row.signers.reduce((sum, signer) => sum + signer.weight, 0) })))();
 export type V9WeightedQuorum = z.output<typeof V9WeightedQuorumSchema>;
 
 /** Verified arbitrary execution admits an adverse upper envelope, never a target allowlist. */

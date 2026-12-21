@@ -17,6 +17,30 @@ export const DexAmmExecutionTokenSchema = z.object({
 });
 export type DexAmmExecutionToken = z.infer<typeof DexAmmExecutionTokenSchema>;
 
+export function createDexSolidlyStateReserveFields() {
+  return {
+    reserve0: z.string().max(78).regex(/^[1-9][0-9]*$/),
+    reserve1: z.string().max(78).regex(/^[1-9][0-9]*$/),
+  };
+}
+
+export function createDexSolidlyStateTailFields() {
+  return {
+    blockNumber: z.number().int().positive(),
+    blockHash: z.string().regex(/^0x[0-9a-fA-F]{64}$/),
+    blockTimestamp: z.number().int().positive().optional(),
+    sourceGenerationId: z.string().min(1).optional(),
+    factoryAddress: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+    poolAddress: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+    verifiedQuoteCount: z.number().int().positive(),
+    quoteChecks: z.array(z.object({
+      tokenInIndex: z.number().int().min(0).max(1),
+      amountIn: z.string().max(78).regex(/^[1-9][0-9]*$/),
+      amountOut: z.string().max(78).regex(/^[0-9]+$/),
+    })).min(1).max(32),
+  };
+}
+
 export const DexAmmExecutionModelSchema = z
   .object({
     source: z.enum(["raydium", "uniswap-v2", "pancakeswap-v2", "solidly-v2", "balancer", "curve"]),
@@ -35,21 +59,9 @@ export const DexAmmExecutionModelSchema = z
     solidlyState: z.object({
       variant: z.enum(["aerodrome", "velodrome"]),
       stable: z.literal(true),
-      reserve0: z.string().max(78).regex(/^[1-9][0-9]*$/),
-      reserve1: z.string().max(78).regex(/^[1-9][0-9]*$/),
+      ...createDexSolidlyStateReserveFields(),
       fee: z.number().int().nonnegative().lt(10_000),
-      blockNumber: z.number().int().positive(),
-      blockHash: z.string().regex(/^0x[0-9a-fA-F]{64}$/),
-      blockTimestamp: z.number().int().positive().optional(),
-      sourceGenerationId: z.string().min(1).optional(),
-      factoryAddress: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
-      poolAddress: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
-      verifiedQuoteCount: z.number().int().positive(),
-      quoteChecks: z.array(z.object({
-        tokenInIndex: z.number().int().min(0).max(1),
-        amountIn: z.string().max(78).regex(/^[1-9][0-9]*$/),
-        amountOut: z.string().max(78).regex(/^[0-9]+$/),
-      })).min(1).max(32),
+      ...createDexSolidlyStateTailFields(),
       capacityChecks: z.array(z.object({
         requestedNotionalUsd: z.number().finite().positive(),
         executableUsd: z.number().finite().nonnegative(),

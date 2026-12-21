@@ -76,13 +76,6 @@ export const MATCHED_V9_INVARIANTS = [
     after: [dexRoute(), redemptionRoute({ routeId: "redemption:weak", executableUsd: 50_000, completionRatio: 0.05 })],
   },
   {
-    id: "reserve-loss-materiality",
-    kind: "reserve-loss",
-    rationale: "Greater unabsorbed loss-bearing reserve exposure cannot score better.",
-    before: { exposurePct: 15, lossAbsorptionPct: 50, failureDomainKey: "reserve:matched" },
-    after: { exposurePct: 35, lossAbsorptionPct: 10, failureDomainKey: "reserve:matched" },
-  },
-  {
     id: "bridge-materiality",
     kind: "structural-signals",
     rationale: "A peripheral route must not bind like a material route.",

@@ -533,7 +533,7 @@ const PRE_DUST_READER_FILES = (
   "safety-score-v9-access-lookthrough.ts|safety-score-v9-allocation.ts|safety-score-v9-backing.ts|safety-score-v9-causes.ts|safety-score-v9-control-scope.ts|safety-score-v9-deployment-supply-census.ts|safety-score-v9-fact-input-primitives.ts|safety-score-v9-fact-primitives.ts|" +
   "safety-score-v9-facts.ts|safety-score-v9-grade.ts|safety-score-v9-immutable.ts|safety-score-v9-incidents.ts|safety-score-v9-l2-messenger-pending.ts|safety-score-v9-lender-book.ts|safety-score-v9-open-evidence.ts|safety-score-v9-operational-resilience-primitives.ts|" +
   "safety-score-v9-public-attribution.ts|safety-score-v9-public-breakdowns.ts|safety-score-v9-public-cause-gaps.ts|safety-score-v9-public-causes.ts|safety-score-v9-public-evidence-facts.ts|safety-score-v9-public-facts.ts|safety-score-v9-public-historical.ts|safety-score-v9-public-internal.ts|" +
-  "safety-score-v9-public-trace.ts|safety-score-v9-public-witness-texts.ts|safety-score-v9-public.ts|safety-score-v9-publication-response.ts|safety-score-v9-quality-pillars.ts|safety-score-v9-reserve-scope.ts|safety-score-v9-supply-attribution.ts|safety-score-v9-vocabulary.ts|safety-score-v9-wrapper.ts|" +
+  "safety-score-v9-public-trace.ts|safety-score-v9-public-witness-texts.ts|safety-score-v9-public.ts|safety-score-v9-publication-response.ts|safety-score-v9-quality-pillars.ts|safety-score-v9-research-evidence.ts|safety-score-v9-reserve-scope.ts|safety-score-v9-supply-attribution.ts|safety-score-v9-vocabulary.ts|safety-score-v9-wrapper.ts|" +
   "safety-score-v9.ts|stablecoin-lifecycle.ts|stablecoin-meta-control-schemas.ts|stablecoin-meta-mint-authority-refinements.ts|stablecoin-meta-primitives.ts|stablecoin-taxonomy.ts|validators.ts|" +
   "yield-vocabulary.ts"
 ).split("|");
@@ -555,7 +555,7 @@ function assertPreviousReaderSource() {
     reasonCodes: policy.reasonRegistry.filter(reason => reason.defaultTreatment !== "diagnostic" && PRE_DUST_REASON_CODES.includes(reason.code)).map(reason => reason.code),
   }));
   // The digest pins the reviewed reader closure. Git history records the schema changes behind each refresh.
-  if (hash.digest("hex") !== "9aaead02b2b23dafc8909fcacf3a2c2e2a30fb934303edff3606291373a68e9b") throw new Error("Pre-dust reader source/refinement inputs changed");
+  if (hash.digest("hex") !== "03b78156aaf52e5414239bfdda4970b744ec669109841958144276e9db04d092") throw new Error("Pre-dust reader source/refinement inputs changed");
 }
 
 export async function previousReader() {

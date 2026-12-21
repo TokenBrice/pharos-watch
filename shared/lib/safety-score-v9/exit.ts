@@ -362,6 +362,21 @@ export interface V9CreditableNonAtomicRedemptionInput {
 }
 
 /**
+ * A route output is resolved when it is both observed and valued. Two surfaces
+ * read this — the exit pillar's route projection and the access-posture
+ * credited-route test — and they must never drift, so it lives here once. A
+ * duplicated eligibility rule is exactly what let the posture publish
+ * "Primary exit: None" against a scored redemption route before 9.25.
+ */
+export function isV9ExitRouteOutputResolved(output: {
+  status: { observationState: V9FactStatusV2["observationState"] };
+  valuation: unknown | null;
+  sameNotionalEligible?: false;
+}): boolean {
+  return output.status.observationState === "known" && output.valuation !== null && output.sameNotionalEligible !== false;
+}
+
+/**
  * A documented, reliable, non-atomic redemption that earns discounted exit
  * credit rather than the atomic-only near-zero it used to score.
  *
@@ -382,21 +397,6 @@ export interface V9CreditableNonAtomicRedemptionInput {
  * remain gaps. Missing fee or settlement terms
  * are separately admitted with unknown subfactors and a bounded-recovery ceiling.
  */
-/**
- * A route output is resolved when it is both observed and valued. Two surfaces
- * read this — the exit pillar's route projection and the access-posture
- * credited-route test — and they must never drift, so it lives here once. A
- * duplicated eligibility rule is exactly what let the posture publish
- * "Primary exit: None" against a scored redemption route before 9.25.
- */
-export function isV9ExitRouteOutputResolved(output: {
-  status: { observationState: V9FactStatusV2["observationState"] };
-  valuation: unknown | null;
-  sameNotionalEligible?: false;
-}): boolean {
-  return output.status.observationState === "known" && output.valuation !== null && output.sameNotionalEligible !== false;
-}
-
 export function isV9CreditableNonAtomicRedemption(
   route: V9CreditableNonAtomicRedemptionInput,
   envelope: V9ValidatedPolicyEnvelope,
@@ -723,33 +723,25 @@ function evaluateRoute(
     dailyLimitUsd: route.dailyLimitUsd,
     minRedeemUsd: route.minRedeemUsd,
   } as const;
+  const excluded = (exclusionReason: V9ReasonCode | null): V9ExitRouteTrace => ({
+    routeKey: route.routeKey,
+    ...attribution,
+    score: null,
+    included: false,
+    exclusionReason,
+    capacityPoint: null,
+    components: null,
+    confidenceFactor: null,
+    capsApplied: [],
+  });
   const resolvedCapacity = resolveIncludedRouteCapacity(route, request, envelope);
   if (resolvedCapacity.state === "excluded") {
-    return {
-      routeKey: route.routeKey,
-      ...attribution,
-      score: null,
-      included: false,
-      exclusionReason: resolvedCapacity.exclusionReason,
-      capacityPoint: null,
-      components: null,
-      confidenceFactor: null,
-      capsApplied: [],
-    };
+    return excluded(resolvedCapacity.exclusionReason);
   }
   if (resolvedCapacity.state !== "included") {
-    return {
-      routeKey: route.routeKey,
-      ...attribution,
-      score: null,
-      included: false,
-      exclusionReason:
-        resolvedCapacity.state === "incomparable" ? "incomparable-route-requests" : "unsupported-same-notional-route",
-      capacityPoint: null,
-      components: null,
-      confidenceFactor: null,
-      capsApplied: [],
-    };
+    return excluded(
+      resolvedCapacity.state === "incomparable" ? "incomparable-route-requests" : "unsupported-same-notional-route",
+    );
   }
   const { capacityPoint, valuedExecutableUsd, costEvidence } = resolvedCapacity;
   const testedInput = testedExitInput(route, resolvedCapacity.sourcePoint);
@@ -761,17 +753,7 @@ function evaluateRoute(
     executableCapacityUsd: capacityPoint.executableUsd,
     requestedNotionalUsd: request.rawSupplyRequestUsd,
   }, policy)) {
-    return {
-      routeKey: route.routeKey,
-      ...attribution,
-      score: null,
-      included: false,
-      exclusionReason: "missing-same-notional-route",
-      capacityPoint: null,
-      components: null,
-      confidenceFactor: null,
-      capsApplied: [],
-    };
+    return excluded("missing-same-notional-route");
   }
   const coverageScore = interpolateExitBreakpointScore(completionRatio, policy.coverageRatioBreakpoints);
   const absoluteScore = interpolateExitBreakpointScore(valuedExecutableUsd, policy.absoluteCapacityBreakpoints);
@@ -1132,14 +1114,6 @@ export function projectV9ExitAssetFacts(
         : "incomplete" as const,
     routes: asset.exitRoutes.map(projectV9ExitEvaluationRoute),
   };
-}
-
-export function evaluateV9ExitAssetFacts(
-  asset: Parameters<typeof projectV9ExitAssetFacts>[0],
-  envelope: V9ValidatedPolicyEnvelope,
-  executionContext?: { assetId: string; clockSec: number },
-): V9ExitEvaluationResult {
-  return evaluateV9Exit({ ...executionContext, ...projectV9ExitAssetFacts(asset) }, envelope);
 }
 
 /** Absence of an execution chain is not evidence of a separate failure domain. */

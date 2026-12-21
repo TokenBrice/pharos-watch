@@ -24,13 +24,6 @@ export interface V9WeakestPathAggregationTrace {
   supportCeiling: number;
 }
 
-export type V9AggregationStrategy = (
-  pillars: V9AggregationPillars,
-  weights: V9AggregationWeights,
-  policyHeadroom: number,
-  includedPillars?: readonly V9QualityPillar[],
-) => V9WeakestPathAggregationTrace | null;
-
 const WEIGHT_TOLERANCE = 0.000001;
 
 /** Availability is evidence-based; every priced pillar retains its original weight. */
@@ -64,13 +57,10 @@ export function aggregateV9SmoothBoundedHeadroom(
       throw new Error(`Safety Score v9 included or priced-unknown ${pillar} pillar must be between 0 and 100`);
     }
   }
-  const effectiveScoringWeights = { backing: 0, exit: 0, control: 0 };
   let weightedQuality = 0;
   let weakestPillar: V9QualityPillar = PILLARS[0]!;
   for (const pillar of PILLARS) {
-    const weight = weights[pillar];
-    effectiveScoringWeights[pillar] = weight;
-    weightedQuality += pillars[pillar]! * weight;
+    weightedQuality += pillars[pillar]! * weights[pillar];
     if (pillars[pillar]! < pillars[weakestPillar]!) weakestPillar = pillar;
   }
   const weakestScore = pillars[weakestPillar]!;
@@ -83,7 +73,7 @@ export function aggregateV9SmoothBoundedHeadroom(
     includedPillars: included,
     excludedPillars: PILLARS.filter((pillar) => !included.includes(pillar)),
     pricedUnknownPillars: [],
-    effectiveScoringWeights,
+    effectiveScoringWeights: { backing: weights.backing, exit: weights.exit, control: weights.control },
     supportCeiling: weightedQuality,
   };
 }

@@ -4,7 +4,7 @@ import { deriveReportCardsBaseInputGenerationId } from "@shared/lib/report-cards
 import { ECONOMIC_PARTITION_V1, economicProviderClockGap } from "@shared/lib/safety-score-v9/economic-partition";
 import { auditEconomicProviderPartitions } from "../safety-score-v9/economic-partition-audit";
 import { chainSplitRowsSha256 } from "../safety-score-v9/supply-attribution-source-contract";
-import { evaluateV9ExitAssetFacts } from "@shared/lib/safety-score-v9/exit";
+import { evaluateV9Exit, projectV9ExitAssetFacts } from "@shared/lib/safety-score-v9/exit";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { transferMaterialScope } from "../safety-score-v9/extension-access-lookthrough";
@@ -141,7 +141,7 @@ function reviewedXautGroupFixture() {
 const evaluateFirstAsset = (compiled: ReturnType<typeof compileSafetyScoreV9FactSetFromFixedInput>) =>
   evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
 
-const exitStressRequest = (asset: V9AssetFactsV3) => evaluateV9ExitAssetFacts(asset, V9_CANDIDATE_POLICY_V1).stressRequest;
+const exitStressRequest = (asset: V9AssetFactsV3) => evaluateV9Exit(projectV9ExitAssetFacts(asset), V9_CANDIDATE_POLICY_V1).stressRequest;
 
 function mergeSupplyInputs(draft: ReportCardsFixedInput, inputs: ReportCardsFixedInput[]) {
   for (const key of ["dexLiqMap", "pegDataById", "chainCirculatingById", "aggregateCirculatingById", "resolvedBlacklistStatuses"] as const) {

@@ -369,6 +369,25 @@ function normalizeReviewedStaticReserveRows(rows: readonly ReserveSlice[]): Rese
   return sorted.map((row, index) => index === last ? { ...row, pct: row.pct + correction } : row);
 }
 
+export function admitLatestReserveReportScope(
+  meta: Pick<V9ExtensionRegistryMeta, "id" | "contracts" | "proofOfReserves">,
+  clockSec: number,
+  fixedInput?: Readonly<SafetyScoreV9CompilerInput>,
+  policy = V9_CANDIDATE_POLICY_V1.policy,
+) {
+  const report = meta.proofOfReserves?.latestReport;
+  if (!report?.coverage) return null;
+  const partition = fixedInput?.safetyScoreV9SupplyAttributionById[meta.id];
+  return admitV10ReserveReportScope({
+    report,
+    deploymentRefs: (meta.contracts ?? []).map((row) => normalizeDeploymentId(`${row.chain}:${row.address}`)),
+    clockSec,
+    policy,
+    currentPartition: partition?.model === "reviewed-economic-deployment-partition-v1" ? partition : null,
+    baseInputGenerationId: fixedInput?.baseInputGenerationId,
+  });
+}
+
 function reportScopeApplies(
   meta: V9ExtensionRegistryMeta,
   clockSec: number,
@@ -377,16 +396,15 @@ function reportScopeApplies(
 ): boolean {
   const report = meta.proofOfReserves?.latestReport;
   if (!report?.coverage) return false;
-  const partition = fixedInput?.safetyScoreV9SupplyAttributionById[meta.id];
   const policy = V9_CANDIDATE_POLICY_V1.policy;
   const expiry = policy.semantic.evidence.evidenceExpiry;
-  return shouldApplyV10ReserveReportScope(report, admitV10ReserveReportScope({
-    report, deploymentRefs: (meta.contracts ?? []).map(row => normalizeDeploymentId(`${row.chain}:${row.address}`)),
-    clockSec, policy: ignoreReportAge ? { ...policy, semantic: { ...policy.semantic, evidence: { ...policy.semantic.evidence,
+  return shouldApplyV10ReserveReportScope(report, admitLatestReserveReportScope(
+    meta,
+    clockSec,
+    fixedInput,
+    ignoreReportAge ? { ...policy, semantic: { ...policy.semantic, evidence: { ...policy.semantic.evidence,
       evidenceExpiry: { ...expiry, assuranceReportMaxAgeSec: Number.POSITIVE_INFINITY } } } } : policy,
-    currentPartition: partition?.model === "reviewed-economic-deployment-partition-v1" ? partition : null,
-    baseInputGenerationId: fixedInput?.baseInputGenerationId,
-  }));
+  ));
 }
 
 function hasDirectIndependentReserveAssurance(meta: V9ExtensionRegistryMeta, clockSec: number, fixedInput?: Readonly<SafetyScoreV9CompilerInput>): boolean {
@@ -1000,16 +1018,10 @@ export function buildSafetyScoreV10ScopedReserveAdmissions(meta: V9ExtensionRegi
   if (fixedInput.liveReserveProvenanceMap[meta.id]?.reserveObservationFailure != null) {
     throw new Error(`${meta.id}: malformed-reserve-observation (producer-failed)`);
   }
-  const deploymentRefs = (meta.contracts ?? []).map(row => normalizeDeploymentId(`${row.chain}:${row.address}`));
   const report = meta.proofOfReserves?.latestReport;
-  const partition = fixedInput.safetyScoreV9SupplyAttributionById[meta.id];
   const admissions: ReserveScopedAdmission[] = [];
-  if (report?.coverage) {
-    const scope = admitV10ReserveReportScope({ report, deploymentRefs, clockSec: fixedInput.clockSec, policy: V9_CANDIDATE_POLICY_V1.policy,
-      currentPartition: partition?.model === "reviewed-economic-deployment-partition-v1" ? partition : null,
-      baseInputGenerationId: fixedInput.baseInputGenerationId });
-    if (scope) admissions.push(scope);
-  }
+  const scope = admitLatestReserveReportScope(meta, fixedInput.clockSec, fixedInput);
+  if (scope) admissions.push(scope);
   const observations = selectScopedReserveObservations(meta, fixedInput);
   for (const { admission } of observations.values()) admissions.push(admission);
   if (new Set(admissions.map(row => row.scopeId)).size !== admissions.length) {

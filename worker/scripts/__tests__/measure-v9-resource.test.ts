@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildSafetyScoreV9ContagionProbe, createPriorityConcurrencyGate, createV9PolicyTestFixtures, EXPECTED_CONTAGION_INPUTS, measureV9Resource, resolveQueueConcurrency, runResourceChild, validateResourceSamples } from "../../src/lib/__tests__/safety-score-v9-resource-budget.test-support";
 import { calibrateV9Resource } from "../calibrate-v9-resource";
 // Static edge so any change in the contagion closure selects this tripwire.
-import { evaluateV9ContagionScenario } from "@shared/lib/safety-score-v9/contagion";
+import { createV9ContagionScenarioEvaluator } from "@shared/lib/safety-score-v9/contagion";
 import { hasV9ContagionInput, V9_CONTAGION_BUNDLED_PREFIXES, V9_CONTAGION_HARNESS_PREFIXES, ResourcePolicySchema, loadResourcePolicy, validateResourcePolicy, type ResourceIdentity } from "../lib/v9-resource-policy";
 
 // Resolved by dynamic variable (ADR-2) so Worker tsc does not traverse scripts/.
@@ -89,7 +89,7 @@ describe("V9 Queue lane scheduling", () => {
 
 describe("V9 contagion input decision", () => {
   it("covers every input the nine-scenario probe bundles and matches harness/toolchain", () => {
-    expect(typeof evaluateV9ContagionScenario).toBe("function");
+    expect(typeof createV9ContagionScenarioEvaluator).toBe("function");
     const root = resolve(import.meta.dirname, "../../..");
     const inputs = buildSafetyScoreV9ContagionProbe(root, temporary()).inputs
       .map((i) => relative(root, i).replaceAll("\\", "/")).filter((i) => !i.startsWith("..") && !/(^|\/)node_modules\//.test(i));

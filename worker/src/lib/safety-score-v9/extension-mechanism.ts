@@ -5,8 +5,7 @@ import {
 } from "@shared/lib/safety-score-v9/mechanism-profiles";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
-import { admitV10ReserveReportScope, resolveV10ScopedAssuranceFragments, shouldApplyV10ReserveReportScope } from "@shared/lib/safety-score-v9/reserve-scope";
-import { normalizeDeploymentId } from "@shared/types/deployment-id";
+import { resolveV10ScopedAssuranceFragments, shouldApplyV10ReserveReportScope } from "@shared/lib/safety-score-v9/reserve-scope";
 import { parseIsoDateOrUtcInstantSec, reviewAdmissionSec } from "@shared/types/date-primitives";
 import type { ProofOfReservesLatestReport } from "@shared/types/stablecoin-meta-primitives";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -24,6 +23,7 @@ import {
 } from "@shared/types/safety-score-v9-mechanism-overlays";
 import { MechanismArchetypeReviewSchema } from "@shared/types/stablecoin-meta-primitives";
 import { isoDateStartSec, requiredStatus, notApplicableStatus } from "./extension-shared";
+import { admitLatestReserveReportScope } from "./extension-reserves";
 import { V9_MECHANISM_FIELDS, type V9SimpleReview } from "@shared/lib/safety-score-v9/mechanism-fields";
 import type { SafetyScoreV9CompilerInput } from "./native-input";
 import { canonicalizeReviewedRegistryDigest, createReviewedAssetRegistry, reviewedRegistryEnvelopeDigest } from "@shared/lib/safety-score-v9/reviewed-registry";
@@ -98,13 +98,7 @@ function assuranceQuality(report: ProofOfReservesLatestReport): V9MechanismQuali
 function scoringReportScope(fixedInput: Readonly<SafetyScoreV9CompilerInput>, meta: MechanismMeta) {
   const report = meta.proofOfReserves?.latestReport;
   if (!report?.coverage) return null;
-  const partition = fixedInput.safetyScoreV9SupplyAttributionById[meta.id];
-  const admission = admitV10ReserveReportScope({
-    report, deploymentRefs: (meta.contracts ?? []).map(row => normalizeDeploymentId(`${row.chain}:${row.address}`)),
-    clockSec: fixedInput.clockSec, policy: V9_CANDIDATE_POLICY_V1.policy,
-    currentPartition: partition?.model === "reviewed-economic-deployment-partition-v1" ? partition : null,
-    baseInputGenerationId: fixedInput.baseInputGenerationId,
-  });
+  const admission = admitLatestReserveReportScope(meta, fixedInput.clockSec, fixedInput);
   return shouldApplyV10ReserveReportScope(report, admission) ? admission : null;
 }
 

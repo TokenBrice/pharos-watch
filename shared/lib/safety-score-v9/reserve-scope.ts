@@ -148,18 +148,6 @@ export function admitV10ReserveObservation(input: { observation: ReserveObservat
     admitted: codes.length === 0, rejectionCodes: [...new Set(codes)].sort(), currentLiabilityShare: null,
     wholeAssetComposition: codes.length === 0 && wholeAssets, observedAtSec: row.observedAtSec, evidenceRefIds: row.sources.map(source => source.sha256) };
 }
-export function resolveV10ReserveScopeWeights(admissions: readonly ReserveScopedAdmission[]): { scopes: ReserveScopedAdmission[]; unknownShare: number } {
-  const scopes = admissions.map(row => ({ ...row }));
-  for (const [index, row] of scopes.entries()) {
-    if (row.kind !== "financial-report" || row.currentLiabilityShare === null) continue;
-    if (admissions.some((other, otherIndex) => otherIndex !== index && other.kind === "financial-report" && other.currentLiabilityShare !== null && (other.liabilityBookKey === row.liabilityBookKey && other.deploymentRefs.some(ref => row.deploymentRefs.includes(ref))))) {
-      row.currentLiabilityShare = null; row.rejectionCodes = [...row.rejectionCodes, "overlapping-scope"];
-    }
-  }
-  const total = scopes.reduce((sum, row) => sum + (row.currentLiabilityShare ?? 0), 0);
-  if (total > 1) for (const row of scopes) { row.currentLiabilityShare = null; row.rejectionCodes = [...row.rejectionCodes, "overlapping-scope"]; }
-  return { scopes, unknownShare: total > 1 ? 1 : 1 - total };
-}
 export function resolveV10ScopedAssuranceFragments(admission: ReserveScopedAdmission, quality: "strong" | "adequate") {
   if (!admission.admitted || admission.currentLiabilityShare === null) return [];
   const share = admission.currentLiabilityShare;

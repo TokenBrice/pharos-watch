@@ -8,7 +8,6 @@ import type {
   V9AssetFactsBase,
   V9EvidenceResponsibility,
   V9FailureDomainRef,
-  V9FactGapV2,
   V9FactGapV3,
   V9FactStatusV2,
   V1019LenderBookFact,
@@ -110,7 +109,7 @@ export interface V9BackingAssetInput {
    * the published reserve component prices at min(fallback, this).
    */
   readonly admittedScoreCeiling?: number;
-  readonly gaps: readonly (V9FactGapV2 | V9FactGapV3)[];
+  readonly gaps: readonly V9FactGapV3[];
   readonly gapIndex?: V9GapIndex;
   readonly resolvedUpstreamExposures: readonly V9ResolvedUpstreamExposure[];
   readonly seriallyResolvedUpstreamAssetIds?: readonly string[];
@@ -365,7 +364,7 @@ export function v9BackingStatusCause(
   }
   if (!missing) return { cause: null, causeGapIds: V9_EMPTY_ARRAY, scoringDisposition: "included" };
   const gaps = gapsForV9Ids(index, status.gapIds);
-  const causes = gaps.map(gap => "causeProof" in gap ? gap.causeProof.cause : "U");
+  const causes = gaps.map(gap => gap.causeProof.cause);
   const cause = (["D", "C", "U", "A", "B"] as const).find(candidate => causes.includes(candidate)) ?? "U";
   const ids = status.gapIds;
   const causeGapIds = ids.length === 0 ? V9_EMPTY_ARRAY

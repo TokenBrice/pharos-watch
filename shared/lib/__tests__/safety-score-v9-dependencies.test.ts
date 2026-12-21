@@ -32,6 +32,7 @@ import {
   SOURCE_FINGERPRINTS,
 } from "./safety-score-v9-facts.fixture-support";
 import { unresolvedArchetype } from "./safety-score-v9-facts.test-support";
+import { resolveChainMaturityAdmissionsAt } from "../../data/safety-score-v9/chain-maturity-reviews-v1";
 import type { V9WrapperForm } from "../../types/safety-score-v9-wrapper";
 import { resolveV9ParentLimitInput, type V9EvaluatedAsset } from "../safety-score-v9/evaluate-asset";
 import { scoreV9EvaluatedAsset, projectV9DependencyScore } from "../safety-score-v9/score";
@@ -426,8 +427,9 @@ describe("commonModeSignalSeverity proportional materiality", () => {
     bridgeExposureByDomain: new Map(Object.entries(bridgeExposureByDomain).map(([key, e]) => [key, { ...e, reviewedTiersComplete: e.reviewedTiersComplete ?? true }])) as V9CommonModeContext["bridgeExposureByDomain"],
   });
   const failClosed = context({}, 1, {}, {}, false);
+  const defaultReviews = new Map(resolveChainMaturityAdmissionsAt().reviews.map((review) => [review.chainSlug, review]));
   const sev = (kind: Parameters<typeof commonModeSignalSeverity>[0]["kind"], key: string, ctx = failClosed) =>
-    commonModeSignalSeverity({ kind, key }, ctx, materiality);
+    commonModeSignalSeverity({ kind, key }, ctx, materiality, defaultReviews);
   const BANDS = [[0.0999, "low"], [0.1, "moderate"], [0.2499, "moderate"], [0.25, "high"]] as const;
 
   it("keeps reviewed mature chains diagnostic regardless of exposure", () => {
@@ -854,36 +856,25 @@ describe("near-total admitted collateral parent limits", () => {
   });
 });
 
-function wrapperAsset(variantKind: V9AssetFactsV2["variantKind"], form?: V9WrapperForm): V9AssetFactsV2 {
+function wrapperAsset(form?: V9WrapperForm): Pick<V9AssetFactsV3, "wrapperLocalFacts"> {
   return {
-    variantKind,
-    dependencies: { edges: [{ pathKind: "serial-dependency", dependencyType: "wrapper", upstreamAssetId: "parent" }] },
-    ...(form === undefined ? {} : { wrapperLocalFacts: { applicability: "wrapper", form } }),
-  } as unknown as V9AssetFactsV2;
+    wrapperLocalFacts: form === undefined
+      ? { applicability: "not-wrapper" }
+      : { applicability: "wrapper", form },
+  } as Pick<V9AssetFactsV3, "wrapperLocalFacts">;
 }
-const resolvedParent = (): V9ResolvedDependencyInputs => ({
-  assetId: "child", serial: [{ upstreamAssetId: "parent", score: 84, blocked: false }], basket: [], cycleBlocked: false,
-});
 const scoreChild = (own: number, parent: number | null, required = true) => scoreV9EvaluatedAsset(makeV9ProductionScoreInput({
   assetId: "child", trackRecordMonths: 120, pillars: pillars3(own), parent: { required, score: parent, propagatedReasons: [] },
 }), POLICY);
 
 describe("economic wrapper forms", () => {
   it.each([
-    ["pure-wrapper", "pure"], ["savings-passthrough", "staked"], ["risk-absorption", "vault"], ["strategy-vault", "vault"],
-  ] as const)("classifies %s from economic function", (variant, tier) => {
-    expect(resolveV9WrapperStrategyTier(wrapperAsset(variant), resolvedParent())).toBe(tier);
+    ["pure", "pure"], ["native-staked", "staked"], ["risk-absorption", "vault"], ["strategy-vault", "vault"],
+  ] as const)("classifies %s from reviewed wrapper form", (form, tier) => {
+    expect(resolveV9WrapperStrategyTier(wrapperAsset(form))).toBe(tier);
   });
-  it("uses admitted active strategy allocation rather than a native-staking label", () => {
-    expect(resolveV9WrapperStrategyTier(wrapperAsset("risk-absorption", "strategy-vault"), resolvedParent())).toBe("vault");
-  });
-  it("prices the reviewed risk-absorption form at the vault tier", () => {
-    expect(resolveV9WrapperStrategyTier(wrapperAsset("risk-absorption", "risk-absorption"), resolvedParent())).toBe("vault");
-  });
-  it("does not invent a wrapper form without a wrapper dependency or variant", () => {
-    const claim = wrapperAsset(null);
-    claim.dependencies.edges[0].dependencyType = "mechanism";
-    expect(resolveV9WrapperStrategyTier(claim, resolvedParent())).toBeUndefined();
+  it("returns undefined for non-wrapper assets", () => {
+    expect(resolveV9WrapperStrategyTier(wrapperAsset())).toBeUndefined();
   });
 });
 

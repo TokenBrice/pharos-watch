@@ -4,10 +4,13 @@ import {
   V9_CANDIDATE_POLICY_V1, AS_OF_SEC,
 } from "./safety-score-v9-facts.fixture-support";
 import { evaluateValidatedV9FactSet, evaluateValidatedV9FactSetForPublication, projectV9EffectiveBackingPillarScore } from "../safety-score-v9/evaluate-set";
-import { createV9ContagionScenarioEvaluator, evaluateV9ContagionScenario } from "../safety-score-v9/contagion";
-import { ContagionResultSchema, type ContagionShock } from "../../types/contagion";
+import { createV9ContagionScenarioEvaluator, type V9ContagionInput } from "../safety-score-v9/contagion";
+import { ContagionResultSchema, type ContagionScenario, type ContagionShock } from "../../types/contagion";
 import { V9FactSetCoreV3Schema } from "../../types/safety-score-v9-facts";
 import { stableJsonStringifyV1 } from "../stable-json";
+
+const evaluateV9ContagionScenario = (input: V9ContagionInput, definition: ContagionScenario) =>
+  createV9ContagionScenarioEvaluator(input)(definition);
 
 function fixture() {
   const compiled = compileNativeV3FactSet(coreFixture());

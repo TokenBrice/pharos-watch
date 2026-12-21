@@ -192,26 +192,15 @@ describe("Safety Score v9 production-shaped archetype fixtures", () => {
     expect(iusdInfiniFiAsset).not.toHaveProperty("variantOf");
 
     expect(
-      resolveV9WrapperStrategyTier(
-        {
-          variantKind: wmAsset.variantKind,
-          dependencies: {
-            edges: [
-              {
-                pathKind: "serial-dependency",
-                dependencyType: "wrapper",
-                upstreamAssetId: wmAsset.variantOf,
-              },
-            ],
-          },
-        } as unknown as Parameters<typeof resolveV9WrapperStrategyTier>[0],
-        {
-          assetId: wmAsset.id,
-          serial: [{ upstreamAssetId: wmAsset.variantOf, score: 80, blocked: false }],
-          basket: [],
-          cycleBlocked: false,
+      resolveV9WrapperStrategyTier({
+        wrapperLocalFacts: {
+          applicability: "wrapper",
+          form: resolveWrapperForm({
+            variantKind: wmAsset.variantKind,
+            dependencies: { edges: [] },
+          } as never)!,
         },
-      ),
+      } as Parameters<typeof resolveV9WrapperStrategyTier>[0]),
     ).toBe("pure");
 
     expect(

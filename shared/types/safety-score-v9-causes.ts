@@ -2,6 +2,7 @@ import { V9_QUALITY_PILLARS } from "./safety-score-v9-quality-pillars";
 import { z } from "zod";
 import { CanonicalKeySchema, CanonicalTextSchema, ScoreSchema, StrictIsoDateSchema, UnixSecondsSchema } from "./safety-schema-primitives";
 import { canonicalTextArray } from "./safety-score-v9-fact-primitives";
+import { HttpUrlSchema } from "./validators";
 
 // Public fact tuple references bind this append-only A/B/C/U/D order.
 export const V9EvidenceCauseSchema = z.enum(["A", "B", "C", "U", "D"]);
@@ -19,7 +20,6 @@ export const V9EvidenceCauseScopeSchema = z.object({
 }).strict();
 export type V9EvidenceCauseScope = z.infer<typeof V9EvidenceCauseScopeSchema>;
 
-const HttpUrlSchema = z.string().url().refine((url) => /^https?:\/\//u.test(url), "Primary source must use HTTP(S)");
 const V9ResearchTimestampSchema = z.string().datetime({ precision: 0 });
 const V9EvidenceClassificationSourceSchema = z.object({
   url: HttpUrlSchema,
@@ -172,26 +172,6 @@ export const V9AuthoredEvidenceGapClassificationsEnvelopeSchema = z.object({
   sourceObservations: z.array(z.object({ id: CanonicalKeySchema, value: z.unknown() }).strict()),
   searchedSurfaceObservations: z.array(z.object({ id: CanonicalKeySchema, value: z.unknown() }).strict()),
 }).strict();
-
-/** Catalog, captured scope and clock admission are required in addition to structural parsing. */
-export function createV9EvidenceGapClassificationsV1Schema(context: {
-  assetIds: ReadonlySet<string>;
-  /** Captured scopes keyed with v9EvidenceCauseScopeKey(assetId, scope, "research"). */
-  scopeKeys: ReadonlySet<string>;
-  asOfSec: number;
-  researchMaxAgeSec: number;
-}) {
-  return V9EvidenceGapClassificationsV1Schema.superRefine((registry, ctx) => {
-    for (const [index, entry] of registry.entries.entries()) {
-      if (!context.assetIds.has(entry.assetId)) ctx.addIssue({ code: "custom", path: ["entries", index, "assetId"], message: "Noncatalog asset identity" });
-      if (!context.scopeKeys.has(v9EvidenceCauseScopeKey(entry.assetId, entry.scope, "research"))) ctx.addIssue({ code: "custom", path: ["entries", index, "scope"], message: "Unsupported or wrong captured datum scope" });
-      const reviewedAtSec = Date.parse(entry.reviewedAt) / 1000;
-      if (reviewedAtSec > context.asOfSec || context.asOfSec - reviewedAtSec > context.researchMaxAgeSec) {
-        ctx.addIssue({ code: "custom", path: ["entries", index, "reviewedAt"], message: "Future or expired current-datum research" });
-      }
-    }
-  });
-}
 
 export const V9EvidenceCauseBindingSchema = z.object({
   assetId: CanonicalKeySchema, scope: V9EvidenceCauseScopeSchema,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   V9EvidenceCauseProofSchema, V9EvidenceGapClassificationsV1Schema,
-  createV9EvidenceGapClassificationsV1Schema, v9EvidenceCauseScopeKey,
+  v9EvidenceCauseScopeKey,
   type V9EvidenceCauseScope, type V9EvidenceGapClassification,
 } from "../safety-score-v9-causes";
 import { createV9EvidenceReference, findV9CauseEvidenceBindingIssues, resolveV9EvidenceCause } from "../../lib/safety-score-v9/evidence";
@@ -24,10 +24,6 @@ const entry: V9EvidenceGapClassification = {
     assertion: "The exact required same-notional fee formula is public and not yet evaluated by Pharos.",
   }],
 };
-const registrySchema = createV9EvidenceGapClassificationsV1Schema({
-  assetIds: new Set([entry.assetId]), scopeKeys: new Set([v9EvidenceCauseScopeKey(entry.assetId, scope, "research")]),
-  asOfSec: clock, researchMaxAgeSec,
-});
 const resolverContext = {
   assetId: entry.assetId, scope, asOfSec: clock, sourceGenerationId: "route:g1", evidenceReferences: [],
 };
@@ -70,12 +66,12 @@ describe("cause proofs and exact authored classification admission", () => {
   });
 
   it("admits midnight UTC research at its exact timestamp, with no date-only day-elapsed lag", () => {
-    expect(registrySchema.parse({ schemaVersion: 1, entries: [entry] }).entries[0]!.reviewedAt).toBe(entry.reviewedAt);
+    expect(V9EvidenceGapClassificationsV1Schema.parse({ schemaVersion: 1, entries: [entry] }).entries[0]!.reviewedAt).toBe(entry.reviewedAt);
     const admitted = resolveV9EvidenceCause({ ...resolverContext, classification: entry });
     expect(admitted).toMatchObject({ causeProof: { cause: "B" }, responsibility: "public-data-uncurated" });
     expect(admitted.evidenceReferences[0]!.observedAtSec).toBe(clock);
     expect(resolveV9EvidenceCause({ ...resolverContext, asOfSec: clock - 1, classification: entry }).causeProof.cause).toBe("U");
-    expect(registrySchema.safeParse({ schemaVersion: 1, entries: [{ ...entry, reviewedAt: "2026-10-03" }] }).success).toBe(false);
+    expect(V9EvidenceGapClassificationsV1Schema.safeParse({ schemaVersion: 1, entries: [{ ...entry, reviewedAt: "2026-10-03" }] }).success).toBe(false);
   });
 
   it("requires scoped C search and sources rather than issuer labels or a failed fetch", () => {
@@ -95,16 +91,15 @@ describe("cause proofs and exact authored classification admission", () => {
     ]) expect(V9EvidenceGapClassificationsV1Schema.safeParse({ schemaVersion: 1, entries: [invalid] }).success).toBe(false);
   });
 
-  it("rejects duplicate, contradictory, noncatalog and wrong-scope classifications", () => {
+  it("rejects duplicate, contradictory, and invalid classifications", () => {
     const c = { ...entry, id: "conflict", cause: "C" as const, assertion: "researched-nondisclosure" as const,
       searchedSurfaces: [entry.sources[0]!.url], rationale: "The required field is absent.",
     };
     for (const entries of [
-      [entry, entry], [entry, c], [{ ...entry, assetId: "tether" }],
-      [{ ...entry, scope: { ...scope, exposureId: "selected-slice" } }],
+      [entry, entry], [entry, c],
       [{ ...entry, sources: [{ ...entry.sources[0], observedAt: "2026-10-03T00:01:01Z" }] }],
       [{ ...entry, reviewedAt: "2026-02-30T00:01:00Z" }],
-    ]) expect(registrySchema.safeParse({ schemaVersion: 1, entries }).success).toBe(false);
+    ]) expect(V9EvidenceGapClassificationsV1Schema.safeParse({ schemaVersion: 1, entries }).success).toBe(false);
   });
 
   it("requires replacing an older same-scope C review rather than appending a newer one", () => {
@@ -158,12 +153,6 @@ describe("cause proofs and exact authored classification admission", () => {
         })) })).toContainEqual(expect.objectContaining({
           message: "Authored classification evidence must bind its normalized source/assertion/date bytes",
         }));
-        const capturedSchema = createV9EvidenceGapClassificationsV1Schema({
-          assetIds: new Set([entry.assetId]),
-          scopeKeys: new Set([v9EvidenceCauseScopeKey(entry.assetId, currentScope, "research")]),
-          asOfSec: clock, researchMaxAgeSec,
-        });
-        expect(capturedSchema.safeParse({ schemaVersion: 1, entries: [authored] }).success).toBe(true);
         const c = { ...authored, id: "generation-collision", scope: currentScope,
           cause: "C" as const, assertion: "researched-nondisclosure" as const,
           searchedSurfaces: [entry.sources[0]!.url], rationale: "The required field is absent.",

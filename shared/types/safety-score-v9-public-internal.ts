@@ -9,13 +9,20 @@ import {
   roundAttributionValue,
   SCORE_TOLERANCE,
 } from "./safety-score-v9-public-facts";
-import type { SafetyScoreV9CardRefinementInput, SafetyScoreV9CardWithDependencies } from "./safety-score-v9-public-shapes";
+import type { SafetyScoreV9CardValidationInput } from "./safety-score-v9-public";
 import { scoreToGrade, V9_PILLAR_WEIGHTS } from "./safety-score-v9-grade";
 import { iterateEvidenceResponsibilityFacts, refineEvidenceFactPathPrefixes } from "./safety-score-v9-public-evidence-facts";
 import { resolveV9EffectiveScoringWeight } from "./safety-score-v9-public-causes";
 import type { SafetyScoreV9BackingBreakdown } from "./safety-score-v9-public-breakdowns";
 import type { SafetyScoreV9HistoricalScoreTraceSchema } from "./safety-score-v9-public-trace";
 const EVIDENCE_FACT_PATH = ["scoreTrace", "evidenceResponsibility"] as const;
+
+type SafetyScoreV9CardRefinementInput = Pick<
+  SafetyScoreV9CardValidationInput,
+  "score" | "grade" | "qualityScore" | "pegMultiplier" | "pegAdjustedScore" | "pillars" |
+  "weakestPillar" | "caps" | "bindingCap" | "dependencies" | "scoreTrace" | "ratingStatus" | "partialEvidence"
+> & { breakdowns: Pick<NonNullable<SafetyScoreV9CardValidationInput["breakdowns"]>, "backing"> | null };
+type SafetyScoreV9CardWithDependencies = Pick<SafetyScoreV9CardRefinementInput, "dependencies">;
 
 type BoundedAttributionItem = SafetyScoreV9CardRefinementInput["scoreTrace"]["boundedUncertaintyAttribution"]["items"][number];
 type BoundedBackingContribution = Pick<SafetyScoreV9BackingBreakdown["components"][number],

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RESEARCH_REVIEW_CONFIDENCE_VALUES, type ResearchReviewConfidence } from "./core";
 
 export const BRIDGE_ROUTE_RISK_TIER_VALUES = [
   "single-chain-or-native",
@@ -12,8 +13,8 @@ export const BRIDGE_ROUTE_RISK_TIER_VALUES = [
 ] as const;
 export type BridgeRouteRiskTier = (typeof BRIDGE_ROUTE_RISK_TIER_VALUES)[number];
 
-export const BRIDGE_ROUTE_RISK_CONFIDENCE_VALUES = ["verified", "probable", "manual-review", "unknown"] as const;
-export type BridgeRouteRiskConfidence = (typeof BRIDGE_ROUTE_RISK_CONFIDENCE_VALUES)[number];
+export const BRIDGE_ROUTE_RISK_CONFIDENCE_VALUES = RESEARCH_REVIEW_CONFIDENCE_VALUES;
+export type BridgeRouteRiskConfidence = ResearchReviewConfidence;
 
 export const BRIDGE_ROUTE_RISK_SOURCE_VALUES = ["l2beat", "issuer", "docs", "explorer", "manual"] as const;
 

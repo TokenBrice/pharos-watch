@@ -8,7 +8,6 @@ import {
   compileV9FactSetV3,
   createV9EvidenceReference,
   createV9FactStatus,
-  createV9FactGap,
   createV9FactGapV3,
   evaluateV9FactSet,
   knownStatus,
@@ -900,9 +899,9 @@ describe("Safety Score v9 fact evaluation", () => {
         const boundedGapId = `${asset.assetId}:gap:shared-upgrade-bounded`;
         const status = isBounded ? reqStatus("control.upgrade.shared", "bounded-unknown", [boundedGapId]) : knownStatus("evidence:base", "control.upgrade.shared");
         if (isBounded) {
-          asset.gaps.push(createV9FactGap({
+          asset.gaps.push(createV9FactGapV3({
             gapId: boundedGapId, reasonCode: "unknown-upgrade-authority", ownerDomain: "control",
-            policyRuleId: "control.upgrade.shared", observationState: "bounded-unknown",
+            policyRuleId: "control.upgrade.shared", observationState: "bounded-unknown", responsibility: "unresearched",
             path: { kind: "deployment-control", deploymentKey, controlKey },
             message: "The shared upgrade authority was re-verified, but its custody is not established.", evidenceRefIds: ["evidence:base"],
           }));
@@ -1035,9 +1034,9 @@ describe("Safety Score v9 fact evaluation", () => {
   it("does not turn pillar or diagnostic reasons into a global limited-evidence cap", () => {
     const pillarInput = coreFixture();
     const pillarAsset = pillarInput.assets[0]! as unknown as V9AssetFactsV2;
-    const pillarGap = createV9FactGap({
+    const pillarGap = createV9FactGapV3({
       gapId: "gap:bounded-mechanism", reasonCode: "bounded-mechanism-review", ownerDomain: "backing",
-      policyRuleId: "backing.mechanism.bounded", observationState: "bounded-unknown",
+      policyRuleId: "backing.mechanism.bounded", observationState: "bounded-unknown", responsibility: "unresearched",
       path: { kind: "local-component", componentKey: "assurance-and-reconciliation" },
       message: "The assurance component is conservatively bounded.", evidenceRefIds: ["evidence:base"],
     });
@@ -1082,9 +1081,9 @@ describe("Safety Score v9 fact evaluation", () => {
           disposition: "published", observedAtSec: 600, publishedAtSec: 610, maxAgeSec: 100,
         }, AS_OF_SEC);
         beta.evidence.push(staleEvidence);
-        const gap = createV9FactGap({
+        const gap = createV9FactGapV3({
           gapId: "gap:retained-stale-exit", reasonCode: "missing-runtime-route-evidence", ownerDomain: "exit",
-          policyRuleId: "exit.route.freshness", observationState: "stale", path: { kind: "optional-exit", routeKey: measuredRoute.routeKey },
+          policyRuleId: "exit.route.freshness", observationState: "stale", responsibility: "unresearched", path: { kind: "optional-exit", routeKey: measuredRoute.routeKey },
           message: "The route observation retains its original expired evidence clock.", evidenceRefIds: [staleEvidence.evidenceId],
         });
         beta.gaps.push(gap);
@@ -1196,9 +1195,9 @@ function evaluateCorrelation(kind: "chain" | "dex-protocol" | "resource", state:
     }, AS_OF_SEC);
     asset.evidence.push(evidence);
     redemption.status.evidenceRefIds = [evidence.evidenceId];
-    const gap = createV9FactGap({
+    const gap = createV9FactGapV3({
       gapId: "alpha:stale-route", reasonCode: "missing-runtime-route-evidence", ownerDomain: "exit",
-      policyRuleId: "v9.exit.same-notional-route", observationState: "stale",
+      policyRuleId: "v9.exit.same-notional-route", observationState: "stale", responsibility: "unresearched",
       path: { kind: "optional-exit", routeKey: redemption.routeKey }, message: "The retained route observation is stale.",
       evidenceRefIds: redemption.status.evidenceRefIds,
     });

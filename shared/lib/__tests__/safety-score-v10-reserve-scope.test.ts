@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { admitV10ReserveObservation, admitV10ReserveReportScope, resolveV10ReserveObservationDeploymentRefs, resolveV10ReserveScopeWeights } from "../safety-score-v9/reserve-scope";
+import { admitV10ReserveObservation, admitV10ReserveReportScope, resolveV10ReserveObservationDeploymentRefs } from "../safety-score-v9/reserve-scope";
 import { V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import { ReserveObservationEnvelopeSchema } from "../../types/safety-score-v9-reserve-scope";
 import { LiveReserveSnapshotProvenanceSchema } from "../safety-score-v9/reserve-provenance";
@@ -68,12 +68,6 @@ describe("V10 scoped report admission", () => {
     },
   );
 
-  it("rejects all overlapping claims rather than selecting the favorable first one", () => {
-    const first = admit();
-    const result = resolveV10ReserveScopeWeights([first, { ...first, scopeId: "duplicate" }]);
-    expect(result.scopes.map(row => row.currentLiabilityShare)).toEqual([null, null]);
-    expect(result.unknownShare).toBe(1);
-  });
   it("admits native liabilities only through the pinned current partition authority", () => {
     const nativeRef = "gnosis:native:xdai";
     const changed = structuredClone(report);

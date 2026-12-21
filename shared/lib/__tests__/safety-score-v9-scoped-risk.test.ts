@@ -8,7 +8,6 @@ import { projectSafetyScoreV9Card } from "../safety-score-v9/public";
 import { SafetyScoreV9CurrentCardSchema } from "../../types/safety-score-v9-public";
 import { resolveV9LocalAuthorityRisk, scoreV9WithControlReplaced, type V9DeploymentAuthority } from "../safety-score-v9/formula";
 import { resolveV9PublicWitnessTexts } from "../../types/safety-score-v9-public-witness-texts";
-import { aggregateV9SmoothBoundedHeadroom } from "../safety-score-v9/aggregation";
 import { V9_CANDIDATE_POLICY_V1 as policy } from "../safety-score-v9/policy";
 import { scoreV9EvaluatedAsset } from "../safety-score-v9/score";
 import { makeV9PremiumInput, makeV9Pillar as pillar, makeV9ProductionScoreInput, makeV9Signal } from "./safety-score-v9-score.test-support";
@@ -592,12 +591,8 @@ describe("Q* resolved local authority mixture", () => {
     expect(adjusted.deploymentAdjustments).toEqual(
       scoreV9EvaluatedAsset({ ...premium, marketRank: 2 }, policy).deploymentAdjustments,
     );
-    const strategy = (...args: Parameters<typeof aggregateV9SmoothBoundedHeadroom>) => {
-      const result = aggregateV9SmoothBoundedHeadroom(...args);
-      return result === null ? null : { ...result, score: result.score / 2 };
-    };
-    expect(scoreV9WithControlReplaced(pillars, 60, 0.5, policy, included, strategy)).toBe(
-      scoreV9WithControlReplaced(pillars, 60, 1, policy, included) / 4);
+    expect(scoreV9WithControlReplaced(pillars, 60, 0.5, policy, included)).toBe(
+      scoreV9WithControlReplaced(pillars, 60, 1, policy, included) / 2);
     expect(scoreV9WithControlReplaced(pillars, 90, 1, policy, included)).toBe(base);
   });
 

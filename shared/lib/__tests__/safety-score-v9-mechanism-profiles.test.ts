@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   V9MechanismProfileReviewSchema,
-  evaluateV9MechanismProfileCoverage,
   projectV9MechanismProfile,
   type V9MechanismProfileReview,
 } from "../safety-score-v9/mechanism-profiles";
@@ -59,10 +58,6 @@ describe("Safety Score v9 mechanism scoring profiles", () => {
         physicalRedemption: { disposition: "supported", quality: "limited" },
       },
     });
-    expect(evaluateV9MechanismProfileCoverage(review).gaps).toEqual([
-      { factKey: "custodyContinuity", responsibility: "issuer-undisclosed" },
-      { factKey: "insurance", responsibility: "issuer-undisclosed" },
-    ]);
   });
 
   it("projects an inflation-index hybrid through its actual collateral and oracle paths", () => {
@@ -96,11 +91,6 @@ describe("Safety Score v9 mechanism scoring profiles", () => {
       lossRecovery: { disposition: "issuer-undisclosed" },
     });
 
-    expect(evaluateV9MechanismProfileCoverage(review).gaps).toEqual([
-      { factKey: "contractionLiquidity", responsibility: "integration-missing" },
-      { factKey: "emergencyRecovery", responsibility: "method-unsupported" },
-      { factKey: "lossRecovery", responsibility: "issuer-undisclosed" },
-    ]);
     expect(projectV9MechanismProfile(review).components).toMatchObject({
       contractionCapacity: { observationState: "missing" },
       emergencyRecovery: { observationState: "unsupported" },
@@ -135,17 +125,8 @@ describe("Safety Score v9 mechanism scoring profiles", () => {
     });
   });
 
-  it("reports complete supported coverage while retaining the weakest failed constituent", () => {
+  it("retains the weakest failed constituent when coverage is complete", () => {
     const review = hybridReview({ contractionLiquidity: { disposition: "supported", quality: "failed" } });
-    expect(evaluateV9MechanismProfileCoverage(review)).toEqual({
-      profile: "inflation-index-hybrid",
-      complete: true,
-      supportedFactKeys: [
-        "collateralCoverage", "contractionLiquidity", "emergencyRecovery", "indexOracle",
-        "lossRecovery", "protocolRedemption", "reflexiveBackstop",
-      ],
-      gaps: [],
-    });
     expect(projectV9MechanismProfile(review).components.contractionCapacity).toMatchObject({
       observationState: "known", quality: "failed",
     });

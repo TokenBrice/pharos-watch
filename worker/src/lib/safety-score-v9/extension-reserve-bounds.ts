@@ -5,7 +5,7 @@ import type { ReserveSlice } from "@shared/types/reserves";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { createV9EvidenceReference, createV9FactStatus, requiredV9Applicability } from "@shared/lib/safety-score-v9/evidence";
 import { createV9FactGapV3 } from "@shared/lib/safety-score-v9/reasons";
-import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
+import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { reserveBoundScopeKey, reserveBoundTermDays } from "@shared/lib/safety-score-v9/reserve-bound-facts";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { maximumBusinessDaySettlement } from "@shared/lib/business-calendars";
@@ -144,7 +144,7 @@ export function buildSafetyScoreV9ReserveBoundFacts(assetId: string, rows: reado
     // non-expired candidate for diagnostics when neither source is admissible.
     const selected = candidates.find((candidate) => candidate.rejectionReason === null) ?? candidates[0];
     return selected ? [selected.payload] : [];
-  }).sort((a, b) => a.factKey.localeCompare(b.factKey));
+  }).sort((a, b) => compareText(a.factKey, b.factKey));
 }
 export function compileSafetyScoreV9ReserveBoundFacts(context: AssetBuildContext): V9ReserveBoundedFact[] {
   const clock = context.fixedInput.clockSec;

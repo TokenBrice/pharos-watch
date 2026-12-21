@@ -96,8 +96,8 @@ export function inheritedStablecoinReserveEvaluation(
     ...canonicalUniqueBy(
       gapsForV9Ids(gapIndex, asset.reserveStatus.gapIds).map((gap) => ({
         causalKey: gap.gapId,
-        responsibility: "causeProof" in gap ? gap.responsibility : "unresearched" as const,
-        cause: "causeProof" in gap ? gap.causeProof.cause : "U" as const,
+        responsibility: gap.responsibility,
+        cause: gap.causeProof.cause,
         causeGapIds: [gap.gapId],
       })),
       (attribution) => `${attribution.causalKey}\u0000${attribution.responsibility}`,
@@ -114,7 +114,7 @@ export function inheritedStablecoinReserveEvaluation(
   }];
   const residualFactors = residuals.map((residual): V9BackingFactorContribution => {
     const gaps = gapsForV9Ids(gapIndex, residual.status.gapIds);
-    const causes = gaps.map((gap) => "causeProof" in gap ? gap.causeProof.cause : "U" as const);
+    const causes = gaps.map((gap) => gap.causeProof.cause);
     const cause = causes.includes("C") ? "C" : causes.includes("U") ? "U" : causes.includes("A") ? "A" : causes.includes("B") ? "B" : null;
     return {
       componentKey: `${componentKey}:residual:${residual.residualId}`,
@@ -162,7 +162,7 @@ export function inheritedStablecoinReserveEvaluation(
     }
   } else if (asset.lenderBook !== undefined) {
     const gaps = gapsForV9Ids(gapIndex, asset.lenderBook.status.gapIds);
-    const causes = gaps.map(gap => "causeProof" in gap ? gap.causeProof.cause : "U" as const);
+    const causes = gaps.map(gap => gap.causeProof.cause);
     const diagnosticCause = causes.includes("A") ? "A" : causes.includes("B") ? "B"
       : asset.lenderBook.status.gapIds.length > 0 ? "U" : null;
     lenderFactors.push({
@@ -179,7 +179,7 @@ export function inheritedStablecoinReserveEvaluation(
   ] as const) {
     if (!status) continue;
     const gaps = gapsForV9Ids(gapIndex, status.gapIds);
-    const causes = gaps.map(gap => "causeProof" in gap ? gap.causeProof.cause : "U" as const);
+    const causes = gaps.map(gap => gap.causeProof.cause);
     const diagnosticCause = causes.includes("A") ? "A" : causes.includes("B") ? "B" : status.gapIds.length > 0 ? "U" : null;
     lenderFactors.push({
       componentKey: `${componentKey}:lender-book:${diagnosticKey}`,

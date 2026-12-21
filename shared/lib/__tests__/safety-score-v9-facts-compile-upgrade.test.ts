@@ -10,7 +10,6 @@ import {
   compileNativeV3FactSet,
   computeV9FactSetDigest,
   createV9EvidenceReference,
-  createV9FactGap,
   createV9FactGapV3,
   createV9FactStatus,
   evaluateV9FactSet,
@@ -459,12 +458,13 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
     const bounded = coreFixture();
     configureImmaterialChain(bounded);
     const beta = bounded.assets[1]! as unknown as V9AssetFactsV2;
-    const gap = createV9FactGap({
+    const gap = createV9FactGapV3({
       gapId: "gap:bounded-chain-supply",
       reasonCode: "runtime-bridge-materiality-unavailable",
       ownerDomain: "control",
       policyRuleId: "v9.supply.current",
       observationState: "bounded-unknown",
+      responsibility: "unresearched",
       path: { kind: "local-component", componentKey: "chain-supply" },
       message: "The retained chain distribution is not current enough for score-bearing attribution.",
       evidenceRefIds: ["evidence:base"],
@@ -501,12 +501,13 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
       },
       AS_OF_SEC,
     );
-    const staleGap = createV9FactGap({
+    const staleGap = createV9FactGapV3({
       gapId: "gap:stale-route",
       reasonCode: "missing-runtime-route-evidence",
       ownerDomain: "exit",
       policyRuleId: "exit.route.freshness",
       observationState: "stale",
+      responsibility: "unresearched",
       path: optionalExitV9Path(route.routeKey),
       message: "The last-known route observation is outside its freshness window.",
       evidenceRefIds: [staleEvidence.evidenceId],
