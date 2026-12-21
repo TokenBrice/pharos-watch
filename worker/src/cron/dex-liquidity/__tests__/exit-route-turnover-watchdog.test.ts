@@ -132,7 +132,7 @@ function watchdogDb(
   currentRows: Record<string, unknown>[],
   previousValue: string | null,
   generationId: string = CURRENT,
-  options: { alertStateValue?: string | null; legacyValue?: string } = {},
+  options: { alertStateValue?: string | null } = {},
 ) {
   return mockD1([
     {
@@ -150,12 +150,6 @@ function watchdogDb(
       matchBinds: [SNAPSHOT_KEY],
       rows: [],
       first: previousValue === null ? null : { value: previousValue, updated_at: 1_000 },
-    },
-    {
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      matchBinds: [LEGACY_SNAPSHOT_KEY],
-      rows: [],
-      first: options.legacyValue === undefined ? null : { value: options.legacyValue, updated_at: 1_000 },
     },
     {
       match: "SELECT value, updated_at FROM cache WHERE key = ?",
@@ -200,8 +194,6 @@ function sqliteWatchdogReplay() {
   const { db, sqlite } = createLatestSchemaSqlite();
   onTestFinished(() => { sqlite.close(); vi.restoreAllMocks(); });
   const read = (key: string) => JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(key)?.value ?? "null"));
-  const write = (key: string, value: unknown) =>
-    sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, 1)").run(key, JSON.stringify(value));
   const publish = (id: string, remaining: string[]) => {
     sqlite.exec("UPDATE dex_liquidity_publication_generations SET state = 'staged'");
     sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
@@ -214,14 +206,8 @@ function sqliteWatchdogReplay() {
   const run = (configured = true) => runDexExitRouteTurnoverWatchdog(db, undefined, {
     operatorTelegramCreds: configured ? { botToken: "bot-token", chatId: "ops-chat" } : null,
   });
-  const legacyPendingOnRollback = () => read(ALERT_STATE_KEY)?.active ? undefined : read(LEGACY_SNAPSHOT_KEY)?.pendingAlert;
-  return { sqlite, read, write, publish, run, legacyPendingOnRollback };
+  return { sqlite, read, publish, run };
 }
-
-const legacyBaseline = {
-  schemaVersion: 1, generationId: PREVIOUS,
-  coins: [{ stablecoinId: "coin-a", routes: [{ routeId: "old-source-id", evidenceKind: "reserve-based-amm-simulation" }] }],
-};
 
 describe("DEX exit-route turnover watchdog", () => {
   beforeEach(() => {
@@ -347,21 +333,6 @@ describe("DEX exit-route turnover watchdog", () => {
     });
     expect(JSON.parse(String(write?.binds[1])).coins[0].routes[0].routeId).toBe(canonicalRouteId("route-a"));
     expect(String(write?.binds[1])).not.toContain("requestedNotionalUsd");
-  });
-
-  it("re-baselines legacy route IDs without discarding an undelivered historical alert", async () => {
-    const pendingAlert = { generationId: PREVIOUS, threshold: 0.5, worstOffenders: [{ stablecoinId: "coin-a", jaccardDistance: 1 }] };
-    const legacyValue = JSON.stringify({
-      schemaVersion: 1, generationId: PREVIOUS, pendingAlert,
-      coins: [{ stablecoinId: "coin-a", routes: [{ routeId: "old-source-id", evidenceKind: "reserve-based-amm-simulation" }] }],
-    });
-    const db = watchdogDb([publishedRow("coin-a", routes("route-a"))], null, CURRENT, { legacyValue });
-    const result = await runDexExitRouteTurnoverWatchdog(db);
-    expect(metadataOf(result)).toMatchObject({ rebasedLegacySnapshot: true, comparedCoinCount: 0, candidateCoinCount: 0 });
-    expect(snapshotOf(db)).toMatchObject({
-      coins: [{ stablecoinId: "coin-a", routes: [{ routeId: canonicalRouteId("route-a") }] }],
-      pendingAlert,
-    });
   });
 
   it("treats two provider replacements as the same physical pool and output", async () => {
@@ -577,7 +548,7 @@ describe("DEX exit-route turnover watchdog", () => {
     publish(SUSTAINED, ["a"]);
     sendToChatMock.mockImplementation(async () => {
       expect(snapshot().pendingAlert.generationId).toBe(SUSTAINED);
-      expect(read(LEGACY_SNAPSHOT_KEY).pendingAlert).toEqual(snapshot().pendingAlert);
+      expect(read(LEGACY_SNAPSHOT_KEY)).toBeNull();
       expect(receipt().pendingSince).toBe(1_800_000_000);
       return { ok: false };
     });
@@ -590,7 +561,7 @@ describe("DEX exit-route turnover watchdog", () => {
     const original = snapshot().pendingAlert;
     const pendingReceipt = receipt();
     const update = sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?");
-    for (const key of [SNAPSHOT_KEY, LEGACY_SNAPSHOT_KEY, ALERT_STATE_KEY]) {
+    for (const key of [SNAPSHOT_KEY, ALERT_STATE_KEY]) {
       const stored = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(key);
       sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, 1)").run(key, "{");
       await expect(run()).rejects.toThrow("Invalid DEX exit-route turnover");
@@ -638,48 +609,6 @@ describe("DEX exit-route turnover watchdog", () => {
     publish("quiet", recover ? ["a", "b", "c", "d"] : []);
     await run();
     expect(sendToChatMock).toHaveBeenCalledTimes(calls);
-  });
-
-  it("clears a delivered v1 alert before episode reset so rollback cannot resend it", async () => {
-    const { sqlite, read, write, publish, run, legacyPendingOnRollback } = sqliteWatchdogReplay();
-    const pendingAlert = { generationId: PREVIOUS, threshold: 0.5, worstOffenders: [{ stablecoinId: "coin-a", jaccardDistance: 1 }] };
-    write(LEGACY_SNAPSHOT_KEY, { ...legacyBaseline, pendingAlert });
-    sqlite.exec(`CREATE TRIGGER reject_turnover_reset_with_pending BEFORE UPDATE ON cache
-      WHEN NEW.key = '${ALERT_STATE_KEY}' AND json_extract(NEW.value, '$.active') = 0
-        AND EXISTS (SELECT 1 FROM cache WHERE key IN ('${SNAPSHOT_KEY}', '${LEGACY_SNAPSHOT_KEY}')
-          AND json_type(value, '$.pendingAlert') IS NOT NULL)
-      BEGIN SELECT RAISE(ABORT, 'turnover reset with pending alert'); END`);
-
-    publish(CURRENT, ["a"]);
-    await run();
-    expect(sendToChatMock).toHaveBeenCalledTimes(1);
-    expect(read(ALERT_STATE_KEY).active).toBe(true);
-    expect(read(LEGACY_SNAPSHOT_KEY)).toEqual(legacyBaseline);
-    expect(read(SNAPSHOT_KEY).pendingAlert).toBeUndefined();
-    publish(RECOVERY, ["a"]);
-    await run();
-    expect(read(ALERT_STATE_KEY).active).toBe(false);
-    expect(legacyPendingOnRollback()).toBeUndefined();
-    expect(sendToChatMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("makes an undelivered v2 alert readable on rollback and honors acknowledgement by v1", async () => {
-    const { read, write, publish, run, legacyPendingOnRollback } = sqliteWatchdogReplay();
-    write(LEGACY_SNAPSHOT_KEY, legacyBaseline);
-    for (const [id, remaining] of [[PREVIOUS, ["a", "b", "c"]], [CURRENT, ["a"]], [SUSTAINED, ["a"]]] as const) {
-      publish(id, [...remaining]);
-      await run(false);
-    }
-    const pending = read(SNAPSHOT_KEY).pendingAlert;
-    expect(pending.generationId).toBe(SUSTAINED);
-    expect(legacyPendingOnRollback()).toEqual(pending);
-    expect(read(LEGACY_SNAPSHOT_KEY)).toEqual({ ...legacyBaseline, pendingAlert: pending });
-
-    write(LEGACY_SNAPSHOT_KEY, legacyBaseline);
-    write(ALERT_STATE_KEY, { active: false, generationId: null, sentAtSec: null });
-    await run();
-    expect(read(SNAPSHOT_KEY).pendingAlert).toBeUndefined();
-    expect(sendToChatMock).not.toHaveBeenCalled();
   });
 
   it("does not alert on single-route flaps of tiny route sets, even a lone route briefly vanishing", async () => {
