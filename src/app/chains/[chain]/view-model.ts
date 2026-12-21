@@ -1,44 +1,13 @@
 import type { ChainDetailCoin } from "@shared/types/chains";
 
 function buildCompositionLayout(coins: ChainDetailCoin[]) {
-  const totalCoins = coins.length;
-  if (totalCoins === 0) {
-    return { displayCoins: [], rest: [], restTotal: 0, cols: 2, rows: 1 };
-  }
-
-  let cols: number;
-  let rows: number;
-  let maxDisplay: number;
-
-  if (totalCoins <= 3) {
-    cols = 2;
-    rows = totalCoins <= 2 ? 1 : 2;
-    maxDisplay = totalCoins;
-  } else if (totalCoins <= 6) {
-    cols = 3;
-    rows = 2;
-    maxDisplay = totalCoins;
-  } else if (totalCoins <= 8) {
-    cols = 4;
-    rows = 2;
-    maxDisplay = totalCoins;
-  } else if (totalCoins <= 11) {
-    cols = 4;
-    rows = 3;
-    maxDisplay = totalCoins;
-  } else {
-    cols = 4;
-    rows = 3;
-    maxDisplay = 11;
-  }
-
-  const needsOthers = totalCoins > maxDisplay;
-  const displayCount = needsOthers ? Math.min(maxDisplay - 1, totalCoins) : totalCoins;
+  // The CSS grid owns the columns; above 11 coins the layout keeps 10 and pools the rest.
+  const displayCount = coins.length > 11 ? 10 : coins.length;
   const displayCoins = coins.slice(0, displayCount);
   const rest = coins.slice(displayCount);
   const restTotal = rest.reduce((sum, coin) => sum + coin.supplyUsd, 0);
 
-  return { displayCoins, rest, restTotal, cols, rows };
+  return { displayCoins, rest, restTotal };
 }
 
 function buildBackingTotals(coins: ChainDetailCoin[]) {

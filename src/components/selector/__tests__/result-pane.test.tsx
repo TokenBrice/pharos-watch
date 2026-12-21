@@ -121,7 +121,7 @@ describe("ResultPane populated shortlist pipeline", () => {
 
   it("moves focus with the submitted input, never with a background refresh of the same answers", () => {
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => { cb(0); return 0; });
-    vi.spyOn(window, "cancelAnimationFrame").mockReturnValue(() => {});
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
     const output: SelectorOutput = mockSelectorOutput();
     const props = {
       state: { ...SELECTOR_STATE_DEFAULTS, profile: output.profile, step: "result" as const },

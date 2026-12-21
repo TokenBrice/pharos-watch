@@ -411,11 +411,8 @@ export function ReportCardsV9Client({
   const headlineStats = useMemo(() => buildV9HeadlineStats(cards, mcapMap), [cards, mcapMap]);
   const supplyMix = useMemo(() => buildV9SupplyMix(cards, mcapMap), [cards, mcapMap]);
   const pillarAverages = useMemo(() => buildV9PillarAverages(cards), [cards]);
-  // Same predicate as the ecosystem average in buildV9HeadlineStats.
-  const scoredCount = useMemo(
-    () => cards.filter((card) => card.ratingStatus === "rated" && card.score !== null).length,
-    [cards],
-  );
+  // Same rated predicate as the ecosystem average in buildV9HeadlineStats.
+  const scoredCount = supplyMix?.ratedCount ?? 0;
   const filteredCards = useMemo(
     () =>
       filterAndSortV9Cards(cards, {

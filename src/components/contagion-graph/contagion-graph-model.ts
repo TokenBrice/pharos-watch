@@ -56,14 +56,6 @@ export const DEPENDENCY_TYPE_FILTERS = [
   })),
 ] as const;
 
-export const TYPE_COLORS: Record<ContagionEdgeRelationship, string> = Object.fromEntries(
-  DEPENDENCY_TYPE_ORDER.map((type) => [type, DEPENDENCY_TYPE_PRESENTATION[type].color]),
-) as Record<ContagionEdgeRelationship, string>;
-
-export const TYPE_DASH: Record<ContagionEdgeRelationship, string | undefined> = Object.fromEntries(
-  DEPENDENCY_TYPE_ORDER.map((type) => [type, DEPENDENCY_TYPE_PRESENTATION[type].dash]),
-) as Record<ContagionEdgeRelationship, string | undefined>;
-
 export function gradeColor(grade: V9Grade | null): string {
   return grade === null ? "var(--color-muted-foreground)" : GRADE_RADAR_COLORS[gradeRange(grade)];
 }
