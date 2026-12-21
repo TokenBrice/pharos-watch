@@ -11,7 +11,11 @@ import { buildForwardLookOutcomes, buildNextTriggers } from "../digest-next-trig
 import { buildWeeklyInputData } from "../../weekly-recap/input-data";
 import { comparableDepegs, currentDepegBps, type DigestEvidence } from "../digest-evidence";
 import { buildEditorialCandidates } from "../editorial-candidates";
+import { buildCalmNarrativeFrame } from "../digest-calm-frame";
+import { buildRiskTape } from "../digest-risk-tape";
 import { buildUserPrompt } from "../prompt";
+import { classifyRegime } from "../prompt/regime";
+import { buildWeeklyPrompt } from "../../weekly-recap/prompt";
 import { makeCollectorCtx, makePublishedDewsTables } from "../../__tests__/daily-digest.test-support";
 
 function input(at: number, current = true): DigestInputData {
@@ -406,6 +410,53 @@ describe("canonical comparable digest evidence", () => {
     };
     const outcome = buildForwardLookOutcomes(day, { ...day, nextTriggers: [armed] })[0];
     expect(outcome.status).toBe("hit");
+    expect(outcome.metric).toBe("supply-1d-usd");
     expect(outcome.detail).toContain(formatCurrency(45_000_000, 0));
+  });
+
+  it("anchors watch levels, re-arms misses, preserves tape signs, calibrates regime, and renders new prompt blocks", () => {
+    const at = 1_793_184_000;
+    const base: DigestInputData = {
+      ...input(at), activeDepegCount: 0, topDepegs: [],
+      stabilityIndex: { score: 92, band: "BEDROCK", components: { severity: 0, breadth: 0, trend: 0 } },
+      biggestSupplyChange: { id: "usdc-circle", symbol: "USDC", name: "USD Coin", changeUsd: -150e6, currentMcap: 30e9 },
+      mintBurnFlows: { gaugeScore: 12, gaugeBand: "HEALTHY", scoredShareOfMarketPct: 68.4, usdtOutsideGauge: true, flightToQuality: { active: false, safeNetUsd: 0, riskyNetUsd: 0 }, topContributors: [{ stablecoinId: "usdc-circle", symbol: "USDC", contributionPts: 8.2, net24hUsd: 120e6 }], topPressure: [{ stablecoinId: "usdc-circle", symbol: "USDC", intensity: 70, net24hUsd: 120e6, gaugeWeightShare: 0.3, gaugeContributionPts: 8.2, baselineMultiple: 2.4 }] },
+      dewsStress: { bandCounts: { calm: 10, watch: 1, alert: 1, warning: 0, danger: 0 }, yesterdayBandCounts: { calm: 12, watch: 0, alert: 0, warning: 0, danger: 0 }, bandChangeCount: 1, alertPlusMcapUsd: 5e6, alertPlusSupplyCoverage: { complete: true, observedCount: 1, unavailableCount: 0 }, bandChanges: [{ stablecoinId: "tiny-coin", symbol: "TINY", from: "CALM", to: "ALERT", score: 55, topDriver: "pool", mcapUsd: 5e6 }], elevatedCoins: [{ stablecoinId: "tiny-coin", symbol: "TINY", band: "ALERT", score: 55, mcapUsd: 5e6 }] },
+      yieldAnomalies: [{ stablecoinId: "usdc-circle", symbol: "USDC", currentApy: 9, apy7d: 8, apy30d: 7, warnings: ["spike"], mcapUsd: 30e9, yieldSource: "Aave", sourceTvlUsd: 100e6, apyBase: 7, apyReward: 2 }],
+      liquidityShifts: [{ stablecoinId: "usdc-circle", symbol: "USDC", currentScore: 4, previousScore: 14, scoreDelta: -10, currentTvl: 10e6, previousTvl: 20e6, mcapUsd: 30e9, tvlChangePct: -0.5, expectedScoreDeltaFromTvl: -5, coverageClass: "primary", coverageConfidence: 0.9 }],
+      causeContext: [{ stablecoinId: "usdc-circle", symbol: "USDC", kind: "event", label: "SVB — custody freeze", date: "2023-03-11" }],
+      redemptionBackstops: [{ stablecoinId: "usdc-circle", symbol: "USDC", effectiveExitScore: 95, immediateCapacityUsd: 5e9, immediateCapacityRatio: 0.16, slippage1mBps: 2 }],
+      chainSupplyRotation: [{ chainId: "base", currentMcapUsd: 4e9, change7dUsd: 200e6, change7dPct: 5.2 }],
+    };
+    base.editorialCandidates = buildEditorialCandidates(base, null);
+    expect(classifyRegime(base)).toBe("CALM");
+    expect(buildCalmNarrativeFrame(base)).toEqual({ label: "Supply rotation", detail: expect.stringContaining("USDC") });
+    expect(buildCalmNarrativeFrame({ ...base, activeDepegCount: 1, topDepegs: [{ stablecoinId: "usdc-circle", symbol: "USDC", bps: -120, mcapUsd: 1e9 }] })).toBeUndefined();
+    const tape = buildRiskTape({ ...base, activeDepegCount: 1, topDepegs: [{ stablecoinId: "usdt-tether", symbol: "USDT", bps: -575, currentBps: -575, mcapUsd: 1e9 }] });
+    expect(tape.find((i) => i.id === "risk-tape:depegs")?.value).toBe("USDT -575 bps");
+    expect(tape.find((i) => i.id === "risk-tape:supply")?.tone).toBe("warning");
+    expect(buildChangeSummary(base, null).newSignals[0]?.detail).not.toContain("New to the top digest candidate set.");
+    const c = (id: string, kind: DigestEditorialCandidate["kind"], stablecoinId: string, sym: string, score: number): DigestEditorialCandidate => ({ id, kind, stablecoinId, title: id, symbols: [sym], impactScore: score, novelty: "new", confidence: "high", artifactRisk: "low", headlineFacts: [], whyItMatters: "w" });
+    const triggers = buildNextTriggers({ ...base, editorialCandidates: [c("dews:tiny-coin:calm:alert", "dews", "tiny-coin", "TINY", 50), c("yield:usdc-circle", "yield", "usdc-circle", "USDC", 40), c("liquidity:usdc-circle", "liquidity", "usdc-circle", "USDC", 30)] });
+    expect(triggers.find((t) => t.metric === "dews-band")).toMatchObject({ id: "trigger:dews:tiny-coin", thresholdValue: 3, thresholdLabel: "WARNING or worse" });
+    expect(triggers.some((t) => t.metric === "yield-apy")).toBe(false);
+    expect(triggers.find((t) => t.metric === "liquidity-score")).toMatchObject({ id: "trigger:liquidity:usdc-circle", thresholdValue: 0 });
+    expect(triggers.find((t) => t.metric === "psi-score")?.thresholdValue).toBe(89.9);
+    for (const trig of triggers) expect(`${trig.detail} ${trig.rationale}`).not.toMatch(/tomorrow's (?:lead|story)|next (?:lead candidate|edition|digest)|editorial/i);
+    const missedPrev: DigestInputData = { ...base, nextTriggers: [{ id: "trigger:psi-score", label: "PSI", metric: "psi-score", comparator: "lte", thresholdValue: 74.9, thresholdLabel: "below 75", rationale: "r", detail: "d" }] };
+    expect(buildForwardLookOutcomes(base, missedPrev)[0]).toMatchObject({ status: "missed", metric: "psi-score" });
+    expect(buildNextTriggers({ ...base, editorialCandidates: [] }, missedPrev).find((t) => t.id === "trigger:psi-score")?.thresholdValue).toBe(89.9);
+    const p = buildUserPrompt(base);
+    expect(p).toContain("Exact Bank Run Gauge point contributors");
+    expect(p).toContain("USDT sits outside the scored Bank Run Gauge cohort");
+    expect(p).toContain("Redemption Backstops & Exit Depth");
+    expect(p).toContain("7-day Chain Supply Rotation");
+    expect(p).toContain("SVB — custody freeze");
+    expect(p).not.toContain("Flight-to-Quality: inactive");
+    expect(p).not.toContain("USDai/sUSDai accounting note");
+    const wk = buildWeeklyInputData(Array.from({ length: 5 }, (_, idx) => ({ generated_at: at + idx * DAY_SECONDS, digest_title: `Day ${idx}`, digest_text: "Text", input_data: JSON.stringify({ ...base, totalMcapUsd: 0, supplyCoverage: { complete: false, observedCount: 0, unavailableCount: 2 }, forwardLookOutcomes: [{ id: "o", triggerId: "t", label: "L", status: "hit", detail: "d" }] }) })))!;
+    const wp = buildWeeklyPrompt(wk);
+    expect(wp).not.toContain("Forward-look scoreboard");
+    expect(wp).not.toContain("mcap $0.00");
   });
 });

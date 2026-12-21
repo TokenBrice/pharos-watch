@@ -8,9 +8,12 @@ import { round1 } from "@shared/lib/math";
 import { activeDepegEditorialCandidateId } from "./editorial-candidates";
 import { describeDigestDepeg } from "./digest-evidence";
 import { classifyRegime, DIGEST_WRITING_REGISTER } from "./prompt/regime";
+import { USDAI_ACCOUNTING_NOTE } from "./prompt/policy";
 import {
   formatDigestUsdPrice,
+  formatExitContextSummary,
   pushDataQualityLines,
+  pushStoryClusterLines,
   pushEditorialCandidateLines,
   pushMomentumLines,
   pushDigestIntelligenceLines,
@@ -28,6 +31,36 @@ export interface DigestMeta {
   suppressedCandidateIds?: string[];
   editorialStyleVersion?: string;
   editorialStyleHash?: string;
+}
+
+const USDAI_SYMBOLS = new Set(["USDAI", "SUSDAI"]);
+
+function sanitizeLegacyHistoryText(value: string): string {
+  return value
+    .replace(/[\u2012-\u2015]/g, ",")
+    .replace(/\bquietly\s+significant\b/gi, "gradually material");
+}
+
+function dataMentionsUsdAi(data: DigestInputData): boolean {
+  const hasUsdAi = (symbol: string | undefined): boolean =>
+    symbol != null && USDAI_SYMBOLS.has(symbol.toUpperCase());
+  return (
+    data.topDepegs.some((entry) => hasUsdAi(entry.symbol))
+    || (data.resolvedDepegs ?? []).some((entry) => hasUsdAi(entry.symbol))
+    || hasUsdAi(data.biggestSupplyChange?.symbol)
+    || (data.supplyVelocity ?? []).some((entry) => hasUsdAi(entry.coin))
+    || (data.supplyChanges7d ?? []).some((entry) => hasUsdAi(entry.coin))
+    || (data.mintBurnFlows?.topPressure ?? []).some((entry) => hasUsdAi(entry.symbol))
+    || (data.mintBurnFlows?.topContributors ?? []).some((entry) => hasUsdAi(entry.symbol))
+    || (data.dewsStress?.bandChanges ?? []).some((entry) => hasUsdAi(entry.symbol))
+    || (data.dewsStress?.elevatedCoins ?? []).some((entry) => hasUsdAi(entry.symbol))
+    || (data.gradeTransitions ?? []).some((entry) => hasUsdAi(entry.symbol))
+    || (data.yieldAnomalies ?? []).some((entry) => hasUsdAi(entry.symbol))
+    || (data.liquidityShifts ?? []).some((entry) => hasUsdAi(entry.symbol))
+    || (data.blacklistActivity?.topEvents ?? []).some((entry) => hasUsdAi(entry.symbol))
+    || (data.safetyScores?.mentionedCoins ?? []).some((entry) => hasUsdAi(entry.symbol))
+    || (data.redemptionBackstops ?? []).some((entry) => hasUsdAi(entry.symbol))
+  );
 }
 
 export function buildUserPrompt(
@@ -51,10 +84,15 @@ export function buildUserPrompt(
     );
   }
 
+  if (dataMentionsUsdAi(data)) {
+    lines.push("", USDAI_ACCOUNTING_NOTE);
+  }
+
   pushDataQualityLines(lines, data);
   pushLeadRequirementLines(lines, options.leadRequirements);
   pushOngoingStoryLines(lines, data, options.recentLeadSignalIds);
   pushCauseContextLines(lines, data);
+  pushStoryClusterLines(lines, data);
   pushEditorialCandidateLines(lines, data);
   pushMomentumLines(lines, data);
   pushDigestIntelligenceLines(lines, data);
@@ -110,6 +148,14 @@ export function buildUserPrompt(
       lines.push(
         `  ${depeg.symbol} | ${fallback ? "peak" : "now"} ${severity}${currentPrice ? ` | current ${currentPrice}` : ""}${peak} | ${formatCurrency(depeg.mcapUsd)} mcap | impact ${depeg.impactScore ?? "n/a"}${age}${suppression}`,
       );
+    }
+  }
+
+  if (data.redemptionBackstops && data.redemptionBackstops.length > 0) {
+    lines.push("", "Redemption Backstops & Exit Depth:");
+    for (const backstop of data.redemptionBackstops) {
+      const summary = formatExitContextSummary(backstop);
+      if (summary) lines.push(`  ${backstop.symbol}: ${summary}`);
     }
   }
 
@@ -196,14 +242,57 @@ export function buildUserPrompt(
     }
   }
 
+  if (data.chainSupplyRotation && data.chainSupplyRotation.length > 0) {
+    lines.push("", "7-day Chain Supply Rotation:");
+    for (const chain of data.chainSupplyRotation) {
+      const pct = chain.change7dPct != null ? ` (${chain.change7dPct >= 0 ? "+" : ""}${round1(chain.change7dPct)}%)` : "";
+      const movers = chain.topMovers?.length
+        ? ` | movers: ${chain.topMovers.map((mover) => `${mover.symbol} ${mover.change7dUsd >= 0 ? "+" : ""}${formatCurrency(mover.change7dUsd)}`).join(", ")}`
+        : "";
+      lines.push(
+        `  ${chain.chainId}: ${chain.change7dUsd >= 0 ? "+" : ""}${formatCurrency(chain.change7dUsd)}${pct} (now ${formatCurrency(chain.currentMcapUsd)})${movers}`,
+      );
+    }
+  }
+
   if (data.blacklistActivity && data.blacklistActivity.eventCount > 0 && data.blacklistActivity.editorialEligible !== false) {
-    const { eventCount, totalAmountUsd, topEvents } = data.blacklistActivity;
+    const {
+      eventCount,
+      totalAmountUsd,
+      topEvents,
+      freezeCount,
+      destroyCount,
+      freezeAmountUsd,
+      destroyAmountUsd,
+      byIssuerChain,
+      median30dAmountUsd,
+      median30dEventCount,
+    } = data.blacklistActivity;
     const unpricedEventCount = data.blacklistActivity.unpricedEventCount ?? 0;
     const affected =
       unpricedEventCount > 0
         ? `at least ${formatCurrency(totalAmountUsd)} affected (${unpricedEventCount} event(s) with unknown amount)`
         : `${formatCurrency(totalAmountUsd)} affected`;
     lines.push("", `Blacklist activity (rolling last 24h): ${eventCount} events, ${affected}`);
+    if (freezeCount != null || destroyCount != null) {
+      const freezePart = `${freezeCount ?? 0} freezes${freezeAmountUsd != null ? ` (${formatCurrency(freezeAmountUsd)})` : ""}`;
+      const destroyPart = `${destroyCount ?? 0} destroys${destroyAmountUsd != null ? ` (${formatCurrency(destroyAmountUsd)})` : ""}`;
+      lines.push(`  Split: ${freezePart}; ${destroyPart}`);
+    }
+    if (median30dAmountUsd != null || median30dEventCount != null) {
+      const medianParts: string[] = [];
+      if (median30dAmountUsd != null) medianParts.push(`${formatCurrency(median30dAmountUsd)} daily amount`);
+      if (median30dEventCount != null) medianParts.push(`${round1(median30dEventCount)} daily events`);
+      lines.push(`  30d daily median: ${medianParts.join(", ")}`);
+    }
+    if (byIssuerChain && byIssuerChain.length > 0) {
+      lines.push("  By issuer/chain:");
+      for (const bucket of byIssuerChain) {
+        lines.push(
+          `    ${bucket.symbol} on ${bucket.chain}: ${bucket.eventCount} events (${bucket.freezeCount} freezes, ${bucket.destroyCount} destroys), ${formatCurrency(bucket.amountUsd)}`,
+        );
+      }
+    }
     for (const event of topEvents) {
       const amount = event.amountUsd == null ? "amount unknown" : formatCurrency(event.amountUsd);
       lines.push(`  ${event.symbol} on ${event.chain}: ${event.type} (${amount})`);
@@ -222,24 +311,47 @@ export function buildUserPrompt(
   }
 
   if (data.mintBurnFlows) {
-    const { gaugeScore, gaugeBand, classificationReason, classificationSource, flightToQuality, topPressure } =
-      data.mintBurnFlows;
+    const {
+      gaugeScore,
+      gaugeBand,
+      classificationReason,
+      classificationSource,
+      flightToQuality,
+      scoredShareOfMarketPct,
+      usdtOutsideGauge,
+      topContributors,
+      topPressure,
+    } = data.mintBurnFlows;
     lines.push("", "Mint/Burn Flows (24h on-chain):");
-    lines.push(`  Bank Run Gauge: ${round1(gaugeScore)} [${gaugeBand}]`);
+    const scoredShare = scoredShareOfMarketPct != null && Number.isFinite(scoredShareOfMarketPct)
+      ? ` (${round1(scoredShareOfMarketPct)}% of core mcap scored)`
+      : "";
+    lines.push(`  Bank Run Gauge: ${round1(gaugeScore)} [${gaugeBand}]${scoredShare}`);
+    if (usdtOutsideGauge) {
+      lines.push("  Cohort note: USDT sits outside the scored Bank Run Gauge cohort.");
+    }
     if (classificationSource === "unavailable") {
       lines.push(`  Flight-to-Quality: unavailable${classificationReason ? ` (${classificationReason})` : ""}`);
     } else if (flightToQuality.active) {
       lines.push(
         `  Flight-to-Quality: ACTIVE, ${formatCurrency(flightToQuality.safeNetUsd)} into safe havens, ${formatCurrency(flightToQuality.riskyNetUsd)} out of risky coins`,
       );
-    } else {
-      lines.push("  Flight-to-Quality: inactive");
+    }
+    if (topContributors && topContributors.length > 0) {
+      lines.push("  Exact Bank Run Gauge point contributors (intensity × scored weight):");
+      for (const contributor of topContributors) {
+        const signedPts = `${contributor.contributionPts >= 0 ? "+" : ""}${round1(contributor.contributionPts)} pts`;
+        lines.push(`    ${contributor.symbol}: ${signedPts} (net ${formatCurrency(contributor.net24hUsd)} over 24h)`);
+      }
     }
     if (topPressure.length > 0) {
       lines.push("  Top pressure shifts vs 30d baseline:");
       for (const pressure of topPressure) {
+        const pace = pressure.baselineMultiple != null && Number.isFinite(pressure.baselineMultiple)
+          ? `, ${round1(pressure.baselineMultiple)}x 30d pace`
+          : "";
         lines.push(
-          `    ${pressure.symbol}: ${Math.round(pressure.intensity)} (net ${formatCurrency(pressure.net24hUsd)} over 24h); ${digestGaugeWeightFact(pressure.gaugeWeightShare)}`,
+          `    ${pressure.symbol}: ${Math.round(pressure.intensity)} (net ${formatCurrency(pressure.net24hUsd)} over 24h${pace}); ${digestGaugeWeightFact(pressure.gaugeWeightShare, pressure.gaugeContributionPts)}`,
         );
       }
     }
@@ -288,39 +400,34 @@ export function buildUserPrompt(
 
   pushDailySafetyDeskLines(lines, data);
 
-  if (data.safetyScores) {
+  if (data.safetyScores && data.safetyScores.model === "v9" && data.safetyScores.mentionedCoins.length > 0) {
     const { provenance } = data.safetyScores;
-    if (data.safetyScores.mentionedCoins.length > 0) {
+    lines.push(
+      "",
+      `Safety Scores (V9, methodology=${provenance.methodologyVersion}, build=${provenance.evaluationBuildDigest}, generation=${provenance.publicationGenerationId}):`,
+    );
+    for (const coin of data.safetyScores.mentionedCoins) {
+      const cap = coin.bindingCap
+        ? ` | binding cap=${coin.bindingCap.kind} <=${coin.bindingCap.limit} (${coin.bindingCap.reason})`
+        : "";
+      const reasons = coin.reasonCodes.length > 0 ? ` | reasons=${coin.reasonCodes.join(",")}` : "";
       lines.push(
-        "",
-        `Safety Scores (${provenance.model.toUpperCase()}, methodology=${provenance.methodologyVersion}, build=${provenance.evaluationBuildDigest}, generation=${provenance.publicationGenerationId}):`,
+        `  ${coin.symbol}: ${coin.grade} (${coin.score ?? "NR"}) | backing=${coin.pillars.backing.score}, exit=${coin.pillars.exit.score}, control=${coin.pillars.control.score}${cap}${reasons}`,
       );
-      if (data.safetyScores.model === "v9") {
-        for (const coin of data.safetyScores.mentionedCoins) {
-          const cap = coin.bindingCap
-            ? ` | binding cap=${coin.bindingCap.kind} <=${coin.bindingCap.limit} (${coin.bindingCap.reason})`
-            : "";
-          const reasons = coin.reasonCodes.length > 0 ? ` | reasons=${coin.reasonCodes.join(",")}` : "";
-          lines.push(
-            `  ${coin.symbol}: ${coin.grade} (${coin.score ?? "NR"}) | backing=${coin.pillars.backing.score}, exit=${coin.pillars.exit.score}, control=${coin.pillars.control.score}${cap}${reasons}`,
-          );
-        }
-      } else {
-        for (const coin of data.safetyScores.mentionedCoins) {
-          const parts = [`${coin.symbol}: ${coin.grade} (${coin.score}`];
-          if (coin.peg !== null) parts.push(`peg=${coin.peg}`);
-          if (coin.liq !== null) parts.push(`liq=${coin.liq}`);
-          lines.push(`  ${parts.join(", ")})`);
-        }
-      }
     }
   }
 
   if (data.yieldAnomalies && data.yieldAnomalies.length > 0) {
     lines.push("", "Yield Anomalies:");
     for (const anomaly of data.yieldAnomalies) {
+      const venue = anomaly.yieldSource ? ` | venue ${anomaly.yieldSource}` : "";
+      const poolTvl = anomaly.sourceTvlUsd != null ? ` | pool TVL ${formatCurrency(anomaly.sourceTvlUsd)}` : "";
+      const split = anomaly.apyBase != null || anomaly.apyReward != null
+        ? ` | base ${anomaly.apyBase != null ? `${round1(anomaly.apyBase)}%` : "n/a"} / reward ${anomaly.apyReward != null ? `${round1(anomaly.apyReward)}%` : "n/a"}`
+        : "";
+      const excess = anomaly.excessYield != null ? ` | excess ${round1(anomaly.excessYield)}%` : "";
       lines.push(
-        `  ${anomaly.symbol} | ${anomaly.currentApy}% APY (7d avg ${anomaly.apy7d}%, 30d avg ${anomaly.apy30d}%) | ${formatCurrency(anomaly.mcapUsd)} mcap | ${anomaly.warnings.join(", ")}`,
+        `  ${anomaly.symbol} | ${round1(anomaly.currentApy)}% APY (7d avg ${round1(anomaly.apy7d)}%, 30d avg ${round1(anomaly.apy30d)}%)${venue}${poolTvl}${split}${excess} | ${formatCurrency(anomaly.mcapUsd)} mcap | ${anomaly.warnings.join(", ")}`,
       );
     }
   }
@@ -365,25 +472,22 @@ export function buildUserPrompt(
     const entry = recentMeta[i];
     const meta = entry.meta;
     if (meta && Object.keys(meta).some((key) => key !== "editorialStyleVersion" && key !== "editorialStyleHash")) {
+      const safeTitle = entry.title ? sanitizeLegacyHistoryText(entry.title) : "Untitled";
       metaLines.push(
-        `  Day ${i + 1}: "${entry.title}" | lead: ${meta.lead ?? "unknown"}, tone: ${meta.tone ?? "unknown"}, coins: ${(meta.coins ?? []).join(", ") || "none"}`,
+        `  Day ${i + 1}: "${safeTitle}" | lead: ${meta.lead ?? "unknown"}, tone: ${meta.tone ?? "unknown"}, coins: ${(meta.coins ?? []).join(", ") || "none"}`,
       );
     } else if (entry.rawText) {
-      rawFallbacks.push(`- "${entry.rawText}"`);
+      rawFallbacks.push(`- "${sanitizeLegacyHistoryText(entry.rawText)}"`);
     }
   }
   if (metaLines.length > 0) {
-    lines.push("", "Recent digest angles (DO NOT repeat any of these approaches):", ...metaLines);
+    lines.push("", "Recent digest angles (do not re-lead an unchanged story; re-leading is allowed on escalation or reversal):", ...metaLines);
   }
   if (rawFallbacks.length > 0) {
     lines.push("", "RECENT DIGESTS: do NOT reuse phrasing, metaphors, or structure:", ...rawFallbacks);
   }
 
-  // Keep injected history and curated labels from teaching the model a banned
-  // clause glyph or the weekly prompt's retired "quietly significant" wording.
-  return lines.join("\n")
-    .replace(/[\u2012-\u2015]/g, ",")
-    .replace(/\bquietly\s+significant\b/gi, "gradually material");
+  return lines.join("\n");
 }
 
 export function buildSafetyMapCensusLines(
@@ -419,7 +523,9 @@ export function buildSafetyMapCensusLines(
 
 function pushDailySafetyDeskLines(lines: string[], data: DigestInputData): void {
   const censusLines = buildSafetyMapCensusLines(data.safetyMap, data.safetyContext);
-  const transitions = data.safetyContext?.status === "available" ? data.gradeTransitions ?? [] : [];
+  const transitions = data.safetyContext?.status === "available"
+    ? (data.gradeTransitions ?? []).filter((transition) => transition.model === "v9")
+    : [];
   // A failed 48h drain persists explicit incomplete accounting; it is not an
   // observed empty census and must not be rendered as "none recorded".
   const accounting = data.safetyContext?.status === "available" ? data.gradeTransitionAccounting : undefined;
@@ -435,23 +541,16 @@ function pushDailySafetyDeskLines(lines: string[], data: DigestInputData): void 
   }
   lines.push("  Grade movers (last 48h; sole per-coin mover source):");
   for (const transition of transitions) {
-    if (transition.model === "v9") {
-      const pillars = transition.currentPillars;
-      const cap = transition.bindingCap
-        ? ` | binding cap=${transition.bindingCap.kind} <=${transition.bindingCap.limit} (${transition.bindingCap.reason})`
-        : "";
-      const reasons = transition.reasonCodes.length > 0
-        ? ` | reasons=${transition.reasonCodes.join(",")}`
-        : "";
-      lines.push(
-        `    ${transition.symbol} | V9 ${transition.fromGrade} (${transition.fromScore ?? "NR"}) -> ${transition.toGrade} (${transition.toScore ?? "NR"}) | ${formatCurrency(transition.mcapUsd)} mcap | backing=${pillars.backing.score}, exit=${pillars.exit.score}, control=${pillars.control.score}${cap}${reasons}`,
-      );
-    } else {
-      const dims = transition.currentDimensions;
-      lines.push(
-        `    ${transition.symbol} | V8 ${transition.fromGrade} (${transition.fromScore ?? "NR"}) -> ${transition.toGrade} (${transition.toScore ?? "NR"}) | ${formatCurrency(transition.mcapUsd)} mcap | peg=${dims.peg}, liq=${dims.liq}, resilience=${dims.resilience}, decentralization=${dims.decentralization}`,
-      );
-    }
+    const pillars = transition.currentPillars;
+    const cap = transition.bindingCap
+      ? ` | binding cap=${transition.bindingCap.kind} <=${transition.bindingCap.limit} (${transition.bindingCap.reason})`
+      : "";
+    const reasons = transition.reasonCodes.length > 0
+      ? ` | reasons=${transition.reasonCodes.join(",")}`
+      : "";
+    lines.push(
+      `    ${transition.symbol} | V9 ${transition.fromGrade} (${transition.fromScore ?? "NR"}) -> ${transition.toGrade} (${transition.toScore ?? "NR"}) | ${formatCurrency(transition.mcapUsd)} mcap | backing=${pillars.backing.score}, exit=${pillars.exit.score}, control=${pillars.control.score}${cap}${reasons}`,
+    );
   }
 }
 
@@ -464,18 +563,23 @@ function pushLeadRequirementLines(
     mentionTokens?: readonly string[];
   }[],
 ): void {
+  const hasHardLead = (leadRequirements ?? []).some(
+    (requirement) => requirement.severity === "hard" && requirement.candidateIds.length > 0,
+  );
   for (const requirement of leadRequirements ?? []) {
     if (requirement.severity === "hard" && requirement.candidateIds.length > 0) {
       lines.push(
         "",
         `REQUIRED LEAD TODAY: ${requirement.candidateIds.join(", ")}; ${requirement.reason}.`,
-        "Declare this candidate id as meta.leadSignalId and open with its story. This overrides variety preferences for the lead only.",
+        "Declare this candidate id as meta.leadSignalId and open with its story in the title or first paragraph. This overrides variety preferences for the lead only.",
       );
     } else if (requirement.mentionTokens && requirement.mentionTokens.length > 0) {
       lines.push(
         "",
         `REQUIRED MENTION (not the lead): ${requirement.mentionTokens.join(", ")}; ${requirement.reason}.`,
-        "Cover it in at most one sentence; do NOT lead with it. Choose today's lead from the other top candidates.",
+        hasHardLead
+          ? "Cover it in at most one sentence; do NOT lead with it."
+          : "Cover it in at most one sentence; do NOT lead with it. Choose today's lead from the other top candidates.",
       );
     }
   }
