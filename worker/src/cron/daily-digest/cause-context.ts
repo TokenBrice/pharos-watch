@@ -38,7 +38,8 @@ export function collectCauseContext(
 /**
  * The chronic ledger: ongoing depegs older than 48h. Demoted stories stay
  * visible as a deterministic status strip (web + one Telegram line) instead
- * of being narrated into another day-count headline.
+ * of being narrated into another day-count headline. Pass the full active
+ * depeg evidence (not the display slice) so a chronic ninth incident stays listed.
  */
 export function buildStandingConditions(
   topDepegs: DigestInputData["topDepegs"],
@@ -63,6 +64,7 @@ export function formatStandingConditionsLine(
   if (!standingConditions || standingConditions.length === 0) return null;
   const parts = standingConditions
     .slice(0, 5)
-    .map((row) => `${row.symbol} d${row.ageDays}${row.currentBps != null ? ` ${Math.abs(row.currentBps)}bps` : ""}`);
+    // Signed: a premium (+212bps) and a discount (-575bps) are different stories.
+    .map((row) => `${row.symbol} d${row.ageDays}${row.currentBps != null ? ` ${row.currentBps > 0 ? "+" : ""}${row.currentBps}bps` : ""}`);
   return `Standing: ${parts.join(" · ")}`;
 }

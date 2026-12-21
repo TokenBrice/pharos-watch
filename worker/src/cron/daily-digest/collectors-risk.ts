@@ -1,6 +1,7 @@
 import { projectV9CompactPartialEvidence, projectV9EvidencePillars } from "@shared/types/safety-score-v9-causes";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import type { DigestInputData } from "@shared/types/digest";
+import type { DigestInputData, DigestRedemptionBackstopContext } from "@shared/types/digest";
+import { round1 } from "@shared/lib/math";
 import { selectInvestmentWarningSignals } from "@shared/lib/yield-warning-signals";
 import { getCirculatingRawOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
@@ -11,7 +12,7 @@ import {
   safetyScoreHistoryIdentityFromV2Row,
   type SafetyScoreHistoryV2Row,
 } from "../../lib/safety-score-history-v2";
-import { loadActiveSafetyScoreCohort } from "../../lib/safety-score-active-source";
+import { loadActiveSafetyScoreCohort, type ActiveSafetyScoreCohort } from "../../lib/safety-score-active-source";
 import { digestSafetyContextFromSource } from "../../lib/digest-safety-context";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import {
@@ -29,6 +30,35 @@ import { DEWS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness"
 import { loadPublishedStressSignalGeneration } from "../../lib/stress-signals-current-rows";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { YIELD_SERVED_GENERATION_SQL } from "../../lib/yield-rankings-coin-cache";
+import { loadRedemptionBackstopSnapshot } from "../../lib/redemption-backstops-store";
+
+const dewsSignalLabel = (key: string): string =>
+  key in DEWS_SIGNAL_LABELS ? DEWS_SIGNAL_LABELS[key as DewsSignalKey].toLowerCase() : key;
+
+/**
+ * The band-change driver is the signal that moved most in the change's
+ * direction since the prior generation, not today's loudest standing signal.
+ * Without prior signals the loudest current signal is the only honest proxy.
+ */
+function selectBandChangeDriver(
+  today: Record<string, { value: number; available: boolean }>,
+  prior: Record<string, { value: number; available: boolean }> | null,
+  worsening: boolean,
+): { topDriver: string; driverDelta: number | null } {
+  let best: { key: string; delta: number } | null = null;
+  for (const [key, signal] of Object.entries(prior ? today : {})) {
+    const before = prior?.[key];
+    if (!signal.available || !before?.available || !Number.isFinite(signal.value) || !Number.isFinite(before.value)) continue;
+    const delta = signal.value - before.value;
+    if (!best || (worsening ? delta > best.delta : delta < best.delta)) best = { key, delta };
+  }
+  if (best) return { topDriver: dewsSignalLabel(best.key), driverDelta: round1(best.delta) };
+  let loudest: { key: string; value: number } | null = null;
+  for (const [key, signal] of Object.entries(today)) {
+    if (signal.available && (!loudest || signal.value > loudest.value)) loudest = { key, value: signal.value };
+  }
+  return { topDriver: loudest ? dewsSignalLabel(loudest.key) : "unknown", driverDelta: null };
+}
 
 function parseStressSignalsMap(signalsJson: string): Record<string, { value: number; available: boolean }> {
   const parsed = JSON.parse(signalsJson) as unknown;
@@ -66,9 +96,11 @@ function projectV9Cap(
 export async function collectSafetyScores(
   ctx: CollectorContext,
   mentionedSymbols: Set<string>,
+  /** The run's single cohort read, shared with flight-to-quality classification. */
+  preloaded?: ActiveSafetyScoreCohort,
 ): Promise<CollectorResult<SafetyScoresResult>> {
   try {
-    const source = await loadActiveSafetyScoreCohort(ctx.db);
+    const source = preloaded ?? await loadActiveSafetyScoreCohort(ctx.db);
     const safetyContext = digestSafetyContextFromSource(source, ctx.nowSec);
     if (source.kind !== "v9" || safetyContext.status !== "available") {
       logWorkerEventArgs("handler", "error",
@@ -257,73 +289,96 @@ export async function collectDewsStress(
         }
       }
 
-      const bandChanges: NonNullable<DigestInputData["dewsStress"]>["bandChanges"] = [];
+      const bandChanges: (NonNullable<DigestInputData["dewsStress"]>["bandChanges"][number] & { rankDelta: number })[] = [];
+      const qualityReasons: string[] = [];
       let bandChangeCount = 0;
       const malformedSignalsReason = "dews-stress-signals-json";
+      const readSignals = (json: string | null, stablecoinId: string) => {
+        if (json == null) return null;
+        try {
+          return parseStressSignalsMap(json);
+        } catch (error) {
+          degradedReasons.push(malformedSignalsReason);
+          logCollectorParseFailure("dews-stress", "signals_json", error, { stablecoinId });
+          return null;
+        }
+      };
+
+      const rankOf = (band: string) => isThreatBand(band) ? THREAT_BAND_ORDER[band] : 0;
+      const changedIds = todayRows.flatMap((row) => {
+        const yesterday = yesterdayMap.get(row.stablecoin_id);
+        return yesterday && rankOf(yesterday.band) !== rankOf(row.band) ? [row.stablecoin_id] : [];
+      });
+      // Prior signal vectors only for rank changes: the driver is the largest
+      // move, and loading every coin's vector would carry unused bytes.
+      const priorSignalsById = new Map<string, string | null>();
+      if (changedIds.length > 0) {
+        try {
+          const prior = await ctx.db
+            .prepare("SELECT stablecoin_id, signals_json FROM stress_signal_history WHERE snapshot_date = ? AND stablecoin_id IN (SELECT value FROM json_each(?))")
+            .bind(ctx.yesterdayTs, JSON.stringify(changedIds))
+            .all<{ stablecoin_id: string; signals_json?: string | null }>();
+          for (const row of prior.results ?? []) priorSignalsById.set(row.stablecoin_id, row.signals_json ?? null);
+        } catch (error) {
+          qualityReasons.push("dews-prior-signals-unavailable");
+          logWorkerEventArgs("handler", "warn", "[daily-digest] Failed to read prior DEWS signals:", error);
+        }
+      }
 
       for (const today of todayRows) {
         const yesterday = yesterdayMap.get(today.stablecoin_id);
         if (!yesterday || yesterday.band === today.band) continue;
-        const yesterdayRank = isThreatBand(yesterday.band) ? THREAT_BAND_ORDER[yesterday.band] : 0;
-        const todayRank = isThreatBand(today.band) ? THREAT_BAND_ORDER[today.band] : 0;
+        const yesterdayRank = rankOf(yesterday.band);
+        const todayRank = rankOf(today.band);
         if (yesterdayRank === todayRank) continue;
         bandChangeCount++;
 
-        let topDriver = "unknown";
-        try {
-          const signals = parseStressSignalsMap(today.signals_json);
-          let maxVal = -1;
-          for (const [key, signal] of Object.entries(signals)) {
-            if (signal.available && signal.value > maxVal) {
-              maxVal = signal.value;
-              topDriver = key in DEWS_SIGNAL_LABELS ? DEWS_SIGNAL_LABELS[key as DewsSignalKey].toLowerCase() : key;
-            }
-          }
-        } catch (error) {
-          degradedReasons.push(malformedSignalsReason);
-          logCollectorParseFailure("dews-stress", "signals_json", error, { stablecoinId: today.stablecoin_id });
-        }
+        const todaySignals = readSignals(today.signals_json, today.stablecoin_id);
+        const priorSignals = readSignals(priorSignalsById.get(today.stablecoin_id) ?? null, today.stablecoin_id);
+        const { topDriver, driverDelta } = todaySignals
+          ? selectBandChangeDriver(todaySignals, priorSignals, todayRank > yesterdayRank)
+          : { topDriver: "unknown", driverDelta: null };
 
-        const coin = ctx.trackedStablecoinAssets.find((candidate) => candidate.id === today.stablecoin_id);
+        const coin = ctx.stablecoinAssetById.get(today.stablecoin_id);
         if (!coin) continue;
         const mcapUsd = getCirculatingRawOrNull(coin);
         bandChanges.push({
+          stablecoinId: coin.id,
           symbol: coin.symbol,
           from: yesterday.band,
           to: today.band,
           score: today.score,
           topDriver,
+          driverDelta,
           ...(mcapUsd === null ? {} : { mcapUsd }),
+          rankDelta: todayRank - yesterdayRank,
         });
       }
+      // Rank before slicing: worsening first, then market-weighted rank move.
+      // Collector row order is alphabetical, which biased the top five to A-D.
+      bandChanges.sort((a, b) =>
+        Number(b.rankDelta > 0) - Number(a.rankDelta > 0)
+        || Math.abs(b.rankDelta) * (b.mcapUsd ?? 0) - Math.abs(a.rankDelta) * (a.mcapUsd ?? 0)
+        || b.score - a.score);
 
       const elevatedCoins = todayRows
         .filter((row) => isDewsAlertBand(row.band))
         .map((row) => {
-          const coin = ctx.trackedStablecoinAssets.find((candidate) => candidate.id === row.stablecoin_id);
+          const coin = ctx.stablecoinAssetById.get(row.stablecoin_id);
           if (!coin) return null;
 
-          let topSignals: { name: string; value: number }[] = [];
-          try {
-            const signals = parseStressSignalsMap(row.signals_json);
-            topSignals = Object.entries(signals)
-              .filter(([, signal]) => signal.available && signal.value > 0)
-              .sort(([, a], [, b]) => b.value - a.value)
-              .slice(0, 3)
-              .map(([key, signal]) => ({
-                name: key in DEWS_SIGNAL_LABELS ? DEWS_SIGNAL_LABELS[key as DewsSignalKey].toLowerCase() : key,
-                value: Math.round(signal.value),
-              }));
-          } catch (error) {
-            degradedReasons.push(malformedSignalsReason);
-            logCollectorParseFailure("dews-stress", "signals_json", error, { stablecoinId: row.stablecoin_id });
-          }
+          const topSignals = Object.entries(readSignals(row.signals_json, row.stablecoin_id) ?? {})
+            .filter(([, signal]) => signal.available && signal.value > 0)
+            .sort(([, a], [, b]) => b.value - a.value)
+            .slice(0, 3)
+            .map(([key, signal]) => ({ name: dewsSignalLabel(key), value: Math.round(signal.value) }));
 
           const mcapUsd = getCirculatingRawOrNull(coin);
           if (mcapUsd === null) return null;
           const yScore = yesterdayMap.get(row.stablecoin_id)?.score;
           const changeFromYesterday = yScore != null ? row.score - yScore : undefined;
           return {
+            stablecoinId: coin.id,
             symbol: coin.symbol,
             band: row.band,
             score: row.score,
@@ -358,9 +413,9 @@ export async function collectDewsStress(
           ...(carriedIds.length > 0 ? { carriedCount: carriedIds.length, carriedIds: [...carriedIds].sort() } : {}),
         },
         bandChangeCount: yesterdayBandCounts === null ? null : bandChangeCount,
-        bandChanges: bandChanges.slice(0, 5),
+        bandChanges: bandChanges.slice(0, 5).map(({ rankDelta: _rankDelta, ...change }) => change),
         elevatedCoins,
-      }, degradedReasons);
+      }, degradedReasons, qualityReasons);
     }
   } catch (error) {
     degradedReasons.push("dews-stress-query");
@@ -501,10 +556,12 @@ export async function collectYieldAnomalies(
         // Rows older than 24h describe a market that may no longer exist;
         // stale anomaly prints repeated across editions were a corpus defect.
         `SELECT stablecoin_id, symbol, current_apy, apy_7d, apy_30d, warning_signals,
+                yield_source, source_tvl_usd, apy_base, apy_reward, excess_yield,
                 (served.generation_id IS NULL OR trim(served.generation_id) = '') AS generation_unavailable
          FROM (SELECT ${YIELD_SERVED_GENERATION_SQL} AS generation_id) AS served
          LEFT JOIN (
-           SELECT stablecoin_id, symbol, current_apy, apy_7d, apy_30d, warning_signals, publication_generation_id
+           SELECT stablecoin_id, symbol, current_apy, apy_7d, apy_30d, warning_signals, publication_generation_id,
+                  yield_source, source_tvl_usd, apy_base, apy_reward, excess_yield
            FROM yield_data
            WHERE is_best = 1 AND publication_state = 'published' AND updated_at > ?
          ) AS selected ON selected.publication_generation_id = served.generation_id
@@ -518,6 +575,11 @@ export async function collectYieldAnomalies(
         apy_7d: number;
         apy_30d: number;
         warning_signals: string | null;
+        yield_source: string | null;
+        source_tvl_usd: number | null;
+        apy_base: number | null;
+        apy_reward: number | null;
+        excess_yield: number | null;
         generation_unavailable: 0 | 1;
       } | { stablecoin_id: null; generation_unavailable: 0 | 1 }>();
 
@@ -554,13 +616,21 @@ export async function collectYieldAnomalies(
         const mcapUsd = ctx.mcapById.get(row.stablecoin_id);
         if (mcapUsd === undefined || mcapUsd < 10_000_000 || row.current_apy >= 500) return null;
 
+        const pct = (value: number | null | undefined) =>
+          value != null && Number.isFinite(value) ? Math.round(value * 100) / 100 : null;
         return {
+          stablecoinId: row.stablecoin_id,
           symbol: row.symbol,
           currentApy: Math.round(row.current_apy * 100) / 100,
           apy7d: Math.round(row.apy_7d * 100) / 100,
           apy30d: Math.round(row.apy_30d * 100) / 100,
           warnings,
           mcapUsd,
+          yieldSource: row.yield_source ?? null,
+          sourceTvlUsd: row.source_tvl_usd != null && Number.isFinite(row.source_tvl_usd) ? row.source_tvl_usd : null,
+          apyBase: pct(row.apy_base),
+          apyReward: pct(row.apy_reward),
+          excessYield: pct(row.excess_yield),
         };
       })
       .filter((row): row is NonNullable<typeof row> => row !== null)
@@ -572,5 +642,40 @@ export async function collectYieldAnomalies(
     degradedReasons.push("yield-anomalies-query");
     logWorkerEventArgs("handler", "error", "[daily-digest] Failed to collect yield anomalies:", error);
     return collectorResult(undefined, degradedReasons);
+  }
+}
+
+/**
+ * Exit context for stressed coins: the admitted redemption route plus the V9
+ * Exit pillar already read this run (the backstop's own exit score is retired).
+ * A failed read omits the context; it never implies an absent backstop.
+ */
+export async function collectRedemptionBackstops(
+  ctx: CollectorContext,
+  targets: ReadonlyMap<string, string>,
+  safetyGrades: readonly CanonicalSafetyGradeRow[] | undefined,
+): Promise<CollectorResult<DigestRedemptionBackstopContext[] | undefined>> {
+  if (targets.size === 0) return collectorOk(undefined);
+  try {
+    const { map } = await loadRedemptionBackstopSnapshot(ctx.db);
+    const exitScoreById = new Map(safetyGrades?.map((grade) => [grade.id, grade.pillars.exit.score]));
+    const rows = [...targets].flatMap(([stablecoinId, symbol]): DigestRedemptionBackstopContext[] => {
+      const entry = map[stablecoinId];
+      return entry ? [{
+        stablecoinId,
+        symbol,
+        effectiveExitScore: exitScoreById.get(stablecoinId) ?? null,
+        immediateCapacityUsd: entry.immediateCapacityUsd,
+        immediateCapacityRatio: entry.immediateCapacityRatio,
+        queueEnabled: entry.queueEnabled,
+        feeBps: entry.feeBps,
+        routeFamily: entry.routeFamily,
+      }] : [];
+    });
+    return collectorOk(rows.length > 0 ? rows : undefined);
+  } catch (error) {
+    // Enrichment only: a soft named finding, never a degraded run.
+    logWorkerEventArgs("handler", "warn", "[daily-digest] Failed to load redemption backstops:", error);
+    return collectorResult(undefined, [], ["redemption-backstop-query"]);
   }
 }

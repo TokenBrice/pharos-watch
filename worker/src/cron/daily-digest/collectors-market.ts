@@ -19,13 +19,17 @@ import { hasUsableCurrentPrice } from "../../lib/current-peg-observations";
 import { classifyDepegLifecycle } from "../../lib/depeg-lifecycle";
 import { admittedDepegRecoveryAt } from "../../lib/tape-projectors/depeg";
 import {
-  EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL, PROJECTED_DEPEG_PEAK_SQL,
+  effectiveStartedAtSql, EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL, PROJECTED_DEPEG_PEAK_SQL,
   readProjectedDepegPeak, readPublicDepegPeakBasis, type DepegPeakBasisRow,
 } from "../../lib/depeg-event-projection";
-import { getCirculatingRawOrNull, getPrevWeekRawOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
+import { getCirculatingRawOrNull, getUsdMarketCapBaselineOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
 import { hasComparableSupplyPerimeter, hasNativeSupplyEvidence, isMissingNativeSupplyColumn, readNativeSupplyCheckpoint, SUPPLY_SNAPSHOT_MAX_AGE_SEC, type NativeSupplyHistoryRow } from "../../lib/dews/native-quantity";
 import { compareFiniteDesc } from "@shared/lib/sort";
-import { getMintBurnPressureRejection, type DigestFlowSupplySnapshot } from "@shared/lib/digest-mint-burn-admission";
+import {
+  getMintBurnPressureRejection,
+  isMaterialDigestGaugeShare,
+  type DigestFlowSupplySnapshot,
+} from "@shared/lib/digest-mint-burn-admission";
 import { classifySupplyCoverage, parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
 import { ACTIVE_DEPEG_PROMPT_LIMIT, getDepegMarketImpactScore, isCriticalDepegRisk } from "@shared/lib/digest-risk";
 import {
@@ -55,6 +59,7 @@ import {
   type CollectorResult,
   type DigestCurrentPegObservation,
 } from "./collectors-shared";
+import type { ActiveSafetyScoreCohort } from "../../lib/safety-score-active-source";
 import { sortDigestLifecycleFlags, type DigestLifecycleFlag, type DigestLifecycleIncident } from "./lifecycle-review";
 
 function digestQuoteObservedAt(asset: StablecoinData | undefined, legacy: boolean, fixedUsd: boolean): number | null {
@@ -112,23 +117,26 @@ export async function collectActiveDepegs(
     const activeDepegs = await ctx.db
       .prepare(
         `SELECT e.id AS event_id, e.stablecoin_id, e.symbol, e.peg_type, e.source, e.direction, e.peak_deviation_bps,
-                e.started_at, e.ended_at, e.start_price, e.peak_price, e.peg_reference, p.quote_mode,
+                e.started_at, ${effectiveStartedAtSql("e")} AS effective_started_at, e.ended_at, e.start_price, e.peak_price, e.peg_reference, p.quote_mode,
                 e.peak_peg_reference, e.peak_quote_domain, e.peer_basis_json,
                 CASE WHEN typeof(e.pending_reason) = 'text' THEN e.pending_reason END AS pending_reason,
                 p.audit_verdict, nq.value AS current_native_quote,
+                ${reviewedDepegDisputeSql("e")} AS reviewed_dispute,
                 CASE WHEN NOT ${reviewedDepegDisputeSql("e")} THEN ${PROJECTED_DEPEG_PEAK_SQL} END AS incident_peak_json
          FROM depeg_events e LEFT JOIN depeg_event_provenance p ON p.event_id = e.id
          LEFT JOIN cache nq ON nq.key = '${NATIVE_EVENT_QUOTE_CACHE_PREFIX}' || e.id
-         WHERE e.ended_at IS NULL`,
+         WHERE e.ended_at IS NULL AND ${EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL}`,
       )
       .all<DepegPeakBasisRow & {
         event_id: number;
         stablecoin_id: string;
+        effective_started_at: number | null;
         symbol: string;
         peg_type: string | null;
         source: string;
         quote_mode: string | null;
         audit_verdict: string | null;
+        reviewed_dispute?: 0 | 1 | null;
         start_price: number | null;
         current_native_quote: string | null;
         direction: "above" | "below";
@@ -147,9 +155,14 @@ export async function collectActiveDepegs(
       if (!ctx.trackedStablecoinIds.has(row.stablecoin_id) || WORKER_FROZEN_IDS.has(row.stablecoin_id)) {
         return [];
       }
-      // Reviewed disputes stay in the evidence rows but are not public event counts.
-      if (!isDisputedAuditVerdict(row.audit_verdict)) activeDepegCount++;
-      activeDepegSignalKeys.push(depegSignalKey({ stablecoinId: row.stablecoin_id, startedAt: row.started_at }, "active"));
+      // Superseded incident members never load. Reviewed disputes (own verdict or
+      // a reviewed incident member, the og-depeg census rule) stay evidence rows
+      // but leave the public count and signal keys, as recovered disputes do.
+      if (!isDisputedAuditVerdict(row.audit_verdict) && row.reviewed_dispute !== 1) {
+        activeDepegCount++;
+        // Signal keys stay on the physical event so active and resolved observations join.
+        activeDepegSignalKeys.push(depegSignalKey({ stablecoinId: row.stablecoin_id, startedAt: row.started_at }, "active"));
+      }
       const incident = { eventId: row.event_id, stablecoinId: row.stablecoin_id, startedAt: row.started_at };
       const mcapUsd = ctx.mcapById.get(row.stablecoin_id);
       if (mcapUsd == null) {
@@ -157,7 +170,9 @@ export async function collectActiveDepegs(
         lifecycleUnavailable.push(incident);
         return [];
       }
-      const ageHours = Math.max(0, Math.round((ctx.nowSec - row.started_at) / HOUR_SECONDS));
+      const effectiveStartedAt = Number.isSafeInteger(row.effective_started_at) && row.effective_started_at! > 0
+        ? row.effective_started_at! : row.started_at;
+      const ageHours = Math.max(0, Math.round((ctx.nowSec - effectiveStartedAt) / HOUR_SECONDS));
       const asset = ctx.stablecoinAssetById.get(row.stablecoin_id);
       const quoteEvent = { ...row, peg_reference: row.peg_reference ?? NaN, peg_type: row.peg_type ?? undefined };
       const nativeEvent = isNativePegEvent(quoteEvent);
@@ -233,6 +248,8 @@ export async function collectActiveDepegs(
       const impactScore = getDepegMarketImpactScore(severityBps, mcapUsd);
       return {
         ...incident,
+        lifecycleStartedAt: row.started_at,
+        startedAt: effectiveStartedAt,
         symbol: row.symbol,
         bps,
         direction,
@@ -318,7 +335,7 @@ export async function collectActiveDepegs(
       classifyDepegLifecycle([row]).map((flag) => ({
         ...flag,
         eventId: row.eventId,
-        startedAt: row.startedAt,
+        startedAt: row.lifecycleStartedAt,
         evaluatedAt: ctx.nowSec,
         priceObservedAt: row.priceObservedAt,
       }))));
@@ -344,52 +361,103 @@ type DigestBlacklistActivity = NonNullable<DigestInputData["blacklistActivity"]>
   unpricedEventCount: number;
 };
 
+const BLACKLIST_ACTIVITY_SQL = `${BLACKLIST_PUBLIC_EVENT_SQL} AND event_type IN ('blacklist', 'destroy')`;
+
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
+/** 30 rolling 24h windows before the current one; empty windows are observed zeros. */
+async function readBlacklistBaseline(ctx: CollectorContext): Promise<{ median30dAmountUsd: number | null; median30dEventCount: number | null }> {
+  try {
+    const windowEnd = ctx.nowSec - DAY_SECONDS;
+    const rows = await ctx.db.prepare(
+      `SELECT CAST((? - 1 - timestamp) / ${DAY_SECONDS} AS INTEGER) AS bucket, COUNT(*) AS event_count,
+              TOTAL(amount_usd_at_event) AS amount_usd
+       FROM blacklist_events WHERE timestamp >= ? AND timestamp < ? AND ${BLACKLIST_ACTIVITY_SQL}
+       GROUP BY bucket`,
+    ).bind(windowEnd, windowEnd - 30 * DAY_SECONDS, windowEnd)
+      .all<{ bucket: number; event_count: number; amount_usd: number }>();
+    if (!rows.success || !Array.isArray(rows.results)) throw new Error(rows.error ?? "blacklist baseline read failed");
+    const counts = Array<number>(30).fill(0);
+    const amounts = Array<number>(30).fill(0);
+    for (const row of rows.results) {
+      if (!Number.isSafeInteger(row.bucket) || row.bucket < 0 || row.bucket >= 30) continue;
+      counts[row.bucket] = row.event_count;
+      amounts[row.bucket] = row.amount_usd;
+    }
+    return { median30dAmountUsd: median(amounts), median30dEventCount: median(counts) };
+  } catch (error) {
+    logWorkerEventArgs("handler", "warn", "[daily-digest] Failed to read blacklist 30d baseline:", error);
+    return { median30dAmountUsd: null, median30dEventCount: null };
+  }
+}
+
 export async function collectBlacklistActivity(
   ctx: CollectorContext,
 ): Promise<CollectorResult<DigestBlacklistActivity | undefined>> {
   try {
     const blRows = await ctx.db
       .prepare(
-        `SELECT stablecoin AS symbol, chain_name, event_type, amount_usd_at_event FROM blacklist_events WHERE timestamp >= ? AND timestamp < ? AND ${BLACKLIST_PUBLIC_EVENT_SQL} ORDER BY amount_usd_at_event DESC`,
+        `SELECT stablecoin AS symbol, chain_name, event_type, amount_usd_at_event FROM blacklist_events WHERE timestamp >= ? AND timestamp < ? AND ${BLACKLIST_ACTIVITY_SQL} ORDER BY amount_usd_at_event DESC`,
       )
       .bind(ctx.nowSec - DAY_SECONDS, ctx.nowSec)
       .all<{ symbol: string; chain_name: string; event_type: string; amount_usd_at_event: number | null }>();
-    const blEvents = blRows.results ?? [];
-    const activityEvents = blEvents.filter((event) => event.event_type === "blacklist" || event.event_type === "destroy");
-    if (activityEvents.length > 0) {
-      const eventCount = activityEvents.length;
-      const unpricedEventCount = activityEvents.filter((event) => event.amount_usd_at_event == null).length;
-      const totalAmountUsd = activityEvents.reduce(
-        (sum, event) => sum + (event.amount_usd_at_event == null ? 0 : event.amount_usd_at_event),
-        0,
-      );
-      // An unknown amount may be larger than the promotion threshold. Treat it
-      // as a potential large event so an unrecovered freeze is not silently
-      // suppressed as a quiet day; unpricedEventCount carries the uncertainty
-      // through the persisted digest quality data.
-      const hasLargeEvent = activityEvents.some(
-        (event) => event.amount_usd_at_event == null || event.amount_usd_at_event > 10_000_000,
-      );
-      return collectorOk({
-          editorialEligible: eventCount >= 2 || hasLargeEvent,
-          eventCount,
-          totalAmountUsd,
-          unpricedEventCount,
-          topEvents: activityEvents
-            .slice(0, 5)
-            .map((event) => ({
-              symbol: event.symbol,
-              chain: event.chain_name,
-              type: event.event_type as "blacklist" | "destroy",
-              amountUsd: event.amount_usd_at_event,
-            })),
-        });
+    const activityEvents = (blRows.results ?? []).filter(
+      (event): event is typeof event & { event_type: "blacklist" | "destroy" } =>
+        event.event_type === "blacklist" || event.event_type === "destroy",
+    );
+    if (activityEvents.length === 0) {
+      return collectorOk({ eventCount: 0, totalAmountUsd: 0, unpricedEventCount: 0, editorialEligible: false, topEvents: [] });
     }
+    const baseline = await readBlacklistBaseline(ctx);
+    const split = { freezeCount: 0, destroyCount: 0, freezeAmountUsd: 0, destroyAmountUsd: 0 };
+    const byIssuerChain = new Map<string, NonNullable<DigestBlacklistActivity["byIssuerChain"]>[number]>();
+    for (const event of activityEvents) {
+      const amount = event.amount_usd_at_event ?? 0;
+      const freeze = event.event_type === "blacklist";
+      split[freeze ? "freezeCount" : "destroyCount"] += 1;
+      split[freeze ? "freezeAmountUsd" : "destroyAmountUsd"] += amount;
+      const key = `${event.symbol}|${event.chain_name}`;
+      const group = byIssuerChain.get(key) ??
+        { symbol: event.symbol, chain: event.chain_name, eventCount: 0, amountUsd: 0, freezeCount: 0, destroyCount: 0 };
+      group.eventCount += 1;
+      group.amountUsd += amount;
+      group[freeze ? "freezeCount" : "destroyCount"] += 1;
+      byIssuerChain.set(key, group);
+    }
+    const eventCount = activityEvents.length;
+    const unpricedEventCount = activityEvents.filter((event) => event.amount_usd_at_event == null).length;
+    // An unknown amount may be larger than the promotion threshold. Treat it
+    // as a potential large event so an unrecovered freeze is not silently
+    // suppressed as a quiet day; unpricedEventCount carries the uncertainty
+    // through the persisted digest quality data.
+    const hasLargeEvent = activityEvents.some(
+      (event) => event.amount_usd_at_event == null || event.amount_usd_at_event > 10_000_000,
+    );
+    return collectorOk({
+      editorialEligible: eventCount >= 2 || hasLargeEvent,
+      eventCount,
+      totalAmountUsd: split.freezeAmountUsd + split.destroyAmountUsd,
+      unpricedEventCount,
+      ...split,
+      byIssuerChain: [...byIssuerChain.values()]
+        .sort((a, b) => b.amountUsd - a.amountUsd || b.eventCount - a.eventCount)
+        .slice(0, 5),
+      ...baseline,
+      topEvents: activityEvents.slice(0, 5).map((event) => ({
+        symbol: event.symbol,
+        chain: event.chain_name,
+        type: event.event_type,
+        amountUsd: event.amount_usd_at_event,
+      })),
+    });
   } catch (error) {
     logWorkerEventArgs("handler", "error", "[daily-digest] Failed to query blacklist events:", error);
     return collectorDegraded(undefined, "blacklist-activity-query");
   }
-  return collectorOk({ eventCount: 0, totalAmountUsd: 0, unpricedEventCount: 0, editorialEligible: false, topEvents: [] });
 }
 
 function supplyMoverCheckpoint(row: NativeSupplyHistoryRow | undefined, through: number) {
@@ -410,7 +478,7 @@ export async function collectNativeSupplyMovers(ctx: CollectorContext): Promise<
   const cohort = ctx.coreAggregateStablecoinAssets.flatMap((coin) => {
     const mcap = getCirculatingRawOrNull(coin);
     return mcap == null || isOutageFallbackCarry(coin) ? [] : [{
-      id: coin.id, symbol: coin.symbol, name: coin.name, mcap, prevWeek: getPrevWeekRawOrNull(coin),
+      id: coin.id, symbol: coin.symbol, name: coin.name, mcap, prevWeek: getUsdMarketCapBaselineOrNull(coin, "week"),
     }];
   });
   if (cohort.length === 0) return ctx.coreAggregateStablecoinAssets.length === 0
@@ -591,6 +659,7 @@ export async function collectResolvedDepegs(
 
 export async function collectMintBurnFlows(
   ctx: CollectorContext,
+  safetyCohort?: ActiveSafetyScoreCohort,
 ): Promise<CollectorResult<DigestInputData["mintBurnFlows"]>> {
   const degradedReasons: string[] = [];
   try {
@@ -623,6 +692,7 @@ export async function collectMintBurnFlows(
     // withheld count without published weights (older producer) is unbounded.
     // A publication predating completeness is used but named.
     const qualityReasons: string[] = [];
+    const dataNotes: string[] = [];
     if (gauge.partialValuationInputs !== null && gauge.partialValuationInputs > 0) {
       const bandRobust = gauge.partialValuationMcapUsd !== null && gauge.scoredMcapUsd !== null
         && isGaugeBandRobustToWithheldWeight({
@@ -639,7 +709,9 @@ export async function collectMintBurnFlows(
       if (!bandRobust || !decisionsRobust) {
         return collectorResult(undefined, degradedReasons, ["mint-burn-gauge-valuation-partial"]);
       }
-      qualityReasons.push("mint-burn-gauge-valuation-partial-band-stable");
+      // Proven invariant: no possible withheld value changes band, regime or
+      // tape tone, so it is a caveat for the record, not a degraded source.
+      dataNotes.push(`mint-burn-gauge-valuation-partial-band-stable: ${gauge.partialValuationInputs} weighted coin(s) withheld; band, regime and tape tone hold at every bound`);
     }
     if (gauge.partialValuationInputs === null) qualityReasons.push("mint-burn-valuation-unknown");
 
@@ -654,6 +726,7 @@ export async function collectMintBurnFlows(
       })),
       // The producer publication that decided which coins have a published flow.
       gauge.publication,
+      safetyCohort,
     );
     if (ftqFlows.kind === "unavailable") {
       if (ftqFlows.reason === "valuation-incomplete") qualityReasons.push("mint-burn-ftq-valuation-incomplete");
@@ -699,6 +772,10 @@ export async function collectMintBurnFlows(
         degradedReasons.push("mint-burn-pressure-supply-query");
       }
     }
+    const gaugeShare = (coin: PublishedGaugeCoin): number | null =>
+      coin.gaugeWeightUsd != null && gauge.scoredMcapUsd != null && gauge.scoredMcapUsd > 0
+        && coin.gaugeWeightUsd >= 0 && coin.gaugeWeightUsd <= gauge.scoredMcapUsd
+        ? coin.gaugeWeightUsd / gauge.scoredMcapUsd : null;
     const topPressure = pressureCoins
       .filter((coin) => {
         const snapshots = supplyById.get(coin.id);
@@ -710,18 +787,40 @@ export async function collectMintBurnFlows(
           previous: supplyEnd == null ? undefined : snapshots?.get(supplyEnd - DAY_SECONDS),
           current: supplyEnd == null ? undefined : snapshots?.get(supplyEnd),
         });
-        if (!rejection) return true;
-        qualityReasons.push(`mint-burn-pressure-${rejection}`);
-        return false;
+        if (rejection) {
+          qualityReasons.push(`mint-burn-pressure-${rejection}`);
+          return false;
+        }
+        // Intensity is relative to the coin's own baseline: a tiny coin can max
+        // it on dust. Restate only flows material in dollars or gauge weight.
+        return Math.abs(coin.net24hUsd) >= Math.max(10_000_000, (ctx.mcapById.get(coin.id) ?? 0) * 0.0025)
+          || isMaterialDigestGaugeShare(gaugeShare(coin));
       })
-      .sort((a, b) => Math.abs(b.intensity) - Math.abs(a.intensity))
+      .sort((a, b) => Math.abs(b.intensity) - Math.abs(a.intensity) || Math.abs(b.net24hUsd) - Math.abs(a.net24hUsd))
       .slice(0, 3)
-      .map((coin) => ({
-        symbol: coin.symbol, intensity: coin.intensity, net24hUsd: coin.net24hUsd,
-        gaugeWeightShare: coin.gaugeWeightUsd != null && gauge.scoredMcapUsd != null
-          && gauge.scoredMcapUsd > 0 && coin.gaugeWeightUsd <= gauge.scoredMcapUsd
-          ? coin.gaugeWeightUsd / gauge.scoredMcapUsd : null,
+      .map((coin) => {
+        const gaugeWeightShare = gaugeShare(coin);
+        return {
+          stablecoinId: coin.id, symbol: coin.symbol, intensity: coin.intensity, net24hUsd: coin.net24hUsd,
+          gaugeWeightShare,
+          gaugeContributionPts: gaugeWeightShare == null ? null : coin.intensity * gaugeWeightShare,
+        };
+      });
+    // Exact linear attribution of the published score over its scored rows.
+    const scoredCoins = gauge.coins.flatMap((coin) => {
+      const share = gaugeShare(coin);
+      return coin.intensity !== null && share !== null ? [{ coin, contributionPts: coin.intensity * share }] : [];
+    });
+    const topContributors = scoredCoins
+      .filter(({ coin }) => coin.net24hUsd !== null)
+      .sort((a, b) => Math.abs(b.contributionPts) - Math.abs(a.contributionPts))
+      .slice(0, 3)
+      .map(({ coin, contributionPts }) => ({
+        stablecoinId: coin.id, symbol: coin.symbol, contributionPts, net24hUsd: coin.net24hUsd!, intensity: coin.intensity!,
       }));
+    let coreMcapUsd = 0;
+    for (const id of ctx.coreAggregateStablecoinIds) coreMcapUsd += ctx.mcapById.get(id) ?? 0;
+    const scoredShare = gauge.scoredMcapUsd != null && coreMcapUsd > 0 ? (gauge.scoredMcapUsd / coreMcapUsd) * 100 : null;
 
     // Published chains arrive sorted by absolute 24h net flow; only complete nets are restated.
     const topChains = gauge.chains
@@ -741,9 +840,13 @@ export async function collectMintBurnFlows(
       classificationReason: ftqFlows.kind === "ok" ? null : ftqFlows.reason,
       safetyScoreIdentity: ftqFlows.safetyScoreIdentity,
       flightToQuality: { active: ftqFlows.active, safeNetUsd: ftqFlows.safeNet24h, riskyNetUsd: ftqFlows.riskyNet24h },
+      // A share above 100% means the two universes disagree: unavailable, not capped.
+      scoredShareOfMarketPct: scoredShare != null && scoredShare <= 100 ? scoredShare : null,
+      usdtOutsideGauge: !scoredCoins.some(({ coin }) => coin.id === "usdt-tether"),
+      topContributors,
       topPressure,
       topChains,
-    }, degradedReasons, qualityReasons);
+    }, degradedReasons, qualityReasons, dataNotes);
   } catch (error) {
     logWorkerEventArgs("handler", "error", "[daily-digest] Failed to collect mint-burn flows:", error);
     degradedReasons.push("mint-burn-gauge-read");
@@ -819,7 +922,7 @@ export async function collectLiquidityShifts(
       }
       if (mcapUsd < 10_000_000) continue;
 
-      const coin = ctx.trackedStablecoinAssets.find((candidate) => candidate.id === id);
+      const coin = ctx.stablecoinAssetById.get(id);
       if (!coin) continue;
 
       // Fail closed: an inadmissible pair yields no signal at all. The prompt
@@ -841,6 +944,7 @@ export async function collectLiquidityShifts(
 
       evidenceRows.push({ stablecoinId: id, symbol: coin.symbol, currentScore: latest.liquidity_score });
       shifts.push({
+        stablecoinId: id,
         symbol: coin.symbol,
         currentScore: latest.liquidity_score,
         previousScore: previous.liquidity_score,
@@ -873,4 +977,45 @@ export async function collectLiquidityShifts(
     degradedReasons.push("liquidity-shifts-query");
     return collectorResult(undefined, degradedReasons);
   }
+}
+
+/**
+ * Seven-day chain rotation from the already-loaded stablecoins cache (no D1
+ * reads). A coin enters a chain's change only with both chain observations;
+ * an unavailable chain value is never a zero.
+ */
+export function computeChainSupplyRotation(ctx: CollectorContext): DigestInputData["chainSupplyRotation"] {
+  const chains = new Map<string, {
+    currentMcapUsd: number; change7dUsd: number; baseUsd: number;
+    movers: { stablecoinId: string; symbol: string; change7dUsd: number }[];
+  }>();
+  for (const coin of ctx.coreAggregateStablecoinAssets) {
+    if (isOutageFallbackCarry(coin)) continue;
+    for (const [key, row] of Object.entries(coin.chainCirculating ?? {})) {
+      if (row.current == null || !Number.isFinite(row.current)) continue;
+      const chainId = row.chainId ?? key;
+      const chain = chains.get(chainId) ?? { currentMcapUsd: 0, change7dUsd: 0, baseUsd: 0, movers: [] };
+      chain.currentMcapUsd += row.current;
+      const prev = row.circulatingPrevWeek;
+      if (prev != null && Number.isFinite(prev)) {
+        const change = row.current - prev;
+        chain.change7dUsd += change;
+        chain.baseUsd += prev;
+        if (change !== 0) chain.movers.push({ stablecoinId: coin.id, symbol: coin.symbol, change7dUsd: change });
+      }
+      chains.set(chainId, chain);
+    }
+  }
+  const rows = [...chains]
+    .filter(([, chain]) => chain.change7dUsd !== 0)
+    .sort(([, a], [, b]) => Math.abs(b.change7dUsd) - Math.abs(a.change7dUsd))
+    .slice(0, 5)
+    .map(([chainId, chain]) => ({
+      chainId,
+      currentMcapUsd: chain.currentMcapUsd,
+      change7dUsd: chain.change7dUsd,
+      change7dPct: chain.baseUsd > 0 ? (chain.change7dUsd / chain.baseUsd) * 100 : null,
+      topMovers: chain.movers.sort((a, b) => Math.abs(b.change7dUsd) - Math.abs(a.change7dUsd)).slice(0, 2),
+    }));
+  return rows.length > 0 ? rows : undefined;
 }

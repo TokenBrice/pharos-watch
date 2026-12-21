@@ -57,6 +57,8 @@ export interface CollectorResult<T> {
    * run degraded, which stays reserved for work that did not happen.
    */
   qualityReasons?: string[];
+  /** Deterministic reader caveats (`inputData.dataNotes`); never a degraded source. */
+  dataNotes?: string[];
 }
 
 export interface SafetyScoresResult {
@@ -70,11 +72,13 @@ export function collectorResult<T>(
   value: T,
   degradedReasons: readonly string[] = [],
   qualityReasons: readonly string[] = [],
+  dataNotes: readonly string[] = [],
 ): CollectorResult<T> {
   return {
     value,
     degradedReasons: [...degradedReasons],
     ...(qualityReasons.length > 0 ? { qualityReasons: [...qualityReasons] } : {}),
+    ...(dataNotes.length > 0 ? { dataNotes: [...dataNotes] } : {}),
   };
 }
 
@@ -117,10 +121,6 @@ export interface RollupSummary {
    */
   activeDepegObs: number | null;
   uniqueDepegSignals: number | null;
-  /** @deprecated Weekly blacklist totals come from the event ledger. */
-  blacklistEvents?: null;
-  blacklistUsd?: null;
-  blacklistUnpricedEvents?: null;
   unavailableReasons: Partial<Record<"mcapEnd" | "activeDepegObs" | "uniqueDepegSignals" | "blacklistEvents" | "blacklistUsd" | "gradeTransitions", string[]>>;
   gradeTransitions: number | null;
   gaugeMid: number | null;
