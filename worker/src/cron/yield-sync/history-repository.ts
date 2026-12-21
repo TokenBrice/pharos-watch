@@ -4,6 +4,7 @@ import {
 import {
   buildInClause,
   D1_MAX_BOUND_PARAMETERS,
+  D1_SAFE_IN_CLAUSE_BIND_LIMIT,
 } from "../../lib/db";
 import {
   chunkArray,
@@ -23,7 +24,7 @@ import {
   runWithOverloadRetry,
 } from "../../lib/d1-overload-retry";
 
-export const D1_SAFE_SQL_IN_CHUNK_SIZE = 90;
+export { D1_SAFE_IN_CLAUSE_BIND_LIMIT as D1_SAFE_SQL_IN_CHUNK_SIZE };
 
 const YIELD_HISTORY_LOAD_CHUNK_SIZE = 30;
 
@@ -201,7 +202,7 @@ export async function loadYieldHistorySnapshots(
 
   const chunkSize = Math.max(
     1,
-    Math.min(options.chunkSize ?? YIELD_HISTORY_LOAD_CHUNK_SIZE, D1_SAFE_SQL_IN_CHUNK_SIZE),
+    Math.min(options.chunkSize ?? YIELD_HISTORY_LOAD_CHUNK_SIZE, D1_SAFE_IN_CLAUSE_BIND_LIMIT),
   );
   const maxPreviousTvlRows = Math.max(1, Math.floor(options.maxPreviousTvlRows ?? MAX_PREVIOUS_TVL_HISTORY_ROWS));
   let previousTvlRowsTruncated = false;

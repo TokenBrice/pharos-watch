@@ -501,6 +501,39 @@ const DEX_SHADOW_PERSISTENCE: EvmMeasuredPersistenceLane = {
   quoteProducer: { scheduleKey: "daily0810Utc", job: "sync-cl-exit-depth", path: "daily0810Utc" },
 };
 
+/** Keep the candidate, its readback and its publication on the same generation fence. */
+function createSurfaceGenerationStore(generation: {
+  db: D1Database;
+  surface: string;
+  generationId: string;
+  previousGenerationId: string | null;
+  nowSec: number;
+  rowCount: number;
+  signal?: AbortSignal;
+}) {
+  const { db, surface, generationId, previousGenerationId, nowSec, rowCount, signal } = generation;
+  return {
+    stage(producer: EvmMeasuredPersistenceLane["targetProducer"], dependency?: MeasuredQuoteGenerationDependency) {
+      const identity = [producer.scheduleKey, producer.job, producer.path];
+      return runWithOverloadRetry(() => db.prepare(
+        `INSERT INTO surface_publication_generations
+           (surface, generation_id, started_at, state, expected_rows, previous_generation_id,
+            dependency_snapshot_json, producer_schedule_key, producer_job, producer_path, producer_kind, invocation_id)
+         VALUES (?, ?, ?, 'candidate', ?, ?, ?, ?, ?, ?, 'scheduled-job', (${SCHEDULED_PUBLISHER_INVOCATION_SQL}))`,
+      ).bind(
+        surface, generationId, nowSec, rowCount, previousGenerationId, dependency ? JSON.stringify(dependency) : null,
+        ...identity, ...identity,
+      ).run(), 3, signal);
+    },
+    publish(validationSummary: unknown) {
+      return publishGenerationPointer({ ...generation, validationSummary });
+    },
+    markFailed(error: unknown) {
+      return markGenerationFailed(db, surface, generationId, String(error));
+    },
+  };
+}
+
 async function publishEvmMeasuredTargetInventory(
   config: EvmMeasuredPersistenceLane,
   input: {
@@ -524,33 +557,17 @@ async function publishEvmMeasuredTargetInventory(
   });
   const previous = await latestPublishedGeneration(input.db, config.targetSurface, input.signal);
   const id = measuredGenerationId(config.targetGenerationPrefix, input.capturedAt);
+  const store = createSurfaceGenerationStore({
+    db: input.db,
+    surface: config.targetSurface,
+    generationId: id,
+    previousGenerationId: previous?.generation_id ?? null,
+    nowSec: input.capturedAt,
+    rowCount: targets.length,
+    signal: input.signal,
+  });
   try {
-    await runWithOverloadRetry(
-      () =>
-        input.db
-          .prepare(
-            `INSERT INTO surface_publication_generations
-       (surface, generation_id, started_at, state, expected_rows, previous_generation_id,
-        producer_schedule_key, producer_job, producer_path, producer_kind, invocation_id)
-       VALUES (?, ?, ?, 'candidate', ?, ?, ?, ?, ?, 'scheduled-job', (${SCHEDULED_PUBLISHER_INVOCATION_SQL}))`,
-          )
-          .bind(
-            config.targetSurface,
-            id,
-            input.capturedAt,
-            targets.length,
-            previous?.generation_id ?? null,
-            config.targetProducer.scheduleKey,
-            config.targetProducer.job,
-            config.targetProducer.path,
-            config.targetProducer.scheduleKey,
-            config.targetProducer.job,
-            config.targetProducer.path,
-          )
-          .run(),
-      3,
-      input.signal,
-    );
+    await store.stage(config.targetProducer);
     await writeTargetCohortRows(input.db, id, cohortParts, input.capturedAt, input.signal);
     // Idempotent readback: a transient D1 overload after the rows landed must
     // not fail an otherwise complete publication.
@@ -570,23 +587,14 @@ async function publishEvmMeasuredTargetInventory(
         `${config.label} measured target generation row mismatch: expected=${targets.length} actual=${count?.count ?? -1}`,
       );
     }
-    await publishGenerationPointer({
-      db: input.db,
-      surface: config.targetSurface,
-      generationId: id,
-      previousGenerationId: previous?.generation_id ?? null,
-      nowSec: input.capturedAt,
-      rowCount: targets.length,
-      validationSummary: {
-        exactTargetCount: targets.length,
-        activation: config.activation,
-        storageFormat: DEX_MEASURED_COHORT_STORAGE_FORMAT,
-      },
-      signal: input.signal,
+    await store.publish({
+      exactTargetCount: targets.length,
+      activation: config.activation,
+      storageFormat: DEX_MEASURED_COHORT_STORAGE_FORMAT,
     });
     return { generationId: id, rowCount: targets.length };
   } catch (error) {
-    await markGenerationFailed(input.db, config.targetSurface, id, String(error));
+    await store.markFailed(error);
     throw error;
   }
 }
@@ -722,34 +730,17 @@ async function publishEvmMeasuredQuoteGeneration(
     targetIdsSha256,
     storageFormat: DEX_MEASURED_COHORT_STORAGE_FORMAT,
   };
+  const store = createSurfaceGenerationStore({
+    db: input.db,
+    surface: config.quoteSurface,
+    generationId: id,
+    previousGenerationId: previous?.generation_id ?? null,
+    nowSec: input.quotedAt,
+    rowCount: persistedOutcomes.length,
+    signal: input.signal,
+  });
   try {
-    await runWithOverloadRetry(
-      () =>
-        input.db
-          .prepare(
-            `INSERT INTO surface_publication_generations
-       (surface, generation_id, started_at, state, expected_rows, previous_generation_id,
-        dependency_snapshot_json, producer_schedule_key, producer_job, producer_path, producer_kind, invocation_id)
-       VALUES (?, ?, ?, 'candidate', ?, ?, ?, ?, ?, ?, 'scheduled-job', (${SCHEDULED_PUBLISHER_INVOCATION_SQL}))`,
-          )
-          .bind(
-            config.quoteSurface,
-            id,
-            input.quotedAt,
-            persistedOutcomes.length,
-            previous?.generation_id ?? null,
-            JSON.stringify(dependencyManifest),
-            config.quoteProducer.scheduleKey,
-            config.quoteProducer.job,
-            config.quoteProducer.path,
-            config.quoteProducer.scheduleKey,
-            config.quoteProducer.job,
-            config.quoteProducer.path,
-          )
-          .run(),
-      3,
-      input.signal,
-    );
+    await store.stage(config.quoteProducer, dependencyManifest);
     if (cohortParts.length > 0) {
       await writeQuoteCohortRows(input.db, id, cohortParts, input.quotedAt, input.signal);
     }
@@ -771,28 +762,19 @@ async function publishEvmMeasuredQuoteGeneration(
         `${config.label} measured quote generation row mismatch: expected=${persistedOutcomes.length} actual=${count?.count ?? -1}`,
       );
     }
-    await publishGenerationPointer({
-      db: input.db,
-      surface: config.quoteSurface,
-      generationId: id,
-      previousGenerationId: previous?.generation_id ?? null,
-      nowSec: input.quotedAt,
-      rowCount: persistedOutcomes.length,
-      validationSummary: {
-        measuredCount,
-        failedCount,
-        positiveEmptyPoolCount,
-        persistedOutcomeCount: persistedOutcomes.length,
-        omittedBudgetDeferredCount,
-        targetGenerationId: input.targetGeneration.generationId,
-        activation: config.activation,
-        storageFormat: DEX_MEASURED_COHORT_STORAGE_FORMAT,
-      },
-      signal: input.signal,
+    await store.publish({
+      measuredCount,
+      failedCount,
+      positiveEmptyPoolCount,
+      persistedOutcomeCount: persistedOutcomes.length,
+      omittedBudgetDeferredCount,
+      targetGenerationId: input.targetGeneration.generationId,
+      activation: config.activation,
+      storageFormat: DEX_MEASURED_COHORT_STORAGE_FORMAT,
     });
     return { generationId: id, measuredCount, failedCount };
   } catch (error) {
-    await markGenerationFailed(input.db, config.quoteSurface, id, String(error));
+    await store.markFailed(error);
     throw error;
   }
 }
