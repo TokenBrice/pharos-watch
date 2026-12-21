@@ -1,10 +1,10 @@
+import { decodeUrlish } from "./html";
 import { z } from "zod";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import type { AdapterFn, AdapterContext } from "./types";
 import type { IndependentAssuranceProfile } from "./independent-assurance-types";
 import { fetchJsonWithRetry, reserveInfoWarning } from "./helpers";
 import { fetchIndependentAssuranceReserves } from "./independent-assurance";
@@ -58,7 +58,7 @@ export const USDGO_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = 
     },
   },
   isReportCandidate: (href) =>
-    /USDGO[-_ ]Stablecoin[-_ ]Attestation[-_ ]Report/i.test(decodeURIComponent(href)),
+    /USDGO[-_ ]Stablecoin[-_ ]Attestation[-_ ]Report/i.test(decodeUrlish(href)),
   reportDateFromCandidate: anchorageReportDate("USDGO"),
 };
 
@@ -188,12 +188,7 @@ function compareCrossCheck(
   return { details };
 }
 
-export async function fetchUsdgoTransparencyReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchUsdgoTransparencyReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params) as
     LiveReserveAdapterParamsByKey["usdgo-transparency"];
   const manifest = getIndependentAssuranceManifest("USDGO");
@@ -267,4 +262,4 @@ export async function fetchUsdgoTransparencyReserves(
       sourceProvenance: "Deloitte independent examination with exact artifact hash; issuer transparency API is non-authoritative cross-check only.",
     },
   };
-}
+};

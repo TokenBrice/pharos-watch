@@ -11,9 +11,9 @@ vi.mock("../../../lib/evm-rpc", async (importOriginal) => ({
 }));
 
 import { fetchEvmBlockNumber, fetchEvmBlockHeaderAtTag, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmStorageAtBlock, fetchEvmUint256AtBlock } from "../../../lib/evm-rpc";
-import { pinnedBlockPlan } from "../evm-observation-plan";
+import { pinnedBlockPlan } from "../../../lib/reserve-observation/evm-observation-plan";
 import { fetchOnchainMulticall3, makeOnchainCallers } from "../onchain";
-import { EIP1967_IMPLEMENTATION_SLOT, readImplementationSlotAddress } from "../onchain-identity";
+import { EIP1967_IMPLEMENTATION_SLOT, readImplementationSlotAddress } from "../../../lib/reserve-observation/onchain-identity";
 
 const chain = "ethereum";
 const contract = "0x0000000000000000000000000000000000000001";

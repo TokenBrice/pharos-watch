@@ -2,9 +2,8 @@ import { z } from "zod";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   fetchJsonAdapterInput,
   parseTimestampLikeToUnixSeconds,
@@ -219,12 +218,7 @@ export function adaptEthenaWhitelabel(
   };
 }
 
-export async function fetchEthenaWhitelabelReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchEthenaWhitelabelReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const rawPayload = await fetchJsonAdapterInput<unknown>(
     config,
@@ -257,4 +251,4 @@ export async function fetchEthenaWhitelabelReserves(
     throw new Error(`${ADAPTER_KEY} entry failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
   }
   return adaptEthenaWhitelabel({ data: [parsedEntry.data] }, params.stablecoin);
-}
+};

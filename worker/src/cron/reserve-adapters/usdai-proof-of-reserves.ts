@@ -1,7 +1,6 @@
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { rethrowIfAborted } from "../../lib/abort";
@@ -9,7 +8,7 @@ import { MULTICALL3_ADDRESS } from "../../lib/evm-rpc";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import { decodeAbiWordAt, decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { ERC4626_ASSET_SELECTOR, ERC4626_TOTAL_ASSETS_SELECTOR } from "./erc4626";
-import { multicallResultByLabel } from "./onchain-identity";
+import { multicallResultByLabel } from "../../lib/reserve-observation/onchain-identity";
 import {
   buildUnknownExposureWarning,
   fetchTextWithRetry,
@@ -610,12 +609,7 @@ async function anchorUsdAiComposition(
 }
 
 
-export async function fetchUsdAiProofOfReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchUsdAiProofOfReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, "usdai-proof-of-reserves");
   // The origin takes 14–16s even for its small cached reserve book. Fit one
   // complete read inside the unchanged 20s adapter budget instead of canceling
@@ -635,4 +629,4 @@ export async function fetchUsdAiProofOfReserves(
     )];
   }
   return result;
-}
+};

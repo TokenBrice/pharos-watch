@@ -1,3 +1,4 @@
+import { decodeUrlish } from "./html";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate } from "./report-date";
 
@@ -11,14 +12,14 @@ import { formatValidIsoDate } from "./report-date";
 function anchorageReportCandidate(product: "USAT" | "USDPT") {
   // eslint-disable-next-line security/detect-non-literal-regexp -- product is a fixed 'USAT' | 'USDPT' union, not runtime input.
   const hrefPattern = new RegExp(`${product}[-_ ]Stablecoin[-_ ]Attestation[-_ ]Report`, "i");
-  return (href: string): boolean => hrefPattern.test(decodeURIComponent(href));
+  return (href: string): boolean => hrefPattern.test(decodeUrlish(href));
 }
 
 export function anchorageReportDate(product: "USAT" | "USDPT" | "USDGO") {
   // eslint-disable-next-line security/detect-non-literal-regexp -- product is a fixed 'USAT' | 'USDPT' union, not runtime input.
   const fileNamePattern = new RegExp(`^(\\d{2})[.](\\d{2})[.](\\d{2})_${product}[-_ ]Stablecoin[-_ ]Attestation`, "i");
   return (href: string): string | null => {
-    const fileName = decodeURIComponent(new URL(href).pathname.split("/").pop() ?? "");
+    const fileName = decodeUrlish(new URL(href).pathname.split("/").pop() ?? "");
     const match = fileName.match(fileNamePattern);
     if (!match) return null;
     return formatValidIsoDate(2000 + Number(match[3]), Number(match[1]), Number(match[2]));

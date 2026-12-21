@@ -604,7 +604,7 @@ describe("frax balance-sheet fetch boundary", () => {
       rpc?: Record<string, bigint | number | string | null>,
       extra?: Partial<Parameters<typeof runAdapter>[2]>,
     ) => runAdapter("frax-balance-sheet", "frax-frax", {
-      network: { chains: { "polygon-zkevm": ZKEVM_URL }, json: { [BALANCE_SHEET_ENDPOINT]: payload }, ...(rpc ? { rpc } : {}) },
+      network: { chains: { "polygon-zkevm": [ZKEVM_URL, "https://polygon-zkevm.drpc.org"] }, json: { [BALANCE_SHEET_ENDPOINT]: payload }, ...(rpc ? { rpc } : {}) },
       nowSec: NOW, validate: false, ...extra,
     });
 

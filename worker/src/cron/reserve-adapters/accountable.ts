@@ -1,5 +1,3 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { isRecord } from "@shared/lib/type-guards";
 import { AccountableDashboardResponseSchema, type AccountableDashboardResponse, type AccountableParams } from "./accountable-types";
@@ -8,7 +6,7 @@ import { APYX_SOURCE_PROFILE } from "./accountable-reconcile";
 import { adaptUsdDashboard } from "./accountable-usd";
 import { fetchJsonAdapterInput } from "./helpers";
 import { buildBrowserHeaders } from "./request";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 
 /** The Unitas dashboard API answers its own dashboard origin; non-browser egress can get a non-ok envelope. */
 const UNITAS_XGLD_REQUEST_PROFILE = {
@@ -52,12 +50,7 @@ export function adaptAccountableDashboard(
     : adaptUsdDashboard(payload.data, reserves, params, coinId);
 }
 
-export async function fetchAccountableReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchAccountableReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams("accountable", config.params);
   let responseContext = "";
   const rawPayload = await fetchJsonAdapterInput<unknown>(
@@ -97,4 +90,4 @@ export async function fetchAccountableReserves(
     throw new Error(`Accountable dashboard returned an invalid response: failed schema validation (${parsed.error.issues[0]?.message})${responseContext}`);
   }
   return adaptAccountableDashboard(parsed.data, params, coin.id, responseContext);
-}
+};

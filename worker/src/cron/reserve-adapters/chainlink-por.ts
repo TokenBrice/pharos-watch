@@ -1,8 +1,8 @@
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiabilityRatioUnavailableReason, LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiabilityRatioUnavailableReason, LiveReserveWarning } from "@shared/types/live-reserves";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import { chainlinkFeedCalls, parseChainlinkFeed } from "./chainlink-feed";
 import {
   aggregateMultichainErc20Supply,
@@ -182,12 +182,7 @@ export function adaptChainlinkPorResponse(
   };
 }
 
-export async function fetchChainlinkPorReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchChainlinkPorReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "chainlink-por");
   const parsedParams = parseLiveReserveAdapterParams("chainlink-por", config.params);
   const params: ChainlinkPorParams = {
@@ -251,4 +246,4 @@ export async function fetchChainlinkPorReserves(
       });
 
   return adaptChainlinkPorResponse({ reserves: answer, decimals, roundId, updatedAt }, params, supplyAggregate);
-}
+};

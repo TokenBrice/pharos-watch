@@ -827,6 +827,7 @@ afterEach(() => {
 
 describe("Agora reviewed October examination", () => {
   it("parses Fern dates across report naming conventions", () => {
+    expect(agoraProfile.isReportCandidate("/Agora%20Dollar%20Reserve%20Report.pdf", "100% backed")).toBe(true);
     const date = agoraProfile.reportDateFromCandidate!;
     expect(date("https://x/2026%20Jul%20-%20Agora%20Dollar%20Reserve%20Report.pdf", "2026 Jul - Agora Dollar Reserve Report")).toBe("2026-07-31");
     expect(date("https://x/2026%20Jun%20-%20Agora%20Dollar%20Reserve%20Report.pdf", "")).toBe("2026-06-30");

@@ -1,13 +1,11 @@
 import { ratioToNumber } from "../../lib/authoritative-price-sources/helpers";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { programAddress, publicKeyBytes } from "../dex-liquidity/solana/program-address";
 import { buildCoverageShortfallWarnings, notApplicableFreshnessMetadata, reserveInfoWarning } from "./helpers";
 import { fetchSolanaAccountsWithPrograms } from "./solana";
 import { readSolanaMint, scaledSolanaRawAmount, solanaPublicKey, SOLANA_TOKEN_PROGRAM, SOLANA_TOKEN_2022_PROGRAM } from "../../lib/solana-observation";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 
 const LOADER = "BPFLoaderUpgradeab1e11111111111111111111111";
 const M_MINT = "mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH";
@@ -35,7 +33,7 @@ export function decodeM0SolanaGlobal(data: Uint8Array) {
   return { wrapperMint, underlyingMint, authorities };
 }
 
-export async function fetchM0SolanaWrapperReserves(coin: ReserveAdapterCoin, config: LiveReservesConfig, signal: AbortSignal, ctx?: AdapterContext): Promise<AdapterResult> {
+export const fetchM0SolanaWrapperReserves: AdapterFn = async (coin, config, signal, ctx) => {
   if (config.inputs.primary.kind !== "onchain-solana") throw new Error("m0-solana-wrapper requires onchain-solana input");
   const p = parseLiveReserveAdapterParams("m0-solana-wrapper", config.params);
   if (p.underlyingMint !== M_MINT) throw new Error("M0 Solana underlying mint is not the reviewed native M identity");
@@ -89,4 +87,4 @@ export async function fetchM0SolanaWrapperReserves(coin: ReserveAdapterCoin, con
       unknownExposurePct: 0,
     },
   };
-}
+};

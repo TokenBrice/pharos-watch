@@ -1,8 +1,6 @@
 import { z } from "zod";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   fetchJsonWithRetry,
   requireJsonInput,
@@ -255,14 +253,9 @@ export function adaptAvantReserves(payload: AvantPayload): AdapterResult {
   };
 }
 
-export async function fetchAvantReservesApiReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchAvantReservesApiReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, ADAPTER_KEY);
   parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const payload = await fetchJsonWithRetry<unknown>(input.url, signal, REQUEST_TIMEOUT_MS, ctx);
   return adaptAvantReserves(AvantPayloadSchema.parse(payload));
-}
+};

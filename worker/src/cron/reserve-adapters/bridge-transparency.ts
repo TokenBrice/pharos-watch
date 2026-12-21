@@ -1,10 +1,9 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { canonicalizeDecimal } from "@shared/lib/protocol-api-sources/decimal";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   computeUnknownExposurePct,
   decimalNumberFromBigInt,
@@ -327,12 +326,7 @@ export function adaptBridgeTransparency(
   };
 }
 
-export async function fetchBridgeTransparencyReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchBridgeTransparencyReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams("bridge-transparency", config.params);
   const input = requireJsonInputFromConfig(config, ADAPTER_KEY);
   const pathSegment = new URL(input.url).pathname.replace(/\/+$/, "").split("/").pop();
@@ -347,4 +341,4 @@ export async function fetchBridgeTransparencyReserves(
   return adaptBridgeTransparency(payload.data, params.slug, {
     maxUnattributedResidualShare: params.maxUnattributedResidualShare,
   });
-}
+};

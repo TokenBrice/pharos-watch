@@ -53,6 +53,7 @@ function capNetwork(options: {
   const available = byAddress(options.available ?? {});
   const decimals = byAddress(options.decimals ?? {});
   const rpc: Record<string, AdapterRpcValue> = {
+    [`${CAP_VAULT}:decimals()`]: 18n,
     [`${CAP_VAULT}:0x71a97305`]: encodeAddressArray(assets),
     [`${CAP_VAULT}:0x18160ddd`]: 100n * 10n ** 18n,
     [`${CAP_VAULT}:0x9782e821`]: (call: { data: string }) =>
@@ -340,6 +341,10 @@ describe("fetchCapVaultReserves", () => {
     const network = installAdapterNetwork(capNetwork());
     await expect(runCap(network, { coin: { contracts: [] } })).rejects.toThrow(/could not find a ethereum contract/);
     expect(network.rpcCalls).toEqual([]);
+
+    const spec = capNetwork();
+    await expect(runCap({ ...spec, rpc: { ...spec.rpc, [`${CAP_VAULT}:decimals()`]: 6n } }))
+      .rejects.toThrow("share decimals");
   });
 
   it("fails closed when assets() returns an empty array", async () => {

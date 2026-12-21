@@ -16,7 +16,7 @@ import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-f
 import { adaptYouvesTezosState, type YouvesTezosState } from "../youves-tezos";
 import { fetchTzktBigmapKeys } from "../tzkt";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import { createAdapterIoLimiter } from "../concurrency";
+import { createAdapterIoLimiter } from "../../../lib/reserve-observation/concurrency";
 import type { AdapterContext } from "../types";
 import { fetchHiveHbdProtocolSupply } from "../hive-hbd-protocol";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";

@@ -1,3 +1,4 @@
+import { decodeUrlish } from "./html";
 import { usdaAssuranceParamsSchema } from "@shared/types/live-reserve-adapter-declarations";
 import { fetchIndependentAssuranceReserves } from "./independent-assurance";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
@@ -13,7 +14,7 @@ export const USDA_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
   deduplicateByUrl: () => true,
   isReportCandidate: (href, text) => /USDA|proof-of-reserves/i.test(`${href} ${text}`),
   reportDateFromCandidate: (href) => {
-    const date = decodeURIComponent(new URL(href).pathname).match(/\/proof-of-reserves\/(20\d{2})\/[^/]+_Anzens_USDA Proof of Reserves_\1-(0[1-9]|1[0-2])\.pdf$/);
+    const date = decodeUrlish(new URL(href).pathname).match(/\/proof-of-reserves\/(20\d{2})\/[^/]+_Anzens_USDA Proof of Reserves_\1-(0[1-9]|1[0-2])\.pdf$/);
     if (!date) return null;
     const year = Number(date[1]), month = Number(date[2]);
     return formatValidIsoDate(year, month, lastDayOfMonth(year, month)!);

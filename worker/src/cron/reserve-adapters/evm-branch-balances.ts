@@ -1,14 +1,15 @@
+import { bindAdapterCalls } from "./onchain";
 import { mapWithConcurrency } from "../../lib/concurrency";
-import { pinnedBlockPlan, readObservationBlockHeader } from "./evm-observation-plan";
+import { pinnedBlockPlan, readObservationBlockHeader } from "../../lib/reserve-observation/evm-observation-plan";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { MATERIAL_UNKNOWN_EXPOSURE_PCT } from "@shared/types/live-reserve-adapter-policy";
-import { createAdapterIoLimiter } from "./concurrency";
+import { createAdapterIoLimiter } from "../../lib/reserve-observation/concurrency";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { DECIMALS_SELECTOR, encodeAddressCallData, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import {
   buildCoverageShortfallWarnings,
   buildRedemptionSnapshotMetadata,
@@ -97,12 +98,7 @@ async function readDeploymentSupplies(
   return { byChain, total };
 }
 
-export async function fetchEvmBranchBalancesReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = readBranchBalanceParams(config, ADAPTER_KEY);
   // A deployment-local totalSupply is opt-in. Other branch adapters keep
@@ -111,9 +107,7 @@ export async function fetchEvmBranchBalancesReserves(
   const attemptCtx = { ...ctx, ioLimiter: ctx?.ioLimiter ?? createAdapterIoLimiter(2) };
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx: attemptCtx, requireHash: !!plume, ...params });
   ctx = plan.ctx;
-  const onchain = makeOnchainCallers(input, {
-    signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx);
   if (params.priceOracle && params.branches.some((branch) =>
     (branch.chain ?? branch.token.chain) !== input.chain || branch.priceUsd != null
   )) {
@@ -373,4 +367,4 @@ export async function fetchEvmBranchBalancesReserves(
   return commonWarnings.length > 0
     ? { ...result, warnings: [...(result.warnings ?? []), ...commonWarnings] }
     : result;
-}
+};

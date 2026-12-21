@@ -22,7 +22,7 @@ import {
 import {
   buildExecutableRedemptionCapacityTelemetry, projectErc4626RedemptionMetadata, projectErc4626RedemptionTelemetry,
 } from "../erc4626-redemption-capacity";
-import { EIP1967_IMPLEMENTATION_SLOT } from "../onchain-identity";
+import { EIP1967_IMPLEMENTATION_SLOT } from "../../../lib/reserve-observation/onchain-identity";
 import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { erc20Abi, erc4626Abi } from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-abis";
@@ -31,7 +31,7 @@ import { EARN_PROTOCOL_CONFIG_ABI, EARN_VALIDATOR_ABI, EARN_VAULT_ABI } from "..
 import { NOON_SUSN_VAULT_ABI, NOON_SUSN_WITHDRAWAL_HANDLER_ABI } from "../../../lib/redemption-backstop-capacity/observers/noon-susn-observer";
 import lidoPin from "./fixtures/lido-earnusd-pinned-state.json";
 import { EvmCodeIdentityError } from "../../../lib/evm-code-identity-error";
-import { uint256Observation } from "../evm-observation-plan";
+import { uint256Observation } from "../../../lib/reserve-observation/evm-observation-plan";
 import type { AdapterContext } from "../types";
 import { expectRecentPinRouting } from "../../../test-helpers/recent-pin-routing";
 import { observeMonetrixRedeemRequest } from "../../../lib/redemption-backstop-capacity/observers/monetrix-funded-queue-observer";

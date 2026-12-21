@@ -1,8 +1,7 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   fetchJsonWithRetry,
   normalizeSlices,
@@ -301,12 +300,7 @@ export function adaptFlyingTulipFtUsd(payload: FlyingTulipPayload): AdapterResul
   };
 }
 
-export async function fetchFlyingTulipFtUsdReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchFlyingTulipFtUsdReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, "flying-tulip-ftusd");
   const rawPayload = await fetchJsonWithRetry<unknown>(input.url, signal, 10_000, ctx);
   const parsed = FlyingTulipPayloadSchema.safeParse(rawPayload);
@@ -315,4 +309,4 @@ export async function fetchFlyingTulipFtUsdReserves(
     throw new Error(`flying-tulip-ftusd dashboard payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
   }
   return adaptFlyingTulipFtUsd(parsed.data);
-}
+};

@@ -1,16 +1,15 @@
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   notApplicableFreshnessMetadata,
-  requireRecord as requireObject,
+  requireRecord,
   reserveDegradedWarning,
   reserveInfoWarning,
 } from "./helpers";
 import { fetchJsonPostWithRetry } from "./request";
-import { createAdapterIoLimiter, RESERVE_ADAPTER_MAX_PARALLEL_IO } from "./concurrency";
+import { createAdapterIoLimiter, RESERVE_ADAPTER_MAX_PARALLEL_IO } from "../../lib/reserve-observation/concurrency";
 import { mapWithConcurrency } from "../../lib/concurrency";
 
 const ADAPTER_KEY = "hive-hbd-protocol";
@@ -93,10 +92,6 @@ interface JsonRpcRequest {
 }
 
 
-function requireRecord(value: unknown, label: string): Record<string, unknown> {
-  return requireObject(value, `${ADAPTER_KEY}: ${label} payload is malformed`);
-}
-
 function requireString(value: unknown, label: string): string {
   if (typeof value !== "string" || value.trim() === "") {
     throw new Error(`${ADAPTER_KEY}: ${label} payload is malformed`);
@@ -141,7 +136,7 @@ function parseHeadTime(value: unknown, label: string): { raw: string; timestamp:
 }
 
 function parseDynamicGlobalProperties(value: unknown): DynamicGlobalProperties {
-  const payload = requireRecord(value, "get_dynamic_global_properties");
+  const payload = requireRecord(value, `${ADAPTER_KEY}: get_dynamic_global_properties payload is malformed`);
   const headBlockNumber = requireSafeInteger(payload.head_block_number, "head_block_number");
   const headBlockId = requireString(payload.head_block_id, "head_block_id");
   if (!/^[0-9a-f]{40}$/i.test(headBlockId)) {
@@ -190,8 +185,8 @@ function parseDynamicGlobalProperties(value: unknown): DynamicGlobalProperties {
 }
 
 function parseFeed(value: unknown): HiveFeed {
-  const payload = requireRecord(value, "get_feed_history");
-  const median = requireRecord(payload.current_median_history, "current_median_history");
+  const payload = requireRecord(value, `${ADAPTER_KEY}: get_feed_history payload is malformed`);
+  const median = requireRecord(payload.current_median_history, `${ADAPTER_KEY}: current_median_history payload is malformed`);
   return {
     base: parseHiveAsset(median.base, "HBD", "current_median_history.base"),
     quote: parseHiveAsset(median.quote, "HIVE", "current_median_history.quote"),
@@ -202,7 +197,7 @@ function parseTreasuryAccount(value: unknown, accountName: string): { hbd: HiveA
   if (!Array.isArray(value) || value.length !== 1) {
     throw new Error(`${ADAPTER_KEY}: get_accounts payload is malformed`);
   }
-  const account = requireRecord(value[0], "get_accounts account");
+  const account = requireRecord(value[0], `${ADAPTER_KEY}: get_accounts account payload is malformed`);
   if (account.name !== accountName) {
     throw new Error(`${ADAPTER_KEY}: treasury account identity mismatch`);
   }
@@ -213,7 +208,7 @@ function parseTreasuryAccount(value: unknown, accountName: string): { hbd: HiveA
 }
 
 function requireRpcResult(payload: unknown, id: number, label: string): unknown {
-  const response = requireRecord(payload, label);
+  const response = requireRecord(payload, `${ADAPTER_KEY}: ${label} payload is malformed`);
   if (response.jsonrpc !== "2.0" || response.id !== id || response.error != null || !("result" in response)) {
     throw new Error(`${ADAPTER_KEY}: ${label} JSON-RPC response is malformed`);
   }
@@ -226,7 +221,7 @@ function requireBatchResults(payload: unknown): Map<number, unknown> {
   }
   const results = new Map<number, unknown>();
   for (const item of payload) {
-    const response = requireRecord(item, "material JSON-RPC batch");
+    const response = requireRecord(item, `${ADAPTER_KEY}: material JSON-RPC batch payload is malformed`);
     const id = response.id;
     if (
       response.jsonrpc !== "2.0"
@@ -625,11 +620,6 @@ export async function fetchHiveHbdProtocolSupply(
   return { supply: milliunits / 1_000, observedAt: primary.dgp.headTimestamp };
 }
 
-export async function fetchHiveHbdProtocolReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchHiveHbdProtocolReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   return adaptHiveHbdProtocolSnapshots(await fetchHiveHbdProtocolState(config, signal, ctx));
-}
+};

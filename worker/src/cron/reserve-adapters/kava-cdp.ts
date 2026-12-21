@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import {
@@ -22,7 +21,7 @@ import {
   validateKavaBlockHeader,
   type KavaBlockPayload,
 } from "../../lib/kava-lcd";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 
 const ADAPTER_KEY = "kava-cdp";
 // Leave room for finalization inside the normal 20s adapter attempt.
@@ -396,12 +395,7 @@ async function fetchKavaCdpReservesFromInput(
   return adaptKavaCdpState({ collateral, principal, params, prices, supply, block, nowSec });
 }
 
-export async function fetchKavaCdpReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchKavaCdpReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, ADAPTER_KEY);
   const candidateUrls = [
     input.url,
@@ -431,4 +425,4 @@ export async function fetchKavaCdpReserves(
   } finally {
     deadline.dispose();
   }
-}
+};

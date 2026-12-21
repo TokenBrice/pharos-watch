@@ -1,12 +1,11 @@
 import { z } from "zod";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { decodeNonZeroAddressWord } from "../../lib/evm-abi-codec";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import { parseFiniteNumber } from "./strict-amount";
 import { rethrowIfAborted } from "../../lib/abort";
 import { getPublicRpcUrl, getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
@@ -20,7 +19,7 @@ import {
   verifiedFreshnessMetadata,
   unverifiedFreshnessMetadata,
 } from "./helpers";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 // ---------------------------------------------------------------------------
 // Block Analitica groups API response
@@ -328,12 +327,7 @@ async function fetchSkyLitePsmUsdcCapacity(
 }
 
 
-export async function fetchSkyMakercoreReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchSkyMakercoreReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const rawPayload = await fetchJsonAdapterInput<unknown>(config, "sky-makercore", signal, 15_000, ctx);
   const parsed = BlockAnaliticaGroupsResponseSchema.safeParse(rawPayload);
   if (!parsed.success) {
@@ -487,4 +481,4 @@ export async function fetchSkyMakercoreReserves(
     },
     ...(warnings.length > 0 ? { warnings } : {}),
   };
-}
+};

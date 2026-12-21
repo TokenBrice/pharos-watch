@@ -1,10 +1,8 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { fetchEvmStorageAtBlock } from "../../lib/evm-rpc";
 import { encodeBalanceOfCallData, DECIMALS_SELECTOR, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import { decodeAbiWordAt, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { runAdapterIo } from "./concurrency";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import {
   addressObservation,
   boolObservation,
@@ -12,11 +10,11 @@ import {
   executeEvmObservationPlan,
   pinnedBlockPlan,
   uint256Observation,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import { decimalNumberFromBigInt, fetchOnchainMulticall3, requireOnchainInput, verifiedFreshnessMetadata } from "./helpers";
-import { EIP1967_IMPLEMENTATION_SLOT } from "./onchain-identity";
+import { EIP1967_IMPLEMENTATION_SLOT } from "../../lib/reserve-observation/onchain-identity";
 import { collateralizationRatioFromTokenAmounts, ratioFromRaw } from "./slice-math";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import { reserveDegradedWarning, reserveInfoWarning } from "./warnings";
 
 const ADAPTER_KEY = "forest-road-reserve-manager";
@@ -87,12 +85,7 @@ const STATE_FIELDS = [
     uint256Observation({ label: "actualUSDC", contract: USDC, data: encodeBalanceOfCallData(MANAGER) }),
   ] as const;
 
-export async function fetchForestRoadReserveManagerReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchForestRoadReserveManagerReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const contracts = coin.contracts;
   if (coin.id !== "usdfr-forest-road" || input.chain !== "ethereum" || contracts?.length !== 1 ||
@@ -207,4 +200,4 @@ export async function fetchForestRoadReserveManagerReserves(
       },
     },
   };
-}
+};

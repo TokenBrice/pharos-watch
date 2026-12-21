@@ -1,7 +1,6 @@
 import { z } from "zod";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
@@ -9,13 +8,13 @@ import { fetchEvmBlockHeader } from "../../lib/evm-rpc";
 import { encodeBalanceOfCallData, DECIMALS_SELECTOR } from "../../lib/evm-selectors";
 import { rethrowIfAborted } from "../../lib/abort";
 import type { BackingAndSupplyPayload } from "./custody-inventory";
-import { runAdapterIo } from "./concurrency";
-import { normalizeEvmAddress } from "./evm";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
+import { normalizeEvmAddress } from "../../lib/reserve-observation/evm";
 import {
   executeEvmObservationPlan,
   pinnedBlockPlan,
   uint256Observation,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import {
   decimalNumberFromBigInt,
   fetchJsonWithRetry,
@@ -24,7 +23,7 @@ import {
   slicesFromValues,
   verifiedFreshnessMetadata,
 } from "./helpers";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext } from "./types";
 import { reserveDegradedWarning } from "./warnings";
 
 const ADAPTER_KEY = "megausd-custody-onchain";
@@ -288,12 +287,7 @@ async function discoverRoster(
     : { status: "drift", reason, sourceTimestamp: Number.isFinite(sourceTimestamp) ? sourceTimestamp : null };
 }
 
-export async function fetchMegausdCustodyOnchainReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchMegausdCustodyOnchainReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const roster = readReviewedRoster(config.params);
   const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
   const rosterAgeSec = assertRosterFresh(roster, nowSec);
@@ -461,4 +455,4 @@ export async function fetchMegausdCustodyOnchainReserves(
       },
     },
   };
-}
+};

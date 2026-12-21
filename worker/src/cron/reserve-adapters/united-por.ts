@@ -1,9 +1,8 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   buildCoverageShortfallWarnings,
   fetchJsonWithRetry,
@@ -149,12 +148,7 @@ export function adaptUnitedPorPayload(
   };
 }
 
-export async function fetchUnitedPorReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchUnitedPorReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, "united-por");
   const params = parseLiveReserveAdapterParams("united-por", config.params);
   const parsed = UnitedPorPayloadSchema.safeParse(
@@ -165,4 +159,4 @@ export async function fetchUnitedPorReserves(
     throw new Error(`united-por payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
   }
   return adaptUnitedPorPayload(parsed.data, params.slice);
-}
+};

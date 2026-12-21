@@ -1,3 +1,4 @@
+import { decodeUrlish } from "./html";
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { decodeHtmlEntities } from "./helpers";
@@ -18,7 +19,7 @@ const ARCHIVE_YEAR = /\b(?:19|20)\d{2}\b/;
 const ARCHIVE_SECTION_HEADING = /<div\b[^>]*\bclass="[^"]*\btext-heading2\b[^"]*"[^>]*>\s*((?:19|20)\d{2})\s*<\/div>/gi;
 
 function rlusdReportDate(href: string, text: string): string | null {
-  const filename = (decodeHtmlEntities(decodeURIComponent(href)).split("/").pop() ?? "").replace(/_/g, " ");
+  const filename = (decodeHtmlEntities(decodeUrlish(href)).split("/").pop() ?? "").replace(/_/g, " ");
   const reviewed = getIndependentAssuranceManifest("RLUSD");
   const isReviewedUrl = new URL(href).href === new URL(reviewed.reportUrl).href;
   const fullDate = filename.match(FILENAME_MONTH_DAY_YEAR);
@@ -93,7 +94,7 @@ export const RLUSD_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
       issuerOrObligor: "U.S. regulated financial institutions", riskFactors: ["counterparty", "custody", "concentration"], liquidityHorizon: "immediate",
     },
   },
-  isReportCandidate: (href) => /RLUSD/i.test(decodeURIComponent(href)) && /(?:Reserves?|Attestation)[ _]Reports?/i.test(decodeURIComponent(href)),
+  isReportCandidate: (href) => /RLUSD/i.test(decodeUrlish(href)) && /(?:Reserves?|Attestation)[ _]Reports?/i.test(decodeUrlish(href)),
   reportDateFromCandidate: rlusdReportDate,
   // Candidate-scoped dating: only this profile publishes the verified reviewed
   // artifact when a non-reviewed index entry cannot be dated; the engine then

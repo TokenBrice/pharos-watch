@@ -2,8 +2,6 @@ import { mapWithConcurrency } from "../../lib/concurrency";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { decodeAbiParameters } from "viem/utils";
 import { encodeAddressCallData, encodeUint256, BALANCE_OF_SELECTOR } from "../../lib/evm-selectors";
 import {
@@ -16,9 +14,9 @@ import {
   slicesFromValues,
   valueUsdFromBigIntPrice,
 } from "./helpers";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext } from "./types";
 import { decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { addressObservation, customObservation, executeEvmObservationPlan, pinnedBlockPlan } from "./evm-observation-plan";
+import { addressObservation, customObservation, executeEvmObservationPlan, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 const ADAPTER_KEY = "parallelizer-balances";
 const SELECTORS = {
@@ -300,12 +298,7 @@ async function readDeployment(
   return { observations, observedBlock: plan.observedBlock, paused, redemptionFeeBps };
 }
 
-export async function fetchParallelizerBalancesReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchParallelizerBalancesReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const primaryInput = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const deployments = await mapWithConcurrency(
@@ -432,4 +425,4 @@ export async function fetchParallelizerBalancesReserves(
       }),
     },
   };
-}
+};

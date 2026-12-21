@@ -1,10 +1,5 @@
 import { z } from "zod";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type {
-  LiveReserveRedemptionTelemetry,
-  LiveReservesConfig,
-  LiveReserveWarning,
-} from "@shared/types/live-reserves";
+import type { LiveReserveRedemptionTelemetry, LiveReserveWarning } from "@shared/types/live-reserves";
 import { encodeAddress, encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import { rethrowIfAborted } from "../../lib/abort";
 import { isEthenaStatusClockAdmissible } from "../../lib/live-reserves/source-clocks";
@@ -12,7 +7,7 @@ import { getPublicRpcUrl, getSecondaryFallbackRpcUrl } from "../../lib/public-rp
 import { ETHENA_PROTOCOL_API_URLS } from "@shared/lib/protocol-api-sources/ethena";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { redactProviderUrls } from "../../lib/safe-error-message";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   decodeAbiWordAt,
   decodeNonZeroAddressWord,
@@ -444,12 +439,7 @@ async function fetchEthenaRedemptionTelemetry(
   }
 }
 
-export async function fetchEthenaReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchEthenaReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const primaryInput = requireJsonInputFromConfig(config, "ethena");
   const rawPayload = await fetchJsonWithRetry<unknown>(
     primaryInput.url,
@@ -517,4 +507,4 @@ export async function fetchEthenaReserves(
       ...(redemption ? buildRedemptionSnapshotMetadata(redemption) : {}),
     },
   };
-}
+};

@@ -1,10 +1,8 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import {
   parseLiveReserveAdapterParams,
 } from "@shared/lib/live-reserve-adapters";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import { notApplicableFreshnessMetadata, probeTrackedTokenSupply } from "./helpers";
 
 /**
@@ -13,12 +11,7 @@ import { notApplicableFreshnessMetadata, probeTrackedTokenSupply } from "./helpe
  * reserve visibility for coins that lack a dedicated transparency API but
  * have well-researched curated reserve breakdowns.
  */
-export async function fetchCuratedValidatedReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchCuratedValidatedReserves: AdapterFn = async (coin, config, signal, ctx) => {
   if (!coin.reserves || coin.reserves.length === 0) {
     throw new Error("curated-validated adapter requires coin.reserves to be defined and non-empty");
   }
@@ -46,4 +39,4 @@ export async function fetchCuratedValidatedReserves(
       },
     },
   };
-}
+};

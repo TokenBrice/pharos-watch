@@ -1,9 +1,8 @@
 import { z } from "zod";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import type { LiveReserveSnapshotMetadata, LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveSnapshotMetadata, LiveReserveWarning } from "@shared/types/live-reserves";
 import { CANONICAL_ETH_RESERVE_RISK, getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import type { Abi } from "abitype";
@@ -12,9 +11,9 @@ import { throwIfAborted } from "../../lib/abort";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
 import { getPublicRpcUrl, getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
-import type { AdapterContext, AdapterResult } from "./types";
-import { executeEvmObservationPlan, rawObservation } from "./evm-observation-plan";
-import { runAdapterIo } from "./concurrency";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
+import { executeEvmObservationPlan, rawObservation } from "../../lib/reserve-observation/evm-observation-plan";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import {
   fetchDefiLlamaPrices,
   fetchJsonWithRetry,
@@ -29,7 +28,7 @@ import {
   valueUsdFromBigIntPrice,
 } from "./helpers";
 import type { OnchainMulticall3Call } from "./helpers";
-import { validateDecimals, worseRisk } from "./slice-math";
+import { safeInt256ToNumber, validateDecimals, worseRisk } from "./slice-math";
 
 // The adapter's own completeness gate turns renamed, missing or stringified
 // collateral amounts into a fatal `curve-markets-incomplete` warning, so the
@@ -365,14 +364,6 @@ function requireCrvUsdMulticallResult(
   return data;
 }
 
-function safeInt256ToNumber(value: bigint, label: string): number {
-  const asNumber = Number(value);
-  if (!Number.isSafeInteger(asNumber)) {
-    throw new Error(`crvUSD ${label} out of safe integer range: ${value.toString()}`);
-  }
-  return asNumber;
-}
-
 function validateOnchainMarketCount(raw: bigint, label: string, maxCount: number): number {
   const marketCount = Number(raw);
   if (!Number.isSafeInteger(marketCount) || marketCount < 0 || marketCount > maxCount) {
@@ -512,7 +503,7 @@ async function fetchLlammaMarketDescriptors(
         functionName: "min_band",
         data: requireCrvUsdMulticallResult(metadataResults, `${market.marketId}:min_band`, "LLAMMA metadata"),
       }) as bigint,
-      `market ${market.marketId} min_band`,
+      `crvUSD market ${market.marketId} min_band`,
     );
     const maxBand = safeInt256ToNumber(
       decodeFunctionResult({
@@ -520,7 +511,7 @@ async function fetchLlammaMarketDescriptors(
         functionName: "max_band",
         data: requireCrvUsdMulticallResult(metadataResults, `${market.marketId}:max_band`, "LLAMMA metadata"),
       }) as bigint,
-      `market ${market.marketId} max_band`,
+      `crvUSD market ${market.marketId} max_band`,
     );
     const activeBand = safeInt256ToNumber(
       decodeFunctionResult({
@@ -528,7 +519,7 @@ async function fetchLlammaMarketDescriptors(
         functionName: "active_band",
         data: requireCrvUsdMulticallResult(metadataResults, `${market.marketId}:active_band`, "LLAMMA metadata"),
       }) as bigint,
-      `market ${market.marketId} active_band`,
+      `crvUSD market ${market.marketId} active_band`,
     );
     if (maxBand < minBand) return null;
     validateLlammaBandCount(minBand, maxBand, market.marketId);
@@ -996,12 +987,7 @@ export function adaptCrvUsdOnchain(
   );
 }
 
-export async function fetchCrvUsdReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchCrvUsdReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const plan = await pinnedBlockPlan({
     chain: ETHEREUM_CHAIN, signal, ctx,
     rpcUrl: ETHEREUM_RPC_URLS[0], fallbackRpcUrl: ETHEREUM_RPC_URLS[1],
@@ -1032,4 +1018,4 @@ export async function fetchCrvUsdReserves(
   }
   const result = adaptCrvUsd(parsedPayload.data, yieldBasis);
   return { ...result, metadata: { ...result.metadata, observedBlock: plan.observedBlock } };
-}
+};

@@ -9,10 +9,9 @@ import {
   type MoveFungibleAssetSupplyReadOptions,
 } from "../../lib/native-token-supply";
 import { fetchErc20TotalSupply } from "./onchain";
-import { requireOnchainInput } from "./input-guards";
-import { resolveCoinContractAddress } from "./evm";
+import { isOnchainEvmInput, requireOnchainInput } from "./input-guards";
+import { resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 
-type EvmInput = Extract<LiveReserveInput, { kind: "onchain-evm" }>;
 type SolanaInput = Extract<LiveReserveInput, { kind: "onchain-solana" }>;
 
 export async function fetchMoveFungibleAssetSupply(
@@ -43,10 +42,6 @@ export async function fetchSolanaTokenSupply(
   fallbackRpcUrl?: string,
 ) {
   return observeSolanaTokenSupply(mintAddress, signal, createAdapterChainObservationContext(ctx), rpcUrl, fallbackRpcUrl);
-}
-
-function isOnchainEvmInput(input: LiveReserveInput): input is EvmInput {
-  return input.kind === "onchain-evm";
 }
 
 function isOnchainSolanaInput(input: LiveReserveInput): input is SolanaInput {

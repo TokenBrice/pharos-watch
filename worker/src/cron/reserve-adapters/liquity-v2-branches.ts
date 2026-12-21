@@ -1,7 +1,6 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { decodeAbiParameters } from "viem/utils";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import type {
   LiveReserveSnapshotMetadata,
@@ -16,15 +15,15 @@ import {
 } from "../../lib/evm-selectors";
 import { rethrowIfAborted } from "../../lib/abort";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import type { AdapterContext, AdapterResult } from "./types";
-import { executeEvmObservationPlan, rawObservation } from "./evm-observation-plan";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
+import { executeEvmObservationPlan, rawObservation } from "../../lib/reserve-observation/evm-observation-plan";
 import { defillamaAssetKey } from "./defillama";
 import { ERC4626_ASSET_SELECTOR, ERC4626_TOTAL_ASSETS_SELECTOR } from "./erc4626";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
   fetchOnchainMulticall3,
-  makeOnchainCallers,
+  bindAdapterCalls,
   type OnchainMulticall3Call,
   type OnchainCallers,
   requireOnchainInput,
@@ -777,12 +776,7 @@ export function buildLiquityV2Warnings(
   ];
 }
 
-export async function fetchLiquityV2BranchReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchLiquityV2BranchReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = readParams(config);
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, ...params });
@@ -791,13 +785,7 @@ export async function fetchLiquityV2BranchReserves(
   const shutdownSelector = params.shutdownSelector ?? DEFAULT_SHUTDOWN_SELECTOR;
   const debtDecimals = params.debtDecimals ?? DEFAULT_DEBT_DECIMALS;
   const timeoutMs = 12_000;
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-    timeoutMs,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx, timeoutMs);
 
   const branchState = await fetchLiquityV2BranchState(
     input,
@@ -881,4 +869,4 @@ export async function fetchLiquityV2BranchReserves(
   return warnings.length > 0
     ? { ...result, warnings: [...(result.warnings ?? []), ...warnings] }
     : result;
-}
+};

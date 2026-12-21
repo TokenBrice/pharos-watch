@@ -1,8 +1,7 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
+import { decodedAnchorLabel, decodeUrlish } from "./html";
 import { ReserveSliceSchema } from "@shared/types/reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   collectPdfAnchors,
   decodeHtmlEntities,
@@ -60,23 +59,8 @@ interface PdfLinkCandidate {
   date: ReportDateCandidate | null;
 }
 
-function decodeUrlish(value: string): string {
-  // Webflow may encode an already encoded upload filename. Decode only the
-  // text used for classification/date discovery; preserve the exact href.
-  for (let pass = 0; pass < 2; pass++) {
-    try {
-      const decoded = decodeURIComponent(value);
-      if (decoded === value) break;
-      value = decoded;
-    } catch {
-      break;
-    }
-  }
-  return value;
-}
-
 function isAttestationReportLink(href: string, text: string): boolean {
-  const normalized = decodeUrlish(`${href} ${text}`)
+  const normalized = decodedAnchorLabel(href, text)
     .toLowerCase()
     .replace(/[^a-z]+/g, " ")
     .trim();
@@ -376,12 +360,7 @@ export function adaptAttestationPdfIndex(
   };
 }
 
-export async function fetchAttestationPdfIndexReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchAttestationPdfIndexReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   assertReportEvidence(config.adapter, "index-only");
   const input = requireHtmlInput(config.inputs.primary, ADAPTER_NAME);
   const html = await fetchAttestationIndexHtml(input.url, signal, ctx);
@@ -390,4 +369,4 @@ export async function fetchAttestationPdfIndexReserves(
     parseLiveReserveAdapterParams("attestation-pdf-index", config.params),
     { indexUrl: input.url },
   );
-}
+};

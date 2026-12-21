@@ -8,7 +8,7 @@ import { CHAIN_META } from "@shared/types/chain-identity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import usdcSource from "@shared/data/stablecoins/coins/usdc-circle.json";
 import usdcRiskReview from "@shared/data/stablecoins/domains/risk-review/usdc-circle.json";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { addValueToBucket } from "./classification";
 import { rethrowIfAborted } from "../../lib/abort";
 import { finiteDecimalNumberFromBigInt } from "../../lib/bigint";
@@ -33,10 +33,10 @@ import {
   verifiedFreshnessMetadata,
 } from "./helpers";
 import { decodeNonZeroAddressWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { runAdapterIo } from "./concurrency";
-import { normalizeEvmAddress, resolveCoinContractAddress } from "./evm";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
+import { normalizeEvmAddress, resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import { fetchOnchainMulticall3, fetchOnchainUint256 } from "./onchain";
-import { EIP1967_BEACON_SLOT, multicallResultByLabel, runtimeCodeHash } from "./onchain-identity";
+import { EIP1967_BEACON_SLOT, multicallResultByLabel, runtimeCodeHash } from "../../lib/reserve-observation/onchain-identity";
 import { ERC4626_CONVERT_TO_ASSETS_SELECTOR as CONVERT_TO_ASSETS_SELECTOR } from "./erc4626";
 import { getCachedRequest } from "./request";
 
@@ -1046,12 +1046,7 @@ export function adaptMakinaStrategyReserves(
   };
 }
 
-export async function fetchMakinaStrategyReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchMakinaStrategyReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const primary = requireJsonInputFromConfig(config, "makina-strategy");
   const params = readParams(config);
   const [strategy, allocations, redemptionRead] = await Promise.all([
@@ -1068,4 +1063,4 @@ export async function fetchMakinaStrategyReserves(
     redemptionRead.machineAccounting,
     ctx?.nowSec,
   );
-}
+};

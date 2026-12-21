@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getReserveAdapter } from "../index";
 import type * as viemUtils from "viem/utils";
-import { EIP1967_IMPLEMENTATION_SLOT } from "../onchain-identity";
+import { EIP1967_IMPLEMENTATION_SLOT } from "../../../lib/reserve-observation/onchain-identity";
 import {
   expectWarningEffect,
   expectWarnings,

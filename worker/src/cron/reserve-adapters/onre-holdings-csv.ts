@@ -1,3 +1,4 @@
+import { parseDecimalNumber } from "./strict-amount";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
@@ -26,7 +27,7 @@ const TOTAL_AUM_REL_TOLERANCE = 1e-4;
 interface OnReAssetRow {
   name: string;
   amountUsd: number;
-  allocationPct: number;
+  allocationPct: number | null;
 }
 
 export interface OnReSchedule {
@@ -239,8 +240,8 @@ export function parseCsvRows(text: string): string[][] {
 }
 
 function parseAmountUsd(value: string): number {
-  const amount = Number(value.replace(/,/g, ""));
-  if (!Number.isFinite(amount) || amount <= 0) {
+  const amount = parseDecimalNumber(value, { allowGrouped: true });
+  if (amount == null || amount <= 0) {
     throw new Error(`OnRe schedule amount is not a positive finite number: ${JSON.stringify(value)}`);
   }
   return amount;
@@ -249,8 +250,8 @@ function parseAmountUsd(value: string): number {
 function parseAllocationPct(value: string): number | null {
   const trimmed = value.trim();
   if (trimmed === "") return null;
-  const allocation = Number(trimmed);
-  if (!Number.isFinite(allocation) || allocation < 0) {
+  const allocation = parseDecimalNumber(trimmed, { allowGrouped: true });
+  if (allocation == null || allocation < 0) {
     throw new Error(`OnRe schedule allocation is not a non-negative finite number: ${JSON.stringify(value)}`);
   }
   return allocation;
@@ -309,6 +310,7 @@ export function parseOnReSchedule(text: string): OnReSchedule {
       if (row.length < 2 || (row[1] ?? "").trim() === "") {
         throw new Error("OnRe schedule Total row is missing its amount");
       }
+      if (declaredTotalUsd != null) throw new Error("Duplicate OnRe schedule Total row");
       declaredTotalUsd = parseAmountUsd(row[1]!);
       declaredAllocationSumPct = parseAllocationPct(row[2] ?? "");
       continue;
@@ -317,6 +319,7 @@ export function parseOnReSchedule(text: string): OnReSchedule {
       if (row.length < 2 || (row[1] ?? "").trim() === "") {
         throw new Error("OnRe schedule AUM row is missing its amount");
       }
+      if (declaredAumUsd != null) throw new Error("Duplicate OnRe schedule AUM row");
       declaredAumUsd = parseAmountUsd(row[1]!);
       continue;
     }
@@ -326,7 +329,7 @@ export function parseOnReSchedule(text: string): OnReSchedule {
     assetRows.push({
       name,
       amountUsd: parseAmountUsd(row[1]!),
-      allocationPct: parseAllocationPct(row[2] ?? "") ?? 0,
+      allocationPct: parseAllocationPct(row[2] ?? ""),
     });
   }
 
@@ -367,8 +370,11 @@ export function adaptOnReSchedule(schedule: OnReSchedule): AdapterResult {
   }
 
   const warnings: Awaited<AdapterResult>["warnings"] = [];
-  const allocationSum = schedule.assetRows.reduce((sum, row) => sum + row.allocationPct, 0);
-  if (Math.abs(allocationSum - 100) > ALLOCATION_SUM_TOLERANCE_PCT) {
+  const allocationSum = schedule.assetRows.reduce<number | null>((sum, row) =>
+    sum == null || row.allocationPct == null ? null : sum + row.allocationPct, 0);
+  if (allocationSum == null) {
+    warnings.push(reserveDegradedWarning("allocation-sum-unavailable", "OnRe schedule omits an asset allocation percentage."));
+  } else if (Math.abs(allocationSum - 100) > ALLOCATION_SUM_TOLERANCE_PCT) {
     warnings.push(
       reserveDegradedWarning(
         "allocation-sum-drift",

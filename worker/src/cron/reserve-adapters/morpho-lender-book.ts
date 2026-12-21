@@ -31,7 +31,7 @@ import {
 } from "../../lib/evm-rpc";
 import { encodeBalanceOfCallData, encodeUint256 } from "../../lib/evm-selectors";
 import { decodeAbiWordAt, decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { runAdapterIo } from "./concurrency";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import type { AdapterContext } from "./types";
 import { getCachedRequest } from "./request";
 

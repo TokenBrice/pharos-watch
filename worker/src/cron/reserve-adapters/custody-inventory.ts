@@ -1,9 +1,8 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   buildCoverageShortfallWarnings, fetchJsonAdapterInput, parseTimestampLikeToUnixSeconds,
   reserveDegradedWarning, reserveInfoWarning, slicesFromValues, strictAmountParser,
@@ -113,9 +112,7 @@ export function adaptCustodyInventory(key: CustodyProfile["key"], payload: Backi
     },
   };
 }
-export async function fetchCustodyInventoryReserves(
-  _coin: ReserveAdapterCoin, config: LiveReservesConfig, signal: AbortSignal, ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchCustodyInventoryReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const key = config.adapter as CustodyProfile["key"];
   const rawPayload = await fetchJsonAdapterInput<unknown>(config, key, signal, 12_000, ctx);
   const parsed = BackingAndSupplyPayloadSchema.safeParse(rawPayload);
@@ -125,4 +122,4 @@ export async function fetchCustodyInventoryReserves(
     throw new Error(`${key} payload invalid at ${safePath}: ${issue?.message}`);
   }
   return adaptCustodyInventory(key, parsed.data);
-}
+};

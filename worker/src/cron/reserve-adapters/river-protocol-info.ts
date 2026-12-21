@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { encodeUint256 } from "../../lib/evm-selectors";
 import { getPublicRpcUrl } from "../../lib/public-rpc-registry";
 import { rethrowIfAborted } from "../../lib/abort";
@@ -20,7 +20,7 @@ import {
   type OnchainMulticall3Call,
 } from "./helpers";
 import { decodeAbiWordAt, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { executeEvmObservationPlan, pinnedBlockPlan, rawObservation } from "./evm-observation-plan";
+import { executeEvmObservationPlan, pinnedBlockPlan, rawObservation } from "../../lib/reserve-observation/evm-observation-plan";
 
 const RiverTimeseriesPointSchema = z.object({
   chainId: z.number().optional(),
@@ -375,12 +375,7 @@ function buildRiverRedemptionMetadata(
   };
 }
 
-export async function fetchRiverProtocolInfoReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchRiverProtocolInfoReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const [rawPayload, probe] = await Promise.all([
     fetchJsonAdapterInput<unknown>(config, "river-protocol-info", signal, 12_000, ctx),
     probeRiverRedemption(coin, signal, ctx),
@@ -428,4 +423,4 @@ export async function fetchRiverProtocolInfoReserves(
       },
     },
   };
-}
+};

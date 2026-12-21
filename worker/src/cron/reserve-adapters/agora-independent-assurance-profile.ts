@@ -1,3 +1,4 @@
+import { decodedAnchorLabel } from "./html";
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
@@ -8,7 +9,7 @@ const ADAPTER_KEY = "agora-independent-assurance";
 const MONTH_NAMES = /Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?/i;
 
 function agoraReportDate(href: string, text: string): string | null {
-  const decoded = decodeURIComponent(`${href} ${text}`);
+  const decoded = decodedAnchorLabel(href, text);
   // eslint-disable-next-line security/detect-non-literal-regexp -- pattern fragment is a static constant.
   const monthYear = decoded.match(new RegExp(`20\\d{2}\\s+(${MONTH_NAMES.source})\\b`, "i"));
   if (monthYear) {
@@ -23,7 +24,7 @@ function agoraReportDate(href: string, text: string): string | null {
 }
 
 function isAgoraReportCandidate(href: string, text: string): boolean {
-  const decoded = decodeURIComponent(`${href} ${text}`);
+  const decoded = decodedAnchorLabel(href, text);
   return /Agora Dollar Reserve Report|Management Report on Agora Dollar/i.test(decoded);
 }
 

@@ -1,3 +1,4 @@
+import { uint256FromMulticallResult } from "./onchain";
 import { z } from "zod";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import {
@@ -5,15 +6,12 @@ import {
   type LiveReserveAdapterParamsByKey,
 } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { hexToBytes, keccak256, recoverAddress } from "viem/utils";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
-import type { EvmMulticall3Result } from "../../lib/evm-rpc";
 import { sha256Hex } from "../../lib/hash";
-import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import { parseJson } from "../../lib/json-parse";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   decimalNumberFromBigInt,
   fetchJsonAdapterInput,
@@ -136,10 +134,6 @@ async function verifySignedAttestation(
   return { canonical, attestationHash };
 }
 
-function balanceFromMulticallResult(result: EvmMulticall3Result | undefined): bigint | null {
-  return result?.success ? decodeUint256Word(result.returnData) : null;
-}
-
 interface AdaptInput {
   canonical: KerneSignedCanonical;
   params: KerneSignedPorParams;
@@ -221,12 +215,7 @@ export function adaptKerneSignedPor(input: AdaptInput): AdapterResult {
   };
 }
 
-export async function fetchKerneSignedPorReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchKerneSignedPorReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const rawPayload = await fetchJsonAdapterInput<unknown>(config, ADAPTER_KEY, signal, 12_000, ctx);
   const parsedPayload = kerneSignedPorEnvelopeSchema.safeParse(rawPayload);
@@ -254,7 +243,7 @@ export async function fetchKerneSignedPorReserves(
     let sum = 0n;
     let complete = true;
     for (const result of results) {
-      const balance = balanceFromMulticallResult(result);
+      const balance = uint256FromMulticallResult(result);
       if (balance == null) {
         complete = false;
         break;
@@ -265,4 +254,4 @@ export async function fetchKerneSignedPorReserves(
   }
 
   return adaptKerneSignedPor({ canonical, params, onchainUsdcRaw });
-}
+};

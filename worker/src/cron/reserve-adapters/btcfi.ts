@@ -1,10 +1,9 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import { addValueToBucket } from "./classification";
 import {
   buildUnknownExposureWarning,
@@ -166,12 +165,7 @@ export function adaptBtcfi(market: BtcfiMarketRow[], handlers: BtcfiHandlerRow[]
   };
 }
 
-export async function fetchBtcfiReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchBtcfiReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, "btcfi");
   const params = parseLiveReserveAdapterParams("btcfi", config.params);
   const timeout = 12_000;
@@ -185,4 +179,4 @@ export async function fetchBtcfiReserves(
   if (!handlers.success) throw new Error(`btcfi handler payload failed schema validation: ${handlers.error.issues[0]?.message}`);
 
   return adaptBtcfi(market.data, handlers.data);
-}
+};
