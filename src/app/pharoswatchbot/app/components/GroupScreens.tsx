@@ -23,7 +23,7 @@ import type { PresetsLiveContext } from "../use-mini-app-context";
 import type { MiniAppScreen } from "../use-mini-app-view";
 import type { FollowedPreset, MiniAppScreenProps, TelegramAlertType, TelegramDepegStepBps, TelegramMiniAppState } from "../types";
 import { sortCoinsByRank } from "./HomeScreen";
-import { ListRow, ListSection, SelectRow, Switch } from "./List";
+import { CoinRowTitle, ListRow, ListSection, SelectRow, Switch } from "./List";
 
 const DEFAULT_VALUE = "default";
 const COLLAPSED_MEMBER_LIMIT = 8;
@@ -323,12 +323,7 @@ function PresetScreen({
                 return (
                   <ListRow
                     key={coin.stablecoinId}
-                    title={(
-                      <>
-                        <span className="font-medium">{coin.symbol}</span>
-                        {secondaryName ? <> <span className="text-muted-foreground">{secondaryName}</span></> : null}
-                      </>
-                    )}
+                    title={<CoinRowTitle symbol={coin.symbol} secondaryName={secondaryName} />}
                     chevron
                     onClick={() => push({ name: "coin", coinId: coin.stablecoinId })}
                   />

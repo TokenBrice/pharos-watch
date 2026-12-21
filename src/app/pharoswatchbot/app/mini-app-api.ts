@@ -230,3 +230,19 @@ export function isMiniAppVersionMismatch(error: unknown): error is MiniAppReques
     (error.code === "contract-version-mismatch" || error.code === "catalog-version-mismatch")
   );
 }
+
+/** Handle a 409 version mismatch by reloading once, or invoking `onUpdateRequired` if already retried. */
+export function refreshForVersionMismatch(
+  error: unknown,
+  onUpdateRequired: () => void,
+  refreshOnce: typeof refreshMiniAppBundleOnce = refreshMiniAppBundleOnce,
+): boolean {
+  if (!isMiniAppVersionMismatch(error)) return false;
+  if (!refreshOnce({
+    contractVersion: error.serverContractVersion,
+    catalogVersion: error.serverCatalogVersion,
+  })) {
+    onUpdateRequired();
+  }
+  return true;
+}

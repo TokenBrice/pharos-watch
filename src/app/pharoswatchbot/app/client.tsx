@@ -106,6 +106,7 @@ export function PharosWatchBotMiniAppClient() {
     initializeFromStartParam,
     push,
     back,
+    backFrom,
     showSettings,
   } = useMiniAppView();
   // Session network status. The bridge hook owns the Telegram probe lifecycle; this state only
@@ -735,7 +736,8 @@ export function PharosWatchBotMiniAppClient() {
               homePegContext={homePegContext}
             />
           );
-      case "coin":
+      case "coin": {
+        const expectedScreen: MiniAppScreen = { name: "coin", coinId: screen.coinId };
         return (
           <CoinScreen
             {...screenProps}
@@ -743,9 +745,10 @@ export function PharosWatchBotMiniAppClient() {
             webApp={webApp}
             push={push}
             liveContext={coinLiveContext}
-            onRemove={(coin, coveredBySource) => void remove(coin, coveredBySource).then((removed) => { if (removed) back(); })}
+            onRemove={(coin, coveredBySource) => void remove(coin, coveredBySource).then((removed) => { if (removed) backFrom(expectedScreen); })}
           />
         );
+      }
       case "add-coins":
         return (
           <AddCoinsScreen
@@ -758,7 +761,8 @@ export function PharosWatchBotMiniAppClient() {
             registerBackGuard={registerBackGuard}
           />
         );
-      case "group":
+      case "group": {
+        const expectedScreen: MiniAppScreen = { name: "group", groupId: screen.groupId };
         return (
           <GroupScreen
             {...screenProps}
@@ -767,9 +771,10 @@ export function PharosWatchBotMiniAppClient() {
             push={push}
             membersExpanded={Boolean(presetMembersExpanded[screen.groupId])}
             onExpandMembers={() => expandPresetMembers(screen.groupId)}
-            onUnfollow={(preset) => void unfollowPreset(preset).then((unfollowed) => { if (unfollowed) back(); })}
+            onUnfollow={(preset) => void unfollowPreset(preset).then((unfollowed) => { if (unfollowed) backFrom(expectedScreen); })}
           />
         );
+      }
       case "add-group":
         return <AddGroupScreen state={state} push={push} presetsLiveContext={presetsLiveContext} />;
       case "settings":
@@ -816,8 +821,8 @@ export function PharosWatchBotMiniAppClient() {
               updateRequired={updateRequired}
               staleAuth={authExpired ? { sessionExpired: sessionAuthExpired, invalidLaunch } : null}
               onClose={handleClose}
-              // The native MainButton carries these actions; render them inline only without one.
-              onRetry={hasMainButton || !initData || sessionAuthExpired || updateRequired ? undefined : triggerRefresh}
+              // The native MainButton carries these actions; render them inline when it is showing a different action.
+              onRetry={(hasMainButton && primaryAction?.kind === "retry") || !initData || sessionAuthExpired || updateRequired ? undefined : triggerRefresh}
               onStaleAuthRelaunch={hasMainButton ? undefined : handleStaleAuthRelaunch}
               onUpdateReopen={hasMainButton ? undefined : handleUpdateReopen}
             />

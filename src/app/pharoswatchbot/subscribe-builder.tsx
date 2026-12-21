@@ -79,7 +79,7 @@ function resolveCoinToken(raw: string): string | null {
   return UNIQUE_ACTIVE_ID_BY_SYMBOL.get(trimmed.toLowerCase()) ?? null;
 }
 
-function parseUrlCoinIds(params: URLSearchParams): string[] {
+function parseUrlCoinIds(params: URLSearchParams): { ids: string[]; totalEligible: number } {
   const rawTokens = [...params.getAll("coin"), ...params.getAll("coins")]
     .flatMap((value) => value.split(","));
   const seen = new Set<string>();
@@ -88,10 +88,11 @@ function parseUrlCoinIds(params: URLSearchParams): string[] {
     const id = resolveCoinToken(token);
     if (!id || seen.has(id)) continue;
     seen.add(id);
-    resolved.push(id);
-    if (resolved.length >= MAX_BUILDER_COINS) break;
+    if (resolved.length < MAX_BUILDER_COINS) {
+      resolved.push(id);
+    }
   }
-  return resolved;
+  return { ids: resolved, totalEligible: seen.size };
 }
 
 function commandTargetToken(coin: CoinOption): string {
@@ -111,11 +112,12 @@ function commandTargetToken(coin: CoinOption): string {
 export function SubscribeCommandBuilder() {
   const hydrated = useHydrated();
   const { searchParams } = useUrlFilters();
-  const urlCoinIds = useMemo(() => parseUrlCoinIds(searchParams), [searchParams]);
+  const { ids: urlCoinIds, totalEligible: urlEligibleCount } = useMemo(() => parseUrlCoinIds(searchParams), [searchParams]);
   const [editedCoinIds, setEditedCoinIds] = useState<string[] | null>(null);
+  const [importTruncationNote, setImportTruncationNote] = useState<string | null>(null);
   const [selectedFamilies, setSelectedFamilies] = useState<TelegramLiveAlertType[]>([...DEFAULT_FAMILIES]);
   const [chatScope, setChatScope] = useState<"private" | "group">("private");
-  const [copied, setCopied] = useState(false);
+  const [copiedCommand, setCopiedCommand] = useState<string | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { ids: watchlistIds } = useWatchlist();
@@ -125,18 +127,31 @@ export function SubscribeCommandBuilder() {
     if (copyTimer.current) clearTimeout(copyTimer.current);
   }, []);
 
-  const activeWatchlistIds = useMemo(
-    () => watchlistIds.filter((id) => ACTIVE_COIN_BY_ID.has(id)).slice(0, MAX_BUILDER_COINS),
+  const allActiveWatchlistIds = useMemo(
+    () => watchlistIds.filter((id) => ACTIVE_COIN_BY_ID.has(id)),
     [watchlistIds],
   );
-  const activePortfolioIds = useMemo(
+  const activeWatchlistIds = useMemo(
+    () => allActiveWatchlistIds.slice(0, MAX_BUILDER_COINS),
+    [allActiveWatchlistIds],
+  );
+  const allActivePortfolioIds = useMemo(
     () => (hydrated
-      ? holdings.map((holding) => holding.coinId).filter((id) => ACTIVE_COIN_BY_ID.has(id)).slice(0, MAX_BUILDER_COINS)
+      ? holdings.map((holding) => holding.coinId).filter((id) => ACTIVE_COIN_BY_ID.has(id))
       : []),
     [hydrated, holdings],
   );
+  const activePortfolioIds = useMemo(
+    () => allActivePortfolioIds.slice(0, MAX_BUILDER_COINS),
+    [allActivePortfolioIds],
+  );
 
   const selectedIds = editedCoinIds ?? urlCoinIds;
+  const activeTruncationNote = editedCoinIds === null
+    ? (urlEligibleCount > MAX_BUILDER_COINS
+      ? `Imported the first ${MAX_BUILDER_COINS} of ${urlEligibleCount} coins from the link (command builder limit).`
+      : null)
+    : importTruncationNote;
   const selectedCoins = useMemo(
     () => selectedIds.map((id) => ACTIVE_COIN_BY_ID.get(id)).filter((coin): coin is CoinOption => coin != null),
     [selectedIds],
@@ -148,6 +163,7 @@ export function SubscribeCommandBuilder() {
     if (selectedIds.length === 0) {
       setSelectedFamilies((prev) => reconcileFamiliesForPreset(prev));
     }
+    setImportTruncationNote(null);
     setEditedCoinIds((prev) => {
       const base = prev ?? urlCoinIds;
       if (base.includes(coin.id) || base.length >= MAX_BUILDER_COINS) return base;
@@ -157,6 +173,7 @@ export function SubscribeCommandBuilder() {
 
   const removeCoin = useCallback((coinId: string) => {
     const next = selectedIds.filter((id) => id !== coinId);
+    setImportTruncationNote(null);
     setEditedCoinIds(next);
     if (next.length === 0) {
       setSelectedFamilies((prev) => reconcileFamiliesForPreset(prev));
@@ -164,6 +181,7 @@ export function SubscribeCommandBuilder() {
   }, [selectedIds]);
 
   const clearSelection = useCallback(() => {
+    setImportTruncationNote(null);
     setEditedCoinIds([]);
     setSelectedFamilies((prev) => reconcileFamiliesForPreset(prev));
   }, []);
@@ -199,13 +217,15 @@ export function SubscribeCommandBuilder() {
     ? `${PHAROSWATCHBOT_BOT_URL}?startapp=${formatCoinPayload(selectedCoins[0]!.id)}`
     : null;
 
+  const copied = copiedCommand === subscribeCommand;
+
   const handleCopy = useCallback(async () => {
     const result = await copyText(subscribeCommand);
     if (!result.ok) return;
     if (copyTimer.current) clearTimeout(copyTimer.current);
-    setCopied(true);
+    setCopiedCommand(subscribeCommand);
     copyTimer.current = setTimeout(() => {
-      setCopied(false);
+      setCopiedCommand(null);
       copyTimer.current = null;
     }, 2200);
   }, [subscribeCommand]);
@@ -222,21 +242,43 @@ export function SubscribeCommandBuilder() {
           {activeWatchlistIds.length > 0 ? (
             <button
               type="button"
-              onClick={() => setEditedCoinIds(activeWatchlistIds)}
+              onClick={() => {
+                setEditedCoinIds(activeWatchlistIds);
+                setImportTruncationNote(
+                  allActiveWatchlistIds.length > MAX_BUILDER_COINS
+                    ? `Imported the first ${MAX_BUILDER_COINS} of ${allActiveWatchlistIds.length} Watchlist coins (command builder limit).`
+                    : null,
+                );
+              }}
               className="pharos-focus-ring pharos-control-pill inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-foreground sm:min-h-8"
             >
               <Star className="h-3.5 w-3.5 text-brand-accent-text" aria-hidden="true" />
-              Import my Watchlist ({activeWatchlistIds.length})
+              Import my Watchlist (
+              {allActiveWatchlistIds.length > MAX_BUILDER_COINS
+                ? `${activeWatchlistIds.length} of ${allActiveWatchlistIds.length}`
+                : activeWatchlistIds.length}
+              )
             </button>
           ) : null}
           {activePortfolioIds.length > 0 ? (
             <button
               type="button"
-              onClick={() => setEditedCoinIds(activePortfolioIds)}
+              onClick={() => {
+                setEditedCoinIds(activePortfolioIds);
+                setImportTruncationNote(
+                  allActivePortfolioIds.length > MAX_BUILDER_COINS
+                    ? `Imported the first ${MAX_BUILDER_COINS} of ${allActivePortfolioIds.length} Portfolio coins (command builder limit).`
+                    : null,
+                );
+              }}
               className="pharos-focus-ring pharos-control-pill inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-foreground sm:min-h-8"
             >
               <Briefcase className="h-3.5 w-3.5 text-brand-accent-text" aria-hidden="true" />
-              Import my Portfolio ({activePortfolioIds.length})
+              Import my Portfolio (
+              {allActivePortfolioIds.length > MAX_BUILDER_COINS
+                ? `${activePortfolioIds.length} of ${allActivePortfolioIds.length}`
+                : activePortfolioIds.length}
+              )
             </button>
           ) : null}
           {POPULAR_COINS.map((coin) => {
@@ -399,6 +441,11 @@ export function SubscribeCommandBuilder() {
               )}
             </div>
           </div>
+          {activeTruncationNote ? (
+            <p role="status" className="text-xs text-muted-foreground">
+              {activeTruncationNote}
+            </p>
+          ) : null}
           {chatScope === "group" ? (
             <p className="text-xs text-muted-foreground">
               Paste in your group chat after adding @{TELEGRAM_BOT_USERNAME}.

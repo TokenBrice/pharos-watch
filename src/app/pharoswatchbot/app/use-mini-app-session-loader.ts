@@ -4,9 +4,8 @@ import { useCallback, type Dispatch, type RefObject, type SetStateAction } from 
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { miniAppErrorMessage, MiniAppRequestError } from "./error-messages";
 import {
-  isMiniAppVersionMismatch,
   postMiniAppSnapshot,
-  refreshMiniAppBundleOnce,
+  refreshForVersionMismatch,
   type TelegramMiniAppClientSnapshot,
 } from "./mini-app-api";
 import type { MiniAppSessionStatus as MiniAppSessionStatusValue } from "./components/MiniAppSessionStatus";
@@ -50,15 +49,10 @@ export function useMiniAppSessionLoader({
       setSessionMessage(null);
     } catch (err) {
       if (terminalRef.current || !isCurrentSnapshotEpoch(epoch)) return;
-      if (isMiniAppVersionMismatch(err)) {
-        if (refreshMiniAppBundleOnce({
-          contractVersion: err.serverContractVersion,
-          catalogVersion: err.serverCatalogVersion,
-        })) {
-          return;
-        }
+      if (refreshForVersionMismatch(err, () => {
         setUpdateRequired(true);
         setSessionMessage(null);
+      })) {
         return;
       }
       if (err instanceof MiniAppRequestError && err.status === 401) onSessionAuthExpired(err);
