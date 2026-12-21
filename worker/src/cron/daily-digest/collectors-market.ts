@@ -249,7 +249,9 @@ export async function collectActiveDepegs(
       return {
         ...incident,
         lifecycleStartedAt: row.started_at,
-        startedAt: effectiveStartedAt,
+        // Keep physical fragment start for joins with resolved depegs and triggers;
+        // `ageHours` carries the continuous incident duration from effectiveStartedAt.
+        startedAt: row.started_at,
         symbol: row.symbol,
         bps,
         direction,
@@ -374,21 +376,28 @@ async function readBlacklistBaseline(ctx: CollectorContext): Promise<{ median30d
   try {
     const windowEnd = ctx.nowSec - DAY_SECONDS;
     const rows = await ctx.db.prepare(
-      `SELECT CAST((? - 1 - timestamp) / ${DAY_SECONDS} AS INTEGER) AS bucket, COUNT(*) AS event_count,
+      `SELECT CAST((? - 1 - timestamp) / ${DAY_SECONDS} AS INTEGER) AS bucket,
+              COUNT(*) AS event_count,
+              COUNT(amount_usd_at_event) AS priced_count,
               TOTAL(amount_usd_at_event) AS amount_usd
        FROM blacklist_events WHERE timestamp >= ? AND timestamp < ? AND ${BLACKLIST_ACTIVITY_SQL}
        GROUP BY bucket`,
     ).bind(windowEnd, windowEnd - 30 * DAY_SECONDS, windowEnd)
-      .all<{ bucket: number; event_count: number; amount_usd: number }>();
+      .all<{ bucket: number; event_count: number; priced_count: number; amount_usd: number }>();
     if (!rows.success || !Array.isArray(rows.results)) throw new Error(rows.error ?? "blacklist baseline read failed");
     const counts = Array<number>(30).fill(0);
     const amounts = Array<number>(30).fill(0);
+    let hasUnpricedWindow = false;
     for (const row of rows.results) {
       if (!Number.isSafeInteger(row.bucket) || row.bucket < 0 || row.bucket >= 30) continue;
       counts[row.bucket] = row.event_count;
       amounts[row.bucket] = row.amount_usd;
+      if (row.priced_count < row.event_count) hasUnpricedWindow = true;
     }
-    return { median30dAmountUsd: median(amounts), median30dEventCount: median(counts) };
+    return {
+      median30dAmountUsd: hasUnpricedWindow ? null : median(amounts),
+      median30dEventCount: median(counts),
+    };
   } catch (error) {
     logWorkerEventArgs("handler", "warn", "[daily-digest] Failed to read blacklist 30d baseline:", error);
     return { median30dAmountUsd: null, median30dEventCount: null };
@@ -413,18 +422,28 @@ export async function collectBlacklistActivity(
       return collectorOk({ eventCount: 0, totalAmountUsd: 0, unpricedEventCount: 0, editorialEligible: false, topEvents: [] });
     }
     const baseline = await readBlacklistBaseline(ctx);
-    const split = { freezeCount: 0, destroyCount: 0, freezeAmountUsd: 0, destroyAmountUsd: 0 };
+    const split = {
+      freezeCount: 0,
+      destroyCount: 0,
+      freezeAmountUsd: 0,
+      destroyAmountUsd: 0,
+      freezeUnpricedCount: 0,
+      destroyUnpricedCount: 0,
+    };
     const byIssuerChain = new Map<string, NonNullable<DigestBlacklistActivity["byIssuerChain"]>[number]>();
     for (const event of activityEvents) {
+      const priced = event.amount_usd_at_event != null;
       const amount = event.amount_usd_at_event ?? 0;
       const freeze = event.event_type === "blacklist";
       split[freeze ? "freezeCount" : "destroyCount"] += 1;
       split[freeze ? "freezeAmountUsd" : "destroyAmountUsd"] += amount;
+      if (!priced) split[freeze ? "freezeUnpricedCount" : "destroyUnpricedCount"] += 1;
       const key = `${event.symbol}|${event.chain_name}`;
       const group = byIssuerChain.get(key) ??
-        { symbol: event.symbol, chain: event.chain_name, eventCount: 0, amountUsd: 0, freezeCount: 0, destroyCount: 0 };
+        { symbol: event.symbol, chain: event.chain_name, eventCount: 0, amountUsd: 0, unpricedEventCount: 0, freezeCount: 0, destroyCount: 0 };
       group.eventCount += 1;
       group.amountUsd += amount;
+      if (!priced) group.unpricedEventCount = (group.unpricedEventCount ?? 0) + 1;
       group[freeze ? "freezeCount" : "destroyCount"] += 1;
       byIssuerChain.set(key, group);
     }
@@ -807,8 +826,9 @@ export async function collectMintBurnFlows(
       .slice(0, 3)
       .map((coin) => {
         const gaugeWeightShare = gaugeShare(coin);
-        const baselineMultiple = coin.baselineDailyAbsUsd != null && coin.baselineDailyAbsUsd > 0
-          ? Math.abs(coin.net24hUsd) / coin.baselineDailyAbsUsd
+        // Gross-to-gross ratio: baselineDailyAbsUsd is historical 30d daily gross (mint + burn).
+        const baselineMultiple = coin.gross24hUsd != null && coin.baselineDailyAbsUsd != null && coin.baselineDailyAbsUsd > 0
+          ? coin.gross24hUsd / coin.baselineDailyAbsUsd
           : null;
         return {
           stablecoinId: coin.id, symbol: coin.symbol, intensity: coin.intensity, net24hUsd: coin.net24hUsd,
@@ -835,8 +855,16 @@ export async function collectMintBurnFlows(
         stablecoinId: coin.id, symbol: coin.symbol, contributionPts, net24hUsd: coin.net24hUsd!, intensity: coin.intensity!,
       }));
     let coreMcapUsd = 0;
-    for (const id of ctx.coreAggregateStablecoinIds) coreMcapUsd += ctx.mcapById.get(id) ?? 0;
-    const scoredShare = gauge.scoredMcapUsd != null && coreMcapUsd > 0 ? (gauge.scoredMcapUsd / coreMcapUsd) * 100 : null;
+    const coreCoverageComplete = ctx.coreSupplyCoverageComplete === true;
+    if (coreCoverageComplete) {
+      for (const coin of ctx.coreAggregateStablecoinAssets) {
+        if (isOutageFallbackCarry(coin)) continue;
+        coreMcapUsd += ctx.mcapById.get(coin.id) ?? 0;
+      }
+    }
+    const scoredShare = coreCoverageComplete && gauge.scoredMcapUsd != null && coreMcapUsd > 0
+      ? (gauge.scoredMcapUsd / coreMcapUsd) * 100
+      : null;
 
     // Published chains arrive sorted by absolute 24h net flow; only complete nets are restated.
     const topChains = gauge.chains
@@ -1008,17 +1036,15 @@ export function computeChainSupplyRotation(ctx: CollectorContext): DigestInputDa
   for (const coin of ctx.coreAggregateStablecoinAssets) {
     if (isOutageFallbackCarry(coin)) continue;
     for (const [key, row] of Object.entries(coin.chainCirculating ?? {})) {
-      if (row.current == null || !Number.isFinite(row.current)) continue;
+      const prev = row.circulatingPrevWeek;
+      if (row.current == null || !Number.isFinite(row.current) || prev == null || !Number.isFinite(prev)) continue;
       const chainId = row.chainId ?? key;
       const chain = chains.get(chainId) ?? { currentMcapUsd: 0, change7dUsd: 0, baseUsd: 0, movers: [] };
+      const change = row.current - prev;
       chain.currentMcapUsd += row.current;
-      const prev = row.circulatingPrevWeek;
-      if (prev != null && Number.isFinite(prev)) {
-        const change = row.current - prev;
-        chain.change7dUsd += change;
-        chain.baseUsd += prev;
-        if (change !== 0) chain.movers.push({ stablecoinId: coin.id, symbol: coin.symbol, change7dUsd: change });
-      }
+      chain.change7dUsd += change;
+      chain.baseUsd += prev;
+      if (change !== 0) chain.movers.push({ stablecoinId: coin.id, symbol: coin.symbol, change7dUsd: change });
       chains.set(chainId, chain);
     }
   }

@@ -195,9 +195,30 @@ export async function checkDigestSafetyContextForDelivery(
     const input: unknown = JSON.parse(row.input_data);
     const context = digestSafetyContextFromPersistedInput(input);
     if (context.status !== "available" || !safetyScorePublicationIdentitiesMatch(context.identity, authored.identity)) return stale;
-    mentionedCoins = z.object({ safetyScores: z.object({ mentionedCoins: DigestMentionedCoinsSchema }).optional() })
-      .parse(input).safetyScores?.mentionedCoins ?? [];
+    const recovered = z.object({
+      safetyScores: z.object({ mentionedCoins: DigestMentionedCoinsSchema }).optional(),
+      gradeTransitions: z.array(z.object({
+        stablecoinId: z.string().min(1).optional(),
+        symbol: z.string().min(1),
+        toGrade: z.string().min(1),
+      })).optional(),
+      weeklySignals: z.object({
+        topGradeTransitions: z.array(z.object({
+          stablecoinId: z.string().min(1).optional(),
+          symbol: z.string().min(1),
+          toGrade: z.string().min(1),
+        })).optional(),
+      }).optional(),
+    }).parse(input);
+    mentionedCoins = [
+      ...(recovered.safetyScores?.mentionedCoins ?? []),
+      ...(recovered.gradeTransitions ?? []).map((t) => ({ ...(t.stablecoinId ? { stablecoinId: t.stablecoinId } : {}), symbol: t.symbol, grade: t.toGrade })),
+      ...(recovered.weeklySignals?.topGradeTransitions ?? []).map((t) => ({ ...(t.stablecoinId ? { stablecoinId: t.stablecoinId } : {}), symbol: t.symbol, grade: t.toGrade })),
+    ];
   }
+  // Never bypass identity checks across a newer generation when no coin-level
+  // grade binding is available to verify unchanged ratings.
+  if (!exact && (!mentionedCoins || mentionedCoins.length === 0)) return stale;
   for (const coin of mentionedCoins ?? []) {
     const matches = snapshot.cards.filter(({ id }) => coin.stablecoinId
       ? id === coin.stablecoinId

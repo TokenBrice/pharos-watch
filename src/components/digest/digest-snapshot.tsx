@@ -276,12 +276,15 @@ function WeeklySummaryPanel({ summary }: { summary: DigestWeeklySnapshotSummary 
                 </p>
                 {psi.start != null && psi.end != null && (
                   <p className="text-xs text-muted-foreground">
-                    Start → end: {formatScore(psi.start)} → {formatScore(psi.end)} ({psi.observedDays}d observed)
+                    Start → end: {formatScore(psi.start)} → {formatScore(psi.end)} (
+                    {psi.observedDays == null ? "observation count not recorded" : `${psi.observedDays}d observed`})
                   </p>
                 )}
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">PSI unavailable ({psi.observedDays}d observed)</p>
+              <p className="text-sm text-muted-foreground">
+                PSI unavailable ({psi.observedDays == null ? "observation count not recorded" : `${psi.observedDays}d observed`})
+              </p>
             )}
           </SnapshotCard>
         )}
@@ -348,9 +351,12 @@ function WeeklySummaryPanel({ summary }: { summary: DigestWeeklySnapshotSummary 
         )}
 
         {sb && (
-          <SnapshotCard title="Weekly Watch Scoreboard" icon={<Compass className="h-4 w-4" aria-hidden="true" />}>
+          <SnapshotCard title="Weekly Watch Tally" icon={<Compass className="h-4 w-4" aria-hidden="true" />}>
             <p className="font-mono text-xs text-foreground/90">
               Hit {sb.hit} · Missed {sb.missed} · Expired {sb.expired} · Pending {sb.pending} · Unavailable {sb.unavailable}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Per-edition daily evaluations (not deduplicated across days).
             </p>
           </SnapshotCard>
         )}
@@ -361,7 +367,11 @@ function WeeklySummaryPanel({ summary }: { summary: DigestWeeklySnapshotSummary 
               <ul className="space-y-1">
                 {summary.topRiskSignals.map((signal) => (
                   <li key={signal.id} className="text-xs leading-relaxed text-foreground/85">
-                    <span className="font-mono text-muted-foreground">{signal.date}</span>{" "}
+                    {signal.date && (
+                      <>
+                        <span className="font-mono text-muted-foreground">{signal.date}</span>{" "}
+                      </>
+                    )}
                     <span className="rounded border border-border/60 px-1 py-0.5 font-mono text-3xs text-muted-foreground">
                       {signal.kind}
                     </span>{" "}

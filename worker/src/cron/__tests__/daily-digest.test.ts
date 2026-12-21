@@ -237,9 +237,9 @@ describe("intelligence, prompt, and regime contracts", () => {
   });
 
   it("renders a sticky trigger's detail from the kept threshold, not today's re-derived one", () => {
-    const armed: DigestInputData = { ...prev, nextTriggers: [{ id: "trigger:depeg:usdt-tether", label: "USDT depeg widening", metric: "depeg-bps", comparator: "abs-gte", thresholdValue: 300, thresholdLabel: "300 bps off peg", symbol: "USDT", rationale: "Wider deviation raises severity.", detail: "If USDT reaches 225 bps off peg, secondary-market exit discounts deepen further for holders." }] };
+    const armed: DigestInputData = { ...prev, nextTriggers: [{ id: "trigger:depeg:usdt-tether", label: "USDT depeg widening", metric: "depeg-bps", comparator: "abs-gte", thresholdValue: 300, thresholdLabel: "300 bps off peg", symbol: "USDT", rationale: "Wider deviation raises severity.", detail: "If USDT reaches 225 bps off peg, secondary-market peg deviation widens further for holders." }] };
     const t = buildTrig(cur, armed).find((e) => e.id === "trigger:depeg:usdt-tether");
-    expect(t).toMatchObject({ thresholdValue: 300, thresholdLabel: "300 bps off peg", repeatedCount: 1, detail: "If USDT reaches 300 bps off peg, secondary-market exit discounts deepen further for holders." });
+    expect(t).toMatchObject({ thresholdValue: 300, thresholdLabel: "300 bps off peg", repeatedCount: 1, detail: "If USDT reaches 300 bps off peg, secondary-market peg deviation widens further for holders." });
   });
 
   const liqIn = (d: number, s = 68): DigestInputData => ({ ...cur, topDepegs: [], stabilityIndex: null, editorialCandidates: [{ id: `liquidity:usdt:${d}`, kind: "liquidity", title: "USDT liquidity shift", symbols: ["USDT"], impactScore: 10, novelty: "new", confidence: "high", artifactRisk: "low", headlineFacts: ["Liquidity shifted"], whyItMatters: "Depth changed." }], liquidityShifts: [{ symbol: "USDT", currentScore: s, previousScore: s - d, scoreDelta: d, currentTvl: 20e6, previousTvl: 20e6, mcapUsd: 100e6, tvlChangePct: 0, expectedScoreDeltaFromTvl: 0, coverageClass: "primary", coverageConfidence: 1 }] });

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronRight, Search, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DisclosurePanel } from "@/components/disclosure-panel";
-import { useDigestArchive } from "@/hooks/api-hooks";
+import { useDigestArchive, useDigestSnapshot } from "@/hooks/api-hooks";
 import { digestDateSlug, useDigestLead } from "@/hooks/use-digest-lead";
 import { URL_FILTER_HISTORY_CHANGE_EVENT, useUrlFilters } from "@/hooks/use-url-filters";
 import { DailyDigest } from "@/components/digest/daily-digest";
@@ -13,11 +13,12 @@ import { DigestAtAGlanceStrip, DigestSnapshot } from "@/components/digest/digest
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { TermText } from "@/components/term-text";
-import { CoinMentionText } from "@/components/coin-mention-text";
-import { parseCoinMentionText } from "@/lib/coin-mentions";
+import { Term } from "@/components/term";
+import { parseTermMarkup } from "@/lib/term-markup";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 import { PSI_BAND_CLASSES, type ConditionBand } from "@shared/lib/classification";
 import { formatBps, formatCurrency, formatLongDate } from "@shared/lib/format";
-import type { DigestArchiveEntry, DigestContentEntry, DigestRiskSignal } from "@shared/types/digest";
+import type { DigestArchiveEntry, DigestContentEntry, DigestRiskSignal, DigestSnapshotResponse } from "@shared/types/digest";
 import {
   buildDigestTriggerRecord,
   digestMonthKey,
@@ -299,6 +300,104 @@ interface DigestArchiveClientProps {
   corrections?: Readonly<Record<string, { date: string; text: string }>>;
 }
 
+/**
+ * Build an unambiguous symbol -> stablecoinId map from the selected edition's
+ * own snapshot payload (avoids bundling the Cemetery + full client registry
+ * into `/digest/`'s client JS).
+ */
+function buildSnapshotCoinMap(snapshot: DigestSnapshotResponse | undefined): ReadonlyMap<string, string> {
+  if (!snapshot) return new Map();
+  const candidates = new Map<string, Set<string>>();
+  const add = (symbol: unknown, id: unknown) => {
+    if (typeof symbol !== "string" || typeof id !== "string") return;
+    const trimmed = symbol.trim();
+    if (trimmed.length < 3 || !/[A-Z]/.test(trimmed) || !/^[A-Za-z0-9+.]+$/.test(trimmed)) return;
+    const set = candidates.get(trimmed) ?? new Set<string>();
+    set.add(id);
+    candidates.set(trimmed, set);
+  };
+  for (const ev of snapshot.depegEvents ?? []) add(ev.symbol, ev.stablecoinId);
+  const input = snapshot.inputData as Record<string, unknown> | null | undefined;
+  const scanList = (list: unknown, symKey = "symbol") => {
+    if (!Array.isArray(list)) return;
+    for (const item of list) {
+      if (!item || typeof item !== "object") continue;
+      const rec = item as Record<string, unknown>;
+      add(rec[symKey], rec.stablecoinId ?? rec.id);
+    }
+  };
+  if (input && typeof input === "object") {
+    scanList(input.topDepegs);
+    scanList(input.resolvedDepegs);
+    scanList(input.standingConditions);
+    scanList(input.yieldAnomalies);
+    scanList(input.liquidityShifts);
+    scanList(input.redemptionBackstops);
+    scanList(input.supplyChanges7d, "coin");
+    scanList(input.supplyVelocity, "coin");
+    const biggest = input.biggestSupplyChange as Record<string, unknown> | null | undefined;
+    if (biggest) add(biggest.symbol, biggest.id);
+    const dews = input.dewsStress as Record<string, unknown> | undefined;
+    scanList(dews?.bandChanges);
+    scanList(dews?.elevatedCoins);
+    const flows = input.mintBurnFlows as Record<string, unknown> | undefined;
+    scanList(flows?.topPressure);
+    scanList(flows?.topContributors);
+    const safety = input.safetyScores as Record<string, unknown> | undefined;
+    scanList(safety?.mentionedCoins);
+  }
+  const map = new Map<string, string>();
+  for (const [symbol, ids] of candidates) {
+    if (ids.size === 1) map.set(symbol, [...ids][0]!);
+  }
+  return map;
+}
+
+const SNAPSHOT_TOKEN_RE = /[A-Za-z0-9+.]{3,}/g;
+const DISALLOWED_ADJACENT_RE = /[A-Za-z0-9$+_\u20AE]/;
+
+function renderSnapshotLinkedText(
+  text: string,
+  coinMap: ReadonlyMap<string, string>,
+  seen: Set<string>,
+): React.ReactNode {
+  if (coinMap.size === 0) return <TermText text={text} />;
+  return parseTermMarkup(text).flatMap((segment, segIdx) => {
+    if (segment.type === "term") {
+      return <Term key={`term-${segIdx}`} slug={segment.slug}>{segment.label}</Term>;
+    }
+    const nodes: React.ReactNode[] = [];
+    let lastIndex = 0;
+    for (const match of segment.text.matchAll(SNAPSHOT_TOKEN_RE)) {
+      const symbol = match[0];
+      const start = match.index;
+      const end = start + symbol.length;
+      const prev = start > 0 ? segment.text[start - 1] : "";
+      const prev2 = start > 1 ? segment.text[start - 2] : "";
+      const next = end < segment.text.length ? segment.text[end] : "";
+      const next2 = end + 1 < segment.text.length ? segment.text[end + 1] : "";
+      if (
+        (prev && DISALLOWED_ADJACENT_RE.test(prev))
+        || (next && DISALLOWED_ADJACENT_RE.test(next))
+        || ((prev === "." || prev === "-") && prev2 && /[A-Za-z0-9]/.test(prev2))
+        || ((next === "." || next === "-") && next2 && /[A-Za-z0-9]/.test(next2))
+      ) continue;
+      const id = coinMap.get(symbol);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      if (start > lastIndex) nodes.push(segment.text.slice(lastIndex, start));
+      nodes.push(
+        <Link key={`coin-${segIdx}-${id}`} href={buildStablecoinUrl(id)} prefetch={false} className="pharos-prose-link">
+          {symbol}
+        </Link>,
+      );
+      lastIndex = end;
+    }
+    if (lastIndex < segment.text.length) nodes.push(segment.text.slice(lastIndex));
+    return nodes;
+  });
+}
+
 function SelectedEditionArticle({
   selectedDate,
   selectedEdition,
@@ -310,6 +409,8 @@ function SelectedEditionArticle({
   correction: { date: string; text: string } | null;
   editionRef: React.RefObject<HTMLElement | null>;
 }) {
+  const { data: snapshotData } = useDigestSnapshot(selectedDate);
+  const coinMap = useMemo(() => buildSnapshotCoinMap(snapshotData), [snapshotData]);
   const extendedParagraphs = splitDigestParagraphs(selectedEdition.digestExtended);
   const bodyParagraphs = extendedParagraphs.length > 0
     ? extendedParagraphs
@@ -341,7 +442,7 @@ function SelectedEditionArticle({
           return (
             <p key={index} className="text-[1.06rem] leading-8 text-foreground/92" style={EDITORIAL_BODY_STYLE}>
               {headerText && <span className="font-semibold">{headerText}. </span>}
-              <CoinMentionText parts={parseCoinMentionText(bodyText, seenCoins)} />
+              {renderSnapshotLinkedText(bodyText, coinMap, seenCoins)}
             </p>
           );
         })}

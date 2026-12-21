@@ -266,4 +266,22 @@ describe("handleDigestSnapshot", () => {
       .toEqual({ totalEvents: 1, knownAmountUsd: 1e6, valuedEvents: 1, unavailableAmountEvents: 0 });
     expect(closed.headers.get("Cache-Control")).toBe(API_CACHE_PROFILES.archive);
   });
+
+  it("preserves unknown legacy weekly blacklist completeness, PSI observation count, and undated risk signals", async () => {
+    const day = Date.parse("2026-10-05T00:00:00Z") / 1000;
+    const { sqlite, db } = fixtures.open();
+    sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, digest_title, digest_meta, input_data) VALUES (?, '', 'W', ?, ?)")
+      .run(day + 30_000, JSON.stringify({ type: "weekly" }), JSON.stringify({
+        weekStartDate: "2026-09-29", weekEndDate: "2026-10-05", dailyDigests: [],
+        psiRange: { min: 90.1, max: 94.2, start: 91, end: 93, dominantBand: "BEDROCK" },
+        totalBlacklistEventsThisWeek: 4, totalBlacklistAmountUsd: 12e6,
+        weeklySignals: { riskLeaderboard: [{ id: "sig:1", kind: "depeg", label: "Resolved depeg", symbols: ["USDT"] }] },
+      }));
+    const body = await parsedSnapshot(db, "2026-10-05-weekly");
+    expect(body.weeklySummary?.psiRange).toMatchObject({ min: 90.1, max: 94.2, observedDays: null });
+    expect(body.weeklySummary?.blacklistSummary).toEqual({
+      totalEvents: 4, knownAmountUsd: 12e6, coverageComplete: false, unavailableReason: "unpriced count not recorded",
+    });
+    expect(body.weeklySummary?.topRiskSignals?.[0]?.date).toBeUndefined();
+  });
 });

@@ -440,9 +440,69 @@ function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputDat
   if (![value.activeDepegCount, value.resolvedDepegCount].every((count) => PersistedCountSchema.safeParse(count).success)) {
     return false;
   }
+  const isFiniteNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
   const nested = (field: unknown, key: string, check: (entry: unknown) => entry is Record<string, unknown>) =>
     field == null || (isRecord(field) && isOptionalArrayOf(field[key], check));
-  return isOptionalArrayOf(value.editorialCandidates, isEditorialCandidateRecord)
+  const psiValid = value.stabilityIndex == null || (
+    isRecord(value.stabilityIndex)
+    && isFiniteNum(value.stabilityIndex.score)
+    && typeof value.stabilityIndex.band === "string"
+  );
+  const outcomesValid = isOptionalArrayOf(
+    value.forwardLookOutcomes,
+    (entry): entry is Record<string, unknown> =>
+      isRecord(entry) && typeof entry.triggerId === "string" && typeof entry.status === "string",
+  );
+  const depegsValid = isOptionalArrayOf(
+    value.topDepegs,
+    (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.bps) && isFiniteNum(entry.mcapUsd),
+  );
+  const resolvedValid = isOptionalArrayOf(
+    value.resolvedDepegs,
+    (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.peakBps) && isFiniteNum(entry.mcapUsd) && isFiniteNum(entry.durationHours),
+  );
+  const signalKeysValid = value.depegSignalKeys == null || (
+    isRecord(value.depegSignalKeys)
+    && (value.depegSignalKeys.active == null || isStringArray(value.depegSignalKeys.active))
+    && (value.depegSignalKeys.resolved == null || isStringArray(value.depegSignalKeys.resolved))
+  );
+  const gaugeScoreValid = value.mintBurnFlows == null || (
+    isRecord(value.mintBurnFlows)
+    && (value.mintBurnFlows.gaugeScore == null || isFiniteNum(value.mintBurnFlows.gaugeScore))
+  );
+  const supplyChangesValid = isOptionalArrayOf(
+    value.supplyChanges7d,
+    (entry): entry is Record<string, unknown> =>
+      isRecord(entry) && typeof entry.coin === "string" && isFiniteNum(entry.change7d),
+  );
+  const velocityValid = isOptionalArrayOf(
+    value.supplyVelocity,
+    (entry): entry is Record<string, unknown> =>
+      isRecord(entry) && typeof entry.coin === "string" && isFiniteNum(entry.change1d) && isFiniteNum(entry.change7d) && typeof entry.signal === "string",
+  );
+  const yieldsValid = isOptionalArrayOf(
+    value.yieldAnomalies,
+    (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.currentApy) && isFiniteNum(entry.mcapUsd),
+  );
+  const liquidityValid = isOptionalArrayOf(
+    value.liquidityShifts,
+    (entry): entry is Record<string, unknown> =>
+      isSymbolRecord(entry) && isFiniteNum(entry.scoreDelta) && isFiniteNum(entry.mcapUsd),
+  );
+  return psiValid
+    && outcomesValid
+    && depegsValid
+    && resolvedValid
+    && signalKeysValid
+    && gaugeScoreValid
+    && supplyChangesValid
+    && velocityValid
+    && yieldsValid
+    && liquidityValid
+    && isOptionalArrayOf(value.editorialCandidates, isEditorialCandidateRecord)
     && isOptionalArrayOf(value.gradeTransitions, isRecord)
     && (value.dataQuality == null || isRecord(value.dataQuality))
     && nested(value.blacklistActivity, "topEvents", isRecord)
@@ -646,7 +706,8 @@ function collectWeeklyTopSignals(
         const carriedOver = depegStartedBeforeWindow(depeg, d, eventPeriod.start);
         const severityScore = impactScore * (carriedOver ? 0.5 : 1);
         const eventIdentity = `${depeg.stablecoinId ?? depeg.symbol.toUpperCase()}:${depeg.startedAt ?? "active"}`;
-        const magnitude = `${Math.abs(severityBps)} bps ${severityBps >= 0 ? "above" : "below"} peg`;
+        const targetRef = observedAt == null && depeg.peakBasis === "peer-relative" ? "peer median" : "peg";
+        const magnitude = `${Math.abs(severityBps)} bps ${severityBps >= 0 ? "above" : "below"} ${targetRef}`;
         const basis = observedAt != null
           ? `active, ${magnitude} observed at ${new Date(observedAt * 1000).toISOString()}`
           : `active${eventAt != null ? ` since ${formatIsoDate(eventAt)}` : ""}, stored lifetime peak ${magnitude} (peak time unknown)`;
@@ -693,7 +754,7 @@ function collectWeeklyTopSignals(
           severityScore: impactScore,
           mcapUsd: depeg.mcapUsd,
           bps: Math.abs(depeg.peakBps),
-          ...(recoveredAt != null ? { eventAt: recoveredAt } : {}),
+          ...(recoveredAt != null ? { date: formatIsoDate(recoveredAt), eventAt: recoveredAt } : {}),
           severityBasis: "peak-fallback" as const,
           kind: "resolved" as const,
           critical: recoveredAt != null && depeg.startedAt != null && depeg.startedAt >= eventPeriod.start &&
@@ -795,6 +856,7 @@ function collectWeeklyTopSignals(
           recordedAt: transition.recordedAt,
           model: transition.model,
           safetyScoreIdentity: transition.safetyScoreIdentity,
+          ...(transition.stablecoinId ? { stablecoinId: transition.stablecoinId } : {}),
           symbol: transition.symbol,
           fromGrade: transition.fromGrade,
           toGrade: transition.toGrade,

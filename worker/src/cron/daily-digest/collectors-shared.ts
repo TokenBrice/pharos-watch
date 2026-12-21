@@ -38,6 +38,8 @@ export interface CollectorContext {
   trackedStablecoinIds: ReadonlySet<string>;
   coreAggregateStablecoinAssets: StablecoinData[];
   coreAggregateStablecoinIds: ReadonlySet<string>;
+  /** True only when every active core-universe coin has an admitted non-carried current supply. */
+  coreSupplyCoverageComplete?: boolean;
   stablecoinAssetById: Map<string, StablecoinData>;
   mcapById: Map<string, number>;
   /** Current peg observations under the same authority `/api/peg-summary` uses. */

@@ -242,7 +242,7 @@ export function buildUserPrompt(
   }
 
   if (data.chainSupplyRotation && data.chainSupplyRotation.length > 0) {
-    lines.push("", "7-day Chain Supply Rotation:");
+    lines.push("", "7-day Chain Supply Rotation (paired 7d cohort):");
     for (const chain of data.chainSupplyRotation) {
       const pct = chain.change7dPct != null ? ` (${chain.change7dPct >= 0 ? "+" : ""}${round1(chain.change7dPct)}%)` : "";
       const movers = chain.topMovers?.length
@@ -263,19 +263,29 @@ export function buildUserPrompt(
       destroyCount,
       freezeAmountUsd,
       destroyAmountUsd,
+      freezeUnpricedCount,
+      destroyUnpricedCount,
       byIssuerChain,
       median30dAmountUsd,
       median30dEventCount,
     } = data.blacklistActivity;
     const unpricedEventCount = data.blacklistActivity.unpricedEventCount ?? 0;
+    const formatBucketAmount = (amountUsd: number | undefined, count: number | undefined, unpriced: number | undefined): string => {
+      if (amountUsd == null) return "";
+      if (unpriced != null && unpriced > 0) {
+        if (count != null && unpriced >= count) return " (amount unknown)";
+        return ` (at least ${formatCurrency(amountUsd)}; ${unpriced} unpriced)`;
+      }
+      return ` (${formatCurrency(amountUsd)})`;
+    };
     const affected =
       unpricedEventCount > 0
         ? `at least ${formatCurrency(totalAmountUsd)} affected (${unpricedEventCount} event(s) with unknown amount)`
         : `${formatCurrency(totalAmountUsd)} affected`;
     lines.push("", `Blacklist activity (rolling last 24h): ${eventCount} events, ${affected}`);
     if (freezeCount != null || destroyCount != null) {
-      const freezePart = `${freezeCount ?? 0} freezes${freezeAmountUsd != null ? ` (${formatCurrency(freezeAmountUsd)})` : ""}`;
-      const destroyPart = `${destroyCount ?? 0} destroys${destroyAmountUsd != null ? ` (${formatCurrency(destroyAmountUsd)})` : ""}`;
+      const freezePart = `${freezeCount == null ? "unknown" : freezeCount} freezes${formatBucketAmount(freezeAmountUsd, freezeCount, freezeUnpricedCount)}`;
+      const destroyPart = `${destroyCount == null ? "unknown" : destroyCount} destroys${formatBucketAmount(destroyAmountUsd, destroyCount, destroyUnpricedCount)}`;
       lines.push(`  Split: ${freezePart}; ${destroyPart}`);
     }
     if (median30dAmountUsd != null || median30dEventCount != null) {
@@ -287,8 +297,13 @@ export function buildUserPrompt(
     if (byIssuerChain && byIssuerChain.length > 0) {
       lines.push("  By issuer/chain:");
       for (const bucket of byIssuerChain) {
+        const bucketAmount = bucket.unpricedEventCount && bucket.unpricedEventCount >= bucket.eventCount
+          ? "amount unknown"
+          : bucket.unpricedEventCount
+            ? `at least ${formatCurrency(bucket.amountUsd)} (${bucket.unpricedEventCount} unpriced)`
+            : formatCurrency(bucket.amountUsd);
         lines.push(
-          `    ${bucket.symbol} on ${bucket.chain}: ${bucket.eventCount} events (${bucket.freezeCount} freezes, ${bucket.destroyCount} destroys), ${formatCurrency(bucket.amountUsd)}`,
+          `    ${bucket.symbol} on ${bucket.chain}: ${bucket.eventCount} events (${bucket.freezeCount} freezes, ${bucket.destroyCount} destroys), ${bucketAmount}`,
         );
       }
     }
@@ -347,7 +362,7 @@ export function buildUserPrompt(
       lines.push("  Top pressure shifts vs 30d baseline:");
       for (const pressure of topPressure) {
         const pace = pressure.baselineMultiple != null && Number.isFinite(pressure.baselineMultiple)
-          ? `, ${round1(pressure.baselineMultiple)}x 30d pace`
+          ? `, gross flow ${round1(pressure.baselineMultiple)}x 30d daily avg`
           : "";
         lines.push(
           `    ${pressure.symbol}: ${Math.round(pressure.intensity)} (net ${formatCurrency(pressure.net24hUsd)} over 24h${pace}); ${digestGaugeWeightFact(pressure.gaugeWeightShare, pressure.gaugeContributionPts)}`,

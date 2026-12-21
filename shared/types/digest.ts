@@ -78,6 +78,7 @@ const DigestV9SafetyCapSchema = z
 
 export const DigestV9SafetyCoinSchema = z
   .object({
+    stablecoinId: z.string().optional(),
     symbol: z.string(),
     grade: z.string(),
     score: z.number().nullable(),
@@ -128,6 +129,7 @@ export type DigestSafetyScores =
 interface DigestGradeTransitionBase {
   historyId: string;
   recordedAt: number;
+  stablecoinId?: string;
   symbol: string;
   fromGrade: string;
   toGrade: string;
@@ -495,11 +497,14 @@ export interface DigestInputData {
     destroyCount?: number;
     freezeAmountUsd?: number;
     destroyAmountUsd?: number;
+    freezeUnpricedCount?: number;
+    destroyUnpricedCount?: number;
     byIssuerChain?: {
       symbol: string;
       chain: string;
       eventCount: number;
       amountUsd: number;
+      unpricedEventCount?: number;
       freezeCount: number;
       destroyCount: number;
     }[];
@@ -730,7 +735,7 @@ export const DigestNextTriggerSchema = z.object({
   id: z.string(),
   label: z.string(),
   metric: z.enum(["depeg-bps", "supply-1d-usd", "supply-7d-usd", "bank-run-gauge", "dews-band", "psi-score", "yield-apy", "liquidity-score"]),
-  comparator: z.enum(["abs-gte", "gte", "lte", "band-gte"]),
+  comparator: z.enum(["abs-gte", "gte", "lte", "lt", "band-gte"]),
   thresholdLabel: z.string(),
   thresholdValue: z.number().optional(),
   supplyValuationPriceUsd: z.number().finite().positive().optional(),
@@ -1116,7 +1121,7 @@ export const DigestWeeklySnapshotSummarySchema = z.object({
     start: z.number().nullable(),
     end: z.number().nullable(),
     dominantBand: z.string().nullable(),
-    observedDays: z.number().int().nonnegative(),
+    observedDays: z.number().int().nonnegative().nullable(),
   }).nullable().optional(),
   mcapRange: z.object({
     startUsd: z.number().nullable(),
@@ -1148,7 +1153,7 @@ export const DigestWeeklySnapshotSummarySchema = z.object({
     kind: z.string(),
     label: z.string(),
     symbols: z.array(z.string()),
-    date: z.string(),
+    date: z.string().optional(),
     carriedOver: z.boolean().optional(),
   })).optional(),
   degradedSources: z.array(z.string()).optional(),

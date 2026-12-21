@@ -6,6 +6,7 @@ import type {
 } from "@shared/types/digest";
 import { formatCurrency } from "@shared/lib/format";
 import { isMaterialDigestGaugeShare } from "@shared/lib/digest-mint-burn-admission";
+import { GAUGE_BAND_RANGES } from "@shared/lib/mint-burn-gauge-bands";
 import { PSI_CONDITION_BANDS } from "@shared/lib/psi-policy";
 import { selectMomentumCandidates } from "./editorial-candidates";
 import {
@@ -95,7 +96,7 @@ function triggerDetail(trigger: TriggerWithoutDetail): string {
     case "liquidity-score":
       return `If ${symbol}'s DEX liquidity score ${trigger.comparator === "lte" ? "falls to" : "climbs to"} ${threshold}, secondary-market exit depth is ${trigger.comparator === "lte" ? "eroding further for holders" : "recovering across active pools"}.`;
     case "depeg-bps":
-      return `If ${symbol} reaches ${trigger.thresholdLabel}, secondary-market exit discounts deepen further for holders.`;
+      return `If ${symbol} reaches ${trigger.thresholdLabel}, secondary-market peg deviation widens further for holders.`;
     case "supply-1d-usd":
       return `If ${symbol} moves at least ${formatCurrency(threshold, 0)} in one day, circulating float is shifting at rotation scale rather than routine drift.`;
     case "supply-7d-usd":
@@ -103,7 +104,7 @@ function triggerDetail(trigger: TriggerWithoutDetail): string {
     case "bank-run-gauge":
       return trigger.comparator === "gte"
         ? `If the Bank Run Gauge reaches ${trigger.thresholdLabel}, net issuance across scored issuers confirms broad inflow momentum.`
-        : `If the Bank Run Gauge falls to ${trigger.thresholdLabel}, redemption pressure across the scored cohort crosses into deeper stress territory.`;
+        : `If the Bank Run Gauge drops ${trigger.thresholdLabel}, redemption pressure across the scored cohort crosses into a weaker gauge band.`;
     case "dews-band":
       return `If ${symbol} escalates to ${trigger.thresholdLabel}, early-warning liquidity and peg stress have entered a higher risk tier.`;
     case "psi-score":
@@ -317,7 +318,7 @@ function depegTrigger(
     thresholdLabel: `${threshold} bps off peg`,
     symbol,
     candidateId,
-    rationale: "A wider peg discount increases mark-to-market losses for holders exiting in secondary markets.",
+    rationale: "A wider peg deviation increases execution and mark-to-market risk for holders exiting in secondary markets.",
   });
 }
 
@@ -365,50 +366,60 @@ function weeklySupplyTrigger(
 
 function gaugeTrigger(score: number, candidateId?: string): DigestNextTrigger | null {
   if (!Number.isFinite(score)) return null;
-  let comparator: "lte" | "gte" = "lte";
+  const bandMin = (band: (typeof GAUGE_BAND_RANGES)[number]["band"]): number =>
+    GAUGE_BAND_RANGES.find((range) => range.band === band)!.min;
+  const surgeMin = bandMin("SURGE"); // 70
+  const confidentMin = bandMin("CONFIDENT"); // 40
+  const healthyMin = bandMin("HEALTHY"); // 10
+  const neutralMin = bandMin("NEUTRAL"); // -10
+  const cautiousMin = bandMin("CAUTIOUS"); // -40
+  const stressMin = bandMin("STRESS"); // -70
+
+  let comparator: "lt" | "lte" | "gte" = "lt";
   let threshold: number;
   let thresholdLabel: string;
   let label = "Bank Run Gauge pressure";
   let rationale = "Crossing the published gauge band boundary marks a shift toward broader redemption pressure across scored issuers.";
 
-  if (score >= 70) {
-    comparator = "lte";
-    threshold = 40;
-    thresholdLabel = "40 or lower (exits CONFIDENT)";
+  if (score >= surgeMin) {
+    comparator = "lt";
+    threshold = confidentMin;
+    thresholdLabel = `below +${confidentMin} (exits CONFIDENT)`;
     label = "Bank Run Gauge cooling";
-    rationale = "Falling back below the CONFIDENT boundary would mark peak mint momentum easing across scored issuers.";
-  } else if (score >= 40) {
+    rationale = "Falling below the CONFIDENT boundary would mark peak mint momentum easing across scored issuers.";
+  } else if (score >= confidentMin) {
     comparator = "gte";
-    threshold = 70;
-    thresholdLabel = "+70 or higher (SURGE)";
+    threshold = surgeMin;
+    thresholdLabel = `+${surgeMin} or higher (SURGE)`;
     label = "Bank Run Gauge inflow surge";
     rationale = "Crossing into SURGE confirms broad issuance acceleration across the scored cohort.";
-  } else if (score >= 20) {
+  } else if (score >= healthyMin) {
     comparator = "gte";
-    threshold = 40;
-    thresholdLabel = "+40 or higher (CONFIDENT)";
+    threshold = confidentMin;
+    thresholdLabel = `+${confidentMin} or higher (CONFIDENT)`;
     label = "Bank Run Gauge inflow momentum";
     rationale = "Crossing into CONFIDENT confirms sustained net mint demand across scored issuers.";
   } else if (score >= 5) {
     comparator = "gte";
-    threshold = 20;
-    thresholdLabel = "+20 or higher (HEALTHY)";
+    threshold = healthyMin;
+    thresholdLabel = `+${healthyMin} or higher (HEALTHY)`;
     label = "Bank Run Gauge inflow momentum";
-    rationale = "Reaching +20 inside HEALTHY confirms broad mint inflows across the scored cohort.";
-  } else if (score > -20) {
-    comparator = "lte";
-    threshold = -20;
-    thresholdLabel = "-20 or lower (CAUTIOUS/STRESS)";
-  } else if (score > -40) {
-    comparator = "lte";
-    threshold = -40;
-    thresholdLabel = "-40 or lower (STRESS)";
-  } else if (score > -70) {
-    comparator = "lte";
-    threshold = -70;
-    thresholdLabel = "-70 or lower (CRISIS)";
+    rationale = "Crossing into HEALTHY confirms broad mint inflows across the scored cohort.";
+  } else if (score >= neutralMin) {
+    comparator = "lt";
+    threshold = neutralMin;
+    thresholdLabel = `below ${neutralMin} (enters CAUTIOUS)`;
+  } else if (score >= cautiousMin) {
+    comparator = "lt";
+    threshold = cautiousMin;
+    thresholdLabel = `below ${cautiousMin} (enters STRESS)`;
+  } else if (score >= stressMin) {
+    comparator = "lt";
+    threshold = stressMin;
+    thresholdLabel = `below ${stressMin} (enters CRISIS)`;
   } else {
     if (score <= -100) return null;
+    comparator = "lte";
     threshold = Math.max(-100, roundToStep(score - 10, 5, "down"));
     thresholdLabel = `${formatScore(threshold)} or lower`;
   }
@@ -607,7 +618,11 @@ function supply7dOutcome(trigger: DigestNextTrigger, data: DigestInputData, thre
 function gaugeOutcome(trigger: DigestNextTrigger, data: DigestInputData, threshold: number) {
   const score = data.mintBurnFlows?.gaugeScore;
   if (score == null) return { status: "unavailable" as const, detail: "Bank Run Gauge is unavailable in the current input." };
-  const hit = trigger.comparator === "gte" ? score >= threshold : score <= threshold;
+  const hit = trigger.comparator === "gte"
+    ? score >= threshold
+    : trigger.comparator === "lt"
+      ? score < threshold
+      : score <= threshold;
   return {
     status: hit ? "hit" as const : "missed" as const,
     detail: `Bank Run Gauge is ${formatScore(score)} versus ${trigger.thresholdLabel}.`,

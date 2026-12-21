@@ -22,10 +22,12 @@ function parseValidDigestSlug(pathname: string): { slug: string; dateMs: number 
   return { slug, dateMs };
 }
 
-function isPlausiblePublishedDigestDate(dateMs: number, nowMs = Date.now()): boolean {
+function isInRecentPublishWindow(dateMs: number, nowMs = Date.now()): boolean {
   const now = new Date(nowMs);
-  const maxDateMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + ONE_DAY_MS;
-  return dateMs >= EARLIEST_DIGEST_DATE_MS && dateMs <= maxDateMs;
+  const todayUtcMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const minDateMs = Math.max(EARLIEST_DIGEST_DATE_MS, todayUtcMs - 2 * ONE_DAY_MS);
+  const maxDateMs = todayUtcMs + ONE_DAY_MS;
+  return dateMs >= minDateMs && dateMs <= maxDateMs;
 }
 
 export async function resolveRetiredDigestLocation(
@@ -62,7 +64,10 @@ export async function onRequest({ request, env, next }: {
   const parsed = parseValidDigestSlug(url.pathname);
   if (!parsed) return res;
 
-  let shouldRedirect = isPlausiblePublishedDigestDate(parsed.dateMs);
+  // Redirect unbuilt editions only inside the recent publish window (before the
+  // next static Pages rebuild) or when explicitly listed in retired-dates.json,
+  // so nonexistent older dates keep a real 404 instead of soft-404ing.
+  let shouldRedirect = isInRecentPublishWindow(parsed.dateMs);
   if (!shouldRedirect) {
     const dates = await fetchRetiredDates(env, request.url).catch(() => null);
     shouldRedirect = Array.isArray(dates) && dates.includes(parsed.slug);

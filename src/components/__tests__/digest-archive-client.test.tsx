@@ -8,15 +8,16 @@ import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { FRESHNESS_RATIOS } from "@shared/lib/status-thresholds";
 import type { DailyDigestResponse, DigestContentEntry } from "@shared/types/digest";
 
-const { useDigestArchiveMock, useUrlFiltersMock, bannerMode } = vi.hoisted(() => ({
+const { useDigestArchiveMock, useDigestSnapshotMock, useUrlFiltersMock, bannerMode } = vi.hoisted(() => ({
   useDigestArchiveMock: vi.fn(),
+  useDigestSnapshotMock: vi.fn((): { data?: unknown; isLoading: boolean } => ({ isLoading: false })),
   useUrlFiltersMock: vi.fn(),
   bannerMode: { real: false },
 }));
 
 vi.mock("@/hooks/api-hooks", () => ({
   useDigestArchive: useDigestArchiveMock,
-  useDigestSnapshot: () => ({ isLoading: false }),
+  useDigestSnapshot: useDigestSnapshotMock,
 }));
 
 vi.mock("@/hooks/use-url-filters", async (importOriginal) => ({
@@ -125,6 +126,10 @@ describe("DigestArchiveClient build-time lead", () => {
     const correction = DIGEST_CORRECTIONS.get(date)!;
     const entry = { ...digest(corrected.generatedAt, corrected.title), digestText: corrected.text, digestExtended: corrected.extended };
     mockArchive({ data: { digests: [{ ...entry, digestType: "weekly", digestTitle: "Same-day recap" }, entry] }, isLoading: false });
+    useDigestSnapshotMock.mockReturnValue({
+      isLoading: false,
+      data: { depegEvents: [{ stablecoinId: "kau-kinesis", symbol: "KAU" }] },
+    });
     const open = (hash: string, event: string) => act(() => {
       window.history.replaceState(null, "", `/digest/${hash}`);
       window.dispatchEvent(new Event(event));

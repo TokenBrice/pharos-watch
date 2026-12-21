@@ -268,6 +268,7 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     trackedStablecoinIds: WORKER_ACTIVE_IDS,
     coreAggregateStablecoinAssets,
     coreAggregateStablecoinIds: WORKER_CORE_AGGREGATE_ACTIVE_IDS,
+    coreSupplyCoverageComplete: coreCoinCount === WORKER_CORE_AGGREGATE_ACTIVE_IDS.size && carriedSupplyIds.length === 0,
     stablecoinAssetById,
     mcapById,
     currentPegObservationById,

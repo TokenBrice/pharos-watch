@@ -132,6 +132,7 @@ export interface WeeklyInputData {
       recordedAt: number;
       model: SafetyScorePublicationIdentity["model"];
       safetyScoreIdentity: SafetyScorePublicationIdentity;
+      stablecoinId?: string;
       symbol: string;
       fromGrade: string;
       toGrade: string;

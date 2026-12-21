@@ -52,11 +52,12 @@ export default function DigestArchivePage() {
               // the list never restates a retracted claim without the retraction.
               entries: DIGEST_ENTRIES.map((entry) => {
                 const correction = DIGEST_CORRECTIONS.get(entry.date)?.excerpt;
+                const title = entry.title.trim() || (entry.digestType === "weekly" ? "Weekly Recap" : "Daily Digest");
                 return {
                   item: {
                     "@type": "WebPage",
                     "@id": `${SITE_URL}${resolveDigestHref(entry.date)}`,
-                    name: entry.title,
+                    name: title,
                     url: `${SITE_URL}${resolveDigestHref(entry.date)}`,
                     ...(correction ? { description: correction } : {}),
                   },
@@ -103,7 +104,7 @@ export default function DigestArchivePage() {
               {INDEXABLE_DIGEST_ENTRIES.map((entry) => (
                 <li key={entry.date}>
                   <Link href={resolveDigestHref(entry.date)} prefetch={false} className="pharos-focus-ring rounded-sm underline underline-offset-4 hover:text-foreground/80">
-                    {entry.title}
+                    {entry.title.trim() || "Weekly Recap"}
                   </Link>
                   <span className="ml-2 text-xs text-muted-foreground">{entry.date.slice(0, 10)}</span>
                 </li>
@@ -129,7 +130,7 @@ export default function DigestArchivePage() {
                   {entries.map((entry) => (
                     <li key={entry.date}>
                       <Link href={resolveDigestHref(entry.date)} prefetch={false} className="pharos-focus-ring rounded-sm underline underline-offset-4 hover:text-foreground/80">
-                        {entry.title}
+                        {entry.title.trim() || "Daily Digest"}
                       </Link>
                       <span className="ml-2 text-xs text-muted-foreground">{entry.date}</span>
                     </li>

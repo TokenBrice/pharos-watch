@@ -174,10 +174,10 @@ function buildWeeklySnapshotSummary(
       ? raw.psiRange.observationDays
       : isNonNegativeInt(raw.psiRange.observedDays)
         ? raw.psiRange.observedDays
-        : 0;
+        : null;
     psiRange = {
-      min: observedDays > 0 && isFiniteNumber(raw.psiRange.min) ? raw.psiRange.min : null,
-      max: observedDays > 0 && isFiniteNumber(raw.psiRange.max) ? raw.psiRange.max : null,
+      min: observedDays !== 0 && isFiniteNumber(raw.psiRange.min) ? raw.psiRange.min : null,
+      max: observedDays !== 0 && isFiniteNumber(raw.psiRange.max) ? raw.psiRange.max : null,
       start: isFiniteNumber(raw.psiRange.start) ? raw.psiRange.start : null,
       end: isFiniteNumber(raw.psiRange.end) ? raw.psiRange.end : null,
       dominantBand: typeof raw.psiRange.dominantBand === "string" && raw.psiRange.dominantBand
@@ -231,15 +231,17 @@ function buildWeeklySnapshotSummary(
     const knownAmountUsd = isFiniteNumber(raw.totalBlacklistAmountUsd)
       ? raw.totalBlacklistAmountUsd
       : null;
-    const unpricedCount = isNonNegativeInt(raw.blacklistUnpricedEventCount)
+    const unpricedCount: number | null = isNonNegativeInt(raw.blacklistUnpricedEventCount)
       ? raw.blacklistUnpricedEventCount
-      : 0;
-    const coverageComplete = totalEvents !== null && knownAmountUsd !== null && unpricedCount === 0 && blacklistReasons.length === 0;
-    const unavailableReason = blacklistReasons.length > 0
-      ? [...new Set(blacklistReasons)].join("; ")
-      : unpricedCount > 0
-        ? `${unpricedCount} event${unpricedCount === 1 ? "" : "s"} unpriced`
-        : null;
+      : null;
+    const coverageComplete = totalEvents !== null
+      && knownAmountUsd !== null
+      && unpricedCount === 0
+      && blacklistReasons.length === 0;
+    const reasonParts = [...new Set(blacklistReasons)];
+    if (unpricedCount === null) reasonParts.push("unpriced count not recorded");
+    else if (unpricedCount > 0) reasonParts.push(`${unpricedCount} event${unpricedCount === 1 ? "" : "s"} unpriced`);
+    const unavailableReason = reasonParts.length > 0 ? reasonParts.join("; ") : null;
     blacklistSummary = { totalEvents, knownAmountUsd, coverageComplete, unavailableReason };
   }
 
@@ -280,7 +282,7 @@ function buildWeeklySnapshotSummary(
       kind: item.kind as string,
       label: item.label as string,
       symbols: (item.symbols as unknown[]).filter((symbol): symbol is string => typeof symbol === "string"),
-      date: typeof item.date === "string" ? item.date : weekEnd,
+      ...(typeof item.date === "string" && item.date ? { date: item.date } : {}),
       ...(item.carriedOver === true ? { carriedOver: true } : {}),
     }));
 

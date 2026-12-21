@@ -31,6 +31,7 @@ import { loadPublishedStressSignalGeneration } from "../../lib/stress-signals-cu
 import { logWorkerEvent } from "../../lib/structured-log";
 import { YIELD_SERVED_GENERATION_SQL } from "../../lib/yield-rankings-coin-cache";
 import { loadRedemptionBackstopSnapshot } from "../../lib/redemption-backstops-store";
+import { projectMentoMarketPhase } from "../../lib/redemption-backstop-capacity/mento-phase";
 
 const dewsSignalLabel = (key: string): string =>
   key in DEWS_SIGNAL_LABELS ? DEWS_SIGNAL_LABELS[key as DewsSignalKey].toLowerCase() : key;
@@ -172,6 +173,7 @@ export async function collectSafetyScores(
       safetyScores: {
         model: "v9",
         mentionedCoins: reportCoins.map((grade) => ({
+          stablecoinId: grade.id,
           symbol: grade.symbol,
           grade: grade.grade,
           score: grade.score,
@@ -523,7 +525,7 @@ export async function collectGradeTransitions(
       const rowIdentity = safetyScoreHistoryIdentityFromV2Row(row);
       if (rowIdentity.model !== "v9") throw new Error("Canonical V9 transition query returned a non-V9 history row");
       return {
-        historyId: row.history_id, recordedAt: row.recorded_at, symbol: coin.symbol,
+        historyId: row.history_id, recordedAt: row.recorded_at, stablecoinId: row.stablecoin_id, symbol: coin.symbol,
         fromGrade: row.prev_grade!, toGrade: row.grade, fromScore: row.prev_score, toScore: row.score,
         mcapUsd: getCirculatingRawOrNull(coin)!,
         model: "v9" as const, safetyScoreIdentity: rowIdentity,
@@ -660,17 +662,20 @@ export async function collectRedemptionBackstops(
     const { map } = await loadRedemptionBackstopSnapshot(ctx.db);
     const exitScoreById = new Map(safetyGrades?.map((grade) => [grade.id, grade.pillars.exit.score]));
     const rows = [...targets].flatMap(([stablecoinId, symbol]): DigestRedemptionBackstopContext[] => {
-      const entry = map[stablecoinId];
-      return entry ? [{
+      const rawEntry = map[stablecoinId];
+      if (!rawEntry) return [];
+      const entry = projectMentoMarketPhase(rawEntry, ctx.nowSec);
+      const delayedSettlement = entry.settlementDelaySec != null && entry.settlementDelaySec > 0;
+      return [{
         stablecoinId,
         symbol,
         effectiveExitScore: exitScoreById.get(stablecoinId) ?? null,
         immediateCapacityUsd: entry.immediateCapacityUsd,
         immediateCapacityRatio: entry.immediateCapacityRatio,
-        queueEnabled: entry.queueEnabled,
+        queueEnabled: entry.queueEnabled || delayedSettlement,
         feeBps: entry.feeBps,
         routeFamily: entry.routeFamily,
-      }] : [];
+      }];
     });
     return collectorOk(rows.length > 0 ? rows : undefined);
   } catch (error) {
