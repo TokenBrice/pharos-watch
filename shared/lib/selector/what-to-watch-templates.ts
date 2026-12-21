@@ -206,12 +206,6 @@ export function renderWatchText(
     return `Safety Score evidence is ${row.safetyEvidenceLevel}; review the ${label} pillar and score trace.`;
   }
 
-  if (row.safetyWeakestPillar != null) {
-    const { pillar, score } = row.safetyWeakestPillar;
-    const label = pillar === "control" ? "Economic Control" : pillar === "exit" ? "Exit" : "Backing";
-    return `Safety Score weakest pillar is ${label} at ${Math.round(score)}; review its evidence and score trace.`;
-  }
-
   if (lowest.key === "pegStability" && row.currentDeviationBps != null) {
     const deviation = roundedBps(row.currentDeviationBps);
     if (deviation >= 25) {
@@ -265,6 +259,12 @@ export function renderWatchText(
 
   const thinTvlText = thinTvlWatchText(row);
   if (thinTvlText != null) return thinTvlText;
+
+  if (row.safetyWeakestPillar != null) {
+    const { pillar, score } = row.safetyWeakestPillar;
+    const label = pillar === "control" ? "Economic Control" : pillar === "exit" ? "Exit" : "Backing";
+    return `Safety Score weakest pillar is ${label} at ${Math.round(score)}; review its evidence and score trace.`;
+  }
 
   return getTemplate(lowest.key, profile)?.oneLineExplanation;
 }
