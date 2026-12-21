@@ -1,4 +1,4 @@
-import { expectAdapterWarning } from "./reserve-adapter.test-support";
+import { abiWord, expectAdapterWarning } from "./reserve-adapter.test-support";
 import { URL } from "node:url";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,13 +46,10 @@ const config: LiveReservesConfig = {
 const RAW_ACCOUNTING = Object.fromEntries(
   [...forest.calls, ...forest.accountingCalls].map(({ callData, returnData }) => [callData, returnData]),
 );
-function word(value: bigint): `0x${string}` {
-  return `0x${value.toString(16).padStart(64, "0")}`;
-}
 function accrualSnapshot(unissued: bigint, enabled = true, fresh = true, senior = unissued): `0x${string}` {
   // Synthetic boundary fixture; the base RAW_ACCOUNTING tuple above is the pinned capture.
   return `0x${[0n, 0n, unissued, senior, 0n, 0n, BigInt(BLOCK.timestamp), enabled ? 1n : 0n, fresh ? 1n : 0n]
-    .map((value) => word(value).slice(2)).join("")}`;
+    .map((value) => abiWord(value).slice(2)).join("")}`;
 }
 let overrides: Record<string, string | null>;
 function run(target = coin, profile = config) {
@@ -63,7 +60,7 @@ beforeEach(() => {
   overrides = {};
   transport.storage.mockReset();
   transport.multicall.mockReset();
-  transport.storage.mockResolvedValue(word(BigInt(IMPLEMENTATION)));
+  transport.storage.mockResolvedValue(abiWord(BigInt(IMPLEMENTATION)));
   transport.multicall.mockImplementation(async (options: { calls: readonly OnchainMulticall3Call[]; blockNumberOrTag: number }) => {
     if (options.blockNumberOrTag !== BLOCK.number) throw new Error("fixture block mismatch");
     return options.calls.map((call) => {
@@ -115,7 +112,7 @@ describe("Forest Road measured accounting", () => {
     const gross = BigInt(RAW_ACCOUNTING["0x6fa4a33b"]);
     const impaired = 100_000n * 10n ** 18n;
     const total = BigInt(RAW_ACCOUNTING["0x02df9274"]) - impaired;
-    overrides = { impairment: word(impaired), totalBacking: word(total), recognizedBacking: word(total) };
+    overrides = { impairment: abiWord(impaired), totalBacking: abiWord(total), recognizedBacking: abiWord(total) };
     const result = await run();
     expect(result.metadata?.details?.netPrivateCredit18Raw).toBe((gross - impaired).toString());
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(11319967.095448638, 6);
@@ -127,7 +124,7 @@ describe("Forest Road measured accounting", () => {
   });
 
   it("rejects impairment underflow even if a fabricated aggregate would reconcile", async () => {
-    overrides.impairment = word(BigInt(RAW_ACCOUNTING["0x6fa4a33b"]) + 1n);
+    overrides.impairment = abiWord(BigInt(RAW_ACCOUNTING["0x6fa4a33b"]) + 1n);
     await expect(run()).rejects.toThrow(/impairment exceeds/);
   });
 
@@ -135,17 +132,17 @@ describe("Forest Road measured accounting", () => {
     ["idleReserve", /backing accounting does not reconcile/],
     ["recognizedBacking", /recognized backing diverges/],
   ] as const)("rejects a divergent %s getter", async (label, reason) => {
-    overrides[label] = word(1n);
+    overrides[label] = abiWord(1n);
     await expect(run()).rejects.toThrow(reason);
   });
 
   it("rejects physical custody loss rather than substituting the idle ledger", async () => {
-    overrides.actualUSDC = word(BigInt(RAW_ACCOUNTING["0x6af2fa06"]) - 1n);
+    overrides.actualUSDC = abiWord(BigInt(RAW_ACCOUNTING["0x6af2fa06"]) - 1n);
     await expect(run()).rejects.toThrow(/custody below/);
   });
 
   it("excludes donations from both slice amounts and collateralization", async () => {
-    overrides.actualUSDC = word(BigInt(RAW_ACCOUNTING["0x6af2fa06"]) + 10_000_000n);
+    overrides.actualUSDC = abiWord(BigInt(RAW_ACCOUNTING["0x6af2fa06"]) + 10_000_000n);
     const result = await run();
     expect(result.metadata?.details?.unrecognizedUSDC6Raw).toBe("10000000");
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(11419967.095448638, 6);
@@ -154,11 +151,11 @@ describe("Forest Road measured accounting", () => {
   });
 
   it("withholds the whole composition during active frozen-snapshot delivery", async () => {
-    overrides.deliveryActive = `0x${"0".repeat(17 * 64)}${word(1n).slice(2)}`;
+    overrides.deliveryActive = `0x${"0".repeat(17 * 64)}${abiWord(1n).slice(2)}`;
     await expect(run()).rejects.toThrow(/active accrual delivery/);
   });
 
-  it.each(["0x", word(0n), `0x${"0".repeat(17 * 64)}${word(2n).slice(2)}`])("rejects malformed delivery %s", async (raw) => {
+  it.each(["0x", abiWord(0n), `0x${"0".repeat(17 * 64)}${abiWord(2n).slice(2)}`])("rejects malformed delivery %s", async (raw) => {
     overrides.deliveryActive = raw;
     await expect(run()).rejects.toThrow();
   });
@@ -170,7 +167,7 @@ describe("Forest Road measured accounting", () => {
 
   it("retains an observed zero idle balance with a complete positive credit book", async () => {
     const credit = BigInt(RAW_ACCOUNTING["0x6fa4a33b"]);
-    overrides = { idleUSDC: word(0n), actualUSDC: word(0n), idleReserve: word(0n), totalBacking: word(credit), recognizedBacking: word(credit) };
+    overrides = { idleUSDC: abiWord(0n), actualUSDC: abiWord(0n), idleReserve: abiWord(0n), totalBacking: abiWord(credit), recognizedBacking: abiWord(credit) };
     const result = await run();
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0]).toMatchObject({ assetClass: "private-credit", pct: 100 });
@@ -181,7 +178,7 @@ describe("Forest Road measured accounting", () => {
 
   it("retains observed zero credit after complete impairment instead of inventing assets", async () => {
     const idle = BigInt(RAW_ACCOUNTING["0x6af2fa06"]) * SCALE;
-    overrides = { impairment: RAW_ACCOUNTING["0x6fa4a33b"], totalBacking: word(idle), recognizedBacking: word(idle) };
+    overrides = { impairment: RAW_ACCOUNTING["0x6fa4a33b"], totalBacking: abiWord(idle), recognizedBacking: abiWord(idle) };
     const result = await run();
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0]).toMatchObject({ coinId: "usdc-circle", pct: 100 });
@@ -192,22 +189,22 @@ describe("Forest Road measured accounting", () => {
   });
 
   it.each(["supply", "totalBacking"])("rejects zero %s", async (label) => {
-    if (label === "supply") overrides.supply = word(0n);
-    else overrides = { idleReserve: word(0n), idleUSDC: word(0n), actualUSDC: word(0n), deployedPrincipal: word(0n), totalBacking: word(0n), recognizedBacking: word(0n) };
+    if (label === "supply") overrides.supply = abiWord(0n);
+    else overrides = { idleReserve: abiWord(0n), idleUSDC: abiWord(0n), actualUSDC: abiWord(0n), deployedPrincipal: abiWord(0n), totalBacking: abiWord(0n), recognizedBacking: abiWord(0n) };
     await expect(run()).rejects.toThrow(/zero backing or supply/);
   });
 
   it.each(["usdcDecimals", "tokenDecimals"])("rejects decimal drift for %s", async (label) => {
-    overrides[label] = word(7n);
+    overrides[label] = abiWord(7n);
     await expect(run()).rejects.toThrow(/decimals drift/);
   });
 
   it("rejects USDC pointer drift and manager implementation drift/absence", async () => {
-    overrides.usdc = word(1n);
+    overrides.usdc = abiWord(1n);
     await expect(run()).rejects.toThrow(/USDC identity drift/);
     overrides = {};
     const previous = beforeUpgrade.identities.find(({ address }) => address === MANAGER)!;
-    transport.storage.mockResolvedValue(word(BigInt(previous.implementationAddress)));
+    transport.storage.mockResolvedValue(abiWord(BigInt(previous.implementationAddress)));
     await expect(run()).rejects.toThrow(/implementation drift/);
     transport.storage.mockResolvedValue(null);
     await expect(run()).rejects.toThrow(/implementation drift/);
@@ -220,7 +217,7 @@ describe("Forest Road measured accounting", () => {
   });
 
   it("retains a pure liability shortfall without clamping the ratio to par", async () => {
-    overrides.supply = word(12_000_000n * 10n ** 18n);
+    overrides.supply = abiWord(12_000_000n * 10n ** 18n);
     const result = await run();
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(11419967.095448638 / (12_000_000 + 30231.40177858277), 12);
     expect(result.metadata?.details?.principalImpairment18Raw).toBe("0");
@@ -228,7 +225,7 @@ describe("Forest Road measured accounting", () => {
   });
 
   it("rejects a multiword uint256 result rather than silently truncating", async () => {
-    overrides.idleUSDC = `${word(0n)}${word(0n).slice(2)}`;
+    overrides.idleUSDC = `${abiWord(0n)}${abiWord(0n).slice(2)}`;
     await expect(run()).rejects.toThrow(/malformed uint256/);
   });
 
@@ -253,8 +250,8 @@ describe("Forest Road measured accounting", () => {
     await expect(run()).rejects.toThrow(/observation failed: accruedUnissued/);
   });
 
-  it.each([word(0n), accrualSnapshot(1n, true, true, 0n), accrualSnapshot(1n, false),
-    `0x${"0".repeat(7 * 64)}${word(2n).slice(2)}${word(1n).slice(2)}`])(
+  it.each([abiWord(0n), accrualSnapshot(1n, true, true, 0n), accrualSnapshot(1n, false),
+    `0x${"0".repeat(7 * 64)}${abiWord(2n).slice(2)}${abiWord(1n).slice(2)}`])(
     "rejects malformed accrued liabilities %s", async (raw) => {
       overrides.accruedUnissued = raw;
       await expect(run()).rejects.toThrow(/malformed accrualSnapshot/);

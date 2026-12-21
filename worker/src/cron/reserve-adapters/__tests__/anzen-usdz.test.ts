@@ -3,6 +3,7 @@ import { encodeAbiParameters } from "viem/utils";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { HALTED_CHAIN_LIABILITIES, reconcileUsdzLiability } from "../anzen-usdz";
 import {
+  abiWord,
   expectAdapterWarning,
   expectValidAdapterOutput,
   installAdapterNetwork,
@@ -62,13 +63,6 @@ const ANZEN_USDZ_COIN = {
   },
 } as unknown as StablecoinMeta;
 
-function word(value: bigint | boolean | string): `0x${string}` {
-  if (typeof value === "string") {
-    return `0x${value.replace(/^0x/, "").toLowerCase().padStart(64, "0")}` as `0x${string}`;
-  }
-  const uint = typeof value === "boolean" ? (value ? 1n : 0n) : value;
-  return `0x${uint.toString(16).padStart(64, "0")}` as `0x${string}`;
-}
 
 const supplies = [
   806422803388436303620608n,
@@ -281,9 +275,9 @@ describe("fetchAnzenUsdzReserves", () => {
   });
 
   it.each([
-    { 4: word(liability - WAD) },
-    { 13: word(liability - WAD) },
-    { 21: word(WAD * 9n / 10n) },
+    { 4: abiWord(liability - WAD) },
+    { 13: abiWord(liability - WAD) },
+    { 21: abiWord(WAD * 9n / 10n) },
   ])("publishes pooled, held or oracle-valued SPCT shortfalls", async (overrides) => {
     const { result } = await runAnzen({ overrides });
     expect(result.slices[0].pct).toBe(100);
@@ -294,7 +288,7 @@ describe("fetchAnzenUsdzReserves", () => {
 
   it("publishes observed surplus above the reviewed tolerance", async () => {
     const { result } = await runAnzen({
-      overrides: { 4: word(liability + 1_001n * WAD), 13: word(liability + 1_001n * WAD) },
+      overrides: { 4: abiWord(liability + 1_001n * WAD), 13: abiWord(liability + 1_001n * WAD) },
     });
     expect(result.metadata?.collateralizationRatio).toBeGreaterThan(1);
   });
@@ -306,12 +300,12 @@ describe("fetchAnzenUsdzReserves", () => {
 
     // A failed or drifted live chain refuses the run rather than dropping that chain.
     await expect(runAnzen({ codeDrift: true })).rejects.toThrow("code hash drifted");
-    await expect(runAnzen({ overrides: { 5: word("0x1111111111111111111111111111111111111111") } })).rejects.toThrow("spct() identity");
+    await expect(runAnzen({ overrides: { 5: abiWord("0x1111111111111111111111111111111111111111") } })).rejects.toThrow("spct() identity");
   });
 
   it.each([
     [{ dropSelector: "0x18160ddd" }, /total-supply|unanswered/i],
-    [{ overrides: { 22: word(6n) } }, /SPCT decimals drifted/],
+    [{ overrides: { 22: abiWord(6n) } }, /SPCT decimals drifted/],
   ] as const)("fails closed on a dropped totalSupply or drifted SPCT decimals", async (options, error) => {
     await expect(runAnzen(options)).rejects.toThrow(error);
   });
@@ -323,7 +317,7 @@ describe("fetchAnzenUsdzReserves", () => {
       [9_000_000n, 0n, 0n, 0],
     ] as const) {
       const { result } = await runAnzen({
-        overrides: { 14: word(reserve), 19: word(spct), 20: word(usdz) },
+        overrides: { 14: abiWord(reserve), 19: abiWord(spct), 20: abiWord(usdz) },
       });
       expect(result.metadata?.redemption?.capacityUsd).toBe(expected);
       expect(result.metadata?.details?.redemption).toMatchObject({ routeOpen: expected > 0 });
@@ -334,26 +328,26 @@ describe("fetchAnzenUsdzReserves", () => {
     // 1% then 2% retains 97.02%; the small fee cases yield 100.495, 100.5, and 100.594 bps.
     for (const [rate, coefficient, expected] of [[2_000n, 100_000n, 298], [5n, 100_000n, 100], [5n, 99_000n, 101], [6n, 100_000n, 101]] as const) {
       const { result } = await runAnzen({
-        overrides: { 11: word(1_000n), 12: word(100_000n), 16: word(rate), 17: word(coefficient) },
+        overrides: { 11: abiWord(1_000n), 12: abiWord(100_000n), 16: abiWord(rate), 17: abiWord(coefficient) },
       });
       expect(result.metadata?.redemption?.feeBps).toBe(expected);
     }
   });
 
   it("rejects either invalid fee coefficient or excessive fee rate", async () => {
-    for (const overrides of [{ 12: word(0n) }, { 17: word(0n) }, { 11: word(100_000_001n) }, { 16: word(100_000_001n) }]) {
+    for (const overrides of [{ 12: abiWord(0n) }, { 17: abiWord(0n) }, { 11: abiWord(100_000_001n) }, { 16: abiWord(100_000_001n) }]) {
       await expect(runAnzen({ overrides })).rejects.toThrow(/coefficient/);
     }
   });
 
-  it.each([{ 8: word(true) }, { 15: word(true) }, { 18: word(false) }, { 10: word(1n) }, { 21: word(WAD - 1n) }])("publishes blocked redemption routes as paused", async (overrides) => {
+  it.each([{ 8: abiWord(true) }, { 15: abiWord(true) }, { 18: abiWord(false) }, { 10: abiWord(1n) }, { 21: abiWord(WAD - 1n) }])("publishes blocked redemption routes as paused", async (overrides) => {
     const { result } = await runAnzen({ overrides });
     expect(result.metadata?.redemption?.routeStatus).toBe("paused");
     expectAdapterWarning(result, "route-paused", "degraded");
   });
 
   it("rejects malformed pause evidence", async () => {
-    await expect(runAnzen({ overrides: { 8: word(2n) } })).rejects.toThrow();
+    await expect(runAnzen({ overrides: { 8: abiWord(2n) } })).rejects.toThrow();
   });
 
   it.each([{ USDz: [{ sharedDecimals: "8" }] }, { USDz: [null] }, {}])("rejects schema-malformed LayerZero metadata %j", async (metadata) => {

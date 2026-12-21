@@ -59,6 +59,25 @@ export function encodeLatestRoundData({
   ]);
 }
 
+/**
+ * ABI-encode one 32-byte word: a quantity (negatives use two's complement), a
+ * boolean flag, or a `0x`-prefixed hex body (address, selector, bytes) right-aligned.
+ */
+export function abiWord(value: bigint | number | boolean | string): `0x${string}` {
+  if (typeof value === "string") {
+    return `0x${value.replace(/^0x/, "").toLowerCase().padStart(64, "0")}` as `0x${string}`;
+  }
+  return uint256Word(typeof value === "boolean" ? (value ? 1n : 0n) : BigInt(value)) as `0x${string}`;
+}
+
+/** A 20-byte address as one ABI word. */
+export const addressWord = (address: string): `0x${string}` => abiWord(address);
+
+/** Concatenate words into one multi-word ABI return payload. */
+export function abiWords(...values: readonly (bigint | number | boolean | string)[]): `0x${string}` {
+  return `0x${values.map((value) => abiWord(value).slice(2)).join("")}` as `0x${string}`;
+}
+
 export function expectedSlice(
   sourceKey: string, name: string, pct: unknown, risk: string,
   ...dependency: [] | [coinId: string, depType: string]

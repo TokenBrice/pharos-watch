@@ -9,6 +9,8 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adaptResupplyPairSnapshots } from "../resupply-pairs";
 import {
+  abiWord,
+  addressWord,
   expectedSlice,
   expectAdapterWarning,
   installAdapterNetwork,
@@ -493,16 +495,8 @@ const ERC20_ABI = parseAbi([
   "function totalSupply() view returns (uint256)",
 ]);
 
-function word(value: bigint | number): `0x${string}` {
-  return encodeAbiParameters(parseAbiParameters("uint256"), [BigInt(value)]);
-}
-
 function intWord(value: bigint): `0x${string}` {
   return encodeAbiParameters(parseAbiParameters("int256"), [value]);
-}
-
-function addressWord(address: `0x${string}`): `0x${string}` {
-  return encodeAbiParameters(parseAbiParameters("address"), [address]);
 }
 
 function stringWord(value: string): `0x${string}` {
@@ -571,9 +565,9 @@ function moneyNetwork(
   };
 
   function controller(chain: string, markets: `0x${string}`[], supply: bigint, count = markets.length) {
-    put(chain, CONTROLLER, CONTROLLER_ABI, "get_market_count", [], word(count));
+    put(chain, CONTROLLER, CONTROLLER_ABI, "get_market_count", [], abiWord(count));
     put(chain, CONTROLLER, CONTROLLER_ABI, "get_all_markets", [], addressListWord(markets));
-    put(chain, MONEY, ERC20_ABI, "totalSupply", [], word(supply));
+    put(chain, MONEY, ERC20_ABI, "totalSupply", [], abiWord(supply));
   }
 
   function market(
@@ -582,9 +576,9 @@ function moneyNetwork(
   ) {
     put(chain, operator, OPERATOR_ABI, "COLLATERAL_TOKEN", [], addressWord(token));
     put(chain, operator, OPERATOR_ABI, "AMM", [], addressWord(amm));
-    put(chain, operator, OPERATOR_ABI, "total_debt", [], word(debt));
+    put(chain, operator, OPERATOR_ABI, "total_debt", [], abiWord(debt));
     put(chain, token, ERC20_ABI, "symbol", [], stringWord(symbol));
-    put(chain, token, ERC20_ABI, "decimals", [], word(decimals));
+    put(chain, token, ERC20_ABI, "decimals", [], abiWord(decimals));
     put(chain, amm, LLAMMA_ABI, "min_band", [], intWord(BigInt(min)));
     put(chain, amm, LLAMMA_ABI, "max_band", [], intWord(BigInt(max)));
     put(chain, amm, LLAMMA_ABI, "active_band", [], intWord(BigInt(active)));
@@ -595,22 +589,22 @@ function moneyNetwork(
   market("arbitrum", OP1, AMM1, WBTC, options.wbtcSymbol ?? "WBTC", 8, arbDebt1,
     [0, wbtc?.maxBand ?? 1, wbtc?.activeBand ?? 0]);
   if (wbtc == null) {
-    put("arbitrum", AMM1, LLAMMA_ABI, "bands_y", [0n], word(500_000n * 10n ** 12n));
-    put("arbitrum", AMM1, LLAMMA_ABI, "bands_x", [0n], word(0n));
-    put("arbitrum", AMM1, LLAMMA_ABI, "bands_y", [1n], word(1n * WAD));
+    put("arbitrum", AMM1, LLAMMA_ABI, "bands_y", [0n], abiWord(500_000n * 10n ** 12n));
+    put("arbitrum", AMM1, LLAMMA_ABI, "bands_x", [0n], abiWord(0n));
+    put("arbitrum", AMM1, LLAMMA_ABI, "bands_y", [1n], abiWord(1n * WAD));
   } else {
-    rpc[`arbitrum:${AMM1}:bands_y(int256)`] = (call) => word(wbtc.bandY(bandOf(call)));
-    rpc[`arbitrum:${AMM1}:bands_x(int256)`] = (call) => word(wbtc.bandX(bandOf(call)));
+    rpc[`arbitrum:${AMM1}:bands_y(int256)`] = (call) => abiWord(wbtc.bandY(bandOf(call)));
+    rpc[`arbitrum:${AMM1}:bands_x(int256)`] = (call) => abiWord(wbtc.bandX(bandOf(call)));
   }
   market("arbitrum", OP2, AMM2, WETH, "WETH", 18, arbDebt2, [-1, 0, -1]);
-  put("arbitrum", AMM2, LLAMMA_ABI, "bands_y", [-1n], word(0n));
-  put("arbitrum", AMM2, LLAMMA_ABI, "bands_x", [-1n], word(0n));
-  put("arbitrum", AMM2, LLAMMA_ABI, "bands_y", [0n], word(10n * WAD));
+  put("arbitrum", AMM2, LLAMMA_ABI, "bands_y", [-1n], abiWord(0n));
+  put("arbitrum", AMM2, LLAMMA_ABI, "bands_x", [-1n], abiWord(0n));
+  put("arbitrum", AMM2, LLAMMA_ABI, "bands_y", [0n], abiWord(10n * WAD));
 
   controller("base", [OP3], BASE_SUPPLY);
   market("base", OP3, AMM3, WSTETH, "WSTETH", 18, baseDebt, [5, 5, 5]);
-  put("base", AMM3, LLAMMA_ABI, "bands_y", [5n], word(50n * WAD));
-  put("base", AMM3, LLAMMA_ABI, "bands_x", [5n], word(scenario.baseSoftLiquidatedMoney ?? 2n * WAD));
+  put("base", AMM3, LLAMMA_ABI, "bands_y", [5n], abiWord(50n * WAD));
+  put("base", AMM3, LLAMMA_ABI, "bands_x", [5n], abiWord(scenario.baseSoftLiquidatedMoney ?? 2n * WAD));
 
   controller("optimism", [], OP_SUPPLY);
 
@@ -820,11 +814,11 @@ function installYamatoNetwork(options: NetworkOptions = {}): AdapterNetwork {
   }
   read(YAMATO_ADDRESS, YAMATO_GET_STATES_SELECTOR, encodeStates());
   read(YAMATO_ADDRESS, YAMATO_PRICE_FEED_SELECTOR, addressWord(PRICE_FEED_ADDRESS));
-  read(PRICE_FEED_ADDRESS, toFunctionSelector("getPrice()"), word(400_000n * WAD));
-  read(YAMATO_ADDRESS, toFunctionSelector("paused()"), word(0n));
+  read(PRICE_FEED_ADDRESS, toFunctionSelector("getPrice()"), abiWord(400_000n * WAD));
+  read(YAMATO_ADDRESS, toFunctionSelector("paused()"), abiWord(0n));
   read(YAMATO_ADDRESS, toFunctionSelector("priorityRegistry()"), addressWord(PRIORITY_REGISTRY_ADDRESS));
   read(PRIORITY_REGISTRY_ADDRESS, toFunctionSelector("yamato()"), addressWord(YAMATO_ADDRESS));
-  read(PRIORITY_REGISTRY_ADDRESS, toFunctionSelector("getRedeemablesCap()"), word(0n));
+  read(PRIORITY_REGISTRY_ADDRESS, toFunctionSelector("getRedeemablesCap()"), abiWord(0n));
   const quote = options.ethPrice === null
     ? {}
     : {
@@ -977,7 +971,7 @@ describe("fetchYamatoReserves", () => {
   function fetchWithCap(options: NetworkOptions = {}) {
     return fetchYamatoFixture(installYamatoNetwork({
       ...options,
-      responses: { [toFunctionSelector("getRedeemablesCap()")]: word(6_500_000n * WAD), ...options.responses },
+      responses: { [toFunctionSelector("getRedeemablesCap()")]: abiWord(6_500_000n * WAD), ...options.responses },
     }));
   }
 
@@ -1070,7 +1064,7 @@ describe("fetchYamatoReserves", () => {
   });
 
   it("reports the route as paused when Yamato paused() is true", async () => {
-    const network = installYamatoNetwork({ responses: { [toFunctionSelector("paused()")]: word(1n) } });
+    const network = installYamatoNetwork({ responses: { [toFunctionSelector("paused()")]: abiWord(1n) } });
     const result = await fetchYamatoFixture(network);
 
     expectRedemption(result, {

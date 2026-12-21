@@ -28,6 +28,7 @@ import {
   kavaNetwork,
 } from "./fixtures/numeric-corpus-fixtures";
 import {
+  abiWord,
   adapterFixture,
   expectAdapterWarning,
   makeAdapterCoin,
@@ -486,9 +487,6 @@ const TCR = 257_565_087n; // 2.5757 in 8-decimal ratio units
 const HBAR_PRICE_USD = 0.0781731404466302;
 const CHF_USD_RATE = 1.239;
 
-function word(value: bigint): string {
-  return `0x${value.toString(16).padStart(64, "0")}`;
-}
 
 function hederaNetwork(options: {
   fxDate?: string;
@@ -507,13 +505,13 @@ function hederaNetwork(options: {
       [BLOCK_URL]: PINNED_BLOCK,
       [CALL_URL]: async (request: Request) => {
         const body = await request.clone().json() as { to: string; data: string };
-        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x887105d3")) return { result: word(TROVE_COLLATERAL) };
-        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x795d26c3")) return { result: word(DEBT) };
-        if (body.to === "0x00000000000000000000000000000000005c9f5c" && body.data.startsWith("0x14f6c3be")) return { result: word(SP_COLLATERAL) };
-        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x794e5724")) return { result: word(MCR) };
-        if (body.to === "0x00000000000000000000000000000000005c9f42" && body.data.startsWith("0x0fdb11cf")) return { result: word(PROTOCOL_PRICE) };
-        if (body.to === "0x00000000000000000000000000000000005c9f6b" && body.data.startsWith("0x18160ddd")) return { result: word(SUPPLY) };
-        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0xb82f263d")) return { result: word(TCR) };
+        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x887105d3")) return { result: abiWord(TROVE_COLLATERAL) };
+        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x795d26c3")) return { result: abiWord(DEBT) };
+        if (body.to === "0x00000000000000000000000000000000005c9f5c" && body.data.startsWith("0x14f6c3be")) return { result: abiWord(SP_COLLATERAL) };
+        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0x794e5724")) return { result: abiWord(MCR) };
+        if (body.to === "0x00000000000000000000000000000000005c9f42" && body.data.startsWith("0x0fdb11cf")) return { result: abiWord(PROTOCOL_PRICE) };
+        if (body.to === "0x00000000000000000000000000000000005c9f6b" && body.data.startsWith("0x18160ddd")) return { result: abiWord(SUPPLY) };
+        if (body.to === "0x00000000000000000000000000000000005c9f66" && body.data.startsWith("0xb82f263d")) return { result: abiWord(TCR) };
         throw new Error(`unexpected mirror call to=${body.to} data=${body.data.slice(0, 10)}`);
       },
       [FRANKFURTER_URL]: fx,

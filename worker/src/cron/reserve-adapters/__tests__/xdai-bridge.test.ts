@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  abiWord,
+  addressWord,
   expectedSlice,
   expectAdapterWarning,
   installAdapterNetwork,
@@ -54,16 +56,8 @@ const GNOSIS_BLOCK = {
   hash: `0x${"b".repeat(64)}`,
 };
 
-function word(value: bigint): `0x${string}` {
-  return `0x${value.toString(16).padStart(64, "0")}`;
-}
-
 function bytes4Word(value: string): `0x${string}` {
   return `0x${value.slice(2).padEnd(64, "0")}`;
-}
-
-function addressWord(address: string): `0x${string}` {
-  return `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
 }
 
 const DEFAULTS = {
@@ -97,27 +91,27 @@ function rpcTable(options: NetworkOptions): Record<string, XdaiResponse | ((call
     "foreign-daiToken": addressWord(ADDRESSES.usds),
     "foreign-sDaiToken": addressWord(ADDRESSES.susds),
     "foreign-erc20token": addressWord(ADDRESSES.usds),
-    "foreign-interestEnabled": word(1n),
-    "foreign-investedAmount": word(DEFAULTS.investedUsds),
+    "foreign-interestEnabled": abiWord(1n),
+    "foreign-investedAmount": abiWord(DEFAULTS.investedUsds),
     "foreign-bridgeMode": bytes4Word("0x18762d46"),
-    "usds-balance": word(DEFAULTS.liquidUsds),
-    "usds-decimals": word(18n),
-    "susds-balance": word(DEFAULTS.susdsShares),
+    "usds-balance": abiWord(DEFAULTS.liquidUsds),
+    "usds-decimals": abiWord(18n),
+    "susds-balance": abiWord(DEFAULTS.susdsShares),
     "susds-asset": addressWord(ADDRESSES.usds),
-    "susds-decimals": word(18n),
-    "susds-maxWithdraw": word(DEFAULTS.maxWithdraw),
-    "dai-balance": word(0n),
-    "dai-decimals": word(18n),
-    "sdai-balance": word(0n),
-    "sdai-decimals": word(18n),
+    "susds-decimals": abiWord(18n),
+    "susds-maxWithdraw": abiWord(DEFAULTS.maxWithdraw),
+    "dai-balance": abiWord(0n),
+    "dai-decimals": abiWord(18n),
+    "sdai-balance": abiWord(0n),
+    "sdai-decimals": abiWord(18n),
     ...(options.ethereum ?? {}),
   };
   const gnosis = {
     "home-blockReward": addressWord(ADDRESSES.blockReward),
     "home-usdsDeposit": addressWord(ADDRESSES.deposit),
     "home-bridgeMode": bytes4Word("0x18762d46"),
-    mintedTotallyByBridge: word(MINTED),
-    totalBurntCoins: word(BURNT),
+    mintedTotallyByBridge: abiWord(MINTED),
+    totalBurntCoins: abiWord(BURNT),
     ...(options.gnosis ?? {}),
   };
   const entries: Record<string, XdaiResponse | ((call: { selector: string }) => XdaiResponse)> = {
@@ -133,7 +127,7 @@ function rpcTable(options: NetworkOptions): Record<string, XdaiResponse | ((call
     [`ethereum:${ADDRESSES.susds}:0x38d52e0f`]: ethereum["susds-asset"],
     [`ethereum:${ADDRESSES.susds}:0x313ce567`]: ethereum["susds-decimals"],
     [`ethereum:${ADDRESSES.susds}:0xce96cb77`]: ethereum["susds-maxWithdraw"],
-    [`ethereum:${ADDRESSES.susds}:0x07a2d13a`]: word(options.convertedAssets ?? DEFAULTS.susdsAssets),
+    [`ethereum:${ADDRESSES.susds}:0x07a2d13a`]: abiWord(options.convertedAssets ?? DEFAULTS.susdsAssets),
     [`ethereum:${ADDRESSES.dai}:0x70a08231`]: ethereum["dai-balance"],
     [`ethereum:${ADDRESSES.dai}:0x313ce567`]: ethereum["dai-decimals"],
     [`ethereum:${ADDRESSES.sdai}:0x70a08231`]: ethereum["sdai-balance"],
@@ -213,11 +207,11 @@ async function fetchFixture(
 
 describe("xdai-bridge adapter", () => {
   it("keeps a raw 1-wei liquid USDS balance as a positive share and omits an observed zero", async () => {
-    const dust = await fetchFixture(installXdaiNetwork({ ethereum: { "usds-balance": word(1n) } }));
+    const dust = await fetchFixture(installXdaiNetwork({ ethereum: { "usds-balance": abiWord(1n) } }));
     const liquid = dust.slices.find((slice) => slice.coinId === "usds-sky");
     expect(liquid?.pct).toBeGreaterThan(0);
     expect(liquid?.pct).toBeLessThan(1e-18);
-    const zero = await fetchFixture(installXdaiNetwork({ ethereum: { "usds-balance": word(0n) } }));
+    const zero = await fetchFixture(installXdaiNetwork({ ethereum: { "usds-balance": abiWord(0n) } }));
     expect(zero.slices.some((slice) => slice.coinId === "usds-sky")).toBe(false);
   });
 
@@ -289,7 +283,7 @@ describe("xdai-bridge adapter", () => {
 
   it("rejects invalid mint-minus-burn arithmetic", async () => {
     const network = installXdaiNetwork({
-      gnosis: { totalBurntCoins: word(MINTED + 1n) },
+      gnosis: { totalBurntCoins: abiWord(MINTED + 1n) },
     });
 
     await expect(fetchFixture(network)).rejects.toThrow("burnt xDAI exceeds minted xDAI");
@@ -297,7 +291,7 @@ describe("xdai-bridge adapter", () => {
 
   it("keeps the observed coverage ratio and degrades on a material shortfall", async () => {
     const network = installXdaiNetwork({
-      ethereum: { "usds-balance": word(0n) },
+      ethereum: { "usds-balance": abiWord(0n) },
       convertedAssets: 60_000_000n * 10n ** 18n,
     });
 
@@ -361,7 +355,7 @@ describe("xdai-bridge adapter", () => {
 
   it("fails closed when legacy DAI/sDAI exposure becomes material", async () => {
     const network = installXdaiNetwork({
-      ethereum: { "dai-balance": word(100_000n * 10n ** 18n) },
+      ethereum: { "dai-balance": abiWord(100_000n * 10n ** 18n) },
     });
 
     await expect(fetchFixture(network)).rejects.toThrow("material legacy DAI/sDAI balance");
