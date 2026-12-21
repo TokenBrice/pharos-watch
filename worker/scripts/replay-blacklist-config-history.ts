@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,10 +17,9 @@ import { createBudget } from "../src/lib/evm-logs";
 import { encodeBalanceOfCallData } from "../src/lib/evm-selectors";
 import { fetchJsonWithRetry } from "../src/lib/fetch-retry";
 import { bindBackfillSql } from "./lib/backfill-d1";
-import type { CurrentBalanceMaintenanceRow } from "./lib/blacklist-current-balance-maintenance";
+import { assertBlacklistRebuildWriterGuard, type CurrentBalanceMaintenanceRow } from "./lib/blacklist-current-balance-maintenance";
 import { parseDestructiveOperationArgs } from "./lib/destructive-operation-guard";
-import { createRemoteD1Client, sqlString, type RemoteD1Client } from "./lib/remote-d1";
-import { assertBlacklistRebuildWriterGuard } from "./rebuild-blacklist-current-balances";
+import { createRemoteD1Client, readCurrentTimeTravelBookmark, sqlValue, sqlString, type RemoteD1Client } from "./lib/remote-d1";
 
 export const SCRIPT_NAME = "worker/scripts/replay-blacklist-config-history.ts";
 const WORKER_CWD = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -162,14 +160,6 @@ export async function fetchReplayLogs(config: ContractEventConfig, options: Repl
     { blockHashes: blockHashesForLogs(logs) });
   return { logs, timestamps };
 }
-function captureCurrentTimeTravelBookmark(database: string): string {
-  const result: unknown = JSON.parse(execFileSync("npx", ["wrangler", "d1", "time-travel", "info", database, "--json"],
-    { cwd: WORKER_CWD, encoding: "utf8", stdio: "pipe" }));
-  assert(result != null && typeof result === "object" && "bookmark" in result
-    && typeof result.bookmark === "string" && result.bookmark.trim().length > 0,
-  "Time Travel restore point capture returned no bookmark; no writes");
-  return result.bookmark;
-}
 function loadCursor(d1: RemoteD1Client, config: ContractEventConfig): Cursor {
   // SAFETY: the registry config key is escaped with sqlString, never interpolated as syntax.
   const rows = d1.query<Cursor>(`SELECT cursor_kind, cursor_value, last_block, attempt_generation FROM blacklist_sync_state WHERE config_key = ${sqlString(config.configKey)}`);
@@ -178,11 +168,6 @@ function loadCursor(d1: RemoteD1Client, config: ContractEventConfig): Cursor {
   assert(Number.isSafeInteger(cursor.cursor_value ?? cursor.last_block), "Invalid stored EVM cursor");
   return cursor;
 }
-function numeric(value: number | null): string {
-  assert(value == null || Number.isFinite(value), "Non-finite replay amount");
-  return value == null ? "NULL" : String(value);
-}
-
 export async function runConfigHistoryReplay(options: ReplayOptions, dependencies: ReplayDependencies = {}): Promise<Record<string, unknown>> {
   const config = requireConfig(options.configKey);
   assert(Number.isSafeInteger(options.fromBlock) && options.fromBlock >= 0 && Number.isSafeInteger(options.toBlock)
@@ -288,7 +273,7 @@ export async function runConfigHistoryReplay(options: ReplayOptions, dependencie
   let timeTravelBookmark: string | null = null;
   if (options.apply && missing.length > 0) {
     assertBlacklistRebuildWriterGuard(d1);
-    timeTravelBookmark = (dependencies.captureRestorePoint ?? captureCurrentTimeTravelBookmark)(options.database);
+    timeTravelBookmark = (dependencies.captureRestorePoint ?? readCurrentTimeTravelBookmark)(options.database);
     assert(typeof timeTravelBookmark === "string" && timeTravelBookmark.trim().length > 0,
       "Time Travel restore point capture returned no bookmark; no writes");
     // Print before import so an uncertain/failed import still leaves an operator-visible restore point.
@@ -315,7 +300,7 @@ export async function runConfigHistoryReplay(options: ReplayOptions, dependencie
     evidence, balanceIdentities: balances.map((row) => buildBlacklistCurrentBalanceValues(row)[0]) });
   const missingIdentities = missing.map((row) => sqlString(blacklistEventIdentity(row))).join(", ");
   const guard = `(SELECT COUNT(*) FROM blacklist_sync_state WHERE config_key = ${sqlString(config.configKey)}
-      AND cursor_kind = 'evm_block' AND cursor_value IS ${numeric(cursor.cursor_value)} AND last_block = ${cursor.last_block}
+      AND cursor_kind = 'evm_block' AND cursor_value IS ${sqlValue(cursor.cursor_value)} AND last_block = ${cursor.last_block}
       AND attempt_generation = ${cursor.attempt_generation}) = 1
     AND EXISTS (SELECT 1 FROM cache WHERE key = ${sqlString(BLACKLIST_CURRENT_BALANCE_WRITER_PAUSE_KEY)})
     AND NOT EXISTS (SELECT 1 FROM cron_leases WHERE job = 'sync-blacklist' AND lease_until >= unixepoch())
@@ -337,7 +322,7 @@ export async function runConfigHistoryReplay(options: ReplayOptions, dependencie
        provenance_observed_at = ${now} WHERE id = ${sqlString(row.id)};`);
   }
   for (const row of balances) {
-    const values = buildBlacklistCurrentBalanceValues(row).map((value) => typeof value === "number" ? numeric(value) : sqlString(value));
+    const values = buildBlacklistCurrentBalanceValues(row).map(sqlValue);
     // SAFETY: columns/policy are source-owned SQL; values contain only sqlString literals or validated finite numbers.
     statements.push(`INSERT INTO blacklist_current_balances (${BLACKLIST_CURRENT_BALANCE_COLUMNS}) VALUES (${values.join(", ")}) ${BLACKLIST_CURRENT_BALANCE_UPSERT_POLICY};`);
   }

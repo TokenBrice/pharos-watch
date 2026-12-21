@@ -1,5 +1,6 @@
 import { isRecord } from "@shared/lib/type-guards";
-import { assertCliUsage } from "../../../scripts/lib/cli-args.mjs";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { parseCliInteger } from "../../../scripts/lib/cli-args.mjs";
 import { parseDestructiveOperationArgs } from "./destructive-operation-guard";
 import { tronBase58ToHex } from "../../src/lib/tron-address";
 
@@ -14,10 +15,9 @@ export const KYC_RIP_DEFAULT_DATABASE = "stablecoin-db";
 export type KycRipAsset = "USDT" | "USDC";
 export type KycRipChain = "ETH" | "TRON";
 
-const normalizeEthereumAddress = (address: string) => address.toLowerCase();
 const PAIR_ADAPTERS = [
-  { asset: "USDT", chain: "ETH", chainId: "ethereum", events: true, normalizeAddress: normalizeEthereumAddress },
-  { asset: "USDC", chain: "ETH", chainId: "ethereum", events: true, normalizeAddress: normalizeEthereumAddress },
+  { asset: "USDT", chain: "ETH", chainId: "ethereum", events: true, normalizeAddress: canonicalEvmAddress },
+  { asset: "USDC", chain: "ETH", chainId: "ethereum", events: true, normalizeAddress: canonicalEvmAddress },
   { asset: "USDT", chain: "TRON", chainId: "tron", events: false, normalizeAddress: tronBase58ToHex },
 ] as const;
 
@@ -76,6 +76,19 @@ export type KycRipCliOptions = {
   providerUrl?: string;
 };
 
+export function kycRipSummaryPrefix(options: KycRipCliOptions, providerUrl: string, stats: KycRipValidationStats) {
+  return {
+    mode: options.apply ? "apply" : "dry-run",
+    remote: options.remote,
+    database: options.database,
+    providerUrl,
+    timeoutMs: options.timeoutMs,
+    minRows: options.minRows,
+    fetchedRows: stats.fetchedRows,
+    acceptedRows: stats.acceptedRows,
+  };
+}
+
 export type KycRipCliHelpOptions = {
   scriptName: string;
   applyDescription: string;
@@ -86,12 +99,6 @@ class RetryableHttpError extends Error {
   constructor(readonly status: number) {
     super(`kyc.rip returned retryable HTTP ${status}`);
   }
-}
-
-export function parsePositiveInteger(value: string, flag: string): number {
-  const parsed = Number(value);
-  assertCliUsage(Number.isInteger(parsed) && parsed > 0, `${flag} must be a positive integer`);
-  return parsed;
 }
 
 export function formatKycRipCliUsage(help: KycRipCliHelpOptions): string {
@@ -139,10 +146,10 @@ export function parseKycRipCliArgs(argv: string[], help: KycRipCliHelpOptions): 
   if (helpRequested) return options;
 
   if (typeof values["timeout-ms"] === "string") {
-    options.timeoutMs = parsePositiveInteger(values["timeout-ms"], "--timeout-ms");
+    options.timeoutMs = parseCliInteger(values["timeout-ms"], { name: "--timeout-ms", min: 1 });
   }
   if (typeof values["min-rows"] === "string") {
-    options.minRows = parsePositiveInteger(values["min-rows"], "--min-rows");
+    options.minRows = parseCliInteger(values["min-rows"], { name: "--min-rows", min: 1 });
   }
   if (typeof values.database === "string") options.database = values.database;
   if (typeof values["provider-url"] === "string") options.providerUrl = values["provider-url"];
@@ -245,6 +252,9 @@ function validateRow(
     return { type: "skipped" };
   }
 
+  const normalized = chain === "ETH" ? canonicalEvmAddress(address) : address;
+  if (normalized === null) return { type: "malformed", reason: "invalid Ethereum address" };
+
   if (mode === "current-balances") {
     const amount = raw.frozen_balance;
     const amountString = typeof amount === "number" ? String(amount) : typeof amount === "string" ? amount.trim() : amount;
@@ -257,7 +267,7 @@ function validateRow(
     }
     return {
       type: "accepted",
-      row: { address, asset, chain, frozen_balance: amountString },
+      row: { address: normalized, asset, chain, frozen_balance: amountString },
     };
   }
 
@@ -267,7 +277,7 @@ function validateRow(
   }
   return {
     type: "accepted",
-    row: { address, asset, chain, tx_hash: txHash },
+    row: { address: normalized, asset, chain, tx_hash: txHash },
   };
 }
 

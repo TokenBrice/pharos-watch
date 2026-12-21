@@ -148,10 +148,10 @@ describe("current-balance kyc.rip reconciliation", () => {
     const summary = await runCurrentBalanceReconciliation(
       applyOptions,
       { fetchImpl: mockFeed([
-        { ...currentRows[0], frozen_balance }, { ...currentRows[1], frozen_balance: "0" },
+        { ...currentRows[0], frozen_balance }, { ...currentRows[0], address: "x" }, { ...currentRows[1], frozen_balance: "0" },
       ]), d1, now: () => 1_700_000_000_000 },
     );
-    expect(summary).toMatchObject({ acceptedRows: 1, malformedRows: 1, rowsToUpsert: 1 });
+    expect(summary).toMatchObject({ acceptedRows: 1, malformedRows: 2, rowsToUpsert: 1 });
     expect(readBalance(sqlite, balanceId(seeded[0]!))).toEqual(retained);
     expect(sqlite.prepare("SELECT amount_native, amount_usd, status, last_successful_observed_at FROM blacklist_current_balances WHERE address = ?")
       .get(currentRows[1]!.address)).toEqual({

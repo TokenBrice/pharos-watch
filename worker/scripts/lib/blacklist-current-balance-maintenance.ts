@@ -1,14 +1,34 @@
 import { randomUUID } from "node:crypto";
 import {
+  BLACKLIST_CURRENT_BALANCE_WRITER_PAUSE_KEY,
   BLACKLIST_CURRENT_BALANCE_COLUMNS,
   BLACKLIST_CURRENT_BALANCE_UPSERT_POLICY,
   buildBlacklistCurrentBalanceValues,
   type BlacklistCurrentBalanceRow,
 } from "../../src/lib/blacklist-current-balances";
 import { BLACKLIST_DERIVED_GENERATION_ROTATION_SQL, getBlacklistDerivedCacheKeys } from "../../src/lib/blacklist-cache-keys";
+import { bindBackfillSql } from "./backfill-d1";
 import { sqlString, type RemoteD1Client } from "./remote-d1";
 
 export type CurrentBalanceMaintenanceRow = Omit<BlacklistCurrentBalanceRow, "id">;
+
+export function assertBlacklistRebuildWriterGuard(d1: Pick<RemoteD1Client, "query">, nowSec = Math.floor(Date.now() / 1000)): void {
+  const pauseRows = d1.query<{ paused: number }>(
+    bindBackfillSql("SELECT 1 AS paused FROM cache WHERE key = ? LIMIT 1", [BLACKLIST_CURRENT_BALANCE_WRITER_PAUSE_KEY]),
+  );
+  if (pauseRows[0]?.paused !== 1) {
+    throw new Error(
+      `Blacklist current-balance writer pause is not armed (${BLACKLIST_CURRENT_BALANCE_WRITER_PAUSE_KEY}).`,
+    );
+  }
+  const leaseRows = d1.query<{ lease_until?: number }>(
+    "SELECT lease_until FROM cron_leases WHERE job = 'sync-blacklist' LIMIT 1",
+  );
+  const leaseUntil = leaseRows[0]?.lease_until;
+  if (typeof leaseUntil === "number" && leaseUntil >= nowSec) {
+    throw new Error("sync-blacklist lease is active; aborting rebuild.");
+  }
+}
 
 /** Admit every observation before touching the retained, contract-scoped ledger. */
 export function applyBlacklistCurrentBalanceMaintenance(
