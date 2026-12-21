@@ -37,9 +37,6 @@ function aggregateResponse(count: number, failedIndex = -1): Response {
 
 function aggregateSize(init: RequestInit): number {
   const request = JSON.parse(String(init.body));
-  expect(request.method).toBe("eth_call");
-  expect(request.params[0].gas).toBe("0x1c9c380");
-  expect(request.params[1]).toEqual({ blockHash: `0x${"ab".repeat(32)}`, requireCanonical: true });
   const decoded = decodeFunctionData({ abi: AGGREGATE_ABI, data: request.params[0].data });
   return decoded.args[0].length;
 }
@@ -70,6 +67,16 @@ function setup() {
 describe("Quoter V2 execution-budget failover", () => {
   const fetchMock = vi.fn<typeof fetch>();
 
+  function expectPinnedQuoteCalls() {
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
+    for (const [, init] of fetchMock.mock.calls) {
+      const request = JSON.parse(String(init?.body));
+      expect(request.method).toBe("eth_call");
+      expect(request.params[0].gas).toBe("0x1c9c380");
+      expect(request.params[1]).toEqual({ blockHash: `0x${"ab".repeat(32)}`, requireCanonical: true });
+    }
+  }
+
   beforeEach(() => {
     fetchMock.mockReset();
     recordDwellirCredits.mockReset();
@@ -86,6 +93,7 @@ describe("Quoter V2 execution-budget failover", () => {
     const baseline = setup();
     fetchMock.mockImplementation(async (_url, init) => aggregateResponse(aggregateSize(init!)));
     const expected = await baseline.quote(8);
+    expectPinnedQuoteCalls();
     fetchMock.mockClear();
     recordDwellirCredits.mockClear();
 
@@ -100,6 +108,7 @@ describe("Quoter V2 execution-budget failover", () => {
     expect(await run.quote(8)).toEqual(expected);
     expect(sizes).toEqual([8, 4, 2, 2, 4, 2, 2]);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(Array(7).fill(run.primary));
+    expectPinnedQuoteCalls();
     expect(run.budget.requestsUsed).toBe(7);
     expect(run.budget.openChains).toEqual([]);
     expect(recordDwellirCredits.mock.calls).toEqual(Array.from({ length: 7 }, () => [1]));
@@ -116,8 +125,10 @@ describe("Quoter V2 execution-budget failover", () => {
     );
 
     const outcomes = await run.quote(2);
+    expect(outcomes).toHaveLength(2);
     expect(outcomes.every((outcome) => outcome.point?.amountOutRaw === "999000000")).toBe(true);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([run.primary, run.fallback]);
+    expectPinnedQuoteCalls();
     expect(run.budget.requestsUsed).toBe(2);
     expect(recordDwellirCredits.mock.calls).toEqual([[1]]);
   });
@@ -130,6 +141,7 @@ describe("Quoter V2 execution-budget failover", () => {
 
     expect((await run.quote(1))[0]?.point?.amountOutRaw).toBe("999000000");
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([run.primary, run.fallback]);
+    expectPinnedQuoteCalls();
     expect(run.budget.requestsUsed).toBe(2);
     expect(recordDwellirCredits.mock.calls).toEqual([[1]]);
   });
@@ -148,6 +160,7 @@ describe("Quoter V2 execution-budget failover", () => {
       amountOutRaw: "0", outputUsd: 0, reverted: true, adapterMetadata: { executionReverted: true },
     });
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([run.primary, run.primary, run.fallback]);
+    expectPinnedQuoteCalls();
     expect(run.budget.requestsUsed).toBe(3);
     expect(recordDwellirCredits.mock.calls).toEqual([[1], [1]]);
   });
@@ -159,9 +172,10 @@ describe("Quoter V2 execution-budget failover", () => {
       return rpcResponse({ error: { code: -32000, message } });
     });
     const outcomes = await run.quote(2);
+    expect(outcomes).toHaveLength(2);
     expect(outcomes.every((outcome) => outcome.point == null &&
       outcome.failureReason === "quoter-rpc-unavailable")).toBe(true);
-    expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
+    expectPinnedQuoteCalls();
     expect(run.budget.requestsUsed).toBe(fetchMock.mock.calls.length);
   });
 

@@ -24,7 +24,7 @@ describe("feature flag inlining", () => {
     ["template interpolation", "const enabled = `flag: ${process.env[name]}`;", 1],
     ["nested template interpolation", "const enabled = `outer ${`inner ${process.env[name]}`}`;", 1],
   ])("scans %s as syntax rather than literal text", (_label, source, status) => {
-    withTempRepo("pharos-feature-flag", { "src/lib/feature-flags.ts": source }, (cwd) => {
+    withTempRepo("pharos-feature-flag", { "src/lib/feature-flags.ts": source, "src/lib/site-session-gate.ts": "" }, (cwd) => {
       const result = runFeatureFlagInlining({ cwd, env });
       expect(result.status, result.stderr).toBe(status);
       if (status === 1) expect(result.stderr).toContain("uses dynamic `process.env[...]` access");
@@ -38,6 +38,7 @@ describe("feature flag inlining", () => {
   ])("preserves the bundle check for an empty-string env flag: %s", (_label, chunk, status) => {
     withTempRepo("pharos-feature-flag", {
       "src/lib/feature-flags.ts": "export const enabled = process.env.NEXT_PUBLIC_PHAROS_TEST === 'true';",
+      "src/lib/site-session-gate.ts": "",
       ".next/static/chunks/nested/page.js": chunk,
     }, (cwd) => {
       const result = runFeatureFlagInlining({ cwd, env: { ...env, NEXT_PUBLIC_PHAROS_TEST: "" } });
@@ -48,11 +49,12 @@ describe("feature flag inlining", () => {
 
   it("wires the CLI exit status and error stream", () => {
     withTempRepo("pharos-feature-flag", {
-      "src/lib/feature-flags.ts": "const enabled = process.env[name];",
+      "src/lib/feature-flags.ts": "",
+      "src/lib/site-session-gate.ts": "const enabled = process.env[name];",
     }, (cwd) => {
       const result = spawnSync(process.execPath, ["--import", loader, script], { cwd, env, encoding: "utf8" });
       expect(result.status, result.stderr).toBe(1);
-      expect(result.stderr).toContain("uses dynamic `process.env[...]` access");
+      expect(result.stderr).toContain("src/lib/site-session-gate.ts uses dynamic `process.env[...]` access");
     });
   });
 });

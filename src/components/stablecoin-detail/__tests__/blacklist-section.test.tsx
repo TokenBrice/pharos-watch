@@ -52,7 +52,7 @@ function summaryStub(overrides: Record<string, unknown> = {}) {
         ...overrides,
       },
     },
-    isLoading: false, isError: false,
+    isLoading: false, isError: false, dataUpdatedAt: Date.now(),
   } as unknown as ReturnType<typeof useBlacklistSummary>;
 }
 

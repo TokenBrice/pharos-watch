@@ -103,7 +103,9 @@ describe("Worker memory qualification harness", () => {
 
   it("measures the cold entry before the charts loader and accepted readers", () => {
     const source = qualificationProbeSource();
+    expect(source).toContain("phase('cold-heavy-entry')");
     expect(source.indexOf("phase('cold-heavy-entry')")).toBeLessThan(source.indexOf("halfHourlyChartsOffset()"));
+    expect(source).toContain("phase('cold-charts-loader')");
     expect(source.indexOf("phase('cold-charts-loader')")).toBeLessThan(source.indexOf("loadSafetyScoreV9AcceptedBaselineState(db)"));
     expect(source).toContain("getHeapSpaceStatistics()");
     expect(source).toContain("getHeapCodeStatistics()");

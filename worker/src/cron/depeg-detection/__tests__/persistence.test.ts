@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
-import { describe, expect, it } from "vitest";
-import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { afterEach, describe, expect, it } from "vitest";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { persistDepegCommands } from "../persistence";
 import type { DepegPersistenceCommand } from "../types";
 import { sealPredictionFixture, withSqliteD1 } from "../../../lib/__tests__/depeg-resolver-ddrv2-store.test-support";
@@ -18,6 +18,9 @@ const pendingCommand = (stablecoinId: string, seenAt: number): DepegPersistenceC
 
 const closeCommand = (id: number, endedAt: number): DepegPersistenceCommand =>
   ({ type: "close-event", id, endedAt, recoveryPrice: 1, closeReason: "recovered-primary" });
+
+const fixtures = createLatestSchemaFixtureTracker();
+afterEach(() => fixtures.closeAll());
 
 describe("persistDepegCommands", () => {
   it("persists both USD trade clocks independently of the paired recovery clocks and clears them on exit", async () => withSqliteD1(async (db) => {
@@ -58,7 +61,7 @@ describe("persistDepegCommands", () => {
   }));
 
   it("commits every asset transition when the total statement count crosses 100", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = fixtures.open();
     const commands: DepegPersistenceCommand[] = [];
     for (let i = 0; i < 51; i++) {
       const id = `atomic-coin-${i}`;
@@ -67,11 +70,10 @@ describe("persistDepegCommands", () => {
     await expect(persistDepegCommands(db, commands)).resolves.toBe(102);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM depeg_events WHERE ended_at IS NULL").get()).toEqual({ count: 0 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM depeg_pending").get()).toEqual({ count: 51 });
-    sqlite.close();
   });
 
   it("does not partially apply a later failing asset group", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = fixtures.open();
     sqlite.exec("CREATE TRIGGER fail_atomic_depeg_pending BEFORE INSERT ON depeg_pending WHEN NEW.stablecoin_id = 'atomic-fail' BEGIN SELECT RAISE(ABORT, 'injected pending failure'); END");
     const commands = ["atomic-ok-1", "atomic-ok-2", "atomic-fail"].flatMap((id, i) => [
       closeCommand(insertOpenEvent(sqlite, id, i + 1), 10_000), pendingCommand(id, 10_000),
@@ -85,6 +87,5 @@ describe("persistDepegCommands", () => {
     expect(sqlite.prepare("SELECT stablecoin_id FROM depeg_pending ORDER BY stablecoin_id").all()).toEqual([
       { stablecoin_id: "atomic-ok-1" }, { stablecoin_id: "atomic-ok-2" },
     ]);
-    sqlite.close();
   });
 });

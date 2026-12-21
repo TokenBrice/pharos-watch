@@ -393,6 +393,7 @@ describe("lint:changed CLI selection", () => {
     const { run, base } = fixture();
     const result = run(["--file", "good.js", "--file", "unchanged invalid.js"], { PR_BASE_SHA: base, PR_HEAD_SHA: base });
     expect(result.status).toBe(1);
+    expect(result.stdout).toContain("unchanged invalid.js");
     expect(result.stdout).toContain("no-debugger");
   });
 
@@ -400,6 +401,7 @@ describe("lint:changed CLI selection", () => {
     const { run, cwd } = fixture();
     for (const spelling of ["shared/lib/bad.ts", "./shared/lib/bad.ts", join(cwd, "shared/lib/bad.ts")]) {
       const result = run(["--typed", "--file", spelling, "--file", "bad.ts"]);
+      expect(result.stdout).toContain(join(cwd, "shared/lib/bad.ts"));
       expect([result.status, result.stdout], spelling).toEqual([1, expect.stringMatching(/1 file\(s\)[^]*no-debugger/)]);
     }
   });
@@ -407,10 +409,10 @@ describe("lint:changed CLI selection", () => {
   it("includes untracked and staged invalid files in bare local selection", () => {
     const { cwd, git, run } = fixture();
     writeFileSync(join(cwd, "new invalid.js"), "debugger;\n");
-    expect(run().status).toBe(1);
+    expect(run()).toMatchObject({ status: 1, stdout: expect.stringContaining("new invalid.js") });
     git("add", "new invalid.js");
-    expect(run().status).toBe(1);
-    expect(run(["--staged"]).status).toBe(1);
+    expect(run()).toMatchObject({ status: 1, stdout: expect.stringContaining("new invalid.js") });
+    expect(run(["--staged"])).toMatchObject({ status: 1, stdout: expect.stringContaining("new invalid.js") });
   });
 });
 

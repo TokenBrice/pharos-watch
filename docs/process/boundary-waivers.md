@@ -6,11 +6,11 @@ Enforcement is part of the ESLint configuration and runs on every changed file:
 
 - **frontend→worker** — `no-restricted-imports` handles static imports/re-exports and `pharos/frontend-dynamic-import-boundaries` handles literal dynamic imports, `require()`, `import("…").T` type queries and `import x = require()` in `eslint.config.mjs`; both run through `lint:changed`, even when no Worker file changes.
 - **worker→frontend** — the `pharos/worker-import-boundaries` custom rule (defined in `scripts/lib/eslint-rules/architecture.mjs`, configured in `eslint.config.mjs`), which bans frontend specifiers from `worker/src/`.
-- **worker lib→cron** — the same rule rejects value imports and re-exports from production `worker/src/lib/**` into `worker/src/cron/**` (type-only imports stay allowed). `WORKER_LIB_TO_CRON_VALUE_IMPORT_BASELINE` in `eslint.config.mjs` is drained to `0` (`{}`) and pinned by `scripts/__tests__/eslint-config-ratchet.test.ts`; any new lib→cron value import fails immediately. Keep shared runtime helpers in `worker/src/lib/` or `shared/`, never by raising the baseline.
+- **worker lib→cron** — the same rule rejects value imports and re-exports from production `worker/src/lib/**` into `worker/src/cron/**` (type-only imports stay allowed). The rule has no waivers. Its regression coverage lives in `scripts/__tests__/eslint-config-ratchet.test.ts`. Keep shared runtime helpers in `worker/src/lib/` or `shared/`.
 
 Bundle-graph enforcement is owned by `scripts/ci/check-runtime-reachability.ts` and its data table in `scripts/lib/runtime-reachability-policies.mts`. It detects transitive scheduled-runtime, mint/burn and memory-constrained-cron, public-safety-projection, Pages Functions and client-registry boundary violations that direct-import lint cannot see.
 
-The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_FILES` in `eslint.config.mjs`. Every exempt file MUST have an entry below explaining why retirement is not feasible today.
+The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_FILES` in `scripts/lib/eslint-rules/restrictions.mjs`. Every exempt file MUST have an entry below explaining why retirement is not feasible today.
 
 ## Active Waivers
 
@@ -67,6 +67,6 @@ The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_
 ## Adding a Waiver
 
 1. Confirm the cross-layer import cannot be replaced by promoting metadata into `shared/`.
-2. Add the path to `FRONTEND_TO_WORKER_WAIVED_FILES` in `eslint.config.mjs` with a one-line reason in the rule configuration.
+2. Add the path to `FRONTEND_TO_WORKER_WAIVED_FILES` in `scripts/lib/eslint-rules/restrictions.mjs` with a one-line reason in the rule configuration.
 3. Add a section to this document explaining the file, reason, what was tried, mitigations, and retirement plan (or "permanent").
 4. Update the focused ESLint boundary coverage when the rule behavior changes.

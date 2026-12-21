@@ -440,7 +440,13 @@ describe("handleDexLiquidity", () => {
       .toEqual([["dex_liquidity", "dex_liquidity_history", "dex_prices"]]);
   });
 
-  it("falls back to row timestamps when cron freshness lookups fail", async () => {
+  it("withholds the empty table clock when the confirmed output lookup fails", async () => {
+    const res = await handleDexLiquidity(dexDb([], { extra: [{ match: "SELECT MAX(", rows: [], throwError: new Error("output lookup failed") }] }));
+    expect(await readJsonResponse(res, 200)).toEqual({});
+    expectHeaders(res, { "X-Data-Updated-At": "unknown", "X-Data-Freshness-Reason": "freshness-lookup-failed", "Cache-Control": "no-store" });
+  });
+
+  it("uses row timestamps when the producer advisory lookup fails", async () => {
     const staleRow = makeDexLiquidityRow({ updated_at: 1_700_000_000 });
     const db = mockDexD1([
       queryRows("dex_liquidity_history"),
@@ -448,7 +454,6 @@ describe("handleDexLiquidity", () => {
         stablecoin_id: "usdt-tether", dex_price_usd: 0.999, deviation_from_primary_bps: -10, source_pool_count: 2, source_total_tvl: 1_250_000,
         price_sources_json: JSON.stringify([{ source: "curve", aggregateObservedAt: 1_699_999_950 }]), updated_at: 1_700_000_010,
       }]),
-      { match: "MAX(started_at)", rows: [], throwError: new Error("cron max unavailable") },
       { match: "ORDER BY started_at DESC", rows: [], throwError: new Error("cron latest unavailable") },
       queryRows("dex_liquidity", [staleRow]),
     ]);

@@ -43,7 +43,7 @@ const frontendToWorkerRestrictedImportPatterns = [
   {
     group: ["worker/src", "worker/src/**", "**/worker/src", "**/worker/src/**"],
     message:
-      "ADR-2: src/, shared/, scripts/ and functions/ must not import worker/src/**. Promote runtime-neutral logic into shared/ instead, or add a reviewed entry in eslint.config.mjs (docs/process/boundary-waivers.md).",
+      "ADR-2: src/, shared/, scripts/ and functions/ must not import worker/src/**. Promote runtime-neutral logic into shared/ instead, or add a reviewed entry in scripts/lib/eslint-rules/restrictions.mjs (docs/process/boundary-waivers.md).",
   },
 ];
 

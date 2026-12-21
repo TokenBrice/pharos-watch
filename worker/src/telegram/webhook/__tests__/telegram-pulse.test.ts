@@ -1,3 +1,4 @@
+import { TelegramPulseOutputSchema } from "@shared/types/status/telegram";
 import { readJsonResponse } from "../../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -199,7 +200,8 @@ describe("handleTelegramPulse", () => {
       { match: "FROM telegram_deliveries", first: { pending_count: 0 }, rows: [] },
     ]);
 
-    const body = await (await handleTelegramPulse(db)).json() as Record<string, unknown>;
+    const body = await readJsonResponse<Record<string, unknown>>(await handleTelegramPulse(db), 200);
+    TelegramPulseOutputSchema.parse(body);
 
     expect(Object.keys(body).filter((key) => key.startsWith("miniApp"))).toEqual([]);
     expect(db.getHistory().some((entry) => /telegram_usage_daily|telegram_adoption_/.test(entry.sql))).toBe(false);

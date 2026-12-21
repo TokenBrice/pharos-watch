@@ -55,9 +55,12 @@ describe("pipeline quality model", () => {
       dataQuality: null, sectionErrors: { dataQuality: { code: "db-unavailable", message: "Database unavailable." } },
     });
     const quality = buildPipelineQualityModel(data);
+    expect(quality.rows.map((row) => row.id)).toEqual(["missing-prices", "blacklist-gaps", "onchain-divergences", "stale-onchain"]);
     expect(quality.rows.every((r) => r.state === "unknown" && r.currentValue === "Unknown")).toBe(true);
     expect(quality.activeDepegs).toMatchObject({ currentValue: "Unknown", unavailable: true });
-    expect(buildPipelineIntegrityModel(data).controlRows.every((r) => r.state === "unknown")).toBe(true);
+    const { controlRows } = buildPipelineIntegrityModel(data);
+    expect(controlRows.map((row) => row.id)).toEqual(["stablecoin-publication", "repair-debt"]);
+    expect(controlRows.every((r) => r.state === "unknown")).toBe(true);
   });
 
   it("distinguishes a real zero from an unknown denominator", () => {

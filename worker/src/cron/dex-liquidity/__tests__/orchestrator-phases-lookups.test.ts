@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { StablecoinsCacheLoadResult } from "../../../lib/stablecoins-cache";
 import type { StablecoinData } from "@shared/types/supply";
 
 const loadStablecoinsCache = vi.hoisted(() => vi.fn());
@@ -231,7 +232,7 @@ describe("loadTrackedStablecoinMaps", () => {
   });
 
   it("returns empty price, provenance and market-cap maps when the cache is unavailable", async () => {
-    loadStablecoinsCache.mockResolvedValue({ kind: "missing" });
+    loadStablecoinsCache.mockResolvedValue({ kind: "error", reason: "missing-cache", updatedAt: null } satisfies StablecoinsCacheLoadResult);
     expect(await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC)).toEqual({
       stablecoinPriceById: new Map(), primaryPriceById: new Map(),
       stablecoinMcapById: new Map(), stablecoinPriceProvenanceById: new Map(),
