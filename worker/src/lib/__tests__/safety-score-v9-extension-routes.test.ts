@@ -469,7 +469,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     ["current review", NOW, { settlementModel: "bounded-delay", settlementSlaSec: 2 * DAY }, 14 * DAY],
     ["expired review", utc(2027, 6, 2), { settlementModel: "bounded-delay", settlementSlaSec: null, settlementHorizonSec: 14 * DAY }, null],
   ] as const)("projects %s settlement terms without widening captured bounds", (_sc, clk, exp, retH) => {
-    const row = mkFull({ stablecoinId: "msusd-main-street", settlementModel: "days", settlementDelaySec: undefined }), f = stub(row, clk);
+    const row = mkFull({ stablecoinId: USDC, settlementModel: "days", settlementDelaySec: undefined }), f = stub(row, clk);
     withTerms(row.stablecoinId, FAST_SETTLE, () => {
       expect(rev0(f, row.stablecoinId)).toMatchObject(exp);
       if (retH !== null) { expect(retRed(f, row.stablecoinId)[0]?.observation.settlementHorizonSec).toBe(retH); expect(rev0(f, row.stablecoinId)?.settlementHorizonSec).toBe(2 * DAY); }
@@ -477,7 +477,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   });
 
   it("expires a favorable settlement after the producer persisted its current reviewed model", () => {
-    const id = "msusd-main-street";
+    const id = USDC;
     withTerms(id, { ...FAST_SETTLE, settlementModel: "atomic", settlementDelaySec: 0 }, () => {
       const cur = utc(2026, 7, 26), stale = utc(2027, 7, 26), ps = resSettle(getCfg(id)!, cur);
       const row = mkFull({ stablecoinId: id, settlementModel: ps, settlementDelaySec: 0 });
@@ -566,30 +566,32 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(revR(row).output).toMatchObject({ kind: "collateral", assetKeys: ["asset:m", "asset:ustbl", "asset:usyc"], valuation: { referenceAssetKey: "asset:m", unitValueUsd: 1, expectedUnitValueUsd: 1, sourceId: "report-cards-dex-usd-normalized" } });
   });
 
-  const dtrinity = { stablecoinId: "dusd-dtrinity", routeFamily: "stablecoin-redeem" as const, accessModel: "permissionless-onchain" as const, executionModel: "deterministic-basket" as const, outputAssetType: "stable-basket" as const };
-
-  it.each([[utc(2026, 6, 13, 12), undefined], [utc(2026, 6, 27, 12), undefined], [utc(2026, 6, 28, 0, 0, 1), "producer-failed"]] as const)(
+  const deuroRow = { stablecoinId: "deuro-deuro", routeFamily: "collateral-redeem" as const, outputAssetType: "stable-basket" as const };
+  it.each([[utc(2026, 7, 11, 12), undefined], [utc(2026, 7, 12, 12), undefined], [utc(2026, 7, 13, 0, 0, 1), "producer-failed"]] as const)(
     "projects unresolved-output ownership at %s",
     (clockSec, exp) => {
-      const { f, row } = redFx({ rowOverrides: dtrinity, clockSec, observationClockSec: utc(2026, 6, 13, 12) });
+      const { f, row } = redFx({ rowOverrides: deuroRow, clockSec, observationClockSec: utc(2026, 6, 13, 12) });
       expect(rev0(f, row.stablecoinId)?.unresolvedOutputResponsibility).toBe(exp);
     },
   );
 
-  it("prices the dTRINITY vault-bridge receipt basket through each receipt's underlying", () => {
-    const pegDataById = Object.fromEntries(([[USDC, 3], [USDT, -21], ["usds-sky", 1], ["susds-sky", 4], ["frxusd-frax", -2], ["sfrxusd-frax", 5], [DAI, -4], ["sdai-sky", 6], ["ausd-agora", -1]] as const).map(([id, currentDeviationBps]) => [id, { currentDeviationBps, priceObservedAt: NOW }]));
-    const { f, row } = redFx({ rowOverrides: dtrinity, pegDataById });
-    expect(rev0(f, row.stablecoinId).output).toMatchObject({
-      kind: "basket", assetKeys: ["asset:vbusdc", "asset:vbusdt", "ausd-agora", DAI, "frxusd-frax", "sdai-sky", "sfrxusd-frax", "susds-sky", USDC, "usds-sky", USDT],
-      valuation: { basis: "price", referenceAssetKey: "asset:vbusdt", unitValueUsd: 1 - 21 / 1e4, expectedUnitValueUsd: 1, sourceId: "safety-score-v9-extension-fixed-rate-receipt", confidence: "medium" },
+  it("prices a reviewed vault-bridge basket through each receipt's underlying", () => {
+    const assetKeys = ["asset:vbusdc", "asset:vbusdt", DAI];
+    withCfg(deuroRow.stablecoinId, { unresolvedOutputAssetKeys: assetKeys }, () => {
+      const pegDataById = { [USDC]: { currentDeviationBps: 3 }, [USDT]: { currentDeviationBps: -21 }, [DAI]: { currentDeviationBps: -4 } };
+      const { f, row } = redFx({ rowOverrides: deuroRow, pegDataById, output: { kind: "unresolved-basket", assetKeys } });
+      expect(rev0(f, row.stablecoinId).output).toMatchObject({
+        kind: "basket", assetKeys,
+        valuation: { basis: "price", referenceAssetKey: "asset:vbusdt", unitValueUsd: 1 - 21 / 1e4, expectedUnitValueUsd: 1, sourceId: "safety-score-v9-extension-fixed-rate-receipt", confidence: "medium" },
+      });
+      const { [USDT]: _d, ...rest } = f.pegDataById;
+      setPeg(f, rest);
+      expect(rev0(f, row.stablecoinId).output).toBeNull();
     });
-    const { [USDT]: _d, ...rest } = f.pegDataById;
-    setPeg(f, rest);
-    expect(rev0(f, row.stablecoinId).output).toBeNull();
   });
 
   it("leaves an unresolved basket unresolved when a leg has no reviewed conversion", () => {
-    const { f, row } = redFx({ rowOverrides: dtrinity, pegDataById: { [USDC]: { currentDeviationBps: -5, priceObservedAt: NOW } }, clockSec: utc(2026, 6, 28, 0, 0, 1) });
+    const { f, row } = redFx({ rowOverrides: deuroRow, pegDataById: { [USDC]: { currentDeviationBps: -5, priceObservedAt: NOW } }, clockSec: utc(2026, 7, 13, 0, 0, 1) });
     const rev = rev0(f, row.stablecoinId);
     expect(rev).toMatchObject({ output: null, unresolvedOutputResponsibility: "producer-failed" });
     expect((rev.physicalResourceKeys ?? []).some((k) => k.startsWith("execution-endpoint:"))).toBe(false);

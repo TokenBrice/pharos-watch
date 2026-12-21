@@ -76,6 +76,12 @@ describe("redemption backstop entry score coherence", () => {
     }
   });
 
+  it("leaves historical details sparse while defaulting full entries", () => {
+    expect(RedemptionBackstopDetailsSchema.parse({})).toStrictEqual({});
+    expect(RedemptionBackstopEntrySchema.parse({ ...resolvedEntry, routeStatus: undefined, holderEligibility: undefined }))
+      .toStrictEqual({ ...resolvedEntry, routeStatus: "unknown", routeStatusSource: "static-config", holderEligibility: "unknown" });
+  });
+
   it("preserves inert historical effectiveExitScore without clearing current score coherence", () => {
     const historicEntry = { ...resolvedEntry, methodologyVersion: "4.2", effectiveExitScore: 42 };
     expect(RedemptionBackstopEntrySchema.parse(historicEntry).effectiveExitScore).toBe(42);

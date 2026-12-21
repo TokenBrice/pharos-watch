@@ -518,19 +518,6 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       "Access reviewed 2026-10-11T08:41:18Z by Sol curation campaign 2026-10-11 (G62USDA): the rendered current FAQ explicitly limits the live mint/redemption rail to KYB-approved institutions; linked-bank-account redemption for KYC-verified individuals is coming soon. This manual Moneta rail does not establish eligibility for NBX issuance, funded same-notional capacity, a completed-payout SLA or a complete cost bound.",
     ],
   },
-  "usdh-native-markets": {
-    ...issuerBase,
-    settlementModel: "days",
-    ...reviewedDirectRedemptionSupplyFull,
-    costModel: fixedFee(0, "USDH docs state onboarded institutions can mint and redeem 1:1 with no fees"),
-    docs: [
-      sourceRefRouteCapacityFees("USDH minting and redeeming", "https://docs.usdh.com/usdh/minting"),
-      sourceRef("USDH transparency", "https://www.usdh.com/transparency", ["capacity"]),
-      sourceRef("Bridge redemption portal listing USDH", "https://redeem.bridge.xyz/", ["route"]),
-      sourceRef("Bridge Building Inc stablecoin terms, section 3", "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc", ["settlement"]),
-    ],
-    notes: ["Bridge allows two business days to process a redemption after compliance clearance and gives no deadline for final USD receipt."],
-  },
   "fidd-fidelity": {
     ...issuerBase,
     settlementModel: "days",
@@ -801,16 +788,5 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
       "Settlement is modeled as days rather than the same-day issuer default because the terms commit only to 'commercially reasonable efforts to process redemption requests promptly' and publish no timeframe; the terms also let ADB 'refuse, suspend, or limit any redemption request in its discretion', including for liquidity management.",
       "Capacity stays documented-bound on full supply: the monthly Deloitte reserve attestations evidence backing but not immediately executable settlement liquidity, and no public API or on-chain view exposes a per-token redemption buffer.",
     ],
-  },
-  "gyen-gyen": {
-    ...issuerBase,
-    ...reviewedDirectRedemptionSupplyFull,
-    settlementModel: "days",
-    costModel: undisclosedReviewedFee("Direct 1:1 redemption through GMO Trust; public fee schedule not disclosed"),
-    docs: [
-      sourceRefRouteCapacity("GMO Trust stablecoin docs", "https://stablecoin.z.com/what-are-gyen-and-zusd/"),
-      sourceRef("GMO Trust attestation", "https://stablecoin.z.com/attestation/", ["capacity"]),
-    ],
-    notes: ["Modeled as days: the retail platform closed, mandatory redemption terms returned HTTP 403 on 2026-12-18, and no completed same-day payout SLA is established."],
   },
 };

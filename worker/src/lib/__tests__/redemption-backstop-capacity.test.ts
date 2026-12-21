@@ -783,19 +783,6 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     expect(priced[0]!.output?.assetKeys).not.toContain("fiat:USD");
   });
 
-  it("retains Noble's reviewed wM endpoint without fabricating a funded quote or USDC payout", async () => {
-    const id = "usdn-noble";
-    const config = getRedemptionBackstopConfig(id)!;
-    const row = await produceWithoutTelemetry(id, rd2Now, config);
-    expect(config.outputAssets).toEqual(["wm-m0"]);
-    expect(config.capacityModel).toEqual({ kind: "unquantified" });
-    expect(row).toMatchObject({ outputAssetType: "stable-single", resolutionState: "missing-capacity", immediateCapacityUsd: null });
-    expect(row.capacityProfile?.scoringUsd).toBeNull();
-    expect(row.capacityProfile?.eventualUsd).toBeNull();
-    expectNoRetainedRoutes(id, row);
-    expect(buildSafetyScoreV9RouteReviews(fixedInput(row), id)).toEqual([]);
-  });
-
   it("withdraws only the reviewed ordinary YieldFi yUSD channel even with retained positive telemetry", () => {
     const id = "yusd-yieldfi";
     const config = getRedemptionBackstopConfig(id)!;

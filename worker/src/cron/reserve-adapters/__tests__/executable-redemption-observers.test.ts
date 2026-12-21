@@ -26,7 +26,6 @@ import { EIP1967_IMPLEMENTATION_SLOT } from "../../../lib/reserve-observation/on
 import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { erc20Abi, erc4626Abi } from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-abis";
-import { DSTAKE_ROUTER_ABI, DSTAKE_TOKEN_ABI, STATIC_ATOKEN_ABI } from "../../../lib/redemption-backstop-capacity/observers/dtrinity-dusd-observer";
 import { EARN_PROTOCOL_CONFIG_ABI, EARN_VALIDATOR_ABI, EARN_VAULT_ABI } from "../../../lib/redemption-backstop-capacity/observers/ember-eearn-observer";
 import { NOON_SUSN_VAULT_ABI, NOON_SUSN_WITHDRAWAL_HANDLER_ABI } from "../../../lib/redemption-backstop-capacity/observers/noon-susn-observer";
 import lidoPin from "./fixtures/lido-earnusd-pinned-state.json";
@@ -62,17 +61,6 @@ const EARN_VAULT = "0x9be9294722f8aad37b11a9792be2c782182cafa2";
 const EARN_VALIDATOR = "0x4c735b0989f1a7464991bcca9f0e8c661ba54465";
 const EARN_PROTOCOL_CONFIG = "0x1dc4836e5a0a95105bee1899e3b6bbb1714480fb";
 const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
-const DSTAKE_TOKEN = "0x7cb20517776636ed76b68edb3d99dcce356abf02";
-const DSTAKE_ROUTER = "0x6d4a26fe926e88fee41a9fddeda3b50bf98f1ddb";
-const COLLATERAL_VAULT = "0x4acbcfa29fb085097c5f31783403ef7a7930f6fe";
-const IDLE_STRATEGY = "0x78a4dad0ac32c80da6ef60a366b1c035145380bc";
-const DLEND_STRATEGY = "0x576dd487bacfa6e7afd1e3ea03da0763f732d4c9";
-const GOVERNANCE_MODULE = "0x2fd26c2cbfe0674776a1ff00daa8cffefcc0c88c";
-const REBALANCE_MODULE = "0xd15ccbe652c0c29b1d544a26f902f21dfc5b4f05";
-const DLEND_ADAPTER = "0x1a5bb485c58a86c193b823d0ea031b68813e100f";
-const DUSD = "0x07fff99e1664d9b116fbc158c0e99785f81ca236";
-const DLEND_POOL = "0x6598dad18bda89a0e58a1f427c8cebc0de90f153";
-const DLEND_ATOKEN = "0x5cc741931d01cb1adde193222dfb1ad75930fd60";
 const NOON_SUSN_VAULT = "0xe24a3dc889621612422a64e6388927901608b91d";
 const NOON_SUSN_VAULT_IMPL = "0xef2ea4250b7ce4d0aa9ca70607ecef278c6eab15";
 const NOON_WITHDRAWAL_HANDLER = "0x0dabc0d9b270c9b0c4c77aaceaa712b56d0f9178";
@@ -91,15 +79,6 @@ const CODE_HASH_BY_ADDRESS: Record<string, string> = {
   [EARN_PROTOCOL_CONFIG]: "0x864cc9ad53b338b82da1f7cab85ab0b3d5c8861acb422b6fec63cf36234f36a6",
   "0xf65f23f12810b934e7d561c51ebf959b89c73d70":
     "0xcbafb5b3b5d63b031422fe385a4b3e405d82b52741c70555f1eebb559cac66aa",
-  [DSTAKE_TOKEN]: "0xe5e3693157141608a301682c8c228c0277eac7efc0b98b57f874ca49752b5fd8",
-  "0x9c278036c3c4529472751502dfc71bb1f0a3bfd4":
-    "0xf3d6aec9f278be5b2140dcca59bfd109bd57bdf4d928e11d2a7b3863bb1b796d",
-  [DSTAKE_ROUTER]: "0xa4167490ee7ee175f6c257a2fad355a67d4061afebc6d65c381a9236e1480f4b",
-  [COLLATERAL_VAULT]: "0x9bef4196d31f6ccf89b74f147be85e8a24c19085d59776a48301d3cb06e1def9",
-  [GOVERNANCE_MODULE]: "0x1434e0df9c945565f750495d8981cc0771cd5a00786bc3373d18bc965c9945a9",
-  [REBALANCE_MODULE]: "0x747c8358f0f87437ec23361620e04745b8d7e103a18a09d0a69dec933820407b",
-  [DLEND_STRATEGY]: "0xe448349ec1a422118e4244e737f124d1f5e65ccf696a8eecfe48fc8008e082e2",
-  [DLEND_ADAPTER]: "0x958bacf03625c8460aa5b3f30ba4fb4610b47a6c8580e257c2e108c53a1787c4",
   [NOON_SUSN_VAULT]: "0xb108840d91ea6f26d83fc692d0ac870fe1e895debcd9e67c1d7d4317296a88e6",
   [NOON_SUSN_VAULT_IMPL]: "0x643389431d29e62e04a7bc4c324f7b1af4561453d3758f46f456b7f39cb63440",
   [NOON_WITHDRAWAL_HANDLER]: "0x48f64f2a52f543354cd46deeb67405df9544289012d18bd9b48920d44d0a4c13",
@@ -109,7 +88,6 @@ const IMPLEMENTATION_BY_PROXY: Record<string, string> = {
   [EARN_VAULT]: "0xd0ac2cd802604702df874bc45aee88e8884b896d",
   [EARN_VALIDATOR]: "0x5ad0f3f05181fff16ecb9c57d0128908edf6a501",
   [EARN_PROTOCOL_CONFIG]: "0xf65f23f12810b934e7d561c51ebf959b89c73d70",
-  [DSTAKE_TOKEN]: "0x9c278036c3c4529472751502dfc71bb1f0a3bfd4",
   [NOON_SUSN_VAULT]: NOON_SUSN_VAULT_IMPL,
 };
 
@@ -135,28 +113,6 @@ const EXPECTED_REQUESTS = {
   "earn-protocol-paused": request(EARN_PROTOCOL_CONFIG, EARN_PROTOCOL_CONFIG_ABI, "getProtocolPauseStatus"),
   "earn-idle-usdc": request(USDC, erc20Abi, "balanceOf", [EARN_VAULT]),
   "earn-asset-decimals": request(USDC, erc20Abi, "decimals"),
-  "dstake-asset": request(DSTAKE_TOKEN, erc4626Abi, "asset"),
-  "dstake-total-assets": request(DSTAKE_TOKEN, erc4626Abi, "totalAssets"),
-  "dstake-router": request(DSTAKE_TOKEN, DSTAKE_TOKEN_ABI, "router"),
-  "dstake-collateral-vault": request(DSTAKE_TOKEN, DSTAKE_TOKEN_ABI, "collateralVault"),
-  "collateral-vault-router": request(COLLATERAL_VAULT, DSTAKE_TOKEN_ABI, "router"),
-  "router-governance-module": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "governanceModule"),
-  "router-rebalance-module": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "rebalanceModule"),
-  "router-token": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "dStakeToken"),
-  "router-collateral-vault": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "collateralVault"),
-  "router-paused": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "paused"),
-  "router-withdrawal-fee": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "withdrawalFeeBps"),
-  "router-max-withdrawal-fee": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "maxWithdrawalFeeBps"),
-  "router-shortfall": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "currentShortfall"),
-  "router-active-withdrawal-vaults": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "getActiveVaultsForWithdrawals"),
-  "dlend-strategy-asset": request(DLEND_STRATEGY, erc4626Abi, "asset"),
-  "dlend-strategy-max-withdraw": request(DLEND_STRATEGY, erc4626Abi, "maxWithdraw", [COLLATERAL_VAULT]),
-  "dlend-strategy-adapter": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "strategyShareToAdapter", [DLEND_STRATEGY]),
-  "dlend-strategy-healthy": request(DSTAKE_ROUTER, DSTAKE_ROUTER_ABI, "isVaultHealthyForWithdrawals", [DLEND_STRATEGY]),
-  "dlend-pool": request(DLEND_STRATEGY, STATIC_ATOKEN_ABI, "POOL"),
-  "dlend-atoken": request(DLEND_STRATEGY, STATIC_ATOKEN_ABI, "aToken"),
-  "dlend-available-liquidity": request(DUSD, erc20Abi, "balanceOf", [DLEND_ATOKEN]),
-  "dstake-asset-decimals": request(DUSD, erc20Abi, "decimals"),
   "susn-asset": request(NOON_SUSN_VAULT, erc4626Abi, "asset"),
   "susn-total-assets": request(NOON_SUSN_VAULT, erc4626Abi, "totalAssets"),
   "susn-vault-paused": request(NOON_SUSN_VAULT, NOON_SUSN_VAULT_ABI, "paused"),
@@ -208,52 +164,6 @@ function earnResults(calls: readonly EvmMulticall3Call[], overrides: EarnOverrid
   }));
 }
 
-interface DStakeOverrides {
-  paused?: boolean;
-  activeWithdrawalVaults?: readonly Hex[];
-  router?: Hex;
-  governanceModule?: Hex;
-  shortfall?: bigint;
-  availableLiquidity?: bigint;
-}
-
-function dStakeResults(
-  calls: readonly EvmMulticall3Call[],
-  overrides: DStakeOverrides = {},
-): EvmMulticall3Result[] {
-  verifyRequests(calls);
-  const dlendMaxWithdraw = 192_389_829_956_990_993_894_191n;
-  const values: Record<string, Hex> = {
-    "dstake-asset": encodeFunctionResult({ abi: erc4626Abi, functionName: "asset", result: DUSD }),
-    "dstake-total-assets": encodedResult(erc4626Abi, "totalAssets", 384_250_417_697_649_081_255_185n),
-    "dstake-router": encodedResult(DSTAKE_TOKEN_ABI, "router", overrides.router ?? DSTAKE_ROUTER),
-    "dstake-collateral-vault": encodedResult(DSTAKE_TOKEN_ABI, "collateralVault", COLLATERAL_VAULT),
-    "collateral-vault-router": encodedResult(DSTAKE_TOKEN_ABI, "router", DSTAKE_ROUTER),
-    "router-governance-module": encodedResult(DSTAKE_ROUTER_ABI, "governanceModule", overrides.governanceModule ?? GOVERNANCE_MODULE),
-    "router-rebalance-module": encodedResult(DSTAKE_ROUTER_ABI, "rebalanceModule", REBALANCE_MODULE),
-    "router-token": encodedResult(DSTAKE_ROUTER_ABI, "dStakeToken", DSTAKE_TOKEN),
-    "router-collateral-vault": encodedResult(DSTAKE_ROUTER_ABI, "collateralVault", COLLATERAL_VAULT),
-    "router-paused": encodedResult(DSTAKE_ROUTER_ABI, "paused", overrides.paused ?? false),
-    "router-withdrawal-fee": encodedResult(DSTAKE_ROUTER_ABI, "withdrawalFeeBps", 1_000n),
-    "router-max-withdrawal-fee": encodedResult(DSTAKE_ROUTER_ABI, "maxWithdrawalFeeBps", 10_000n),
-    "router-shortfall": encodedResult(DSTAKE_ROUTER_ABI, "currentShortfall", overrides.shortfall ?? 0n),
-    "router-active-withdrawal-vaults": encodedResult(DSTAKE_ROUTER_ABI, "getActiveVaultsForWithdrawals", overrides.activeWithdrawalVaults ?? [DLEND_STRATEGY]),
-    "dlend-strategy-asset": encodedResult(erc4626Abi, "asset", DUSD),
-    "dlend-strategy-max-withdraw": encodedResult(erc4626Abi, "maxWithdraw", dlendMaxWithdraw),
-    "dlend-strategy-adapter": encodedResult(DSTAKE_ROUTER_ABI, "strategyShareToAdapter", DLEND_ADAPTER),
-    "dlend-strategy-healthy": encodedResult(DSTAKE_ROUTER_ABI, "isVaultHealthyForWithdrawals", true),
-    "dlend-pool": encodedResult(STATIC_ATOKEN_ABI, "POOL", DLEND_POOL),
-    "dlend-atoken": encodedResult(STATIC_ATOKEN_ABI, "aToken", DLEND_ATOKEN),
-    "dlend-available-liquidity": encodedResult(erc20Abi, "balanceOf", overrides.availableLiquidity ?? dlendMaxWithdraw + 1n),
-    "dstake-asset-decimals": encodedResult(erc20Abi, "decimals", 18),
-  };
-  return calls.map((call) => ({
-    label: call.label,
-    success: true,
-    returnData: values[call.label]!,
-  }));
-}
-
 interface SusnNoonOverrides {
   vaultPaused?: boolean;
   withdrawPeriod?: bigint;
@@ -283,10 +193,9 @@ function susnNoonResults(
 }
 
 function client(
-  coin: "earn" | "dstake" | "noon",
+  coin: "earn" | "noon",
   options: {
     driftAddress?: string;
-    dStakeOverrides?: DStakeOverrides;
     earnOverrides?: EarnOverrides;
     susnNoonOverrides?: SusnNoonOverrides;
     handlerPointer?: Hex | null;
@@ -321,9 +230,7 @@ function client(
       if (block !== BLOCK) throw new Error(`Unexpected multicall block ${block}`);
       return coin === "earn"
         ? earnResults(calls, options.earnOverrides)
-        : coin === "noon"
-          ? susnNoonResults(calls, options.susnNoonOverrides)
-          : dStakeResults(calls, options.dStakeOverrides);
+        : susnNoonResults(calls, options.susnNoonOverrides);
     }),
   };
 }
@@ -553,7 +460,7 @@ describe("specialized executable redemption observers", () => {
 
   it.each([
     ["eearn-ember", EARN_VAULT, "earn"],
-    ["sdusd-dtrinity", DSTAKE_TOKEN, "dstake"],
+    ["susn-noon", NOON_SUSN_VAULT, "noon"],
   ] as const)(
     "validates %s current-block freshness against wall time instead of the reserve-run start",
     async (coinId, contractAddress, clientKind) => {
@@ -645,33 +552,6 @@ describe("specialized executable redemption observers", () => {
     ).rejects.toThrow(/implementation identity drift/);
   });
 
-  it("uses exact dLEND maxWithdraw and available liquidity with the current unstaking fee", async () => {
-    const observation = await observeExecutableRedemptionRoute(
-      "sdusd-dtrinity",
-      DSTAKE_TOKEN,
-      new AbortController().signal,
-      undefined,
-      { client: client("dstake"), nowSec: NOW },
-    );
-
-    expect(observation).toMatchObject({
-      capacityRaw: 192_389_829_956_990_993_894_191n,
-      capacitySource: "dtrinity-dlend-max-withdraw",
-      routeStatus: "open",
-      feeBps: 10,
-      diagnostics: {
-        outputAssetAddress: DUSD,
-        routerAddress: DSTAKE_ROUTER,
-        activeWithdrawalVaults: [DLEND_STRATEGY],
-        governanceModuleAddress: GOVERNANCE_MODULE,
-        rebalanceModuleAddress: REBALANCE_MODULE,
-        dlendStrategyMaxWithdrawRaw: "192389829956990993894191",
-        dlendAvailableLiquidityRaw: "192389829956990993894192",
-        currentWithdrawalFeeRaw: "1000",
-      },
-    });
-  });
-
   it("publishes the measured idle USN with the live 7-day withdrawPeriod bound", async () => {
     const observation = await observeExecutableRedemptionRoute(
       "susn-noon",
@@ -755,62 +635,6 @@ describe("specialized executable redemption observers", () => {
       { client: client("noon", { susnNoonOverrides: { vaultPaused: true } }), nowSec: NOW },
     );
     expect(observation).toMatchObject({ capacityRaw: 0n, routeStatus: "paused", settlementDelaySec: 604_800 });
-  });
-
-  it.each([DSTAKE_ROUTER, GOVERNANCE_MODULE, REBALANCE_MODULE])("rejects unreviewed dTRINITY code at %s", async (driftAddress) => {
-    await expect(observeExecutableRedemptionRoute(
-      "sdusd-dtrinity", DSTAKE_TOKEN, new AbortController().signal, undefined,
-      { client: client("dstake", { driftAddress }), nowSec: NOW },
-    )).rejects.toThrow(/code identity drift/);
-  });
-
-  it.each([
-    { router: "0xdd26c236ec95d03ddf3cb67b7f54864719e9be5a" as Hex },
-    { governanceModule: IDLE_STRATEGY },
-    { activeWithdrawalVaults: [IDLE_STRATEGY, DLEND_STRATEGY] },
-    { availableLiquidity: 1n },
-  ] satisfies DStakeOverrides[])("rejects retired or unreviewed dTRINITY dependencies and invalid liquidity: %o", async (dStakeOverrides) => {
-    await expect(observeExecutableRedemptionRoute(
-      "sdusd-dtrinity", DSTAKE_TOKEN, new AbortController().signal, undefined,
-      { client: client("dstake", { dStakeOverrides }), nowSec: NOW },
-    )).rejects.toThrow(/drift|invalid dLEND/);
-  });
-
-  it("publishes zero executable capacity while dTRINITY reports a shortfall", async () => {
-    const observation = await observeExecutableRedemptionRoute(
-      "sdusd-dtrinity", DSTAKE_TOKEN, new AbortController().signal, undefined,
-      { client: client("dstake", { dStakeOverrides: { shortfall: 1n } }), nowSec: NOW },
-    );
-    expect(observation).toMatchObject({ routeStatus: "degraded", capacityRaw: 0n });
-  });
-
-  it("fails closed on dTRINITY strategy-set drift and emits zero on a current pause", async () => {
-    await expect(
-      observeExecutableRedemptionRoute(
-        "sdusd-dtrinity",
-        DSTAKE_TOKEN,
-        new AbortController().signal,
-        undefined,
-        {
-          client: client("dstake", {
-            dStakeOverrides: { activeWithdrawalVaults: [IDLE_STRATEGY] },
-          }),
-          nowSec: NOW,
-        },
-      ),
-    ).rejects.toThrow(/active withdrawal strategy set drift/);
-
-    const paused = await observeExecutableRedemptionRoute(
-      "sdusd-dtrinity",
-      DSTAKE_TOKEN,
-      new AbortController().signal,
-      undefined,
-      {
-        client: client("dstake", { dStakeOverrides: { paused: true } }),
-        nowSec: NOW,
-      },
-    );
-    expect(paused).toMatchObject({ routeStatus: "paused", capacityRaw: 0n });
   });
 });
 

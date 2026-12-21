@@ -139,8 +139,8 @@ describe("reviewed exact-channel suspension", () => {
   it.each([
     { assetId: "vnxau-vnx", adverseMint: false, dexCapacityUsd: undefined },
     { assetId: "vnxau-vnx", adverseMint: false, dexCapacityUsd: 1_000 },
-    { assetId: "usdkg-gold-dollar", adverseMint: true, dexCapacityUsd: undefined },
-  ])("keeps $assetId whole-Exit uncertainty separate from the closed channel (DEX capacity $dexCapacityUsd)", ({ assetId, adverseMint, dexCapacityUsd }) => {
+    { assetId: "vnxau-vnx", adverseMint: true, dexCapacityUsd: undefined },
+  ])("keeps $assetId whole-Exit uncertainty separate from the closed channel (adverse mint $adverseMint, DEX capacity $dexCapacityUsd)", ({ assetId, adverseMint, dexCapacityUsd }) => {
     const clockSec = Date.UTC(2026, 9, 11, 12) / 1_000;
     const makeSet = (includeDexObservations: boolean, executableUsd?: number) => {
       let fixed = makeV9FixedInput({ assetId, clockSec, omitLiveReserve: true, includeDexObservations,
@@ -165,7 +165,7 @@ describe("reviewed exact-channel suspension", () => {
       const review = extension.assets[0]!;
       review.mechanismRiskReview = null;
       if (adverseMint) {
-        // USDKG's independent unbounded mint retains its adverse attribution.
+        // The independent unbounded mint retains its adverse attribution.
         review.controlReview = reviewedUnboundedMint(assetId);
         review.economicControlReview!.mint = {
           ...review.economicControlReview!.mint, ...immutableMintReview("none", "none"),
