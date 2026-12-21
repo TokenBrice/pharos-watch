@@ -90,7 +90,7 @@ describe("rpc parity gate math", () => {
     expect(summary.stateParity).toEqual({ checked: RPC_PARITY_GATE_MIN_RUNS + 6, matched: RPC_PARITY_GATE_MIN_RUNS + 6, mismatched: 0, lastMismatch: null });
     expect(summary.logParity).toEqual({ checked: RPC_PARITY_GATE_MIN_RUNS + 6, matched: RPC_PARITY_GATE_MIN_RUNS + 6, mismatched: 0, skippedReason: null });
     expect(summary.errorClasses).toEqual({});
-    expect(summary.gate).toEqual({ passed: true, failing: [] });
+    expect(summary.gate).toEqual({ passed: true, failing: [], dwellirFailing: [], comparatorFailing: [] });
     expect(summary.last).toEqual({
       atSec: PARITY_NOW_SEC,
       ...PARITY_REGISTRY_CHAIN_HEIGHTS,
@@ -143,7 +143,7 @@ describe("rpc parity gate math", () => {
     const summary = summaryFor(PARITY_REGISTRY_CHAIN, runs);
     expect(summary.dwellirSuccessRate).toBeCloseTo(healthy / (healthy + 40), 5);
     expect(summary.dwellirSuccessRate).toBeLessThan(RPC_PARITY_GATE_MIN_SUCCESS_RATE);
-    expect(summary.gate.failing).toContain("success-rate:head");
+    expect(summary.gate.dwellirFailing).toContain("success-rate:head");
   });
 
   it("refuses head-lag and latency on too few comparable samples", () => {
@@ -212,7 +212,7 @@ describe("rpc parity gate math", () => {
     expect(summary.headLagBlocks.samples).toBe(RPC_PARITY_GATE_MIN_RUNS);
     expect(summary.stateParity.checked).toBe(RPC_PARITY_GATE_MIN_RUNS);
     expect(summary.logParity.checked).toBe(RPC_PARITY_GATE_MIN_RUNS);
-    expect(summary.gate).toEqual({ passed: true, failing: [] });
+    expect(summary.gate).toEqual({ passed: true, failing: [], dwellirFailing: [], comparatorFailing: [] });
   });
 
   it("counts comparator-side failures separately from Dwellir failures", () => {
@@ -245,6 +245,8 @@ describe("rpc parity gate math", () => {
       httpStatus: 1010,
       comparator: { operator: "public", host: "mainnet.base.org", source: "registry" },
     });
+    expect(summary.gate.comparatorFailing).toContain("insufficient-comparable-samples");
+    expect(summary.gate.dwellirFailing).not.toContain("head-lag");
     // No comparator baseline means no lag evidence, so the lag gate stays failed.
     expect(summary.headLagBlocks.p95).toBeNull();
     expect(summary.gate.failing).toContain("head-lag");
@@ -641,11 +643,14 @@ describe("rpc parity gate math", () => {
 
   it("exposes per-chain skip reasons without inventing reasons for legacy gaps", () => {
     const summary = summaryFor(PARITY_REGISTRY_CHAIN, [
+      { atSec: PARITY_NOW_SEC - 10800, samples: [], skipped: [] },
       { atSec: PARITY_NOW_SEC - 7200, samples: [] },
       { atSec: PARITY_NOW_SEC - 3600, samples: [], skipped: [{ chainId: PARITY_REGISTRY_CHAIN, reason: "deadline" }] },
       { atSec: PARITY_NOW_SEC, samples: [], skipped: [{ chainId: PARITY_REGISTRY_CHAIN, reason: "aborted" }] },
     ]);
     expect(summary.runs).toBe(0);
+    expect(summary.latestFreshness.unknown).toBe(0);
+    expect(summary.availability.dwellir.head.unknownRuns).toBe(0);
     expect(summary.skips).toEqual({ "no-comparator": 0, "no-dwellir-entry": 0, deadline: 1, aborted: 1, unknown: 1 });
     expect(summary.lastSkip).toEqual({ atSec: PARITY_NOW_SEC, reason: "aborted" });
   });

@@ -173,7 +173,7 @@ export interface RpcParityChainSummary {
     httpStatus: number | null;
     comparator: RpcParityComparatorRef;
   } | null;
-  gate: { passed: boolean; failing: string[] };   // plan §4 gates evaluated over the retained window
+  gate: { passed: boolean; failing: string[]; dwellirFailing: string[]; comparatorFailing: string[] };   // plan §4 gates evaluated over the retained window
   last: { atSec: number; dwellirHead: number | null; comparatorHead: number | null; commonBlock: number | null } | null;
 }
 

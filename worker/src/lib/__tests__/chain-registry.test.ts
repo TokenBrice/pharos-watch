@@ -303,12 +303,12 @@ describe("buildChainRpcs", () => {
     },
   );
 
-  it("separates BSC recent state from full-history log capability", () => {
+  it("routes BSC archive state and full-history logs first", () => {
     const baseline = buildChainRpcs(ALCHEMY_KEY, DRPC_KEY).get("bsc");
     const admitted = buildChainRpcs(ALCHEMY_KEY, DRPC_KEY, { dwellirApiKey: DWELLIR_KEY }).get("bsc");
     expect(registryRpcUrls(admitted).slice(1)).toEqual(registryRpcUrls(baseline));
     expect(logScanRpcEndpoints(admitted)[0]).toMatchObject({
-      operator: "dwellir", stateHistory: "recent", logsHistory: "full", maxLogBlockSpan: 5_000, verifiedAt: "2026-12-12",
+      operator: "dwellir", stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-12-21",
     });
     expect(logScanRpcEndpoints(admitted).slice(1)).toEqual(logScanRpcEndpoints(baseline));
   });
@@ -347,7 +347,7 @@ describe("buildChainRpcs", () => {
   it("keeps every excluded chain supplemental", () => {
     const chainRpcs = buildChainRpcs(undefined, undefined, { dwellirApiKey: DWELLIR_KEY });
 
-    for (const chainId of ["hyperevm", "xdc", "flow"]) {
+    for (const chainId of ["hyperevm", "xdc"]) {
       const config = chainRpcs.get(chainId);
       expect(config, chainId).toBeDefined();
       expect(hasRegistryRpc(config), chainId).toBe(false);
@@ -366,7 +366,7 @@ describe("buildChainRpcs", () => {
   it("promotes exactly the reviewed Dwellir-only scope and retains it without admission", () => {
     expect([...DWELLIR_ONLY_REGISTRY_CHAINS]).toEqual([
       "linea", "zksync", "stable", "megaeth", "worldchain", "scroll", "unichain",
-      "blast", "manta", "cronos", "pulsechain", "immutable-zkevm", "boba", "astar", "taiko",
+      "flow", "manta", "cronos", "pulsechain", "immutable-zkevm", "boba", "astar", "taiko",
       "chiliz", "viction",
     ]);
     for (const { alchemyApiKey, drpcApiKey } of KEY_COMBINATIONS) {
@@ -441,9 +441,9 @@ describe("buildChainRpcs", () => {
     }
   });
 
-  it("does not relabel BSC, Monad or zkSync as archive after promotion", () => {
+  it("does not relabel Monad or zkSync as archive after promotion", () => {
     const chainRpcs = buildChainRpcs(undefined, undefined, { dwellirApiKey: DWELLIR_KEY });
-    for (const chain of ["bsc", "monad", "zksync"]) {
+    for (const chain of ["monad", "zksync"]) {
       expect(chainRpcs.get(chain)?.endpoints.find(endpoint => endpoint.operator === "dwellir")?.stateHistory).toBe("recent");
     }
   });
