@@ -848,7 +848,7 @@
           ]
         },
         {
-          "sources": ["worker/src/telegram/webhook/telegram-webhook-auth.ts", "worker/src/telegram/webhook/__tests__/telegram-webhook-auth-lifecycle.test.ts"],
+          "sources": ["worker/src/telegram/webhook/telegram-webhook-auth.ts", "worker/src/telegram/webhook/__tests__/telegram-webhook-setup-access.test.ts"],
           "local": [
             { "path": "docs/telegram-alerts.md", "anchor": "group-admin-gating" },
             { "path": "docs/telegram-architecture.md", "anchor": "7-state--persistence" }
