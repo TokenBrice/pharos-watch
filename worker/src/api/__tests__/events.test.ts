@@ -10,6 +10,8 @@ vi.mock("../../lib/structured-log", () => ({
   logWorkerEvent: logWorkerEventMock,
 }));
 
+import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
+import { MAX_TAPE_FILTER_VALUES } from "../../lib/tape-event-store";
 import { handleEvents } from "../events";
 import {
   SafetyScoreTapeProvenanceSchema,
@@ -400,6 +402,25 @@ describe("handleEvents", () => {
     const bodyWithout = TapeEventsResponseSchema.parse(await resWithout.json());
     expect(bodyWithout.total).toBeNull();
     expect(bodyWithout.totalExact).toBe(false);
+  });
+
+  it("counts distinct normalized event filters before preparing a D1 query", async () => {
+    const coinIds = [...PSI_ELIGIBLE_META_BY_ID.keys()];
+    for (const param of ["type", "class", "coin"]) {
+      const url = new URL("https://x/api/events");
+      for (let i = 0; i <= MAX_TAPE_FILTER_VALUES; i++) {
+        url.searchParams.append(param, param === "coin" ? coinIds[i]! : `kind${i}`);
+      }
+      const db = mockD1([]);
+      expect((await handleEvents(db, url)).status).toBe(400);
+      expect(db.getHistory()).toHaveLength(0);
+    }
+    const db = mockD1([{ match: "FROM tape_events", rows: [] }, { match: "cron_runs", rows: [] }]);
+    const url = new URL("https://x/api/events?type=depeg.*&class=depeg&coin=usdt-tether&coin=usdt-tether");
+    for (let i = 0; i < 110; i++) url.searchParams.append("type", "depeg.opened");
+    expect((await handleEvents(db, url)).status).toBe(200);
+    expect(db.getHistory().find(({ sql }) => sql.includes("FROM tape_events"))?.binds)
+      .toEqual(["depeg.opened", "depeg.", "usdt-tether", 51]);
   });
 
   it("rejects oversized limits with 400", async () => {

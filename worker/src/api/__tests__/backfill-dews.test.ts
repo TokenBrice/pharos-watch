@@ -380,6 +380,13 @@ describe("handleBackfillDEWS", () => {
     expect(computeAndStoreDEWS).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["", "%20"])("rejects a blank prune-history selector before reading history (%j)", async (value) => {
+    const db = mockD1([]);
+    const request = makeApiRequest(`/api/backfill-dews?repair=prune-history&stablecoin=${value}&dry-run=true`, { adminKey: "secret" });
+    expect((await backfill(db, request)).status).toBe(400);
+    expect(db.getHistory().some(({ sql }) => sql.includes("stress_signal_history"))).toBe(false);
+  });
+
   it("previews bounded prune-history candidates with an optional stablecoin filter", async () => {
     const db = mockD1([
       {

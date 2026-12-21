@@ -70,7 +70,7 @@ function waitForChallenge(signal: AbortSignal): Promise<Challenge> {
   });
 }
 
-/** One bounded attempt sequence per document, shared by queries and background renewal. */
+/** Up to three consecutive attempts, shared by queries and background renewal. */
 export function ensureSession(renew = false): Promise<void> {
   if (!isSiteSessionCheckEnabled() || typeof window === "undefined") return Promise.resolve();
   if (hasValidSiteSession() && !renew) { publish("ready"); return Promise.resolve(); }
@@ -107,6 +107,7 @@ export function ensureSession(renew = false): Promise<void> {
         performance.mark?.("pharos-session-ready");
         publish("ready");
         if (rejected) { rejected = false; recoverQueries?.(); }
+        attempts = 0;
         return;
       } catch {
         // Never log or persist the single-use challenge token.

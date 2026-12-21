@@ -435,6 +435,15 @@ describe("browser session gate", () => {
     expect(state()).toBe("unavailable");
   });
 
+  it("renews repeatedly after successful challenges in the same document", async () => {
+    const { ensure, reg, state } = await setup();
+    reg(async () => "token");
+    const fetch = spyFetch().mockImplementation(async () => sessionRes());
+    for (let i = 0; i < 4; i++) await ensure(true);
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(state()).toBe("ready");
+  });
+
   it("caps retries despite blocked storage", async () => {
     const { api, storage, fetchCoins, reg, ensure, state, paused } = await setup();
     const blocked = () => { throw new Error("blocked"); };
