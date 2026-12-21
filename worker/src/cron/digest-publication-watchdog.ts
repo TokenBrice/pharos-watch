@@ -16,7 +16,8 @@ import {
 import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import { recordOperatorAlertReceipt } from "../lib/status/operator-alert-health";
 import { deliverOperatorAlert } from "./cron-sentinel-rules";
-import { REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES } from "./digest-input-quality";
+import { dailyTwitterMarkerKey, readTwitterLedgerDelivered, weeklyTwitterMarkerKey } from "../lib/twitter-digest-ledger";
+import { isWatchdogCriticalDigestDegradedSource } from "./digest-input-quality";
 import { SAFETY_MAP_READY_AFTER_SEC } from "./safety-map-producer-kick";
 
 const DIGEST_WATCHDOG_STATE_KEY = "digest-publication-watchdog:state:v1";
@@ -73,12 +74,6 @@ const DigestPublicationWatchdogStateSchema = z.object({
   statuses: z.record(z.string(), z.unknown()),
   alerted: z.array(z.unknown()),
   recovered: z.unknown().optional(),
-});
-
-/** Pre-ledger same-day Twitter marker: a delivery claim is read only from these two keys. */
-const TwitterLedgerMarkerSchema = z.object({
-  state: z.unknown().optional(),
-  sentAt: z.unknown().optional(),
 });
 
 interface DigestPublicationObservation {
@@ -174,31 +169,6 @@ function buildAlertText(
 }
 
 /**
- * Whether a Twitter digest ledger marker records an actual delivery. Marker
- * presence alone never proves a tweet: the ledger inserts `queued`, advances
- * to `sending`, and only then attempts the post. Both editions carry their own
- * marker key, so daily and weekly are asserted independently.
- */
-async function readTwitterLedgerDelivered(
-  db: D1Database,
-  markerKey: string,
-  signal?: AbortSignal,
-): Promise<boolean> {
-  const marker = await getCache(db, markerKey, signal, undefined, { waitOutResourceWindow: true });
-  if (!marker) return false;
-  const parsed = parseJsonObjectWithSchema(marker.value, TwitterLedgerMarkerSchema);
-  if (!parsed) {
-    // A legacy plain marker is not JSON, but the ledger's pre-ledger contract
-    // treated its presence as already delivered.
-    return marker.value === "sent";
-  }
-  // Older same-day markers predate the durable ledger and are still
-  // treated as duplicate-safe by the publisher.
-  return parsed.state === "sent"
-    || (parsed.state == null && typeof parsed.sentAt === "number");
-}
-
-/**
  * Read the regime-critical degraded sources recorded on the newest published
  * edition of one kind. Missing rows remain distinct from unreadable inputs, so the
  * row-presence condition keeps ownership of that failure.
@@ -250,7 +220,7 @@ async function readCriticalDegradedSources(
     if (!Array.isArray(parsed) || !parsed.every((source) => typeof source === "string")) return unreadable;
     return {
       state: "readable",
-      sources: parsed.filter((source) => (REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES as readonly string[]).includes(source)),
+      sources: parsed.filter(isWatchdogCriticalDigestDegradedSource),
     };
   } catch {
     return unreadable;
@@ -274,56 +244,51 @@ async function readPublicationObservations(
   const observations: DigestPublicationObservation[] = [];
   let map: SafetyMapManifestDateObservation | null = null;
 
-  if (options.dailyDue) {
-    const dailyRow = await readFirst<{ present: number }>(
-      db,
-      `SELECT 1 AS present
-         FROM daily_digest
-        WHERE generated_at >= ? AND generated_at <= ?
-          AND (${NON_WEEKLY_DIGEST_SQL_FILTER})
-          AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
-          AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-        LIMIT 1`,
-      [dayStartSec, nowSec],
-      signal,
-    );
-    const telegram = await readFirst<{ state: string }>(
-      db,
-      "SELECT state FROM telegram_digest_outbox WHERE edition_key = ?",
-      [`daily:${date}`],
-      signal,
-    );
-    const twitterSent = await readTwitterLedgerDelivered(db, `daily-digest:twitter-sent:${date}`, signal);
+  for (const [kind, due, scopeDate, startSec] of [
+    ["daily", options.dailyDue, date, dayStartSec],
+    ["weekly", options.weeklyDue, weeklyDate, weekStartSec],
+  ] as const) {
+    if (!due) continue;
+    const weekly = kind === "weekly";
+    const kindFilter = weekly ? `${DIGEST_META_TYPE_SQL} = 'weekly'` : NON_WEEKLY_DIGEST_SQL_FILTER;
     const criticalInputs = await readCriticalDegradedSources(
       db,
-      "$.dataQuality.degradedSources",
-      // Each filter is an OR chain; parenthesise them so AND cannot rebind across them.
-      `(${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})`,
-      dayStartSec,
+      weekly ? "$.degradedSourcesThisWeek" : "$.dataQuality.degradedSources",
+      `(${kindFilter}) AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})`,
+      startSec,
       nowSec,
       signal,
     );
+    const present = criticalInputs.state !== "missing";
+    const telegram = await readFirst<{ state: string }>(
+      db,
+      "SELECT state FROM telegram_digest_outbox WHERE edition_key = ?",
+      [`${kind}:${scopeDate}`],
+      signal,
+    );
+    const twitterSent = await readTwitterLedgerDelivered(db,
+      weekly ? weeklyTwitterMarkerKey(scopeDate) : dailyTwitterMarkerKey(scopeDate), signal);
     observations.push(
       {
-        condition: "daily-row",
-        state: dailyRow ? "ok" : "stale",
-        detail: dailyRow ? "present" : "no non-blocked row for today",
+        condition: `${kind}-row`,
+        state: present ? "ok" : "stale",
+        detail: present ? "present" : `no non-blocked row for ${scopeDate}`,
         advisory: false,
       },
       {
-        condition: "daily-telegram",
+        condition: `${kind}-telegram`,
         state: telegram?.state === "sent" ? "ok" : "stale",
         detail: telegram?.state === "sent" ? "sent" : `outbox ${telegram?.state ?? "missing"}`,
         advisory: false,
       },
       {
-        condition: "daily-twitter",
+        condition: `${kind}-twitter`,
         state: twitterSent ? "ok" : "stale",
         detail: twitterSent ? "sent" : "ledger not delivered",
         advisory: false,
       },
       {
-        condition: "daily-inputs",
+        condition: `${kind}-inputs`,
         state: criticalInputs.state === "unreadable"
           || (criticalInputs.state === "readable" && criticalInputs.sources.length > 0) ? "stale" : "ok",
         detail: criticalInputs.state === "missing"
@@ -332,73 +297,6 @@ async function readPublicationObservations(
             ? criticalInputs.reason
             : criticalInputs.sources.length > 0
               ? `degraded: ${criticalInputs.sources.join(", ")}`
-              : "no regime-critical degraded source",
-        advisory: false,
-      },
-    );
-  }
-
-  if (options.weeklyDue) {
-    const weeklyRow = await readFirst<{ present: number }>(
-      db,
-      `SELECT 1 AS present
-         FROM daily_digest
-        WHERE generated_at >= ? AND generated_at <= ?
-          AND ${DIGEST_META_TYPE_SQL} = 'weekly'
-          AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
-          AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-        LIMIT 1`,
-      [weekStartSec, nowSec],
-      signal,
-    );
-    const weeklyTelegram = await readFirst<{ state: string }>(
-      db,
-      "SELECT state FROM telegram_digest_outbox WHERE edition_key = ?",
-      [`weekly:${weeklyDate}`],
-      signal,
-    );
-    const weeklyTwitterSent = await readTwitterLedgerDelivered(
-      db,
-      `weekly-recap:twitter-sent:${weeklyDate}`,
-      signal,
-    );
-    const weeklyCriticalInputs = await readCriticalDegradedSources(
-      db,
-      "$.degradedSourcesThisWeek",
-      `${DIGEST_META_TYPE_SQL} = 'weekly' AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})`,
-      weekStartSec,
-      nowSec,
-      signal,
-    );
-    observations.push(
-      {
-        condition: "weekly-row",
-        state: weeklyRow ? "ok" : "stale",
-        detail: weeklyRow ? "present" : "no non-blocked row for today",
-        advisory: false,
-      },
-      {
-        condition: "weekly-telegram",
-        state: weeklyTelegram?.state === "sent" ? "ok" : "stale",
-        detail: weeklyTelegram?.state === "sent" ? "sent" : `outbox ${weeklyTelegram?.state ?? "missing"}`,
-        advisory: false,
-      },
-      {
-        condition: "weekly-twitter",
-        state: weeklyTwitterSent ? "ok" : "stale",
-        detail: weeklyTwitterSent ? "sent" : "ledger not delivered",
-        advisory: false,
-      },
-      {
-        condition: "weekly-inputs",
-        state: weeklyCriticalInputs.state === "unreadable"
-          || (weeklyCriticalInputs.state === "readable" && weeklyCriticalInputs.sources.length > 0) ? "stale" : "ok",
-        detail: weeklyCriticalInputs.state === "missing"
-          ? "no published row to inspect"
-          : weeklyCriticalInputs.state === "unreadable"
-            ? weeklyCriticalInputs.reason
-            : weeklyCriticalInputs.sources.length > 0
-              ? `degraded: ${weeklyCriticalInputs.sources.join(", ")}`
               : "no regime-critical degraded source",
         advisory: false,
       },

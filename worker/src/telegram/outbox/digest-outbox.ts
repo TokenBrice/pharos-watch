@@ -1,19 +1,18 @@
-import { throwIfAborted } from "../../lib/abort";
+import { z } from "zod";
+import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { executeAtomicBatch } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseJson } from "../../lib/json-parse";
-import {
-  cancelResponseBodyQuietly,
-  isResponseBodyTooLargeError,
-  readResponseBytesWithinLimitWithSignal,
-} from "../../lib/response-body";
+import { fetchDigestMapPng } from "../../lib/digest-safety-map";
+import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import {
   buildTelegramMessage,
   sendPhotoBytesToChat,
   sendToChat,
+  type DigestTelegramDetails,
   type SendToChatResult,
   type TelegramCreds,
 } from "../delivery/telegram";
@@ -32,7 +31,9 @@ import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import {
   checkDigestSafetyContextForDelivery,
   findUnboundDigestSafetyClaimMarkers,
-  parseDigestSafetyContext,
+  DIGEST_DELIVERY_MAX_AGE_SEC,
+  DigestMentionedCoinsSchema,
+  type DigestMentionedCoins,
 } from "../../lib/digest-safety-context";
 
 export const TELEGRAM_DIGEST_OUTBOX_CLAIM_TTL_SEC = 120;
@@ -49,8 +50,6 @@ const TELEGRAM_DIGEST_OUTBOX_TERMINAL_REVIEW_SEC = 7 * 86_400;
 const TELEGRAM_DIGEST_OUTBOX_MAX_SUCCESS_ACTIONS = 20;
 const TELEGRAM_DIGEST_OUTBOX_MAX_BACKOFF_SEC = 60 * 60;
 const SAFETY_MAP_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const DIGEST_MAP_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-const DIGEST_MAP_IMAGE_FETCH_TIMEOUT_MS = 10_000;
 
 export type TelegramDigestKind = "daily" | "weekly";
 export type TelegramDigestMediaState = "none" | "pending" | "sent";
@@ -71,8 +70,8 @@ export type TelegramDigestOutboxState =
  * indefinitely. Ambiguous (`execution_unknown`) editions never enter this path.
  */
 const TELEGRAM_DIGEST_RETRY_BUDGET: Record<TelegramDigestKind, { maxAttempts: number; maxAgeSec: number }> = {
-  daily: { maxAttempts: 12, maxAgeSec: 24 * 60 * 60 },
-  weekly: { maxAttempts: 12, maxAgeSec: 24 * 60 * 60 },
+  daily: { maxAttempts: 12, maxAgeSec: DIGEST_DELIVERY_MAX_AGE_SEC },
+  weekly: { maxAttempts: 12, maxAgeSec: DIGEST_DELIVERY_MAX_AGE_SEC },
 };
 
 interface TelegramDigestOutboxRow {
@@ -97,13 +96,10 @@ interface TelegramDigestOutboxRow {
   last_status_code: number | null;
 }
 
-interface TelegramDigestOutboxClaim {
+interface TelegramDigestOutboxClaim extends ParsedStoredEdition {
   row: TelegramDigestOutboxRow;
   owner: string;
   generation: number;
-  chunks: string[];
-  successActions: TelegramDigestSuccessAction[];
-  safetyContext: DigestSafetyContext;
 }
 
 export interface EnqueueTelegramDigestEditionInput {
@@ -118,9 +114,11 @@ export interface EnqueueTelegramDigestEditionInput {
   appendixHtml?: string | null;
   mapImageUrl?: string | null;
   mapDate?: string | null;
-  mapAppendixHtml?: string | null;
+  details?: DigestTelegramDetails;
   successActions?: readonly TelegramDigestSuccessAction[];
   safetyContext: DigestSafetyContext;
+  mentionedCoins?: DigestMentionedCoins;
+  caption?: string;
 }
 
 export interface EnqueueTelegramDigestEditionResult {
@@ -152,11 +150,11 @@ export interface TelegramDigestOutboxDrainSummary {
   skipped: number;
   staleSendingReconciled: number;
   /** Terminal rows updated within the operator-review window; these degrade the drain surface. */
-  retainedExecutionUnknown: number;
-  retainedFailedPermanent: number;
+  retainedExecutionUnknown: number | null;
+  retainedFailedPermanent: number | null;
   /** All-time retained terminal rows; audit visibility only, never degrades the drain surface. */
-  retainedExecutionUnknownTotal: number;
-  retainedFailedPermanentTotal: number;
+  retainedExecutionUnknownTotal: number | null;
+  retainedFailedPermanentTotal: number | null;
   prunedSent: number;
 }
 
@@ -195,18 +193,35 @@ function parseSuccessActions(raw: string): TelegramDigestSuccessAction[] {
   return actions;
 }
 
-function parseStoredSafetyContext(raw: string): DigestSafetyContext {
+const StoredDeliveryContext = z.object({
+  safetyContext: DigestSafetyContextSchema,
+  mentionedCoins: DigestMentionedCoinsSchema.optional(),
+  caption: z.string().optional(),
+  appendixOffset: z.number().int().nonnegative().optional(),
+}).strict();
+
+// Chunk splitting closes and reopens tags, but preserves all rendered text.
+function withoutTags(value: string): string {
+  return value.replace(/<[^>]*>/g, "");
+}
+
+function parseStoredSafetyContext(raw: string) {
   const result = parseJson(raw);
   if (!result.ok) throw new Error("Telegram digest safety context must be valid JSON");
-  const context = parseDigestSafetyContext(result.value);
-  if (!context) throw new Error("Telegram digest safety context is invalid");
-  return context;
+  const legacy = DigestSafetyContextSchema.safeParse(result.value);
+  if (legacy.success) return { safetyContext: legacy.data };
+  const parsed = StoredDeliveryContext.safeParse(result.value);
+  if (!parsed.success) throw new Error("Telegram digest safety context is invalid");
+  return parsed.data;
 }
 
 interface ParsedStoredEdition {
   chunks: string[];
   successActions: TelegramDigestSuccessAction[];
   safetyContext: DigestSafetyContext;
+  mentionedCoins?: DigestMentionedCoins;
+  caption?: string;
+  appendixOffset?: number;
 }
 
 /**
@@ -215,10 +230,18 @@ interface ParsedStoredEdition {
  * input verdict instead of an ambiguous external effect.
  */
 function parseStoredEdition(row: TelegramDigestOutboxRow): ParsedStoredEdition {
+  const chunks = parseStringArray(row.payload_chunks_json, "Telegram digest payload");
+  if (!chunks.length || !Number.isInteger(row.next_chunk_index)
+    || row.next_chunk_index < 0 || row.next_chunk_index > chunks.length) {
+    throw new Error("Telegram digest chunk cursor is invalid");
+  }
+  if (row.media_state === "pending" && (!row.map_image_url || !row.map_date)) {
+    throw new Error("Telegram digest pending media is invalid");
+  }
   return {
-    chunks: parseStringArray(row.payload_chunks_json, "Telegram digest payload"),
+    chunks,
     successActions: parseSuccessActions(row.success_actions_json),
-    safetyContext: parseStoredSafetyContext(row.safety_context_json),
+    ...parseStoredSafetyContext(row.safety_context_json),
   };
 }
 
@@ -295,7 +318,7 @@ export async function enqueueTelegramDigestEdition(
     input.date,
     input.editionNumber,
     input.appendixHtml,
-    input.mapAppendixHtml,
+    input.details,
   );
   const chunks = splitMessage(rendered);
   const payloadJson = JSON.stringify(chunks);
@@ -303,14 +326,20 @@ export async function enqueueTelegramDigestEdition(
   const safetyContext = DigestSafetyContextSchema.parse(input.safetyContext);
   const unboundSafetyClaimMarkers = findUnboundDigestSafetyClaimMarkers(
     safetyContext,
-    { extended: rendered },
+    { title: input.title, extended: input.extended },
   );
   if (unboundSafetyClaimMarkers.length > 0) {
     throw new Error(
       `Telegram digest copy has Safety Score claims without an identified publication (${unboundSafetyClaimMarkers.join(", ")})`,
     );
   }
-  const safetyContextJson = JSON.stringify(safetyContext);
+  const appendixStart = input.appendixHtml?.trim() ? rendered.lastIndexOf(input.appendixHtml) : -1;
+  const safetyContextJson = JSON.stringify(StoredDeliveryContext.parse({
+    appendixOffset: withoutTags(appendixStart < 0 ? rendered : rendered.slice(0, appendixStart)).length,
+    safetyContext,
+    mentionedCoins: input.mentionedCoins,
+    caption: input.caption,
+  }));
   const nowSec = Math.floor(Date.now() / 1000);
   const insert = await runWithOverloadRetry(() =>
     db
@@ -367,7 +396,8 @@ async function reconcileStaleSending(db: D1Database, nowSec: number): Promise<nu
     db
       .prepare(
         `UPDATE telegram_digest_outbox
-            SET state = 'execution_unknown',
+            SET state = CASE WHEN media_state != 'pending' AND json_valid(payload_chunks_json)
+                  AND next_chunk_index = json_array_length(payload_chunks_json) THEN 'pending' ELSE 'execution_unknown' END,
                 delivery_completed_at = COALESCE(delivery_completed_at, ?),
                 delivery_claim_expires_at = NULL,
                 last_error_class = COALESCE(last_error_class, 'delivery_owner_lost'),
@@ -408,6 +438,20 @@ async function terminalizeUnclaimableEdition(
   return Number(result.meta?.changes ?? 0) === 1;
 }
 
+// A replay after a lost D1 acknowledgement can report zero changes. Accept
+// only our exact owner/generation and both intended delivery cursors.
+async function confirmsWrite(
+  db: D1Database,
+  expected: TelegramDigestOutboxRow,
+  changes?: number,
+): Promise<boolean> {
+  if (changes === 1) return true;
+  const row = await loadEdition(db, expected.edition_key);
+  return row?.state === expected.state && row.delivery_owner === expected.delivery_owner
+    && row.delivery_generation === expected.delivery_generation
+    && row.media_state === expected.media_state && row.next_chunk_index === expected.next_chunk_index;
+}
+
 type ClaimEditionResult =
   | { kind: "claimed"; claim: TelegramDigestOutboxClaim }
   | { kind: "not-claimable" }
@@ -438,6 +482,8 @@ async function claimEdition(
   if ((candidate.next_attempt_at ?? 0) > nowSec) {
     return { kind: "not-claimable" };
   }
+  // Once the CAS starts, settle its outcome even if the lease is cancelled.
+  throwIfAborted(signal);
   const owner = createDeliveryOwner();
   const result = await runWithOverloadRetry(() =>
     db
@@ -470,14 +516,15 @@ async function claimEdition(
         nowSec,
       )
       .run(),
-    3,
-    signal,
   );
-  if (Number(result.meta?.changes ?? 0) !== 1) return { kind: "not-claimable" };
-  const row = await loadEdition(db, editionKey);
-  if (!row || row.state !== "sending" || row.delivery_owner !== owner) {
-    throw new Error(`Telegram digest outbox claim was not confirmed (${editionKey})`);
-  }
+  const row: TelegramDigestOutboxRow = {
+    ...candidate,
+    state: "sending",
+    delivery_owner: owner,
+    delivery_generation: candidate.delivery_generation + 1,
+    attempts: candidate.attempts + 1,
+  };
+  if (!await confirmsWrite(db, row, result.meta?.changes)) return { kind: "not-claimable" };
   return {
     kind: "claimed",
     claim: {
@@ -503,6 +550,7 @@ async function transitionClaimedDigestEdition(
 ): Promise<void> {
   const transitionSql = transition.state === "pending"
     ? `state = 'pending',
+                attempts = attempts - ${errorClass === "aborted_before_send" ? 1 : 0},
                 next_attempt_at = ?,
                 delivery_owner = NULL,
                 delivery_claim_expires_at = NULL,
@@ -536,7 +584,9 @@ async function transitionClaimedDigestEdition(
       )
       .run(),
   );
-  if (Number(result.meta?.changes ?? 0) !== 1) {
+  if (!await confirmsWrite(db, {
+    ...claim.row, state: transition.state, delivery_owner: transition.state === "pending" ? null : claim.owner,
+  }, result.meta?.changes)) {
     throw new Error(`Telegram digest ${transition.confirmation} state was not confirmed (${claim.row.edition_key})`);
   }
 }
@@ -680,9 +730,10 @@ async function advanceAcceptedChunk(
         )
         .run(),
     );
-    if (Number(result.meta?.changes ?? 0) !== 1) {
+    if (!await confirmsWrite(db, { ...claim.row, next_chunk_index: chunkIndex + 1 }, result.meta?.changes)) {
       throw new Error("owner or cursor changed");
     }
+    claim.row.next_chunk_index = chunkIndex + 1;
   } catch (error) {
     await bestEffortMarkExecutionUnknown(
       db,
@@ -722,9 +773,10 @@ async function advanceAcceptedMedia(
         )
         .run(),
     );
-    if (Number(result.meta?.changes ?? 0) !== 1) {
+    if (!await confirmsWrite(db, { ...claim.row, media_state: "sent" }, result.meta?.changes)) {
       throw new Error("owner or media state changed");
     }
+    claim.row.media_state = "sent";
   } catch (error) {
     await bestEffortMarkExecutionUnknown(
       db,
@@ -740,7 +792,6 @@ async function finalizeSentEdition(
   db: D1Database,
   claim: TelegramDigestOutboxClaim,
   nowSec: number,
-  signal?: AbortSignal,
 ): Promise<void> {
   const eligibilityPredicate = `edition_key = ?
             AND state = 'sending'
@@ -812,7 +863,7 @@ async function finalizeSentEdition(
   );
   let results: D1Result[];
   try {
-    results = await executeAtomicBatch(db, statements, { signal, returnResults: true });
+    results = await executeAtomicBatch(db, statements, { returnResults: true });
   } catch (error) {
     await bestEffortMarkExecutionUnknown(
       db,
@@ -826,6 +877,8 @@ async function finalizeSentEdition(
   // This confirms the result; safety comes from the identical SQL guards, not
   // from an exception after the batch has already committed.
   if (results.length !== statements.length || failedStrictStatementIndex !== -1) {
+    if (results.length === statements.length && results.every((result) => result.meta?.changes === 0)
+      && await confirmsWrite(db, { ...claim.row, state: "sent" })) return;
     throw new Error(
       `terminal batch strict statement failed (${results.length}/${statements.length} results, index ${failedStrictStatementIndex})`,
     );
@@ -875,102 +928,10 @@ function preConnectRetryableMediaFailure(
   };
 }
 
-/**
- * Download and validate the dated Safety Score PNG before contacting Telegram.
- * The response body is fully consumed or cancelled before returning so the
- * subsequent multipart upload stays within the single-connection outbox budget.
- */
-async function fetchDigestMapImageBytes(
-  editionKey: string,
-  imageUrl: string,
-  signal?: AbortSignal,
-): Promise<{ ok: true; bytes: Uint8Array<ArrayBuffer> } | { ok: false; result: SendToChatResult }> {
-  if (signal?.aborted) {
-    return { ok: false, result: preConnectRetryableMediaFailure("timeout") };
-  }
-  const fetchSignal = signal
-    ? AbortSignal.any([signal, AbortSignal.timeout(DIGEST_MAP_IMAGE_FETCH_TIMEOUT_MS)])
-    : AbortSignal.timeout(DIGEST_MAP_IMAGE_FETCH_TIMEOUT_MS);
-
-  let response: Response;
-  try {
-    response = await fetch(imageUrl, { signal: fetchSignal });
-  } catch (error) {
-    const isTimeout =
-      fetchSignal.aborted
-      || (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError"));
-    logWorkerEvent({
-      scope: "lib",
-      level: "warn",
-      event: "telegram_digest_map_fetch_failed",
-      message: "Failed to download digest Safety Score map before Telegram upload",
-      error,
-      metadata: { editionKey, reason: isTimeout ? "timeout" : "network" },
-    });
-    return { ok: false, result: preConnectRetryableMediaFailure(isTimeout ? "timeout" : "network") };
-  }
-
-  if (response.status !== 200) {
-    await cancelResponseBodyQuietly(response);
-    logWorkerEvent({
-      scope: "lib",
-      level: "warn",
-      event: "telegram_digest_map_fetch_failed",
-      message: "Digest Safety Score map returned non-200 status before Telegram upload",
-      metadata: { editionKey, reason: "http_status", statusCode: response.status },
-    });
-    return { ok: false, result: preConnectRetryableMediaFailure("network") };
-  }
-
-  const contentType = response.headers.get("Content-Type")?.toLowerCase() ?? "";
-  if (!contentType.startsWith("image/png")) {
-    await cancelResponseBodyQuietly(response);
-    logWorkerEvent({
-      scope: "lib",
-      level: "warn",
-      event: "telegram_digest_map_fetch_failed",
-      message: "Digest Safety Score map returned unexpected content type before Telegram upload",
-      metadata: { editionKey, reason: "invalid_content_type", contentType: contentType.slice(0, 64) || "missing" },
-    });
-    return { ok: false, result: preConnectRetryableMediaFailure("network") };
-  }
-
-  let bytes: Uint8Array<ArrayBuffer>;
-  try {
-    bytes = await readResponseBytesWithinLimitWithSignal(response, DIGEST_MAP_IMAGE_MAX_BYTES, fetchSignal);
-  } catch (error) {
-    await cancelResponseBodyQuietly(response);
-    const isOversized = isResponseBodyTooLargeError(error);
-    const isTimeout =
-      !isOversized
-      && (fetchSignal.aborted
-        || (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")));
-    logWorkerEvent({
-      scope: "lib",
-      level: "warn",
-      event: "telegram_digest_map_fetch_failed",
-      message: "Failed to read digest Safety Score map bytes before Telegram upload",
-      error,
-      metadata: {
-        editionKey,
-        reason: isOversized ? "oversized" : isTimeout ? "timeout" : "network",
-      },
-    });
-    return { ok: false, result: preConnectRetryableMediaFailure(isTimeout ? "timeout" : "network") };
-  }
-
-  if (bytes.byteLength === 0 || bytes.byteLength > DIGEST_MAP_IMAGE_MAX_BYTES) {
-    logWorkerEvent({
-      scope: "lib",
-      level: "warn",
-      event: "telegram_digest_map_fetch_failed",
-      message: "Digest Safety Score map body was empty or oversized before Telegram upload",
-      metadata: { editionKey, reason: bytes.byteLength === 0 ? "empty_body" : "oversized", bytes: bytes.byteLength },
-    });
-    return { ok: false, result: preConnectRetryableMediaFailure("network") };
-  }
-
-  return { ok: true, bytes };
+async function releaseAbortedClaim(db: D1Database, claim: TelegramDigestOutboxClaim): Promise<void> {
+  const now = Math.floor(Date.now() / 1000);
+  await transitionClaimedDigestEdition(db, claim,
+    { state: "pending", transitionAt: now, updatedAt: now, confirmation: "retry" }, "aborted_before_send", null);
 }
 
 async function transitionFailedDigestSend(
@@ -1017,10 +978,11 @@ export async function deliverTelegramDigestEdition(
   creds: TelegramCreds,
   editionKey: string,
   signal?: AbortSignal,
+  reconciled = false,
 ): Promise<TelegramDigestDeliveryResult> {
   throwIfAborted(signal);
   const nowSec = Math.floor(Date.now() / 1000);
-  await reconcileStaleSending(db, nowSec);
+  if (!reconciled) await reconcileStaleSending(db, nowSec);
   const claimResult = await claimEdition(db, editionKey, nowSec, signal);
   if (claimResult.kind === "invalid-stored-payload") {
     return {
@@ -1057,6 +1019,15 @@ export async function deliverTelegramDigestEdition(
     };
   }
   const claim = claimResult.claim;
+  if (claim.row.next_chunk_index === claim.chunks.length && claim.row.media_state !== "pending") {
+    await finalizeSentEdition(db, claim, nowSec);
+    return buildDeliveryResult(claim, "sent", "sent", { chunksSent: 0, nextChunkIndex: claim.chunks.length });
+  }
+  async function beforeSend() {
+    if (!signal?.aborted) return;
+    await releaseAbortedClaim(db, claim);
+    throwIfAborted(signal);
+  }
 
   if (claim.row.target_chat_id !== creds.chatId) {
     await markPermanentFailure(db, claim, nowSec, "target_chat_mismatch", null);
@@ -1067,7 +1038,13 @@ export async function deliverTelegramDigestEdition(
     });
   }
 
-  const storedCopy = claim.chunks.join("\n");
+  // Deployment notices can contain "grade" in a coin name. New editions
+  // retain the exact boundary even when a chunk splits a heading. Legacy
+  // rows used standalone bold headings before each appendix.
+  const storedText = withoutTags(claim.chunks.join(""));
+  const storedCopy = claim.appendixOffset == null
+    ? storedText.split(/\n\n(?:Tracking Changes|Launched|New Cemetery Entries|Newly Frozen Stablecoins)\n/, 1)[0]
+    : storedText.slice(0, claim.appendixOffset);
   const unboundSafetyClaimMarkers = findUnboundDigestSafetyClaimMarkers(
     claim.safetyContext,
     { extended: storedCopy },
@@ -1082,32 +1059,18 @@ export async function deliverTelegramDigestEdition(
     });
   }
 
+  let safetyCheck;
   try {
-    const safetyCheck = await checkDigestSafetyContextForDelivery(db, claim.safetyContext, signal);
-    if (safetyCheck.kind === "stale") {
-      await markPermanentFailure(db, claim, nowSec, `stale_safety_identity:${safetyCheck.reason}`, null);
-      return buildDeliveryResult(claim, "failed_permanent", "failed_permanent", {
-        chunksSent: 0,
-        nextChunkIndex: claim.row.next_chunk_index,
-        errorClass: `stale_safety_identity:${safetyCheck.reason}`,
-      });
-    }
-    if (safetyCheck.kind === "unavailable") {
-      const retry = await returnToPending(
-        db,
-        claim,
-        nowSec,
-        `safety_identity_unavailable:${safetyCheck.reason}`,
-        null,
-        null,
-      );
-      return buildDeliveryResult(claim, retry.state, retry.state, {
-        chunksSent: 0,
-        nextChunkIndex: claim.row.next_chunk_index,
-        errorClass: retry.errorClass,
-      });
-    }
+    throwIfAborted(signal);
+    safetyCheck = await checkDigestSafetyContextForDelivery(
+      db, claim.safetyContext, signal, nowSec, claim.row.digest_generated_at, claim.mentionedCoins,
+    );
+    throwIfAborted(signal);
   } catch (error) {
+    if (signal?.aborted || (error && typeof error === "object" && "name" in error && error.name === "AbortError")) {
+      await releaseAbortedClaim(db, claim);
+      rethrowIfAborted(error, signal);
+    }
     const retry = await returnToPending(
       db,
       claim,
@@ -1123,52 +1086,39 @@ export async function deliverTelegramDigestEdition(
     });
   }
 
-  if (claim.row.media_state === "pending") {
-    if (claim.row.map_image_url == null || claim.row.map_date == null) {
-      const errorClass = "invalid_pending_media";
-      await markPermanentFailure(db, claim, nowSec, errorClass, null);
-      return buildDeliveryResult(claim, "failed_permanent", "failed_permanent", {
-        chunksSent: 0,
-        nextChunkIndex: claim.row.next_chunk_index,
-        errorClass,
-      });
-    }
-    throwIfAborted(signal);
-    const mapFetch = await fetchDigestMapImageBytes(
-      claim.row.edition_key,
-      claim.row.map_image_url,
-      signal,
+  if (safetyCheck.kind === "stale") {
+    await markPermanentFailure(db, claim, nowSec, `stale_safety_identity:${safetyCheck.reason}`, null);
+    return buildDeliveryResult(claim, "failed_permanent", "failed_permanent", {
+      chunksSent: 0,
+      nextChunkIndex: claim.row.next_chunk_index,
+      errorClass: `stale_safety_identity:${safetyCheck.reason}`,
+    });
+  }
+  if (safetyCheck.kind === "unavailable") {
+    const retry = await returnToPending(
+      db,
+      claim,
+      nowSec,
+      `safety_identity_unavailable:${safetyCheck.reason}`,
+      null,
+      null,
     );
-    const photoResult = mapFetch.ok
-      ? await sendPhotoBytesToChat(
-          claim.row.target_chat_id,
-          {
-            bytes: mapFetch.bytes,
-            filename: `safety-map-${claim.row.map_date}.png`,
-            contentType: "image/png",
-          },
-          `<b>Safety Score map · ${claim.row.map_date}</b>`,
-          creds.botToken,
-          { signal },
-        )
-      : mapFetch.result;
-    const completedAt = Math.floor(Date.now() / 1000);
-    if (photoResult.ok) {
-      await advanceAcceptedMedia(db, claim, completedAt);
-    } else {
-      return transitionFailedDigestSend(db, claim, completedAt, photoResult, 0, claim.row.next_chunk_index);
-    }
+    return buildDeliveryResult(claim, retry.state, retry.state, {
+      chunksSent: 0,
+      nextChunkIndex: claim.row.next_chunk_index,
+      errorClass: retry.errorClass,
+    });
   }
 
   let chunksSent = 0;
   for (let chunkIndex = claim.row.next_chunk_index; chunkIndex < claim.chunks.length; chunkIndex++) {
-    throwIfAborted(signal);
+    await beforeSend();
     const chunk = claim.chunks[chunkIndex]!;
     const result = await sendToChat(
       claim.row.target_chat_id,
       chunk,
       creds.botToken,
-      { signal },
+      { signal, ...(claim.row.map_image_url ? { linkPreviewOptions: { is_disabled: true } } : {}) },
     );
     const completedAt = Math.floor(Date.now() / 1000);
     if (result.ok) {
@@ -1180,8 +1130,36 @@ export async function deliverTelegramDigestEdition(
     return transitionFailedDigestSend(db, claim, completedAt, result, chunksSent, chunkIndex);
   }
 
+  if (claim.row.media_state === "pending" && claim.row.map_image_url) {
+    await beforeSend();
+    let bytes: Uint8Array<ArrayBuffer>;
+    try {
+      bytes = await fetchDigestMapPng(claim.row.map_image_url, signal);
+    } catch (error) {
+      await beforeSend();
+      const timeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+      logWorkerEvent({ scope: "lib", level: "warn", event: "telegram_digest_map_fetch_failed",
+        message: "Map download failed before Telegram upload", error, metadata: { editionKey } });
+      return transitionFailedDigestSend(db, claim, Math.floor(Date.now() / 1000),
+        preConnectRetryableMediaFailure(timeout ? "timeout" : "network"), chunksSent, claim.row.next_chunk_index);
+    }
+    await beforeSend();
+    const photoResult = await sendPhotoBytesToChat(
+      claim.row.target_chat_id,
+      { bytes, filename: `safety-map-${claim.row.map_date}.png`, contentType: "image/png" },
+      claim.caption ?? `<b>Safety Score map · ${claim.row.map_date}</b>`,
+      creds.botToken,
+      { signal, disableNotification: true },
+    );
+    const completedAt = Math.floor(Date.now() / 1000);
+    if (!photoResult.ok) {
+      return transitionFailedDigestSend(db, claim, completedAt, photoResult, chunksSent, claim.row.next_chunk_index);
+    }
+    await advanceAcceptedMedia(db, claim, completedAt);
+  }
+
   const completedAt = Math.floor(Date.now() / 1000);
-  await finalizeSentEdition(db, claim, completedAt, signal);
+  await finalizeSentEdition(db, claim, completedAt);
   return buildDeliveryResult(claim, "sent", "sent", {
     chunksSent,
     nextChunkIndex: claim.chunks.length,
@@ -1278,10 +1256,10 @@ export async function drainTelegramDigestOutbox(
     failedPermanent: 0,
     skipped: 0,
     staleSendingReconciled,
-    retainedExecutionUnknown: 0,
-    retainedFailedPermanent: 0,
-    retainedExecutionUnknownTotal: 0,
-    retainedFailedPermanentTotal: 0,
+    retainedExecutionUnknown: null,
+    retainedFailedPermanent: null,
+    retainedExecutionUnknownTotal: null,
+    retainedFailedPermanentTotal: null,
     prunedSent: 0,
   };
   // The generic Telegram API circuit (owned by the alert dispatcher) gates
@@ -1290,7 +1268,7 @@ export async function drainTelegramDigestOutbox(
   if (!transportAllowed) summary.skipped = editionKeys.length;
   for (const editionKey of transportAllowed ? editionKeys : []) {
     throwIfAborted(options.signal);
-    const result = await deliverTelegramDigestEdition(db, creds, editionKey, options.signal);
+    const result = await deliverTelegramDigestEdition(db, creds, editionKey, options.signal, true);
     summary.attempted++;
     if (result.outcome === "sent") summary.sent++;
     else if (result.outcome === "pending") summary.pending++;
@@ -1298,6 +1276,8 @@ export async function drainTelegramDigestOutbox(
     else if (result.outcome === "failed_permanent") summary.failedPermanent++;
     else summary.skipped++;
   }
+  const maintenanceDue = nowSec % 3600 < CRON_SCHEDULE_CADENCES.digestTriggerPoll.intervalSec;
+  if (!maintenanceDue && !editionKeys.length && !staleSendingReconciled) return summary;
   const terminal = await countTerminalRows(db, nowSec);
   summary.retainedExecutionUnknown = Number(terminal.execution_unknown_review_count ?? 0);
   summary.retainedFailedPermanent = Number(terminal.failed_permanent_review_count ?? 0);

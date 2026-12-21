@@ -103,9 +103,9 @@ describe("trigger-digest route", () => {
     });
   });
 
-  it("rejects a weekly trigger outside Monday UTC without queueing", async () => {
+  it.each(["2026-10-13T00:00:00Z", "2026-10-12T08:32:59Z"])("rejects an early or expired weekly trigger at %s", async (date) => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-10-13T00:00:00Z"));
+    vi.setSystemTime(new Date(date));
     const response = await handleTriggerDigest({
       request: makeRequest('{"kind":"weekly"}'),
       db: mockD1(),
