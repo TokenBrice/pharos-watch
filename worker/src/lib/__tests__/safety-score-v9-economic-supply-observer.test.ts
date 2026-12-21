@@ -1324,7 +1324,7 @@ describe("sUSDe diagnostic escrow observation", () => {
   const tempo = "0x100c123770be9015321a9fcfa4ae3e77dcb2cf1a";
   const tip20 = "0x20c000000000000000000000bd95bfb69fbe6ce3";
   const oft = "0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5";
-  const unit = 10n ** 18n, delta = String(2n * unit + 1n);
+  const unit = 10n ** 18n, delta = String(3n * unit + 1n);
   const peer = addressWord(adapter);
 
   function setup(escrow = 25n * unit + 1n) {
@@ -1392,11 +1392,11 @@ describe("sUSDe diagnostic escrow observation", () => {
     expect(r.deployments).toHaveLength(27);
     expect(peers.map(p => p.chain)).toEqual(expect.arrayContaining(r.deployments.filter(d => d.chain !== "ethereum").map(d => d.chain)));
     expect(new Set(peers.map(p => p.eid)).size).toBe(peers.length);
-    expect(r.deployments.filter(d => d.inStockProbe)).toHaveLength(25);
+    expect(r.deployments.filter(d => d.inStockProbe)).toHaveLength(24);
     expect(r.deployments.find(d => d.chain === "xlayer")?.stock?.rawTokenUnits).toBe("0");
     expect(r).toMatchObject({
       ethereum: { blockHash: HASH, escrowRaw: String(25n * unit + 1n), outsideAdapterRaw: String(75n * unit - 1n) },
-      probeReceiptStockRaw: String(23n * unit), probeStockDifferenceRaw: delta, ton: { rawSupply: "800000000000" },
+      probeReceiptStockRaw: String(22n * unit), probeStockDifferenceRaw: delta, ton: { rawSupply: "800000000000" },
       blockers: expect.arrayContaining(["unpeered-catalog-deployment:metis", "uncatalogued-peer:stellar", "uncatalogued-peer:tron"]),
       aptos: { hubNamesOft: true, reciprocal: true, rawSupply: "319538008259", binding: { peer, blockHash: HASH } },
     });
@@ -1406,8 +1406,8 @@ describe("sUSDe diagnostic escrow observation", () => {
     expect(r.supplemental.find(d => d.chain === "base")?.observation).toMatchObject({ reciprocal: true, matchesCensus: true });
     expect(rpc.multicall).toHaveBeenCalledWith("ethereum", expect.any(Array), 100, expect.objectContaining({ stateBlockHash: HASH }));
     expect(JSON.parse(JSON.stringify(r))).toEqual(r);
-    expect(await setup(23n * unit).run()).toMatchObject({ probeStockDifferenceRaw: "0", pendingRaw: null, status: "blocked" });
-    expect(await setup(23n * unit - 1n).run()).toMatchObject({
+    expect(await setup(22n * unit).run()).toMatchObject({ probeStockDifferenceRaw: "0", pendingRaw: null, status: "blocked" });
+    expect(await setup(22n * unit - 1n).run()).toMatchObject({
       probeStockDifferenceRaw: "-1", blockers: expect.arrayContaining(["receipt-stock-exceeds-escrow"]),
     });
   });
