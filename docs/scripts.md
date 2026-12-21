@@ -133,7 +133,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [validation command index](#validation-command-index) | read-only | remote | check | `audit:deps`, `check:dependency-audit`, `check:remote-d1-baseline-ledger`, `ci:failures`, `verify:coingecko-ids` |
 | [curation audits](#curation-audits) | local-write | none | check | `audit:dex-pricing-source-gaps`, `audit:mint-authority-review`, `audit:source-independence`, `backtest:stress-signals`, `check:addition`, `curation:impact`, `digest:curation` |
 | [curation audits](#curation-audits) | local-write | remote | write | `audit:mint-burn-conservation-admission`, `candidates:ai-summaries`, `candidates:annotations`, `candidates:l2beat-bridge-routes`, `ci:census`, `measure:protocol-api-mechanism-metrics`, `pulse:fetch` |
-| [curation audits](#curation-audits) | read-only | remote | check | `audit:pricing-providers`, `calibrate:yield-venue-risk`, `freeze-stablecoin`, `gate:runtime`, `ops:due-sweep`, `verify:coin-live` |
+| [curation audits](#curation-audits) | read-only | remote | check | `audit:pricing-providers`, `calibrate:yield-venue-risk`, `freeze-stablecoin`, `gate:runtime`, `ops:due-sweep`, `ops:dwellir-audit`, `verify:coin-live` |
 | [web vitals analysis](#web-vitals-analysis) | read-only | remote | check | `audit:seo-render-budget` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `bootstrap:generated`, `bootstrap:generated:all`, `bootstrap:generated:history`, `bootstrap:generated:worker`, `build:daily-social`, `build:og-cemetery`, `build:og-evergreen`, `build:world-map` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `generate:design-docs`, `generate:safety-score-v9-evaluation-build`, `generate:wrangler-crons`, `generated:compile-input`, `install:whyte-fonts`, `logos:cemetery-atlas`, `logos:compact`, `postbuild` |
@@ -231,6 +231,12 @@ Night Watch checkpoints bind database, environment, normalized origins, lanes, s
 ### Curation Audits
 
 Reports, drafts and candidate queues supply evidence for review only. Retain input identity, source clocks, completeness, replay registry and nullable supply. Coverage proposals do not establish independent trust. Separate unrated cards from technical gaps. Count unknown data separately. Admission, approved scenario changes and publication require their respective owners. Use explicit live modes only when current evidence is required. Review mint/burn conservation evidence before any explicit sidecar merge.
+
+`npm run research:dwellir-rpc` ([dwellir-rpc.mjs](../scripts/maintenance/dwellir-rpc.mjs)) accepts standalone `--method debug_traceTransaction` on reviewed debug-enabled Dwellir archives. Supply `--block` and `--params '["<32-byte transaction hash>"]'`. The optional second parameter is `{"tracer":"callTracer","tracerConfig":{"onlyTopCall":true}}`. The helper checks receipt identity, block number and hash before tracing and rechecks the canonical header before returning evidence. Log chunks split on explicit range or result caps. Rate limits never trigger splitting.
+
+`npm run ops:dwellir-audit` ([check-dwellir-catalog-drift.ts](../scripts/maintenance/check-dwellir-catalog-drift.ts)) checks the public v3 catalog and matching network details without authentication. Use `-- --catalog-file <path>` for a fully offline JSON array of v3 network details with endpoint FQDNs. Index-only rows leave host coverage unverified. `--fail-on-drift` exits 1 for missing registered hosts. Naming changes, archive candidates and newly covered chains require review before routing changes.
+
+`npm run ops:dwellir-audit -- --mode reconcile-usage` reads the [Dwellir Platform API](https://www.dwellir.com/docs/cli/platform-api) at `https://dashboard.dwellir.com/marly-api` with a read-scoped `DWELLIR_TOKEN`. Alternatively add `--use-cli-token` to capture `dwellir auth token` privately. The report separates billing-cycle totals from seven-day usage grouped by key ID (or run-local alias), domain and method, plus error facets by hostname and RPC method. No raw keys or error bodies are retained.
 
 ### One-Time And Operator Tools
 
