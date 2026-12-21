@@ -15,9 +15,10 @@
  * it was written (`checkSignedPng`). `buildSignedPng` is a no-op when that check passes, avoiding PNG churn on
  * another OS.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { serializeJson, verifySceneImage, writeFileEnsuringDir } from "./scene-atlas-artifact";
+import { existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
-import { dirname } from "node:path";
+
 import { fileURLToPath } from "node:url";
 import { firefox } from "playwright";
 import postcss, { AtRule, type Declaration } from "postcss";
@@ -211,9 +212,7 @@ export interface SignedPngSpec {
   label: string;
 }
 
-export function serializeJson(value: unknown): string {
-  return `${JSON.stringify(value, null, 2)}\n`;
-}
+export { serializeJson } from "./scene-atlas-artifact";
 
 /** The committed signature's document hash and image record, or null when the file is absent or malformed. */
 function readCommittedSignature(path: string): { documentSha256: unknown; image: SignedPngImageRecord } | null {
@@ -251,23 +250,8 @@ export async function checkSignedPng(spec: SignedPngSpec, paths: SignedPngPaths)
     problems.push({ kind: "missing-image", message: `${paths.imagePath} is missing` });
     return problems;
   }
-  const bytes = readFileSync(paths.imagePath);
-  if (sha256HexFromBytes(bytes) !== committed.image.sha256) {
-    problems.push({ kind: "image-modified", message: `${paths.imagePath} does not match the hash recorded when it was generated` });
-  }
-  const { format, width, height } = await sharp(bytes).metadata();
-  if (format !== "png" || width !== spec.width || height !== spec.height) {
-    problems.push({
-      kind: "image-dimensions",
-      message: `${paths.imagePath} is ${format} ${width}x${height}; expected png ${spec.width}x${spec.height}`,
-    });
-  }
+  problems.push(...await verifySceneImage(paths.imagePath, committed.image.sha256, "png", spec.width, spec.height));
   return problems;
-}
-
-function writeFileEnsuringDir(path: string, contents: string | Buffer): void {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, contents);
 }
 
 /** Renders and writes the PNG plus its signature unless the committed outputs are current (or `force`). */

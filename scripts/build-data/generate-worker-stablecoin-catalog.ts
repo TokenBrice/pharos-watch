@@ -9,7 +9,8 @@ import { WorkerCatalogField, WorkerCatalogHeader, workerCatalogKey, type WorkerC
 import { parseStrictCliArgs, runDirectCli, writeFileResolved } from "../lib/cli-args.mjs";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
 import { createR2MeasurementsClient } from "../lib/r2-measurements-client";
-import { R2ObjectExistsError, type R2ObjectClient } from "../lib/r2-object-client";
+import { putImmutableVerified } from "../maintenance/archive-storage";
+import type { R2ObjectClient } from "../lib/r2-object-client";
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SOURCE_PATH = resolve(REPO_ROOT, "shared/data/stablecoins/coins.generated.json");
@@ -77,16 +78,10 @@ export async function uploadWorkerCatalogBlob(
   key: string,
   blob: Buffer,
 ): Promise<void> {
-  try {
-    await client.put(key, blob, { contentType: "application/gzip", ifNoneMatch: "*" });
-  } catch (error) {
-    if (!(error instanceof R2ObjectExistsError)) throw error;
-  }
-  // A concurrent publisher or a retry may have created the same immutable key.
-  const stored = await client.get(key);
-  if (!stored || stored.length !== blob.length || !stored.equals(blob)) {
-    throw new Error(`Catalog upload verification failed: ${key}`);
-  }
+  await putImmutableVerified(client, key, blob, { contentType: "application/gzip" }, {
+    allowExisting: true, readAfterWrite: true,
+    mismatch: () => new Error(`Catalog upload verification failed: ${key}`),
+  });
 }
 
 export async function runCli(argv = process.argv.slice(2)): Promise<void> {

@@ -993,16 +993,16 @@ export function runCli({ checkMode = process.argv.includes("--check") } = {}) {
     }
     console.log(`${LIST_OUTPUT_JSON_REL}: client list is current (${listCoins.length} entries, ${Buffer.byteLength(output)} bytes)`);
     console.log(
-      `${DETAIL_OUTPUT_DIR_REL}: client details are current (${detailOutputs.length} entries, ${detailOutputs.reduce((sum, entry) => sum + entry.output.length, 0)} bytes)`,
+      `${DETAIL_OUTPUT_DIR_REL}: client details are current (${detailOutputs.length} entries, ${detailOutputs.reduce((sum, entry) => sum + Buffer.byteLength(entry.output), 0)} bytes)`,
     );
     console.log(
-      `${COMPLIANCE_OUTPUT_JSON_REL}: compliance registry is current (${geniusEntries.length} GENIUS entries, ${complianceOutput.length} bytes)`,
+      `${COMPLIANCE_OUTPUT_JSON_REL}: compliance registry is current (${geniusEntries.length} GENIUS entries, ${Buffer.byteLength(complianceOutput)} bytes)`,
     );
     console.log(
-      `${TELEGRAM_MINI_APP_OUTPUT_JSON_REL}: Mini App catalog is current (${searchableCoins.length} entries, ${telegramMiniAppOutput.length} bytes)`,
+      `${TELEGRAM_MINI_APP_OUTPUT_JSON_REL}: Mini App catalog is current (${searchableCoins.length} entries, ${Buffer.byteLength(telegramMiniAppOutput)} bytes)`,
     );
     console.log(
-      `${WORKER_RUNTIME_OUTPUT_JSON_REL}: Worker runtime registry is current (${runtimeCoins.length} entries, ${workerRuntimeOutput.length} bytes)`,
+      `${WORKER_RUNTIME_OUTPUT_JSON_REL}: Worker runtime registry is current (${runtimeCoins.length} entries, ${Buffer.byteLength(workerRuntimeOutput)} bytes)`,
     );
   } else {
     mkdirSync(dirname(LIST_OUTPUT_JSON_ABS), { recursive: true });
@@ -1019,16 +1019,16 @@ export function runCli({ checkMode = process.argv.includes("--check") } = {}) {
     atomicWriteFileSync(WORKER_RUNTIME_OUTPUT_JSON_ABS, workerRuntimeOutput);
     console.log(`${LIST_OUTPUT_JSON_REL}: wrote client list (${listCoins.length} entries, ${Buffer.byteLength(output)} bytes)`);
     console.log(
-      `${DETAIL_OUTPUT_DIR_REL}: wrote client details (${detailOutputs.length} entries, ${detailOutputs.reduce((sum, entry) => sum + entry.output.length, 0)} bytes)`,
+      `${DETAIL_OUTPUT_DIR_REL}: wrote client details (${detailOutputs.length} entries, ${detailOutputs.reduce((sum, entry) => sum + Buffer.byteLength(entry.output), 0)} bytes)`,
     );
     console.log(
-      `${COMPLIANCE_OUTPUT_JSON_REL}: wrote compliance registry (${geniusEntries.length} GENIUS entries, ${complianceOutput.length} bytes)`,
+      `${COMPLIANCE_OUTPUT_JSON_REL}: wrote compliance registry (${geniusEntries.length} GENIUS entries, ${Buffer.byteLength(complianceOutput)} bytes)`,
     );
     console.log(
-      `${TELEGRAM_MINI_APP_OUTPUT_JSON_REL}: wrote Mini App catalog (${searchableCoins.length} entries, ${telegramMiniAppOutput.length} bytes)`,
+      `${TELEGRAM_MINI_APP_OUTPUT_JSON_REL}: wrote Mini App catalog (${searchableCoins.length} entries, ${Buffer.byteLength(telegramMiniAppOutput)} bytes)`,
     );
     console.log(
-      `${WORKER_RUNTIME_OUTPUT_JSON_REL}: wrote Worker runtime registry (${runtimeCoins.length} entries, ${workerRuntimeOutput.length} bytes)`,
+      `${WORKER_RUNTIME_OUTPUT_JSON_REL}: wrote Worker runtime registry (${runtimeCoins.length} entries, ${Buffer.byteLength(workerRuntimeOutput)} bytes)`,
     );
   }
 }

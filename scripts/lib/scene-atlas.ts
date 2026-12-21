@@ -13,8 +13,9 @@
  */
 import sharp from "sharp";
 import type { OverlayOptions } from "sharp";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { serializeJson, verifySceneImage, writeFileEnsuringDir } from "./scene-atlas-artifact";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { sha256HexFromBytes, sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 
@@ -249,9 +250,7 @@ export function buildSceneAtlasSignature(plan: AtlasPlan, image: AtlasImageRecor
   };
 }
 
-export function serializeJson(value: unknown): string {
-  return `${JSON.stringify(value, null, 2)}\n`;
-}
+export { serializeJson } from "./scene-atlas-artifact";
 
 /** Apply the CSS `grayscale(1)` matrix to 8-bit RGBA pixels; alpha is untouched. */
 export function toCssGrayscale(rgba: Uint8Array): Buffer {
@@ -359,20 +358,7 @@ export async function checkSceneAtlas(plan: AtlasPlan, paths: AtlasPaths, params
     if (!existsSync(paths.imagePath)) {
       problems.push({ kind: "missing-image", message: `${paths.imagePath} is missing` });
     } else {
-      const bytes = readFileSync(paths.imagePath);
-      if (sha256HexFromBytes(bytes) !== committed.image.sha256) {
-        problems.push({ kind: "image-modified", message: `${paths.imagePath} does not match the hash recorded when it was generated` });
-      }
-      if (bytes.length > params.byteBudget) {
-        problems.push({ kind: "over-budget", message: `${paths.imagePath} is ${bytes.length} B (budget ${params.byteBudget} B)` });
-      }
-      const { width, height, format } = await sharp(bytes).metadata();
-      if (format !== "webp" || width !== plan.width || height !== plan.height) {
-        problems.push({
-          kind: "image-dimensions",
-          message: `${paths.imagePath} is ${format} ${width}x${height}; expected webp ${plan.width}x${plan.height}`,
-        });
-      }
+      problems.push(...await verifySceneImage(paths.imagePath, committed.image.sha256, "webp", plan.width, plan.height, params.byteBudget));
     }
   }
 
@@ -381,11 +367,6 @@ export async function checkSceneAtlas(plan: AtlasPlan, paths: AtlasPaths, params
     problems.push({ kind: "stale-manifest", message: `${paths.manifestPath} does not match the planned layout` });
   }
   return problems;
-}
-
-function writeFileEnsuringDir(path: string, contents: string | Buffer): void {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, contents);
 }
 
 export interface BuildSceneAtlasResult {
