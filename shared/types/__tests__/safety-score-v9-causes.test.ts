@@ -87,6 +87,9 @@ describe("cause proofs and exact authored classification admission", () => {
       { ...c, searchedSurfaces: [] }, { ...c, rationale: "" }, { ...c, sources: [] },
       { ...c, assertion: "required-data-public" }, { ...entry, sources: [{ ...entry.sources[0], assertion: "" }] },
       { ...entry, sources: [{ ...entry.sources[0], url: "ftp://issuer.example/terms" }] },
+      { ...entry, sources: [{ ...entry.sources[0], url: "https:example.com" }] },
+      { ...entry, sources: [{ ...entry.sources[0], url: "HTTPS://issuer.example/terms" }] },
+      { ...c, searchedSurfaces: ["https:example.com"] },
       { ...entry, sourceGapId: "invented-capture-evidence" },
     ]) expect(V9EvidenceGapClassificationsV1Schema.safeParse({ schemaVersion: 1, entries: [invalid] }).success).toBe(false);
   });

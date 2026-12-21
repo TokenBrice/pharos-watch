@@ -55,7 +55,14 @@ export async function loadActiveSafetyScoreIndex(
     const row = await db.prepare(`SELECT
       i.value AS score_index, i.updated_at AS index_updated_at,
       h.value AS health, h.updated_at AS health_updated_at,
-      json_extract(p.value, '$.identity') AS publication_identity,
+      CASE WHEN json_valid(p.value)
+        AND json_type(p.value, '$.storageSchemaVersion') = 'integer'
+        AND json_extract(p.value, '$.storageSchemaVersion') = 2
+        AND json_extract(p.value, '$.kind') = 'safety-score-v9-publication'
+        AND json_extract(p.value, '$.encoding') = 'gzip-json-dictionary-base64-v1'
+        AND json_type(p.value, '$.packedBytes') = 'integer'
+        AND json_extract(p.value, '$.packedBytes') > 0
+        THEN json_extract(p.value, '$.identity') END AS publication_identity,
       json_extract(p.value, '$.identity.resultDigest') AS result_digest,
       p.updated_at AS publication_updated_at,
       CASE WHEN json_valid(og.value) THEN CASE WHEN

@@ -77,7 +77,14 @@ async function readSafetyScoreV9PublicationIdentityEnvelope(
 ): Promise<SafetyScoreV9PublicationIdentityRead> {
   throwIfAborted(signal);
   const row = await db
-    .prepare("SELECT json_extract(value, '$.identity') AS publication_identity FROM cache WHERE key = ?")
+    .prepare(`SELECT CASE WHEN json_valid(value)
+      AND json_type(value, '$.storageSchemaVersion') = 'integer'
+      AND json_extract(value, '$.storageSchemaVersion') = 2
+      AND json_extract(value, '$.kind') = 'safety-score-v9-publication'
+      AND json_extract(value, '$.encoding') = 'gzip-json-dictionary-base64-v1'
+      AND json_type(value, '$.packedBytes') = 'integer'
+      AND json_extract(value, '$.packedBytes') > 0
+      THEN json_extract(value, '$.identity') END AS publication_identity FROM cache WHERE key = ?`)
     .bind(SAFETY_SCORE_V9_CACHE_KEYS.publication)
     .first<{ publication_identity: string | null }>();
   throwIfAborted(signal);

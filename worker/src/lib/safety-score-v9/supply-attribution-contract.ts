@@ -491,6 +491,9 @@ function allocateResidualUsd(
 ): { shares: number[]; allocatedUsd: number } {
   let residualIndex = weights.length - 1;
   while (residualIndex >= 0 && weights[residualIndex] === 0n) residualIndex--;
+  if (residualIndex < 0) {
+    throw new RangeError("allocateResidualUsd requires at least one non-zero weight");
+  }
   const shares: number[] = [];
   let allocatedUsd = 0;
   for (let index = 0; index < weights.length; index++) {

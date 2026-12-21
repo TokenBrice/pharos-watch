@@ -33,10 +33,9 @@ export {
 
 export class SafetyScoreV9SchemaCutoverPendingError extends Error {
   readonly code = "publication-schema-cutover-pending";
-  constructor(readonly source: "publication" | "health" = "publication", readonly storedUpdatedAt: number | null = null) {
-    super(source === "health"
-      ? "publication-schema-cutover-pending: stored health schema 1 awaits health schema 2"
-      : "publication-schema-cutover-pending: stored schema 6 awaits a schema 7 or 8 publication");
+  readonly source = "health" as const;
+  constructor(readonly storedUpdatedAt: number | null = null) {
+    super("publication-schema-cutover-pending: stored health schema 1 awaits health schema 2");
     this.name = "SafetyScoreV9SchemaCutoverPendingError";
   }
 }

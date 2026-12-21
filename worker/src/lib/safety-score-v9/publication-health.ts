@@ -25,7 +25,7 @@ export function parseSafetyScoreV9PublicationHealthCache(
   if (!parsed.ok) throw new Error(`Malformed Safety Score v9 publication health JSON: ${parsed.message}`);
   if (parsed.value !== null && typeof parsed.value === "object" &&
       "schemaVersion" in parsed.value && parsed.value.schemaVersion === 1) {
-    throw new SafetyScoreV9SchemaCutoverPendingError("health", row.updatedAt);
+    throw new SafetyScoreV9SchemaCutoverPendingError(row.updatedAt);
   }
   const health = V9PublicationHealthSchema.parse(parsed.value);
   if (stableJsonStringifyV1(health) !== row.value) {

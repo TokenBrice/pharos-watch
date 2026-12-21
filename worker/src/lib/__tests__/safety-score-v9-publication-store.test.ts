@@ -9,8 +9,10 @@ import {
 import {
   loadSafetyScoreV9Publication,
   loadSafetyScoreV9PublicationIdentityEnvelope,
+  loadSafetyScoreV9PublicationIdentityEnvelopeForHealth,
   persistSafetyScoreV9Publication,
   persistSafetyScoreV9PublicationAttempt,
+  SafetyScoreV9PublicationIdentityUnreadableError,
 } from "../safety-score-v9/publication-store";
 import { loadSafetyScoreV9PublicationHealth } from "../safety-score-v9/publication-health";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "../safety-score-v9/publication-cache-keys";
@@ -25,7 +27,11 @@ import {
   serializeSafetyScoreV9Publication,
 } from "../safety-score-v9/publication-codec";
 import { handleReportCardsV9 } from "../../api/report-cards-v9";
-import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY, materializeV9AcceptedPublication } from "../report-cards-v9-materialization";
+import {
+  V9_PUBLIC_MATERIALIZATION_CACHE_KEY,
+  loadV9PublicMaterializedResponse,
+  materializeV9AcceptedPublication,
+} from "../report-cards-v9-materialization";
 import {
   buildSafetyScoreV9AcceptedProjections,
   parseSafetyScoreV9AcceptedBaselineProjection,
@@ -50,6 +56,7 @@ import { SAFETY_SCORE_COHORT_MAX_BYTES } from "@shared/types/safety-score-cohort
 import { makeReportCardsV9Card } from "@shared/test-utils/report-cards-v9";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
 import { loadActiveSafetyScoreIndex } from "../safety-score-index";
+import { loadActiveSafetyScoreCohort } from "../safety-score-active-source";
 import { loadSafetyPublicationSize } from "../status/safety-publication-size";
 import { handleReportCardsV9Detail } from "../../api/report-cards-v9-projections";
 
@@ -90,6 +97,44 @@ describe("Safety Score V9 publication store", () => {
     expect(await loadSafetyScoreV9PublicationIdentityEnvelope(db)).not.toBeNull();
     expect(await loadSafetyScoreV9AcceptedBaselineState(db)).toMatchObject({ kind: "accepted" });
     expect(await loadSafetyScoreV9LenderCollateralState(db)).toMatchObject({ kind: "accepted" });
+  });
+
+  it("rejects a legacy storage-v1 row with matching sidecars across full and metadata-only readers", async () => {
+    const { sqlite, db } = database();
+    const publication = makeWorkerSafetyScoreV9Publication();
+    await persistSafetyScoreV9Publication(db, currentInput(publication));
+    const currentEnvelope = JSON.parse(await serializeSafetyScoreV9Publication(publication)) as Record<string, unknown>;
+    const payload = Buffer.from(stableJsonStringifyV1(publication));
+    const compressed = gzipSync(payload);
+    const { packedBytes: _packedBytes, ...baseEnvelope } = currentEnvelope;
+    const legacyStored = stableJsonStringifyV1({
+      ...baseEnvelope,
+      storageSchemaVersion: 1,
+      encoding: "gzip-base64",
+      payloadSha256: createHash("sha256").update(payload).digest("hex"),
+      uncompressedBytes: payload.byteLength,
+      compressedBytes: compressed.byteLength,
+      payload: bytesToBase64(new Uint8Array(compressed)),
+    });
+    sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(legacyStored, SAFETY_SCORE_V9_CACHE_KEYS.publication);
+
+    await expect(loadSafetyScoreV9Publication(db)).rejects.toThrow(/storageSchemaVersion/);
+    expect(await loadSafetyScoreV9PublicationIdentityEnvelope(db)).toBeNull();
+    await expect(loadSafetyScoreV9PublicationIdentityEnvelopeForHealth(db))
+      .rejects.toThrow(SafetyScoreV9PublicationIdentityUnreadableError);
+    expect(await loadActiveSafetyScoreIndex(db)).toMatchObject({
+      kind: "error", reason: "safety-score-index-publication-mismatch", snapshot: null,
+    });
+    expect(await loadActiveSafetyScoreCohort(db)).toMatchObject({
+      kind: "error", reason: "safety-cohort-publication-invalid", snapshot: null,
+    });
+    expect(await loadSafetyScoreV9AcceptedBaselineState(db)).toEqual({
+      kind: "unavailable", reason: "publication-invalid",
+    });
+    expect(await loadSafetyScoreV9LenderCollateralState(db)).toEqual({
+      kind: "unavailable", reason: "publication-invalid",
+    });
+    await expect(loadV9PublicMaterializedResponse(db)).rejects.toThrow(/v9-public-canonical-marker-invalid/);
   });
 
   describe.each([
