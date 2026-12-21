@@ -88,7 +88,6 @@ export function validatePolicy(raw: string): EditorialPolicy {
       );
       assert(pattern.flags.includes("g"), `rule "${rule.id}" patterns must be global so every match is reported.`);
       try {
-        // eslint-disable-next-line security/detect-non-literal-regexp -- validating the authored policy's own patterns at build time.
         new RegExp(pattern.source, pattern.flags);
       } catch (error) {
         throw new Error(

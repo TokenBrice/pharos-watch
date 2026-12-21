@@ -17,13 +17,13 @@ export interface GuardBaselineEntry {
 export type GuardBaselineMap<T = number | GuardBaselineEntry> = Record<string, Record<string, T>>;
 
 export interface StaticGuardBaselineDocument<T = number | GuardBaselineEntry> {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   guards: Record<StaticGuardId, GuardBaselineMap<T>>;
 }
 
 /** A base revision may predate a guard; the ratchet skips sections it lacks. */
 export interface RatchetBaselineDocument {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   guards: Partial<Record<StaticGuardId, GuardBaselineMap>>;
 }
 

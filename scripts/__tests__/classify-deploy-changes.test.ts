@@ -51,7 +51,7 @@ describe("Pages artifact selection", () => {
   it.each([
     "src/app/page.tsx", "src/components/header.tsx", "src/styles/tokens/semantic.css", "src/assets/fonts/Geist-Regular.woff2",
     "src/data/blog/posts/pharos-at-six-months.md", "src/app/favicon.ico", "src/app/robots.ts", "next.config.mjs",
-    "tailwind.config.ts", "postcss.config.cjs", "shared/contracts/package.json", "scripts/build-data/build-stablecoin-detail-snapshots.ts",
+    "postcss.config.cjs", "shared/contracts/package.json", "scripts/build-data/build-stablecoin-detail-snapshots.ts",
     "scripts/maintenance/generate-depeg-event-search-data.ts", "scripts/build-data/generate-stablecoin-client-projections.ts",
     "scripts/maintenance/mark-export-scripts.ts",
     "scripts/maintenance/inline-homepage-critical-css.ts", "scripts/maintenance/critical-css-worker.mjs",
@@ -270,7 +270,6 @@ describe("critical CSS pipeline selection", () => {
     "src/styles/tables.css",
     "src/styles/tokens/semantic.css",
     "src/components/harbor/harbor.module.css",
-    "tailwind.config.ts",
     "postcss.config.mjs",
     "next.config.ts",
     "scripts/maintenance/inline-homepage-critical-css.ts",

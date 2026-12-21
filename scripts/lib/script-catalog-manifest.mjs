@@ -8,7 +8,8 @@ const groups = [
   ["read-only", "none", "check", "local-workspace-preparation", "agent:doctor agent:closure-check"],
   ["local-write", "none", "dry-run", "local-workspace-preparation", "agent:gc"],
   ["local-write", "none", "dry-run", "curation-audits", "v9:evidence"],
-  ["read-only", "none", "check", "validation-command-index", "check:safety-score-v9-data check:design-docs check:review-registry-wiring verify:mechanism-refresh-diff"],
+  ["remote-write", "remote", "check", "validation-command-index", "verify:mechanism-refresh-diff"],
+  ["read-only", "none", "check", "validation-command-index", "check:safety-score-v9-data check:design-docs check:review-registry-wiring"],
   ["read-only", "remote", "check", "worker-incident-evidence-and-status-profile", "ops:d1 check:cron-liveness check:remote-d1-schema"],
   ["local-write", "none", "write", "build-and-generated-artifacts", "generate:design-docs"],
   ["local-write", "remote", "write", "curation-audits", "measure:protocol-api-mechanism-metrics"],
@@ -39,9 +40,9 @@ const groups = [
     bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker
     generated:compile-input postbuild build:world-map
     generate:safety-score-v9-evaluation-build generate:wrangler-crons logos:compact logos:cemetery-atlas
-    subset:fonts install:whyte-fonts build:daily-social build:og-cemetery build:og-evergreen`],
+    subset:fonts build:daily-social build:og-cemetery build:og-evergreen`],
   ["local-write", "remote", "write", "build-and-generated-artifacts", `
-    build prebuild generated:post-refresh generate:public-datasets logos:fetch refresh:html-fixtures sync:digests dependency-scenarios:compute`],
+    build prebuild generated:post-refresh generate:public-datasets refresh:html-fixtures sync:digests dependency-scenarios:compute`],
   ["local-write", "remote", "write", "safety-score-map-refresh", "build:safety-score-map build:safety-score-map:monthly"],
   ["local-write", "remote", "check", "build-and-generated-artifacts", "check:generated-artifacts"],
   ["local-write", "remote", "write", "worker-incident-evidence-and-status-profile", `

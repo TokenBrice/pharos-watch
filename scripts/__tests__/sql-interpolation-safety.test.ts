@@ -217,4 +217,27 @@ describe("static guard site ratchet", () => {
     expect(check(code + "\nfoo(); // eslint-disable-line demo -- long enough")).toContainEqual(expect.stringContaining("unapproved"));
     expect(() => validateStaticGuardBaselineDocument(JSON.parse(json.replace('"count":1', '"count":2')))).toThrow(/fingerprints/);
   });
+
+  it("rejects unfetched base commits and allows one-time v2->v3 interpolation seeding only", () => {
+    const guards = Object.fromEntries(STATIC_GUARD_IDS.map((id) => [id, {}]));
+    const v2 = { schemaVersion: 2 as const, guards };
+    const v3Seeded = { schemaVersion: 3 as const, guards: { ...guards, [guard]: { "a.ts": { interpolation: entry(["f1"]) } } } };
+    const v3Grown = { schemaVersion: 3 as const, guards: { ...guards, [guard]: { "a.ts": { interpolation: entry(["f1", "f2"]) } } } };
+    expect(compareBaselineRatchet(v2, v3Seeded)).toEqual([]);
+    expect(compareBaselineRatchet(v3Seeded, v3Grown)).toHaveLength(1);
+    const missingBase = withTempRepo("shallow", { "a.ts": "", [STATIC_GUARD_BASELINE_PATH]: JSON.stringify(v3Seeded) }, (cwd) =>
+      verifyStaticGuardBaselineRatchet({
+        cwd,
+        baseRef: "deadbeef",
+        execGit: () => { throw new Error("fatal: Not a valid object name"); },
+      }));
+    expect(missingBase).toEqual([expect.stringContaining("not available locally")]);
+  });
+
+  it("admits safe buildInClause placeholders and IS NOT NULL partial delete indexes while rejecting unsafe IN interpolation", () => {
+    const safe = `const c = buildInClause(ids); const q = \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; const d = "DELETE FROM telegram_change_log WHERE chat_id = ?";`;
+    const unsafe = "const q = `SELECT 1 FROM t WHERE id IN (${rawIds})`;";
+    expect(scanSqlSafetySource("worker/src/a.ts", safe)).toEqual([]);
+    expect(scanSqlSafetySource("worker/src/a.ts", unsafe).map((v) => v.rule)).toEqual(["interpolation"]);
+  });
 });

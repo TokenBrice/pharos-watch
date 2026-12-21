@@ -342,6 +342,7 @@ function parseCliArgs(argv: readonly string[]): {
       issue: { type: "string" },
     },
   });
+  if (values.help === true) return { out: null, edition: "daily", issue: null, help: true };
   if (values.out != null && (typeof values.out !== "string" || !/\.png$/.test(values.out))) {
     throw new CliUsageError("--out must name a file ending in lowercase .png");
   }
@@ -354,7 +355,7 @@ function parseCliArgs(argv: readonly string[]): {
     issue = Number(values.issue);
     if (!Number.isInteger(issue) || issue < 1) throw new CliUsageError(`--issue must be a positive integer (got "${values.issue}")`);
   }
-  return { out: typeof values.out === "string" ? values.out : null, edition, issue, help: values.help === true };
+  return { out: typeof values.out === "string" ? values.out : null, edition, issue, help: false };
 }
 
 function loadApiKey(): string {

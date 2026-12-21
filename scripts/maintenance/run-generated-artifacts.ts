@@ -562,16 +562,11 @@ async function runGeneratedArtifactDag(
   };
 }
 
-function nodeCommand(command: string) {
-  return command.replace(/^tsx /, "node --import tsx ");
-}
-
 // Capture both streams so children cannot corrupt a JSON document on stdout.
 function artifactCommand(capture: boolean): CommandImplementation {
   return (command, env, options) => {
-    const cmd = nodeCommand(command);
-    if (!capture) return runShellCommand(cmd, env, options);
-    return runSpawnCommand({ cmd, executable: "bash", args: ["-c", cmd], captureOutput: true },
+    if (!capture) return runShellCommand(command, env, options);
+    return runSpawnCommand({ cmd: command, executable: "bash", args: ["-c", command], captureOutput: true },
       { ...env, PHAROS_REPORT_ARTIFACT_DRIFT: "1" }, options);
   };
 }
@@ -642,7 +637,7 @@ export async function runGeneratedArtifacts({
   }
   if (!units.length || dryRun) {
     if (json) {
-      const plan = units.map(({ id, commands }) => ({ id, commands: commands.map(nodeCommand) }));
+      const plan = units.map(({ id, commands }) => ({ id, commands }));
       log(JSON.stringify({ status: 0, aborted: false, selected, skippedIds, dryRun, drifted: [], repaired: false, failures: [], plan }));
     } else if (!units.length) log("[generated-artifacts] No eligible generated artifacts selected; skipping (no checks executed).");
     else {
@@ -650,7 +645,7 @@ export async function runGeneratedArtifacts({
       log("[generated-artifacts] Command plan:");
       for (const { phase, units } of executionPhases) {
         log(`phase ${phase}:`);
-        units.forEach((unit, i) => log(`  ${i + 1}. ${nodeCommand(unit.commands[0])}`));
+        units.forEach((unit, i) => log(`  ${i + 1}. ${unit.commands[0]}`));
       }
     }
     return { ...empty, failures: [], results: [] };

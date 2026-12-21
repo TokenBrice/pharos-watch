@@ -131,7 +131,6 @@ function compileSimpleOwnershipGlob(pattern: string): RegExp | null {
       source += escapeRegexCharacter(character);
     }
   }
-  // eslint-disable-next-line security/detect-non-literal-regexp -- the source is built from a restricted glob alphabet
   return new RegExp(`${source}$`);
 }
 

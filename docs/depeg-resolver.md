@@ -381,18 +381,6 @@ Snapshot lifecycle: the quarter-hourly publication only stores a payload when th
 
 Phase B (not yet implemented) adds the archive lifecycle: recent payloads stay in D1 while older compressed payloads move to R2 under their `base_payload_hash`, with hash/sequence manifests retained in D1, and `trg_ddr_publication_snapshots_v2_no_delete` is replaced by archive-authorized deletion through a reviewed destructive migration. Reference rows must survive that archive, because they are the only record of what an unchanged generation published. Until Phase B ships, no payload is deleted.
 
-#### Finalized chronology reconciliation and retirement gate
-
-`worker/scripts/reconcile-ddr-finalized-chronology.ts` is an offline, read-only tool over a complete frozen SQLite export:
-
-```sh
-npx tsx worker/scripts/reconcile-ddr-finalized-chronology.ts --sqlite <frozen-export.sqlite> --report <packet.json> --sql <reviewed-proposal.sql>
-```
-
-It walks every finalized v1/v2/reference manifest, reconstructs each original payload, validates hashes/ID sets/finalization claims and immutable prediction identities, and inventories the earliest finalized exposure tuple for every prediction, regardless of `first_published`. Never-finalized legacy first declarations and suppressed canonical memberships are reported separately alongside both errata ledgers and payload row/byte accounting. Contradictory canonical/legacy tuples or unresolved hash/errata evidence abort before any SQL proposal. The proposal appends original tokens/times only; it never calls the publication writer, ignores conflicts or rewrites append-only rows.
-
-The operator must approve the complete packet, exported archive identity, row/byte bounds and pre-window bookmark, deploy/replay the bridge and establish that release as the rollback floor **before** the integration owner registers the reviewed additive import. Apply the proposal atomically with pre-write tuple/source checks; rehearse and re-export/reconcile full canonical equality, including corrected previously missing DDRR outcomes (not falsely labelled equivalent). The tool does not export production, approve the floor, execute import or demonstrate production completeness. Do not remove v1 latest/token/sequence/membership or first-claim suppression paths until import is executed and verified, current latest manifests are v2/ref, two DDR runs/next DDRR plus 24h are healthy. Keep shared reconstruction/hash/errata and sequence guards.
-
 The runtime-neutral reviewer lives in `shared/lib/depeg-resolver-review/`, with shared schemas in `shared/types/depeg-resolver-review.ts`. The worker snapshot builder lives in `worker/src/cron/compute-depeg-resolver-review.ts`; its public cache helper and endpoint are `worker/src/lib/depeg-resolver-review-snapshot-cache.ts` and `worker/src/api/depeg-resolver-review.ts`. When an accidental duplicate incident is superseded by a canonical incident, DDRR follows the superseded alias to the effective current source event before classifying the canonical prediction outcome. Since DDR `v5.3`, the effective fragment is the latest by `(current_started_at, current_event_id)` descending, the same order as the public event projection (`effectiveAliasIncidentKeySql` in `worker/src/lib/depeg-event-projection.ts`), independent of store order.
 
 `worker/src/cron/depeg-resolver/context.ts` owns bounded context reads:

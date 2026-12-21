@@ -200,7 +200,6 @@ describe("editorial policy generator", () => {
     next.rules.push(added);
     const validated = validatePolicy(JSON.stringify(next));
     expect(() => assertMonotonicPolicyVersion(current, validated)).toThrow(
-      // eslint-disable-next-line security/detect-non-literal-regexp -- interpolates the committed policy version into an escaped literal template.
       new RegExp(`must set introducedIn to policy version ${next.version.replace(".", "\\.")}`),
     );
 

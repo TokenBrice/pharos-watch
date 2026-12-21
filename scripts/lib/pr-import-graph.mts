@@ -460,7 +460,6 @@ export function collectModuleSpecifiers(source: string): TokenSpecifiers {
   };
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
-    // eslint-disable-next-line security/detect-possible-timing-attacks -- lexical token comparison, never a secret
     if (token === "import") {
       // `import.meta.glob("…")` / `import.meta.glob(["…"])`: every pattern is
       // an edge to the files it matches, even when no test imports them.
@@ -483,7 +482,6 @@ export function collectModuleSpecifiers(source: string): TokenSpecifiers {
       else declarationSource(index);
       continue;
     }
-    // eslint-disable-next-line security/detect-possible-timing-attacks -- lexical token comparison, never a secret
     if (token === "export") {
       if (tokens[index + 1] === "type" && tokens[index + 2] !== "{") continue;
       if (tokens[index + 1] === "{") {

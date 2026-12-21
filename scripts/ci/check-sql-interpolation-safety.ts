@@ -208,6 +208,158 @@ export function findInsertArityMismatches(source: string, file = "source.ts"): S
   return mismatches;
 }
 
+function isQuestionMarkPlaceholderBuilder(expr: ts.Expression): boolean {
+  let current = expr;
+  while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
+    current = current.expression;
+  }
+  if (!ts.isCallExpression(current) || !ts.isPropertyAccessExpression(current.expression)) return false;
+  if (current.expression.name.text !== "join") return false;
+  const receiver = current.expression.expression;
+  if (!ts.isCallExpression(receiver) || !ts.isPropertyAccessExpression(receiver.expression)) return false;
+  const method = receiver.expression.name.text;
+  if (method === "fill" && receiver.arguments.length === 1) {
+    const fillArg = receiver.arguments[0]!;
+    return ts.isStringLiteral(fillArg) && fillArg.text.trim() === "?";
+  }
+  if (method === "map" && receiver.arguments.length >= 1) {
+    const callback = receiver.arguments[0]!;
+    if (ts.isArrowFunction(callback) && ts.isStringLiteral(callback.body) && callback.body.text.trim() === "?") {
+      return true;
+    }
+  }
+  if (
+    method === "from"
+    && ts.isIdentifier(receiver.expression.expression)
+    && receiver.expression.expression.text === "Array"
+    && receiver.arguments.length >= 2
+  ) {
+    const callback = receiver.arguments[1]!;
+    if (ts.isArrowFunction(callback) && ts.isStringLiteral(callback.body) && callback.body.text.trim() === "?") {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isBuildInClauseExpr(expr: ts.Expression): boolean {
+  let current = expr;
+  while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
+    current = current.expression;
+  }
+  if (ts.isConditionalExpression(current)) {
+    return isBuildInClauseExpr(current.whenTrue) && isBuildInClauseExpr(current.whenFalse);
+  }
+  if (ts.isObjectLiteralExpression(current)) {
+    const sqlProp = current.properties.find(
+      (p): p is ts.PropertyAssignment =>
+        ts.isPropertyAssignment(p)
+        && ((ts.isIdentifier(p.name) && p.name.text === "sql") || (ts.isStringLiteral(p.name) && p.name.text === "sql")),
+    );
+    if (!sqlProp || !ts.isStringLiteral(sqlProp.initializer)) return false;
+    const trimmed = sqlProp.initializer.text.trim();
+    return /^NULL$/i.test(trimmed) || trimmed.split(",").every((part) => part.trim() === "?");
+  }
+  return ts.isCallExpression(current)
+    && ts.isIdentifier(current.expression)
+    && current.expression.text === "buildInClause";
+}
+
+function findLocalConstInitializer(node: ts.Node, name: string): ts.VariableDeclaration | null {
+  let scope: ts.Node | undefined = node.parent;
+  while (scope) {
+    if (ts.isBlock(scope) || ts.isSourceFile(scope) || ts.isCaseClause(scope) || ts.isDefaultClause(scope)) {
+      for (const stmt of scope.statements) {
+        if (!ts.isVariableStatement(stmt)) continue;
+        if ((stmt.declarationList.flags & ts.NodeFlags.Const) === 0) continue;
+        for (const decl of stmt.declarationList.declarations) {
+          if (decl.pos > node.pos) continue;
+          if (ts.isIdentifier(decl.name) && decl.name.text === name) return decl;
+          if (ts.isObjectBindingPattern(decl.name)) {
+            for (const el of decl.name.elements) {
+              if (ts.isIdentifier(el.name) && el.name.text === name) return decl;
+            }
+          }
+        }
+      }
+    }
+    scope = scope.parent;
+  }
+  return null;
+}
+
+function isRunChunkedInFilterParam(expr: ts.Expression, template: ts.TemplateExpression): boolean {
+  if (!ts.isIdentifier(expr)) return false;
+  let current: ts.Node | undefined = template.parent;
+  while (current) {
+    if ((ts.isArrowFunction(current) || ts.isFunctionExpression(current)) && current.parameters.length >= 1) {
+      const firstParam = current.parameters[0]!;
+      if (
+        ts.isIdentifier(firstParam.name)
+        && firstParam.name.text === expr.text
+        && ts.isCallExpression(current.parent)
+        && ts.isIdentifier(current.parent.expression)
+        && current.parent.expression.text === "runChunkedInFilter"
+      ) {
+        return true;
+      }
+    }
+    current = current.parent;
+  }
+  return false;
+}
+
+function isStaticLiteralConst(expr: ts.Expression, template: ts.TemplateExpression): boolean {
+  let current = expr;
+  while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
+    current = current.expression;
+  }
+  if (!ts.isIdentifier(current)) return false;
+  const decl = findLocalConstInitializer(template, current.text);
+  if (!decl || !ts.isIdentifier(decl.name) || !decl.initializer) return false;
+  let init = decl.initializer;
+  while (ts.isParenthesizedExpression(init) || ts.isAsExpression(init) || ts.isSatisfiesExpression(init)) {
+    init = init.expression;
+  }
+  return ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init) || ts.isNumericLiteral(init);
+}
+
+function isSafeInPlaceholderExpression(expr: ts.Expression, template: ts.TemplateExpression): boolean {
+  let current = expr;
+  while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
+    current = current.expression;
+  }
+  if (isQuestionMarkPlaceholderBuilder(current) || isRunChunkedInFilterParam(current, template)) return true;
+  if (ts.isPropertyAccessExpression(current) && current.name.text === "sql") {
+    if (isBuildInClauseExpr(current.expression)) return true;
+    if (ts.isIdentifier(current.expression)) {
+      const decl = findLocalConstInitializer(template, current.expression.text);
+      if (decl && ts.isIdentifier(decl.name) && decl.initializer && isBuildInClauseExpr(decl.initializer)) return true;
+    }
+  }
+  if (ts.isIdentifier(current)) {
+    const decl = findLocalConstInitializer(template, current.text);
+    if (!decl?.initializer) return false;
+    if (ts.isIdentifier(decl.name)) {
+      if (isQuestionMarkPlaceholderBuilder(decl.initializer)) return true;
+      if (
+        ts.isPropertyAccessExpression(decl.initializer)
+        && decl.initializer.name.text === "sql"
+        && isBuildInClauseExpr(decl.initializer.expression)
+      ) {
+        return true;
+      }
+    } else if (ts.isObjectBindingPattern(decl.name) && isBuildInClauseExpr(decl.initializer)) {
+      const element = decl.name.elements.find((el) => ts.isIdentifier(el.name) && el.name.text === current.text);
+      const propName = element?.propertyName
+        ? (ts.isIdentifier(element.propertyName) ? element.propertyName.text : null)
+        : current.text;
+      if (propName === "sql") return true;
+    }
+  }
+  return false;
+}
+
 function hasGuardedInterpolation(template: ts.TemplateExpression): boolean {
   let statement: ts.Node = template;
   while (statement.parent && !ts.isBlock(statement.parent) && !ts.isSourceFile(statement.parent)) {
@@ -421,20 +573,41 @@ function isInsideSameFunctionLoop(node: ts.Node): boolean {
   return false;
 }
 
-function indexedDeleteColumns(): Map<string, Set<string>> {
+function indexedDeleteColumns(): { full: Map<string, Set<string>>; notNullEq: Map<string, Set<string>> } {
   const dir = new URL("../../worker/migrations/", import.meta.url);
   const db = new DatabaseSync(":memory:");
   try {
     for (const file of getWorkerMigrationFiles(fileURLToPath(dir))) db.exec(readFileSync(new URL(file, dir), "utf8"));
-    const keys = new Map<string, Set<string>>();
+    const full = new Map<string, Set<string>>();
+    const notNullEq = new Map<string, Set<string>>();
     const primary = db.prepare("SELECT name FROM pragma_table_info(?) WHERE pk > 0 ORDER BY pk");
-    const indexes = db.prepare("SELECT name FROM pragma_index_list(?) WHERE partial = 0");
+    const indexes = db.prepare("SELECT name, partial FROM pragma_index_list(?)");
     const columns = db.prepare("SELECT name FROM pragma_index_info(?) ORDER BY seqno");
+    const indexSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?");
     for (const table of HEAVY_D1_TABLES) {
-      const candidates = [primary.all(table), ...indexes.all(table).map((row) => columns.all(row.name))];
-      keys.set(table, new Set(candidates.flatMap(([first]) => typeof first?.name === "string" ? [first.name.toLowerCase()] : [])));
+      const fullCols = new Set<string>();
+      const eqCols = new Set<string>();
+      const [firstPk] = primary.all(table);
+      if (typeof firstPk?.name === "string") fullCols.add(firstPk.name.toLowerCase());
+      for (const idx of indexes.all(table)) {
+        const [firstCol] = columns.all(idx.name);
+        if (typeof firstCol?.name !== "string") continue;
+        const col = firstCol.name.toLowerCase();
+        if (idx.partial === 0) {
+          fullCols.add(col);
+        } else {
+          const def = indexSql.get(idx.name);
+          const sql = typeof def?.sql === "string" ? def.sql : "";
+          const whereMatch = /\bWHERE\s+([\s\S]+)$/i.exec(sql);
+          if (whereMatch && new RegExp(`^\\(?\\s*${col}\\s+IS\\s+NOT\\s+NULL\\s*\\)?\\s*;?$`, "i").test(whereMatch[1]!.trim())) {
+            eqCols.add(col);
+          }
+        }
+      }
+      full.set(table, fullCols);
+      notNullEq.set(table, eqCols);
     }
-    return keys;
+    return { full, notNullEq };
   } finally {
     db.close();
   }
@@ -506,8 +679,13 @@ function checkSqlQueryRules(
     const afterTable = s.slice(match.index + match[0].length);
     const deleteWhere = extractWhereClause(afterTable);
     deleteIndexes ??= indexedDeleteColumns();
-    const firstPredicate = deleteWhere?.trim().match(/^([a-z_]\w*)\s*(?:[=<>]\s*\?\d*|IN\s*\(SELECT value FROM json_each\(\?\)\))(?=\s+AND\b|\s*;?\s*$)/i);
-    if (!firstPredicate || hasTopLevelSqlOr(afterTable) || !deleteIndexes.get(table)?.has(firstPredicate[1].toLowerCase())) {
+    const normalizedWhere = deleteWhere?.trim().replace(/;\s*$/, "") ?? "";
+    const firstPredicate = /^([a-z_]\w*)\s*(?:([=<>])\s*\?\d*|IN\s*\(SELECT value FROM json_each\(\?\)\))(?=\s+AND\b|\s*$)/i.exec(normalizedWhere);
+    const predCol = firstPredicate?.[1]?.toLowerCase();
+    const isEquality = firstPredicate?.[2] === "=";
+    const indexed = predCol !== undefined
+      && (deleteIndexes.full.get(table)?.has(predCol) || (isEquality && deleteIndexes.notNullEq.get(table)?.has(predCol)));
+    if (!firstPredicate || hasTopLevelSqlOr(afterTable) || !indexed) {
       pushScan(`unbounded DELETE on heavy table ${table}`);
     }
   }
@@ -735,7 +913,19 @@ export function scanSqlSafetySource(
   // Inspect each template independently. Nested JS backticks must not
   // terminate the outer SQL, and SQL comments may separate its tokens.
   for (const [index, template] of templates) {
-    const sql = template.head.text + template.templateSpans.map((span) => "${}" + span.literal.text).join("");
+    let sql = template.head.text;
+    for (let i = 0; i < template.templateSpans.length; i++) {
+      const span = template.templateSpans[i]!;
+      const prevLiteral = i === 0 ? template.head.text : template.templateSpans[i - 1]!.literal.text;
+      const inPlaceholders = /\bIN\s*\(\s*$/i.test(prevLiteral)
+        && /^\s*\)/.test(span.literal.text)
+        && isSafeInPlaceholderExpression(span.expression, template);
+      const valuesPlaceholders = /\bVALUES\s*\(\s*$/i.test(prevLiteral)
+        && /^\s*\)/.test(span.literal.text)
+        && isQuestionMarkPlaceholderBuilder(span.expression);
+      const staticConst = isStaticLiteralConst(span.expression, template);
+      sql += (inPlaceholders || valuesPlaceholders || staticConst ? "?" : "${}") + span.literal.text;
+    }
     const normalized = sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, " ");
     if (!SQL_INTERPOLATION_PATTERN.test("`" + sql) && !SQL_INTERPOLATION_PATTERN.test("`" + normalized)) continue;
     if (hasSafetyReview(template, sourceFile) || hasGuardedInterpolation(template)) continue;

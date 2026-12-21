@@ -643,31 +643,42 @@ function analyzeModule(file: string): ModuleInfo {
     ) {
       const resolved = resolveModule(file, node.arguments[0].text);
       if (resolved) {
-        let value: ts.Node = node;
-        while (ts.isAwaitExpression(value.parent) || ts.isParenthesizedExpression(value.parent)) value = value.parent;
-        const consumer = value.parent;
-        let binding: ts.BindingName | undefined;
-        if (ts.isVariableDeclaration(consumer) && ts.isAwaitExpression(node.parent)) {
-          binding = consumer.name;
-        } else if (ts.isPropertyAccessExpression(consumer) && consumer.name.text === "then"
-          && ts.isCallExpression(consumer.parent)) {
-          const callback = consumer.parent.arguments[0];
-          if (callback && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) binding = callback.parameters[0]?.name;
-        }
-        const properties = binding && ts.isObjectBindingPattern(binding) ? binding.elements : undefined;
-        if (properties && properties.every((p) => !p.dotDotDotToken && ts.isIdentifier(p.propertyName ?? p.name))) {
-          dependencies.push({ resolved, kind: "named", names: properties.map((p) => (p.propertyName ?? p.name).getText()) });
-        } else if (binding && ts.isIdentifier(binding)) {
-          dependencies.push(namespaceDependency(resolved, binding, getNamespaceChecker()));
-        } else if (ts.isPropertyAccessExpression(consumer) && consumer.name.text !== "then"
-          && value !== node && ts.isAwaitExpression(node.parent)) {
-          dependencies.push({ resolved, kind: "named", names: [consumer.name.text] });
-        } else {
-          dependencies.push({ resolved, kind: "namespace", names: [], opaqueReason: "dynamic import result" });
+        dependencies.push({ resolved, kind: "namespace", names: [], opaqueReason: "dynamic import result" });
+      }
+    }
+
+    // Track `new Worker(new URL("./worker.mjs", import.meta.url))` runtime thread edges.
+    if (
+      ts.isNewExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "Worker" &&
+      node.arguments &&
+      node.arguments.length >= 1
+    ) {
+      const firstArg = node.arguments[0]!;
+      if (
+        ts.isNewExpression(firstArg) &&
+        ts.isIdentifier(firstArg.expression) &&
+        firstArg.expression.text === "URL" &&
+        firstArg.arguments &&
+        firstArg.arguments.length >= 1 &&
+        ts.isStringLiteral(firstArg.arguments[0]!)
+      ) {
+        const resolved = resolveModule(file, firstArg.arguments[0]!.text);
+        if (resolved) {
+          dependencies.push({ resolved, kind: "side-effect", names: [] });
         }
       }
     }
   });
+
+  // Track JSDoc `@typedef {import("../lib/...").Type}` type-check edges in plain JS/MJS files.
+  for (const match of sourceFile.text.matchAll(/@(?:typedef|type|param|returns)\s+\{[^}]*import\(\s*["']([^"']+)["']\s*\)/g)) {
+    const resolved = resolveModule(file, match[1]!);
+    if (resolved) {
+      dependencies.push({ resolved, kind: "side-effect", names: [] });
+    }
+  }
 
   // A type export used inside its defining module is an implementation detail,
   // not a declaration-only public surface. Only unreferenced exported types

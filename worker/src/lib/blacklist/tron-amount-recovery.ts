@@ -358,8 +358,7 @@ export interface TronAmountBackfillResult {
  * - A single `evidence_mismatch` retries once in case a landing transfer raced
  *   the proof window, then marks the row `unrecoverable`.
  * - `history_over_cap` parks across the first two attempts before marking the
- *   row `unrecoverable` (`repair-tron-blacklist-amounts.ts` still repairs
- *   `permanently_unavailable` rows).
+ *   row `unrecoverable` (`permanently_unavailable`).
  * - `ambiguous` stays parked (`amount_status = 'ambiguous'`) for manual review.
  * Provider outages keep retrying with normal backoff.
  */
