@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { readRecord } from "@shared/lib/type-guards";
-import { validateReplayCardProjection } from "./lib/safety-score-v9-replay-validation";
+import { inferV9RatingStatus, validateReplayCardProjection } from "./lib/safety-score-v9-replay-validation";
 import {
   assertCliUsage,
   CliUsageError,
@@ -222,6 +222,11 @@ function walkDiff(
   out.push({ assetId, path, baseline, candidate });
 }
 
+/** Assertion modes need admitted cards on both sides; two empty projections are trivially equal. */
+function assertNonEmptyProjection(label: string, cards: readonly unknown[]): void {
+  if (cards.length === 0) throw new Error(`Empty ${label} projection: no admitted cards`);
+}
+
 /**
  * Compare two `safety-score-v9-candidate-replay` artifacts after dropping the
  * volatile identity/timestamp family. Per-asset cards are matched by id so a
@@ -263,7 +268,7 @@ export function extractCardGrades(
     out.set(String(row[CARD_ID_FIELD]), {
       grade: row[CARD_GRADE_FIELD] === null ? null : String(row[CARD_GRADE_FIELD]),
       score: typeof score === "number" ? score : null,
-      ratingStatus: row.ratingStatus === "pipeline-gap" ? "pipeline-gap" : row.ratingStatus === "not-rated" || row[CARD_GRADE_FIELD] === "NR" ? "not-rated" : "rated",
+      ratingStatus: inferV9RatingStatus({ grade: row[CARD_GRADE_FIELD] === null ? null : String(row[CARD_GRADE_FIELD]), ratingStatus: row.ratingStatus as "rated" | "not-rated" | "pipeline-gap" | undefined }),
     });
   }
   return out;
@@ -332,6 +337,17 @@ function asNumber(value: unknown): number | null {
 
 function asString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** Index evaluated or compiled asset rows by their validated asset ID. */
+function indexEvaluatedAssets(rows: unknown): Map<string, Record<string, unknown>> {
+  const index = new Map<string, Record<string, unknown>>();
+  for (const raw of asArray(rows)) {
+    const row = readRecord(raw);
+    const id = asString(row?.assetId);
+    if (row && id) index.set(id, row);
+  }
+  return index;
 }
 
 function observationStateRank(state: unknown): number | null {
@@ -739,30 +755,10 @@ export function detectMonotonicityViolations(
   const afterGrades = extractCardGrades(afterArtifact);
   const beforePipeline = readRecord(readRecord(beforeArtifact)?.pipeline)!;
   const afterPipeline = readRecord(readRecord(afterArtifact)?.pipeline)!;
-  const beforeEvalById = new Map<string, Record<string, unknown>>();
-  for (const raw of asArray(readRecord(beforePipeline.evaluatedSet)?.assets)) {
-    const row = readRecord(raw);
-    const id = asString(row?.assetId);
-    if (row && id) beforeEvalById.set(id, row);
-  }
-  const afterEvalById = new Map<string, Record<string, unknown>>();
-  for (const raw of asArray(readRecord(afterPipeline.evaluatedSet)?.assets)) {
-    const row = readRecord(raw);
-    const id = asString(row?.assetId);
-    if (row && id) afterEvalById.set(id, row);
-  }
-  const beforeFactById = new Map<string, Record<string, unknown>>();
-  for (const raw of asArray(readRecord(beforePipeline.compiledFacts)?.assets)) {
-    const row = readRecord(raw);
-    const id = asString(row?.assetId);
-    if (row && id) beforeFactById.set(id, row);
-  }
-  const afterFactById = new Map<string, Record<string, unknown>>();
-  for (const raw of asArray(readRecord(afterPipeline.compiledFacts)?.assets)) {
-    const row = readRecord(raw);
-    const id = asString(row?.assetId);
-    if (row && id) afterFactById.set(id, row);
-  }
+  const beforeEvalById = indexEvaluatedAssets(readRecord(beforePipeline.evaluatedSet)?.assets);
+  const afterEvalById = indexEvaluatedAssets(readRecord(afterPipeline.evaluatedSet)?.assets);
+  const beforeFactById = indexEvaluatedAssets(readRecord(beforePipeline.compiledFacts)?.assets);
+  const afterFactById = indexEvaluatedAssets(readRecord(afterPipeline.compiledFacts)?.assets);
 
   const assetIds = [...afterEvalById.keys()].sort();
   const violationsById = new Map<string, MonotonicityViolation>();
@@ -1036,6 +1032,10 @@ export async function runSafetyScoreV9DiffCli(argv: readonly string[]): Promise<
 
   const baseline = readJson(String(values.baseline));
   const candidate = readJson(String(values.candidate));
+  if (values["assert-empty"] === true || values["assert-grade-stable"] === true) {
+    assertNonEmptyProjection("baseline", validateReplayCardProjection(baseline));
+    assertNonEmptyProjection("candidate", validateReplayCardProjection(candidate));
+  }
   const diff = diffReplayArtifacts(baseline, candidate);
 
   if (values["assert-empty"] === true) {

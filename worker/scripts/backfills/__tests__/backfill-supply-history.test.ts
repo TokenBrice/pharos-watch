@@ -9,6 +9,7 @@ import { registerStablecoinParameterContract } from "../../../src/test-helpers/_
 import type { ChainRpcConfig } from "../../../src/lib/chain-registry";
 import { encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR } from "../../../src/lib/evm-selectors";
 import { fetchHistoricalFxRates } from "../../../src/lib/backfill-fx";
+import { encodeJsonCursor } from "../../../src/lib/api-params";
 import { handleSupplyHistory } from "../../../src/api/supply-history";
 import { ethereumSupplyRpc, supplyRpcResponse } from "./backfill-supply-history.test-support";
 
@@ -299,6 +300,39 @@ describe("handleBackfillSupplyHistory", () => {
     expect(body.rowsSkippedExisting).toBeUndefined();
     expect(sqlite.prepare("SELECT circulating_usd, price, price_observed_at, supply_provenance FROM supply_history WHERE stablecoin_id = ? AND snapshot_date = ?").get("usdt-tether", day))
       .toEqual({ circulating_usd: 229_000, price: null, price_observed_at: null, supply_provenance: null });
+  });
+
+  it("pins the coin scope in the continuation cursor and rejects legacy or conflicting cursors", async () => {
+    const { db, sqlite } = fixtures.open();
+    const day = Date.UTC(2026, 9, 28) / 1000;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ tokens: [
+      { date: day, totalCirculatingUSD: { peggedUSD: 229_000 } },
+      { date: day + 86_400, totalCirculatingUSD: { peggedUSD: 230_000 } },
+    ] }));
+    // An unrelated cron-owned row that an overwrite continuation must never touch.
+    sqlite.prepare(I_BAL).run("eurc-circle", day, 7, 1);
+    const first = await readJsonResponse<{ continuationCursor: string; coinsProcessed: number }>(
+      await backfill(db, "stablecoin=usdt-tether&startDay=2026-10-28&endDay=2026-10-29&windowDays=1&overwrite=true"), 200);
+    expect(first.coinsProcessed).toBe(1);
+    expect(first.continuationCursor).toBeTruthy();
+    const cursor = encodeURIComponent(first.continuationCursor!);
+    // A legacy cursor without a coin scope would re-run the default batch in overwrite mode.
+    const legacy = JSON.parse(Buffer.from(first.continuationCursor!, "base64url").toString("utf8")) as Record<string, unknown>;
+    delete legacy.coinIds;
+    expect(await readJsonResponse(await backfill(db, `cursor=${encodeURIComponent(encodeJsonCursor(legacy))}`), 400))
+      .toMatchObject({ error: "Invalid cursor: malformed supply backfill cursor" });
+    expect(await readJsonResponse(await backfill(db, `stablecoin=eurc-circle&cursor=${cursor}`), 400))
+      .toMatchObject({ error: "Invalid cursor: coin scope does not match the requested selection" });
+    // Cursor-only continuation keeps the single-coin scope; a matching selection is admitted.
+    for (const query of [`cursor=${cursor}`, `stablecoin=usdt-tether&cursor=${cursor}`]) {
+      expect(await readJsonResponse(await backfill(db, query), 200)).toMatchObject({ coinsProcessed: 1, done: true, rowsInserted: 1 });
+    }
+    expect(sqlite.prepare("SELECT stablecoin_id, snapshot_date, circulating_usd FROM supply_history ORDER BY stablecoin_id, snapshot_date").all())
+      .toEqual([
+        { stablecoin_id: "eurc-circle", snapshot_date: day, circulating_usd: 7 },
+        { stablecoin_id: "usdt-tether", snapshot_date: day, circulating_usd: 229_000 },
+        { stablecoin_id: "usdt-tether", snapshot_date: day + 86_400, circulating_usd: 230_000 },
+      ]);
   });
 
   it.each([false, true])("persists observed zero, replacing a prior positive row only with overwrite=true (%s)", async (seedPrior) => {

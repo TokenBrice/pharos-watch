@@ -106,6 +106,59 @@ describe("handleBackfillCgPrices", () => {
     expect(body.errors).toBeUndefined();
   });
 
+  it.each([
+    [[1_700_000_000_000, "Infinity"]],
+    [[1_700_000_000_000, "1e400"]],
+    [[1_700_000_000_000, Number.POSITIVE_INFINITY]],
+    [[null, 123_456_789]],
+  ])("rejects a non-numeric or non-finite CoinGecko market cap (%j) instead of storing text", async (mcap) => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({
+        response: new Response(null, { status: 200 }),
+        body: { prices: [[1_700_000_000_000, 1.001]], market_caps: [mcap] },
+      } as never);
+      const body = await readJsonResponse(await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=jpyc-jpyc") }), 200) as {
+        totalRowsInserted: number; errors?: string[];
+      };
+      expect(body.totalRowsInserted).toBe(0);
+      expect(body.errors?.[0]).toMatch(/failed validation/);
+      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM supply_history").get()).toEqual({ count: 0 });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("withholds a CoinGecko market cap whose clock is not a whole millisecond", async () => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({
+        response: new Response(null, { status: 200 }),
+        body: { prices: [[1_700_000_000_000, 1.001]], market_caps: [[1_700_000_000_000.5, 123_456_789]] },
+      } as never);
+      const body = await readJsonResponse(await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=jpyc-jpyc") }), 200) as {
+        totalRowsInserted: number; errors?: string[];
+      };
+      expect(body).toMatchObject({ totalRowsInserted: 0 });
+      expect(body.errors).toBeUndefined();
+      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM supply_history").get()).toEqual({ count: 0 });
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("stores a validated numeric CoinGecko market cap as a REAL supply value", async () => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      const res = await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=jpyc-jpyc") });
+      expect(await readJsonResponse(res, 200)).toMatchObject({ totalRowsInserted: 1 });
+      expect(sqlite.prepare("SELECT typeof(circulating_usd) AS kind, circulating_usd FROM supply_history").get())
+        .toEqual({ kind: "real", circulating_usd: 123_456_789 });
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it("inserts a CoinGecko market cap only for a CoinGecko-authority coin", async () => {
     const insertTables = [
       { match: "AS price FROM supply_history", rows: [] },

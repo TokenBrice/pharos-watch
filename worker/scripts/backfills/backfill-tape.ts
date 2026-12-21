@@ -21,7 +21,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
  * still honor `dryRun`.
  */
 import { errorResponse, jsonResponse } from "../../src/lib/api-response";
-import { runAdminJob, readAdminIntegerParam } from "../../src/lib/admin-job";
+import { runAdminJob } from "../../src/lib/admin-job";
 import { TAPE_PROJECTOR_JOBS } from "../../src/lib/tape-projectors/registry";
 import type { Projector, ProjectorOptions } from "../../src/lib/tape-projectors/types";
 import { PSI_SAMPLE_PROJECTION_SQL, PSI_DAILY_HAS_REPAIR_SQL, projectPsiSample } from "../../src/lib/psi-sample-projection";
@@ -57,6 +57,32 @@ function readBoolean(url: URL, body: Record<string, unknown>, key: string): bool
     return lowered === "true" || lowered === "1";
   }
   return false;
+}
+
+/**
+ * Query-first integer bound that refuses a supplied malformed or unsafe value
+ * instead of silently widening the replay window to the unbounded default.
+ */
+function readStrictIntegerParam(
+  body: Record<string, unknown>,
+  searchParams: URLSearchParams,
+  key: string,
+): number | null | Response {
+  const raw = searchParams.get(key);
+  if (raw == null) {
+    const bodyValue = body[key];
+    if (bodyValue === undefined || bodyValue === null) return null;
+    return typeof bodyValue === "number" && Number.isSafeInteger(bodyValue)
+      ? bodyValue
+      : errorResponse(400, `Invalid ${key}: must be a safe integer`);
+  }
+  const trimmed = raw.trim();
+  if (trimmed === "") return null;
+  const parsed = Number(trimmed);
+  if (!/^-?\d+$/.test(trimmed) || !Number.isSafeInteger(parsed)) {
+    return errorResponse(400, `Invalid ${key}: must be a safe integer`);
+  }
+  return parsed;
 }
 
 async function reconcilePsiRepairs(db: D1Database, project: Projector, options: ProjectorOptions & { since: number; until: number }) {
@@ -136,15 +162,19 @@ export async function handleBackfillTape({
       }
     }
 
-    const since = readAdminIntegerParam(body, url.searchParams, "since", "query-first");
-    const until = readAdminIntegerParam(body, url.searchParams, "until", "query-first");
+    const since = readStrictIntegerParam(body, url.searchParams, "since");
+    if (since instanceof Response) return since;
+    const until = readStrictIntegerParam(body, url.searchParams, "until");
+    if (until instanceof Response) return until;
     if (since != null && since < 0) return errorResponse(400, "Invalid since: must be epoch seconds >= 0");
     if (until != null && until < 0) return errorResponse(400, "Invalid until: must be epoch seconds >= 0");
     if (since != null && until != null && since > until) {
       return errorResponse(400, "Invalid window: since must be <= until");
     }
 
-    const maxRowsRaw = readAdminIntegerParam(body, url.searchParams, "maxRows", "query-first") ?? DEFAULT_MAX_ROWS;
+    const maxRowsParsed = readStrictIntegerParam(body, url.searchParams, "maxRows");
+    if (maxRowsParsed instanceof Response) return maxRowsParsed;
+    const maxRowsRaw = maxRowsParsed ?? DEFAULT_MAX_ROWS;
     if (maxRowsRaw < 1 || maxRowsRaw > MAX_MAX_ROWS) {
       return errorResponse(400, `Invalid maxRows: must be between 1 and ${MAX_MAX_ROWS}`);
     }

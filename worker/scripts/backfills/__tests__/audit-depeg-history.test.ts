@@ -21,6 +21,12 @@ const DAY_SECONDS = 86_400;
 const UPDATE_EVENT_SQL = "UPDATE depeg_events SET started_at = ?, start_price = ?, peg_reference = ?, peak_deviation_bps = ?, peak_price = ?, ended_at = ?, recovery_price = ?, close_reason = ?";
 
 vi.mock("../../../src/lib/fetch-retry", () => mockFetchRetry({ fetchWithRetry: fetchWithRetryMock }));
+const loadHistoricalPsiReferencesMock = vi.hoisted(() => vi.fn());
+vi.mock("../../../src/lib/psi-replay-inputs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../src/lib/psi-replay-inputs")>();
+  loadHistoricalPsiReferencesMock.mockImplementation(actual.loadHistoricalPsiReferences);
+  return { ...actual, loadHistoricalPsiReferences: loadHistoricalPsiReferencesMock };
+});
 
 import { auditEvents, handleAuditDepegHistoryTrusted } from "../audit-depeg-history";
 import { runCoinGeckoAuditBatch } from "../audit-depeg-history/coingecko-audit";
@@ -463,6 +469,20 @@ describe("audit provenance PSI transaction", () => {
     auditTrusted(db, makeApiRequest(`/api/audit-depeg-history?${query}`, { method: "POST" }), coingeckoApiKey);
   const readProv = (sqlite: DatabaseSync) => sqlite.prepare("SELECT * FROM depeg_event_provenance WHERE event_id = 1").get();
   const readVerdict = (sqlite: DatabaseSync) => sqlite.prepare("SELECT audit_verdict FROM depeg_event_provenance WHERE event_id = 1").get();
+
+  it.each(["delete=1", "repair=synthetic-splits"])("forwards the normalized CoinGecko key into the %s stability recompute", async (query) => {
+    const splitDay = 1_799_971_200;
+    for (const [key, expected] of [["cg-test-key", "cg-test-key"], [undefined, null]] as const) {
+      const db = query === "repair=synthetic-splits"
+        ? mockSplitRepairDb(makeSyntheticSplitRows(),
+          [splitDay - 7 * DAY_SECONDS, splitDay].map((snapshot_date) => ({ stablecoin_id: "usdt-tether", snapshot_date, circulating_usd: 1_000_000_000 })),
+          [{ stablecoin_id: "usdt-tether", snapshot_date: splitDay, band: "CALM" }])
+        : (await setup()).db;
+      loadHistoricalPsiReferencesMock.mockClear();
+      expect((await readJsonResponse<{ daysRecomputed: number }>(await runAudit(db, query, key), 200)).daysRecomputed).toBeGreaterThan(0);
+      expect(loadHistoricalPsiReferencesMock.mock.calls.at(-1)?.[4]).toBe(expected);
+    }
+  });
 
   it.each([
     { stablecoin_id: "brla-brla-digital", peg_type: "peggedBRL", quoteMode: "native-peg", reason: "unclocked-native-quote" },

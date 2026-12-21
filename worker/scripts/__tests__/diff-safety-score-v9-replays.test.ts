@@ -129,6 +129,11 @@ describe("diffReplayArtifacts", () => {
     ]);
   });
 
+  it("infers an omitted rating status from a null grade instead of a pipeline gap", () => {
+    const omitted = artifact([{ id: "asset", grade: null, score: null }]);
+    expect(extractCardGrades(omitted).get("asset")).toMatchObject({ grade: null, score: null, ratingStatus: "pipeline-gap" });
+  });
+
   it("retains status-only and diagnostic-only movers without inventing numeric deltas", () => {
     const before = new Map([["gap", { id: "gap", grade: "NR", score: null }], ["rated", { id: "rated", grade: "C", score: 55, bindingCap: { kind: "missing", limit: 55 } }]]);
     const after = new Map([["gap", { id: "gap", grade: null, score: null, ratingStatus: "pipeline-gap" as const }], ["rated", { id: "rated", grade: "C", score: 55, bindingCap: null }]]);
@@ -220,6 +225,24 @@ describe("runSafetyScoreV9DiffCli", () => {
       runCli(["--baseline", baseline!, "--candidate", candidate!, "--assert-empty", "--assert-grade-stable"]),
     ).rejects.toThrow(/cannot be used together/);
     await expect(runCli(["--candidate", candidate!, "--assert-empty"])).rejects.toThrow(/--baseline is required/);
+  });
+
+  it.each(["--assert-empty", "--assert-grade-stable"])("refuses an empty projection under %s instead of exiting 0", async (flag) => {
+    const card = { id: "usdc-circle", grade: "A", score: 90 };
+    const [baseline, candidate] = writeArtifacts([card], [card]);
+    writeFileSync(baseline!, JSON.stringify(artifact([])));
+    await expect(runCli(["--baseline", baseline!, "--candidate", candidate!, flag])).rejects.toThrow("Empty baseline projection");
+    writeFileSync(baseline!, JSON.stringify(artifact([card])));
+    writeFileSync(candidate!, JSON.stringify(artifact([])));
+    await expect(runCli(["--baseline", baseline!, "--candidate", candidate!, flag])).rejects.toThrow("Empty candidate projection");
+  });
+
+  it("--assert-grade-stable treats an omitted null-grade status as the same pipeline gap", async () => {
+    const [baseline, candidate] = writeArtifacts(
+      [{ id: "asset", grade: null, score: null }],
+      [{ id: "asset", grade: null, score: null, ratingStatus: "pipeline-gap" }],
+    );
+    expect(await runCli(["--baseline", baseline!, "--candidate", candidate!, "--assert-grade-stable"])).toBe(0);
   });
 
   it("rejects missing, partial, duplicate or disjoint evaluations under monotonicity assertions", () => {

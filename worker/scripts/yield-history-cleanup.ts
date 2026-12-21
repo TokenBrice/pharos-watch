@@ -15,7 +15,7 @@ import {
   parseDestructiveOperationArgs,
   type DestructiveOperationMode,
 } from "./lib/destructive-operation-guard";
-import { createWorkerD1Client, sqlString } from "./lib/remote-d1";
+import { createWorkerD1Client, sqlValue } from "./lib/remote-d1";
 
 const DB_NAME = "stablecoin-db";
 const SCRIPT_NAME = "yield-history-cleanup";
@@ -27,7 +27,7 @@ an explicit local-file operation.
 
 Options:
   --sqlite <path>              Use a local SQLite database file
-  --export <path>              Write a rollback artifact before cleanup
+  --export <path>              Write a rollback artifact before cleanup (required for remote --execute)
   --restore <path>             Restore rows from a cleanup artifact
   --operator <name>            Record the operator in exported pause/artifact metadata
   --arm-writer-pause           Preview or arm the Wrangler D1 yield writer pause
@@ -152,6 +152,27 @@ function listYieldHistoryCleanupTargets(): YieldHistoryCleanupTarget[] {
   }));
 }
 
+/** Mirrors buildTargetWhereClause: restore never admits an identity the cleanup would not have deleted. */
+function isYieldHistoryCleanupTargetRow(row: { stablecoin_id: string; source_key: string | null }, targets: readonly YieldHistoryCleanupTarget[]): boolean {
+  return targets.some((target) => target.stablecoinId === row.stablecoin_id &&
+    (row.source_key === null || row.source_key === LEGACY_BEST_YIELD_SOURCE_KEY || target.sourceKeys.includes(row.source_key)));
+}
+
+function assertArtifactRowsMatchHandoffs(artifact: YieldHistoryCleanupArtifact): void {
+  const targets = listYieldHistoryCleanupTargets();
+  for (const tier of ["hourly", "daily"] as const) {
+    const identities = new Set<string>();
+    for (const row of artifact[`${tier}Rows`]) {
+      if (!isYieldHistoryCleanupTargetRow(row, targets)) {
+        throw new Error(`Cleanup artifact ${tier} row (${row.stablecoin_id}, ${row.source_key}) is outside the yield-history ownership handoffs`);
+      }
+      const identity = JSON.stringify([row.stablecoin_id, row.source_key, tier === "hourly" ? row.recorded_at : (row as YieldHistoryCleanupDailyRow).snapshot_date]);
+      if (identities.has(identity)) throw new Error(`Cleanup artifact ${tier} row identity ${identity} is duplicated`);
+      identities.add(identity);
+    }
+  }
+}
+
 export function parseYieldHistoryCleanupArtifact(value: unknown): YieldHistoryCleanupArtifact {
   if (value != null && typeof value === "object" && "version" in value && (value.version === 1 || value.version === 2)) {
     throw new Error("Cleanup artifact versions 1 and 2 do not preserve complete rows with source_observed_at; restore requires version 3");
@@ -168,6 +189,7 @@ export function parseYieldHistoryCleanupArtifact(value: unknown): YieldHistoryCl
       throw new Error(`Cleanup artifact ${tier}RowCount ${count} does not match rows length ${rows.length}`);
     }
   }
+  assertArtifactRowsMatchHandoffs(artifact);
   return artifact;
 }
 
@@ -181,15 +203,6 @@ function buildYieldHistoryWriterPausePayload(
     pausedAt,
     operator,
   };
-}
-
-function sqlValue(value: unknown): string {
-  if (value == null) return "NULL";
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new Error("Refusing to serialize a non-finite SQL number");
-    return String(value);
-  }
-  return sqlString(String(value));
 }
 
 function buildTargetWhereClause(target: YieldHistoryCleanupTarget): string {
@@ -576,6 +589,11 @@ export async function runYieldHistoryCleanupCli(
   }
 
   if (!sqlitePath) {
+    // The runbook aborts remote mutation without a persisted rollback artifact;
+    // refuse before any pause or lease read can certify the writer as idle.
+    if (!exportPath) {
+      throw new Error("Remote cleanup requires --export <artifact> before --execute");
+    }
     const writerPause = readWriterPauseFromWrangler(remote);
     if (!writerPause) {
       throw new Error(`Writer pause guard is not armed. Run --arm-writer-pause before --execute.`);

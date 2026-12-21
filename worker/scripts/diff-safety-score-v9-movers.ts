@@ -25,7 +25,7 @@ import {
   type ReplayChangeCategory,
   type ReplayDiffEntry,
 } from "./diff-safety-score-v9-replays";
-import { validateReplayCardProjection } from "./lib/safety-score-v9-replay-validation";
+import { inferV9RatingStatus, validateReplayCardProjection } from "./lib/safety-score-v9-replay-validation";
 import { z } from "zod";
 import { V9_QUALITY_PILLARS } from "@shared/types/safety-score-v9-quality-pillars";
 import { V9GradeSchema } from "@shared/types/safety-score-v9";
@@ -141,7 +141,7 @@ export function parseMoverManifest(value: unknown): Manifest {
   for (const entry of manifest.movers) {
     if (seen.has(entry.id)) throw new Error(`Duplicate mover declaration: ${entry.id}`);
     seen.add(entry.id);
-    const status = (grade: string | null) => grade === "absent" ? undefined : grade === null ? "pipeline-gap" : grade === "NR" ? "not-rated" : "rated";
+    const status = (grade: string | null) => grade === "absent" ? undefined : inferV9RatingStatus({ grade });
     if ((entry.ratingStatusFrom !== undefined && entry.ratingStatusFrom !== status(entry.from)) ||
       (entry.ratingStatusTo !== undefined && entry.ratingStatusTo !== status(entry.to)) ||
       entry.from === entry.to) {
@@ -265,8 +265,8 @@ export function collectMovers(
     if (!b) continue;
     const scoreDelta = a.score === null || b.score === null ? null : +(a.score - b.score).toFixed(2);
     const gradeFlipped = a.grade !== b.grade;
-    const ratingStatusBefore = b.ratingStatus ?? (b.grade === null ? "pipeline-gap" : b.grade === "NR" ? "not-rated" : "rated");
-    const ratingStatusAfter = a.ratingStatus ?? (a.grade === null ? "pipeline-gap" : a.grade === "NR" ? "not-rated" : "rated");
+    const ratingStatusBefore = inferV9RatingStatus(b);
+    const ratingStatusAfter = inferV9RatingStatus(a);
     const ratingStatusChanged = ratingStatusBefore !== ratingStatusAfter;
     const baseline = { pipeline: { candidate: { cards: [b] } } };
     const candidate = { pipeline: { candidate: { cards: [a] } } };
