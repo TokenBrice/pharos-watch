@@ -15,39 +15,25 @@ const { downloadCsvWithPreambleMock } = vi.hoisted(() => ({
   downloadCsvWithPreambleMock: vi.fn(),
 }));
 
-vi.mock("@/lib/exports/csv", () => ({
-  downloadCsvWithPreamble: downloadCsvWithPreambleMock,
+vi.mock("@/lib/exports/csv", () => ({ downloadCsvWithPreamble: downloadCsvWithPreambleMock }));
+vi.mock("@/components/ui/dropdown-menu", () => ({
+  DropdownMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DropdownMenuItem: ({ children, onSelect }: { children: React.ReactNode; onSelect?: () => void }) => (
+    <button type="button" onClick={onSelect}>{children}</button>
+  ),
 }));
-vi.mock("@/hooks/api-hooks", () => ({
-  useYieldRankings: () => ({ data: undefined, dataUpdatedAt: 0 }),
-}));
+vi.mock("@/hooks/api-hooks", () => ({ useYieldRankings: () => ({ data: undefined, dataUpdatedAt: 0 }) }));
 vi.mock("@/hooks/use-yield-compare-selection", () => ({
-  useYieldCompareSelection: () => ({
-    ids: [],
-    has: () => false,
-    toggle: vi.fn(),
-    clear: vi.fn(),
-    canAdd: true,
-  }),
+  useYieldCompareSelection: () => ({ ids: [], has: () => false, toggle: vi.fn(), clear: vi.fn(), canAdd: true }),
 }));
-vi.mock("@/hooks/use-prefetch-stablecoin", () => ({
-  usePrefetchStablecoin: () => vi.fn(),
-}));
+vi.mock("@/hooks/use-prefetch-stablecoin", () => ({ usePrefetchStablecoin: () => vi.fn() }));
 vi.mock("@/hooks/use-sorted-paginated-table", () => ({
   useSortedPaginatedTable: (rows: unknown[]) => ({
-    sortKey: "pys",
-    sortDirection: "desc",
-    toggleSort: vi.fn(),
-    sortedRows: rows,
-    effectivePage: 1,
-    totalPages: 1,
-    paginatedRows: [],
-    pageStartIndex: 0,
-    rangeStart: rows.length > 0 ? 1 : 0,
-    rangeEnd: rows.length,
-    totalRows: rows.length,
-    onPreviousPage: vi.fn(),
-    onNextPage: vi.fn(),
+    sortKey: "pys", sortDirection: "desc", toggleSort: vi.fn(), sortedRows: rows, effectivePage: 1, totalPages: 1,
+    paginatedRows: [], pageStartIndex: 0, rangeStart: rows.length > 0 ? 1 : 0, rangeEnd: rows.length,
+    totalRows: rows.length, onPreviousPage: vi.fn(), onNextPage: vi.fn(),
   }),
 }));
 vi.mock("@/components/yield/yield-instrument-board", () => ({ YieldInstrumentBoard: () => null }));
@@ -79,7 +65,7 @@ function exportRows(rows: YieldViewModelRow[], sourceClock?: YieldSourceDisplayC
       }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: `Export ${rows.length} yield rows as CSV` }));
+  fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
   return downloadCsvWithPreambleMock.mock.calls[0]!;
 }
 
@@ -106,12 +92,13 @@ describe("YieldLeaderboard export", () => {
   it("records the source assessment clock beside the publication as-of date", () => {
     const [, , , preamble] = exportRows([makeYieldViewModelRow({})], { assessedAt: 1_778_908_803 });
     expect(preamble.asOfISO).toBe(new Date(1_778_908_800 * 1000).toISOString());
-    expect(preamble.sourceAssessedISO).toBe(new Date(1_778_908_803 * 1000).toISOString());
+    expect(preamble.sourceGenerations).toEqual({ sourceAssessed: new Date(1_778_908_803 * 1000).toISOString() });
+    expect([screen.getByRole("button", { name: "Download NDJSON" }), screen.getByRole("button", { name: "Copy as Markdown" })]).toBeTruthy();
   });
 
   it("omits the source assessment clock when it is unknown", () => {
     const [, , , preamble] = exportRows([makeYieldViewModelRow({})]);
-    expect(preamble).not.toHaveProperty("sourceAssessedISO");
+    expect(preamble).not.toHaveProperty("sourceGenerations");
   });
 
   it("exports the published view rank instead of the current sort position", () => {

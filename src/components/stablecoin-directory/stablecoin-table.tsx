@@ -2,7 +2,6 @@
 
 import { useMemo, useCallback, useRef, type ReactNode, type RefObject } from "react";
 import { useRouter } from "next/navigation";
-import type { Virtualizer } from "@tanstack/react-virtual";
 import { TableToolbar } from "../table-toolbar";
 import type { StablecoinData } from "@shared/types/supply";
 import type { FilterTag } from "@shared/types/stablecoin-meta-primitives";
@@ -133,7 +132,6 @@ export function StablecoinTable({
     isMobileColumns: columns.isMobileColumns,
     density: columns.density,
     densityConfig: columns.densityConfig,
-    scrollRef: columns.scrollRef,
     surfaceRef: tableRef,
   });
 
@@ -179,14 +177,11 @@ export function StablecoinTable({
     />
   );
 
-  // P6 — j/k row cursor over the visible (post-pin) rows, scoped to the table.
+  // P6 — j/k row cursor over the visible (post-pin) page rows, scoped to the table.
   // o/Enter opens the dossier, s toggles the watchlist, c adds to /compare.
-  // Cursor scroll-into-view is handled inside the hook via the virtualizer; row
-  // highlighting is rendered through `data-cursor` props on the virtual row.
   const watchlist = useWatchlist();
   const { activateCursorAtIndex, activeCursorIndex } = useRowCursor<StablecoinData>({
     rows: rows.displayedRows,
-    virtualizer: rows.virtualizer as unknown as Virtualizer<HTMLElement, Element> | null,
     getRowId: (coin) => coin.id,
     onOpen: (coin) => router.push(buildStablecoinUrl(coin.id)),
     onToggleStar: (coin) => watchlist.toggle(coin.id),
@@ -201,7 +196,6 @@ export function StablecoinTable({
   return (
     <StablecoinTableView
       isLoading={isLoading}
-      isVirtualized={rows.isVirtualized}
       mobileSummary={columns.mobileSummary}
       needsHorizontalScroll={columns.needsHorizontalScroll}
       variant={toolbarVariant}
@@ -216,19 +210,15 @@ export function StablecoinTable({
       filterPanel={filterPanel}
       displayed={rows.displayed}
       displayedRows={rows.displayedRows}
-      overviewPageIndex={rows.overviewPageIndex}
-      overviewPageCount={rows.overviewPageCount}
-      overviewPageStart={rows.overviewPageStart}
-      overviewPageEnd={rows.overviewPageEnd}
-      onPreviousOverviewPage={rows.onPreviousOverviewPage}
-      onNextOverviewPage={rows.onNextOverviewPage}
+      pageIndex={rows.pageIndex}
+      pageCount={rows.pageCount}
+      pageStart={rows.pageStart}
+      pageEnd={rows.pageEnd}
+      onPreviousPage={rows.onPreviousPage}
+      onNextPage={rows.onNextPage}
       sort={{ sortKey, sortDirection, toggleSort, getAriaSortValue, showHeaderMethodologyHints }}
-      virtualItems={rows.virtualItems}
-      paddingTop={rows.paddingTop}
-      paddingBottom={rows.paddingBottom}
-      visibleColumnCount={columns.visibleColumnCount}
       sortedRankById={rows.sortedRankById}
-      densityConfig={rows.virtualDensityConfig}
+      densityConfig={rows.rowDensityConfig}
       logos={logos}
       pegScores={pegScores}
       dexLiquidity={dexLiquidity}
@@ -240,7 +230,6 @@ export function StablecoinTable({
       activateCursorAtIndex={activateCursorAtIndex}
       onNavigate={handleNavigate}
       onPrefetch={prefetch}
-      measureVirtualRow={rows.measureVirtualRow}
       searchQuery={searchQuery}
       activeFilters={activeFilters}
       data={data}

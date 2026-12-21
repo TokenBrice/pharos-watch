@@ -142,7 +142,7 @@ function YieldInstrumentRowBase({
         id={`yield-row-${row.id}`}
         rowIntent="interactive"
         data-yield-row-display={row.id}
-        data-yield-grade={grade ?? "NR"}
+        data-yield-grade={grade ?? ""}
         data-yield-safety-score={safetyScore ?? ""}
         data-yield-pys={row.pharosYieldScore ?? ""}
         data-yield-source-risk={sourceRiskScore ?? ""}
@@ -412,9 +412,6 @@ interface YieldInstrumentBoardProps {
   sortDirection: "asc" | "desc";
   onToggleSort: (key: YieldTableSortKey) => void;
   pagination?: TablePaginationProps;
-  rangeStart: number;
-  rangeEnd: number;
-  total: number;
   expandedId: string | null;
   highlightedRowId?: string | null;
   compareHas: (stablecoinId: string) => boolean;

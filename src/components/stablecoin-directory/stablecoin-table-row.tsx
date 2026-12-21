@@ -14,7 +14,6 @@ function StablecoinVirtualRowBase({
   onNavigate,
   isCursor = false,
   onCursorMouseEnter,
-  measureElement,
   ...row
 }: StablecoinVirtualRowProps) {
   const variant = row.variant ?? "default";
@@ -29,7 +28,6 @@ function StablecoinVirtualRowBase({
 
   return (
     <TableRow
-      ref={measureElement}
       className={cn(
         "group cursor-pointer data-[cursor=true]:bg-muted/40 data-[cursor=true]:shadow-[inset_3px_0_0_0_var(--brand-accent)]",
         model.riskClass,
@@ -37,7 +35,6 @@ function StablecoinVirtualRowBase({
         row.mobileSummary && (row.showPinnedControl ? "grid-cols-[auto_auto_minmax(0,1fr)_fit-content(50%)]" : "grid-cols-[auto_minmax(0,1fr)_fit-content(50%)] pl-3"),
         row.mobileSummary && (model.isCompactDensity ? "py-1" : "py-2"),
       )}
-      style={measureElement ? { height: row.densityConfig.rowHeight } : undefined}
       data-cursor={isCursor ? "true" : undefined}
       data-index={virtualIndex}
       rowIntent="interactive"

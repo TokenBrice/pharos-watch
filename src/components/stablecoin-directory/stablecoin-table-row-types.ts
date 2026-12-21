@@ -34,12 +34,11 @@ export interface StablecoinVirtualRowProps {
   onPrefetch: (coinId: string) => void;
   isCursor?: boolean;
   onCursorMouseEnter?: (index: number) => void;
-  measureElement?: (element: HTMLTableRowElement | null) => void;
   /** Load logo eagerly for above-fold / top-20 rows instead of redundant lazy loading. */
   eagerLogo?: boolean;
 }
 
 export type StablecoinTableRowCellProps = Omit<
   StablecoinVirtualRowProps,
-  "virtualIndex" | "isStriped" | "onNavigate" | "isCursor" | "onCursorMouseEnter" | "measureElement"
+  "virtualIndex" | "isStriped" | "onNavigate" | "isCursor" | "onCursorMouseEnter"
 >;

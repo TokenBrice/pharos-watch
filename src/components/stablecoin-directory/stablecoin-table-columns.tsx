@@ -17,8 +17,6 @@ export type StablecoinTableVisualVariant = "default" | "figmaOverview";
 export const STABLECOIN_FRAME_SHARED = {
   tableId: "stablecoin-overview",
   testId: "stablecoin-overview-table",
-  viewportClassName:
-    "max-h-[50vh] overscroll-y-auto px-0 pb-[calc(var(--mobile-utility-safe-offset,0px)+0.75rem)] pr-2 sm:max-h-[70vh] sm:pb-2 sm:pr-0",
   mobileScrollHint: "Swipe sideways for more columns. Risk cues stay visible in each row.",
   tableClassName: "min-w-[420px] table-fixed",
 } as const;
@@ -30,12 +28,10 @@ export const STABLECOIN_TABLE_REFRESH_QUERY_KEYS: readonly QueryKey[] = [
   FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidityTable.queryKey,
 ];
 
-export const OVERSCAN = 32;
 export const PINNED_COLUMN_MIN_WIDTH_PX = 56;
 export const OVERVIEW_PAGE_SIZE = 20;
-export const MOBILE_COLUMNS_MIN_ROW_HEIGHT_PX = 68;
+export const DIRECTORY_PAGE_SIZE = 50;
 export const OVERVIEW_ICON_SIZE_PX = 18;
-export const VIRTUAL_ROW_HEIGHT_ESTIMATE_PX: Record<TableDensity, number> = { compact: 52, spacious: 75 };
 export const OVERVIEW_ROW_HEIGHT_ESTIMATE_PX: Record<TableDensity, number> = { compact: 42, spacious: 56 };
 
 const TABLE_BASE_MIN_WIDTH_PX = 420;
