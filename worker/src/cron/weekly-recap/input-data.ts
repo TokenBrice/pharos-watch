@@ -395,7 +395,7 @@ function quarantineRetractedSignals(
 }
 
 function isOptionalArrayOf<T>(value: unknown, check: (entry: unknown) => entry is T): boolean {
-  return value == null || (Array.isArray(value) && value.every(check));
+  return value === undefined || (Array.isArray(value) && value.every(check));
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -501,13 +501,22 @@ function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputDat
     (entry): entry is Record<string, unknown> =>
       isSymbolRecord(entry) && isFiniteNum(entry.scoreDelta) && isFiniteNum(entry.mcapUsd),
   );
-  const dewsElevatedValid = value.dewsStress == null || (
+  const dewsValid = value.dewsStress == null || (
     isRecord(value.dewsStress)
+    && isOptionalArrayOf(value.dewsStress.bandChanges, isSymbolRecord)
     && isOptionalArrayOf(
       value.dewsStress.elevatedCoins,
       (entry): entry is Record<string, unknown> =>
         isSymbolRecord(entry) && isFiniteNum(entry.score) && isFiniteNum(entry.mcapUsd),
     )
+    // Candidate reconstruction reads elevatedCoins, bandChanges, and bandCounts
+    // when alertPlusMcapUsd + alertPlusSupplyCoverage are present; require real arrays.
+    && (value.dewsStress.alertPlusMcapUsd == null || value.dewsStress.alertPlusSupplyCoverage == null || (
+      isRecord(value.dewsStress.bandCounts)
+      && Array.isArray(value.dewsStress.elevatedCoins)
+      && Array.isArray(value.dewsStress.bandChanges)
+    ))
+    && PersistedCountSchema.safeParse(value.dewsStress.bandChangeCount).success
   );
   return psiValid
     && biggestValid
@@ -520,14 +529,12 @@ function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputDat
     && velocityValid
     && yieldsValid
     && liquidityValid
-    && dewsElevatedValid
+    && dewsValid
     && isOptionalArrayOf(value.editorialCandidates, isEditorialCandidateRecord)
     && isOptionalArrayOf(value.gradeTransitions, isRecord)
     && (value.dataQuality == null || isRecord(value.dataQuality))
     && nested(value.blacklistActivity, "topEvents", isRecord)
     && nested(value.mintBurnFlows, "topPressure", isSymbolRecord)
-    && nested(value.dewsStress, "bandChanges", isSymbolRecord)
-    && (!isRecord(value.dewsStress) || PersistedCountSchema.safeParse(value.dewsStress.bandChangeCount).success)
     && (value.editorialAudit == null || (isRecord(value.editorialAudit)
       && ["topCandidateIds", "usableCandidateIds", "suppressedCandidateIds", "momentumCandidateIds"]
         .every((key) => isStringArray((value.editorialAudit as Record<string, unknown>)[key]))

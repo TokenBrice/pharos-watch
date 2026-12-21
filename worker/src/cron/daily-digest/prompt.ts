@@ -359,7 +359,7 @@ export function buildUserPrompt(
       }
     }
     if (topPressure.length > 0) {
-      lines.push("  Top pressure shifts vs 30d baseline:");
+      lines.push("  Top pressure shifts vs recent baseline:");
       for (const pressure of topPressure) {
         const baselineLabel = pressure.baselineDataDays != null && Number.isFinite(pressure.baselineDataDays)
           ? `${Math.round(pressure.baselineDataDays)}d daily avg`

@@ -127,7 +127,7 @@ function addActiveDepegCandidates(
   data: DigestInputData,
   previousData: DigestInputData | null,
 ): void {
-  for (const depeg of data.topDepegs) {
+  for (const depeg of data.topDepegs ?? []) {
     const severityBps = depegSeverityBps(depeg);
     const marketImpactScore = depeg.impactScore ?? getDepegMarketImpactScore(severityBps, depeg.mcapUsd);
     const impactScore = getDepegEditorialImpactScore(severityBps, depeg.mcapUsd);
@@ -243,7 +243,7 @@ function addMintBurnCandidates(
       id: candidateId("mint-burn", ["flight-to-quality"]),
       kind: "mint-burn",
       title: "Flight-to-quality is active",
-      symbols: flows.topPressure.map((pressure) => pressure.symbol),
+      symbols: (flows.topPressure ?? []).map((pressure) => pressure.symbol),
       impactScore: (Math.abs(flows.flightToQuality.safeNetUsd) + Math.abs(flows.flightToQuality.riskyNetUsd)) / 1_000_000,
       novelty: "new",
       confidence: "high",
@@ -297,13 +297,16 @@ function addMintBurnCandidates(
     });
   }
 
-  for (const pressure of flows.topPressure) {
+  for (const pressure of flows.topPressure ?? []) {
     const impactScore = Math.min(
       MINT_BURN_PRESSURE_IMPACT_CAP,
       (Math.abs(pressure.net24hUsd) / 1_000_000) * (Math.abs(pressure.intensity) / 100) * 0.5,
     );
+    const baselineLabel = pressure.baselineDataDays != null && Number.isFinite(pressure.baselineDataDays)
+      ? `${Math.round(pressure.baselineDataDays)}d daily avg`
+      : "baseline daily avg";
     const paceFact = pressure.baselineMultiple != null && Number.isFinite(pressure.baselineMultiple)
-      ? `${round1(pressure.baselineMultiple)}x 30d flow pace`
+      ? `gross flow ${round1(pressure.baselineMultiple)}x ${baselineLabel}`
       : `intensity ${Math.round(pressure.intensity)}`;
     addCandidate(candidates, {
       id: candidateId("mint-burn", [pressure.stablecoinId ?? pressure.symbol, "pressure"]),
@@ -322,7 +325,7 @@ function addMintBurnCandidates(
         ...(isMaterialDigestGaugeShare(pressure.gaugeWeightShare)
           ? [`Bank Run Gauge ${round1(flows.gaugeScore)} [${flows.gaugeBand}]`] : []),
       ],
-      whyItMatters: "A large pressure shift against the 30-day baseline can flag changing holder behavior.",
+      whyItMatters: "A large flow shift against the recent baseline can flag changing holder behavior.",
     });
   }
 }
@@ -331,7 +334,7 @@ function addDewsCandidates(candidates: DigestEditorialCandidate[], data: DigestI
   const dews = data.dewsStress;
   if (!dews) return;
 
-  for (const change of dews.bandChanges) {
+  for (const change of dews.bandChanges ?? []) {
     const fromRank = BAND_RANK[change.from] ?? 0;
     const toRank = BAND_RANK[change.to] ?? 0;
     const worsened = toRank > fromRank;
@@ -368,7 +371,7 @@ function addDewsCandidates(candidates: DigestEditorialCandidate[], data: DigestI
       id: candidateId("dews", ["alert-plus-breadth"]),
       kind: "dews",
       title: "ALERT+ stress has material market cap",
-      symbols: dews.elevatedCoins.map((coin) => coin.symbol),
+      symbols: (dews.elevatedCoins ?? []).map((coin) => coin.symbol),
       // Breadth frames the market; it should not outrank a specific coin's
       // peg break. Same per-$1B basis as every other mcap-scaled candidate.
       impactScore: elevatedMcap / 1_000_000_000,
@@ -386,7 +389,7 @@ function addDewsCandidates(candidates: DigestEditorialCandidate[], data: DigestI
 }
 
 function yieldCorroboration(data: DigestInputData, target: CoinIdentity): string | undefined {
-  if (data.topDepegs.some((depeg) =>
+  if ((data.topDepegs ?? []).some((depeg) =>
     !depeg.suppressReason && sameCoin({ stablecoinId: depeg.stablecoinId, symbol: depeg.symbol }, target),
   )) {
     return "active depeg";
@@ -515,7 +518,7 @@ function liquidityCorroboration(
   const target: CoinIdentity = { stablecoinId: shift.stablecoinId, symbol: shift.symbol };
   const isDrop = shift.scoreDelta < 0 || (shift.tvlChangePct != null && shift.tvlChangePct < 0);
 
-  if (isDrop && data.topDepegs.some((depeg) =>
+  if (isDrop && (data.topDepegs ?? []).some((depeg) =>
     !depeg.suppressReason && sameCoin({ stablecoinId: depeg.stablecoinId, symbol: depeg.symbol }, target),
   )) {
     return "active depeg";
@@ -616,7 +619,7 @@ export function buildBlacklistActivityCandidate(
       id: candidateId("blacklist", ["last-24h"]),
       kind: "blacklist",
       title: "Blacklist activity changed",
-      symbols: activity.topEvents.map((event) => event.symbol),
+      symbols: (activity.topEvents ?? []).map((event) => event.symbol),
       impactScore: total / 1_000_000 + count,
       novelty: "new",
       confidence: confidenceForData(degradedSources, "blacklist"),
@@ -626,7 +629,7 @@ export function buildBlacklistActivityCandidate(
         unpricedEventCount > 0
           ? `at least ${formatCurrency(total)} affected, ${unpricedEventCount} with unknown amount`
           : `${formatCurrency(total)} affected`,
-        ...activity.topEvents.slice(0, 2).map((event) => `${event.symbol} ${event.type} on ${event.chain}: ${event.amountUsd == null ? "amount unknown" : formatCurrency(event.amountUsd)}`),
+        ...(activity.topEvents ?? []).slice(0, 2).map((event) => `${event.symbol} ${event.type} on ${event.chain}: ${event.amountUsd == null ? "amount unknown" : formatCurrency(event.amountUsd)}`),
       ],
       whyItMatters: "Issuer enforcement becomes market-relevant when value, issuer, or chain concentration changes.",
       ...(zeroValue ? { suppressReason: "zero-dollar blacklist activity, do not dramatize without a pattern change" } : {}),

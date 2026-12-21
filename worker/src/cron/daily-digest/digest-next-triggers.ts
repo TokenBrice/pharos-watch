@@ -426,6 +426,7 @@ function gaugeTrigger(score: number, candidateId?: string): DigestNextTrigger | 
     comparator = "lte";
     threshold = Math.max(-100, roundToStep(score - 10, 5, "down"));
     thresholdLabel = `${formatScore(threshold)} or lower`;
+    rationale = "Falling further inside CRISIS reflects intensifying net redemption pressure across scored issuers.";
   }
 
   return withDetail({

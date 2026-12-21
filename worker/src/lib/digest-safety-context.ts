@@ -205,9 +205,9 @@ export function extractAuthoredDigestSafetyCoins(rawInput: unknown): { ok: boole
 
   for (const coin of data.safetyScores?.mentionedCoins ?? []) bindOnce(coin);
   bindTransitionsNewestFirst(data.gradeTransitions);
-  bindTransitionsNewestFirst(data.weeklySignals?.topGradeTransitions);
   if (data.dailyDigests && data.dailyDigests.length > 0) {
-    // Walk daily digests newest-first so each cited coin binds its latest authored grade.
+    // Walk daily digests newest-first BEFORE topGradeTransitions so a newer
+    // daily rating always overrides an older top-7 market-cap transition.
     for (let i = data.dailyDigests.length - 1; i >= 0; i--) {
       const daily = data.dailyDigests[i]?.inputData;
       if (!daily) continue;
@@ -215,6 +215,7 @@ export function extractAuthoredDigestSafetyCoins(rawInput: unknown): { ok: boole
       bindTransitionsNewestFirst(daily.gradeTransitions);
     }
   }
+  bindTransitionsNewestFirst(data.weeklySignals?.topGradeTransitions);
   return { ok: true, coins };
 }
 
