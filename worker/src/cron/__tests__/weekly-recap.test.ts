@@ -36,6 +36,7 @@ vi.mock("../../lib/circuit-breaker", () => ({
 
 vi.mock("../../lib/twitter", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/twitter")>()),
+  postDigestLinkReply: vi.fn(),
   postDigestTweet: vi.fn(async () => ({ tweetId: "weekly-tweet", mediaAttached: true })),
 }));
 
@@ -115,7 +116,8 @@ const VALID_WEEKLY_EXTENDED = [
 
 const existingGeneratedAt = Math.floor(Date.UTC(2026, 2, 30, 12, 0, 0) / 1000);
 const delivered = { telegramDelivered: true, telegramDeliveryStatus: "ok" };
-const weeklySelect = "SELECT generated_at, digest_title, digest_text, digest_extended, digest_meta";
+const weeklyCount = { match: "SELECT COUNT(*) as cnt FROM daily_digest", rows: [{ cnt: 7 }] };
+const weeklySelect = "SELECT generated_at, digest_text, digest_title, digest_extended, digest_meta";
 
 function storedWeek(meta: Record<string, unknown> = {}, digest_title = "Weekly Calm", digest_text = "A stored weekly digest.") {
   const first = {
@@ -257,6 +259,7 @@ function makeTables(overrides: Partial<{
   styleGateModes: { daily: "shadow" | "enforce"; weekly: "shadow" | "enforce" };
 }> = {}): MockTableConfig[] {
   return [
+    weeklyCount,
     { match: "pharos:weekly-blacklist-coverage", rows: [] },
     { match: "FROM blacklist_events", rows: [] },
     ...(["daily", "weekly"] as const).map((kind): MockTableConfig => ({
@@ -625,9 +628,10 @@ describe("generateWeeklyRecap", () => {
       scheduledAtSec: mondaySlotSec,
     });
     const insert = digestInsert(db);
-    const currentStart = mondaySlotSec - 7 * 86_400;
+    const midnight = Date.parse("2026-03-30T00:00:00Z") / 1000;
+    const currentStart = midnight - 7 * 86_400;
     expect(db.getHistory().filter(({ sql }) => sql.includes("FROM blacklist_events")).map(({ binds }) => binds)).toEqual([
-      [currentStart, mondaySlotSec], [currentStart - 7 * 86_400, currentStart],
+      [currentStart, midnight], [currentStart - 7 * 86_400, currentStart],
     ]);
     expect(JSON.parse(String(insert?.binds[3])).gradeTransitionPeriods).toEqual({
       current: { start: Date.parse("2026-03-23T00:00:00Z") / 1000, end: Date.parse("2026-03-30T00:00:00Z") / 1000 },
@@ -824,7 +828,7 @@ describe("generateWeeklyRecap", () => {
     const result = await runWeeklyRecap(db);
 
     expect(result.status).toBe("degraded");
-    expect(result.metadata).toContain("telegram: failed:");
+    expect(result.metadata).toContain("telegram: queued: pending");
     expect(JSON.parse(String(result.metadata))).toMatchObject({
       reason: "channel-not-delivered",
       channels: { telegram: { disposition: "retryable" } },
@@ -899,17 +903,11 @@ describe("generateWeeklyRecap", () => {
     expect(resolveDigestSafetyMap).not.toHaveBeenCalled();
   });
 
-  it("refuses a legacy weekly Telegram resend when the outbox evidence is missing", async () => {
-    const db = mockD1([
-      storedCopy({ telegramDelivered: false }),
-      { match: "SELECT state FROM telegram_digest_outbox", rows: [], first: null },
-    ]);
-    const result = await runWeeklyRecap(db);
-    expect(result.status).toBe("degraded");
-    expect(JSON.parse(String(result.metadata)).channels.telegram).toEqual({
-      status: "outbox-execution_unknown", disposition: "terminal-unsent",
-    });
-    expectNoTelegramEdition();
+  it("recovers weekly Telegram when no outbox was written", async () => {
+    const result = await runWeeklyRecap(mockD1([weeklyCount, storedCopy({ telegramDelivered: false }), { match: "SELECT state FROM telegram_digest_outbox", rows: [] }]));
+    expect(result.status).toBeUndefined();
+    expect(enqueueTelegramDigestEdition).toHaveBeenCalledOnce();
+    expect(fetchWithRetry).not.toHaveBeenCalled();
   });
 
   it("repairs non-JSON weekly output with a corrective retry", async () => {

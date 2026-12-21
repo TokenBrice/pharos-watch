@@ -1,4 +1,10 @@
-import type { DigestEventPeriod, DigestForwardLookOutcome, DigestInputData, DigestSafetyContext } from "@shared/types/digest";
+import type {
+  DigestEditorialCandidateArtifactRisk,
+  DigestEventPeriod,
+  DigestForwardLookOutcome,
+  DigestInputData,
+  DigestSafetyContext,
+} from "@shared/types/digest";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
 import type { WeeklyBlacklistObservation } from "./blacklist";
 
@@ -44,6 +50,10 @@ export interface WeeklyRiskLeaderboardSignal {
   /** Signal predates this week's window — a standing condition, not fresh news. */
   carriedOver?: boolean;
   suppressReason?: string;
+  /** The daily candidate's artifact-risk tier; higher tiers rank below cleaner signals. */
+  artifactRisk?: DigestEditorialCandidateArtifactRisk;
+  /** Yield/liquidity only: an independent signal family named the same coin. */
+  corroborated?: boolean;
 }
 
 export interface WeeklyDepegObservationBound {
@@ -80,6 +90,8 @@ export interface WeeklyInputData {
   degradedSources?: string[];
   /** Current-window degradation only; the prompt's "this week" claims use these. */
   degradedSourcesThisWeek?: string[];
+  /** The subset of `degradedSourcesThisWeek` the publication watchdog treats as regime-critical. */
+  criticalDegradedSourcesThisWeek?: string[];
   dailyDigests: { date: string; title: string; text: string; inputData: DigestInputData }[];
   psiRange: {
     min: number;
@@ -107,7 +119,7 @@ export interface WeeklyInputData {
   weeklySignals: {
     riskLeaderboard: WeeklyRiskLeaderboardSignal[];
     topDepegSignals: WeeklyDepegSignal[];
-    topSupplySignals: { symbol: string; label: string; amountUsd: number }[];
+    topSupplySignals: { stablecoinId?: string; symbol: string; label: string; amountUsd: number }[];
     topDewsChanges: { symbol: string; from: string; to: string; score: number; mcapUsd: number | null; driver: string }[];
     /** Null unless every daily edition proves a complete full ALERT+ supply census. */
     maxAlertPlusMcapUsd: number | null;
@@ -120,6 +132,7 @@ export interface WeeklyInputData {
       recordedAt: number;
       model: SafetyScorePublicationIdentity["model"];
       safetyScoreIdentity: SafetyScorePublicationIdentity;
+      stablecoinId?: string;
       symbol: string;
       fromGrade: string;
       toGrade: string;

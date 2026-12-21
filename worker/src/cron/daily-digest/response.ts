@@ -4,7 +4,6 @@ import { DigestResponseSchema } from "../../lib/schemas";
 import { validateDigestLeadRequirements, type DigestLeadRequirement } from "./lead-requirements";
 import {
   findRepeatedStructuralNgrams,
-  hasForwardLook,
   leadFamily,
   openingFingerprint,
   type LeadFamily,
@@ -13,6 +12,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { getMetaString, normalizeStringArray } from "./digest-intelligence-utils";
 import { findDigestSafetyClaimMarkers } from "../../lib/digest-safety-context";
 import { findQuarantinedDigestSignalClaims } from "@shared/lib/digest-signal-quarantine";
+import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DigestInputData } from "@shared/types/digest";
 import {
   EDITORIAL_STYLE_HASH,
@@ -32,6 +32,41 @@ const OPENING_FINGERPRINT_WINDOW = 7;
 const STRUCTURAL_REPETITION_WINDOW = 7;
 /** Every key the meta readers probe (`weekStart`, `coins`, `leadSignalId`, ...) stays visible. */
 const DigestMetaRecordSchema = z.record(z.string(), z.unknown());
+
+const IGNORED_DOMAIN_ACRONYMS = new Set([
+  "PSI", "DEWS", "ALERT", "WATCH", "WARNING", "DANGER", "CALM", "BEDROCK",
+  "STEADY", "TREMOR", "FRACTURE", "CRISIS", "MELTDOWN",
+  "UTC", "APY", "TVL", "DEX", "USD", "EUR", "FX", "ATH", "NAV", "BPS",
+  "FTQ", "NR", "V8", "V9",
+]);
+
+const TRACKED_SYMBOLS_UPPER = new Set(
+  (WORKER_TRACKED_STABLECOINS ?? []).map((coin) => coin.symbol.toUpperCase()),
+);
+
+const MIXED_CASE_TICKER_RE = /^(?:[a-z]{1,4}(?:USD|EUR|BTC|ETH)[A-Za-z0-9]*|(?:USD|EUR)[a-z][A-Za-z0-9]*)$/;
+
+function isRecognizedSymbolToken(word: string): boolean {
+  if (!word || word === word.toLowerCase()) return false;
+  if (/^[A-Z][a-z]+$/.test(word)) return false;
+  const upper = word.toUpperCase();
+  if (IGNORED_DOMAIN_ACRONYMS.has(upper)) return false;
+  if (TRACKED_SYMBOLS_UPPER.has(upper)) return true;
+  if (word.length === 1 && (word === "U" || word === "M")) return true;
+  if (/^[A-Z][A-Z0-9]{1,11}$/.test(word)) return true;
+  return MIXED_CASE_TICKER_RE.test(word);
+}
+
+function extractSymbolTokens(text: string): string[] {
+  const symbols: string[] = [];
+  for (const match of text.matchAll(/\b[A-Za-z][A-Za-z0-9]{0,15}\b/g)) {
+    const word = match[0];
+    if (isRecognizedSymbolToken(word)) {
+      symbols.push(word.toUpperCase());
+    }
+  }
+  return [...new Set(symbols)];
+}
 
 export interface ParsedDigestResponse {
   digestTitle: string;
@@ -118,7 +153,13 @@ function stripForbiddenDashes(value: string): string {
 function stripRepeatedTitlePrefix(title: string, text: string): string {
   if (!title) return text;
   if (!text.toLowerCase().startsWith(title.toLowerCase())) return text;
-  return text.slice(title.length).replace(/^[\s\n:,\-.]+/, "").trim();
+  const remainder = text.slice(title.length);
+  // Never slice through a decimal or alphanumeric continuation (e.g. "A7A5 tops $1" vs "A7A5 tops $1.01").
+  if (remainder.length > 0 && /^(?:[A-Za-z0-9%$]|\.\d)/.test(remainder)) {
+    return text;
+  }
+  const stripped = remainder.replace(/^[\s\n:;,.-]+/, "").trim();
+  return stripped || text;
 }
 
 export const ALLOWED_LEADS = [
@@ -167,8 +208,6 @@ export const ALLOWED_TONES = [
   "other",
 ] as const;
 
-
-
 function normalizeToken(value: unknown, allowed: readonly string[]): string | undefined {
   if (typeof value !== "string") return undefined;
   const normalized = value.trim().toLowerCase().replace(/[_\s]+/g, "-");
@@ -176,11 +215,13 @@ function normalizeToken(value: unknown, allowed: readonly string[]): string | un
   return allowed.includes(normalized) ? normalized : "other";
 }
 
-
 function normalizeCoins(value: unknown): string[] | undefined {
   const cleaned = normalizeStringArray(value, 4)
     ?.map((coin) => coin.toUpperCase().replace(/^\$/, ""))
-    .filter((coin) => /^[A-Z0-9]{2,16}$/.test(coin));
+    .filter((coin) =>
+      /^[A-Z0-9]{2,16}$/.test(coin)
+      || (coin.length === 1 && (TRACKED_SYMBOLS_UPPER.has(coin) || coin === "U" || coin === "M")),
+    );
   return cleaned && cleaned.length > 0 ? [...new Set(cleaned)] : undefined;
 }
 
@@ -202,7 +243,7 @@ function normalizeParsedMeta(meta: Record<string, unknown> | null): Record<strin
   return Object.keys(out).length > 0 ? out : null;
 }
 
-function extractDigestJson(rawText: string): unknown {
+export function extractDigestJson(rawText: string): unknown {
   const jsonText = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
 
   try {
@@ -338,6 +379,16 @@ function weeklyPeriodFromMeta(meta: Record<string, unknown> | null): { startAt: 
 const INTERNAL_REGISTER_WORD = /\b(?:TENSION|WATCHFUL)\b/u;
 const REGIME_BAND_PHRASE = /\b[Rr]egime:? (?:(?:is|was|at|of|in) )?(?:CRISIS|CALM)\b/u;
 
+const EDITORIAL_CLUTTER_TELLS: readonly { pattern: RegExp; label: string }[] = [
+  { pattern: /\btomorrow['\u2019]s (?:lead|story|edition|digest)\b/iu, label: "newsroom self-reference" },
+  { pattern: /\bnext (?:lead candidate|edition|digest)\b/iu, label: "newsroom self-reference" },
+  { pattern: /\bno contribution data assigns\b/iu, label: "defensive disclaimer" },
+  { pattern: /\bdoes not establish (?:withdrawals|redemptions|capital flight|outflows)\b/iu, label: "defensive disclaimer" },
+  { pattern: /\bdoes not establish investor (?:withdrawals|redemptions|capital flight|outflows)\b/iu, label: "defensive disclaimer" },
+  { pattern: /\brecords? net token (?:growth|change|supply),? not (?:holders|withdrawals|capital)\b/iu, label: "defensive disclaimer" },
+  { pattern: /\bintensity (?:of )?-?\d{2,3}\b/iu, label: "untranslated intensity jargon" },
+];
+
 export function validateDigestModelOutput(
   parsed: ParsedDigestResponse,
   profile: DigestValidationProfile,
@@ -348,8 +399,8 @@ export function validateDigestModelOutput(
   const wordCount = countWords(parsed.digestExtended);
   const combinedLength = `${parsed.digestTitle}\n\n${parsed.digestText}`.length;
   const isDaily = profile.kind === "daily";
-  const minWords = isDaily ? 150 : 250;
-  const maxWords = isDaily ? 280 : 400;
+  const minWords = isDaily ? 120 : 250;
+  const maxWords = isDaily ? 180 : 400;
   const minParagraphs = isDaily ? 3 : 4;
   const maxParagraphs = isDaily ? 4 : 6;
   const parsedMeta = parsed.digestMeta ? DigestMetaRecordSchema.parse(JSON.parse(parsed.digestMeta) as unknown) : null;
@@ -420,6 +471,18 @@ export function validateDigestModelOutput(
       message: `Copy calls the market state a regime ("${regimePhrase[0]}"); name PSI's published band instead.`,
     });
   }
+  const normalizedPublicCopy = publicCopy.replace(/\s+/g, " ");
+  for (const tell of EDITORIAL_CLUTTER_TELLS) {
+    const match = tell.pattern.exec(normalizedPublicCopy);
+    if (match) {
+      issues.push({
+        code: "defensive-disclaimer",
+        severity: "soft",
+        excerpt: match[0],
+        message: `Copy includes ${tell.label} ("${match[0]}"); omit unsupported claims instead of appending boilerplate.`,
+      });
+    }
+  }
   if (profile.kind === "weekly") {
     const copy = `${parsed.digestTitle}\n${parsed.digestText}\n${parsed.digestExtended}`;
     const weeklyPeriod = weeklyPeriodFromMeta(parsedMeta);
@@ -451,15 +514,6 @@ export function validateDigestModelOutput(
       code: "extended-word-count",
       severity: wordCount < Math.floor(minWords * 0.65) || wordCount > Math.ceil(maxWords * 1.35) ? "hard" : "soft",
       message: `Extended digest has ${wordCount} words; expected ${minWords}-${maxWords}.`,
-    });
-  }
-
-
-  if (!hasForwardLook(`${parsed.digestText}\n${parsed.digestExtended}`)) {
-    issues.push({
-      code: "missing-forward-look",
-      severity: "soft",
-      message: "Digest lacks a forward-look cue (watch for…, if X happens…, next trigger…).",
     });
   }
 
@@ -585,17 +639,6 @@ export function validateDigestModelOutput(
   } else if (tone && recentThree.some((entry) => getMetaString(entry.meta, "tone") === tone)) {
     issues.push({ code: "repeated-tone", severity: "soft", message: `Tone repeats recent tone '${tone}'.` });
   }
-  const recentFive = recent.slice(0, 5);
-  if (tone) {
-    const sameToneCount = recentFive.filter((entry) => getMetaString(entry.meta, "tone") === tone).length;
-    if (sameToneCount >= 3) {
-      issues.push({
-        code: "tone-cluster",
-        severity: "soft",
-        message: `Tone '${tone}' appeared ${sameToneCount} times in last 5 digests; pick a different register.`,
-      });
-    }
-  }
   if (coins.length > 0) {
     const recentCoins = new Set(recentThree.flatMap((entry) => getMetaCoins(entry.meta)));
     if (coins.some((coin) => recentCoins.has(coin))) {
@@ -620,13 +663,11 @@ export function validateDigestModelOutput(
     issues.push(...lintPriceBpsConsistency(fullCopy, profile.depegFacts));
   }
   if (profile.prevDepegFacts) {
-    issues.push(...lintMovementClaims(fullCopy, profile.prevDepegFacts));
+    issues.push(...lintMovementClaims(fullCopy, profile.prevDepegFacts, profile.depegFacts));
   }
 
   return issues;
 }
-
-const LINT_PRICE_BPS_TOLERANCE = 150;
 
 function sentenceMentionsSymbol(sentence: string, symbol: string): boolean {
   return sentence
@@ -679,10 +720,11 @@ function lintPriceBpsConsistency(
       return /\b(?:at|price|price is|price of|price was|quote|quote reads|quote is|quote was)$/i.test(normalizedBefore);
     });
     const fact = namedFacts.length === 1 ? namedFacts[0] : undefined;
-    // A second ticker may have no depeg fact at all. Do not silently assign its
-    // numbers to the only available fact; uncertain acronyms are advisory too.
-    const otherTicker = [...sentence.matchAll(/\b[A-Z][A-Z0-9]{1,11}\b/g)]
-      .some((match) => match[0] !== fact?.symbol.toUpperCase() && !["USD", "BPS"].includes(match[0]));
+    // A second coin ticker (including mixed-case registry symbols like apxUSD,
+    // pmUSD, USDe, USDf, reUSD, dEURO) makes binding ambiguous; domain acronyms
+    // (PSI, DEWS, BEDROCK, UTC, APY, TVL, etc.) do not.
+    const otherTicker = extractSymbolTokens(sentence)
+      .some((symbol) => symbol !== fact?.symbol.toUpperCase());
     const bpsMatch = bpsMatches[0];
     const afterBps = sentence.slice(bpsMatch.end).trimStart().replace(/\s+/g, " ");
     const boundDeviation = /^(below|above|under|over|off) (?:its |the )?peg\b/i.exec(afterBps);
@@ -710,19 +752,22 @@ function lintPriceBpsConsistency(
     const statedSign = direction === "above" || direction === "over" ? 1 : direction === "below" || direction === "under" ? -1 : null;
     const decimals = priceMatches[0].value.split(".")[1]?.length ?? 0;
     const priceRoundingBps = (0.5 * 10 ** -decimals / pegReference) * 10_000;
+    const bpsRoundingTol = Math.max(5, Math.abs(fact.currentBps) * 0.02);
+    const priceRoundingTol = priceRoundingBps + 1;
+    const crossFieldTol = priceRoundingBps + bpsRoundingTol;
     if (statedSign != null && quotedBps > 0 &&
-      (fact.currentBps * statedSign < 0 || signedImpliedBps * statedSign < -priceRoundingBps)) {
+      (fact.currentBps * statedSign < 0 || signedImpliedBps * statedSign < -(priceRoundingBps + 0.5))) {
       issues.push({
         code: "price-bps-direction-mismatch",
         severity: "hard",
         message: `${fact.symbol}: ${direction} peg contradicts the signed current deviation (${fact.currentBps} bps) or quoted price.`,
       });
     }
-    // Compare both claims with the observation, not just with each other: a
-    // self-consistent but invented price/deviation pair is still false.
+    // Compare both claims with the observation using quote-precision rounding
+    // tolerance rather than a loose fixed ±150 bps margin.
     const quotedPriceDeltaBps = Math.abs(quotedPrice - fact.currentPriceUsd) / pegReference * 10_000;
-    if (Math.abs(quotedBps - Math.abs(fact.currentBps)) > LINT_PRICE_BPS_TOLERANCE ||
-      quotedPriceDeltaBps > Math.max(LINT_PRICE_BPS_TOLERANCE, priceRoundingBps)) {
+    if (Math.abs(quotedBps - Math.abs(fact.currentBps)) > bpsRoundingTol ||
+      quotedPriceDeltaBps > priceRoundingTol) {
       issues.push({
         code: "price-bps-observation-mismatch",
         severity: "hard",
@@ -730,7 +775,7 @@ function lintPriceBpsConsistency(
       });
     }
     // Honest quoted-price rounding cannot establish a cross-field contradiction.
-    if (Math.abs(impliedBps - quotedBps) > Math.max(LINT_PRICE_BPS_TOLERANCE, priceRoundingBps)) {
+    if (Math.abs(impliedBps - quotedBps) > crossFieldTol) {
       issues.push({
         code: "price-bps-mismatch",
         severity: "hard",
@@ -741,39 +786,94 @@ function lintPriceBpsConsistency(
   return issues;
 }
 
+function withinMovementTolerance(claimed: number, observed: number): boolean {
+  const absObserved = Math.abs(observed);
+  return Math.abs(claimed - absObserved) <= Math.max(10, absObserved * 0.05);
+}
+
+const MOVEMENT_VERB_RE = /\b(narrowed|widened|worsened|improved|tightened)\b/gi;
+const MOVEMENT_FROM_RE = /\b(?:from|against)\s+([0-9][\d,]*)/i;
+const MOVEMENT_TO_RE = /^\s+to\s+([0-9][\d,]*)\s*(bps|basis points)\b/i;
+const BPS_UNIT_PREFIX_RE = /^\s*(bps|basis points)\b/i;
+const BPS_UNIT_ANY_RE = /\b(?:bps|basis points)\b/i;
+
 /**
- * Movement-claim lint: "narrowed/widened from N bps" must trace to a number
- * that actually existed in the previous edition's depeg facts *for the coin
- * the sentence names* (the Jul 16 edition invented "narrowed from 3,650
- * yesterday" when both days read 3,159). Pooling every coin's history would
- * let a second coin's number launder the claim, so a sentence that does not
- * resolve to exactly one coin with previous facts fails closed.
+ * Movement-claim lint: "narrowed/widened from N bps [to M bps]" must trace to
+ * previous-edition (and when available, current-edition) depeg facts for the
+ * single coin the sentence names, matching both endpoints and direction within
+ * relative tolerance max(10, 5%).
  */
 function lintMovementClaims(
   copy: string,
   prevFacts: readonly DigestDepegFact[],
+  currentFacts?: readonly DigestDepegFact[],
 ): DigestValidationIssue[] {
   const issues: DigestValidationIssue[] = [];
-  for (const sentence of copy.split(/(?<=[.!?])\s+/)) {
-    for (const match of sentence.matchAll(/\b(?:narrowed|widened|worsened|improved|tightened)\b[^.!?]{0,60}?\bfrom\s+([0-9][\d,]*)\s*(?:bps|basis points)/gi)) {
-      const claimedOrigin = Number(match[1].replaceAll(",", ""));
+  for (const sentence of copy.split(/(?<=[.!?])\s+|\n+/)) {
+    for (const verbMatch of sentence.matchAll(MOVEMENT_VERB_RE)) {
+      const verb = verbMatch[1].toLowerCase();
+      const tail = sentence.slice((verbMatch.index ?? 0) + verbMatch[0].length);
+      const fromMatch = MOVEMENT_FROM_RE.exec(tail);
+      if (!fromMatch || fromMatch.index > 80) continue;
+      const gap = tail.slice(0, fromMatch.index);
+      // Allow decimal points inside the gap (e.g. "$0.96"), but stop at sentence boundaries.
+      if (/[!?\n]|\.(?!\d)/.test(gap)) continue;
+      const afterOrigin = tail.slice(fromMatch.index + fromMatch[0].length);
+      // Skip currency/percent values such as "$10M" or "15%".
+      if (/^\s*[%$]|^[MBK]\b/i.test(afterOrigin)) continue;
+      const originBps = BPS_UNIT_PREFIX_RE.exec(afterOrigin);
+      const afterOriginUnit = originBps ? afterOrigin.slice(originBps[0].length) : afterOrigin;
+      const toMatch = MOVEMENT_TO_RE.exec(afterOriginUnit);
+      // Require bps / basis points somewhere in the movement clause so non-bps
+      // claims ("widened from 10 to 20 percent") are ignored.
+      if (!originBps && !toMatch && !BPS_UNIT_ANY_RE.test(gap)) continue;
+      const claimedOrigin = Number(fromMatch[1].replaceAll(",", ""));
+      const claimedDest = toMatch ? Number(toMatch[1].replaceAll(",", "")) : null;
       if (!Number.isFinite(claimedOrigin)) continue;
-      const namedFacts = prevFacts.filter((fact) => sentenceMentionsSymbol(sentence, fact.symbol));
-      const namedSymbols = new Set(namedFacts.map((fact) => fact.symbol.toUpperCase()));
-      const supported = namedSymbols.size === 1 && namedFacts
+      if (claimedDest != null && !Number.isFinite(claimedDest)) continue;
+
+      const isWidening = verb === "widened" || verb === "worsened";
+      const namedPrevFacts = prevFacts.filter((fact) => sentenceMentionsSymbol(sentence, fact.symbol));
+      const namedSymbols = new Set(namedPrevFacts.map((fact) => fact.symbol.toUpperCase()));
+      const prevValues = namedPrevFacts
         .map((fact) => fact.currentBps)
-        .filter((value): value is number => typeof value === "number" && Number.isFinite(value))
-        .some((value) => Math.abs(Math.abs(value) - claimedOrigin) <= LINT_PRICE_BPS_TOLERANCE);
-      if (!supported) {
+        .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+      const matchingPrev = namedSymbols.size === 1
+        ? prevValues.find((value) => withinMovementTolerance(claimedOrigin, value))
+        : undefined;
+
+      let directionAndDestOk = true;
+      if (claimedDest != null) {
+        if (isWidening ? claimedDest <= claimedOrigin : claimedDest >= claimedOrigin) {
+          directionAndDestOk = false;
+        }
+      }
+
+      if (matchingPrev != null && currentFacts && currentFacts.length > 0) {
+        const coinSymbol = [...namedSymbols][0];
+        const currValues = currentFacts
+          .filter((fact) => fact.symbol.toUpperCase() === coinSymbol)
+          .map((fact) => fact.currentBps)
+          .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+        if (currValues.length > 0) {
+          const validPair = currValues.some((currVal) => {
+            const directionMatches = isWidening
+              ? Math.abs(currVal) > Math.abs(matchingPrev)
+              : Math.abs(currVal) < Math.abs(matchingPrev);
+            const destMatches = claimedDest == null || withinMovementTolerance(claimedDest, currVal);
+            return directionMatches && destMatches;
+          });
+          if (!validPair) directionAndDestOk = false;
+        }
+      }
+
+      if (matchingPrev == null || !directionAndDestOk) {
         issues.push({
           code: "unverifiable-movement-claim",
-          // This is a factual provenance failure, not a style defect. A hard
-          // issue spends one corrective retry rather than publishing an armed
-          // threshold as though it were yesterday's observation.
           severity: "hard",
           message: namedSymbols.size === 1
-            ? `Copy claims ${[...namedSymbols][0]} movement "from ${claimedOrigin} bps" but no previous-edition depeg fact for that coin is near that value.`
-            : `Copy claims movement "from ${claimedOrigin} bps" without naming exactly one coin carrying previous-edition depeg facts.`,
+            ? `Copy claims ${[...namedSymbols][0]} ${verb} from ${claimedOrigin}${claimedDest != null ? ` to ${claimedDest}` : ""} bps, contradicting observed prior/current depeg facts.`
+            : `Copy claims movement "${verb} from ${claimedOrigin} bps" without naming exactly one coin carrying previous-edition depeg facts.`,
         });
       }
     }
@@ -785,7 +885,7 @@ const DURATION_TITLE_PATTERN =
   /\b(?:day|hour|week|month|morning)s?\b/i;
 
 function titleSymbols(title: string): string[] {
-  return [...title.matchAll(/\b[A-Z][A-Z0-9]{1,9}\b/g)].map((match) => match[0]);
+  return extractSymbolTokens(title);
 }
 
 export function hasBlockingDigestQualityIssues(issues: readonly DigestValidationIssue[]): boolean {

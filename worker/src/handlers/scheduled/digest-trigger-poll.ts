@@ -24,7 +24,8 @@ import { drainTelegramDigestOutbox } from "../../telegram/outbox/digest-outbox";
 import { getCache, setCache } from "../../lib/db-cache";
 import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 import { DIGEST_FORCE_RUN_CACHE_KEY } from "../../api/admin-actions";
-import { resolveDigestSafetyMap } from "../../lib/digest-safety-map";
+import { DIGEST_DELIVERY_MAX_AGE_SEC } from "../../lib/digest-safety-context";
+import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { formatIsoDate } from "@shared/lib/format";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import {
@@ -46,7 +47,7 @@ import {
   NON_BLOCKED_DIGEST_SQL_FILTER,
   NON_INTERNAL_DIGEST_SQL_FILTER,
 } from "../../lib/digest-sql-filters";
-import { readTwitterDigestDeliveryStatus, weeklyTwitterMarkerKey } from "../../lib/twitter-digest-ledger";
+import { dailyTwitterMarkerKey, readRetryableTwitterKeys, weeklyTwitterMarkerKey } from "../../lib/twitter-digest-ledger";
 import { runWeeklyRecapForRuntime } from "./weekly-recap-invocation";
 import { SCHEDULED_SLOT_PLANS } from "@shared/lib/scheduled-runner-registry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
@@ -105,16 +106,16 @@ async function runTelegramDigestOutboxDrain(runtime: ScheduledRuntimeContext): P
     const currentAttemptFailures = summary.pending
       + summary.executionUnknown
       + summary.failedPermanent;
-    const unresolved = currentAttemptFailures
-      + summary.retainedExecutionUnknown
-      + summary.retainedFailedPermanent;
+    const unresolved = currentAttemptFailures > 0
+      || (summary.retainedExecutionUnknown != null && summary.retainedExecutionUnknown > 0)
+      || (summary.retainedFailedPermanent != null && summary.retainedFailedPermanent > 0);
     await recordBudgetSurfaceTelemetry(runtime.db, {
       surface: TELEGRAM_DIGEST_OUTBOX_DRAIN_SURFACE,
       durationMs: Date.now() - startedMs,
       dueCount: summary.due,
       processedCount: summary.sent,
-      outcome: unresolved > 0 ? "degraded" : "ok",
-      error: unresolved > 0
+      outcome: unresolved ? "degraded" : "ok",
+      error: unresolved
         ? `${summary.pending} retryable, ${summary.retainedExecutionUnknown} ambiguous, ${summary.retainedFailedPermanent} permanent`
         : null,
       metadata: { ...summary },
@@ -279,27 +280,35 @@ function boundedErrorMessage(value: string): string {
   return value.slice(0, 500);
 }
 
-function classifyFailure(errorMessage: string): "permanent" | "transient" {
-  const normalized = errorMessage.toLowerCase();
-  if (/\b(?:5\d\d|5xx|429|d1|database|network|timeout|timed out|overload|rate[- ]limit|rate-limited|circuit open|unavailable|fetch failed)\b/u.test(normalized)) {
-    return "transient";
+const DigestFailureMetadata = z.object({
+  reason: z.string().optional(),
+  channels: z.record(z.string(), z.object({ status: z.string().optional(), disposition: z.string().optional() })).optional(),
+});
+
+function classifyFailure(metadata?: string, thrown?: unknown): "permanent" | "queued" | "transient" {
+  if (thrown) {
+    // Only actual thrown errors lack structured cron metadata. Never match
+    // diagnostics, excerpts, numbers, or a sibling provider inside JSON.
+    return /\b(?:validation|invalid|unauthorized|forbidden|authentication|permission denied|api key|bad request|40[013])\b/i.test(toErrorMessage(thrown))
+      ? "permanent" : "transient";
   }
-  if (/\b(?:validation|invalid|quality[- ]gate|unauthorized|forbidden|authorization|authentication|auth|permission denied|api key|bad request|4\d\d)\b/u.test(normalized)) {
+  const parsed = parseJsonObjectWithSchema(metadata, DigestFailureMetadata);
+  const reason = parsed?.reason ?? "";
+  const channels = Object.values(parsed?.channels ?? {});
+  if (["blocking-quality-issues", "quality-gate", "anthropic-refusal", "unbound-safety-copy", "execution_unknown",
+    "failed_permanent", "missing-api-key"].includes(reason)
+    || channels.some(({ disposition, status }) => disposition === "terminal-unsent"
+      || status?.includes("execution_unknown") || status?.includes("failed_permanent") || status === "skipped: quality-gate")) {
     return "permanent";
   }
+  const queued = (value: string) => value.startsWith("queued:") || value === "outbox-pending" || value === "outbox-sending";
+  if (queued(reason) || channels.some(({ status }) => queued(status ?? ""))) return "queued";
   return "transient";
 }
 
 function resultFailureMessage(result: CronResult | null, job: string): string {
-  if (typeof result?.metadata === "string" && result.metadata.length > 0) {
-    return result.metadata;
-  }
-  return `${job} returned status ${result?.status ?? "unknown"}`;
-}
-
-function isFailureResult(result: CronResult | null): boolean {
-  if (result?.status === "degraded" || result?.status === "error") return true;
-  return typeof result?.metadata === "string" && result.metadata.startsWith("skipped:");
+  return parseJsonObjectWithSchema(result?.metadata, DigestFailureMetadata)?.reason
+    ?? (result?.metadata || `${job} returned status ${result?.status ?? "unknown"}`);
 }
 
 /**
@@ -317,8 +326,6 @@ async function runDailyDigestWithResume(
   reportProgress?: CronProgressReporter,
 ): Promise<CronResult> {
   const { generateDailyDigest, resumeDailyDigestDelivery } = await import("../../cron/daily-digest");
-  const nowSec = Math.floor(Date.now() / 1000);
-  const resolution = await resolveDigestSafetyMap(formatIsoDate(nowSec), nowSec, signal);
   const twitterCreds = buildTwitterCreds(runtime.env);
   const telegramCreds = buildTelegramCreds(runtime.env);
   const credentialDiagnostics = {
@@ -329,16 +336,19 @@ async function runDailyDigestWithResume(
     runtime.db,
     twitterCreds,
     telegramCreds,
-    resolution,
+    null,
     signal,
     reportProgress,
     credentialDiagnostics,
   );
   if (resumed.kind === "resumed") {
     return {
-      itemCount: 1,
+      itemCount: resumed.alreadyDelivered ? 0 : 1,
       ...(resumed.deliveryComplete ? {} : { status: "degraded" as const }),
-      metadata: `resumed delivery, tweet: ${resumed.tweetStatus}, telegram: ${resumed.telegramStatus}`,
+      metadata: JSON.stringify({
+        reason: resumed.deliveryComplete ? "delivery-completed" : "delivery-not-completed",
+        channels: resumed.channels, degradedReasons: resumed.degradedReasons,
+      }),
     };
   }
   return generateDailyDigest(
@@ -367,7 +377,7 @@ async function hasWeeklyEdition(db: D1Database, dayStart: number): Promise<boole
           AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
         LIMIT 1`,
     )
-    .bind(dayStart, dayStart + 86_400)
+    .bind(dayStart, dayStart + DAY_SECONDS)
     .first<{ present: number }>();
   return existing != null;
 }
@@ -387,18 +397,24 @@ async function runWeeklyResumeIfDue(
   if (await hasWeeklyEdition(runtime.db, dayStart)) return null;
   // Window on the scheduled slot, not wall-clock start: a delayed Monday poll
   // executed after midnight still generates Monday's edition and must count.
-  const priorRuns = await runtime.db
+  const priorRunRows = await runtime.db
     .prepare(
-      `SELECT COUNT(*) AS runs
+      `SELECT metadata, slot_started_at, started_at
          FROM cron_runs
         WHERE job = 'weekly-recap'
-          AND COALESCE(slot_started_at, started_at) >= ?
-          AND COALESCE(slot_started_at, started_at) < ?
-          AND status NOT IN ('skipped_neutral', 'skipped_locked')`,
+          AND started_at >= ?
+          AND status NOT IN ('skipped_neutral', 'skipped_locked')
+        ORDER BY started_at DESC
+        LIMIT 20`,
     )
-    .bind(dayStart, dayStart + 86_400)
-    .first<{ runs: number }>();
-  if ((priorRuns?.runs ?? 0) >= WEEKLY_RECAP_MAX_RUNS_PER_EDITION) return null;
+    .bind(dayStart)
+    .all<{ metadata: string | null; slot_started_at: number | null; started_at: number }>();
+  const priorRuns = (priorRunRows.results ?? []).filter((row) => {
+    const effectiveAt = row.slot_started_at ?? row.started_at;
+    return effectiveAt >= dayStart && effectiveAt < dayStart + DAY_SECONDS;
+  });
+  if (priorRuns.length >= WEEKLY_RECAP_MAX_RUNS_PER_EDITION
+    || priorRuns.some(({ metadata }) => classifyFailure(metadata ?? undefined) === "permanent")) return null;
 
   let result: CronResult | null = null;
   let caught: unknown = null;
@@ -445,6 +461,29 @@ async function runWeeklyResumeIfDue(
   ], { budgetOnlyJobs: DIGEST_TRIGGER_POLL_BUDGET_ONLY_JOBS });
 }
 
+/** The ledger owns the send fence. Never generate copy or retry an ambiguous send here. */
+async function drainTwitterRetries(runtime: ScheduledRuntimeContext, signal?: AbortSignal) {
+  const twitterCreds = buildTwitterCreds(runtime.env);
+  if (!twitterCreds) return [];
+  const now = Math.floor(Date.now() / 1000);
+  const today = bucketUnixSecondsToUtcDay(now);
+  const monday = today - ((new Date(today * 1000).getUTCDay() + 6) % 7) * DAY_SECONDS;
+  const dailyKey = dailyTwitterMarkerKey(formatIsoDate(today));
+  const weeklyKey = weeklyTwitterMarkerKey(formatIsoDate(monday));
+  const due = await readRetryableTwitterKeys(runtime.db, [dailyKey, weeklyKey], signal);
+  const results = [];
+  for (const key of due) {
+    signal?.throwIfAborted();
+    const kind = key === weeklyKey ? "weekly" : "daily";
+    const { readStoredDigest, recoverDigestEdition } = await import("../../cron/digest/publish");
+    const row = await readStoredDigest(runtime.db, kind, kind === "weekly" ? monday : today);
+    if (!row || now < row.generated_at || now - row.generated_at >= DIGEST_DELIVERY_MAX_AGE_SEC) continue;
+    const recovery = await recoverDigestEdition({ db: runtime.db, kind, row, twitterCreds, telegramCreds: null, signal });
+    results.push({ kind, ...recovery.channels.twitter });
+  }
+  return results;
+}
+
 async function finishSkippedDigestTriggerPoll(
   runtime: ScheduledRuntimeContext,
   startedMs: number,
@@ -452,16 +491,21 @@ async function finishSkippedDigestTriggerPoll(
   metadata: Record<string, unknown>,
   options: { neutral?: boolean; resumeWeekly?: boolean } = {},
 ) {
-  const weeklyResume = options.resumeWeekly === false ? null : await runWeeklyResumeIfDue(runtime, startedMs);
-  if (weeklyResume) return weeklyResume;
+  if (options.resumeWeekly !== false) {
+    const weeklyResume = await runWeeklyResumeIfDue(runtime, startedMs);
+    if (weeklyResume) return weeklyResume;
+  }
+  const retries = await runRuntimeBudgetOnlyTask(runtime, DIGEST_TRIGGER_POLL_SURFACE,
+    (signal) => drainTwitterRetries(runtime, signal));
+  const unsent = retries.some(({ disposition }) => disposition !== "delivered");
   await recordBudgetSurfaceTelemetry(runtime.db, {
     surface: DIGEST_TRIGGER_POLL_SURFACE,
     durationMs: Date.now() - startedMs,
-    dueCount: 0,
-    processedCount: 0,
-    outcome: "skipped",
-    skippedReason,
-    metadata,
+    dueCount: retries.length,
+    processedCount: retries.length,
+    outcome: retries.length ? unsent ? "degraded" : "ok" : "skipped",
+    skippedReason: retries.length ? null : skippedReason,
+    metadata: retries.length ? { ...metadata, twitterRetries: retries } : metadata,
     producer: getRuntimeProducerIdentity(runtime, DIGEST_TRIGGER_POLL_SURFACE),
   });
   return buildScheduledSlotSummary([
@@ -573,6 +617,11 @@ export async function runDigestTriggerPollSlot(runtime: ScheduledRuntimeContext)
       deadLettered: true,
     }, { resumeWeekly: false });
   }
+  const cutoff = bucketUnixSecondsToUtcDay(payload.requestedAt) + CRON_SCHEDULE_CADENCES.daily0810Utc.offsetSec;
+  if (payload.kind === "weekly" && runtime.slotStartedAt < cutoff) {
+    await replaceForceRunRequest(runtime.db, pending.value, { ...payload, nextAttemptAt: Math.max(payload.nextAttemptAt, cutoff) }, now);
+    return finishSkippedDigestTriggerPoll(runtime, startedMs, "weekly-event-cutoff-not-reached", { cutoff });
+  }
   if (payload.nextAttemptAt > now) {
     return finishSkippedDigestTriggerPoll(runtime, startedMs, "retry-not-due", {
       pending: true,
@@ -614,14 +663,6 @@ export async function runDigestTriggerPollSlot(runtime: ScheduledRuntimeContext)
       }
       claimedPayload = claim;
       if (payload.kind === "weekly") {
-        // The poll already drained Telegram. Only recover an existing edition
-        // when X has durable evidence permitting another attempt.
-        const dayStart = bucketUnixSecondsToUtcDay(runtime.slotStartedAt);
-        if (await hasWeeklyEdition(runtime.db, dayStart) &&
-          (!buildTwitterCreds(runtime.env) ||
-            await readTwitterDigestDeliveryStatus(runtime.db, weeklyTwitterMarkerKey(formatIsoDate(dayStart))) !== null)) {
-          return { status: "skipped_neutral", metadata: "weekly-recap-exists" };
-        }
         return runWeeklyRecapForRuntime(runtime, signal, reportProgress);
       }
       return runDailyDigestWithResume(runtime, true, signal, reportProgress);
@@ -645,44 +686,18 @@ export async function runDigestTriggerPollSlot(runtime: ScheduledRuntimeContext)
   // Surface the outcome for the ops UI. Use a short, bounded payload — we only
   // need enough for operators to see whether their trigger landed.
   const finishedAt = Math.floor(Date.now() / 1000);
-  let outcome: "ok" | "degraded" | "error" | "skipped_locked" | "skipped" = "ok";
-  let errorMessage: string | null = null;
-  if (caught) {
-    outcome = "error";
-    errorMessage = toErrorMessage(caught);
-  } else if (leaseLocked) {
-    outcome = "skipped_locked";
-  } else if (isFailureResult(result)) {
-    const status = result?.status;
-    if (status === "degraded" || status === "error") {
-      outcome = status;
-    } else if (status === "skipped_neutral") {
-      outcome = "skipped";
-    } else if (status === "skipped_locked") {
-      outcome = "skipped_locked";
-    } else if (typeof result?.metadata === "string"
-      && result.metadata.startsWith("skipped:")) {
-      outcome = "skipped";
-    }
-    errorMessage = resultFailureMessage(result, job);
-  } else {
-    const status = result?.status;
-    if (status === "skipped_neutral") {
-      outcome = "skipped";
-    } else if (status === "skipped_locked") {
-      outcome = "skipped_locked";
-    } else if (typeof result?.metadata === "string"
-      && result.metadata.startsWith("skipped:")) {
-      outcome = "skipped";
-    }
-  }
-
-  const failed = !leaseLocked && (Boolean(caught) || isFailureResult(result));
-  const failureClass = failed
-    ? classifyFailure(errorMessage ?? resultFailureMessage(result, job))
-    : null;
+  const status = result?.status;
+  const reason = parseJsonObjectWithSchema(result?.metadata, DigestFailureMetadata)?.reason;
+  const failed = !leaseLocked && (Boolean(caught) || status === "error" || status === "degraded"
+    || (status === "skipped_neutral" && (reason === "weekly-event-cutoff-not-reached" || reason === "missing-api-key")));
+  const outcome = caught ? "error" : leaseLocked ? "skipped_locked"
+    : status === "skipped_neutral" ? "skipped" : status === "degraded" || status === "error" ? status : "ok";
+  const errorMessage = caught ? toErrorMessage(caught) : failed ? resultFailureMessage(result, job) : null;
+  const failureClass = failed ? classifyFailure(result?.metadata, caught) : null;
   const attemptPayload = claimedPayload ?? payload;
-  const nextAttempts = attemptPayload.attempts;
+  const nextAttempts = failureClass === "queued" ? payload.attempts : attemptPayload.attempts;
+  const retryAt = finishedAt + CRON_SCHEDULE_CADENCES.digestTriggerPoll.intervalSec
+    * (failureClass === "queued" ? 1 : 2 * nextAttempts);
   const deadLettered = claimedPayload !== null && failed && (failureClass === "permanent" || nextAttempts >= MAX_ATTEMPTS);
   const finalState = claimedPayload === null
     ? payload.state
@@ -711,12 +726,11 @@ export async function runDigestTriggerPollSlot(runtime: ScheduledRuntimeContext)
       }
     } else {
       const lastError = boundedErrorMessage(errorMessage ?? resultFailureMessage(result, job));
-      const nextAttemptAt = deadLettered
-        ? finishedAt
-        : finishedAt + 2 * CRON_SCHEDULE_CADENCES.digestTriggerPoll.intervalSec * nextAttempts;
+      const nextAttemptAt = deadLettered ? finishedAt : retryAt;
       try {
         await replaceForceRunRequest(runtime.db, JSON.stringify(attemptPayload), {
           ...attemptPayload,
+          attempts: nextAttempts,
           nextAttemptAt,
           state: deadLettered ? "dead_letter" : "failed_transient",
           lastError,
@@ -768,7 +782,7 @@ export async function runDigestTriggerPollSlot(runtime: ScheduledRuntimeContext)
       state: finalState,
       attempts: nextAttempts,
       nextAttemptAt: claimedPayload !== null && failed && !deadLettered
-        ? finishedAt + 2 * CRON_SCHEDULE_CADENCES.digestTriggerPoll.intervalSec * nextAttempts
+        ? retryAt
         : null,
       intentCleared,
       deadLettered,

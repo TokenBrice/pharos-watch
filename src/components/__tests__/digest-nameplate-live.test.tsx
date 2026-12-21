@@ -4,13 +4,11 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DigestContentEntry } from "@shared/types/digest";
 
-const { useDailyDigestMock, useDigestArchiveMock } = vi.hoisted(() => ({
-  useDailyDigestMock: vi.fn(),
+const { useDigestArchiveMock } = vi.hoisted(() => ({
   useDigestArchiveMock: vi.fn(),
 }));
 
 vi.mock("@/hooks/api-hooks", () => ({
-  useDailyDigest: useDailyDigestMock,
   useDigestArchive: useDigestArchiveMock,
 }));
 
@@ -28,58 +26,64 @@ const seedEdition: DigestContentEntry = {
   text: "Captured edition text",
   extended: "",
   editionNumber: 42,
+  llm: { servedModel: "claude-opus-5-5" },
 };
 
 afterEach(() => {
-  useDailyDigestMock.mockReset();
   useDigestArchiveMock.mockReset();
 });
 
-function mockQueries(digestData?: Record<string, unknown>) {
-  useDigestArchiveMock.mockReturnValue({ data: undefined });
-  useDailyDigestMock.mockReturnValue({ data: digestData });
+function mockArchive(entry?: Record<string, unknown>) {
+  useDigestArchiveMock.mockReturnValue({
+    data: entry ? { digests: [{ digestType: "daily", ...entry }] } : undefined,
+  });
 }
 
 describe("DigestNameplateLive", () => {
-  it("keeps the build-time edition on the first render", () => {
-    mockQueries();
+  it("keeps the build-time edition and served model credit on first render", () => {
+    mockArchive();
     render(<DigestNameplateLive initialLead={seedEdition} />);
 
     expect(screen.getByText("Issue #42")).toBeTruthy();
     expect(screen.getByText("Monday, August 31, 2026")).toBeTruthy();
+    expect(screen.getByText("Written by Claude Opus 5.5")).toBeTruthy();
   });
 
-  it("moves the issue number and date together to a newer live edition", () => {
-    mockQueries();
+  it("moves issue number, date, and model credit together to a newer live edition", () => {
+    mockArchive();
     const view = render(<DigestNameplateLive initialLead={seedEdition} />);
 
-    mockQueries({
-      digest: "Live edition text",
+    mockArchive({
+      digestText: "Live edition text",
       digestTitle: "Live edition",
       generatedAt: Date.parse("2026-09-01T00:30:00Z") / 1000,
       editionNumber: 43,
+      llm: { servedModel: "claude-sonnet-5" },
     });
     view.rerender(<DigestNameplateLive initialLead={seedEdition} />);
 
     expect(screen.getByText("Issue #43")).toBeTruthy();
     expect(screen.getByText("Tuesday, September 1, 2026")).toBeTruthy();
+    expect(screen.getByText("Written by Claude Sonnet 5")).toBeTruthy();
     expect(screen.queryByText("Issue #42")).toBeNull();
   });
 
-  it("omits a null or zero issue number", () => {
-    mockQueries();
-    const view = render(<DigestNameplateLive initialLead={{ ...seedEdition, editionNumber: 0 }} />);
+  it("omits a null or zero issue number and falls back cleanly when model is unrecorded", () => {
+    mockArchive();
+    const legacySeed = { ...seedEdition, editionNumber: 0, llm: undefined };
+    const view = render(<DigestNameplateLive initialLead={legacySeed} />);
 
     expect(screen.queryByText(/Issue #/)).toBeNull();
     expect(screen.getByText("Monday, August 31, 2026")).toBeTruthy();
+    expect(screen.getByText("Written by AI")).toBeTruthy();
 
-    mockQueries({
-      digest: "Live edition text",
+    mockArchive({
+      digestText: "Live edition text",
       digestTitle: "Live edition",
       generatedAt: Date.parse("2026-09-01T00:30:00Z") / 1000,
-      editionNumber: null,
+      editionNumber: undefined,
     });
-    view.rerender(<DigestNameplateLive initialLead={{ ...seedEdition, editionNumber: 0 }} />);
+    view.rerender(<DigestNameplateLive initialLead={legacySeed} />);
 
     expect(screen.queryByText(/Issue #/)).toBeNull();
     expect(screen.getByText("Tuesday, September 1, 2026")).toBeTruthy();

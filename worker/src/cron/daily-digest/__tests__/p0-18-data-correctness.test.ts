@@ -163,13 +163,15 @@ describe("P0-18 daily digest data correctness", () => {
     const result = await collectBlacklistActivity(
       makeCollectorCtx(blacklistDb([
         { symbol: "USDC", chain_name: "Ethereum", event_type: "blacklist", amount_usd_at_event: null },
+        { symbol: "USDT", chain_name: "Tron", event_type: "destroy", amount_usd_at_event: 3e6 },
+        { symbol: "USDT", chain_name: "Tron", event_type: "blacklist", amount_usd_at_event: 1e6 },
       ])),
     );
 
     expect(result.value).toMatchObject({
-      eventCount: 1,
-      totalAmountUsd: 0,
-      unpricedEventCount: 1,
+      eventCount: 3, totalAmountUsd: 4e6, unpricedEventCount: 1,
+      freezeCount: 2, destroyCount: 1, freezeAmountUsd: 1e6, destroyAmountUsd: 3e6,
+      byIssuerChain: [{ symbol: "USDT", chain: "Tron", eventCount: 2, amountUsd: 4e6, freezeCount: 1, destroyCount: 1 }, { symbol: "USDC" }],
     });
     expect(result.degradedReasons).toEqual([]);
   });

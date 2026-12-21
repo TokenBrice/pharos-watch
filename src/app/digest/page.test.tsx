@@ -32,11 +32,17 @@ describe("DigestArchivePage", () => {
       }) }),
     ]));
   });
-  it("lists every weekly recap before the daily archive with direct edition links", () => {
+
+  it("collapses server navigation into one index below the lead with weeklies before dailies", () => {
     const html = renderToStaticMarkup(<DigestArchivePage />);
     const document = new DOMParser().parseFromString(html, "text/html");
-    const weekly = document.querySelector('nav[aria-labelledby="digest-weekly-index"]')!;
-    const daily = document.querySelector('nav[aria-labelledby="digest-month-index"]')!;
+    const navs = document.querySelectorAll("nav");
+    expect(navs).toHaveLength(1);
+    const client = document.querySelector('[data-testid="digest-archive-client"]')!;
+    const staticIndex = document.querySelector('nav[aria-labelledby="digest-static-index"]')!;
+    expect(client.compareDocumentPosition(staticIndex) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const weekly = staticIndex.querySelector('[data-section="weekly-index"]')!;
+    const daily = staticIndex.querySelector('[data-section="daily-month-index"]')!;
     const links = (node: Element) => [...node.querySelectorAll("a")].map((link) => link.getAttribute("href")?.replace(/\/$/, "")).sort();
     const destinations = (entries: typeof DIGEST_ENTRIES) => entries.map(({ date }) => resolveDigestHref(date).replace(/\/(?=#|$)/, "")).sort();
     expect(weekly.compareDocumentPosition(daily) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

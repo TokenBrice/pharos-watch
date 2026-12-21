@@ -482,6 +482,39 @@ describe("runDigestTriggerPollSlot", () => {
     });
   });
 
+  it.each(["quality-gate", "anthropic-refusal", "outbox-pending", "queued: sending"])("classifies %s from fields", async (status) => {
+    seedIntent(buildIntent("manual"));
+    const queued = status.includes("pending") || status.startsWith("queued:");
+    const metadata = { reason: queued ? "delivery-not-completed" : status, summary: "D1 timeout 503",
+      channels: { telegram: { status, disposition: "retryable" } } };
+    vi.mocked(generateDailyDigest).mockResolvedValueOnce({ status: "degraded", metadata: JSON.stringify(metadata) });
+    runLeasedCron.mockImplementation(runLeasedJob);
+    await runDigestTriggerPollSlot(buildRuntime());
+    expect(readIntent()).toMatchObject(queued ? { attempts: 0, state: "failed_transient" } : { state: "dead_letter" });
+  });
+
+  it("drains X from stored copy without generation or replay on reply failure", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-12T11:00Z"));
+    const key = "weekly-recap:twitter-sent:2026-10-12", now = Date.now() / 1000;
+    await queueTwitterDigestDelivery(fixture.db, key, null, now);
+    fixture.sqlite.prepare(`INSERT INTO daily_digest (generated_at,digest_text,input_data,digest_meta)
+      VALUES (?, 'Stored', ?, '{"type":"weekly"}')`).run(now, JSON.stringify({
+      safetyContext: { status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null, reason: "omitted" },
+    }));
+    vi.mocked(buildTwitterCreds).mockReturnValue({ apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" });
+    const post = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ data: { id: "7" } }))
+      .mockRejectedValue(new Error("reply failed"));
+    await runDigestTriggerPollSlot(buildRuntime());
+    await runDigestTriggerPollSlot(buildRuntime());
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(post.mock.calls[1][1]?.body))).toEqual({
+      reply: { in_reply_to_tweet_id: "7" }, text: "Full breakdown & interactive data: https://pharos.watch/digest/2026-10-12-weekly/",
+    });
+    expect(readCache(key)).toMatchObject({ state: "sent", attempts: 1 });
+    expect(generateWeeklyRecap).not.toHaveBeenCalled();
+  });
+
   it("reports degraded outcome when digest returned status=degraded", async () => {
     seedIntent(buildIntent("manual-digest-deg"));
     vi.mocked(generateDailyDigest).mockResolvedValueOnce({ status: "degraded", itemCount: 1, metadata: "" });
@@ -659,7 +692,7 @@ describe("runDigestTriggerPollSlot", () => {
     if (state === "queued") await queueTwitterDigestDelivery(fixture.db, "weekly-recap:twitter-sent:2026-10-12", null, requestedAt);
     vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
     vi.mocked(buildTwitterCreds).mockReturnValue({ apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" });
-    if (state !== "published") vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ status: "skipped_neutral", metadata: "weekly-recap-exists" });
+    vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ status: "skipped_neutral", metadata: "weekly-recap-exists" });
     runLeasedCron.mockImplementation(runLeasedJob);
     const runtime = buildRuntime();
     runtime.slotStartedAt = requestedAt;
@@ -668,8 +701,8 @@ describe("runDigestTriggerPollSlot", () => {
 
     expect(runLeasedCron).toHaveBeenCalledWith("weekly-recap", expect.any(Function));
     expect(drainTelegramDigestOutbox).toHaveBeenCalledTimes(1);
-    expect(generateWeeklyRecap).toHaveBeenCalledTimes(Number(state !== "published"));
-    if (state !== "published") expect(vi.mocked(generateWeeklyRecap).mock.calls[0]?.[6]).toBe(requestedAt);
+    expect(generateWeeklyRecap).toHaveBeenCalledOnce();
+    expect(vi.mocked(generateWeeklyRecap).mock.calls[0]?.[6]).toBe(requestedAt);
     expect(generateDailyDigest).not.toHaveBeenCalled();
     expect(resumeDailyDigestDelivery).not.toHaveBeenCalled();
     expect(readCache(CLEARED_INTENT_KEY)).toMatchObject({ kind: "weekly", state: "succeeded", attempts: 1 });

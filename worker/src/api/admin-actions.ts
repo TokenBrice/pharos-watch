@@ -1,3 +1,5 @@
+import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
+import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { DigestKindSchema, type DigestKind, type DigestLlmProfile } from "@shared/types/digest";
 import { makeAdminRoute, makeIdempotentAdminRoute, type AdminRouteContext } from "../lib/route-wrappers";
 import { setCache } from "../lib/db-cache";
@@ -104,6 +106,9 @@ export const handleTriggerDigest = makeIdempotentAdminRoute(
     const requestedAt = Math.floor(Date.now() / 1000);
     if (kind === "weekly" && new Date(requestedAt * 1_000).getUTCDay() !== 1) {
       return errorResponse(400, "Weekly recap triggers are only accepted on Monday UTC");
+    }
+    if (kind === "weekly" && requestedAt < bucketUnixSecondsToUtcDay(requestedAt) + CRON_SCHEDULE_CADENCES.daily0810Utc.offsetSec) {
+      return errorResponse(400, "Weekly recap triggers must wait for the Monday publication slot");
     }
     if (requestedStyleGateMode) {
       await setCache(

@@ -18,6 +18,10 @@ export function getGaugeRiskTapeTone(score: number): "warning" | "positive" | "n
   return score < -20 ? "warning" : score > 20 ? "positive" : "neutral";
 }
 
+function formatSignedBps(bps: number): string {
+  return `${bps >= 0 ? "+" : ""}${bps} bps`;
+}
+
 export function buildRiskTape(data: DigestInputData): DigestRiskTapeItem[] {
   const items: DigestRiskTapeItem[] = [];
 
@@ -44,7 +48,7 @@ export function buildRiskTape(data: DigestInputData): DigestRiskTapeItem[] {
     label: "Depegs",
     value:
       topDepeg && topDepegBps != null
-        ? `${topDepeg.symbol} ${Math.abs(topDepegBps)}bps${topDepeg.currentBps == null ? " historical peak" : ""}`
+        ? `${topDepeg.symbol} ${formatSignedBps(topDepegBps)}${topDepeg.currentBps == null ? " historical peak" : ""}`
         : depegsUnavailable
           ? "Unavailable"
           : hasActiveDepegs ? `${data.activeDepegCount} active` : "None active",
@@ -100,11 +104,14 @@ export function buildRiskTape(data: DigestInputData): DigestRiskTapeItem[] {
   }
 
   if (data.biggestSupplyChange) {
+    const changeUsd = data.biggestSupplyChange.changeUsd;
     items.push({
       id: "risk-tape:supply",
       label: "Supply",
-      value: `${data.biggestSupplyChange.symbol} ${signedCurrency(data.biggestSupplyChange.changeUsd)}`,
-      tone: Math.abs(data.biggestSupplyChange.changeUsd) >= 100_000_000 ? "neutral" : "positive",
+      value: `${data.biggestSupplyChange.symbol} ${signedCurrency(changeUsd)}`,
+      tone: changeUsd < 0
+        ? (Math.abs(changeUsd) >= 100_000_000 ? "warning" : "neutral")
+        : (changeUsd >= 100_000_000 ? "positive" : "neutral"),
       detail: "Largest 7d supply mover.",
     });
   }

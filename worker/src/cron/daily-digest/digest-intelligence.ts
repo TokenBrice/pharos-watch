@@ -2,7 +2,7 @@ import type {
   DigestEditorialAudit,
   DigestInputData,
 } from "@shared/types/digest";
-import { selectMomentumCandidates } from "./editorial-candidates";
+import { buildStoryClusters, selectMomentumCandidates } from "./editorial-candidates";
 import type { DigestLeadRequirement } from "./lead-requirements";
 import { buildCalmNarrativeFrame } from "./digest-calm-frame";
 import { buildChangeSummary } from "./digest-change-summary";
@@ -37,14 +37,18 @@ export function buildDigestIntelligence(
   evidence?: DigestEvidence,
 ): Pick<
   DigestInputData,
-  "changeSummary" | "nextTriggers" | "forwardLookOutcomes" | "riskTape" | "calmNarrativeFrame"
+  "storyClusters" | "changeSummary" | "nextTriggers" | "forwardLookOutcomes" | "riskTape" | "calmNarrativeFrame"
 > {
+  const storyClusters = buildStoryClusters(data, data.editorialCandidates ?? []);
+  const changeSummary = buildChangeSummary(data, previousData, evidence);
+  const calmNarrativeFrame = buildCalmNarrativeFrame({ ...data, changeSummary }, evidence);
   return {
-    changeSummary: buildChangeSummary(data, previousData, evidence),
+    ...(storyClusters.length > 0 ? { storyClusters } : {}),
+    changeSummary,
     nextTriggers: buildNextTriggers(data, previousData, evidence),
     forwardLookOutcomes: buildForwardLookOutcomes(data, previousData, evidence),
     riskTape: buildRiskTape(data),
-    calmNarrativeFrame: buildCalmNarrativeFrame(data),
+    ...(calmNarrativeFrame ? { calmNarrativeFrame } : {}),
   };
 }
 
@@ -115,4 +119,3 @@ function parseDigestMeta(value: string | null): DigestMetaLike | null {
     return null;
   }
 }
-

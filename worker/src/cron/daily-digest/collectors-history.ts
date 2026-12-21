@@ -10,7 +10,16 @@ import { round1 } from "@shared/lib/math";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { getPsiBandStreak, type PsiHistoryPointLike } from "@shared/lib/psi-view-model";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
-import { NON_WEEKLY_DIGEST_SQL_FILTER } from "../../lib/digest-sql-filters";
+import {
+  NON_BLOCKED_DIGEST_SQL_FILTER,
+  NON_INTERNAL_DIGEST_SQL_FILTER,
+  NON_WEEKLY_DIGEST_SQL_FILTER,
+} from "../../lib/digest-sql-filters";
+import { isMissingNativeSupplyColumn } from "../../lib/dews/native-quantity";
+
+/** Published daily editions only: blocked and internal rows never reached readers. */
+const PUBLISHED_DAILY_DIGEST_SQL =
+  `(${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER}) AND (${NON_INTERNAL_DIGEST_SQL_FILTER})`;
 import {
   collectorDegraded,
   collectorOk,
@@ -50,7 +59,7 @@ export async function collectTotalMcapAth(
       .prepare(
         `SELECT CAST(json_extract(input_data, '$.totalMcapUsd') AS REAL) as ath_value, generated_at as ath_date
          FROM daily_digest
-         WHERE (${NON_WEEKLY_DIGEST_SQL_FILTER})
+         WHERE ${PUBLISHED_DAILY_DIGEST_SQL}
            AND json_extract(input_data, '$.aggregateUniverse') = ?
            AND json_extract(input_data, '$.totalMcapUsd') IS NOT NULL
            AND json_extract(input_data, '$.supplyCoverage.complete') = 1
@@ -126,7 +135,7 @@ export async function collectHistoricalContext(
     const oldestDigest = await ctx.db
       .prepare(
         `SELECT MIN(generated_at) as oldest FROM daily_digest
-         WHERE (${NON_WEEKLY_DIGEST_SQL_FILTER})
+         WHERE ${PUBLISHED_DAILY_DIGEST_SQL}
            AND json_extract(input_data, '$.aggregateUniverse') = ?`,
       )
       .bind(CORE_STABLECOIN_AGGREGATE_UNIVERSE)
@@ -147,7 +156,7 @@ export async function collectHistoricalContext(
            FROM daily_digest
            WHERE json_extract(input_data, '$.stabilityIndex.score') <= ?
              AND generated_at < ?
-             AND (${NON_WEEKLY_DIGEST_SQL_FILTER})
+             AND ${PUBLISHED_DAILY_DIGEST_SQL}
              AND json_extract(input_data, '$.aggregateUniverse') = ?
            ORDER BY generated_at DESC LIMIT 1`,
         )
@@ -193,18 +202,30 @@ export async function collectHistoricalContext(
           .first<{ ath_mcap: number | null; snapshot_date: number }>();
         const athDate = athRow?.snapshot_date ?? 0;
 
-        const largestChangeRow = await ctx.db
+        // Precedent windows end before today's window opens, so today's own
+        // move cannot be its own record. Token-count change at the window's
+        // valuation price is preferred over USD mcap, which moves with price.
+        const readLargestChange = (native: boolean) => ctx.db
           .prepare(
-            `SELECT s1.snapshot_date, ABS(s1.circulating_usd - s2.circulating_usd) as abs_change
+            `SELECT s1.snapshot_date, ${native
+              ? `CASE WHEN s1.circulating_native IS NOT NULL AND s2.circulating_native IS NOT NULL
+                       AND s1.valuation_price_usd > 0
+                     THEN ABS((s1.circulating_native - s2.circulating_native) * s1.valuation_price_usd)
+                     ELSE ABS(s1.circulating_usd - s2.circulating_usd) END`
+              : "ABS(s1.circulating_usd - s2.circulating_usd)"} as abs_change
              FROM supply_history s1
              JOIN supply_history s2
                ON s1.stablecoin_id = s2.stablecoin_id
                AND s2.snapshot_date = s1.snapshot_date - ?
-             WHERE s1.stablecoin_id = ? AND s2.snapshot_date >= ?
+             WHERE s1.stablecoin_id = ? AND s2.snapshot_date >= ? AND s1.snapshot_date <= ?
              ORDER BY abs_change DESC LIMIT 1`,
           )
-          .bind(7 * DAY_SECONDS, biggestSupplyChange.id, perimeterChangedAt)
+          .bind(7 * DAY_SECONDS, biggestSupplyChange.id, perimeterChangedAt, ctx.todayTs - 7 * DAY_SECONDS)
           .first<{ snapshot_date: number; abs_change: number }>();
+        const largestChangeRow = await readLargestChange(true).catch((error: unknown) => {
+          if (isMissingNativeSupplyColumn(error)) return readLargestChange(false);
+          throw error;
+        });
 
         if (athRow?.ath_mcap && largestChangeRow
           && ![athDate, largestChangeRow.snapshot_date, largestChangeRow.snapshot_date - 7 * DAY_SECONDS]
@@ -238,14 +259,22 @@ export async function collectCrossDayTrends(
       .prepare(
         `SELECT generated_at, input_data FROM daily_digest
          WHERE generated_at >= ?
-           AND (${NON_WEEKLY_DIGEST_SQL_FILTER})
+           AND ${PUBLISHED_DAILY_DIGEST_SQL}
          ORDER BY generated_at DESC
-         LIMIT 7`,
+         LIMIT 21`,
       )
       .bind(ctx.nowSec - 7 * DAY_SECONDS)
       .all<{ generated_at: number; input_data: string }>();
 
-    const entries = rows.results ?? [];
+    // One point per UTC day (its latest published edition): a regenerated day
+    // must not count twice toward a trajectory or its three-point minimum.
+    const seenDays = new Set<number>();
+    const entries = (rows.results ?? []).filter((row) => {
+      const day = bucketUnixSecondsToUtcDay(row.generated_at);
+      if (seenDays.has(day)) return false;
+      seenDays.add(day);
+      return true;
+    }).slice(0, 7);
     const perimeterChangedAt = getLatestSupplyPerimeterChange(ctx.nowSec - 7 * DAY_SECONDS, ctx.nowSec);
     if (entries.length < 3) return collectorOk(undefined);
 

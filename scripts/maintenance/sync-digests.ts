@@ -122,14 +122,16 @@ export function assertDigestArchivePreserved(
 /** Keep one published route per digest date. A same-day editorial rerun can
  * leave multiple archive rows upstream, but the static route and sitemap have
  * only one canonical URL for that date. */
-export function deduplicateDigestEntries(entries: readonly DigestContentEntry[]): DigestContentEntry[] {
-  const latestByDate = new Map<string, DigestContentEntry>();
+export function deduplicateDigestEntries<
+  T extends Pick<DigestContentEntry, "date" | "generatedAt"> & { editionNumber?: number },
+>(entries: readonly T[]): T[] {
+  const latestByDate = new Map<string, T>();
   for (const entry of entries) {
     const existing = latestByDate.get(entry.date);
     if (
       !existing
       || entry.generatedAt > existing.generatedAt
-      || (entry.generatedAt === existing.generatedAt && entry.editionNumber > existing.editionNumber)
+      || (entry.generatedAt === existing.generatedAt && (entry.editionNumber ?? 0) > (existing.editionNumber ?? 0))
     ) {
       latestByDate.set(entry.date, entry);
     }
@@ -244,14 +246,18 @@ export async function runDigestSync(argv = process.argv.slice(2)) {
         console.log(`Fetched ${digests.length} digests across complete history`);
         const mappedEntries = digests.map((d) => ({
           date: formatIsoDate(d.generatedAt) + (d.digestType === "weekly" ? "-weekly" : ""),
-          title: d.digestTitle || "Signal & Noise",
+          title: d.digestTitle?.trim() ?? "",
           text: d.digestText,
-          extended: d.digestExtended || "",
+          extended: d.digestExtended ?? "",
           generatedAt: d.generatedAt,
           ...(typeof d.llm?.servedModel === "string" && d.llm.servedModel
             ? { llm: { servedModel: d.llm.servedModel } } : {}),
           digestType: d.digestType ?? ("daily" as const),
-          editionNumber: d.editionNumber ?? 0,
+          // Preserve ADR-28: omit editionNumber rather than fabricating 0 when
+          // the upstream row did not supply a positive edition number.
+          ...(typeof d.editionNumber === "number" && d.editionNumber > 0
+            ? { editionNumber: d.editionNumber }
+            : {}),
           // Provenance is persisted only when the upstream edition actually
           // carries it. Editions predating the policy stay absent, and the
           // `pre-policy` sentinel the API computes for display is stripped
@@ -264,19 +270,19 @@ export async function runDigestSync(argv = process.argv.slice(2)) {
             ? { editorialStyleHash: d.editorialStyleHash }
             : {}),
         }));
-        const stored = DigestStoredSnapshotSchema.safeParse(deduplicateDigestEntries(mappedEntries));
+        const deduplicated = deduplicateDigestEntries(mappedEntries);
+        const stored = DigestStoredSnapshotSchema.safeParse(deduplicated);
         if (!stored.success) {
           throw new SnapshotIntegrityError(`Invalid stored digest snapshot: ${stored.error.message}`);
         }
-        const entries = stored.data;
-        const duplicateCount = mappedEntries.length - entries.length;
+        const duplicateCount = mappedEntries.length - deduplicated.length;
         if (duplicateCount > 0) {
           console.warn(
             `[sync-digests] Deduplicated ${duplicateCount} superseded same-slug digest row(s); latest publication wins.`,
           );
         }
-        assertDigestArchivePreserved(previousEntries, entries, options.allowArchiveShrink);
-        return entries;
+        assertDigestArchivePreserved(previousEntries, stored.data, options.allowArchiveShrink);
+        return deduplicated as DigestContentEntry[];
       },
       write: false,
     });

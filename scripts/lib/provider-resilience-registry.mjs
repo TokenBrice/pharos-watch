@@ -212,7 +212,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     ],
     bareFetchFiles: [
       "worker/src/telegram/delivery/telegram.ts",
-      "worker/src/telegram/outbox/digest-outbox.ts",
     ],
     directFetchJustification:
       "Telegram helper maps Bot API statuses and Retry-After into delivery classes; fresh digest sends and the scheduled outbox drain are gated by the shared Telegram API circuit, whose outcomes the alert dispatcher records.",
@@ -369,24 +368,30 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     description: "Twitter/X daily digest delivery.",
     files: [
       "worker/src/lib/twitter.ts",
+      "worker/src/lib/digest-safety-map.ts",
       "worker/src/cron/digest/platform.ts",
       "worker/src/cron/digest/publish.ts",
     ],
-    tests: ["worker/src/lib/__tests__/twitter.test.ts", "worker/src/cron/__tests__/daily-digest.test.ts"],
+    tests: [
+      "worker/src/lib/__tests__/twitter.test.ts",
+      "worker/src/lib/__tests__/digest-safety-map.test.ts",
+      "worker/src/cron/__tests__/daily-digest.test.ts",
+    ],
     bareFetchFiles: ["worker/src/lib/twitter.ts"],
     directFetchJustification:
-      "Twitter OAuth signing happens immediately before the raw POST while digest delivery records the circuit outcome.",
+      "Twitter OAuth signing happens immediately before the raw POST while digest delivery records the circuit outcome; PNG downloads use shared fetchDigestMapPng().",
     resilience: {
       transport: "direct-fetch",
       timeout: "Uses AbortSignal.timeout().",
-      body: "Reads tweet/media-upload responses with a 16 KiB abort-aware bounded text reader; caps image bytes and cancels rejected image bodies.",
+      body: "Reads tweet/media-upload responses with a 16 KiB abort-aware bounded text reader; caps image bytes and cancels rejected image bodies via fetchDigestMapPng().",
       circuitSources: ["CIRCUIT_SOURCE.TWITTER_API"],
     },
     requiredMarkers: [
       "AbortSignal.timeout",
       "readResponseTextBoundedWithSignal",
       "readResponseBytesWithinLimitWithSignal",
-      "TWITTER_IMAGE_MAX_BYTES",
+      "DIGEST_MAP_IMAGE_MAX_BYTES",
+      "fetchDigestMapPng",
       "cancelResponseBodyQuietly",
       "runDigestChannelDelivery",
       "shouldAttemptFetch",

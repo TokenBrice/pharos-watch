@@ -1,9 +1,9 @@
 {
-  "version": "1.3",
+  "version": "1.4",
   "oneLineDirective": "Write like an FT markets reporter with the tape in front of you: strongest verified fact first, distinguish observation from inference, explain the consequence plainly, no clause dashes, no corrective \"this is not X, it is Y\", no personified metrics, no nickname titles, no slogan closers. Wit only if deleting the names and figures kills the line; the default is none.",
   "registers": [
-    { "id": "daily", "label": "Daily editorial", "group": "editorial", "promptLine": "Lead with the highest-impact verified fact in 150 to 280 words plus a compact hook. Zero sharp lines is the default and one is the cap; sardonic is rare, never consecutive, and rotation-enforced. Preserve lead-family, opening-shape, and tone anti-repetition rules. Name a material observable trigger when the evidence contains one; never force a threshold ending." },
-    { "id": "weekly", "label": "Weekly synthesis", "group": "editorial", "promptLine": "Build the week's causal arc from daily evidence, separate persistent moves from reversals, and score prior expectations honestly. This is the strictest temperature, not the loosest; never personify indexes." },
+    { "id": "daily", "label": "Daily editorial", "group": "editorial", "promptLine": "Lead with the highest-impact verified fact in 120 to 180 words (at most 15 figures) plus a compact hook. Avoid defensive boilerplate: omit claims you cannot support rather than disclaiming missing data. Zero sharp lines is the default and one is the cap; sardonic is rare, never consecutive. Name a material observable watch level only when the evidence contains one; never force a threshold ending." },
+    { "id": "weekly", "label": "Weekly synthesis", "group": "editorial", "promptLine": "Build the week's causal arc from daily evidence, separate persistent moves from reversals, and lead only with corroborated or high-conviction signals. Keep trigger scorecards on the web hub, not inside editorial prose. This is the strictest temperature, not the loosest; never personify indexes." },
     { "id": "coin-summary", "label": "Coin summary", "group": "editorial", "promptLine": "120 to 180 words as guidance with a hard ceiling of 250; shorter is legal when the evidence is complete, and length above the band must be carried by evidence, not narration. One main claim per sentence. The title is a plain descriptor or a characterization this coin's own record supports, in sentence case: only the first word, proper nouns, registry tickers and acronyms take capitals, and a colon does not restart them. Puns, mascots, rhymes, and generic slogans are banned, and a title that would fit any other coin is generic. Explain what the asset is, its central trade-off, and what Pharos data reveals that a listing page would miss. Close on the durable constraint; no punch required." },
     { "id": "cemetery", "label": "Cemetery", "group": "editorial", "promptLine": "Obituary: chronological, sober, complete. Epitaph: short, with one evidence-backed barb permitted because the outcome is settled. No animal or mascot nicknames." },
     { "id": "long-form", "label": "Long-form", "group": "editorial", "promptLine": "Narrative and first person are allowed where they add provenance. Claims need dates, scope, and receipts." },
@@ -39,14 +39,14 @@
     {
       "id": "no-minus-as-dash",
       "promptLabel": "Never use a mathematical minus as a clause dash. Signed numbers keep their minus.",
-      "patterns": [{ "source": "\\u2212(?![\\d.,])", "flags": "gu" }],
+      "patterns": [{ "source": "\\u2212(?![\\d.,$€£¥])", "flags": "gu" }],
       "severity": { "default": "hard" },
       "exceptions": ["quoted-source", "code", "identifier", "numeric-sign"],
       "replacementAdvice": "A style rule never rewrites a number. If this is a clause break, use punctuation; if it is a signed value, keep it.",
       "introducedIn": "1.0",
       "examples": {
         "violating": ["Supply fell − the peg held."],
-        "clean": ["PSI moved −5% on the day.", "Deviation was −0.3bps against the peg."]
+        "clean": ["PSI moved −5% on the day.", "Deviation was −0.3bps against the peg.", "Outflows hit −$4M on Tuesday."]
       }
     },
     {
@@ -84,13 +84,13 @@
     {
       "id": "no-suspense-opener",
       "promptLabel": "Never open with withheld-subject suspense (\"What it doesn't have is ...\").",
-      "patterns": [{ "source": "(?:^|[.!?]\\s+)What\\s+(?:(?:it|this|that|they|[A-Z][A-Za-z0-9'\\u2019-]*(?:\\s+[A-Z][A-Za-z0-9'\\u2019-]*){0,3})\\s+(?:(?:does|do|did)\\s+(?:not|n['\\u2019]?t)\\s+(?:have|do|show)|lacks?))\\s+is\\b", "flags": "gmu" }],
+      "patterns": [{ "source": "(?:^|[.!?]\\s+)What\\s+(?:(?:it|this|that|they|[A-Z][A-Za-z0-9'\\u2019-]*(?:\\s+[A-Z][A-Za-z0-9'\\u2019-]*){0,3})\\s+(?:(?:does|do|did)(?:\\s+not|n['\\u2019]t)\\s+(?:have|do|show)|lacks?))\\s+is\\b", "flags": "gmu" }],
       "severity": { "default": "hard" },
       "exceptions": ["quoted-source"],
       "replacementAdvice": "Put the substantive fact first.",
       "introducedIn": "1.0",
       "examples": {
-        "violating": ["What it does not have is liquidity.", "What USDC lacks is users."],
+        "violating": ["What it does not have is liquidity.", "What it doesn't have is users.", "What USDC lacks is users."],
         "clean": ["The guide quotes \"What it doesn't have is users\" as an anti-example."]
       }
     },
@@ -160,7 +160,7 @@
       "patterns": [
         { "source": "\\b(?:worth|bears?)\\s+(?:watching|monitoring)[.!?]?\\s*$", "flags": "giu" },
         { "source": "\\bfor now[.!?]?\\s*$", "flags": "giu" },
-        { "source": "\\bthe (?:real )?question is whether\\b[^.!?]*[.!?]?\\s*$", "flags": "giu" }
+        { "source": "\\bthe (?:real )?question is whether\\b(?:[^.!?]|\\.\\d)*[.!?]?\\s*$", "flags": "giu" }
       ],
       "closerOnly": true,
       "severity": { "default": "hard" },
@@ -168,7 +168,7 @@
       "replacementAdvice": "Say what to watch, when, and what it would mean.",
       "introducedIn": "1.0",
       "examples": {
-        "violating": ["Supply fell 4%. The pool is worth watching. (Source: issuer report)"],
+        "violating": ["Supply fell 4%. The pool is worth watching. (Source: issuer report)", "The question is whether the peg holds $0.99."],
         "clean": ["The cap stays unchanged for now because no vote has passed."]
       }
     },
@@ -283,7 +283,7 @@
       "id": "review-unqualified-superlative",
       "promptLabel": "Review bare rankings and superlatives; name the metric, scope, and date.",
       "patterns": [
-        { "source": "(?:^|[.!?]\\s+)(?=[^.!?]{0,180}\\b(?:largest|strongest|highest[- ]quality|best)\\b)(?![^.!?]{0,180}\\b(?:among|within|as of|liquidity score|market cap(?:italization)?|circulating supply|redemption depth|yield|20\\d{2})\\b)[^.!?]{0,180}(?:[.!?]|$)", "flags": "gimu" }
+        { "source": "(?:^|[.!?]\\s+)(?=(?:[^.!?]|\\.\\d){0,180}\\b(?:largest|strongest|highest[- ]quality|best)\\b)(?!(?:[^.!?]|\\.\\d){0,180}\\b(?:among|within|as of|liquidity score|market cap(?:italization)?|circulating supply|redemption depth|yield|20\\d{2})\\b)(?:[^.!?]|\\.\\d){0,180}(?:[.!?]|$)", "flags": "gimu" }
       ],
       "severity": { "default": "off", "byRegister": { "daily": "advisory", "weekly": "advisory", "coin-summary": "advisory", "profile-reference": "advisory", "page-description": "advisory", "analytical-explanation": "advisory", "product-utility": "advisory", "brand": "advisory", "alert": "advisory", "delivery-wrapper": "advisory" } },
       "exceptions": ["quoted-source", "external-title"],
@@ -298,7 +298,7 @@
       "id": "review-unattributed-technical-risk",
       "promptLabel": "Review technical risk labels that do not name a methodology or source.",
       "patterns": [
-        { "source": "(?:^|[.!?]\\s+)(?=[^.!?]{0,180}\\b(?:high|medium|low)[- ]risk\\b)(?![^.!?]{0,180}\\b(?:according to|under|rated|methodology|score|audit|report|source|Pharos V\\d+)\\b)[^.!?]{0,180}(?:[.!?]|$)", "flags": "gimu" }
+        { "source": "(?:^|[.!?]\\s+)(?=(?:[^.!?]|\\.\\d){0,180}\\b(?:high|medium|low)[- ]risk\\b)(?!(?:[^.!?]|\\.\\d){0,180}\\b(?:according to|under|rated|methodology|score|audit|report|source|Pharos V\\d+)\\b)(?:[^.!?]|\\.\\d){0,180}(?:[.!?]|$)", "flags": "gimu" }
       ],
       "severity": { "default": "off", "byRegister": { "daily": "advisory", "weekly": "advisory", "coin-summary": "advisory", "profile-reference": "advisory", "page-description": "advisory", "analytical-explanation": "advisory", "product-utility": "advisory", "brand": "advisory", "alert": "advisory", "delivery-wrapper": "advisory" } },
       "exceptions": ["quoted-source", "external-title"],
