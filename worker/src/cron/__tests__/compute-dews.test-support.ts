@@ -274,7 +274,7 @@ export function makeDb(sqlSeen: string[], opts: MakeDbOptions = {}): D1Database 
         }
         return result(opts.dexPriceRows);
       }
-      if (sql.includes("FROM stress_signals s")) {
+      if (sql.includes("FROM stress_signal_publication_rows")) {
         return result(opts.prevSignalRows);
       }
       if (sql.includes("FROM dex_liquidity_history")) {

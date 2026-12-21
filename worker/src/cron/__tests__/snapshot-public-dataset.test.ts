@@ -633,7 +633,7 @@ describe("snapshotPublicDataset", () => {
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
       reason: "public_snapshot_section_read_failed",
       missingSections: ["dews"],
-      ...(kind === "unverified" && { failedSections: [{ error: "dews-coverage-unverified" }] }),
+      ...(kind === "unverified" && { failedSections: [{ error: "invalid-pointer:missing coverage proof" }] }),
     });
     expect(getInsertBinds(db)).toBeUndefined();
   });
