@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
-import { mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { READ_INPUT_STATES } from "@shared/test-utils/boundary-contract-vectors.test-support";
 import { loadStablecoinsCache, validateStablecoinEntry } from "../stablecoins-cache";
 import {
@@ -52,14 +52,10 @@ function makeDbWithStablecoinsValue(value: string | null): D1Database {
     return mockD1([{ match: "cache", rows: [], first: null }]);
   }
   return mockD1([
-    {
-      match: "cache",
-      rows: [],
-      first: {
-        value,
-        updated_at: 1_700_000_000,
-      },
-    },
+    matchFirst("cache", {
+      value,
+      updated_at: 1_700_000_000,
+    }),
   ]);
 }
 
@@ -397,11 +393,7 @@ describe("loadPublicationHealth", () => {
 
   it("keeps successful surfaces when one surface query throws", async () => {
     const db = mockPublicationD1([
-      {
-        match: "FROM yield_publication_generations",
-        rows: [],
-        throwError: new Error("D1_ERROR: query failed: yield publication ledger unavailable"),
-      },
+      matchRows("FROM yield_publication_generations", [], { throwError: new Error("D1_ERROR: query failed: yield publication ledger unavailable") }),
     ]);
 
     const health = await loadPublicationHealth(db, NOW);
@@ -420,11 +412,7 @@ describe("loadPublicationHealth", () => {
 
   it("reports a missing mandatory generic publication table", async () => {
     const db = mockPublicationD1([
-      {
-        match: "FROM surface_publication_generations",
-        rows: [],
-        throwError: new Error("D1_ERROR: no such table: surface_publication_generations"),
-      },
+      matchRows("FROM surface_publication_generations", [], { throwError: new Error("D1_ERROR: no such table: surface_publication_generations") }),
     ]);
 
     const health = await loadPublicationHealth(db, NOW);

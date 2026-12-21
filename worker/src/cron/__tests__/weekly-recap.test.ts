@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockD1, mockD1Strict, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1, mockD1Strict, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import type { CronProgressUpdate } from "../../lib/cron-logger";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 
@@ -262,37 +262,22 @@ function makeTables(overrides: Partial<{
     weeklyCount,
     { match: "pharos:weekly-blacklist-coverage", rows: [] },
     { match: "FROM blacklist_events", rows: [] },
-    ...(["daily", "weekly"] as const).map((kind): MockTableConfig => ({
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      matchBinds: [DIGEST_STYLE_GATE_MODE_CACHE_KEYS[kind]],
-      rows: [],
-      first: overrides.styleGateModes
-        ? { value: overrides.styleGateModes[kind], updated_at: Math.floor(Date.now() / 1000) }
-        : null,
-    })),
+    ...(["daily", "weekly"] as const).map((kind): MockTableConfig => matchFirst("SELECT value, updated_at FROM cache WHERE key = ?", overrides.styleGateModes
+      ? { value: overrides.styleGateModes[kind], updated_at: Math.floor(Date.now() / 1000) }
+      : null, { matchBinds: [DIGEST_STYLE_GATE_MODE_CACHE_KEYS[kind]] })),
     {
       match: weeklySelect,
       rows: [],
       first: overrides.existingWeekly ?? null,
     },
-    {
-      match: "SELECT digest_title, digest_text, digest_meta",
-      rows: overrides.recentWeeklyRows ?? [],
-    },
+    matchRows("SELECT digest_title, digest_text, digest_meta", overrides.recentWeeklyRows ?? []),
     {
       match: "digest_meta, input_data",
       rows: [],
       first: null,
     },
-    {
-      match: "WITH latest_daily AS",
-      rows: overrides.dailyRows ?? buildDailyRows(),
-    },
-    {
-      match: "INSERT INTO daily_digest",
-      rows: [],
-      runMeta: { changes: 1 },
-    },
+    matchRows("WITH latest_daily AS", overrides.dailyRows ?? buildDailyRows()),
+    matchRows("INSERT INTO daily_digest", [], { runMeta: { changes: 1 } }),
   ];
 }
 

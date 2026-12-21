@@ -1,3 +1,4 @@
+import { matchCacheLookup, matchFirst, matchRows } from "@shared/test-utils/mock-d1";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   deliverUpdate,
@@ -73,7 +74,7 @@ describe("handleTelegramWebhook", () => {
     const db = makeTelegramWebhookDb([
       { match: "FROM depeg_events", rows: [] },
       { match: "FROM dex_liquidity", rows: [] },
-      { match: "FROM cache WHERE key = ?", rows: [] },
+      matchCacheLookup(),
     ]);
 
     const coverageRes = await deliverMessage(db, -123, "/coverage@PharosWatchBot USDC", { chatType: "group", fromId: 222 });
@@ -190,17 +191,13 @@ describe("handleTelegramWebhook", () => {
       firstName: "Old Admin",
     });
     const db = makeTelegramWebhookDb([
-      {
-        match: "FROM cache WHERE key = ?",
-        rows: [
-          {
-            key: "telegram:chat-member:-123:7",
-            value: cachedAdmin,
-            updated_at: Math.floor(Date.now() / 1000),
-          },
-        ],
-        first: null,
-      },
+      matchCacheLookup([
+        {
+          key: "telegram:chat-member:-123:7",
+          value: cachedAdmin,
+          updated_at: Math.floor(Date.now() / 1000),
+        },
+      ], { first: null }),
     ]);
     fetchSpy.mockImplementation(async (url) => {
       if (String(url).includes("getChatMember")) {
@@ -272,20 +269,16 @@ describe("handleTelegramWebhook", () => {
       depeg_worsening_bps_step: 250,
     }));
     const db = makeTelegramWebhookDb([
-      {
-        match: "FROM telegram_subscribers",
-        rows: [],
-        first: {
-          global_alert_dews: 1,
-          global_alert_depeg: 1,
-          global_alert_safety: 1,
-          global_alert_launch: 0,
-          global_depeg_worsening_bps_step: 250,
-          quiet_hours_enabled: 0,
-          quiet_hours_start_utc: null,
-          quiet_hours_end_utc: null,
-        },
-      },
+      matchFirst("FROM telegram_subscribers", {
+        global_alert_dews: 1,
+        global_alert_depeg: 1,
+        global_alert_safety: 1,
+        global_alert_launch: 0,
+        global_depeg_worsening_bps_step: 250,
+        quiet_hours_enabled: 0,
+        quiet_hours_start_utc: null,
+        quiet_hours_end_utc: null,
+      }),
       { match: "FROM telegram_subscriptions", rows: subscriptions },
     ]);
 
@@ -301,21 +294,18 @@ describe("handleTelegramWebhook", () => {
   it("attaches the Manage Alerts button to /list in private chats", async () => {
     const db = makeTelegramWebhookDb([
       { match: "FROM telegram_subscribers", rows: [], first: null },
-      {
-        match: "FROM telegram_subscriptions",
-        rows: [
-          {
-            stablecoin_id: "usdc-circle",
-            alert_dews: 1,
-            alert_depeg: 0,
-            alert_safety: 0,
-            alert_launch: 0,
-            dews_min_band: null,
-            safety_mode: null,
-            depeg_worsening_bps_step: null,
-          },
-        ],
-      },
+      matchRows("FROM telegram_subscriptions", [
+        {
+          stablecoin_id: "usdc-circle",
+          alert_dews: 1,
+          alert_depeg: 0,
+          alert_safety: 0,
+          alert_launch: 0,
+          dews_min_band: null,
+          safety_mode: null,
+          depeg_worsening_bps_step: null,
+        },
+      ]),
     ]);
 
     await deliverMessage(db, 123, "/list");
@@ -687,8 +677,7 @@ describe("handleTelegramWebhook", () => {
   it.each(["processed", "processing"])("acknowledges only completed duplicate updates (%s)", async status => {
     const db = makeLifecycleDb([
       { match: "INSERT INTO telegram_processed_updates", rows: [], runMeta: { changes: 0 } },
-      { match: "SELECT status, received_at FROM telegram_processed_updates", rows: [],
-        first: { status, received_at: Math.floor(Date.now() / 1000) } },
+      matchFirst("SELECT status, received_at FROM telegram_processed_updates", { status, received_at: Math.floor(Date.now() / 1000) }),
     ]);
     const res = await deliverMessage(db, 123, "/help", { updateId: 502 });
     expect(res.status).toBe(status === "processed" ? 200 : 503);
@@ -835,11 +824,7 @@ describe("handleTelegramWebhook", () => {
 
   it("returns ok when a my_chat_member welcome cache read fails", async () => {
     const db = makeLifecycleDb([
-      {
-        match: "FROM cache WHERE key = ?",
-        rows: [],
-        throwError: new Error("cache unavailable"),
-      },
+      matchCacheLookup([], { throwError: new Error("cache unavailable") }),
     ]);
 
     const res = await deliverUpdate(db, makeMyChatMemberRequest({ from: { id: 999, first_name: "Alice <Ops>" } }));
@@ -897,11 +882,7 @@ describe("handleTelegramWebhook", () => {
   ] as const)("handles %s during chat migration", async (_label, message, status) => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const db = makeLifecycleDb([
-      {
-        match: "INSERT INTO telegram_subscribers",
-        rows: [],
-        throwError: new Error(message),
-      },
+      matchRows("INSERT INTO telegram_subscribers", [], { throwError: new Error(message) }),
     ]);
 
     const response = await deliverUpdate(db, makeChatMigrationRequest({ chatId: -123, migrateToChatId: -100123, updateId: 504 }));
@@ -922,16 +903,8 @@ describe("handleTelegramWebhook", () => {
 
   it("processes older out-of-order update ids without using the old high-watermark cache", async () => {
     const db = makeLifecycleDb([
-      {
-        match: "INSERT INTO telegram_processed_updates",
-        rows: [],
-        runMeta: { changes: 1 },
-      },
-      {
-        match: "UPDATE telegram_processed_updates",
-        rows: [],
-        runMeta: { changes: 1 },
-      },
+      matchRows("INSERT INTO telegram_processed_updates", [], { runMeta: { changes: 1 } }),
+      matchRows("UPDATE telegram_processed_updates", [], { runMeta: { changes: 1 } }),
     ]);
 
     const res = await deliverMessage(db, 123, "/help", { updateId: 100 });

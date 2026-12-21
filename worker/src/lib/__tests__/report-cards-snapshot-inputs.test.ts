@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { resolveDexDeploymentCensusMaxAgeSec } from "../dex-deployment-census-coverage";
@@ -373,10 +373,7 @@ const NOW_SEC = 1_700_000_000;
 
 function db() {
   return mockD1([
-    {
-      match: "FROM dex_liquidity",
-      rows: [],
-    },
+    matchRows("FROM dex_liquidity"),
   ]);
 }
 
@@ -451,17 +448,14 @@ describe("report-card V9 publication input health", () => {
       map: { [asset.id]: {} },
       latestUpdatedAt: NOW_SEC - 4 * 60 * 60 - 1,
     });
-    const inputs = await loadReportCardsSnapshotInputs(mockD1([{
-      match: "FROM dex_liquidity",
-      rows: [{
-        stablecoin_id: asset.id,
-        chain: "ethereum",
-        contract_address: ethereumDeployment.address,
-        outcome: "observed_pools",
-        outcome_observed_at: NOW_SEC - ageSec,
-        chain_tvl_json: JSON.stringify({ ethereum: 1_000 }),
-      }],
-    }]), {
+    const inputs = await loadReportCardsSnapshotInputs(mockD1([matchRows("FROM dex_liquidity", [{
+      stablecoin_id: asset.id,
+      chain: "ethereum",
+      contract_address: ethereumDeployment.address,
+      outcome: "observed_pools",
+      outcome_observed_at: NOW_SEC - ageSec,
+      chain_tvl_json: JSON.stringify({ ethereum: 1_000 }),
+    }])]), {
       preloadedStablecoinsCache: {
         ...stablecoinsCache(),
         payload: { peggedAssets: [asset] },
@@ -484,10 +478,10 @@ describe("report-card V9 publication input health", () => {
       ["{}", 100], ['{"ethereum":0}', 100], ["broken", 0], ["[]", 0],
       ['{"Ethereum":-1,"ethereum":0}', 0], ['{"ethereum":"0"}', 0],
     ] as const) {
-      const inputs = await loadReportCardsSnapshotInputs(mockD1([{ match: "FROM dex_liquidity", rows: [{
+      const inputs = await loadReportCardsSnapshotInputs(mockD1([matchRows("FROM dex_liquidity", [{
         stablecoin_id: asset.id, chain: "ethereum", contract_address: "0x111", outcome: "verified_no_pools",
         outcome_observed_at: NOW_SEC, chain_tvl_json: chainTvl,
-      }] }]), { preloadedStablecoinsCache: { ...stablecoinsCache(), payload: { peggedAssets: [asset] } } });
+      }])]), { preloadedStablecoinsCache: { ...stablecoinsCache(), payload: { peggedAssets: [asset] } } });
       expect(inputs.dexLiquiditySnapshot.map[asset.id], chainTvl).toMatchObject({
         deploymentSupplyCoverage: { verifiedNoPoolsSupplyUsd: verified, unknownSupplyUsd: 100 - verified },
       });

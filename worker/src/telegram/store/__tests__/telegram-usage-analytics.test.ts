@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import {
   computeTelegramCurrentLifecycleSnapshot,
   loadTelegramLifecycleHistory,
@@ -182,10 +182,7 @@ describe("telegram usage analytics", () => {
       { match: "FROM telegram_preset_subscriptions", rows: [] },
       { match: "FROM telegram_watcher_lifecycle_events_daily", rows: [] },
       { match: "FROM telegram_deliveries", rows: [], throwError: new Error("pending read failed") },
-      {
-        match: "SELECT snapshot_at FROM telegram_watcher_lifecycle_daily",
-        rows: existingSnapshotAt == null ? [] : [{ snapshot_at: existingSnapshotAt }],
-      },
+      matchRows("SELECT snapshot_at FROM telegram_watcher_lifecycle_daily", existingSnapshotAt == null ? [] : [{ snapshot_at: existingSnapshotAt }]),
     ]);
     const current = precomputed
       ? await computeTelegramCurrentLifecycleSnapshot(db, nowSec)
@@ -348,13 +345,10 @@ describe("telegram usage analytics", () => {
 
   it("merges explicit top-coin follows with the preset-aware shape", async () => {
     const db = mockD1([
-      {
-        match: "FROM telegram_subscriptions",
-        rows: [
-          { stablecoin_id: "usdc-circle", subscribers: "5" },
-          { stablecoin_id: "usdt-tether", subscribers: "7" },
-        ],
-      },
+      matchRows("FROM telegram_subscriptions", [
+        { stablecoin_id: "usdc-circle", subscribers: "5" },
+        { stablecoin_id: "usdt-tether", subscribers: "7" },
+      ]),
       { match: "FROM telegram_preset_subscriptions", rows: [] },
     ]);
 
@@ -483,11 +477,7 @@ describe("telegram delivery diagnostics", () => {
   });
 
   it.each(["reply", "delivery"] as const)("keeps %s diagnostics best-effort on persistence failure", async (mode) => {
-    const db = mockD1([{
-      match: "INSERT INTO telegram_chat_delivery_diagnostics",
-      rows: [],
-      throwError: new Error("diagnostics unavailable"),
-    }]);
+    const db = mockD1([matchRows("INSERT INTO telegram_chat_delivery_diagnostics", [], { throwError: new Error("diagnostics unavailable") })]);
     await expect(recordDiagnostic(mode, db, { chatId: "chat", ok: true, nowSec: 100 })).resolves.toBeUndefined();
   });
 });

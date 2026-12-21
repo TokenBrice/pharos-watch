@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { attachDdrPublicRowHash, computeDdrPublicRowHash } from "@shared/lib/depeg-resolver/public-contract";
 import type { DdrRow } from "@shared/types/depeg-resolver";
-import { mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, matchRows, mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import type { DdrCanonicalIncident, DdrSealedPublicPrediction } from "../depeg-resolver-v2-contracts";
 import { DDR_METHODOLOGY_VERSION, DDR_SNAPSHOT_CACHE_GENERATION } from "@shared/lib/methodology-versions/depeg-resolver";
 import { buildDdrResponse, buildDiagnosticSnapshot } from "../depeg-resolver/public-projection";
@@ -297,10 +297,7 @@ describe("computeDepegResolver", () => {
     });
     const db = resolverDb([
       ...activeEventReads(event),
-      ...(mode === "degraded" ? [{
-        match: "FROM depeg_resolver_incident_event_links", rows: [],
-        throwError: new Error("D1_ERROR: lineage query unavailable"),
-      }] : []),
+      ...(mode === "degraded" ? [matchRows("FROM depeg_resolver_incident_event_links", [], { throwError: new Error("D1_ERROR: lineage query unavailable") })] : []),
       queryRows("INSERT OR IGNORE INTO depeg_resolver_assessments"),
       queryRows("INSERT INTO depeg_resolver_assessments"),
       queryRows("SELECT id, stablecoin_id, started_at, ended_at, recovery_price, close_reason", [{ ...event, close_reason: null }]),
@@ -555,7 +552,7 @@ describe("computeDepegResolver", () => {
     const { stores } = storesFor();
     const db = resolverDb([
       ...activeEventReads(event),
-      { match: "FROM cache WHERE key = ?", throwError: new Error("cache unavailable"), rows: [] },
+      matchCacheLookup([], { throwError: new Error("cache unavailable") }),
       queryRows("INSERT INTO cache"),
     ]);
 
@@ -915,19 +912,15 @@ describe("computeDepegResolver", () => {
       // their own empty fixture so only the promotion-clock read fails.
       queryRows("pharos:ddr-training-history"),
       ...activeEventReads(event),
-      {
-        match: "FROM depeg_pending_outcomes",
-        rows: [
-          {
-            stablecoin_id: "lane-b-test",
-            peg_type: "peggedUSD",
-            direction: "below",
-            first_seen_at: event.started_at,
-            outcome_at: event.started_at + 72 * 3600 + 60,
-          },
-        ],
-        throwError: new Error("D1_ERROR: internal error"),
-      },
+      matchRows("FROM depeg_pending_outcomes", [
+        {
+          stablecoin_id: "lane-b-test",
+          peg_type: "peggedUSD",
+          direction: "below",
+          first_seen_at: event.started_at,
+          outcome_at: event.started_at + 72 * 3600 + 60,
+        },
+      ], { throwError: new Error("D1_ERROR: internal error") }),
       ...healthyDewsPublicationTables(),
       queryRows("FROM depeg_resolver_assessments"),
       queryRows("INSERT INTO cache"),
@@ -1274,19 +1267,11 @@ describe("computeDepegResolver", () => {
       resolverDb([
         queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [activeEvent()]),
         queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [activeEvent()]),
-        {
-          match: "FROM cache WHERE key = ?",
-          rows:
-            markerValue == null
-              ? []
-              : [{ key: "ddr:quarantine-alerted-event-ids", value: markerValue, updated_at: NOW_SEC - 900 }],
-        },
+        matchCacheLookup(markerValue == null
+            ? []
+            : [{ key: "ddr:quarantine-alerted-event-ids", value: markerValue, updated_at: NOW_SEC - 900 }]),
         queryRows("INSERT INTO cache"),
-        {
-          match: "INSERT INTO worker_repair_tasks",
-          rows: [],
-          throwError: new Error("repair task table unavailable"),
-        },
+        matchRows("INSERT INTO worker_repair_tasks", [], { throwError: new Error("repair task table unavailable") }),
       ]);
 
     const cacheWrites = (db: MockD1Database, keyPrefix: string) =>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchRows, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
 import { YIELD_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
 import { WORKER_FROZEN_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -49,9 +49,7 @@ function baseTables(): MockTableConfig[] {
     { match: MATCH_SAFETY, rows: [] },
     { match: "FROM stability_index_samples", rows: [] },
     { match: "FROM stress_signals", rows: [] },
-    ...["events", "flows", "scan_coverage", "admission", "publication_policy", "hourly"].map((table) => ({
-      match: `FROM mint_burn_${table}`, rows: [],
-    })),
+    ...["events", "flows", "scan_coverage", "admission", "publication_policy", "hourly"].map((table) => matchRows(`FROM mint_burn_${table}`)),
     { match: "pharos:mint-burn-scan-coverage:read", rows: [] },
     { match: "FROM yield_history", rows: [] },
     { match: "FROM yield_source_decisions", rows: [] },
@@ -198,10 +196,7 @@ describe("projectTape", () => {
     expect(tapeInsertBindsForType(dbBaseline, "depeg.peak_worsened")).toHaveLength(0);
 
     const dbWorsened = mockTapeD1([
-      {
-        match: "FROM cache WHERE key",
-        rows: [{ key: "tape-projector:peak-worsened-seen", value: JSON.stringify({ "7": 1500 }) }],
-      },
+      matchRows("FROM cache WHERE key", [{ key: "tape-projector:peak-worsened-seen", value: JSON.stringify({ "7": 1500 }) }]),
       {
         match: MATCH_DEPEG_OPEN_PEAK,
         rows: [depegRow({ id: 7, stablecoin_id: "usdc-circle", symbol: "USDC", peak_deviation_bps: -2700 })], // critical (>=2500)

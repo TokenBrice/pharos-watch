@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { DexExitEvidenceKind, ExitRouteObservationCoverage } from "@shared/types/exit-route";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { OPERATOR_ALERT_RECEIPT_KEYS } from "../../../lib/status/operator-alert-health";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import {
   DEX_EXIT_ROUTE_TURNOVER_ALERT_STATE_CACHE_KEY as ALERT_STATE_KEY,
   DEX_EXIT_ROUTE_TURNOVER_ALERT_THRESHOLD,
@@ -135,16 +135,8 @@ function watchdogDb(
   options: { alertStateValue?: string | null } = {},
 ) {
   return mockD1([
-    {
-      match: "FROM dex_liquidity_publication_generations",
-      rows: [],
-      first: { generation_id: generationId, published_at: 2_000 },
-    },
-    {
-      match: "FROM dex_liquidity_run_rows",
-      matchBinds: [generationId],
-      rows: currentRows,
-    },
+    matchFirst("FROM dex_liquidity_publication_generations", { generation_id: generationId, published_at: 2_000 }),
+    matchRows("FROM dex_liquidity_run_rows", currentRows, { matchBinds: [generationId] }),
     {
       match: "SELECT value, updated_at FROM cache WHERE key = ?",
       matchBinds: [SNAPSHOT_KEY],
@@ -157,16 +149,8 @@ function watchdogDb(
       rows: [],
       first: options.alertStateValue == null ? null : { value: options.alertStateValue, updated_at: 1_000 },
     },
-    {
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      matchBinds: [OPERATOR_ALERT_RECEIPT_KEYS.turnover],
-      rows: [],
-    },
-    {
-      match: "INSERT INTO cache",
-      rows: [],
-      runMeta: { changes: 1 },
-    },
+    matchRows("SELECT value, updated_at FROM cache WHERE key = ?", [], { matchBinds: [OPERATOR_ALERT_RECEIPT_KEYS.turnover] }),
+    matchRows("INSERT INTO cache", [], { runMeta: { changes: 1 } }),
   ], { assertMatchesUsed: true });
 }
 

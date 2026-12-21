@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, matchFirst, mockD1 } from "@shared/test-utils/mock-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import {
   buildDewsStablecoinIdsDigest,
@@ -19,21 +19,15 @@ const nowSec = 1_778_400_000;
 const pointerKey = "dews:published-generation";
 
 function pointerMatch(value: string, updatedAt: number, throwError?: unknown) {
-  return {
-    match: "FROM cache WHERE key = ?",
-    matchBinds: [pointerKey],
-    rows: [{
-      key: pointerKey,
-      value,
-      updated_at: updatedAt,
-    }],
-    first: {
-      key: pointerKey,
-      value,
-      updated_at: updatedAt,
-    },
-    throwError,
-  };
+  return matchCacheLookup([{
+    key: pointerKey,
+    value,
+    updated_at: updatedAt,
+  }], { matchBinds: [pointerKey], throwError: throwError, first: {
+    key: pointerKey,
+    value,
+    updated_at: updatedAt,
+  } });
 }
 
 function pointerPayload(updatedAt: number, overrides: Record<string, unknown> = {}): string {
@@ -168,12 +162,7 @@ describe("DEWS publication pointer reader", () => {
 
   it("does not touch the ledger when reconciling a non-ok pointer", async () => {
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: [pointerKey],
-        rows: [],
-        first: null,
-      },
+      matchFirst("FROM cache WHERE key = ?", null, { matchBinds: [pointerKey] }),
     ]);
 
     await expect(reconcileDewsPublishedGenerationLedger(db, nowSec)).resolves.toEqual({

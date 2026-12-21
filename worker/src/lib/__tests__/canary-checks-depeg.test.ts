@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { pendingClosureRevision } from "../depeg-pending";
 import { makePendingDepegRow } from "../../test-helpers/pending-depeg-fixtures";
-import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, matchFirst, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import { FROZEN_IDS } from "@shared/lib/stablecoins/registry";
@@ -665,19 +665,12 @@ function marker(overrides: {
 
 function db(value: ReturnType<typeof marker> | null, persistedRows: number) {
   return mockD1([
-    {
-      match: "FROM cache WHERE key = ?",
-      rows: value == null ? [] : [{
-        key: "snapshot-supply:last-write",
-        value: JSON.stringify(value),
-        updated_at: SUPPLY_NOW - 60,
-      }],
-    },
-    {
-      match: "FROM json_each(?2) expected",
-      first: { count: persistedRows, missingOwnedRows: 0 },
-      rows: [],
-    },
+    matchCacheLookup(value == null ? [] : [{
+      key: "snapshot-supply:last-write",
+      value: JSON.stringify(value),
+      updated_at: SUPPLY_NOW - 60,
+    }]),
+    matchFirst("FROM json_each(?2) expected", { count: persistedRows, missingOwnedRows: 0 }),
   ]);
 }
 
@@ -752,15 +745,8 @@ describe("supply history daily coverage canary", () => {
 
   it("fails closed when the row-count read is unavailable", async () => {
     const database = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        rows: [{ key: "snapshot-supply:last-write", value: JSON.stringify(marker()), updated_at: SUPPLY_NOW - 60 }],
-      },
-      {
-        match: "FROM json_each(?2) expected",
-        first: { count: null, missingOwnedRows: 0 },
-        rows: [],
-      },
+      matchCacheLookup([{ key: "snapshot-supply:last-write", value: JSON.stringify(marker()), updated_at: SUPPLY_NOW - 60 }]),
+      matchFirst("FROM json_each(?2) expected", { count: null, missingOwnedRows: 0 }),
     ]);
     expect(await checkSupplyHistoryDailyCoverage(database, SUPPLY_NOW)).toMatchObject({
       status: "error",
@@ -836,23 +822,16 @@ function blacklistSnapshot(overrides: {
 }
 
 function cacheRow(key: string, value: unknown): MockTableConfig {
-  return {
-    match: "FROM cache WHERE key = ?",
-    matchBinds: [key],
-    rows: [{ key, value: JSON.stringify(value), updated_at: MINT_BURN_NOW - 60 }],
-  };
+  return matchCacheLookup([{ key, value: JSON.stringify(value), updated_at: MINT_BURN_NOW - 60 }], { matchBinds: [key] });
 }
 
 function cacheLookup(rows: Array<{ key: string; value: unknown }>): MockTableConfig {
-  return {
-    match: "FROM cache WHERE key = ?",
-    rows: rows.map((row) => ({
-      key: row.key,
-      value: JSON.stringify(row.value),
-      updatedAt: MINT_BURN_NOW - 60,
-      updated_at: MINT_BURN_NOW - 60,
-    })),
-  };
+  return matchCacheLookup(rows.map((row) => ({
+    key: row.key,
+    value: JSON.stringify(row.value),
+    updatedAt: MINT_BURN_NOW - 60,
+    updated_at: MINT_BURN_NOW - 60,
+  })));
 }
 
 function dbFor(rows: Array<{ key: string; value: unknown }>) {
@@ -1049,12 +1028,7 @@ describe("mint/burn publication coverage canary", () => {
   it("reports a failed baseline read instead of a healthy result", async () => {
     const db = mockD1([
       cacheRow(aggregateFlowCacheKey(24), mintBurnPayload()),
-      {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: [MINT_BURN_PUBLICATION_BASELINE_KEY],
-        throwError: new Error("D1 unavailable"),
-        rows: [],
-      },
+      matchCacheLookup([], { matchBinds: [MINT_BURN_PUBLICATION_BASELINE_KEY], throwError: new Error("D1 unavailable") }),
     ]);
     const result = await checkMintBurnPublicationCoverage(db, MINT_BURN_NOW);
     expect(result).toMatchObject({

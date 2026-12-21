@@ -1,3 +1,4 @@
+import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { describe, expect, it } from "vitest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { appendLinkedVariantParentYieldSources } from "../resolve-linked-variants";
@@ -216,7 +217,7 @@ describe("yield identity and ownership boundaries", () => {
  * collision blocklist guards against, so it is covered here directly.
  */
 function makeCoin(id: string, symbol: string, contracts: Array<{ chain: string; address: string }>): StablecoinMeta {
-  return { id, symbol, contracts } as unknown as StablecoinMeta;
+  return makeStablecoinMeta({ id, name: symbol, symbol, contracts: contracts.map((contract) => ({ ...contract, decimals: 6 })) });
 }
 
 describe("resolveYieldCandidateStablecoinId", () => {

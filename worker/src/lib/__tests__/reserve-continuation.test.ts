@@ -1,6 +1,6 @@
+import { createExecutionContext, createWorkerEnv } from "../../test-helpers/__shared/worker-env";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import type { Env } from "../env";
 import type { ReserveContinuationMessage } from "@shared/types/reserve-continuation";
 import { beginLiveReserveCheckpoint, continueLiveReserveCheckpoint, loadLiveReserveCheckpoint } from "../reserve-checkpoint";
 import { handleReserveContinuationBatch } from "../../handlers/reserve-continuation";
@@ -34,15 +34,20 @@ async function setup() {
   const message: ReserveContinuationMessage = { version: 1, scheduleKey: "fourHourlyReserveSync", slotStartedAt: ROOT,
     attemptNo: 1, executionGeneration: 1, queueHash: checkpoint.queueHash, nextItemKey: "coin-two", itemsDone: 1,
     phase: "reserve", sourceInvocationId: "head" };
-  const send = vi.fn(async () => undefined);
-  const env = { DB: fixture.db, CF_VERSION_METADATA: { id: "test", tag: "", timestamp: "" },
-    WORKER_RESERVE_QUEUE_MODE: "on", WORKER_RESERVE_RECOVERY_MODE: "recover", RESERVE_CONTINUATION_QUEUE: { send } } as unknown as Env;
-  const pending: Promise<unknown>[] = [];
-  const ctx = { waitUntil: (work: Promise<unknown>) => pending.push(work) } as unknown as ExecutionContext;
+  const sent = { metadata: { metrics: { backlogCount: 1, backlogBytes: 128 } } };
+  const send = vi.fn(async () => sent);
+  const env = createWorkerEnv({
+    DB: fixture.db,
+    CF_VERSION_METADATA: { id: "test", tag: "", timestamp: "" },
+    WORKER_RESERVE_QUEUE_MODE: "on",
+    WORKER_RESERVE_RECOVERY_MODE: "recover",
+    RESERVE_CONTINUATION_QUEUE: { send, sendBatch: vi.fn(), metrics: vi.fn() },
+  });
+  const { ctx, waits: pending } = createExecutionContext();
   const delivery = { id: "delivery-one", timestamp: new Date(NOW * 1000 - 500), attempts: 1,
     body: message, ack: vi.fn(), retry: vi.fn() };
   const batch = { queue: "pharos-reserve-continuation", messages: [delivery], ackAll: vi.fn(), retryAll: vi.fn() } as unknown as MessageBatch<unknown>;
-  return { ...fixture, env, ctx, pending, message, delivery, batch, send };
+  return { ...fixture, env, ctx, pending, message, delivery, batch, send, sent };
 }
 
 beforeEach(() => {
@@ -103,6 +108,7 @@ describe("reserve Queue delivery semantics", () => {
     f.send.mockImplementationOnce(async () => {
       expect(f.sqlite.prepare("SELECT state FROM reserve_continuation_executions").get()).toEqual({ state: "finished" });
       expect(f.sqlite.prepare("SELECT COUNT(*) AS count FROM cron_leases").get()).toEqual({ count: 0 });
+      return f.sent;
     });
     await runBatch(f);
     expect(f.delivery.ack).toHaveBeenCalledOnce();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, mockD1 } from "@shared/test-utils/mock-d1";
 import {
   resolveTelegramPresetAlias,
   resolveTelegramPresetTargets,
@@ -30,15 +30,10 @@ function makeDbWithStablecoinsValue(overrides: Record<string, number> | null): D
     return mockD1([{ match: "FROM cache WHERE key = ?", rows: [], first: null }]);
   }
   return mockD1([
-    {
-      match: "FROM cache WHERE key = ?",
-      matchBinds: ["stablecoins"],
-      rows: [],
-      first: {
-        value: makeStablecoinsCacheValue(overrides),
-        updated_at: 1_700_000_000,
-      },
-    },
+    matchFirst("FROM cache WHERE key = ?", {
+      value: makeStablecoinsCacheValue(overrides),
+      updated_at: 1_700_000_000,
+    }, { matchBinds: ["stablecoins"] }),
   ]);
 }
 

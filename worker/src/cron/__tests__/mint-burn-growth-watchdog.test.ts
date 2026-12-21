@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD,
@@ -21,11 +21,7 @@ const ambiguousSymbolConfig = MINT_BURN_CONFIGS.find(
 )!;
 
 function rowCountTable(rowCount: number | null) {
-  return {
-    match: "SELECT COUNT(*) AS rowCount FROM mint_burn_events",
-    rows: [],
-    first: rowCount == null ? null : { rowCount },
-  };
+  return matchFirst("SELECT COUNT(*) AS rowCount FROM mint_burn_events", rowCount == null ? null : { rowCount });
 }
 
 function activityTable(rows: Record<string, unknown>[] = []) {
@@ -157,10 +153,7 @@ describe("runMintBurnGrowthWatchdog", () => {
     const db = mockD1(
       [
         rowCountTable(100_000),
-        {
-          match: "mint_burn_publication_policy",
-          rows: [{ disabled_keys: JSON.stringify([yusdKey]), paused_keys: "[]" }],
-        },
+        matchRows("mint_burn_publication_policy", [{ disabled_keys: JSON.stringify([yusdKey]), paused_keys: "[]" }]),
         activityTable([{
           stablecoin_id: ambiguousSymbolConfig.stablecoinId,
           chain_id: ambiguousSymbolConfig.chain.chainId,
@@ -186,11 +179,7 @@ describe("runMintBurnGrowthWatchdog", () => {
     const db = mockD1(
       [
         rowCountTable(MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD),
-        {
-          match: "mint_burn_publication_policy",
-          throwError: new Error("D1 unavailable"),
-          rows: [],
-        },
+        matchRows("mint_burn_publication_policy", [], { throwError: new Error("D1 unavailable") }),
       ],
       { strictSql: false },
     );

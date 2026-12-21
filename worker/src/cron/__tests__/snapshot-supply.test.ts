@@ -1,3 +1,4 @@
+import { matchRows } from "@shared/test-utils/mock-d1";
 import { readNativeSupplyCheckpoint, type NativeSupplyHistoryRow } from "../../lib/dews/native-quantity";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -1146,11 +1147,7 @@ describe("snapshotSupply", () => {
     const cacheValue = JSON.stringify(twoAssetCache(1));
     const db = mockD1({
       stablecoins: { assets: cacheValue, updatedAt: freshUpdatedAt },
-      tables: [{
-        match: "INSERT OR REPLACE INTO supply_history",
-        rows: [],
-        throwError: new Error("partial batch failure"),
-      }],
+      tables: [matchRows("INSERT OR REPLACE INTO supply_history", [], { throwError: new Error("partial batch failure") })],
     });
     const batches: D1PreparedStatement[][] = [];
     const originalBatch = db.batch.bind(db);

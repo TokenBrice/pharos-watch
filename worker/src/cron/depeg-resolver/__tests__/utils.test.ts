@@ -1,3 +1,4 @@
+import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { describe, expect, it, afterEach, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { WORKER_FROZEN_IDS as FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -24,20 +25,12 @@ describe("peg taxonomy projection", () => {
 function fixtureMeta(id: string, dependencyWeight: number): StablecoinMeta {
   const [upstreamAssetId] = [...FROZEN_IDS];
   if (!upstreamAssetId) throw new Error("The registry fixture requires a frozen upstream asset");
-  return {
+  return makeStablecoinMeta({
     id,
     symbol: "WRAP",
     name: "Wrapper fixture",
-    flags: {
-      backing: "rwa-backed",
-      pegCurrency: "USD",
-      governance: "centralized",
-      yieldBearing: false,
-      rwa: false,
-      navToken: false,
-    },
     dependencies: [{ id: upstreamAssetId, weight: dependencyWeight }],
-  } as StablecoinMeta;
+  });
 }
 
 describe("V9 dependency impairment", () => {

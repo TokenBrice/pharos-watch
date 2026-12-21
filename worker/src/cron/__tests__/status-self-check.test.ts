@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { makeExecutionContext } from "../../test-helpers/__shared/auth";
@@ -10,7 +10,7 @@ import type { StatusHealthValue } from "@shared/types/status/core";
 import { projectPublicStatus } from "@shared/lib/public-status-components";
 import { observeMockD1Cost } from "../../lib/__tests__/d1-cost.test-support";
 import { evaluateAccessGate } from "../../handlers/http/gates";
-import { createWorkerEnv } from "../../test-helpers/__shared/worker-env";
+import { createExecutionContext, createWorkerEnv } from "../../test-helpers/__shared/worker-env";
 
 function buildProbeResponse(
   input: unknown,
@@ -487,7 +487,7 @@ describe("runStatusSelfCheck", () => {
     });
 
     await runStatusSelfCheck({} as D1Database, {
-      ctx: { waitUntil: vi.fn() } as unknown as ExecutionContext,
+      ctx: createExecutionContext().ctx,
       reportProgress,
     });
 
@@ -882,10 +882,7 @@ describe("runStatusSelfCheck", () => {
   });
 
   it("uses external health and internal deep probes for the default production origin when execution context is available", async () => {
-    const ctx = {
-      waitUntil: vi.fn(),
-      passThroughOnException: vi.fn(),
-    } as unknown as ExecutionContext;
+    const ctx = createExecutionContext().ctx;
 
     const result = await runStatusSelfCheck({} as D1Database, {
       selfUrl: "https://api.pharos.watch",
@@ -900,10 +897,7 @@ describe("runStatusSelfCheck", () => {
   });
 
   it.each([undefined, "session-key"])("probes production lanes externally (session key: %s)", async (siteSessionSigningKey) => {
-    const ctx = {
-      waitUntil: vi.fn(),
-      passThroughOnException: vi.fn(),
-    } as unknown as ExecutionContext;
+    const ctx = createExecutionContext().ctx;
 
     const result = await runStatusSelfCheck({} as D1Database, {
       selfUrl: "https://api.pharos.watch",
@@ -942,10 +936,7 @@ describe("runStatusSelfCheck", () => {
   });
 
   it("treats the site-api auth gate as healthy when no shared secret is configured", async () => {
-    const ctx = {
-      waitUntil: vi.fn(),
-      passThroughOnException: vi.fn(),
-    } as unknown as ExecutionContext;
+    const ctx = createExecutionContext().ctx;
     fetchMock.mockImplementation(async (input: unknown) => buildProbeResponse(input));
 
     const result = await runStatusSelfCheck({} as D1Database, {
@@ -968,10 +959,7 @@ describe("runStatusSelfCheck", () => {
   });
 
   it("surfaces internal-vs-external discrepancies in details", async () => {
-    const ctx = {
-      waitUntil: vi.fn(),
-      passThroughOnException: vi.fn(),
-    } as unknown as ExecutionContext;
+    const ctx = createExecutionContext().ctx;
     fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) =>
       buildProbeResponse(input, "healthy", init, { body: {}, status: 503 }),
     );
@@ -1039,11 +1027,7 @@ describe("runStatusSelfCheck", () => {
     // and its count is zero again. The persistent marker keeps the escape
     // hatch closed for a producer that has already been observed running.
     const deadProducerDb = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        rows: [],
-        first: { key: "status-self-check:bootstrap-observed:sync-usds-status", value: "{}", updated_at: 1 },
-      },
+      matchFirst("FROM cache WHERE key = ?", { key: "status-self-check:bootstrap-observed:sync-usds-status", value: "{}", updated_at: 1 }),
       { match: "COUNT(*) AS cnt FROM cron_runs WHERE job =", rows: [], first: { cnt: 0 } },
     ]);
 

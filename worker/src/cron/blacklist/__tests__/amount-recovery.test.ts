@@ -1,3 +1,4 @@
+import { matchRows } from "@shared/test-utils/mock-d1";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { insertBlacklistRows } from "../persistence";
@@ -289,10 +290,7 @@ describe("enrichRowBalances", () => {
 
   it("excludes Tron rows from the EVM recovery query", async () => {
     const db = mockD1([
-      {
-        match: "FROM blacklist_events",
-        rows: [],
-      },
+      matchRows("FROM blacklist_events"),
     ]);
     const limiter = async <T>(fn: () => Promise<T>) => fn();
 

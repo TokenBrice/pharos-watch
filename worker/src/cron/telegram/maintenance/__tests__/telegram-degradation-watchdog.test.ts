@@ -1,3 +1,4 @@
+import { mockD1 } from "@shared/test-utils/mock-d1";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALERT_SAFETY_V9_SOURCE_GENERATION,
@@ -130,22 +131,15 @@ function makePendingCapacityRow(config: FakeDbConfig = {}) {
 }
 
 function makeDb(config: FakeDbConfig = {}): D1Database {
-  const prepare = vi.fn((sql: string) => {
-    const bind = vi.fn(() => statement);
-    const first = vi.fn(async () => {
-      if (isPendingCapacityQuery(sql)) {
-        if (config.capacityError) throw new Error("capacity unavailable");
-        return makePendingCapacityRow(config);
-      }
-      if (sql.includes("FROM cron_runs WHERE job = 'dispatch-telegram-alerts'")) {
-        return config.dispatchMetadata ? { id: config.dispatchRunId ?? 1, metadata: JSON.stringify(config.dispatchMetadata) } : null;
-      }
-      return null;
-    });
-    const statement = { bind, first } as unknown as D1PreparedStatement;
-    return statement;
-  });
-  return { prepare } as unknown as D1Database;
+  return mockD1([
+    {
+      match: PENDING_CAPACITY_TOTAL_SQL,
+      get rows() { return [makePendingCapacityRow(config)]; },
+      throwError: config.capacityError ? new Error("capacity unavailable") : undefined,
+    },
+    { match: "FROM cron_runs WHERE job = 'dispatch-telegram-alerts'", rows: config.dispatchMetadata
+      ? [{ id: config.dispatchRunId ?? 1, metadata: JSON.stringify(config.dispatchMetadata) }] : [] },
+  ]);
 }
 
 async function useRealCache() {

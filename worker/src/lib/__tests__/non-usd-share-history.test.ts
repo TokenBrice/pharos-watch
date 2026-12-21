@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CORE_AGGREGATE_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/aggregate-registry";
-import { mockD1 as baseMockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 as baseMockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
   CORE_STABLECOIN_AGGREGATE_UNIVERSE, CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1,
@@ -69,9 +69,9 @@ describe("non-USD share producer aggregation", () => {
     const db = mockD1([
       { match: "FROM cache", rows: [] },
       COIN_HISTORY_GAPS,
-      { match: "FROM supply_history", rows: [
+      matchRows("FROM supply_history", [
         { snapshot_date: Math.floor(Date.now() / 1000), total: 100, commodity: 0, fiat_non_usd: 0, [field]: null },
-      ] },
+      ]),
     ]);
     await expect(computeHistory(db)).rejects.toThrow("non-usd-share:invalid-history");
   });
@@ -81,9 +81,9 @@ describe("non-USD share producer aggregation", () => {
     const db = mockD1([
       { match: "FROM cache", rows: [] },
       COIN_HISTORY_GAPS,
-      { match: "FROM supply_history", rows: [
+      matchRows("FROM supply_history", [
         { snapshot_date: date, total: 100, commodity: 0, fiat_non_usd: 0 },
-      ] },
+      ]),
     ]);
     expect(await computeHistory(db)).toEqual([
       { date, total: 100, commodity: 0, fiatNonUsd: 0, commodityShare: 0, fiatNonUsdShare: 0, coverage: COMPLETE_COVERAGE },
@@ -98,9 +98,9 @@ describe("non-USD share producer aggregation", () => {
         { stablecoin_id: COMMODITY_IDS[0], previous_date: date - 86400, next_date: date + 86400, previous_usd: 10 },
         { stablecoin_id: FIAT_NON_USD_IDS[0], previous_date: date - 86400, next_date: date + 86400, previous_usd: 15 },
       ] },
-      { match: "FROM supply_history", rows: [
+      matchRows("FROM supply_history", [
         { snapshot_date: date, total: 990, commodity: 10, fiat_non_usd: 15 },
-      ] },
+      ]),
     ]);
     const body = await computeHistory(db);
     expect(body).toHaveLength(1);
@@ -123,14 +123,11 @@ describe("non-USD share producer aggregation", () => {
         first: { key: "snapshot-supply:last-write", value: JSON.stringify({ snapshotDate: completedSnapshotDate }), updated_at: Math.floor(nowMs / 1000) - 600 },
       },
       COIN_HISTORY_GAPS,
-      {
-        match: "FROM supply_history",
-        rows: [
-          { snapshot_date: unix("2021-04-10T00:00:00Z"), total: 64_785_915_681.46, commodity: 1_873_999_608.17, fiat_non_usd: 132_274_790.42 },
-          { snapshot_date: unix("2024-06-04T00:00:00Z"), total: 162_264_669_603.31, commodity: 2_812_795_250.77, fiat_non_usd: 352_546_495.83 },
-          { snapshot_date: unix("2026-04-07T00:00:00Z"), total: 327_905_730_184.74, commodity: 5_936_875_143.74, fiat_non_usd: 1_826_608_786.57 },
-        ],
-      },
+      matchRows("FROM supply_history", [
+        { snapshot_date: unix("2021-04-10T00:00:00Z"), total: 64_785_915_681.46, commodity: 1_873_999_608.17, fiat_non_usd: 132_274_790.42 },
+        { snapshot_date: unix("2024-06-04T00:00:00Z"), total: 162_264_669_603.31, commodity: 2_812_795_250.77, fiat_non_usd: 352_546_495.83 },
+        { snapshot_date: unix("2026-04-07T00:00:00Z"), total: 327_905_730_184.74, commodity: 5_936_875_143.74, fiat_non_usd: 1_826_608_786.57 },
+      ]),
     ]);
 
     const body = await computeHistory(db);

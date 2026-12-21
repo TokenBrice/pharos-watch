@@ -1,3 +1,4 @@
+import { matchCacheLookup, matchFirst } from "@shared/test-utils/mock-d1";
 import { buildDewsStablecoinIdsDigest } from "../../../lib/dews-publication-pointer";
 import { TELEGRAM_COMMAND_POLICIES } from "../../commands/definitions";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -320,34 +321,27 @@ describe("handleTelegramWebhook", () => {
   it.each(["status", "why", "coverage"])("/start %s_<coinId> dispatches into the status card", async (prefix) => {
     const db = makeTelegramWebhookDb([
       // Current DEWS rows require explicit accepted publication scope (WS05-B4).
-      {
-        match: "FROM cache WHERE key = ?", matchBinds: ["dews:published-generation"],
-        rows: [{
-          value: JSON.stringify({ updatedAt: 1_700_000_000, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdc-circle"]) }),
-          updated_at: 1_700_000_000,
-        }],
-      },
+      matchCacheLookup([{
+        value: JSON.stringify({ updatedAt: 1_700_000_000, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdc-circle"]) }),
+        updated_at: 1_700_000_000,
+      }], { matchBinds: ["dews:published-generation"] }),
       { match: "FROM stress_signal_publication_rows", rows: [{ band: "CALM", score: 15, computed_at: 1_700_000_000 }] },
       { match: "FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL", rows: [] },
-      {
-        match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"],
-        rows: [],
-        first: {
-          value: JSON.stringify({
-            peggedAssets: [{
-              id: "usdc-circle",
-              symbol: "USDC",
-              price: 0.9999,
-              priceSource: "coingecko",
-              priceConfidence: "high",
-              priceObservedAt: 1_700_000_000,
-              priceUpdatedAt: 1_700_000_000,
-              priceObservedAtMode: "upstream",
-            }],
-          }),
-          updated_at: 1_700_000_000,
-        },
-      },
+      matchFirst("FROM cache WHERE key = ?", {
+        value: JSON.stringify({
+          peggedAssets: [{
+            id: "usdc-circle",
+            symbol: "USDC",
+            price: 0.9999,
+            priceSource: "coingecko",
+            priceConfidence: "high",
+            priceObservedAt: 1_700_000_000,
+            priceUpdatedAt: 1_700_000_000,
+            priceObservedAtMode: "upstream",
+          }],
+        }),
+        updated_at: 1_700_000_000,
+      }, { matchBinds: ["stablecoins"] }),
     ]);
     const res = await deliverMessage(db, 1, `/start ${prefix}_usdc-circle`);
 

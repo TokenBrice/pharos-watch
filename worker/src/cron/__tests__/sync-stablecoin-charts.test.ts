@@ -1,7 +1,7 @@
 import { fxRatesCacheRows } from "../../lib/__tests__/fx-rate-state.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { createMockD1Preset, findD1HistoryEntry, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, createMockD1Preset, findD1HistoryEntry, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { StablecoinChartResponseSchema } from "@shared/types/supply";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { mockFetchRetry } from "../../test-helpers/cron";
@@ -22,20 +22,15 @@ import {
 import { normalizeStablecoinChartPoints, sampleHistoricalDatePoints } from "../../lib/stablecoin-charts-payload";
 import { handleStablecoinCharts } from "../../api/cache-handlers";
 
-const chartCacheQuery = (first: MockTableConfig["first"]): MockTableConfig => ({
-  match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoin-charts"], rows: [], first,
-});
+const chartCacheQuery = (first: MockTableConfig["first"]) =>
+  matchFirst("SELECT value, updated_at FROM cache WHERE key = ?", first, { matchBinds: ["stablecoin-charts"] });
 
 const DEFAULT_CHART_D1_TABLES: MockTableConfig[] = [
   { match: "SELECT key, value, updated_at FROM cache WHERE key IN", rows: [] },
   { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
   { match: "INSERT OR IGNORE INTO cache", rows: [], runMeta: { changes: 1 } },
   { match: "INSERT INTO cache", rows: [], runMeta: { changes: 1 } },
-  {
-    match: "UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?",
-    rows: [],
-    runMeta: { changes: 1 },
-  },
+  matchRows("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?", [], { runMeta: { changes: 1 } }),
   { match: "FROM supply_history", rows: [] },
 ];
 
@@ -69,12 +64,9 @@ function chartFixture() {
 
 /** The FX reader loads the rates/meta pair in one statement. */
 function fxPairRead(updatedAt: number, rates: Record<string, number>, meta?: Record<string, unknown>): MockTableConfig {
-  return {
-    match: "SELECT key, value, updated_at FROM cache WHERE key IN",
-    matchBinds: ["fx-rates", "fx-rates-meta"],
-    rows: meta ? fxRatesCacheRows(updatedAt, rates, meta)
-      : [{ key: "fx-rates", value: JSON.stringify(rates), updated_at: updatedAt }],
-  };
+  const rows = meta ? fxRatesCacheRows(updatedAt, rates, meta)
+    : [{ key: "fx-rates", value: JSON.stringify(rates), updated_at: updatedAt }];
+  return matchRows("SELECT key, value, updated_at FROM cache WHERE key IN", rows, { matchBinds: ["fx-rates", "fx-rates-meta"] });
 }
 
 function makeRawChartPoints(
@@ -158,13 +150,10 @@ describe("syncStablecoinCharts", () => {
 
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
-      {
-        match: "FROM supply_history",
-        rows: makeRawChartPoints(120, nowSec).flatMap((point) =>
-          STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map((config) => ({
-            stablecoin_id: config.id, snapshot_date: point.date, circulating_usd: 0,
-          }))),
-      },
+      matchRows("FROM supply_history", makeRawChartPoints(120, nowSec).flatMap((point) =>
+        STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map((config) => ({
+          stablecoin_id: config.id, snapshot_date: point.date, circulating_usd: 0,
+        })))),
     ]);
 
     const result = await syncStablecoinCharts(db);
@@ -202,15 +191,12 @@ describe("syncStablecoinCharts", () => {
     invalid.totalCirculatingUSD = { peggedUSD: Number.NaN, peggedJPY: Number.NaN };
     zero.totalCirculatingUSD = { peggedUSD: 0, peggedJPY: 0 };
     mockFetch([{ match: "stablecoincharts/all", body: points }]);
-    const db = mockD1([{
-      match: "FROM supply_history",
-      rows: points.flatMap((point) =>
-        STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map((config) => ({
-          stablecoin_id: config.id,
-          snapshot_date: point.date,
-          circulating_usd: withOverlay && config.id === "usg-tangent" ? 25 : 0,
-        }))),
-    }]);
+    const db = mockD1([matchRows("FROM supply_history", points.flatMap((point) =>
+      STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map((config) => ({
+        stablecoin_id: config.id,
+        snapshot_date: point.date,
+        circulating_usd: withOverlay && config.id === "usg-tangent" ? 25 : 0,
+      }))))]);
     const result = await syncStablecoinCharts(db);
     const insert = getCacheInsert(db);
     expect(insert).toBeDefined();
@@ -275,17 +261,14 @@ describe("syncStablecoinCharts", () => {
 
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
-      {
-        match: "FROM supply_history",
-        rows: makeRawChartPoints(120, nowSec).flatMap((point) =>
-          STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map((config) => ({
-            stablecoin_id: config.id,
-            snapshot_date: point.date,
-            circulating_usd: point.date >= nowSec - 30 * 86_400
-              ? (config.id === "usg-tangent" ? 13 : config.id === "paxg-paxos" ? 7 : 0)
-              : 0,
-          }))),
-      },
+      matchRows("FROM supply_history", makeRawChartPoints(120, nowSec).flatMap((point) =>
+        STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map((config) => ({
+          stablecoin_id: config.id,
+          snapshot_date: point.date,
+          circulating_usd: point.date >= nowSec - 30 * 86_400
+            ? (config.id === "usg-tangent" ? 13 : config.id === "paxg-paxos" ? 7 : 0)
+            : 0,
+        })))),
     ]);
 
     const result = await syncStablecoinCharts(db);
@@ -402,10 +385,7 @@ describe("syncStablecoinCharts", () => {
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
       chartCacheQuery({ value: JSON.stringify(previousPayload), updated_at: nowSec - 3_600 }),
-      {
-        match: "FROM supply_history",
-        rows: [],
-      },
+      matchRows("FROM supply_history"),
     ]);
 
     const result = await syncStablecoinCharts(db);
@@ -432,11 +412,7 @@ describe("syncStablecoinCharts", () => {
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
       chartCacheQuery(null),
-      {
-        match: "INSERT INTO cache",
-        rows: [],
-        runMeta: { changes: 0 },
-      },
+      matchRows("INSERT INTO cache", [], { runMeta: { changes: 0 } }),
     ]);
 
     const result = await syncStablecoinCharts(db);
@@ -468,11 +444,7 @@ describe("syncStablecoinCharts", () => {
         value: "[]",
         updated_at: nowSec + 5,
       }),
-      {
-        match: "INSERT INTO cache",
-        rows: [],
-        runMeta: { changes: 0 },
-      },
+      matchRows("INSERT INTO cache", [], { runMeta: { changes: 0 } }),
     ]);
 
     const result = await syncStablecoinCharts(db);
@@ -546,12 +518,9 @@ describe("syncStablecoinCharts", () => {
         sourceCadenceByPeg: { peggedEUR: "intraday" },
         consecutiveFallbackRuns: 0,
       }),
-      {
-        match: "FROM supply_history",
-        rows: STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map((config) => ({
-          stablecoin_id: config.id, snapshot_date: oldPointDate, circulating_usd: 0,
-        })),
-      },
+      matchRows("FROM supply_history", STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map((config) => ({
+        stablecoin_id: config.id, snapshot_date: oldPointDate, circulating_usd: 0,
+      }))),
     ]);
 
     const result = await syncStablecoinCharts(db);

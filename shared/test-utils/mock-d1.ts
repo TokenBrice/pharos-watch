@@ -71,12 +71,26 @@ export function matchMarker(
   return { ...overrides, match: sqlMarker(marker), rows };
 }
 
+type MatchOptions = Omit<MockTableConfig, "match" | "rows">;
+
+export function matchRows(match: string, rows: MockTableConfig["rows"] = [], options: MatchOptions = {}): MockTableConfig {
+  return { ...options, match, rows };
+}
+
+export function matchFirst(match: string, first: MockTableConfig["first"], options: Omit<MatchOptions, "first"> = {}): MockTableConfig {
+  return { ...options, match, rows: [], first };
+}
+
+export function matchCacheLookup(rows: MockTableConfig["rows"] = [], options: MatchOptions = {}): MockTableConfig {
+  return matchRows("FROM cache WHERE key = ?", rows, options);
+}
+
 export function createMockD1Preset(defaults: readonly MockTableConfig[]) {
   return (overrides: MockTableConfig[] = []): MockD1Database => mockD1([...overrides, ...defaults]);
 }
 
-function filterD1HistoryEntries(
-  db: MockD1Database,
+export function filterD1HistoryEntries(
+  db: Pick<MockD1Database, "getHistory">,
   sqlIncludes: string,
   bindAt?: readonly [index: number, value: unknown],
 ): Array<{ sql: string; binds: unknown[] }> {

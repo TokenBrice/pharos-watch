@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createMockD1Preset } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, createMockD1Preset } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -203,13 +203,10 @@ function makeDb(syncStateRows: Record<string, unknown>[] = [], tables: Parameter
 
 function openCircuitDb(circuitKey: string, openedAt: number) {
   return mockD1([
-    {
-      match: "FROM cache WHERE key = ?", matchBinds: [circuitKey],
-      rows: [{
-        key: circuitKey, updated_at: openedAt,
-        value: JSON.stringify({ state: "open", consecutiveFailures: 3, lastFailureAt: openedAt, lastSuccessAt: null, openedAt }),
-      }],
-    },
+    matchCacheLookup([{
+      key: circuitKey, updated_at: openedAt,
+      value: JSON.stringify({ state: "open", consecutiveFailures: 3, lastFailureAt: openedAt, lastSuccessAt: null, openedAt }),
+    }], { matchBinds: [circuitKey] }),
     { match: "blacklist_sync_state", rows: [] },
     { match: "blacklist_events", rows: [] },
   ]);

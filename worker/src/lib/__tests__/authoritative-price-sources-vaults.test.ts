@@ -18,7 +18,7 @@ import {
 import { resolveVaultNavSupplyPrice } from "../authoritative-price-sources/erc4626-nav";
 import { CIRCUIT_SOURCE } from "../constants";
 import { PRICING_SOURCE_REGISTRY } from "@shared/lib/pricing-source-registry";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import {
   encodeUint256,
   fetchVaultAssetsPerShareViaSelector,
@@ -41,10 +41,7 @@ const corroboratedUsdc = (nowSec: number) =>
     priceObservedAtMode: "local_fetch",
   });
 const emptyCacheRead = () => ({ match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null });
-const cachedVaultRate = (observedAt: number) => ({
-  match: "FROM authoritative_vault_rates",
-  rows: [{ stablecoin_id: "gtusdc-gauntlet", rate: 1.0221, observed_at: observedAt }],
-});
+const cachedVaultRate = (observedAt: number) => matchRows("FROM authoritative_vault_rates", [{ stablecoin_id: "gtusdc-gauntlet", rate: 1.0221, observed_at: observedAt }]);
 
 describe("authoritative-price-sources", () => {
   beforeEach(() => {
@@ -534,10 +531,7 @@ describe("authoritative-price-sources", () => {
     const nowSec = currentTimeSec();
     const db = mockD1([
       emptyCacheRead(),
-      {
-        match: "INSERT INTO authoritative_vault_rates",
-        rows: [],
-      },
+      matchRows("INSERT INTO authoritative_vault_rates"),
     ], { assertMatchesUsed: true });
 
     const overrides = await fetchLiveOverrides(gtusdcPair(nowSec), { db });

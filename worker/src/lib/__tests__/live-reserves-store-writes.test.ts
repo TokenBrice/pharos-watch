@@ -21,7 +21,7 @@ import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-ad
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { createD1CostTracker } from "../d1-cost";
 import { beginLiveReserveCheckpoint, loadLiveReserveCheckpoint } from "../reserve-checkpoint";
-import { mockD1 as mockSharedD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1 as mockSharedD1 } from "@shared/test-utils/mock-d1";
 import { D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../collections";
 import {
   beginReserveSyncAttempt as beginStoreWriteAttempt,
@@ -467,16 +467,8 @@ describe("live-reserves-store", () => {
 
   it("treats an ambiguous success finalization batch error as finalized when authoritative readback matches the attempt", async () => {
     const db = mockD1([
-      {
-        match: "UPDATE reserve_sync_state",
-        rows: [],
-        throwError: new Error("D1_ERROR: exceeded maximum duration"),
-      },
-      {
-        match: "JOIN reserve_sync_state",
-        rows: [],
-        first: { finalized: 1 },
-      },
+      matchRows("UPDATE reserve_sync_state", [], { throwError: new Error("D1_ERROR: exceeded maximum duration") }),
+      matchFirst("JOIN reserve_sync_state", { finalized: 1 }),
     ]);
     const attemptId = "attempt-readback-error";
 
@@ -577,18 +569,9 @@ describe("cleanupStaleLiveReserveArtifacts", () => {
     const staleIds = Array.from({ length: D1_SAFE_IN_CLAUSE_BIND_LIMIT + 11 }, (_, index) => `stale-${index}`);
     const staleBreakerKeys = staleIds.map((id) => `circuit:live-reserves:${id}`);
     const db = mockSharedD1([
-      {
-        match: "SELECT stablecoin_id FROM reserve_sync_state",
-        rows: staleIds.map((stablecoin_id) => ({ stablecoin_id })),
-      },
-      {
-        match: "SELECT stablecoin_id FROM reserve_composition",
-        rows: staleIds.map((stablecoin_id) => ({ stablecoin_id })),
-      },
-      {
-        match: "SELECT key FROM cache WHERE key >= 'circuit:live-reserves:'",
-        rows: staleBreakerKeys.map((key) => ({ key })),
-      },
+      matchRows("SELECT stablecoin_id FROM reserve_sync_state", staleIds.map((stablecoin_id) => ({ stablecoin_id }))),
+      matchRows("SELECT stablecoin_id FROM reserve_composition", staleIds.map((stablecoin_id) => ({ stablecoin_id }))),
+      matchRows("SELECT key FROM cache WHERE key >= 'circuit:live-reserves:'", staleBreakerKeys.map((key) => ({ key }))),
       ...deletes,
     ]);
 
@@ -611,9 +594,9 @@ describe("cleanupStaleLiveReserveArtifacts", () => {
     const db = mockSharedD1([
       { match: "SELECT stablecoin_id FROM reserve_sync_state", rows: [{ stablecoin_id: "active" }, { stablecoin_id: "stale" }] },
       { match: "SELECT stablecoin_id FROM reserve_composition", rows: [{ stablecoin_id: "active" }, { stablecoin_id: "stale" }] },
-      { match: "SELECT key FROM cache WHERE key >=", rows: [
+      matchRows("SELECT key FROM cache WHERE key >=", [
         { key: "circuit:live-reserves:active" }, { key: "circuit:live-reserves:stale" },
-      ] },
+      ]),
       ...deletes,
     ]);
 

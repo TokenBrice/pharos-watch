@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import * as database from "../../lib/db";
 import {
@@ -199,17 +199,14 @@ describe("dex-liquidity scoring", () => {
       stablecoin_id: id, snapshot_date: day, total_tvl_usd: 1_000_000, total_volume_24h_usd: vol,
       coverage_confidence: 1, coverage_class: "primary", volume_availability_json: json,
     });
-    const db = makeQueryDb([{
-      match: "FROM dex_liquidity_history",
-      rows: [
-        ...Array.from({ length: 3 }, (_, i) => row("usdc-circle", i + 1, 100_000, null)),
-        row("usdc-circle", 4, 100_000, complete),
-        ...Array.from({ length: 3 }, (_, i) => row("usdc-circle", i + 5, 60_000, qualified)),
-        row("usdc-circle", 8, 4_000, belowFloor),
-        ...Array.from({ length: 3 }, (_, i) => row("usdt-tether", i + 1, 100_000, null)),
-        ...Array.from({ length: 5 }, (_, i) => row("usdt-tether", i + 4, 4_000, belowFloor)),
-      ],
-    }]);
+    const db = makeQueryDb([matchRows("FROM dex_liquidity_history", [
+      ...Array.from({ length: 3 }, (_, i) => row("usdc-circle", i + 1, 100_000, null)),
+      row("usdc-circle", 4, 100_000, complete),
+      ...Array.from({ length: 3 }, (_, i) => row("usdc-circle", i + 5, 60_000, qualified)),
+      row("usdc-circle", 8, 4_000, belowFloor),
+      ...Array.from({ length: 3 }, (_, i) => row("usdt-tether", i + 1, 100_000, null)),
+      ...Array.from({ length: 5 }, (_, i) => row("usdt-tether", i + 4, 4_000, belowFloor)),
+    ])]);
 
     const result = await loadConfidentHistoryStability(db);
     expect(result.volumeStabilityMap).toEqual(new Map([["usdc-circle", 1]]));
@@ -221,19 +218,16 @@ describe("dex-liquidity scoring", () => {
       stablecoin_id: id, snapshot_date: day, total_tvl_usd: tvl, total_volume_24h_usd: tvl / 10,
       coverage_confidence: 1, coverage_class: "primary", volume_availability_json: null, methodology_version: methodologyVersion,
     });
-    const db = makeQueryDb([{
-      match: "FROM dex_liquidity_history",
-      rows: [
-        ...Array.from({ length: 10 }, (_, d) => row("paxg-paxos", d + 1, 160_000_000, null)),
-        ...Array.from({ length: 9 }, (_, d) => row("paxg-paxos", d + 11, 160_000_000, "6.9")),
-        row("paxg-paxos", 20, 160_000_000, "6.91"),
-        ...Array.from({ length: 7 }, (_, d) => row("paxg-paxos", d + 21, 50_000_000, "6.92")),
-        ...Array.from({ length: 9 }, (_, d) => row("usdb-blast", d + 1, 11_000_000, "6.8")),
-        ...Array.from({ length: 6 }, (_, d) => row("usdb-blast", d + 10, 2_700_000, "6.92")),
-        row("jpyc-jpyc", 1, 31_000_000, "6.9"),
-        row("jpyc-jpyc", 2, 2_600_000, "6.92"),
-      ],
-    }]);
+    const db = makeQueryDb([matchRows("FROM dex_liquidity_history", [
+      ...Array.from({ length: 10 }, (_, d) => row("paxg-paxos", d + 1, 160_000_000, null)),
+      ...Array.from({ length: 9 }, (_, d) => row("paxg-paxos", d + 11, 160_000_000, "6.9")),
+      row("paxg-paxos", 20, 160_000_000, "6.91"),
+      ...Array.from({ length: 7 }, (_, d) => row("paxg-paxos", d + 21, 50_000_000, "6.92")),
+      ...Array.from({ length: 9 }, (_, d) => row("usdb-blast", d + 1, 11_000_000, "6.8")),
+      ...Array.from({ length: 6 }, (_, d) => row("usdb-blast", d + 10, 2_700_000, "6.92")),
+      row("jpyc-jpyc", 1, 31_000_000, "6.9"),
+      row("jpyc-jpyc", 2, 2_600_000, "6.92"),
+    ])]);
 
     const result = await loadConfidentHistoryStability(db);
     expect(result.tvlStabilityMap).toEqual(new Map([["paxg-paxos", 1], ["usdb-blast", 1]]));
@@ -244,13 +238,10 @@ describe("dex-liquidity scoring", () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 0, 1));
     const db = makeQueryDb([
       { match: "depth_stability", rows: [{ stablecoin_id: "usdt-tether", depth_stability: 0.9 }, { stablecoin_id: "usdc-circle", depth_stability: 0.8 }] },
-      {
-        match: "FROM dex_liquidity_history",
-        rows: [
-          ...Array.from({ length: 7 }, () => ({ stablecoin_id: "usdt-tether", total_volume_24h_usd: 100 })),
-          ...Array.from({ length: 7 }, () => ({ stablecoin_id: "usdc-circle", total_volume_24h_usd: 0 })),
-        ],
-      },
+      matchRows("FROM dex_liquidity_history", [
+        ...Array.from({ length: 7 }, () => ({ stablecoin_id: "usdt-tether", total_volume_24h_usd: 100 })),
+        ...Array.from({ length: 7 }, () => ({ stablecoin_id: "usdc-circle", total_volume_24h_usd: 0 })),
+      ]),
     ]);
 
     const usdtPools = withReadings([

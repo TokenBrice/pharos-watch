@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type * as YieldRateSourcesConfig from "../../lib/yield-config/yield-config-rate-sources";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { mockRegistry } from "../../test-helpers/cron";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
@@ -129,35 +129,32 @@ function makeDb(prevExchangeRate = 1.0) {
   const recordedAt = nowSec - 8 * 86_400;
   return mockD1(
     [
-      {
-        match: "yield_history",
-        rows: [
-          {
-            stablecoin_id: "susde-ethena",
-            source_key: "onchain:susde-ethena",
-            recorded_at: recordedAt,
-            is_best: 1,
-            apy: 5,
-            source_tvl_usd: null,
-            data_source: "onchain",
-            yield_source: null,
-            yield_type: null,
-            exchange_rate: prevExchangeRate,
-          },
-          {
-            stablecoin_id: "stusds-sky",
-            source_key: "onchain:stusds-sky",
-            recorded_at: recordedAt,
-            is_best: 1,
-            apy: 5,
-            source_tvl_usd: null,
-            data_source: "onchain",
-            yield_source: null,
-            yield_type: null,
-            exchange_rate: prevExchangeRate,
-          },
-        ],
-      },
+      matchRows("yield_history", [
+        {
+          stablecoin_id: "susde-ethena",
+          source_key: "onchain:susde-ethena",
+          recorded_at: recordedAt,
+          is_best: 1,
+          apy: 5,
+          source_tvl_usd: null,
+          data_source: "onchain",
+          yield_source: null,
+          yield_type: null,
+          exchange_rate: prevExchangeRate,
+        },
+        {
+          stablecoin_id: "stusds-sky",
+          source_key: "onchain:stusds-sky",
+          recorded_at: recordedAt,
+          is_best: 1,
+          apy: 5,
+          source_tvl_usd: null,
+          data_source: "onchain",
+          yield_source: null,
+          yield_type: null,
+          exchange_rate: prevExchangeRate,
+        },
+      ]),
       { match: "supply_history", rows: [] },
     ],
   );

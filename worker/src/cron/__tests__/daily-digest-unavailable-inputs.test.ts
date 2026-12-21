@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { DigestSnapshotResponseSchema, type DigestInputData } from "@shared/types/digest";
 import { BASE_DIGEST_INPUT, BASE_SAFETY_CONTEXT, makeCollectorCtx, makePublishedDewsTables, publishedGaugePayload, publishedGaugeTable } from "./daily-digest.test-support";
 import { classifyRegime } from "../daily-digest/prompt/regime";
@@ -92,12 +92,12 @@ describe("digest publishes unavailable inputs as unavailable", () => {
       peak_deviation_bps: index === 10 ? 50 : 200, started_at: 1000 + index,
       ended_at: 2000, close_reason: "recovered-primary", recovery_price: 1,
     }));
-    const ctx = makeCollectorCtx(mockD1([{ match: "FROM depeg_events", rows: [
+    const ctx = makeCollectorCtx(mockD1([matchRows("FROM depeg_events", [
       ...rows,
       { ...rows[0], stablecoin_id: "not-tracked" },
       { ...rows[0], stablecoin_id: "usr-resolv" },
       { ...rows[0], stablecoin_id: "coin-0", started_at: 999, close_reason: "superseded" },
-    ] }]));
+    ])]));
     ctx.trackedStablecoinIds = new Set([...rows.map((row) => row.stablecoin_id), "usr-resolv"]);
     ctx.nowSec = 3000;
     ctx.mcapById = new Map(rows.slice(0, 11).map((row, index) => [row.stablecoin_id, index === 9 ? 1_000_000 : 100_000_000]));
@@ -172,11 +172,9 @@ describe("digest publishes unavailable inputs as unavailable", () => {
     if (activeDepegCount === 2) expect(tape?.detail).toMatch(/2 active;.*severity and supply unavailable/);
   });
   it("retains missing-supply incidents in tape and regime after detail admission withholds them", async () => {
-    const ctx = makeCollectorCtx(mockD1([{
-      match: "FROM depeg_events", rows: [
+    const ctx = makeCollectorCtx(mockD1([matchRows("FROM depeg_events", [
         { stablecoin_id: "usdt-tether", symbol: "USDT", direction: "below", peak_deviation_bps: -200, started_at: 1000 },
-      ],
-    }]));
+      ])]));
     ctx.mcapById = new Map();
     const active = await collectActiveDepegs(ctx);
     expect(active.value).toMatchObject({ activeDepegCount: 1, topDepegs: [] });
@@ -315,10 +313,7 @@ describe("digest publishes unavailable inputs as unavailable", () => {
   });
 
   it("retains sub-threshold daily freezes without promoting daily candidates", async () => {
-    const collected = await collectBlacklistActivity(makeCollectorCtx(mockD1([{
-      match: "FROM blacklist_events",
-      rows: [{ symbol: "USDC", chain_name: "Ethereum", event_type: "blacklist", amount_usd_at_event: 1_000_000 }],
-    }])));
+    const collected = await collectBlacklistActivity(makeCollectorCtx(mockD1([matchRows("FROM blacklist_events", [{ symbol: "USDC", chain_name: "Ethereum", event_type: "blacklist", amount_usd_at_event: 1_000_000 }])])));
     const input = dayInput({ blacklistActivity: collected.value });
     expect(collected.value).toMatchObject({ eventCount: 1, totalAmountUsd: 1_000_000, editorialEligible: false });
     expect(buildEditorialCandidates(input, null).some((candidate) => candidate.kind === "blacklist")).toBe(false);
@@ -464,13 +459,10 @@ describe("digest publishes unavailable inputs as unavailable", () => {
   });
 
   it("publishes an unknown blacklist amount as unknown and does not suppress it", async () => {
-    const collected = await collectBlacklistActivity(makeCollectorCtx(mockD1([{
-      match: "FROM blacklist_events",
-      rows: [
-        { symbol: "USDC", chain_name: "Ethereum", event_type: "blacklist", amount_usd_at_event: null },
-        { symbol: "USDT", chain_name: "Ethereum", event_type: "blacklist", amount_usd_at_event: 5_000_000 },
-      ],
-    }])));
+    const collected = await collectBlacklistActivity(makeCollectorCtx(mockD1([matchRows("FROM blacklist_events", [
+      { symbol: "USDC", chain_name: "Ethereum", event_type: "blacklist", amount_usd_at_event: null },
+      { symbol: "USDT", chain_name: "Ethereum", event_type: "blacklist", amount_usd_at_event: 5_000_000 },
+    ])])));
     const blacklistActivity = collected.value;
     expect(blacklistActivity).toMatchObject({ eventCount: 2, totalAmountUsd: 5_000_000, unpricedEventCount: 1 });
     expect(blacklistActivity?.topEvents[0]?.amountUsd).toBeNull();

@@ -1,3 +1,4 @@
+import { matchRows } from "@shared/test-utils/mock-d1";
 import { runReserveSyncFixture as syncLiveReserves } from "./live-reserves.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapter-descriptors";
@@ -502,10 +503,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
         itemsDone: 0,
         currentDomainAttemptId: "crashed-authoritative-attempt",
       }),
-      {
-        match: "FROM reserve_composition c",
-        rows: [{ finalized: 1, repaired: 1 }],
-      },
+      matchRows("FROM reserve_composition c", [{ finalized: 1, repaired: 1 }]),
     ]);
 
     const result = await syncLiveReserves(
