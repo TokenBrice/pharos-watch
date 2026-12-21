@@ -557,16 +557,6 @@
           ]
         }
       },
-      "worker/src/handlers/scheduled/digest-trigger-poll.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
-          "fingerprints": [
-            "7824b424dd7bc87371f0fc2c"
-          ]
-        }
-      },
       "worker/src/lib/blacklist/current-balance-debt.ts": {
         "d1-heavy-table-scan": {
           "count": 1,
@@ -1473,16 +1463,6 @@
           ]
         }
       },
-      "worker/src/cron/daily-digest.ts": {
-        "safety": {
-          "count": 1,
-          "kind": "safety",
-          "reason": "the digest SQL filters are hardcoded fragments, not user input.",
-          "fingerprints": [
-            "fc043a8ed34f5bac472ceba4"
-          ]
-        }
-      },
       "worker/src/cron/dex-discovery/persistence.ts": {
         "safety": {
           "count": 1,
@@ -2034,16 +2014,6 @@
           "reason": "target table/column/where each pass the registry-derived allowlists above.",
           "fingerprints": [
             "f895f0393aae39bf1ead34f4"
-          ]
-        }
-      },
-      "worker/src/lib/twitter-digest-text.ts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "tracked symbols are curated and bounded to whole-word matches.",
-          "fingerprints": [
-            "798735e4b7f3e336236c964f"
           ]
         }
       },

@@ -229,7 +229,7 @@ const COMPLETE_FLOW_VALUATION = {
 /** A publication carrying valuation completeness; `overrides` replace top-level payload keys. */
 export function publishedGaugePayload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    gauge: { score: PUBLISHED_GAUGE_SCORE, band: "HEALTHY", flightToQuality: false, flightIntensity: 0, classificationSource: "safety-score-v9-publication", partialValuationInputs: 0 },
+    gauge: { score: PUBLISHED_GAUGE_SCORE, band: "HEALTHY", flightToQuality: false, flightIntensity: 0, classificationSource: "safety-score-v9-publication", partialValuationInputs: 0, scoredMcapUsd: 150e9 },
     coins: [
       { stablecoinId: "usdt-tether", symbol: "USDT", pressureShiftScore: null, pressureUnavailableReason: "treasury-boundary-unverified", netFlow24hUsd: 200_000_000, gaugeWeightUsd: 100e9, valuation: COMPLETE_FLOW_VALUATION },
       { stablecoinId: "usdc-circle", symbol: "USDC", pressureShiftScore: -83.33, netFlow24hUsd: -50_000_000, gaugeWeightUsd: 50e9, valuation: COMPLETE_FLOW_VALUATION },

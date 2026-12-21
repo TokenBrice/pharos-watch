@@ -20,7 +20,6 @@ import {
 } from "./prompt/data-fmt";
 
 export { SYSTEM_PROMPT } from "./prompt/policy";
-export { classifyRegime } from "./prompt/regime";
 
 export interface DigestMeta {
   leadSignalId?: string;

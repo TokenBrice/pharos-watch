@@ -152,27 +152,22 @@ describe("digest Safety Score map resolution", () => {
 
     const captions = buildDigestSafetyMapCaptions(result.manifest.mapSummary, "current", 0);
     expect(captions).toEqual({
-      tweetHook: "See the map.",
+      tweetHook: "",
       telegramAppendixHtml: [
-        "<b>Today’s map</b>",
-        "Graded supply: $100B across 318 coins (incl. variants; tokenized funds are not graded)",
-        "A tier: 13 coins · 81.8%",
-        "C/D/F tiers: 264 coins · 11.2%",
+        "<b>Safety Score map · 2026-04-25</b>",
+        "$100B graded across 318 coins · A: 13 (81.8%) · C/D/F: 264 (11.2%)",
       ].join("\n"),
     });
-    expect(captions?.tweetHook.length).toBeLessThan(60);
   });
 
   it("labels a carried-forward caption with the map's actual date", () => {
     const summary = mapSummary({ date: "2026-04-24" });
 
     expect(buildDigestSafetyMapCaptions(summary, "carried-forward", 1)).toEqual({
-      tweetHook: "See the 24 Apr map.",
+      tweetHook: "Map: 24 Apr",
       telegramAppendixHtml: [
-        "<b>24 Apr map</b>",
-        "Graded supply: $100B across 318 coins (incl. variants; tokenized funds are not graded)",
-        "A tier: 13 coins · 81.8%",
-        "C/D/F tiers: 264 coins · 11.2%",
+        "<b>Safety Score map · 2026-04-24</b>",
+        "$100B graded across 318 coins · A: 13 (81.8%) · C/D/F: 264 (11.2%)",
       ].join("\n"),
     });
   });

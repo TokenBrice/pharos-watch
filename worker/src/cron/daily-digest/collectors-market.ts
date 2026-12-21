@@ -776,6 +776,12 @@ export async function collectMintBurnFlows(
       coin.gaugeWeightUsd != null && gauge.scoredMcapUsd != null && gauge.scoredMcapUsd > 0
         && coin.gaugeWeightUsd >= 0 && coin.gaugeWeightUsd <= gauge.scoredMcapUsd
         ? coin.gaugeWeightUsd / gauge.scoredMcapUsd : null;
+    const hasCompleteCoinValuation = (coin: PublishedGaugeCoin): boolean =>
+      coin.valuation24h.completeness === "complete"
+      && coin.baselineValuation === "complete"
+      && (!coin.classification24h || coin.classification24h.completeness === "complete")
+      && (!coin.baselineClassification || coin.baselineClassification.completeness === "complete");
+    const rejectedPressureIds = new Set<string>();
     const topPressure = pressureCoins
       .filter((coin) => {
         const snapshots = supplyById.get(coin.id);
@@ -788,6 +794,7 @@ export async function collectMintBurnFlows(
           current: supplyEnd == null ? undefined : snapshots?.get(supplyEnd),
         });
         if (rejection) {
+          rejectedPressureIds.add(coin.id);
           qualityReasons.push(`mint-burn-pressure-${rejection}`);
           return false;
         }
@@ -800,8 +807,12 @@ export async function collectMintBurnFlows(
       .slice(0, 3)
       .map((coin) => {
         const gaugeWeightShare = gaugeShare(coin);
+        const baselineMultiple = coin.baselineDailyAbsUsd != null && coin.baselineDailyAbsUsd > 0
+          ? Math.abs(coin.net24hUsd) / coin.baselineDailyAbsUsd
+          : null;
         return {
           stablecoinId: coin.id, symbol: coin.symbol, intensity: coin.intensity, net24hUsd: coin.net24hUsd,
+          ...(baselineMultiple != null ? { baselineMultiple } : {}),
           gaugeWeightShare,
           gaugeContributionPts: gaugeWeightShare == null ? null : coin.intensity * gaugeWeightShare,
         };
@@ -809,10 +820,15 @@ export async function collectMintBurnFlows(
     // Exact linear attribution of the published score over its scored rows.
     const scoredCoins = gauge.coins.flatMap((coin) => {
       const share = gaugeShare(coin);
-      return coin.intensity !== null && share !== null ? [{ coin, contributionPts: coin.intensity * share }] : [];
+      return coin.intensity !== null && share !== null ? [{ coin, share, contributionPts: coin.intensity * share }] : [];
     });
     const topContributors = scoredCoins
-      .filter(({ coin }) => coin.net24hUsd !== null)
+      .filter(({ coin, share, contributionPts }) =>
+        coin.net24hUsd !== null
+        && !rejectedPressureIds.has(coin.id)
+        && hasCompleteCoinValuation(coin)
+        && isMaterialDigestGaugeShare(share)
+        && Math.abs(contributionPts) >= 0.5)
       .sort((a, b) => Math.abs(b.contributionPts) - Math.abs(a.contributionPts))
       .slice(0, 3)
       .map(({ coin, contributionPts }) => ({

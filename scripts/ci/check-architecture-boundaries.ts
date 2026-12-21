@@ -70,7 +70,7 @@ const TELEGRAM_PUBLIC_ENTRIES: readonly (readonly [string, readonly string[]])[]
     "worker/src/lib/status/telegram-bot-stats.ts",
   ]],
   ["worker/src/telegram/digest/digest-appendices.ts", [
-    "worker/src/cron/daily-digest.ts", "worker/src/cron/digest/publish.ts",
+    "worker/src/cron/digest/publish.ts",
     "worker/src/cron/sync-stablecoins/telegram-tracked-additions.ts",
   ]],
   ["worker/src/telegram/outbox/digest-outbox.ts", [

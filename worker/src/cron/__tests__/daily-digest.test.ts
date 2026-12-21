@@ -222,7 +222,9 @@ describe("intelligence, prompt, and regime contracts", () => {
 
   it("builds change, trigger, risk, and calm-frame intelligence and expires stale triggers", () => {
     const intel = buildIntel(cur, prev);
-    expect(intel.calmNarrativeFrame).toMatchObject({ label: "Supply rotation" }); expect(intel.nextTriggers?.[0]).toMatchObject({ metric: "depeg-bps" });
+    expect(intel.calmNarrativeFrame).toBeUndefined();
+    expect(buildIntel({ ...calmBase(), supplyVelocity: [{ coin: "USDC", change1d: 12e6, change7d: 20e6, signal: "accelerating" }] }, null).calmNarrativeFrame).toMatchObject({ label: "Supply rotation" });
+    expect(intel.nextTriggers?.[0]).toMatchObject({ metric: "depeg-bps" });
     expect(intel.changeSummary?.worsenedSignals[0]).toMatchObject({ label: "USDT depeg widened" }); expect(intel.forwardLookOutcomes?.[0]).toMatchObject({ status: "hit", triggerId: "trigger:depeg:usdt" });
     let prior: DigestInputData | null = null;
     const eds = Array.from({ length: 4 }, (_, i) => {
@@ -235,9 +237,9 @@ describe("intelligence, prompt, and regime contracts", () => {
   });
 
   it("renders a sticky trigger's detail from the kept threshold, not today's re-derived one", () => {
-    const armed: DigestInputData = { ...prev, nextTriggers: [{ id: "trigger:depeg:usdt-tether", label: "USDT depeg widening", metric: "depeg-bps", comparator: "abs-gte", thresholdValue: 300, thresholdLabel: "300 bps off peg", symbol: "USDT", rationale: "Wider deviation raises severity.", detail: "If USDT reaches 225 bps off peg, the next digest should treat it as a stronger peg-stress signal." }] };
+    const armed: DigestInputData = { ...prev, nextTriggers: [{ id: "trigger:depeg:usdt-tether", label: "USDT depeg widening", metric: "depeg-bps", comparator: "abs-gte", thresholdValue: 300, thresholdLabel: "300 bps off peg", symbol: "USDT", rationale: "Wider deviation raises severity.", detail: "If USDT reaches 225 bps off peg, secondary-market exit discounts deepen further for holders." }] };
     const t = buildTrig(cur, armed).find((e) => e.id === "trigger:depeg:usdt-tether");
-    expect(t).toMatchObject({ thresholdValue: 300, thresholdLabel: "300 bps off peg", repeatedCount: 1, detail: "If USDT reaches 300 bps off peg, the next digest should treat it as a stronger peg-stress signal." });
+    expect(t).toMatchObject({ thresholdValue: 300, thresholdLabel: "300 bps off peg", repeatedCount: 1, detail: "If USDT reaches 300 bps off peg, secondary-market exit discounts deepen further for holders." });
   });
 
   const liqIn = (d: number, s = 68): DigestInputData => ({ ...cur, topDepegs: [], stabilityIndex: null, editorialCandidates: [{ id: `liquidity:usdt:${d}`, kind: "liquidity", title: "USDT liquidity shift", symbols: ["USDT"], impactScore: 10, novelty: "new", confidence: "high", artifactRisk: "low", headlineFacts: ["Liquidity shifted"], whyItMatters: "Depth changed." }], liquidityShifts: [{ symbol: "USDT", currentScore: s, previousScore: s - d, scoreDelta: d, currentTvl: 20e6, previousTvl: 20e6, mcapUsd: 100e6, tvlChangePct: 0, expectedScoreDeltaFromTvl: 0, coverageClass: "primary", coverageConfidence: 1 }] });
@@ -421,7 +423,8 @@ describe("market and risk collectors", () => {
     ["USG idle inventory burn", 3_860_000, 3_860_000, false], ["confirmed redemption", 40_710_000, 3_860_000, true],
     ["missing supply evidence", undefined, undefined, false], ["opposite supply move", 3_860_000, 40_710_000, false],
   ] as const)("admits pressure against independent history: %s", async (_l, bef, aft, adm) => {
-    const ctx = ctxFor([]), end = ctx.todayTs + 8 * 3600, baseCoins = gaugeCoins();
+    const ctx = ctxFor([]), end = ctx.todayTs + 8 * 3600;
+    const baseCoins = gaugeCoins().map((c) => c.stablecoinId === "xaut-tether" ? { ...c, gaugeWeightUsd: 10e9 } : c);
     const usg = usgCoin(baseCoins[0]);
     const small = { ...usg, stablecoinId: "small", symbol: "SMALL", pressureShiftScore: 50, netFlow24hUsd: -10_000 };
     const db = mockD1([
@@ -429,7 +432,7 @@ describe("market and risk collectors", () => {
       { match: supplyQuery, matchBinds: ["usg-tangent", ctx.todayTs - 86400, ctx.todayTs], rows: bef == null ? [] : [{ stablecoin_id: "usg-tangent", snapshot_date: ctx.todayTs - 86400, circulating_usd: bef }, { stablecoin_id: "usg-tangent", snapshot_date: ctx.todayTs, circulating_usd: aft }] },
     ]);
     const r = await colMb({ ...ctx, db }), syms = r.value!.topPressure.map((c) => c.symbol);
-    expect(syms.includes("USG")).toBe(adm); expect(syms).toHaveLength(3); expect(syms.includes("SMALL")).toBe(!adm); expectReasons(r);
+    expect(syms.includes("USG")).toBe(adm); expect(syms).toHaveLength(adm ? 3 : 2); expect(syms.includes("SMALL")).toBe(false); expectReasons(r);
     if (adm) expect(r.value!.topPressure.find((c) => c.symbol === "USG")?.gaugeWeightShare).toBeCloseTo(3.86e6 / 67.7e9);
     else {
       expect(r.qualityReasons).toContain(bef == null ? "mint-burn-pressure-supply-unavailable" : "mint-burn-pressure-supply-unconfirmed");
@@ -550,8 +553,8 @@ describe("market and risk collectors", () => {
     expect(r.value?.topPressure).toEqual([]); expect(r.value?.topChains).toEqual([{ chainId: "arbitrum", netUsd: -3e6 }]);
     const withWh = (g: Row) => colMb(ctxFor([gVal({ gauge: { ...(base.gauge as object), ...g } })]));
     const sm = await withWh({ partialValuationInputs: 3, partialValuationMcapUsd: 58e6, scoredMcapUsd: 300e9 });
-    expect(sm.value).toMatchObject({ gaugeScore: G_SCORE, gaugeBand: "HEALTHY" }); expect(sm.qualityReasons).toContain("mint-burn-gauge-valuation-partial-band-stable");
-    for (const wh of [await withWh({ partialValuationInputs: 1, partialValuationMcapUsd: 100e9, scoredMcapUsd: 100e9 }), await withWh({ partialValuationInputs: 1 })]) {
+    expect(sm.value).toMatchObject({ gaugeScore: G_SCORE, gaugeBand: "HEALTHY" }); expect(sm.dataNotes).toContainEqual(expect.stringContaining("mint-burn-gauge-valuation-partial-band-stable"));
+    for (const wh of [await withWh({ partialValuationInputs: 1, partialValuationMcapUsd: 100e9, scoredMcapUsd: 100e9 }), await withWh({ partialValuationInputs: 1, scoredMcapUsd: undefined })]) {
       expect(wh.value).toBeUndefined(); expectReasons(wh); expect(wh.qualityReasons).toEqual(["mint-burn-gauge-valuation-partial"]);
     }
     for (const score of [-48, -19, -10, 20]) {
@@ -911,10 +914,10 @@ describe("history and DEWS collectors", () => {
   });
 
   it("collects comparable historical PSI and supply records", async () => {
-    const today = 1795392000, day = 86400, { db, sqlite } = nqFx.open();
+    const today = 1795996800, day = 86400, { db, sqlite } = nqFx.open();
     for (let i = 0; i < 31; i++) sqlite.prepare("INSERT INTO stability_index (computed_at, score, band, components, input_snapshot) VALUES (?, 91.2, ?, '{}', '{}')").run(today - i * day, i < 3 ? "BEDROCK" : "STEADY");
     for (const [d, c] of [[today - 30 * day, 2699e6], [today - day, 2269e6]]) sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, input_data) VALUES (?, '', ?)").run(d, js({ aggregateUniverse: "core-stablecoins-v2", supplyCoverage: { complete: true }, totalMcapUsd: c, ...(c > 2500e6 ? { stabilityIndex: { score: 89, band: "STEADY" } } : {}) }));
-    for (const [d, c] of [[1794009600, 697750000], [1794528000, 268e6], [1794614400, 268217409], [1794700800, 268217409], [today - day, 269217409]]) sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('gho-aave', ?, ?)").run(d, c);
+    for (const [d, c] of [[1794009600, 697750000], [1794528000, 268e6], [1794614400, 268217409], [1794700800, 268217409], [1795305600, 269217409], [today - day, 269217409]]) sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('gho-aave', ?, ?)").run(d, c);
     const ctx = { ...mkCtx(db), todayTs: today, nowSec: today + 8 * 3600 };
     expect((await colHist(ctx, 91.2, "BEDROCK", today, { id: "gho-aave", symbol: "GHO", name: "GHO", changeUsd: 1e6, currentMcap: 269217409 })).value).toMatchObject({ psiBandStreak: 3, psiPrecedent: { lastSeenDaysAgo: 30 }, supplyMoverContext: { allTimeHighMcap: 269217409, largestWeeklyChange: 1e6 } });
     expect((await colAth(ctx)).value?.value).toBe(2269e6);
@@ -1411,7 +1414,7 @@ describe("daily digest generation", () => {
     });
 
     it("blocks a suppressed lead without publishing either channel", async () => {
-      const now = nowS(), sup = js({ title: "Pool Drains, Score Shrugs", extended: OK_EXT, text: "USDC's measured DEX depth thinned while the composite score barely moved.", meta: { leadSignalId: "liquidity:usdc", lead: "liquidity", tone: "dry", coins: ["USDC"], usedCandidateIds: ["liquidity:usdc"] } });
+      const now = nowS(), sup = js({ title: "Pool Drains, Score Shrugs", extended: OK_EXT, text: "USDC's measured DEX depth thinned while the composite score barely moved.", meta: { leadSignalId: "liquidity:usdc-circle", lead: "liquidity", tone: "dry", coins: ["USDC"], usedCandidateIds: ["liquidity:usdc-circle"] } });
       mockStream(sup);
       const db = scenDb([{ match: LIQ_QUERY, rows: [
         liquidityRow(USDC_ID, 60, 80_000, now - 86_400), liquidityRow(USDC_ID, 70, 90_000, now - 2 * 86_400),

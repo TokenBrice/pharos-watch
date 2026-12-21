@@ -920,10 +920,10 @@ describe("weekly recap safety identity", () => {
   };
 
   it("places the latest capture-matched census and grade movers in one dated safety desk", () => {
-    const rows = [0, 1, 2, 3, 4].map((index) => safetyRow(index, [], v9Identity));
-    const latestInput = JSON.parse(rows[4]!.input_data) as DigestInputData;
+    const rows = [0, 1, 2, 3, 4, 5, 6].map((index) => safetyRow(index, [], v9Identity));
+    const latestInput = JSON.parse(rows[6]!.input_data) as DigestInputData;
     latestInput.safetyMap = censusCapture;
-    rows[4] = { ...rows[4]!, input_data: JSON.stringify(latestInput) };
+    rows[6] = { ...rows[6]!, input_data: JSON.stringify(latestInput) };
 
     const weekly = buildWeeklyInputData(rows, [], available(v9Identity), SAFETY_PERIODS);
     const prompt = buildWeeklyPrompt(weekly!);

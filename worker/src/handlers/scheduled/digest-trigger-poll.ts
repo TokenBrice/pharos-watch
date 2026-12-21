@@ -397,19 +397,24 @@ async function runWeeklyResumeIfDue(
   if (await hasWeeklyEdition(runtime.db, dayStart)) return null;
   // Window on the scheduled slot, not wall-clock start: a delayed Monday poll
   // executed after midnight still generates Monday's edition and must count.
-  const priorRuns = await runtime.db
+  const priorRunRows = await runtime.db
     .prepare(
-      `SELECT metadata
+      `SELECT metadata, slot_started_at, started_at
          FROM cron_runs
         WHERE job = 'weekly-recap'
-          AND COALESCE(slot_started_at, started_at) >= ?
-          AND COALESCE(slot_started_at, started_at) < ?
-          AND status NOT IN ('skipped_neutral', 'skipped_locked') LIMIT ?`,
+          AND started_at >= ?
+          AND status NOT IN ('skipped_neutral', 'skipped_locked')
+        ORDER BY started_at DESC
+        LIMIT 20`,
     )
-    .bind(dayStart, dayStart + DAY_SECONDS, WEEKLY_RECAP_MAX_RUNS_PER_EDITION)
-    .all<{ metadata: string | null }>();
-  if (priorRuns.results.length >= WEEKLY_RECAP_MAX_RUNS_PER_EDITION
-    || priorRuns.results.some(({ metadata }) => classifyFailure(metadata ?? undefined) === "permanent")) return null;
+    .bind(dayStart)
+    .all<{ metadata: string | null; slot_started_at: number | null; started_at: number }>();
+  const priorRuns = (priorRunRows.results ?? []).filter((row) => {
+    const effectiveAt = row.slot_started_at ?? row.started_at;
+    return effectiveAt >= dayStart && effectiveAt < dayStart + DAY_SECONDS;
+  });
+  if (priorRuns.length >= WEEKLY_RECAP_MAX_RUNS_PER_EDITION
+    || priorRuns.some(({ metadata }) => classifyFailure(metadata ?? undefined) === "permanent")) return null;
 
   let result: CronResult | null = null;
   let caught: unknown = null;

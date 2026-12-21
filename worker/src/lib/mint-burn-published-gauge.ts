@@ -62,6 +62,8 @@ export interface PublishedGaugeCoin {
   intensity: number | null;
   /** Known-valuation 24h net; `null` when the publication gated it. */
   net24hUsd: number | null;
+  /** Rolling 30d daily absolute flow baseline when published by the aggregate cache. */
+  baselineDailyAbsUsd?: number | null;
   /** Observed tracked-chain supply; absent legacy weights remain unavailable. */
   gaugeWeightUsd: number | null;
   /** 24h window valuation; `unknown` on publications that predate completeness. */
@@ -175,6 +177,8 @@ function parseCoins(value: unknown): PublishedGaugeCoin[] | null {
     if (!coverage.success) return null;
     const gaugeWeight = MintBurnCoinFlowSchema.shape.gaugeWeightUsd.safeParse(entry.gaugeWeightUsd);
     if (!gaugeWeight.success) return null;
+    const baselineDailyAbs = MintBurnCoinFlowSchema.shape.baselineDailyAbsUsd.optional().safeParse(entry.baselineDailyAbsUsd);
+    if (!baselineDailyAbs.success) return null;
     const classification = MintBurnCoinFlowSchema.shape.classification.safeParse(entry.classification);
     if (!classification.success) return null;
     if (intensity !== null && resolveMintBurnValuationCompleteness(baselineValuation) !== "complete") return null;
@@ -188,6 +192,7 @@ function parseCoins(value: unknown): PublishedGaugeCoin[] | null {
       symbol,
       intensity,
       net24hUsd: net24hUsd.value,
+      ...(baselineDailyAbs.data != null ? { baselineDailyAbsUsd: baselineDailyAbs.data } : {}),
       gaugeWeightUsd: gaugeWeight.data ?? null,
       valuation24h: resolveMintBurnValuation(valuation24h),
       baselineValuation: resolveMintBurnValuationCompleteness(baselineValuation),

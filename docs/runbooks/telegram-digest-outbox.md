@@ -5,12 +5,17 @@ Use this runbook when the `telegram-digest-outbox-drain` budget-only status surf
 ## Contract
 
 `telegram_digest_outbox` stores the target channel, exact rendered chunk array,
-success actions, accepted-chunk cursor, and the digest's authored Safety Score
-context before the first Bot API request. A digest with safety content is sent
-only while that full publication identity remains active. A digest authored
-with an explicitly unavailable safety section may still deliver its unrelated
-content only when deterministic copy checks find no Safety Score, report-card,
-grade/rating, V9-pillar, or binding-cap claim.
+success actions, accepted-chunk cursor, optional map caption/appendix boundary,
+and the digest's authored Safety Score context before the first Bot API request.
+A digest with safety content delivers while its V9 publication remains active:
+routine hourly `:22` V9 refreshes sharing the same schema, methodology, policy,
+and evaluation build remain deliverable within the 24-hour retry budget when
+every mentioned coin retains its authored grade; V9 holds, rollbacks,
+methodology/policy/schema/build drift, or a grade change on a mentioned coin
+block delivery immediately. A digest authored with an explicitly unavailable
+safety section may still deliver its unrelated content only when deterministic
+copy checks on the model-owned text (excluding deployment appendices) find no
+Safety Score, report-card, grade/rating, V9-pillar, or binding-cap claim.
 
 Payload composition is owned by [Digest Telegram delivery](../digest-pipeline.md#telegram). Accepted photos and text chunks from an existing edition are never re-rendered or resent.
 
@@ -22,7 +27,14 @@ Payload composition is owned by [Digest Telegram delivery](../digest-pipeline.md
 | `execution_unknown` | Telegram may have accepted a photo or text chunk, or acceptance could not be durably recorded | None; exact-effect operator proof is required |
 | `failed_permanent` | Telegram permanently rejected the effect, retry/edition-age budget ran out, or payload/target/Safety Score identity validation failed | None; correct the cause or generate a current edition |
 
-An expired `sending` claim becomes `execution_unknown`. It is never returned to `pending` automatically.
+An expired `sending` claim becomes `execution_unknown` unless all text chunks
+and media are already recorded sent (finalization-only stalls return to
+`pending`). Fenced D1 transitions (`claimEdition`, `transitionClaimedDigestEdition`,
+`advanceAcceptedChunk`, `advanceAcceptedMedia`, `finalizeSentEdition`) confirm
+zero-row replay acknowledgements via post-write readback so D1 commit-then-timeout
+retries do not freeze editions in `execution_unknown`. Pre-send abort checks run
+and release the claim cleanly before crossing the transport boundary so an abort
+never strands an unsent edition.
 
 A status-less send failure is `execution_unknown` unless the transport positively proves it never left the Worker (`SendToChatResult.definitelyUnsent`: the caller had already aborted, the request could not be built, or downloading the dated map PNG failed before opening the Telegram `sendPhoto` request). Only that pre-connect case follows the ordinary retryable path back to `pending`.
 
@@ -60,24 +72,24 @@ npx --no-install wrangler d1 execute stablecoin-db --remote --command \
   "SELECT edition_key, target_chat_id, state, media_state, map_image_url, map_date, next_chunk_index, delivery_generation, delivery_owner, updated_at, payload_chunks_json, success_actions_json, safety_context_json, json_extract(payload_chunks_json, '\$[' || next_chunk_index || ']') AS next_text_chunk FROM telegram_digest_outbox WHERE edition_key = 'daily:YYYY-MM-DD';"
 ```
 
-`next_chunk_index` is a **text-only** cursor. When `media_state = 'pending'`, the photo at `map_image_url` (downloaded by the Worker and uploaded as multipart bytes to `sendPhoto`) with caption `<b>Safety Score map · {map_date}</b>` precedes text; the candidate uncertain effect is that photo, not chunk zero. Require cursor zero and non-null map identity. When media is `none` or `sent`, inspect the text at the cursor. Establish which request actually crossed the send boundary using the captured attempt and exact target/payload evidence; the cursor alone is not proof that a request was attempted.
+`next_chunk_index` is a **text-only** cursor. Delivery is **headline-first**: text chunks send first (`next_chunk_index` from `0` to `chunk_count - 1`), and when `media_state = 'pending'` the Safety Score map photo at `map_image_url` (downloaded by the Worker and uploaded as multipart bytes to `sendPhoto` with `disable_notification: true` and the stored map census caption, falling back to `<b>Safety Score map · {map_date}</b>`) sends silently after the final text chunk. When `next_chunk_index < chunk_count`, the candidate uncertain effect is the text chunk at `next_chunk_index`; when `next_chunk_index = chunk_count` and `media_state = 'pending'`, all text chunks are accepted and the candidate uncertain effect is the follow-up photo. Establish which request actually crossed the send boundary using the captured attempt and exact target/payload evidence; the cursor alone is not proof that a request was attempted.
 
 ## Reconcile Ambiguity
 
 Create a D1 Time Travel bookmark and retain the inspected row, operator identity, incident reason, and exact-effect proof before any manual state change. The SQL below is a parameterized reconciliation recipe, not an installed operator endpoint or CLI. Execute only through a separately reviewed, authorized binding of the captured values; never substitute guessed state or use a broad reset.
 
-Resolve the photo and text cases independently:
+Resolve the text and follow-up photo cases independently:
 
 | Proven uncertain effect | Proven outcome | Required current media/cursor | Mutation and next poll |
 |---|---|---|---|
-| Photo identified by exact target, URL, map date/caption and attempt | Accepted | `pending`, cursor `0` | Mark media `sent`; leave cursor `0`. Next poll starts text chunk zero without resending the photo. |
-| Same photo | Not accepted | `pending`, cursor `0` | Keep media `pending` and cursor `0`. Next poll retries the photo before any text. |
-| Exact text chunk at the captured index in the exact target | Accepted | `none` or `sent`, cursor inside array | Advance exactly one text chunk; preserve media. Next poll sends only the remaining text. |
-| Same text chunk | Not accepted | `none` or `sent`, cursor inside array | Preserve cursor and media. Next poll retries that text chunk, never a resolved photo. |
+| Exact text chunk at the captured index in the exact target | Accepted | `media_state` unchanged (`none` or `pending`), cursor inside array | Advance exactly one text chunk; preserve media. Next poll sends remaining text or the follow-up photo. |
+| Same text chunk | Not accepted | `media_state` unchanged (`none` or `pending`), cursor inside array | Preserve cursor and media. Next poll retries that text chunk. |
+| Silent follow-up photo identified by exact target, URL, map date/caption and attempt | Accepted | `pending`, cursor at `chunk_count` | Mark media `sent`; keep cursor at `chunk_count`. Next poll finalizes without resending text or photo. |
+| Same photo | Not accepted | `pending`, cursor at `chunk_count` | Keep media `pending` and cursor at `chunk_count`. Next poll retries the silent photo without resending accepted text. |
 
-Positive evidence must establish acceptance or non-acceptance of **that effect**. A missing text chunk does not prove the earlier photo was not accepted; a timeout, incomplete channel inspection, or absence of a durable checkpoint does not prove non-acceptance. If the effect or outcome remains uncertain, leave the row unchanged. A cursor at array length has no text effect to reconcile; do not advance it. Resolve finalization-only ambiguity separately.
+Positive evidence must establish acceptance or non-acceptance of **that effect**. A missing follow-up photo does not prove an earlier text chunk was not accepted; a timeout, incomplete channel inspection, or absence of a durable checkpoint does not prove non-acceptance. If the effect or outcome remains uncertain, leave the row unchanged. A cursor at array length has no text effect to reconcile; do not advance it. Resolve finalization-only ambiguity separately.
 
-Bind `:effect` to `photo` or `text` and `:outcome` to `accepted` or `not_accepted` only after that proof. Every `:expected_*` parameter is the corresponding value from the captured row (including exact serialized JSON and nulls); `:now` is the reconciliation Unix timestamp:
+Bind `:effect` to `text` or `photo` and `:outcome` to `accepted` or `not_accepted` only after that proof. Every `:expected_*` parameter is the corresponding value from the captured row (including exact serialized JSON and nulls); `:now` is the reconciliation Unix timestamp:
 
 ```sql
 UPDATE telegram_digest_outbox
@@ -108,12 +120,13 @@ UPDATE telegram_digest_outbox
    AND safety_context_json = :expected_safety_context_json
    AND :outcome IN ('accepted', 'not_accepted')
    AND (
-     (:effect = 'photo' AND media_state = 'pending'
-       AND next_chunk_index = 0 AND map_image_url IS NOT NULL AND map_date IS NOT NULL)
-     OR
-     (:effect = 'text' AND media_state IN ('none', 'sent')
+     (:effect = 'text'
        AND next_chunk_index >= 0
        AND next_chunk_index < json_array_length(payload_chunks_json))
+     OR
+     (:effect = 'photo' AND media_state = 'pending'
+       AND next_chunk_index = json_array_length(payload_chunks_json)
+       AND map_image_url IS NOT NULL AND map_date IS NOT NULL)
    );
 ```
 
