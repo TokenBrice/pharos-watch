@@ -15,10 +15,7 @@ vi.mock("@/hooks/use-mint-burn-flows", () => ({
   useMintBurnFlows: useMintBurnFlowsMock,
 }));
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("@/components/feature-page-shell", () => ({
   FeaturePageShell: ({ children, headerSupplement }: { children: ReactNode; headerSupplement?: ReactNode }) => (

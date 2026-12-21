@@ -7,11 +7,7 @@ import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { HeroChipRail } from "../hero-card-sections";
 
 vi.mock("@/lib/feature-flags", () => ({ isHeroVerdictEnabled: () => true }));
-vi.mock("next/link", async () => {
-  // Vitest hoists this mock factory; load the helper inside that isolated module boundary.
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 describe("detail verdict lane", () => {
   it("renders the verdict lane only when a verdict is shown, leaving the taxonomy unchanged", () => {

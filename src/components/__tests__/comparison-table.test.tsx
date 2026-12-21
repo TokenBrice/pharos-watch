@@ -13,10 +13,7 @@ import { loadClientStablecoinDetail } from "@shared/lib/stablecoins/client-detai
 
 afterEach(() => vi.restoreAllMocks());
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 function makeData(circulating: number): StablecoinData {
   return makeStablecoin({

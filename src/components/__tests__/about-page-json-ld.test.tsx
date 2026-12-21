@@ -5,11 +5,7 @@ import { BLACKLIST_TRACKED_STABLECOIN_ID_LIST } from "@shared/lib/blacklist-cont
 import { isLaunchedAwaitingData } from "@/lib/pre-launch";
 import { PRE_LAUNCH_STABLECOINS } from "@shared/lib/stablecoins/registry";
 
-vi.mock("next/link", async () => {
-  // Vitest hoists mock factories; import the shared mock inside its factory.
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 describe("About structured-data documentation links", () => {
   it("discloses the native Hive market and its conservative CoinGecko dependency in static HTML", () => {

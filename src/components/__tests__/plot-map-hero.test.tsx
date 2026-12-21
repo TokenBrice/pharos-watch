@@ -28,10 +28,7 @@ import { PLOT_VIEWPORT_BANDS, PlotMapScene, desktopPlotLayout } from "../cemeter
 import { PLOT_PORTRAIT_QUERY } from "../cemetery/use-plot-layout";
 
 // vi.mock factories are hoisted above the imports, so the helper loads lazily inside it.
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 vi.mock("@/lib/fonts/digest", () => ({ digestDisplay: { className: "digest-font" } }));
 // The phone layer has its own suite; here it must not register a pin handler of its own, except in the phone
 // hand-off test, which mounts the real layer inside the hero.

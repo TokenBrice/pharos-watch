@@ -6,10 +6,7 @@ import { getActiveByArchetype } from "@shared/lib/stablecoins/by-mechanism";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
 import { MECHANISM_MATRIX } from "@/lib/mechanism-matrix";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 import { ARCHETYPE_CONTENT } from "@/lib/mechanism-explainers";
 import { ArchetypeExplainerBody } from "../explainer-shell";

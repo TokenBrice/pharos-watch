@@ -11,10 +11,7 @@ const { trendHistory } = vi.hoisted(() => ({
   trendHistory: { data: [] as Array<{ date: number; price: number | null; circulatingUsd: number }> },
 }));
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("@/hooks/use-stablecoins", () => ({
   useSupplyHistory: () => ({

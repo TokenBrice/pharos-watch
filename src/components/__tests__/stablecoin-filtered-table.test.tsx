@@ -18,10 +18,7 @@ vi.mock("@/lib/stablecoin-table-inputs", () => ({
 vi.mock("@/components/stablecoin-directory/stablecoin-table", () => ({
   StablecoinTable: (props: Record<string, unknown>) => <div data-testid="saved-table">{JSON.stringify(props)}</div>,
 }));
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 // Vitest hoists this factory; a static helper import is not initialized yet.
 
 function query(data: unknown) {

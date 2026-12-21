@@ -4,11 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { YieldCoinIndex } from "@/components/yield/coin-index";
 
-vi.mock("next/link", async () => {
-  // Vitest hoists this factory before static imports; load the shared link mock here.
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 // Deliberately no detail loader: index grouping must use only the compact list.
 vi.mock("@shared/lib/stablecoins/client-registry", () => ({

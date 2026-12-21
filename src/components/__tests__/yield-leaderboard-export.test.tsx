@@ -8,6 +8,8 @@ import {
   makeYieldViewModelRow,
   YIELD_TEST_PROVENANCE,
 } from "@/components/__tests__/yield-test-support";
+import type { YieldViewModelRow } from "@/lib/yield-view-model";
+import type { YieldSourceDisplayClock } from "@/lib/yield-source-presentation";
 
 const { downloadCsvWithPreambleMock } = vi.hoisted(() => ({
   downloadCsvWithPreambleMock: vi.fn(),
@@ -58,6 +60,29 @@ afterEach(() => {
   downloadCsvWithPreambleMock.mockClear();
 });
 
+/** Renders the board with `rows`, clicks export and returns the CSV call ([data, columns, , preamble]). */
+function exportRows(rows: YieldViewModelRow[], sourceClock?: YieldSourceDisplayClock) {
+  render(
+    <YieldLeaderboard
+      rows={rows}
+      logos={{}}
+      riskFreeRate={3.5}
+      medianApy={4}
+      scalingFactor={1}
+      updatedAt={1_778_908_800}
+      {...(sourceClock ? { sourceClock } : {})}
+      filterSummary={{
+        visibleCount: rows.length,
+        totalCount: rows.length,
+        comparisonLabel: "",
+        activeFilters: [],
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: `Export ${rows.length} yield rows as CSV` }));
+  return downloadCsvWithPreambleMock.mock.calls[0]!;
+}
+
 describe("YieldLeaderboard export", () => {
   it("preserves default-safety provenance verbatim", () => {
     const row = makeYieldViewModelRow({
@@ -67,27 +92,9 @@ describe("YieldLeaderboard export", () => {
       },
     });
 
-    render(
-      <YieldLeaderboard
-        rows={[row]}
-        logos={{}}
-        riskFreeRate={3.5}
-        medianApy={4}
-        scalingFactor={1}
-        updatedAt={1_778_908_800}
-        filterSummary={{
-          visibleCount: 1,
-          totalCount: 1,
-          comparisonLabel: "",
-          activeFilters: [],
-        }}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Export 1 yield rows as CSV" }));
+    const [data, columns] = exportRows([row]);
     expect(downloadCsvWithPreambleMock).toHaveBeenCalledTimes(1);
 
-    const [data, columns] = downloadCsvWithPreambleMock.mock.calls[0]!;
     const safetyProvenance = (columns as Array<{
       header: string;
       accessor: (entry: unknown) => unknown;
@@ -97,52 +104,13 @@ describe("YieldLeaderboard export", () => {
   });
 
   it("records the source assessment clock beside the publication as-of date", () => {
-    const row = makeYieldViewModelRow({});
-    render(
-      <YieldLeaderboard
-        rows={[row]}
-        logos={{}}
-        riskFreeRate={3.5}
-        medianApy={4}
-        scalingFactor={1}
-        updatedAt={1_778_908_800}
-        sourceClock={{ assessedAt: 1_778_908_803 }}
-        filterSummary={{
-          visibleCount: 1,
-          totalCount: 1,
-          comparisonLabel: "",
-          activeFilters: [],
-        }}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Export 1 yield rows as CSV" }));
-    const [, , , preamble] = downloadCsvWithPreambleMock.mock.calls[0]!;
+    const [, , , preamble] = exportRows([makeYieldViewModelRow({})], { assessedAt: 1_778_908_803 });
     expect(preamble.asOfISO).toBe(new Date(1_778_908_800 * 1000).toISOString());
     expect(preamble.sourceAssessedISO).toBe(new Date(1_778_908_803 * 1000).toISOString());
   });
 
   it("omits the source assessment clock when it is unknown", () => {
-    const row = makeYieldViewModelRow({});
-    render(
-      <YieldLeaderboard
-        rows={[row]}
-        logos={{}}
-        riskFreeRate={3.5}
-        medianApy={4}
-        scalingFactor={1}
-        updatedAt={1_778_908_800}
-        filterSummary={{
-          visibleCount: 1,
-          totalCount: 1,
-          comparisonLabel: "",
-          activeFilters: [],
-        }}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Export 1 yield rows as CSV" }));
-    const [, , , preamble] = downloadCsvWithPreambleMock.mock.calls[0]!;
+    const [, , , preamble] = exportRows([makeYieldViewModelRow({})]);
     expect(preamble).not.toHaveProperty("sourceAssessedISO");
   });
 
@@ -152,25 +120,7 @@ describe("YieldLeaderboard export", () => {
       makeYieldViewModelRow({ id: "a", symbol: "A", viewRank: 1, rankLabel: "#1" }),
     ];
 
-    render(
-      <YieldLeaderboard
-        rows={rows}
-        logos={{}}
-        riskFreeRate={3.5}
-        medianApy={4}
-        scalingFactor={1}
-        updatedAt={1_778_908_800}
-        filterSummary={{
-          visibleCount: 2,
-          totalCount: 2,
-          comparisonLabel: "",
-          activeFilters: [],
-        }}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Export 2 yield rows as CSV" }));
-    const [data, columns] = downloadCsvWithPreambleMock.mock.calls[0]!;
+    const [data, columns] = exportRows(rows);
     const rank = (columns as Array<{
       header: string;
       accessor: (entry: unknown) => unknown;

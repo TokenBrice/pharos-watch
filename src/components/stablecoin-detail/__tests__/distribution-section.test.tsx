@@ -27,6 +27,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Successful empty DEX read; the receipt clock and refetch spy are recreated per invocation. */
+const mockEmptyDex = () => useDexLiquidityMock.mockReturnValue({
+  data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
+});
+
 it("keeps both distribution modules visible as unavailable when their sources fail", () => {
   useStablecoinsMock.mockReturnValue({
     data: undefined,
@@ -72,9 +77,7 @@ it.each([
     }] },
     isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
   });
-  useDexLiquidityMock.mockReturnValue({
-    data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-  });
+  mockEmptyDex();
 
   render(<DistributionSection stablecoinId="usdc-circle" />);
 
@@ -108,7 +111,7 @@ describe("chain-dropout carry", () => {
       data: { peggedAssets: [carriedBuidl(headlineUsd)] },
       isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
     });
-    useDexLiquidityMock.mockReturnValue({ data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn() });
+    mockEmptyDex();
     render(<DistributionSection stablecoinId="buidl-blackrock" />);
   }
   const headlineUsd = 401_541_068.11 + 812_650_279.58 + 793_346_197.83 + tempoBaselineUsd;
@@ -140,9 +143,7 @@ it.each(["not-yet-registered-chain", "sUSDe unattributed OFT escrow", "savUSD un
       } }] },
       isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
     });
-    useDexLiquidityMock.mockReturnValue({
-      data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
-    });
+    mockEmptyDex();
     render(<DistributionSection stablecoinId="usdc-circle" />);
     const figure = screen.getByRole("figure");
     expect(figure.getAttribute("aria-label")).toBe("Circulating supply distribution across 1 chain, plus $100.00K Unattributed supply");
@@ -178,13 +179,7 @@ it("names the top six chains and folds the rest into a counted Other row", () =>
     dataUpdatedAt: Date.now(),
     refetch: vi.fn(),
   });
-  useDexLiquidityMock.mockReturnValue({
-    data: {},
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: Date.now(),
-    refetch: vi.fn(),
-  });
+  mockEmptyDex();
 
   render(<DistributionSection stablecoinId="usdc-circle" />);
 
@@ -223,7 +218,7 @@ it("keeps a dominant chain in the ranked list and flags deployments without trac
     }] },
     isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
   });
-  useDexLiquidityMock.mockReturnValue({ data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn() });
+  mockEmptyDex();
   render(<DistributionSection stablecoinId="bold-liquity" />);
   const figure = screen.getByRole("figure", { name: "Circulating supply distribution across 2 chains" });
   // The same bar list as a spread-out coin, so the chain card balances its protocol twin.
@@ -260,7 +255,7 @@ it("names an entirely unattributed residual separately from known chains", () =>
     data: { peggedAssets: [{ id: "usdc-circle", chainCirculating: { "unknown-chain": { current: 100_000 } } }] },
     isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn(),
   });
-  useDexLiquidityMock.mockReturnValue({ data: {}, isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn() });
+  mockEmptyDex();
   render(<DistributionSection stablecoinId="usdc-circle" />);
   expect(screen.getByRole("figure", { name: "Circulating supply distribution across 0 chains, plus $100.00K Unattributed supply" })).toBeTruthy();
   expect(screen.getByText("100%")).toBeTruthy();
@@ -285,13 +280,7 @@ it("preserves observed positive shares alongside an explicit zero chain balance"
     dataUpdatedAt: Date.now(),
     refetch: vi.fn(),
   });
-  useDexLiquidityMock.mockReturnValue({
-    data: {},
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: Date.now(),
-    refetch: vi.fn(),
-  });
+  mockEmptyDex();
 
   render(<DistributionSection stablecoinId="usdc-circle" />);
 
@@ -314,13 +303,7 @@ it("keeps cached distribution visible without a notice through a failed refresh 
     refetch: vi.fn(),
   };
   useStablecoinsMock.mockReturnValue({ ...cached, error: new Error("list refresh failed") });
-  useDexLiquidityMock.mockReturnValue({
-    data: {},
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: Date.now(),
-    refetch: vi.fn(),
-  });
+  mockEmptyDex();
 
   const { rerender } = render(<DistributionSection stablecoinId="usdc-circle" />);
 

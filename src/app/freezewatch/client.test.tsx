@@ -29,10 +29,7 @@ let currentSearch = "";
 
 vi.mock("@/lib/page-metadata", () => ({ buildPageMetadata: vi.fn() }));
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("@/hooks/use-blacklist-events", () => ({
   useBlacklistSummary: mocks.useBlacklistSummary,

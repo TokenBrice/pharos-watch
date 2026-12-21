@@ -2,6 +2,7 @@
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installMatchMediaMock } from "@/test-utils/frontend";
 import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
 import atlasManifest from "@/lib/cemetery-logo-atlas.generated.json";
 import { buildCemeteryPlotMap } from "@/lib/cemetery-plot-map";
@@ -13,10 +14,7 @@ import { getPortraitAspectRatio } from "../cemetery/plot-map-portrait-aspect";
 import { PlotMapPortraitSlot } from "../cemetery/plot-map-portrait-slot";
 
 // vi.mock factories are hoisted above the imports, so the helper loads lazily inside it.
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("@/lib/fonts/digest", () => ({ digestDisplay: { className: "digest-font" } }));
 
@@ -55,19 +53,7 @@ beforeEach(() => {
     pinHandler = handler;
     return unregister;
   });
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => ({
-      matches: query.includes("max-width: 760px") ? phone : false,
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  );
+  installMatchMediaMock((query) => query.includes("max-width: 760px") && phone);
   window.scrollBy = vi.fn();
 });
 

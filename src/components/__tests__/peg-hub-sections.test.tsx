@@ -5,10 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { UpcomingPegCoinsSection } from "@/components/taxonomy/peg-hub-sections";
 import type { UpcomingPegCoinEntry } from "@/lib/peg-hub-content";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 afterEach(cleanup);
 

@@ -18,10 +18,7 @@ import type { StablecoinObituary } from "@shared/types/stablecoin-meta-schemas";
 import { FrozenDataNote } from "../frozen-data-note";
 
 // Vitest hoists the factory above static imports, so the helper loads dynamically.
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 function item(key: string, label: string, primary: string, secondary: string | null = null): HeroSignalRailItem {
   return { key, label, primary, secondary, href: "#report-card", colorClass: "text-foreground" };

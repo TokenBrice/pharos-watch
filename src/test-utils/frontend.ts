@@ -29,6 +29,15 @@ export function installMatchMediaMock(matches: MatchMediaMatches = false): Match
   return mock;
 }
 
+/** jsdom ships no ResizeObserver; passive stub for suites that never depend on callback delivery. */
+export function installNoopResizeObserver(): void {
+  vi.stubGlobal("ResizeObserver", class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
+}
+
 export function resetBrowserStorage(): void {
   window.localStorage.clear();
   window.sessionStorage.clear();

@@ -1,10 +1,20 @@
 // @vitest-environment jsdom
 
+import type { ComponentProps } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { McapChart } from "@/components/chart-primitives/mcap-chart";
 import { makeChainGapGuard } from "@shared/test-utils/stablecoin";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+type ExpandableRangeProps = Omit<ComponentProps<typeof McapChart>, "data" | "stablecoinId" | "expandHistoryOnWideRange">;
+function expandableChart(client: QueryClient, rangeProps: ExpandableRangeProps) {
+  return (
+    <QueryClientProvider client={client}>
+      <McapChart data={data} stablecoinId="usdt-tether" expandHistoryOnWideRange {...rangeProps} />
+    </QueryClientProvider>
+  );
+}
 
 const START = Date.UTC(2026, 0, 1) / 1000;
 const data = [
@@ -96,23 +106,11 @@ it("expands standalone charts with a bounded annual key and an uncapped retained
     return Response.json(url.includes("range=all") ? all : annual);
   }));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const { rerender, unmount } = render(
-    <QueryClientProvider client={client}>
-      <McapChart data={data} stablecoinId="usdt-tether" controlledRange="90d" expandHistoryOnWideRange />
-    </QueryClientProvider>,
-  );
+  const { rerender, unmount } = render(expandableChart(client, { controlledRange: "90d" }));
   expect(requests).toEqual([]);
-  rerender(
-    <QueryClientProvider client={client}>
-      <McapChart data={data} stablecoinId="usdt-tether" controlledRange="1y" expandHistoryOnWideRange />
-    </QueryClientProvider>,
-  );
+  rerender(expandableChart(client, { controlledRange: "1y" }));
   await waitFor(() => expect(screen.getByRole("figure", { name: "Market cap chart showing 4 data points" })).toBeTruthy());
-  rerender(
-    <QueryClientProvider client={client}>
-      <McapChart data={data} stablecoinId="usdt-tether" controlledRange="all" expandHistoryOnWideRange />
-    </QueryClientProvider>,
-  );
+  rerender(expandableChart(client, { controlledRange: "all" }));
   await waitFor(() => expect(screen.getByRole("figure", { name: "Market cap chart showing 5 data points" })).toBeTruthy());
   expect(requests).toEqual([
     expect.stringContaining("stablecoin=usdt-tether&days=365"),
@@ -128,17 +126,7 @@ it("highlights the 90-day seed after a wide expansion read fails, without a noti
   });
   vi.stubGlobal("fetch", fetchMock);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const { unmount } = render(
-    <QueryClientProvider client={client}>
-      <McapChart
-        data={data}
-        stablecoinId="usdt-tether"
-        controlledRange="all"
-        onControlledRangeChange={vi.fn()}
-        expandHistoryOnWideRange
-      />
-    </QueryClientProvider>,
-  );
+  const { unmount } = render(expandableChart(client, { controlledRange: "all", onControlledRangeChange: vi.fn() }));
   // The polling query retries twice before it settles.
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3), { timeout: 8_000 });
   expect(screen.queryByRole("status", { name: "Market history coverage" })).toBeNull();
@@ -151,17 +139,7 @@ it("highlights the 90-day seed after a wide expansion read fails, without a noti
 it("highlights the 90-day seed while a wide expansion read is still loading", async () => {
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const { unmount } = render(
-    <QueryClientProvider client={client}>
-      <McapChart
-        data={data}
-        stablecoinId="usdt-tether"
-        controlledRange="1y"
-        onControlledRangeChange={vi.fn()}
-        expandHistoryOnWideRange
-      />
-    </QueryClientProvider>,
-  );
+  const { unmount } = render(expandableChart(client, { controlledRange: "1y", onControlledRangeChange: vi.fn() }));
   expect(screen.queryByRole("status", { name: "Market history coverage" })).toBeNull();
   expect(screen.getByRole("button", { name: "90d" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByRole("button", { name: "1y" }).getAttribute("aria-pressed")).toBe("false");
@@ -178,11 +156,7 @@ it("uses its own range controls to switch an uncontrolled expandable chart from 
     return Response.json(url.includes("range=all") ? all : data);
   }));
   const client = new QueryClient();
-  const { unmount } = render(
-    <QueryClientProvider client={client}>
-      <McapChart data={data} stablecoinId="usdt-tether" expandHistoryOnWideRange />
-    </QueryClientProvider>,
-  );
+  const { unmount } = render(expandableChart(client, {}));
   await waitFor(() => expect(screen.getByRole("figure", { name: "Market cap chart showing 4 data points" })).toBeTruthy());
   fireEvent.click(screen.getByRole("button", { name: "1y" }));
   await waitFor(() => expect(screen.getByRole("figure", { name: "Market cap chart showing 3 data points" })).toBeTruthy());

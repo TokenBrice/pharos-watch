@@ -12,10 +12,7 @@ import { SelectorSkippedDisclosure } from "@/components/selector/selector-skippe
 import { RequestFailure } from "@/lib/request";
 import { SelectorEmptyState } from "@/components/selector/selector-empty-state";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 const input: SelectorInput = {
   profile: "treasury",

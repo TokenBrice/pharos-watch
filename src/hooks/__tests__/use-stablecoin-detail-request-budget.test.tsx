@@ -25,6 +25,16 @@ import { usePsiBeaconState } from "@/hooks/use-psi-beacon-state";
 
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+/** Stubs `fetch` to record every URL and never settle; a fresh array per call keeps loop iterations isolated. */
+function installPendingFetchRecorder(): string[] {
+  const requests: string[] = [];
+  vi.stubGlobal("fetch", vi.fn((input: string | URL | Request) => {
+    requests.push(String(input));
+    return new Promise<Response>(() => {});
+  }));
+  return requests;
+}
+
 function detailSnapshot(generatedAt: number): StablecoinDetailSnapshot {
   return {
     version: 1,
@@ -159,11 +169,7 @@ describe("stablecoin detail request budget", () => {
   });
 
   it("loads all hero metrics while leaving offscreen-only lanes gated", async () => {
-    const requests: string[] = [];
-    vi.stubGlobal("fetch", vi.fn((input: string | URL | Request) => {
-      requests.push(String(input));
-      return new Promise<Response>(() => {});
-    }));
+    const requests = installPendingFetchRecorder();
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -402,11 +408,7 @@ describe("stablecoin detail request budget", () => {
     expect(frozen.length).toBeGreaterThan(0);
     const forbidden = /\/api\/(?:stablecoin-live-summary|dex-liquidity|report-cards|redemption-backstop|yield-rankings|stress-signals|mint-burn-flows|stablecoin-reserves)/;
     for (const coin of frozen) {
-      const requests: string[] = [];
-      vi.stubGlobal("fetch", vi.fn((input: string | URL | Request) => {
-        requests.push(String(input));
-        return new Promise<Response>(() => {});
-      }));
+      const requests = installPendingFetchRecorder();
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       const wrapper = ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={queryClient}>
@@ -429,11 +431,7 @@ describe("stablecoin detail request budget", () => {
   });
 
   it("hydrates fresh eager lanes before observers mount and refetches an expired snapshot", async () => {
-    const requests: string[] = [];
-    vi.stubGlobal("fetch", vi.fn((input: string | URL | Request) => {
-      requests.push(String(input));
-      return new Promise<Response>(() => {});
-    }));
+    const requests = installPendingFetchRecorder();
     const coin = TRACKED_META_BY_ID.get("usdt-tether")!;
     const renderWithSnapshot = (snapshot: StablecoinDetailSnapshot) => {
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -476,11 +474,7 @@ describe("stablecoin detail request budget", () => {
   });
 
   it("starts the stale summary after the saved child render and deduplicates its read", async () => {
-    const requests: string[] = [];
-    vi.stubGlobal("fetch", vi.fn((input: string | URL | Request) => {
-      requests.push(String(input));
-      return new Promise<Response>(() => {});
-    }));
+    const requests = installPendingFetchRecorder();
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const coin = TRACKED_META_BY_ID.get("usdt-tether")!;
     const snapshot = detailSnapshot(Date.now() - 10 * 60 * 1000);

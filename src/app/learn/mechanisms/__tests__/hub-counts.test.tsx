@@ -6,10 +6,7 @@ import { ACTIVE_STABLECOINS, FROZEN_STABLECOINS, PRE_LAUNCH_STABLECOINS } from "
 import { isLaunchedAwaitingData } from "@/lib/pre-launch";
 import MechanismExplainersHub from "../page";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "font-test", variable: "--font-test" }),
