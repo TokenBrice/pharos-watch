@@ -102,22 +102,32 @@ export function renderTelegramDigestBody(extended: string): { bodyHtml: string; 
   };
 }
 
+export interface DigestTelegramDetails {
+  tape?: readonly string[];
+  dataNotes?: readonly string[];
+  standing?: string;
+}
+
 export function buildTelegramMessage(
   title: string,
   extended: string,
   date: string,
   editionNumber?: number | null,
   appendixHtml?: string | null,
-  mapAppendixHtml?: string | null,
+  details?: DigestTelegramDetails | null,
 ): string {
   // Escape HTML first, then convert markdown bold **text** to <b>text</b>
   const { bodyHtml: body, standingHtml: standing } = renderTelegramDigestBody(extended);
-  const kicker = editionNumber ? `Pharos Daily Digest #${editionNumber}\n` : "";
+  const weekly = date.endsWith("-weekly");
+  const label = weekly ? "Weekly Recap" : "Daily";
+  const tape = [editionNumber ? `${label} #${editionNumber}` : weekly ? label : "", ...(details?.tape ?? [])]
+    .filter(Boolean).join(" · ");
+  const notes = details?.dataNotes?.filter(Boolean).join("\n");
   const sections = [
-    mapAppendixHtml ?? "",
-    `${kicker}<b>${escapeHtml(title)}</b>`,
+    `<b>${escapeHtml(title)}</b>${tape ? `\n${escapeHtml(tape)}` : ""}`,
     body,
-    standing,
+    notes ? `<blockquote expandable><b>Data notes</b>\n${escapeHtml(notes)}</blockquote>` : "",
+    details?.standing ? `<blockquote expandable><b>Standing</b>\n${escapeHtml(details.standing)}</blockquote>` : standing,
     appendixHtml ?? "",
     `<a href="${SITE_ORIGIN}/digest/${date}/">Read on Pharos →</a>`,
   ].filter((section) => section.trim().length > 0);

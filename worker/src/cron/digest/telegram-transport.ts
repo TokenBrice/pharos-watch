@@ -14,6 +14,7 @@ export function mapTelegramDigestPermittedDelivery(delivery: {
 }): string {
   if (delivery.outcome === "sent") return labels.success;
   if (delivery.outcome === "skipped" && delivery.state === "sent") return labels.alreadySent;
+  if (delivery.outcome === "pending") return "queued: pending";
   if (delivery.outcome === "skipped") return `queued: ${delivery.state}`;
   return `failed: Telegram digest ${delivery.outcome}: ${delivery.errorClass ?? "unknown"}`;
 }
@@ -31,7 +32,7 @@ export async function runTelegramDigestDeliveryWithPermit(params: {
   signal?: AbortSignal;
   deliver: (creds: TelegramCreds) => Promise<string>;
 }): Promise<string> {
-  if (!params.creds) return "no-creds";
+  if (!params.creds) return "skipped: no-creds";
 
   throwIfAborted(params.signal);
   let allowed: boolean;

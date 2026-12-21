@@ -1,7 +1,9 @@
 import { bytesToBase64 } from "@shared/lib/base64";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { logWorkerEventArgs } from "./structured-log";
-import { cancelResponseBodyQuietly, readResponseBytesWithinLimitWithSignal, readResponseTextBoundedWithSignal } from "./response-body";
+import { readResponseTextBoundedWithSignal } from "./response-body";
+import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import { fetchDigestMapPng } from "./digest-safety-map";
 import { buildTweetText } from "./twitter-digest-text";
 
 export { buildTweetText } from "./twitter-digest-text";
@@ -78,7 +80,7 @@ async function buildOAuthHeader(method: string, url: string, creds: TwitterCreds
 }
 
 /** Post a single tweet using OAuth 1.0a. Throws with delivery ambiguity attached on API error. */
-async function postTweet(text: string, creds: TwitterCreds, mediaId?: string): Promise<string> {
+async function postTweet(text: string, creds: TwitterCreds, signal?: AbortSignal, mediaId?: string, replyTo?: string): Promise<string> {
   const url = "https://api.twitter.com/2/tweets";
   let authHeader: string;
   try {
@@ -87,7 +89,8 @@ async function postTweet(text: string, creds: TwitterCreds, mediaId?: string): P
     throw new TwitterPostError(`Twitter request signing failed before send: ${toErrorMessage(error)}`, "definitive_failure");
   }
 
-  const requestSignal = AbortSignal.timeout(10_000);
+  if (signal?.aborted) throw new TwitterPostError("Twitter request aborted before send", "retryable_failure");
+  const requestSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000);
   let res: Response;
   try {
     res = await fetch(url, {
@@ -98,6 +101,7 @@ async function postTweet(text: string, creds: TwitterCreds, mediaId?: string): P
       },
       body: JSON.stringify({
         text,
+        ...(replyTo ? { reply: { in_reply_to_tweet_id: replyTo } } : {}),
         ...(mediaId ? { media: { media_ids: [mediaId] } } : {}),
       }),
       signal: requestSignal,
@@ -141,39 +145,14 @@ async function postTweet(text: string, creds: TwitterCreds, mediaId?: string): P
 }
 
 const TWITTER_MEDIA_UPLOAD_URL = "https://upload.twitter.com/1.1/media/upload.json";
-const TWITTER_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
-async function uploadTweetImage(imageUrl: string, creds: TwitterCreds): Promise<string> {
-  const imageSignal = AbortSignal.timeout(10_000);
-  const imageResponse = await fetch(imageUrl, { signal: imageSignal });
-  if (!imageResponse.ok) {
-    await cancelResponseBodyQuietly(imageResponse);
-    throw new Error(`Safety map image HTTP ${imageResponse.status}`);
-  }
-  const contentType = imageResponse.headers.get("Content-Type")?.toLowerCase() ?? "";
-  if (!contentType.startsWith("image/png")) {
-    await cancelResponseBodyQuietly(imageResponse);
-    throw new Error(`Safety map image has unsupported content type: ${contentType || "missing"}`);
-  }
-  const declaredLength = Number(imageResponse.headers.get("Content-Length"));
-  if (Number.isFinite(declaredLength) && declaredLength > TWITTER_IMAGE_MAX_BYTES) {
-    await cancelResponseBodyQuietly(imageResponse);
-    throw new Error(`Safety map image exceeds ${TWITTER_IMAGE_MAX_BYTES} bytes`);
-  }
-  const imageBytes = await readResponseBytesWithinLimitWithSignal(imageResponse, TWITTER_IMAGE_MAX_BYTES, imageSignal);
-  if (imageBytes.byteLength === 0 || imageBytes.byteLength > TWITTER_IMAGE_MAX_BYTES) {
-    throw new Error(`Safety map image size is invalid: ${imageBytes.byteLength}`);
-  }
-
-  return uploadTweetImageBytes(imageBytes.buffer, creds);
-}
-
-async function uploadTweetImageBytes(imageBytes: ArrayBuffer, creds: TwitterCreds): Promise<string> {
+async function uploadTweetImage(imageUrl: string, creds: TwitterCreds, signal?: AbortSignal): Promise<string> {
+  const imageBytes = await fetchDigestMapPng(imageUrl, signal);
   const authHeader = await buildOAuthHeader("POST", TWITTER_MEDIA_UPLOAD_URL, creds);
   const body = new FormData();
   body.append("media", new Blob([imageBytes], { type: "image/png" }), "pharos-safety-score-map.png");
   body.append("media_category", "tweet_image");
-  const uploadSignal = AbortSignal.timeout(15_000);
+  const uploadSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000);
   const response = await fetch(TWITTER_MEDIA_UPLOAD_URL, {
     method: "POST",
     headers: { Authorization: authHeader },
@@ -211,22 +190,24 @@ export async function postDigestTweet(
   imageUrl?: string | null,
   mapHook?: string | null,
   digestMetadata?: unknown,
+  signal?: AbortSignal,
 ): Promise<{ tweetId: string; mediaAttached: boolean }> {
   let mediaId: string | undefined;
   if (imageUrl) {
     try {
-      mediaId = await uploadTweetImage(imageUrl, creds);
+      mediaId = await uploadTweetImage(imageUrl, creds, signal);
     } catch (error) {
+      if (signal?.aborted) throw new TwitterPostError("Map upload cancelled before tweet", "retryable_failure");
       logWorkerEventArgs("lib", "warn", `[twitter] Safety map upload failed, retrying once: ${toErrorMessage(error)}`);
       try {
-        mediaId = await uploadTweetImage(imageUrl, creds);
+        mediaId = await uploadTweetImage(imageUrl, creds, signal);
       } catch (retryError) {
         // No tweet was attempted, so this abort is a known non-post: tag it
         // definitive so the delivery ledger keeps the bounded retry path open
         // instead of freezing the day in execution_unknown.
         throw new TwitterPostError(
           `Safety map upload failed; mapped digest tweet aborted: ${toErrorMessage(retryError)}`,
-          "definitive_failure",
+          signal?.aborted ? "retryable_failure" : "definitive_failure",
           null,
         );
       }
@@ -239,7 +220,17 @@ export async function postDigestTweet(
     mediaId ? mapHook : null,
     digestMetadata,
   );
-  const tweetId = await postTweet(tweetText, creds, mediaId);
+  const tweetId = await postTweet(tweetText, creds, signal, mediaId);
   logWorkerEventArgs("lib", "info", `[twitter] Posted digest tweet (${tweetText.length} chars${mediaId ? ", safety map attached" : ""})`);
   return { tweetId, mediaAttached: Boolean(mediaId) };
+}
+
+/** Only invoked after durable main-post acceptance. The reply has no retry path. */
+export async function postDigestLinkReply(
+  creds: TwitterCreds,
+  tweetId: string,
+  slug: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  await postTweet(`Full breakdown & interactive data: ${SITE_ORIGIN}/digest/${slug}/`, creds, signal, undefined, tweetId);
 }

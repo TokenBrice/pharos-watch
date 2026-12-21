@@ -235,7 +235,7 @@ describe("digest publication watchdog", () => {
   it("checks weekly input completeness against degradedSourcesThisWeek", async () => {
     const result = await runDigestPublicationWatchdog(
       fakeDb({
-        weeklyCriticalSources: ["safety-canonical-snapshot"],
+        weeklyCriticalSources: ["safety-canonical-snapshot:v9-publication-held"],
         twitterState: JSON.stringify({ state: "sent" }),
       }),
       at("2026-08-31T08:59:00Z"),
@@ -244,7 +244,7 @@ describe("digest publication watchdog", () => {
     const conditions = JSON.parse(result.metadata ?? "{}").conditions;
     expect(conditions["weekly-inputs"]).toMatchObject({
       state: "stale",
-      detail: "degraded: safety-canonical-snapshot",
+      detail: "degraded: safety-canonical-snapshot:v9-publication-held",
     });
     expect(String(sendToChatMock.mock.calls[0]?.[1])).toContain("weekly input completeness");
   });

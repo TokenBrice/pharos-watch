@@ -32,7 +32,7 @@ vi.mock("../../lib/safety-score-active-source", digestMock("mockDailyDigestSafet
 vi.mock("../../lib/safety-score-index", async () => ({ loadActiveSafetyScoreIndex: (await import("../../lib/safety-score-active-source")).loadActiveSafetyScoreCohort }));
 vi.mock("../../lib/flight-to-quality-classification", digestMock("mockDailyDigestFlightToQualityModule"));
 vi.mock("../../lib/fetch-retry", digestMock("mockDailyDigestFetchRetryModule"));
-vi.mock("../../lib/twitter", digestMock("mockDailyDigestTwitterModule"));
+vi.mock("../../lib/twitter", () => ({ postDigestTweet: vi.fn(), postDigestLinkReply: vi.fn() }));
 vi.mock("../../lib/digest-safety-map", async (orig) => (await import("./daily-digest.test-support")).mockDigestSafetyMapModule(await orig<typeof import("../../lib/digest-safety-map")>()));
 vi.mock("../../telegram/digest/digest-appendices", digestMock("mockDailyDigestAppendicesModule"));
 vi.mock("../../telegram/outbox/digest-outbox", digestMock("mockDailyDigestOutboxModule"));
@@ -466,9 +466,9 @@ describe("market and risk collectors", () => {
       const inp: DigestInputData = { ...BASE, topDepegs: [], stabilityIndex: null, mintBurnFlows: { gaugeScore: -15.5, gaugeBand: "CAUTIOUS", flightToQuality: { active: false, safeNetUsd: 0, riskyNetUsd: 0 }, topPressure: [{ symbol: "USG", intensity: -100, net24hUsd: -100_000, gaugeWeightShare: gws }] } };
       const cands = buildCands(inp).filter((c) => c.kind === "mint-burn");
       expect(cands).toHaveLength(1); expect(cands[0].headlineFacts.some((f) => f.includes("Bank Run Gauge"))).toBe(mat);
-      if (gws != null && !mat) expect(cands[0].headlineFacts.join(" ")).toContain("negligible");
+      if (gws != null && !mat) expect(cands[0].headlineFacts.join(" ")).toContain("below 1% materiality floor");
       if (gws == null) expect(cands[0].headlineFacts.join(" ")).toContain("unavailable");
-      expect(prompt(inp)).toContain(cands[0].headlineFacts.find((f) => f.includes("weight share"))!);
+      expect(prompt(inp)).toContain(cands[0].headlineFacts.find((f) => f.includes("Scored gauge weight"))!);
       expect(buildTrig({ ...inp, editorialCandidates: cands }).some((t) => t.metric === "bank-run-gauge")).toBe(mat);
       expect(SYSTEM_PROMPT).toContain("never link its flow to aggregate gauge movement");
     },
@@ -1140,7 +1140,7 @@ describe("daily digest generation", () => {
 
   function expectTweetImage(image: unknown) {
     expect(postTw).toHaveBeenCalledWith(
-      expect.any(String), expect.any(String), expect.any(Object), expect.any(Number), image, null, expect.any(Object),
+      expect.any(String), expect.any(String), expect.any(Object), expect.any(Number), image, null, expect.any(Object), undefined,
     );
   }
 
@@ -1422,7 +1422,7 @@ describe("daily digest generation", () => {
 
     it("reports missing delivery credentials and handles unavailable maps", async () => {
       const res = await genDigest(scen.db, "anthropic-key", null, false, null, undefined, undefined, { twitterMissing: ["TWITTER_API_KEY", "TWITTER_API_SECRET"], telegramMissing: ["TELEGRAM_BOT_TOKEN"] });
-      expect(res.status).toBe("degraded"); expect(jp(res.metadata!)).toMatchObject({ channels: { twitter: { status: "skipped: no-creds", missingCredentialNames: ["TWITTER_API_KEY", "TWITTER_API_SECRET"] }, telegram: { status: "no-creds", missingCredentialNames: ["TELEGRAM_BOT_TOKEN"] } } });
+      expect(res.status).toBe("degraded"); expect(jp(res.metadata!)).toMatchObject({ channels: { twitter: { status: "skipped: no-creds", missingCredentialNames: ["TWITTER_API_KEY", "TWITTER_API_SECRET"] }, telegram: { status: "skipped: no-creds", missingCredentialNames: ["TELEGRAM_BOT_TOKEN"] } } });
       vm(resMap).mockResolvedValueOnce({ kind: "unavailable", reason: "manifest-too-old" });
       expect((await invoke()).itemCount).toBe(1);
       expectTweetImage(null);
@@ -1452,7 +1452,7 @@ describe("daily digest generation", () => {
 
     it("continues Telegram after a Twitter marker failure and preserves outbox ordering", async () => {
       const db = scenDb([{ match: "INSERT OR IGNORE INTO cache", rows: [], throwError: new Error("twitter marker down") }]);
-      await expect(invoke(db)).rejects.toThrow("Twitter daily digest marker write failed");
+      expect((await invoke(db)).metadata).toContain("twitter-send-marker-write");
       expectOnce(enqTg); expectOnce(delTg); expect(insBinds(db as MockD1Database)).toBeDefined();
     });
 
@@ -1461,8 +1461,8 @@ describe("daily digest generation", () => {
       expectEnqueued(scen.db, { editionKey: EDITION, digestKind: "daily", targetChatId: "tg-chat", title: "Calm Drift", extended: OK_EXT, editionNumber: 1 });
       vi.clearAllMocks();
       pendingDelivery("rate_limit", 45);
-      expect((await invoke()).metadata).toContain("telegram: failed:");
-      vi.clearAllMocks(); vm(enqTg).mockRejectedValueOnce(new Error("outbox down")); await expect(invoke()).rejects.toThrow("Telegram daily digest outbox write failed"); expectIdle(delTg);
+      expect((await invoke()).metadata).toContain("telegram: queued: pending");
+      vi.clearAllMocks(); vm(enqTg).mockRejectedValueOnce(new Error("outbox down")); expect((await invoke()).metadata).toContain("telegram-outbox-write"); expectIdle(delTg);
       vi.clearAllMocks(); existingEdition("pending");
       expect((await invoke()).metadata).toContain("telegram-outbox-payload-mismatch");
     });
@@ -1474,13 +1474,27 @@ describe("daily digest generation", () => {
       const successActions = [{ key: "telegram:cemetery-snapshot", value: '["terrausd"]' }];
       vm(prepApp).mockResolvedValueOnce(appendix("<b>New Cemetery Entries</b>", "cemeteryDetected", successActions));
       pendingDelivery("server_error", null);
-      expect((await invoke()).metadata).toContain("telegram: failed:"); expectEnqueued(scen.db, { successActions });
+      expect((await invoke()).metadata).toContain("telegram: queued: pending"); expectEnqueued(scen.db, { successActions });
+    });
+
+    it("admits an hourly refresh only for unchanged mentioned grades and policy", async () => {
+      const { checkDigestSafetyContextForDelivery } = await import("../../lib/digest-safety-context");
+      const current = safeSrc([{ id: USDT_ID, overallGrade: "A", overallScore: 88 }]);
+      vm(loadSafe).mockResolvedValue(current);
+      const identity = { ...current.snapshot.safetyScoreIdentity, publicationGenerationId: "old" };
+      const check = (grade: string, policyId = identity.policyId) => checkDigestSafetyContextForDelivery(
+        scen.db, { ...BASE_SAFE, publishedAt: nowS() - 3600, identity: { ...identity, policyId } },
+        undefined, nowS(), nowS() - 3500, [{ symbol: "USDT", grade }],
+      );
+      expect((await check("A")).kind).toBe("ok");
+      expect((await check("B")).kind).toBe("stale");
+      expect((await check("A", "previous")).kind).toBe("stale");
     });
 
     it("resumes a retryable X ledger and leaves the sent Telegram edition alone", async () => {
-      const db = mkResDb([outbox({ state: "sent" }), first("SELECT value FROM cache WHERE key = ?", { value: js({ schemaVersion: 1, state: "failed", attempts: 1, createdAt: 1, updatedAt: 1 }) }), { match: "INSERT OR IGNORE INTO cache", rows: [] }, { match: "UPDATE cache SET value = ?", rows: [] }], { generated_at: 1_772_798_400, digest_text: "Stored digest body.", digest_title: "Stored Title", digest_extended: "Stored extended body.", digest_meta: js({ leadSignalId: "depeg:usdt-tether:active", lead: "depeg", coins: ["USDT"] }), input_data: js({ totalMcapUsd: 100e9 }) });
-      expect(await resDigest(db, CREDS, TG, validMap())).toEqual({ kind: "resumed", tweetStatus: "ok", telegramStatus: "outbox-sent", deliveryComplete: true });
-      expect(postTw).toHaveBeenCalledWith("Stored Title", "Stored digest body.", expect.any(Object), 187, expect.any(String), null, expect.any(Object));
+      const db = mkResDb([outbox({ state: "sent" }), first("SELECT value FROM cache WHERE key = ?", { value: js({ schemaVersion: 1, state: "failed", attempts: 1, createdAt: 1, updatedAt: 1 }) }), { match: "INSERT OR IGNORE INTO cache", rows: [] }, { match: "UPDATE cache SET value = ?", rows: [] }], { generated_at: 1_772_798_400, digest_text: "Stored digest body.", digest_title: "Stored Title", digest_extended: "Stored extended body.", digest_meta: js({ leadSignalId: "depeg:usdt-tether:active", lead: "depeg", coins: ["USDT"] }), input_data: js({ safetyContext: { status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null, reason: "omitted" } }) });
+      expect(await resDigest(db, CREDS, TG, validMap())).toMatchObject({ kind: "resumed", tweetStatus: "ok", telegramStatus: "outbox-sent", deliveryComplete: true });
+      expect(postTw).toHaveBeenCalledWith("Stored Title", "Stored digest body.", expect.any(Object), 187, expect.any(String), null, expect.any(Object), undefined);
       expectIdle(prepApp); expectIdle(enqTg);
       expect(await resDigest(mockD1([storedDigest(null)]), CREDS, null, validMap())).toEqual({ kind: "no-publishable-digest" });
     });
@@ -1510,11 +1524,11 @@ describe("daily digest generation", () => {
     });
 
     it("preserves resume appendix failures and missing-credential diagnostics", async () => {
-      const db = mkResDb([outbox(null)]);
+      const db = mkResDb([outbox(null)], { generated_at: nowS(), digest_text: "Stored", input_data: js({ safetyContext: BASE_SAFE }) });
       vm(prepApp).mockRejectedValueOnce(new Error("appendix store down"));
       expect(await resDigest(db, null, TG, null)).toMatchObject({ telegramStatus: "ok" });
       expectEnqueued(db, { appendixHtml: null, successActions: [] });
-      expect(await resDigest(db, null, null, null, undefined, undefined, { twitterMissing: ["TWITTER_API_KEY"], telegramMissing: ["TELEGRAM_BOT_TOKEN"] })).toMatchObject({ tweetStatus: "skipped: no-creds", telegramStatus: "no-creds", deliveryComplete: false });
+      expect(await resDigest(db, null, null, null, undefined, undefined, { twitterMissing: ["TWITTER_API_KEY"], telegramMissing: ["TELEGRAM_BOT_TOKEN"] })).toMatchObject({ tweetStatus: "skipped: no-creds", telegramStatus: "skipped: no-creds", deliveryComplete: false });
     });
   });
 
