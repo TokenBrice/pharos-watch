@@ -59,10 +59,16 @@ const UNMIRRORED_SCORE_ROW_SQL = `legacy.prev_grade IS NOT NULL AND NOT EXISTS (
    WHERE v2.stablecoin_id = legacy.stablecoin_id AND v2.legacy_recorded_at = legacy.recorded_at
 )`;
 
+const PUBLISHED_DEWS_ROWS = `stress_signals
+      JOIN surface_publication_generations publication
+        ON publication.surface = 'dews'
+       AND publication.generation_id = 'dews:' || CAST(stress_signals.computed_at AS TEXT)
+       AND publication.state = 'published'`;
+
 // Methodology baselines share the snapshot day and never advance the cursor.
 const SOURCE_CLOCK_SQL = `SELECT /* pharos:canary:tape-class-liveness */
   (SELECT MAX(stored_at) FROM stability_index_samples) AS psi_at,
-  (SELECT MAX(computed_at) FROM stress_signals) AS dews_at,
+  (SELECT MAX(computed_at) FROM ${PUBLISHED_DEWS_ROWS}) AS dews_at,
   (SELECT MAX(legacy.recorded_at) FROM safety_grade_history legacy
     WHERE ${UNMIRRORED_SCORE_ROW_SQL}) AS score_legacy_at,
   (SELECT MAX(recorded_at)
@@ -87,8 +93,8 @@ function oldestUnprojectedScoreSql(cursorParameter: string): string {
 
 const UNPROJECTED_CLOCK_SQL = `SELECT /* pharos:canary:tape-oldest-unprojected */
   (SELECT MIN(stored_at) FROM stability_index_samples WHERE stored_at > ?1) AS "psi.band_changed",
-  (SELECT MIN(computed_at) FROM stress_signals WHERE computed_at > ?2) AS "dews.escalated",
-  (SELECT MIN(computed_at) FROM stress_signals WHERE computed_at > ?3) AS "dews.deescalated",
+  (SELECT MIN(computed_at) FROM ${PUBLISHED_DEWS_ROWS} WHERE computed_at > ?2) AS "dews.escalated",
+  (SELECT MIN(computed_at) FROM ${PUBLISHED_DEWS_ROWS} WHERE computed_at > ?3) AS "dews.deescalated",
   (${oldestUnprojectedScoreSql("?4")}) AS "score.upgraded",
   (${oldestUnprojectedScoreSql("?5")}) AS "score.downgraded",
   (SELECT MIN(recorded_at) FROM yield_history WHERE is_best = 1 AND recorded_at > ?6) AS "yield.warning_emitted",

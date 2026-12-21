@@ -60,14 +60,17 @@ export async function loadCanaryOperatorWatch(
     const conditions: OperatorWatchEvidenceCondition[] = [];
     const missing = status.missingCheckIds ?? [];
     if (missing.length > 0) {
+      for (const id of missing) conditions.push({ id, active: false, unknown: true });
       conditions.push({
         id: "cohort",
         label: boundedText(`missing checks: ${missing.join(", ")}`, OPERATOR_CANARY_COHORT_DETAIL_MAX_CHARS),
         active: true,
       });
     }
+    const fresh = (check: { observedAt: number }) =>
+      check.observedAt <= now && now - check.observedAt <= status.maxAgeSec;
     for (const check of Object.values(status.checks)) {
-      if (check.executionStatus !== "completed") {
+      if (check.executionStatus !== "completed" || !fresh(check)) {
         conditions.push({ id: check.checkId, active: false, unknown: true });
         continue;
       }
@@ -82,8 +85,7 @@ export async function loadCanaryOperatorWatch(
     const coverage = status.checks["depeg-open-coverage"];
     // A stale coverage row measured nothing this run: its empty notice set must
     // hold prior notice membership rather than read as every notice exiting (R2).
-    const coverageFresh = coverage?.executionStatus === "completed" && coverage.observedAt <= now &&
-      now - coverage.observedAt <= status.maxAgeSec;
+    const coverageFresh = coverage?.executionStatus === "completed" && fresh(coverage);
     const notices = coverageFresh
       ? freshDepegDeadBandNotices(coverage.metadata?.unresolvedBlindEvents, now).flatMap((receipt) => {
         const meta = PSI_ELIGIBLE_META_BY_ID.get(receipt.stablecoinId);

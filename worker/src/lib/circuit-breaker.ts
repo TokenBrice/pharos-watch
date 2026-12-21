@@ -16,6 +16,7 @@ import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { CIRCUIT_SOURCE } from "./constants";
 import { WORKER_ACTIVE_LIVE_RESERVE_CIRCUIT_SOURCES } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CircuitRecordSchema, type CircuitRecord as SharedCircuitRecord } from "@shared/types/status";
+import { parseJsonObjectWithSchema } from "./json-parse";
 import { logWorkerEvent } from "./structured-log";
 
 export type CircuitRecord = SharedCircuitRecord;
@@ -208,7 +209,11 @@ async function repairInvalidCircuitRecord(
 
 async function setCircuitRecord(db: D1Database, source: string, record: CircuitRecord): Promise<void> {
   invalidateCircuitRecord(db, source);
-  await writeCacheWithPolicy(db, circuitRecordPolicy(source), record);
+  try {
+    await writeCacheWithPolicy(db, circuitRecordPolicy(source), record);
+  } finally {
+    invalidateCircuitRecord(db, source);
+  }
 }
 
 const CIRCUIT_RECORD_READ_CHUNK_SIZE = 100;
@@ -456,14 +461,9 @@ export async function getCircuitStates(db: D1Database): Promise<Record<string, C
   const states: Record<string, CircuitRecord> = {};
   for (const row of result.results ?? []) {
     const source = row.key.replace("circuit:", "");
-    try {
-      const parsed: unknown = JSON.parse(row.value);
-      const decoded = CircuitRecordSchema.safeParse(parsed);
-      if (decoded.success) {
-        states[source] = decoded.data;
-      }
-    } catch {
-    }
+    const decoded = parseJsonObjectWithSchema(row.value, CircuitRecordSchema);
+    if (decoded) states[source] = decoded;
+    else if (getActiveCircuitSources().has(source)) throw new InvalidCircuitRecordError(`Invalid circuit record for ${source}`);
   }
   return states;
 }

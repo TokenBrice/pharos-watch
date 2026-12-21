@@ -214,6 +214,28 @@ describe("circuit-breaker", () => {
       expect(outcome.after.consecutiveFailures).toBe(1);
     });
 
+    it("invalidates a read that finished while the D1 write was pending", async () => {
+      const { db } = fixtures.open();
+      const prepare = db.prepare.bind(db);
+      vi.spyOn(db, "prepare").mockImplementation((sql) => {
+        const statement = prepare(sql);
+        if (!sql.includes("INSERT INTO cache")) return statement;
+        const bind = statement.bind.bind(statement);
+        statement.bind = (...args: unknown[]) => {
+          const bound = bind(...args);
+          const run = bound.run.bind(bound);
+          bound.run = async <T>() => {
+            expect(await getCircuitRecord(db, "racing")).toEqual(makeRecord());
+            return run<T>();
+          };
+          return bound;
+        };
+        return statement;
+      });
+      const outcome = await recordOutcome(db, "racing", false);
+      expect((await getCircuitRecord(db, "racing")).consecutiveFailures).toBe(outcome.after.consecutiveFailures);
+    });
+
     it("isolates memo records for the same source in different databases", async () => {
       const first = fixtures.open();
       const second = fixtures.open();
@@ -490,6 +512,8 @@ describe("circuit-breaker", () => {
       const states = await getCircuitStates(db);
       expect(states).toEqual({ "source-a": closed, "source-b": open });
       expect(Object.keys(states)).toEqual(["source-b", "source-a"]);
+      sqlite.prepare("INSERT INTO cache VALUES (?, '{}', 100)").run(`circuit:${CIRCUIT_SOURCE.DEXSCREENER_PRICES}`);
+      await expect(getCircuitStates(db)).rejects.toThrow("Invalid circuit record");
       expect(sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((row) => row.detail))
         .toContain("SEARCH cache USING INDEX sqlite_autoindex_cache_1 (key>? AND key<?)");
     });

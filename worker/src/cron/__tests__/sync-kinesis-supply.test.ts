@@ -191,6 +191,14 @@ describe("syncKinesisSupply", () => {
       { stablecoin_id: "kag-kinesis", supply, updated_at: 1_799_999_880 },
       { stablecoin_id: "kau-kinesis", supply, updated_at: 1_799_999_880 },
     ]);
+    vi.mocked(fetchTextWithRetry).mockResolvedValue(await textResult(
+      horizonResponse(999, 999, 0, "2020-01-01T00:00:00Z", new Date(1_799_999_879_000).toISOString()),
+    ));
+    const older = await syncKinesisSupply(db, new AbortController().signal);
+    expect(older.itemCount).toBe(0);
+    expect(JSON.parse(older.metadata!)).toMatchObject({ reason: "older-ledger", skipped: 2 });
+    expect(sqlite.prepare("SELECT DISTINCT supply, updated_at FROM onchain_supply").all())
+      .toEqual([{ supply, updated_at: 1_799_999_880 }]);
   });
 
   it.each<[string, unknown, string, number?]>([

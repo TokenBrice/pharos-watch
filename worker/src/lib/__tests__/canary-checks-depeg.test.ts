@@ -674,8 +674,8 @@ function db(value: ReturnType<typeof marker> | null, persistedRows: number) {
       }],
     },
     {
-      match: "SELECT COUNT(*) AS count FROM supply_history WHERE snapshot_date = ?",
-      first: { count: persistedRows },
+      match: "FROM json_each(?2) expected",
+      first: { count: persistedRows, missingOwnedRows: 0 },
       rows: [],
     },
   ]);
@@ -694,6 +694,17 @@ describe("supply history daily coverage canary", () => {
         unavailableCount: 0,
         band: "none",
       },
+    });
+  });
+
+  it("detects a missing marker-owned ID even when an unrelated row replaces it", async () => {
+    const { db, sqlite } = fixtures.open();
+    sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run("snapshot-supply:last-write",
+      JSON.stringify(marker({ ids: ["coin-a", "coin-b"] })), SUPPLY_NOW);
+    sqlite.prepare("INSERT INTO supply_history(stablecoin_id, snapshot_date, circulating_usd) VALUES ('coin-a', ?, 1), ('coin-c', ?, 1)")
+      .run(TODAY, TODAY);
+    expect(await checkSupplyHistoryDailyCoverage(db, SUPPLY_NOW)).toMatchObject({
+      error: "supply-snapshot-owned-rows-missing", metadata: { persistedRows: 2, missingOwnedRows: 1, coverageIdentityVerified: false },
     });
   });
 
@@ -746,8 +757,8 @@ describe("supply history daily coverage canary", () => {
         rows: [{ key: "snapshot-supply:last-write", value: JSON.stringify(marker()), updated_at: SUPPLY_NOW - 60 }],
       },
       {
-        match: "SELECT COUNT(*) AS count FROM supply_history WHERE snapshot_date = ?",
-        first: { count: null },
+        match: "FROM json_each(?2) expected",
+        first: { count: null, missingOwnedRows: 0 },
         rows: [],
       },
     ]);
@@ -883,7 +894,7 @@ describe("mint/burn publication coverage canary", () => {
     const result = await checkMintBurnPublicationCoverage(
       dbFor([{
         key: aggregateFlowCacheKey(24),
-        value: mintBurnPayload({ coinIds: ["usdt-tether"] }),
+        value: mintBurnPayload({ coinIds: ["usdt-tether", "substituted-id"] }),
       }]),
       MINT_BURN_NOW,
     );
@@ -1024,6 +1035,15 @@ describe("mint/burn publication coverage canary", () => {
       MINT_BURN_NOW,
     );
     expect(result).toMatchObject({ status: "ok" });
+  });
+
+  it("holds a malformed high-water baseline", async () => {
+    const db = dbFor([{ key: aggregateFlowCacheKey(24), value: mintBurnPayload() },
+      { key: MINT_BURN_PUBLICATION_BASELINE_KEY, value: {} }]);
+    expect(await checkMintBurnPublicationCoverage(db, MINT_BURN_NOW)).toMatchObject({
+      executionFailureReason: "mint-burn-publication-baseline-unavailable",
+    });
+    expect(db.getHistory().some((entry) => entry.sql.includes("INSERT INTO cache"))).toBe(false);
   });
 
   it("reports a failed baseline read instead of a healthy result", async () => {

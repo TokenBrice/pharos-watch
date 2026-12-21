@@ -1,3 +1,4 @@
+import { writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CANARY_INCIDENT_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
@@ -460,8 +461,8 @@ function healthyD1(
       ],
     },
     {
-      match: "SELECT COUNT(*) AS count FROM supply_history WHERE snapshot_date = ?",
-      first: { count: [...ACTIVE_IDS].length },
+      match: "FROM json_each(?2) expected",
+      first: { count: [...ACTIVE_IDS].length, missingOwnedRows: 0 },
       rows: [],
     },
     ...(!missingTables ? TAPE_D1 : []),
@@ -638,7 +639,10 @@ describe("worker data invariant canaries", () => {
     const insert = sqlite.prepare(yieldClass
       ? TAPE_YIELD_INSERT
       : "INSERT INTO stress_signals VALUES ('a', ?, 1, 'CALM', '{}')");
-    for (const at of new Set([sourceMax - (gap ?? 0), oldest, sourceMax])) if (at <= sourceMax) insert.run(at);
+    for (const at of new Set([sourceMax - (gap ?? 0), oldest, sourceMax])) if (at <= sourceMax) {
+      insert.run(at);
+      if (!yieldClass) await writeDewsPublishedGeneration(db, at, ["a"]);
+    }
     if (stale) sqlite.prepare(TAPE_YIELD_INSERT).run(now - 200000);
     if (gap != null) sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run(tapeProjectorCursorKey(eventClass), String(sourceMax - gap), now);
@@ -728,6 +732,10 @@ describe("worker data invariant canaries", () => {
          selected_apy_30d,selected_reason,alternatives_json,created_at)
         VALUES ('g','a','a','a','a',1,'a','[]',${NOW - 7000});
     `);
+    for (const at of [NOW - 12000, NOW - 11000, NOW - 60]) await writeDewsPublishedGeneration(db, at, ["a"]);
+    // Unpublished rows on either side of the queue must not move either clock.
+    sqlite.prepare("INSERT INTO stress_signals VALUES ('a', ?, 1, 'CALM', '{}')").run(NOW - 12500);
+    sqlite.prepare("INSERT INTO stress_signals VALUES ('a', ?, 1, 'CALM', '{}')").run(NOW);
     sqlite.prepare(TAPE_YIELD_INSERT).run(NOW - 8000);
     const insertV2 = sqlite.prepare(TAPE_SCORE_V2_INSERT);
     insertV2.run("up", NOW - 10000, "organic-grade-change", "B+", NOW - 10000, null);

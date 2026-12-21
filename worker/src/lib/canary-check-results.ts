@@ -25,7 +25,7 @@ export function okResult(metadata?: Record<string, unknown>): CanaryCheckOutcome
     severity: "info",
     executionStatus: "completed",
     executionFailureReason: null,
-    metadata,
+    ...(metadata ? { metadata } : {}),
   };
 }
 
@@ -36,7 +36,7 @@ export function degradedResult(error: string, metadata?: Record<string, unknown>
     executionStatus: "completed",
     executionFailureReason: null,
     error,
-    metadata,
+    ...(metadata ? { metadata } : {}),
   };
 }
 
@@ -47,7 +47,7 @@ export function errorResult(error: string, metadata?: Record<string, unknown>): 
     executionStatus: "completed",
     executionFailureReason: null,
     error,
-    metadata,
+    ...(metadata ? { metadata } : {}),
   };
 }
 
@@ -58,7 +58,7 @@ export function skippedResult(reason: string, metadata?: Record<string, unknown>
     executionStatus: "completed",
     executionFailureReason: null,
     error: reason,
-    metadata,
+    ...(metadata ? { metadata } : {}),
   };
 }
 

@@ -225,12 +225,14 @@ describe("loadCanaryOperatorWatch", () => {
       conditions: [], unknown: true, readFailed: true,
     });
   });
-  it.each([[60, false], [86_400 * 30, true]] as const)(
+  it.each([[60, false], [86_400 * 30, true], [-1, true]] as const)(
     "holds notice membership when depeg coverage is stale (age %ss)",
     async (age, noticesUnknown) => {
       const { db, sqlite } = seedCanaryChecks();
       try {
-        expect(await loadCanaryOperatorWatch(db, NOW + age, "status")).toMatchObject({ noticesUnknown, unknown: false });
+        const evidence = await loadCanaryOperatorWatch(db, NOW + age, "status");
+        expect(evidence).toMatchObject({ noticesUnknown, unknown: false });
+        if (noticesUnknown) expect(evidence.conditions).toContainEqual({ id: ERROR_ID, active: false, unknown: true });
       } finally {
         sqlite.close();
       }
@@ -257,8 +259,9 @@ describe("loadCanaryOperatorWatch", () => {
   it("keeps a whole missing cohort visible instead of overflowing the section line", async () => {
     const { db, sqlite } = createLatestSchemaSqlite();
     try {
-      const cohort = (await loadCanaryOperatorWatch(db, NOW, "status"))
-        .conditions.find((condition) => condition.id === "cohort");
+      const { conditions } = await loadCanaryOperatorWatch(db, NOW, "status");
+      expect(conditions).toContainEqual({ id: ERROR_ID, active: false, unknown: true });
+      const cohort = conditions.find((condition) => condition.id === "cohort");
       expect(cohort?.active).toBe(true);
       expect(cohort?.label?.startsWith("missing checks:")).toBe(true);
       expect((cohort?.label ?? "").length).toBeLessThanOrEqual(83);
