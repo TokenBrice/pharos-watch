@@ -1,3 +1,4 @@
+import { toErrorMessage } from "@shared/lib/error-utils";
 import { D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY } from "@shared/lib/operational-cache-keys";
 import { assessD1Capacity, assessD1QuotaUsage } from "@shared/lib/d1-capacity";
 import type { D1CapacityAssessment, D1UsageSummary } from "@shared/types/status";
@@ -242,13 +243,6 @@ function parseDatabaseInfoEnvelope(payload: unknown): D1DatabaseInfoResult {
   };
 }
 
-function parseAnalyticsMetric(value: unknown, fieldName: string): number | null {
-  if (value == null) return null;
-  const parsed = toNumber(value);
-  if (parsed != null) return parsed;
-  throw new D1UsagePayloadError(`${fieldName} must be a finite number when present`);
-}
-
 function sumAnalyticsMetric(values: readonly (number | null)[]): number | null {
   // No groups is an observed zero-volume window; a present group with a null
   // metric is unavailable evidence and must not become a zero-volume claim.
@@ -302,10 +296,10 @@ function parseAnalyticsEnvelope(
     if (!isRecord(group.sum)) {
       throw new D1UsagePayloadError("Cloudflare D1 analytics group was missing sum");
     }
-    readQueries.push(parseAnalyticsMetric(group.sum.readQueries, "Cloudflare D1 analytics sum.readQueries"));
-    writeQueries.push(parseAnalyticsMetric(group.sum.writeQueries, "Cloudflare D1 analytics sum.writeQueries"));
-    rowsRead.push(parseAnalyticsMetric(group.sum.rowsRead, "Cloudflare D1 analytics sum.rowsRead"));
-    rowsWritten.push(parseAnalyticsMetric(group.sum.rowsWritten, "Cloudflare D1 analytics sum.rowsWritten"));
+    readQueries.push(parseOptionalNumber(group.sum.readQueries, "Cloudflare D1 analytics sum.readQueries"));
+    writeQueries.push(parseOptionalNumber(group.sum.writeQueries, "Cloudflare D1 analytics sum.writeQueries"));
+    rowsRead.push(parseOptionalNumber(group.sum.rowsRead, "Cloudflare D1 analytics sum.rowsRead"));
+    rowsWritten.push(parseOptionalNumber(group.sum.rowsWritten, "Cloudflare D1 analytics sum.rowsWritten"));
   }
 
   return {
@@ -536,15 +530,6 @@ async function assessDatabaseCapacity(
   }
 }
 
-export async function getD1CapacityAssessmentFromCloudflare(
-  config: CloudflareD1StatusConfig,
-  db: D1Database,
-  nowSeconds: number,
-): Promise<D1CapacityAssessment | null> {
-  const databaseInfo = await fetchDatabaseInfo(config);
-  return assessDatabaseCapacity(databaseInfo, nowSeconds, db);
-}
-
 async function fetchAnalytics(
   config: CloudflareD1StatusConfig,
   windowStartIso: string,
@@ -647,4 +632,34 @@ export async function getD1UsageSummary(
     tableGrowth,
     ...analytics,
   };
+}
+
+export interface D1CapacityMonitoringResult {
+  assessment: D1CapacityAssessment | null;
+  error: string | null;
+}
+
+export async function refreshD1CapacityMonitoring(
+  db: D1Database,
+  config: CloudflareD1StatusConfig,
+  nowSeconds: number,
+): Promise<D1CapacityMonitoringResult> {
+  try {
+    const info = await fetchDatabaseInfo(config);
+    const assessment = await assessDatabaseCapacity(info, nowSeconds, db);
+    if (!assessment) throw new Error("Cloudflare D1 database info omitted file_size");
+    return { assessment, error: null };
+  } catch (error) {
+    const message = toErrorMessage(error);
+    logWorkerEvent({
+      scope: "status",
+      level: "warn",
+      event: "d1_capacity_monitor_failed",
+      job: "status-self-check",
+      source: "cloudflare-d1-status",
+      message: "D1 capacity monitor failed",
+      error,
+    });
+    return { assessment: null, error: message };
+  }
 }

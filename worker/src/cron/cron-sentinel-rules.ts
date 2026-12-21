@@ -59,8 +59,7 @@ export type CronSentinelRuleSource =
  * - `turnover`: `dex-route-turnover` (published route-set Jaccard distance
  *   reaches the watchdog threshold).
  * - `reserve-post-sync`: `reserve-collateral-drift`, `reserve-curated-fallback`,
- *   `reserve-persistent-stale-warning`, `reserve-drift-cache-age`,
- *   `reserve-persistent-stale`, `reserve-sync-degraded` (a configured coin's
+ *   `reserve-persistent-stale-warning`, `reserve-sync-degraded` (a configured coin's
  *   latest reserve sync is `degraded` or `error`),
  *   `reserve-adapter-failure-sustained` (three consecutive failed cycles),
  *   `reserve-score-ineligible-sustained` (three consecutive `degraded`
@@ -137,8 +136,6 @@ export const CRON_SENTINEL_RULE_IDS: Record<CronSentinelRuleSource, readonly str
     "reserve-collateral-drift",
     "reserve-curated-fallback",
     "reserve-persistent-stale-warning",
-    "reserve-drift-cache-age",
-    "reserve-persistent-stale",
     "reserve-sync-degraded",
     "reserve-adapter-failure-sustained",
     "reserve-score-ineligible-sustained",

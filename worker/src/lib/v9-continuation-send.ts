@@ -1,9 +1,8 @@
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
 import type { ScheduledEnv } from "./env";
 import { loadV9EvalRun } from "./safety-score-v9/chunked-eval-store";
-import { settleAfterAbort } from "./cron-abort-settlement";
-import { SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS, type SlotDeadline } from "./cron-timeouts";
-import { logWorkerEventArgs } from "./structured-log";
+import { sendQueueContinuationHandoff } from "./queue-continuation-consumer";
+import type { SlotDeadline } from "./cron-timeouts";
 
 function messageMatchesActiveRun(
   message: V9ContinuationMessage,
@@ -43,52 +42,32 @@ export async function sendV9Continuation(
   if (!message || env.WORKER_V9_QUEUE_MODE !== "on" || !env.V9_CONTINUATION_QUEUE) {
     return "disabled";
   }
-  const startedAt = Date.now();
-  const remaining = Math.min(5_000, deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS - startedAt);
-  if (remaining <= 0) return "deadline";
-
-  const outcome = await settleAfterAbort(async () => {
-    const current = await loadV9EvalRun(env.DB, message.runId);
-    if (!messageMatchesActiveRun(message, current)) return "stale" as const;
-    if (Date.now() >= startedAt + remaining) return "deadline" as const;
-    await env.V9_CONTINUATION_QUEUE!.send(message, { contentType: "json", delaySeconds: 0 });
-    return "sent" as const;
-  }, AbortSignal.timeout(remaining), { platformDeadlineMs: startedAt + remaining });
-
-  const sendStatus = outcome.status === "fulfilled" ? outcome.value : "failed";
-  const metrics = {
-    runId: message.runId,
-    stage: message.stage,
-    chunkIndex: message.chunkIndex,
-    quarantineEpoch: message.quarantineEpoch,
-    executionGeneration: message.executionGeneration,
-    sendStatus,
-    sendDurationMs: Date.now() - startedAt,
-    sourceInvocationId: message.sourceInvocationId,
-  };
-  if (sendStatus === "failed") {
-    logWorkerEventArgs("handler", "warn", "[v9-queue] Wakeup send failed; :52 resume remains eligible", metrics);
-  }
-  const accountingMs = deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS - Date.now();
-  if (accountingMs > 0) {
-    await settleAfterAbort(
-      () => env.DB.batch([
-        env.DB.prepare(
-          `UPDATE cron_runs
-              SET metadata = json_set(CASE WHEN json_valid(metadata) THEN metadata ELSE '{}' END, '$.v9QueueHandoff', json(?))
-            WHERE invocation_id = ?
-              AND job = 'compute-safety-score-v9'`,
-        ).bind(JSON.stringify(metrics), message.sourceInvocationId),
-        env.DB.prepare(
-          `UPDATE v9_eval_queue_executions
-              SET metadata = json_set(COALESCE(metadata, '{}'), '$.handoff', json(?))
-            WHERE invocation_id = ?
-              AND state = 'finished'`,
-        ).bind(JSON.stringify(metrics), message.sourceInvocationId),
-      ]),
-      AbortSignal.timeout(Math.min(5_000, accountingMs)),
-      { platformDeadlineMs: Date.now() + accountingMs },
-    );
-  }
-  return sendStatus;
+  return sendQueueContinuationHandoff({
+    message, deadline, queue: env.V9_CONTINUATION_QUEUE,
+    validate: async () => {
+      const current = await loadV9EvalRun(env.DB, message.runId);
+      if (!messageMatchesActiveRun(message, current)) return "stale" as const;
+      return null;
+    },
+    metrics: {
+      runId: message.runId, stage: message.stage, chunkIndex: message.chunkIndex,
+      quarantineEpoch: message.quarantineEpoch, executionGeneration: message.executionGeneration,
+      sourceInvocationId: message.sourceInvocationId,
+    },
+    failureMessage: "[v9-queue] Wakeup send failed; :52 resume remains eligible",
+    account: (metrics) => env.DB.batch([
+      env.DB.prepare(
+        `UPDATE cron_runs
+            SET metadata = json_set(CASE WHEN json_valid(metadata) THEN metadata ELSE '{}' END, '$.v9QueueHandoff', json(?))
+          WHERE invocation_id = ?
+            AND job = 'compute-safety-score-v9'`,
+      ).bind(metrics, message.sourceInvocationId),
+      env.DB.prepare(
+        `UPDATE v9_eval_queue_executions
+            SET metadata = json_set(COALESCE(metadata, '{}'), '$.handoff', json(?))
+          WHERE invocation_id = ?
+            AND state = 'finished'`,
+      ).bind(metrics, message.sourceInvocationId),
+    ]),
+  });
 }

@@ -4,7 +4,6 @@
  * The liquidity cron uses these endpoints for canonical chains that have an
  * explicit CoinGecko network mapping and keeps GeckoTerminal for GT-only chains.
  */
-import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { isRecord } from "@shared/lib/type-guards";
 import { cgUrl, cgHeaders } from "./coingecko";
 import { fetchWithRetry } from "./fetch-retry";
@@ -12,7 +11,7 @@ import { USER_AGENT } from "./constants";
 import { fetchPagedTokenPools } from "./paged-token-pools";
 import { RATE_LIMITS } from "./rate-limit";
 import { sleepWithSignal } from "./abort";
-import { cancelResponseBodyQuietly, readResponseTextWithinLimitWithSignal } from "./response-body";
+import { cancelResponseBodyQuietly, readResponseTextWithinLimitWithTimeout } from "./response-body";
 import { CG_ONCHAIN_TOKEN_POOLS_MAX_PAGES, CG_ONCHAIN_TOKEN_POOLS_PAGE_SIZE } from "./dex-cron-constants";
 
 // ---------------------------------------------------------------------------
@@ -156,18 +155,8 @@ async function readCgOnchainJsonBody<T>(
   timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<T> {
-  const timeout = createTimeoutSignal({
-    timeoutMs,
-    timeoutReason: new DOMException(`response body timed out after ${timeoutMs}ms`, "TimeoutError"),
-    parentSignal: signal,
-  });
-  try {
-    return JSON.parse(
-      await readResponseTextWithinLimitWithSignal(response, CG_ONCHAIN_MAX_RESPONSE_BYTES, timeout.signal),
-    ) as T;
-  } finally {
-    timeout.dispose();
-  }
+  const text = await readResponseTextWithinLimitWithTimeout(response, { timeoutMs, maxBytes: CG_ONCHAIN_MAX_RESPONSE_BYTES }, signal);
+  return JSON.parse(text) as T;
 }
 
 export async function onchainRateLimit(requestCount: number, signal?: AbortSignal): Promise<void> {

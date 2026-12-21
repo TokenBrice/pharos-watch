@@ -857,7 +857,6 @@ async function runScheduledSlotLifecycle(
 
   let heartbeatFailures = 0;
   let heartbeatOwnershipLost = false;
-  let deadlineTimer: ReturnType<typeof setTimeout> | null = null;
   const heartbeatAttempts = new Set<Promise<void>>();
   let heartbeatLatestStartedAtMs = 0;
   const timer = setInterval(() => {
@@ -892,13 +891,6 @@ async function runScheduledSlotLifecycle(
       });
     heartbeatAttempts.add(attempt);
   }, heartbeatSec * 1000);
-  const deadlineMs = opts.deadline?.platformDeadlineMs ?? opts.deadlineMs;
-  if (deadlineMs != null) {
-    const abortForDeadline = () => slotController.abort(new ScheduledSlotDeadlineExceededError(slotKey, opts.slotStartedAt));
-    if (deadlineMs <= Date.now()) abortForDeadline();
-    else deadlineTimer = setTimeout(abortForDeadline, deadlineMs - Date.now());
-  }
-
   let workDrained = true;
   try {
     onWorkSettlement(false);
@@ -907,7 +899,6 @@ async function runScheduledSlotLifecycle(
         ? opts.deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS : undefined,
     });
     onWorkSettlement(outcome.status !== "aborted" || outcome.settled);
-    clearTimeout(deadlineTimer ?? undefined);
     if (outcome.status === "aborted") {
       workDrained = outcome.settled;
       throw outcome.error ?? outcome.reason;
@@ -987,7 +978,6 @@ async function runScheduledSlotLifecycle(
     }
     throw err;
   } finally {
-    if (deadlineTimer) clearTimeout(deadlineTimer);
     clearInterval(timer);
   }
 }

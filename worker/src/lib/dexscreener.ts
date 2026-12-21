@@ -11,7 +11,7 @@ import { RATE_LIMITS } from "./rate-limit";
 import { sleepWithSignal } from "./abort";
 import { USER_AGENT } from "./constants";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import { readResponseTextBoundedWithSignal, readResponseTextWithinLimitWithSignal } from "./response-body";
+import { readResponseTextBoundedWithSignal, readResponseTextWithinLimitWithTimeout } from "./response-body";
 
 
 const DS_TOKEN_API = "https://api.dexscreener.com/tokens/v1";
@@ -111,19 +111,6 @@ function summarizeBody(raw: string, limit = 160): string {
 
 function isHardRefusal(status: number, bodySnippet: string): boolean {
   return status === 429 || /\berror code:\s*1015\b/i.test(bodySnippet);
-}
-
-async function readBodyText(res: Response, timeoutMs: number, signal?: AbortSignal): Promise<string> {
-  const timeout = createTimeoutSignal({
-    timeoutMs,
-    timeoutReason: new DOMException(`response body timed out after ${timeoutMs}ms`, "TimeoutError"),
-    parentSignal: signal,
-  });
-  try {
-    return await readResponseTextWithinLimitWithSignal(res, DEXSCREENER_MAX_RESPONSE_BYTES, timeout.signal);
-  } finally {
-    timeout.dispose();
-  }
 }
 
 async function readBodySnippet(
@@ -241,7 +228,7 @@ async function fetchDsPoolsWithStatus(
   const status = res.status;
 
   try {
-    const rawBody = await readBodyText(res, timeoutMs, signal);
+    const rawBody = await readResponseTextWithinLimitWithTimeout(res, { timeoutMs, maxBytes: DEXSCREENER_MAX_RESPONSE_BYTES }, signal);
     // Cloudflare can serve its rate-limit page (WAF code 1015) under a 2xx
     // status. Classify it from the body exactly like the non-2xx path instead of
     // reporting a payload schema change, so the run stops spending paced
