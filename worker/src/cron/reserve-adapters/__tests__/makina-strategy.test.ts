@@ -613,8 +613,8 @@ async function runRedemptionReplay(rpcOverrides: Record<string, AdapterRpcValue>
 
 function capturedPostRedeemNetwork(rpc: Record<string, AdapterRpcValue> = {}) {
   const networkSpec = makinaNetworkSpec({ rpc: {
-      [`${MAKINA_MACHINE}:0x74c59381`]: 1895417733106n,
-      [`${MAKINA_MACHINE}:0x1182570e`]: 1791278999,
+      [`${MAKINA_MACHINE}:lastTotalAum()`]: 1895417733106n,
+      [`${MAKINA_MACHINE}:lastGlobalAccountingTime()`]: 1791278999,
       ...rpc,
     } });
     networkSpec.json!["https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721"] =
@@ -660,9 +660,9 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
   });
 
   it.each([
-    ["AUM getter unavailable", { [`${MAKINA_MACHINE}:0x74c59381`]: null }],
-    ["accounting timestamp unavailable", { [`${MAKINA_MACHINE}:0x1182570e`]: null }],
-    ["accounting timestamp after pinned block", { [`${MAKINA_MACHINE}:0x1182570e`]: 1791306972 }],
+    ["AUM getter unavailable", { [`${MAKINA_MACHINE}:lastTotalAum()`]: null }],
+    ["accounting timestamp unavailable", { [`${MAKINA_MACHINE}:lastGlobalAccountingTime()`]: null }],
+    ["accounting timestamp after pinned block", { [`${MAKINA_MACHINE}:lastGlobalAccountingTime()`]: 1791306972 }],
     ["denomination wiring mismatch", { [`${MAKINA_MACHINE}:0xda68cf8b`]: UNRELATED_ADDRESS }],
   ])("fails closed for API-disagreeing books when %s", async (_label, rpc) => {
     await expect(runDusd(capturedPostRedeemNetwork(rpc), { nowSec: 1791307011 })).rejects.toThrow(/differs from current AUM/);
@@ -672,7 +672,7 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
     ["future", 1791307011 + 61, 1791307011 + 60],
     ["stale", 1791307011 - 601, 1791278999],
   ])("withholds the authoritative anchor from a %s pinned header despite older API timestamps", async (_label, blockTimestamp, accountedAt) => {
-    const network = capturedPostRedeemNetwork({ [`${MAKINA_MACHINE}:0x1182570e`]: accountedAt });
+    const network = capturedPostRedeemNetwork({ [`${MAKINA_MACHINE}:lastGlobalAccountingTime()`]: accountedAt });
     network.block = { number: 26134765, timestamp: blockTimestamp };
     await expect(runDusd(network, { nowSec: 1791307011 })).rejects.toThrow(/differs from current AUM/);
   });

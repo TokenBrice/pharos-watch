@@ -77,6 +77,14 @@ describe("buildBlacklistActiveRecords", () => {
       expect(computeBlacklistActiveSummaryStats(records)).toMatchObject({ activeAddressCount: 0, ambiguousOrderCount: 1 });
     }
   });
+  it("folds positioned transactions even with another address missing its block position", () => {
+    const freeze = makeEvent({ chainId: "tron", txHash: "freeze", transactionIndex: 1 });
+    const release = { ...freeze, eventType: "unblacklist" as const, txHash: "release", transactionIndex: 3 };
+    const other = { ...freeze, address: "other", txHash: "unknown", transactionIndex: null };
+    for (const events of [[freeze, other, release], [release, other, freeze]]) {
+      expect(buildBlacklistActiveRecords(events).map((record) => record.address)).toEqual(["other"]);
+    }
+  });
   it("marks a destroyed record and keeps it out of the frozen total", () => {
     const events = [
       makeEvent({ id: "1", eventType: "blacklist", amountNative: 10, amountUsdAtEvent: 10, timestamp: 10 }),

@@ -1,7 +1,6 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import type { LiveReserveAdapterValidationPolicy } from "@shared/types/live-reserve-core";
 import {
@@ -13,9 +12,9 @@ import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, resolveLiveReserveSourceAgeBudget
 import { LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS } from "@shared/types/live-reserve-adapter-declarations";
 import { DECIMALS_SELECTOR, LATEST_ROUND_DATA_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import { requireChainlinkLatestRoundData } from "../../lib/chainlink-round-data";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { decodeUint256Word } from "../../lib/evm-abi-codec";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import {
   buildCoverageShortfallWarnings,
   decimalNumberFromBigInt,
@@ -269,12 +268,7 @@ export function adaptMatrixdockFrsState(
   };
 }
 
-export async function fetchMatrixdockFrsReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchMatrixdockFrsReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = readParams(config);
   const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1_000);
@@ -337,4 +331,4 @@ export async function fetchMatrixdockFrsReserves(
     observedBlock: plan.observedBlock,
     nowSec,
   }, params, config.scoring?.maxSourceAgeSec);
-}
+};

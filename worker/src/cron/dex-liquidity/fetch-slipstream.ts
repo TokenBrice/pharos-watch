@@ -1,12 +1,13 @@
-import { sqrtRatioToSpotPrice } from "./amm-math";
+import { sqrtRatioToSpotPrice } from "../../lib/solana-whirlpool/amm-math";
 import { SLIPSTREAM_COLLECTION_DEPLOYMENTS as SLIPSTREAM_CONFIG } from "@shared/lib/dex-slipstream-deployments";
 import { logWorkerEventArgs, logWorkerEvent } from "../../lib/structured-log";
 import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
-import { makeDexApiFetchResult, type DexApiFetchResult, type DexApiPool } from "../../lib/dex-api-common";
+import type { DexApiFetchResult, DexApiPool } from "../../lib/dex-api-types";
+import { makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { throwIfAborted } from "../../lib/abort";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { buildChainAddressKey, resolveTrackedStablecoinId } from "./token-resolution";
+import { buildChainAddressKey, resolveTrackedStablecoinId } from "../../lib/dex-liquidity-token-resolution";
 import { classifyClPoolType, normalizeFeeRateFromBps } from "./direct-source-helpers";
 import { DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
 import {
@@ -57,7 +58,7 @@ async function recoverSlipstreamPoolsFromStaging(input: {
   trackedStablecoinPrices: Map<string, number>;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
-}): Promise<DexApiPool[]> {
+}): Promise<{ ok: true; pools: DexApiPool[] } | { ok: false; error: string }> {
   const config = SLIPSTREAM_CONFIG[input.protocol];
   let rows: StagedPoolRecoveryRowWithFeeTier[];
   try {
@@ -66,8 +67,9 @@ async function recoverSlipstreamPoolsFromStaging(input: {
       dexId: input.protocol,
       withFeeTier: true,
     });
-  } catch {
-    return [];
+  } catch (error) {
+    if (input.signal?.aborted) throw error;
+    return { ok: false, error: `staged-pool-load-failed: ${toErrorMessage(error)}` };
   }
 
   const candidates = rows.flatMap((row) => {
@@ -91,7 +93,7 @@ async function recoverSlipstreamPoolsFromStaging(input: {
       : null;
     return [{ poolAddress, expectedTokens: new Set<string>([baseToken, quoteToken]), feeBps }];
   });
-  if (candidates.length === 0) return [];
+  if (candidates.length === 0) return { ok: true, pools: [] };
 
   try {
     const capture = await captureClSourcePools({
@@ -110,24 +112,27 @@ async function recoverSlipstreamPoolsFromStaging(input: {
         multicallBatchSize: 60,
       },
     });
-    return capture.pools.map((pool) => ({
-      source: input.protocol,
-      chain: config.chain,
-      poolAddress: pool.candidate.poolAddress,
-      poolType: classifyClPoolType(input.protocol, pool.candidate.feeBps),
-      tokens: pool.tokens,
-      price: pool.price,
-      ratioObservedAtSec: capture.blockTimestamp,
-      tvlUsd: pool.tvlUsd,
-      // On-chain state carries no trailing volume: no observation, not zero.
-      volume24hUsd: null,
-      feeRate: normalizeFeeRateFromBps(pool.candidate.feeBps),
-      tickSpacing: pool.parameter,
-      balances: pool.balances,
-    }));
+    return {
+      ok: true,
+      pools: capture.pools.map((pool) => ({
+        source: input.protocol,
+        chain: config.chain,
+        poolAddress: pool.candidate.poolAddress,
+        poolType: classifyClPoolType(input.protocol, pool.candidate.feeBps),
+        tokens: pool.tokens,
+        price: pool.price,
+        ratioObservedAtSec: capture.blockTimestamp,
+        tvlUsd: pool.tvlUsd,
+        // On-chain state carries no trailing volume: no observation, not zero.
+        volume24hUsd: null,
+        feeRate: normalizeFeeRateFromBps(pool.candidate.feeBps),
+        tickSpacing: pool.parameter,
+        balances: pool.balances,
+      })),
+    };
   } catch (error) {
     if (input.signal?.aborted) throw error;
-    return [];
+    return { ok: false, error: `staged-pool-capture-failed: ${toErrorMessage(error)}` };
   }
 }
 
@@ -438,12 +443,14 @@ export async function fetchSlipstreamPools(
     }
 
   } catch (error) {
+    if (signal?.aborted) throw error;
     const message = toErrorMessage(error);
     errors.push(message);
     logWorkerEventArgs("handler", "warn", "[fetch-slipstream]", protocol, message);
   }
+  const warnings: string[] = [];
   if (db) {
-    const recovered = await recoverSlipstreamPoolsFromStaging({
+    const recovery = await recoverSlipstreamPoolsFromStaging({
       db,
       protocol,
       chainAddressToId,
@@ -451,19 +458,24 @@ export async function fetchSlipstreamPools(
       signal,
       chainRpcs,
     });
-    const known = new Set(pools.map((pool) => pool.poolAddress.toLowerCase()));
-    for (const pool of recovered) {
-      if (!known.has(pool.poolAddress.toLowerCase())) pools.push(pool);
-    }
-    if (recovered.length > 0) {
-      logWorkerEvent({
-        scope: "lib",
-        level: "info",
-        event: "slipstream-staged-pools-recovered",
-        job: "sync-dex-liquidity",
-        message: "Recovered staged Slipstream pools through exact on-chain verification",
-        metadata: { protocol, recoveredPoolCount: recovered.length },
-      });
+    if (!recovery.ok) {
+      warnings.push(recovery.error);
+      logWorkerEventArgs("handler", "warn", "[fetch-slipstream]", protocol, recovery.error);
+    } else {
+      const known = new Set(pools.map((pool) => pool.poolAddress.toLowerCase()));
+      for (const pool of recovery.pools) {
+        if (!known.has(pool.poolAddress.toLowerCase())) pools.push(pool);
+      }
+      if (recovery.pools.length > 0) {
+        logWorkerEvent({
+          scope: "lib",
+          level: "info",
+          event: "slipstream-staged-pools-recovered",
+          job: "sync-dex-liquidity",
+          message: "Recovered staged Slipstream pools through exact on-chain verification",
+          metadata: { protocol, recoveredPoolCount: recovery.pools.length },
+        });
+      }
     }
   }
   if (pools.length > 0) logWorkerEventArgs("handler", "info", `[fetch-slipstream] ${protocol} fetched ${pools.length} pools`);
@@ -471,5 +483,6 @@ export async function fetchSlipstreamPools(
     ok: pools.length > 0 || errors.length === 0,
     degraded: errors.length > 0,
     errors,
+    ...(warnings.length > 0 ? { warnings } : {}),
   });
 }

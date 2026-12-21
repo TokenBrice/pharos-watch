@@ -407,7 +407,7 @@ describe("coingecko-onchain", () => {
 
   it("separates transport health from malformed payloads for circuit breaker accounting", async () => {
     for (const [address, data, status, transportOk, schemaDegraded, complete] of [
-      ["0xghi", {}, 500, false, false, false], ["0xempty", { data: [] }, 200, true, false, true],
+      ["0xrejected", {}, 400, false, false, false], ["0xghi", {}, 500, false, false, false], ["0xempty", { data: [] }, 200, true, false, true],
       ["0xnon-array", { data: { bad: true } }, 200, true, true, false],
     ] as const) {
       vi.mocked(fetchWithRetry).mockResolvedValueOnce(new Response(JSON.stringify(data), { status }));
@@ -442,6 +442,13 @@ describe("coingecko-onchain", () => {
     expect(result.complete).toBe(false);
     expect(result.transportOk).toBe(true);
     expect(result.pools).toHaveLength(60);
+
+    vi.mocked(fetchWithRetry)
+      .mockResolvedValueOnce(Response.json(fullPage))
+      .mockResolvedValueOnce(new Response("{"));
+    const partial = await fetchCgTokenPoolsWithStatus("eth", "0xdeep");
+    expect(partial).toMatchObject({ complete: false, transportOk: false });
+    expect(partial.pools).toEqual(fullPage.data);
   });
 
   it("refuses an over-cap pool page instead of buffering it into the isolate", async () => {

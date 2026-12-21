@@ -565,7 +565,8 @@ export function computeFlowSignal(input: DEWSInput): SignalResult {
     ...scope,
     ...volumes,
     ...(epochIssue === undefined ? {} : { burnMaterialityUsd }),
-    burnToMintRatio: Math.round(ratio * 100) / 100,
+    ...(input.mintVolume24hUsd > 0 ? { burnToMintRatio: Math.round(ratio * 100) / 100 }
+      : { burnToMintRatioUnavailableReason: "zero-mint-volume" }),
     ...(input.flowIsolated ? { isolatedNet24hUsd: net24h }
       : { net24hUsd: net24h }),
     baselineDays,

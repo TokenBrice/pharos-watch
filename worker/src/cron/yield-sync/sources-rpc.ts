@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { ETHERSCAN_V2_BASE, USER_AGENT } from "../../lib/constants";
+import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { SECONDS_PER_MINUTE } from "@shared/lib/time-constants";
 import { chunkArray } from "@shared/lib/collections";
@@ -30,6 +33,7 @@ import {
 import {
   fetchEtherscanUint256AtBlock,
   fetchEvmBlockHeader,
+  fetchEvmBlockHeaderAtTag,
   fetchEvmRpcBatchDetailed,
   toBlockTag,
   isHexBytes,
@@ -113,6 +117,11 @@ export function createOptionalSourceBudget(
 const OPTIONAL_SINGLE_SOURCE_TIMEOUT_MS = 12_000;
 
 export const OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS = 8_000;
+export function fetchProtocolJson(url: string, signal?: AbortSignal) {
+  return fetchJsonWithRetry<unknown>(url, { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal },
+    0, { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS });
+}
+
 export const OPTIONAL_PROTOCOL_API_BUDGET_MS = 25_000;
 
 /**
@@ -126,9 +135,7 @@ export interface YieldOptionalSourceOutcome {
   outcome: "failed" | "timeout";
 }
 
-export function getFiniteNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
+export { numberValue as getFiniteNumber } from "@shared/lib/type-guards";
 
 export async function runTimedOptionalSource<T>(
   label: string,
@@ -363,6 +370,7 @@ function finalizeOptionalRpcTelemetry<T extends { chain: string; symbol: string 
 }
 
 export interface OnChainRateValue {
+  sourceObservedAt: number;
   rate: number;
   /** Measured venue TVL from optional config.tvlRead; null/absent when unmeasured. */
   sourceTvlUsd?: number | null;
@@ -490,6 +498,7 @@ interface RpcWord {
   config: RateConfig;
   data: string;
   raw?: bigint;
+  sourceObservedAt?: number;
   attempted?: boolean;
   explorerAttempted?: boolean;
   failure?: string;
@@ -511,7 +520,7 @@ function requestOptions(budget: RateBudget) {
 // Aster Earn holds USDF directly. Only vested backing belongs to outstanding
 // shares. Keep identity, pause status and both operands in one optional batch.
 async function readAstherusNetBacking(
-  read: RateRead, chainRpcs: Map<string, ChainRpcConfig>, prices: YieldPriceMap | undefined, budget: RateBudget,
+  read: RateRead, block: number, chainRpcs: Map<string, ChainRpcConfig>, prices: YieldPriceMap | undefined, budget: RateBudget,
 ): Promise<void> {
   const { config } = read;
   const assetId = config.tvlRead?.assetCoinId;
@@ -529,7 +538,7 @@ async function readAstherusNetBacking(
     [earn, PAUSED_SELECTOR],
     [asset.address, encodeBalanceOfCallData(earn)],
     [earn, "0xe7c2a608"], // getUnvestedAmount()
-  ].map(([to, data]) => ({ method: "eth_call", params: [{ to, data }, "latest"] }));
+  ].map(([to, data]) => ({ method: "eth_call", params: [{ to, data }, toBlockTag(block)] }));
   const batch = await fetchEvmRpcBatchDetailed(config.chain, calls, {
     ...options, chainRpcs, excludeSupplementalRpc: true,
   }).catch(() => null);
@@ -541,12 +550,45 @@ async function readAstherusNetBacking(
   read.tvl = { config, data: "", evidence, raw: balance - unvested };
 }
 
+const BlockQuantity = z.string().regex(/^0x[0-9a-f]+$/i).transform(Number).pipe(z.int().nonnegative());
+const ExplorerHead = z.object({
+  jsonrpc: z.literal("2.0"), id: z.union([z.number(), z.string()]).optional(), error: z.never().optional(),
+  result: z.object({ number: BlockQuantity, timestamp: BlockQuantity.refine((n) => n > 0), hash: z.string().regex(/^0x[0-9a-f]{64}$/i) }),
+});
+
+async function fetchRateHead(chain: string, rpc: ChainRpcConfig | undefined, apiKey: string | null | undefined, budget: RateBudget) {
+  const options = requestOptions(budget);
+  if (!options) return null;
+  if (rpc) {
+    const urls = resolveRpcUrls(rpc);
+    const endpoints = urls.flatMap((url) => registryRpcEndpoints(rpc).filter((candidate) => candidate.url === url));
+    const head = await fetchEvmBlockHeaderAtTag(chain, "latest", {
+      ...options, chainRpcs: new Map([[chain, { ...rpc, endpoints }]]), excludeSupplementalRpc: true,
+    }).catch(() => null);
+    if (head) return head;
+  }
+  const chainId = CHAIN_META[chain]?.evmChainId;
+  const attempt = requestOptions(budget);
+  if (!apiKey || !chainId || !attempt) return null;
+  const query = new URLSearchParams({
+    chainid: String(chainId), module: "proxy", action: "eth_getBlockByNumber", tag: "latest", boolean: "false", apikey: apiKey,
+  });
+  const result = await fetchJsonWithRetry<unknown>(`${ETHERSCAN_V2_BASE}?${query}`, { signal: budget.signal }, 0, attempt)
+    .catch(() => null);
+  if (!result?.response.ok) return null;
+  const parsed = ExplorerHead.safeParse(result.body);
+  return parsed.success ? parsed.data.result : null;
+}
+
 async function readRateBatch(
   reads: RpcWord[],
   rpc: ChainRpcConfig | undefined,
   etherscanApiKey: string | null | undefined,
   budget: RateBudget,
+  head: NonNullable<Awaited<ReturnType<typeof fetchRateHead>>>,
 ): Promise<void> {
+  const block = head.number;
+  for (const read of reads) read.sourceObservedAt = head.timestamp;
   const chain = reads[0].config.chain;
   const routes = resolveRpcUrls(rpc).map((url) => ({
     endpoint: registryRpcEndpoints(rpc).find((item) => item.url === url),
@@ -564,7 +606,7 @@ async function readRateBatch(
       for (const read of pending) read.attempted = true;
       try {
         const batch = await fetchEvmRpcBatchDetailed(chain, pending.map(({ config, data }) => ({
-          method: "eth_call", params: [{ to: config.contract, data }, "latest"],
+          method: "eth_call", params: [{ to: config.contract, data }, toBlockTag(block)],
         })), { ...options, chainRpcs, excludeSupplementalRpc: true });
         if (batch) {
           for (const [index, read] of pending.entries()) {
@@ -587,7 +629,7 @@ async function readRateBatch(
       const attempt = requestOptions(budget);
       if (!attempt) break;
       read.attempted = true;
-      const raw = await fetchEvmUint256AtBlock(chain, read.config.contract, read.data, "latest", {
+      const raw = await fetchEvmUint256AtBlock(chain, read.config.contract, read.data, block, {
         ...attempt, chainRpcs, excludeSupplementalRpc: true,
       }).catch(() => null);
       if (raw != null) read.raw = raw;
@@ -605,7 +647,7 @@ async function readRateBatch(
     }
     read.attempted = true;
     read.explorerAttempted = true;
-    const raw = await fetchEtherscanUint256AtBlock(evmChainId, read.config.contract, read.data, "latest", {
+    const raw = await fetchEtherscanUint256AtBlock(evmChainId, read.config.contract, read.data, block, {
       signal: budget.signal, timeoutMs: options.timeoutMs, apiKey: etherscanApiKey,
     }).catch(() => null);
     if (raw) read.raw = raw;
@@ -662,16 +704,32 @@ export async function fetchOnChainRates(
     const batches = [...byChain.values()].flatMap((group) => chunkArray(group, ON_CHAIN_BATCH_SIZE));
     // Required rates take priority over optional TVL. Each slot handles its
     // endpoint failover and explorer reads serially under the same deadline.
+    // Cache the in-flight promise as well as the result across chunks and TVL reads.
+    const heads = new Map<string, ReturnType<typeof fetchRateHead>>();
     const runBatches = (groups: RpcWord[][]) =>
       mapWithConcurrency(groups, ON_CHAIN_RATE_MAX_CONCURRENCY, async (batch) => {
-        if (!batch.length || !requestOptions(budget)) return;
-        const rpc = getChainRpc(chainRpcs, batch[0].config.chain);
-        await readRateBatch(batch, rpc, etherscanApiKey, budget);
+        const options = requestOptions(budget);
+        if (!batch.length || !options) return;
+        const chain = batch[0].config.chain;
+        const rpc = getChainRpc(chainRpcs, chain);
+        let head = heads.get(chain);
+        if (!head) {
+          head = fetchRateHead(chain, rpc, etherscanApiKey, budget);
+          heads.set(chain, head);
+        }
+        for (const read of batch) read.attempted = true;
+        const header = await head;
+        if (!header) {
+          for (const read of batch) read.failure = requestOptions(budget) ? "block-header-unavailable" : "deadline-exceeded";
+          return;
+        }
+        await readRateBatch(batch, rpc, etherscanApiKey, budget, header);
       }, { signal });
     await runBatches(batches);
     for (const read of reads) {
       if (read.raw && read.config.tvlRead?.kind === "astherus-net-usdf") {
-        await readAstherusNetBacking(read, chainRpcs, options.prices, budget);
+        const head = await heads.get(read.config.chain);
+        if (head) await readAstherusNetBacking(read, head.number, chainRpcs, options.prices, budget);
         signal?.throwIfAborted();
       }
     }
@@ -699,7 +757,7 @@ export async function fetchOnChainRates(
   for (const read of reads) {
     if (read.attempted || read.failure) attemptedCount++;
     if (read.explorerAttempted) explorerAttemptedCount++;
-    if (!read.raw) {
+    if (!read.raw || read.sourceObservedAt == null) {
       const reason = read.failure ?? (read.attempted ? "deadline-exceeded" : "skipped-due-to-deadline");
       failureCounts[reason] = (failureCounts[reason] ?? 0) + 1;
       continue;
@@ -708,6 +766,7 @@ export async function fetchOnChainRates(
     const { config, tvl } = read;
     if (tvl && !tvl.failure && !tvl.raw) tvlDeadlineCount++;
     rates.set(config.stablecoinId, {
+      sourceObservedAt: read.sourceObservedAt,
       rate: Number(read.raw) / 10 ** config.decimals,
       sourceTvlUsd: tvl?.raw && config.tvlRead ? yieldTokenTvlUsd(tvl.raw, config.tvlRead.decimals, tvl.evidence) : null,
     });
@@ -1017,7 +1076,7 @@ async function readPinnedReserve(
       supply == null || aTokenWord?.toLowerCase() !== encodeAddress(venue.aToken)) return null;
   const config = BigInt(hex.slice(0, 66));
   // V3 ReserveConfigurationMap: decimals [48..55], active 56, frozen 57, paused 60.
-  if (((config >> 48n) & 255n) !== decimals || ((config >> 56n) & 0x13n) !== 1n) return null;
+  if (((config >> 48n) & 255n) !== decimals) return null;
   const check = await fetchEvmBlockHeader(chain, head.header.number, options);
   if (check?.hash !== head.header.hash || check.timestamp !== head.header.timestamp) return null;
   return { hex, supply, sourceObservedAt: head.header.timestamp };
@@ -1123,17 +1182,14 @@ export async function fetchAaveV3SupplyRates(
               accountedTargets.add(targetLabel);
               return;
             }
-            const liquidityRateHex = readAbiWord(stripped, AAVE_RESERVE_DATA_CURRENT_LIQUIDITY_RATE_WORD);
-            if (!liquidityRateHex) {
-              recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "reserve-data-short");
-              accountedTargets.add(targetLabel);
-              return;
-            }
-
-            const currentLiquidityRate = BigInt("0x" + liquidityRateHex);
+            const config = BigInt(hex.slice(0, 66));
+            // ReserveConfigurationMap bits 56, 57 and 60 are active, frozen and paused.
+            const acceptsDeposits = ((config >> 56n) & 0x13n) === 1n;
+            const offset = AAVE_RESERVE_DATA_CURRENT_LIQUIDITY_RATE_WORD * 64;
+            const currentLiquidityRate = BigInt("0x" + stripped.slice(offset, offset + 64));
             const apy = rayToApy(currentLiquidityRate);
-            // Zero rates and verified rates below the venue floor resolve the probe without a candidate.
-            if (currentLiquidityRate === 0n || (pin && apy < MIN_LENDING_POOL_APY)) {
+            // A verified ineligible reserve resolves the probe, allowing stale offers to leave the family cache.
+            if (!acceptsDeposits || currentLiquidityRate === 0n || (pin && apy < MIN_LENDING_POOL_APY)) {
               resolvedTargets.add(targetLabel);
               telemetry.resolvedTargetCount = resolvedTargets.size;
               accountedTargets.add(targetLabel);

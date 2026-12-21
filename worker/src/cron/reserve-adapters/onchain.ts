@@ -1,3 +1,4 @@
+import { decodeUint256Word, decodeNonZeroAddressWord } from "../../lib/evm-abi-codec";
 import { z } from "zod";
 import { createAdapterJsonRequestExecutor } from "./request";
 import { decodeFunctionResult, encodeFunctionData, parseAbi, toFunctionSelector } from "viem/utils";
@@ -20,7 +21,7 @@ import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { LiveReserveInput } from "@shared/types/live-reserves";
 import type { AdapterContext } from "./types";
-import { runAdapterIo } from "./concurrency";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import { fetchJsonPostWithRetry } from "./request";
 
 type EvmInput = Extract<LiveReserveInput, { kind: "onchain-evm" }>;
@@ -117,6 +118,16 @@ async function runWithRpcFallback<T>(
 
     return null;
   });
+}
+
+export function bindAdapterCalls(
+  input: EvmCallInput,
+  { rpcUrl, fallbackRpcUrl }: Pick<BoundOnchainCallOptions, "rpcUrl" | "fallbackRpcUrl">,
+  signal: AbortSignal,
+  ctx?: AdapterContext,
+  timeoutMs?: number,
+): OnchainCallers {
+  return makeOnchainCallers(input, { signal, ctx, rpcUrl, fallbackRpcUrl, timeoutMs });
 }
 
 export function makeOnchainCallers(input: EvmCallInput, options: BoundOnchainCallOptions): OnchainCallers {
@@ -586,4 +597,14 @@ async function readTronConstantContract<T>(
   }
   // Null feeds the caller's omittedReadFailureChains degraded warning.
   return null;
+}
+
+export function uint256FromMulticallResult(result: EvmMulticall3Result | undefined): bigint | null {
+  return result?.success ? decodeUint256Word(result.returnData) : null;
+}
+
+export function requireNonZeroAddressWord(raw: string | null, context: string) {
+  const address = decodeNonZeroAddressWord(raw);
+  if (!address) throw new Error(`${context} returned an invalid address`);
+  return address;
 }

@@ -15,8 +15,8 @@ import {
   type LiquidityMetrics,
 } from "./types";
 import { dexPriceConfidenceForSourceFamily } from "./constants";
-import { classifyDexObservationPrice } from "./price-sanity";
-import { admitsRollbackDexVote, configuredPrimaryUpstreamKeys, getDexGroupLineage, getDexObservationLineage, selectIndependentChallengerPools, type DexPriceLineage } from "./price-lineage";
+import { classifyDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
+import { admitsRollbackDexVote, configuredPrimaryUpstreamKeys, getDexGroupLineage, getDexObservationLineage, selectIndependentChallengerPools, type DexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import { pricesAgreeWithinBps } from "../../lib/price-divergence";
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import { dexPriceEvidenceWeight } from "./coingecko-tickers-shared";

@@ -1,11 +1,11 @@
+import { wholeSlice } from "./slice-math";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { encodeBalanceOfCallData, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import { decodeStrictBoolWord } from "../../lib/evm-abi-codec";
-import { addressObservation, customObservation, executeEvmObservationPlan, uint256Observation } from "./evm-observation-plan";
+import { addressObservation, customObservation, executeEvmObservationPlan, uint256Observation } from "../../lib/reserve-observation/evm-observation-plan";
 import {
   buildCoverageShortfallWarnings,
   decimalNumberFromBigInt,
@@ -46,14 +46,7 @@ function ratioWithinTolerance(
 }
 
 function readSlice(params: AstherusEarnWrapperParams): ReserveSlice {
-  return {
-    sourceKey: "astherus-earn-wrapper:usdf",
-    name: params.slice.name,
-    pct: 100,
-    risk: params.slice.risk,
-    ...(params.slice.coinId ? { coinId: params.slice.coinId } : {}),
-    ...(params.slice.depType ? { depType: params.slice.depType } : {}),
-  };
+  return wholeSlice("astherus-earn-wrapper:usdf", params.slice);
 }
 
 /**
@@ -63,12 +56,7 @@ function readSlice(params: AstherusEarnWrapperParams): ReserveSlice {
  * net USDF balance after subtracting getUnvestedAmount(), because unvested
  * strategy yield is not yet attributable to the wrapper's redeemable backing.
  */
-export async function fetchAstherusEarnWrapperReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchAstherusEarnWrapperReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   if (input.chain !== "bsc") {
     throw new Error(`${ADAPTER_KEY} only supports bsc, got "${input.chain}"`);
@@ -247,4 +235,4 @@ export async function fetchAstherusEarnWrapperReserves(
       },
     },
   };
-}
+};

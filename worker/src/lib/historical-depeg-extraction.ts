@@ -82,8 +82,8 @@ export function parseSupplyData(
 ): SupplySnapshot[] {
   const map = new Map<number, number | null>();
   for (const point of tokens) {
-    const ts = Number.parseInt(point.date, 10);
-    if (!Number.isFinite(ts)) continue;
+    const ts = Number(point.date);
+    if (!/^\d+$/.test(point.date) || !Number.isSafeInteger(ts) || ts <= 0) continue;
     const usd = admitSupplyBuckets(point.totalCirculatingUSD);
     if (usd.status === "observed") {
       map.set(ts, usd.total);

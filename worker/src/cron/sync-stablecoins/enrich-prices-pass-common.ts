@@ -13,6 +13,7 @@ const MAX_LOGGED_INVALID_FALLBACK_ROWS = 10;
 
 export interface EnrichPassResult {
   resolved: number;
+  augmented?: number;
   failures: string[];
   diagnostics?: PricingProviderAttemptDiagnostic[];
 }

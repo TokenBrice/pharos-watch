@@ -2,8 +2,6 @@ import { mapWithConcurrency } from "../../lib/concurrency";
 import {
   parseLiveReserveAdapterParams,
 } from "@shared/lib/live-reserve-adapters";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { getPublicRpcUrl } from "../../lib/public-rpc-registry";
 import {
   DECIMALS_SELECTOR,
@@ -13,7 +11,7 @@ import {
   encodeBalanceOfCallData,
 } from "../../lib/evm-selectors";
 import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint8Word, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { normalizeEvmAddress, resolveCoinContractAddress } from "./evm";
+import { requireEvmAddress, resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import {
   fetchOnchainMulticall3,
   makeOnchainCallers,
@@ -22,10 +20,10 @@ import {
   reserveInfoWarning,
   type OnchainCallers,
 } from "./helpers";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { multicallResultOrNull } from "./erc4626";
 import { reserveDegradedWarning } from "./warnings";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import { readWrapperCoverage, wrapperCoverageResult } from "./wrapper-coverage";
 
 const ADAPTER_KEY = "m0-wrapper-underlying";
@@ -34,11 +32,7 @@ const DEFAULT_SWAP_FACILITY_SELECTOR = "0xae06b7e4"; // swapFacility()
 const DEFAULT_CAN_SWAP_VIA_PATH_SELECTOR = "0xd8e21132"; // canSwapViaPath(address,address,address)
 
 function normalizeAddress(address: string): `0x${string}` {
-  const normalized = normalizeEvmAddress(address);
-  if (!normalized) {
-    throw new Error(`${ADAPTER_KEY} invalid EVM address: ${address}`);
-  }
-  return normalized as `0x${string}`;
+  return requireEvmAddress(address, `${ADAPTER_KEY} invalid EVM address: ${address}`);
 }
 
 function encodeCanSwapViaPathCall(
@@ -120,12 +114,7 @@ async function readWrapperUnderlyingBalances(
   return { mTokenAddress, totalSupplyRaw, wrapperDecimals, underlyingBalanceRaw, underlyingDecimals, onchain };
 }
 
-export async function fetchM0WrapperUnderlyingReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const wrapperAddress = normalizeAddress(params.wrapperAddress ?? resolveCoinContractAddress(coin, input.chain) ?? "");
@@ -315,4 +304,4 @@ export async function fetchM0WrapperUnderlyingReserves(
       ...(params.sourceUrls ? { sourceUrls: params.sourceUrls } : {}),
     },
   });
-}
+};

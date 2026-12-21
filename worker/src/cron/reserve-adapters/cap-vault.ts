@@ -3,7 +3,6 @@ import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters
 import { formatAddress } from "@shared/lib/format";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type {
   LiveReserveRedemptionOutputValuation,
   LiveReservesConfig,
@@ -16,12 +15,11 @@ import {
   TOTAL_SUPPLY_SELECTOR,
   encodeAddress,
 } from "../../lib/evm-selectors";
-import type { AdapterContext, AdapterResult } from "./types";
-import { resolveCoinContractAddress } from "./evm";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
-  makeOnchainCallers,
+  bindAdapterCalls,
   notApplicableFreshnessMetadata,
   reserveDegradedWarning,
   reserveInfoWarning,
@@ -31,7 +29,7 @@ import {
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { validateDecimals } from "./slice-math";
 import { decodeAddressArrayWord, decodeStrictBoolWord } from "../../lib/evm-abi-codec";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 const ADAPTER_KEY = "cap-vault";
 const ASSETS_SELECTOR = "0x71a97305";
@@ -167,7 +165,7 @@ function buildOutputValuation(args: {
 
 async function resolveSourceBoundOutputPrice(
   asset: CapVaultAssetState,
-  onchain: ReturnType<typeof makeOnchainCallers>,
+  onchain: ReturnType<typeof bindAdapterCalls>,
   now: number,
 ): Promise<CapVaultAssetState> {
   if (asset.coinId !== WTGXX_ASSET_ID) return asset;
@@ -331,15 +329,11 @@ export function adaptCapVaultState(args: {
   };
 }
 
-export async function fetchCapVaultReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchCapVaultReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
-  const contractAddress = resolveCoinContractAddress(coin, input.chain);
+  const deployment = coin.contracts?.find((item) => item.chain === input.chain);
+  const contractAddress = deployment?.address;
   if (!contractAddress) {
     throw new Error(`${ADAPTER_KEY} could not find a ${input.chain} contract for ${coin.id}`);
   }
@@ -347,39 +341,34 @@ export async function fetchCapVaultReserves(
   const assetConfigs = normalizeAssetConfigs(config);
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl });
   ctx = plan.ctx;
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx);
   const assetsRaw = await onchain.raw(contractAddress, ASSETS_SELECTOR);
   const assetAddresses = decodeAddressArrayWord(assetsRaw) ?? [];
   if (assetAddresses.length === 0) {
     throw new Error(`${ADAPTER_KEY} assets() returned no assets for ${coin.id}`);
   }
 
-  const [tokenSupplyRaw, redeemFeeRaw] = await Promise.all([
+  const [tokenSupplyRaw, shareDecimals, redeemFeeRaw] = await Promise.all([
     onchain.uint256(contractAddress, TOTAL_SUPPLY_SELECTOR),
+    onchain.uint256(contractAddress, DECIMALS_SELECTOR),
     onchain.uint256(contractAddress, GET_REDEEM_FEE_SELECTOR),
   ]);
-  const supplyUsd = tokenSupplyRaw != null ? decimalNumberFromBigInt(tokenSupplyRaw, 18) : null;
+  const decimals = deployment.decimals;
+  if (decimals == null || shareDecimals !== BigInt(decimals)) {
+    throw new Error(`${ADAPTER_KEY}: share decimals unavailable or inconsistent with catalog`);
+  }
+  const supplyUsd = tokenSupplyRaw != null ? decimalNumberFromBigInt(tokenSupplyRaw, decimals) : null;
   const redemptionFeeBps = redeemFeeRaw != null ? redeemFeeBpsFromRay(redeemFeeRaw) : null;
 
   const assetStates = await mapWithConcurrency(assetAddresses, 4, async (address) => {
     const encodedAddress = encodeAddress(address);
-    const assetMetadataReads = Promise.all([
+    const [decimalsRaw, totalSuppliesRaw, totalBorrowsRaw, availableRaw, pausedRaw] = await Promise.all([
       onchain.uint256(address, DECIMALS_SELECTOR),
-    ]);
-    const vaultPositionReads = Promise.all([
+
       onchain.uint256(contractAddress, `${TOTAL_SUPPLIES_SELECTOR}${encodedAddress}`),
       onchain.uint256(contractAddress, `${TOTAL_BORROWS_SELECTOR}${encodedAddress}`),
       onchain.uint256(contractAddress, `${AVAILABLE_BALANCE_SELECTOR}${encodedAddress}`),
       onchain.raw(contractAddress, `${PAUSED_SELECTOR}${encodedAddress}`),
-    ]);
-    const [[decimalsRaw], [totalSuppliesRaw, totalBorrowsRaw, availableRaw, pausedRaw]] = await Promise.all([
-      assetMetadataReads,
-      vaultPositionReads,
     ]);
 
     // Fail closed: required reads must not be null. A partial RPC failure
@@ -433,4 +422,4 @@ export async function fetchCapVaultReserves(
     redemptionFeeBps,
   });
   return { ...result, metadata: { ...result.metadata, observedBlock: plan.observedBlock } };
-}
+};

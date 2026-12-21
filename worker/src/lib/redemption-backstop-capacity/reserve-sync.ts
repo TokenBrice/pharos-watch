@@ -270,14 +270,31 @@ export async function resolveReserveSyncCapacity(
     liveMetadata.capacityRejectionReason !== "route-output-identity-unobserved" &&
     !liveMetadata.routeOutputContradicted &&
     (liveMetadata.routeStatus == null || liveMetadata.routeStatus === "open");
-  if (canUseConfiguredFallback && model.fallbackRatio != null && supplyUsd != null && supplyUsd > 0) {
+  const fallback = !canUseConfiguredFallback
+    ? null
+    : model.fallbackRatio != null && supplyUsd != null && supplyUsd > 0
+      ? {
+          rawCapacityUsd: supplyUsd * model.fallbackRatio,
+          applyDailyLimit: true,
+          includeScoreMode: false,
+          label: "configured fallback ratio",
+        }
+      : model.fallbackUsd != null
+        ? {
+            rawCapacityUsd: model.fallbackUsd,
+            applyDailyLimit: model.fallbackUsd > 0,
+            includeScoreMode: true,
+            label: "configured fallback USD capacity",
+          }
+        : null;
+  if (fallback) {
     const capacityFields = buildBoundedCapacityFields({
-      rawCapacityUsd: supplyUsd * model.fallbackRatio,
+      rawCapacityUsd: fallback.rawCapacityUsd,
       supplyUsd,
       dailyLimitUsd: liveMetadata.dailyLimitUsd,
       capacityProfileConfidence: fallbackCapacityConfidence,
       settlementBoundUnproven: liveMetadata.settlementBoundUnproven,
-      applyDailyLimit: true,
+      applyDailyLimit: fallback.applyDailyLimit,
     });
     return {
       consumedReserveCapacity: liveMetadata.dailyLimitUsd != null,
@@ -285,6 +302,9 @@ export async function resolveReserveSyncCapacity(
       immediateCapacityRatio: capacityFields.immediateCapacityRatio,
       scoringCapacityUsd: capacityFields.scoringCapacityUsd,
       scoringCapacityRatio: capacityFields.scoringCapacityRatio,
+      ...(fallback.includeScoreMode
+        ? { capacityScoreMode: capacityFields.hasPositiveSupply ? ("interpolated" as const) : ("tier-floor" as const) }
+        : {}),
       capacityProfile: capacityFields.capacityProfile,
       ...buildReserveSyncFallbackFields(model, liveMetadata, {
         capacityConfidence: fallbackCapacityConfidence,
@@ -293,38 +313,8 @@ export async function resolveReserveSyncCapacity(
       notes: [
         ...liveMetadata.capacityNotes,
         liveMetadata.capacityReason
-          ? `${liveMetadata.capacityReason}; using configured fallback ratio`
-          : "Live reserve metadata unavailable; using configured fallback ratio",
-      ],
-    };
-  }
-
-  if (canUseConfiguredFallback && model.fallbackUsd != null) {
-    const capacityFields = buildBoundedCapacityFields({
-      rawCapacityUsd: model.fallbackUsd,
-      supplyUsd,
-      dailyLimitUsd: liveMetadata.dailyLimitUsd,
-      capacityProfileConfidence: fallbackCapacityConfidence,
-      settlementBoundUnproven: liveMetadata.settlementBoundUnproven,
-      applyDailyLimit: model.fallbackUsd > 0,
-    });
-    return {
-      consumedReserveCapacity: liveMetadata.dailyLimitUsd != null,
-      immediateCapacityUsd: capacityFields.immediateCapacityUsd,
-      immediateCapacityRatio: capacityFields.immediateCapacityRatio,
-      scoringCapacityUsd: capacityFields.scoringCapacityUsd,
-      scoringCapacityRatio: capacityFields.scoringCapacityRatio,
-      capacityScoreMode: capacityFields.hasPositiveSupply ? "interpolated" : "tier-floor",
-      capacityProfile: capacityFields.capacityProfile,
-      ...buildReserveSyncFallbackFields(model, liveMetadata, {
-        capacityConfidence: fallbackCapacityConfidence,
-        capacitySemantics,
-      }),
-      notes: [
-        ...liveMetadata.capacityNotes,
-        liveMetadata.capacityReason
-          ? `${liveMetadata.capacityReason}; using configured fallback USD capacity`
-          : "Live reserve metadata unavailable; using configured fallback USD capacity",
+          ? `${liveMetadata.capacityReason}; using ${fallback.label}`
+          : `Live reserve metadata unavailable; using ${fallback.label}`,
       ],
     };
   }

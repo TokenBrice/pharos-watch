@@ -5,7 +5,7 @@ import { fetchEvmBlockHeader, fetchEvmRpcBatch } from "../evm-rpc";
 import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { fetchPinnedEthereumRuntime } from "./pinned-ethereum-runtime";
-import { resolveTrustedOverrideParent, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
+import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 import { DECIMALS_SELECTOR } from "../evm-selectors";
 
 const USDAF = "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8";
@@ -72,9 +72,12 @@ export async function fetchUsdafUniswapV4Price(context: LivePriceContext, signal
     if (!Number.isFinite(price) || price <= 0) return reject("price-invalid");
     const tvlUsd = Number(reserve0) / 1e18 * price + Number(reserve1) / 1e6 * parent.trustedParent.price;
     if (!Number.isFinite(tvlUsd) || tvlUsd < DEX_PRICE_OBSERVATION_MIN_TVL_USD) return reject("tvl-floor");
-    const observedAt = Math.min(head.timestamp, parent.trustedParent.observedAt);
+    const { observedAt, observedAtMode } = selectOldestObservedClock([
+      { observedAt: head.timestamp, observedAtMode: "upstream" },
+      parent.trustedParent,
+    ]);
     if (Math.floor(Date.now() / 1000) - observedAt >= 300) return reject("dependency-age");
-    return { price, source: "uniswap-v4-exact", confidence: "fallback", observedAt, observedAtMode: "upstream" };
+    return { price, source: "uniswap-v4-exact", confidence: "fallback", observedAt, observedAtMode };
   } catch { return reject("state-malformed"); }
 }
 

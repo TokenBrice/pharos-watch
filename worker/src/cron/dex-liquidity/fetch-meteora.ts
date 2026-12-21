@@ -1,10 +1,6 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import {
-  DIRECT_API_POOL_MIN_TVL_USD,
-  makeDexApiFetchResult,
-  type DexApiFetchResult,
-  type DexApiPool,
-} from "../../lib/dex-api-common";
+import type { DexApiFetchResult, DexApiPool } from "../../lib/dex-api-types";
+import { DIRECT_API_POOL_MIN_TVL_USD, makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { isDexApiRecord } from "./direct-api-json";
 import { runPaginatedDirectApiFetch } from "./direct-api-paginated";
 
@@ -86,7 +82,7 @@ export async function fetchMeteoraPools(signal?: AbortSignal): Promise<DexApiFet
         typeof pages === "number" && Number.isFinite(pages) &&
         typeof currentPage === "number" && Number.isFinite(currentPage) &&
         currentPage >= pages;
-      return Array.isArray(rows) ? rows : { error: `page ${page} returned malformed body` };
+      return Array.isArray(rows) ? { rows, hasMore: typeof pages === "number" && typeof currentPage === "number" && currentPage < pages } : { error: `page ${page} returned malformed body` };
     },
     mapRow: (rawRow, { page }) => {
       if (!isMeteoraPool(rawRow)) {

@@ -31,7 +31,7 @@ const readAggregate = async (db: D1Database) => read<StressSignalsAllResponse>(a
 const readDetail = async (db: D1Database) => read<StressSignalDetailResponse>(await getUsdtSignal(db));
 
 type Row = Record<string, unknown>;
-/** Aggregate current row (`stress_signals` / `stress_signals_latest`). */
+/** Aggregate current row from the accepted generation. */
 const aggRow = (stablecoin_id: string, score: number, band: string, computed_at = nowSec, signals_json = signalsJson): Row =>
   ({ stablecoin_id, score, band, signals_json, computed_at });
 /** Single-coin current row. */
@@ -49,21 +49,6 @@ const AGGREGATE_STRESS_SIGNALS_CUTOFF_SQL = `
     WHERE computed_at <= ?
     GROUP BY stablecoin_id
   ) latest ON s.stablecoin_id = latest.stablecoin_id AND s.computed_at = latest.max_at
-`;
-
-const LATEST_AGGREGATE_STRESS_SIGNALS_CUTOFF_SQL = `
-  SELECT /* pharos:stress-signals:latest-all */
-    stablecoin_id, score, band, signals_json, computed_at
-  FROM stress_signals_latest
-  WHERE computed_at <= ?
-`;
-
-const LATEST_STRESS_SIGNAL_CUTOFF_SQL = `
-  SELECT /* pharos:stress-signals:latest-one */
-    score, band, signals_json, computed_at
-  FROM stress_signals_latest
-  WHERE stablecoin_id = ? AND computed_at <= ?
-  ORDER BY computed_at DESC LIMIT 1
 `;
 
 const LEGACY_STRESS_SIGNAL_CUTOFF_SQL = `
@@ -93,36 +78,24 @@ function publicationPointerMatch(updatedAt: number, publishStatus: "published" |
 const unreadablePointerMatch = () =>
   ({ match: PUBLICATION_POINTER_SQL, matchBinds: ["dews:published-generation"], rows: [], throwError: new Error("D1 read failed") });
 
-function makeStrictLatestAggregateDb(rows: Row[], legacyRows: Row[] = [], completedAt = nowSec) {
+function makeStrictAggregateDb(rows: Row[], completedAt = nowSec) {
   return mockD1([
     publicationPointerMatch(completedAt, "published"),
-    { match: LATEST_AGGREGATE_STRESS_SIGNALS_CUTOFF_SQL, matchBinds: [completedAt], rows },
-    { match: AGGREGATE_STRESS_SIGNALS_CUTOFF_SQL, matchBinds: [completedAt], rows: legacyRows },
+    { match: AGGREGATE_STRESS_SIGNALS_CUTOFF_SQL, matchBinds: [completedAt], rows },
   ], { strict: true });
 }
-/** Latest materialization empty: every aggregate row comes from the legacy table. */
-const makeStrictAggregateDb = (rows: Row[], completedAt = nowSec) => makeStrictLatestAggregateDb([], rows, completedAt);
 
 function makeStrictSingleCoinDb(current: Row | null, historyRows: Row[] = [], completedAt = nowSec) {
   return mockD1([
     publicationPointerMatch(completedAt, "published"),
-    { match: LATEST_STRESS_SIGNAL_CUTOFF_SQL, matchBinds: ["usdt-tether", completedAt], rows: [], first: null },
     { match: LEGACY_STRESS_SIGNAL_CUTOFF_SQL, matchBinds: ["usdt-tether", completedAt], rows: current ? [current] : [], first: current },
-    { match: STRESS_SIGNAL_HISTORY_SQL, rows: historyRows },
-  ], { strict: true });
-}
-
-function makeStrictMaterializedSingleCoinDb(current: Row, historyRows: Row[] = [], completedAt = nowSec) {
-  return mockD1([
-    publicationPointerMatch(completedAt, "published"),
-    { match: LATEST_STRESS_SIGNAL_CUTOFF_SQL, matchBinds: ["usdt-tether", completedAt], rows: [current], first: current },
     { match: STRESS_SIGNAL_HISTORY_SQL, rows: historyRows },
   ], { strict: true });
 }
 
 describe("handleStressSignals contract tests", () => {
   it("aggregate mode returns shape matching StressSignalsAllResponseSchema", async () => {
-    const db = makeStrictLatestAggregateDb([aggRow("usdt-tether", 12, "CALM")]);
+    const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM")]);
     const json = await read(await handleStressSignals(db, new URL("https://x/api/stress-signals")));
 
     const parsed = StressSignalsAllResponseSchema.safeParse(json);
@@ -148,35 +121,13 @@ describe("handleStressSignals contract tests", () => {
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
   });
 
-  it("aggregate mode falls back to legacy stress_signals when latest materialization is unavailable", async () => {
-    const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM")]);
-    const body = await readAggregate(db);
-    expect(body.computedCount).toBe(1);
-    expect(body.signals).toHaveProperty("usdt-tether");
-    expect(() => db.assertAllMatchesUsed()).not.toThrow();
-  });
-
-  it("aggregate mode merges partial latest materialization over legacy rows", async () => {
-    const db = makeStrictLatestAggregateDb(
-      [aggRow("usdt-tether", 15, "CALM")],
-      [aggRow("usdt-tether", 12, "CALM", nowSec - 60), aggRow("usdc-circle", 33, "WATCH")],
-    );
-    const body = await readAggregate(db);
-    expect(body.computedCount).toBe(2);
-    expect(body.signals["usdt-tether"]?.score).toBe(15);
-    expect(body.signals["usdc-circle"]?.score).toBe(33);
-    expect(() => db.assertAllMatchesUsed()).not.toThrow();
-  });
-
   it("aggregate mode ignores newer rows that have not advanced the published DEWS generation", async () => {
-    const db = makeStrictLatestAggregateDb([], [aggRow("usdt-tether", 12, "CALM", completedDewsAt)], completedDewsAt);
+    const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM", completedDewsAt)], completedDewsAt);
     const body = await readAggregate(db);
     expect(body.computedCount).toBe(1);
     expect(body.signals["usdt-tether"]).toMatchObject({ score: 12, computedAt: completedDewsAt });
     const history = db.getHistory();
-    for (const table of ["FROM stress_signals_latest", "FROM stress_signals"]) {
-      expect(history.some((entry) => entry.sql.includes(table) && entry.sql.includes("computed_at <= ?") && entry.binds[0] === completedDewsAt)).toBe(true);
-    }
+    expect(history.some((entry) => entry.sql.includes("FROM stress_signals") && entry.sql.includes("computed_at <= ?") && entry.binds[0] === completedDewsAt)).toBe(true);
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
   });
 
@@ -249,18 +200,9 @@ describe("handleStressSignals contract tests", () => {
     expect(body.current).toMatchObject({ score: 21, computedAt: completedDewsAt });
     expect(body.currentStatus).toBe("ok");
     expect(db.getHistory().some((entry) =>
-      entry.sql.includes("FROM stress_signals_latest") && entry.sql.includes("computed_at <= ?") &&
+      entry.sql.includes("FROM stress_signals") && entry.sql.includes("computed_at <= ?") &&
       entry.binds[0] === "usdt-tether" && entry.binds[1] === completedDewsAt,
     )).toBe(true);
-    expect(() => db.assertAllMatchesUsed()).not.toThrow();
-  });
-
-  it("single-coin mode serves fresh materialized latest rows before legacy fallback", async () => {
-    const db = makeStrictMaterializedSingleCoinDb(coinRow(27, "WATCH"));
-    const body = await readDetail(db);
-    expect(body.current?.score).toBe(27);
-    expect(body.current?.computedAt).toBe(nowSec);
-    expect(body.currentStatus).toBe("ok");
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
   });
 
@@ -308,7 +250,7 @@ describe("handleStressSignals contract tests", () => {
   it("marks aggregate coverage ok when every DEWS-scoreable active stablecoin has a current row", async () => {
     expect(dewsScoreableActiveIds.length).toBeGreaterThan(0);
     expect(dewsScoreableActiveIds.length).toBeLessThan(ACTIVE_IDS.size);
-    const db = makeStrictLatestAggregateDb(dewsScoreableActiveIds.map((stablecoinId) => aggRow(stablecoinId, 12, "CALM")));
+    const db = makeStrictAggregateDb(dewsScoreableActiveIds.map((stablecoinId) => aggRow(stablecoinId, 12, "CALM")));
     const body = await readAggregate(db);
     expect(body.eligibleCount).toBe(dewsScoreableActiveIds.length);
     expect(body.computedCount).toBe(dewsScoreableActiveIds.length);

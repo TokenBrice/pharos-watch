@@ -5,7 +5,7 @@ import type { YieldBenchmarkKey } from "@shared/types/yield";
 import type { Env } from "../../lib/env";
 import { throwIfAborted } from "../../lib/abort";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
-import { buildHardcodedUsdBenchmark, withYieldBenchmarkStaticMeta, type ParsedYieldBenchmarkMeta, type ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
+import { NO_MARKET_EVIDENCE, NO_REJECTED_MARKET_EVIDENCE, buildHardcodedUsdBenchmark, withYieldBenchmarkStaticMeta, type ParsedYieldBenchmarkMeta, type ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
 import { type BenchmarkFetchResult, type BenchmarkProviderAttemptDiagnostic } from "./shared";
 import { BENCHMARK_FETCH_DESCRIPTORS, type BenchmarkResolutionPolicy } from "./providers";
 
@@ -104,12 +104,7 @@ function buildResolvedBenchmark(params: {
     fallbackMode: params.fallbackMode ?? null,
   });
   const marketFields = params.isFallback
-    ? {
-        lastMarketRate: null,
-        lastMarketRecordDate: null,
-        lastMarketFetchedAt: null,
-        lastMarketSource: null,
-      }
+    ? NO_MARKET_EVIDENCE
     : {
         lastMarketRate: params.rate,
         lastMarketRecordDate: params.recordDate,
@@ -121,9 +116,7 @@ function buildResolvedBenchmark(params: {
     ...resolved,
     isProxy: params.isProxy ?? resolved.isProxy,
     ...marketFields,
-    lastRejectedMarketRate: null,
-    lastRejectedMarketRecordDate: null,
-    lastRejectedMarketFetchedAt: null,
+    ...NO_REJECTED_MARKET_EVIDENCE,
   };
 }
 

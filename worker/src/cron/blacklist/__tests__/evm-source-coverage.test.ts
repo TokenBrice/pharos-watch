@@ -404,7 +404,7 @@ describe("EVM blacklist contiguous coverage", () => {
       0,
       limiter,
       expect.any(Object),
-      undefined,
+      undefined, undefined, undefined, expect.any(Number),
     );
     expect(expectedToBlock).toBeGreaterThan(99_999_999);
     expect(result).toMatchObject({

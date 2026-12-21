@@ -21,52 +21,13 @@ import { UNIV3_CANDIDATE_SNAPSHOT_MAX_AGE_SEC } from "./constants";
  * the same pages are measurements and are never carried.
  */
 
-const SNAPSHOT_VERSION = 1;
+const EXECUTION_CANDIDATE_SNAPSHOT_VERSION = 1;
 
-const SnapshotTokenSchema = z.object({
+export const ExecutionCandidateSnapshotTokenSchema = z.object({
   address: z.string().min(1),
   symbol: z.string(),
   decimals: z.number().int().min(0).max(255),
 });
-
-const SnapshotCandidateSchema = z.object({
-  chain: z.string().min(1),
-  poolAddress: z.string().min(1),
-  feePips: z.number().int().min(0).max(1_000_000),
-  tvlUsd: z.number().finite().positive(),
-  token0Price: z.number().finite().positive(),
-  token1Price: z.number().finite().positive(),
-  tokens: z.tuple([SnapshotTokenSchema, SnapshotTokenSchema]).readonly(),
-});
-
-const SnapshotPayloadSchema = z.object({
-  version: z.literal(SNAPSHOT_VERSION),
-  chain: z.string().min(1),
-  fetchedAt: z.number().int().nonnegative(),
-  candidates: z.array(SnapshotCandidateSchema),
-});
-
-type SnapshotPayload = z.infer<typeof SnapshotPayloadSchema>;
-
-export function univ3CandidateSnapshotCacheKey(chain: string): string {
-  return `dex-liquidity:univ3-execution-candidates:v${SNAPSHOT_VERSION}:${chain}`;
-}
-
-function snapshotPolicy(chain: string): CachePolicy<SnapshotPayload> {
-  return {
-    key: univ3CandidateSnapshotCacheKey(chain),
-    storage: "d1-kv",
-    schemaId: `dex-liquidity:univ3-execution-candidates:v${SNAPSHOT_VERSION}`,
-    ttlSec: UNIV3_CANDIDATE_SNAPSHOT_MAX_AGE_SEC,
-    stale: "reject",
-    invalid: "retain",
-    decode: (value) => {
-      const parsed = SnapshotPayloadSchema.safeParse(JSON.parse(value));
-      return parsed.success && parsed.data.chain === chain ? parsed.data : null;
-    },
-    encode: (value) => JSON.stringify(value),
-  };
-}
 
 export type UniV3CandidateCarryForwardEntry =
   | { chain: string; outcome: "persisted"; candidates: number }
@@ -76,39 +37,41 @@ export type UniV3CandidateCarryForwardEntry =
 
 export type UniV3CandidateCarryForwardTelemetry = UniV3CandidateCarryForwardEntry[];
 
-function candidatesForChain(
-  candidates: ReadonlyMap<string, readonly UniV3ExecutionCandidate[]>,
-  chain: string,
-): UniV3ExecutionCandidate[] {
-  const rows: UniV3ExecutionCandidate[] = [];
-  for (const bucket of candidates.values()) {
-    for (const candidate of bucket) if (candidate.chain === chain) rows.push(candidate);
-  }
-  return rows;
+interface CandidateSnapshotPayload<TCandidate> {
+  version: typeof EXECUTION_CANDIDATE_SNAPSHOT_VERSION;
+  chain: string;
+  fetchedAt: number;
+  candidates: TCandidate[];
 }
 
-/**
- * Add snapshot candidates whose physical pool the live fetch did not already
- * produce (a chain that failed on a later page keeps its earlier pages).
- * Returns the number of candidates added.
- */
-export function mergeUniV3CandidateSnapshot(
-  into: Map<string, UniV3ExecutionCandidate[]>,
-  snapshot: readonly UniV3ExecutionCandidate[],
+export interface ExecutionCandidateSnapshotSpec<TCandidate extends { chain: string; carriedFromSnapshot?: boolean }> {
+  schemaPrefix: string;
+  ttlSec: number;
+  candidateSchema: z.ZodType<TCandidate>;
+  source: string;
+  eventPrefix: string;
+  persistFailedMessage: string;
+  readFailedMessage: string;
+  carriedMessage: string;
+  poolKey: (candidate: TCandidate) => string;
+  bucketKey: (candidate: TCandidate) => string | null;
+}
+
+function mergeExecutionCandidateSnapshot<TCandidate extends { chain: string; carriedFromSnapshot?: boolean }>(
+  spec: Pick<ExecutionCandidateSnapshotSpec<TCandidate>, "poolKey" | "bucketKey">,
+  into: Map<string, TCandidate[]>,
+  snapshot: readonly TCandidate[],
+  shouldSkip?: (candidate: TCandidate) => boolean,
 ): number {
   const present = new Set<string>();
   for (const bucket of into.values()) {
-    for (const candidate of bucket) present.add(canonicalExitRouteAssetKey(candidate.chain, candidate.poolAddress));
+    for (const candidate of bucket) present.add(spec.poolKey(candidate));
   }
   let added = 0;
   for (const candidate of snapshot) {
-    const poolKey = canonicalExitRouteAssetKey(candidate.chain, candidate.poolAddress);
-    if (present.has(poolKey)) continue;
-    const key = buildUniV3ExecutionCandidateKey(
-      candidate.chain,
-      candidate.tokens.map((token) => token.address),
-      candidate.feePips,
-    );
+    const poolKey = spec.poolKey(candidate);
+    if (present.has(poolKey) || shouldSkip?.(candidate)) continue;
+    const key = spec.bucketKey(candidate);
     if (key == null) continue;
     const bucket = into.get(key) ?? [];
     bucket.push({ ...candidate, carriedFromSnapshot: true });
@@ -119,13 +82,173 @@ export function mergeUniV3CandidateSnapshot(
   return added;
 }
 
+export function createExecutionCandidateSnapshotStore<
+  TCandidate extends { chain: string; carriedFromSnapshot?: boolean },
+>(spec: ExecutionCandidateSnapshotSpec<TCandidate>) {
+  const schemaId = `${spec.schemaPrefix}:v${EXECUTION_CANDIDATE_SNAPSHOT_VERSION}`;
+  const payloadSchema = z.object({
+    version: z.literal(EXECUTION_CANDIDATE_SNAPSHOT_VERSION),
+    chain: z.string().min(1),
+    fetchedAt: z.number().int().nonnegative(),
+    candidates: z.array(spec.candidateSchema),
+  });
+
+  const cacheKey = (chain: string): string => `${schemaId}:${chain}`;
+
+  const policyFor = (chain: string): CachePolicy<CandidateSnapshotPayload<TCandidate>> => ({
+    key: cacheKey(chain),
+    storage: "d1-kv",
+    schemaId,
+    ttlSec: spec.ttlSec,
+    stale: "reject",
+    invalid: "retain",
+    decode: (value) => {
+      const parsed = payloadSchema.safeParse(JSON.parse(value));
+      return parsed.success && parsed.data.chain === chain && parsed.data.candidates.every((row) => row.chain === chain)
+        ? parsed.data
+        : null;
+    },
+    encode: (value) => JSON.stringify(value),
+  });
+
+  const reconcile = async (input: {
+    db: D1Database;
+    nowSec: number;
+    chains: readonly string[];
+    failedChains: ReadonlySet<string>;
+    candidates: Map<string, TCandidate[]>;
+    shouldSkipForChain?: (chain: string) => ((candidate: TCandidate) => boolean) | undefined;
+    signal?: AbortSignal;
+  }): Promise<UniV3CandidateCarryForwardTelemetry> => {
+    const telemetry: UniV3CandidateCarryForwardTelemetry = [];
+    for (const chain of input.chains) {
+      const policy = policyFor(chain);
+      if (!input.failedChains.has(chain)) {
+        const rows: TCandidate[] = [];
+        for (const bucket of input.candidates.values()) {
+          for (const candidate of bucket) if (candidate.chain === chain) rows.push(candidate);
+        }
+        try {
+          await writeCacheWithPolicy(
+            input.db,
+            policy,
+            { version: EXECUTION_CANDIDATE_SNAPSHOT_VERSION, chain, fetchedAt: input.nowSec, candidates: rows },
+            input.nowSec,
+            input.signal,
+          );
+          telemetry.push({ chain, outcome: "persisted", candidates: rows.length });
+        } catch (error) {
+          if (input.signal?.aborted) throw error;
+          telemetry.push({ chain, outcome: "persist-failed", candidates: rows.length, error: toErrorMessage(error) });
+          logWorkerEvent({
+            scope: "handler", level: "warn", event: `${spec.eventPrefix}-persist-failed`,
+            message: spec.persistFailedMessage, job: "sync-dex-liquidity",
+            source: spec.source, error, metadata: { chain, candidates: rows.length },
+          });
+        }
+        continue;
+      }
+      let read: PolicyCacheRead<CandidateSnapshotPayload<TCandidate>>;
+      try {
+        read = await readCacheWithPolicy(input.db, policy, input.nowSec, input.signal);
+      } catch (error) {
+        if (input.signal?.aborted) throw error;
+        telemetry.push({ chain, outcome: "unavailable", reason: "read-failed" });
+        logWorkerEvent({
+          scope: "handler", level: "warn", event: `${spec.eventPrefix}-read-failed`,
+          message: spec.readFailedMessage, job: "sync-dex-liquidity",
+          source: spec.source, error, metadata: { chain },
+        });
+        continue;
+      }
+      if (read.state !== "fresh") {
+        // `stale` is never usable under this policy (`stale: "reject"`).
+        telemetry.push({ chain, outcome: "unavailable", reason: read.state });
+        continue;
+      }
+      // A snapshot whose own clock is future-skewed cannot be dated; never carry it as age 0.
+      const snapshotAgeSec = assessFreshnessTimestamp(input.nowSec, read.value.fetchedAt).ageSeconds;
+      if (snapshotAgeSec != null && snapshotAgeSec > spec.ttlSec) {
+        telemetry.push({ chain, outcome: "unavailable", reason: "stale" });
+        continue;
+      }
+      if (snapshotAgeSec == null) {
+        telemetry.push({ chain, outcome: "unavailable", reason: "invalid" });
+        continue;
+      }
+      const added = mergeExecutionCandidateSnapshot(
+        spec,
+        input.candidates,
+        read.value.candidates,
+        input.shouldSkipForChain?.(chain),
+      );
+      const entry = {
+        chain, outcome: "carried" as const, fetchedAt: read.value.fetchedAt,
+        ageSec: snapshotAgeSec, candidates: read.value.candidates.length, added,
+      };
+      telemetry.push(entry);
+      logWorkerEvent({
+        scope: "handler", level: "warn", event: `${spec.eventPrefix}-carried`,
+        message: spec.carriedMessage, job: "sync-dex-liquidity", source: spec.source, metadata: entry,
+      });
+    }
+    return telemetry;
+  };
+
+  return { cacheKey, reconcile };
+}
+
+const UniV3SnapshotCandidateSchema = z.object({
+  chain: z.string().min(1),
+  poolAddress: z.string().min(1),
+  feePips: z.number().int().min(0).max(1_000_000),
+  tvlUsd: z.number().finite().positive(),
+  token0Price: z.number().finite().positive(),
+  token1Price: z.number().finite().positive(),
+  tokens: z.tuple([ExecutionCandidateSnapshotTokenSchema, ExecutionCandidateSnapshotTokenSchema]).readonly(),
+});
+
+const uniV3Spec: ExecutionCandidateSnapshotSpec<UniV3ExecutionCandidate> = {
+  schemaPrefix: "dex-liquidity:univ3-execution-candidates",
+  ttlSec: UNIV3_CANDIDATE_SNAPSHOT_MAX_AGE_SEC,
+  candidateSchema: UniV3SnapshotCandidateSchema,
+  source: "univ3-subgraph",
+  eventPrefix: "univ3-candidate-snapshot",
+  persistFailedMessage: "Failed to persist the Uni V3 execution-candidate snapshot",
+  readFailedMessage: "Failed to read the Uni V3 execution-candidate snapshot",
+  carriedMessage: "Uni V3 subgraph did not answer; carried the last-known-good execution candidates",
+  poolKey: (candidate) => canonicalExitRouteAssetKey(candidate.chain, candidate.poolAddress),
+  bucketKey: (candidate) =>
+    buildUniV3ExecutionCandidateKey(
+      candidate.chain,
+      candidate.tokens.map((token) => token.address),
+      candidate.feePips,
+    ),
+};
+
+const uniV3Store = createExecutionCandidateSnapshotStore(uniV3Spec);
+
+export const univ3CandidateSnapshotCacheKey = uniV3Store.cacheKey;
+
+/**
+ * Add snapshot candidates whose physical pool the live fetch did not already
+ * produce (a chain that failed on a later page keeps its earlier pages).
+ * Returns the number of candidates added.
+ */
+export function mergeUniV3CandidateSnapshot(
+  into: Map<string, UniV3ExecutionCandidate[]>,
+  snapshot: readonly UniV3ExecutionCandidate[],
+): number {
+  return mergeExecutionCandidateSnapshot(uniV3Spec, into, snapshot);
+}
+
 /**
  * Persist the chains the subgraph answered this run and readmit the bounded
  * last-known-good candidates for the chains it did not. Mutates `candidates`
  * for carried chains; the returned telemetry names every decision so the
  * generation records what was read live and what was carried (ADR-33).
  */
-export async function reconcileUniV3CandidateSnapshots(input: {
+export function reconcileUniV3CandidateSnapshots(input: {
   db: D1Database;
   nowSec: number;
   chains: readonly string[];
@@ -133,66 +256,5 @@ export async function reconcileUniV3CandidateSnapshots(input: {
   candidates: Map<string, UniV3ExecutionCandidate[]>;
   signal?: AbortSignal;
 }): Promise<UniV3CandidateCarryForwardTelemetry> {
-  const telemetry: UniV3CandidateCarryForwardTelemetry = [];
-  for (const chain of input.chains) {
-    const policy = snapshotPolicy(chain);
-    if (!input.failedChains.has(chain)) {
-      const rows = candidatesForChain(input.candidates, chain);
-      try {
-        await writeCacheWithPolicy(
-          input.db,
-          policy,
-          { version: SNAPSHOT_VERSION, chain, fetchedAt: input.nowSec, candidates: rows },
-          input.nowSec,
-          input.signal,
-        );
-        telemetry.push({ chain, outcome: "persisted", candidates: rows.length });
-      } catch (error) {
-        if (input.signal?.aborted) throw error;
-        telemetry.push({ chain, outcome: "persist-failed", candidates: rows.length, error: toErrorMessage(error) });
-        logWorkerEvent({
-          scope: "handler", level: "warn", event: "univ3-candidate-snapshot-persist-failed",
-          message: "Failed to persist the Uni V3 execution-candidate snapshot", job: "sync-dex-liquidity",
-          source: "univ3-subgraph", error, metadata: { chain, candidates: rows.length },
-        });
-      }
-      continue;
-    }
-    let read: PolicyCacheRead<SnapshotPayload>;
-    try {
-      read = await readCacheWithPolicy(input.db, policy, input.nowSec, input.signal);
-    } catch (error) {
-      if (input.signal?.aborted) throw error;
-      telemetry.push({ chain, outcome: "unavailable", reason: "read-failed" });
-      logWorkerEvent({
-        scope: "handler", level: "warn", event: "univ3-candidate-snapshot-read-failed",
-        message: "Failed to read the Uni V3 execution-candidate snapshot", job: "sync-dex-liquidity",
-        source: "univ3-subgraph", error, metadata: { chain },
-      });
-      continue;
-    }
-    if (read.state !== "fresh") {
-      // `stale` is never usable under this policy (`stale: "reject"`).
-      telemetry.push({ chain, outcome: "unavailable", reason: read.state });
-      continue;
-    }
-    // A snapshot whose own clock is future-skewed cannot be dated; never carry it as age 0.
-    const snapshotAgeSec = assessFreshnessTimestamp(input.nowSec, read.value.fetchedAt).ageSeconds;
-    if (snapshotAgeSec == null) {
-      telemetry.push({ chain, outcome: "unavailable", reason: "invalid" });
-      continue;
-    }
-    const added = mergeUniV3CandidateSnapshot(input.candidates, read.value.candidates);
-    const entry = {
-      chain, outcome: "carried" as const, fetchedAt: read.value.fetchedAt,
-      ageSec: snapshotAgeSec, candidates: read.value.candidates.length, added,
-    };
-    telemetry.push(entry);
-    logWorkerEvent({
-      scope: "handler", level: "warn", event: "univ3-candidate-snapshot-carried",
-      message: "Uni V3 subgraph did not answer; carried the last-known-good execution candidates",
-      job: "sync-dex-liquidity", source: "univ3-subgraph", metadata: entry,
-    });
-  }
-  return telemetry;
+  return uniV3Store.reconcile(input);
 }

@@ -210,19 +210,23 @@ export async function fetchCgTokenPoolsWithStatus(
         passthroughStatuses: [...CG_ONCHAIN_LOOKUP_MISS_STATUSES],
       });
       if (!res?.ok) {
-        if (res && CG_ONCHAIN_LOOKUP_MISS_STATUSES.has(res.status)) {
+        if (res?.status === 404) {
           await cancelResponseBodyQuietly(res);
           return [];
         }
+        if (res) await cancelResponseBodyQuietly(res);
         transportOk = false;
         return { pageFailed: true };
       }
-      const json = await readCgOnchainJsonBody<{ data?: unknown }>(
-        res,
-        options?.timeoutMs ?? CG_ONCHAIN_DEFAULT_TIMEOUT_MS,
-        signal,
-      );
-      if (!Array.isArray(json.data)) {
+      let json: { data?: unknown };
+      try {
+        json = await readCgOnchainJsonBody(res, options?.timeoutMs ?? CG_ONCHAIN_DEFAULT_TIMEOUT_MS, signal);
+      } catch (error) {
+        if (page === 1 || signal?.aborted) throw error;
+        transportOk = false;
+        return { pageFailed: true };
+      }
+      if (!Array.isArray(json?.data)) {
         schemaDegraded = true;
         return { pageFailed: true };
       }

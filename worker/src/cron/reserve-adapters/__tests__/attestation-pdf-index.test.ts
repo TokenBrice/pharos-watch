@@ -658,6 +658,11 @@ const CSV = "Asset,Amount (USD),Allocation,APY,Liquidity Layer,Proof of Assets,,
 
 describe("parseOnReSchedule", () => {
   it("parses quoted fields, the snapshot date and the Total/AUM rows", () => {
+    for (const row of ["Total,1,100", "AUM,1", "Coin,0x10,1", "Coin,1,1e2"]) {
+      expect(() => parseOnReSchedule(`${CSV}\n${row}`)).toThrow();
+    }
+    const incomplete = adaptOnReSchedule(parseOnReSchedule(CSV.replace("49.20807683", "")));
+    expect(incomplete.metadata?.details).toMatchObject({ allocationSumPct: null });
     const schedule = parseOnReSchedule(CSV);
     expect(schedule.assetRows).toHaveLength(12);
     expect(schedule.declaredTotalUsd).toBe(290_132_322.20);

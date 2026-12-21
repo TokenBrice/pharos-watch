@@ -42,6 +42,7 @@ function rpcResultHex(value: bigint): string {
 
 function buildAaveReserveDataHex(): string {
   const words = Array.from({ length: 9 }, () => "0".repeat(64));
+  words[0] = uint256Word(1n << 56n);
   words[2] = uint256Word(RAY_FIVE_PERCENT);
   words[8] = ATOKEN_ADDRESS.slice(2).padStart(64, "0");
   return `0x${words.join("")}`;

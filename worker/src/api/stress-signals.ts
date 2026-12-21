@@ -35,7 +35,6 @@ interface AggregateCoverage {
 }
 
 const STRESS_SIGNALS_MAX_AGE_SEC = API_FRESHNESS_MAX_AGE_SEC.stressSignals;
-const STRESS_SIGNALS_LATEST_FALLBACK_AGE_SEC = STRESS_SIGNALS_DEGRADED_MAX_AGE_SEC;
 const DEWS_SCOREABLE_ACTIVE_IDS: ReadonlySet<string> = new Set(
   [...ACTIVE_IDS].filter((stablecoinId) => DEWS_ELIGIBLE_IDS.has(stablecoinId)),
 );
@@ -125,7 +124,6 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
       // serves the last valid cached value.
       let readFailure: StressSignalDataReason | null = null;
       const latest = await loadStressSignalCurrentRowForCoin(db, canonicalId, nowSec, {
-        staleAfterSec: STRESS_SIGNALS_LATEST_FALLBACK_AGE_SEC,
         onGenerationUnavailable: (reason) => {
           readFailure = "publication-pointer-unavailable";
           logWorkerEventArgs("api", "warn", "[stress-signals] Published generation pointer unavailable:", reason);
@@ -246,7 +244,6 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
     // All coins: latest valid row per coin.
     let readFailure: StressSignalDataReason | null = null;
     const rows = await loadStressSignalCurrentRows(db, nowSec, {
-      staleAfterSec: STRESS_SIGNALS_LATEST_FALLBACK_AGE_SEC,
       onGenerationUnavailable: (reason) => {
         readFailure = "publication-pointer-unavailable";
         logWorkerEventArgs("api", "warn", "[stress-signals] Published generation pointer unavailable:", reason);

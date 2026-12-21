@@ -181,7 +181,8 @@ export async function handleBackfillMintBurn({
     }
 
     const currentLastBlock = await readMintBurnSyncStateForConfig(db, config);
-    const fromBlock = fromBlockParam >= 0 ? fromBlockParam : (currentLastBlock ?? config.startBlock - 1) + 1;
+    const nextUnscannedBlock = (currentLastBlock ?? config.startBlock - 1) + 1;
+    const fromBlock = fromBlockParam >= 0 ? fromBlockParam : nextUnscannedBlock;
     const toBlock = toBlockParam >= 0 ? Math.min(toBlockParam, chainHead) : chainHead;
     if (toBlock < fromBlock) {
       return jsonResponse({
@@ -384,14 +385,14 @@ export async function handleBackfillMintBurn({
       for (const hour of rebuildHours.values()) skippedHours.push({ ...hour, reason: "job-write-refused" });
       cursor = fromBlock;
     } else {
-      const persisted = await persistMintBurnRows(db, jobRows, rebuildHours);
+      const persisted = await persistMintBurnRows(db, jobRows, rebuildHours, { returnAffectedHours: false });
       rowsInserted = persisted.inserted;
       rowsIgnored = persisted.ignored;
       flowTypeChanges = persisted.flowTypeChanges;
       burnTypeChanges = persisted.burnTypeChanges;
       rowsReclassifiedUnique = persisted.rowsUpdated;
       await recalcAffectedHours(db, rebuildHours);
-      if (cursor > fromBlock) {
+      if (cursor > fromBlock && fromBlock <= nextUnscannedBlock) {
         await upsertMintBurnSyncState(db, mintBurnConfigKey(config), cursor - 1, "monotonic-max");
       }
     }

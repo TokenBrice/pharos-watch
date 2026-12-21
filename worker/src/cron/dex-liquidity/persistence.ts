@@ -1342,6 +1342,10 @@ export async function persistScores(
       placeholderVolume.totalVolume7dUsd,
       placeholderVolume.volumeAvailability,
     );
+    const unscoredTail = (scoreDetails: string | null, stability: number | null) => [
+      null, null, null, null, null, null, null, 0, null, scoreDetails,
+      null, "unobserved", 0, null, 0, 0, LIQUIDITY_METHODOLOGY_VERSION, stability, nowSec,
+    ];
     for (const meta of WORKER_ACTIVE_STABLECOINS) {
       throwIfAborted(signal);
       if (!metrics.has(meta.id)) {
@@ -1375,25 +1379,7 @@ export async function persistScores(
           0,
           null,
           null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          0,
-          null,
-          buildDexPlaceholderScoreDetailsJson(placeholderCensus),
-          null,
-          "unobserved",
-          0,
-          null,
-          0,
-          0,
-          LIQUIDITY_METHODOLOGY_VERSION,
-          tvlStabilityMap.get(meta.id) ?? null,
-          nowSec,
+          ...unscoredTail(buildDexPlaceholderScoreDetailsJson(placeholderCensus), tvlStabilityMap.get(meta.id) ?? null),
         ]);
       }
     }
@@ -1412,25 +1398,7 @@ export async function persistScores(
       globalAgg.chainCount,
       JSON.stringify(globalAgg.protocolTvl),
       JSON.stringify(globalAgg.chainTvl),
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      0,
-      null,
-      null,
-      null,
-      "unobserved",
-      0,
-      null,
-      0,
-      0,
-      LIQUIDITY_METHODOLOGY_VERSION,
-      null,
-      nowSec,
+      ...unscoredTail(null, null),
     ]);
     await flushPendingRunRows();
 

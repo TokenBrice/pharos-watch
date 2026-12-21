@@ -2,7 +2,7 @@ import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC, DEPEG_CONFIRMATIO
 import type { DepegPrimaryTrust } from "@shared/types/price";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
-import { directUsdVenueKeys, readDexPriceLineage, selectIndependentChallengerPools } from "../dex-liquidity/price-lineage";
+import { directUsdVenueKeys, readDexPriceLineage, selectIndependentChallengerPools } from "../../lib/dex-liquidity-price-lineage";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { getPrimaryPriceAgeSec, getPrimaryTrustSources } from "@shared/lib/depeg-primary-trust";
 import { depegObservedIntervals, isCurrentPegReferenceHold, mergeDepegIntervals, scheduledPegClosures } from "@shared/lib/peg-utils";

@@ -358,7 +358,7 @@ export interface CurvePoolEntry {
   balanceDetails?: { symbol: string; balancePct: number; isTracked: boolean }[];
   /** Reviewed LP lock on this exact pool, sized from this run's LP total supply. */
   permanentLiquidity?: DexPermanentLiquidity;
-  /** Normalized symbol → USD price for each coin in the pool (from Curve API). */
+  /** Admitted Curve USD price keyed by the resolved stablecoin id. */
   tokenPrices: Record<string, number>;
   /** Original API observation clock shared by the token prices. */
   priceObservedAt?: number | null;

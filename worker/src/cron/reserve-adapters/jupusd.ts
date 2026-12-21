@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
@@ -319,12 +318,7 @@ function readParams(config: LiveReservesConfig): JupUsdParams {
   return parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
 }
 
-export async function fetchJupUsdReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  parentSignal: AbortSignal,
-  parentCtx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchJupUsdReserves: AdapterFn = async (_coin, config, parentSignal, parentCtx) => {
   const input = requireJsonInput(config.inputs.primary, ADAPTER_KEY);
   const { oracleUrl, snapshotsUrl } = readParams(config);
   const extraWarnings: LiveReserveWarning[] = [];
@@ -368,4 +362,4 @@ export async function fetchJupUsdReserves(
     ? { reason: `JupUSD snapshots unavailable: ${snapshots.message}` }
     : resolveJupUsdSnapshotFreshness(snapshots, payload, ctx?.nowSec ?? Math.floor(Date.now() / 1000));
   return adaptJupUsdData(payload, { oracleUrl, oracle, extraWarnings, freshness });
-}
+};

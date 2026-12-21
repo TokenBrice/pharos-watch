@@ -31,7 +31,7 @@ export {
 import { normalizeChainId } from "@shared/types/chain-identity";
 import type { YieldWarningSignalKey } from "@shared/types/yield";
 import { normalizeDexSymbol } from "../lib/dex-cron-constants";
-import { normalizeTokenAddress } from "./dex-liquidity/token-resolution";
+import { normalizeTokenAddress } from "../lib/dex-liquidity-token-resolution";
 
 const YIELD_SPIKE_THRESHOLD = 2.0;
 const YIELD_DIVERGENCE_THRESHOLD = 3.0;

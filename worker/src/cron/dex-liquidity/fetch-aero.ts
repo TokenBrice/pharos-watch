@@ -1,6 +1,7 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { encodeFunctionData, parseAbi } from "viem/utils";
-import { makeDexApiFetchResult, type DexApiFetchResult, type DexApiPool } from "../../lib/dex-api-common";
+import type { DexApiFetchResult, DexApiPool } from "../../lib/dex-api-types";
+import { makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { throwIfAborted } from "../../lib/abort";
 import {
   fetchEvmBlockNumber,
@@ -9,7 +10,7 @@ import {
   type EvmRpcOptions,
 } from "../../lib/evm-rpc";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { buildChainAddressKey } from "./token-resolution";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { classifyClPoolType, normalizeFeeRateFromBps } from "./direct-source-helpers";
 import { DIRECT_API_PROVIDER_TIMEOUT_MS, DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
 import {

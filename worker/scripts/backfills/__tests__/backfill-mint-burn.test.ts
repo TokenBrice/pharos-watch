@@ -286,6 +286,9 @@ describe("admin mint/burn safe retry frontiers", () => {
       number: HEAD - 10, timestamp: 1_700_000_000, hash: `0x${"a".repeat(64)}`,
     });
     visibleLogs = [{ ...log(HEAD - 5), transactionHash: `0x${"e".repeat(64)}`, blockHash: `0x${"b".repeat(64)}` }];
+    await backfill(db, { fromBlock: HEAD - 10, ...range });
+    expect(lastBlock(sqlite)).toBeUndefined();
+    sqlite.prepare("INSERT INTO mint_burn_sync_state (config_key, last_block) VALUES (?, ?)").run(key, HEAD - 11);
     const first = await backfill(db, { fromBlock: HEAD - 10, ...range });
     expect(first).toMatchObject({ done: true, rowsInserted: 0 });
     expect(lastBlock(sqlite)).toBe(HEAD - 10);

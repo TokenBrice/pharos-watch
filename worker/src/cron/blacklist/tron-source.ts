@@ -117,6 +117,7 @@ export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult
   const amount =
     eventDef.hasAmount && rawAmountStr && /^[0-9]+$/.test(rawAmountStr)
       ? decimalNumberFromBigInt(BigInt(rawAmountStr), config.decimals) : null;
+  if (eventDef.hasAmount && (amount == null || !Number.isFinite(amount))) throw new BlacklistDecodeError("invalid-event-amount");
   const timestamp = Math.floor(evt.block_timestamp / 1000);
 
   return buildBlacklistRow({
@@ -287,6 +288,11 @@ export async function fetchTronEventsIncremental(
         break;
       }
 
+      if (json.data.some((evt) => evt.event_name !== eventName)) {
+        apiError = true;
+        incomplete = true;
+        break;
+      }
       for (const evt of json.data) {
         if (evt.block_timestamp > safeHead) continue;
         try {

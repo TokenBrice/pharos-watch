@@ -927,7 +927,7 @@ D1 `meta.rows_written` includes index maintenance, not just changed logical rows
 
 A shared `updated_at` is not generation identity: independent conditional upserts may accept different runs at the same clock. Related keys require atomic publication and one-snapshot reads. `persistFxRateState()` in `worker/src/lib/fx-rate-state.ts` fences both `fx-rates` and `fx-rates-meta` statements on neither key being newer; either newer row blocks both and second-statement failure rolls back the first. Metadata binds the exact rates bytes by SHA-256. `loadFxRateState()` reads both through one `getCaches()` statement and requires matching clocks/digest (pre-digest legacy metadata is admitted transitionally on matching clocks until next publication). An unverifiable pair retains usable numbers with explicit `metadataIdentity`, never invented provenance. Neither chunked reads nor separate `getCache()` calls prove one snapshot.
 
-The same hydration attaches `sourceLastSuccessAtBySource`, normalizing current and legacy source aliases once from unknown nested input. Missing, malformed or identity-rejected metadata attaches no successful-fetch clocks. The cron consumes that hydrated generation directly, never a detached second metadata read; TTL policy remains owned by the cron.
+The same hydration attaches canonical `sourceLastSuccessAtBySource` clocks from unknown nested input (legacy alias keys are ignored, triggering a normal TTL refresh on the next sync). Missing, malformed or identity-rejected metadata attaches no successful-fetch clocks. The cron consumes that hydrated generation directly, never a detached second metadata read; TTL policy remains owned by the cron.
 
 ### FX and metals references
 

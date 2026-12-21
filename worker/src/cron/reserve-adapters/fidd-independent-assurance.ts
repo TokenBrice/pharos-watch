@@ -1,10 +1,9 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
+import { decodedAnchorLabel, decodeUrlish } from "./html";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { fetchIndependentAssuranceReserves } from "./independent-assurance";
 import { fetchTextResponseWithRetry } from "./request";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 
 const WIDEN_HOST = "fwc.widen.net";
@@ -23,7 +22,7 @@ const FIDD_YEAR_CONTEXT_PREFIX = "FIDD report year:";
 const FIDD_INDEX_USER_AGENT = "Pharos/1.0 (+https://pharos.watch)";
 
 export function fiddReportDate(href: string, text: string): string | null {
-  const datedMatch = decodeURIComponent(`${href} ${text}`).match(
+  const datedMatch = decodedAnchorLabel(href, text).match(
     /---(january|february|march|april|may|june|july|august|september|october|november|december)-?((?:19|20)?\d{2})(?:\.pdf)?(?:[?#\s]|$)/i,
   );
   if (datedMatch) {
@@ -32,7 +31,7 @@ export function fiddReportDate(href: string, text: string): string | null {
     const year = datedMatch[2].length === 2 ? 2000 + parsedYear : parsedYear;
     return formatValidIsoDate(year, month, lastDayOfMonth(year, month)!, 2000);
   }
-  const yearlessMatch = decodeURIComponent(href).match(
+  const yearlessMatch = decodeUrlish(href).match(
     /---(january|february|march|april|may|june|july|august|september|october|november|december)(?:\.pdf)?(?:[?#]|$)/i,
   );
   const yearContext = text.match(/\bFIDD report year:((?:19|20)\d{2})\b/);
@@ -196,14 +195,9 @@ export function fiddIndependentAssuranceProfile(
   };
 }
 
-export async function fetchFiddIndependentAssuranceReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchFiddIndependentAssuranceReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams("fidd-independent-assurance", config.params) as
     LiveReserveAdapterParamsByKey["fidd-independent-assurance"];
   const profile = fiddIndependentAssuranceProfile(params.viewerUrlPattern);
   return fetchIndependentAssuranceReserves(coin, config, signal, profile, params, ctx);
-}
+};

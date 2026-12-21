@@ -39,7 +39,7 @@ import { buildKnownPoolAddresses, buildCurveLookups, fetchDataSources } from "..
 import { attachDefiLlamaCurvePoolIdentities } from "../defillama-curve-identity";
 import { logWorkerEvent } from "../../../lib/structured-log";
 import { buildPoolFingerprint } from "../pool-helpers";
-import { buildPoolIdentity, getIdentityDedupReason } from "../pool-identity";
+import { buildPoolIdentity, getIdentityDedupReason } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { CURVE_CHAINS, curvePoolsApiUrl } from "../constants";
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
 import { CURVE_DOLA_SUSDE_COMPOSITE_POOL_ADDRESS,
@@ -430,6 +430,8 @@ describe("fetchDataSources", () => {
 
 describe("buildCurveLookups", () => {
   it("fetches Taiko from API Core without admitting it to the Curve Lite reserve model", async () => {
+    expect(CURVE_CHAINS).toContain("plasma");
+    expect(curvePoolsApiUrl("plasma")).toBe("https://api-core.curve.finance/v1/getPools/all/plasma");
     expect(curvePoolsApiUrl("taiko")).toBe("https://api-core.curve.finance/v1/getPools/all/taiko");
     expect(curvePoolsApiUrl("monad")).toBe("https://api-core.curve.finance/v1/getPools/all/monad");
     expect(curvePoolsApiUrl("gnosis")).toBe("https://api.curve.finance/v1/getPools/all/xdai");
@@ -465,7 +467,7 @@ describe("buildCurveLookups", () => {
       new Map([["USDC", ["usdc-circle"]]]), new Map(), new Map(),
     );
     expect(curvePoolMap.get(`ethereum:${address}`)).toMatchObject({
-      poolAddress: address, tvl: 200_000, balanceRatio: null,
+      poolAddress: address, tvl: 200_000, balanceRatio: null, tokenPrices: {},
     });
     expect(curvePoolMap.get(`ethereum:${address}`)?.balanceDetails).toBeUndefined();
     expect(curvePoolMap.get(`ethereum:${address}`)?.executionCoins).toBeUndefined();
@@ -539,6 +541,7 @@ describe("buildCurveLookups", () => {
     expect(entry!.priceObservedAt).toBeNull();
     expect(entry!.poolCoins).toBeUndefined();
     expect(curvePoolMap.get("ethereum:USDC-USDT")).toBe(entry);
+    expect(entry!.tokenPrices).toEqual({ "usd-coin": 1, tether: 1 });
     expect(entry!.balanceRatio).toBeCloseTo(80_000 / 120_000, 5);
     expect(entry!.balanceDetails).toEqual([
       { symbol: "USDC", balancePct: 60, isTracked: true },

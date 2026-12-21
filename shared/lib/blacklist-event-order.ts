@@ -20,20 +20,42 @@ function position(event: OrderedEvent): [number, number] {
   return [Number(index) || 0, Number(suffix) || 0];
 }
 
-/** Tron log indices are transaction-local. Only observed block transaction
- * positions may break a cross-transaction tie between two Tron events with
- * differing hashes; hashes never imply order, and a transaction-local index is
- * never compared across chains. */
+function transactionPosition(event: OrderedEvent): number | null {
+  return event.transactionIndex ?? event.transaction_index ?? null;
+}
+
+function transactionHash(event: OrderedEvent): string {
+  return event.txHash ?? event.tx_hash ?? "";
+}
+
+/** Distinct transactions need distinct observed block positions before a state fold. */
+export function ambiguousTronBlock<T extends OrderedEvent>(group: readonly T[]): boolean {
+  if (group.length < 2) return false;
+  const positions = new Map<string, number | null>();
+  for (const event of group) {
+    const hash = transactionHash(event);
+    const index = transactionPosition(event);
+    if (positions.has(hash) && positions.get(hash) !== index) return true;
+    positions.set(hash, index);
+  }
+  return positions.size > 1 && ([...positions.values()].includes(null) || new Set(positions.values()).size !== positions.size);
+}
+
+/** Missing positions sort first for presentation. State folds quarantine
+ * ambiguous identity/block groups before interpreting this order. */
 export function compareBlacklistEvents(left: OrderedEvent, right: OrderedEvent): number {
   const time = left.timestamp - right.timestamp;
   if (time) return time;
   const block = (left.blockNumber ?? left.block_number ?? 0) - (right.blockNumber ?? right.block_number ?? 0);
   if (block) return block;
-  if ((left.chainId ?? left.chain_id) === "tron" && (right.chainId ?? right.chain_id) === "tron"
-    && (left.txHash ?? left.tx_hash) !== (right.txHash ?? right.tx_hash)) {
-    const a = left.transactionIndex ?? left.transaction_index;
-    const b = right.transactionIndex ?? right.transaction_index;
-    return a != null && b != null ? a - b : 0;
+  const chain = left.chainId ?? left.chain_id ?? "";
+  const chainOrder = chain.localeCompare(right.chainId ?? right.chain_id ?? "");
+  if (chainOrder) return chainOrder;
+  if (chain === "tron") {
+    const txOrder = (transactionPosition(left) ?? -1) - (transactionPosition(right) ?? -1);
+    if (txOrder) return txOrder;
+    const presentationOrder = transactionHash(left).localeCompare(transactionHash(right));
+    if (presentationOrder) return presentationOrder;
   }
   const a = position(left);
   const b = position(right);

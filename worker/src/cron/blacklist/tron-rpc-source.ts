@@ -115,7 +115,7 @@ export async function fetchTronEventsWithRpc(options: {
     reason = error instanceof TronRpcError ? error.reason : "tron-rpc-read-failed";
     if (!solidHeadValidated) {
       reason = ["tron-rpc-stale-solid-head", "tron-rpc-future-solid-head"]
-        .find((headReason) => reader.failures.some((failure) => failure.endsWith(`:${headReason}`))) ?? reason;
+        .find((headReason) => reader.failures.slice(failureOffset).some((failure) => failure.endsWith(`:${headReason}`))) ?? reason;
     }
   }
   const telemetry: TronScanTelemetry = {

@@ -102,21 +102,11 @@ export const BlacklistResponseSchema = z.object({
 });
 export type BlacklistResponse = z.infer<typeof BlacklistResponseSchema>;
 
-// Rollout-only compatibility: default ONLY the newly added FreezeWatch pilot keys
-// so pre-pilot cached snapshots parse cleanly during rollout while damaged
-// historical chart rows missing any existing symbol still fail validation.
-export const BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS: readonly BlacklistStablecoin[] = [
-  "USDF", "USDGO", "USD0", "SUSDE", "GDLR", "SDLR", "STT",
-];
-
 export const BlacklistChartPointSchema = z.object({
   quarter: z.string(),
   ...(Object.fromEntries(
-    BLACKLIST_STABLECOINS.map((s) => [
-      s,
-      BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS.includes(s) ? z.number().optional().default(0) : z.number(),
-    ]),
-  ) as Record<BlacklistStablecoin, z.ZodNumber | z.ZodDefault<z.ZodOptional<z.ZodNumber>>>),
+    BLACKLIST_STABLECOINS.map((symbol) => [symbol, z.number()]),
+  ) as Record<BlacklistStablecoin, z.ZodNumber>),
   total: z.number(),
 });
 export type BlacklistChartPoint = z.infer<typeof BlacklistChartPointSchema>;

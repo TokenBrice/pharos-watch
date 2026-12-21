@@ -93,12 +93,13 @@ const prices = (id: string, price = 1.2, priceSource = "coingecko") =>
   new Map([[id, { price, priceSource, priceObservedAt: Math.floor(Date.now() / 1000), priceObservedAtMode: "upstream" as const, priceUpdatedAt: null }]]);
 const word = (value: bigint, id = 1) => ({ id, jsonrpc: "2.0", result: "0x" + value.toString(16).padStart(64, "0") });
 const unit = 10n ** 18n;
+const header = { jsonrpc: "2.0", id: 1, result: { number: "0x2a", timestamp: "0x123456", hash: "0x" + "ab".repeat(32) } };
 
 describe("fetchOnChainRates", () => {
   it("records unbound TVL without a partial-fetch warning", async () => {
     const config = { ...ON_CHAIN_RATE_CONFIGS[1]!, stablecoinId: "unbound" };
     vi.spyOn(ON_CHAIN_RATE_CONFIGS, Symbol.iterator).mockReturnValueOnce([config].values());
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(word(unit)));
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json(header)).mockResolvedValueOnce(Response.json(word(unit)));
     const warn = vi.spyOn(console, "warn");
     const result = await fetchOnChainRates(undefined, chains, null, { prices: new Map() });
     expect(result.failureBreakdown).toEqual({ "tvl-binding-unavailable": 1 });
@@ -112,12 +113,14 @@ describe("fetchOnChainRates", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
       const body = init?.body && JSON.parse(String(init.body));
       const batch = Array.isArray(body);
-      const id = batch ? "batch" : !body ? "explorer" : body.params[0].data === "0x01e1d114" ? "tvl" : body.params[0].to;
+      const id = body?.method === "eth_getBlockByNumber" ? "header" : batch ? "batch" : !body ? "explorer" : body.params[0].data === "0x01e1d114" ? "tvl" : body.params[0].to;
+      if (batch) expect(body.every((call: { params: unknown[] }) => call.params[1] === "0x2a")).toBe(true);
+      else if (body?.method === "eth_call") expect(body.params[1]).toBe("0x2a");
       peak = Math.max(peak, ++active);
       return new Response(new ReadableStream({
         start(controller) {
           setTimeout(() => {
-            const result = batch ? [{ id: 2, jsonrpc: "2.0", error: { code: -32000, message: "failed" } }, word(1n)]
+            const result = id === "header" ? header : batch ? [{ id: 2, jsonrpc: "2.0", error: { code: -32000, message: "failed" } }, word(1n)]
               : word(id === "tvl" ? 2n * unit : 1n);
             controller.enqueue(new TextEncoder().encode(JSON.stringify(result)));
             controller.close();
@@ -131,9 +134,10 @@ describe("fetchOnChainRates", () => {
     await vi.advanceTimersByTimeAsync(25);
     const result = await pending;
     expect([peak, active]).toEqual([2, 0]);
-    expect(finished).toEqual(["batch", "explorer", "queued", "slow", "tvl"]);
+    expect(finished.filter((id) => id === "header")).toHaveLength(3);
+    expect(finished.filter((id) => id !== "header")).toEqual(["batch", "explorer", "queued", "slow", "tvl"]);
     expect([...result.rates.keys()]).toEqual(["slow", "stusds-sky", "retry", "queued"]);
-    expect(result.rates.get("stusds-sky")?.sourceTvlUsd).toBe(2.4);
+    expect(result.rates.get("stusds-sky")).toMatchObject({ sourceTvlUsd: 2.4, sourceObservedAt: 0x123456 });
     expect(result).toMatchObject({
       failureBreakdown: { rejected: 1 }, attemptedCount: 5, explorerAttemptedCount: 1, explorerResolvedCount: 1,
     });

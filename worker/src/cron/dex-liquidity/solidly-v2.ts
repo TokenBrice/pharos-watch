@@ -7,13 +7,13 @@ import { buildSolidlyV2CapacityChecks } from "@shared/lib/p4-exit-route-amm-simu
 import { DEX_MEASURED_FRESHNESS_MAX_SEC } from "@shared/types/measured-execution";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { decodeAbiParameters, encodeFunctionData, keccak256, parseAbi } from "viem/utils";
-import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
+import { rethrowIfAborted } from "../../lib/abort";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmCodeAtBlock, fetchEvmMulticall3Aggregate3AtBlock } from "../../lib/evm-rpc";
+import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmCodeStatusAtBlock, fetchEvmMulticall3Aggregate3AtBlock } from "../../lib/evm-rpc";
 import { DECIMALS_SELECTOR, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR } from "../../lib/evm-selectors";
 import {
   asEvmCaptureAddress, decodeEvmCaptureAddress, decodeEvmCaptureBool, decodeEvmCaptureUint256,
-  mapEvmCaptureResults, resolveTrackedReferencePrices, runPinnedBlockCapture,
+  mapEvmCaptureResults, resolveTrackedReferencePrices, captureBatches, evmCodeHashFailure, runPinnedBlockCapture,
 } from "./evm-capture-helpers";
 import { normalizeProtocol } from "./pool-helpers";
 import { resolveUniqueTrackedTokenIndex } from "./scoring-helpers";
@@ -51,13 +51,13 @@ interface Reference { stablecoinId: string; pool: PoolEntry; candidate: EvmV2Exe
 interface SolidlyV2Dependencies {
   fetchBlockNumber: typeof fetchEvmBlockNumber;
   fetchBlockHeader: typeof fetchEvmBlockHeader;
-  fetchCodeAtBlock: typeof fetchEvmCodeAtBlock;
+  fetchCodeAtBlock: typeof fetchEvmCodeStatusAtBlock;
   fetchMulticall: typeof fetchEvmMulticall3Aggregate3AtBlock;
   hashCode: (code: `0x${string}`) => `0x${string}`;
 }
 const DEFAULT_DEPENDENCIES: SolidlyV2Dependencies = {
   fetchBlockNumber: fetchEvmBlockNumber, fetchBlockHeader: fetchEvmBlockHeader,
-  fetchCodeAtBlock: fetchEvmCodeAtBlock, fetchMulticall: fetchEvmMulticall3Aggregate3AtBlock, hashCode: keccak256,
+  fetchCodeAtBlock: fetchEvmCodeStatusAtBlock, fetchMulticall: fetchEvmMulticall3Aggregate3AtBlock, hashCode: keccak256,
 };
 
 function applyGate(reference: Reference, reason: GateReason): void {
@@ -110,16 +110,16 @@ export async function enrichSolidlyV2ExecutionModels(input: {
     try {
       await runPinnedBlockCapture<Array<() => void>, GateReason>({
         chain: deployment.chain, rpcOptions: options,
-        nowSec, maxAgeSec: DEX_MEASURED_FRESHNESS_MAX_SEC,
+        nowSec, maxAgeSec: DEX_MEASURED_FRESHNESS_MAX_SEC, freshnessFailureReason: "stale-observation",
         fetchBlockNumber: deps.fetchBlockNumber, fetchBlockHeader: deps.fetchBlockHeader,
         verifyDeployment: async ({ blockNumber, rpcOptions: captureRpcOptions }) => {
           const factoryCode = await deps.fetchCodeAtBlock(deployment.chain, deployment.factoryAddress, blockNumber, captureRpcOptions);
-          if (!factoryCode) return { ok: false, reason: "transport-unavailable" };
-          if (deps.hashCode(factoryCode) !== deployment.factoryCodeHash) return { ok: false, reason: "deployment-code-mismatch" };
+          const factoryCodeFailure = evmCodeHashFailure(factoryCode, deployment.factoryCodeHash, deps.hashCode);
+          if (factoryCodeFailure) return { ok: false, reason: factoryCodeFailure };
           if (!deployment.implementationAddress) return { ok: true };
           const code = await deps.fetchCodeAtBlock(deployment.chain, deployment.implementationAddress, blockNumber, captureRpcOptions);
-          if (!code) return { ok: false, reason: "transport-unavailable" };
-          if (deps.hashCode(code) !== deployment.implementationCodeHash) return { ok: false, reason: "deployment-code-mismatch" };
+          const codeFailure = evmCodeHashFailure(code, deployment.implementationCodeHash, deps.hashCode);
+          if (codeFailure) return { ok: false, reason: codeFailure };
           const results = await deps.fetchMulticall(deployment.chain, [
             { label: "implementation", target: deployment.factoryAddress, callData: "0x5c60da1b" },
             { label: "paused", target: deployment.factoryAddress, callData: "0xb187bd26" },
@@ -135,10 +135,9 @@ export async function enrichSolidlyV2ExecutionModels(input: {
         buildCalls: async ({ blockNumber, header, rpcOptions: captureRpcOptions }) => {
           const actions: Array<() => void> = [];
           const gate = (rows: Reference[], reason: GateReason) => { for (const row of rows) actions.push(() => applyGate(row, reason)); };
-          for (let start = 0; start < groups.length; start += 4) {
-            throwIfAborted(input.signal);
-            if (Date.now() >= input.deadlineMs) { for (const rows of groups.slice(start)) gate(rows, "transport-unavailable"); break; }
-            const batch = groups.slice(start, start + 4);
+          for (const { batch } of captureBatches(
+            groups, 4, input.deadlineMs, input.signal, (rows) => gate(rows, "transport-unavailable"),
+          )) {
             const calls = batch.flatMap((rows, index) => {
               const candidate = rows[0]!.candidate;
               const target = candidate.poolAddress;
@@ -198,8 +197,8 @@ export async function enrichSolidlyV2ExecutionModels(input: {
               } catch { gate(rows, "incomplete-exact-capture"); continue; }
               if (reserves[0] <= 0n || reserves[1] <= 0n) { gate(rows, "invalid-invariant-parameters"); continue; }
               const poolCode = await deps.fetchCodeAtBlock(deployment.chain, candidate.poolAddress, blockNumber, captureRpcOptions);
-              if (!poolCode) { gate(rows, "transport-unavailable"); continue; }
-              if (deps.hashCode(poolCode) !== deployment.poolCodeHash) { gate(rows, "deployment-code-mismatch"); continue; }
+              const poolCodeFailure = evmCodeHashFailure(poolCode, deployment.poolCodeHash, deps.hashCode);
+              if (poolCodeFailure) { gate(rows, poolCodeFailure); continue; }
               const tokens = [token0, token1] as const;
               const assetIds = tokens.map((token) => input.chainAddressToId.get(canonicalExitRouteAssetKey(deployment.chain, token)));
               const balances = reserves.slice(0, 2).map((reserve, i) => Number(reserve) / 10 ** Number(decimals[i]));

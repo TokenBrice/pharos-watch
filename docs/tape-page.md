@@ -67,13 +67,9 @@ Existing-but-unavailable history is distinct from successful no-history bootstra
 
 The peak seen-map checkpoint commits atomically with the final bounded event batch (or alone for a baseline-only scan). Larger scans can commit earlier batches before a later failure; the error propagates, the checkpoint remains unchanged, and source-key replay preserves every already-committed observation.
 
-### Freeze Chain Repair
+### Freeze chain identity
 
-Canonical chain IDs belong in persisted freeze rows; display labels remain public titles/payloads. Migration `0266` and recurring repair share exact source/type/display-name predicate. Each non-dry invocation scans at most 500 existing rows per freeze type, including when no new event exists, through `idx_tape_type_ts` with persisted `(ts,id)` cursor `tape-projector:freeze-chain-repair:<type>` and wraparound. Filter after bounded page read, not full clean-archive scan. Guarded updates change chain only: no identity, payload, clock or Telegram replay.
-
-Structured logs report scanned/repaired/continuing; settled pages repair zero. Cursor advances only after successful whole batch, including clean pages; failed pages retry. Repair failure is isolated/logged as `freeze-chain-repair-failed`, not a fresh-projection failure. Dry runs write neither chains nor cursor.
-
-After old writers drain, retain a full sweep's counts and verify zero remaining exact-predicate rows before declaring completion. Activation alone is not completion. Old-Worker rollback can restore legacy names and suspends repair; roll forward and observe another sweep. Inserts ahead of cursor are found on the next pass regardless of watermark/event age. Operator backfills share this path.
+Canonical chain IDs belong in persisted freeze rows. Display labels remain in public titles and payloads. Migration `0266` normalized historical rows.
 
 ### Published-Generation Proof
 

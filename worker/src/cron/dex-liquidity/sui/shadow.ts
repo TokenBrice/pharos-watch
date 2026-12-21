@@ -15,7 +15,7 @@ import { readDexSourcePaginationState, writeDexSourcePaginationState } from "../
 import { createSuiTransactionCheckpointResolver } from "./archival-checkpoints";
 import { quoteSuiClmmExactIn } from "./clmm-quote";
 import { inspectSuiClmmQuotes } from "./independent-quote";
-import { SUI_CLMM_DEPLOYMENTS, suiClmmFamily, suiClmmPoolId, suiCoinType } from "./identity";
+import { SUI_CLMM_DEPLOYMENTS, suiClmmFamily, suiClmmPoolId, suiCoinType } from "../../../lib/dex-liquidity-pool-identity/sui-identity";
 import { decodeSuiClmmSnapshot, fetchSuiClmmCapture, type SuiClmmSnapshot, type SuiRpc } from "./state-reader";
 import { createSuiClmmGrpc } from "./grpc";
 

@@ -1,8 +1,7 @@
 import { z } from "zod";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseJsonObjectWithSchema } from "../../lib/json-parse";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   buildCoverageShortfallWarnings,
   fetchJsonAdapterInput,
@@ -247,12 +246,7 @@ export function adaptSolsticeAttestation(payload: SolsticeDashboardPayload): Ada
   };
 }
 
-export async function fetchSolsticeAttestationReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchSolsticeAttestationReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const rawPayload = await fetchJsonAdapterInput<unknown>(
     config,
     "solstice-attestation",
@@ -266,4 +260,4 @@ export async function fetchSolsticeAttestationReserves(
     throw new Error(`solstice-attestation payload invalid${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`);
   }
   return adaptSolsticeAttestation(parsed.data);
-}
+};

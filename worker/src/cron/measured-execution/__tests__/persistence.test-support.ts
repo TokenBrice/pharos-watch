@@ -4,7 +4,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { restoreSolanaAccountDataTuple } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { SolanaDexBankCaptureSchema, type SolanaDexNativeGeneration } from "@shared/types/solana-dex-bank";
 import nativeFixture from "../../dex-liquidity/__tests__/fixtures/whirlpool-slot-449058549.json";
-import { decodeWhirlpool } from "../../dex-liquidity/solana/whirlpool-quote";
+import { decodeWhirlpool } from "../../../lib/solana-whirlpool/whirlpool-quote";
 import { packMeasuredCohortParts, utf8ByteLength, type PersistedMeasuredQuoteCohortRecord } from "../cohort-store";
 import { loadLatestPublishedDexMeasuredQuoteEvidence } from "../evidence-reader";
 import { DEX_MEASURED_COHORT_STORAGE_FORMAT } from "../generation-store";

@@ -1,11 +1,9 @@
 import {
   decodeFunctionData,
   decodeFunctionResult,
-  parseAbi,
 } from "viem/utils";
 
 import {
-  DEX_MEASURED_FRESHNESS_MAX_SEC,
   DEX_MEASURED_ADAPTER_PROFILE_IDS,
   type DexMeasuredExecutionProfile,
   type DexMeasuredExecutionStableSwapNgFactoryBindingProof,
@@ -24,22 +22,19 @@ import {
 import type { CurveGetDyQuoteFailure } from "./curve-get-dy-quote-engine";
 import { canonicalEvmAddress, canonicalEvmHash } from "./evm-codecs";
 import {
+  CURVE_FAMILY_NG_FACTORY_ABI,
+  checkCurvePinnedBlockFreshness,
   createCurveFamilyDeploymentVerifier,
   createCurveStableSwapExecutionPipeline,
-  decodeCurveStableSwapGetDyResult,
   encodeCurveStableSwapGetDyCall,
   executeCurveGetDyMulticall,
   findCurveStableSwapCommonEligibilityFailure,
   findCurveStableSwapTokenBindingFailure,
+  matchCurveStableSwapTargetPolicy,
   validateCurveStableSwapExecutionProfile,
   type CurveFamilyVerificationDependencies,
   type CurveGetDyQuoteDependencies,
 } from "./curve-stableswap-execution-pipeline";
-
-const CURVE_STABLESWAP_NG_FACTORY_ABI = parseAbi([
-  "function pool_list(uint256) view returns (address)",
-  "function get_coins(address pool) view returns (address[])",
-]);
 
 export const CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID =
   DEX_MEASURED_ADAPTER_PROFILE_IDS.curveStableSwapNg;
@@ -219,12 +214,8 @@ export function createCurveStableSwapNgDeploymentVerifier(
       if (!/^0x[0-9a-f]{64}$/.test(blockHeader.hash)) {
         return { ok: false, reason: "block-hash-invalid" };
       }
-      if (blockHeader.timestamp > input.nowSec + 60) {
-        return { ok: false, reason: "future-pinned-block" };
-      }
-      if (input.nowSec - blockHeader.timestamp > DEX_MEASURED_FRESHNESS_MAX_SEC) {
-        return { ok: false, reason: "stale-pinned-block" };
-      }
+      const freshnessFailure = checkCurvePinnedBlockFreshness(blockHeader.timestamp, input.nowSec);
+      if (freshnessFailure) return { ok: false, reason: freshnessFailure };
       return {
         number: blockHeader.number,
         timestamp: blockHeader.timestamp,
@@ -332,18 +323,13 @@ export type CurveStableSwapNgQuoteFailure =
 export function resolveCurveStableSwapNgTokenIndices(
   target: DexMeasuredExecutionTarget | DexMeasuredExecutionProfile,
 ): { ok: true; inputIndex: 0 | 1; outputIndex: 0 | 1 } | { ok: false; reason: CurveStableSwapNgQuoteFailure } {
-  const endpointAddress =
-    "executionEndpoint" in target
-      ? target.executionEndpoint.address
-      : target.poolId.slice(target.poolId.lastIndexOf(":") + 1);
-  const policy = getCurveStableSwapNgPolicy(target.chain, endpointAddress);
+  const policy = matchCurveStableSwapTargetPolicy(
+    target,
+    CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID,
+    getCurveStableSwapNgPolicy,
+  );
   if (
-    target.adapterProfileId !== CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID ||
-    target.protocol.trim().toLowerCase() !== "curve" ||
     !policy ||
-    target.poolTokenAddresses == null ||
-    target.poolTokenAddresses.length !== policy.poolTokens.length ||
-    target.poolTokenAddresses.some((address, index) => address !== policy.poolTokens[index]!.address) ||
     target.tokenIn.address !== policy.poolTokens[policy.inputIndex].address ||
     target.tokenOut.address !== policy.poolTokens[policy.outputIndex].address ||
     target.tokenIn.decimals !== policy.poolTokens[policy.inputIndex].decimals ||
@@ -369,10 +355,6 @@ export function encodeCurveStableSwapNgGetDy(input: {
       inputIndex !== outputIndex,
     "Curve StableSwap-NG quote indices or amount are invalid",
   );
-}
-
-export function decodeCurveStableSwapNgGetDy(returnData: `0x${string}`): bigint | null {
-  return decodeCurveStableSwapGetDyResult(returnData);
 }
 
 export function createCurveStableSwapNgQuoteExecutor(
@@ -438,14 +420,14 @@ export function validateCurveStableSwapNgProfileProof(
 
       try {
         const decodedCall = decodeFunctionData({
-          abi: CURVE_STABLESWAP_NG_FACTORY_ABI,
+          abi: CURVE_FAMILY_NG_FACTORY_ABI,
           data: proof.poolListCallData as `0x${string}`,
         });
         if (
           decodedCall.functionName !== "pool_list" ||
           decodedCall.args[0] !== BigInt(policy.factoryPoolIndex) ||
           canonicalEvmAddress(decodeFunctionResult({
-            abi: CURVE_STABLESWAP_NG_FACTORY_ABI,
+            abi: CURVE_FAMILY_NG_FACTORY_ABI,
             functionName: "pool_list",
             data: proof.poolListReturnData as `0x${string}`,
           } as never)) !== policy.poolAddress
@@ -455,11 +437,11 @@ export function validateCurveStableSwapNgProfileProof(
       }
       try {
         const decodedCall = decodeFunctionData({
-          abi: CURVE_STABLESWAP_NG_FACTORY_ABI,
+          abi: CURVE_FAMILY_NG_FACTORY_ABI,
           data: proof.factoryCoinsCallData as `0x${string}`,
         });
         const decodedCoins = decodeFunctionResult({
-          abi: CURVE_STABLESWAP_NG_FACTORY_ABI,
+          abi: CURVE_FAMILY_NG_FACTORY_ABI,
           functionName: "get_coins",
           data: proof.factoryCoinsReturnData as `0x${string}`,
         }) as readonly string[];

@@ -1,4 +1,3 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import type { ReserveSlice } from "@shared/types/reserves";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
@@ -9,7 +8,7 @@ import { parseReserveCompositionRow } from "../../lib/live-reserves/store-row-de
 import { fetchTextWithRetry, requireHtmlInput, verifiedFreshnessMetadata } from "./helpers";
 import { fetchJltxxPortfolio, JPMORGAN_JLTXX_SOURCE_KEY, PortfolioError } from "./jpmorgan-nav-nmfp3";
 import { reserveDegradedWarning, reserveInfoWarning } from "./warnings";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 
 export const JPMORGAN_JLTXX_PUBLISHER_URL = "https://am.jpmorgan.com/FundsMarketingHandler/slim/product.md?cusip=46655r119&country=us&role=adv&language=en";
 
@@ -107,12 +106,7 @@ async function loadCarriedPortfolio(
   }
 }
 
-export async function fetchJpmorganNavReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchJpmorganNavReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams("jpmorgan-nav", config.params);
   const input = requireHtmlInput(config.inputs.primary, "jpmorgan-nav");
   if (coin.id !== "jltxx-jpmorgan" || coin.symbol !== "JLTXX" || input.url !== JPMORGAN_JLTXX_PUBLISHER_URL) {
@@ -164,4 +158,4 @@ export async function fetchJpmorganNavReserves(
       warnings: [reserveDegradedWarning(`jltxx-${error.message}`, `JLTXX portfolio withheld (${error.message}). Daily class NAV only.`)],
     };
   }
-}
+};

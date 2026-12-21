@@ -1,3 +1,4 @@
+import { decodeUrlish } from "./html";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
 
@@ -39,7 +40,7 @@ export const FDUSD_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
     },
   },
   isReportCandidate: (href) => {
-    const decodedHref = decodeURIComponent(href);
+    const decodedHref = decodeUrlish(href);
     return !/whitepaper/i.test(decodedHref) &&
       /(?:ISAE[-_ ]?3000|Attestation[ _]+Report[ _]+on[ _]+Reserves[ _]+Account)/i.test(decodedHref);
   },
@@ -64,7 +65,7 @@ async function prepareFdusdIndexHtml(html: string): Promise<string> {
 function fdusdReportDate(href: string, text: string): string | null {
   // Keep explicit filename dates authoritative. The issuer's yearless filename
   // convention additionally requires its matching same-row month/year cell.
-  const fileName = decodeURIComponent(new URL(href).pathname.split("/").pop() ?? "");
+  const fileName = decodeUrlish(new URL(href).pathname.split("/").pop() ?? "");
   const match = fileName.match(
     /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[_\s]+((?:19|20)\d{2})\b/i,
   );

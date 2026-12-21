@@ -31,13 +31,13 @@ import { rethrowIfAborted } from "../../lib/abort";
 import { decodeStrictBoolWord } from "../../lib/evm-abi-codec";
 import { encodeAbiParameters, encodeFunctionResult, keccak256, parseAbi } from "viem/utils";
 import type { AdapterContext } from "./types";
-import { createAdapterIoLimiter, runAdapterIo } from "./concurrency";
-import { normalizeEvmAddress } from "./evm";
-import { runtimeCodeHash } from "./onchain-identity";
+import { createAdapterIoLimiter, runAdapterIo } from "../../lib/reserve-observation/concurrency";
+import { normalizeEvmAddress } from "../../lib/reserve-observation/evm";
+import { runtimeCodeHash } from "../../lib/reserve-observation/onchain-identity";
 import {
   abiObservation, codeIdentityChecks, customObservation, executeEvmObservationPlan,
   type AnyEvmObservationField, type EvmCodeIdentity,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 
 type Erc4626Params = LiveReserveAdapterParamsByKey["erc4626-single-asset"];
 type Hex = `0x${string}`;

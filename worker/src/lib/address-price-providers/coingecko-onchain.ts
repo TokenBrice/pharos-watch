@@ -13,6 +13,7 @@ import {
   groupTargetsByProviderChain,
   incrementReason,
   isRecord,
+  normalizeAddressForKey,
   parseNonNegativeNumber,
   parsePositiveNumber,
 } from "./shared";
@@ -89,55 +90,73 @@ export async function runCoingeckoOnchainAddressProvider(
     if (data) {
       const matchedCountBefore = quotes.length;
       const byAddress = new Map<string, Record<string, unknown>>();
+      let invalidEntries = 0;
+      let validEntries = 0;
       for (const entry of data) {
-        if (!isRecord(entry) || !isRecord(entry.attributes)) continue;
-        const address = entry.attributes.address;
-        if (typeof address !== "string") continue;
-        byAddress.set(address.toLowerCase(), entry.attributes);
-      }
-      for (const target of batch) {
-        const attrs = byAddress.get(target.address.toLowerCase());
-        if (!attrs) {
-          incrementReason(rejectedTargets, "missing-quote");
+        if (!isRecord(entry) || !isRecord(entry.attributes) || typeof entry.attributes.address !== "string") {
+          invalidEntries += 1;
           continue;
         }
-        const priceUsd = parsePositiveNumber(attrs.price_usd);
-        if (!priceUsd) {
-          incrementReason(rejectedTargets, "missing-quote");
+        const normalizedAddress = normalizeAddressForKey(entry.attributes.address);
+        if (!normalizedAddress) {
+          invalidEntries += 1;
           continue;
         }
-        const liquidityUsd = parseNonNegativeNumber(attrs.total_reserve_in_usd);
-        const reviewedOverride = getReviewedAddressPriceTargetOverride({
-          stablecoinId: target.stablecoinId,
-          chain: target.chain,
-          address: target.address,
-        });
-        if (liquidityUsd == null && reviewedOverride?.allowMissingLiquidity !== true) {
-          incrementReason(rejectedTargets, "missing-liquidity");
-          continue;
-        }
-        if (liquidityUsd != null && liquidityUsd < ADDRESS_PROVIDER_MIN_LIQUIDITY_USD) {
-          incrementReason(rejectedTargets, "price-rejected");
-          continue;
-        }
-        const volume = isRecord(attrs.volume_usd) ? parseNonNegativeNumber(attrs.volume_usd.h24) : null;
-        quotes.push({
-          stablecoinId: target.stablecoinId,
-          source: "coingecko-onchain-address",
-          chain: target.chain,
-          address: target.address,
-          priceUsd,
-          observedAt: nowSec,
-          observedAtMode: "local_fetch",
-          ...(liquidityUsd != null ? { liquidityUsd } : {}),
-          volume24hUsd: volume ?? undefined,
-          metadata: { providerChainId },
-        });
+        validEntries += 1;
+        byAddress.set(normalizedAddress, entry.attributes);
       }
       diagnostic.responseRowCount = data.length;
-      diagnostic.matchedCount = quotes.length - matchedCountBefore;
-      diagnostic.success = true;
-      successfulRequests += 1;
+      if (data.length > 0 && validEntries === 0) {
+        diagnostic = applyInvalidShapeDiagnostic(diagnostic, "Expected CoinGecko onchain tokens/multi payload");
+        diagnostic.rejectionReasonCounts = { "invalid-shape": invalidEntries };
+      } else {
+        for (const target of batch) {
+          const attrs = byAddress.get(normalizeAddressForKey(target.address));
+          if (!attrs) {
+            incrementReason(rejectedTargets, "missing-quote");
+            continue;
+          }
+          const priceUsd = parsePositiveNumber(attrs.price_usd);
+          if (!priceUsd) {
+            incrementReason(rejectedTargets, "missing-quote");
+            continue;
+          }
+          const liquidityUsd = parseNonNegativeNumber(attrs.total_reserve_in_usd);
+          const reviewedOverride = getReviewedAddressPriceTargetOverride({
+            stablecoinId: target.stablecoinId,
+            chain: target.chain,
+            address: target.address,
+          });
+          if (liquidityUsd == null && reviewedOverride?.allowMissingLiquidity !== true) {
+            incrementReason(rejectedTargets, "missing-liquidity");
+            continue;
+          }
+          if (liquidityUsd != null && liquidityUsd < ADDRESS_PROVIDER_MIN_LIQUIDITY_USD) {
+            incrementReason(rejectedTargets, "price-rejected");
+            continue;
+          }
+          const volume = isRecord(attrs.volume_usd) ? parseNonNegativeNumber(attrs.volume_usd.h24) : null;
+          quotes.push({
+            stablecoinId: target.stablecoinId,
+            source: "coingecko-onchain-address",
+            chain: target.chain,
+            address: target.address,
+            priceUsd,
+            observedAt: nowSec,
+            observedAtMode: "local_fetch",
+            ...(liquidityUsd != null ? { liquidityUsd } : {}),
+            volume24hUsd: volume ?? undefined,
+            metadata: { providerChainId },
+          });
+        }
+        if (invalidEntries > 0) {
+          const counts = diagnostic.rejectionReasonCounts ??= {};
+          counts["invalid-shape"] = (counts["invalid-shape"] ?? 0) + invalidEntries;
+        }
+        diagnostic.matchedCount = quotes.length - matchedCountBefore;
+        diagnostic.success = true;
+        successfulRequests += 1;
+      }
     } else if (json != null) {
       diagnostic = applyInvalidShapeDiagnostic(diagnostic, "Expected CoinGecko onchain tokens/multi payload");
     }

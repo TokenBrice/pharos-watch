@@ -1,12 +1,10 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { fetchIndependentAssuranceReserves } from "./independent-assurance";
 import { readHtmlAttribute } from "./helpers";
 import { PAXOS_REVIEWED_REPORT_ARCHIVE } from "./paxos-reviewed-report-archive";
 import { fetchBinaryResponseWithRetry, fetchTextResponseWithRetry } from "./request";
-import type { AdapterContext } from "./types";
+import type { AdapterContext, AdapterFn } from "./types";
 import type { AssuranceProfileBase, IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
 
 type PaxosProduct = LiveReserveAdapterParamsByKey["paxos-independent-assurance"]["product"];
@@ -596,12 +594,7 @@ export async function verifyPaxosDiscovery(
 }
 
 
-export async function fetchPaxosIndependentAssuranceReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-) {
+export const fetchPaxosIndependentAssuranceReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const { product } = parseLiveReserveAdapterParams("paxos-independent-assurance", config.params);
   const entry = PAXOS_PRODUCTS[product];
   if (!entry) throw new Error(`paxos-independent-assurance: no reviewed discovery/profile for ${product}`);
@@ -623,4 +616,4 @@ export async function fetchPaxosIndependentAssuranceReserves(
     indexHost: new URL(manifest.officialIndexUrl).hostname,
     reportHosts: [new URL(entry.binding.siteOrigin).hostname],
   }, ctx);
-}
+};

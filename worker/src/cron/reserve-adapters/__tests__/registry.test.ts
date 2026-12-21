@@ -36,7 +36,7 @@ import {
   MENTO_RESERVE_COMPOSITION_PAYLOAD,
   USDTB_BACKING_AND_SUPPLY_PAYLOAD,
 } from "./reserve-adapter-payloads.test-support";
-import { createAdapterIoLimiter, runAdapterIo } from "../concurrency";
+import { createAdapterIoLimiter, runAdapterIo } from "../../../lib/reserve-observation/concurrency";
 import { getJsonPath } from "../json-path";
 import { buildChainRpcs, DWELLIR_ONLY_REGISTRY_CHAINS } from "../../../lib/chain-registry";
 import { aggregateMultichainErc20Supply, aggregateScopedLiabilitySupply, chainHasRpc, evaluateLiabilityCoverage } from "../multichain-supply";

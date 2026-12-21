@@ -9,10 +9,14 @@ import type { DexPriceObs } from "./types";
 
 // `data` stays opaque because extractEntities is each source's own decoder;
 // `errors[].message` is the only envelope field this reader dereferences.
-const SubgraphPageSchema = z.object({
+export const SubgraphPageSchema = z.object({
   data: z.unknown().optional(),
   errors: z.array(z.object({ message: z.string().nullable().optional() })).nullable().optional(),
 });
+
+export function subgraphGatewayUrl(graphApiKey: string, subgraphId: string): string {
+  return `https://gateway.thegraph.com/api/${graphApiKey}/subgraphs/id/${subgraphId}`;
+}
 
 export type SubgraphPriceObservation = { stablecoinId: string; obs: DexPriceObs };
 

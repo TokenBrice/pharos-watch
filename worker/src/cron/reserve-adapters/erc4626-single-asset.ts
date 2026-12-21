@@ -1,7 +1,6 @@
 import { toFunctionSelector } from "viem/utils";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import {
   parseLiveReserveAdapterParams,
   type LiveReserveAdapterParamsByKey,
@@ -14,10 +13,10 @@ import {
   encodeBalanceOfCallData,
   encodeUint256,
 } from "../../lib/evm-selectors";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import { decodeNonZeroAddressWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word, strictUint256Decoder } from "../../lib/evm-abi-codec";
 import { MULTICALL3_ADDRESS } from "../../lib/evm-rpc";
-import { resolveCoinContractAddress } from "./evm";
+import { resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import {
   fetchOnchainMulticall3,
   notApplicableFreshnessMetadata,
@@ -42,7 +41,7 @@ import {
   YIELD_SHARING_SELECTOR,
   decodeInt256Word,
 } from "./infinifi";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { hasDegradingWarnings } from "./validate";
 import { reserveInfoWarning } from "./warnings";
 import {
@@ -98,12 +97,7 @@ function isTrackedParUsdContract(chain: string, address: string): boolean {
   return false;
 }
 
-export async function fetchErc4626SingleAssetReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  _ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, signal, _ctx) => {
   const primaryInput = requireOnchainInput(config.inputs.primary, "erc4626-single-asset");
   const params = parseLiveReserveAdapterParams("erc4626-single-asset", config.params);
   const sliceConfig = params.slice;
@@ -648,4 +642,4 @@ export async function fetchErc4626SingleAssetReserves(
       },
     },
   };
-}
+};

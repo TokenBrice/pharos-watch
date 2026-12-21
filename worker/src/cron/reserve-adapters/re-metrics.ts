@@ -1,7 +1,6 @@
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import type { AdapterFn, AdapterResult } from "./types";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
   decimalNumberFromBigInt,
@@ -372,12 +371,7 @@ export function adaptReMetrics(html: string): AdapterResult {
   };
 }
 
-export async function fetchReMetricsReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const html = await fetchPrimaryHtmlInput(config, "re-metrics", signal, ctx);
   return adaptReMetrics(html);
-}
+};

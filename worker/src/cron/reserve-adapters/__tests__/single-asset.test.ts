@@ -1031,7 +1031,7 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
 
   it("replays unavailable aggregates at the same block and rejects oversized words", async () => {
     const spec = wrapperNetwork({ ethereum: { supply: 10n, balance: 10n } });
-    const { network } = await runWrapper("wm-m0", baseConfig(), { ...spec, multicall: false });
+    const { network } = await runWrapper("wm-m0", baseConfig(), { ...spec, multicall: false, rpc: { ...spec.rpc, "ethereum:0xca11bde05977b3631167028862be2a173976ca11:0x82ad56cb": null } });
     expect(new Set(network.rpcCalls.map(c => c.block)).size).toBe(1);
     expect(network.rpcCalls[0].block).not.toBe("latest");
     spec.rpc![`ethereum:${WRAPPER}:0x18160ddd`] = `${word(10)}${word(0).slice(2)}`;

@@ -1,3 +1,4 @@
+import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { readRecord as asRecord } from "@shared/lib/type-guards";
 import { getActiveAssetServiceBreadthThreshold } from "@shared/lib/status-thresholds";
@@ -176,13 +177,15 @@ function runTimeMetadata(row: StablecoinsRunRow, observedAt: number): Record<str
     producer: "sync-stablecoins",
     runStartedAt: row.started_at,
     runStatus: row.status,
-    runAgeSec: Math.max(0, observedAt - row.started_at),
+    runAgeSec: assessFreshnessTimestamp(observedAt, row.started_at).ageSeconds,
     maxAgeSec: STABLECOINS_RUN_MAX_AGE_SEC,
   };
 }
 
 function staleRunReason(row: StablecoinsRunRow, observedAt: number): string | null {
-  return observedAt - row.started_at > STABLECOINS_RUN_MAX_AGE_SEC ? "sync-stablecoins-run-stale" : null;
+  const clock = assessFreshnessTimestamp(observedAt, row.started_at);
+  if (clock.reason != null) return `sync-stablecoins-run-${clock.reason}`;
+  return clock.ageSeconds > STABLECOINS_RUN_MAX_AGE_SEC ? "sync-stablecoins-run-stale" : null;
 }
 
 /**

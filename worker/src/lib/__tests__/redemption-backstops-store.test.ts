@@ -838,3 +838,33 @@ describe("resolveSnapshotMethodologyVersion", () => {
     expect(result.versionLabel).toBe(toMethodologyVersionLabel(expectedVersion));
   });
 });
+
+describe("redemption backstop P3 guards", () => {
+  it("drops malformed typed fields from run metadata while preserving unknown extensions", () => {
+    const normalized = normalizeRedemptionBackstopRunMetadata(JSON.stringify({
+      registryHash: 42,
+      resolved: "many",
+      familyCounts: "bad",
+      routeStatusProducerFetches: "false",
+      unresolved: 3,
+      customExtension: "keep",
+    }));
+    expect(normalized).toEqual({ unresolved: 3, customExtension: "keep" });
+  });
+
+  it("rejects mismatched expectedCount before overwriting accepted daily history", async () => {
+    const { db, sqlite } = openSqliteFixture();
+    await upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord({ stablecoinId: "eurc-circle", score: 85 })], {
+      runId: "run-complete",
+      expectedCount: 1,
+    });
+    await expect(
+      upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord({ stablecoinId: "eurc-circle", score: 44 })], {
+        runId: "run-short",
+        expectedCount: 2,
+      }),
+    ).rejects.toThrow("snapshot count mismatch");
+    const history = sqlite.prepare("SELECT score FROM redemption_backstop_history WHERE stablecoin_id = 'eurc-circle'").get();
+    expect(history).toEqual({ score: 85 });
+  });
+});

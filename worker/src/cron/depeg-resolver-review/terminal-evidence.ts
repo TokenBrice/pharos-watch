@@ -151,32 +151,20 @@ function nullableNonnegativeInteger(value: unknown): number | null {
   return Math.floor(parsed);
 }
 
-function terminalEvidencePrecisionValue(value: unknown): TerminalEvidence["terminalEvidencePrecision"] {
-  return value === "day" || value === "month" || value === "unknown" ? value : null;
-}
-
-function terminalEvidenceIntervalValue(value: unknown): TerminalEvidence["terminalEvidenceInterval"] {
-  if (value == null) return null;
-  const interval = isRecord(value) ? value : null;
-  const start = nullableNonnegativeInteger(interval?.start);
-  const end = nullableNonnegativeInteger(interval?.end);
-  if (start == null || end == null || end < start) return null;
-  return { start, end };
-}
-
 function terminalEvidenceValue(value: unknown): TerminalEvidence | null {
-  const record = isRecord(value) ? value : null;
-  if (!record) return null;
-  const terminalEvidenceAt = nullableNonnegativeInteger(record.terminalEvidenceAt);
-  const terminalEvidenceInterval = terminalEvidenceIntervalValue(record.terminalEvidenceInterval);
-  const terminalEvidencePrecision = terminalEvidencePrecisionValue(record.terminalEvidencePrecision);
-  const terminalEvidenceSourceDate = stringValue(record.terminalEvidenceSourceDate);
-  return {
-    terminalEvidenceAt,
-    terminalEvidenceInterval,
-    terminalEvidencePrecision,
-    terminalEvidenceSourceDate,
-  };
+  if (!isRecord(value)) return null;
+  const at = numberValue(value.terminalEvidenceAt);
+  if (at == null || !Number.isSafeInteger(at) || at < 0) return null;
+  if (value.terminalEvidencePrecision === "unknown") {
+    if (value.terminalEvidenceInterval !== null || value.terminalEvidenceSourceDate !== null) return null;
+    return { terminalEvidenceAt: at, terminalEvidenceInterval: null, terminalEvidencePrecision: "unknown", terminalEvidenceSourceDate: null };
+  }
+  const dated = dateIntervalFromSourceDate(stringValue(value.terminalEvidenceSourceDate));
+  const interval = value.terminalEvidenceInterval;
+  return dated?.terminalEvidenceInterval && dated.terminalEvidenceAt === at
+    && dated.terminalEvidencePrecision === value.terminalEvidencePrecision
+    && isRecord(interval) && interval.start === dated.terminalEvidenceInterval.start
+    && interval.end === dated.terminalEvidenceInterval.end ? dated : null;
 }
 
 function tapeTerminalEvidenceCachePayload(value: unknown): TapeTerminalEvidenceCachePayload | null {
@@ -186,11 +174,13 @@ function tapeTerminalEvidenceCachePayload(value: unknown): TapeTerminalEvidenceC
   if (!payload || payload.version !== 1 || rowCount == null) return null;
   const checkedStablecoinIds = arrayValue(payload.checkedStablecoinIds)
     .filter((id): id is string => typeof id === "string" && id.length > 0);
-  const evidenceRecord = isRecord(payload.evidenceByStablecoinId) ? payload.evidenceByStablecoinId : {};
+  const evidenceRecord = payload.evidenceByStablecoinId;
+  if (!isRecord(evidenceRecord)) return null;
   const evidenceByStablecoinId: Record<string, TerminalEvidence> = {};
   for (const [stablecoinId, evidence] of Object.entries(evidenceRecord)) {
     const parsed = terminalEvidenceValue(evidence);
-    if (parsed) evidenceByStablecoinId[stablecoinId] = parsed;
+    if (!parsed) return null;
+    evidenceByStablecoinId[stablecoinId] = parsed;
   }
   return {
     version: 1,

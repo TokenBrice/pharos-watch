@@ -35,7 +35,7 @@ import {
 } from "./pool-helpers";
 import { resolvePermanentLiquidity } from "./permanent-liquidity";
 import { resolveCurveBasePoolOverlap } from "./process-pool-protocol-enrichment";
-import { isPlausibleDexObservationPrice } from "./price-sanity";
+import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import {
   buildDexPriceObservationIdentity,
@@ -45,8 +45,8 @@ import {
   createKnownPoolIdentityIndex,
   registerKnownPoolIdentity,
   type KnownPoolIdentityIndex,
-} from "./pool-identity";
-import { resolveTrackedStablecoinId } from "./token-resolution";
+} from "../../lib/dex-liquidity-pool-identity/pool-identity";
+import { resolveTrackedStablecoinId } from "../../lib/dex-liquidity-token-resolution";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { resolveLlamaPoolStablecoinMatches } from "./pool-match-resolution";
 import { logWorkerEvent } from "../../lib/structured-log";
@@ -61,7 +61,7 @@ import {
 import { recordPoolRejection } from "./process-pools";
 import { requirePoolIdentity } from "./process-pool-admission-identity";
 import { ExpectedPoolInputError, POOL_REJECTION_POOL_ID_LIMIT, type PoolProcessingRejection } from "./process-pool-types";
-import { attachReviewedQuoterV2SourcePoolIdentities } from "./pool-identity";
+import { attachReviewedQuoterV2SourcePoolIdentities } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 
 import { curveApiCoinBalance, curveApiTotalBalance } from "./curve-api-balances";
 import { parseStrictFiniteDecimal } from "./direct-api-json";
@@ -729,11 +729,6 @@ export async function buildCurveLookups(
           .sort()
           .join("-");
         const tokenPrices: Record<string, number> = {};
-        for (const c of pool.coins) {
-          if (!lite && Number.isFinite(c.usdPrice) && c.usdPrice > 0) {
-            tokenPrices[normalizeDexSymbol(c.symbol)] = c.usdPrice;
-          }
-        }
         // Exact physical coin identity is retained for reviewed direct-quote
         // adapters, including the base LP leg of a metapool. Reserve
         // simulation remains limited to complete non-meta, non-LP rows.
@@ -878,6 +873,7 @@ export async function buildCurveLookups(
             );
             if (resolved.status !== "matched" || !resolved.stablecoinId) continue;
             if (!isPlausibleDexObservationPrice(resolved.stablecoinId, coin.usdPrice, references)) continue;
+            tokenPrices[resolved.stablecoinId] = coin.usdPrice;
             observations.push([resolved.stablecoinId, {
               price: coin.usdPrice,
               observedAt: null,

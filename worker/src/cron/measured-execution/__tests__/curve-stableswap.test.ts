@@ -21,7 +21,6 @@ import {
   CURVE_STABLESWAP_ADAPTER_PROFILE_ID,
   createCurveStableSwapDeploymentVerifier,
   createCurveStableSwapQuoteExecutor,
-  decodeCurveStableSwapGetDy,
   encodeCurveStableSwapGetDy,
   evaluateCurveStableSwapEligibility,
   resolveCurveStableSwapTokenIndices,
@@ -30,7 +29,7 @@ import {
 } from "../curve-stableswap";
 import { buildDexMeasuredExecutionProfile } from "../profiles";
 import { buildChainRpcs } from "../../../lib/chain-registry";
-import { executeCurveGetDyMulticall } from "../curve-stableswap-execution-pipeline";
+import { decodeCurveStableSwapGetDyResult, executeCurveGetDyMulticall } from "../curve-stableswap-execution-pipeline";
 import type { EvmMulticall3Call } from "../../../lib/evm-rpc";
 import { makeMeasuredTarget } from "@shared/test-utils/measured-execution.test-support";
 import { poolCoinProof, tokenDecimalsProof } from "./measured-execution.test-support";
@@ -371,7 +370,7 @@ describe("Curve legacy StableSwap 3pool quoting", () => {
       functionName: "get_dy",
       args: [2n, 1n, 25_018_718_905_149n],
     });
-    expect(decodeCurveStableSwapGetDy(
+    expect(decodeCurveStableSwapGetDyResult(
       encodeFunctionResult({
         abi: POOL_ABI,
         functionName: "get_dy",

@@ -11,7 +11,7 @@ import { buildPriceValidationContext, getFreshReferencePriceForContext } from ".
 import { protocolParProvider } from "./protocol-par";
 import { classifyPrimaryDepegTrust } from "../depeg-trust-policy";
 import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
-import { resolveTrustedOverrideParent, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
+import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 
 const BROKER = "0x777a8255ca72412f0d706dc03c9d1987306b4cad";
 const MANAGER = "0x22d9db95e6ae61c104a7b6f6c78d7993b94ec901";
@@ -123,13 +123,17 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
         if (flow > BigInt(config[4]) || flow < -BigInt(config[4]) || flow < -(1n << 47n) || flow > (1n << 47n) - 1n) return reject("trading-limits");
       }
     }
-    const observedAt = Math.min(head.timestamp, oracleTime, parent.trustedParent.observedAt);
+    const { observedAt, observedAtMode } = selectOldestObservedClock([
+      { observedAt: head.timestamp, observedAtMode: "upstream" },
+      { observedAt: oracleTime, observedAtMode: "upstream" },
+      parent.trustedParent,
+    ]);
     const age = Math.floor(Date.now() / 1000) - observedAt;
     if (age < 0 || age >= maxObservationAgeSec) return reject("dependency-age");
     const exitPriceUsd = Number(small) / Number(UNIT) * parent.trustedParent.price;
     if (!Number.isFinite(exitPriceUsd) || exitPriceUsd <= 0) return reject("price-invalid");
     return {
-      price: exitPriceUsd, source: "mento-broker", confidence: "fallback", observedAt, observedAtMode: "upstream",
+      price: exitPriceUsd, source: "mento-broker", confidence: "fallback", observedAt, observedAtMode,
       metadata: {
         inheritedFrom: parent.parentId,
         parentSource: parent.trustedParent.source,

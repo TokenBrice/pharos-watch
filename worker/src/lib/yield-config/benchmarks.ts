@@ -62,6 +62,19 @@ export function withYieldBenchmarkStaticMeta(
   };
 }
 
+export const NO_MARKET_EVIDENCE = {
+  lastMarketRate: null,
+  lastMarketRecordDate: null,
+  lastMarketFetchedAt: null,
+  lastMarketSource: null,
+} as const;
+
+export const NO_REJECTED_MARKET_EVIDENCE = {
+  lastRejectedMarketRate: null,
+  lastRejectedMarketRecordDate: null,
+  lastRejectedMarketFetchedAt: null,
+} as const;
+
 export function buildHardcodedUsdBenchmark(fallbackMode: string): ParsedYieldBenchmarkMeta {
   return {
     ...withYieldBenchmarkStaticMeta("USD", {
@@ -73,13 +86,8 @@ export function buildHardcodedUsdBenchmark(fallbackMode: string): ParsedYieldBen
       isFallback: true,
       fallbackMode,
     }),
-    lastMarketRate: null,
-    lastMarketRecordDate: null,
-    lastMarketFetchedAt: null,
-    lastMarketSource: null,
-    lastRejectedMarketRate: null,
-    lastRejectedMarketRecordDate: null,
-    lastRejectedMarketFetchedAt: null,
+    ...NO_MARKET_EVIDENCE,
+    ...NO_REJECTED_MARKET_EVIDENCE,
   };
 }
 

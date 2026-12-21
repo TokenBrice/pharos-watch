@@ -215,11 +215,6 @@ describe("loadStatusForCoin", () => {
         first: pointer,
       },
       {
-        match: "pharos:stress-signals:latest-one",
-        matchBinds: ["usdc-circle", publishedAt],
-        rows: [{ band: "CALM", score: 5, signals_json: "{}", computed_at: publishedAt - 60 }],
-      },
-      {
         match: "pharos:stress-signals:published-exact-one",
         matchBinds: ["usdc-circle", publishedAt],
         rows: [{ band: "WARNING", score: 72, signals_json: "{}", computed_at: publishedAt }],

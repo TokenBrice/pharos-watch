@@ -1,3 +1,4 @@
+import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { z } from "zod";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
@@ -334,7 +335,7 @@ export async function runCronSentinelSources(
       result = { status: "error", error: stripSensitive(toErrorMessage(error)) };
       keepPrevious = isRetriableSourceError(error) && row != null && previous != null
         && previous.status !== "error"
-        && Number.isFinite(row.updatedAt) && nowSec - row.updatedAt <= sourceStateMaxAgeSec(source);
+        && (assessFreshnessTimestamp(nowSec, row.updatedAt).ageSeconds ?? Infinity) <= sourceStateMaxAgeSec(source);
     }
     attempt.status = result.aborted ? "incomplete" : result.status ?? "ok";
     if (keepPrevious && previous && row) {
@@ -388,7 +389,7 @@ export async function runCronSentinelSources(
     const metadata = parseMetadata(result.metadata);
     const disabled = source === "repair-debt" && metadata != null && typeof metadata === "object"
       && "enabled" in metadata && metadata.enabled === false;
-    const fresh = Number.isFinite(row.updatedAt) && nowSec - row.updatedAt <= maxAgeSec;
+    const fresh = (assessFreshnessTimestamp(nowSec, row.updatedAt).ageSeconds ?? Infinity) <= maxAgeSec;
     results.push({
       source, result, observedAt: row.updatedAt, maxAgeSec,
       state: !fresh ? "expired" : disabled ? "disabled" : "current",

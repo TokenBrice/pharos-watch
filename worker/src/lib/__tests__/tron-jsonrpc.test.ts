@@ -15,7 +15,7 @@ import {
   fetchEvmRpcBatch, fetchEvmRpcBatchDetailed, fetchEvmStorageAtBlock, fetchJsonRpcHexAtUrl,
 } from "../evm-rpc";
 import { transferMaterialityObserverResolvesRpc } from "../safety-score-v9/transfer-materiality-observer";
-import { pinnedBlockPlan } from "../../cron/reserve-adapters/evm-observation-plan";
+import { pinnedBlockPlan } from "../reserve-observation/evm-observation-plan";
 import { fetchTronErc20TotalSupply } from "../../cron/reserve-adapters/onchain";
 import { aggregateScopedLiabilitySupply, evaluateLiabilityCoverage } from "../../cron/reserve-adapters/multichain-supply";
 import { runPinnedBlockCapture } from "../../cron/dex-liquidity/evm-capture-helpers";

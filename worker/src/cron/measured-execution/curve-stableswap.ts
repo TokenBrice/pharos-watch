@@ -1,12 +1,10 @@
 import {
   decodeFunctionData,
   decodeFunctionResult,
-  parseAbi,
 } from "viem/utils";
 
 import {
   DEX_MEASURED_ADAPTER_PROFILE_IDS,
-  DEX_MEASURED_FRESHNESS_MAX_SEC,
   type DexMeasuredExecutionProfile,
   type DexMeasuredExecutionRegistryBindingProof,
   type DexMeasuredExecutionTarget,
@@ -23,22 +21,19 @@ import type { DexMeasuredExecutionRpcBudget } from "./profiles";
 import type { CurveGetDyQuoteFailure } from "./curve-get-dy-quote-engine";
 import { canonicalEvmAddress, canonicalEvmHash } from "./evm-codecs";
 import {
+  CURVE_FAMILY_LEGACY_REGISTRY_ABI,
+  checkCurvePinnedBlockFreshness,
   createCurveFamilyDeploymentVerifier,
   createCurveStableSwapExecutionPipeline,
-  decodeCurveStableSwapGetDyResult,
   encodeCurveStableSwapGetDyCall,
   executeCurveGetDyMulticall,
   findCurveStableSwapCommonEligibilityFailure,
   findCurveStableSwapTokenBindingFailure,
+  matchCurveStableSwapTargetPolicy,
   validateCurveStableSwapExecutionProfile,
   type CurveFamilyVerificationDependencies,
   type CurveGetDyQuoteDependencies,
 } from "./curve-stableswap-execution-pipeline";
-
-const CURVE_MAIN_REGISTRY_ABI = parseAbi([
-  "function get_lp_token(address pool) view returns (address)",
-  "function get_coins(address pool) view returns (address[8])",
-]);
 
 export const CURVE_STABLESWAP_ADAPTER_PROFILE_ID =
   DEX_MEASURED_ADAPTER_PROFILE_IDS.curveStableSwap;
@@ -185,10 +180,8 @@ export function createCurveStableSwapDeploymentVerifier(
       if (header == null || header.number !== input.blockNumber || canonicalEvmHash(header.hash) == null) {
         return { ok: false, reason: "block-timestamp-unavailable" };
       }
-      if (header.timestamp > input.nowSec + 60) return { ok: false, reason: "future-pinned-block" };
-      if (input.nowSec - header.timestamp > DEX_MEASURED_FRESHNESS_MAX_SEC) {
-        return { ok: false, reason: "stale-pinned-block" };
-      }
+      const freshnessFailure = checkCurvePinnedBlockFreshness(header.timestamp, input.nowSec);
+      if (freshnessFailure) return { ok: false, reason: freshnessFailure };
       return { number: header.number, timestamp: header.timestamp, hash: header.hash };
     },
     codeBindings: [
@@ -279,21 +272,12 @@ export type CurveStableSwapQuoteFailure =
 export function resolveCurveStableSwapTokenIndices(
   target: DexMeasuredExecutionTarget | DexMeasuredExecutionProfile,
 ): { ok: true; inputIndex: number; outputIndex: number } | { ok: false; reason: CurveStableSwapQuoteFailure } {
-  const endpointAddress =
-    "executionEndpoint" in target
-      ? target.executionEndpoint.address
-      : target.poolId.slice(target.poolId.lastIndexOf(":") + 1);
-  const policy = getCurveStableSwapPolicy(target.chain, endpointAddress);
-  if (
-    target.adapterProfileId !== CURVE_STABLESWAP_ADAPTER_PROFILE_ID ||
-    target.protocol.trim().toLowerCase() !== "curve" ||
-    !policy ||
-    target.poolTokenAddresses == null ||
-    target.poolTokenAddresses.length !== policy.poolTokens.length ||
-    target.poolTokenAddresses.some((address, index) => address !== policy.poolTokens[index]!.address)
-  ) {
-    return { ok: false, reason: "invalid-curve-stableswap-target" };
-  }
+  const policy = matchCurveStableSwapTargetPolicy(
+    target,
+    CURVE_STABLESWAP_ADAPTER_PROFILE_ID,
+    getCurveStableSwapPolicy,
+  );
+  if (!policy) return { ok: false, reason: "invalid-curve-stableswap-target" };
   const inputIndex = policy.poolTokens.findIndex((token) => token.address === target.tokenIn.address);
   const outputIndex = policy.poolTokens.findIndex((token) => token.address === target.tokenOut.address);
   if (inputIndex < 0 || outputIndex < 0 || inputIndex === outputIndex) {
@@ -332,10 +316,6 @@ export function encodeCurveStableSwapGetDy(input: {
       inputIndex !== outputIndex,
     "Curve StableSwap quote indices or amount are invalid",
   );
-}
-
-export function decodeCurveStableSwapGetDy(returnData: `0x${string}`): bigint | null {
-  return decodeCurveStableSwapGetDyResult(returnData);
 }
 
 export function createCurveStableSwapQuoteExecutor(dependencies: CurveGetDyQuoteDependencies) {
@@ -392,14 +372,14 @@ export function validateCurveStableSwapProfileProof(profile: DexMeasuredExecutio
 
       try {
         const decodedCall = decodeFunctionData({
-          abi: CURVE_MAIN_REGISTRY_ABI,
+          abi: CURVE_FAMILY_LEGACY_REGISTRY_ABI,
           data: proof.lpTokenCallData as `0x${string}`,
         });
         if (
           decodedCall.functionName !== "get_lp_token" ||
           canonicalEvmAddress(decodedCall.args[0]) !== policy.poolAddress ||
           canonicalEvmAddress(decodeFunctionResult({
-            abi: CURVE_MAIN_REGISTRY_ABI,
+            abi: CURVE_FAMILY_LEGACY_REGISTRY_ABI,
             functionName: "get_lp_token",
             data: proof.lpTokenReturnData as `0x${string}`,
           } as never)) !== policy.lpTokenAddress
@@ -409,11 +389,11 @@ export function validateCurveStableSwapProfileProof(profile: DexMeasuredExecutio
       }
       try {
         const decodedCall = decodeFunctionData({
-          abi: CURVE_MAIN_REGISTRY_ABI,
+          abi: CURVE_FAMILY_LEGACY_REGISTRY_ABI,
           data: proof.registryCoinsCallData as `0x${string}`,
         });
         const decodedCoins = decodeFunctionResult({
-          abi: CURVE_MAIN_REGISTRY_ABI,
+          abi: CURVE_FAMILY_LEGACY_REGISTRY_ABI,
           functionName: "get_coins",
           data: proof.registryCoinsReturnData as `0x${string}`,
         }) as readonly string[];

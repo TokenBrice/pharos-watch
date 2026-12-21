@@ -26,7 +26,6 @@ import type {
   AddressPriceQuote,
   AddressPriceTarget,
 } from "./types";
-import { ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS } from "../stablecoin-publication-coverage";
 
 export type {
   AddressPriceAssetLike,
@@ -86,14 +85,10 @@ function expiresBeforeNextGeneration(asset: AddressPriceAssetLike | undefined, n
 function shouldTargetAsset(
   asset: AddressPriceAssetLike,
   previousAssetsById: Map<string, AddressPriceAssetLike> | undefined,
-  previousMissingGenerationsById: ReadonlyMap<string, number> | undefined,
   nowSec: number,
   cohort: AddressPriceTargetCohort,
 ): {
   previousSourceDepth: number;
-  previousMissingGenerations: number;
-  alertEligibleMissingPrice: boolean;
-  recentlyMissingPrice: boolean;
   expiresBeforeNextGeneration: boolean;
   lowConfidencePrice: boolean;
   missingPrice: boolean;
@@ -104,12 +99,6 @@ function shouldTargetAsset(
   const previous = previousAssetsById?.get(asset.id);
   const previousSourceDepth = previous?.consensusSources?.length ?? asset.consensusSources?.length ?? 0;
   const missingPrice = !hasPublishableCurrentPrice(asset);
-  const previousMissingGenerations = previousMissingGenerationsById?.get(asset.id) ?? 0;
-  const projectedMissingGenerations = missingPrice ? previousMissingGenerations + 1 : previousMissingGenerations;
-  const alertEligibleMissingPrice =
-    projectedMissingGenerations >= ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS &&
-    (missingPrice || previousMissingGenerations > 0);
-  const recentlyMissingPrice = previousMissingGenerations > 0;
   const priceConfidence = readStringHint(asset, "priceConfidence") ?? readStringHint(previous, "priceConfidence");
   const priceSource = readStringHint(asset, "priceSource") ?? readStringHint(previous, "priceSource");
   const lowConfidencePrice =
@@ -127,9 +116,6 @@ function shouldTargetAsset(
     normalizePricingSourceKeys([...agreeSources, ...consensusSources]).includes(COINGECKO_ONCHAIN_PROVIDER);
   return {
     previousSourceDepth,
-    previousMissingGenerations,
-    alertEligibleMissingPrice,
-    recentlyMissingPrice,
     expiresBeforeNextGeneration: expiring,
     lowConfidencePrice,
     missingPrice,
@@ -149,7 +135,6 @@ function shouldTargetAsset(
       : !previousAssetsById ||
         previousSourceDepth < 3 ||
         missingPrice ||
-        recentlyMissingPrice ||
         lowConfidencePrice,
   };
 }
@@ -235,13 +220,7 @@ function compareAddressPriceTargets(
   const leftOwned = laneOwnedIds.has(left.stablecoinId);
   const rightOwned = laneOwnedIds.has(right.stablecoinId);
   if (leftOwned !== rightOwned) return leftOwned ? -1 : 1;
-  if (left.alertEligibleMissingPrice !== right.alertEligibleMissingPrice) {
-    return left.alertEligibleMissingPrice ? -1 : 1;
-  }
   if (left.missingPrice !== right.missingPrice) return left.missingPrice ? -1 : 1;
-  if (left.recentlyMissingPrice !== right.recentlyMissingPrice) {
-    return left.recentlyMissingPrice ? -1 : 1;
-  }
   // A fallback/low row this lane only corroborates still loses its
   // corroboration at the next publication, but it has a price to keep, so it
   // ranks after rows with none and ahead of ordinary low-depth refreshes.
@@ -254,9 +233,6 @@ function compareAddressPriceTargets(
   const leftLowDepth = left.previousSourceDepth <= 2;
   const rightLowDepth = right.previousSourceDepth <= 2;
   if (leftLowDepth !== rightLowDepth) return leftLowDepth ? -1 : 1;
-  if (left.previousMissingGenerations !== right.previousMissingGenerations) {
-    return right.previousMissingGenerations - left.previousMissingGenerations;
-  }
   if (left.circulatingUsd !== right.circulatingUsd) {
     if (left.circulatingUsd === null) return 1;
     if (right.circulatingUsd === null) return -1;
@@ -271,7 +247,6 @@ function compareAddressPriceTargets(
 export function buildAddressPriceTargets(params: {
   assets: AddressPriceAssetLike[];
   previousAssetsById?: Map<string, AddressPriceAssetLike>;
-  previousMissingGenerationsById?: ReadonlyMap<string, number>;
   nowSec?: number;
   cohort?: AddressPriceTargetCohort;
   /**
@@ -292,7 +267,6 @@ export function buildAddressPriceTargets(params: {
     const targeting = shouldTargetAsset(
       asset,
       params.previousAssetsById,
-      params.previousMissingGenerationsById,
       params.nowSec ?? Math.floor(Date.now() / 1000),
       params.cohort ?? "corroboration",
     );
@@ -338,9 +312,9 @@ export function buildAddressPriceTargets(params: {
         decimals: deployment.decimals,
         origin: deployment.origin,
         previousSourceDepth: targeting.previousSourceDepth,
-        previousMissingGenerations: targeting.previousMissingGenerations,
-        alertEligibleMissingPrice: targeting.alertEligibleMissingPrice,
-        recentlyMissingPrice: targeting.recentlyMissingPrice,
+        previousMissingGenerations: 0,
+        alertEligibleMissingPrice: false,
+        recentlyMissingPrice: false,
         missingPrice: targeting.missingPrice,
         expiresBeforeNextGeneration: targeting.expiresBeforeNextGeneration,
         circulatingUsd: getCirculatingRawOrNull(asset),

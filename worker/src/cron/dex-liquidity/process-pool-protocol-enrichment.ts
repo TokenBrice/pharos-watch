@@ -14,7 +14,7 @@ import {
   isCurveFingerprintCensusIncomplete,
   resolveActiveCurveCryptoSwapCandidateByTvl,
 } from "./process-pool-execution-capability";
-import { getReviewedQuoterV2SourcePoolPolicy } from "./pool-identity";
+import { getReviewedQuoterV2SourcePoolPolicy } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import type { CurvePool, CurvePoolEntry } from "./types";
 import type {
   PoolProcessingContext,

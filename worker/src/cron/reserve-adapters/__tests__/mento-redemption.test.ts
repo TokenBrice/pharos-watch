@@ -14,17 +14,17 @@ import {
 import { fetchMentoRedemptionMetadata as fetchRedemptionForAsset, MentoFxMarketClosedError } from "../mento-redemption";
 import { fetchErc20TotalSupply, fetchOnchainMulticall3, fetchOnchainRateBps, fetchOnchainRawCall, fetchOnchainUint256 } from "../helpers";
 import type { AdapterContext } from "../types";
-import { pinnedBlockPlan, readObservationBlockHeader } from "../evm-observation-plan";
+import { pinnedBlockPlan, readObservationBlockHeader } from "../../../lib/reserve-observation/evm-observation-plan";
 import { mentoFpmmIds } from "../../../lib/redemption-backstop-capacity/mento-phase";
 import type * as HelpersModule from "../helpers";
-import type * as ObservationPlanModule from "../evm-observation-plan";
+import type * as ObservationPlanModule from "../../../lib/reserve-observation/evm-observation-plan";
 
 import { brokerFixtureResponse, brokerGuardFixture, BROKER_FEED, BROKER_PRICING_MODULE } from "./reserve-adapter.test-support";
 vi.mock("../helpers", async (original) => ({
   ...await original<typeof HelpersModule>(), fetchOnchainMulticall3: vi.fn(), fetchOnchainUint256: vi.fn(), fetchOnchainRawCall: vi.fn(),
   fetchOnchainRateBps: vi.fn(), fetchErc20TotalSupply: vi.fn(),
 }));
-vi.mock("../evm-observation-plan", async (original) => ({
+vi.mock("../../../lib/reserve-observation/evm-observation-plan", async (original) => ({
   ...await original<typeof ObservationPlanModule>(),
   pinnedBlockPlan: vi.fn(),
   readObservationBlockHeader: vi.fn(),

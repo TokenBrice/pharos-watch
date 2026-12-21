@@ -432,7 +432,7 @@ describe("fetchKrwqCustodianReserves", () => {
 
   it("fails closed when an immutable getter is unreadable", async () => {
     const network = krwqNetwork();
-    const { ["KRWT_TOKEN()"]: _missing, ...rpc } = network.rpc;
+    const rpc = { ...network.rpc, "KRWT_TOKEN()": null };
     const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), { network: { ...network, rpc } });
     expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
   });

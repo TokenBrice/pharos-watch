@@ -552,7 +552,7 @@ describe("handleTelegramMiniAppSession", () => {
       sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?").run(
         JSON.stringify({ updatedAt: NOW_SEC - 60, source: "compute-dews", publishStatus: "published" }), NOW_SEC - 60, DEWS_PUBLICATION_POINTER_CACHE_KEY,
       );
-      sqlite.prepare("INSERT INTO stress_signals_latest (stablecoin_id, score, band, signals_json, computed_at, updated_at) VALUES ('usdt-tether', 25, 'CALM', '{}', ?, ?), ('eurc-circle', 70, 'WARNING', '{}', ?, ?)").run(NOW_SEC - 60, NOW_SEC - 60, NOW_SEC - 120, NOW_SEC - 120);
+      sqlite.prepare("INSERT INTO stress_signals (stablecoin_id, score, band, signals_json, computed_at) VALUES ('usdt-tether', 25, 'CALM', '{}', ?), ('eurc-circle', 70, 'WARNING', '{}', ?)").run(NOW_SEC - 60, NOW_SEC - 120);
       vi.setSystemTime((NOW_SEC + 2) * 1000);
       const second = await postCoinsContext(db, initData, ["usdt-tether", "eurc-circle"]);
       expect(second.activeDepegs.events).toEqual([expect.objectContaining({ stablecoinId: "eurc-circle", direction: "below", currentDeviationBps: 139, currentDirection: "above" })]);

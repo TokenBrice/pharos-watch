@@ -233,6 +233,20 @@ describe("evm-rpc helpers", () => {
     expect(usableCcipRpcEndpoints("ink", chainRpcs, logs)).toEqual([alchemy]);
   });
 
+  it("keeps a Dwellir origin eligible when a batch body read fails locally after headers", async () => {
+    const dwellir = dwellirEndpoint("https://ink.ccip-body-timeout.example"), alchemy = registryEndpoint("https://ink.ccip-fallback.example", "alchemy");
+    const chainRpcs = chainRpcsWith("ink", [alchemy, dwellir]), calls = [{ method: "eth_getCode", params: ["0xContract", canonicalBlock()] }], logs = { kind: "logs" as const, fromBlock: 1, toBlock: 1 };
+    // Headers arrived (onResponse), then the body read hit its local deadline.
+    fetchWithRetryMock.mockImplementationOnce(async (_url: string, _init: RequestInit, _retries: number, opts: { onResponse?: (response: Response) => void }) => {
+      opts.onResponse?.(new Response(null, { status: 200 }));
+      return null;
+    });
+    fetchWithRetryMock.mockResolvedValue(rpcResponse([rpcReply(1, "0x6000")]));
+    for (let i = 0; i < 2; i++) expect(await fetchEvmRpcBatch("ink", calls, { chainRpcs, maxRetries: 0 })).toEqual(["0x6000"]);
+    expect(attemptedUrls()).toEqual([dwellir.url, alchemy.url, dwellir.url]);
+    expect(usableCcipRpcEndpoints("ink", chainRpcs, logs)).toEqual([dwellir, alchemy]);
+  });
+
   it.each(["monad", "zksync"])("admits exact recent finalized state on %s and intersects mixed batches", async chain => {
     const chainRpcs = dwellirChainRpcs(), recentStatePin = recentPin(chain), { header } = recentStatePin;
     const current = { method: "eth_getCode", params: ["0xContract", { blockHash: header.hash, requireCanonical: true }] };
@@ -763,14 +777,27 @@ describe("evm-rpc helpers", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("[evm-rpc] eth_getBlockByNumber failed across 1 RPCs"));
   });
 
-  it.each([
-    ["resolves the closest block at or before a target timestamp", 900, [[100, 1000], [90, 900]], [[95, "0x3b6"], [92, "0x398"], [91, "0x38e"]], 90],
-    ["interpolates between known anchors before the exact search", 975, [[10, 100], [100, 1000]], [[97, "0x3ca"], [98, "0x3d6"]], 97],
-  ] as const)("%s", async (_, target, anchors, probes, block) => {
-    for (const [n, t] of probes) queueRpcResponses(rpcSuccess(blockResult(n, t)));
+  it.each<[string, number, [number, number][], (n: number) => number, number[], number]>([
+    ["resolves the closest block at or before a target timestamp", 900, [[100, 1000], [90, 900]], (n) => n <= 90 ? 900 : 900 + (n - 90) * 10, [91], 90],
+    ["interpolates between known anchors before the exact search", 975, [[10, 100], [100, 1000]], (n) => n <= 10 ? 100 : n <= 97 ? 100 + (n - 10) * 10 : 1000 - (100 - n) * 9, [97, 98], 97],
+  ])("%s", async (_, target, anchors, tsAt, probes, block) => {
+    const requestedBlock = (init: RequestInit | undefined) => Number.parseInt((JSON.parse(String(init?.body)) as { params: [string, boolean] }).params[0], 16);
+    fetchWithRetryMock.mockImplementation(async (_url, init) => rpcResponse({ result: blockResult(requestedBlock(init), `0x${tsAt(requestedBlock(init)).toString(16)}`) }));
     expect(await resolveClosestBlockAtOrBeforeTimestamp("ethereum", target, {
       latestBlockNumber: 100, blockTimestampByNumber: new Map(anchors),
     }, rpcOptions())).toBe(block);
+    expect(fetchWithRetryMock.mock.calls.map(([, init]) => requestedBlock(init))).toEqual(probes);
+  });
+
+  it("does not let a cached equal-timestamp block cap the upper bound on sub-second chains", async () => {
+    // Blocks 90..95 share the target second; the answer is the last of them.
+    fetchWithRetryMock.mockImplementation(async (_url, init) => {
+      const blockNum = Number.parseInt((JSON.parse(String(init?.body)) as { params: [string, boolean] }).params[0], 16);
+      return rpcResponse({ result: blockResult(blockNum, `0x${(blockNum <= 95 ? 900 : 1000).toString(16)}`) });
+    });
+    expect(await resolveClosestBlockAtOrBeforeTimestamp("arbitrum", 900, {
+      latestBlockNumber: 100, blockTimestampByNumber: new Map([[90, 900], [100, 1000]]),
+    }, { extraRpcUrls: ["https://arb.example"], maxRetries: 0 })).toBe(95);
   });
 
   it("brackets a near-tip scoring clock without probing pruned deep history", async () => {

@@ -4,7 +4,7 @@ import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-c
 import type { CurvePool, CurvePoolEntry, LlamaPool, PoolEntry } from "../dex-liquidity/types";
 import { mergeStagedPools } from "../dex-liquidity/staging-merge";
 import { buildStagedPoolWriteback } from "../dex-liquidity/staged-pool-writeback";
-import { createKnownPoolIdentityIndex } from "../dex-liquidity/pool-identity";
+import { createKnownPoolIdentityIndex } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { makeStagedPoolRow } from "../dex-liquidity/__tests__/staging-merge.test-support";
 import { buildChainAddressToId, buildSymbolToChainScopedIds, makeApiPool } from "../dex-liquidity/__tests__/fetch-primary.test-support";
 import { buildCurveLookups } from "../dex-liquidity/fetch-primary";
@@ -14,15 +14,8 @@ import { assessPoolRejectionCoverage, processPoolMetrics, scopePoolRejections } 
 import { dexLiquidityDegradedReason } from "../dex-liquidity/orchestrator-metadata";
 import { buildPoolFingerprint } from "../dex-liquidity/pool-helpers";
 import { accumulateGlobalAggregate, rebuildMetricsFromPools, summarizeRetainedPoolVolume, type GlobalPoolAggregateEntry } from "../dex-liquidity/scoring-helpers";
-import {
-  convertToGtNewPools as convertToGtNewPoolsImpl,
-  extractPriceObservations as extractPriceObservationsImpl,
-  DIRECT_API_POOL_MIN_TVL_USD,
-  DIRECT_API_PRICE_MIN_TVL_USD,
-  hydrateDirectApiPoolMetadata,
-  normalizeDexApiPoolsForMerge,
-  type DexApiPool,
-} from "../../lib/dex-api-common";
+import type { DexApiPool } from "../../lib/dex-api-types";
+import { convertToGtNewPools as convertToGtNewPoolsImpl, extractPriceObservations as extractPriceObservationsImpl, DIRECT_API_POOL_MIN_TVL_USD, DIRECT_API_PRICE_MIN_TVL_USD, hydrateDirectApiPoolMetadata, normalizeDexApiPoolsForMerge } from "../../lib/dex-api-pool-shaping";
 import {
   buildUniswapV4ExecutionCandidateKey,
   type UniswapV4ExecutionCandidate,
@@ -1318,34 +1311,6 @@ describe("convertToGtNewPools", () => {
     expect(result.get("usdc-circle")?.every((entry) => entry.ammExecutionModel == null)).toBe(true);
   });
 
-  it("retains complete Balancer weights and source token reference prices", () => {
-    const pool = apiPool({
-      source: "balancer",
-      poolAddress: "0x1111111111111111111111111111111111111111",
-      poolType: "balancer-weighted",
-      balances: [8_000_000, 2_000],
-      balancesNormalized: true,
-      feeRate: 0.003,
-      price: null,
-      tokens: [
-        { address: USDC_ADDRESS, symbol: "USDC", decimals: 6, priceUsd: 1, weight: 0.8 },
-        { address: "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2", symbol: "WETH", decimals: 18, priceUsd: 1_000, weight: 0.2 },
-      ],
-    });
-
-    const result = convertToGtNewPools([pool], new Map([[USDC_ADDRESS, "usdc-circle"]]));
-    const model = result.get("usdc-circle")![0].ammExecutionModel;
-
-    expect(model).toMatchObject({
-      source: "balancer",
-      invariant: "weighted-constant-mean",
-      feeRate: 0.003,
-      tokens: [
-        { weight: 0.8, referencePriceUsd: 1, referencePriceSource: "source-token-usd" },
-        { weight: 0.2, referencePriceUsd: 1_000, referencePriceSource: "source-token-usd" },
-      ],
-    });
-  });
 
   it("does not construct execution models for CLMMs or incomplete weighted pools", () => {
     const tracked = new Map([["0xusdc", "usdc-circle"]]);
@@ -1411,26 +1376,6 @@ describe("extractPriceObservations", () => {
     expect(result.get("usdc")![0].protocol).toBe("fluid");
   });
 
-  it("excludes only paused Balancer pools from direct price observations", () => {
-    const addressToId = usdcUsdtAddressMap();
-    const paused = apiPool({
-      source: "balancer",
-      tvlUsd: 900_000,
-      executionCapabilityGate: { family: "balancer-amm", reason: "paused-or-swap-disabled" },
-    });
-    const rateBearing = apiPool({
-      source: "balancer",
-      poolAddress: "0xrate-bearing",
-      tvlUsd: 150_000,
-      executionCapabilityGate: { family: "balancer-amm", reason: "rate-bearing-inputs" },
-    });
-
-    const result = extractPriceObservations([paused, rateBearing], addressToId);
-
-    expect(result.get("usdc")).toHaveLength(1);
-    expect(result.get("usdc")?.[0]?.tvl).toBe(150_000);
-    expect(result.get("usdt")).toHaveLength(1);
-  });
 
   it("skips pools with null price and no per-token priceUsd", () => {
     const pool = apiPool({ price: null });

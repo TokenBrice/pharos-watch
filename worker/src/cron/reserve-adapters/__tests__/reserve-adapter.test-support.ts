@@ -181,8 +181,8 @@ export interface AdapterNetworkSpec {
   multicall?: boolean;
   /** Anchor returned by eth_blockNumber / eth_getBlockByNumber and the fallback fields of routed block headers. */
   block?: { number?: number; timestamp?: number; hash?: string };
-  /** Extra or overriding chain endpoints, chain id → RPC URL. */
-  chains?: Record<string, string>;
+  /** Explicit endpoints in preference order, keyed by chain ID. */
+  chains?: Record<string, string | readonly [string, ...string[]]>;
 }
 
 export interface AdapterNetworkRequest {
@@ -387,7 +387,8 @@ function jsonRpcResponse(id: JsonRpcRequest["id"], answer: RoutedAnswer): object
  */
 export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNetwork {
   const chainRpcs = buildChainRpcs();
-  for (const [chainId, rpcUrl] of Object.entries(spec.chains ?? {})) {
+  for (const [chainId, override] of Object.entries(spec.chains ?? {})) {
+    const urls = typeof override === "string" ? [override] : override;
     const existing = chainRpcs.get(chainId);
     const registry = registryRpcEndpoints(existing);
     chainRpcs.set(chainId, {
@@ -399,14 +400,14 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
       // The override replaces the chain's primary read URL and keeps the
       // remaining registry endpoints, so URL→chain attribution is unchanged.
       endpoints: [
-        { url: rpcUrl, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" },
+        ...urls.map((url) => ({ url, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" } as const)),
         ...registry.slice(1),
       ],
     });
   }
   const chainByRpcUrl: Record<string, string> = {};
   for (const config of chainRpcs.values()) {
-    for (const endpoint of registryRpcEndpoints(config)) {
+    for (const endpoint of config.endpoints) {
       chainByRpcUrl[normalizeUrl(endpoint.url)] = config.chainId;
     }
   }
@@ -445,7 +446,11 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
 
   async function resolveCall(call: AdapterRpcCall): Promise<RoutedAnswer> {
     rpcCalls.push(call);
-    return peekRoute(call);
+    const answer = await peekRoute(call);
+    if (!answer.matched) {
+      unmatched.push(`${call.method} ${call.chain ?? call.url}:${call.contract}:${call.selector || call.data}`);
+    }
+    return answer;
   }
 
   async function handleAddressRead(

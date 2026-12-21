@@ -1,7 +1,7 @@
 import { isRecord } from "@shared/lib/type-guards";
 import { runWithOverloadRetry } from "../d1-overload-retry";
 
-export type BlacklistDecodeFailureReason = "invalid-log-identity" | "invalid-address" | "invalid-direction-bool" | "invalid-address-array";
+export type BlacklistDecodeFailureReason = "invalid-log-identity" | "invalid-address" | "invalid-direction-bool" | "invalid-address-array" | "invalid-event-amount";
 
 export class BlacklistDecodeError extends Error {
   constructor(readonly reason: BlacklistDecodeFailureReason) {

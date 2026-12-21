@@ -1,17 +1,16 @@
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { DECIMALS_SELECTOR } from "../../lib/evm-selectors";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import {
   aggregateMultichainErc20Supply,
   decimalStringFromBigInt,
   fetchErc20TotalSupply,
   freshnessMetadataFromTimestamp,
-  makeOnchainCallers,
+  bindAdapterCalls,
   requireOnchainInput,
   reserveDegradedWarning,
   unscopedOmissionWarnings,
@@ -158,20 +157,10 @@ export function adaptChronicleNavResponse(data: ChronicleNavData, params: Chroni
   };
 }
 
-export async function fetchChronicleNavReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchChronicleNavReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "chronicle-nav");
   const params = parseLiveReserveAdapterParams("chronicle-nav", config.params);
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx);
 
   // Chronicle consumers expose readWithAge() but no decimals(); the feed scale is
   // the documented CHRONICLE_NAV_DECIMALS constant. Only the token side is probed.
@@ -217,4 +206,4 @@ export async function fetchChronicleNavReserves(
     },
     params,
   );
-}
+};

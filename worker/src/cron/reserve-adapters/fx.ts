@@ -1,12 +1,10 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   decimalNumberFromBigInt,
   fetchDefiLlamaPrices,
-  makeOnchainCallers,
+  bindAdapterCalls,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
   slicesFromValues,
@@ -108,23 +106,12 @@ async function buildFxResult(
   };
 }
 
-export async function fetchFxReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "fx");
   const params = parseLiveReserveAdapterParams("fx", config.params);
   const balances = await mapWithConcurrency(Object.keys(TOKEN_META) as Array<keyof typeof TOKEN_META>, 4, async (key): Promise<FxBalance> => {
     const meta = TOKEN_META[key];
-    const onchain = makeOnchainCallers(input, {
-      signal,
-      ctx,
-      rpcUrl: params.rpcUrl,
-      fallbackRpcUrl: params.fallbackRpcUrl,
-      timeoutMs: 12_000,
-    });
+    const onchain = bindAdapterCalls(input, params, signal, ctx, 12_000);
     const [amountRaw, debtRaw] = await Promise.all([
       onchain.uint256(meta.poolAddress, GET_TOTAL_RAW_COLLATERALS_SELECTOR),
       onchain.uint256(meta.poolAddress, GET_TOTAL_RAW_DEBTS_SELECTOR),
@@ -143,4 +130,4 @@ export async function fetchFxReserves(
     signal,
     ctx,
   );
-}
+};

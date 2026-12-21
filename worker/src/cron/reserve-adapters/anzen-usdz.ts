@@ -19,14 +19,14 @@ import {
   decimalNumberFromBigInt,
   notApplicableFreshnessMetadata,
 } from "./helpers";
-import { runAdapterIo } from "./concurrency";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import {
   addressObservation,
   customObservation,
   executeEvmObservationPlan,
   boolObservation,
   uint256Observation,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import { reserveDegradedWarning, reserveInfoWarning } from "./warnings";
 
 const ADAPTER_KEY = "anzen-usdz";

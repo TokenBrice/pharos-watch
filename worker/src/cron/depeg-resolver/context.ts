@@ -1,3 +1,4 @@
+import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import { projectCurrentPegDeviation } from "@shared/lib/current-peg-projection";
 import { createCurrentPegReader, hasUsableCurrentPrice } from "../../lib/current-peg-observations";
 import { DDR_INELIGIBLE_AUDIT_VERDICTS } from "@shared/types/depeg-audit";
@@ -645,7 +646,7 @@ export async function loadDdrContext(
       updated_at: number;
       methodology_version: string | null;
     }>());
-  const liqRows = liqResult.rows.map((row) => ({
+  const liqRows = liqResult.rows.filter((row) => assessFreshnessTimestamp(nowSec, row.updated_at).reason == null).map((row) => ({
     ...row,
     capturedAt: getDexTvlObservedAt(parseDexVolumeAvailabilityRecord(row.volume_availability_json),
       Math.min(nowSec, row.updated_at)),

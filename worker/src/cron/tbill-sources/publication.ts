@@ -1,4 +1,4 @@
-import { GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY, USD_FRESH_STREAK_CACHE_KEY, readBenchmarkPreviousGenerationId, prepareGbpRetainedFallbackMonitor, prepareUsdFreshStreakMonitor, RISK_FREE_RATES_CACHE_KEY, type PreparedBenchmarkMonitor } from "../yield-sync/benchmark-monitor";
+import { GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY, USD_FRESH_STREAK_CACHE_KEY, readBenchmarkPreviousGenerationId, prepareGbpRetainedFallbackMonitor, prepareUsdFreshStreakMonitor, RISK_FREE_RATES_CACHE_KEY, LEGACY_USD_RISK_FREE_RATE_CACHE_KEY, type PreparedBenchmarkMonitor } from "../yield-sync/benchmark-monitor";
 import { getCache, prepareCacheUpsert, type CacheEntryWrite } from "../../lib/db-cache";
 import { parseObjectMetadata } from "../../lib/json-metadata";
 import type { YieldBenchmarkKey } from "@shared/types/yield";
@@ -9,7 +9,6 @@ import type { BenchmarkProviderKey } from "./shared";
 import { throwIfAborted } from "../../lib/abort";
 import { BENCHMARK_DESCRIPTORS } from "./providers";
 import type { ResolvedBenchmarkProvider } from "./resolve";
-const LEGACY_USD_RISK_FREE_RATE_CACHE_KEY = "risk_free_rate";
 
 function toCacheEntry(benchmark: ParsedYieldBenchmarkMeta | null) {
   if (!benchmark) return null;

@@ -1,3 +1,5 @@
+import { RISK_FREE_RATES_CACHE_KEY, LEGACY_USD_RISK_FREE_RATE_CACHE_KEY } from "./benchmark-monitor";
+import type { OnChainRateValue } from "./sources-rpc";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { assessFreshnessTimestamp, type FreshnessTimestampReason } from "@shared/lib/api-freshness-age";
@@ -83,8 +85,6 @@ import type {
   ResolvedYieldCandidate,
 } from "./types";
 
-const RISK_FREE_RATES_CACHE_KEY = "risk_free_rates";
-const LEGACY_USD_RISK_FREE_RATE_CACHE_KEY = "risk_free_rate";
 
 export async function getPriceDerivedApy(
   db: D1Database,
@@ -307,7 +307,7 @@ export interface YieldSyncLoadedState {
   onChainCooldownRemainingSec: number;
   onChainSkippedDueToCooldown: boolean;
   prices: YieldPriceMap;
-  onChainRates: Map<string, { rate: number; sourceTvlUsd?: number | null }>;
+  onChainRates: Map<string, OnChainRateValue>;
   onChainFailures: Record<string, number> | null;
   onChainAttemptedCount: number;
   allDeterministicFailed: boolean;
@@ -613,7 +613,7 @@ export async function loadYieldSyncState(params: {
       : 0;
   const onChainFetchResultPromise = onChainSkippedDueToCooldown
     ? {
-        rates: new Map<string, { rate: number; sourceTvlUsd?: number | null }>(),
+        rates: new Map<string, OnChainRateValue>(),
         failureBreakdown: null as Record<string, number> | null,
         attemptedCount: 0,
         allDeterministicFailed: false,

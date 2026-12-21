@@ -5,7 +5,7 @@ import { throwIfAborted } from "../abort";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { logWorkerEvent, logWorkerEventArgs } from "../structured-log";
-import { resolveTrustedOverrideParent, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider, type TrustedOverrideParent } from "./helpers";
+import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider, type TrustedOverrideParent } from "./helpers";
 
 const SOURCE = "hydration-stableswap";
 // Ordered mainnet failover. Each attempt reads one host only; the genesis pin
@@ -239,7 +239,10 @@ export async function fetchHollarHydrationPrice(context: LivePriceContext, signa
   if ((Math.max(...prices) - Math.min(...prices)) * 10_000 > MAX_SPREAD_BPS * Math.min(...prices)) return reject("pool-divergence");
   const tvlUsd = quotes.reduce((sum, quote) => sum + quote.tvlUsd, 0);
   const price = quotes.reduce((sum, quote) => sum + quote.price * quote.tvlUsd, 0) / tvlUsd;
-  const observedAt = Math.min(loaded.observedAt, ...quotes.map((quote) => quote.parent.trustedParent.observedAt));
+  const { observedAt, observedAtMode } = selectOldestObservedClock([
+    { observedAt: loaded.observedAt, observedAtMode: "upstream" },
+    ...quotes.map((quote) => quote.parent.trustedParent),
+  ]);
   if (!Number.isFinite(price) || price <= 0) return reject("price-invalid");
   if (!fresh(observedAt)) return reject("dependency-age");
   logWorkerEvent({
@@ -251,7 +254,7 @@ export async function fetchHollarHydrationPrice(context: LivePriceContext, signa
       rejectedPools: outcomes.flatMap((outcome, i) => typeof outcome === "string" ? [`${POOLS[i].id}-${outcome}`] : []),
     },
   });
-  return { price, source: SOURCE, confidence: "fallback", observedAt, observedAtMode: "upstream" };
+  return { price, source: SOURCE, confidence: "fallback", observedAt, observedAtMode };
 }
 
 export const hollarHydrationStableswapProvider: PriceSourceProvider = {

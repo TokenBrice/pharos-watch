@@ -1,6 +1,7 @@
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
-import { convertToGtNewPools, type DexApiPool } from "../../lib/dex-api-common";
+import type { DexApiPool } from "../../lib/dex-api-types";
+import { convertToGtNewPools } from "../../lib/dex-api-pool-shaping";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { isDexApiRecord } from "./direct-api-json";
 import { runPaginatedDirectApiFetch } from "./direct-api-paginated";

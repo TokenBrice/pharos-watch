@@ -1,3 +1,4 @@
+import { runReserveSyncFixture as syncLiveReserves } from "./live-reserves.test-support";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,6 +34,8 @@ import { getReserveSyncState } from "../../lib/live-reserves/store-read";
 import { adaptMakinaStrategyReserves } from "../reserve-adapters/makina-strategy";
 import { YUZU_REVIEW, installYuzuReview } from "../../lib/__tests__/live-reserves-store.test-support";
 import type { ReserveSyncStateRecord } from "../../lib/live-reserves/store";
+
+vi.mock("../../lib/accepted-reserve-generation", () => ({ sealAcceptedReserveGeneration: vi.fn(async () => null) }));
 
 const MULTICHAIN_ADAPTERS = new Set(["usd1-bundle-oracle", "chronicle-nav", "chainlink-por", "sodax-sonic"]);
 const isEvmOrTron = (c: string) => { const t = CHAIN_META[c]?.type; return t === "evm" || t === "tron"; };
@@ -87,13 +90,13 @@ describe("syncLiveReserves", () => {
     return finalizeReserveSyncRun({
       db: mockD1(), total: 100, runStartedAt: Math.floor(Date.now() / 1000), runStartedMs: Date.now(), warningMessages: [], coinsWithErrors: [], coinsWithWarnings: [],
       breaker: { breakerKeys: new Set(), breakerOutcomes: new Map() },
-      deferredTail: { nextCursorStablecoinId: null, cursorTailState: null, cursorRecordedAt: null, cursorTailCompletedAt: null, cursorTailFailedAt: null, cursorTailError: null, runBudgetTruncationCount: 0 },
+      deferredTail: { nextCursorStablecoinId: null, cursorRecordedAt: null, runBudgetTruncationCount: 0 },
       checkpointOwned: false, attemptFailureSummaries: [], budgetConfig: resolveLiveReserveSyncBudgetConfig(),
       phaseTimings: { setup: 0, queue: 0, adapter: 0, d1CoinPersistence: 0 }, adapterLatency: col.finalize(), adapterTelemetryProgress: col.progress(), ...overrides,
     });
   }
   async function runSync(db: Parameters<SyncFn>[0], budget?: Parameters<SyncFn>[4], progress?: Parameters<SyncFn>[3], ckpt?: Parameters<SyncFn>[5]) {
-    return (await import("../sync-live-reserves")).syncLiveReserves(db, runController.signal, {}, progress, budget, ckpt);
+    return syncLiveReserves(db, runController.signal, {}, progress, budget, ckpt);
   }
   async function runScopedSlice(sync: SyncFn, db: Parameters<SyncFn>[0], coinId: string, budget: NonNullable<Parameters<SyncFn>[4]> = {}) {
     const idx = QUEUE.findIndex((c) => c.id === coinId); if (idx < 0) throw new Error(`coin ${coinId} is not in the live reserve queue`);
@@ -103,7 +106,7 @@ describe("syncLiveReserves", () => {
     return sync(db, runController.signal, {}, undefined, { maxCoinsPerSlice: 2, ...budget }, id);
   }
   async function expectRetainedBook(id: string, failNext: () => void, check: (s: Record<string, unknown>) => void) {
-    const { db, sqlite } = fixtures.open(), { syncLiveReserves } = await import("../sync-live-reserves");
+    const { db, sqlite } = fixtures.open();
     const snap = () => sqlite.prepare("SELECT * FROM reserve_composition WHERE stablecoin_id = ?").get(id);
     const succ = () => sqlite.prepare("SELECT last_success_at, last_success_attempt_id FROM reserve_sync_state WHERE stablecoin_id = ?").get(id);
     await runScopedSlice(syncLiveReserves, db, id);
@@ -183,7 +186,7 @@ describe("syncLiveReserves", () => {
       metadata: { ...unverifiedFreshnessMetadata("protocol-balance-sheet-api", "fixture balance sheet carries no timestamp"), unknownExposurePct: 0, supplyUsd: 95, redemption: { capacityUsd: 4, capacityKind: "live-direct", freshnessKind: "same-run-onchain", sourceTimestamp: Math.floor(Date.now() / 1000) - 12, blockNumber: 26_142_993, outputAssetKeys: ["usdc-circle"], sharedResourceKey: "ethereum:reservoir-psm:0x4809010926aec940b550d34a46a52739f996d75d", routeStatus: "open", routeStatusSource: "onchain", holderEligibility: "any-holder", settlementDelaySec: 0, ...(coin!.id === "srusd-reservoir" ? { feeBps: 1.34 } : coin!.id === "wsrusd-reservoir" ? { feeBps: 0 } : {}) } },
     }));
     try {
-      const { syncLiveReserves } = await import("../sync-live-reserves"), { db, sqlite } = fixtures.open();
+      const { db, sqlite } = fixtures.open();
       await syncLiveReserves(db, runController.signal, {});
       const byCoin: Record<string, unknown> = {};
       for (const r of sqlite.prepare("SELECT stablecoin_id, metadata FROM reserve_composition ORDER BY stablecoin_id").all()) {
@@ -204,7 +207,7 @@ describe("syncLiveReserves", () => {
     vi.spyOn(Date, "now").mockImplementation(() => nowMs);
     const net = installAdapterNetwork({ chains: { ethereum: "https://rpc.example" }, rpc: { "0xc47cf5ef": () => balance, "0x5c975abb": false } });
     mockSingleAdapter("usdcx-movement", (c, cfg) => fetchEscrowBalanceReserves(c, cfg, runController.signal, { chainRpcs: net.chainRpcs }));
-    const { db, sqlite } = fixtures.open(), { syncLiveReserves } = await import("../sync-live-reserves");
+    const { db, sqlite } = fixtures.open();
     const row = () => sqlite.prepare("SELECT fetched_at, attempt_id, metadata FROM reserve_composition WHERE stablecoin_id = ?").get("usdcx-movement");
     await runScopedSlice(syncLiveReserves, db, "usdcx-movement");
     const before = row(); expect(before).toBeDefined();
@@ -226,7 +229,7 @@ describe("syncLiveReserves", () => {
     let nowMs = Date.now(), totalReserve = "110";
     vi.spyOn(Date, "now").mockImplementation(() => nowMs);
     mockSingleAdapter("u-united-stables", async () => adaptUnitedPorPayload({ ...UNITED_POR_PAYLOAD, totalReserve, totalToken: "100", updatedAt: new Date(nowMs).toISOString() }, { name: "Aggregate backing", risk: "low" }));
-    const { db, sqlite } = fixtures.open(), { syncLiveReserves } = await import("../sync-live-reserves");
+    const { db, sqlite } = fixtures.open();
     const comp = () => sqlite.prepare("SELECT * FROM reserve_composition WHERE stablecoin_id = ?").get("u-united-stables");
     await runScopedSlice(syncLiveReserves, db, "u-united-stables");
     const okRow = comp(); expect(okRow).toBeDefined();
@@ -444,7 +447,8 @@ describe("syncLiveReserves", () => {
     const actual = await vi.importActual<typeof import("../../lib/live-reserves/store")>("../../lib/live-reserves/store");
     let calls = 0; replacedStore = true; vi.resetModules();
     vi.doMock("../../lib/live-reserves/store", async () => ({ ...actual, finalizeReserveSyncSuccess: vi.fn(async (...a: Parameters<typeof actual.finalizeReserveSyncSuccess>) => ++calls === 1 ? new Promise<Awaited<ReturnType<typeof actual.finalizeReserveSyncSuccess>>>(() => undefined) : actual.finalizeReserveSyncSuccess(...a)) }));
-    const { syncLiveReserves } = await import("../sync-live-reserves"), db = mockD1(), p = syncLiveReserves(db, runController.signal, {});
+    const { syncLiveReserves: sync } = await import("../sync-live-reserves");
+    const db = mockD1(), p = sync(db, runController.signal, {}, undefined, undefined, mkCkptId(1, "test-slot"));
     await vi.advanceTimersByTimeAsync(30_100); const res = await p;
     expect(res).toMatchObject({ itemCount: configuredCount - 1, status: "degraded" });
     expect(JSON.parse(res.metadata!)).toMatchObject({ persistenceFailed: 1, reason: "reserve-adapter-or-persistence-failed" });
@@ -461,8 +465,9 @@ describe("syncLiveReserves", () => {
     const actual = await vi.importActual<typeof import("../../lib/live-reserves/store")>("../../lib/live-reserves/store");
     replacedStore = true; vi.resetModules();
     vi.doMock("../../lib/live-reserves/store", async () => ({ ...actual, finalizeReserveSyncSuccess: vi.fn(async () => new Promise<Awaited<ReturnType<typeof actual.finalizeReserveSyncSuccess>>>(() => undefined)), didReserveSyncSuccessBecomeAuthoritative: vi.fn(async () => true) }));
-    const { syncLiveReserves } = await import("../sync-live-reserves"), db = mockD1();
-    const p = syncLiveReserves(db, runController.signal, {}, undefined, { runBudgetMs: 12, adapterTimeoutMs: 1, d1FinalizeTimeoutMs: 10, finalizationMarginMs: 1 });
+    const db = mockD1();
+    const { syncLiveReserves: sync } = await import("../sync-live-reserves");
+    const p = sync(db, runController.signal, {}, undefined, { runBudgetMs: 12, adapterTimeoutMs: 1, d1FinalizeTimeoutMs: 10, finalizationMarginMs: 1 }, mkCkptId(1, "test-slot"));
     await vi.advanceTimersByTimeAsync(11); const res = await p;
     expect(res?.itemCount).toBe(1);
     expect(JSON.parse(res?.metadata ?? "{}")).toMatchObject({ synced: 1, failed: 0 });
@@ -470,11 +475,12 @@ describe("syncLiveReserves", () => {
   });
 
   it("hard-times out a non-cooperative adapter attempt", async () => {
-    const fetch = mockReg(async () => new Promise<never>(() => undefined)), { syncLiveReserves } = await import("../sync-live-reserves"), db = mockD1();
-    const p = syncLiveReserves(db, runController.signal, {}, undefined, { runBudgetMs: 20, adapterTimeoutMs: 10, d1FinalizeTimeoutMs: 1, finalizationMarginMs: 1 });
+    const fetch = mockReg(async () => new Promise<never>(() => undefined)), db = mockD1();
+    const { syncLiveReserves: sync } = await import("../sync-live-reserves");
+    const p = sync(db, runController.signal, {}, undefined, { runBudgetMs: 20, adapterTimeoutMs: 10, d1FinalizeTimeoutMs: 1, finalizationMarginMs: 1 }, mkCkptId(1, "test-slot"));
     await vi.advanceTimersByTimeAsync(11); const res = await p;
     expect(fetch).toHaveBeenCalledTimes(1); expect(res?.status).toBe("error");
-    expect(JSON.parse(res?.metadata ?? "{}")).toMatchObject({ failed: 1, deferredCoins: configuredCount - 1, runBudgetTruncated: true, reason: "reserve-adapter-or-persistence-failed", reasons: ["reserve-adapter-or-persistence-failed", "reserve-run-budget-deferred"] });
+    expect(JSON.parse(res?.metadata ?? "{}")).toMatchObject({ failed: 1, deferredCoins: configuredCount - 1, runBudgetTruncated: false, reason: "reserve-adapter-or-persistence-failed", reasons: ["reserve-adapter-or-persistence-failed", "reserve-continuation-pending"] });
     expect(db.getHistory().find((e) => e.sql.includes("reserve_sync_attempt_history") && e.binds.some((b) => typeof b === "string" && b.includes("adapter-timeout")))).toBeDefined();
   });
 
@@ -492,7 +498,6 @@ describe("syncLiveReserves", () => {
   });
 
   it("records string abort reasons and the adapter fallback for non-error reasons", async () => {
-    const { syncLiveReserves } = await import("../sync-live-reserves");
     for (const [reason, expAttempt, expRun] of [["operator cancelled", "operator cancelled", "operator cancelled"], [42, "adapter-timeout", "Operation aborted"]] as const) {
       const ctrl = new AbortController(), db = mockD1();
       mockReg(async () => { ctrl.abort(reason); return new Promise<never>(() => undefined); });
@@ -513,13 +518,13 @@ describe("syncLiveReserves", () => {
   });
 
   it.each([
-    ["below adapter timeout", { runBudgetMs: 1, adapterTimeoutMs: 20_000 }, "error"],
+    ["below adapter timeout", { runBudgetMs: 1, adapterTimeoutMs: 20_000 }, "degraded"],
     ["below the finalize margin", { runBudgetMs: 1_699, adapterTimeoutMs: 1_000, d1FinalizeTimeoutMs: 500, finalizationMarginMs: 200 }, undefined],
   ] as const)("defers the full queue safely when remaining budget is %s", async (_label, budget, status) => {
     const fetch = mockHealthy(), res = await runSync(mockD1(), budget), meta = JSON.parse(res.metadata!);
     expect(fetch).not.toHaveBeenCalled();
-    expect(meta).toMatchObject({ synced: 0, skipped: configuredCount, deferredCoins: configuredCount, runBudgetTruncated: true });
-    if (status) { expect(res.status).toBe(status); expect(meta).toMatchObject({ reason: "reserve-run-budget-deferred", reasons: ["reserve-run-budget-deferred"] }); }
+    expect(meta).toMatchObject({ synced: 0, skipped: 0, deferredCoins: configuredCount, runBudgetTruncated: false });
+    if (status) { expect(res.status).toBe(status); expect(meta).toMatchObject({ reason: "reserve-slice-admitted-none", reasons: ["reserve-slice-admitted-none", "reserve-continuation-pending"] }); }
     else expect(meta.finalizationMarginMs).toBe(200);
   });
 
@@ -594,7 +599,7 @@ describe("syncLiveReserves", () => {
     const nowMs = Date.now(), res = await finalizeRun({ db: mockD1(), total: 100, runStartedAt: Math.floor(nowMs / 1000), runStartedMs: nowMs, counts: { ...counts, persistenceFailed, attemptedCoins: counts.synced + counts.failed + counts.circuitSkipped, ...(counts.synced > 0 ? { latestPublishedAt: 1_000 } : {}) } });
     const meta = JSON.parse(res.metadata ?? "{}");
     expect(res).toMatchObject({ status, itemCount: counts.synced, productivity: { productive: counts.synced > 0 } });
-    expect(meta).toMatchObject({ reasons, failed: counts.failed, unacknowledgedFailed: counts.failed, persistenceFailed, runBudgetTruncated: counts.deferredCoins > 0 });
+    expect(meta).toMatchObject({ reasons, failed: counts.failed, unacknowledgedFailed: counts.failed, persistenceFailed, runBudgetTruncated: false });
     expect(meta.adapterFailureBudget).toEqual({ maxFailureRatio: 0.25, attemptedFeeds: counts.synced + counts.failed, failedFeeds: counts.failed - persistenceFailed });
     expect(meta.reason).toBe(reason);
     expect(meta.outputPublishedAt).toBe(counts.synced > 0 ? 1_000 : undefined);
@@ -619,16 +624,6 @@ describe("syncLiveReserves", () => {
     expect(meta.adapterFailureBudget).toEqual({ maxFailureRatio: 0.25, attemptedFeeds: complete ? prefix + s.synced + s.failed : null, failedFeeds: complete ? s.priorFailed + s.failed - (s.priorPersistence ?? 0) : null });
     if (complete) expect(meta.cohortGrading).toMatchObject({ failed: s.priorFailed + s.failed, itemsDone: prefix + s.synced + s.failed });
     else expect(meta).toMatchObject({ cohortGrading: null, cohortGradingUnavailableReason: "checkpoint-grading-frontier-unavailable" });
-  });
-
-  it("finalizes breaker outcomes when deferred-tail persistence fails", async () => {
-    const startedMs = Date.now(), clock = vi.spyOn(Date, "now").mockReturnValue(startedMs);
-    mockReg(async () => { clock.mockReturnValue(startedMs + 800); return healthy(); });
-    const db = mockD1(), origBatch = db.batch.bind(db);
-    vi.spyOn(db, "batch").mockImplementation(async (stmts) => { if (stmts.some((s) => { const p = s as unknown as { sql?: string; boundValues?: unknown[] }; return p.sql?.includes("INSERT INTO reserve_sync_state") && p.boundValues?.includes("run-budget-exhausted"); })) throw new Error("forced deferred-tail batch failure"); return origBatch(stmts); });
-    const meta = JSON.parse((await runSync(db, { runBudgetMs: 1_000, adapterTimeoutMs: 100, d1FinalizeTimeoutMs: 100, finalizationMarginMs: 100 }))?.metadata ?? "{}");
-    expect(meta).toMatchObject({ cursorTailState: "incomplete", cursorTailError: "Failed to record deferred reserve tail state: forced deferred-tail batch failure" });
-    expect(meta.breakerOutcomesRecorded).toBeGreaterThan(0); expect(recordOutcomeSafeMock).toHaveBeenCalled();
   });
 
   it("does not repurpose Hive's corroborating node as a substitute primary", async () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ExitOutputPriceObservationSchema } from "@shared/types/exit-output-price";
-import { buildExitOutputPriceById } from "../report-cards-snapshot";
+import type { StablecoinData } from "@shared/types/supply";
+import { buildExitOutputPriceById, buildNavPriceById } from "../report-cards-snapshot";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 
 const NOW = 1_791_672_421;
@@ -39,5 +40,30 @@ describe("Exit current output price capture", () => {
     });
     expect(buildExitOutputPriceById([{ ...nav, priceConfidence: "low" }], NOW)).toEqual({});
     expect(buildExitOutputPriceById([{ ...nav, priceSource: "coingecko" }], NOW)).toEqual({});
+  });
+});
+
+describe("NAV price capture", () => {
+  const nav = (overrides: Parameters<typeof makeAsset>[0] = {}) => quote({ id: "susn-noon", price: 1.0837,
+    priceSource: "coingecko", priceConfidence: "single-source", priceObservedAtMode: "unknown",
+    agreeSources: ["coingecko"], ...overrides });
+
+  it("keeps the upstream observation clock rather than the sync clock", () => {
+    expect(buildNavPriceById([nav({ priceObservedAt: NOW - 90, priceObservedAtMode: "upstream" })], NOW)["susn-noon"])
+      .toMatchObject({ priceUsd: 1.0837, observedAtSec: NOW - 90, sourceId: "coingecko", confidence: "medium" });
+  });
+
+  it("uses priceUpdatedAt only as the alias for an absent legacy observation field", () => {
+    // Rows cached before the observation clock existed carry no such key at all.
+    const legacy: Partial<StablecoinData> = nav();
+    delete legacy.priceObservedAt;
+    expect(buildNavPriceById([legacy as StablecoinData], NOW)["susn-noon"]).toMatchObject({ observedAtSec: NOW - 10 });
+  });
+
+  it.each([
+    { priceObservedAt: null },
+    { priceObservedAt: null, priceUpdatedAt: null },
+  ])("withholds a NAV observation whose only clock is the ingestion sync time %#", (fault) => {
+    expect(buildNavPriceById([nav(fault)], NOW)).toEqual({});
   });
 });

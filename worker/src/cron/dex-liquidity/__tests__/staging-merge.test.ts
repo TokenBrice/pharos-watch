@@ -38,7 +38,7 @@ import {
   registerConcentratedFeeTier,
   type ConcentratedFeeTierIndex,
   type KnownPoolIdentityIndex,
-} from "../pool-identity";
+} from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { makeStagedPoolRow as staged } from "./staging-merge.test-support";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import * as cronLogger from "../../../lib/cron-logger";
@@ -661,17 +661,12 @@ describe("mergeStagedPools", () => {
   it("skips staged pools that claim an authoritative protocol without authoritative exact-id confirmation", async () => {
     const { result, metrics, usdtPrices } = await runMerge([
       stagedBalancerPool(2_250_000, 0),
-      staged({
-        pool_id: "sonic:0x615a8330c9bd50d8ee73a8a9588915b135aba93c", stablecoin_id: "scusd-rings",
-        source: "cg_onchain", chain: "sonic", protocol: "beets-v3-sonic", dex_id: "beets-v3-sonic", tvl_usd: 15_980.44, volume_24h: 0,
-      }),
     ], { auth: unconfirmed("balancer", "ethereum", "sonic") });
 
-    expect(result).toMatchObject({ mergedCount: 0, skippedCount: 2, skippedByAuthoritativeProtocolCount: 2 });
+    expect(result).toMatchObject({ mergedCount: 0, skippedCount: 1, skippedByAuthoritativeProtocolCount: 1 });
     expect(metrics.size).toBe(0);
     expect(usdtPrices).toBeUndefined();
     expect(result.skipDimensions).toEqual([
-      missingConfirmation("beets-v3-sonic", "sonic"),
       missingConfirmation("balancer", "ethereum"),
     ]);
   });

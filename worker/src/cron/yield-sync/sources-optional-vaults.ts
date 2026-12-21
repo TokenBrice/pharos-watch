@@ -26,6 +26,7 @@ import { MIN_LENDING_POOL_TVL_USD } from "../../lib/yield-config/policy";
 import { isDeterministicApyWithinSanityBounds } from "../yield-helpers";
 import {
   createOptionalSourceBudget,
+  fetchProtocolJson,
   getFiniteNumber,
   OPTIONAL_PROTOCOL_API_BUDGET_MS,
   OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS,
@@ -34,6 +35,7 @@ import { buildMorphoFilters, resolveMorphoTrackedAsset } from "./optional-source
 import type { ResolvedYield, ResolvedYieldCandidate } from "./types";
 
 const YdaemonVaultSchema = z.object({
+  address: z.string(),
   /** ydaemon exposes the vault's underlying deposit token as `token`. */
   token: z.object({ address: z.string().nullable().optional() }).nullable().optional(),
   tvl: z.object({ tvl: z.number().nullable().optional() }).nullable().optional(),
@@ -59,33 +61,23 @@ const YEARN_YBOLD_MAX_APY_PERCENT = 100;
  * silently publish an unrelated vault's return under yBOLD.
  */
 export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
-  const yboldResult = await fetchJsonWithRetry<unknown>(
-    `${YDAEMON_ETHEREUM_VAULT_URL}${YEARN_YBOLD_VAULT}`,
-    { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal },
-    0,
-    { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
-  );
+  const yboldResult = await fetchProtocolJson(`${YDAEMON_ETHEREUM_VAULT_URL}${YEARN_YBOLD_VAULT}`, signal);
   if (!yboldResult?.response.ok) return null;
   const yboldPayload = YdaemonVaultSchema.safeParse(yboldResult.body);
   if (!yboldPayload.success) return null;
   const ybold = yboldPayload.data;
-  if (ybold.info?.isRetired) return null;
+  if (ybold.address.toLowerCase() !== YEARN_YBOLD_VAULT || ybold.info?.isRetired) return null;
   if (ybold.token?.address?.toLowerCase() !== LIQUITY_BOLD_TOKEN) return null;
 
   const sourceTvlUsd = getFiniteNumber(ybold.tvl?.tvl);
   if (sourceTvlUsd == null || sourceTvlUsd < YEARN_YBOLD_MIN_TVL_USD) return null;
 
-  const stakedResult = await fetchJsonWithRetry<unknown>(
-    `${YDAEMON_ETHEREUM_VAULT_URL}${YEARN_YSYBOLD_VAULT}`,
-    { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal },
-    0,
-    { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
-  );
+  const stakedResult = await fetchProtocolJson(`${YDAEMON_ETHEREUM_VAULT_URL}${YEARN_YSYBOLD_VAULT}`, signal);
   if (!stakedResult?.response.ok) return null;
   const stakedPayload = YdaemonVaultSchema.safeParse(stakedResult.body);
   if (!stakedPayload.success) return null;
   const staked = stakedPayload.data;
-  if (staked.info?.isRetired) return null;
+  if (staked.address.toLowerCase() !== YEARN_YSYBOLD_VAULT || staked.info?.isRetired) return null;
   if (staked.token?.address?.toLowerCase() !== YEARN_YBOLD_VAULT) return null;
 
   const netApr = getFiniteNumber(staked.apr?.netAPR);
@@ -995,7 +987,7 @@ export async function fetchPendleMarketSources(
       if (!market || typeof market !== "object") continue;
       if (typeof market.chainId !== "number" || !PENDLE_SUPPORTED_CHAIN_IDS.has(market.chainId)) continue;
       if (!Array.isArray(market.categoryIds) || !market.categoryIds.includes("stables")) continue;
-      if (market.isActive === false) continue;
+      if (market.isActive !== undefined && market.isActive !== true) continue;
       if (!isNonEmptyString(market.expiry) || !isSanePendleExpiry(market.expiry, nowMs)) continue;
 
       const details = isRecord(market.details) ? market.details : null;
@@ -1199,24 +1191,9 @@ export async function fetchBeefySources(signal?: AbortSignal): Promise<Supplemen
   const budget = createOptionalSourceBudget("Beefy sources", OPTIONAL_PROTOCOL_API_BUDGET_MS, signal);
   try {
     const [apyRes, vaultsRes, tvlRes] = await Promise.all([
-      fetchJsonWithRetry<unknown>(
-        "https://api.beefy.finance/apy",
-        { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: budget.signal },
-        0,
-        { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
-      ),
-      fetchJsonWithRetry<unknown>(
-        "https://api.beefy.finance/vaults",
-        { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: budget.signal },
-        0,
-        { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
-      ),
-      fetchJsonWithRetry<unknown>(
-        "https://api.beefy.finance/tvl",
-        { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: budget.signal },
-        0,
-        { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
-      ),
+      fetchProtocolJson("https://api.beefy.finance/apy", budget.signal),
+      fetchProtocolJson("https://api.beefy.finance/vaults", budget.signal),
+      fetchProtocolJson("https://api.beefy.finance/tvl", budget.signal),
     ]);
     if (!apyRes?.response.ok || !vaultsRes?.response.ok || !tvlRes?.response.ok) {
       return { candidates: [], degraded: true };

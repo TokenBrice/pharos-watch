@@ -167,23 +167,24 @@ function sanitizeSources(input: unknown): Record<string, string> | undefined {
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-const FX_SOURCE_SUCCESS_ALIASES = {
-  "secondary:jsdelivr": ["secondary:jsdelivr", "jsdelivr", "fawazahmed0"],
-  "secondary:pages.dev": ["secondary:pages.dev", "pages.dev"],
-  "secondary:jsdelivr-versioned": ["secondary:jsdelivr-versioned", "jsdelivr-versioned"],
-  openExchangeRates: ["openExchangeRates", "openexchange-rates"],
-  metals: ["metals", "gold-api.com"],
-  chainlink: ["chainlink", "chainlink-feeds"],
-} as const;
+const FX_SOURCE_SUCCESS_KEYS = [
+  "secondary:jsdelivr",
+  "secondary:pages.dev",
+  "secondary:jsdelivr-versioned",
+  "openExchangeRates",
+  "metals",
+  "chainlink",
+] as const;
 
 function sanitizeSourceLastSuccess(input: unknown): Record<string, number> {
   if (!input || typeof input !== "object" || Array.isArray(input)) return {};
   const record = input as Record<string, unknown>;
   const result: Record<string, number> = {};
-  for (const [source, aliases] of Object.entries(FX_SOURCE_SUCCESS_ALIASES)) {
-    const timestamp = aliases.map((alias) => record[alias])
-      .find((value) => typeof value === "number" && Number.isFinite(value) && value > 0);
-    if (typeof timestamp === "number") result[source] = Math.floor(timestamp);
+  for (const source of FX_SOURCE_SUCCESS_KEYS) {
+    const timestamp = record[source];
+    if (typeof timestamp === "number" && Number.isFinite(timestamp) && timestamp > 0) {
+      result[source] = Math.floor(timestamp);
+    }
   }
   return result;
 }
@@ -260,7 +261,7 @@ function parseFxMeta(
             referenceSourceSamples: parseFxSourceSamples(record.referenceSourceSamples),
             previousRegimeByPeg: parseFxRegimeChanges(record.previousRegimeByPeg),
             sources: sanitizeSources(record.sources),
-            sourceLastSuccessAtBySource: sanitizeSourceLastSuccess(record.sourceLastSuccessAtBySource ?? record.sourceLastSuccessAt),
+            sourceLastSuccessAtBySource: sanitizeSourceLastSuccess(record.sourceLastSuccessAtBySource),
             ecbDate: typeof record.ecbDate === "string" && record.ecbDate.length > 0 ? record.ecbDate : null,
             previousCacheUpdatedAt:
               typeof record.previousCacheUpdatedAt === "number" && Number.isFinite(record.previousCacheUpdatedAt)

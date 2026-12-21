@@ -31,6 +31,13 @@ describe("unwrapStressSignalsEnvelope", () => {
     expect(result!.amplifiers).toEqual({ psi: 1, contagion: 1 });
   });
 
+  it("omits the diagnostic ratio for historical zero-mint rows", () => {
+    const flow = { value: 50, mintVolume24hUsd: 0, burnToMintRatio: 10 };
+    expect(unwrapStressSignalsEnvelope({ signals: { flow } })?.signals.flow).toEqual({
+      value: 50, mintVolume24hUsd: 0, burnToMintRatioUnavailableReason: "zero-mint-volume",
+    });
+  });
+
   it("uses default for any missing amplifier field while preserving the present one", () => {
     const result = unwrapStressSignalsEnvelope({
       signals: { supply: { value: 5, available: true } },

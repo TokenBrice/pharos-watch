@@ -41,7 +41,9 @@ export function buildNavPriceById(
     if (!isObservedPrice(asset)) continue;
     if (typeof asset.price !== "number" || !Number.isFinite(asset.price) || asset.price <= 0) continue;
     if (!asset.priceSource || asset.priceSource === "missing") continue;
-    const rawObservedAtSec = asset.priceObservedAt ?? asset.priceUpdatedAt ?? asset.priceSyncedAt;
+    // An explicit null observation clock means "unknown", never the sync/ingestion
+    // clock; priceUpdatedAt stays only as the legacy alias for an absent field.
+    const rawObservedAtSec = asset.priceObservedAt === undefined ? asset.priceUpdatedAt : asset.priceObservedAt;
     if (typeof rawObservedAtSec !== "number" || !Number.isFinite(rawObservedAtSec)) continue;
     // NavPriceObservationSchema requires integer Unix seconds; floor sub-second
     // provider precision rather than dropping the observation.

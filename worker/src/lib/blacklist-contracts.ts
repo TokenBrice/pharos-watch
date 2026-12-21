@@ -84,38 +84,22 @@ const USDT0_BLOCK_PLACED_TOPIC = "0x406bbf2d8d145125adf1198d2cf8a67c66cc4bb0ab01
 const USDT0_BLOCK_RELEASED_TOPIC = "0x665918c9e02eb2fd85acca3969cb054fc84c138e60ec4af22ab6ef2fd4c93c27"; // BlockReleased(address indexed)
 const USDT0_DESTROYED_FUNDS_TOPIC = "0x6a2859ae7902313752498feb80a014e6e7275fe964c79aa965db815db1c7f1e9"; // DestroyedBlockedFunds(address indexed,uint256)
 
+function addressEvent(signature: string, topicHash: string, eventType: BlacklistEventType): BlacklistEventDef {
+  return { signature, topicHash, eventType, hasAmount: false };
+}
+
 // --- USDC event definitions ---
 
 const USDC_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "Blacklisted(address)",
-    topicHash: USDC_BLACKLISTED_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "UnBlacklisted(address)",
-    topicHash: USDC_UNBLACKLISTED_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("Blacklisted(address)", USDC_BLACKLISTED_TOPIC, "blacklist"),
+  addressEvent("UnBlacklisted(address)", USDC_UNBLACKLISTED_TOPIC, "unblacklist"),
 ];
 
 // --- USDT event definitions ---
 
 const USDT_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "AddedBlackList(address)",
-    topicHash: USDT_ADDED_BLACKLIST_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "RemovedBlackList(address)",
-    topicHash: USDT_REMOVED_BLACKLIST_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("AddedBlackList(address)", USDT_ADDED_BLACKLIST_TOPIC, "blacklist"),
+  addressEvent("RemovedBlackList(address)", USDT_REMOVED_BLACKLIST_TOPIC, "unblacklist"),
   {
     signature: "DestroyedBlackFunds(address,uint256)",
     topicHash: USDT_DESTROYED_FUNDS_TOPIC,
@@ -128,18 +112,8 @@ const USDT_EVENT_FAMILY: readonly BlacklistEventDef[] = [
 // These use indexed address params, so the address is in topics[1] not data.
 
 const USDT0_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "BlockPlaced(address)",
-    topicHash: USDT0_BLOCK_PLACED_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "BlockReleased(address)",
-    topicHash: USDT0_BLOCK_RELEASED_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("BlockPlaced(address)", USDT0_BLOCK_PLACED_TOPIC, "blacklist"),
+  addressEvent("BlockReleased(address)", USDT0_BLOCK_RELEASED_TOPIC, "unblacklist"),
   {
     signature: "DestroyedBlockedFunds(address,uint256)",
     topicHash: USDT0_DESTROYED_FUNDS_TOPIC,
@@ -170,18 +144,8 @@ const PYUSD_UNFREEZE_TOPIC = "0x150465b020dfc06a59269da94ed66db9b65a516cf4fdd5f5
 const PYUSD_WIPED_TOPIC = PAXG_WIPED_TOPIC; // FrozenAddressWiped(address) — same signature as PAXG
 
 const PYUSD_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "FreezeAddress(address)",
-    topicHash: PYUSD_FREEZE_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "UnfreezeAddress(address)",
-    topicHash: PYUSD_UNFREEZE_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("FreezeAddress(address)", PYUSD_FREEZE_TOPIC, "blacklist"),
+  addressEvent("UnfreezeAddress(address)", PYUSD_UNFREEZE_TOPIC, "unblacklist"),
   {
     signature: "FrozenAddressWiped(address)",
     topicHash: PYUSD_WIPED_TOPIC,
@@ -193,18 +157,8 @@ const PYUSD_EVENT_FAMILY: readonly BlacklistEventDef[] = [
 // PAXG upgraded to the current Paxos freeze names. Retain both historical
 // address-freeze topics; FrozenAddressWiped is shared and must appear only once.
 const PAXG_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "AddressFrozen(address)",
-    topicHash: PAXG_FROZEN_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "AddressUnfrozen(address)",
-    topicHash: PAXG_UNFROZEN_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("AddressFrozen(address)", PAXG_FROZEN_TOPIC, "blacklist"),
+  addressEvent("AddressUnfrozen(address)", PAXG_UNFROZEN_TOPIC, "unblacklist"),
   ...PYUSD_EVENT_FAMILY,
 ];
 
@@ -274,18 +228,8 @@ const RLUSD_ACCOUNT_PAUSED_TOPIC = "0xae7f60c1b8f645c3beffeb531169cbc446874bbf24
 const RLUSD_ACCOUNT_UNPAUSED_TOPIC = "0x0c18efbde61ac471ead6960a3f1097735c68ecdb685ae8e2a108c28385399a65"; // AccountUnpaused(address)
 
 const RLUSD_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "AccountPaused(address)",
-    topicHash: RLUSD_ACCOUNT_PAUSED_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "AccountUnpaused(address)",
-    topicHash: RLUSD_ACCOUNT_UNPAUSED_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("AccountPaused(address)", RLUSD_ACCOUNT_PAUSED_TOPIC, "blacklist"),
+  addressEvent("AccountUnpaused(address)", RLUSD_ACCOUNT_UNPAUSED_TOPIC, "unblacklist"),
 ];
 
 // --- USDTB event definitions (Anchorage / Ethena USDtb contract) ---
@@ -317,18 +261,8 @@ const USDTB_EVENT_FAMILY: readonly BlacklistEventDef[] = [
 const A7A5_DEBLACKLISTED_TOPIC = "0x8e6c9e5ceff66044a0b27759779a9be2e7c99655252b235ff3f754efb6b8a616"; // DeBlacklisted(address)
 
 const A7A5_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "Blacklisted(address)",
-    topicHash: USDC_BLACKLISTED_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "DeBlacklisted(address)",
-    topicHash: A7A5_DEBLACKLISTED_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("Blacklisted(address)", USDC_BLACKLISTED_TOPIC, "blacklist"),
+  addressEvent("DeBlacklisted(address)", A7A5_DEBLACKLISTED_TOPIC, "unblacklist"),
   {
     signature: "DestroyedBlackFunds(address,uint256)",
     topicHash: USDT_DESTROYED_FUNDS_TOPIC,
@@ -343,18 +277,8 @@ const ACCOUNT_FROZEN_TOPIC = "0x4f2a367e694e71282f29ab5eaa04c4c0be45ac5bf2ca74fb
 const ACCOUNT_UNFROZEN_TOPIC = "0xf915cd9fe234de6e8d3afe7bf2388d35b2b6d48e8c629a24602019bde79c213a"; // AccountUnfrozen(address)
 
 const ACCOUNT_FREEZE_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "AccountFrozen(address)",
-    topicHash: ACCOUNT_FROZEN_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "AccountUnfrozen(address)",
-    topicHash: ACCOUNT_UNFROZEN_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("AccountFrozen(address)", ACCOUNT_FROZEN_TOPIC, "blacklist"),
+  addressEvent("AccountUnfrozen(address)", ACCOUNT_UNFROZEN_TOPIC, "unblacklist"),
 ];
 
 // --- FRXUSD (Frax USD) freeze event definitions ---
@@ -391,18 +315,8 @@ const ACCOUNT_BANNED_TOPIC = "0xf5ccd95e2294edead25b59a71c189b3543cffbde2ec0d763
 const ACCOUNT_UNBANNED_TOPIC = "0xc98af8f4ec4ddc4c9cd83aa9d9adbf34053062dc51ad93a562c787c2cc5dbc47"; // AccountUnbanned(address)
 
 const ACCOUNT_BAN_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "AccountBanned(address)",
-    topicHash: ACCOUNT_BANNED_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "AccountUnbanned(address)",
-    topicHash: ACCOUNT_UNBANNED_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("AccountBanned(address)", ACCOUNT_BANNED_TOPIC, "blacklist"),
+  addressEvent("AccountUnbanned(address)", ACCOUNT_UNBANNED_TOPIC, "unblacklist"),
 ];
 
 // --- Hex Trust blacklist events ---
@@ -411,18 +325,8 @@ const HEX_TRUST_ADDED_BLACKLIST_TOPIC = "0x86c048150dfc5def3c35f7bc81582956dd964
 const HEX_TRUST_REMOVED_BLACKLIST_TOPIC = "0x90792cb7177eb70be35a14e39400d4143370da97f528237fd2b069e408ca68fb"; // RemovedBlacklist(address)
 
 const ADDED_REMOVED_BLACKLIST_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "AddedBlacklist(address)",
-    topicHash: HEX_TRUST_ADDED_BLACKLIST_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "RemovedBlacklist(address)",
-    topicHash: HEX_TRUST_REMOVED_BLACKLIST_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("AddedBlacklist(address)", HEX_TRUST_ADDED_BLACKLIST_TOPIC, "blacklist"),
+  addressEvent("RemovedBlacklist(address)", HEX_TRUST_REMOVED_BLACKLIST_TOPIC, "unblacklist"),
 ];
 
 const ADDED_TO_DENY_LIST_TOPIC = "0x02dd2f2ab1d45714c6f178e8ff8c5594023ec5d134bb99bbb230adabdb718c05"; // AddedToDenyList(address[])
@@ -451,18 +355,8 @@ const BANNED_TOPIC = "0x30d1df1214d91553408ca5384ce29e10e5866af8423c628be22860e4
 const UNBANNED_TOPIC = "0xb39966eac8a0ae96284afcbb1a1e8eb366677548a09cf1bf773b39b26bedd234"; // UnBanned(address)
 
 const BANNED_EVENT_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "Banned(address)",
-    topicHash: BANNED_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "UnBanned(address)",
-    topicHash: UNBANNED_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("Banned(address)", BANNED_TOPIC, "blacklist"),
+  addressEvent("UnBanned(address)", UNBANNED_TOPIC, "unblacklist"),
 ];
 
 // --- Securitize / BUIDL seize-only events ---
@@ -524,18 +418,8 @@ const NEUTRL_ADDED_TO_DENYLIST_TOPIC = "0x8d6233ac6005c4f3eaa99b3aebdbe7ad15476d
 const NEUTRL_REMOVED_FROM_DENYLIST_TOPIC = "0x29e32a16a9d465ee92796d9fc7e93d2a9ab78cdc803298df7ed84b52d19cd42f"; // RemovedFromDenylist(address)
 
 const NEUTRL_DENYLIST_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "AddedToDenylist(address)",
-    topicHash: NEUTRL_ADDED_TO_DENYLIST_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "RemovedFromDenylist(address)",
-    topicHash: NEUTRL_REMOVED_FROM_DENYLIST_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("AddedToDenylist(address)", NEUTRL_ADDED_TO_DENYLIST_TOPIC, "blacklist"),
+  addressEvent("RemovedFromDenylist(address)", NEUTRL_REMOVED_FROM_DENYLIST_TOPIC, "unblacklist"),
 ];
 
 // --- Fidelity Digital Dollar (FIDD) event definitions ---
@@ -549,18 +433,8 @@ const FIDELITY_RESTRICTED_TOPIC = "0x31180c9d9d89196003f30f7b6643004f76e5feb146d
 const FIDELITY_UNRESTRICTED_TOPIC = "0x1c425db0931b7efc6b31b2491db198b75f20cfd6885f51c35f5f2a5495ef4619"; // TransferRestrictionRemoved(address)
 
 const FIDELITY_RESTRICTION_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "TransferRestrictionImposed(address)",
-    topicHash: FIDELITY_RESTRICTED_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "TransferRestrictionRemoved(address)",
-    topicHash: FIDELITY_UNRESTRICTED_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("TransferRestrictionImposed(address)", FIDELITY_RESTRICTED_TOPIC, "blacklist"),
+  addressEvent("TransferRestrictionRemoved(address)", FIDELITY_UNRESTRICTED_TOPIC, "unblacklist"),
 ];
 
 // --- TrueUSD (TUSD) event definitions ---
@@ -599,18 +473,8 @@ const JPYC_BLOCKLISTED_TOPIC = "0x917c251bb231c4b997a420bebe47edad5c20e70715da16
 const JPYC_UNBLOCKLISTED_TOPIC = "0xbc3fe0fc667d12a7a22748747f024a7d971127ffc48f6622675d3e97a2591a51"; // UnBlocklisted(address)
 
 const CENTRE_BLOCKLISTED_FAMILY: readonly BlacklistEventDef[] = [
-  {
-    signature: "Blocklisted(address)",
-    topicHash: JPYC_BLOCKLISTED_TOPIC,
-    eventType: "blacklist",
-    hasAmount: false,
-  },
-  {
-    signature: "UnBlocklisted(address)",
-    topicHash: JPYC_UNBLOCKLISTED_TOPIC,
-    eventType: "unblacklist",
-    hasAmount: false,
-  },
+  addressEvent("Blocklisted(address)", JPYC_BLOCKLISTED_TOPIC, "blacklist"),
+  addressEvent("UnBlocklisted(address)", JPYC_UNBLOCKLISTED_TOPIC, "unblacklist"),
 ];
 
 // --- Falcon USD (USDf) event definitions ---

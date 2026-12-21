@@ -1,7 +1,6 @@
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData, encodeUint256 } from "../../lib/evm-selectors";
 import {
   decimalNumberFromBigInt,
@@ -12,9 +11,9 @@ import {
   reserveInfoWarning,
   slicesFromValues,
 } from "./helpers";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext } from "./types";
 import { decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 const ADAPTER_KEY = "alchemix-myt";
 const SELECTORS = {
@@ -236,12 +235,7 @@ async function readDeployment(
   };
 }
 
-export async function fetchAlchemixMytReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchAlchemixMytReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   // Fail closed across chains serially: one unreadable deployment withholds the
@@ -368,4 +362,4 @@ export async function fetchAlchemixMytReserves(
       })),
     },
   };
-}
+};

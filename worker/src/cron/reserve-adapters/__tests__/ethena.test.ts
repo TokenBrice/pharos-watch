@@ -156,7 +156,16 @@ describe("fetchEthenaReserves backing total reconciliation", () => {
 
   function runStatus(timestamp: unknown, totalBackingAssetsInUsd = 100, positions: unknown = cashBook()) {
     return runAdapter("ethena", "usde-ethena", {
-      network: { json: { [POSITIONS_URL]: positions, [STATUS_URL]: { timestamp, totalBackingAssetsInUsd } } },
+      network: {
+        json: { [POSITIONS_URL]: positions, [STATUS_URL]: { timestamp, totalBackingAssetsInUsd } },
+        rpc: {
+          "ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x70a08231": null,
+          "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7:0x70a08231": null,
+          "ethereum:0xe3490297a08d6fc8da46edb7b6142e4f461b62d3:0x0fd761e0": null,
+          "ethereum:0xe3490297a08d6fc8da46edb7b6142e4f461b62d3:0xa7c1abe0": null,
+          "ethereum:0xe3490297a08d6fc8da46edb7b6142e4f461b62d3:0xfe136c4e": null,
+        },
+      },
       nowSec: statusNow,
     });
   }

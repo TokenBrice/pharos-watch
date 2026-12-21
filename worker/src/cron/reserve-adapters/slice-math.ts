@@ -1,3 +1,4 @@
+import { toTokenUnits } from "@shared/lib/math";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveAdapterKey, LiveReserveWarning } from "@shared/types/live-reserves";
 import { getLiveReserveAdapterDefinition, MATERIAL_UNKNOWN_EXPOSURE_PCT } from "@shared/lib/live-reserve-adapters";
@@ -511,4 +512,26 @@ export function buildCoverageShortfallWarnings({
     return [];
   }
   return [reserveDegradedWarning(code, message((coverageRatio * 100).toFixed(2)))];
+}
+
+export function safeInt256ToNumber(value: bigint, label: string): number {
+  const asNumber = Number(value);
+  if (!Number.isSafeInteger(asNumber)) {
+    throw new Error(`${label} out of safe integer range: ${value.toString()}`);
+  }
+  return asNumber;
+}
+
+export function tokenUnitsOrThrow(raw: bigint, decimals: number, errorMessage: string): number {
+  const amount = raw === 0n ? 0 : toTokenUnits(raw, decimals);
+  if (amount == null) throw new Error(errorMessage);
+  return amount;
+}
+
+export function wholeSlice(sourceKey: string, descriptor: Pick<ReserveSlice, "name" | "risk" | "coinId" | "depType">): ReserveSlice {
+  return {
+    sourceKey, name: descriptor.name, pct: 100, risk: descriptor.risk,
+    ...(descriptor.coinId ? { coinId: descriptor.coinId } : {}),
+    ...(descriptor.depType ? { depType: descriptor.depType } : {}),
+  };
 }

@@ -17,7 +17,6 @@ import { getDeferredBlacklistCoverage } from "./blacklist-coverage-manifest";
 import { loadBlacklistCurrentBalanceMap } from "./blacklist-current-balances";
 import { queryBlacklistGapMetrics, type BlacklistGapMetrics } from "./blacklist-gaps";
 import {
-  BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS,
   BLACKLIST_STABLECOINS,
   BlacklistSummaryResponseSchema,
   type BlacklistChartPoint,
@@ -534,30 +533,9 @@ function isBlacklistSummaryPayload(value: unknown): value is BlacklistSummaryPay
   return BlacklistSummaryCachePayloadSchema.safeParse(value).success;
 }
 
-// Rollout-only compatibility: pre-pilot cached snapshots omit only the shared
-// rollout-optional pilot keys; historical symbols stay required so damaged rows fail.
-function hydratePrePilotChartPoints(payload: unknown): unknown {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return payload;
-  const record = payload as Record<string, unknown>;
-  if (!Array.isArray(record.chart)) return payload;
-  let changed = false;
-  const chart = record.chart.map((point: unknown) => {
-    if (!point || typeof point !== "object" || Array.isArray(point)) return point;
-    const pointRecord = point as Record<string, unknown>;
-    const missing = BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS.filter((symbol) => !(symbol in pointRecord));
-    if (missing.length === 0) return point;
-    changed = true;
-    const hydrated: Record<string, unknown> = { ...pointRecord };
-    for (const symbol of missing) hydrated[symbol] = 0;
-    return hydrated;
-  });
-  return changed ? { ...record, chart } : payload;
-}
-
 function parseBlacklistSummarySnapshot(value: string, now = Math.floor(Date.now() / 1000)): CachedBlacklistSummarySnapshot | null {
   const parsed = parseJsonObject<Partial<CachedBlacklistSummarySnapshot>>(value);
   if (!parsed) return null;
-  const hydratedPayload = hydratePrePilotChartPoints(parsed.payload);
   if (
     parsed.version !== BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION ||
     typeof parsed.materializedAt !== "number" ||
@@ -567,7 +545,7 @@ function parseBlacklistSummarySnapshot(value: string, now = Math.floor(Date.now(
       !["ok", "missing", "lookup_failed"].includes(parsed.freshnessStatus)) ||
     (parsed.postWipeValidThrough !== undefined &&
       (!Number.isSafeInteger(parsed.postWipeValidThrough) || parsed.postWipeValidThrough < now)) ||
-    !isBlacklistSummaryPayload(hydratedPayload)
+    !isBlacklistSummaryPayload(parsed.payload)
   ) {
     return null;
   }
@@ -577,7 +555,7 @@ function parseBlacklistSummarySnapshot(value: string, now = Math.floor(Date.now(
     generation: parsed.generation,
     freshnessTs: parsed.freshnessTs,
     freshnessStatus: parsed.freshnessStatus,
-    payload: hydratedPayload,
+    payload: parsed.payload,
     postWipeValidThrough: parsed.postWipeValidThrough,
   };
 }

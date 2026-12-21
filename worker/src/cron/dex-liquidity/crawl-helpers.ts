@@ -1,7 +1,7 @@
 import { logWorkerEvent, logWorkerEventArgs } from "../../lib/structured-log";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { canonicalExitRouteScopedId, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
-import { CURVE_NATIVE_DISCOVERY_CHAINS } from "@shared/lib/dex-deployment-coverage";
+import { CURVE_CHAINS } from "./constants";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { throwIfAborted } from "../../lib/abort";
@@ -10,9 +10,9 @@ import type { PagedTokenPoolsResult } from "../../lib/paged-token-pools";
 import type { DexPriceObs, GtNewPool } from "./types";
 import { buildPoolFingerprint } from "./pool-normalization";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import { isPlausibleDexObservationPrice } from "./price-sanity";
+import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import { createPoolPriceCoherenceAdmissionGate } from "./pool-price-coherence";
-import { buildChainAddressKey } from "./token-resolution";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 
 export type CrawlToken = {
   sourceChain: string;
@@ -83,7 +83,7 @@ export type CrawlTokenPoolsConfig<TRawPool, TNewPool extends GtNewPool> = {
   onRequestResult?: (
     token: CrawlToken,
     status: "success" | "degraded" | "failure",
-    pagination?: Pick<PagedTokenPoolsResult<TRawPool>, "complete" | "cappedAtMaxPages" | "failedAfterRows">,
+    pagination?: Pick<PagedTokenPoolsResult<TRawPool>, "complete" | "cappedAtMaxPages" | "failedAfterRows"> & { providerReturnedRows?: number },
   ) => void;
   parsePool: (rawPool: TRawPool, chain: string) => ParsedPool<number | null> | null;
   buildNewPool: (args: BuildNewPoolArgs<TRawPool>) => TNewPool;
@@ -91,7 +91,7 @@ export type CrawlTokenPoolsConfig<TRawPool, TNewPool extends GtNewPool> = {
 
 export type CrawlTokenPoolsResult = { stoppedEarly: boolean };
 
-const NATIVE_CURVE_API_CHAINS = new Set<string>(CURVE_NATIVE_DISCOVERY_CHAINS);
+const NATIVE_CURVE_API_CHAINS = new Set<string>(CURVE_CHAINS);
 
 export function shouldSkipFallbackCurvePool(chain: string, dexId: string): boolean {
   return dexId.startsWith("curve") && NATIVE_CURVE_API_CHAINS.has(chain);
@@ -160,6 +160,7 @@ export async function crawlTokenPools<TRawPool, TNewPool extends GtNewPool>(
       // neither certify emptiness nor suppress the next fallback provider
       // (R2/R6).
       let unparsedRowCount = 0;
+      let providerReturnedRows = 0;
       for (const rawPool of page.rows) {
         let parsed: ParsedPool<number | null> | null = null;
         try {
@@ -174,13 +175,6 @@ export async function crawlTokenPools<TRawPool, TNewPool extends GtNewPool>(
           continue;
         }
 
-        if (!parsed.tvlUsd || parsed.tvlUsd < minTvlUsd || parsed.tvlUsd > 1e12) continue;
-        if (isBlockedDexId(parsed.dexId)) continue;
-
-        if (shouldSkipFallbackCurvePool(token.ourChain, parsed.dexId)) {
-          continue;
-        }
-
         const side = resolveStablecoinSide(
           token.ourChain,
           token.address,
@@ -190,6 +184,14 @@ export async function crawlTokenPools<TRawPool, TNewPool extends GtNewPool>(
           config.chainAddressToId,
         );
         if (!side) continue;
+
+        providerReturnedRows++;
+        if (!parsed.tvlUsd || parsed.tvlUsd < minTvlUsd || parsed.tvlUsd > 1e12) continue;
+        if (isBlockedDexId(parsed.dexId)) continue;
+
+        if (shouldSkipFallbackCurvePool(token.ourChain, parsed.dexId)) {
+          continue;
+        }
 
         if (!coherenceRejections.admits(side, parsed)) continue;
 
@@ -243,7 +245,7 @@ export async function crawlTokenPools<TRawPool, TNewPool extends GtNewPool>(
       config.onRequestResult?.(
         token,
         page.complete && unparsedRowCount === 0 ? "success" : "degraded",
-        page,
+        { ...page, providerReturnedRows },
       );
     } catch (err) {
       if (config.signal?.aborted) throw err;

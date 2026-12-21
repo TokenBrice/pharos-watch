@@ -95,17 +95,6 @@
           ]
         }
       },
-      "worker/src/cron/dex-liquidity/fetch-slipstream.ts": {
-        "catchFailOpenReturn": {
-          "count": 2,
-          "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
-          "fingerprints": [
-            "de0755823a33e1638a7c0421",
-            "d1ad3be9ce91d717fbf96e64"
-          ]
-        }
-      },
       "worker/src/cron/sync-live-reserves-finalize.ts": {
         "catchFailOpenReturn": {
           "count": 1,
@@ -260,12 +249,11 @@
       },
       "worker/src/lib/historical-market-prices.ts": {
         "catchFailOpenReturn": {
-          "count": 2,
+          "count": 1,
           "kind": "catchFailOpenReturn",
           "reason": "Legacy catch fallback pending explicit failure propagation.",
           "fingerprints": [
-            "4816a3ebb471a93b752b632e",
-            "e85bed53dacdccd22b0c182d"
+            "4816a3ebb471a93b752b632e"
           ]
         }
       },
@@ -1559,16 +1547,6 @@
           "reason": "anchored fixed-width ISO-8601 shape; every group has a fixed or bounded width, so no ambiguous backtracking path.",
           "fingerprints": [
             "77bf9ec8283d2eecb7bb1c49"
-          ]
-        }
-      },
-      "worker/src/cron/reserve-adapters/circle-transparency.ts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "attr is selected from adapter-owned config constants.",
-          "fingerprints": [
-            "04efe025edfd77e226367529"
           ]
         }
       },

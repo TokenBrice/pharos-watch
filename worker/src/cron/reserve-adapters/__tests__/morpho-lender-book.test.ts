@@ -9,7 +9,7 @@ import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { MULTICALL3_ADDRESS } from "../../../lib/evm-rpc";
 import { encodeUint256 } from "../../../lib/evm-selectors";
-import { createAdapterIoLimiter } from "../concurrency";
+import { createAdapterIoLimiter } from "../../../lib/reserve-observation/concurrency";
 import { accruedMorphoLenderAssets, observeMorphoLenderBook } from "../morpho-lender-book";
 import { createReserveAdapterRunner } from "../../reserve-adapter-runner";
 import { createAdapterLatencyCollector } from "../../sync-live-reserves-core";

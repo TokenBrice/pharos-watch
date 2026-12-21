@@ -1,9 +1,8 @@
 import { z } from "zod";
 
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import type { AdapterFn, AdapterContext } from "./types";
 import { PAUSED_SELECTOR, encodeUint256 } from "../../lib/evm-selectors";
 import { getPublicRpcUrl } from "../../lib/public-rpc-registry";
 import { rethrowIfAborted } from "../../lib/abort";
@@ -31,7 +30,7 @@ import {
   customObservation,
   executeEvmObservationPlan,
   uint256Observation,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import { cefiPositionMeta, wrapperAssetMeta } from "./wrapper-assets";
 
 const infiniFiFarmSchema = z.object({
@@ -616,12 +615,7 @@ const INFINIFI_GATEWAY_DOC_URL = "https://docs.infinifi.xyz/dev-docs/gateway";
 const INFINIFI_REDEEM_CONTROLLER_DOC_URL = "https://docs.infinifi.xyz/dev-docs/funding/redeem-controller";
 
 /** Fetch + adapt infiniFi protocol data. Uses fetchWithRetry for resilience. */
-export async function fetchInfiniFiReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchInfiniFiReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const primaryInput = requireJsonInputFromConfig(config, "infinifi");
 
   const url = primaryInput.url;
@@ -740,4 +734,4 @@ export async function fetchInfiniFiReserves(
         : {}),
     },
   };
-}
+};

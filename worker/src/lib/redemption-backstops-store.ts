@@ -224,12 +224,27 @@ export function normalizeRedemptionBackstopRunMetadata(
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
         return { ok: false, reason: "invalid-payload" };
       }
-      const { stablecoinsInput: rawStablecoinsInput, ...raw } = parsed as Record<string, unknown>;
+      const {
+        stablecoinsInput: rawStablecoinsInput,
+        registryHash,
+        manifestHashEncoding,
+        familyCounts: rawFamilyCounts,
+        strongProxyCount,
+        heuristicCount,
+        resolved,
+        unresolved,
+        validatorVersion,
+        configMethodologyVersion,
+        v4ScoringParametersHash,
+        routeStatusProducer,
+        routeStatusProducerFetches,
+        ...extra
+      } = parsed as Record<string, unknown>;
       const stablecoinsInput = pickSchemaValue(RedemptionReserveRunMetadataSchema.shape.stablecoinsInput, rawStablecoinsInput);
       const familyCounts =
-        raw.familyCounts && typeof raw.familyCounts === "object" && !Array.isArray(raw.familyCounts)
+        rawFamilyCounts && typeof rawFamilyCounts === "object" && !Array.isArray(rawFamilyCounts)
           ? Object.fromEntries(
-              Object.entries(raw.familyCounts as Record<string, unknown>).flatMap(([family, count]) =>
+              Object.entries(rawFamilyCounts as Record<string, unknown>).flatMap(([family, count]) =>
                 typeof count === "number" && Number.isFinite(count) && count >= 0 ? [[family, count]] : [],
               ),
             )
@@ -237,26 +252,20 @@ export function normalizeRedemptionBackstopRunMetadata(
       return {
         ok: true,
         payload: {
-          ...raw,
+          ...extra,
           ...(stablecoinsInput ? { stablecoinsInput } : {}),
-          ...(typeof raw.registryHash === "string" ? { registryHash: raw.registryHash } : {}),
-          ...(typeof raw.manifestHashEncoding === "string" ? { manifestHashEncoding: raw.manifestHashEncoding } : {}),
+          ...(typeof registryHash === "string" ? { registryHash } : {}),
+          ...(typeof manifestHashEncoding === "string" ? { manifestHashEncoding } : {}),
           ...(familyCounts ? { familyCounts } : {}),
-          ...(typeof raw.strongProxyCount === "number" ? { strongProxyCount: raw.strongProxyCount } : {}),
-          ...(typeof raw.heuristicCount === "number" ? { heuristicCount: raw.heuristicCount } : {}),
-          ...(typeof raw.resolved === "number" ? { resolved: raw.resolved } : {}),
-          ...(typeof raw.unresolved === "number" ? { unresolved: raw.unresolved } : {}),
-          ...(typeof raw.validatorVersion === "number" ? { validatorVersion: raw.validatorVersion } : {}),
-          ...(typeof raw.configMethodologyVersion === "string"
-            ? { configMethodologyVersion: raw.configMethodologyVersion }
-            : {}),
-          ...(typeof raw.v4ScoringParametersHash === "string"
-            ? { v4ScoringParametersHash: raw.v4ScoringParametersHash }
-            : {}),
-          ...(typeof raw.routeStatusProducer === "string" ? { routeStatusProducer: raw.routeStatusProducer } : {}),
-          ...(typeof raw.routeStatusProducerFetches === "boolean"
-            ? { routeStatusProducerFetches: raw.routeStatusProducerFetches }
-            : {}),
+          ...(typeof strongProxyCount === "number" ? { strongProxyCount } : {}),
+          ...(typeof heuristicCount === "number" ? { heuristicCount } : {}),
+          ...(typeof resolved === "number" ? { resolved } : {}),
+          ...(typeof unresolved === "number" ? { unresolved } : {}),
+          ...(typeof validatorVersion === "number" ? { validatorVersion } : {}),
+          ...(typeof configMethodologyVersion === "string" ? { configMethodologyVersion } : {}),
+          ...(typeof v4ScoringParametersHash === "string" ? { v4ScoringParametersHash } : {}),
+          ...(typeof routeStatusProducer === "string" ? { routeStatusProducer } : {}),
+          ...(typeof routeStatusProducerFetches === "boolean" ? { routeStatusProducerFetches } : {}),
         },
       };
     },

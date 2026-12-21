@@ -1,5 +1,5 @@
 import { getClockedTradedNativeQuote, independenceKey, isIndependentDexObservation, isIndependentVenue, knownPoolVenue } from "./depeg-detection/reference-policy";
-import { selectIndependentChallengerPools } from "./dex-liquidity/price-lineage";
+import { selectIndependentChallengerPools } from "../lib/dex-liquidity-price-lineage";
 import { normalizePegType } from "@shared/lib/peg-rates";
 import { DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { BINANCE_MARKETS } from "@shared/lib/pricing-provider-config";

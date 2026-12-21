@@ -107,20 +107,40 @@ export async function handleCoinGeckoOnlyDetail(
     return detail.staleCacheOrError(503, "CoinGecko detail circuit open");
   }
 
+  let upstreamTokens: Record<string, unknown>[];
+  let upstreamOk: boolean;
   try {
-    const { tokens: upstreamTokens, upstreamOk } = await fetchCoinGeckoOnlyTokens(config);
-    await recordOutcomeSafe(
-      config.db,
-      CIRCUIT_SOURCE.CG_DETAIL_PLATFORMS,
-      upstreamOk,
-    );
+    ({ tokens: upstreamTokens, upstreamOk } = await fetchCoinGeckoOnlyTokens(config));
+  } catch (err) {
+    await recordOutcomeSafe(config.db, CIRCUIT_SOURCE.CG_DETAIL_PLATFORMS, false);
+    logUpstreamException("coingecko-detail", config.stablecoinId, err);
+    try {
+      const fallback = await detail.trySupplyHistoryFallback("coingecko-upstream-failure");
+      if (fallback) return fallback;
+    } catch (fallbackErr) {
+      logWorkerEventArgs(
+        "api",
+        "error",
+        `[detail] local fallback failed after upstream error source=coingecko-detail stablecoin=${config.stablecoinId}:`,
+        fallbackErr,
+      );
+    }
+    return detail.staleCacheOrError(502, "Failed to fetch CoinGecko data");
+  }
 
+  await recordOutcomeSafe(
+    config.db,
+    CIRCUIT_SOURCE.CG_DETAIL_PLATFORMS,
+    upstreamOk,
+  );
+
+  try {
     const tokens = await detail.resolveTokensWithSupplyHistoryFallback(upstreamTokens, {
       emptyReason: "coingecko-history-empty",
       staleReason: "coingecko-history-stale",
     });
     if (tokens.tokens.length === 0) {
-      return handleCacheBackedDetail(
+      return await handleCacheBackedDetail(
         {
           db: config.db,
           stablecoinId: config.stablecoinId,
@@ -132,10 +152,12 @@ export async function handleCoinGeckoOnlyDetail(
 
     return detail.createResponseFromResolvedTokens(tokens);
   } catch (err) {
-    await recordOutcomeSafe(config.db, CIRCUIT_SOURCE.CG_DETAIL_PLATFORMS, false);
-    logUpstreamException("coingecko-detail", config.stablecoinId, err);
-    const fallback = await detail.trySupplyHistoryFallback("coingecko-upstream-failure");
-    if (fallback) return fallback;
-    return detail.staleCacheOrError(502, "Failed to fetch CoinGecko data");
+    logWorkerEventArgs(
+      "api",
+      "error",
+      `[detail] local history resolution failed source=coingecko-detail stablecoin=${config.stablecoinId}:`,
+      err,
+    );
+    return detail.staleCacheOrError(503, "Failed to resolve stablecoin detail history");
   }
 }

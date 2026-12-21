@@ -25,7 +25,7 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal
 
 import { CONFIGURED_COINS } from "../sync-live-reserves-shared";
 import { syncReserveCoin } from "../sync-live-reserves-core";
-import { syncLiveReserves } from "../sync-live-reserves";
+import { runReserveSyncFixture as syncLiveReserves } from "./live-reserves.test-support";
 import { recoverLiveReserveConfigChanges, selectReserveSupplyAdmissionBootstrapTargets } from "../reserve-recovery-config";
 import { WORKER_TRACKED_STABLECOINS, WORKER_TRACKED_META_BY_ID, WORKER_ACTIVE_STABLECOINS, WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { WorkerRuntimeStablecoinMeta } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -126,13 +126,15 @@ describe("quarantined supply-prerequisite reserve bootstrap", () => {
       mismatchCount: 0, supplyAdmissionBootstrapIds: [coin.id], supplyAdmissionBootstrapExpired: [],
       attempted: [coin.id], healed: [coin.id],
     });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await syncLiveReserves(db, signal(), {});
     expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_composition WHERE stablecoin_id = ?").get(coin.id))
       .toEqual({ config_fingerprint: computeLiveReserveConfigFingerprint(coin.liveReservesConfig!) });
     expect(coin.status).toBe("quarantined");
     expect(CONFIGURED_COINS.map((item) => item.id)).toEqual(activeIds);
     expect((await loadFreshIndependentLiveReserveMap(db)).has(coin.id)).toBe(false);
     expect(await recoverLiveReserveConfigChanges(db, signal(), {})).toMatchObject({ attempted: [], supplyAdmissionBootstrapCount: 0 });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls.filter(([attempted]) => attempted.id === coin.id)).toHaveLength(1);
   });
 
   it("consumes a failed binding once even if the authorization deadline changes", async () => {

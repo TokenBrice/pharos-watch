@@ -5,7 +5,7 @@ import fixture from "./fixtures/raydium-slot-449058549.json";
 import pinned from "./fixtures/raydium-wave4-simulation.json";
 import whirlpoolFixture from "./fixtures/whirlpool-slot-449058549.json";
 import whirlpoolPinned from "./fixtures/solana-clmm-wave4-pinned.json";
-import { tickSqrtPrice } from "../amm-math";
+import { tickSqrtPrice } from "../../../lib/solana-whirlpool/amm-math";
 import { decodeRaydiumPool, decodeRaydiumTickArray, fetchRaydiumSnapshot, quoteRaydiumExactIn, raydiumTickArrayAddress, raydiumTickSqrtPrice, type RaydiumSnapshot } from "../solana/raydium-clmm-quote";
 import {
   decodeWhirlpool, decodeWhirlpoolTickArray, fetchWhirlpoolSnapshot,

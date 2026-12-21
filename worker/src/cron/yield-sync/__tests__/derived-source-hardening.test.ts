@@ -48,7 +48,7 @@ async function resolve(product = benchmarks().USD, price = 1.001, previousRate =
   ]);
   const riskFreeRates = { ...benchmarks(), USD: product };
   const result = await resolveTrackedYieldSources({ db, startSec: now, sevenDaysAgoSec: now - 7 * DAY_SECONDS,
-    dlPools, onChainRates: new Map([["sdai-sky", { rate: 1 }]]), safetyScores: new Map(), riskFreeRates });
+    dlPools, onChainRates: new Map([["sdai-sky", { rate: 1, sourceObservedAt: now }]]), safetyScores: new Map(), riskFreeRates });
   return { ...result, riskFreeRates };
 }
 
@@ -64,7 +64,7 @@ describe("derived source admission", () => {
         stablecoin_id, source_key: `onchain:${stablecoin_id}`, exchange_rate: 1, recorded_at: now - 7 * DAY_SECONDS,
       })) }]), startSec: now, sevenDaysAgoSec: now - 7 * DAY_SECONDS,
       dlPools: ["USDh", "sUSDh"].map((symbol) => makeDlYieldPool({ symbol, pool: symbol, chain: "Stacks", project: "hermetica-usdh" })),
-      onChainRates: new Map(candidates.map((id) => [id, { rate: 1.001, sourceTvlUsd: 300_000 }])),
+      onChainRates: new Map(candidates.map((id) => [id, { rate: 1.001, sourceObservedAt: now, sourceTvlUsd: 300_000 }])),
     };
     for (const score of [49, 50]) {
       const result = await resolveTrackedYieldSources({
@@ -101,6 +101,7 @@ describe("derived source admission", () => {
     try {
       vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
         const body = JSON.parse(String(init?.body));
+        if (body.method === "eth_getBlockByNumber") return Response.json({ id: body.id, jsonrpc: "2.0", result: { number: "0x2a", hash: "0x" + "ab".repeat(32), timestamp: "0x123456" } });
         return Response.json(Array.isArray(body) ? net.map(word) : word(body.params[0].data === "0x01e1d114" ? 10n * unit : unit));
       });
       for (const paused of [0n, 1n]) {
@@ -157,7 +158,7 @@ describe("derived source admission", () => {
         { match: "yield-sync:price-latest", rows: [{ price: 1.01, price_observed_at: now }] },
       ]),
       startSec: now, sevenDaysAgoSec: now - 7 * DAY_SECONDS, dlPools: [],
-      onChainRates: rpcAvailable ? new Map([["xgld-unitas", { rate: 1.05 ** (7 / 365.25) }]]) : new Map(),
+      onChainRates: rpcAvailable ? new Map([["xgld-unitas", { sourceObservedAt: now, rate: 1.05 ** (7 / 365.25) }]]) : new Map(),
       safetyScores: new Map(), riskFreeRates,
     });
     const goldSources = result.resolved.filter((entry) => entry.id === "xgld-unitas" && entry.yield != null);

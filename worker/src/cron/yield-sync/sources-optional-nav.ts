@@ -1,11 +1,12 @@
+import { parseStrictFiniteDecimal } from "../dex-liquidity/direct-api-json";
 import { z } from "zod";
 import { DAY_SECONDS, unixNowSec } from "@shared/lib/time-constants";
 import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
 import { USER_AGENT } from "../../lib/constants";
-import { fetchJsonWithRetry, fetchTextWithRetry } from "../../lib/fetch-retry";
+import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { JPMORGAN_JLTXX_PUBLISHER_URL, parseJpmorganNav } from "../reserve-adapters/jpmorgan-nav";
 import { computeApyFromRate, isDeterministicApyWithinSanityBounds } from "../yield-helpers";
-import { getFiniteNumber, OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS } from "./sources-rpc";
+import { fetchProtocolJson, getFiniteNumber, OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS } from "./sources-rpc";
 import type { ResolvedYield } from "./types";
 
 export async function fetchJpmorganJltxxSource(
@@ -79,7 +80,7 @@ const HashnotePriceReportsSchema = z.object({
 
 const RePriceObservationSchema = z.object({
   apy: z.number().nullable().optional(),
-  date: z.string().nullable().optional(),
+  date: z.iso.date().nullable().optional(),
   price: z.number().nullable().optional(),
 });
 const RePriceResponseSchema = z.object({
@@ -97,15 +98,7 @@ const RE_REUSD_MIN_APY_PERCENT = -100;
 const RE_REUSD_MAX_APY_PERCENT = 500;
 
 export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
-  const result = await fetchJsonWithRetry<unknown>(
-    HASHNOTE_PRICE_REPORTS_URL,
-    {
-      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
-      signal,
-    },
-    0,
-    { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
-  );
+  const result = await fetchProtocolJson(HASHNOTE_PRICE_REPORTS_URL, signal);
   if (!result?.response.ok) return null;
 
   const payload = HashnotePriceReportsSchema.safeParse(result.body);
@@ -130,9 +123,9 @@ export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<Res
   if (sortedReports.length < 2) return null;
 
   const latest = sortedReports[0];
-  const latestPrice = parseFloat(latest.price);
+  const latestPrice = parseStrictFiniteDecimal(latest.price);
   const latestTimeSec = latest.parsedTimestamp;
-  if (!Number.isFinite(latestPrice) || latestPrice <= 0) return null;
+  if (latestPrice == null || latestPrice <= 0) return null;
   const freshness = getUsycNavFreshness(latestTimeSec, nowSec);
   if (freshness !== "fresh" && freshness !== "aging") return null;
 
@@ -144,9 +137,9 @@ export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<Res
       break;
     }
   }
-  const anchorPrice = parseFloat(anchor.price);
+  const anchorPrice = parseStrictFiniteDecimal(anchor.price);
   const anchorTimeSec = anchor.parsedTimestamp;
-  if (!Number.isFinite(anchorPrice) || anchorPrice <= 0) return null;
+  if (anchorPrice == null || anchorPrice <= 0) return null;
 
   const lookbackSec = latestTimeSec - anchorTimeSec;
   if (lookbackSec < HASHNOTE_MIN_LOOKBACK_SEC) return null;
@@ -168,15 +161,7 @@ export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<Res
 }
 
 export async function fetchReProtocolReusdSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
-  const result = await fetchJsonWithRetry<unknown>(
-    RE_REUSD_PRICE_URL,
-    {
-      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
-      signal,
-    },
-    0,
-    { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
-  );
+  const result = await fetchProtocolJson(RE_REUSD_PRICE_URL, signal);
   if (!result?.response.ok) return null;
   const payload = RePriceResponseSchema.safeParse(result.body);
   if (!payload.success || payload.data.success !== true) return null;

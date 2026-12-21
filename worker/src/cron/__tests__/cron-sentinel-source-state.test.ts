@@ -52,7 +52,7 @@ describe("cron sentinel persisted source state", () => {
     expect(sources(expired).growth).toMatchObject({
       status: "expired", lastStatus: "degraded", observedAt: 100, maxAgeSec: 172_800,
     });
-    expect((await run("daily", [evaluation("growth", "ok")], 300)).status).toBe("ok");
+    expect((await run("daily", [evaluation("growth", "ok")], 200_001)).status).toBe("ok");
   });
 
   it.each([

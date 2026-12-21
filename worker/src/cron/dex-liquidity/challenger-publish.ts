@@ -10,8 +10,8 @@ import {
   type CurveNavSpotQuoteEvidence,
   type PoolEntry,
 } from "./types";
-import { getDexGroupLineage, selectIndependentChallengerPools, type DexPriceLineage } from "./price-lineage";
-import { CHALLENGER_LINEAGE_PRICE, hasChallengerPriceLineageColumn } from "./challenger-types";
+import { getDexGroupLineage, selectIndependentChallengerPools, type DexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
+import { CHALLENGER_LINEAGE_PRICE, hasChallengerPriceLineageColumn } from "../../lib/dex-liquidity-challengers/types";
 import {
   areUniformClockedCurveNavObservations,
   buildCurveNavRejectedPoolFilter,

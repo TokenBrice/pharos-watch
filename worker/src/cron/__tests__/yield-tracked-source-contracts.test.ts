@@ -241,7 +241,7 @@ describe("tracked holder source contracts", () => {
         });
         if (observedAt >= startSec) {
           const { resolved, tier1PrevRates } = await resolveTrackedYieldSources({
-            ...input, db, onChainRates: new Map([[id, { rate: outage ? 1.2525 : 1.255 }]]),
+            ...input, db, onChainRates: new Map([[id, { sourceObservedAt: observedAt, rate: outage ? 1.2525 : 1.255 }]]),
             dlPools: [makeDlYieldPool({ pool: corroboratingPoolId, project: "morpho-blue", tvlUsd: 1_000_000 })],
           });
           input.resolved = resolved;
@@ -327,7 +327,7 @@ describe("tracked holder source contracts", () => {
           stablecoin_id: id, exchange_rate: 1.25, recorded_at: input.startSec - 15 * 86400,
         }])] : []);
         const { resolved } = await resolveTrackedYieldSources({
-          ...input, db, dlPools: [pool], onChainRates: new Map(staleRpc ? [[id, { rate: 1.2525 }]] : []),
+          ...input, db, dlPools: [pool], onChainRates: new Map(staleRpc ? [[id, { sourceObservedAt: input.startSec, rate: 1.2525 }]] : []),
         });
         const evaluation = await evaluateYieldSourcesCooperative({ ...input, resolved });
         const { bestSourceKeyByCoin, evaluatedSources } = evaluation;
@@ -362,7 +362,7 @@ describe("tracked holder source contracts", () => {
       stablecoin_id: id, exchange_rate: 1.25, recorded_at: input.sevenDaysAgoSec,
     }])], { assertMatchesUsed: true });
     const { resolved } = await resolveTrackedYieldSources({
-      ...input, db, dlPools: [], onChainRates: new Map([[id, { rate: 1.2525, sourceTvlUsd: 1_000_000 }]]),
+      ...input, db, dlPools: [], onChainRates: new Map([[id, { sourceObservedAt: input.startSec, rate: 1.2525, sourceTvlUsd: 1_000_000 }]]),
     });
     const onchain = resolved.find((entry) => entry.id === id && entry.yield?.dataSource === "onchain")?.yield;
     expect(onchain?.currentApy).toBeGreaterThan(3);

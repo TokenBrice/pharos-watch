@@ -1,6 +1,6 @@
 import { admitFluidSwapStatus } from "@shared/lib/fluid-swap-status";
 import { poolSwapsUsable } from "./fluid-swap-status";
-import { directUsdVenueKeys, getDexGroupLineage, getDexObservationLineage, readDexPriceLineage } from "./price-lineage";
+import { directUsdVenueKeys, getDexGroupLineage, getDexObservationLineage, readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import { retainedPoolVolumeSanityRejection } from "./pool-volume-sanity";
 import type { CurveBasePoolOverlapEvidence } from "./process-pool-protocol-enrichment";
 import {
@@ -18,7 +18,7 @@ import {
   type PoolEntry,
 } from "./types";
 export { isCurveNavSpotQuoteEvidenceShape };
-import type { DexVolumeAvailabilityRecord } from "@shared/types/dex-liquidity";
+import { LiquidityPoolSourceFamilySchema, type DexVolumeAvailabilityRecord } from "@shared/types/dex-liquidity";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { pricesAgreeWithinBps } from "../../lib/price-divergence";
@@ -345,28 +345,12 @@ export function filterRetainedPools(
   });
 }
 
-export function isP4OnlyPausedBalancerPool(pool: PoolEntry): boolean {
-  const gate = pool.extra?.executionCapabilityGate;
-  return gate?.family === "balancer-amm" && gate.reason === "paused-or-swap-disabled";
-}
-
 export function hasDexPricePrimaryReference(price: number | null | undefined): price is number {
   return price != null && price > 0;
 }
 
 function isProtocolTvlFallbackSource(source: LiquidityMetrics["topPools"][number]["source"]): boolean {
-  return source === "cg_onchain" ||
-    source === "gecko_terminal" ||
-    source === "dexscreener" ||
-    source === "cg_tickers" ||
-    source === "horizon" ||
-    source === "aquarius" ||
-    source === "tezos" ||
-    source === "icon-balanced" ||
-    source === "kava-swap" ||
-    source === "osmosis-sqs" ||
-    source === "noble-swap" ||
-    source === "sundaeswap";
+  return source !== "dl" && source !== "direct_api" && LiquidityPoolSourceFamilySchema.safeParse(source).success;
 }
 
 /**
@@ -1028,11 +1012,16 @@ export function classifyPoolCurveNavIntegrityFailure(
   ) {
     return "invalid-policy";
   }
-  const mark = pool.priceCounterparty;
+  return curveNavClockFailure(quote, pool.priceCounterparty, pool.priceObservedAt, nowSec);
+}
+
+function curveNavClockFailure(
+  quote: CurveNavSpotQuoteEvidence, mark: DexPriceObs["counterpartyPrice"], observedAt: number | null | undefined, nowSec: number,
+): CurveNavQuoteScoringRejectionReason | null {
   if (!mark || !isNonEmptyString(mark.stablecoinId) || !isNonEmptyString(mark.source)) {
     return "invalid-policy";
   }
-  if (!isPositiveSafeInt(nowSec) || !isPositiveSafeInt(pool.priceObservedAt) || !isPositiveSafeInt(mark.observedAtSec)) {
+  if (!isPositiveSafeInt(nowSec) || !isPositiveSafeInt(observedAt) || !isPositiveSafeInt(mark.observedAtSec)) {
     return "invalid-clock";
   }
   if (
@@ -1046,7 +1035,7 @@ export function classifyPoolCurveNavIntegrityFailure(
   }
   const expectedObservedAt = Math.min(quote.poolRatioObservedAt, quote.quoteMarkObservedAt);
   if (
-    pool.priceObservedAt !== expectedObservedAt ||
+    observedAt !== expectedObservedAt ||
     mark.observedAtMode !== "upstream" ||
     mark.observedAtSec !== quote.quoteMarkObservedAt ||
     !Number.isFinite(mark.priceUsd) ||
@@ -1065,7 +1054,7 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function isTrackedNavTokenId(stablecoinId: string): boolean {
+export function isTrackedNavTokenId(stablecoinId: string): boolean {
   const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   return meta?.navToken === true || meta?.flags.navToken === true;
 }
@@ -1324,32 +1313,8 @@ export function validateClockedCurveNavObservation(
   ) {
     return "invalid-policy";
   }
-  const expectedObservedAt = Math.min(quote.poolRatioObservedAt, quote.quoteMarkObservedAt);
-  const mark = observation.counterpartyPrice;
-  if (!mark || !isNonEmptyString(mark.stablecoinId) || !isNonEmptyString(mark.source)) {
-    return "invalid-policy";
-  }
-  if (!isPositiveSafeInt(admittedAtSec) || !isPositiveSafeInt(observation.observedAt) || !isPositiveSafeInt(mark.observedAtSec)) {
-    return "invalid-clock";
-  }
-  if (
-    quote.poolRatioObservedAt > admittedAtSec ||
-    quote.quoteMarkObservedAt > admittedAtSec ||
-    mark.observedAtSec > admittedAtSec ||
-    quote.captureEvaluatedAtSec > admittedAtSec ||
-    quote.poolRatioObservedAt > quote.captureEvaluatedAtSec
-  ) {
-    return "future-timestamp";
-  }
-  if (
-    observation.observedAt !== expectedObservedAt ||
-    mark.observedAtMode !== "upstream" ||
-    mark.observedAtSec !== quote.quoteMarkObservedAt ||
-    !Number.isFinite(mark.priceUsd) ||
-    mark.priceUsd <= 0
-  ) {
-    return "invalid-clock";
-  }
+  const clockFailure = curveNavClockFailure(quote, observation.counterpartyPrice, observation.observedAt, admittedAtSec);
+  if (clockFailure) return clockFailure;
   if (
     quote.captureEvaluatedAtSec - quote.poolRatioObservedAt > CURVE_NAV_SPOT_QUOTE_POLICY.captureMaxAgeSec ||
     admittedAtSec - quote.poolRatioObservedAt > CURVE_NAV_SPOT_QUOTE_POLICY.captureMaxAgeSec

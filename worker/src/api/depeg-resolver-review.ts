@@ -47,7 +47,6 @@ export const handleDepegResolverReview = async (db: D1Database): Promise<Respons
     }
 
     logWorkerEventArgs("api", "warn", `[depeg-resolver-review] snapshot unavailable; serving degraded reason=${cached.reason}`);
-    const nowSec = Math.floor(Date.now() / 1000);
     const payload = degradedResponse(cached.reason);
-    return jsonFreshDegradedResponse(payload, nowSec, API_FRESHNESS_MAX_AGE_SEC.depegResolverReview);
+    return jsonFreshDegradedResponse(payload, null, API_FRESHNESS_MAX_AGE_SEC.depegResolverReview);
   };

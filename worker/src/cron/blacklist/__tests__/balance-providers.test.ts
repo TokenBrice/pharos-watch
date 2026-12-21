@@ -55,7 +55,7 @@ describe("fetchTronTokenCurrentBalance", () => {
 
   it.each([1, 10])("stops Tron REST fallback when JSON-RPC exhausts budget %i", async (limit) => {
     const fetchMock = mockFetch([
-      { match: "/jsonrpc", body: { result: null } },
+      { match: "/jsonrpc", status: 503, body: { result: null } },
       { match: "/v1/accounts/", body: { data: [{ trc20: [{ [tronConfig.contractAddress]: "1000000" }] }] } },
     ], { requireMatch: true });
     const budget = createBudget(limit);
@@ -92,6 +92,17 @@ describe("fetchTronTokenCurrentBalance", () => {
     );
 
     expect(amount).toBe(50_000_003.770001);
+  });
+
+  it.each(["   ", "0x00", "-1", "1.2", "0"])("validates both encodings before resolving a Tron balance (%j)", async (raw) => {
+    mockFetch([
+      { match: "/jsonrpc", body: { jsonrpc: "2.0", id: 1, result: "0x00" } },
+      { match: "/v1/accounts/", body: { data: [{ trc20: [{ [tronConfig.contractAddress]: raw }] }] } },
+    ]);
+    const budget = createBudget(2);
+    expect(await fetchTronTokenCurrentBalance(tronConfig, "TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa", null,
+      async (fn) => fn(), budget)).toBe(raw === "0" ? 0 : null);
+    expect(budget.count).toBe(2);
   });
 
   it("returns null when the account has no tracked token balance entry", async () => {

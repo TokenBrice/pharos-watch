@@ -172,11 +172,6 @@ describe("loadDewsRows", () => {
         first: pointer,
       },
       {
-        match: "pharos:telegram-dispatch:dews-latest",
-        matchBinds: [completedDewsAt],
-        rows: [],
-      },
-      {
         match: "pharos:telegram-dispatch:dews-legacy",
         matchBinds: [completedDewsAt],
         rows: [row],
