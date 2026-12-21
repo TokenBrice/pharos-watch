@@ -29,20 +29,20 @@ const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(ca
 
 describe("ERC-4626 deployment parity", () => {
   it("preserves every rate field in deterministic source order, including Axis and independent precisions", () => {
-    // 69 ERC-4626/Axis/XGLD entries plus the four reviewed Wave 3B custom readers
+    // 70 ERC-4626/Axis/XGLD entries plus the four reviewed Wave 3B custom readers
     // (fxSAVE nav, asUSDF exchangePrice, FalconX virtualPrice(AA), sUSD1+ unit NAV).
     // STBT and USDN add two fixed-share rebase readers.
     // Five standalone staking vaults join the existing Theo reader.
-    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(80);
+    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(81);
     // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn).
-    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("ceefb35f53c7c5e71bc5afbaedc613e95f8315671238f63cdd1f3e3ef3d13488");
+    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("c9b70013b7435d779a489d071bf91d166ddefe288f4c5f33526b4d30611edbef");
   });
 
   it("preserves every NAV deployment triple, trust flag and route order", () => {
-    expect(navConfigs).toHaveLength(54);
+    expect(navConfigs).toHaveLength(55);
     expect(navConfigs[47]).toMatchObject({ id: "stusds-sky", parentId: "usds-sky", chain: "ethereum" });
-    expect(navConfigs[53]).toMatchObject({ id: "sgho-aave", parentId: "gho-aave", chain: "ethereum" });
+    expect(navConfigs[54]).toMatchObject({ id: "sgho-aave", parentId: "gho-aave", chain: "ethereum" });
     expect(digest(navConfigs.slice(0, 47))).toBe("046e3607bcf44822a7107c737e30db8089284367ccf2a6fd06cc739eb2e0bf61");
-    expect(digest(navConfigs)).toBe("b1a01501b9094bb2d098cb9a6be6354535cb82b6e10b10b87da44c7b1ac5c986");
+    expect(digest(navConfigs)).toBe("16f4442e6f4ed4d21014351c4a2cafb471994b35f220cd224610d2c2d0148c61");
   });
 });

@@ -152,7 +152,9 @@
               "targetGetter": "vault()",
               "targetAddress": "0x696d02db93291651ed510704c9b286841d506987",
               "name": "Yearn yvUSD vault position (Ethereum MYT)",
-              "risk": "high"
+              "risk": "high",
+              "coinId": "yvusd-yearn",
+              "depType": "collateral"
             },
             {
               "address": "0x320e38ca23fb11cc1f673b204e301210d3758653",

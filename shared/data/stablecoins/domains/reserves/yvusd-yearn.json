@@ -1,0 +1,129 @@
+{
+  "id": "yvusd-yearn",
+  "reserves": [
+    {
+      "sourceKey": "erc4626-single-asset:ethereum:0x696d02db93291651ed510704c9b286841d506987:pooled-claim",
+      "name": "Yearn yvUSD pooled strategy claim",
+      "pct": 100,
+      "risk": "high",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Yearn V3 yvUSD allocator and underlying strategies",
+      "riskFactors": [
+        "credit",
+        "liquidity",
+        "smart-contract",
+        "counterparty",
+        "market",
+        "duration",
+        "leverage",
+        "custody",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown"
+    }
+  ],
+  "reserveReview": {
+    "reviewedAt": "2026-12-21",
+    "reviewer": "Pharos yvUSD primary-source review",
+    "confidence": "verified",
+    "compositionAsOf": "2026-12-21",
+    "compositionSource": "live-adapter",
+    "scope": "full-composition",
+    "knownUnknownExposurePct": 100,
+    "sources": [
+      {
+        "label": "Yearn yvUSD architecture and risk documentation",
+        "url": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+      },
+      {
+        "label": "Yearn Curation yvUSD risk report (October 2026 snapshot)",
+        "url": "https://curation.yearn.fi/report/yearn-yvusd/"
+      },
+      {
+        "label": "Sourcify verified VaultV3 v3.0.4 implementation (0xd8063123bba3b480569244ae66bfe72b6c84b00d)",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+      },
+      {
+        "label": "Ethereum finalized block 26679224 (2026-12-21T14:01:59Z, hash 0xde50a8b745df991604b48410236695e9f582cc65d638fe7c4a7ce8e844cbd9f5)",
+        "url": "https://etherscan.io/block/26679224"
+      },
+      {
+        "label": "Ethereum PublicNode RPC pinned reads at block 26679224 (observed 2026-12-21T14:18:38Z to 14:20:32Z)",
+        "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "MEV Blocker RPC full StrategyChanged log sweep (blocks 24271831 to 26679224)",
+        "url": "https://rpc.mevblocker.io"
+      },
+      {
+        "label": "Yearn Kong GraphQL vault and strategy metadata",
+        "url": "https://kong.yearn.fi/api/gql"
+      }
+    ],
+    "rationale": "At finalized Ethereum block 26679224 (hash 0xde50a8b745df991604b48410236695e9f582cc65d638fe7c4a7ce8e844cbd9f5, 2026-12-21T14:01:59Z), immutable EIP-1167 clone yvUSD (0x696d02db93291651ed510704c9b286841d506987 -> VaultV3 v3.0.4 0xd8063123bba3b480569244ae66bfe72b6c84b00d) reports asset() = canonical USDC (0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48), totalSupply() = 11,653,897.025939 yvUSD, totalAssets() = 12,203,298.256015 USDC, totalIdle() = 0, and totalDebt() = 12,203,298.256015 USDC (unsolicited wallet USDC balance of 6,001 raw units sits outside accounted NAV). A complete StrategyChanged log sweep from inception block 24271831 through 26679224 confirmed 35 additions, 15 revocations (all returning zero state), and 20 active strategies matching Kong GraphQL. Exactly six strategies hold positive debt summing precisely to totalDebt: (1) USDC to yvUSDS-1 Depositor 0x31c92fe1def31e0a280f5a1bb7b30b4bb4b072a0 (8,245,704.922404 USDC, 67.57%, default queue #1, routing via Sky LitePSM into yvUSDS-1); (2) Morpho Yearn OG USDC Compounder 0x0e297de4005883c757c9f09fdf7cf1363c20e626 (1,350,870.911782 USDC, 11.07%, default queue #5, routing into ymvOG-USDC); (3) Katana yvUSDC Compounder 0xc5b16e7efe1ca05714477b8edcab4dee9b93a27c (941,143.876771 USDC, 7.71%, off-queue, cross-chain Katana 747474 via VaultBridge and AggLayer LxLy with only 1,000 USDC immediate Ethereum maxWithdraw); (4) siUSD/USDC Flex Looper 0x763907df6ce37baef1b7eaf7e67e43ac59578568 (923,882.465724 USDC, 7.57%, off-queue, ~8.00x leveraged siUSD collateral position); (5) USD3 Pendle PT Maxi 0x62ebe2ca290db3b649c390847f8204196771b438 (670,475.710911 USDC, 5.49%, off-queue, fixed-term PT-USD3-15JUL2027 maturing 2027-07-15 with openWithdrawals = false and maxWithdraw = 0; verified Strategy.sol _harvestAndReport() values balanceOfPT() 62,555.884028 * ORACLE.getPtToAssetRate(market, 1800) 0.95582196 plus direct asset balance at 59,792.287929 USDC with zero direct USDC, SY, or USD3 balances, leaving an unreconciled gap against stored lastReport totalAssets() of 671,251.283146 USDC from 2026-12-16); and (6) stcUSD/USDC Flex Looper 0xfd9494bfb528a1f63bb3c29682857bbcf829a820 (71,220.368423 USDC, 0.58%, off-queue, ~7.98x leveraged stcUSD collateral position). Default-queue withdrawable capacity equals 9,596,575.834186 USDC (78.64% of totalAssets). Because cross-chain remote assets, nested vault holdings, leveraged borrowing, and unreconciled PT accounting do not yield net constituent weights or a measured 100% USDC claim, the live adapter and static sidecar retain a single 100% unlinked pooled strategy claim with basket-needs-split disposition.",
+    "compositionBasis": "Complete native ERC-4626 accounted book at finalized Ethereum block 26679224: totalIdle (0) plus six strategy debts equals totalAssets (12,203,298.256015 USDC); live adapter publishes pooled strategy claim and default-queue withdrawable capacity.",
+    "knownUnknownExposure": "Vault-level strategy debts reconcile to totalAssets at block 26679224, but remote Katana holdings, nested yvUSDS-1 and Morpho borrower collateral, ~8x Flex looper gross leverage, and the Pendle PT-USD3-15JUL2027 direct-balance discrepancy do not establish reconciled net underlying asset weights, whole-book realization horizon, or legal custody safeguards.",
+    "nonLinkDispositions": [
+      {
+        "reserveIndex": 0,
+        "reserveName": "Yearn yvUSD pooled strategy claim",
+        "pct": 100,
+        "disposition": "basket-needs-split",
+        "rationale": "USDC is the accounting and redemption asset, while 100% of accounted vault assets sit in six dynamic strategies spanning Sky yvUSDS-1, Morpho, cross-chain Katana via AggLayer, ~8x leveraged Flex loopers (siUSD and stcUSD), and fixed-term Pendle PT-USD3-15JUL2027 whose net underlying asset weights are unresolved."
+      }
+    ]
+  },
+  "custodyProfile": {
+    "providers": [
+      {
+        "name": "Yearn V3 yvUSD vault and strategy allocator",
+        "role": "other"
+      },
+      {
+        "name": "Yearn yvUSDS-1 and Sky LitePSM",
+        "role": "other"
+      },
+      {
+        "name": "Morpho Yearn OG USDC vault",
+        "role": "other"
+      },
+      {
+        "name": "Katana Vault Bridge and AggLayer LxLy",
+        "role": "other"
+      },
+      {
+        "name": "Flex leveraged lending loopers (siUSD and stcUSD)",
+        "role": "other"
+      },
+      {
+        "name": "Pendle PT-USD3-15JUL2027 strategy",
+        "role": "other"
+      }
+    ],
+    "segregation": "unknown",
+    "bankruptcyRemoteness": "unknown",
+    "rehypothecation": "unknown",
+    "reviewedAt": "2026-12-21",
+    "reviewer": "Pharos yvUSD primary-source review",
+    "confidence": "probable",
+    "sources": [
+      {
+        "label": "Yearn yvUSD architecture and risk documentation",
+        "url": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+      },
+      {
+        "label": "Yearn Curation yvUSD risk report",
+        "url": "https://curation.yearn.fi/report/yearn-yvusd/"
+      },
+      {
+        "label": "Sourcify verified VaultV3 v3.0.4 implementation",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+      },
+      {
+        "label": "Ethereum PublicNode RPC pinned reads at block 26679224",
+        "url": "https://ethereum-rpc.publicnode.com"
+      }
+    ],
+    "uncertainty": "All 12,203,298.256015 USDC of accounted vault assets at Ethereum block 26679224 are deployed across six strategy contracts spanning Ethereum and Katana (chain 747474 via VaultBridge and AggLayer), including ~8x leveraged Flex loopers and fixed-term Pendle PT positions. On-chain contract custody is observed at the strategy layer, but remote chain control, nested protocol custody, statutory segregation, bankruptcy remoteness, and legal rehypothecation terms remain unverified."
+  }
+}

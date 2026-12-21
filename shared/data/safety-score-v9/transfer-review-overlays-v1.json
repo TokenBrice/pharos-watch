@@ -13943,6 +13943,38 @@
           ]
         }
       ]
+    },
+    {
+      "assetId": "yvusd-yearn",
+      "reviewedAt": "2026-12-21",
+      "reviewer": "Pharos yvUSD primary-source review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x696d02db93291651ed510704c9b286841d506987",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At finalized Ethereum block 26679224 (2026-12-21T14:01:59Z; hash 0xde50a8b745df991604b48410236695e9f582cc65d638fe7c4a7ce8e844cbd9f5), the canonical yvUSD share contract is an immutable 45-byte EIP-1167 minimal proxy pointing to Sourcify-verified Yearn VaultV3 v3.0.4 implementation 0xd8063123bba3b480569244ae66bfe72b6c84b00d (zero EIP-1967 implementation, admin, and beacon slots). Verified VaultV3.vy transfer and transferFrom (lines 337 to 348 and 1883 to 1906) reject only the zero address and the vault itself, check holder balances and allowances, and call no external permission hook, blacklist, or pause gate. shutdown_vault restricts deposits rather than ERC-20 transfers, and withdraw_limit_module can gate redemption rather than share transfer. Local share transfer posture is permissionless; possible withdrawal-limit mutability, inherited Circle USDC freeze exposure, and accountant replacement dilution remain tracked separately.",
+          "sources": [
+            {
+              "label": "Sourcify verified VaultV3 v3.0.4 implementation (0xd8063123bba3b480569244ae66bfe72b6c84b00d)",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+            },
+            {
+              "label": "Yearn VaultV3 v3.0.4 source tag",
+              "url": "https://github.com/yearn/yearn-vaults-v3/blob/v3.0.4/contracts/VaultV3.vy"
+            },
+            {
+              "label": "Ethereum finalized block 26679224",
+              "url": "https://etherscan.io/block/26679224"
+            },
+            {
+              "label": "Ethereum PublicNode RPC pinned reads at block 26679224",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

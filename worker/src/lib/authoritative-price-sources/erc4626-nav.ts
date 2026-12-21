@@ -109,6 +109,7 @@ const ERC4626_NAV_VAULTS: readonly Erc4626NavVaultConfig[] = [
     allowFreshReplaySafeSingleSourceParent: true,
     rpcUrls: [SUPPLY_RPC_DEFAULTS.stable.rpcUrl, SUPPLY_RPC_DEFAULTS.stable.fallbackRpcUrl],
   }),
+  defineRegistryErc4626NavVault({ id: "yvusd-yearn", parentId: USDC_CIRCLE_ID, chain: ETHEREUM_CHAIN }),
 ];
 
 const ERC4626_NAV_VAULTS_BY_ID = new Map<string, Erc4626NavVaultConfig>(

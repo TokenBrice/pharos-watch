@@ -3213,6 +3213,55 @@
           }
         ]
       }
+    },
+    {
+      "modelId": "erc4626-instant",
+      "identity": {
+        "assetId": "yvusd-yearn",
+        "deployment": "ethereum:0x696d02db93291651ed510704c9b286841d506987",
+        "endpoint": "ethereum:0x696d02db93291651ed510704c9b286841d506987",
+        "outputAssetKeys": [
+          "usdc-circle"
+        ],
+        "implementationIdentity": "sha256:ccaff188f029d5de8c6914ae45dac07048f4dfd38e69295c613c933a20479ee3"
+      },
+      "holder": "any-holder",
+      "reviewedAt": "2026-12-21T14:21:51.667Z",
+      "expiresAt": "2027-01-20T00:00:00.000Z",
+      "evidenceIds": [
+        "verified-source:ed081bf1b1dad10ef25d3e92a5f6f7d8fe92139438869affa2a720b5255c2e22",
+        "pinned-identity:ethereum:26679224:0xde50a8b745df991604b48410236695e9f582cc65d638fe7c4a7ce8e844cbd9f5",
+        "balance-layout:slot-account:0x0000000000000000000000000000000000000000000000000000000000000012",
+        "pinned-ordinary-holder-simulation:ethereum:26679224:0xca11bde05977b3631167028862be2a173976ca11:redeem(1000000000000)"
+      ],
+      "sourceUrls": [
+        "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all",
+        "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/",
+        "https://ethereum-rpc.publicnode.com"
+      ],
+      "producer": {
+        "kind": "erc4626-instant",
+        "chain": "ethereum",
+        "chainId": 1,
+        "contract": "0x696d02db93291651ed510704c9b286841d506987",
+        "outputToken": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "inputDecimals": 6,
+        "outputDecimals": 6,
+        "codeSha256": "cdafbbe45c78393e453eec9ef6c0c08e31d85fe2f12c752eee8d878af9420128",
+        "implementation": {
+          "address": "0xd8063123bba3b480569244ae66bfe72b6c84b00d",
+          "codeSha256": "ccaff188f029d5de8c6914ae45dac07048f4dfd38e69295c613c933a20479ee3"
+        },
+        "balanceStorage": {
+          "slot": "0x0000000000000000000000000000000000000000000000000000000000000012",
+          "keyOrder": "slot-account"
+        },
+        "maxFunctions": "binding",
+        "unrestrictedGateSelectors": [
+          "0xf5ba68f3"
+        ],
+        "multicallCodeSha256": "0fb6a9dbcc4e17098c35d4b821bfc8cc404ab2dbd195d75bee6ce914979ddbfd"
+      }
     }
   ]
 }

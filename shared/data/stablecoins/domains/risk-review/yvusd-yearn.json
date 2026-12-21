@@ -1,0 +1,143 @@
+{
+  "id": "yvusd-yearn",
+  "blacklistabilityReview": {
+    "reviewedStatus": "possible",
+    "sources": [
+      {
+        "label": "Sourcify verified VaultV3 v3.0.4 implementation (0xd8063123bba3b480569244ae66bfe72b6c84b00d)",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+      },
+      {
+        "label": "Sourcify verified Yearn RoleManager (0xb3bd6b2e61753c311efbcf0111f75d29706d9a41)",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xb3bd6b2e61753c311efbcf0111f75d29706d9a41?fields=all"
+      },
+      {
+        "label": "Ethereum finalized block 26679224 (2026-12-21T14:01:59Z)",
+        "url": "https://etherscan.io/block/26679224"
+      },
+      {
+        "label": "Ethereum PublicNode RPC pinned reads at block 26679224",
+        "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "Yearn yvUSD documentation",
+        "url": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+      },
+      {
+        "label": "Circle USDC Blacklistable implementation",
+        "url": "https://github.com/circlefin/stablecoin-evm/blob/master/contracts/v1/Blacklistable.sol"
+      }
+    ],
+    "evidence": "Reviewed 2026-12-21 at finalized Ethereum block 26679224 (hash 0xde50a8b745df991604b48410236695e9f582cc65d638fe7c4a7ce8e844cbd9f5, 2026-12-21T14:01:59Z). Ethereum carries 100% of canonical yvUSD share supply. The sole share token 0x696d02db93291651ed510704c9b286841d506987 is an immutable 45-byte EIP-1167 clone of verified Yearn VaultV3 v3.0.4 implementation 0xd8063123bba3b480569244ae66bfe72b6c84b00d (zero EIP-1967 implementation, admin, and beacon slots). At block 26679224, asset() returned canonical USDC, deposit_limit_module() and withdraw_limit_module() were zero, isShutdown() was false, and role_manager() was 0xb3bd6b2e61753c311efbcf0111f75d29706d9a41. The verified implementation contains no current holder blacklist, arbitrary-holder seizure, forced burn, or share-transfer pause, and shutdown_vault stops deposits rather than ERC-20 transfers. However, Daddy Safe (0xfeb4acf3df3cdea7399794d0869ef76a6efaff52, roles mask 16374) holds WITHDRAW_LIMIT_MANAGER, and RoleManager can also assign it to other addresses to install a holder-sensitive withdraw_limit_module enforced by _max_withdraw and _redeem (VaultV3.vy lines 561 to 566 and 744 to 746). This mutable holder-facing redemption gate classifies as possible even while unset, taking precedence over inherited upstream Circle USDC freeze exposure.",
+    "reviewer": "Pharos yvUSD primary-source review",
+    "reviewedAt": "2026-12-21"
+  },
+  "oracleRisk": {
+    "tier": "oracleless",
+    "summary": "yvUSD is an ERC-4626 share whose share-to-asset conversion uses VaultV3 accounting (assets = shares * total_assets / effective_supply) with no external oracle interface in the verified v3.0.4 implementation. At Ethereum block 26679224, totalAssets() equaled totalDebt() across six funded strategies. Price-sensitive oracle logic sits at the strategy layer, notably the leveraged siUSD and stcUSD Flex loopers (oracle addresses 0xb11a3d2f05fc9424325acbcb38eec59e7745c297 and 0x29f3293720ae1f43ffb9521d4d70ee748297eabe) and the USD3 Pendle PT strategy (oracle 0x5542be50420e88dd7d5b4a3d488fa6ed82f6dac2), plus remote Katana strategy accounting; yvUSD itself has no borrower liquidation branches.",
+    "role": "coin-price-feed",
+    "branchModel": "single-path",
+    "branchApplicability": {
+      "disposition": "top-level-only",
+      "reviewedAt": "2026-12-21",
+      "reviewer": "Pharos yvUSD primary-source review",
+      "rationale": "yvUSD exposes a single deterministic ERC-4626 share-accounting conversion path over USDC with no borrower collateral markets or liquidation entrypoints of its own. Oracle exposure resides inside underlying strategies and is a reserve-side risk rather than a token-level borrower branch.",
+      "sources": [
+        {
+          "label": "Sourcify verified VaultV3 v3.0.4 implementation (no oracle interface)",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+        },
+        {
+          "label": "Ethereum finalized block 26679224",
+          "url": "https://etherscan.io/block/26679224"
+        },
+        {
+          "label": "Yearn yvUSD architecture and risk documentation",
+          "url": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+        }
+      ]
+    },
+    "reviewedAt": "2026-12-21",
+    "reviewer": "Pharos yvUSD primary-source review",
+    "confidence": "probable",
+    "sources": [
+      {
+        "label": "Sourcify verified VaultV3 v3.0.4 implementation (no oracle interface)",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+      },
+      {
+        "label": "Ethereum finalized block 26679224 (2026-12-21T14:01:59Z)",
+        "url": "https://etherscan.io/block/26679224"
+      },
+      {
+        "label": "Ethereum PublicNode RPC pinned reads at block 26679224",
+        "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "Yearn yvUSD architecture and risk documentation",
+        "url": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+      },
+      {
+        "label": "Yearn Curation yvUSD risk report",
+        "url": "https://curation.yearn.fi/report/yearn-yvusd/"
+      }
+    ]
+  },
+  "bridgeRouteRisk": {
+    "tier": "single-chain-or-native",
+    "summary": "Yearn issues yvUSD natively on Ethereum mainnet at 0x696d02db93291651ed510704c9b286841d506987; no cross-chain yvUSD share bridge representation was identified across Yearn docs or Kong's 12-chain vault registry. Cross-chain strategy allocations (such as Katana via VaultBridge and AggLayer) are strategy custody risks rather than yvUSD share bridge representations.",
+    "reviewedAt": "2026-12-21",
+    "reviewer": "Pharos yvUSD primary-source review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Yearn yvUSD contract addresses",
+        "url": "https://docs.yearn.fi/developers/addresses/yvusd-contracts/"
+      },
+      {
+        "label": "Yearn yvUSD architecture documentation",
+        "url": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+      },
+      {
+        "label": "Yearn Kong GraphQL multi-chain vault registry",
+        "url": "https://kong.yearn.fi/api/gql"
+      },
+      {
+        "label": "Ethereum PublicNode RPC pinned reads at block 26679224",
+        "url": "https://ethereum-rpc.publicnode.com"
+      }
+    ],
+    "routes": [
+      {
+        "id": "ethereum:0x696d02db93291651ed510704c9b286841d506987",
+        "destinationChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x696d02db93291651ed510704c9b286841d506987",
+        "protocol": "Yearn v3",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At finalized Ethereum block 26679224 (2026-12-21T14:01:59Z), asset() returned canonical USDC, decimals() returned 6, and the immutable 45-byte EIP-1167 clone targets verified VaultV3 v3.0.4 implementation 0xd8063123bba3b480569244ae66bfe72b6c84b00d. Shares are created natively through vault deposit and mint accounting on Ethereum.",
+        "observedAt": "2026-12-21",
+        "observedBlock": 26679224,
+        "sources": [
+          {
+            "label": "Sourcify verified VaultV3 v3.0.4 implementation",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+          },
+          {
+            "label": "Yearn yvUSD contract addresses",
+            "url": "https://docs.yearn.fi/developers/addresses/yvusd-contracts/"
+          },
+          {
+            "label": "Ethereum finalized block 26679224",
+            "url": "https://etherscan.io/block/26679224"
+          }
+        ]
+      }
+    ]
+  }
+}

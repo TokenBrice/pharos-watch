@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 3,
+  "receiptMode": "prospective-offline",
+  "kind": "safety-score-v9-new-asset-admission-receipt",
+  "assetId": "yvusd-yearn",
+  "prospectiveInputId": "prospective-admission:v1:c8d40fc55393df3fb14cce36c409227e4c1fcf27b38a1a92b5131e381242cd85",
+  "admissionClockSec": 1797865582,
+  "evaluatedCohortIds": [
+    "usdc-circle",
+    "yvusd-yearn"
+  ],
+  "absentRuntimeLanes": [
+    "chain-supply",
+    "dex",
+    "live-reserves",
+    "peg",
+    "redemption"
+  ],
+  "supplyObservation": {
+    "circulating": {
+      "peggedUSD": 12201702.79644512
+    },
+    "observedAtSec": 1797861719,
+    "url": "https://ethereum-rpc.publicnode.com",
+    "field": "eth_call(0x696d02Db93291651ED510704c9b286841d506987,26679224) totalSupply/1e6 * convertToAssets(1e6)/1e6 * USDC/USD 0.999869388 (coins.llama.fi,1797862699)",
+    "retrievedAtSec": 1797862700
+  },
+  "registryFingerprint": "021edb260b2a6d66328eb09a5a5c881e676b1ab959e1e44a716330092129d361",
+  "evaluationBuildDigest": "3440aceed97f1b9eda2db05c6527980967b046174bf10d5916a902b04bc0fe13",
+  "card": {
+    "id": "yvusd-yearn",
+    "openBucketQuestionsCarried": 5,
+    "inheritedOpenBucketQuestionsCarried": 0,
+    "openBucketObligationsCarried": 5,
+    "documentationObligationsCarried": 2
+  },
+  "questions": [
+    {
+      "questionKey": "yvusd-yearn|component|deployment-controls",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "scoped-control-question",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "yvusd-yearn|component|exit-routes",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-runtime-route-evidence",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "yvusd-yearn|component|mechanism-risk-review",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-archetype",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "yvusd-yearn|control|authored:yvusd-yearn|asset:yvusd-yearn|Yearn Daddy Safe (ySafe)",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "scoped-control-question",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "yvusd-yearn|reserve-exposure|reserve:b85220e589290d2e3dff2023",
+      "bucket": "open",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "material-reserve-slice-unstructured",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "yvusd-yearn|component|access:transfer",
+      "bucket": "documentation",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "missing-access-review",
+          "obligations": 1,
+          "documentation": true
+        }
+      ]
+    },
+    {
+      "questionKey": "yvusd-yearn|control|authored:yvusd-yearn|asset:yvusd-yearn|Yearn Brain Safe",
+      "bucket": "documentation",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "unresolved-control-identity",
+          "obligations": 1,
+          "documentation": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "yvusd-yearn",
+  "mica": {
+    "status": "out-of-scope",
+    "references": [
+      {
+        "label": "Yearn unlocked yvUSD vault product page: variable-value strategy shares",
+        "url": "https://yearn.fi/vaults/1/0x696d02Db93291651ED510704c9b286841d506987"
+      },
+      {
+        "label": "Yearn v3 developer overview: proportional ERC-4626 vault shares",
+        "url": "https://docs.yearn.fi/developers/v3/overview"
+      },
+      {
+        "label": "MiCA Article 3: EMT and ART definitions",
+        "url": "https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mica/article-3-definitions"
+      }
+    ]
+  },
+  "genius": {
+    "applicability": "non-payment-token",
+    "applicabilityBasis": {
+      "summary": "Unlocked yvUSD at 0x696d02db93291651ed510704c9b286841d506987 represents a variable-value ERC-4626 share in Yearn's multi-strategy USDC vault. At finalized Ethereum block 26679224 on 2026-12-21, convertToAssets(1000000) returned 1047143, or 1.047143 USDC per share. Yearn defines vault shares as proportional claims on underlying assets allocated across yield strategies, without a fixed monetary redemption obligation or payment mandate under GENIUS Act sections 2(17) and 2(22).",
+      "references": [
+        {
+          "label": "Yearn unlocked yvUSD vault: exact Ethereum contract and variable share price",
+          "url": "https://yearn.fi/vaults/1/0x696d02Db93291651ED510704c9b286841d506987",
+          "sourceKind": "issuer-disclosure",
+          "accessedAt": "2026-12-21"
+        },
+        {
+          "label": "Yearn v3: proportional ERC-4626 shares and strategy allocation",
+          "url": "https://docs.yearn.fi/developers/v3/overview",
+          "sourceKind": "issuer-disclosure",
+          "accessedAt": "2026-12-21"
+        },
+        {
+          "label": "GENIUS Act: sections 2(17) and 2(22)",
+          "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ27/html/PLAW-119publ27.htm",
+          "sourceKind": "statute",
+          "sourceDate": "2025-07-18",
+          "accessedAt": "2026-12-21"
+        }
+      ]
+    },
+    "authorizationStatus": "not-applicable",
+    "issuerPathway": "not-applicable",
+    "foreignExceptionStatus": "not-applicable",
+    "daspOfferSaleStatus": "not-applicable",
+    "notes": "Reviewed 2026-12-21. This assessment covers unlocked yvUSD separately from Circle's underlying USDC and the separate Locked yvUSD wrapper. Yearn documentation describes a variable strategy-vault position and identifies no legal entity undertaking fixed-dollar redemption of yvUSD, so issuerEntity and issuerDomicile are omitted. No USDC authorization, reserve attestation, or licensing status is attributed to the vault, and this assessment does not determine securities-law status.",
+    "references": [
+      {
+        "label": "Yearn unlocked yvUSD vault: exact Ethereum deployment",
+        "url": "https://yearn.fi/vaults/1/0x696d02Db93291651ED510704c9b286841d506987",
+        "sourceKind": "issuer-disclosure",
+        "accessedAt": "2026-12-21"
+      },
+      {
+        "label": "Yearn v3: ERC-4626 vault-share accounting",
+        "url": "https://docs.yearn.fi/developers/v3/overview",
+        "sourceKind": "issuer-disclosure",
+        "accessedAt": "2026-12-21"
+      },
+      {
+        "label": "GENIUS Act: sections 2(17) and 2(22)",
+        "url": "https://www.govinfo.gov/content/pkg/PLAW-119publ27/html/PLAW-119publ27.htm",
+        "sourceKind": "statute",
+        "sourceDate": "2025-07-18",
+        "accessedAt": "2026-12-21"
+      }
+    ],
+    "reviewer": "Pharos compliance research",
+    "reviewedAt": "2026-12-21"
+  }
+}
