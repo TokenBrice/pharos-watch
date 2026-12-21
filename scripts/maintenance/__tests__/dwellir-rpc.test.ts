@@ -1,8 +1,10 @@
+import { readFile } from "node:fs/promises";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { main } from "../dwellir-rpc.mjs";
+import { main as catalogAuditMain } from "../check-dwellir-catalog-drift";
 
 vi.mock("tsx/esm/api", () => ({ register: vi.fn() }));
 vi.mock("node:timers/promises", () => ({ setTimeout: vi.fn(async () => undefined) }));
@@ -312,27 +314,26 @@ describe("pinned supplemental research RPC", () => {
   });
 
   it.each([["bsc", "api-bsc-mainnet-archive"], ["xlayer", "api-xlayer-mainnet"], ["elysium", "api-elysium-mainnet-archive"]])(
-    "resolves the reviewed %s archive", async (chain, host) => {
+    "resolves %s archive", async (chain, host) => {
       expect((await invoke(["--block", PIN], chain)).endpoint).toBe(`https://${host}.n.dwellir.com`);
     });
 
-  it("splits explicit -32005 block range errors only", async () => {
+  it("splits explicit -32005 range errors and guards callTracer pins", async () => {
     const ranges = mockCappedLogs(() => "block range limit exceeded", () => [], -32005);
     expect((await logsThrough("1003")).chunks[0].reason).toBe("range-cap");
     expect(ranges).toEqual([[PIN, "1003"], [PIN, "1001"], ["1002", "1003"]]);
-  });
-
-  it.each(["monad", "arc", "tron"])("rejects unreviewed %s traces before transport", async chain => {
-    expect((await invoke(["--block", PIN], chain, "debug_traceTransaction", JSON.stringify([HASH]))).state).toBe("unsupported");
+    fetchMock.mockClear();
+    for (const chain of ["monad", "arc", "tron"]) {
+      stdout = [];
+      expect((await invoke(["--block", PIN], chain, "debug_traceTransaction", `["${HASH}"]`)).state).toBe("unsupported");
+    }
     expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("rejects arbitrary trace configurations", async () => {
+    stdout = [];
     expectRpcError(await invokeAt(PIN, "debug_traceTransaction", JSON.stringify([HASH, { tracer: "callTracer", timeout: "1s" }])), "invalid-arguments");
     expect(requestedMethods()).not.toContain("debug_traceTransaction");
   });
 
-  it.each(["ok", "wrong-block", "reorg"])("pins callTracer to the receipt and closing header: %s", async mode => {
+  it.each(["ok", "wrong-block", "reorg"])("pins callTracer (%s)", async mode => {
     onRpc(async ({ id, method, params }) => {
       if (method === "eth_getTransactionReceipt") return rpcResponse(id, transactionBlock("transactionHash", HASH, mode === "wrong-block" ? "999" : PIN, HASH));
       if (method === "debug_traceTransaction") {
@@ -341,7 +342,7 @@ describe("pinned supplemental research RPC", () => {
       }
       return rpcResponse(id, { ...header(params[0]), hash: mode === "reorg" && id > 1 ? HASH.replace("a", "b") : HASH });
     });
-    const record = await invokeAt(PIN, "debug_traceTransaction", JSON.stringify([HASH]));
+    const record = await invokeAt(PIN, "debug_traceTransaction", `["${HASH}"]`);
     if (mode === "ok") expect(record.result).toEqual({ type: "CALL" });
     else expectRpcError(record, mode === "wrong-block" ? "block-pin-mismatch" : "block-changed");
     expect(requestedMethods().includes("debug_traceTransaction")).toBe(mode !== "wrong-block");
@@ -519,15 +520,12 @@ describe("pinned supplemental research RPC", () => {
     ["aurora", "https://mainnet.aurora.dev"], ["citrea", "https://rpc.mainnet.citrea.xyz"],
     ["soneium", "https://rpc.soneium.org"], ["mezo", "https://mezo-mainnet.boar.network"],
     ["redbelly", "https://governors.mainnet.redbelly.network"], ["flare", "https://flare-api.flare.network/ext/C/rpc"],
-    ["exsat", "https://evm.exsat.network"], ["lisk", "https://rpc.api.lisk.com"],
-    ["assetchain", "https://mainnet-rpc.assetchain.org"],
-  ])("registers %s research reads without leaking a keyed provider credential", async (chain, endpoint) => {
+    ["exsat", "https://evm.exsat.network"], ["lisk", "https://rpc.api.lisk.com"], ["assetchain", "https://mainnet-rpc.assetchain.org"],
+  ])("registers %s without keyed headers", async (chain, endpoint) => {
     expect(await invoke(["--provider", "public", "--block", "1711897"], chain)).toMatchObject({ state: "ok", endpoint, block: { number: "1711897" } });
     for (const [url, init] of fetchMock.mock.calls) {
       expect(String(url)).toBe(endpoint);
-      expect(init.headers).not.toHaveProperty("Authorization");
-      expect(init.headers).not.toHaveProperty("X-Api-Key");
-      expect(init.headers).not.toHaveProperty("Drpc-Key");
+      for (const h of ["Authorization", "X-Api-Key", "Drpc-Key"]) expect(init.headers).not.toHaveProperty(h);
     }
   });
 
@@ -536,7 +534,7 @@ describe("pinned supplemental research RPC", () => {
     expectRpcError(await invoke(["--provider", "public", "--block", "1711897"], "corn"), "transport-error", { block: null, endpoint: "https://maizenet-rpc.usecorn.com" });
   });
 
-  it.each([["bsc", "bnb-mainnet"], ["xlayer", "xlayer-mainnet"]])("uses Alchemy bearer authentication for %s without recording its key", async (chain, slug) => {
+  it.each([["bsc", "bnb-mainnet"], ["xlayer", "xlayer-mainnet"]])("uses Alchemy bearer auth for %s without recording key", async (chain, slug) => {
     vi.stubEnv("ALCHEMY_API_KEY", "alchemy-secret");
     expect(await invoke(["--provider", "alchemy", "--block", PIN], chain)).toMatchObject({ provider: "alchemy", endpoint: `https://${slug}.g.alchemy.com/v2/`, state: "ok" });
     for (const [url, init] of fetchMock.mock.calls) {
@@ -547,7 +545,7 @@ describe("pinned supplemental research RPC", () => {
     expect(stdout.join("")).not.toContain("alchemy-secret");
   });
 
-  it("uses dRPC header authentication on a keyless network URL and redacts provider echoes", async () => {
+  it("uses dRPC header auth on keyless URL and redacts echoes", async () => {
     vi.stubEnv("DRPC_API_KEY", "drpc-secret");
     onRpc(async (body) => rpcResponse(body.id, body.method === "eth_call" ? { echo: "drpc-secret" } : header(body.params[0])));
     expect(await invoke(["--provider", "drpc", "--block", PIN], "bsc")).toMatchObject({ provider: "drpc", endpoint: "https://lb.drpc.org/ogrpc?network=bsc", state: "ok", result: { echo: "[REDACTED]" } });
@@ -559,35 +557,24 @@ describe("pinned supplemental research RPC", () => {
     expect(stdout.join("")).not.toContain("drpc-secret");
   });
 
-  it("pins Hedera mirror contract reads and preserves the consensus timestamp", async () => {
-    fetchMock.mockImplementation(async (url: string | URL, init: RequestInit) => {
-      if (String(url).includes("/blocks/1000")) return jsonRes(hederaBlock());
-      expect(String(url)).toMatch(/\/contracts\/call$/);
-      expect(JSON.parse(String(init.body))).toMatchObject({ block: "0x3e8", estimate: false });
-      return jsonRes({ result: "0x1" });
-    });
+  it("pins Hedera mirror contract reads and validates hashes/errors", async () => {
+    fetchMock.mockImplementation(async (url, init) => String(url).includes("/blocks/1000") ? jsonRes(hederaBlock()) : (
+      expect(String(url)).toMatch(/\/contracts\/call$/), expect(JSON.parse(String(init.body))).toMatchObject({ block: "0x3e8", estimate: false }), jsonRes({ result: "0x1" })
+    ));
     expect(await hedera()).toMatchObject({ state: "ok", consensusTimestamp: "1700000000.123456789", result: "0x1", block: { number: PIN, hash: HASH } });
-  });
-
-  it.each([64, 96])("accepts exactly %i hexadecimal digits in a Hedera pinned hash", async (length) => {
-    const hash = `0x${"A".repeat(length)}`;
-    fetchMock.mockImplementation(async (url: string | URL) => jsonRes(String(url).includes("/blocks/") ? hederaBlock(hash) : { result: "0x1" }));
-    expect(await hedera()).toMatchObject({ state: "ok", result: "0x1", block: { hash: hash.toLowerCase() } });
-  });
-
-  it.each([63, 65, 95, 97, 128])("keeps a %i-digit Hedera hash unavailable", async (length) => {
-    fetchMock.mockResolvedValue(jsonRes(hederaBlock(`0x${"a".repeat(length)}`)));
-    expectRpcError(await hedera(), "missing-block-header", { block: null });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps non-hexadecimal Hedera hashes unavailable", async () => {
-    fetchMock.mockResolvedValue(jsonRes(hederaBlock(`0x${"a".repeat(63)}g`)));
-    expectRpcError(await hedera(), "missing-block-header", { block: null });
-  });
-
-  it("does not turn a pruned Hedera call into an empty or positive result", async () => {
-    fetchMock.mockImplementation(async (url: string | URL) => jsonRes(String(url).includes("/blocks/") ? hederaBlock() : { _status: { messages: [{ message: "historical state unavailable" }] } }));
+    for (const len of [64, 96]) {
+      stdout = [];
+      const h = `0x${"A".repeat(len)}`;
+      fetchMock.mockImplementation(async (url) => jsonRes(String(url).includes("/blocks/") ? hederaBlock(h) : { result: "0x1" }));
+      expect(await hedera()).toMatchObject({ state: "ok", result: "0x1", block: { hash: h.toLowerCase() } });
+    }
+    for (const bad of [...[63, 65, 95, 97, 128].map((n) => `0x${"a".repeat(n)}`), `0x${"a".repeat(63)}g`]) {
+      stdout = []; fetchMock.mockClear(); fetchMock.mockResolvedValue(jsonRes(hederaBlock(bad)));
+      expectRpcError(await hedera(), "missing-block-header", { block: null });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    }
+    stdout = [];
+    fetchMock.mockImplementation(async (url) => jsonRes(String(url).includes("/blocks/") ? hederaBlock() : { _status: { messages: [{ message: "historical state unavailable" }] } }));
     expectRpcError(await hedera(), "native-api-error");
   });
 
@@ -638,5 +625,28 @@ describe("pinned supplemental research RPC", () => {
     expect(await hedera(["--provider", "public", "--block", "100919357"], "eth_getCode", '["0xf07781182b47e728b040f9e35321260e359ff9f7"]'))
       .toMatchObject({ state: "unsupported", reason: "unsupported-pinned-state", result: null, block: null });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("audits Dwellir catalog drift offline and reconciles Platform usage safely", async () => {
+    const row = (slug: string, chain_id: number | null) => ({ slug, chain_id, endpoints: [{ fqdn: `api-${slug}-mainnet-archive.n.dwellir.com` }] });
+    vi.mocked(readFile).mockResolvedValueOnce(JSON.stringify([row("renamed", 143), row("polkadot", null), row("fantom", 250)]));
+    await catalogAuditMain(["--catalog-file", "fixture.json", "--fail-on-drift"]);
+    expect(JSON.parse(stdout.join(""))).toMatchObject({
+      archiveUpgrades: [{ chainId: "monad" }], namingDrift: [{ chainId: "monad" }],
+      newlySupported: [{ chainId: "polkadot" }, { chainId: "fantom" }],
+      missingHosts: expect.arrayContaining(["api-aptos-mainnet.n.dwellir.com", "api-monad-mainnet-full.n.dwellir.com"]),
+    });
+    expect(process.exitCode).toBe(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    stdout = [];
+    vi.stubEnv("DWELLIR_TOKEN", "private-token");
+    const u = { domain: "example.n.dwellir.com", method: "eth_call", api_key: "private-key", requests: 2, responses: 1 };
+    const replies = [{ total_requests: 4, total_responses: 2 }, [u, u], { fqdns: [], rpc_methods: [{ rpc_method: "private-token", count: 1 }], api_keys: ["private-key"] }];
+    fetchMock.mockImplementation(async () => jsonRes(replies.shift()));
+    await catalogAuditMain(["--mode", "reconcile-usage"]);
+    const json = stdout.join("");
+    expect(json).not.toContain("private-");
+    expect(JSON.parse(json).usage).toMatchObject([{ method: "eth_call", requests: 4, responses: 2 }]);
   });
 });

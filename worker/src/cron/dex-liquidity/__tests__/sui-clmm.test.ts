@@ -351,14 +351,10 @@ describe("Sui shadow diagnostic price preflight and reasons", () => {
   it.each([
     ["dwellir-routing-disabled", { DWELLIR_ROUTING_DISABLED_CHAINS: "base, SUI" }, null],
     ["dwellir-circuit-open", {}, { state: "half-open", consecutiveFailures: 3, lastFailureAt: nowSec - 60, lastSuccessAt: null, openedAt: nowSec - 60 }],
-  ] as const)("skips with %s before any gRPC-web request", async (reason, rollback, circuit) => {
+  ] as const)("skips %s before gRPC", async (reason, rollback, circuit) => {
     const fetcher = vi.spyOn(globalThis, "fetch");
-    const db = mockD1([
-      { match: "FROM cache WHERE key = ?", matchBinds: ["circuit:dwellir-evm"], rows: circuit ? [{ value: JSON.stringify(circuit), updated_at: nowSec }] : [] },
-      { match: "", rows: [] },
-    ]);
-    const summary = await collectSuiClmmShadowQuotes({ db, env: { ...env, ...rollback } });
-    expect(summary).toMatchObject({ attempted: 0, requests: 0, reason, skipped: { [reason]: 1 } });
+    const db = mockD1([{ match: "FROM cache WHERE key = ?", matchBinds: ["circuit:dwellir-evm"], rows: circuit ? [{ value: JSON.stringify(circuit), updated_at: nowSec }] : [] }, { match: "", rows: [] }]);
+    expect(await collectSuiClmmShadowQuotes({ db, env: { ...env, ...rollback } })).toMatchObject({ attempted: 0, requests: 0, reason, skipped: { [reason]: 1 } });
     expect(fetcher).not.toHaveBeenCalled();
     expect(db.getHistory().some(({ sql }) => sql.includes("INSERT INTO cache"))).toBe(false);
   });

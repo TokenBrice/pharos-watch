@@ -66,98 +66,35 @@ function rpcResponse(body: unknown): Response {
 }
 
 const FIXTURE_HASH = `0x${"a".repeat(64)}` as const;
-
-function canonicalBlock() {
-  return { blockHash: FIXTURE_HASH, requireCanonical: true };
-}
-
-function recentPin(chainId: string) {
+const canonicalBlock = () => ({ blockHash: FIXTURE_HASH, requireCanonical: true });
+const recentPin = (chainId: string) => {
   const header = { number: 100, hash: FIXTURE_HASH, timestamp: Math.floor(Date.now() / 1000) - 10 };
   return { chainId, header, finalized: header, observedAtSec: header.timestamp + 1, maxAgeSec: 1800 };
-}
-
-function rpcOptions() {
-  return { extraRpcUrls: ["https://rpc.example"] };
-}
-
-function fetchTokenSupply(chain: string | undefined, options: Parameters<typeof fetchEvmUint256AtBlock>[4]) {
-  return fetchEvmUint256AtBlock(chain, "0xToken", "0x18160ddd", "latest", options);
-}
-
-function rpcReply(id: number, result: unknown) {
-  return { jsonrpc: "2.0", id, result };
-}
-
-function rpcSuccess(result: unknown) {
-  return rpcResponse({ result });
-}
-
-function mockRpcSuccess(result: unknown) {
-  fetchWithRetryMock.mockResolvedValue(rpcSuccess(result));
-}
-
-function queueRpcResponses(...responses: (Response | null)[]) {
-  for (const response of responses) fetchWithRetryMock.mockResolvedValueOnce(response);
-}
-
-function chainInfoCalls() {
-  return [
-    { method: "eth_blockNumber", params: [] },
-    { method: "eth_chainId", params: [] },
-  ];
-}
-
-function primaryAndSecondary() {
-  return ["https://primary.example", "https://secondary.example"];
-}
-
-function blockResult(number: number, timestamp: string) {
-  return { number: `0x${number.toString(16)}`, timestamp, hash: FIXTURE_HASH };
-}
-
+};
+const rpcOptions = () => ({ extraRpcUrls: ["https://rpc.example"] });
+const fetchTokenSupply = (chain: string | undefined, options: Parameters<typeof fetchEvmUint256AtBlock>[4]) =>
+  fetchEvmUint256AtBlock(chain, "0xToken", "0x18160ddd", "latest", options);
+const rpcReply = (id: number, result: unknown) => ({ jsonrpc: "2.0", id, result });
+const rpcSuccess = (result: unknown) => rpcResponse({ result });
+const mockRpcSuccess = (result: unknown) => fetchWithRetryMock.mockResolvedValue(rpcSuccess(result));
+const queueRpcResponses = (...responses: (Response | null)[]) => { for (const r of responses) fetchWithRetryMock.mockResolvedValueOnce(r); };
+const chainInfoCalls = () => [{ method: "eth_blockNumber", params: [] }, { method: "eth_chainId", params: [] }];
+const primaryAndSecondary = () => ["https://primary.example", "https://secondary.example"];
+const blockResult = (number: number, timestamp: string) => ({ number: `0x${number.toString(16)}`, timestamp, hash: FIXTURE_HASH });
 const dwellirChainRpcs = () => buildChainRpcs("alchemy-key", undefined, { dwellirApiKey: "dwellir-key" });
 
 describe("evm-rpc helpers", () => {
-  function registryEndpoint(url: string, operator: "alchemy" | "public" = "public"): RpcEndpoint {
-    return {
-      url,
-      operator,
-      keyed: operator !== "public",
-      position: "registry",
-      stateHistory: "archive",
-      logsHistory: "full",
-    };
-  }
-
-  function dwellirEndpoint(url: string, stateHistory: RpcEndpoint["stateHistory"] = "archive"): RpcEndpoint {
+  const registryEndpoint = (url: string, operator: "alchemy" | "public" = "public"): RpcEndpoint =>
+    ({ url, operator, keyed: operator !== "public", position: "registry", stateHistory: "archive", logsHistory: "full" });
+  const dwellirEndpoint = (url: string, stateHistory: RpcEndpoint["stateHistory"] = "archive"): RpcEndpoint => {
     registerRpcAuth("dwellir", url, { "X-Api-Key": "dwellir-key" });
-    return {
-      url,
-      operator: "dwellir",
-      keyed: true,
-      position: "supplemental",
-      stateHistory,
-      logsHistory: "full",
-    };
-  }
-
-  function chainRpcsWith(chainId: string, endpoints: RpcEndpoint[]): Map<string, ChainRpcConfig> {
-    return new Map([
-      [chainId, { chainId, chainName: chainId, type: "evm", endpoints, explorerUrl: "https://explorer.example" }],
-    ]);
-  }
-
-  function singleRequestRpcs() {
-    return chainRpcsWith("pharos", [{ ...registryEndpoint("https://single-rpc.example"), noBatch: true }]);
-  }
-
-  function attemptedUrls(): string[] {
-    return fetchWithRetryMock.mock.calls.map(([url]) => url as string);
-  }
-
-  function httpFailure(status: number): Response {
-    return new Response(JSON.stringify({ error: "nope" }), { status });
-  }
+    return { url, operator: "dwellir", keyed: true, position: "supplemental", stateHistory, logsHistory: "full" };
+  };
+  const chainRpcsWith = (chainId: string, endpoints: RpcEndpoint[]): Map<string, ChainRpcConfig> =>
+    new Map([[chainId, { chainId, chainName: chainId, type: "evm", endpoints, explorerUrl: "https://explorer.example" }]]);
+  const singleRequestRpcs = () => chainRpcsWith("pharos", [{ ...registryEndpoint("https://single-rpc.example"), noBatch: true }]);
+  const attemptedUrls = (): string[] => fetchWithRetryMock.mock.calls.map(([url]) => url as string);
+  const httpFailure = (status: number): Response => new Response(JSON.stringify({ error: "nope" }), { status });
 
   afterEach(() => {
     fetchWithRetryMock.mockReset();
@@ -324,7 +261,7 @@ describe("evm-rpc helpers", () => {
     expect(usableCcipRpcEndpoints("ink", chainRpcs, logs)).toEqual([alchemy]);
   });
 
-  it.each(["bsc", "monad", "zksync"])("admits exact recent finalized state on %s but intersects mixed batch requirements", async chain => {
+  it.each(["monad", "zksync"])("admits exact recent finalized state on %s but intersects mixed batch requirements", async chain => {
     const chainRpcs = dwellirChainRpcs();
     const recentStatePin = recentPin(chain);
     const { header } = recentStatePin;
@@ -347,21 +284,22 @@ describe("evm-rpc helpers", () => {
 
   it("rejects expired, nonfinalized and below-floor recent pins without physical requests", async () => {
     const chainRpcs = dwellirChainRpcs();
-    const base = recentPin("bsc");
+    const base = recentPin("monad");
     const { header } = base;
     for (const pin of [
       { ...base, maxAgeSec: 1 }, { ...base, finalized: { ...header, number: 99 } },
       { ...base, retainedFromBlock: 101 }, { ...base, observedAtSec: header.timestamp - 1 },
     ]) {
-      expect(await fetchEvmCodeAtBlock("bsc", "0xContract", 100, { chainRpcs, recentStatePin: pin, stateBlockHash: header.hash })).toBeNull();
+      expect(await fetchEvmCodeAtBlock("monad", "0xContract", 100, { chainRpcs, recentStatePin: pin, stateBlockHash: header.hash })).toBeNull();
     }
     expect(attemptedUrls()).toEqual([]);
     expect(recordDwellirCreditsMock).not.toHaveBeenCalled();
   });
 
-  it("separates BSC historical logs from recent state and bounds Monad retained log pages", async () => {
+  it("admits BSC archive headers/logs and bounds Monad retained log pages", async () => {
     const chainRpcs = dwellirChainRpcs();
     expect(usableCcipRpcEndpoints("bsc", chainRpcs, { kind: "logs", fromBlock: 1, toBlock: 10 })[0]?.operator).toBe("dwellir");
+    expect(chainRpcs.get("bsc")?.endpoints.find(endpoint => endpoint.operator === "dwellir")?.stateHistory).toBe("archive");
     expect(usableCcipRpcEndpoints("monad", chainRpcs, { kind: "logs", fromBlock: 1, toBlock: 10, observedHeadBlock: 2_000_000 })[0]?.operator).toBe("alchemy");
     expect(usableCcipRpcEndpoints("monad", chainRpcs, { kind: "logs", fromBlock: 1_990_001, toBlock: 2_000_000, observedHeadBlock: 2_000_000 })[0]?.operator).toBe("dwellir");
     expect(usableCcipRpcEndpoints("monad", chainRpcs, { kind: "logs", fromBlock: 1_990_000, toBlock: 2_000_000, observedHeadBlock: 2_000_000 })[0]?.operator).not.toBe("dwellir");
@@ -373,7 +311,7 @@ describe("evm-rpc helpers", () => {
     const header = { number: "0x1", timestamp: "0x64", hash: FIXTURE_HASH };
     mockRpcSuccess(header);
     expect(await fetchEvmBlockHeader("bsc", 1, { chainRpcs })).toMatchObject({ number: 1 });
-    expect(attemptedUrls()[0]).toContain("api-bsc-mainnet-full.n.dwellir.com");
+    expect(attemptedUrls()[0]).toContain("api-bsc-mainnet-archive.n.dwellir.com");
     fetchWithRetryMock.mockClear();
     expect(await fetchEvmBlockHeader("immutable-zkevm", "finalized", { chainRpcs })).toBeNull();
     expect(await fetchEvmRpcBatch("immutable-zkevm", [
@@ -386,12 +324,12 @@ describe("evm-rpc helpers", () => {
 
   it("meters one latest-header read through Dwellir without granting historical state capability", async () => {
     const chainRpcs = dwellirChainRpcs();
-    const dwellir = chainRpcs.get("bsc")!.endpoints.find(endpoint => endpoint.operator === "dwellir")!;
+    const dwellir = chainRpcs.get("monad")!.endpoints.find(endpoint => endpoint.operator === "dwellir")!;
     const onRpcRequest = vi.fn();
-    chainRpcs.get("bsc")!.onRpcRequest = onRpcRequest;
+    chainRpcs.get("monad")!.onRpcRequest = onRpcRequest;
     const hash = FIXTURE_HASH;
     queueRpcResponses(rpcSuccess({ number: "0x64", timestamp: "0x64", hash }));
-    expect(await fetchEvmBlockHeaderAtTag("bsc", "latest", { chainRpcs })).toEqual({ number: 100, timestamp: 100, hash });
+    expect(await fetchEvmBlockHeaderAtTag("monad", "latest", { chainRpcs })).toEqual({ number: 100, timestamp: 100, hash });
     expect(attemptedUrls()).toEqual([dwellir.url]);
     expect(JSON.parse(String(fetchWithRetryMock.mock.calls[0][1].body)).params).toEqual(["latest", false]);
     expect(recordDwellirCreditsMock.mock.calls).toEqual([[1]]);
@@ -400,7 +338,7 @@ describe("evm-rpc helpers", () => {
     ]);
     fetchWithRetryMock.mockClear();
     mockRpcSuccess("0x6000");
-    await fetchEvmCodeAtBlock("bsc", "0xContract", 100, { chainRpcs });
+    await fetchEvmCodeAtBlock("monad", "0xContract", 100, { chainRpcs });
     expect(attemptedUrls().length).toBeGreaterThan(0);
     expect(attemptedUrls()).not.toContain(dwellir.url);
     expect(recordDwellirCreditsMock.mock.calls).toEqual([[1]]);
@@ -509,118 +447,56 @@ describe("evm-rpc helpers", () => {
   });
 
   it("encodes Multicall3 aggregate3 calldata", () => {
-    expect(
-      encodeMulticall3Aggregate3CallData([
-        {
-          label: "balance",
-          target: "0x1111111111111111111111111111111111111111",
-          callData: "0x12345678",
-        },
-      ]),
-    ).toBe(
-      "0x82ad56cb" +
-        "0000000000000000000000000000000000000000000000000000000000000020" +
-        "0000000000000000000000000000000000000000000000000000000000000001" +
-        "0000000000000000000000000000000000000000000000000000000000000020" +
-        "0000000000000000000000001111111111111111111111111111111111111111" +
-        "0000000000000000000000000000000000000000000000000000000000000001" +
-        "0000000000000000000000000000000000000000000000000000000000000060" +
-        "0000000000000000000000000000000000000000000000000000000000000004" +
-        "1234567800000000000000000000000000000000000000000000000000000000",
+    expect(encodeMulticall3Aggregate3CallData([{ label: "balance", target: `0x${"1".repeat(40)}`, callData: "0x12345678" }])).toBe(
+      `0x82ad56cb${word(0x20)}${word(1)}${word(0x20)}${"0".repeat(24)}${"1".repeat(40)}${word(1)}${word(0x60)}${word(4)}12345678${"0".repeat(56)}`,
     );
   });
 
   it("returns JSON-RPC batch results in request order", async () => {
     const controller = new AbortController();
-    queueRpcResponses(
-      rpcResponse([
-        rpcReply(2, "second"),
-        rpcReply(1, "first"),
-      ])
-    );
-    const calls = [
-      { method: "eth_blockNumber", params: [] },
-      { method: "eth_getCode", params: ["0xToken", "safe"] },
-    ];
-
-    await expect(
-      fetchEvmRpcBatch("gnosis", calls, {
-        ...rpcOptions(),
-        signal: controller.signal,
-        timeoutMs: 1_234,
-        maxRetries: 0,
-      }),
-    ).resolves.toEqual(["first", "second"]);
-
+    queueRpcResponses(rpcResponse([rpcReply(2, "second"), rpcReply(1, "first")]));
+    const calls = [{ method: "eth_blockNumber", params: [] }, { method: "eth_getCode", params: ["0xToken", "safe"] }];
+    await expect(fetchEvmRpcBatch("gnosis", calls, { ...rpcOptions(), signal: controller.signal, timeoutMs: 1_234, maxRetries: 0 })).resolves.toEqual(["first", "second"]);
     expect(fetchWithRetryMock).toHaveBeenCalledWith(
       "https://rpc.example",
       expect.objectContaining({ method: "POST", signal: controller.signal }),
       0,
       expect.objectContaining({ timeoutMs: 1_234, retryMode: "network-only", beforeRequest: expect.any(Function) }),
     );
-    const body = JSON.parse(String(fetchWithRetryMock.mock.calls[0]?.[1]?.body));
-    expect(body).toEqual([
+    expect(JSON.parse(String(fetchWithRetryMock.mock.calls[0]?.[1]?.body))).toEqual([
       { jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] },
       { jsonrpc: "2.0", id: 2, method: "eth_getCode", params: ["0xToken", "safe"] },
     ]);
   });
 
   it("fails closed when JSON-RPC batch responses are malformed or error", async () => {
-    queueRpcResponses(
-      rpcResponse([null, rpcReply(2, "second")]),
-      rpcResponse([
-        rpcReply(1, "first"),
-        { jsonrpc: "2.0", id: 2, error: { code: -32_000, message: "failure" } },
-      ])
-    );
+    queueRpcResponses(rpcResponse([null, rpcReply(2, "second")]), rpcResponse([rpcReply(1, "first"), { jsonrpc: "2.0", id: 2, error: { code: -32_000, message: "failure" } }]));
     fetchWithRetryMock.mockRejectedValueOnce(new Error("RPC unavailable"));
-
-    await expect(
-      fetchEvmRpcBatch(
-        "gnosis",
-        chainInfoCalls(),
-        {
-          extraRpcUrls: [
-            "https://rpc.malformed",
-            "https://rpc.error-envelope",
-            "https://rpc.unavailable",
-          ],
-          maxRetries: 0,
-        },
-      ),
-    ).resolves.toBeNull();
-    expect(fetchWithRetryMock.mock.calls.map(([url]) => url)).toEqual([
-      "https://rpc.malformed", "https://rpc.error-envelope", "https://rpc.unavailable",
-    ]);
+    const urls = ["https://rpc.malformed", "https://rpc.error-envelope", "https://rpc.unavailable"];
+    await expect(fetchEvmRpcBatch("gnosis", chainInfoCalls(), { extraRpcUrls: urls, maxRetries: 0 })).resolves.toBeNull();
+    expect(attemptedUrls()).toEqual(urls);
   });
 
   it.each([false, true])("preserves per-call errors in detailed batches (noBatch=%s)", async noBatch => {
-    const responses = [rpcReply(1, "0x2a"),
-      { jsonrpc: "2.0", id: 2, error: { code: 3, message: "execution reverted" } }];
-    if (noBatch) for (const response of responses) queueRpcResponses(rpcResponse(response));
+    const responses = [rpcReply(1, "0x2a"), { jsonrpc: "2.0", id: 2, error: { code: 3, message: "execution reverted" } }];
+    if (noBatch) for (const r of responses) queueRpcResponses(rpcResponse(r));
     else queueRpcResponses(rpcResponse([...responses].reverse()));
     const chainRpcs = chainRpcsWith("rootstock", [{ ...registryEndpoint("https://rpc.example"), noBatch }]);
-    expect(await fetchEvmRpcBatchDetailed("rootstock", [
-      { method: "eth_call", params: ["first"] }, { method: "eth_call", params: ["second"] },
-    ], { chainRpcs, maxRetries: 0 })).toEqual({
-      results: ["0x2a", undefined], errors: [{ index: 1, code: 3, message: "execution reverted" }],
-    });
+    expect(await fetchEvmRpcBatchDetailed("rootstock", [{ method: "eth_call", params: ["first"] }, { method: "eth_call", params: ["second"] }], { chainRpcs, maxRetries: 0 }))
+      .toEqual({ results: ["0x2a", undefined], errors: [{ index: 1, code: 3, message: "execution reverted" }] });
   });
 
-  it("fails over Dwellir's whole-batch log-range rejection without pinning affinity, but keeps all-revert batches", async () => {
-    const getLogs = { method: "eth_getLogs", params: [{ fromBlock: "0x1", toBlock: "0x2711" }] };
-    const call = { method: "eth_call", params: ["sibling"] };
+  it("fails over whole-batch rejections without pinning affinity, keeping all-revert batches", async () => {
+    const getLogs = { method: "eth_getLogs", params: [{ fromBlock: "0x1", toBlock: "0x2711" }] }, call = { method: "eth_call", params: ["s"] };
     queueRpcResponses(rpcResponse([
       { jsonrpc: "2.0", id: 1, error: { code: -32005, message: "eth_getLogs range of 10001 blocks exceeds the 10000-block limit" } },
       { jsonrpc: "2.0", id: 2, error: { code: -32000, message: "batch did not execute" } },
     ]), rpcResponse([rpcReply(1, []), rpcReply(2, "0x2a")]));
     const chainRpcs = chainRpcsWith("rootstock", [dwellirEndpoint("https://batch.dwellir.example"), registryEndpoint("https://rpc.example")]);
     const rpcAffinity: { url?: string } = {};
-    expect(await fetchEvmRpcBatchDetailed("rootstock", [getLogs, call], { chainRpcs, rpcAffinity, maxRetries: 0 }))
-      .toEqual({ results: [[], "0x2a"], errors: [] });
-    expect(fetchWithRetryMock.mock.calls.map(([url]) => url)).toEqual(["https://batch.dwellir.example", "https://rpc.example"]);
+    expect(await fetchEvmRpcBatchDetailed("rootstock", [getLogs, call], { chainRpcs, rpcAffinity, maxRetries: 0 })).toEqual({ results: [[], "0x2a"], errors: [] });
+    expect(attemptedUrls()).toEqual(["https://batch.dwellir.example", "https://rpc.example"]);
     expect(rpcAffinity.url).toBe("https://rpc.example");
-
     const revert = { code: 3, message: "execution reverted" };
     queueRpcResponses(rpcResponse([{ jsonrpc: "2.0", id: 1, error: revert }, { jsonrpc: "2.0", id: 2, error: revert }]));
     expect(await fetchEvmRpcBatchDetailed("rootstock", [call, call], { chainRpcs, rpcAffinity, maxRetries: 0 }))

@@ -262,16 +262,13 @@ describe("circuit-breaker", () => {
       expect(await shouldAttemptFetch(db, "src")).toBe(true);
     });
 
-    it("never claims or admits a half-open probe when the caller opts out", async () => {
-      const now = Math.floor(Date.now() / 1000);
-      const elapsed = makeRecord({ state: "open", consecutiveFailures: 3, openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 1 });
-      const db = mockDbWithCircuit("src", elapsed);
-      expect(await shouldAttemptFetch(db, "src", { allowHalfOpenProbe: false })).toBe(false);
-      expect(db.getHistory().some(({ sql }) => sql.includes("INSERT INTO cache"))).toBe(false);
-      const halfOpen = mockDbWithCircuit("src", makeRecord({ state: "half-open", openedAt: now - 60 }));
-      expect(await shouldAttemptFetch(halfOpen, "src", { allowHalfOpenProbe: false })).toBe(false);
-      const closed = mockDbWithCircuit("src", makeRecord({ state: "closed" }));
-      expect(await shouldAttemptFetch(closed, "src", { allowHalfOpenProbe: false })).toBe(true);
+    it("skips open/half-open probes when allowHalfOpenProbe is false", async () => {
+      const now = Math.floor(Date.now() / 1000), opt = { allowHalfOpenProbe: false };
+      const openDb = mockDbWithCircuit("src", makeRecord({ state: "open", consecutiveFailures: 3, openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 1 }));
+      expect(await shouldAttemptFetch(openDb, "src", opt)).toBe(false);
+      expect(openDb.getHistory().some(({ sql }) => sql.includes("INSERT INTO cache"))).toBe(false);
+      expect(await shouldAttemptFetch(mockDbWithCircuit("src", makeRecord({ state: "half-open", openedAt: now - 60 })), "src", opt)).toBe(false);
+      expect(await shouldAttemptFetch(mockDbWithCircuit("src", makeRecord({ state: "closed" })), "src", opt)).toBe(true);
     });
 
     it("reverts to open when a half-open probe never recorded an outcome", async () => {

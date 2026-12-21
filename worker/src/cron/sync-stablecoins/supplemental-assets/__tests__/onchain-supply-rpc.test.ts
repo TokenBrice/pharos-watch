@@ -17,187 +17,111 @@ const ROBINHOOD_DWELLIR = "https://api-robinhood-mainnet-archive.n.dwellir.com";
 const REGISTRY_PRIMARY = "https://supply-primary.example";
 const REGISTRY_FALLBACK = "https://supply-fallback.example";
 
-function supplyResponse(shares: bigint, decimals = 18n): Response {
-  return Response.json({
-    jsonrpc: "2.0",
-    id: 1,
-    result: `0x${(shares * 10n ** decimals).toString(16).padStart(64, "0")}`,
-  });
-}
-
-function registryEndpoint(url: string): ChainRpcConfig["endpoints"][number] {
-  return { url, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" };
-}
-
-function keyedChainRpcs(): Map<string, ChainRpcConfig> {
-  return buildChainRpcs(undefined, undefined, { dwellirApiKey: DWELLIR_TEST_KEY });
-}
+const supplyResponse = (shares: bigint, dec = 18n) => Response.json({ jsonrpc: "2.0", id: 1, result: `0x${(shares * 10n ** dec).toString(16).padStart(64, "0")}` });
+const registryEndpoint = (url: string): ChainRpcConfig["endpoints"][number] => ({ url, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" });
+const keyedChainRpcs = () => buildChainRpcs(undefined, undefined, { dwellirApiKey: DWELLIR_TEST_KEY });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe("supplemental on-chain supply RPC routing", () => {
-  it.each(["admitted", "disabled", "unadmitted"] as const)("uses %s EVM routing for a partition leg", async (admission) => {
+  it.each(["admitted", "disabled", "unadmitted"] as const)("uses %s EVM/native routing for partition legs", async (admission) => {
     const chainRpcs = buildChainRpcs(undefined, undefined, admission === "unadmitted" ? undefined : {
       dwellirApiKey: DWELLIR_TEST_KEY,
       dwellirRoutingDisabledChains: admission === "disabled" ? new Set(["ethereum"]) : undefined,
     });
     const ethereum = chainRpcs.get("ethereum")!;
-    const expectedUrl = admission === "admitted"
-      ? ethereum.endpoints.find((endpoint) => endpoint.operator === "dwellir")!.url
-      : ethereum.endpoints.find((endpoint) => endpoint.operator !== "dwellir")!.url;
-    const fetchMock = vi.fn(async () => supplyResponse(100n));
-    vi.stubGlobal("fetch", fetchMock);
+    const expectedUrl = ethereum.endpoints.find((e) => (admission === "admitted") === (e.operator === "dwellir"))!.url;
+    const evmFetch = vi.fn(async () => supplyResponse(100n));
+    vi.stubGlobal("fetch", evmFetch);
+    await expect(fetchOnChainSupplyPartition(TRACKED_META_BY_ID.get("aa-falconx-mev-capital")!, 100, 1, undefined, chainRpcs))
+      .resolves.toMatchObject({ chainPartition: { admission: "entered" } });
+    expect(evmFetch.mock.calls).toEqual([[expectedUrl, expect.anything()]]);
 
-    await expect(fetchOnChainSupplyPartition(TRACKED_META_BY_ID.get("aa-falconx-mev-capital")!,
-      100, 1, undefined, chainRpcs)).resolves.toMatchObject({ chainPartition: { admission: "entered" } });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0]).toEqual([expectedUrl, expect.anything()]);
-  });
-
-  it.each(["admitted", "disabled", "unadmitted"] as const)("uses %s native routing for a partition leg", async (admission) => {
-    const meta: StablecoinMeta = {
-      ...TRACKED_META_BY_ID.get("aa-falconx-mev-capital")!, id: "native-partition-fixture",
-      contracts: [{ chain: "starknet", address: "0x1", decimals: 18 }],
-    };
-    const dwellirNative = admission === "unadmitted" ? undefined : createDwellirNativeCapability(
-      DWELLIR_TEST_KEY, admission === "disabled" ? new Set(["starknet"]) : undefined,
-    );
-    const fetchMock = vi.fn(async () => Response.json({
-      jsonrpc: "2.0", id: 1, result: [`0x${(100n * 10n ** 18n).toString(16)}`, "0x0"],
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-
+    const meta: StablecoinMeta = { ...TRACKED_META_BY_ID.get("aa-falconx-mev-capital")!, id: "native-partition-fixture", contracts: [{ chain: "starknet", address: "0x1", decimals: 18 }] };
+    const dwellirNative = admission === "unadmitted" ? undefined : createDwellirNativeCapability(DWELLIR_TEST_KEY, admission === "disabled" ? new Set(["starknet"]) : undefined);
+    const nativeFetch = vi.fn(async () => Response.json({ jsonrpc: "2.0", id: 1, result: [`0x${(100n * 10n ** 18n).toString(16)}`, "0x0"] }));
+    vi.stubGlobal("fetch", nativeFetch);
     await expect(fetchOnChainSupplyPartition(meta, 100, 1, undefined, undefined, undefined, dwellirNative))
       .resolves.toMatchObject({ chainPartition: { admission: "entered" } });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0]).toEqual([
-      admission === "admitted" ? DWELLIR_NATIVE_ENDPOINTS.find((endpoint) => endpoint.network === "starknet")!.baseUrl
-        : "https://starknet-rpc.publicnode.com",
-      expect.anything(),
-    ]);
+    expect(nativeFetch.mock.calls).toEqual([[admission === "admitted" ? DWELLIR_NATIVE_ENDPOINTS.find((e) => e.network === "starknet")!.baseUrl : "https://starknet-rpc.publicnode.com", expect.anything()]]);
   });
 
   it("routes CDP through the reviewed latest-only Flare supply endpoint", async () => {
     const fetchMock = vi.fn(async () => supplyResponse(100n));
     vi.stubGlobal("fetch", fetchMock);
-
-    await expect(fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("cdp-enosys")!, 1.25, keyedChainRpcs()))
-      .resolves.toMatchObject({
-        mcap: 125,
-        supplySource: "onchain-total-supply",
-        chainCirculating: { Flare: { current: 125, chainId: "flare" } },
-      });
+    await expect(fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("cdp-enosys")!, 1.25, keyedChainRpcs())).resolves.toMatchObject({
+      mcap: 125, supplySource: "onchain-total-supply", chainCirculating: { Flare: { current: 125, chainId: "flare" } },
+    });
     expect(SUPPLY_RPC_DEFAULTS).toHaveProperty("flare.rpcUrl", "https://flare-api.flare.network/ext/C/rpc");
     expect(PUBLIC_RPC_URLS.flare).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]).toEqual([
       "https://flare-api.flare.network/ext/C/rpc",
       expect.objectContaining({
-        body: JSON.stringify({
-          jsonrpc: "2.0", id: 1, method: "eth_call",
-          params: [{ to: "0x6cd3a5ba46fa254d4d2e3c2b37350ae337e94a0f", data: TOTAL_SUPPLY_SELECTOR }, "latest"],
-        }),
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: "0x6cd3a5ba46fa254d4d2e3c2b37350ae337e94a0f", data: TOTAL_SUPPLY_SELECTOR }, "latest"] }),
       }),
     ]);
   });
 
   it("keeps every joined supply/exclusion RPC on one requireCanonical hash through inventory movement", async () => {
-    const meta = TRACKED_META_BY_ID.get("usg-tangent")!;
-    const holders = CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[meta.id].holderAddresses;
-    const hash = `0x${"1".repeat(64)}`;
-    const observedAt = Math.floor(Date.now() / 1000) - 30;
+    const meta = TRACKED_META_BY_ID.get("usg-tangent")!, holders = CURATED_ONCHAIN_SUPPLY_EXCLUSIONS[meta.id].holderAddresses;
+    const hash = `0x${"1".repeat(64)}`, observedAt = Math.floor(Date.now() / 1000) - 30;
     const calls: { method: string; params: unknown[] }[] = [];
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
-      const request = JSON.parse(String(init?.body));
-      calls.push(request);
+      const req = JSON.parse(String(init?.body));
+      calls.push(req);
       let result: unknown;
-      if (request.method === "eth_blockNumber") result = "0x7b";
-      else if (request.method === "eth_getBlockByNumber") result = {
-        number: "0x7b", hash, timestamp: `0x${observedAt.toString(16)}`,
-      };
-      else if (request.method === "eth_call") {
-        const [call, pin] = request.params;
+      if (req.method === "eth_blockNumber") result = "0x7b";
+      else if (req.method === "eth_getBlockByNumber") result = { number: "0x7b", hash, timestamp: `0x${observedAt.toString(16)}` };
+      else if (req.method === "eth_call") {
+        const [call, pin] = req.params;
         const pinned = pin?.blockHash === hash && pin?.requireCanonical === true;
-        // At the pin holder A has 100 and B has zero. Sequential latest
-        // reads would see the same 100 after it moves from A to B.
-        const units = call.data === TOTAL_SUPPLY_SELECTOR ? 1000n
-          : pinned && !call.data.toLowerCase().endsWith(holders[0].slice(2).toLowerCase()) ? 0n : 100n;
+        const units = call.data === TOTAL_SUPPLY_SELECTOR ? 1000n : pinned && !call.data.toLowerCase().endsWith(holders[0].slice(2).toLowerCase()) ? 0n : 100n;
         result = `0x${(units * 10n ** 18n).toString(16).padStart(64, "0")}`;
-      } else throw new Error(`unexpected supply RPC method ${request.method}`);
-      return Response.json({ jsonrpc: "2.0", id: request.id, result });
+      } else throw new Error(`unexpected supply RPC method ${req.method}`);
+      return Response.json({ jsonrpc: "2.0", id: req.id, result });
     }));
-    const result = await fetchOnChainMcap(meta, 1, keyedChainRpcs());
-    expect(result).toMatchObject({ mcap: 900, observedAt });
-    const stateReads = calls.filter((call) => call.method === "eth_call");
+    expect(await fetchOnChainMcap(meta, 1, keyedChainRpcs())).toMatchObject({ mcap: 900, observedAt });
+    const stateReads = calls.filter((c) => c.method === "eth_call");
     expect(stateReads).toHaveLength(1 + holders.length);
-    for (const call of stateReads) expect(call.params[1]).toEqual({ blockHash: hash, requireCanonical: true });
+    for (const c of stateReads) expect(c.params[1]).toEqual({ blockHash: hash, requireCanonical: true });
   });
 
   it("admits a supply row from a keyed supplemental-only chain", async () => {
     const chainRpcs = keyedChainRpcs();
-    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
-      if (url !== ROBINHOOD_DWELLIR || new Headers(init?.headers).get("X-Api-Key") !== DWELLIR_TEST_KEY) {
-        return new Response("RPC authentication required", { status: 401 });
-      }
-      return supplyResponse(100n);
-    }));
-
-    await expect(fetchOnChainMcap(TRACKED_META_BY_ID.get("steakusdg-steakhouse")!, 1.25, chainRpcs))
-      .resolves.toMatchObject({
-        mcap: 125,
-        supplySource: "onchain-total-supply",
-        chain: "robinhood",
-        chainCirculating: { "Robinhood Chain": { current: 125, chainId: "robinhood" } },
-      });
-  });
-
-  it.each([false, true])("keeps registry prices ahead of supplemental RPCs (primary unavailable: %s)", async (primaryUnavailable) => {
-    const chainRpcs = keyedChainRpcs();
-    const ethereum = chainRpcs.get("ethereum")!;
-    ethereum.endpoints = [
-      registryEndpoint(REGISTRY_PRIMARY),
-      registryEndpoint(REGISTRY_FALLBACK),
-      ...ethereum.endpoints.filter((endpoint) => endpoint.position === "supplemental"),
-    ];
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-      if (url === REGISTRY_PRIMARY && primaryUnavailable) {
-        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: null }));
-      }
-      return supplyResponse(url === REGISTRY_PRIMARY ? 100n : url === REGISTRY_FALLBACK ? 200n : 999n);
-    }));
-    const meta: StablecoinMeta = {
-      ...TRACKED_META_BY_ID.get("steakusdg-steakhouse")!,
-      contracts: [{ chain: "ethereum", address: "0x0000000000000000000000000000000000000001", decimals: 18 }],
-    };
-
-    await expect(fetchOnChainMcap(meta, 1.25, chainRpcs)).resolves.toMatchObject({
-      mcap: primaryUnavailable ? 250 : 125,
-      chain: "ethereum",
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) =>
+      url !== ROBINHOOD_DWELLIR || new Headers(init?.headers).get("X-Api-Key") !== DWELLIR_TEST_KEY
+        ? new Response("RPC authentication required", { status: 401 }) : supplyResponse(100n)));
+    await expect(fetchOnChainMcap(TRACKED_META_BY_ID.get("steakusdg-steakhouse")!, 1.25, chainRpcs)).resolves.toMatchObject({
+      mcap: 125, supplySource: "onchain-total-supply", chain: "robinhood", chainCirculating: { "Robinhood Chain": { current: 125, chainId: "robinhood" } },
     });
   });
 
-  it("tries admitted Dwellir and registry before both curated Mantle URLs", async () => {
-    const chainRpcs = keyedChainRpcs();
-    const mantle = chainRpcs.get("mantle")!;
-    const dwellir = mantle.endpoints.find((endpoint) => endpoint.operator === "dwellir")!;
+  it.each([false, true])("keeps registry prices ahead of supplemental RPCs (primary unavailable: %s)", async (primaryUnavailable) => {
+    const chainRpcs = keyedChainRpcs(), ethereum = chainRpcs.get("ethereum")!;
+    ethereum.endpoints = [registryEndpoint(REGISTRY_PRIMARY), registryEndpoint(REGISTRY_FALLBACK), ...ethereum.endpoints.filter((e) => e.position === "supplemental")];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      url === REGISTRY_PRIMARY && primaryUnavailable ? Response.json({ jsonrpc: "2.0", id: 1, result: null })
+        : supplyResponse(url === REGISTRY_PRIMARY ? 100n : url === REGISTRY_FALLBACK ? 200n : 999n)));
+    const meta: StablecoinMeta = { ...TRACKED_META_BY_ID.get("steakusdg-steakhouse")!, contracts: [{ chain: "ethereum", address: "0x0000000000000000000000000000000000000001", decimals: 18 }] };
+    await expect(fetchOnChainMcap(meta, 1.25, chainRpcs)).resolves.toMatchObject({ mcap: primaryUnavailable ? 250 : 125, chain: "ethereum" });
+  });
+
+  it("tries admitted Dwellir/registry before Mantle fallbacks and excludes HyperEVM Dwellir latest", async () => {
+    const chainRpcs = keyedChainRpcs(), mantle = chainRpcs.get("mantle")!, dwellir = mantle.endpoints.find((e) => e.operator === "dwellir")!;
     mantle.endpoints = [registryEndpoint(REGISTRY_PRIMARY), dwellir];
     const { rpcUrl, fallbackRpcUrl } = SUPPLY_RPC_DEFAULTS.mantle;
     const fetchMock = vi.fn(async (url: string) => [dwellir.url, REGISTRY_PRIMARY, rpcUrl].includes(url)
       ? Response.json({ jsonrpc: "2.0", id: 1, result: null }) : supplyResponse(100n, 6n));
     vi.stubGlobal("fetch", fetchMock);
-    await expect(fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("xgld-unitas")!, 1, chainRpcs))
-      .resolves.toMatchObject({ chainCirculating: { Mantle: { current: 100 } } });
+    await expect(fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("xgld-unitas")!, 1, chainRpcs)).resolves.toMatchObject({ chainCirculating: { Mantle: { current: 100 } } });
     expect(fetchMock.mock.calls.map(([url]) => url).slice(-4)).toEqual([dwellir.url, REGISTRY_PRIMARY, rpcUrl, fallbackRpcUrl]);
-  });
-
-  it("excludes stale HyperEVM Dwellir latest reads and uses the reviewed public URL", async () => {
-    const fetchMock = vi.fn(async () => supplyResponse(300n));
-    vi.stubGlobal("fetch", fetchMock);
-    await expect(fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("hbusdt-hyperbeat")!, 1.25, keyedChainRpcs()))
-      .resolves.toMatchObject({ mcap: 375 });
-    expect(fetchMock.mock.calls).toEqual([[SUPPLY_RPC_DEFAULTS.hyperevm.rpcUrl, expect.anything()]]);
+    const hFetch = vi.fn(async () => supplyResponse(300n));
+    vi.stubGlobal("fetch", hFetch);
+    await expect(fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("hbusdt-hyperbeat")!, 1.25, keyedChainRpcs())).resolves.toMatchObject({ mcap: 375 });
+    expect(hFetch.mock.calls).toEqual([[SUPPLY_RPC_DEFAULTS.hyperevm.rpcUrl, expect.anything()]]);
   });
 
   it("routes wm-m0 HyperEVM/Linea via EIP-1898 RPCs and keeps soneium/citrea out of PUBLIC_RPC_URLS", async () => {
@@ -387,52 +311,38 @@ describe("XRPL issued-currency supply", () => {
   it("bounds both response bodies and rejects RPC/HTTP errors before fallback", async () => {
     for (const method of ["gateway_balances", "ledger"]) {
       const body = method === "ledger" ? ledgerFixture : gatewayFixture;
-      for (const makeResponse of [
-        () => Response.json({ ...body, padding: "x".repeat(64 * 1024) }),
-        () => Response.json(body, { headers: { "Content-Length": String(64 * 1024 + 1) } }),
+      for (const mk of [
+        () => Response.json({ ...body, padding: "x".repeat(65536) }),
+        () => Response.json(body, { headers: { "Content-Length": "65537" } }),
         () => new Response("{"),
         () => Response.json({ result: { status: "error", error: "lgrNotFound" } }),
         () => new Response("unavailable", { status: 503 }),
       ]) {
-        vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) =>
-          JSON.parse(String(init?.body)).method === method ? makeResponse() : Response.json(gatewayFixture)));
+        vi.stubGlobal("fetch", vi.fn(async (_u: string, init?: RequestInit) => JSON.parse(String(init?.body)).method === method ? mk() : Response.json(gatewayFixture)));
         await expect(read()).rejects.toThrow();
       }
     }
   });
 
   it("restarts on the validation-capable fallback after draining primary quota or ledger failures", async () => {
-    let failedBody: Response | undefined;
-    let failureMethod = "gateway_balances";
+    let failedBody: Response | undefined, failureMethod = "gateway_balances";
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       const { method } = JSON.parse(String(init?.body));
-      if (url === xrplRpc.rpcUrl && method === failureMethod) {
-        failedBody = Response.json({ result: { status: "error", error: "slowDown", error_code: 10 } });
-        return failedBody;
-      }
-      if (url !== xrplRpc.rpcUrl) {
-        expect(url).toBe("https://rpc.ankr.com/xrp_mainnet");
-        expect(failedBody?.bodyUsed).toBe(true);
-      }
+      if (url === xrplRpc.rpcUrl && method === failureMethod) return (failedBody = Response.json({ result: { status: "error", error: "slowDown", error_code: 10 } }));
+      if (url !== xrplRpc.rpcUrl) { expect(url).toBe("https://rpc.ankr.com/xrp_mainnet"); expect(failedBody?.bodyUsed).toBe(true); }
       return Response.json(method === "ledger" ? ledgerFixture : gatewayFixture);
     });
     vi.stubGlobal("fetch", fetchMock);
     for (failureMethod of ["gateway_balances", "ledger"]) {
-      fetchMock.mockClear();
-      failedBody = undefined;
-      expect(await fetchXrplSupply(contract.address, new AbortController().signal, undefined, undefined, hotwallet))
-        .toEqual({ supply: 1584220.172977231, observedAt });
+      fetchMock.mockClear(); failedBody = undefined;
+      expect(await fetchXrplSupply(contract.address, new AbortController().signal, undefined, undefined, hotwallet)).toEqual({ supply: 1584220.172977231, observedAt });
       expect(fetchMock.mock.calls.map(([url, init]) => [url, JSON.parse(String(init?.body)).method])).toEqual([
-        [xrplRpc.rpcUrl, "gateway_balances"],
-        ...(failureMethod === "ledger" ? [[xrplRpc.rpcUrl, "ledger"]] : []),
+        [xrplRpc.rpcUrl, "gateway_balances"], ...(failureMethod === "ledger" ? [[xrplRpc.rpcUrl, "ledger"]] : []),
         [xrplRpc.fallbackRpcUrl, "gateway_balances"], [xrplRpc.fallbackRpcUrl, "ledger"],
       ]);
     }
-    fetchMock.mockImplementation(async (url: string) => url === xrplRpc.rpcUrl
-      ? Response.json(gatewayWith({ validated: false }))
-      : new Response("unavailable", { status: 503 }));
-    expect(await fetchOnChainSupplyPartition({ ...meta, id: "xrpl-supply-fixture", contracts: [contract] },
-      1, 1, undefined)).toEqual({ reason: "partition-invalid", ratio: null });
+    fetchMock.mockImplementation(async (url: string) => url === xrplRpc.rpcUrl ? Response.json(gatewayWith({ validated: false })) : new Response("unavailable", { status: 503 }));
+    expect(await fetchOnChainSupplyPartition({ ...meta, id: "xrpl-supply-fixture", contracts: [contract] }, 1, 1, undefined)).toEqual({ reason: "partition-invalid", ratio: null });
   });
 
   it("cancels stalled bodies and does not start a pre-cancelled read", async () => {

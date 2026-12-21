@@ -143,7 +143,7 @@ export function isSplittableLogRangeError(signal: LogRangeErrorSignal): boolean 
  * member with -32005 and every sibling with -32000 "batch did not execute").
  * Execution reverts stay per-call evidence.
  */
-export function isRpcEndpointNonExecutionError(error: { code?: number; message?: string }): boolean {
+function isRpcEndpointNonExecutionError(error: { code?: number; message?: string }): boolean {
   const message = error.message ?? "";
   if (error.code === 3 || /\brevert/i.test(message)) return false;
   return RPC_BATCH_NOT_EXECUTED_PATTERN.test(message) || RPC_RATE_LIMIT_PATTERN.test(message);

@@ -34,12 +34,8 @@ const capture = readGzipJsonFixture<{
   chains: Record<string, EvmCapture | SolanaCapture> & { solana: SolanaCapture };
 }>(new URL("./fixtures/sfrax-stock-2026-10-21.json.gz", import.meta.url));
 
-// Advance the live clocks together for post-halt reads, retaining the original capture for replay.
-const SHIFT = 61 * 86400;
-const NOW = capture.readCompletedAt + SHIFT;
-const START = capture.readStartedAt + SHIFT;
-const BURNS = 3_748_666_000_000_000_000n + 3_580_000_000_000_000_000n + 1_811_737_000_000_000_000_000n;
-const PRICE = 1.25; // Explicit synthetic test scalar; the fixture is a token-stock observation, not a market quote.
+const SHIFT = 61 * 86400, NOW = capture.readCompletedAt + SHIFT, START = capture.readStartedAt + SHIFT;
+const BURNS = 1_819_065_666_000_000_000_000n, PRICE = 1.25;
 const meta = TRACKED_META_BY_ID.get("sfrax-frax")!;
 const evmCaptures = Object.fromEntries(Object.entries(capture.chains).filter(([chain]) => chain !== "solana")) as Record<string, EvmCapture>;
 const databases = createLatestSchemaFixtureTracker();
@@ -110,20 +106,15 @@ async function observedAsset() {
 describe("sFRAX current-token-stock perimeter", () => {
   it("dispatches the ordinary aggregate entry point to the complete stock reader, preferred over CG cap", async () => {
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
-    const chainRpcs = new Map();
-    const result = await fetchCuratedAggregateOnChainMcap(meta, PRICE, chainRpcs);
-    expect(evmRpc.fetchEvmBlockNumber).toHaveBeenCalledWith("metis", expect.objectContaining({
-      chainRpcs, extraRpcUrls: expect.arrayContaining(["https://metis-rpc.publicnode.com"]),
-    }));
+    const chainRpcs = new Map(), result = await fetchCuratedAggregateOnChainMcap(meta, PRICE, chainRpcs);
+    expect(evmRpc.fetchEvmBlockNumber).toHaveBeenCalledWith("metis", expect.objectContaining({ chainRpcs, extraRpcUrls: expect.arrayContaining(["https://metis-rpc.publicnode.com"]) }));
     expect(result?.supplySource).toBe("onchain-circulating-supply");
     const derived = deriveSfraxStockPerimeter(result?.supplyPerimeter)!;
     expect(derived.totalSupplyRaw + BURNS).toBe(BigInt(capture.expectedFloatRaw18));
     expect(derived.observation.grossSupplyRaw.blast).toBe("862314578000000000000");
     expect(derived.observation.blocks.blast).toEqual({ frozen: true, haltedAt: "2026-11-04", sourceBlock: 26292757, timestamp: 1793208875 });
     expect(derived.observedAt).toBe(evmCaptures.ethereum.block.timestamp + SHIFT);
-    for (const rpc of [evmRpc.fetchEvmBlockNumber, evmRpc.fetchEvmBlockHeader, evmRpc.fetchEvmRpcBatch]) {
-      expect(vi.mocked(rpc).mock.calls.map(([chain]) => chain)).not.toContain("blast");
-    }
+    for (const rpc of [evmRpc.fetchEvmBlockNumber, evmRpc.fetchEvmBlockHeader, evmRpc.fetchEvmRpcBatch]) expect(vi.mocked(rpc).mock.calls.map(([c]) => c)).not.toContain("blast");
     derived.observation.grossSupplyRaw.blast = "0";
     expect(deriveSfraxStockPerimeter(derived.observation)).toBeNull();
   });
@@ -159,13 +150,10 @@ describe("sFRAX current-token-stock perimeter", () => {
       await expect(fetchSfraxStockSupply(meta, PRICE)).resolves.toBeNull();
     },
   );
-  it("rejects stale, future or substituted live blocks and changed canonical headers", async () => {
-    const packet = (await observedAsset()).supplyPerimeter!;
-    for (const [chain, block] of Object.entries(packet.blocks)) {
-      if ("frozen" in block) continue;
-      for (const invalid of [packet.blocks.blast, { ...block, timestamp: NOW - 301 }, { ...block, timestamp: NOW + 1 }]) {
-        expect(deriveSfraxStockPerimeter({ ...packet, blocks: { ...packet.blocks, [chain]: invalid } })).toBeNull();
-      }
+  it("rejects stale, future or substituted live blocks and changed headers", async () => {
+    const p = (await observedAsset()).supplyPerimeter!;
+    for (const [c, b] of Object.entries(p.blocks)) {
+      if (!("frozen" in b)) for (const bad of [p.blocks.blast, { ...b, timestamp: NOW - 301 }, { ...b, timestamp: NOW + 1 }]) expect(deriveSfraxStockPerimeter({ ...p, blocks: { ...p.blocks, [c]: bad } })).toBeNull();
     }
     changedHeader = "fraxtal";
     await expect(fetchSfraxStockSupply(meta, PRICE)).resolves.toBeNull();
