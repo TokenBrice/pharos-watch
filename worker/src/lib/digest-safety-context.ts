@@ -43,12 +43,18 @@ export interface DigestCopyFields {
 
 const TRACKED_SYMBOLS = [...new Set([...WORKER_TRACKED_META_BY_ID.values()].flatMap(({ symbol }) => [symbol, symbol.toUpperCase()]))];
 const SYMBOL_PREFIX_BOUNDARY_RE = /[\p{L}\p{N}_-]$/u;
-const SYMBOL_GRADE_CLAUSE_RE =
-  /\s+(?:is|was|remains?|holds?|held|sits?|moved|fell|rose|slipped|climbed|dropped|declined)\s+(?:at\s+|an?\s+|to\s+|from\s+)?(?:A[+-]?|B[+-]?|C[+-]?|D[+-]?|F|NR)(?![A-Za-z0-9])/gu;
+const SYMBOL_GRADE_VERB_RE =
+  /[ \t\n\r]+(?:is|was|remains?|holds?|held|sits?|moved|fell|rose|slipped|climbed|dropped|declined)[ \t\n\r]+/gu;
+const SYMBOL_GRADE_PREPOSITION_RE = /^(?:at|an?|to|from)[ \t\n\r]+/;
+const SYMBOL_GRADE_VALUE_RE = /^(?:A[+-]?|B[+-]?|C[+-]?|D[+-]?|F|NR)(?![A-Za-z0-9])/;
 
 function hasTrackedSymbolGradeClaim(value: string): boolean {
-  for (const match of value.matchAll(SYMBOL_GRADE_CLAUSE_RE)) {
-    const prefix = value.slice(0, match.index ?? 0);
+  for (const match of value.matchAll(SYMBOL_GRADE_VERB_RE)) {
+    const start = match.index ?? 0;
+    const afterVerb = value.slice(start + match[0].length);
+    const gradeCandidate = afterVerb.replace(SYMBOL_GRADE_PREPOSITION_RE, "");
+    if (!SYMBOL_GRADE_VALUE_RE.test(gradeCandidate)) continue;
+    const prefix = value.slice(0, start);
     for (const symbol of TRACKED_SYMBOLS) {
       if (!prefix.endsWith(symbol)) continue;
       const before = prefix.slice(0, prefix.length - symbol.length);

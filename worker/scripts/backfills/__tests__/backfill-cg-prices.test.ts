@@ -171,6 +171,48 @@ describe("handleBackfillCgPrices", () => {
     expect(body.errors).toBeUndefined();
     expect(db.getHistory().some(({ sql }) => sql.includes("INSERT OR IGNORE INTO supply_history"))).toBe(false);
   });
+
+  it.each(["kau-kinesis", "kag-kinesis"] as const)(
+    "admits CoinGecko supply for %s before wrapper cutover and rejects ambiguous or post-cutover days",
+    async (stablecoinId) => {
+      const db = mockD1([
+        { match: "AS price FROM supply_history", rows: [] },
+        { match: "INSERT OR IGNORE INTO supply_history", rows: [] },
+      ]);
+      const res = await handleBackfillCgPricesTrusted({
+        db,
+        url: makeApiUrl(`/api/backfill-cg-prices?stablecoin=${stablecoinId}`),
+      });
+      const body = (await readJsonResponse(res, 200)) as {
+        totalRowsInserted: number;
+        totalSupplyRowsSkipped?: number;
+      };
+      expect(body.totalRowsInserted).toBe(1);
+      expect(body.totalSupplyRowsSkipped ?? 0).toBe(0);
+
+      const { SUPPLY_PERIMETER_CHANGES } = await import("@shared/lib/supply-perimeter-changes");
+      const { isCoinGeckoSupplyAuthority } = await import("../backfill-supply-history");
+      const cutoverSec = Math.floor(Date.UTC(2026, 11, 20) / 1000);
+      const synthetic = {
+        stablecoinId,
+        changedAt: cutoverSec + 3600,
+        chainIds: ["ethereum"],
+        evidenceUrl: "https://pharos.watch/methodology/stability-index-changelog/",
+        marketWide: false,
+      };
+      const mutableChanges = SUPPLY_PERIMETER_CHANGES as unknown as Array<typeof synthetic>;
+      mutableChanges.push(synthetic);
+      try {
+        const meta = { id: stablecoinId, detailProvider: "commodity" as const };
+        expect(isCoinGeckoSupplyAuthority(meta, cutoverSec - 86_400)).toBe(true);
+        expect(isCoinGeckoSupplyAuthority(meta, cutoverSec)).toBe(false);
+        expect(isCoinGeckoSupplyAuthority(meta, cutoverSec + 86_400)).toBe(false);
+      } finally {
+        const idx = mutableChanges.indexOf(synthetic);
+        if (idx >= 0) mutableChanges.splice(idx, 1);
+      }
+    },
+  );
 });
 
 it("does not import recycled Solomon CG market caps or prices into either generation", async () => {

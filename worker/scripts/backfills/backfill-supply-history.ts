@@ -69,12 +69,22 @@ const HISTORICAL_ONCHAIN_TOTAL_SUPPLY_IDS = new Set([
   "mxnb-juno",
 ]);
 
+/** Shared per-day perimeter/cutover fence for CoinGecko supply-history writes. */
+function isCoinGeckoSupplyDayBlocked(stablecoinId: string, snapshotDate: number): boolean {
+  if (isAmbiguousSupplyPerimeterDay(stablecoinId, snapshotDate)) return true;
+  if (isKinesisWrapperSupplyId(stablecoinId)) {
+    return isKinesisWrapperSupplyCutoverActive(stablecoinId, snapshotDate);
+  }
+  return isProviderBackfillFencedByNativeCutover(stablecoinId, snapshotDate);
+}
+
 /**
  * Single reviewed admission gate for CoinGecko `market_cap` as a supply-history
  * authority (ADR-8). Excludes DefiLlama-authority assets, assets with reviewed
- * on-chain/native supply plans (`preferMcap`, `nativeWorkflow`, excluded-balance
- * plans, or historical on-chain totalSupply replay), assets under an active
- * supply hold, and cutover-fenced or ambiguous perimeter days.
+ * on-chain/native supply plans (`preferMcap` except pre-cutover Kinesis program
+ * caps, `nativeWorkflow`, excluded-balance plans, or historical on-chain
+ * totalSupply replay), assets under an active supply hold, and cutover-fenced
+ * or ambiguous perimeter days.
  */
 export function isCoinGeckoSupplyAuthority(
   meta: Pick<(typeof PSI_ELIGIBLE_STABLECOINS)[number], "id" | "detailProvider">,
@@ -83,14 +93,11 @@ export function isCoinGeckoSupplyAuthority(
   if (HISTORICAL_ONCHAIN_TOTAL_SUPPLY_IDS.has(meta.id)) return false;
   if (getOnChainSupplyExclusionConfig(meta.id) != null) return false;
   if (getOnchainSupplyHoldReason(meta.id) != null) return false;
+  const kinesis = isKinesisWrapperSupplyId(meta.id);
   const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
-  if (plan?.preferMcap === true || plan?.nativeWorkflow != null) return false;
+  if ((!kinesis && plan?.preferMcap === true) || plan?.nativeWorkflow != null) return false;
   if (meta.detailProvider !== "coingecko" && meta.detailProvider !== "commodity") return false;
-  if (snapshotDate !== undefined) {
-    if (isProviderBackfillFencedByNativeCutover(meta.id, snapshotDate)) return false;
-    if (isAmbiguousSupplyPerimeterDay(meta.id, snapshotDate)) return false;
-    if (isKinesisWrapperSupplyCutoverActive(meta.id, snapshotDate)) return false;
-  }
+  if (snapshotDate !== undefined && isCoinGeckoSupplyDayBlocked(meta.id, snapshotDate)) return false;
   return true;
 }
 // Base Dollar documents direct $1 redemption, so its native supply may use the
@@ -839,11 +846,12 @@ async function backfillCommodity(
       const snapshotDate = bucketUnixMillisecondsToUtcDay(ts) / 1000;
       if (seenSnapshotDates.has(snapshotDate)) continue;
       if (!isWithinBackfillWindow(snapshotDate, config.window)) continue;
-      if (kinesis && (isAmbiguousSupplyPerimeterDay(id, snapshotDate) || isKinesisWrapperSupplyCutoverActive(id, snapshotDate))) continue;
-      if (!kinesis && isProviderBackfillFencedByNativeCutover(id, snapshotDate)) {
-        seenSnapshotDates.add(snapshotDate);
-        missingMarketCapDates.delete(snapshotDate);
-        fencedNativeCutoverDays += 1;
+      if (isCoinGeckoSupplyDayBlocked(id, snapshotDate)) {
+        if (!kinesis && isProviderBackfillFencedByNativeCutover(id, snapshotDate)) {
+          seenSnapshotDates.add(snapshotDate);
+          missingMarketCapDates.delete(snapshotDate);
+          fencedNativeCutoverDays += 1;
+        }
         continue;
       }
       const cgMcap = cgMcapByTimestamp.get(ts);

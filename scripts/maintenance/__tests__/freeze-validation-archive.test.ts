@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { R2ObjectExistsError } from "../../lib/r2-object-client";
 import * as archive from "../freeze-validation-archive";
@@ -113,6 +115,10 @@ it("binds manifest keys, canonical prefixes, capture provenance and non-empty co
   await verifyMutation("empty", { compliance: [], cohorts: [] }, "malformed-manifest", "compliance: Too small: expected array to have >=1 items; cohorts: Too small");
   await verifyMutation("unbound", { cohorts: sealed.cohorts.slice(1) }, "malformed-manifest", "cohorts must bind the same unique ids as compliance");
   await verifyMutation("clock", { capturedAt: "2026-12-30T23:00:00Z" }, "malformed-manifest", "capturedAt must fall on capturedDate");
+  const rollingKey = `${PREFIX}rolling/manifests/2027-01-07.json`;
+  env.store.set(rollingKey, Buffer.from(JSON.stringify(sealed)));
+  expect([await env.verify(rollingKey), env.rawOut()]).toEqual([1, expect.stringContaining("manifest-binding-mismatch")]);
+  expect(env.rawOut()).toContain("baseline manifest key");
   expect(await env.verify(mKey)).toBe(0);
 });
 
@@ -151,4 +157,26 @@ it("enforces 30d retention, canonical partial guards, post-midnight recovery, an
   })));
   expect([await env.verify(mKey), env.rawOut()])
     .toEqual([1, expect.stringContaining(`object ${doc.objects[0]!.role} date 2027-01-06 does not match manifest day 2027-01-07`)]);
+  // Cross-day R2 object key reference (Jan 7 manifest pointing to Jan 6 v9-accepted blob) must fail closed.
+  const v9Obj = doc.objects.find((obj) => obj.role === "v9-accepted")!;
+  const priorV9Key = `${PREFIX}rolling/v9-accepted/2027-01-06.json.gz`;
+  env.store.set(priorV9Key, env.store.get(v9Obj.r2Key)!);
+  env.store.set(mKey, Buffer.from(JSON.stringify({
+    ...doc, objects: doc.objects.map((obj) => (obj.role === "v9-accepted" ? { ...obj, r2Key: priorV9Key } : obj)),
+  })));
+  expect([await env.verify(mKey), env.rawOut()])
+    .toEqual([1, expect.stringContaining(`object v9-accepted r2Key ${priorV9Key} does not match expected ${v9Obj.r2Key}`)]);
+  // Markets payload exportDay/observedDate mismatch must fail closed.
+  const marketsObj = doc.objects.find((obj) => obj.role === "markets")!;
+  const origMarketsGz = env.store.get(marketsObj.r2Key)!;
+  const tamperedMarketsGz = gzipSync(Buffer.from(JSON.stringify({
+    ...JSON.parse(gunzipSync(origMarketsGz).toString("utf8")), exportDay: "2027-01-06",
+  })));
+  env.store.set(marketsObj.r2Key, tamperedMarketsGz);
+  env.store.set(mKey, Buffer.from(JSON.stringify({
+    ...doc,
+    objects: doc.objects.map((obj) => (obj.role === "markets" ? { ...obj, sha256: createHash("sha256").update(tamperedMarketsGz).digest("hex"), bytes: tamperedMarketsGz.byteLength } : obj)),
+  })));
+  expect([await env.verify(mKey), env.rawOut()])
+    .toEqual([1, expect.stringContaining("markets payload exportDay 2027-01-06 does not match manifest day 2027-01-07")]);
 });

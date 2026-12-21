@@ -568,11 +568,17 @@ export function collectRollingCompletenessIssues(
 
 const CANONICAL_BASELINE_MANIFEST_KEY_PATTERN = /^pinned\/validation\/pre-cliff-(\d{4}-\d{2})\/manifest\.json$/;
 const CANONICAL_ROLLING_MANIFEST_KEY_PATTERN = /\/manifests\/(\d{4}-\d{2}-\d{2})\.json$/;
+const DATED_ROLLING_OBJECT_KEY_SUFFIX: Record<string, (day: string) => string> = {
+  "reserve-composition-history": (day) => `reserve-composition-history/${day}.ndjson.gz`,
+  "report-card-evidence-journal": (day) => `report-card-evidence-journal/${day}.ndjson.gz`,
+  "v9-accepted": (day) => `v9-accepted/${day}.json.gz`,
+};
 
-/** Bind a rolling manifest's R2 key, dated objects and observed dates to its own `day`/`observedDate`. */
+/** Bind a rolling manifest's R2 key, dated object keys and observed dates to its own `day`/`observedDate`. */
 export function collectRollingManifestBindingIssues(manifest: RollingDayManifest, manifestKey: string): string[] {
   const issues: string[] = [];
   const keyDay = CANONICAL_ROLLING_MANIFEST_KEY_PATTERN.exec(manifestKey)?.[1];
+  const rollPrefix = keyDay !== undefined ? manifestKey.slice(0, manifestKey.lastIndexOf("/manifests/") + 1) : null;
   if (keyDay === undefined) {
     issues.push(`rolling manifest key ${manifestKey} must end with /manifests/<day>.json`);
   } else if (keyDay !== manifest.day) {
@@ -585,13 +591,46 @@ export function collectRollingManifestBindingIssues(manifest: RollingDayManifest
     if (obj.observedDate !== undefined && obj.observedDate !== manifest.observedDate) {
       issues.push(`object ${obj.role} observedDate ${obj.observedDate} does not match manifest observedDate ${manifest.observedDate}`);
     }
+    const expectedDatedSuffix = DATED_ROLLING_OBJECT_KEY_SUFFIX[obj.role];
+    if (expectedDatedSuffix) {
+      if (obj.date !== manifest.day) {
+        issues.push(`object ${obj.role} missing matching date ${manifest.day}`);
+      }
+      if (rollPrefix !== null) {
+        const expectedKey = `${rollPrefix}${expectedDatedSuffix(manifest.day)}`;
+        if (obj.r2Key !== expectedKey) {
+          issues.push(`object ${obj.role} r2Key ${obj.r2Key} does not match expected ${expectedKey}`);
+        }
+      }
+    } else if (obj.role === "markets") {
+      if (rollPrefix !== null && manifest.observedDate !== null) {
+        const expectedPrefix = `${rollPrefix}markets/${manifest.observedDate}.`;
+        if (!obj.r2Key.startsWith(expectedPrefix)) {
+          issues.push(`object markets r2Key ${obj.r2Key} does not match prefix ${expectedPrefix}`);
+        }
+      }
+    } else if (obj.role.startsWith("regional-eligibility:")) {
+      const sourceId = obj.role.slice("regional-eligibility:".length);
+      if (rollPrefix !== null && manifest.observedDate !== null) {
+        const expectedPrefix = `${rollPrefix}eligibility/${manifest.observedDate}/${sourceId}.`;
+        if (!obj.r2Key.startsWith(expectedPrefix)) {
+          issues.push(`object ${obj.role} r2Key ${obj.r2Key} does not match prefix ${expectedPrefix}`);
+        }
+      }
+    }
   }
   return issues;
 }
 
-/** Bind a baseline manifest's canonical month, capture chronology and API origin to its own content. */
+/** Bind a baseline manifest's key shape, canonical family/month, capture chronology and API origin to its content. */
 export function collectBaselineManifestBindingIssues(manifest: PreCliffBaselineManifest, manifestKey: string): string[] {
   const issues: string[] = [];
+  if (!manifestKey.endsWith("/manifest.json")) {
+    issues.push(`baseline manifest key ${manifestKey} must end with /manifest.json`);
+  }
+  if (manifestKey.startsWith(`${VALIDATION_ARCHIVE_PREFIX}rolling/`)) {
+    issues.push(`baseline manifest key ${manifestKey} must not reside under ${VALIDATION_ARCHIVE_PREFIX}rolling/`);
+  }
   const keyMonth = CANONICAL_BASELINE_MANIFEST_KEY_PATTERN.exec(manifestKey)?.[1];
   if (keyMonth !== undefined && keyMonth !== manifest.baselineDate.slice(0, 7)) {
     issues.push(`manifest key month ${keyMonth} does not match baselineDate ${manifest.baselineDate}`);
@@ -2564,6 +2603,12 @@ export async function runFreezeValidationArchiveCli(
             if (!parsedMarkets.success) {
               completenessIssues.push(`malformed rolling markets payload:${marketsObj.r2Key}`);
             } else {
+              if (parsedMarkets.data.exportDay !== parsed.data.day) {
+                bindingIssues.push(`markets payload exportDay ${parsedMarkets.data.exportDay} does not match manifest day ${parsed.data.day}`);
+              }
+              if (parsedMarkets.data.observedDate !== parsed.data.observedDate) {
+                bindingIssues.push(`markets payload observedDate ${parsedMarkets.data.observedDate} does not match manifest observedDate ${parsed.data.observedDate}`);
+              }
               const objectKeys = new Set(parsed.data.objects.map((obj) => obj.r2Key));
               for (const obs of parsedMarkets.data.regionalEligibility) {
                 if (obs.status !== "ok") {
