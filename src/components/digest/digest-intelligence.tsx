@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type {
   DigestChangeSummary,
   DigestForwardLookOutcome,
@@ -9,6 +10,7 @@ import type {
   DigestStandingCondition,
 } from "@shared/types/digest";
 import { DIGEST_FORWARD_LOOK_OUTCOME_STYLES, DIGEST_RISK_TAPE_TONE_CLASSES } from "@shared/lib/classification";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 import { cn } from "@/lib/utils";
 
 /** Stored tape values glue units to figures ("5070bps"); print the house "5,070 bps" form. */
@@ -23,6 +25,8 @@ interface DigestIntelligencePanelProps {
   riskTape?: DigestRiskTapeItem[] | null;
   standingConditions?: DigestStandingCondition[] | null;
   compact?: boolean;
+  /** Above-the-fold article strip: renders RiskTape, StandingConditions, OutcomeStrip, and NextTriggers without WhatChanged. */
+  variant?: "full" | "strip" | "changes-only";
 }
 
 function StandingConditionsStrip({ conditions }: { conditions: DigestStandingCondition[] }) {
@@ -32,7 +36,18 @@ function StandingConditionsStrip({ conditions }: { conditions: DigestStandingCon
       {conditions.slice(0, 5).map((condition, index) => (
         <span key={condition.stablecoinId ?? condition.symbol}>
           {index > 0 && " · "}
-          {condition.symbol} d{condition.ageDays}
+          {condition.stablecoinId ? (
+            <Link
+              href={buildStablecoinUrl(condition.stablecoinId)}
+              prefetch={false}
+              className="pharos-prose-link font-medium"
+            >
+              {condition.symbol}
+            </Link>
+          ) : (
+            <span className="font-medium text-foreground/85">{condition.symbol}</span>
+          )}
+          {` d${condition.ageDays}`}
           {condition.currentBps != null && ` ${condition.currentBps > 0 ? "+" : ""}${condition.currentBps.toLocaleString("en-US")} bps`}
         </span>
       ))}
@@ -78,24 +93,31 @@ function RiskTape({ items }: { items: DigestRiskTapeItem[] }) {
 function OutcomeStrip({ outcomes }: { outcomes: DigestForwardLookOutcome[] }) {
   if (outcomes.length === 0) return null;
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <p className="pharos-label">
         Previous edition&apos;s checks
       </p>
-      <div className="flex flex-wrap gap-1.5">
-        {outcomes.slice(0, 3).map((outcome) => (
-          <span
-            key={outcome.id}
-            title={outcome.detail}
-            className={cn(
-              "rounded-full border px-2 py-1 text-2xs font-medium",
-              DIGEST_FORWARD_LOOK_OUTCOME_STYLES[outcome.status].className,
-            )}
-          >
-            {DIGEST_FORWARD_LOOK_OUTCOME_STYLES[outcome.status].label}: {outcome.label}
-          </span>
-        ))}
-      </div>
+      <ul className="space-y-1.5">
+        {outcomes.slice(0, 3).map((outcome) => {
+          const style = DIGEST_FORWARD_LOOK_OUTCOME_STYLES[outcome.status];
+          const detail = outcome.detail.trim();
+          return (
+            <li key={outcome.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs leading-relaxed">
+              <span
+                className={cn(
+                  "shrink-0 rounded-full border px-2 py-0.5 text-2xs font-medium",
+                  style.className,
+                )}
+              >
+                {style.label}: {outcome.label}
+              </span>
+              {detail && (
+                <span className="text-muted-foreground">{detail}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -133,20 +155,33 @@ function WhatChanged({ changeSummary }: { changeSummary: DigestChangeSummary }) 
   );
 }
 
-function NextTriggers({ triggers }: { triggers: DigestNextTrigger[] }) {
+function NextTriggers({ triggers, compactList = false }: { triggers: DigestNextTrigger[]; compactList?: boolean }) {
   if (triggers.length === 0) return null;
   return (
-    <div className="rounded-lg border border-border/60 bg-background/70 p-3">
+    <div className={cn(compactList ? "space-y-1" : "rounded-lg border border-border/60 bg-background/70 p-3")}>
       <p className="pharos-label">
-        Next triggers
+        Watch levels
       </p>
-      <ol className="mt-2 space-y-1.5">
+      <ol className={cn("space-y-1", !compactList && "mt-2 space-y-1.5")}>
         {triggers.slice(0, 3).map((trigger, index) => (
-          <li key={trigger.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-2 text-xs leading-relaxed text-foreground/82">
+          <li key={trigger.id} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-1.5 text-xs leading-relaxed text-foreground/82">
             <span className="font-mono text-muted-foreground">{index + 1}.</span>
             <span>
-              <span className="font-medium">{trigger.label}</span>
-              <span className="text-muted-foreground">, {trigger.thresholdLabel}. {trigger.rationale}</span>
+              {trigger.stablecoinId ? (
+                <Link
+                  href={buildStablecoinUrl(trigger.stablecoinId)}
+                  prefetch={false}
+                  className="pharos-prose-link font-medium"
+                >
+                  {trigger.label}
+                </Link>
+              ) : (
+                <span className="font-medium">{trigger.label}</span>
+              )}
+              <span className="text-muted-foreground">
+                {" "}— {trigger.thresholdLabel}
+                {!compactList && trigger.rationale ? `. ${trigger.rationale}` : ""}
+              </span>
             </span>
           </li>
         ))}
@@ -162,6 +197,7 @@ export function DigestIntelligencePanel({
   riskTape,
   standingConditions,
   compact = false,
+  variant = "full",
 }: DigestIntelligencePanelProps) {
   const riskTapeItems = riskTape ?? [];
   const outcomeItems = forwardLookOutcomes ?? [];
@@ -173,9 +209,12 @@ export function DigestIntelligencePanel({
   const hasStanding = standingItems.length > 0;
   const hasChangeSummary = hasChanges(changeSummary);
 
-  if (!hasRiskTape && !hasOutcomes && !hasNextTriggers && !hasChangeSummary && !hasStanding) return null;
+  if (variant === "changes-only") {
+    return hasChangeSummary && changeSummary ? <WhatChanged changeSummary={changeSummary} /> : null;
+  }
 
   if (compact) {
+    if (!hasRiskTape && !hasNextTriggers) return null;
     return (
       <div className="space-y-2">
         {hasRiskTape && <RiskTape items={riskTapeItems} />}
@@ -188,6 +227,20 @@ export function DigestIntelligencePanel({
       </div>
     );
   }
+
+  if (variant === "strip") {
+    if (!hasRiskTape && !hasOutcomes && !hasNextTriggers && !hasStanding) return null;
+    return (
+      <section aria-label="Edition at a glance" className="space-y-2.5 rounded-xl border border-border/60 bg-muted/15 px-4 py-3.5">
+        {hasRiskTape && <RiskTape items={riskTapeItems} />}
+        {hasStanding && <StandingConditionsStrip conditions={standingItems} />}
+        {hasOutcomes && <OutcomeStrip outcomes={outcomeItems} />}
+        {hasNextTriggers && <NextTriggers triggers={triggerItems} compactList />}
+      </section>
+    );
+  }
+
+  if (!hasRiskTape && !hasOutcomes && !hasNextTriggers && !hasChangeSummary && !hasStanding) return null;
 
   return (
     <div className="space-y-3">

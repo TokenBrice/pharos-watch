@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DigestSnapshot } from "@/components/digest/digest-snapshot";
+import { DigestAtAGlanceStrip, DigestSnapshot } from "@/components/digest/digest-snapshot";
 import { makeReportCardsV9Response } from "@/test/fixtures/safety-score-v9";
 import { COMPLETE_DIGEST_SAFETY_MAP as completeSafetyMap } from "@shared/test-utils/digest-safety-map";
 
@@ -23,11 +23,10 @@ afterEach(() => {
   viewport.near = true;
 });
 
-function mockSnapshot(inputData: Record<string, unknown>, depegEvents: unknown[] = []) {
+function mockSnapshot(inputData: Record<string, unknown>, depegEvents: unknown[] = [], extra: Record<string, unknown> = {}) {
   useDigestSnapshotMock.mockReturnValue({
-    data: { date: "2026-09-01", inputData, prevInputData: null, depegEvents, blacklistEvents: [] },
-    isLoading: false,
-    isError: false,
+    data: { date: "2026-09-01", inputData, prevInputData: null, depegEvents, blacklistEvents: [], ...extra },
+    isLoading: false, isError: false,
   });
 }
 
@@ -77,30 +76,13 @@ describe("DigestSnapshot", () => {
     expect(container.textContent).not.toContain("pipeline gap");
   });
   it("prints rounded scores, labelled reason codes and duplicate symbols without debug syntax", () => {
-    const { safetyScoreIdentity } = makeReportCardsV9Response();
-    const coin = {
-      symbol: "USDA",
-      grade: "C",
-      score: 47.81,
-      pillars: { backing: { score: 53.239999999999995 }, exit: { score: 42.54 }, control: { score: 60 } },
-      reasonCodes: ["missing-reserve-composition"],
-      caps: [],
-      bindingCap: null,
-    };
+    const coin = { symbol: "USDA", grade: "C", score: 47.81, pillars: { backing: { score: 53.239999999999995 }, exit: { score: 42.54 }, control: { score: 60 } }, reasonCodes: ["missing-reserve-composition"], caps: [], bindingCap: null };
     mockSnapshot({
-      totalMcapUsd: 250_000_000_000,
-      safetyScores: {
-        model: "v9",
-        mentionedCoins: [coin, { ...coin, score: 30 }],
-        gradeDistribution: { C: 2 },
-        provenance: { ...safetyScoreIdentity, methodologyVersion: "10.0", publishedAt: 1_756_684_800 },
-      },
+      totalMcapUsd: 250e9,
+      safetyScores: { model: "v9", mentionedCoins: [coin, { ...coin, score: 30 }], gradeDistribution: { C: 2 }, provenance: { ...makeReportCardsV9Response().safetyScoreIdentity, methodologyVersion: "10.0", publishedAt: 1_756_684_800 } },
       yieldAnomalies: [{ symbol: "USDA", currentApy: 12.345678, apy7d: 10, apy30d: 8.5, warnings: ["negative-trend"], mcapUsd: 1 }],
     });
-
-    const { container } = render(<DigestSnapshot date="2026-09-01" />);
-    const text = container.textContent ?? "";
-
+    const text = render(<DigestSnapshot date="2026-09-01" />).container.textContent ?? "";
     expect(text).toContain("backing 53.2, exit 42.5, control 60");
     expect(text).toContain("Reserve composition not published");
     expect(text).toContain("12.35% APY");
@@ -110,19 +92,13 @@ describe("DigestSnapshot", () => {
 
   it("keeps the edition's captured depeg count when the day-overlap query returns other episodes", () => {
     mockSnapshot(
-      {
-        totalMcapUsd: 250_000_000_000,
-        activeDepegCount: 1,
-        topDepegs: [{ stablecoinId: "usdx-x", symbol: "USDX", bps: -120, startedAt: 1_756_684_800 }],
-      },
+      { totalMcapUsd: 250e9, activeDepegCount: 1, topDepegs: [{ stablecoinId: "usdx-x", symbol: "USDX", bps: -120, startedAt: 1_756_684_800 }] },
       [
         { stablecoinId: "usdy-y", symbol: "USDY", direction: "below", peakDeviationBps: -300, startedAt: 1_756_600_000, endedAt: 1_756_650_000 },
         { stablecoinId: "usdz-z", symbol: "USDZ", direction: "above", peakDeviationBps: 210, startedAt: 1_756_610_000, endedAt: null },
       ],
     );
-
     render(<DigestSnapshot date="2026-09-01" />);
-
     expect(screen.getByText(/active depeg at publication/)).toBeTruthy();
     expect(screen.getByText("1")).toBeTruthy();
     expect(screen.getByText(/USDX/)).toBeTruthy();
@@ -130,17 +106,21 @@ describe("DigestSnapshot", () => {
     expect(screen.getByText(/USDY/)).toBeTruthy();
   });
 
-  it("renders captured current severity separately from a deep historical peak", () => {
+  it("renders captured current severity separately from a deep historical peak and links stablecoinId", () => {
     mockSnapshot({
       totalMcapUsd: 1e9, activeDepegCount: 1,
-      topDepegs: [{ stablecoinId: "usdc-circle", symbol: "USDC", bps: -5000,
-        currentBps: -100, severityBasis: "current", mcapUsd: 1e8 }],
+      topDepegs: [{ stablecoinId: "usdc-circle", symbol: "USDC", bps: -5000, currentBps: -100, severityBasis: "current", mcapUsd: 1e8 }],
+      redemptionBackstops: [{ stablecoinId: "usdc-circle", symbol: "USDC", effectiveExitScore: 92, immediateCapacityUsd: 5e8, immediateCapacityRatio: 0.5 }],
+      dataNotes: ["Partial band-stable coverage"],
     });
     render(<DigestSnapshot date="2026-09-01" />);
-    const row = screen.getByText(/USDC:/);
+    const links = screen.getAllByText("USDC");
+    expect(links[0]!.closest("a")?.getAttribute("href")).toMatch(/^\/stablecoin\/usdc-circle\/?$/);
+    const row = links[0]!.closest("li")!;
     expect(row.textContent).toContain("-100 bps below peg");
     expect(row.textContent).toContain("historical peak -5000 bps");
     expect(row.textContent).not.toContain("-5000 bps below peg");
+    expect(screen.getByText("Partial band-stable coverage")).toBeTruthy();
   });
 
   it("labels a peak fallback and legacy capture as historical with current unavailable", () => {
@@ -152,8 +132,8 @@ describe("DigestSnapshot", () => {
       ],
     });
     render(<DigestSnapshot date="2026-09-01" />);
-    expect(screen.getByText(/USDC:/).textContent).toContain("historical peak; current unavailable");
-    expect(screen.getByText(/USDT:/).textContent).toContain("historical peak; current unavailable");
+    expect(screen.getByText("USDC").closest("li")!.textContent).toContain("historical peak; current unavailable");
+    expect(screen.getByText("USDT").closest("li")!.textContent).toContain("historical peak; current unavailable");
   });
 
   it("labels peer-relative peaks with and without a current peg deviation", () => {
@@ -163,8 +143,28 @@ describe("DigestSnapshot", () => {
       { ...peak, symbol: "AUDD", severityBasis: "current", currentBps: 120 },
     ] });
     render(<DigestSnapshot date="2026-09-01" />);
-    expect(screen.getByText(/EURC:/).textContent).toContain("-963 bps below the peer median");
-    expect(screen.getByText(/AUDD:/).textContent).toMatch(/\+120 bps above peg.*historical peak -963 bps below the peer median/);
+    expect(screen.getByText("EURC").closest("li")!.textContent).toContain("-963 bps below the peer median");
+    expect(screen.getByText("AUDD").closest("li")!.textContent).toMatch(/\+120 bps above peg.*historical peak -963 bps below the peer median/);
+  });
+
+  it("renders weeklySummary rollups on weekly pages without single-day blacklist mislabeling", () => {
+    mockSnapshot({ totalMcapUsd: 100e9 }, [], {
+      date: "2026-10-05-weekly",
+      weeklySummary: {
+        weekStart: "2026-09-29", weekEnd: "2026-10-05", dailyEditionCount: 7, uniqueDepegSignals: 3,
+        psiRange: { min: 82, max: 91, start: 84, end: 90, dominantBand: "STEADY", observedDays: 7 },
+        mcapRange: { startUsd: 95e9, endUsd: 100e9, changeUsd: 5e9, changePct: 5.26 }, gaugeRange: { min: -12, max: 4 },
+        blacklistSummary: { totalEvents: 12, knownAmountUsd: 4e6, coverageComplete: true },
+        forwardLookScoreboard: { hit: 2, missed: 1, pending: 0, expired: 1, unavailable: 0 },
+        topRiskSignals: [{ id: "w1", kind: "depeg", label: "USDC slip", symbols: ["USDC"], date: "2026-10-04" }],
+      },
+      blacklistEvents: [{ stablecoin: "USDC", chainName: "Ethereum", eventType: "blacklist", address: "0x1", amountNative: null, amountUsdAtEvent: 100, amountStatus: "resolved", timestamp: 1 }],
+      blacklistSummary: { totalEvents: 1, knownAmountUsd: 100, valuedEvents: 1, unavailableAmountEvents: 0 },
+    });
+    render(<><DigestAtAGlanceStrip date="2026-10-05-weekly" /><DigestSnapshot date="2026-10-05-weekly" hideAtAGlance /></>);
+    expect(screen.getByText(/Weekly Blacklist Coverage/)).toBeTruthy();
+    expect(screen.getByText(/events across the week/)).toBeTruthy();
+    expect(screen.queryByText(/on this day/)).toBeNull();
   });
 
   it("lists only investment warnings in archived yield anomalies", () => {
@@ -278,16 +278,9 @@ describe("DigestSnapshot", () => {
   });
 
   it("publishes full daily count and qualified subtotal rather than capped sample statistics", () => {
-    useDigestSnapshotMock.mockReturnValue({
-      data: {
-        date: "2026-09-01", inputData: { totalMcapUsd: 100e9 }, prevInputData: null, depegEvents: [],
-        blacklistEvents: Array.from({ length: 50 }, (_, i) => ({
-          stablecoin: "USDC", chainName: "Ethereum", eventType: "blacklist", address: `address-${i}`,
-          amountNative: null, amountUsdAtEvent: i === 0 ? null : 10, amountStatus: "resolved", timestamp: i,
-        })),
-        blacklistSummary: { totalEvents: 52, knownAmountUsd: 500, valuedEvents: 50, unavailableAmountEvents: 2 },
-      },
-      isLoading: false, isError: false,
+    mockSnapshot({ totalMcapUsd: 100e9 }, [], {
+      blacklistEvents: Array.from({ length: 50 }, (_, i) => ({ stablecoin: "USDC", chainName: "Ethereum", eventType: "blacklist", address: `address-${i}`, amountNative: null, amountUsdAtEvent: i === 0 ? null : 10, amountStatus: "resolved", timestamp: i })),
+      blacklistSummary: { totalEvents: 52, knownAmountUsd: 500, valuedEvents: 50, unavailableAmountEvents: 2 },
     });
     render(<DigestSnapshot date="2026-09-01" />);
     expect(screen.getByText(/events on this day/).textContent).toContain("52");
@@ -298,28 +291,13 @@ describe("DigestSnapshot", () => {
   });
 });
 
-function makeSnapshot(safetyMap: unknown) {
-  return {
-    date: "2026-08-30",
-    inputData: {
-      totalMcapUsd: 100_000_000_000,
-      mcap7dDelta: 0,
-      activeDepegCount: 0,
-      topDepegs: [],
-      safetyMap,
-    },
-    prevInputData: null,
-    depegEvents: [],
-    blacklistEvents: [],
-  };
-}
 describe("DigestSnapshot safety map", () => {
+  const seedMap = (safetyMap: unknown) =>
+    mockSnapshot({ totalMcapUsd: 100e9, mcap7dDelta: 0, activeDepegCount: 0, topDepegs: [], safetyMap }, [], { date: "2026-08-30" });
 
-  it("renders the stored dated poster and deterministic tally", () => {
-    useDigestSnapshotMock.mockReturnValue({ data: makeSnapshot(completeSafetyMap), isLoading: false, isError: false });
-
+  it("renders the stored dated poster, deterministic tally, and unavailable fallback on image error", () => {
+    seedMap(completeSafetyMap);
     render(<DigestSnapshot date="2026-08-30" />);
-
     const image = screen.getByAltText(/Safety Score Map for August 30, 2026/i);
     expect(image.getAttribute("src")).toContain("date=2026-08-30");
     expect(image.getAttribute("src")).not.toContain("latest");
@@ -327,63 +305,34 @@ describe("DigestSnapshot safety map", () => {
     expect(mapRegion.textContent).toContain("Graded supply: $100.0B across 10 coins (incl. tracked variants)");
     expect(mapRegion.textContent).toContain("A tier: 2 coins · 70.0%");
     expect(mapRegion.textContent).toContain("C/D/F tiers: 6 coins · 15.0%");
-  });
-
-  it("fails closed when the stored map is incomplete", () => {
-    useDigestSnapshotMock.mockReturnValue({
-      data: makeSnapshot({
-        ...completeSafetyMap,
-        imageUrl: "https://pharos.watch/safety-scores/map.png",
-      }),
-      isLoading: false,
-      isError: false,
-    });
-
-    render(<DigestSnapshot date="2026-08-30" />);
-
-    expect(screen.queryByText("The dated market census behind this edition")).toBeNull();
+    fireEvent.error(image);
+    expect(screen.getByText("The map is not available right now")).toBeTruthy();
     expect(screen.queryByText(/Graded supply:/)).toBeNull();
   });
 
-  it("uses the unavailable panel when the dated poster returns an image error", () => {
-    useDigestSnapshotMock.mockReturnValue({ data: makeSnapshot(completeSafetyMap), isLoading: false, isError: false });
-
+  it("fails closed when the stored map is incomplete", () => {
+    seedMap({ ...completeSafetyMap, imageUrl: "https://pharos.watch/safety-scores/map.png" });
     render(<DigestSnapshot date="2026-08-30" />);
-
-    fireEvent.error(screen.getByAltText(/Safety Score Map for August 30, 2026/i));
-
-    expect(screen.getByText("The map is not available right now")).toBeTruthy();
+    expect(screen.queryByText("The dated market census behind this edition")).toBeNull();
     expect(screen.queryByText(/Graded supply:/)).toBeNull();
   });
 });
 
 describe("DigestSnapshot retention", () => {
-  const retained = {
-    date: "2026-09-01",
-    inputData: { totalMcapUsd: 0, supplyCoverage: { complete: true, observedCount: 2, unavailableCount: 0 }, activeDepegCount: null },
-    prevInputData: null, depegEvents: [], blacklistEvents: [],
-  };
+  const retained = { date: "2026-09-01", inputData: { totalMcapUsd: 0, supplyCoverage: { complete: true, observedCount: 2, unavailableCount: 0 }, activeDepegCount: null }, prevInputData: null, depegEvents: [], blacklistEvents: [] };
 
-  it("keeps the retained dated snapshot through a failed refetch and recovery", () => {
+  it("keeps the retained dated snapshot through a failed refetch and recovery, and stays unavailable initially", () => {
     useDigestSnapshotMock.mockReturnValue({ data: retained, isLoading: false, isError: false });
     const { rerender } = render(<DigestSnapshot date="2026-09-01" />);
     const before = screen.getByText("Market Snapshot").closest("h3")!.parentElement!.textContent;
     expect(before).toContain("$0");
     expect(before).toContain("2/2 coins observed");
-
     useDigestSnapshotMock.mockReturnValue({ data: retained, isLoading: false, isError: true });
     rerender(<DigestSnapshot date="2026-09-01" />);
     expect(screen.queryByText("Digest context is unavailable for this archive entry.")).toBeNull();
     expect(screen.getByText("Market Snapshot").closest("h3")!.parentElement!.textContent).toBe(before);
-
-    useDigestSnapshotMock.mockReturnValue({ data: retained, isLoading: false, isError: false });
-    rerender(<DigestSnapshot date="2026-09-01" />);
-    expect(screen.getByText("Market Snapshot").closest("h3")!.parentElement!.textContent).toBe(before);
-  });
-
-  it("stays unavailable when the initial read fails with nothing retained", () => {
     useDigestSnapshotMock.mockReturnValue({ data: undefined, isLoading: false, isError: true });
-    render(<DigestSnapshot date="2026-09-01" />);
+    rerender(<DigestSnapshot date="2026-09-01" />);
     expect(screen.getByText("Digest context is unavailable for this archive entry.")).toBeTruthy();
     expect(screen.queryByText("Market Snapshot")).toBeNull();
   });

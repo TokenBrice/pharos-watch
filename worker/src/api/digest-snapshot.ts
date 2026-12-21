@@ -1,11 +1,20 @@
 import { safeJsonParse } from "../lib/api-cache-read";
 import { errorResponse, jsonResponse } from "../lib/api-response";
-import type { DigestInputData } from "@shared/types/digest";
-import { DigestMcap7dDeltaCoverageSchema, DigestSupplyCoverageSchema } from "@shared/types/digest";
+import {
+  DigestMcap7dDeltaCoverageSchema,
+  DigestSnapshotResponseSchema,
+  DigestSupplyCoverageSchema,
+  DigestWeeklySnapshotSummarySchema,
+  type DigestInputData,
+  type DigestWeeklySnapshotSummary,
+} from "@shared/types/digest";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { isRecord } from "@shared/lib/type-guards";
 import { DIGEST_META_TYPE_SQL, NON_BLOCKED_DIGEST_SQL_FILTER, NON_INTERNAL_DIGEST_SQL_FILTER, NON_WEEKLY_DIGEST_SQL_FILTER } from "../lib/digest-sql-filters";
 import { BLACKLIST_PUBLIC_EVENT_SQL } from "../lib/blacklist/shared";
+import { notDisputedAuditVerdictSql } from "../lib/depeg-audit";
+import { EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL } from "../lib/depeg-event-projection";
+import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
 
@@ -36,23 +45,266 @@ interface BlacklistRow {
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-// Lightweight runtime shape guard so a malformed/old-schema daily_digest row is
-// dropped (→ null) instead of being asserted into the response with a bare `as`
-// cast. Mirrors the isRecord/isDailyDigestLike pattern in digest-risk-summary.ts;
-// checks the always-present required numeric anchor field rather than the full
-// shape (the response/consumer tolerate optional fields being absent).
-function isDigestInputDataLike(value: unknown): value is DigestInputData {
-  return isRecord(value) && typeof value.totalMcapUsd === "number" && Number.isFinite(value.totalMcapUsd)
-    && (value.supplyCoverage === undefined || DigestSupplyCoverageSchema.safeParse(value.supplyCoverage).success)
-    && (value.mcap7dDeltaCoverage === undefined || DigestMcap7dDeltaCoverageSchema.safeParse(value.mcap7dDeltaCoverage).success);
+const SNAPSHOT_INPUT_SCHEMA = DigestSnapshotResponseSchema.shape.inputData.unwrap();
+const SNAPSHOT_INPUT_SHAPE = SNAPSHOT_INPUT_SCHEMA.shape;
+
+const RECOGNIZED_SNAPSHOT_ANCHORS = [
+  "totalMcapUsd",
+  "stabilityIndex",
+  "topDepegs",
+  "activeDepegCount",
+  "biggestSupplyChange",
+  "safetyScores",
+  "yieldAnomalies",
+  "liquidityShifts",
+  "supplyVelocity",
+  "resolvedDepegs",
+  "riskTape",
+  "nextTriggers",
+  "forwardLookOutcomes",
+  "changeSummary",
+  "standingConditions",
+  "redemptionBackstops",
+  "chainSupplyRotation",
+  "storyClusters",
+  "dataNotes",
+  "safetyMap",
+] as const;
+
+const ARRAY_FILTER_SECTIONS = [
+  "topDepegs",
+  "standingConditions",
+  "yieldAnomalies",
+  "liquidityShifts",
+  "supplyVelocity",
+  "resolvedDepegs",
+  "nextTriggers",
+  "forwardLookOutcomes",
+  "riskTape",
+  "redemptionBackstops",
+  "chainSupplyRotation",
+  "storyClusters",
+] as const;
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
 }
 
-// Older producers stored a zero seven-day change for an empty comparison cohort.
-// An explicit empty coverage proves no pair existed, so project it as unavailable;
-// measured zeros and partial cohorts, and the stored bytes, are left untouched.
-function withEmptyCohortDeltaUnavailable(inputData: DigestInputData | null): DigestInputData | null {
-  if (!inputData || inputData.mcap7dDeltaCoverage?.coveredCoins !== 0 || inputData.mcap7dDelta === null) return inputData;
-  return { ...inputData, mcap7dDelta: null };
+function isNonNegativeInt(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+/**
+ * Validate snapshot sections leniently so a null/missing `totalMcapUsd` or one
+ * corrupted optional section never wipes out readable PSI, depegs, or scores.
+ * Corrupt supply coverage proof still withholds the unqualified `totalMcapUsd`
+ * it was meant to certify (ADR-28/29).
+ */
+function sanitizeSnapshotInputData(value: unknown): DigestInputData | null {
+  if (!isRecord(value)) return null;
+  const out: Record<string, unknown> = { ...value };
+
+  if (out.supplyCoverage !== undefined && !DigestSupplyCoverageSchema.safeParse(out.supplyCoverage).success) {
+    delete out.supplyCoverage;
+    delete out.totalMcapUsd;
+  }
+  if (!isFiniteNumber(out.totalMcapUsd)) {
+    delete out.totalMcapUsd;
+  }
+
+  if (out.mcap7dDeltaCoverage !== undefined && !DigestMcap7dDeltaCoverageSchema.safeParse(out.mcap7dDeltaCoverage).success) {
+    delete out.mcap7dDeltaCoverage;
+    out.mcap7dDelta = null;
+  }
+  if (out.mcap7dDelta !== undefined && out.mcap7dDelta !== null && !isFiniteNumber(out.mcap7dDelta)) {
+    out.mcap7dDelta = null;
+  }
+
+  // Filter array sections item-by-item so one malformed entry does not drop valid siblings.
+  for (const key of ARRAY_FILTER_SECTIONS) {
+    if (out[key] === undefined) continue;
+    const raw = out[key];
+    if (!Array.isArray(raw)) {
+      delete out[key];
+      continue;
+    }
+    const elementSchema = SNAPSHOT_INPUT_SHAPE[key].unwrap().element;
+    const valid = raw.filter((item) => elementSchema.safeParse(item).success);
+    if (raw.length > 0 && valid.length === 0) {
+      delete out[key];
+    } else {
+      out[key] = valid;
+    }
+  }
+
+  // Validate remaining known optional sections individually.
+  for (const [key, fieldSchema] of Object.entries(SNAPSHOT_INPUT_SHAPE)) {
+    if (out[key] === undefined) continue;
+    if (!fieldSchema.safeParse(out[key]).success) {
+      delete out[key];
+    }
+  }
+
+  if (!RECOGNIZED_SNAPSHOT_ANCHORS.some((key) => out[key] !== undefined)) {
+    return null;
+  }
+
+  // Older producers stored a zero seven-day change for an empty comparison cohort.
+  // An explicit empty coverage proves no pair existed, so project it as unavailable.
+  const coverage = out.mcap7dDeltaCoverage as { coveredCoins?: number } | undefined;
+  if (coverage?.coveredCoins === 0 && out.mcap7dDelta !== null && out.mcap7dDelta !== undefined) {
+    out.mcap7dDelta = null;
+  }
+
+  return SNAPSHOT_INPUT_SCHEMA.safeParse(out).success ? (out as unknown as DigestInputData) : null;
+}
+
+function buildWeeklySnapshotSummary(
+  raw: Record<string, unknown>,
+  fallbackStart: string,
+  fallbackEnd: string,
+): DigestWeeklySnapshotSummary | null {
+  const dailyDigests = Array.isArray(raw.dailyDigests) ? raw.dailyDigests : [];
+  const weekStart = isValidIsoDateOnly(raw.weekStartDate) ? raw.weekStartDate : fallbackStart;
+  const weekEnd = isValidIsoDateOnly(raw.weekEndDate) ? raw.weekEndDate : fallbackEnd;
+
+  let psiRange: DigestWeeklySnapshotSummary["psiRange"] = null;
+  if (isRecord(raw.psiRange)) {
+    const observedDays = isNonNegativeInt(raw.psiRange.observationDays)
+      ? raw.psiRange.observationDays
+      : isNonNegativeInt(raw.psiRange.observedDays)
+        ? raw.psiRange.observedDays
+        : 0;
+    psiRange = {
+      min: observedDays > 0 && isFiniteNumber(raw.psiRange.min) ? raw.psiRange.min : null,
+      max: observedDays > 0 && isFiniteNumber(raw.psiRange.max) ? raw.psiRange.max : null,
+      start: isFiniteNumber(raw.psiRange.start) ? raw.psiRange.start : null,
+      end: isFiniteNumber(raw.psiRange.end) ? raw.psiRange.end : null,
+      dominantBand: typeof raw.psiRange.dominantBand === "string" && raw.psiRange.dominantBand
+        ? raw.psiRange.dominantBand
+        : null,
+      observedDays,
+    };
+  }
+
+  let mcapRange: DigestWeeklySnapshotSummary["mcapRange"] = null;
+  if (isRecord(raw.mcapRange)) {
+    mcapRange = {
+      startUsd: isFiniteNumber(raw.mcapRange.start) ? raw.mcapRange.start : null,
+      endUsd: isFiniteNumber(raw.mcapRange.end) ? raw.mcapRange.end : null,
+      changeUsd: isFiniteNumber(raw.mcapRange.netChange) ? raw.mcapRange.netChange : null,
+      changePct: isFiniteNumber(raw.mcapRange.pctChange) ? raw.mcapRange.pctChange : null,
+      unavailableReason: typeof raw.mcapRange.unavailableReason === "string" ? raw.mcapRange.unavailableReason : null,
+    };
+  }
+
+  const gaugeRange = isRecord(raw.gaugeRange)
+    && isFiniteNumber(raw.gaugeRange.min)
+    && isFiniteNumber(raw.gaugeRange.max)
+    ? { min: raw.gaugeRange.min, max: raw.gaugeRange.max }
+    : null;
+
+  const uniqueDepegSignals = isNonNegativeInt(raw.uniqueDepegSignalsThisWeek)
+    ? raw.uniqueDepegSignalsThisWeek
+    : null;
+
+  const unavailableMap = isRecord(raw.metricUnavailableReasons) ? raw.metricUnavailableReasons : null;
+  const rawBlacklistReasons: unknown[] = [];
+  if (Array.isArray(unavailableMap?.blacklistEvents)) {
+    for (const item of unavailableMap.blacklistEvents) rawBlacklistReasons.push(item);
+  }
+  if (Array.isArray(unavailableMap?.blacklistUsd)) {
+    for (const item of unavailableMap.blacklistUsd) rawBlacklistReasons.push(item);
+  }
+  const blacklistReasons = rawBlacklistReasons.filter(
+    (reason): reason is string => typeof reason === "string" && reason.length > 0,
+  );
+  const hasBlacklistFields =
+    "totalBlacklistEventsThisWeek" in raw
+    || "totalBlacklistAmountUsd" in raw
+    || blacklistReasons.length > 0;
+  let blacklistSummary: DigestWeeklySnapshotSummary["blacklistSummary"] = null;
+  if (hasBlacklistFields) {
+    const totalEvents = isNonNegativeInt(raw.totalBlacklistEventsThisWeek)
+      ? raw.totalBlacklistEventsThisWeek
+      : null;
+    const knownAmountUsd = isFiniteNumber(raw.totalBlacklistAmountUsd)
+      ? raw.totalBlacklistAmountUsd
+      : null;
+    const unpricedCount = isNonNegativeInt(raw.blacklistUnpricedEventCount)
+      ? raw.blacklistUnpricedEventCount
+      : 0;
+    const coverageComplete = totalEvents !== null && knownAmountUsd !== null && unpricedCount === 0 && blacklistReasons.length === 0;
+    const unavailableReason = blacklistReasons.length > 0
+      ? [...new Set(blacklistReasons)].join("; ")
+      : unpricedCount > 0
+        ? `${unpricedCount} event${unpricedCount === 1 ? "" : "s"} unpriced`
+        : null;
+    blacklistSummary = { totalEvents, knownAmountUsd, coverageComplete, unavailableReason };
+  }
+
+  let forwardLookScoreboard: DigestWeeklySnapshotSummary["forwardLookScoreboard"] = null;
+  if (isRecord(raw.forwardLookScoreboard)) {
+    const sb = raw.forwardLookScoreboard;
+    if (
+      isNonNegativeInt(sb.hit)
+      && isNonNegativeInt(sb.missed)
+      && isNonNegativeInt(sb.pending)
+      && isNonNegativeInt(sb.expired)
+      && isNonNegativeInt(sb.unavailable)
+    ) {
+      forwardLookScoreboard = {
+        hit: sb.hit,
+        missed: sb.missed,
+        pending: sb.pending,
+        expired: sb.expired,
+        unavailable: sb.unavailable,
+      };
+    }
+  }
+
+  const rawSignals = isRecord(raw.weeklySignals) && Array.isArray(raw.weeklySignals.riskLeaderboard)
+    ? raw.weeklySignals.riskLeaderboard
+    : [];
+  const topRiskSignals = rawSignals
+    .filter((item): item is Record<string, unknown> => (
+      isRecord(item)
+      && typeof item.id === "string"
+      && typeof item.kind === "string"
+      && typeof item.label === "string"
+      && Array.isArray(item.symbols)
+    ))
+    .slice(0, 6)
+    .map((item) => ({
+      id: item.id as string,
+      kind: item.kind as string,
+      label: item.label as string,
+      symbols: (item.symbols as unknown[]).filter((symbol): symbol is string => typeof symbol === "string"),
+      date: typeof item.date === "string" ? item.date : weekEnd,
+      ...(item.carriedOver === true ? { carriedOver: true } : {}),
+    }));
+
+  const rawDegraded = Array.isArray(raw.degradedSourcesThisWeek)
+    ? raw.degradedSourcesThisWeek
+    : Array.isArray(raw.degradedSources)
+      ? raw.degradedSources
+      : [];
+  const degradedSources = rawDegraded.filter((source): source is string => typeof source === "string" && source.length > 0);
+
+  const parsed = DigestWeeklySnapshotSummarySchema.safeParse({
+    weekStart,
+    weekEnd,
+    dailyEditionCount: dailyDigests.length,
+    psiRange,
+    mcapRange,
+    gaugeRange,
+    uniqueDepegSignals,
+    blacklistSummary,
+    forwardLookScoreboard,
+    ...(topRiskSignals.length > 0 ? { topRiskSignals } : {}),
+    ...(degradedSources.length > 0 ? { degradedSources } : {}),
+  });
+  return parsed.success ? parsed.data : null;
 }
 
 export const handleDigestSnapshot = async (
@@ -92,7 +344,7 @@ export const handleDigestSnapshot = async (
     .prepare(
       `SELECT generated_at, input_data FROM daily_digest
        WHERE generated_at >= ? AND generated_at < ? AND (${targetFilter}) AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-       ORDER BY generated_at DESC LIMIT 1`,
+       ORDER BY generated_at DESC, rowid DESC LIMIT 1`,
     )
     .bind(dayStart, dayEnd)
     .first<DigestRow>();
@@ -101,20 +353,80 @@ export const handleDigestSnapshot = async (
     return errorResponse(404, "No digest found for this date");
   }
 
-  const prevRow = isWeekly
-    ? null
-    : await db
+  const notDisputed = notDisputedAuditVerdictSql("e.provenance_audit_verdict");
+  const depegStmt = db
+    .prepare(
+      `SELECT e.stablecoin_id, e.symbol, e.direction, e.peak_deviation_bps, e.started_at, e.ended_at
+       FROM depeg_events_with_provenance e
+       WHERE e.started_at < ? AND (e.ended_at IS NULL OR e.ended_at >= ?)
+         AND ${notDisputed.sql}
+         AND ${EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL}
+         AND NOT ${reviewedDepegDisputeSql("e")}
+       ORDER BY ABS(e.peak_deviation_bps) DESC
+       LIMIT 20`,
+    )
+    .bind(dayEnd, dayStart, ...notDisputed.binds);
+  const blacklistStmt = db
+    .prepare(
+      `SELECT stablecoin, chain_name, event_type, address, amount_native, amount_usd_at_event, amount_status, timestamp
+       FROM blacklist_events
+       WHERE timestamp >= ? AND timestamp < ? AND (${BLACKLIST_PUBLIC_EVENT_SQL})
+       ORDER BY timestamp DESC LIMIT 50`,
+    )
+    .bind(dayStart, dayEnd);
+  const blacklistAggregateStmt = db
+    .prepare(
+      `SELECT /* digest-snapshot:blacklist-summary */ COUNT(*) AS total_events, COUNT(amount_usd_at_event) AS valued_events,
+              SUM(amount_usd_at_event) AS known_amount_usd
+       FROM blacklist_events
+       WHERE timestamp >= ? AND timestamp < ? AND (${BLACKLIST_PUBLIC_EVENT_SQL})`,
+    )
+    .bind(dayStart, dayEnd);
+
+  // Batch independent secondary reads (prior daily edition, depegs, blacklist sample + summary).
+  let prevRow: DigestRow | null = null;
+  let depegResult: D1Result<DepegRow>;
+  let blacklistResult: D1Result<BlacklistRow>;
+  let blacklistAggregateResult: D1Result<{
+    total_events: number; valued_events: number; known_amount_usd: number | null;
+  }>;
+
+  if (isWeekly) {
+    const [depegs, blacklist, blacklistAggregate] = await db.batch([
+      depegStmt,
+      blacklistStmt,
+      blacklistAggregateStmt,
+    ]);
+    depegResult = depegs as D1Result<DepegRow>;
+    blacklistResult = blacklist as D1Result<BlacklistRow>;
+    blacklistAggregateResult = blacklistAggregate as D1Result<{
+      total_events: number; valued_events: number; known_amount_usd: number | null;
+    }>;
+  } else {
+    const prevRowStmt = db
       .prepare(
         `SELECT generated_at, input_data FROM daily_digest
          WHERE generated_at < ? AND (${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
-         ORDER BY generated_at DESC LIMIT 1`,
+         ORDER BY generated_at DESC, rowid DESC LIMIT 1`,
       )
-      .bind(dayStart)
-      .first<DigestRow>();
+      .bind(dayStart);
+    const [prev, depegs, blacklist, blacklistAggregate] = await db.batch([
+      prevRowStmt,
+      depegStmt,
+      blacklistStmt,
+      blacklistAggregateStmt,
+    ]);
+    prevRow = ((prev.results ?? []) as DigestRow[])[0] ?? null;
+    depegResult = depegs as D1Result<DepegRow>;
+    blacklistResult = blacklist as D1Result<BlacklistRow>;
+    blacklistAggregateResult = blacklistAggregate as D1Result<{
+      total_events: number; valued_events: number; known_amount_usd: number | null;
+    }>;
+  }
 
   // Weekly recaps store WeeklyInputData (with a dailyDigests[] array) instead of
-  // DigestInputData.  Detect that shape and extract the last daily's inputData as
-  // the end-of-week snapshot, with the first daily as prevInputData for deltas.
+  // DigestInputData. Detect that shape and extract both the weeklySummary rollup
+  // and the last/first daily inputData for end-of-week context and deltas.
   const rawInputData = safeJsonParse<Record<string, unknown> | null>(
     targetRow.input_data,
     null,
@@ -123,16 +435,17 @@ export const handleDigestSnapshot = async (
 
   let inputData: DigestInputData | null = null;
   let prevInputData: DigestInputData | null = null;
+  let weeklySummary: DigestWeeklySnapshotSummary | null | undefined;
   let fromDate: string | null = null;
   let toDate: string | null = null;
 
   const pickInputData = (entry: unknown): DigestInputData | null => {
     const candidate = isRecord(entry) ? entry.inputData : undefined;
-    return isDigestInputDataLike(candidate) ? withEmptyCohortDeltaUnavailable(candidate) : null;
+    return sanitizeSnapshotInputData(candidate);
   };
   const pickDate = (entry: unknown): string | null => {
-    const date = isRecord(entry) ? entry.date : null;
-    return isValidIsoDateOnly(date) ? date : null;
+    const entryDate = isRecord(entry) ? entry.date : null;
+    return isValidIsoDateOnly(entryDate) ? entryDate : null;
   };
 
   if (rawInputData && Array.isArray(rawInputData.dailyDigests)) {
@@ -145,8 +458,15 @@ export const handleDigestSnapshot = async (
       toDate = pickDate(dailyDigests[dailyDigests.length - 1]);
       fromDate = dailyDigests.length > 1 ? pickDate(dailyDigests[0]) : null;
     }
+    if (isWeekly) {
+      weeklySummary = buildWeeklySnapshotSummary(
+        rawInputData,
+        fromDate ?? dateForParsing!,
+        toDate ?? dateForParsing!,
+      );
+    }
   } else {
-    inputData = isDigestInputDataLike(rawInputData) ? withEmptyCohortDeltaUnavailable(rawInputData) : null;
+    inputData = sanitizeSnapshotInputData(rawInputData);
     const rawPrev = prevRow
       ? safeJsonParse<unknown>(
           prevRow.input_data,
@@ -154,7 +474,7 @@ export const handleDigestSnapshot = async (
           `digest-snapshot:${prevRow.generated_at}:prev_input_data`,
         )
       : null;
-    prevInputData = isDigestInputDataLike(rawPrev) ? withEmptyCohortDeltaUnavailable(rawPrev) : null;
+    prevInputData = sanitizeSnapshotInputData(rawPrev);
     toDate = new Date(targetRow.generated_at * 1000).toISOString().slice(0, 10);
     fromDate = prevRow ? new Date(prevRow.generated_at * 1000).toISOString().slice(0, 10) : null;
   }
@@ -170,17 +490,6 @@ export const handleDigestSnapshot = async (
       && inputData.aggregateUniverse !== undefined && inputData.aggregateUniverse === prevInputData.aggregateUniverse,
   } : null;
 
-  const depegResult = await db
-    .prepare(
-      `SELECT stablecoin_id, symbol, direction, peak_deviation_bps, started_at, ended_at
-       FROM depeg_events
-       WHERE started_at < ? AND (ended_at IS NULL OR ended_at >= ?)
-       ORDER BY ABS(peak_deviation_bps) DESC
-       LIMIT 20`,
-    )
-    .bind(dayEnd, dayStart)
-    .all<DepegRow>();
-
   const depegEvents = (depegResult.results ?? []).map((r) => ({
     stablecoinId: r.stablecoin_id,
     symbol: r.symbol,
@@ -189,22 +498,6 @@ export const handleDigestSnapshot = async (
     startedAt: r.started_at,
     endedAt: r.ended_at,
   }));
-
-  // Read the bounded sample and full-day aggregate in one D1 batch snapshot.
-  const [blacklistResult, blacklistAggregateResult] = await db.batch([
-    db.prepare(
-      `SELECT stablecoin, chain_name, event_type, address, amount_native, amount_usd_at_event, amount_status, timestamp
-       FROM blacklist_events
-       WHERE timestamp >= ? AND timestamp < ? AND (${BLACKLIST_PUBLIC_EVENT_SQL})
-       ORDER BY timestamp DESC LIMIT 50`,
-    ).bind(dayStart, dayEnd),
-    db.prepare(
-      `SELECT /* digest-snapshot:blacklist-summary */ COUNT(*) AS total_events, COUNT(amount_usd_at_event) AS valued_events,
-              SUM(amount_usd_at_event) AS known_amount_usd
-       FROM blacklist_events
-       WHERE timestamp >= ? AND timestamp < ? AND (${BLACKLIST_PUBLIC_EVENT_SQL})`,
-    ).bind(dayStart, dayEnd),
-  ]);
 
   const blacklistEvents = ((blacklistResult.results ?? []) as BlacklistRow[]).map((r) => ({
     stablecoin: r.stablecoin,
@@ -231,6 +524,7 @@ export const handleDigestSnapshot = async (
     date,
     inputData,
     prevInputData,
+    ...(weeklySummary !== undefined ? { weeklySummary } : {}),
     comparison,
     depegEvents,
     blacklistEvents,

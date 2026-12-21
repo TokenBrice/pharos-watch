@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { JsonLdScript } from "@/components/json-ld-script";
-import { DigestSnapshot } from "@/components/digest/digest-snapshot";
+import { DigestAtAGlanceStrip, DigestSnapshot } from "@/components/digest/digest-snapshot";
+import { DigestColophon } from "@/components/digest/digest-colophon";
 import { EditorialColophon } from "@/components/digest/editorial-colophon";
 import { PreferredSourcePrompt } from "@/components/preferred-source-prompt";
 import { EditorialMasthead } from "@/components/digest/editorial-masthead";
@@ -81,6 +82,7 @@ function renderDigestDetail(digest: DigestContentEntry) {
   const isWeekly = digest.digestType === "weekly";
   const editionLabel = isWeekly ? "Weekly Recap" : "Daily Digest";
   const editionKicker = digest.editionNumber ? `${editionLabel} #${digest.editionNumber}` : editionLabel;
+  const headline = digest.title.trim() || editionLabel;
 
   // Weekly recaps navigate between weeklies, the only indexable editions, so a
   // recap never spends its links on the adjacent noindex daily editions.
@@ -88,30 +90,32 @@ function renderDigestDetail(digest: DigestContentEntry) {
   const idx = siblings.findIndex((d) => d.date === digest.date);
   const newer = idx > 0 ? siblings[idx - 1] : null;
   const older = idx < siblings.length - 1 ? siblings[idx + 1] : null;
-  // Weekly recaps (the indexable editions) link each unambiguous active coin's
-  // first mention, in reading order: summary first, then the extended paragraphs.
+
+  // Link each unambiguous active coin's first mention in reading order across
+  // all daily and weekly editions.
   const seenCoins = new Set<string>();
-  const proseText = (text: string) =>
-    isWeekly ? <CoinMentionText parts={parseCoinMentionText(text, seenCoins)} /> : <TermText text={text} />;
-  const summaryText = proseText(digest.text);
-  const extendedText = extendedParagraphs.map((para) => {
+  const proseText = (text: string) => <CoinMentionText parts={parseCoinMentionText(text, seenCoins)} />;
+  const bodyParagraphs = extendedParagraphs.length > 0
+    ? extendedParagraphs
+    : splitDigestParagraphs(digest.text);
+  const renderedParagraphs = bodyParagraphs.map((para) => {
     const { headerText, bodyText } = parseDigestParagraph(para);
     return { headerText, body: proseText(bodyText) };
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className={`${digestDisplay.variable} mx-auto max-w-4xl space-y-6`}>
       <BreadcrumbJsonLd
         items={[
           { name: "Home", url: "/" },
           { name: "Digest", url: "/digest/" },
-          { name: `${isWeekly ? "Weekly Recap" : "Daily Digest"}: ${formatted}`, url: `/digest/${digest.date}/` },
+          { name: `${editionLabel}: ${formatted}`, url: `/digest/${digest.date}/` },
         ]}
       />
       <JsonLdScript
         json={safeJsonLd(
             buildArticleJsonLd({
-              headline: `${digest.title} (${formatted})`,
+              headline: `${headline} (${formatted})`,
               description: buildDigestMetadataDescription(digest, formatted),
               image: [`${SITE_URL}${getPageSocialPreview(`/digest/${digest.date}/`).url}`],
               datePublished: formatIsoTimestamp(digest.generatedAt),
@@ -126,9 +130,11 @@ function renderDigestDetail(digest: DigestContentEntry) {
         <h1
           className={`${digestDisplay.className} text-[clamp(2.2rem,5vw,3.5rem)] font-semibold leading-[0.92] tracking-[-0.04em] text-foreground/98 [text-wrap:balance]`}
         >
-          {digest.title}
+          {headline}
         </h1>
       </div>
+
+      <DigestAtAGlanceStrip date={digest.date} />
 
       <article className="space-y-6">
         {correction && (
@@ -137,16 +143,10 @@ function renderDigestDetail(digest: DigestContentEntry) {
             <p className="mt-3 leading-relaxed"><TermText text={correction.text} /></p>
           </aside>
         )}
-        <div className="pharos-card-shell rounded-[1.5rem] px-5 py-5">
-          <p className="pharos-label">Executive Summary</p>
-          <p className="mt-3 text-[1.1rem] leading-8 text-foreground/92" style={EDITORIAL_BODY_STYLE}>
-            {summaryText}
-          </p>
-        </div>
 
         <div className="mx-auto max-w-[68ch] space-y-4">
-          {extendedText.map(({ headerText, body }, i) => (
-            <p key={i} className="text-[1.05rem] leading-8 text-foreground/92" style={EDITORIAL_BODY_STYLE}>
+          {renderedParagraphs.map(({ headerText, body }, i) => (
+            <p key={i} className="text-[1.08rem] leading-8 text-foreground/92" style={EDITORIAL_BODY_STYLE}>
               {headerText && <span className="font-semibold tracking-wide">{headerText}. </span>}
               {body}
             </p>
@@ -154,7 +154,7 @@ function renderDigestDetail(digest: DigestContentEntry) {
         </div>
       </article>
 
-      <DigestSnapshot date={digest.date} />
+      <DigestSnapshot date={digest.date} hideAtAGlance />
 
       <section aria-labelledby="digest-research-links" className="space-y-3 border-t border-border/50 pt-5">
         <div className="space-y-1">
@@ -217,10 +217,12 @@ function renderDigestDetail(digest: DigestContentEntry) {
         }
         methodologyVersion={toMethodologyVersionLabel(getMethodologyVersionAt("safety-score", digest.generatedAt))}
         citation={{
-          title: `${digest.title} (${formatted})`,
+          title: `${headline} (${formatted})`,
           canonicalUrl: `${SITE_URL}/digest/${digest.date}/`,
         }}
       />
+
+      <DigestColophon />
     </div>
   );
 }
@@ -233,8 +235,9 @@ const route = createStaticSlugRoute({
   metadata: (digest) => {
     const formatted = formatDate(digest.date);
     const dateSuffix = ` (${formatted})`;
+    const rawTitle = digest.title.trim() || (digest.digestType === "weekly" ? "Weekly Recap" : "Daily Digest");
     // Reserve the root layout's brand suffix without truncating the edition date.
-    const title = trimTextAtWordBoundary(digest.title, 70 - dateSuffix.length - " | Pharos".length);
+    const title = trimTextAtWordBoundary(rawTitle, 70 - dateSuffix.length - " | Pharos".length);
     return buildPageMetadata({
       title: `${title}${dateSuffix}`,
       description: buildDigestMetadataDescription(digest, formatted),

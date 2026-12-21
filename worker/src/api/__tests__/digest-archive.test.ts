@@ -20,11 +20,12 @@ import { handleDailyDigest } from "../daily-digest";
 it("forwards history/cursors through the lazy route and traverses tied timestamps at a stable insertion horizon", async () => {
   const { sqlite, db } = createLatestSchemaSqlite();
   try {
+    const now = Math.floor(Date.now() / 1000);
     const insert = sqlite.prepare("INSERT INTO daily_digest (digest_text, generated_at, input_data, digest_meta) VALUES (?, ?, '{}', ?)");
     for (let edition = 1; edition <= 400; edition++) {
-      insert.run(`Daily ${edition}`, 1_700_000_000 + Math.floor((edition - 1) / 2), null);
+      insert.run(`Daily ${edition}`, now - (199 - Math.floor((edition - 1) / 2)) * 86_400 - 300, null);
     }
-    insert.run("Hidden", 1_699_999_999, '{"internal":true,"type":"weekly"}');
+    insert.run("Hidden", now - 500 * 86_400, '{"internal":true,"type":"weekly"}');
     const route = PUBLIC_STATIC_ROUTES.find((entry) => entry.endpoint.key === "digest-archive")!;
     const load = async (cursor: string | null) => {
       const url = new URL(`https://api.example.com/api/digest-archive?${cursor ? `cursor=${cursor}&` : ""}history=all`);
@@ -34,6 +35,8 @@ it("forwards history/cursors through the lazy route and traverses tied timestamp
         execCtx: makeExecutionContext().ctx,
       });
       expect(response.status).toBe(200);
+      expect(response.headers.get("X-Data-Freshness")).toBe("fresh");
+      expect(response.headers.get("Cache-Control")).not.toBe("no-store");
       return DigestArchiveResponseSchema.parse(await response.json());
     };
     const first = await load(null);
@@ -41,8 +44,8 @@ it("forwards history/cursors through the lazy route and traverses tied timestamp
     expect(first.pagination).toMatchObject({ total: 401, scanned: 365 });
     expect(first.pagination?.nextCursor).toEqual(expect.any(String));
     // Neither a newer publication nor a later backdated insert belongs to this run.
-    insert.run("Concurrent newest", 1_800_000_000, null);
-    insert.run("Concurrent backdated", 1_700_000_000, null);
+    insert.run("Concurrent newest", now + 3_600, null);
+    insert.run("Concurrent backdated", now - 400 * 86_400, null);
     const second = await load(first.pagination!.nextCursor);
     expect(second.pagination).toEqual({
       horizon: first.pagination!.horizon, total: 401, scanned: 401, nextCursor: null,
