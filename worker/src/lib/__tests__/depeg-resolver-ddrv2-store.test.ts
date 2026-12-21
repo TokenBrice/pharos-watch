@@ -257,6 +257,19 @@ describe("DDRv2 storage contract cases", () => {
     expect(quarantined).toEqual([2]);
   }));
 
+  it.each(["closed_pre_lock", "superseded"] as const)("quarantines an unlinked event whose key matches a %s incident instead of aborting on UNIQUE", async (state) => withSqliteD1(async (db) => {
+    const incident = await ensureIncident(db, 1, 100500);
+    db.sqlite.prepare(state === "superseded"
+      ? "UPDATE depeg_resolver_incidents SET incident_state = 'superseded' WHERE incident_key = ?"
+      : "UPDATE depeg_resolver_incidents SET closed_pre_lock_at = 100600 WHERE incident_key = ?").run(incident.incidentKey);
+    insertLiveEvent(db, { eventId: 2, startedAt: 100000, peakDeviationBps: -300 });
+    await expect(ensureCanonicalIncidents(db, [eventInput(2, 100000, -300)], incidentClock(101000))).rejects.toThrow(`Unlinked depeg event 2 maps to existing incident ${incident.incidentKey}`);
+    const quarantined: number[] = [];
+    await expect(ensureCanonicalIncidents(db, [eventInput(2, 100000, -300)], { ...incidentClock(101000), onRepairRequired: (eventId) => quarantined.push(eventId) })).resolves.toEqual([]);
+    expect(quarantined).toEqual([2]);
+    expect(rows(db, "SELECT incident_key FROM depeg_resolver_incidents")).toHaveLength(1);
+  }));
+
   it.each(["pre-lock", "recovered"] as const)("adopts a nearby %s live event only with ordered provenance", async (kind) => withSqliteD1(async (db) => {
     const incident = await ensureIncident(db, 1, 100500);
     const endedAt = kind === "recovered" ? 101200 : null;

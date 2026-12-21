@@ -1098,9 +1098,12 @@ export async function ensureCanonicalIncidents(
       identityByEventId.set(event.eventId, { sourceFingerprint, incidentKey });
     }),
   );
+  // The PK is incident_key regardless of state, so a closed-pre-lock or
+  // superseded row collides just as hard as an active one (V03-B01).
   const collidingKeys = new Set(
     (await loadCanonicalIncidents(db, {
       incidentKeys: [...identityByEventId.values()].map((identity) => identity.incidentKey),
+      includeSuperseded: true,
     })).map((incident) => incident.incidentKey),
   );
 
