@@ -309,36 +309,11 @@ export function decodeEvmCaptureAddress(
   }
 }
 
-export function decodeEvmCaptureAddressArray(
-  chain: string,
-  result: EvmMulticall3Result | undefined,
-): `0x${string}`[] | null {
-  if (!result?.success) return null;
-  try {
-    const [values] = decodeAbiParameters([{ type: "address[]" }], result.returnData);
-    if (!Array.isArray(values)) return null;
-    const addresses = values.map((value) => asEvmCaptureAddress(chain, value as string));
-    return addresses.some((address) => address == null) ? null : (addresses as `0x${string}`[]);
-  } catch {
-    return null;
-  }
-}
-
 export function decodeEvmCaptureBool(result: EvmMulticall3Result | undefined): boolean | null {
   if (!result?.success) return null;
   try {
     const [value] = decodeAbiParameters([{ type: "bool" }], result.returnData);
     return value;
-  } catch {
-    return null;
-  }
-}
-
-export function decodeEvmCaptureString(result: EvmMulticall3Result | undefined): string | null {
-  if (!result?.success) return null;
-  try {
-    const [value] = decodeAbiParameters([{ type: "string" }], result.returnData);
-    return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
   } catch {
     return null;
   }

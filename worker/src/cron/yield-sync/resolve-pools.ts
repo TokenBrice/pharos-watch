@@ -5,7 +5,7 @@ import { CHAIN_META, normalizeChainId } from "@shared/types/chain-identity";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { YieldType } from "@shared/types/yield-vocabulary";
 import { normalizeDexSymbol } from "../../lib/dex-cron-constants";
-import { normalizeTokenAddress } from "../dex-liquidity/token-resolution";
+import { normalizeTokenAddress } from "../../lib/dex-liquidity-token-resolution";
 import { logWorkerEventArgs, logWorkerEvent } from "../../lib/structured-log";
 import type { DlPool, ResolvedYieldCandidate, ResolvedYieldEntry, SafetyScoreSnapshot } from "./types";
 import { resolveYieldSourceLabel, resolveYieldTypeLabel } from "./source-risk";

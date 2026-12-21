@@ -2,7 +2,7 @@ import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtim
 import { normalizeChainId } from "@shared/types/chain-identity";
 import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { normalizeDexSymbol } from "../../lib/dex-cron-constants";
-import { buildChainAddressKey } from "../dex-liquidity/token-resolution";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import type { YieldVariant } from "../../lib/yield-config/yield-config-registry";
 
 export interface YieldIdentityLookups {

@@ -60,8 +60,8 @@ export const CBR_DAILY_INFO_SOAP_URL = "https://www.cbr.ru/DailyInfoWebServ/Dail
 export const CBRT_EVDS_FE_URL = "https://evds3.tcmb.gov.tr/igmevdsms-dis/fe";
 /** EVDS series code for BIST TLREF, the Turkish Lira Overnight Reference Rate. */
 export const CBRT_TLREF_SERIES_CODE = "TP.BISTTLREF.ORAN";
-export const BENCHMARK_FETCH_TIMEOUT_MS = 15_000;
-export const BENCHMARK_FETCH_MAX_RETRIES = 2;
+const BENCHMARK_FETCH_TIMEOUT_MS = 15_000;
+const BENCHMARK_FETCH_MAX_RETRIES = 2;
 
 
 export interface BenchmarkResponseDiagnostic {

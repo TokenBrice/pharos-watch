@@ -13,6 +13,7 @@ import {
   pruneLiveReserveHistory,
 } from "../live-reserves/store";
 import { hasConsistentSnapshotState } from "../live-reserves/store-snapshot-state";
+import { buildReserveAttemptAuthoritativeReadbackStatement } from "../live-reserves/store-statements";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -507,6 +508,10 @@ describe("live-reserves-store", () => {
     await finalizeReserveSuccess(db, "authoritative");
     const readback = () => didReserveSyncSuccessBecomeAuthoritative(db, "iusd-infinifi", 1000, "authoritative");
     expect(await readback()).toBe(true);
+    expect(await buildReserveAttemptAuthoritativeReadbackStatement(db, "iusd-infinifi", "authoritative").first<{ finalized: number }>())
+      .toEqual({ finalized: 1 });
+    expect(await buildReserveAttemptAuthoritativeReadbackStatement(db, "iusd-infinifi", "other").first())
+      .toBeNull();
     for (const mutation of [
       "UPDATE reserve_sync_state SET last_success_at = 999",
       "UPDATE reserve_sync_state SET last_attempt_id = 'other'",

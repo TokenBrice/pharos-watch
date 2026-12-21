@@ -5,7 +5,7 @@ import {
 import { executeAtomicBatch } from "../../lib/db";
 import { throwIfAborted } from "../../lib/abort";
 import { measuredGenerationId } from "./generation-store";
-import { decodeWhirlpool, decodeWhirlpoolTickArray } from "../dex-liquidity/solana/whirlpool-quote";
+import { decodeWhirlpool, decodeWhirlpoolTickArray } from "../../lib/solana-whirlpool/whirlpool-quote";
 import { decodeRaydiumPool, decodeRaydiumTickArray } from "../dex-liquidity/solana/raydium-clmm-quote";
 
 export function buildNativeDexGenerationId(nowSec: number): string {

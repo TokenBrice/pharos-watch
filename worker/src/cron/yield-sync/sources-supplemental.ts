@@ -25,7 +25,7 @@ import {
 import { persistMorphoRateLimitBackoff } from "../../lib/morpho-rate-limit";
 import {
   normalizeTokenAddress,
-} from "../dex-liquidity/token-resolution";
+} from "../../lib/dex-liquidity-token-resolution";
 import {
   COMPOUND_V3_COMETS,
   MORPHO_V2_VAULTS,

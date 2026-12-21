@@ -21,7 +21,7 @@ import { UNIV3_CANDIDATE_SNAPSHOT_MAX_AGE_SEC } from "./constants";
  * the same pages are measurements and are never carried.
  */
 
-export const EXECUTION_CANDIDATE_SNAPSHOT_VERSION = 1;
+const EXECUTION_CANDIDATE_SNAPSHOT_VERSION = 1;
 
 export const ExecutionCandidateSnapshotTokenSchema = z.object({
   address: z.string().min(1),
@@ -57,7 +57,7 @@ export interface ExecutionCandidateSnapshotSpec<TCandidate extends { chain: stri
   bucketKey: (candidate: TCandidate) => string | null;
 }
 
-export function mergeExecutionCandidateSnapshot<TCandidate extends { chain: string; carriedFromSnapshot?: boolean }>(
+function mergeExecutionCandidateSnapshot<TCandidate extends { chain: string; carriedFromSnapshot?: boolean }>(
   spec: Pick<ExecutionCandidateSnapshotSpec<TCandidate>, "poolKey" | "bucketKey">,
   into: Map<string, TCandidate[]>,
   snapshot: readonly TCandidate[],

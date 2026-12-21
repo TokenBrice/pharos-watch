@@ -26,7 +26,7 @@ export interface SoniaCompoundedObservation {
  * Compounded Index observations. Source-agnostic: callers parse their own CSV
  * format (BoE IADB or St. Louis Fed IUDZOS2 graph mirrors) into observations.
  */
-export function deriveSoniaCompoundedRate(
+function deriveSoniaCompoundedRate(
   observations: readonly SoniaCompoundedObservation[],
 ): { recordDate: string; rate: number } | null {
   const sorted = [...observations].sort((a, b) => a.timestampMs - b.timestampMs);

@@ -53,11 +53,11 @@ export interface ScopedLiabilitySupply extends MultichainSupplyAggregate {
   failedChains: Array<{ chain: string; reason: string }>;
 }
 
-export function isEvmContract(contract: ContractDeployment): boolean {
+function isEvmContract(contract: ContractDeployment): boolean {
   return CHAIN_META[contract.chain]?.type === "evm";
 }
 
-export function isTronContract(contract: ContractDeployment): boolean {
+function isTronContract(contract: ContractDeployment): boolean {
   return CHAIN_META[contract.chain]?.type === "tron";
 }
 

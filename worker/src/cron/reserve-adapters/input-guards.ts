@@ -12,7 +12,7 @@ export function isOnchainEvmInput(input: LiveReserveInput): input is EvmInput {
   return input.kind === "onchain-evm";
 }
 
-export function isHttpHtmlInput(input: LiveReserveInput): input is HtmlInput {
+function isHttpHtmlInput(input: LiveReserveInput): input is HtmlInput {
   return input.kind === "http-html";
 }
 
