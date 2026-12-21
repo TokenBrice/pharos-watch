@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -9,20 +8,18 @@ import {
   renderCodexHookConfig,
   runAgentHookSetup,
 } from "../maintenance/setup-agent-hooks.ts";
+import { createTempRepoTracker } from "./helpers/test-state";
 
-const temporaryDirectories: string[] = [];
+const tempRepo = createTempRepoTracker("pharos-agent-hooks");
 
 afterEach(() => {
   vi.restoreAllMocks();
-  for (const path of temporaryDirectories.splice(0)) {
-    rmSync(path, { recursive: true, force: true });
-  }
+  tempRepo.cleanup();
 });
 
 describe("agent hook setup", () => {
   it("requires opt-in, then detects the installed config without rewriting it", () => {
-    const directory = mkdtempSync(resolve(tmpdir(), "pharos-agent-hooks-"));
-    temporaryDirectories.push(directory);
+    const directory = tempRepo.makeRoot();
     const hooksPath = resolve(directory, "hooks.json");
     const options = { hooksPath, configPath: resolve(directory, "absent-config.toml"),
       worktreePaths: { checkoutRoot: directory, commonDir: resolve(directory, ".git") } };
@@ -46,8 +43,7 @@ describe("agent hook setup", () => {
   });
 
   it("reports per-hook state and keeps disabled hooks non-fatal", () => {
-    const directory = mkdtempSync(resolve(tmpdir(), "pharos-agent-hooks-"));
-    temporaryDirectories.push(directory);
+    const directory = tempRepo.makeRoot();
     const hooksPath = resolve(directory, "hooks.json");
     const configPath = resolve(directory, "config.toml");
     const preToolUse = getCodexHookStates(hooksPath).find(({ event }) => event === "PreToolUse");

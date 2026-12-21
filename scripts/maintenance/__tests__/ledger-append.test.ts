@@ -1,5 +1,4 @@
-import fs, { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import fs, { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -20,6 +19,7 @@ import {
   type CurationLedger,
   type LedgerAppendFailureReason,
 } from "../ledger-append";
+import { createTempRepoTracker } from "../../__tests__/helpers/test-state";
 
 const FIXTURE_GROUP = "RESERVE_SLICE:fixture";
 
@@ -73,19 +73,12 @@ function expectAppendReason(run: () => unknown, reason: LedgerAppendFailureReaso
   throw new Error(`expected a LedgerAppendError with reason ${reason}`);
 }
 
-const temporaryDirectories: string[] = [];
-
-function temporaryDirectory(): string {
-  const directory = mkdtempSync(join(tmpdir(), "pharos-ledger-append-"));
-  temporaryDirectories.push(directory);
-  return directory;
-}
+const tempRepo = createTempRepoTracker("pharos-ledger-append");
+const temporaryDirectory = tempRepo.makeRoot;
 
 afterEach(() => {
   vi.restoreAllMocks();
-  for (const directory of temporaryDirectories.splice(0)) {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  tempRepo.cleanup();
 });
 
 describe("curation ledger append", () => {

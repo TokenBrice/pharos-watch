@@ -1,11 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PUBLIC_ROUTE_PATHS } from "../../../src/lib/public-route-inventory";
 import { gatedHtmlRoutes, runReportBuildSize } from "../report-build-size.mjs";
+import { createTempRepoTracker } from "../../__tests__/helpers/test-state";
 
 const SCRIPT = resolve(process.cwd(), "scripts/maintenance/report-build-size.mjs");
 const ZOD_CHUNK = "out/_next/static/chunks/framework-zod.js";
@@ -49,15 +49,15 @@ const TXT_BYTES = SHELL_TXT_BYTES + DETAIL_TXT_BYTES;
 const CEMETERY_HTML = `<!doctype html><html><body>${"x".repeat(2_000)}</body></html>`;
 const CEMETERY_FLIGHT_BYTES = 400;
 
-const tempDirs: string[] = [];
+const buildRoots = createTempRepoTracker("report-build-size");
+const emptyRoots = createTempRepoTracker("report-build-size-empty");
 
 /** Minimal static export with budgeted HTML and detail payloads. */
 function syntheticBuild({
   css = SEARCH_WIDTH_UTILITY.padEnd(CSS_BYTES, "\n"),
   extraFiles = {},
 }: { css?: string; extraFiles?: Record<string, string> } = {}): string {
-  const buildRoot = mkdtempSync(join(tmpdir(), "report-build-size-"));
-  tempDirs.push(buildRoot);
+  const buildRoot = buildRoots.makeRoot();
   const files: Record<string, string> = {
     ".next/server/next-font-manifest.json": JSON.stringify({
       app: { "/layout": [{ path: "static/media/inter.woff2" }] },
@@ -75,11 +75,7 @@ function syntheticBuild({
     ...extraFiles,
   };
 
-  for (const [relativePath, content] of Object.entries(files)) {
-    const absolute = join(buildRoot, relativePath);
-    mkdirSync(dirname(absolute), { recursive: true });
-    writeFileSync(absolute, content);
-  }
+  for (const [relativePath, content] of Object.entries(files)) buildRoots.writeText(buildRoot, relativePath, content);
   return buildRoot;
 }
 
@@ -129,7 +125,8 @@ function runReportProcess(buildRoot: string, { check = true }: { check?: boolean
 }
 
 afterEach(() => {
-  for (const path of tempDirs.splice(0)) rmSync(path, { recursive: true, force: true });
+  buildRoots.cleanup();
+  emptyRoots.cleanup();
 });
 
 describe("report-build-size", () => {
@@ -352,8 +349,7 @@ describe("report-build-size", () => {
   });
 
   it("blocks a --check run with no build and stays advisory without it", () => {
-    const emptyRoot = mkdtempSync(join(tmpdir(), "report-build-size-empty-"));
-    tempDirs.push(emptyRoot);
+    const emptyRoot = emptyRoots.makeRoot();
 
     const gated = runReportProcess(emptyRoot, { check: true });
     const advisory = runReportProcess(emptyRoot, { check: false });
