@@ -93,19 +93,17 @@ function resolveRelativeModule(root: string, fromFile: string, specifier: string
   return null;
 }
 
-function scheduledLoaderEntrypoints(root: string, sourcePath: string): string[] {
+function scheduledLoaderEntrypoints(root: string, sourcePath: string, errors: string[]): string[] {
   const absolutePath = resolve(root, sourcePath);
   const { sourceFile } = parseSourceFile(absolutePath);
   const entrypoints = new Set<string>();
   function visit(node: ts.Node): void {
-    if (
-      ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      node.arguments.length === 1 &&
-      ts.isStringLiteral(node.arguments[0])
-    ) {
-      const resolved = resolveRelativeModule(root, sourcePath, node.arguments[0].text);
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const argument = node.arguments[0];
+      const specifier = argument && ts.isStringLiteralLike(argument) ? argument.text : null;
+      const resolved = specifier && resolveRelativeModule(root, sourcePath, specifier);
       if (resolved) entrypoints.add(resolved);
+      else errors.push(`Unresolved scheduled loader in ${sourcePath}: ${specifier ?? node.getText(sourceFile)}`);
     }
     ts.forEachChild(node, visit);
   }
@@ -135,7 +133,7 @@ function resolveEntrypoints(
     for (const loaderSource of selector.loaderSources) {
       const normalized = toRepoPath(root, loaderSource);
       if (!isFile(resolve(root, normalized))) continue;
-      const loaders = scheduledLoaderEntrypoints(root, normalized);
+      const loaders = scheduledLoaderEntrypoints(root, normalized, configurationErrors);
       if (loaders.length === 0) {
         configurationErrors.push(`Configured scheduled loader source has no dynamic-import entrypoints: ${normalized}`);
       }

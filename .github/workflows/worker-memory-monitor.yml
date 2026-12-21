@@ -79,6 +79,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Capacity headroom
+        id: capacity
         if: ${{ always() }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -104,33 +105,25 @@ jobs:
           process.stdout.write(reportOnly ? 'report-only' : valid ? action : 'unknown');
           NODE
           )"
-          issue_number() {
-            gh issue list --state open --search 'in:title "Worker capacity headroom" author:app/github-actions' --json number,title,author --jq '[.[] | select(.title == "Worker capacity headroom" and .author.login == "app/github-actions")][0].number // empty'
-          }
           case "$decision" in
             open-or-update)
-              body="$RUNNER_TEMP/worker-capacity-issue.md"
               {
                 echo 'The daily capacity headroom check crossed its warning threshold.'
                 echo "Run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-                echo
                 cat "$root/capacity.md"
-              } > "$body"
-              number="$(issue_number)"
-              if [[ -n "$number" ]]; then gh issue edit "$number" --body-file "$body"
-              else gh issue create --title 'Worker capacity headroom' --body-file "$body"
-              fi
-              ;;
-            close)
-              number="$(issue_number)"
-              if [[ -n "$number" ]]; then
-                gh issue close "$number" --reason completed --comment "Capacity headroom cleared in run https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
-              fi
-              ;;
-            *)
-              echo "Capacity verdict: $decision; no issue mutation."
-              ;;
+              } > "$RUNNER_TEMP/worker-capacity-issue.md"
+              echo "outcome=failure" >> "$GITHUB_OUTPUT" ;;
+            close) echo "outcome=success" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Capacity verdict: $decision" ;;
           esac
+      - name: Reconcile Worker capacity headroom issue
+        if: always() && steps.capacity.outputs.outcome != ''
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: worker-capacity-headroom
+          title: Worker capacity headroom
+          outcome: ${{ steps.capacity.outputs.outcome }}
+          body-file: ${{ runner.temp }}/worker-capacity-issue.md
       - name: Heavy kill observed
         if: ${{ always() }}
         shell: bash

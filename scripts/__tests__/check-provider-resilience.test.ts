@@ -1,3 +1,4 @@
+import { checkInlineEscapeComments } from "../ci/check-inline-escape-comments";
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -194,6 +195,7 @@ describe("fetch body timeout guardrail", () => {
   });
 
   it.each([
+    ["conditional replacement", "let res = await fetchWithRetry(u);\nif (cache) res = new Response();\nres.text();", ["res.text@1:3"]],
     ["qualified and aliased calls", "const retryFetch = fetchWithRetry;\nconst first = await deps.fetchWithRetry(u);\nconst second = await retryFetch(u);\nawait first.text();\nawait second.json();",
       ["first.text@2:4", "second.json@3:5"]],
     ["later same-line reads after unrelated json/text calls", "const res = await fetchWithRetry(u);\ncache.json(await res.text());", ["res.text@1:2"]],
@@ -265,10 +267,11 @@ function f<T>(e: JsonRequestExecutor, { get: load, post: save }: JsonRequestExec
     } });
     const esc = "// pharos-allow-fail-open: reviewed\n";
     const repo = { ".ci/static-guard-baselines.json": doc(1), "worker/src/a.ts": `${esc}const s = "// pharos-allow-d1-scan: doc example";\n`, "src/x.test.ts": esc };
-    expect(runMain(repo)).toEqual([0, []]);
-    expect(runMain({ ...repo, "worker/scripts/b.ts": "const t = `a ${1} b`;\n// pharos-allow-d1-scan: reviewed\n" }))
-      .toEqual([1, ["  - worker/scripts/b.ts:2 [pharos-allow-d1-scan] // pharos-allow-d1-scan: reviewed"]]);
-    expect(runMain({ ...repo, "worker/src/a.ts": "" })[1]).toEqual([expect.stringContaining("[stale-baseline]")]);
+    const scan = (files: Record<string, string>) => withTempRepo("inline", files, (cwd) => checkInlineEscapeComments(cwd).violations);
+    expect(scan(repo)).toEqual([]);
+    expect(scan({ ...repo, "worker/scripts/b.ts": "const t = `a ${1} b`;\n// pharos-allow-d1-scan: reviewed\n" }))
+      .toEqual([expect.stringContaining("worker/scripts/b.ts:2 unapproved escape")]);
+    expect(scan({ ...repo, "worker/src/a.ts": "" })).toEqual([expect.stringContaining("baseline allows 1")]);
     expect(compareBaselineRatchet(base, JSON.parse(doc(1, true)))).toEqual([]);
     expect(compareBaselineRatchet(JSON.parse(doc(1)), JSON.parse(doc(2)))).toHaveLength(1);
   });

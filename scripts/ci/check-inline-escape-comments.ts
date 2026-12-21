@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { walkAst } from "./walk-ast.ts";
 import ts from "typescript";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { reportViolations, writeJsonReport } from "../lib/report-violations.mts";
 import { collectSourceFilesUnderRoots } from "../lib/source-files.mts";
 import {
   applyGuardBaselineToViolations,
+  loadStaticGuardBaselines,
   verifyStaticGuardBaselineRatchet,
 } from "../lib/static-guard-baseline.mjs";
 
@@ -22,7 +24,7 @@ const EXCLUDED = [
 interface EscapeSite {
   file: string;
   line: number;
-  rule: "safety" | "eslint-disable";
+  rule: string;
   text: string;
   snippet: string;
   reason: string;
@@ -37,7 +39,7 @@ export function scanInlineEscapeComments(cwd = process.cwd()) {
 
   for (const file of files) {
     const source = readFileSync(resolve(cwd, file), "utf8");
-    if (!/SAFETY:|eslint(?:-disable|\s)/.test(source)) continue;
+    if (!/pharos-allow-|SAFETY:|eslint(?:-disable|\s)/.test(source)) continue;
     const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
     const seen = new Set<number>();
     // Only visit comment trivia at token boundaries. Strings, template text
@@ -47,25 +49,24 @@ export function scanInlineEscapeComments(cwd = process.cwd()) {
       seen.add(range.pos);
       const text = source.slice(range.pos, range.end);
       const safety = /^\/\/\s*SAFETY:(.*)$/.exec(text);
+      const allow = /^\/\/\s*(pharos-allow-[a-z0-9-]+)\s*:(.*)$/.exec(text);
       const body = text.slice(2, text.startsWith("/*") ? -2 : undefined).trim();
       const eslint = /^eslint-disable(?:-next-line|-line)?(?=\s|$)/.exec(body);
       const config = text.startsWith("/*") && /^eslint\s/.test(body)
         && /(?:\bpharos\/|:\s*\[?\s*["']?(?:off|0)\b)/i.test(body.split(/\s--\s/, 1)[0]);
-      if (!safety && !eslint && !config) return;
-      const reason = (safety?.[1] ?? /\s--\s+([\s\S]*)/.exec(body)?.[1] ?? "").trim();
+      if (!allow && !safety && !eslint && !config) return;
+      const reason = (allow?.[2] ?? safety?.[1] ?? /\s--\s+([\s\S]*)/.exec(body)?.[1] ?? "").trim();
       const line = ast.getLineAndCharacterOfPosition(range.pos).line;
       // Bind the review to the code it suppresses, including same-line disables.
       const target = eslint?.[0] === "eslint-disable-line"
         ? source.slice(ast.getLineStarts()[line], range.pos)
         : source.slice(range.end).trimStart().split("\n", 1)[0];
-      sites.push({ file, line: line + 1, rule: safety ? "safety" : "eslint-disable", text, reason, snippet: `${text}\n${target}` });
+      sites.push({ file, line: line + 1, rule: allow?.[1] ?? (safety ? "safety" : "eslint-disable"), text, reason, snippet: allow ? text : `${text}\n${target}` });
     }
-    function walk(node: ts.Node) {
+    walkAst(ast, (node) => {
       ts.getLeadingCommentRanges(source, node.pos)?.forEach(collect);
       ts.getTrailingCommentRanges(source, node.end)?.forEach(collect);
-      for (const child of node.getChildren(ast)) walk(child);
-    }
-    walk(ast);
+    }, ast);
   }
   return { scannedFiles: files.length, sites };
 }
@@ -73,7 +74,7 @@ export function scanInlineEscapeComments(cwd = process.cwd()) {
 export function checkInlineEscapeComments(cwd = process.cwd()) {
   const { scannedFiles, sites } = scanInlineEscapeComments(cwd);
   const { violations, stale } = applyGuardBaselineToViolations(GUARD, sites, {
-    cwd, required: true, coveredRules: ["safety", "eslint-disable"],
+    cwd, baseline: loadStaticGuardBaselines(cwd, { required: true, rich: true }).guards[GUARD],
   });
   const failures = new Set(violations);
   for (const site of sites) {

@@ -1,21 +1,13 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   parseMechanismRefreshVerifierArgs,
-  restoreMechanismRefreshArtifacts,
   verifyAppendOnlyMechanismRefreshDiff,
   verifyMechanismRefresh,
 } from "../ci/verify-mechanism-refresh-diff";
-import {
-  buildProtocolApiMeasurement,
-  FALCON_TRANSPARENCY_URL,
-  protocolApiEvidenceFilename,
-  serializeProtocolApiMeasurement,
-} from "../lib/mechanism-measurement/protocol-api";
-
 const TSX_LOADER = import.meta.resolve("tsx");
 const TSCONFIG = resolve("tsconfig.json");
 
@@ -64,46 +56,9 @@ describe("mechanism refresh append-only verifier", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
-});
-
-describe("mechanism refresh captured artifact handoff", () => {
-  const asset = "usdf-falcon";
-  const evidenceRoot = `shared/data/safety-score-v9/mechanism-measurements/${asset}`;
-
-  function artifact(capturedAt: string, supply = "90") {
-    return buildProtocolApiMeasurement(asset, [{
-      sourceId: "falcon-transparency",
-      url: FALCON_TRANSPARENCY_URL,
-      rawBody: Buffer.from(JSON.stringify({
-        snapshot_date: 1784750400, tvl: "100",
-        usdf: { supply, insurance_fund: "1", reserves: { ceffu: { stablecoins: "105" } },
-          venues: {}, breakdown: { assets: [{ label: "USDC", ceffu: "100" }] } },
-      })),
-      headers: { date: capturedAt },
-    }], new Date(capturedAt));
-  }
-
-  it("refuses a conflicting snapshot at an existing path without overwriting it", () => {
-    const root = mkdtempSync(join(tmpdir(), "pharos-mechanism-conflict-"));
-    const original = artifact("2026-07-22T20:05:00.000Z");
-    const incoming = artifact("2026-07-22T21:05:00.000Z", "91");
-    const path = `${evidenceRoot}/${protocolApiEvidenceFilename(original)}`;
-    try {
-      const ser = serializeProtocolApiMeasurement(original), caps = join(root, "captures");
-      write(root, path, ser); write(caps, path, serializeProtocolApiMeasurement(incoming));
-      expect(() => restoreMechanismRefreshArtifacts(asset, caps, root)).toThrow("Conflicting mechanism artifact");
-      expect(readFileSync(join(root, path), "utf8")).toBe(ser);
-      write(caps, path.replace(asset, "usde-ethena"), ser);
-      expect(() => restoreMechanismRefreshArtifacts("usde-ethena", caps, root)).toThrow("Mismatched mechanism artifact asset");
-    } finally { rmSync(root, { recursive: true, force: true }); }
-  });
-
-  it("requires --artifacts-dir only for restore-artifacts and validates --asset", () => {
-    for (const [args, err] of [
-      [["--asset", asset, "--stage", "restore-artifacts"], "--artifacts-dir is required only for restore-artifacts"],
-      [["--asset", asset, "--stage", "prepare-branch", "--artifacts-dir", "/tmp/c"], "--artifacts-dir is required only for restore-artifacts"],
-      [["--asset", "unknown-coin", "--stage", "verify-diff"], "unknown --asset"],
-    ] as const) expect(() => parseMechanismRefreshVerifierArgs(args)).toThrow(err);
+  it("rejects unknown --asset values during argument parsing", () => {
+    expect(() => parseMechanismRefreshVerifierArgs(["--asset", "unknown-coin", "--stage", "verify-diff"]))
+      .toThrow("unknown --asset");
   });
 });
 

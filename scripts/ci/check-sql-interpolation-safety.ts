@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+import { getWorkerMigrationFiles } from "../lib/worker-migration-files.mts";
 import { resolve } from "node:path";
 import { retentionPolicyRegistry, RETENTION_NON_APPEND_TABLES } from "@shared/lib/retention-policy";
 import { reportViolations } from "../lib/report-violations.mts";
@@ -15,13 +18,10 @@ import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../li
 import ts from "typescript";
 
 export const DEFAULT_SQL_SAFETY_ROOTS = ["worker/src", "worker/scripts", "scripts", "functions", "shared/lib"];
-export const SQL_INTERPOLATION_PATTERN = /`\s*(?:UPDATE\s+\$\{|(?:SELECT|DELETE|UPDATE|INSERT|REPLACE)[^`]*(?:FROM|INTO|UPDATE|JOIN)\s+\$\{|(?:SELECT|DELETE|UPDATE)[^`]*(?:WHERE|AND|OR|SET)\s+[\w.]+\s*=\s*['"]?\$\{)/i;
+export const SQL_INTERPOLATION_PATTERN = /`\s*(?:UPDATE\s+\$\{|(?:SELECT|DELETE|UPDATE|INSERT|REPLACE)[^`]*(?:FROM|INTO|UPDATE|JOIN)\s+\$\{|(?:SELECT|DELETE|UPDATE|INSERT|REPLACE)[^`]*(?:(?:WHERE|AND|OR|SET)\s+[\w.]+\s*(?:!=|<>|[<>]=?|=|\bLIKE\b|\bBETWEEN\b|\bIN\s*\()|\bVALUES\s*\(|\bORDER\s+BY\b|\bLIMIT\b)\s*['"]?\$\{)/i;
 export const SQL_SAFETY_PATTERN = /^\/\/\s*SAFETY:\s*(\S.*)/;
 export const SQL_SAFETY_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
 
-const ALLOW_D1_OVERLOAD_PATTERN = /^\/\/\s*pharos-allow-d1-overload:\s*(\S[\s\S]*)/;
-const ALLOW_D1_SCAN_PATTERN = /^\/\/\s*pharos-allow-d1-scan:\s*(\S[\s\S]*)/;
-const ALLOW_D1_LOOP_WRITE_PATTERN = /^\/\/\s*pharos-allow-d1-loop-write:\s*(\S[\s\S]*)/;
 const MIN_ESCAPE_REASON_LEN = 8;
 
 const INSERT_PATTERN =
@@ -421,7 +421,26 @@ function isInsideSameFunctionLoop(node: ts.Node): boolean {
   return false;
 }
 
-const SINGLE_KEY_PK_COLUMNS = new Set(["id", "event_id", "update_id", "key"]);
+function indexedDeleteColumns(): Map<string, Set<string>> {
+  const dir = new URL("../../worker/migrations/", import.meta.url);
+  const db = new DatabaseSync(":memory:");
+  try {
+    for (const file of getWorkerMigrationFiles(fileURLToPath(dir))) db.exec(readFileSync(new URL(file, dir), "utf8"));
+    const keys = new Map<string, Set<string>>();
+    const primary = db.prepare("SELECT name FROM pragma_table_info(?) WHERE pk > 0 ORDER BY pk");
+    const indexes = db.prepare("SELECT name FROM pragma_index_list(?) WHERE partial = 0");
+    const columns = db.prepare("SELECT name FROM pragma_index_info(?) ORDER BY seqno");
+    for (const table of HEAVY_D1_TABLES) {
+      const candidates = [primary.all(table), ...indexes.all(table).map((row) => columns.all(row.name))];
+      keys.set(table, new Set(candidates.flatMap(([first]) => typeof first?.name === "string" ? [first.name.toLowerCase()] : [])));
+    }
+    return keys;
+  } finally {
+    db.close();
+  }
+}
+
+let deleteIndexes: ReturnType<typeof indexedDeleteColumns> | undefined;
 const SELECT_STAR_PK_COLUMNS = new Set(["id", "event_id", "update_id", "snapshot_token", "key"]);
 
 function extractWhereClause(sql: string): string | null {
@@ -430,20 +449,6 @@ function extractWhereClause(sql: string): string | null {
   const rest = sql.slice(whereMatch.index + whereMatch[0].length);
   const tailMatch = /\b(?:GROUP\s+BY|ORDER\s+BY|LIMIT|HAVING)\b/i.exec(rest);
   return tailMatch ? rest.slice(0, tailMatch.index) : rest;
-}
-
-function isSimpleParamToken(token: string): boolean {
-  return token === "?" || /^\?\d+$/.test(token) || token === "__expr__" || /^x+$/i.test(token);
-}
-
-function parseEqualityTargetColumn(clause: string): string | null {
-  const trimmed = clause.trim().replace(/;$/, "").trim();
-  const eqIdx = trimmed.indexOf("=");
-  if (eqIdx <= 0 || trimmed.indexOf("=", eqIdx + 1) !== -1) return null;
-  const lhs = trimmed.slice(0, eqIdx).trim();
-  const rhs = trimmed.slice(eqIdx + 1).trim();
-  if (!/^[a-z0-9_.]+$/i.test(lhs) || !isSimpleParamToken(rhs)) return null;
-  return lhs.split(".").pop()!.toLowerCase();
 }
 
 function checkSqlQueryRules(
@@ -475,8 +480,7 @@ function checkSqlQueryRules(
   }
 
   // G3-d: Heavy-table scans, unbounded deletes, unindexed clock COALESCE, and cache prefix LIKE
-  if (isTestHelperFile(relativePath)
-    || hasReviewedComment(node, sourceFile, ALLOW_D1_SCAN_PATTERN, MIN_ESCAPE_REASON_LEN)) {
+  if (isTestHelperFile(relativePath)) {
     return;
   }
 
@@ -501,13 +505,9 @@ function checkSqlQueryRules(
     if (/\bLIMIT\b/i.test(s)) continue;
     const afterTable = s.slice(match.index + match[0].length);
     const deleteWhere = extractWhereClause(afterTable);
-    const hasSingleKeyPkEq = deleteWhere !== null
-      && !/\bOR\b/i.test(deleteWhere)
-      && deleteWhere.split(/\bAND\b/i).some((part) => SINGLE_KEY_PK_COLUMNS.has(parseEqualityTargetColumn(part) ?? ""));
-    const isEqualityOnlyWhere = /^\s*WHERE\b/i.test(afterTable)
-      && deleteWhere !== null
-      && parseEqualityTargetColumn(deleteWhere) !== null;
-    if (!isEqualityOnlyWhere && !hasSingleKeyPkEq) {
+    deleteIndexes ??= indexedDeleteColumns();
+    const firstPredicate = deleteWhere?.trim().match(/^([a-z_]\w*)\s*(?:[=<>]\s*\?\d*|IN\s*\(SELECT value FROM json_each\(\?\)\))(?=\s+AND\b|\s*;?\s*$)/i);
+    if (!firstPredicate || hasTopLevelSqlOr(afterTable) || !deleteIndexes.get(table)?.has(firstPredicate[1].toLowerCase())) {
       pushScan(`unbounded DELETE on heavy table ${table}`);
     }
   }
@@ -696,8 +696,7 @@ export function scanSqlSafetySource(
 
       const isD1Exec = (isStmtMethod && (prepareCall !== null || isPreparedVar)) || isBatchCall;
       if (checkOverload && isD1Exec) {
-        if (!isInsideOverloadWrapper(node)
-          && !hasReviewedComment(node, sourceFile, ALLOW_D1_OVERLOAD_PATTERN, MIN_ESCAPE_REASON_LEN)) {
+        if (!isInsideOverloadWrapper(node)) {
           const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
           violations.push({
             file: relativePath,
@@ -715,8 +714,7 @@ export function scanSqlSafetySource(
           : preparedVarSql;
         const structure = sql && structuralSql(sql);
         if (structure && /\b(?:INSERT|UPDATE|DELETE|REPLACE\s+INTO)\b/i.test(structure)
-          && !/\bLIMIT\b/i.test(structure)
-          && !hasReviewedComment(node, sourceFile, ALLOW_D1_LOOP_WRITE_PATTERN, MIN_ESCAPE_REASON_LEN)) {
+          && !/\bLIMIT\b/i.test(structure)) {
           const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
           violations.push({
             file: relativePath,
@@ -743,7 +741,7 @@ export function scanSqlSafetySource(
     if (hasSafetyReview(template, sourceFile) || hasGuardedInterpolation(template)) continue;
     const lineIndex = sourceFile.getLineAndCharacterOfPosition(index).line;
     violations.push({
-      file: relativePath, line: lineIndex + 1, text: lines[lineIndex]!.trim(), root, rule: "interpolation",
+      file: relativePath, line: lineIndex + 1, text: lines[lineIndex]!.trim(), snippet: template.getText(sourceFile), root, rule: "interpolation",
     });
   }
 
@@ -785,15 +783,11 @@ export function scanSqlInterpolationSafety(
 
   const isDefaultScan = roots.length === DEFAULT_SQL_SAFETY_ROOTS.length
     && DEFAULT_SQL_SAFETY_ROOTS.every((root, index) => roots[index] === root);
-  const coveredRoots = roots.map((root) => {
-    const normalized = normalizeBaselineFilePath(root);
-    return normalized.startsWith("/") ? normalized : normalized;
-  });
   const hasBaselineFile = existsSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH));
 
   const { violations, stale } = applyGuardBaselineToViolations("g3-sql-d1-safety", rawViolations, {
     cwd,
-    coveredRoots,
+    coveredRoots: roots.map((root) => normalizeBaselineFilePath(root)),
     checkStale: hasBaselineFile,
     required: isDefaultScan && hasBaselineFile,
   });
@@ -830,7 +824,7 @@ export function printSqlInterpolationSafetyReport(report: SqlSafetyReport): numb
     heading: "SQL interpolation, INSERT arity, or D1 query/write-cost safety violations",
     violations: report.violations.map((violation) =>
       `${violation.file}:${violation.line}: ${violation.rule === "interpolation" ? "" : `[${violation.rule}] `}${violation.text}`),
-    hint: "Fix: bind values with ? placeholders and use a static table allowlist with a directly preceding .has() guard for identifiers. Legacy // SAFETY: explanations require at least 8 characters. Wrap D1 calls in high-overload lanes with runWithOverloadRetry/batchExecute, parenthesize OR predicates beside AND, keep compound SELECT <= 5 terms, bound heavy-table scans/deletes, and batch loop writes. Shrink .ci/static-guard-baselines.json when fixing baselined sites (inline // pharos-allow-* escapes are capped by the shrink-only inline-escape-comments section).",
+    hint: "Fix: bind values with ? placeholders and use a static table allowlist with a directly preceding .has() guard for identifiers. Legacy // SAFETY: explanations require at least 8 characters. Wrap D1 calls in high-overload lanes with runWithOverloadRetry/batchExecute, parenthesize OR predicates beside AND, keep compound SELECT <= 5 terms, bound heavy-table scans/deletes, and batch loop writes. Shrink .ci/static-guard-baselines.json when fixing baselined sites.",
     scannedCount: report.scannedFiles.length,
   });
 }
@@ -840,10 +834,6 @@ const USAGE = "Usage: npm run check:sql-safety [-- [root ...] [--help]]";
 function parseSqlArgs(argv: readonly string[]) {
   const { values, positionals } = parseStrictCliArgs(argv, { allowPositionals: true });
   return { values, roots: positionals.length > 0 ? positionals : DEFAULT_SQL_SAFETY_ROOTS };
-}
-
-export function parseSqlSafetyRoots(argv: readonly string[] = process.argv.slice(2)): string[] {
-  return parseSqlArgs(argv).roots;
 }
 
 export function main(argv: readonly string[] = process.argv.slice(2), cwd = process.cwd()): number {

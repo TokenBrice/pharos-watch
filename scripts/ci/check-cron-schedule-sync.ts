@@ -119,6 +119,12 @@ function formatSchedule(schedule: string, keyBySchedule: Map<string, string>): s
   return key ? `${key}: "${schedule}"` : `"${schedule}"`;
 }
 
+function printList(title: string, items: readonly string[], format?: (value: string) => string): void {
+  if (items.length === 0) return;
+  console.error(title);
+  console.error(formatList(items, format).join("\n"));
+}
+
 function formatList(values: readonly string[], format: (value: string) => string = (value) => value): string[] {
   return values.map((value) => `  - ${format(value)}`);
 }
@@ -270,10 +276,7 @@ export function printCronScheduleSyncReport(report: CronScheduleSyncReport): voi
   }
 
   console.error("Cron schedule mismatch detected!");
-  if (report.misownedWranglerSchedules.length) {
-    console.error(`\nWrong Worker ownership in ${SOURCE_OWNER.wrangler}:`);
-    console.error(formatList(report.misownedWranglerSchedules).join("\n"));
-  }
+  printList(`\nWrong Worker ownership in ${SOURCE_OWNER.wrangler}:`, report.misownedWranglerSchedules);
 
   if (report.physicalTriggerLimitExceeded) {
     console.error(
@@ -281,35 +284,17 @@ export function printCronScheduleSyncReport(report: CronScheduleSyncReport): voi
     );
   }
 
-  if (report.duplicateWranglerSchedules.length) {
-    console.error(`\nDuplicate raw schedules in ${SOURCE_OWNER.wrangler}:`);
-    console.error(formatList(report.duplicateWranglerSchedules).join("\n"));
-  }
+  printList(`\nDuplicate raw schedules in ${SOURCE_OWNER.wrangler}:`, report.duplicateWranglerSchedules);
 
   if (report.missingWranglerSchedules.length || report.extraWranglerSchedules.length) {
     console.error(`\nWrangler trigger drift (${SOURCE_OWNER.wrangler} <-> ${SOURCE_OWNER.schedules}):`);
-    if (report.missingWranglerSchedules.length) {
-      console.error(`Missing trigger in ${SOURCE_OWNER.wrangler}; owned by ${SOURCE_OWNER.schedules}:`);
-      console.error(
-        formatList(report.missingWranglerSchedules, (schedule) =>
-          formatSchedule(schedule, report.scheduleKeyByExpression),
-        ).join("\n"),
-      );
-    }
-    if (report.extraWranglerSchedules.length) {
-      console.error(`Extra trigger in ${SOURCE_OWNER.wrangler}; no owner in ${SOURCE_OWNER.schedules}:`);
-      console.error(formatList(report.extraWranglerSchedules, (schedule) => `"${schedule}"`).join("\n"));
-    }
+    printList(`Missing trigger in ${SOURCE_OWNER.wrangler}; owned by ${SOURCE_OWNER.schedules}:`, report.missingWranglerSchedules, (schedule) =>
+      formatSchedule(schedule, report.scheduleKeyByExpression));
+    printList(`Extra trigger in ${SOURCE_OWNER.wrangler}; no owner in ${SOURCE_OWNER.schedules}:`, report.extraWranglerSchedules, (schedule) => `"${schedule}"`);
   }
 
-  if (report.duplicateSlotPlanSchedules.length) {
-    console.error(`\nDuplicate raw trigger schedules in ${SOURCE_OWNER.slotPlans}:`);
-    console.error(
-      formatList(report.duplicateSlotPlanSchedules, (schedule) =>
-        formatSchedule(schedule, report.slotPlanKeyByExpression),
-      ).join("\n"),
-    );
-  }
+  printList(`\nDuplicate raw trigger schedules in ${SOURCE_OWNER.slotPlans}:`, report.duplicateSlotPlanSchedules, (schedule) =>
+    formatSchedule(schedule, report.slotPlanKeyByExpression));
 
   if (
     report.onlyInSlotPlanSchedules.length ||
@@ -318,42 +303,18 @@ export function printCronScheduleSyncReport(report: CronScheduleSyncReport): voi
     report.extraPlanKeys.length
   ) {
     console.error(`\nSlot plan drift (${SOURCE_OWNER.slotPlans} <-> ${SOURCE_OWNER.schedules}):`);
-    if (report.onlyInSlotPlanSchedules.length) {
-      console.error(`Extra schedule in ${SOURCE_OWNER.slotPlans}; no owner in ${SOURCE_OWNER.schedules}:`);
-      console.error(
-        formatList(report.onlyInSlotPlanSchedules, (schedule) =>
-          formatSchedule(schedule, report.slotPlanKeyByExpression),
-        ).join("\n"),
-      );
-    }
-    if (report.missingSlotPlanSchedules.length) {
-      console.error(`Missing schedule in ${SOURCE_OWNER.slotPlans}; owned by ${SOURCE_OWNER.schedules}:`);
-      console.error(
-        formatList(report.missingSlotPlanSchedules, (schedule) =>
-          formatSchedule(schedule, report.scheduleKeyByExpression),
-        ).join("\n"),
-      );
-    }
-    if (report.missingPlanKeys.length) {
-      console.error(`Missing key in ${SOURCE_OWNER.slotPlans}; owned by ${SOURCE_OWNER.schedules}:`);
-      console.error(formatList(report.missingPlanKeys).join("\n"));
-    }
-    if (report.extraPlanKeys.length) {
-      console.error(`Extra key in ${SOURCE_OWNER.slotPlans}; no owner in ${SOURCE_OWNER.schedules}:`);
-      console.error(formatList(report.extraPlanKeys).join("\n"));
-    }
+    printList(`Extra schedule in ${SOURCE_OWNER.slotPlans}; no owner in ${SOURCE_OWNER.schedules}:`, report.onlyInSlotPlanSchedules, (schedule) =>
+      formatSchedule(schedule, report.slotPlanKeyByExpression));
+    printList(`Missing schedule in ${SOURCE_OWNER.slotPlans}; owned by ${SOURCE_OWNER.schedules}:`, report.missingSlotPlanSchedules, (schedule) =>
+      formatSchedule(schedule, report.scheduleKeyByExpression));
+    printList(`Missing key in ${SOURCE_OWNER.slotPlans}; owned by ${SOURCE_OWNER.schedules}:`, report.missingPlanKeys);
+    printList(`Extra key in ${SOURCE_OWNER.slotPlans}; no owner in ${SOURCE_OWNER.schedules}:`, report.extraPlanKeys);
   }
 
   if (report.missingRuntimeJobs.length || report.unknownRuntimeJobs.length) {
     console.error(`\nRuntime job drift (${SOURCE_OWNER.slotPlans} jobChains <-> ${SOURCE_OWNER.jobDefinitions}):`);
-    if (report.missingRuntimeJobs.length) {
-      console.error(`Missing from ${SOURCE_OWNER.slotPlans} jobChains; owned by ${SOURCE_OWNER.jobDefinitions}:`);
-      console.error(formatList(report.missingRuntimeJobs).join("\n"));
-    }
-    if (report.unknownRuntimeJobs.length) {
-      console.error(`Unknown job in ${SOURCE_OWNER.slotPlans} jobChains; no owner in ${SOURCE_OWNER.jobDefinitions}:`);
-      console.error(formatList(report.unknownRuntimeJobs).join("\n"));
-    }
+    printList(`Missing from ${SOURCE_OWNER.slotPlans} jobChains; owned by ${SOURCE_OWNER.jobDefinitions}:`, report.missingRuntimeJobs);
+    printList(`Unknown job in ${SOURCE_OWNER.slotPlans} jobChains; no owner in ${SOURCE_OWNER.jobDefinitions}:`, report.unknownRuntimeJobs);
   }
 
   if (report.missingBudgetJobs.length || report.unknownBudgetJobs.length) {
@@ -1154,7 +1115,7 @@ export function scanFreshnessClockSource(file: string, source: string): Freshnes
         }
       } else if (ts.isCallExpression(node)
         && ts.isPropertyAccessExpression(node.expression)
-        && node.expression.name.text === "set"
+        && ["set", "append"].includes(node.expression.name.text)
         && node.arguments.length >= 2) {
         const headerArg = unwrapTsExpr(node.arguments[0]!);
         const valueArg = unwrapTsExpr(node.arguments[1]!);

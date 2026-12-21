@@ -333,7 +333,14 @@ describe("CI workflow scope", () => {
 
   it("adopts a title-matched tracking issue only when the bot opened it", () => {
     for (const name of ["scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
-      const lookups = readRepoFile(`.github/workflows/${name}.yml`).split("\n").filter((line) => line.includes(".title == "));
+      const workflow = readRepoFile(`.github/workflows/${name}.yml`);
+      const lookup = workflow.includes("uses: $/.github/actions/upsert-incident-issue") ? readRepoFile(".github/actions/upsert-incident-issue/action.yml") : workflow;
+      if (lookup !== workflow) {
+        expect(lookup).toContain('.user.login == "github-actions[bot]"');
+        expect(lookup).toContain(".title == $title");
+        continue;
+      }
+      const lookups = lookup.split("\n").filter((line) => line.includes(".title == "));
       expect(lookups.length, name).toBeGreaterThan(0);
       for (const line of lookups) expect(line, name).toMatch(/\.user\.login == "github-actions\[bot\]"|\.author\.login == "app\/github-actions"/);
     }
@@ -670,11 +677,11 @@ describe("CI workflow scope", () => {
     const workflow = readWorkflow("curation-expiry-sweep.yml") as Workflow;
     const job = workflow.jobs.sweep, steps = job.steps!;
     const sentinels = stepById(steps, "sentinels")!, renewals = stepById(steps, "renewals")!;
-    const calendar = stepById(steps, "calendar")!, issue = steps.find((s) => s.run?.includes("gh issue edit"))!;
+    const calendar = stepById(steps, "calendar")!;
     const commands = steps.map((s) => s.run ?? "").join("\n");
     expect([workflow.permissions, job.permissions]).toEqual([{ contents: "read" }, { contents: "read", issues: "write" }]);
     expect(commands).not.toMatch(/\bgit push\b|\bgh pr (create|merge|edit|close)\b|ledger-append/);
-    expect(issue.run).toContain("gh issue edit");
+    expect(steps.some((s) => s.with?.["body-file"] === "${{ steps.publication.outputs.body }}")).toBe(true);
     for (const arg of [
       "worker/scripts/check-safety-score-v9-ledger-sentinels.ts", "--registry agents/sweep/missing-data-registry.json",
       "--ledger .github/artifacts/safety-score-missing-data-reviewed-ledger/", "--replay agents/sweep/replay.json", "--markdown agents/sweep/sentinel-resolutions.md",
@@ -846,7 +853,7 @@ describe("CI workflow scope", () => {
 
     const steps = job.steps ?? [];
     const tokenSteps = steps.filter((step) => step.env?.GH_TOKEN !== undefined);
-    expect(tokenSteps.map((step) => step.id)).toEqual(["window", "timings", "issues", "publish"]);
+    expect(tokenSteps.map((step) => step.id)).toEqual(["window", "timings", "issues", "label"]);
     for (const step of tokenSteps) expect(step.run ?? "").not.toMatch(/\b(npm|npx)\b/);
     const render = namedStep(steps, "Render the weekly report");
     expect(render?.env?.GH_TOKEN).toBeUndefined();
@@ -862,12 +869,10 @@ describe("CI workflow scope", () => {
     expect(install?.["continue-on-error"]).toBe(true);
     expect(render?.env?.ROUTE_PARSER_INSTALL_OUTCOME).toBe(`\${{ steps.${install?.id}.outcome }}`);
     expect(steps.some((step) => step.uses === workspaceAction)).toBe(false);
-    const publish = stepById(steps, "publish")?.run ?? "";
-    const titles = [...publish.matchAll(/(?:--title|select\(\.title ==) "([^"]+)"/g)].map((match) => match[1]);
-    expect(titles.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(titles)).toEqual(new Set(["Weekly CI report"]));
-    expect(publish).toContain("ci:weekly-report");
-    expect(publish).not.toContain("gh issue comment");
+    expect(stepById(steps, "publish")).toMatchObject({
+      uses: "$/.github/actions/upsert-incident-issue",
+      with: { title: "Weekly CI report", label: "ci:weekly-report", "body-file": ".tmp/ci-weekly/report.md" },
+    });
   });
 
   it("withholds the added-test census when either of two reachable shallow roots is in the window", () => {
@@ -1176,7 +1181,8 @@ describe("Cloudflare deployment credential scope", () => {
     expect([workflow.permissions, job.if, job.permissions]).toEqual([
       { contents: "read" }, onMain, { contents: "read", issues: "write" },
     ]);
-    expect(steps.filter((s) => s.env?.GH_TOKEN !== undefined).map((s) => s.id)).toEqual(["open-issue", "issue"]);
+    expect(steps.filter((s) => s.env?.GH_TOKEN !== undefined).map((s) => s.id)).toEqual(["open-issue"]);
+    expect(stepById(steps, "issue")?.uses).toBe("$/.github/actions/upsert-incident-issue");
     expect(steps.filter((s) => s.env?.PHAROS_API_KEY !== undefined).map((s) => s.id)).toEqual(["stablecoins"]);
     expect(stepById(steps, "evaluate")?.env).toBeUndefined();
     expect(actionStep(steps, "actions/checkout@")?.with?.["fetch-depth"]).toBe(0);

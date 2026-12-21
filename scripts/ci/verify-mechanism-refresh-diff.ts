@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import {
-  isSameProtocolApiSourceSnapshot,
   PROTOCOL_API_TARGETS,
   protocolApiEvidenceFilename,
   replayProtocolApiMeasurement,
@@ -15,13 +14,13 @@ import { assertCliUsage, parseStrictCliArgs, runCliEntrypoint, writeCliHelpIfReq
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
 const USAGE = `Usage: node --import tsx scripts/ci/verify-mechanism-refresh-diff.ts \\
-  --asset <id> --stage <validate-branch|prepare-branch|restore-artifacts|verify-diff> [--artifacts-dir <path>]
+  --asset <id> --stage <validate-branch|prepare-branch|verify-diff>
 
 Validates ownership of an automated protocol API refresh branch, prepares that
-branch, restores captured artifacts without replacing identical snapshots, or
+branch, or
 verifies that its pull-request diff is append-only.`;
 
-type VerificationStage = "validate-branch" | "prepare-branch" | "restore-artifacts" | "verify-diff";
+type VerificationStage = "validate-branch" | "prepare-branch" | "verify-diff";
 
 interface CommandResult {
   status: number;
@@ -31,7 +30,6 @@ interface CommandResult {
 export interface MechanismRefreshVerifierOptions {
   asset: string;
   stage: VerificationStage;
-  artifactsDir?: string;
 }
 
 interface MechanismRefreshVerifierDependencies {
@@ -75,7 +73,6 @@ export function parseMechanismRefreshVerifierArgs(
     options: {
       asset: { type: "string" },
       stage: { type: "string" },
-      "artifacts-dir": { type: "string" },
     },
   });
   if (values.help === true) return { help: true };
@@ -86,18 +83,9 @@ export function parseMechanismRefreshVerifierArgs(
   );
   assertCliUsage(
     values.stage === "validate-branch" || values.stage === "prepare-branch"
-      || values.stage === "restore-artifacts" || values.stage === "verify-diff",
-    "--stage must be validate-branch, prepare-branch, restore-artifacts, or verify-diff",
+      || values.stage === "verify-diff",
+    "--stage must be validate-branch, prepare-branch, or verify-diff",
   );
-  const artifactsDir = values["artifacts-dir"];
-  if (values.stage === "restore-artifacts") {
-    assertCliUsage(
-      typeof artifactsDir === "string" && artifactsDir.length > 0,
-      "--artifacts-dir is required only for restore-artifacts",
-    );
-    return { asset: values.asset, help: false, stage: values.stage, artifactsDir };
-  }
-  assertCliUsage(artifactsDir === undefined, "--artifacts-dir is required only for restore-artifacts");
   return { asset: values.asset, help: false, stage: values.stage };
 }
 
@@ -160,34 +148,6 @@ export function verifyAppendOnlyMechanismRefreshDiff(
       throw githubError("Missing mechanism artifact", `${path} is listed in the diff but absent on disk.`);
     }
     validateProtocolApiFileForAsset(targetAsset, absolutePath, path!);
-  }
-}
-
-export function restoreMechanismRefreshArtifacts(asset: string, artifactsDir: string, cwd = process.cwd()): void {
-  const targetAsset = assertProtocolApiAsset(asset);
-  const root = `shared/data/safety-score-v9/mechanism-measurements/${targetAsset}`;
-  const capturedRoot = join(artifactsDir, root);
-  for (const entry of readdirSync(capturedRoot, { recursive: true, withFileTypes: true })) {
-    if (entry.isDirectory()) continue;
-    const source = join(entry.parentPath, entry.name);
-    const rel = relative(capturedRoot, source);
-    const path = join(root, rel);
-    if (!entry.isFile() || rel.includes("/") || rel.includes("\\") || !rel.endsWith("-protocol-api.json")) {
-      throw githubError("Unexpected mechanism artifact", `${path} is not a target protocol API artifact.`);
-    }
-    const destination = join(cwd, path);
-    if (existsSync(destination)) {
-      const incoming = validateProtocolApiFileForAsset(targetAsset, source, path, false);
-      const existing = validateProtocolApiFileForAsset(targetAsset, destination, path);
-      if (!isSameProtocolApiSourceSnapshot(existing, incoming)) {
-        throw githubError("Conflicting mechanism artifact", `${path} exists with different source content or derivation.`);
-      }
-      // Preserve immutable first-capture metadata already present in the PR.
-      continue;
-    }
-    validateProtocolApiFileForAsset(targetAsset, source, path);
-    mkdirSync(dirname(destination), { recursive: true });
-    copyFileSync(source, destination);
   }
 }
 
@@ -309,11 +269,6 @@ export function verifyMechanismRefresh(
   options: MechanismRefreshVerifierOptions,
   dependencies: MechanismRefreshVerifierDependencies = {},
 ): void {
-  if (options.stage === "restore-artifacts") {
-    if (!options.artifactsDir) throw new Error("--artifacts-dir is required for restore-artifacts");
-    restoreMechanismRefreshArtifacts(options.asset, options.artifactsDir, dependencies.cwd);
-    return;
-  }
   if (options.stage === "verify-diff") {
     verifyAppendOnlyMechanismRefreshDiff(options.asset, dependencies);
     return;

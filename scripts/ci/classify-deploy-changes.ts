@@ -15,6 +15,7 @@ import {
   isMalformedRepoPath,
   normalizeRepoPath,
 } from "../lib/deploy-impact.mts";
+import { fetchWorkerDeployments, verifyActiveWorkerDeployment } from "./verify-worker-deployment.ts";
 import { collectGitPaths } from "../lib/changed-files.mts";
 import {
   hasLaneInputImpact,
@@ -298,13 +299,40 @@ export function emitGithubOutputs(classification: DeployClassification): void {
   writeGithubOutputLine("worker_deploy_required", classification.workerDeployRequired ? "true" : "false");
 }
 
-export function runCli(env: NodeJS.ProcessEnv = process.env, json = false): void {
+async function activatedWorkerBase(env: NodeJS.ProcessEnv): Promise<string | undefined> {
+  try {
+    const shas = await Promise.all(["stablecoin-api", "stablecoin-heavy"].map(async (script) => {
+      const [active] = await fetchWorkerDeployments(env, fetch, script);
+      const message = active?.annotations?.["workers/message"] ?? "";
+      const match = /^GitHub Actions deploy ([a-f0-9]{40})$/.exec(message);
+      if (!match) throw new Error("Missing deployment SHA");
+      verifyActiveWorkerDeployment(active, message);
+      return match[1];
+    }));
+    if (shas[0] !== shas[1]) return undefined;
+    execFileSync("git", ["merge-base", "--is-ancestor", shas[0], env.DEPLOY_HEAD_SHA ?? "HEAD"]);
+    return shas[0];
+  } catch {
+    return undefined;
+  }
+}
+
+export async function runCli(env: NodeJS.ProcessEnv = process.env, json = false): Promise<void> {
   const classification = classifyDeployChanges({
     baseSha: env.DEPLOY_BASE_SHA,
     eventName: env.DEPLOY_EVENT_NAME,
     headSha: env.DEPLOY_HEAD_SHA,
   });
 
+  if (env.DEPLOY_COMPARE_ACTIVE_WORKERS === "true") {
+    const worker = classifyDeployChanges({
+      baseSha: await activatedWorkerBase(env), eventName: env.DEPLOY_EVENT_NAME, headSha: env.DEPLOY_HEAD_SHA,
+    });
+    classification.workerDeployRequired = worker.workerDeployRequired;
+    classification.workerChanged = worker.workerChanged;
+    classification.deployRequired = classification.pagesDeployRequired || worker.workerDeployRequired;
+    console.error(`[deploy-changes] Active Worker comparison: ${worker.reason}`);
+  }
   if (json) {
     console.log(JSON.stringify(classification));
     return;
@@ -335,5 +363,5 @@ export function runCli(env: NodeJS.ProcessEnv = process.env, json = false): void
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, "Usage: node scripts/ci/classify-deploy-changes.ts [--json]")) return;
-  runCli(process.env, values.json === true);
+  return runCli(process.env, values.json === true);
 });

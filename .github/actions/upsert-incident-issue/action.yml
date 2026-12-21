@@ -10,8 +10,17 @@ inputs:
   outcome:
     required: true
     description: success or failure
+  body-file:
+    description: Optional prepared issue Markdown
+    required: false
+  label:
+    description: Optional issue label
+    required: false
+  recovery-comment-file:
+    description: Optional Markdown for the recovery comment
+    required: false
   runbook:
-    required: true
+    required: false
     description: Repository-relative runbook
 runs:
   using: composite
@@ -23,6 +32,9 @@ runs:
         KEY: ${{ inputs.key }}
         TITLE: ${{ inputs.title }}
         OUTCOME: ${{ inputs.outcome }}
+        BODY_FILE: ${{ inputs.body-file }}
+        LABEL: ${{ inputs.label }}
+        RECOVERY_FILE: ${{ inputs.recovery-comment-file }}
         RUNBOOK: ${{ inputs.runbook }}
       run: |
         set -euo pipefail
@@ -30,6 +42,17 @@ runs:
         marker="<!-- pharos-incident:$KEY -->"
         url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
         body=$(printf '%s\n\n[Monitor run](%s) failed. [Runbook](%s/%s/blob/main/%s)' "$marker" "$url" "$GITHUB_SERVER_URL" "$GH_REPO" "$RUNBOOK")
+        if [[ -n "$BODY_FILE" && "$OUTCOME" == failure ]]; then
+          body=$(cat "$BODY_FILE")
+          [[ -n "$body" ]]
+          body="$marker"$'\n'"$body"
+        fi
+        create_labels=()
+        edit_labels=()
+        if [[ -n "$LABEL" ]]; then
+          create_labels=(--label "$LABEL")
+          edit_labels=(--add-label "$LABEL")
+        fi
         lookup() {
           gh api --paginate --slurp "repos/$GH_REPO/issues?state=open&per_page=100" |
             jq -r --arg marker "$marker" --arg title "$TITLE" '[.[][] | select(.pull_request == null and .user.login == "github-actions[bot]" and
@@ -37,17 +60,19 @@ runs:
         }
         numbers=$(lookup)
         if [[ "$OUTCOME" == success ]]; then
-          for n in $numbers; do gh issue close "$n" --reason completed --comment "Recovered in $url"; done
+          recovery="Recovered in $url"
+          if [[ -n "$RECOVERY_FILE" ]]; then recovery=$(cat "$RECOVERY_FILE"); fi
+          for n in $numbers; do gh issue close "$n" --reason completed --comment "$recovery"; done
           exit 0
         fi
         if [[ -z "$numbers" ]]; then
-          gh issue create --title "$TITLE" --body "$body"
+          gh issue create "${create_labels[@]}" --title "$TITLE" --body "$body"
           # A concurrent retry may have created a duplicate. Keep the oldest.
           numbers=$(lookup)
         fi
         primary=${numbers%%$'\n'*}
         [[ -n "$primary" ]]
-        gh issue edit "$primary" --body "$body"
+        gh issue edit "$primary" "${edit_labels[@]}" --body "$body"
         for n in $numbers; do
           if [[ "$n" != "$primary" ]]; then gh issue close "$n" --comment "Duplicate of #$primary"; fi
         done

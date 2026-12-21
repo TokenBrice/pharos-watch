@@ -71,15 +71,11 @@ export const DROP_INDEX_GRANDFATHER_THROUGH_SEQUENCE = 230;
 export const UNSAFE_ROLLOUT_SAFETY_PATTERNS = Object.freeze([
   { label: "DROP TABLE", pattern: /\bDROP\s+TABLE\b/i },
   { label: "DROP INDEX", pattern: /\bDROP\s+INDEX\b/i },
-  { label: "ALTER TABLE ... RENAME TO", pattern: /\bALTER\s+TABLE\b[\s\S]*?\bRENAME\s+TO\b/i },
-  { label: "ALTER TABLE ... RENAME COLUMN", pattern: /\bALTER\s+TABLE\b[\s\S]*?\bRENAME\s+COLUMN\b/i },
-  { label: "ALTER TABLE ... DROP COLUMN", pattern: /\bALTER\s+TABLE\b[\s\S]*?\bDROP\s+COLUMN\b/i },
+  { label: "ALTER TABLE ... RENAME TO", pattern: /\bALTER\s+TABLE\b[^;]*?\bRENAME\s+TO\b/i },
+  { label: "ALTER TABLE ... RENAME COLUMN", pattern: /\bALTER\s+TABLE\b[^;]*?\bRENAME\s+(?!TO\b)/i },
+  { label: "ALTER TABLE ... DROP COLUMN", pattern: /\bALTER\s+TABLE\b[^;]*?\bDROP\s+/i },
 ]);
 export const UNSAFE_ROLLOUT_ADD_COLUMN_LABEL = "ALTER TABLE ... ADD COLUMN ... NOT NULL without DEFAULT";
-// Repository migration SQL is the only input (trusted, checked in, small). Every
-// adjacent quantifier is over disjoint character classes (`\s` vs identifier
-// chars), so there is exactly one parse and no catastrophic backtracking.
-/* eslint-disable security/detect-non-literal-regexp */
 const SQL_IDENTIFIER = String.raw`[A-Za-z_][A-Za-z0-9_]*`;
 const OPENING_IDENTIFIER_QUOTE = '["`\\[]?';
 const CLOSING_IDENTIFIER_QUOTE = '[\\]`"]?';
@@ -97,7 +93,7 @@ const DESTRUCTIVE_DATA_MIGRATION_PATTERN_SOURCES = [
   { label: "DELETE FROM", source: String.raw`\bDELETE\s+FROM\s+${QUALIFIED_TABLE_NAME}` },
   {
     label: "UPDATE",
-    source: String.raw`\bUPDATE\s+(?:OR\s+(?:ROLLBACK|ABORT|REPLACE|FAIL|IGNORE)\s+)?${QUALIFIED_TABLE_NAME}\s+SET\b`,
+    source: String.raw`\bUPDATE\s+(?:OR\s+(?:ROLLBACK|ABORT|REPLACE|FAIL|IGNORE)\s+)?${QUALIFIED_TABLE_NAME}(?:\s+AS\s+${OPENING_IDENTIFIER_QUOTE}${SQL_IDENTIFIER}${CLOSING_IDENTIFIER_QUOTE})?\s+SET\b`,
   },
   { label: "INSERT OR REPLACE", source: REPLACE_INTO_TABLE },
   { label: "INSERT ... ON CONFLICT ... DO UPDATE", source: UPSERT_DO_UPDATE_TABLE },
@@ -112,7 +108,6 @@ const CREATE_TABLE_TARGET_PATTERN = new RegExp(
   String.raw`\bCREATE\s+(?:TEMP(?:ORARY)?\s+)?(?:VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?${QUALIFIED_TABLE_NAME}`,
   "gi",
 );
-/* eslint-enable security/detect-non-literal-regexp */
 
 export function getMigrationSequenceNumber(file: string): number {
   const match = file.match(/^(\d+)/);
@@ -367,13 +362,13 @@ export function parseDataMigrationMode(sql: string): string | null {
   return sql.match(/^\s*--\s*data-migration:\s*([a-z-]+)\s*$/im)?.[1].toLowerCase() ?? null;
 }
 
-export function stripSqlComments(sql: string): string {
+export function stripSqlComments(sql: string, maskLiterals = false): string {
   let result = "";
   let quote = "";
   for (let index = 0; index < sql.length; index += 1) {
     const char = sql[index];
     if (quote) {
-      result += char;
+      result += maskLiterals && ((quote === "'" && char !== quote) || char === ";") ? "_" : char;
       if (char === quote) {
         // SQL strings and quoted identifiers escape their delimiter by doubling it.
         if (quote !== "]" && sql[index + 1] === quote) {
@@ -410,18 +405,17 @@ export function stripSqlComments(sql: string): string {
 }
 
 export function findUnsafeRolloutStatements(sql: string): string[] {
-  const normalizedSql = stripSqlComments(sql);
-  const unsafeStatements = UNSAFE_ROLLOUT_SAFETY_PATTERNS.filter(({ pattern }) => pattern.test(normalizedSql)).map(
+  const statements = stripSqlComments(sql, true).split(";");
+  const unsafeStatements = UNSAFE_ROLLOUT_SAFETY_PATTERNS.filter(({ pattern }) => statements.some((statement) => pattern.test(statement))).map(
     ({ label }) => label,
   );
-  const addColumnStatements = normalizedSql
-    .split(";")
+  const addColumnStatements = statements
     .filter((statement) => {
       const tokens = statement.toUpperCase().split(/[^A-Z_]+/).filter(Boolean);
       return tokens.includes("ALTER") && tokens.includes("TABLE") && tokens.includes("ADD");
     });
   const hasUnsafeAddColumn = addColumnStatements.some(
-    (statement) => /\bNOT\s+NULL\b/i.test(statement) && !/\bDEFAULT\b/i.test(statement),
+    (statement) => /\bNOT\s+NULL\b/i.test(statement) && (!/\bDEFAULT\b/i.test(statement) || /\bDEFAULT\s*\(*\s*NULL\b/i.test(statement)),
   );
 
   if (hasUnsafeAddColumn) {
@@ -432,14 +426,14 @@ export function findUnsafeRolloutStatements(sql: string): string[] {
 }
 
 export function findDestructiveDataStatements(sql: string): string[] {
-  const normalizedSql = stripSqlComments(sql);
+  const normalizedSql = stripSqlComments(sql, true);
   return DESTRUCTIVE_DATA_MIGRATION_PATTERNS
     .filter(({ pattern }) => pattern.test(normalizedSql))
     .map(({ label }) => label);
 }
 
 export function findDataMigrationTargets(sql: string): string[] {
-  const normalizedSql = stripSqlComments(sql);
+  const normalizedSql = stripSqlComments(sql, true);
   const targets = DESTRUCTIVE_DATA_MIGRATION_TARGET_PATTERNS.flatMap((pattern) =>
     [...normalizedSql.matchAll(pattern)].map((match) => match[1].toLowerCase()),
   );
@@ -447,7 +441,7 @@ export function findDataMigrationTargets(sql: string): string[] {
 }
 
 export function findCreatedTables(sql: string): string[] {
-  const normalizedSql = stripSqlComments(sql);
+  const normalizedSql = stripSqlComments(sql, true);
   const createdTables = [...normalizedSql.matchAll(CREATE_TABLE_TARGET_PATTERN)].map((match) =>
     match[1].toLowerCase(),
   );

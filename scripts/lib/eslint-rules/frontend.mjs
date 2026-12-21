@@ -52,7 +52,8 @@ export const frontendRules = {
       function check(node, text) {
         if (typeof text !== "string") return;
         // Arbitrary values (`data-[state=Open]`, `bg-[#FFF]`) are not prose.
-        const prose = /[A-Z]|[.!?](?:\s|$)/.test(text.replace(/\[[^\]]*\]|\([^)]*\)/g, ""));
+        const words = text.replace(/\[[^\]]*\]|\([^)]*\)/g, "").split(/\s+/);
+        const prose = words.some((word) => /[A-Z]|[.?]$/.test(word) || (word.endsWith("!") && !classify(word)));
         for (const token of text.split(/\s|["'`]/)) {
           const kind = token && classify(token);
           if (kind === "arbitrary" || (kind === "bare" && !prose)) {

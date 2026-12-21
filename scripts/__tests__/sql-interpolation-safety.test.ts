@@ -126,9 +126,17 @@ describe("scanSqlInterpolationSafety", () => {
     ]);
   });
 
+  it.each(["WHERE id !=", "WHERE id <>", "WHERE id <", "WHERE id >", "WHERE id LIKE", "WHERE id IN (",
+    "ORDER BY", "LIMIT", "WHERE id BETWEEN", "VALUES ("])("requires a review for %s interpolation", (clause) => {
+    const sql = 'const q = `SELECT id FROM sample ' + clause + ' ${value}`;';
+    const scan = (source: string) => scanSqlSafetySource("worker/src/api/f.ts", source, { orPredicateNames: new Set() });
+    expect(scan(sql).map((v) => v.rule)).toEqual(["interpolation"]);
+    expect(scan("// SAFETY: reviewed query fixture\n" + sql)).toEqual([]);
+  });
+
   it.each([
-    ["a", "worker/src/cron/mint-burn/f.ts", 'await db.prepare("SELECT 1").all(); await runWithOverloadRetry(() => db.prepare("SELECT 1").all());\n// pharos-allow-d1-overload: bounded ok\nawait db.prepare("SELECT 1").first();', ["d1-overload-unguarded"]],
-    ["b/c/d", "worker/src/api/f.ts", 'const SQL="a=1 OR b=2",p=`SELECT id FROM t WHERE ${SQL} AND c=3`,ok=`SELECT id FROM t WHERE (${SQL}) AND c=3`,u="SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6",a="DELETE FROM cron_runs WHERE started_at<?",b="SELECT * FROM depeg_events WHERE s=1",c="SELECT j FROM cron_runs WHERE COALESCE(slot_started_at,started_at)>=?",d="SELECT key FROM cache WHERE key LIKE \'p:%\'",ok1="SELECT j FROM cron_runs WHERE started_at>=? AND COALESCE(slot_started_at,started_at)>=?";\n// pharos-allow-d1-scan: narrow ok\nconst ok2="SELECT key FROM cache WHERE key LIKE \'p:%\'";', ["sql-unparenthesized-or", "sql-compound-select-limit", ...Array(4).fill("d1-heavy-table-scan")]],
+    ["a", "worker/src/cron/mint-burn/f.ts", 'await db.prepare("SELECT 1").all(); await runWithOverloadRetry(() => db.prepare("SELECT 1").all());', ["d1-overload-unguarded"]],
+    ["b/c/d", "worker/src/api/f.ts", 'const SQL="a=1 OR b=2",p=`SELECT id FROM t WHERE ${SQL} AND c=3`,ok=`SELECT id FROM t WHERE (${SQL}) AND c=3`,u="SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6",a="DELETE FROM cron_runs WHERE started_at<?",b="SELECT * FROM depeg_events WHERE s=1",c="SELECT j FROM cron_runs WHERE COALESCE(slot_started_at,started_at)>=?",d="SELECT key FROM cache WHERE key LIKE \'p:%\'",ok1="SELECT j FROM cron_runs WHERE started_at>=? AND COALESCE(slot_started_at,started_at)>=?";', ["sql-unparenthesized-or", "sql-compound-select-limit", ...Array(3).fill("d1-heavy-table-scan")]],
     ["raw", "worker/src/cron/mint-burn/f.ts", 'while(x) db.prepare("REPLACE INTO t VALUES (?)").bind(x).raw();', ["d1-overload-unguarded", "d1-unbatched-loop-write"]],
     ["e", "worker/src/lib/f.ts", 'for (const x of xs) await db.prepare("INSERT INTO t(a) VALUES (?)").bind(x).run(); while (true) await db.prepare("DELETE FROM t WHERE rowid IN (SELECT rowid FROM t LIMIT ?)").bind(10).run();', ["d1-unbatched-loop-write"]],
   ] as const)("G3 %s", (_n, file, src, expected) => {

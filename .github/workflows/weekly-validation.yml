@@ -175,6 +175,16 @@ jobs:
           CLOUDFLARE_ZONE_ANALYTICS_READ: ${{ secrets.CLOUDFLARE_ZONE_ANALYTICS_READ }}
         run: npm run check:cloudflare-account-state
 
+      - name: Audit persisted DEX census provider declarations
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_WRITE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          dump="$RUNNER_TEMP/dex-census-provider-rows.json"
+          (cd worker && npx --no-install wrangler d1 execute stablecoin-db --remote --json --command \
+            "SELECT stablecoin_id, chain, contract_address, outcome, provider_set_json, reason, observed_at FROM dex_deployment_outcomes") > "$dump"
+          npm run check:dex-census-provider-drift -- --rows="$dump"
+
   dependency-coverage:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
@@ -272,18 +282,17 @@ jobs:
             done
             return 1
           }
-          # Newest first, then a hard cap so the per-run job requests stay
-          # inside the run's bounded API budget.
+          # Refuse a partial reporting window before issuing per-run requests.
           gh_read \
-            "repos/${GH_REPO}/actions/workflows/pull-request-checks.yml/runs?created=%3E%3D${since}&per_page=100" \
-            | jq -s '[.[].workflow_runs[]] | map({id, createdAt: .created_at, conclusion}) | .[0:200]' \
+            "repos/${GH_REPO}/actions/workflows/pull-request-checks.yml/runs?created=${since}..${until}&per_page=100" \
+            | jq -es '.[0].total_count as $expected | [.[].workflow_runs[] | {id, createdAt: .created_at, conclusion}] | unique_by(.id) | if length != $expected or length > 200 then error("Incomplete run window or 200-run budget exceeded") else . end' \
             > .tmp/ci-weekly/runs.json
           # One jobs request per run. `filter=latest` drops superseded attempts,
           # so a re-run is not counted twice.
           while IFS= read -r run_id; do
             gh_read "repos/${GH_REPO}/actions/runs/${run_id}/jobs?per_page=100&filter=latest" \
               | jq -c --argjson run "${run_id}" \
-                '.jobs[] | {runId: $run, name, conclusion, startedAt: .started_at, completedAt: .completed_at}'
+                '.jobs[] | select(.conclusion != "skipped") | {runId: $run, name, conclusion, startedAt: .started_at, completedAt: .completed_at}'
           done < <(jq -r '.[].id' .tmp/ci-weekly/runs.json) > .tmp/ci-weekly/jobs.ndjson
           jq -s '.' .tmp/ci-weekly/jobs.ndjson > .tmp/ci-weekly/jobs.json
           run_count="$(jq length .tmp/ci-weekly/runs.json)"
@@ -457,24 +466,20 @@ jobs:
             scripts/maintenance/report-ci-weekly.ts "${args[@]}"
           cat "${out}" >> "${GITHUB_STEP_SUMMARY}"
 
-      - name: Upsert the weekly CI report issue
-        id: publish
+      - name: Ensure weekly report label exists
+        id: label
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          body=".tmp/ci-weekly/report.md"
-          # One owned issue mirrors `ci:nightly-red`: the body is replaced in
-          # place, so the numbers never accumulate as comment history.
-          gh label create "ci:weekly-report" --color 0E8A16 \
-            --description "Weekly PR lane budget report" --force >/dev/null 2>&1 || true
-          issue_number="$(gh issue list --label ci:weekly-report --state open --limit 20 \
-            --json number,title --jq '.[] | select(.title == "Weekly CI report") | .number' | head -1)"
-          if [[ -n "${issue_number}" ]]; then
-            gh issue edit "${issue_number}" --body-file "${body}"
-          else
-            gh issue create --title "Weekly CI report" --label ci:weekly-report --body-file "${body}"
-          fi
+        run: gh label create ci:weekly-report --color 0E8A16 --description "Weekly PR lane budget report" --force
+      - name: Reconcile Weekly CI report issue
+        id: publish
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: ci-weekly-report
+          title: Weekly CI report
+          outcome: failure
+          body-file: .tmp/ci-weekly/report.md
+          label: ci:weekly-report
 
       - name: Retain the report and its inputs
         if: always()
