@@ -161,10 +161,22 @@ describe("AdminActionButton", () => {
     expect(btn("Confirm").disabled).toBe(true);
     clickBtn("Confirm");
     expect(fetchMock).not.toHaveBeenCalled();
-    // V06-B02: unmounting the trigger while its dialog is open blocks live execution
-    view.rerender(<AdminActionExecutionProvider><AdminActionButton action={action} readinessChecks={ready} /></AdminActionExecutionProvider>);
+    // V06-B02: unmounting the opening trigger blocks its dialog even when a sibling catalog control stays mounted
+    view.rerender(
+      <AdminActionExecutionProvider>
+        <AdminActionButton key="rec" action={action} buttonLabel="Recommended repair" readinessChecks={ready} />
+        <AdminActionButton key="cat" action={action} buttonLabel="Catalog repair" readinessChecks={ready} />
+      </AdminActionExecutionProvider>,
+    );
+    clickBtn("Cancel");
+    clickBtn("Recommended repair");
+    fireEvent.click(screen.getByLabelText(/I acknowledge this live action affects/i));
     expect(btn("Confirm").disabled).toBe(false);
-    view.rerender(<AdminActionExecutionProvider><div /></AdminActionExecutionProvider>);
+    view.rerender(
+      <AdminActionExecutionProvider>
+        <AdminActionButton key="cat" action={action} buttonLabel="Catalog repair" readinessChecks={ready} />
+      </AdminActionExecutionProvider>,
+    );
     expect(await screen.findByText("Live execution blocked")).toBeTruthy();
     expect(btn("Confirm").disabled).toBe(true);
     view.unmount();

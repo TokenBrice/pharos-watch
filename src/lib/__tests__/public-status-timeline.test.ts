@@ -205,6 +205,9 @@ describe("foldPublicIncidents", () => {
       to: "healthy", headline: { state: "operational", title: "Systems operational with notices", affected: ["stablecoin-data"] },
     });
     expect(foldPublicIncidents([notice])).toEqual([]);
+    expect(foldPublicIncidents([], {
+      boundary: { at: NOW - 7200, components: [{ id: "stablecoin-data", state: "degraded", reasons: ["publication-incomplete:asset-scoped"] }] },
+    })).toEqual([]);
     const cells = dayCells({
       transitions: [notice], liveComponents: live({ "stablecoin-data": "degraded" }),
       publicHistoryStartedAt: TODAY, componentHistoryStartedAt: allStarted(TODAY), boundary: { at: TODAY, components: [] }, days: 1,

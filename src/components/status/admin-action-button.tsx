@@ -37,14 +37,14 @@ export function AdminActionButton({
   const effectiveChecks = readinessChecks ?? EMPTY_READINESS_CHECKS;
 
   useLayoutEffect(() => {
-    registerReadiness(action.path, readinessToken, effectiveChecks);
-  }, [action.path, effectiveChecks, readinessToken, registerReadiness]);
+    registerReadiness(readinessToken, effectiveChecks);
+  }, [effectiveChecks, readinessToken, registerReadiness]);
 
   useLayoutEffect(() => {
     return () => {
-      unregisterReadiness(action.path, readinessToken);
+      unregisterReadiness(readinessToken);
     };
-  }, [action.path, readinessToken, unregisterReadiness]);
+  }, [readinessToken, unregisterReadiness]);
 
   return (
     <Button
@@ -56,12 +56,12 @@ export function AdminActionButton({
       aria-busy={loading}
       data-execution-status={execution?.status ?? "idle"}
       onClick={(event) => {
-        registerReadiness(action.path, readinessToken, effectiveChecks);
+        registerReadiness(readinessToken, effectiveChecks);
         openDialog({
           action,
           initialDryRun,
           readinessChecks,
-          readinessSource: getReadinessSource(action.path),
+          readinessSource: getReadinessSource(readinessToken),
           onFinished,
           returnFocus: event.currentTarget,
         });

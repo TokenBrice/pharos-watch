@@ -1,3 +1,4 @@
+import { buildPublicHeadline } from "@shared/lib/public-status-components";
 import {
   PUBLIC_COMPONENT_STATES,
   PUBLIC_STATUS_COMPONENT_IDS,
@@ -228,7 +229,7 @@ export function foldPublicIncidents(
 
   const boundary = options?.boundary ?? null;
   const truncated = options?.truncated === true;
-  if (!truncated && boundary != null && (rows.length === 0 || rows[0].at > boundary.at)) {
+  if (!truncated && boundary != null && (rows.length === 0 || rows[0].at > boundary.at) && buildPublicHeadline(boundary.components).state !== "operational") {
     const affectedBoundary = boundary.components.filter((component) => component.state !== "operational");
     if (affectedBoundary.length > 0) {
       const byId = new Map<PublicStatusComponentId, PublicComponentState>();

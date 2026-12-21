@@ -592,10 +592,13 @@ export function ReportCardsV9Client({
     if (!matchesFirstFlush) onHandoff?.();
   }, [matchesFirstFlush, onHandoff]);
 
-  const renderFreshnessNotices = (hasReportCards: boolean) => (
+  const renderFreshnessNotices = (
+    hasReportCards: boolean,
+    hasData = hasReportCards || !!stablecoinsQuery.data?.peggedAssets?.length,
+  ) => (
     <QueryFreshnessNotices
       error={reportCardsQuery.error ?? stablecoinsQuery.error}
-      hasData={hasReportCards || !!stablecoinsQuery.data?.peggedAssets?.length}
+      hasData={hasData}
       onRetry={handleRetry}
       queries={[
         {
@@ -621,7 +624,7 @@ export function ReportCardsV9Client({
   if (reportCardsQuery.isLoading || usePreview) {
     return (
       <div className="space-y-6">
-        {!reportCardsQuery.isLoading && renderFreshnessNotices(false)}
+        {!reportCardsQuery.isLoading && renderFreshnessNotices(false, false)}
         <SafetyScoresContentLoadingState preview={usePreview ? initialPreview : null} />
       </div>
     );

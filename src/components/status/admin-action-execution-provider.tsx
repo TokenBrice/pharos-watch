@@ -39,23 +39,26 @@ const UNMOUNTED_READINESS_CHECKS: readonly ActionReadinessCheck[] = [
 
 interface ProviderReadinessChannel {
   source: AdminActionReadinessSource;
-  activeChecks: Map<symbol, readonly ActionReadinessCheck[]>;
   snapshot: readonly ActionReadinessCheck[];
   listeners: Set<() => void>;
+  unmounted: boolean;
 }
 
-function createProviderReadinessChannel(): ProviderReadinessChannel {
+function createProviderReadinessChannel(onEmptyUnmount: () => void): ProviderReadinessChannel {
   const channel: ProviderReadinessChannel = {
     source: {
       getSnapshot: () => channel.snapshot,
       subscribe: (listener) => {
         channel.listeners.add(listener);
-        return () => channel.listeners.delete(listener);
+        return () => {
+          channel.listeners.delete(listener);
+          if (channel.unmounted && channel.listeners.size === 0) onEmptyUnmount();
+        };
       },
     },
-    activeChecks: new Map(),
     snapshot: EMPTY_READINESS_CHECKS,
     listeners: new Set(),
+    unmounted: false,
   };
   return channel;
 }
@@ -68,9 +71,9 @@ function publishChannelSnapshot(channel: ProviderReadinessChannel, nextSnapshot:
 
 interface AdminActionExecutionContextValue extends AdminActionExecutionController {
   openDialog: (request: AdminActionDialogRequest) => void;
-  getReadinessSource: (actionPath: string) => AdminActionReadinessSource;
-  registerReadiness: (actionPath: string, token: symbol, checks: readonly ActionReadinessCheck[]) => void;
-  unregisterReadiness: (actionPath: string, token: symbol) => void;
+  getReadinessSource: (token: symbol) => AdminActionReadinessSource;
+  registerReadiness: (token: symbol, checks: readonly ActionReadinessCheck[]) => void;
+  unregisterReadiness: (token: symbol) => void;
 }
 
 const AdminActionExecutionContext = createContext<AdminActionExecutionContextValue | null>(null);
@@ -116,45 +119,42 @@ export function AdminActionExecutionProvider({
     createIdempotencyKey,
   });
   const nextDialogIdRef = useRef(0);
-  const readinessChannelsRef = useRef(new Map<string, ProviderReadinessChannel>());
+  const readinessChannelsRef = useRef(new Map<symbol, ProviderReadinessChannel>());
   const [dialogRequest, setDialogRequest] = useState<AdminActionDialogState | null>(null);
 
-  const getOrCreateReadinessChannel = useCallback((actionPath: string): ProviderReadinessChannel => {
-    let channel = readinessChannelsRef.current.get(actionPath);
+  const getOrCreateReadinessChannel = useCallback((token: symbol): ProviderReadinessChannel => {
+    let channel = readinessChannelsRef.current.get(token);
     if (!channel) {
-      channel = createProviderReadinessChannel();
-      readinessChannelsRef.current.set(actionPath, channel);
+      channel = createProviderReadinessChannel(() => {
+        readinessChannelsRef.current.delete(token);
+      });
+      readinessChannelsRef.current.set(token, channel);
     }
     return channel;
   }, []);
 
   const getReadinessSource = useCallback(
-    (actionPath: string): AdminActionReadinessSource => getOrCreateReadinessChannel(actionPath).source,
+    (token: symbol): AdminActionReadinessSource => getOrCreateReadinessChannel(token).source,
     [getOrCreateReadinessChannel],
   );
 
   const registerReadiness = useCallback(
-    (actionPath: string, token: symbol, checks: readonly ActionReadinessCheck[]) => {
-      const channel = getOrCreateReadinessChannel(actionPath);
-      channel.activeChecks.set(token, checks);
+    (token: symbol, checks: readonly ActionReadinessCheck[]) => {
+      const channel = getOrCreateReadinessChannel(token);
+      channel.unmounted = false;
       publishChannelSnapshot(channel, checks);
     },
     [getOrCreateReadinessChannel],
   );
 
-  const unregisterReadiness = useCallback((actionPath: string, token: symbol) => {
-    const channel = readinessChannelsRef.current.get(actionPath);
+  const unregisterReadiness = useCallback((token: symbol) => {
+    const channel = readinessChannelsRef.current.get(token);
     if (!channel) return;
-    channel.activeChecks.delete(token);
-    if (channel.activeChecks.size > 0) {
-      let latestChecks: readonly ActionReadinessCheck[] = EMPTY_READINESS_CHECKS;
-      for (const checks of channel.activeChecks.values()) latestChecks = checks;
-      publishChannelSnapshot(channel, latestChecks);
-      return;
-    }
-    // No mounted control remains for this action path: invalidate live readiness
-    // so an open dialog cannot execute against a pre-unmount passing snapshot.
+    channel.unmounted = true;
+    // Invalidate live readiness for the dialog bound to this specific control
+    // token, even if a sibling control for the same action remains mounted.
     publishChannelSnapshot(channel, UNMOUNTED_READINESS_CHECKS);
+    if (channel.listeners.size === 0) readinessChannelsRef.current.delete(token);
   }, []);
 
   const openDialog = useCallback((request: AdminActionDialogRequest) => {

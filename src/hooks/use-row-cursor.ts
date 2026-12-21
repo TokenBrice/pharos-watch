@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface UseRowCursorOptions<T> {
   rows: readonly T[];
@@ -45,6 +45,8 @@ export function useRowCursor<T>(opts: UseRowCursorOptions<T>): UseRowCursorResul
 
   const [cursorIndex, setCursorIndexState] = useState(0);
   const [cursorActive, setCursorActive] = useState(false);
+  const [keyboardMoveSeq, setKeyboardMoveSeq] = useState(0);
+  const pendingKeyboardScrollRef = useRef(false);
 
   const rowsLength = rows.length;
   const cursorIndexBounded = rowsLength === 0 ? 0 : Math.min(cursorIndex, rowsLength - 1);
@@ -71,6 +73,13 @@ export function useRowCursor<T>(opts: UseRowCursorOptions<T>): UseRowCursorResul
   );
 
   useEffect(() => {
+    if (!enabled || !cursorActive || !pendingKeyboardScrollRef.current) return;
+    pendingKeyboardScrollRef.current = false;
+    const root = scopeRef?.current ?? document;
+    root.querySelector<HTMLElement>('[data-cursor="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [cursorActive, cursorIndexBounded, enabled, keyboardMoveSeq, scopeRef]);
+
+  useEffect(() => {
     if (!enabled) return;
     if (rowsLength === 0) return;
 
@@ -89,14 +98,18 @@ export function useRowCursor<T>(opts: UseRowCursorOptions<T>): UseRowCursorResul
 
       if (key === "j" || key === "ArrowDown") {
         event.preventDefault();
+        pendingKeyboardScrollRef.current = true;
         setCursorActive(true);
         setCursorIndexState((current) => Math.min(rowsLength - 1, current + 1));
+        setKeyboardMoveSeq((seq) => seq + 1);
         return;
       }
       if (key === "k" || key === "ArrowUp") {
         event.preventDefault();
+        pendingKeyboardScrollRef.current = true;
         setCursorActive(true);
         setCursorIndexState((current) => Math.max(0, Math.min(current, rowsLength - 1) - 1));
+        setKeyboardMoveSeq((seq) => seq + 1);
         return;
       }
       if (key === "o" || key === "Enter") {
