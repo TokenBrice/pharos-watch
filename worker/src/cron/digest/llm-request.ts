@@ -32,7 +32,7 @@ import {
   type AnthropicRefusalCategory,
   type AnthropicStreamResult,
 } from "./anthropic-stream";
-import { parseJsonObject as decodeMetaObject, tryParseJson } from "../../lib/json-parse";
+import { parseJsonObject as decodeMetaObject } from "../../lib/json-parse";
 import type { DigestLlmProfile } from "@shared/types/digest";
 import {
   buildDigestLlmTelemetry,
@@ -232,13 +232,7 @@ function attachDigestLlmMeta(
   editorialStyleGate: DigestEditorialStyleGateTelemetry,
   copy: Pick<RequestDigestCopyResult, "llmProfile" | "copyServedModel" | "heavy">,
 ): string {
-  let parsed: Record<string, unknown> = {};
-  if (digestMeta) {
-    const decoded = tryParseJson(digestMeta, { onFailure: () => undefined });
-    if (decoded && typeof decoded === "object" && !Array.isArray(decoded)) {
-      parsed = decoded as Record<string, unknown>;
-    }
-  }
+  const parsed: Record<string, unknown> = { ...(decodeMetaObject(digestMeta) ?? {}) };
   parsed.llm = buildDigestLlmTelemetry(config, attempts, copy);
   if (copy.heavy) parsed.heavy = copy.heavy;
   parsed.editorialStyleGate = editorialStyleGate;
@@ -406,9 +400,8 @@ async function requestDigestCopyWithinDeadline(
   > => {
     const signal = requestOptions.signal ?? editionSignal;
     const recordCircuit = requestOptions.recordCircuit ?? true;
-    let lastErrorText = "no response after retries";
 
-    for (let httpAttempt = 1; httpAttempt <= DIGEST_FETCH_MAX_RETRIES + 1; httpAttempt++) {
+    for (let httpAttempt = 1; ; httpAttempt++) {
       const attemptStarted = Date.now();
       const response = await fetchWithRetry(
         "https://api.anthropic.com/v1/messages",
@@ -445,7 +438,7 @@ async function requestDigestCopyWithinDeadline(
         // A stalled or errored error body must not escape the attempt/circuit
         // accounting below: cancel it and substitute a bounded diagnostic so
         // the provider error still reports exactly one attempt and one outcome.
-        lastErrorText = response
+        const errorText = response
           ? await readDigestErrorText(response, signal).catch(async (error: unknown) => {
               await cancelUnsuccessfulResponseBodyQuietly(response);
               return `error body read failed (${error instanceof Error ? error.name : "unknown"})`;
@@ -465,13 +458,13 @@ async function requestDigestCopyWithinDeadline(
         }
         if (recordCircuit) await recordOutcomeSafe(options.db, CIRCUIT_SOURCE.ANTHROPIC, false);
         throw new Error(
-          `Claude API error ${response?.status ?? "null"}: ${lastErrorText.slice(0, 500)}`,
+          `Claude API error ${response?.status ?? "null"}: ${errorText.slice(0, 500)}`,
         );
       }
 
       let streamResult: AnthropicStreamResult;
       try {
-        streamResult = await accumulateAnthropicStream(response);
+        streamResult = await accumulateAnthropicStream(response, signal);
       } catch (streamErr) {
         const failure = streamErr instanceof AnthropicStreamFailure ? streamErr : null;
         await recordAttempt(requestKind, httpAttempt, attemptStarted, response, failure?.result);
@@ -484,12 +477,17 @@ async function requestDigestCopyWithinDeadline(
           && httpAttempt <= DIGEST_FETCH_MAX_RETRIES
           && canAffordAnotherRequest()
         ) {
-          lastErrorText = failure.message;
           logWorkerEventArgs("handler", "warn", `[${options.logPrefix}] ${failure.message}; retrying the request`);
           await sleepWithSignal(digestRetryDelayMs(null, httpAttempt), signal);
           continue;
         }
-        if (recordCircuit) await recordOutcomeSafe(options.db, CIRCUIT_SOURCE.ANTHROPIC, false);
+        // Completed model-level truncation or empty-text stops are not
+        // infrastructure failures, so keep the Anthropic circuit breaker neutral
+        // just as policy refusals do.
+        const neutralCircuitStop = failure?.kind === "max-tokens" || failure?.kind === "empty";
+        if (recordCircuit && !neutralCircuitStop) {
+          await recordOutcomeSafe(options.db, CIRCUIT_SOURCE.ANTHROPIC, false);
+        }
         throw streamErr;
       }
       await recordAttempt(requestKind, httpAttempt, attemptStarted, response, streamResult);
@@ -502,8 +500,6 @@ async function requestDigestCopyWithinDeadline(
       if (recordCircuit) await recordOutcomeSafe(options.db, CIRCUIT_SOURCE.ANTHROPIC, true);
       return { kind: "ok", rawText: streamResult.text, servedModel: streamResult.servedModel };
     }
-
-    throw new Error(`Claude API error null: ${lastErrorText.slice(0, 500)}`);
   };
 
   let prompt = options.userPrompt;
@@ -582,9 +578,7 @@ async function requestDigestCopyWithinDeadline(
           title: parsed.digestTitle,
           text: parsed.digestText,
           extended: parsed.digestExtended,
-          meta: parsed.digestMeta
-            ? tryParseJson(parsed.digestMeta, { onFailure: () => undefined })
-            : null,
+          meta: decodeMetaObject(parsed.digestMeta),
         }),
         "",
         "Fix ONLY what the quality checks flag; keep everything else. Return ONLY corrected JSON with the same schema. Do not add markdown fences or commentary.",
@@ -632,6 +626,11 @@ async function requestDigestCopyWithinDeadline(
       parsed = review.revised.parsed;
       qualityIssues = review.revised.issues;
       copyServedModel = review.revised.servedModel;
+      if (styleGateMode === "enforce" && styleWouldBlock) {
+        styleRetryOutcome = (parsed.editorialFindings ?? []).some((finding) => finding.severity === "hard")
+          ? "unresolved"
+          : "resolved";
+      }
     }
     logWorkerEventArgs("handler", "info", `[${options.logPrefix}] Heavy review outcome: ${review.outcome}`);
   }
@@ -684,11 +683,10 @@ async function requestDigestCopyWithinDeadline(
 
   /**
    * Heavy review: an independent evidence audit of the draft, then one
-   * revision when the audit or the validators found something to fix. Every
+   * revision when the audit or hard validators found something to fix. Every
    * failure, refusal, budget skip, or unparseable stage keeps the draft, and a
-   * revision with more hard validator issues than the draft is discarded, so
-   * the deterministic gates stay the final authority and the heavy profile can
-   * never publish worse-gated copy than the standard path would have.
+   * revision that worsens hard-issue or disclaimer counts is discarded so the
+   * deterministic gates stay the final authority.
    */
   async function runHeavyReview(): Promise<{
     outcome: DigestHeavyOutcome;
@@ -755,7 +753,10 @@ async function requestDigestCopyWithinDeadline(
       const revisedIssues = options.validationProfile
         ? validateDigestModelOutput(revisedParsed, options.validationProfile)
         : [];
-      if (countHardIssues(revisedIssues) > countHardIssues(qualityIssues)) {
+      if (
+        countHardIssues(revisedIssues) > countHardIssues(qualityIssues)
+        || countDisclaimerIssues(revisedIssues) > countDisclaimerIssues(qualityIssues)
+      ) {
         return { outcome: "draft-kept-revision-worse", audit: auditSummary };
       }
       return {
@@ -771,4 +772,8 @@ async function requestDigestCopyWithinDeadline(
 
 function countHardIssues(issues: readonly { severity: string }[]): number {
   return issues.filter((issue) => issue.severity === "hard").length;
+}
+
+function countDisclaimerIssues(issues: readonly { code: string }[]): number {
+  return issues.filter((issue) => issue.code === "defensive-disclaimer").length;
 }

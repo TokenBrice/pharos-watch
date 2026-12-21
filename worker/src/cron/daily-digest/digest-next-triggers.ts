@@ -6,6 +6,7 @@ import type {
 } from "@shared/types/digest";
 import { formatCurrency } from "@shared/lib/format";
 import { isMaterialDigestGaugeShare } from "@shared/lib/digest-mint-burn-admission";
+import { PSI_CONDITION_BANDS } from "@shared/lib/psi-policy";
 import { selectMomentumCandidates } from "./editorial-candidates";
 import {
   DEWS_BAND_RANK,
@@ -24,12 +25,31 @@ import { comparableDepegs, currentDepegBps, findTriggerTarget, type DigestEviden
 // straight editions with a byte-identical "pending" outcome.
 const TRIGGER_MAX_EDITIONS = 3;
 
+function findPreviousTrigger(
+  trigger: DigestNextTrigger,
+  previousTriggers: ReadonlyMap<string, DigestNextTrigger>,
+): DigestNextTrigger | undefined {
+  const exact = previousTriggers.get(trigger.id);
+  if (exact) return exact;
+  if (!trigger.stablecoinId || !trigger.symbol) return undefined;
+  const symbolUpper = trigger.symbol.toUpperCase();
+  for (const prior of previousTriggers.values()) {
+    if (prior.metric !== trigger.metric) continue;
+    if (prior.symbol?.toUpperCase() !== symbolUpper) continue;
+    if (prior.stablecoinId != null && prior.stablecoinId !== trigger.stablecoinId) continue;
+    return prior;
+  }
+  return undefined;
+}
+
 /**
  * Apply lifecycle rules against the previous edition's triggers:
- * - Sticky condition: an already-armed trigger keeps its complete original
- *   condition, so daily metric drift or a direction reversal cannot move the
- *   goalpost or turn a pending condition into an unrelated hit.
- * - Re-arm on a hit or a confirmed replacement of the armed depeg incident.
+ * - Sticky condition: an already-armed pending/unavailable trigger keeps its
+ *   complete original condition, so daily metric drift or a direction reversal
+ *   cannot move the goalpost or turn a pending condition into an unrelated hit.
+ * - Re-arm on a resolved outcome ("hit" OR "missed", preventing triple-counted
+ *   misses on daily-evaluated metrics) or a confirmed replacement of the armed
+ *   depeg incident.
  * - TTL: a trigger pending for TRIGGER_MAX_EDITIONS editions expires (dropped
  *   here; buildForwardLookOutcomes records the "expired" outcome).
  */
@@ -40,7 +60,7 @@ function applyTriggerLifecycle(
   previousData: DigestInputData | null,
   evidence?: DigestEvidence,
 ): DigestNextTrigger | null {
-  const previous = previousTriggers.get(trigger.id);
+  const previous = findPreviousTrigger(trigger, previousTriggers);
   if (!previous || (previous.supplyValuationPriceUsd == null) !== (trigger.supplyValuationPriceUsd == null)) return trigger;
   if (trigger.metric === "depeg-bps" && previousData) {
     // The public trigger ID follows the coin, but the threshold and TTL
@@ -50,8 +70,11 @@ function applyTriggerLifecycle(
     if (prior?.stablecoinId && prior.stablecoinId === current?.stablecoinId &&
         current.startedAt != null && prior.startedAt !== current.startedAt) return trigger;
   }
-  if (previous.thresholdValue != null && triggerHit(previous, data, previousData, evidence).status === "hit") {
-    return trigger;
+  if (previous.thresholdValue != null) {
+    const priorStatus = triggerHit(previous, data, previousData, evidence).status;
+    if (priorStatus === "hit" || priorStatus === "missed") {
+      return trigger;
+    }
   }
   const repeatedCount = (previous.repeatedCount ?? 0) + 1;
   if (repeatedCount >= TRIGGER_MAX_EDITIONS) return null;
@@ -62,27 +85,29 @@ function applyTriggerLifecycle(
 
 type TriggerWithoutDetail = Omit<DigestNextTrigger, "detail">;
 
-/** Reader-facing condition sentence, rendered from the trigger's own threshold. */
+/** Reader-facing condition sentence stating market/holder consequences. */
 function triggerDetail(trigger: TriggerWithoutDetail): string {
   const symbol = trigger.symbol ?? "";
   const threshold = trigger.thresholdValue ?? 0;
   switch (trigger.metric) {
     case "yield-apy":
-      return `If ${symbol}'s best APY falls back to ${threshold}%, the anomaly is cooling.`;
+      return `If ${symbol}'s best APY falls to ${threshold}% or below, the excess-yield premium is compressing toward its 7-day baseline.`;
     case "liquidity-score":
-      return `If ${symbol}'s DEX liquidity score ${trigger.comparator === "lte" ? "falls to" : "climbs to"} ${threshold}, the move has follow-through.`;
+      return `If ${symbol}'s DEX liquidity score ${trigger.comparator === "lte" ? "falls to" : "climbs to"} ${threshold}, secondary-market exit depth is ${trigger.comparator === "lte" ? "eroding further for holders" : "recovering across active pools"}.`;
     case "depeg-bps":
-      return `If ${symbol} reaches ${trigger.thresholdLabel}, the next digest should treat it as a stronger peg-stress signal.`;
+      return `If ${symbol} reaches ${trigger.thresholdLabel}, secondary-market exit discounts deepen further for holders.`;
     case "supply-1d-usd":
-      return `If ${symbol} moves at least ${formatCurrency(threshold, 0)} in one day, the supply story graduates from drift to rotation.`;
+      return `If ${symbol} moves at least ${formatCurrency(threshold, 0)} in one day, circulating float is shifting at rotation scale rather than routine drift.`;
     case "supply-7d-usd":
-      return `If ${symbol}'s 7d supply move clears ${formatCurrency(threshold, 0)}, the market-structure story has follow-through.`;
+      return `If ${symbol}'s 7-day supply move clears ${formatCurrency(threshold, 0)}, weekly market-share reallocation across issuers is accelerating.`;
     case "bank-run-gauge":
-      return `If the Bank Run Gauge falls to ${trigger.thresholdLabel}, flow stress becomes the next lead candidate.`;
+      return trigger.comparator === "gte"
+        ? `If the Bank Run Gauge reaches ${trigger.thresholdLabel}, net issuance across scored issuers confirms broad inflow momentum.`
+        : `If the Bank Run Gauge falls to ${trigger.thresholdLabel}, redemption pressure across the scored cohort crosses into deeper stress territory.`;
     case "dews-band":
-      return `If ${symbol} remains ${trigger.thresholdLabel}, the risk signal survives the first-day band-change noise test.`;
+      return `If ${symbol} escalates to ${trigger.thresholdLabel}, early-warning liquidity and peg stress have entered a higher risk tier.`;
     case "psi-score":
-      return `If PSI falls to ${trigger.thresholdLabel}, tomorrow's story should shift from PSI band context to active deterioration.`;
+      return `If PSI reaches ${trigger.thresholdLabel}, systemic peg stability steps down a published condition band.`;
   }
 }
 
@@ -146,6 +171,7 @@ export function buildForwardLookOutcomes(
       id: `outcome:${trigger.id}`,
       triggerId: trigger.id,
       label: trigger.label,
+      metric: trigger.metric,
       status: expired ? ("expired" as const) : result.status,
       detail: expired
         ? `${result.detail} Trigger expired after ${TRIGGER_MAX_EDITIONS} editions without firing.`
@@ -155,53 +181,71 @@ export function buildForwardLookOutcomes(
   });
 }
 
+function matchByIdOrSymbol<T extends { stablecoinId?: string; symbol: string }>(
+  rows: readonly T[] | undefined,
+  candidate: DigestEditorialCandidate,
+  symbol: string | undefined,
+): T | undefined {
+  if (!rows || rows.length === 0) return undefined;
+  const candidateCoinId = candidate.stablecoinId ?? candidate.id.split(":")[1];
+  if (candidateCoinId) {
+    const byId = rows.find((entry) => entry.stablecoinId != null && entry.stablecoinId === candidateCoinId);
+    if (byId) return byId;
+  }
+  if (!symbol) return undefined;
+  const matches = rows.filter((entry) => entry.symbol.toUpperCase() === symbol);
+  return matches.length === 1 ? matches[0] : matches[0];
+}
+
 function triggerForCandidate(
   candidate: DigestEditorialCandidate,
   data: DigestInputData,
 ): DigestNextTrigger | null {
   const symbol = candidate.symbols[0]?.toUpperCase();
   if (candidate.kind === "depeg" && symbol) {
-    // Candidate ids embed the stablecoinId ("depeg:<id>:active"); prefer it so
-    // same-symbol coins (the two USDAs) cannot cross-match.
-    const candidateCoinId = candidate.id.split(":")[1];
-    const depeg =
-      data.topDepegs.find((entry) => entry.stablecoinId != null && entry.stablecoinId === candidateCoinId) ??
-      data.topDepegs.find((entry) => entry.symbol.toUpperCase() === symbol);
+    const depeg = matchByIdOrSymbol(data.topDepegs, candidate, symbol);
     return depeg ? depegTrigger(depeg, data.dataQuality?.generatedAt, candidate.id) : null;
   }
   if (candidate.kind === "supply" && symbol) {
-    const velocity = (data.supplyVelocity ?? []).find((entry) => entry.coin.toUpperCase() === symbol);
+    const candidateCoinId = candidate.stablecoinId ?? candidate.id.split(":")[1];
+    const velocity =
+      (candidateCoinId
+        ? (data.supplyVelocity ?? []).find((entry) => entry.stablecoinId != null && entry.stablecoinId === candidateCoinId)
+        : undefined)
+      ?? (data.supplyVelocity ?? []).find((entry) => entry.coin.toUpperCase() === symbol);
     return velocity ? supplyVelocityTrigger(velocity, candidate.id) : null;
   }
   if (candidate.kind === "market" && data.biggestSupplyChange) {
     return weeklySupplyTrigger(data.biggestSupplyChange, candidate.id);
   }
   if (candidate.kind === "mint-burn" && data.mintBurnFlows) {
-    if (candidate.id !== "mint-burn:flight-to-quality") {
-      const pressure = data.mintBurnFlows.topPressure.find((entry) => entry.symbol.toUpperCase() === symbol);
+    if (candidate.id !== "mint-burn:flight-to-quality" && candidate.id !== "mint-burn:gauge-shift") {
+      const pressure = matchByIdOrSymbol(data.mintBurnFlows.topPressure, candidate, symbol);
       if (!isMaterialDigestGaugeShare(pressure?.gaugeWeightShare)) return null;
     }
     return gaugeTrigger(data.mintBurnFlows.gaugeScore, candidate.id);
   }
   if (candidate.kind === "dews" && symbol) {
-    const changed = data.dewsStress?.bandChanges.find((entry) => entry.symbol.toUpperCase() === symbol);
-    const elevated = data.dewsStress?.elevatedCoins.find((entry) => entry.symbol.toUpperCase() === symbol);
-    return changed || elevated
-      ? dewsTrigger(symbol, changed?.to ?? elevated?.band ?? "ALERT", candidate.id)
-      : null;
+    const changed = matchByIdOrSymbol(data.dewsStress?.bandChanges, candidate, symbol);
+    const elevated = matchByIdOrSymbol(data.dewsStress?.elevatedCoins, candidate, symbol);
+    const matched = changed ?? elevated;
+    if (!matched) return null;
+    return dewsTrigger(
+      symbol,
+      changed?.to ?? elevated?.band ?? "WATCH",
+      candidate.id,
+      matched.stablecoinId ?? candidate.stablecoinId,
+    );
   }
   if (candidate.kind === "psi" && data.stabilityIndex) {
     return psiTrigger(data.stabilityIndex.score, candidate.id);
   }
-  // Yield/liquidity candidates dominated the usable set during the July 2026
-  // chronic era but had no evaluator, so triggers degenerated to the same
-  // depeg+PSI pair for three straight weeks.
   if (candidate.kind === "yield" && symbol) {
-    const anomaly = (data.yieldAnomalies ?? []).find((entry) => entry.symbol.toUpperCase() === symbol);
+    const anomaly = matchByIdOrSymbol(data.yieldAnomalies, candidate, symbol);
     return anomaly ? yieldTrigger(anomaly, candidate.id) : null;
   }
   if (candidate.kind === "liquidity" && symbol) {
-    const shift = (data.liquidityShifts ?? []).find((entry) => entry.symbol.toUpperCase() === symbol);
+    const shift = matchByIdOrSymbol(data.liquidityShifts, candidate, symbol);
     return shift ? liquidityTrigger(shift, candidate.id) : null;
   }
   return null;
@@ -210,11 +254,14 @@ function triggerForCandidate(
 function yieldTrigger(
   anomaly: NonNullable<DigestInputData["yieldAnomalies"]>[number],
   candidateId?: string,
-): DigestNextTrigger {
+): DigestNextTrigger | null {
   const symbol = anomaly.symbol.toUpperCase();
   const threshold = Math.round(anomaly.apy7d * 1.2 * 10) / 10;
+  // Never arm a pre-satisfied cooling trigger when APY is already at or below 1.2x its 7d average.
+  if (!(anomaly.apy7d > 0) || !(anomaly.currentApy > threshold)) return null;
   return withDetail({
-    id: `trigger:yield:${symbol.toLowerCase()}`,
+    id: `trigger:yield:${(anomaly.stablecoinId ?? symbol).toLowerCase()}`,
+    ...(anomaly.stablecoinId != null ? { stablecoinId: anomaly.stablecoinId } : {}),
     label: `${symbol} yield anomaly cooling`,
     metric: "yield-apy",
     comparator: "lte",
@@ -222,19 +269,22 @@ function yieldTrigger(
     thresholdLabel: `${threshold}% APY`,
     symbol,
     candidateId,
-    rationale: "An APY back near its 7d average means the spike anomaly resolved rather than persisting.",
+    rationale: "A return toward the 7-day APY baseline indicates rate or incentive dislocation is normalizing.",
   });
 }
 
 function liquidityTrigger(
   shift: NonNullable<DigestInputData["liquidityShifts"]>[number],
   candidateId?: string,
-): DigestNextTrigger {
+): DigestNextTrigger | null {
   const symbol = shift.symbol.toUpperCase();
   const worsening = shift.scoreDelta < 0;
-  const threshold = Math.round(worsening ? shift.currentScore - 8 : shift.currentScore + 8);
+  const rawThreshold = Math.round(worsening ? shift.currentScore - 8 : shift.currentScore + 8);
+  const threshold = Math.max(0, Math.min(100, rawThreshold));
+  if (worsening ? threshold >= shift.currentScore : threshold <= shift.currentScore) return null;
   return withDetail({
-    id: `trigger:liquidity:${symbol.toLowerCase()}`,
+    id: `trigger:liquidity:${(shift.stablecoinId ?? symbol).toLowerCase()}`,
+    ...(shift.stablecoinId != null ? { stablecoinId: shift.stablecoinId } : {}),
     label: worsening ? `${symbol} liquidity decay continuing` : `${symbol} liquidity recovery continuing`,
     metric: "liquidity-score",
     comparator: worsening ? "lte" : "gte",
@@ -243,8 +293,8 @@ function liquidityTrigger(
     symbol,
     candidateId,
     rationale: worsening
-      ? "A second 8-point drop confirms structural depth loss rather than a one-day rebalance."
-      : "A second 8-point gain confirms depth genuinely returning.",
+      ? "A further 8-point drop confirms sustained secondary-market exit-depth erosion rather than a one-day rebalance."
+      : "A further 8-point gain confirms secondary-market exit depth is genuinely rebuilding.",
   });
 }
 
@@ -267,7 +317,7 @@ function depegTrigger(
     thresholdLabel: `${threshold} bps off peg`,
     symbol,
     candidateId,
-    rationale: "A wider deviation raises market-impact severity and lead priority.",
+    rationale: "A wider peg discount increases mark-to-market losses for holders exiting in secondary markets.",
   });
 }
 
@@ -278,7 +328,7 @@ function supplyVelocityTrigger(
   const threshold = roundToStep(Math.max(Math.abs(velocity.change1d) * 1.25, 10_000_000), 5_000_000, "up");
   const symbol = velocity.coin.toUpperCase();
   return withDetail({
-    id: `trigger:supply-1d:${symbol.toLowerCase()}`,
+    id: `trigger:supply-1d:${(velocity.stablecoinId ?? symbol).toLowerCase()}`,
     ...(velocity.stablecoinId != null ? { stablecoinId: velocity.stablecoinId } : {}),
     label: `${symbol} 1d supply velocity`,
     metric: "supply-1d-usd",
@@ -288,7 +338,7 @@ function supplyVelocityTrigger(
     thresholdLabel: `${formatCurrency(threshold, 0)} 1d move`,
     symbol,
     candidateId,
-    rationale: "A larger one-day supply move confirms whether the velocity signal is still building.",
+    rationale: "A larger single-day supply swing indicates sustained issuance or contraction rather than routine float noise.",
   });
 }
 
@@ -299,7 +349,7 @@ function weeklySupplyTrigger(
   const threshold = roundToStep(Math.max(Math.abs(mover.changeUsd) * 1.1, 25_000_000), 10_000_000, "up");
   const symbol = mover.symbol.toUpperCase();
   return withDetail({
-    id: `trigger:supply-7d:${symbol.toLowerCase()}`,
+    id: `trigger:supply-7d:${(mover.id ?? symbol).toLowerCase()}`,
     stablecoinId: mover.id,
     label: `${symbol} weekly supply move`,
     metric: "supply-7d-usd",
@@ -309,51 +359,130 @@ function weeklySupplyTrigger(
     thresholdLabel: `${formatCurrency(threshold, 0)} 7d move`,
     symbol,
     candidateId,
-    rationale: "The largest weekly mover stays editorially useful only if the move keeps scaling.",
+    rationale: "Continued weekly expansion or contraction confirms durable float reallocation across issuers.",
   });
 }
 
-function gaugeTrigger(score: number, candidateId?: string): DigestNextTrigger {
-  const threshold = score < 0 ? roundToStep(score - 5, 5, "down") : -10;
+function gaugeTrigger(score: number, candidateId?: string): DigestNextTrigger | null {
+  if (!Number.isFinite(score)) return null;
+  let comparator: "lte" | "gte" = "lte";
+  let threshold: number;
+  let thresholdLabel: string;
+  let label = "Bank Run Gauge pressure";
+  let rationale = "Crossing the published gauge band boundary marks a shift toward broader redemption pressure across scored issuers.";
+
+  if (score >= 70) {
+    comparator = "lte";
+    threshold = 40;
+    thresholdLabel = "40 or lower (exits CONFIDENT)";
+    label = "Bank Run Gauge cooling";
+    rationale = "Falling back below the CONFIDENT boundary would mark peak mint momentum easing across scored issuers.";
+  } else if (score >= 40) {
+    comparator = "gte";
+    threshold = 70;
+    thresholdLabel = "+70 or higher (SURGE)";
+    label = "Bank Run Gauge inflow surge";
+    rationale = "Crossing into SURGE confirms broad issuance acceleration across the scored cohort.";
+  } else if (score >= 20) {
+    comparator = "gte";
+    threshold = 40;
+    thresholdLabel = "+40 or higher (CONFIDENT)";
+    label = "Bank Run Gauge inflow momentum";
+    rationale = "Crossing into CONFIDENT confirms sustained net mint demand across scored issuers.";
+  } else if (score >= 5) {
+    comparator = "gte";
+    threshold = 20;
+    thresholdLabel = "+20 or higher (HEALTHY)";
+    label = "Bank Run Gauge inflow momentum";
+    rationale = "Reaching +20 inside HEALTHY confirms broad mint inflows across the scored cohort.";
+  } else if (score > -20) {
+    comparator = "lte";
+    threshold = -20;
+    thresholdLabel = "-20 or lower (CAUTIOUS/STRESS)";
+  } else if (score > -40) {
+    comparator = "lte";
+    threshold = -40;
+    thresholdLabel = "-40 or lower (STRESS)";
+  } else if (score > -70) {
+    comparator = "lte";
+    threshold = -70;
+    thresholdLabel = "-70 or lower (CRISIS)";
+  } else {
+    if (score <= -100) return null;
+    threshold = Math.max(-100, roundToStep(score - 10, 5, "down"));
+    thresholdLabel = `${formatScore(threshold)} or lower`;
+  }
+
   return withDetail({
     id: "trigger:gauge",
-    label: "Bank Run Gauge pressure",
+    label,
     metric: "bank-run-gauge",
-    comparator: "lte",
+    comparator,
     thresholdValue: threshold,
-    thresholdLabel: `${formatScore(threshold)} or lower`,
+    thresholdLabel,
     candidateId,
-    rationale: "A lower gauge reading would confirm holder pressure instead of one-day noise.",
+    rationale,
   });
 }
 
-function dewsTrigger(symbol: string, band: string, candidateId?: string): DigestNextTrigger {
-  const rank = Math.max(DEWS_BAND_RANK[band] ?? 2, DEWS_BAND_RANK.ALERT);
-  const label = Object.entries(DEWS_BAND_RANK).find(([, value]) => value === rank)?.[0] ?? "ALERT";
+function dewsTrigger(
+  symbol: string,
+  band: string,
+  candidateId?: string,
+  stablecoinId?: string,
+): DigestNextTrigger | null {
+  const currentRank = DEWS_BAND_RANK[band];
+  if (currentRank == null || currentRank >= DEWS_BAND_RANK.DANGER) return null;
+  // Always target the next worse published threat band so an already-ALERT coin
+  // never arms a tautological stasis hit.
+  const nextRank = currentRank + 1;
+  const nextBand = Object.entries(DEWS_BAND_RANK).find(([, value]) => value === nextRank)?.[0] ?? "ALERT";
+  const thresholdLabel = nextRank === DEWS_BAND_RANK.DANGER ? "DANGER" : `${nextBand} or worse`;
   return withDetail({
-    id: `trigger:dews:${symbol.toLowerCase()}`,
-    label: `${symbol} DEWS severity`,
+    id: `trigger:dews:${(stablecoinId ?? symbol).toLowerCase()}`,
+    ...(stablecoinId != null ? { stablecoinId } : {}),
+    label: `${symbol} DEWS escalation`,
     metric: "dews-band",
     comparator: "band-gte",
-    thresholdValue: rank,
-    thresholdLabel: `${label} or worse`,
+    thresholdValue: nextRank,
+    thresholdLabel,
     symbol,
     candidateId,
-    rationale: "A sustained or worsening DEWS band is stronger than a single transition.",
+    rationale: "Escalating into a higher DEWS threat band signals worsening liquidity, pool-balance, or peg stress.",
   });
 }
 
-function psiTrigger(score: number, candidateId?: string): DigestNextTrigger {
-  const threshold = Math.max(0, Math.floor(score - 2));
+function psiTrigger(score: number, candidateId?: string): DigestNextTrigger | null {
+  if (!Number.isFinite(score)) return null;
+  // Anchor to the next lower published PSI condition-band boundary (e.g. < 90
+  // exits BEDROCK, < 75 enters TREMOR) rather than arbitrary fixed offsets.
+  const currentBandIndex = PSI_CONDITION_BANDS.findIndex((entry) => score >= entry.min);
+  const resolvedIndex = currentBandIndex === -1 ? PSI_CONDITION_BANDS.length - 1 : currentBandIndex;
+  const currentBand = PSI_CONDITION_BANDS[resolvedIndex];
+  const nextWorseBand = PSI_CONDITION_BANDS[resolvedIndex + 1];
+
+  let threshold: number;
+  let thresholdLabel: string;
+  if (currentBand && nextWorseBand && currentBand.min > 0) {
+    threshold = Number((currentBand.min - 0.1).toFixed(1));
+    thresholdLabel = currentBand.band === "BEDROCK"
+      ? `below ${currentBand.min} (exits BEDROCK)`
+      : `below ${currentBand.min} (enters ${nextWorseBand.band})`;
+  } else {
+    threshold = Math.max(0, Math.floor(score - 5));
+    if (threshold >= score) return null;
+    thresholdLabel = `${threshold} or lower`;
+  }
+
   return withDetail({
     id: "trigger:psi-score",
-    label: "PSI deterioration",
+    label: "PSI band boundary",
     metric: "psi-score",
     comparator: "lte",
     thresholdValue: threshold,
-    thresholdLabel: `${threshold} or lower`,
+    thresholdLabel,
     candidateId,
-    rationale: "A two-point PSI drop is large enough to change how the PSI band frames the day.",
+    rationale: "Crossing a published PSI condition-band boundary reflects broader market-wide peg stress.",
   });
 }
 
@@ -478,8 +607,9 @@ function supply7dOutcome(trigger: DigestNextTrigger, data: DigestInputData, thre
 function gaugeOutcome(trigger: DigestNextTrigger, data: DigestInputData, threshold: number) {
   const score = data.mintBurnFlows?.gaugeScore;
   if (score == null) return { status: "unavailable" as const, detail: "Bank Run Gauge is unavailable in the current input." };
+  const hit = trigger.comparator === "gte" ? score >= threshold : score <= threshold;
   return {
-    status: score <= threshold ? "hit" as const : "missed" as const,
+    status: hit ? "hit" as const : "missed" as const,
     detail: `Bank Run Gauge is ${formatScore(score)} versus ${trigger.thresholdLabel}.`,
   };
 }

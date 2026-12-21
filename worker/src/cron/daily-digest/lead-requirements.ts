@@ -32,6 +32,8 @@ export function validateDigestLeadRequirements(params: {
   const issues: Array<{ code: string; severity: "hard" | "soft"; message: string }> = [];
   const leadSignalId = getMetaString(params.parsedMeta, "leadSignalId");
   const outputForMentionChecks = `${params.digestTitle}\n${params.digestText}\n${params.digestExtended}`;
+  const firstParagraph = params.digestExtended.trim().split(/\r?\n\s*\r?\n/)[0] ?? "";
+  const openingLeadSurface = `${params.digestTitle}\n${firstParagraph}`;
 
   for (const requirement of params.leadRequirements ?? []) {
     const candidateIds = normalizeCandidateIds(requirement.candidateIds);
@@ -44,12 +46,24 @@ export function validateDigestLeadRequirements(params: {
         message: `Lead signal '${leadSignalId ?? "missing"}' did not match required candidate ${candidateIds.join(", ")}: ${requirement.reason}.`,
       });
     }
-    if (requirement.mentionTokens && requirement.mentionTokens.length > 0 && !mentionsAnyToken(outputForMentionChecks, requirement.mentionTokens)) {
-      issues.push({
-        code: "required-lead-missing",
-        severity: requirement.severity,
-        message: `Digest omitted required lead token(s) ${requirement.mentionTokens.join(", ")}: ${requirement.reason}.`,
-      });
+    if (requirement.mentionTokens && requirement.mentionTokens.length > 0) {
+      if (!mentionsAnyToken(outputForMentionChecks, requirement.mentionTokens)) {
+        issues.push({
+          code: "required-lead-missing",
+          severity: requirement.severity,
+          message: `Digest omitted required lead token(s) ${requirement.mentionTokens.join(", ")}: ${requirement.reason}.`,
+        });
+      } else if (
+        requirement.severity === "hard"
+        && candidateIds.length > 0
+        && !mentionsAnyToken(openingLeadSurface, requirement.mentionTokens)
+      ) {
+        issues.push({
+          code: "required-lead-buried",
+          severity: "hard",
+          message: `Required hard lead token(s) ${requirement.mentionTokens.join(", ")} must appear in the title or opening paragraph, not only later in the copy: ${requirement.reason}.`,
+        });
+      }
     }
   }
 

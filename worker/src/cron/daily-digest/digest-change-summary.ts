@@ -28,7 +28,7 @@ export function buildChangeSummary(
     newSignals: current
       .filter((candidate) => !previousIds.has(candidate.id))
       .slice(0, CHANGE_LIMIT)
-      .map((candidate) => candidateChange(candidate, "New to the top digest candidate set.")),
+      .map((candidate) => candidateChange(candidate)),
     worsenedSignals: buildWorsenedImprovedSignals(data, previousData, "worsened", evidence),
     improvedSignals: buildWorsenedImprovedSignals(data, previousData, "improved", evidence),
     resolvedSignals: previous
@@ -38,7 +38,7 @@ export function buildChangeSummary(
     repeatedSignals: current
       .filter((candidate) => previousIds.has(candidate.id))
       .slice(0, CHANGE_LIMIT)
-      .map((candidate) => candidateChange(candidate, "Still present in the top digest candidate set.")),
+      .map((candidate) => candidateChange(candidate)),
   };
 }
 
