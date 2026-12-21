@@ -194,6 +194,7 @@ describe("Kava USDX pricefeed", () => {
     ["wrong raw market identity", () => ({
       raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], market_id: "usdt:usd" }] },
     })],
+    ["year-only expiry", () => ({ raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], expiry: "2027" }] } })],
     ["unauthorized oracle", () => ({
       raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], oracle_address: "kava1unauthorized" }] },
     })],
@@ -228,6 +229,7 @@ describe("Kava USDX pricefeed", () => {
       { result: { header: { ...fixture.block.block.header, time: "2026-07-16T06:10:00Z" } } },
       { result: { header: { ...fixture.block.block.header, chain_id: "not-kava" } } },
       { result: { header: { ...fixture.block.block.header, time: "2026-07-16T07:22:00Z" } } },
+      { result: { header: { ...fixture.block.block.header, height: "1e6" } } },
       { result: { header: { ...fixture.block.block.header, height: "height-unknown" } } },
       { result: { header: { chain_id: "kava_2222-10" } } },
     ]) {

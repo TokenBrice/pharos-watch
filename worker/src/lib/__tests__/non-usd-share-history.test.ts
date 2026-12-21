@@ -286,6 +286,18 @@ describe("non-USD share producer aggregation", () => {
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(NON_USD_SHARE_HISTORY_KEY)).toBeUndefined();
   });
 
+  it("restarts a markerless aggregation at the first completed day", async () => {
+    const { db, sqlite, now, date } = seedDailyHistory();
+    const yesterday = date - 86400;
+    sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('usdt-tether', ?, 50)").run(yesterday);
+    const batch = db.batch.bind(db);
+    vi.spyOn(db, "batch").mockImplementationOnce((statements) => {
+      sqlite.prepare("INSERT INTO cache VALUES ('snapshot-supply:last-write', ?, ?)").run(JSON.stringify({ snapshotDate: yesterday }), now);
+      return batch(statements);
+    });
+    expect(await computeNonUsdShareHistory(db, now)).toMatchObject({ updatedAt: now, points: [{ date: yesterday, total: 50 }] });
+  });
+
   it("does not turn a missing source marker into an empty publication", async () => {
     const { db } = fixtures.open();
     await expect(publishNonUsdShareHistory(db, Math.floor(Date.now() / 1000)))

@@ -3,6 +3,7 @@ import {
   buildHistoricalReferenceLookup,
   COMMODITY_MEDIAN_FETCH_CONCURRENCY,
   findHistoricalFxValuationRate,
+  fetchHistoricalFxRates,
   fetchHistoricalSecondaryFxRates,
   SECONDARY_FX_FETCH_CONCURRENCY,
 } from "../../../src/lib/backfill-fx";
@@ -54,6 +55,14 @@ async function drainRetryBackoff<T>(promise: Promise<T>): Promise<T> {
 }
 
 describe("historical FX configuration", () => {
+  it("drops impossible Frankfurter fixing dates and retains valid siblings", async () => {
+    const start = "2026-02-28", end = "2026-03-03";
+    mockFetch([{ match: "api.frankfurter.dev", body: {
+      base: "USD", start_date: start, end_date: end, rates: { [start]: { EUR: 1 }, "2026-02-30": { EUR: 0.5 } },
+    } }]);
+    expect(await fetchHistoricalFxRates(["EUR"], start, end)).toEqual({ EUR: [{ timestamp: Date.parse(start) / 1000, rate: 1 }] });
+  });
+
   it("skips a coin without historical supply and performs no writes", async () => {
     const meta = ACTIVE_STABLECOINS.find((coin) => coin.id === "brz-transfero");
     expect(meta).toBeDefined();

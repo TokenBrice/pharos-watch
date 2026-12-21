@@ -316,6 +316,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     });
 
     it.each([
+      ["dated after the second chance", { accepted_at: secondChanceMs / 1000 + 1 }],
       ["missed or failed", { accepted_at: sec("2026-10-23T14:19:00Z") }],
       ["held with no acceptance yet", { accepted_at: null }],
       ["never recorded", null],

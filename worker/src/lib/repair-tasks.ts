@@ -1,7 +1,6 @@
 import type { RepairDebtSummary } from "@shared/types/status";
 import { DDR_INELIGIBLE_AUDIT_VERDICTS } from "@shared/types/depeg-audit";
 import { auditVerdictNotInSql } from "./depeg-audit";
-import { unixNowSec as nowSec } from "@shared/lib/time-constants";
 import { DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC } from "@shared/lib/methodology-versions/depeg-resolver";
 import { createCronResult, type StructuredCronResult } from "./cron-result";
 import {
@@ -35,18 +34,6 @@ const DDR_REPAIR_RUNNER_CREATED_BY = "ddr-worker:repair-task-runner-v1";
 const DDR_REPAIR_RUNNER_LINK_REASON = "Repair-task runner adopted a T1.2-safe live DDR tail";
 const DDR_REPAIR_RUNNER_CURRENT_REASON =
   "Repair-task runner advanced a T1.2-safe canonical current source";
-
-/**
- * DDR is the only repair-task kind this lane has ever produced. `kind` stays a
- * table column for task identity and fencing, but every writer below stamps
- * `DDR_REPAIR_TASK_KIND`.
- */
-interface RepairTaskInput {
-  subjectId: string;
-  priority?: number;
-  nextAttemptAt?: number | null;
-  payload?: Record<string, unknown> | null;
-}
 
 export interface DdrRepairDebtTaskInput {
   eventId: number;
@@ -150,19 +137,8 @@ function buildDdrRepairTaskId(subjectId: string): string {
   return `repair:${DDR_REPAIR_TASK_KIND}:${subjectId}`;
 }
 
-function normalizePriority(priority: number | null | undefined): number {
-  return Number.isFinite(priority) ? Math.max(0, Math.floor(Number(priority))) : 100;
-}
-
-function serializePayload(payload: Record<string, unknown> | null | undefined): string | null {
-  return payload ? JSON.stringify(payload) : null;
-}
-
-async function upsertRepairTask(
-  db: D1Database,
-  input: RepairTaskInput & { nowSec: number },
-): Promise<void> {
-  const taskId = buildDdrRepairTaskId(input.subjectId);
+async function upsertRepairTask(db: D1Database, event: DdrRepairDebtTaskInput, timestamp: number): Promise<void> {
+  const subjectId = String(event.eventId);
   await runWithOverloadRetry(() =>
     db
       .prepare(
@@ -197,14 +173,14 @@ async function upsertRepairTask(
           updated_at = excluded.updated_at`,
       )
       .bind(
-        taskId,
+        buildDdrRepairTaskId(subjectId),
         DDR_REPAIR_TASK_KIND,
-        input.subjectId,
-        normalizePriority(input.priority),
-        input.nextAttemptAt ?? null,
-        serializePayload(input.payload),
-        input.nowSec,
-        input.nowSec,
+        subjectId,
+        50,
+        null,
+        JSON.stringify({ eventId: event.eventId, reason: event.reason }),
+        timestamp,
+        timestamp,
       )
       .run(),
     3,
@@ -219,25 +195,6 @@ async function closeRepairTasksNotInSubjects(
   },
 ): Promise<number> {
   const activeSubjectIds = [...new Set(input.activeSubjectIds)];
-  if (activeSubjectIds.length === 0) {
-    const result = await runWithOverloadRetry(() =>
-      db
-        .prepare(
-          `UPDATE worker_repair_tasks
-           SET state = 'closed',
-               locked_by = NULL,
-               locked_until = NULL,
-               updated_at = ?,
-               closed_at = ?
-           WHERE kind = ?
-             AND ${closableStateSql()}`,
-        )
-        .bind(input.nowSec, input.nowSec, DDR_REPAIR_TASK_KIND, input.nowSec)
-        .run(),
-      3,
-    );
-    return result.meta.changes ?? 0;
-  }
 
   const result = await runWithOverloadRetry(() =>
     db
@@ -267,15 +224,7 @@ export async function syncDdrRepairDebtTasks(
 ): Promise<{ upserted: number; closed: number }> {
   if (signal?.aborted) throw signal.reason ?? new Error("DDR repair task sync aborted");
   for (const event of events) {
-    await upsertRepairTask(db, {
-      subjectId: String(event.eventId),
-      priority: 50,
-      payload: {
-        eventId: event.eventId,
-        reason: event.reason,
-      },
-      nowSec,
-    });
+    await upsertRepairTask(db, event, nowSec);
     if (signal?.aborted) throw signal.reason ?? new Error("DDR repair task sync aborted");
   }
 
@@ -333,14 +282,7 @@ function parseDdrRepairDebtEvent(row: DdrRepairDebtDetailRow): DdrRepairDebtTask
   if (!Number.isSafeInteger(eventId)) return null;
   if (typeof row.payload_json !== "string") return null;
 
-  let payload: unknown;
-  try {
-    payload = JSON.parse(row.payload_json);
-  } catch {
-    return null;
-  }
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-  const reason = (payload as Record<string, unknown>).reason;
+  const reason = parseJsonObject(row.payload_json)?.reason;
   return typeof reason === "string" ? { eventId, reason } : null;
 }
 
@@ -488,6 +430,7 @@ async function listDueRepairRunnerTasks(
 async function claimRepairRunnerTask(
   db: D1Database,
   taskId: string,
+  claimId: string,
   timestamp: number,
 ): Promise<boolean> {
   const result = await runWithOverloadRetry(() =>
@@ -509,7 +452,7 @@ async function claimRepairRunnerTask(
       )
       .bind(
         timestamp,
-        DDR_REPAIR_RUNNER_CREATED_BY,
+        claimId,
         timestamp + DDR_REPAIR_RUNNER_CLAIM_LEASE_SEC_V1,
         timestamp,
         taskId,
@@ -579,27 +522,7 @@ async function loadDdrRepairCandidate(
              AND canonical_target.source = 'live'
              AND ${auditEligible.sql}
          )
-         AND NOT EXISTS (
-           SELECT 1
-           FROM depeg_resolver_incident_event_links existing_link
-           WHERE existing_link.event_id = target.id
-         )
-         AND NOT EXISTS (
-           SELECT 1
-           FROM depeg_resolver_event_repair_authorizations existing_authorization
-           WHERE existing_authorization.event_id = target.id
-         )
-         AND NOT EXISTS (
-           SELECT 1
-           FROM depeg_resolver_public_predictions prediction
-           WHERE prediction.incident_key = i.incident_key
-         )
-         AND NOT EXISTS (
-           SELECT 1
-           FROM depeg_resolver_lock_opportunity_audit opportunity
-           WHERE opportunity.incident_key = i.incident_key
-             AND opportunity.action = 'pending'
-         )
+         AND ${noExistingTargetRepairWhereSql()}
        ORDER BY i.current_started_at DESC, i.incident_key
        LIMIT 1`,
     )
@@ -791,7 +714,8 @@ async function candidateStillMatchesCanonicalIncident(
 async function executeDdrRepair(
   db: D1Database,
   task: RepairRunnerTaskRow,
-  timestamp: number,
+  claimId: string,
+  clock: () => number,
 ): Promise<"closed" | "deferred"> {
   const eventId = parseTaskEventId(task);
   if (eventId == null) return "deferred";
@@ -800,6 +724,7 @@ async function executeDdrRepair(
   if (!isDdrRepairCandidate(candidate)) return "deferred";
   if (!(await candidateStillMatchesCanonicalIncident(db, candidate))) return "deferred";
 
+  const timestamp = clock();
   const targetBinds = targetIdentityBinds(candidate);
   const auditEligible = auditVerdictNotInSql("canonical_target.provenance_audit_verdict", DDR_INELIGIBLE_AUDIT_VERDICTS);
   const incidentBinds = candidateIdentityBinds(candidate);
@@ -836,7 +761,7 @@ async function executeDdrRepair(
                        AND claimed_task.kind = ?
                        AND claimed_task.state = 'claimed'
                        AND claimed_task.locked_by = ?
-                       AND claimed_task.locked_until >= ?
+                       AND claimed_task.locked_until > ?
                    )
                )`,
         binds: [
@@ -846,7 +771,7 @@ async function executeDdrRepair(
           ...auditEligible.binds,
           task.task_id,
           DDR_REPAIR_TASK_KIND,
-          DDR_REPAIR_RUNNER_CREATED_BY,
+          claimId,
           timestamp,
         ],
       },
@@ -948,65 +873,23 @@ async function executeDdrRepair(
     db
       .prepare(
         `UPDATE worker_repair_tasks
-         SET state = CASE WHEN EXISTS (
-               SELECT 1
-               FROM depeg_resolver_incidents repaired
-               WHERE repaired.incident_key = ?
-                 AND repaired.current_event_id = ?
-                 AND repaired.current_started_at = ?
-                 AND repaired.source_fingerprint = ?
-             )
-             THEN 'closed'
-             ELSE 'deferred'
-           END,
-             next_attempt_at = NULL,
-             locked_by = NULL,
-             locked_until = NULL,
-             last_error = NULL,
-             updated_at = ?,
-             closed_at = CASE WHEN EXISTS (
-               SELECT 1
-               FROM depeg_resolver_incidents repaired
-               WHERE repaired.incident_key = ?
-                 AND repaired.current_event_id = ?
-                 AND repaired.current_started_at = ?
-                 AND repaired.source_fingerprint = ?
-             ) THEN ? ELSE NULL END
-         WHERE task_id = ?
-           AND kind = ?
-           AND state = 'claimed'
-           AND locked_by = ?
-           AND locked_until >= ?`,
+         SET state = 'closed', next_attempt_at = NULL, locked_by = NULL, locked_until = NULL,
+             last_error = NULL, updated_at = ?, closed_at = ?
+         WHERE task_id = ? AND kind = ? AND state = 'claimed' AND locked_by = ? AND locked_until > ?
+           AND EXISTS (
+             SELECT 1 FROM depeg_resolver_incidents repaired
+             WHERE repaired.incident_key = ? AND repaired.current_event_id = ?
+               AND repaired.current_started_at = ? AND repaired.source_fingerprint = ?
+           )`,
       )
-      .bind(
-        candidate.incident_key,
-        candidate.target_event_id,
-        candidate.target_started_at,
-        candidate.source_fingerprint,
-        timestamp,
-        candidate.incident_key,
-        candidate.target_event_id,
-        candidate.target_started_at,
-        candidate.source_fingerprint,
-        timestamp,
-        task.task_id,
-        DDR_REPAIR_TASK_KIND,
-        DDR_REPAIR_RUNNER_CREATED_BY,
-        timestamp,
-      ),
+      .bind(timestamp, timestamp, task.task_id, DDR_REPAIR_TASK_KIND, claimId, timestamp,
+        candidate.incident_key, candidate.target_event_id, candidate.target_started_at, candidate.source_fingerprint),
   ];
   const results = await db.batch(statements);
-  if (results.some((result) => Number(result.meta?.changes ?? 0) !== 1)) {
+  if (results.slice(0, -1).some((result) => Number(result.meta?.changes ?? 0) !== 1)) {
     throw new Error("DDR repair runner SQL guard rejected a claimed task");
   }
-  const taskState = await db
-    .prepare("SELECT state FROM worker_repair_tasks WHERE task_id = ? AND kind = ?")
-    .bind(task.task_id, DDR_REPAIR_TASK_KIND)
-    .first<{ state: RepairTaskState }>();
-  if (taskState?.state === "deferred") return "deferred";
-  if (taskState?.state !== "closed") {
-    throw new Error("DDR repair runner task did not reach a declared terminal state");
-  }
+  if (results.at(-1)?.meta.changes !== 1) return "deferred";
   return "closed";
 }
 
@@ -1014,15 +897,13 @@ async function setRepairRunnerTaskState(
   db: D1Database,
   input: {
     taskId: string;
+    claimId: string;
     state: "deferred" | "failed";
     timestamp: number;
     error: string;
   },
-): Promise<void> {
-  // A D1 batch can commit a deferred terminal update before the caller notices
-  // that an earlier guarded statement changed zero rows. Match that exact
-  // attempt marker so the catch can fence the failure without clobbering a new claim.
-  await runWithOverloadRetry(() =>
+): Promise<boolean> {
+  const result = await runWithOverloadRetry(() =>
     db
       .prepare(
         `UPDATE worker_repair_tasks
@@ -1034,21 +915,7 @@ async function setRepairRunnerTaskState(
              updated_at = ?
          WHERE task_id = ?
            AND kind = ?
-           AND (
-             (
-               state = 'claimed'
-               AND locked_by = ?
-               AND locked_until >= ?
-             )
-             OR (
-               state = 'deferred'
-               AND locked_by IS NULL
-               AND locked_until IS NULL
-               AND next_attempt_at IS NULL
-               AND last_attempt_at = ?
-               AND updated_at = ?
-             )
-           )`,
+           AND state = 'claimed' AND locked_by = ? AND locked_until > ?`,
       )
       .bind(
         input.state,
@@ -1057,21 +924,22 @@ async function setRepairRunnerTaskState(
         input.timestamp,
         input.taskId,
         DDR_REPAIR_TASK_KIND,
-        DDR_REPAIR_RUNNER_CREATED_BY,
-        input.timestamp,
-        input.timestamp,
+        input.claimId,
         input.timestamp,
       )
       .run(),
     3,
   );
+  return result.meta.changes === 1;
 }
 
 export async function runWorkerRepairTaskRunner(
   db: D1Database,
   options: RepairRunnerOptions = {},
 ): Promise<ReturnType<typeof createCronResult>> {
-  const timestamp = options.nowSec ?? nowSec();
+  const startedMs = Date.now();
+  const timestamp = options.nowSec ?? Math.floor(startedMs / 1_000);
+  const clock = () => timestamp + Math.floor((Date.now() - startedMs) / 1_000);
   const backlog = await inspectRepairRunnerBacklog(db, { nowSec: timestamp, signal: options.signal });
   const baseMetadata = {
     batchLimit: DDR_REPAIR_RUNNER_BATCH_LIMIT_V1,
@@ -1105,28 +973,30 @@ export async function runWorkerRepairTaskRunner(
   const tasks = await listDueRepairRunnerTasks(db, timestamp);
   for (const task of tasks) {
     throwIfAborted(options.signal);
-    if (!(await claimRepairRunnerTask(db, task.task_id, timestamp))) continue;
+    const claimId = crypto.randomUUID();
+    if (!(await claimRepairRunnerTask(db, task.task_id, claimId, clock()))) continue;
     metadata.claimed++;
     try {
-      const outcome = await executeDdrRepair(db, task, timestamp);
+      const outcome = await executeDdrRepair(db, task, claimId, clock);
       if (outcome === "closed") {
         metadata.closed++;
         metadata.autoRepairCount++;
       } else {
-        await setRepairRunnerTaskState(db, {
-          taskId: task.task_id,
+        const deferred = await setRepairRunnerTaskState(db, {
+          taskId: task.task_id, claimId,
           state: "deferred",
-          timestamp,
+          timestamp: clock(),
           error: "safe-class-not-proven",
         });
-        metadata.deferred++;
+        if (deferred) metadata.deferred++;
+        else metadata.failed++;
       }
     } catch (error) {
       if (isMissingTableError(error)) throw error;
       await setRepairRunnerTaskState(db, {
-        taskId: task.task_id,
+        taskId: task.task_id, claimId,
         state: "failed",
-        timestamp,
+        timestamp: clock(),
         error: "repair-execution-failed",
       });
       metadata.failed++;

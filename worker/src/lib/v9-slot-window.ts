@@ -205,7 +205,8 @@ export async function loadV9PublicationHourAcceptedAtSec(
       .first<{ accepted_at: number | null }>(),
     3, signal);
   const acceptedAtSec = row?.accepted_at;
-  return typeof acceptedAtSec === "number" && acceptedAtSec >= hourStartedAt ? acceptedAtSec : null;
+  return typeof acceptedAtSec === "number" && Number.isSafeInteger(acceptedAtSec)
+    && acceptedAtSec >= hourStartedAt && acceptedAtSec <= secondChanceSlotStartedAt ? acceptedAtSec : null;
 }
 
 /**
@@ -236,23 +237,14 @@ async function loadDueV9PublicationSlot(
   );
   if (slotStartedAt < coreSlotStartedAt || Date.now() >= deadlineMs) return null;
   if (secondChance && await loadV9PublicationHourAcceptedAtSec(db, slotStartedAt) != null) return null;
-  const sql = secondChance
-    ? `SELECT cse.state AS state,
+  const slotMatch = secondChance
+    ? "r.slot_started_at BETWEEN cse.slot_started_at - 1800 AND cse.slot_started_at"
+    : "r.slot_started_at = cse.slot_started_at";
+  const sql = `SELECT cse.state AS state,
               (SELECT r.stage
                  FROM v9_eval_runs r
                 WHERE r.schedule_key = cse.slot_key
-                  AND r.slot_started_at BETWEEN cse.slot_started_at - 1800 AND cse.slot_started_at
-                  AND r.state = 'active'
-                ORDER BY r.created_at DESC, r.run_id DESC
-                LIMIT 1) AS active_queue_stage
-         FROM cron_slot_executions cse
-        WHERE cse.slot_key = 'v9PublicationOffset'
-          AND cse.slot_started_at = ?`
-    : `SELECT cse.state AS state,
-              (SELECT r.stage
-                 FROM v9_eval_runs r
-                WHERE r.schedule_key = cse.slot_key
-                  AND r.slot_started_at = cse.slot_started_at
+                  AND ${slotMatch}
                   AND r.state = 'active'
                 ORDER BY r.created_at DESC, r.run_id DESC
                 LIMIT 1) AS active_queue_stage

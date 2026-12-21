@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { loadVersionedSnapshotCache, writeVersionedSnapshotCache, type VersionedSnapshotCacheOptions } from "../versioned-snapshot-cache";
+import { parseVersionedSnapshotCache, loadVersionedSnapshotCache, writeVersionedSnapshotCache, type VersionedSnapshotCacheOptions } from "../versioned-snapshot-cache";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -110,6 +110,8 @@ describe("versioned snapshot cache policy", () => {
       updatedAt: future,
     });
     expect(sqlite.prepare("SELECT value FROM cache").get()).toBeDefined();
+    expect(parseVersionedSnapshotCache({ value: "{}", updatedAt: future }, options))
+      .toEqual({ kind: "error", reason: "clock", updatedAt: future });
   });
 
   it("leaves the accepted cache untouched when schema or payload validation rejects a write", async () => {

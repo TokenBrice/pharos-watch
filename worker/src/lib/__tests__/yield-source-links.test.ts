@@ -238,6 +238,10 @@ describe("publication rank attribution", () => {
       safetyChanged: false, methodologyChanged: false,
     })).toEqual(attribution);
     expect(buildYieldRankChangeAttribution({
+      originalRow: published, hydratedRow: { ...published, pharosYieldScore: 50 }, previousRank: 1,
+      safetyChanged: true, methodologyChanged: false,
+    })).toMatchObject({ previousRank: 3, rankDelta: 2, previousPys: 30, pysDelta: 20, primaryDriver: "stablecoin-safety" });
+    expect(buildYieldRankChangeAttribution({
       originalRow: published,
       hydratedRow: { ...published, liveRank: 2, pharosYieldScore: 35 },
       previousRank: 1, safetyChanged: true, methodologyChanged: false,
