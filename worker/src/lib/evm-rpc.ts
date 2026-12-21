@@ -110,6 +110,61 @@ export interface EvmRpcBatchDetailedResult {
   errors: EvmRpcBatchError[];
 }
 
+const RPC_RATE_LIMIT_PATTERN = /rate[ -]?limit|too many requests|quota|throttl|requests? per (?:second|minute)|compute units?/i;
+const RPC_BATCH_NOT_EXECUTED_PATTERN = /\bbatch (?:did |was |has )?not (?:been )?execut|\bbatch (?:was )?(?:aborted|rejected)/i;
+const RPC_CONNECTION_TIMEOUT_PATTERN = /\b(?:connection|connect|upstream|gateway|proxy|dial|socket|tls|network|handshake)\b.*\btimed? ?out\b|\btimed? ?out\b.*\b(?:connecting|dialing|upstream|gateway|socket)\b/i;
+const LOG_RANGE_LIMIT_PATTERNS: readonly RegExp[] = [
+  /blocks? (?:range|span) (?:is )?(?:too (?:large|wide|big)|exceed|limit|over|above)/i,
+  /(?:max(?:imum)?|exceeds?|over|above) (?:allowed )?blocks? (?:range|span)/i,
+  /range (?:of \d+ blocks?|(?:is )?too (?:large|wide|big)|exceed|limit)/i,
+  /\d+[- ]blocks? (?:limit|range|max)/i,
+  /too many (?:logs|results|events)/i,
+  /(?:more|greater) than \d+ (?:logs|results|events|blocks)/i,
+  /exceeds? max(?:imum)? (?:results?|logs?|events?|blocks?)/i,
+  /max(?:imum)? (?:results?|logs?|events?) exceeded/i,
+  /(?:log|result|response|payload)s? (?:set |size |count )?(?:is )?(?:too large|too big|exceed|limit)/i,
+  /(?:query|execution|request|rpc|logs?) (?:timeout|timed out)/i,
+  /log limit/i,
+];
+
+export interface LogRangeErrorSignal {
+  status?: number;
+  code?: number | null;
+  message?: string | null;
+  transientHttpError?: boolean;
+}
+
+/**
+ * True only for an explicit eth_getLogs block-range, result-size or query-timeout
+ * rejection. HTTP 408/429/5xx, transport/connection faults, rate limits and batch
+ * non-execution never split: subdividing a throttled endpoint multiplies its load
+ * instead of failing over. The JSON-RPC code alone (-32005/-32000) is ambiguous.
+ */
+export function isSplittableLogRangeError(signal: LogRangeErrorSignal): boolean {
+  if (signal.transientHttpError) return false;
+  const status = signal.status;
+  if (status != null && (status === 408 || status === 429 || status >= 500)) return false;
+  const message = signal.message ?? "";
+  if (
+    RPC_RATE_LIMIT_PATTERN.test(message)
+    || RPC_BATCH_NOT_EXECUTED_PATTERN.test(message)
+    || RPC_CONNECTION_TIMEOUT_PATTERN.test(message)
+  ) return false;
+  return LOG_RANGE_LIMIT_PATTERNS.some((pattern) => pattern.test(message));
+}
+
+function isRpcExecutionRevertError(error: { code?: number; message?: string }): boolean {
+  return error.code === 3 || /\brevert/i.test(error.message ?? "");
+}
+
+function isRpcBatchNotExecutedError(error: { code?: number; message?: string }): boolean {
+  return !isRpcExecutionRevertError(error) && RPC_BATCH_NOT_EXECUTED_PATTERN.test(error.message ?? "");
+}
+
+function isRpcRateLimitError(error: { code?: number; message?: string }): boolean {
+  return !isRpcExecutionRevertError(error) && RPC_RATE_LIMIT_PATTERN.test(error.message ?? "");
+}
+
 export interface EtherscanProxyRequest {
   evmChainId: number;
   action: "eth_call" | "eth_getStorageAt";
@@ -866,9 +921,18 @@ async function runEvmRpcBatch<Value>(
         for (const [id, row] of result.rows) byId.set(id, row);
       }
       if (byId.size !== calls.length) continue;
+      // Fail over whole-batch non-execution (Dwellir -32000 "batch did not execute")
+      // or a batch where every row failed with zero executed successes/reverts and
+      // at least one rate-limit error. Preserve mixed executed outcomes (successes
+      // or code-3 reverts alongside a throttled sibling) without pinning affinity.
+      const rows = [...byId.values()];
+      const hasBatchNotExecuted = rows.some(row => row.error != null && isRpcBatchNotExecutedError(row.error));
+      const hasRateLimit = rows.some(row => row.error != null && isRpcRateLimitError(row.error));
+      const hasExecutedOutcome = rows.some(row => row.error == null || isRpcExecutionRevertError(row.error));
+      if (hasBatchNotExecuted || (!hasExecutedOutcome && hasRateLimit)) continue;
       const projected = project(byId);
       if (projected !== null) {
-        if (options?.rpcAffinity) options.rpcAffinity.url = rpcUrl;
+        if (options?.rpcAffinity && !hasRateLimit) options.rpcAffinity.url = rpcUrl;
         return projected;
       }
     } catch (error) {

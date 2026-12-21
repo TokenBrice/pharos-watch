@@ -11,9 +11,9 @@ describe("Dwellir Growth endpoint capabilities", () => {
   });
 
   it("defines inclusive measured spans only for admitted full or retained log capabilities", () => {
-    const nodeCaps: Readonly<Record<string, number>> = { astar: 1_024, bsc: 5_000 };
+    const nodeCaps: Readonly<Record<string, number>> = { astar: 1_024 };
     const probeDates: Readonly<Record<string, string>> = {
-      arc: "2026-10-13", bsc: "2026-12-12", ethereum: "2026-10-13", viction: "2026-10-28",
+      arc: "2026-10-13", bsc: "2026-12-21", xlayer: "2026-12-21", elysium: "2026-12-21", ethereum: "2026-10-13", viction: "2026-10-28",
     };
     for (const entry of DWELLIR_CHAINS) {
       if (entry.logsHistory === "none") {
@@ -26,8 +26,8 @@ describe("Dwellir Growth endpoint capabilities", () => {
   });
 
   it("appends the newly verified chains without inventing Chiliz log history or Chiliz/Viction finality", () => {
-    expect(DWELLIR_CHAINS).toHaveLength(39);
-    expect(DWELLIR_CHAINS.slice(-2)).toMatchObject([
+    expect(DWELLIR_CHAINS.some(entry => entry.chainId === "blast")).toBe(false);
+    expect(DWELLIR_CHAINS.filter(entry => entry.verifiedAt === "2026-10-28")).toMatchObject([
       { chainId: "chiliz", stateHistory: "archive", logsHistory: "none", finalizedTagUnsupported: true, verifiedAt: "2026-10-28" },
       { chainId: "viction", stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, finalizedTagUnsupported: true, verifiedAt: "2026-10-28" },
     ]);

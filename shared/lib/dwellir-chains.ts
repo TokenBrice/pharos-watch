@@ -39,9 +39,9 @@ export const DWELLIR_CHAINS: readonly DwellirChainEntry[] = [
   { chainId: "optimism", host: "api-optimism-mainnet-archive", evmChainId: 10, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "polygon", host: "api-polygon-mainnet", evmChainId: 137, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "avalanche", host: "api-avalanche-mainnet-archive", pathSuffix: "/ext/bc/C/rpc", evmChainId: 43114, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
-  // 2026-11-05 vendor answer (#1724): full node only, no archive host yet; state stays recent-only.
-  // 2026-12-12 log probe (#1914) accepted 5,001 inclusive blocks but rejected 5,002. Use the reported limit of 5,000.
-  { chainId: "bsc", host: "api-bsc-mainnet-full", evmChainId: 56, stateHistory: "recent", logsHistory: "full", maxLogBlockSpan: 5_000, verifiedAt: "2026-12-12" },
+  // 2026-12-21: two-year USDT archive at 45M/70M, matching EIP-1898 pins, historical logs at 70M.
+  // eth_getLogs accepted 10,000 inclusive blocks and rejected 10,001 with -32005.
+  { chainId: "bsc", host: "api-bsc-mainnet-archive", evmChainId: 56, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-12-21" },
   { chainId: "gnosis", host: "api-gnosis-mainnet", evmChainId: 100, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "celo", host: "api-celo-mainnet-archive", evmChainId: 42220, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "tempo", host: "api-tempo-mainnet", evmChainId: 4217, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
@@ -64,7 +64,6 @@ export const DWELLIR_CHAINS: readonly DwellirChainEntry[] = [
   { chainId: "scroll", host: "api-scroll-mainnet", evmChainId: 534352, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "unichain", host: "api-unichain-mainnet", evmChainId: 130, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "xdc", host: "api-xdc-mainnet", evmChainId: 50, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
-  { chainId: "blast", host: "api-blast-mainnet-archive", evmChainId: 81457, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "manta", host: "api-manta-pacific-archive", evmChainId: 169, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "robinhood", host: "api-robinhood-mainnet-archive", evmChainId: 4663, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   // 2026-10-13: vendor's all-region history fix + old-block state/hash-pin/log probes.
@@ -87,6 +86,10 @@ export const DWELLIR_CHAINS: readonly DwellirChainEntry[] = [
   { chainId: "chiliz", host: "api-chiliz-mainnet-archive", evmChainId: 88888, stateHistory: "archive", logsHistory: "none", finalizedTagUnsupported: true, verifiedAt: "2026-10-28" },
   // Non-zero year-old USDC state; 10k logs include its deployment Transfer.
   { chainId: "viction", host: "api-viction-mainnet", evmChainId: 88, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, finalizedTagUnsupported: true, verifiedAt: "2026-10-28" },
+  // Across the Oct 2025 OP Stack cutover: syrupUSDT EIP-1898 match at 77867895, 10k CCIP OnRamp logs matched Alchemy.
+  { chainId: "xlayer", host: "api-xlayer-mainnet", evmChainId: 196, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-12-21" },
+  // Archive USDC state, finalized tag and 10k logs verified. Supplemental pending seven-day parity.
+  { chainId: "elysium", host: "api-elysium-mainnet-archive", evmChainId: 99901, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-12-21" },
 ];
 
 export function dwellirRpcUrl(entry: DwellirChainEntry): string {

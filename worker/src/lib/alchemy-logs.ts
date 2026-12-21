@@ -5,7 +5,7 @@ import type { SubrequestBudget } from "./evm-logs";
 import { budgetExhausted } from "./evm-logs";
 import { batchExecute, buildInClause } from "./db";
 import { rethrowIfAborted, throwIfAborted } from "./abort";
-import { requestJsonRpcAtUrl } from "./evm-rpc";
+import { isSplittableLogRangeError, requestJsonRpcAtUrl } from "./evm-rpc";
 import { logWorkerEvent } from "./structured-log";
 import type { CacheRetentionPolicy } from "./db-cache";
 import { isD1ResourceWindowError, isRetriableD1OverloadError, runWithOverloadRetry } from "./d1-overload-retry";
@@ -148,6 +148,34 @@ function isAlchemyTransactionReceipt(value: unknown, txHash: string): value is A
     && receipt.logs.every(isAlchemyLogEntry);
 }
 
+/** Diagnostic provider identity; the key never appears because auth lives outside the URL. */
+function rpcProvider(url: string): { provider: "dwellir" | "alchemy" | "rpc"; name: "Dwellir" | "Alchemy" | "RPC" } {
+  let host = "";
+  let registered: string | undefined;
+  try {
+    registered = getRpcAuth(url)?.provider;
+    host = new URL(url).hostname;
+  } catch {
+    // Unparseable URLs keep the generic label; the request itself fails closed.
+  }
+  if (registered === "dwellir") return { provider: "dwellir", name: "Dwellir" };
+  if (registered === "alchemy" || host.endsWith(".alchemy.com")) return { provider: "alchemy", name: "Alchemy" };
+  return { provider: "rpc", name: "RPC" };
+}
+
+function rpcDiagnostic(url: string, detail: string): { message: string; provider: string } {
+  const { name, provider } = rpcProvider(url);
+  return { message: `${name} ${detail}`, provider };
+}
+
+/** Dwellir credits are charged only once the request observer admits the physical request. */
+function meterAdmittedDwellirRequest(url: string, credits: number): () => boolean {
+  return () => {
+    if (rpcProvider(url).provider === "dwellir") recordDwellirCredits(credits);
+    return true;
+  };
+}
+
 async function jsonRpcCall<T>(
   alchemyUrl: string,
   method: string,
@@ -155,9 +183,8 @@ async function jsonRpcCall<T>(
   signal?: AbortSignal,
   timeoutMs = ALCHEMY_RPC_TIMEOUT_MS,
 ): Promise<JsonRpcCallResult<T>> {
-  if (getRpcAuth(alchemyUrl)?.provider === "dwellir") recordDwellirCredits(1);
   const fetched = await requestJsonRpcAtUrl(alchemyUrl, { jsonrpc: "2.0", id: 1, method, params }, {
-    signal, responseMode: "text",
+    signal, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, 1),
     timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs)),
     maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
   });
@@ -172,8 +199,7 @@ async function jsonRpcCall<T>(
       scope: "lib",
       level: "debug",
       event: "alchemy_json_rpc_fetch_failed",
-      message: "Alchemy JSON-RPC fetch failed",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "JSON-RPC fetch failed"),
       metadata: { method },
     });
     return {
@@ -193,8 +219,7 @@ async function jsonRpcCall<T>(
       scope: "lib",
       level: "debug",
       event: "alchemy_json_rpc_response_parse_failed",
-      message: "Alchemy JSON-RPC response body parse failed",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "JSON-RPC response body parse failed"),
       status: res.status,
       metadata: { method },
       error: err,
@@ -204,8 +229,7 @@ async function jsonRpcCall<T>(
         scope: "lib",
         level: "warn",
         event: "alchemy_json_rpc_non_json_response",
-        message: "Alchemy JSON-RPC returned a non-JSON response body",
-        provider: "alchemy",
+        ...rpcDiagnostic(alchemyUrl, "JSON-RPC returned a non-JSON response body"),
         status: res.status,
         metadata: { method },
       });
@@ -233,8 +257,7 @@ async function jsonRpcCall<T>(
       scope: "lib",
       level: "warn",
       event: "alchemy_json_rpc_error",
-      message: "Alchemy JSON-RPC returned an error",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "JSON-RPC returned an error"),
       status: res.status,
       metadata: { method, rpcErrorCode: json.error.code, rpcErrorMessage: json.error.message },
     });
@@ -251,8 +274,7 @@ async function jsonRpcCall<T>(
       scope: "lib",
       level: "warn",
       event: "alchemy_json_rpc_http_error",
-      message: "Alchemy JSON-RPC returned an HTTP error without a JSON-RPC error",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "JSON-RPC returned an HTTP error without a JSON-RPC error"),
       status: res.status,
       metadata: { method },
     });
@@ -290,8 +312,7 @@ export async function getAlchemyBlockNumber(
       scope: "lib",
       level: "debug",
       event: "alchemy_block_number_failed",
-      message: "Alchemy eth_blockNumber failed",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "eth_blockNumber failed"),
       metadata: { method: "eth_blockNumber" },
       error: err,
     });
@@ -330,9 +351,8 @@ export async function getAlchemyTransactionContextBatchMany(
     },
   ]);
 
-  if (getRpcAuth(alchemyUrl)?.provider === "dwellir") recordDwellirCredits(payload.length);
   const fetched = await requestJsonRpcAtUrl(alchemyUrl, payload, {
-    signal, responseMode: "text",
+    signal, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, payload.length),
     timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs, deadlineMs != null ? deadlineMs - Date.now() : Infinity)),
     maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
   });
@@ -347,8 +367,7 @@ export async function getAlchemyTransactionContextBatchMany(
       scope: "lib",
       level: "debug",
       event: "alchemy_transaction_context_batch_fetch_failed",
-      message: "Alchemy transaction-context batch fetch failed",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "transaction-context batch fetch failed"),
     });
     return results;
   }
@@ -359,8 +378,7 @@ export async function getAlchemyTransactionContextBatchMany(
       scope: "lib",
       level: "warn",
       event: "alchemy_transaction_context_batch_http_error",
-      message: "Alchemy transaction-context batch returned an HTTP error",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "transaction-context batch returned an HTTP error"),
       status: res.status,
     });
     return results;
@@ -372,8 +390,7 @@ export async function getAlchemyTransactionContextBatchMany(
       scope: "lib",
       level: "debug",
       event: "alchemy_transaction_context_batch_parse_failed",
-      message: "Alchemy transaction-context batch response body parse failed",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "transaction-context batch response body parse failed"),
       error: err,
     });
     return results;
@@ -385,8 +402,7 @@ export async function getAlchemyTransactionContextBatchMany(
       scope: "lib",
       level: "warn",
       event: "alchemy_transaction_context_batch_non_array_response",
-      message: "Alchemy transaction-context batch returned a non-array JSON body",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "transaction-context batch returned a non-array JSON body"),
     });
     return results;
   }
@@ -414,8 +430,7 @@ export async function getAlchemyTransactionContextBatchMany(
         scope: "lib",
         level: "warn",
         event: "alchemy_transaction_context_batch_item_error",
-        message: "Alchemy transaction-context batch item returned an error",
-        provider: "alchemy",
+        ...rpcDiagnostic(alchemyUrl, "transaction-context batch item returned an error"),
         metadata: { rpcErrorCode: item.error.code, rpcErrorMessage: item.error.message },
       });
       continue;
@@ -437,8 +452,7 @@ export async function getAlchemyTransactionContextBatchMany(
         scope: "lib",
         level: "warn",
         event: "alchemy_transaction_context_batch_malformed_item",
-        message: "Alchemy transaction-context batch item had a malformed result",
-        provider: "alchemy",
+        ...rpcDiagnostic(alchemyUrl, "transaction-context batch item had a malformed result"),
         metadata: { txHash, responseId: item.id, kind: item.id % 2 === 0 ? "transaction" : "receipt" },
       });
     }
@@ -516,28 +530,6 @@ const DEFAULT_LOG_SPLIT_MAX_CALLS = 64;
 
 type LogSplitCallBudget = { count: number; limit: number };
 
-function shouldSplitLogRange(
-  errorMessage: string | null,
-  code: number | null,
-  status: number,
-  transientHttpError: boolean,
-): boolean {
-  if (transientHttpError) return true;
-  if (status === 429 || status === 408 || status === 504) return true;
-  if (code === -32005 || code === -32000) return true;
-  const msg = (errorMessage ?? "").toLowerCase();
-  return (
-    msg.includes("block range") ||
-    msg.includes("query timeout") ||
-    msg.includes("timed out") ||
-    msg.includes("too many results") ||
-    msg.includes("response size") ||
-    msg.includes("result set too large") ||
-    msg.includes("more than") ||
-    msg.includes("limit exceeded")
-  );
-}
-
 async function fetchAlchemyLogsRange(
   alchemyUrl: string,
   contractAddress: string,
@@ -614,12 +606,12 @@ async function fetchAlchemyLogsRange(
 
     const rangeSize = toBlock - fromBlock + 1;
     const canSplit = depth < LOG_SPLIT_MAX_DEPTH && rangeSize > LOG_SPLIT_MIN_RANGE;
-    const splitRecommended = shouldSplitLogRange(
-      rpc.error?.message ?? null,
-      rpc.error?.code ?? null,
-      rpc.status,
-      rpc.transientHttpError,
-    );
+    const splitRecommended = isSplittableLogRangeError({
+      message: rpc.error?.message ?? null,
+      code: rpc.error?.code ?? null,
+      status: rpc.status,
+      transientHttpError: rpc.transientHttpError,
+    });
 
     if (!canSplit || !splitRecommended) {
       return {
@@ -696,8 +688,7 @@ async function fetchAlchemyLogsRange(
       scope: "lib",
       level: "warn",
       event: "alchemy_get_logs_failed",
-      message: "Alchemy eth_getLogs failed",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "eth_getLogs failed"),
       metadata: { method: "eth_getLogs" },
       error: e,
     });
@@ -755,9 +746,8 @@ async function fetchBlockTimestampBatch(
   }));
 
   try {
-    if (getRpcAuth(alchemyUrl)?.provider === "dwellir") recordDwellirCredits(payload.length);
     const fetched = await requestJsonRpcAtUrl(alchemyUrl, payload, {
-      signal, responseMode: "text",
+      signal, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, payload.length),
       timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs)),
       maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
     });
@@ -771,8 +761,7 @@ async function fetchBlockTimestampBatch(
         scope: "lib",
         level: "warn",
         event: "alchemy_block_timestamp_batch_http_error",
-        message: "Alchemy block timestamp batch returned an HTTP error",
-        provider: "alchemy",
+        ...rpcDiagnostic(alchemyUrl, "block timestamp batch returned an HTTP error"),
         status: res.status,
         metadata: { method: "eth_getBlockByNumber", batchSize: batch.length },
       });
@@ -786,8 +775,7 @@ async function fetchBlockTimestampBatch(
         scope: "lib",
         level: "warn",
         event: "alchemy_block_timestamp_batch_non_array_response",
-        message: "Alchemy block timestamp batch returned a non-array JSON body",
-        provider: "alchemy",
+        ...rpcDiagnostic(alchemyUrl, "block timestamp batch returned a non-array JSON body"),
         metadata: { method: "eth_getBlockByNumber", batchSize: batch.length },
       });
       return missingAll();
@@ -840,8 +828,7 @@ async function fetchBlockTimestampBatch(
       scope: "lib",
       level: "warn",
       event: "alchemy_block_timestamp_batch_fetch_failed",
-      message: "Alchemy block timestamp batch fetch failed",
-      provider: "alchemy",
+      ...rpcDiagnostic(alchemyUrl, "block timestamp batch fetch failed"),
       metadata: { method: "eth_getBlockByNumber", batchSize: batch.length },
       error: e,
     });
@@ -926,7 +913,7 @@ export async function resolveBlockTimestamps(
         level: "warn",
         event: "alchemy_block_timestamp_cache_read_failed",
         message: "Block timestamp cache read failed; resolving the remaining timestamps from RPC",
-        provider: "alchemy",
+        provider: rpcProvider(alchemyUrl).provider,
         metadata: { chainId: persistentCache.chainId, blocks: unresolved.length },
         error: err,
       });
@@ -984,8 +971,7 @@ export async function resolveBlockTimestamps(
         scope: "lib",
         level: "warn",
         event: "alchemy_block_timestamp_resolution_incomplete",
-        message: "Alchemy block timestamp resolution was incomplete",
-        provider: "alchemy",
+        ...rpcDiagnostic(alchemyUrl, "block timestamp resolution was incomplete"),
         metadata: { stillMissing, totalNeeded, fetchIssues },
       });
     }
@@ -1014,7 +1000,7 @@ export async function resolveBlockTimestamps(
         level: "warn",
         event: "alchemy_block_timestamp_cache_write_failed",
         message: "Block timestamp cache write failed; returning the resolved timestamps",
-        provider: "alchemy",
+        provider: rpcProvider(alchemyUrl).provider,
         metadata: { chainId: persistentCache.chainId, rows: stmts.length },
         error: err,
       });

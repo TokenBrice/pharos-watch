@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DWELLIR_CHAINS, dwellirRpcUrl } from "@shared/lib/dwellir-chains";
+import { CIRCUIT_PROBE_INTERVAL_SEC } from "@shared/lib/ops-limits";
 
 import {
   buildChainRpcs,
@@ -285,19 +286,19 @@ describe("scheduled runtime Dwellir enablement", () => {
     expect(runtime.dwellirNative).toBeUndefined();
   });
 
-  it("withholds Dwellir while the circuit is open, across jobs and without re-reading", async () => {
-    const openedAtSec = Math.floor(Date.now() / 1000);
-    const { db, cacheReadsFor } = makeContextDb({
-      cacheRows: {
-        [ledgerCacheKey()]: ledgerRow(0),
-        [CIRCUIT_CACHE_KEY]: JSON.stringify({
-          state: "open",
-          consecutiveFailures: 3,
-          lastFailureAt: openedAtSec,
-          lastSuccessAt: null,
-          openedAt: openedAtSec,
-        }),
-      },
+  it.each([
+    ["open", 0], ["open past its probe interval", CIRCUIT_PROBE_INTERVAL_SEC + 1], ["half-open", 60],
+  ] as const)("withholds Dwellir while the circuit is %s, across jobs and without claiming a probe", async (label, ageSec) => {
+    const openedAtSec = Math.floor(Date.now() / 1000) - ageSec;
+    const circuitRow = JSON.stringify({
+      state: label === "half-open" ? "half-open" : "open",
+      consecutiveFailures: 3,
+      lastFailureAt: openedAtSec,
+      lastSuccessAt: null,
+      openedAt: openedAtSec,
+    });
+    const { db, cacheReadsFor, cacheRows } = makeContextDb({
+      cacheRows: { [ledgerCacheKey()]: ledgerRow(0), [CIRCUIT_CACHE_KEY]: circuitRow },
     });
     const runtime = dwellirRuntime(db);
     const before = JSON.stringify([...runtime.chainRpcs]);
@@ -310,6 +311,8 @@ describe("scheduled runtime Dwellir enablement", () => {
     expect(runtime.dwellirNative).toBeUndefined();
     expect(cacheReadsFor(LEDGER_KEY_PREFIX)).toBe(1);
     expect(cacheReadsFor(CIRCUIT_CACHE_KEY)).toBe(1);
+    // Only the parity job's recorded outcome may move dwellir-evm out of open.
+    expect(cacheRows.get(CIRCUIT_CACHE_KEY)).toBe(circuitRow);
   });
 
   it("reads the budget once for concurrently started jobs", async () => {

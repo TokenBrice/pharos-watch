@@ -9,11 +9,11 @@ import {
   fetchEvmCallHexAtBlock,
   fetchEtherscanProxyHex,
   fetchEvmRpcBatchDetailed,
+  isSplittableLogRangeError,
   usableCcipRpcEndpoints,
   toBlockTag,
   type EvmRpcOptions,
   type EvmMulticall3Result,
-  type EvmRpcBatchError,
 } from "../../lib/evm-rpc";
 import { tronBase58ToHex } from "../../lib/tron-address";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
@@ -239,23 +239,6 @@ const ADDRESS_HEX_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 const TOPIC_HEX_PATTERN = /^0x[0-9a-fA-F]{64}$/;
 const DATA_HEX_PATTERN = /^0x[0-9a-fA-F]*$/;
 const QUANTITY_HEX_PATTERN = /^0x[0-9a-fA-F]+$/;
-const SPLITTABLE_RANGE_HINTS = [
-  "block range",
-  "query timeout",
-  "timed out",
-  "too many results",
-  "response size",
-  "result set too large",
-  "more than",
-  "limit exceeded",
-] as const;
-
-function isSplittableLogRangeError(error: EvmRpcBatchError): boolean {
-  if (error.code === -32005 || error.code === -32000) return true;
-  const message = (error.message ?? "").toLowerCase();
-  return SPLITTABLE_RANGE_HINTS.some((hint) => message.includes(hint));
-}
-
 /**
  * Strict log decoder. Every entry must carry the address, topics, data, and
  * block number the range filter requested; a removed or malformed entry makes

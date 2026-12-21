@@ -65,7 +65,9 @@ async function applyDwellirEndpoints(runtime: ScheduledRuntimeContext): Promise<
   if (!apiKey?.trim()) return;
   const budget = await loadDwellirBudgetState(runtime.db, runtime.env, Math.floor(Date.now() / 1000));
   if (!budget.usable) return;
-  if (!(await shouldAttemptFetch(runtime.db, CIRCUIT_SOURCE.DWELLIR_EVM))) return;
+  // Only the parity job records dwellir-evm outcomes, so routing admission
+  // never claims a half-open probe that would admit every scheduled job.
+  if (!(await shouldAttemptFetch(runtime.db, CIRCUIT_SOURCE.DWELLIR_EVM, { allowHalfOpenProbe: false }))) return;
 
   const disabledChains = parseDwellirRoutingDisabledChains(runtime.env.DWELLIR_ROUTING_DISABLED_CHAINS);
   const keyedChainRpcs = buildChainRpcs(runtime.env.ALCHEMY_API_KEY, runtime.env.DRPC_API_KEY, {

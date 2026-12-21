@@ -18,6 +18,7 @@ Usage: node scripts/maintenance/dwellir-rpc.mjs --chain <Pharos id> --method <me
 EVM: eth_call, eth_getBalance, eth_getStorageAt, eth_getCode, eth_getTransactionCount,
      eth_getLogs, eth_getBlockByNumber, eth_getBlockByHash,
      eth_getTransactionReceipt, eth_getTransactionByHash (one 32-byte tx hash; returned block must match --block).
+     debug_traceTransaction [txHash, {tracer:"callTracer", tracerConfig?:{onlyTopCall?:boolean}}] (options optional, reviewed Dwellir archives).
      batch accepts [{method,params}] (1–100), excluding logs and transaction reads.
 Move: --method 'GET /accounts/<address>/resource/<type>' --block <ledger_version>
 Starknet: --method starknet_call --params '{"request":{...}}' --block <number>
@@ -30,7 +31,8 @@ JSON states: ok, empty (not proof of absence), error, unsupported. Usage exits 2
 const STATE_INDEX = new Map([
   ["eth_call", 1], ["eth_getBalance", 1], ["eth_getStorageAt", 2], ["eth_getCode", 1], ["eth_getTransactionCount", 1],
 ]);
-const TRANSACTION_METHODS = new Set(["eth_getTransactionReceipt", "eth_getTransactionByHash"]);
+const TRACE = "debug_traceTransaction";
+const TRANSACTION_METHODS = new Set([TRACE, "eth_getTransactionReceipt", "eth_getTransactionByHash"]);
 const EVM_METHODS = new Set([...STATE_INDEX.keys(), "eth_getLogs", "eth_getBlockByNumber", "eth_getBlockByHash", ...TRANSACTION_METHODS]);
 
 class EvidenceError extends Error {
@@ -199,6 +201,36 @@ function admitEvmBlockResult(method, result, block) {
   }
 }
 
+function admitTransaction(method, result, block, hash) {
+  let txBlock;
+  try {
+    txBlock = integer(result?.blockNumber, "transaction block number");
+  } catch (error) {
+    if (error instanceof CliUsageError) {
+      throw new EvidenceError("block-pin-mismatch", "Transaction result has a missing or malformed block number; result withheld");
+    }
+    throw error;
+  }
+  if (txBlock !== BigInt(block.number)
+    || typeof result?.blockHash !== "string" || result.blockHash.toLowerCase() !== block.hash) {
+    throw new EvidenceError("block-pin-mismatch", "Transaction result does not match the pinned canonical block; result withheld");
+  }
+  const identity = method === "eth_getTransactionReceipt" ? result.transactionHash : result.hash;
+  if (typeof identity !== "string" || !/^0x[0-9a-f]{64}$/i.test(identity)
+    || identity.toLowerCase() !== hash.toLowerCase()) {
+    throw new EvidenceError("transaction-pin-mismatch", "Transaction result does not match the requested transaction hash; result withheld");
+  }
+}
+
+function admitCallTraceResult(result) {
+  if (!result || typeof result !== "object" || Array.isArray(result)
+    || "structLogs" in result
+    || typeof result.type !== "string" || result.type.length === 0
+    || typeof result.from !== "string" || !/^0x[0-9a-f]{40}$/i.test(result.from)) {
+    throw new EvidenceError("invalid-trace-result", "Provider returned a malformed or non-callTracer trace payload; result withheld");
+  }
+}
+
 function normalizeEvm(method, params, block) {
   assertCliUsage(EVM_METHODS.has(method), `Unsupported evidence method: ${method}`);
   assertCliUsage(Array.isArray(params), `${method} --params must be an array`);
@@ -224,7 +256,16 @@ function normalizeEvm(method, params, block) {
     normalized[0] = method === "eth_getBlockByHash" ? block.hash : hex(BigInt(block.number));
     normalized[1] = params[1] ?? false;
   } else if (TRANSACTION_METHODS.has(method)) {
-    assertCliUsage(params.length === 1 && typeof params[0] === "string" && /^0x[0-9a-f]{64}$/i.test(params[0]),
+    if (method === TRACE) {
+      const options = params.length === 1 ? { tracer: "callTracer" } : params[1];
+      const config = options?.tracerConfig;
+      assertCliUsage(options?.tracer === "callTracer" && Object.keys(options).every(key => ["tracer", "tracerConfig"].includes(key))
+        && (config === undefined || (config && typeof config === "object" && !Array.isArray(config)
+          && Object.keys(config).every(key => key === "onlyTopCall" && typeof config[key] === "boolean"))),
+        "Only callTracer with optional boolean tracerConfig.onlyTopCall is supported");
+      normalized[1] = options;
+    }
+    assertCliUsage(normalized.length === (method === TRACE ? 2 : 1) && typeof params[0] === "string" && /^0x[0-9a-f]{64}$/i.test(params[0]),
       `${method} requires exactly one 32-byte transaction hash`);
   } else {
     assertCliUsage(params.length === 1 && params[0] && typeof params[0] === "object" && !Array.isArray(params[0]), "eth_getLogs requires one filter object");
@@ -283,30 +324,59 @@ async function evmRead(transport, method, params, requested, record, maxLogBlock
     const to = filter.blockHash ? from : BigInt(filter.toBlock);
     record.range = { fromBlock: from.toString(), toBlock: to.toString() };
     record.rangeStartBlock = await readEvmHeader(transport.rpc, { number: from });
-    async function readChunk(start, end) {
+    const MAX_LOG_CHUNKS = 500;
+    const MAX_SPLIT_DEPTH = 32;
+    const RATE_LIMIT_PATTERNS = [
+      /rate[ -]?limit|too many requests|quota|throttl|requests? per (?:second|minute)|compute units?/i,
+      /\bbatch (?:did |was |has )?not (?:been )?execut/i,
+      /\b(?:connection|connect|upstream|gateway|proxy|dial|socket|tls|network|handshake)\b.*\btimed? ?out\b/i,
+    ];
+    const RESULT_CAP_PATTERNS = [
+      /exceeds? max(?:imum)? (?:results?|logs?|events?)/i,
+      /too many (?:logs|results|events)/i,
+      /(?:log|result|response|payload)s? (?:set |size |count )?(?:is )?(?:too large|too big|exceed|limit)/i,
+    ];
+    const RANGE_CAP_PATTERNS = [
+      /blocks? (?:range|span) (?:is )?(?:too (?:large|wide|big)|exceed|limit|over|above)/i,
+      /(?:max(?:imum)?|exceeds?|over|above) (?:allowed )?blocks? (?:range|span)/i,
+      /range (?:of \d+ blocks?|(?:is )?too (?:large|wide|big)|exceed|limit)/i,
+      /\d+[- ]blocks? (?:limit|range|max)/i,
+      /(?:limit|maximum|more than) [\d,]+ blocks/i,
+    ];
+    async function readChunk(start, end, depth = 0) {
+      if (record.chunks.length >= MAX_LOG_CHUNKS || depth > MAX_SPLIT_DEPTH) {
+        throw new EvidenceError("log-split-limit", "Exceeded bounded log chunk split limit; result withheld");
+      }
       const chunkParams = [filter.blockHash ? filter : { ...filter, fromBlock: hex(start), toBlock: hex(end) }];
       let chunk;
       try {
         chunk = await transport.rpc(method, chunkParams);
       } catch (error) {
-        if (error.reason !== "rpc-error" || error.details?.rpcCode !== -32602
-          || !/exceeds max results/i.test(error.details.rpcMessage ?? "")) throw error;
+        if (error.reason !== "rpc-error") throw error;
+        const { httpStatus, rpcCode, rpcMessage } = error.details ?? {};
+        if (httpStatus != null && (httpStatus === 408 || httpStatus === 429 || httpStatus >= 500)) throw error;
+        const msg = String(rpcMessage ?? "");
+        if (RATE_LIMIT_PATTERNS.some((pattern) => pattern.test(msg))) throw error;
+        const resultCap = (rpcCode === -32602 || rpcCode === -32005 || rpcCode === -32000) && RESULT_CAP_PATTERNS.some((pattern) => pattern.test(msg));
+        const rangeCap = (rpcCode === -32005 || rpcCode === -32602 || rpcCode === -32000) && RANGE_CAP_PATTERNS.some((pattern) => pattern.test(msg));
+        if (!resultCap && !rangeCap) throw error;
+        const reason = rangeCap ? "range-cap" : "result-cap";
         if (start === end) {
-          record.chunks.push({ params: chunkParams, state: "error", reason: "result-cap", error: error.details });
-          throw new EvidenceError("result-cap", error.message, error.details);
+          record.chunks.push({ params: chunkParams, state: "error", reason, error: error.details });
+          throw new EvidenceError(reason, error.message, error.details);
         }
-        const suggested = /retry with the range\s+(\d+)\s*-\s*(\d+)/i.exec(error.details.rpcMessage);
+        const suggested = /retry with the range\s+(\d+)\s*-\s*(\d+)/i.exec(msg);
         const suggestedEnd = suggested ? BigInt(suggested[2]) : null;
         const splitAt = suggested && BigInt(suggested[1]) === start
           && suggestedEnd >= start && suggestedEnd < end
           ? suggestedEnd
           : start + (end - start) / 2n;
         record.chunks.push({
-          params: chunkParams, state: "split", reason: "result-cap", error: error.details,
+          params: chunkParams, state: "split", reason, error: error.details,
           splitAt: splitAt.toString(),
         });
-        await readChunk(start, splitAt);
-        await readChunk(splitAt + 1n, end);
+        await readChunk(start, splitAt, depth + 1);
+        await readChunk(splitAt + 1n, end, depth + 1);
         return;
       }
       if (!Array.isArray(chunk)) throw new EvidenceError("invalid-log-result", "Log response is not an array");
@@ -327,21 +397,19 @@ async function evmRead(transport, method, params, requested, record, maxLogBlock
     }
     sameHeader(record.rangeStartBlock, await readEvmHeader(transport.rpc, { number: from }));
   } else {
+    if (method === TRACE) {
+      const receipt = await transport.rpc("eth_getTransactionReceipt", [call.params[0]]);
+      if (!receipt) throw new EvidenceError("missing-receipt", "Cannot pin trace without a transaction receipt");
+      admitTransaction("eth_getTransactionReceipt", receipt, block, call.params[0]);
+    }
     result = await transport.rpc(method, call.params);
-    admitEvmBlockResult(method, result, block);
+    if (method === TRACE) admitCallTraceResult(result);
+    else admitEvmBlockResult(method, result, block);
   }
   const after = await readEvmHeader(transport.rpc, { number: BigInt(block.number) });
   sameHeader(block, after);
-  if (TRANSACTION_METHODS.has(method) && result !== null) {
-    if (integer(result?.blockNumber, "transaction block number") !== BigInt(after.number)
-      || typeof result?.blockHash !== "string" || result.blockHash.toLowerCase() !== after.hash) {
-      throw new EvidenceError("block-pin-mismatch", "Transaction result does not match the pinned canonical block; result withheld");
-    }
-    const identity = method === "eth_getTransactionReceipt" ? result.transactionHash : result.hash;
-    if (typeof identity !== "string" || !/^0x[0-9a-f]{64}$/i.test(identity)
-      || identity.toLowerCase() !== call.params[0].toLowerCase()) {
-      throw new EvidenceError("transaction-pin-mismatch", "Transaction result does not match the requested transaction hash; result withheld");
-    }
+  if (method !== TRACE && TRANSACTION_METHODS.has(method) && result !== null) {
+    admitTransaction(method, result, after, call.params[0]);
   }
   return result;
 }
@@ -632,6 +700,9 @@ export async function main(argv = process.argv.slice(2)) {
     if (url.protocol !== "https:" || url.username || url.password || url.hash
       || [...url.searchParams.keys()].some((name) => !["network", "owner"].includes(name))) {
       throw new EvidenceError("unsafe-endpoint", "Registry endpoint must be a keyless HTTPS URL");
+    }
+    if (record.method === TRACE && (target.protocol !== "evm" || !target.callTracer)) {
+      throw new UnsupportedError("unsupported-trace", "Trace requires a reviewed Dwellir archive with debug support");
     }
     assertPinnedCapability(target.protocol, record.method, record.provider);
     key = await apiKey(target.credential);

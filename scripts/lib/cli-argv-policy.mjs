@@ -104,6 +104,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/maintenance/ci-failure-census.ts"),
     strict("scripts/maintenance/compare-detail-snapshot-sources.ts"),
     strict("scripts/maintenance/cron-delivery.mjs"),
+    strict("scripts/maintenance/check-dwellir-catalog-drift.ts"),
     strict("scripts/maintenance/dwellir-rpc.mjs"),
     strict("scripts/maintenance/editorial-cli.ts"),
     strict("scripts/maintenance/fetch-logos.ts"),

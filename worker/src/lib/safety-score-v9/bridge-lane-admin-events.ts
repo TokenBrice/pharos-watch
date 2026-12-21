@@ -18,6 +18,7 @@ import type { ChainRpcConfig } from "../chain-registry";
 import {
   fetchEvmBlockHeader,
   fetchEvmRpcBatchDetailed,
+  isSplittableLogRangeError,
   toBlockTag,
   usableCcipRpcEndpoints,
   type EvmBlockHeader,
@@ -58,10 +59,6 @@ const SHA256_PATTERN = /^[a-f0-9]{64}$/u;
 const QUANTITY_PATTERN = /^0x[0-9a-f]{1,16}$/u;
 const HEX_BYTES_PATTERN = /^0x[0-9a-f]*$/u;
 const PRUNED_MESSAGE_HINTS = ["pruned", "not available", "missing trie node", "history", "oldest", "earliest"] as const;
-const RANGE_MESSAGE_HINTS = [
-  "block range", "range is too", "too many", "more than", "limit", "query timeout", "timed out",
-  "response size", "result set", "exceeds",
-] as const;
 
 export interface LaneAdminEventEmitter {
   /** Lowercase emitter contract address (OApp, endpoint, ULN library, ...). */
@@ -177,13 +174,8 @@ function isPrunedMessage(message: string | undefined): boolean {
   return PRUNED_MESSAGE_HINTS.some((hint) => text.includes(hint));
 }
 
-function isRangeMessage(message: string | undefined): boolean {
-  const text = (message ?? "").toLowerCase();
-  return RANGE_MESSAGE_HINTS.some((hint) => text.includes(hint));
-}
-
 function rpcErrorReason(error: { code?: number; message?: string }): V9LaneScreeningFailureReason {
-  if (error.code === -32005 || isRangeMessage(error.message) || isPrunedMessage(error.message)) return "pruned-range";
+  if (isSplittableLogRangeError(error) || isPrunedMessage(error.message)) return "pruned-range";
   return "rpc-unavailable";
 }
 
@@ -407,7 +399,7 @@ export async function screenLaneAdminEvents(
     const error = batch.errors[0];
     if (error) {
       const narrowable = end > cursor && pages < LANE_ADMIN_EVENT_MAX_LOG_PAGES;
-      if ((error.code === -32005 || isRangeMessage(error.message)) && narrowable) {
+      if (isSplittableLogRangeError(error) && narrowable) {
         pageSpan = Math.max(1, Math.floor(pageSpan / 2));
         continue;
       }

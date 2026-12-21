@@ -58,7 +58,7 @@ const groups = [
   ["local-write", "remote", "check", "curation-audits", `
     research:dwellir-rpc audit:coverage audit:price-source-depth audit:dependency-reconcile
     calibrate:ddrr verify:detail-snapshot-sources verify:failure-scenarios`],
-  ["read-only", "remote", "check", "curation-audits", "freeze-stablecoin audit:pricing-providers calibrate:yield-venue-risk"],
+  ["read-only", "remote", "check", "curation-audits", "ops:dwellir-audit freeze-stablecoin audit:pricing-providers calibrate:yield-venue-risk"],
   ["local-write", "remote", "write", "curation-audits", `
     candidates:annotations candidates:ai-summaries candidates:l2beat-bridge-routes
     audit:mint-burn-conservation-admission ci:census`],
@@ -102,6 +102,7 @@ const credentials = [
   ["publish:daily-social build:safety-score-map build:safety-score-map:monthly candidates:annotations candidates:ai-summaries calibrate:ddrr calibrate:yield-venue-risk freeze-stablecoin", "PHAROS_API_KEY"],
   ["generate:public-datasets", "PUBLIC_DATASETS_API_KEY"],
   ["sync:digests", "DIGEST_API_KEY"],
+  ["ops:dwellir-audit", "DWELLIR_TOKEN"],
   ["research:dwellir-rpc safety-score-v9:attribution-evidence", "DWELLIR_API_KEY DRPC_API_KEY"],
   ["research:dwellir-rpc safety-score-v9:attribution-evidence verify:failure-scenarios audit:mint-burn-conservation-admission", "ALCHEMY_API_KEY"],
   ["test:smoke-api test:smoke-pages-assets validate:pages-smoke", "SMOKE_API_KEY"],

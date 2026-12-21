@@ -507,12 +507,13 @@ describe("mint/burn ordered RPC fallback", () => {
     expect(meter.mock.calls).toEqual([[2], [2], [2]]);
   });
 
-  it("uses recent-only BSC Dwellir for headers but not arbitrary historical conservation state", async () => {
-    const endpoints = admitted("bsc");
-    expect(endpoints[0]).toMatchObject({ operator: "dwellir", stateHistory: "recent", logsHistory: "full" });
+  it("uses a recent-only Dwellir endpoint for headers but not arbitrary historical conservation state", async () => {
+    expect(admitted("bsc")[0]).toMatchObject({ operator: "dwellir", stateHistory: "archive", logsHistory: "full" });
+    const baseEndpoints = admitted("base");
+    const endpoints: RpcEndpoint[] = [{ ...baseEndpoints[0], stateHistory: "recent" }, ...baseEndpoints.slice(1)];
     const original = MINT_BURN_CONFIGS.find(config => config.stablecoinId === "gusd-gemini")!;
-    const config = { ...original, chain: { ...original.chain, chainId: "bsc", evmChainId: 56 } };
-    const entry = { ...getMintBurnConservationRuntimeEntry(original)!, chainId: "bsc" };
+    const config = { ...original, chain: { ...original.chain, chainId: "base" } };
+    const entry = { ...getMintBurnConservationRuntimeEntry(original)!, chainId: "base" };
     const fetcher = recorder((_, call) => {
       if (call.method === "eth_getBlockByNumber") {
         const opening = call.params[0] === "0x64";
@@ -521,9 +522,9 @@ describe("mint/burn ordered RPC fallback", () => {
       }
       return { result: word(100) };
     });
-    const result = await fetchConservationBoundaries({ requests: [{ key: "bsc", config, fromBlock: 101, toBlock: 102 }],
-      rpcEndpointsByChain: new Map([["bsc", endpoints]]), budget: createBudget(20), checkedAt: 1100, lawFor: () => entry });
-    expect(result.get("bsc")).toMatchObject({ status: "ready" });
+    const result = await fetchConservationBoundaries({ requests: [{ key: "recent", config, fromBlock: 101, toBlock: 102 }],
+      rpcEndpointsByChain: new Map([["base", endpoints]]), budget: createBudget(20), checkedAt: 1100, lawFor: () => entry });
+    expect(result.get("recent")).toMatchObject({ status: "ready" });
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([endpoints[0].url, endpoints[1].url, endpoints[0].url]);
     for (const [url, options] of fetcher.mock.calls) {
       const calls = JSON.parse(String(options.body)) as Call[];

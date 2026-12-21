@@ -249,8 +249,16 @@ export async function getCircuitRecordsForSources(
  * so a caller that aborts before `recordOutcome()` would otherwise leave the
  * breaker in a state that admits every request. A half-open record with no
  * recorded outcome for two probe intervals reverts to open.
+ *
+ * `allowHalfOpenProbe: false` is for consumers that never record an outcome
+ * (Dwellir routing admission): they only pass a closed circuit and never move
+ * open -> half-open, so recovery stays with the independent outcome writer.
  */
-export async function shouldAttemptFetch(db: D1Database, source: string): Promise<boolean> {
+export async function shouldAttemptFetch(
+  db: D1Database,
+  source: string,
+  options: { allowHalfOpenProbe?: boolean } = {},
+): Promise<boolean> {
   // Corrupt state must not admit a read (R2), but an admission predicate must
   // not fail its caller's request either: a public endpoint degrades to its
   // retained cache instead of a 500. The admission read persists a fail-closed
@@ -258,6 +266,7 @@ export async function shouldAttemptFetch(db: D1Database, source: string): Promis
   const { record, invalid } = await getCircuitRecordForAdmission(db, source);
   if (invalid) return false;
   if (record.state === "closed") return true;
+  if (options.allowHalfOpenProbe === false) return false;
   const now = Math.floor(Date.now() / 1000);
 
   if (record.state === "open" && record.openedAt != null) {

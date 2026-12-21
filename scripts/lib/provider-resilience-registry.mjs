@@ -595,7 +595,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
   {
     id: "rpc-provider-parity-trial",
     family: "evm-rpc",
-    description: "Hourly Dwellir provider-parity observation lane for the in-situ RPC trial.",
+    description: "Two-hourly Dwellir parity rotation includes BSC archive, X Layer and Elysium (ArbSys), with state-only Flow and no retired Blast.",
     files: [
       "worker/src/cron/rpc-provider-parity/index.ts",
       "worker/src/cron/rpc-provider-parity/probe.ts",
