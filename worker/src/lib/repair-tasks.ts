@@ -162,7 +162,9 @@ async function upsertRepairTask(db: D1Database, event: DdrRepairDebtTaskInput, t
             ELSE worker_repair_tasks.state
           END,
           next_attempt_at = CASE
-            WHEN worker_repair_tasks.state = 'failed' THEN worker_repair_tasks.next_attempt_at
+            WHEN worker_repair_tasks.state = 'failed'
+              OR (worker_repair_tasks.state = 'deferred' AND worker_repair_tasks.payload_json = excluded.payload_json)
+              THEN worker_repair_tasks.next_attempt_at
             ELSE excluded.next_attempt_at
           END,
           payload_json = excluded.payload_json,

@@ -139,6 +139,7 @@ export async function getEvmBlockNumber(
     const parsedNumber = Number(parsed);
     return Number.isSafeInteger(parsedNumber) ? parsedNumber : null;
   } catch {
+    throwIfAborted(signal);
     return null;
   }
 }

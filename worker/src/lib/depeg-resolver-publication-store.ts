@@ -1214,27 +1214,15 @@ export async function loadLatestPublicationManifest(db: D1Database): Promise<Ddr
     sequence: number;
     load: () => DdrPublicationManifest | Promise<DdrPublicationManifest>;
   }> = [];
-  if (legacyRow) {
-    candidates.push({
-      publishedAt: legacyRow.published_at,
-      sequence: legacyRow.snapshot_sequence,
-      load: () => mapPublicationManifest(legacyRow),
-    });
+  function register<Row extends { published_at: number; snapshot_sequence: number }>(
+    row: Row | null,
+    decode: (row: Row) => DdrPublicationManifest | Promise<DdrPublicationManifest>,
+  ) {
+    if (row) candidates.push({ publishedAt: row.published_at, sequence: row.snapshot_sequence, load: () => decode(row) });
   }
-  if (compressedRow) {
-    candidates.push({
-      publishedAt: compressedRow.published_at,
-      sequence: compressedRow.snapshot_sequence,
-      load: () => mapCompressedPublicationManifest(compressedRow),
-    });
-  }
-  if (referenceRow) {
-    candidates.push({
-      publishedAt: referenceRow.published_at,
-      sequence: referenceRow.snapshot_sequence,
-      load: () => mapReferencedPublicationManifest(db, referenceRow),
-    });
-  }
+  register(legacyRow, mapPublicationManifest);
+  register(compressedRow, mapCompressedPublicationManifest);
+  register(referenceRow, (row) => mapReferencedPublicationManifest(db, row));
   let latest: (typeof candidates)[number] | null = null;
   for (const candidate of candidates) {
     if (

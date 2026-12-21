@@ -553,19 +553,10 @@ async function checkPsiLatestSample(db: D1Database, observedAt: number) {
     if (coverageRead.kind === "invalid") {
       return degradedResult("latest PSI sample input snapshot is unreadable", metadata);
     }
-    if (coverage?.status === "error") {
-      return errorResult(
-        `PSI universe coverage ${coverage.admittedSupply}/${coverage.expected} admitted ` +
-          `(${coverage.expected - coverage.admittedSupply} missing)`,
-        metadata,
-      );
-    }
-    if (coverage?.status === "degraded") {
-      return degradedResult(
-        `PSI universe coverage ${coverage.admittedSupply}/${coverage.expected} admitted ` +
-          `(${coverage.expected - coverage.admittedSupply} missing)`,
-        metadata,
-      );
+    if (coverage && (coverage.status === "error" || coverage.status === "degraded")) {
+      const present = coverage.expected - coverage.missingFromCacheCount;
+      const message = `PSI universe coverage ${present}/${coverage.expected} present (${coverage.missingFromCacheCount} missing)`;
+      return coverage.status === "error" ? errorResult(message, metadata) : degradedResult(message, metadata);
     }
     return okResult(metadata);
   } catch (error) {

@@ -274,7 +274,13 @@ export async function shouldAttemptFetch(
   if (options.allowHalfOpenProbe === false) return false;
   const now = Math.floor(Date.now() / 1000);
 
-  if (record.state === "open" && record.openedAt != null) {
+  if (record.state === "open") {
+    if (record.openedAt === null) {
+      // Restore the cooldown clock without admitting an immediate probe.
+      record.openedAt = now;
+      await setCircuitRecord(db, source, record);
+      return false;
+    }
     if (now - record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
       // Transition to half-open — allow one probe request and stamp probe admission time
       // so unresolved-probe expiry measures time since admission, not an ancient lastFailureAt.

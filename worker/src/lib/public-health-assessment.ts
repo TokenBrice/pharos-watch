@@ -458,6 +458,7 @@ async function loadMintBurnHealth(
                  SELECT * FROM (
                    SELECT job, item_count, metadata, started_at FROM cron_runs
                     WHERE job = ?
+                      AND json_valid(metadata)
                       AND json_extract(metadata, '$.mode') = 'daily'
                       AND json_extract(metadata, '$.sources.growth.status') IN ('ok', 'degraded')
                     ORDER BY started_at DESC LIMIT 1

@@ -90,10 +90,11 @@ async function deleteOrphansForTable(
   const allDbIds = new Set((existingIds.results ?? []).map((row) => row.stablecoin_id));
   const orphanIds = [...computeStressSignalPruneIds(allDbIds, eligibleIds)];
 
-  // SAFETY: validated against DEWS_TABLES allowlist above.
   return deleteScopedRows(
     db,
-    (inClauseSql) => `/* pharos:dews:orphan-delete:${table} */ DELETE FROM ${table} WHERE stablecoin_id IN (${inClauseSql})`,
+    (inClauseSql) =>
+      // SAFETY: validated against DEWS_TABLES allowlist above.
+      `/* pharos:dews:orphan-delete:${table} */ DELETE FROM ${table} WHERE stablecoin_id IN (${inClauseSql})`,
     orphanIds,
     options.signal,
   );

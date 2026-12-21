@@ -8,7 +8,7 @@ import { fetchWithRetry } from "./fetch-retry";
 import { DS_CHAIN_MAP } from "@shared/lib/chains";
 import { canonicalExitRouteScopedId } from "@shared/types/exit-route-identity";
 import { RATE_LIMITS } from "./rate-limit";
-import { sleepWithSignal } from "./abort";
+import { sleepWithSignal, throwIfAborted } from "./abort";
 import { USER_AGENT } from "./constants";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { readResponseTextBoundedWithSignal, readResponseTextWithinLimitWithTimeout } from "./response-body";
@@ -142,6 +142,7 @@ async function describeNonOkResponse(
   try {
     snippet = summarizeBody(await readBodySnippet(res, 1024, timeoutMs, signal));
   } catch {
+    throwIfAborted(signal);
     snippet = "";
   }
   return {
@@ -289,6 +290,7 @@ async function fetchDsPoolsWithStatus(
     }
     return { ok: true, pairs: parsedPairs };
   } catch (error) {
+    throwIfAborted(signal);
     return {
       ok: false,
       pairs: [],

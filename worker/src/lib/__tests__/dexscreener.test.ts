@@ -14,7 +14,8 @@ vi.mock("../fetch-retry", () => ({
   fetchWithRetry: vi.fn(),
 }));
 
-vi.mock("../abort", () => ({
+vi.mock(import("../abort"), async (importOriginal) => ({
+  ...await importOriginal(),
   sleepWithSignal: vi.fn(async () => undefined),
 }));
 
