@@ -698,7 +698,7 @@ This section owns the live report, freshness, retention and comparison contract.
 }
 ```
 
-`gate.failing` separates missing evidence from measured failures; `gate.dwellirFailing` and `gate.comparatorFailing` split failures by operator:
+`gate.failing` lists all failing gates; `gate.dwellirFailing` and `gate.comparatorFailing` attribute operator faults (mismatches stay unattributed):
 
 - `runs`: at least 24 retained chain runs.
 - `insufficient-<method>-attempts`: at least 24 non-capability attempts for each Dwellir method category (`head`, `state`, `logs`, `latest`). `success-rate:<method>` requires ≥99.5% success for that category, excluding only its own capability refusals. A skipped/unrecorded method is unknown, not a success.

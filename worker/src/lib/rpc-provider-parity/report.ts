@@ -100,27 +100,30 @@ export function evaluateRpcParityGate(summary: RpcParityChainSummary, blockTimeS
   const failing: string[] = [];
   const dwellirFailing: string[] = [];
   const comparatorFailing: string[] = [];
-  function fail(reason: string, comparator = false) {
+  function fail(reason: string, attribution: "dwellir" | "comparator" | "unattributed" = "dwellir") {
     failing.push(reason);
-    (comparator ? comparatorFailing : dwellirFailing).push(reason);
+    if (attribution === "comparator") comparatorFailing.push(reason);
+    else if (attribution === "dwellir") dwellirFailing.push(reason);
   }
+  const attr = (comparator: boolean): "dwellir" | "comparator" => (comparator ? "comparator" : "dwellir");
   // Attribute missing comparisons to a failed baseline only when the Dwellir
-  // side has no matching failure. Measured defects stay on the candidate gate.
+  // side has no matching failure. Measured operator defects stay on their side;
+  // state/log mismatches stay in `failing` as unattributed disagreements.
   const baselineMissing = (step: "head" | "state" | "logs") =>
     summary.failedSteps.dwellir.head === 0 && summary.failedSteps.dwellir[step] === 0
     && (summary.failedSteps.comparator.head > 0 || summary.failedSteps.comparator[step] > 0
       || summary.skips["no-comparator"] > 0 || (step === "logs" && summary.logParity.skippedReason === "no-comparator"));
   if (summary.runs < RPC_PARITY_GATE_MIN_RUNS) {
-    fail("runs", summary.skips["no-comparator"] > 0);
+    fail("runs", attr(summary.skips["no-comparator"] >= RPC_PARITY_GATE_MIN_RUNS - summary.runs));
   }
   for (const step of ["head", "state", "logs", "latest"] as const) {
     const method = summary.availability.dwellir[step];
     const blocked = step !== "latest" && baselineMissing(step);
     if (method.attempts - method.capabilityRefusals < RPC_PARITY_GATE_MIN_RUNS) {
-      fail(`insufficient-${step}-attempts`, blocked);
+      fail(`insufficient-${step}-attempts`, attr(blocked));
     }
     if (method.successRate === null || method.successRate < RPC_PARITY_GATE_MIN_SUCCESS_RATE) {
-      fail(`success-rate:${step}`, method.successRate === null && blocked);
+      fail(`success-rate:${step}`, attr(method.successRate === null && blocked));
     }
   }
   // The configured sentinel owns sufficiency; token changes are opportunistic.
@@ -131,32 +134,32 @@ export function evaluateRpcParityGate(summary: RpcParityChainSummary, blockTimeS
   }
   if (summary.latestFreshness.stale > 0) fail("latest-state-freshness");
   if (summary.headLagBlocks.samples < RPC_PARITY_GATE_MIN_RUNS) {
-    fail("insufficient-comparable-samples", baselineMissing("head"));
+    fail("insufficient-comparable-samples", attr(baselineMissing("head")));
   }
   const lagThreshold = headLagThresholdBlocks(blockTimeSec);
   if (summary.headLagBlocks.p95 === null || summary.headLagBlocks.p95 > lagThreshold) {
-    fail("head-lag", summary.headLagBlocks.p95 === null && baselineMissing("head"));
+    fail("head-lag", attr(summary.headLagBlocks.p95 === null && baselineMissing("head")));
   }
   if (summary.stateParity.checked < RPC_PARITY_GATE_MIN_RUNS) {
-    fail("insufficient-state-checks", baselineMissing("state"));
+    fail("insufficient-state-checks", attr(baselineMissing("state")));
   }
   if (summary.stateParity.mismatched > 0) {
-    fail("state-parity");
+    fail("state-parity", "unattributed");
   }
   if (summary.logParity.skippedReason !== "logs-history-none") {
-    if (summary.logParity.skippedReason === "no-comparator") fail("no-log-comparator", true);
+    if (summary.logParity.skippedReason === "no-comparator") fail("no-log-comparator", "comparator");
     if (summary.logParity.checked < RPC_PARITY_GATE_MIN_RUNS) {
-      fail("insufficient-log-checks", baselineMissing("logs"));
+      fail("insufficient-log-checks", attr(baselineMissing("logs")));
     }
     if (summary.logParity.mismatched > 0) {
-      fail("log-parity");
+      fail("log-parity", "unattributed");
     }
   }
   const dwellirWarm = summary.latency.dwellir.warmRunMedian;
   const comparatorWarm = summary.latency.comparator.warmRunMedian;
   if (dwellirWarm.samples < RPC_PARITY_GATE_MIN_RUNS || comparatorWarm.samples < RPC_PARITY_GATE_MIN_RUNS) {
-    fail("insufficient-warm-samples", comparatorWarm.samples < RPC_PARITY_GATE_MIN_RUNS
-      && (dwellirWarm.samples >= RPC_PARITY_GATE_MIN_RUNS || baselineMissing("head")));
+    fail("insufficient-warm-samples", attr(comparatorWarm.samples < RPC_PARITY_GATE_MIN_RUNS
+      && (dwellirWarm.samples >= RPC_PARITY_GATE_MIN_RUNS || baselineMissing("head"))));
   }
   if (dwellirWarm.p95Ms !== null && comparatorWarm.p95Ms !== null
     && dwellirWarm.p95Ms > comparatorWarm.p95Ms + RPC_PARITY_GATE_LATENCY_TOLERANCE_MS) {

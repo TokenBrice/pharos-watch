@@ -31,7 +31,7 @@ async function invoke(extra: string[], chain = "ethereum", method = "eth_call", 
   return JSON.parse(stdout.join(""));
 }
 
-const transactionBlock = (identityField: string, hash: string, blockNumber: string, blockHash: string) =>
+const transactionBlock = (identityField: string, hash: string, blockNumber: string | null, blockHash: string) =>
   ({ [identityField]: hash, blockNumber, blockHash });
 const PIN = "1000";
 const invokeAt = (block: string, method?: string, params?: string) => invoke(["--block", block], "ethereum", method, params);
@@ -318,10 +318,15 @@ describe("pinned supplemental research RPC", () => {
       expect((await invoke(["--block", PIN], chain)).endpoint).toBe(`https://${host}.n.dwellir.com`);
     });
 
-  it("splits explicit -32005 range errors and guards callTracer pins", async () => {
-    const ranges = mockCappedLogs(() => "block range limit exceeded", () => [], -32005);
+  it("splits explicit -32005 range errors only on non-429 and guards callTracer pins", async () => {
+    const ranges = mockCappedLogs(() => "eth_getLogs range of 10001 blocks exceeds the 10000-block limit", () => [], -32005);
     expect((await logsThrough("1003")).chunks[0].reason).toBe("range-cap");
     expect(ranges).toEqual([[PIN, "1003"], [PIN, "1001"], ["1002", "1003"]]);
+    stdout = []; fetchMock.mockClear();
+    onRpc(async ({ id, method, params }) => method === "eth_getLogs"
+      ? rpcError(id, -32005, "eth_getLogs range of 10001 blocks exceeds the 10000-block limit", 429) : rpcResponse(id, header(params[0])));
+    expectRpcError(await logsThrough("1003"), "rpc-error", { error: { httpStatus: 429 } });
+    expect(requestedMethods().filter((m) => m === "eth_getLogs")).toHaveLength(1);
     fetchMock.mockClear();
     for (const chain of ["monad", "arc", "tron"]) {
       stdout = [];
@@ -333,19 +338,18 @@ describe("pinned supplemental research RPC", () => {
     expect(requestedMethods()).not.toContain("debug_traceTransaction");
   });
 
-  it.each(["ok", "wrong-block", "reorg"])("pins callTracer (%s)", async mode => {
+  it.each(["ok", "wrong-block", "null-block", "reorg", "malformed-trace", "opcode-trace"])("pins callTracer (%s)", async mode => {
+    const tracePayload = mode === "malformed-trace" ? {} : mode === "opcode-trace" ? { structLogs: [] } : { type: "CALL", from: ADDR };
     onRpc(async ({ id, method, params }) => {
-      if (method === "eth_getTransactionReceipt") return rpcResponse(id, transactionBlock("transactionHash", HASH, mode === "wrong-block" ? "999" : PIN, HASH));
-      if (method === "debug_traceTransaction") {
-        expect(params).toEqual([HASH, { tracer: "callTracer" }]);
-        return rpcResponse(id, { type: "CALL" });
-      }
+      if (method === "eth_getTransactionReceipt") return rpcResponse(id, transactionBlock("transactionHash", HASH, mode === "wrong-block" ? "999" : mode === "null-block" ? null : PIN, HASH));
+      if (method === "debug_traceTransaction") { expect(params).toEqual([HASH, { tracer: "callTracer" }]); return rpcResponse(id, tracePayload); }
       return rpcResponse(id, { ...header(params[0]), hash: mode === "reorg" && id > 1 ? HASH.replace("a", "b") : HASH });
     });
     const record = await invokeAt(PIN, "debug_traceTransaction", `["${HASH}"]`);
-    if (mode === "ok") expect(record.result).toEqual({ type: "CALL" });
-    else expectRpcError(record, mode === "wrong-block" ? "block-pin-mismatch" : "block-changed");
-    expect(requestedMethods().includes("debug_traceTransaction")).toBe(mode !== "wrong-block");
+    if (mode === "ok") expect(record.result).toEqual(tracePayload);
+    else expectRpcError(record, mode === "reorg" ? "block-changed" : mode.endsWith("trace") ? "invalid-trace-result" : "block-pin-mismatch");
+    if (mode === "null-block") expect(process.exitCode).toBe(1);
+    expect(requestedMethods().includes("debug_traceTransaction")).toBe(mode !== "wrong-block" && mode !== "null-block");
   });
 
   it("splits result-capped log chunks at the provider's suggested bound and preserves order", async () => {
@@ -628,25 +632,36 @@ describe("pinned supplemental research RPC", () => {
   });
 
   it("audits Dwellir catalog drift offline and reconciles Platform usage safely", async () => {
-    const row = (slug: string, chain_id: number | null) => ({ slug, chain_id, endpoints: [{ fqdn: `api-${slug}-mainnet-archive.n.dwellir.com` }] });
-    vi.mocked(readFile).mockResolvedValueOnce(JSON.stringify([row("renamed", 143), row("polkadot", null), row("fantom", 250)]));
+    const row = (slug: string, chain_id: number | null, fqdn = `api-${slug}-mainnet-archive.n.dwellir.com`) => ({ slug, chain_id, endpoints: [{ fqdn }] });
+    vi.mocked(readFile).mockResolvedValueOnce(JSON.stringify([
+      row("aptos", 1, "api-aptos-mainnet.n.dwellir.com"), row("renamed", 143), row("renamed", 143), row("polkadot", null), row("fantom", 250),
+    ]));
     await catalogAuditMain(["--catalog-file", "fixture.json", "--fail-on-drift"]);
-    expect(JSON.parse(stdout.join(""))).toMatchObject({
+    const drift = JSON.parse(stdout.join(""));
+    expect(drift).toMatchObject({
       archiveUpgrades: [{ chainId: "monad" }], namingDrift: [{ chainId: "monad" }],
       newlySupported: [{ chainId: "polkadot" }, { chainId: "fantom" }],
-      missingHosts: expect.arrayContaining(["api-aptos-mainnet.n.dwellir.com", "api-monad-mainnet-full.n.dwellir.com"]),
+      missingHosts: expect.arrayContaining(["api-monad-mainnet-full.n.dwellir.com"]),
     });
+    expect(drift.missingHosts).not.toContain("api-aptos-mainnet.n.dwellir.com");
     expect(process.exitCode).toBe(1);
     expect(fetchMock).not.toHaveBeenCalled();
 
     stdout = [];
     vi.stubEnv("DWELLIR_TOKEN", "private-token");
-    const u = { domain: "example.n.dwellir.com", method: "eth_call", api_key: "private-key", requests: 2, responses: 1 };
-    const replies = [{ total_requests: 4, total_responses: 2 }, [u, u], { fqdns: [], rpc_methods: [{ rpc_method: "private-token", count: 1 }], api_keys: ["private-key"] }];
+    const u1 = { domain: "x-shortk.n.dwellir.com", method: "eth_call", api_key: "private-key", requests: 2, responses: 1 };
+    const u2 = { domain: "example.n.dwellir.com", method: "eth_call", api_key: "shortk", requests: 2, responses: 1 };
+    const replies = [{ total_requests: 4, total_responses: 2 }, [u1, u2], { fqdns: [], rpc_methods: [{ rpc_method: "private-token", count: 1 }] }];
     fetchMock.mockImplementation(async () => jsonRes(replies.shift()));
     await catalogAuditMain(["--mode", "reconcile-usage"]);
     const json = stdout.join("");
     expect(json).not.toContain("private-");
-    expect(JSON.parse(json).usage).toMatchObject([{ method: "eth_call", requests: 4, responses: 2 }]);
+    expect(json).not.toContain("shortk");
+    expect(JSON.parse(json).usage).toMatchObject([{ domain: "[redacted]", requests: 2 }, { domain: "example.n.dwellir.com", requests: 2 }]);
+
+    // Full 10,000-row page without X-Analytics-Has-More fails closed.
+    const fullReplies = [{ total_requests: 10000, total_responses: 10000 }, Array(10_000).fill(u2)];
+    fetchMock.mockImplementation(async () => jsonRes(fullReplies.shift()));
+    await expect(catalogAuditMain(["--mode", "reconcile-usage"])).rejects.toThrow("Dwellir usage unavailable");
   });
 });

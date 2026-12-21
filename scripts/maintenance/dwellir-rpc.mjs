@@ -202,7 +202,16 @@ function admitEvmBlockResult(method, result, block) {
 }
 
 function admitTransaction(method, result, block, hash) {
-  if (integer(result?.blockNumber, "transaction block number") !== BigInt(block.number)
+  let txBlock;
+  try {
+    txBlock = integer(result?.blockNumber, "transaction block number");
+  } catch (error) {
+    if (error instanceof CliUsageError) {
+      throw new EvidenceError("block-pin-mismatch", "Transaction result has a missing or malformed block number; result withheld");
+    }
+    throw error;
+  }
+  if (txBlock !== BigInt(block.number)
     || typeof result?.blockHash !== "string" || result.blockHash.toLowerCase() !== block.hash) {
     throw new EvidenceError("block-pin-mismatch", "Transaction result does not match the pinned canonical block; result withheld");
   }
@@ -210,6 +219,15 @@ function admitTransaction(method, result, block, hash) {
   if (typeof identity !== "string" || !/^0x[0-9a-f]{64}$/i.test(identity)
     || identity.toLowerCase() !== hash.toLowerCase()) {
     throw new EvidenceError("transaction-pin-mismatch", "Transaction result does not match the requested transaction hash; result withheld");
+  }
+}
+
+function admitCallTraceResult(result) {
+  if (!result || typeof result !== "object" || Array.isArray(result)
+    || "structLogs" in result
+    || typeof result.type !== "string" || result.type.length === 0
+    || typeof result.from !== "string" || !/^0x[0-9a-f]{40}$/i.test(result.from)) {
+    throw new EvidenceError("invalid-trace-result", "Provider returned a malformed or non-callTracer trace payload; result withheld");
   }
 }
 
@@ -306,24 +324,34 @@ async function evmRead(transport, method, params, requested, record, maxLogBlock
     const to = filter.blockHash ? from : BigInt(filter.toBlock);
     record.range = { fromBlock: from.toString(), toBlock: to.toString() };
     record.rangeStartBlock = await readEvmHeader(transport.rpc, { number: from });
-    async function readChunk(start, end) {
+    const MAX_LOG_CHUNKS = 500;
+    const MAX_SPLIT_DEPTH = 32;
+    const RATE_LIMIT_RE = /rate[ -]?limit|too many requests|quota|throttl|requests? per (?:second|minute)|compute units?|\bbatch (?:did |was |has )?not (?:been )?execut/i;
+    const RESULT_CAP_RE = /exceeds? max(?:imum)? (?:results?|logs?|events?)|too many (?:logs|results|events)|(?:log|result|response|payload)s? (?:set |size |count )*(?:is )?(?:too large|too big|exceed|limit)/i;
+    const RANGE_CAP_RE = /block range|blocks? (?:range|span)|range (?:of \d+ blocks?|(?:is )?too (?:large|wide|big)|exceed|limit)|\d+[- ]blocks? (?:limit|range|max)|max(?:imum)? (?:block )?(?:range|span)|(?:limit|maximum|more than).*?[\d,]+ blocks/i;
+    async function readChunk(start, end, depth = 0) {
+      if (record.chunks.length >= MAX_LOG_CHUNKS || depth > MAX_SPLIT_DEPTH) {
+        throw new EvidenceError("log-split-limit", "Exceeded bounded log chunk split limit; result withheld");
+      }
       const chunkParams = [filter.blockHash ? filter : { ...filter, fromBlock: hex(start), toBlock: hex(end) }];
       let chunk;
       try {
         chunk = await transport.rpc(method, chunkParams);
       } catch (error) {
         if (error.reason !== "rpc-error") throw error;
-        const { rpcCode, rpcMessage } = error.details;
-        const resultCap = rpcCode === -32602 && /exceeds max results/i.test(rpcMessage);
-        const rangeCap = rpcCode === -32005 && !/rate[ -]?limit/i.test(rpcMessage)
-          && /block range.*(?:exceed|limit|too (?:large|wide)|maximum)|(?:maximum|max|allowed) block range|(?:limit|maximum|more than).*?[\d,]+ blocks/i.test(rpcMessage);
+        const { httpStatus, rpcCode, rpcMessage } = error.details ?? {};
+        if (httpStatus != null && (httpStatus === 408 || httpStatus === 429 || httpStatus >= 500)) throw error;
+        const msg = String(rpcMessage ?? "");
+        if (RATE_LIMIT_RE.test(msg)) throw error;
+        const resultCap = (rpcCode === -32602 || rpcCode === -32005 || rpcCode === -32000) && RESULT_CAP_RE.test(msg);
+        const rangeCap = (rpcCode === -32005 || rpcCode === -32602 || rpcCode === -32000) && RANGE_CAP_RE.test(msg);
         if (!resultCap && !rangeCap) throw error;
         const reason = rangeCap ? "range-cap" : "result-cap";
         if (start === end) {
           record.chunks.push({ params: chunkParams, state: "error", reason, error: error.details });
           throw new EvidenceError(reason, error.message, error.details);
         }
-        const suggested = /retry with the range\s+(\d+)\s*-\s*(\d+)/i.exec(error.details.rpcMessage);
+        const suggested = /retry with the range\s+(\d+)\s*-\s*(\d+)/i.exec(msg);
         const suggestedEnd = suggested ? BigInt(suggested[2]) : null;
         const splitAt = suggested && BigInt(suggested[1]) === start
           && suggestedEnd >= start && suggestedEnd < end
@@ -333,8 +361,8 @@ async function evmRead(transport, method, params, requested, record, maxLogBlock
           params: chunkParams, state: "split", reason, error: error.details,
           splitAt: splitAt.toString(),
         });
-        await readChunk(start, splitAt);
-        await readChunk(splitAt + 1n, end);
+        await readChunk(start, splitAt, depth + 1);
+        await readChunk(splitAt + 1n, end, depth + 1);
         return;
       }
       if (!Array.isArray(chunk)) throw new EvidenceError("invalid-log-result", "Log response is not an array");
@@ -361,7 +389,8 @@ async function evmRead(transport, method, params, requested, record, maxLogBlock
       admitTransaction("eth_getTransactionReceipt", receipt, block, call.params[0]);
     }
     result = await transport.rpc(method, call.params);
-    admitEvmBlockResult(method, result, block);
+    if (method === TRACE) admitCallTraceResult(result);
+    else admitEvmBlockResult(method, result, block);
   }
   const after = await readEvmHeader(transport.rpc, { number: BigInt(block.number) });
   sameHeader(block, after);
