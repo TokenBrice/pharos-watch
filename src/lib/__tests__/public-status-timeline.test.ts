@@ -208,6 +208,20 @@ describe("foldPublicIncidents", () => {
     expect(foldPublicIncidents([], {
       boundary: { at: NOW - 7200, components: [{ id: "stablecoin-data", state: "degraded", reasons: ["publication-incomplete:asset-scoped"] }] },
     })).toEqual([]);
+    expect(foldPublicIncidents([], {
+      boundary: {
+        at: NOW - 7200,
+        components: [
+          { id: "stablecoin-data", state: "degraded", reasons: ["publication-incomplete:asset-scoped"] },
+          { id: "yield", state: "delayed", reasons: ["cache-stale:yield"] },
+        ],
+      },
+    })).toEqual([expect.objectContaining({
+      worstState: "delayed",
+      currentState: "delayed",
+      components: [{ id: "yield", worstState: "delayed" }],
+      current: [{ id: "yield", state: "delayed" }],
+    })]);
     const cells = dayCells({
       transitions: [notice], liveComponents: live({ "stablecoin-data": "degraded" }),
       publicHistoryStartedAt: TODAY, componentHistoryStartedAt: allStarted(TODAY), boundary: { at: TODAY, components: [] }, days: 1,
