@@ -84,6 +84,7 @@ Notes:
     Run after daily-0800 (08:00 UTC) so the seal-day /api/snapshots/<date>.json exists.
     --dry-run cannot be combined with --out.
     Partial seals (--allow-partial) are refused on any canonical pre-cliff-YYYY-MM/ or rolling/ prefix; pass a non-canonical --prefix (e.g. pinned/validation/partial/...).
+    A full seal on a canonical pre-cliff-YYYY-MM/ prefix requires that month to match --date.
   - roll enforces day-end + 15m grace and 30-day reserve_composition_history D1 retention,
     forces --dry-run on --local or non-default --database, skips already-sealed days in --from/--to range mode,
     decodes V9 captures via capture-archive-contract, exports dormant report_card_evidence_journal rows if present,
@@ -91,6 +92,7 @@ Notes:
     and refuses partial non-dry-run seals on any canonical pre-cliff-YYYY-MM/ or rolling/ prefix.
   - verify requires design doc verification at manifest gitSha (never falls back to working tree),
     verifies every successful regionalEligibility[].r2Key appears in objects[],
+    binds rolling manifest keys (/manifests/<day>.json) and dated objects to their day and canonical baseline prefixes to their month,
     and rejects partial: true manifests unless --allow-partial is passed.
   - Credentials:
       R2_MEASUREMENTS_ACCESS_KEY_ID, R2_MEASUREMENTS_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID (for R2 operations);
@@ -265,14 +267,23 @@ export const PreCliffBaselineManifestSchema = z.object({
     micaEvent: z.literal(MICA_CLIFF_EVENT_DATE),
     geniusEvent: z.literal(GENIUS_CLIFF_EVENT_DATE),
   }).strict(),
-  compliance: z.array(ComplianceSnapshotEntrySchema),
-  cohorts: z.array(PreCliffCohortRowSchema),
+  compliance: z.array(ComplianceSnapshotEntrySchema).min(1),
+  cohorts: z.array(PreCliffCohortRowSchema).min(1),
   venues: z.array(VenueRecordSchema),
   markets: z.array(MarketDepthRowSchema),
   regionalEligibility: z.array(RegionalEligibilityObservationSchema),
   objects: z.array(ArchiveObjectEntrySchema),
   skipped: z.array(SkippedArchiveEntrySchema),
-}).strict();
+}).strict().superRefine((manifest, ctx) => {
+  const complianceIds = manifest.compliance.map((row) => row.id).sort(compareCodeUnits);
+  const cohortIds = manifest.cohorts.map((row) => row.id).sort(compareCodeUnits);
+  if (new Set(complianceIds).size !== complianceIds.length || JSON.stringify(cohortIds) !== JSON.stringify(complianceIds)) {
+    ctx.addIssue({ code: "custom", path: ["cohorts"], message: "cohorts must bind the same unique ids as compliance" });
+  }
+  if (manifest.capturedAt.slice(0, 10) !== manifest.capturedDate) {
+    ctx.addIssue({ code: "custom", path: ["capturedAt"], message: "capturedAt must fall on capturedDate" });
+  }
+});
 export type PreCliffBaselineManifest = z.output<typeof PreCliffBaselineManifestSchema>;
 
 export const RollingDayManifestSchema = z.object({
@@ -324,6 +335,7 @@ export interface VerifyArchiveFailure {
     | "byte-length-mismatch"
     | "sha256-mismatch"
     | "malformed-manifest"
+    | "manifest-binding-mismatch"
     | "incomplete-baseline"
     | "incomplete-roll"
     | "partial-archive-not-complete"
@@ -550,6 +562,45 @@ export function collectRollingCompletenessIssues(
     if (!(skipped.role === "markets" && skipped.reason === "historical-day-no-live-orderbook")) {
       issues.push(`unexpected skip ${skipped.role}:${skipped.reason}`);
     }
+  }
+  return issues;
+}
+
+const CANONICAL_BASELINE_MANIFEST_KEY_PATTERN = /^pinned\/validation\/pre-cliff-(\d{4}-\d{2})\/manifest\.json$/;
+const CANONICAL_ROLLING_MANIFEST_KEY_PATTERN = /\/manifests\/(\d{4}-\d{2}-\d{2})\.json$/;
+
+/** Bind a rolling manifest's R2 key, dated objects and observed dates to its own `day`/`observedDate`. */
+export function collectRollingManifestBindingIssues(manifest: RollingDayManifest, manifestKey: string): string[] {
+  const issues: string[] = [];
+  const keyDay = CANONICAL_ROLLING_MANIFEST_KEY_PATTERN.exec(manifestKey)?.[1];
+  if (keyDay === undefined) {
+    issues.push(`rolling manifest key ${manifestKey} must end with /manifests/<day>.json`);
+  } else if (keyDay !== manifest.day) {
+    issues.push(`manifest key day ${keyDay} does not match manifest day ${manifest.day}`);
+  }
+  for (const obj of manifest.objects) {
+    if (obj.date !== undefined && obj.date !== manifest.day) {
+      issues.push(`object ${obj.role} date ${obj.date} does not match manifest day ${manifest.day}`);
+    }
+    if (obj.observedDate !== undefined && obj.observedDate !== manifest.observedDate) {
+      issues.push(`object ${obj.role} observedDate ${obj.observedDate} does not match manifest observedDate ${manifest.observedDate}`);
+    }
+  }
+  return issues;
+}
+
+/** Bind a baseline manifest's canonical month, capture chronology and API origin to its own content. */
+export function collectBaselineManifestBindingIssues(manifest: PreCliffBaselineManifest, manifestKey: string): string[] {
+  const issues: string[] = [];
+  const keyMonth = CANONICAL_BASELINE_MANIFEST_KEY_PATTERN.exec(manifestKey)?.[1];
+  if (keyMonth !== undefined && keyMonth !== manifest.baselineDate.slice(0, 7)) {
+    issues.push(`manifest key month ${keyMonth} does not match baselineDate ${manifest.baselineDate}`);
+  }
+  if (manifest.capturedDate !== manifest.baselineDate) {
+    issues.push(`capturedDate ${manifest.capturedDate} does not match baselineDate ${manifest.baselineDate}`);
+  }
+  if (manifest.apiBase !== TRUSTED_PROD_API_ORIGIN) {
+    issues.push(`apiBase ${manifest.apiBase} is not the canonical ${TRUSTED_PROD_API_ORIGIN}`);
   }
   return issues;
 }
@@ -1877,6 +1928,11 @@ export async function runFreezeValidationArchiveCli(
         `Refusing partial baseline --seal on canonical prefix ${prefix}: pass an explicit non-canonical --prefix (e.g. ${VALIDATION_ARCHIVE_PREFIX}partial/pre-cliff-${date.slice(0, 7)}/)`,
       );
     }
+    if (sealing && isCanonicalValidationPrefix(prefix) && prefix !== canonicalPrefix) {
+      throw new CliUsageError(
+        `Refusing baseline --seal on canonical prefix ${prefix}: --date ${date} must seal under ${canonicalPrefix} (pass an explicit non-canonical --prefix for scratch captures)`,
+      );
+    }
     const designSha256 = computeDesignSha256();
     if (sealing) {
       const dirtyPaths = (deps.checkDirtySealPaths ?? defaultCheckDirtySealPaths)();
@@ -2497,6 +2553,7 @@ export async function runFreezeValidationArchiveCli(
       }
       const objectCheck = await verifyArchiveManifest(r2, parsed.data);
       const completenessIssues = collectRollingCompletenessIssues(parsed.data);
+      const bindingIssues = collectRollingManifestBindingIssues(parsed.data, manifestKey);
       const marketsObj = parsed.data.objects.find((obj) => obj.role === "markets");
       if (marketsObj && !objectCheck.failures.some((f) => f.r2Key === marketsObj.r2Key)) {
         const marketsBytes = await r2.get(marketsObj.r2Key);
@@ -2552,6 +2609,17 @@ export async function runFreezeValidationArchiveCli(
           detail: completenessIssues.join("; "),
         });
       }
+      if (bindingIssues.length > 0) {
+        failures.push({
+          r2Key: manifestKey,
+          reason: "manifest-binding-mismatch",
+          expectedSha256: "",
+          actualSha256: sha256Hex(bytes),
+          expectedBytes: 0,
+          actualBytes: bytes.byteLength,
+          detail: bindingIssues.join("; "),
+        });
+      }
       results.push({
         manifestKey,
         result: { ok: failures.length === 0, partial: parsed.data.partial, checked: objectCheck.checked, failures },
@@ -2582,6 +2650,18 @@ export async function runFreezeValidationArchiveCli(
       }
       const objectCheck = await verifyArchiveManifest(r2, parsed.data);
       const failures = [...objectCheck.failures];
+      const bindingIssues = collectBaselineManifestBindingIssues(parsed.data, manifestKey);
+      if (bindingIssues.length > 0) {
+        failures.push({
+          r2Key: manifestKey,
+          reason: "manifest-binding-mismatch",
+          expectedSha256: "",
+          actualSha256: sha256Hex(bytes),
+          expectedBytes: 0,
+          actualBytes: bytes.byteLength,
+          detail: bindingIssues.join("; "),
+        });
+      }
       if (parsed.data.partial && !allowPartial) {
         failures.push({
           r2Key: manifestKey,

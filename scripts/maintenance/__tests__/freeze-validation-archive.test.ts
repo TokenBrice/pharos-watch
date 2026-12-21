@@ -90,6 +90,32 @@ it("verifies baselines and rejects bad gitSha, date, missing notice, or partial"
   await expect(env.run("verify", "--prefix", `${PREFIX}../captures/`)).rejects.toThrow();
 });
 
+it("binds manifest keys, canonical prefixes, capture provenance and non-empty cohorts on seal and verify", async () => {
+  // Seal: a full seal on a canonical pre-cliff prefix must name --date's month; scratch prefixes stay allowed.
+  const monthEnv = createEnv({ fetch: validFetch() });
+  await expect(monthEnv.seal(DAY, "--prefix", `${PREFIX}pre-cliff-2026-11/`)).rejects.toThrow(/must seal under pinned\/validation\/pre-cliff-2026-12\//);
+  expect(monthEnv.puts).toEqual([]);
+  expect(await monthEnv.seal(DAY, "--prefix", `${PREFIX}scratch-2026-11/`)).toBe(0);
+  expect([monthEnv.puts.length > 0, monthEnv.puts.every((flag) => flag === "*"), monthEnv.store.has(`${PREFIX}scratch-2026-11/manifest.json`)]).toEqual([true, true, true]);
+
+  // Verify: a baseline copied under another canonical month, or with drifted provenance/cohorts, fails closed.
+  const env = createEnv({ fetch: validFetch() }), mKey = `${PREFIX}pre-cliff-2026-12/manifest.json`;
+  expect(await env.seal()).toBe(0);
+  const sealed = readJson<archive.PreCliffBaselineManifest>(env.store, mKey);
+  const verifyMutation = async (name: string, mutation: Record<string, unknown>, reason: string, detail: string) => {
+    env.store.set(`${PREFIX}${name}/manifest.json`, Buffer.from(JSON.stringify({ ...sealed, ...mutation })));
+    expect([await env.verify(`${PREFIX}${name}/manifest.json`), env.rawOut()]).toEqual([1, expect.stringContaining(reason)]);
+    expect(env.rawOut()).toContain(detail);
+  };
+  await verifyMutation("pre-cliff-2026-11", {}, "manifest-binding-mismatch", "manifest key month 2026-11 does not match baselineDate 2026-12-31");
+  await verifyMutation("drifted-capture", { capturedDate: "2026-12-30", capturedAt: "2026-12-30T10:00:00.000Z" }, "manifest-binding-mismatch", "capturedDate 2026-12-30 does not match baselineDate 2026-12-31");
+  await verifyMutation("drifted-origin", { apiBase: "https://evil.example" }, "manifest-binding-mismatch", "apiBase https://evil.example is not the canonical https://api.pharos.watch");
+  await verifyMutation("empty", { compliance: [], cohorts: [] }, "malformed-manifest", "compliance: Too small: expected array to have >=1 items; cohorts: Too small");
+  await verifyMutation("unbound", { cohorts: sealed.cohorts.slice(1) }, "malformed-manifest", "cohorts must bind the same unique ids as compliance");
+  await verifyMutation("clock", { capturedAt: "2026-12-30T23:00:00Z" }, "malformed-manifest", "capturedAt must fall on capturedDate");
+  expect(await env.verify(mKey)).toBe(0);
+});
+
 it("enforces 30d retention, canonical partial guards, post-midnight recovery, and range resume", async () => {
   const gEnv = createEnv({ now: () => new Date("2026-12-10T23:00Z"), d1: { queryRaw: () => '[{"success":true,"results":[]}]' } });
   await expect(gEnv.roll("2026-12-10")).rejects.toThrow(/ended/);
@@ -112,4 +138,17 @@ it("enforces 30d retention, canonical partial guards, post-midnight recovery, an
   expect(doc.objects.find((o) => o.role === "markets")?.r2Key).toBe(first[0]);
   expect(await env.run("roll", "--from", day, "--to", day)).toBe(0);
   expect((env.jsonOut().days as Array<{ alreadySealed?: boolean }>)[0]?.alreadySealed).toBe(true);
+
+  // Verify binds the rolling manifest key and every dated object to the manifest's own day.
+  env.store.set(`${PREFIX}rolling/manifests/2027-01-06.json`, env.store.get(mKey)!);
+  expect([await env.verify(`${PREFIX}rolling/manifests/2027-01-06.json`), env.rawOut()])
+    .toEqual([1, expect.stringContaining("manifest key day 2027-01-06 does not match manifest day 2027-01-07")]);
+  env.store.set(`${PREFIX}rolling/manifests/misplaced.json`, env.store.get(mKey)!);
+  expect([await env.verify(`${PREFIX}rolling/manifests/misplaced.json`), env.rawOut()])
+    .toEqual([1, expect.stringContaining("must end with /manifests/<day>.json")]);
+  env.store.set(mKey, Buffer.from(JSON.stringify({
+    ...doc, objects: doc.objects.map((obj, index) => (index === 0 ? { ...obj, date: "2027-01-06" } : obj)),
+  })));
+  expect([await env.verify(mKey), env.rawOut()])
+    .toEqual([1, expect.stringContaining(`object ${doc.objects[0]!.role} date 2027-01-06 does not match manifest day 2027-01-07`)]);
 });
