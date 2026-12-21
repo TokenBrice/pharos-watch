@@ -220,6 +220,7 @@ export type DigestEditorialCandidateArtifactRisk = "none" | "low" | "medium" | "
 export interface DigestEditorialCandidate {
   id: string;
   kind: DigestEditorialCandidateKind;
+  stablecoinId?: string;
   title: string;
   symbols: string[];
   impactScore: number;
@@ -230,6 +231,61 @@ export interface DigestEditorialCandidate {
   whyItMatters: string;
   suppressReason?: string;
 }
+
+export const DigestRedemptionBackstopContextSchema = z.object({
+  stablecoinId: z.string(),
+  symbol: z.string(),
+  effectiveExitScore: z.number().nullable(),
+  immediateCapacityUsd: z.number().nullable(),
+  immediateCapacityRatio: z.number().nullable(),
+  queueEnabled: z.boolean().optional(),
+  feeBps: z.number().nullable().optional(),
+  routeFamily: z.string().optional(),
+  slippage1mBps: z.number().nullable().optional(),
+});
+export type DigestRedemptionBackstopContext = z.infer<typeof DigestRedemptionBackstopContextSchema>;
+
+export const DigestChainSupplyRotationSchema = z.object({
+  chainId: z.string(),
+  currentMcapUsd: z.number(),
+  change7dUsd: z.number(),
+  change7dPct: z.number().nullable(),
+  topMovers: z.array(z.object({
+    stablecoinId: z.string().optional(),
+    symbol: z.string(),
+    change7dUsd: z.number(),
+  })).optional(),
+});
+export type DigestChainSupplyRotation = z.infer<typeof DigestChainSupplyRotationSchema>;
+
+export const DigestStoryClusterSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["coin", "macro"]),
+  stablecoinId: z.string().optional(),
+  symbols: z.array(z.string()),
+  title: z.string(),
+  impactScore: z.number(),
+  corroboratingPipelines: z.array(z.string()),
+  artifactRisk: z.enum(["none", "low", "medium", "high"]),
+  novelty: z.enum([
+    "new",
+    "worsening",
+    "improving",
+    "reversal",
+    "accelerating",
+    "decelerating",
+    "recurring",
+    "chronic",
+    "structural",
+  ]),
+  confidence: z.enum(["high", "medium", "low"]),
+  headlineFacts: z.array(z.string()),
+  whyItMatters: z.string(),
+  memberCandidateIds: z.array(z.string()),
+  exitContext: DigestRedemptionBackstopContextSchema.optional(),
+  suppressReason: z.string().optional(),
+});
+export type DigestStoryCluster = z.infer<typeof DigestStoryClusterSchema>;
 
 const DigestSupplyCheckpointSchema = z.object({
   quantity: z.number().finite().nonnegative(),
@@ -332,7 +388,15 @@ export interface DigestInputData {
     daysAgo: number;
   };
   dataQuality?: DigestDataQuality;
+  /** Deterministic caveat ledger (coverage, partial band-stable flags, missing windows) kept out of prose unless lead-critical. */
+  dataNotes?: string[];
   editorialCandidates?: DigestEditorialCandidate[];
+  /** Multi-pipeline story clusters joining coin and macro signals before lead selection. */
+  storyClusters?: DigestStoryCluster[];
+  /** Redemption backstop and $1M DEX execution slippage context attached to stressed coins. */
+  redemptionBackstops?: DigestRedemptionBackstopContext[];
+  /** 7-day chain-level stablecoin supply rotation computed from the stablecoins cache. */
+  chainSupplyRotation?: DigestChainSupplyRotation[];
   changeSummary?: DigestChangeSummary;
   nextTriggers?: DigestNextTrigger[];
   forwardLookOutcomes?: DigestForwardLookOutcome[];
@@ -427,6 +491,20 @@ export interface DigestInputData {
     totalAmountUsd: number;
     /** Events whose USD amount could not be priced; their `amountUsd` is null. */
     unpricedEventCount?: number;
+    freezeCount?: number;
+    destroyCount?: number;
+    freezeAmountUsd?: number;
+    destroyAmountUsd?: number;
+    byIssuerChain?: {
+      symbol: string;
+      chain: string;
+      eventCount: number;
+      amountUsd: number;
+      freezeCount: number;
+      destroyCount: number;
+    }[];
+    median30dAmountUsd?: number | null;
+    median30dEventCount?: number | null;
     topEvents: { symbol: string; chain: string; type: "blacklist" | "destroy"; amountUsd: number | null }[];
   };
   supplyVelocity?: {
@@ -477,16 +555,34 @@ export interface DigestInputData {
       safeNetUsd: number;
       riskyNetUsd: number;
     };
+    /** Share of core stablecoin market cap covered by the scored gauge cohort (0-100). */
+    scoredShareOfMarketPct?: number | null;
+    /** True when USDT is outside the scored Bank Run Gauge cohort. */
+    usdtOutsideGauge?: boolean;
+    /** Exact linear gauge point contributors (`intensity * gaugeWeightShare`). */
+    topContributors?: {
+      stablecoinId?: string;
+      symbol: string;
+      contributionPts: number;
+      net24hUsd: number;
+      intensity?: number;
+    }[];
     topPressure: {
+      stablecoinId?: string;
       symbol: string;
       intensity: number;
       net24hUsd: number;
       /** Share of the published scored weight; absent on archived captures. */
       gaugeWeightShare?: number | null;
+      /** Exact linear contribution to the Bank Run Gauge (`intensity * gaugeWeightShare`). */
+      gaugeContributionPts?: number | null;
+      /** Unclamped multiple of the coin's 30d baseline flow pace. */
+      baselineMultiple?: number | null;
     }[];
     topChains?: {
       chainId: string;
       netUsd: number;
+      topCoins?: { symbol: string; netUsd: number }[];
     }[];
   };
   dewsStress?: {
@@ -499,14 +595,17 @@ export interface DigestInputData {
     /** Full rank-changing census before presentation slicing; null without a prior generation. */
     bandChangeCount?: number | null;
     bandChanges: {
+      stablecoinId?: string;
       symbol: string;
       from: string;
       to: string;
       score: number;
       topDriver: string;
+      driverDelta?: number | null;
       mcapUsd?: number;
     }[];
     elevatedCoins: {
+      stablecoinId?: string;
       symbol: string;
       band: string;
       score: number;
@@ -543,14 +642,21 @@ export interface DigestInputData {
   /** Complete slim organic census; gradeTransitions is a presentation-only top five. */
   gradeTransitionAccounting?: DigestGradeTransitionAccounting;
   yieldAnomalies?: {
+    stablecoinId?: string;
     symbol: string;
     currentApy: number;
     apy7d: number;
     apy30d: number;
     warnings: string[];
     mcapUsd: number;
+    yieldSource?: string | null;
+    sourceTvlUsd?: number | null;
+    apyBase?: number | null;
+    apyReward?: number | null;
+    excessYield?: number | null;
   }[];
   liquidityShifts?: {
+    stablecoinId?: string;
     symbol: string;
     currentScore: number;
     previousScore: number;
@@ -652,6 +758,7 @@ export const DigestForwardLookOutcomeSchema = z.object({
   id: z.string(),
   triggerId: z.string(),
   label: z.string(),
+  metric: DigestNextTriggerSchema.shape.metric.optional(),
   status: z.enum(["hit", "missed", "pending", "expired", "unavailable"]),
   detail: z.string(),
   sourceDate: z.string().nullable().optional(),
@@ -660,10 +767,13 @@ export type DigestForwardLookOutcome = z.infer<typeof DigestForwardLookOutcomeSc
 
 const DigestRiskSignalSchema = z.object({
   kind: z.literal("depeg"),
+  stablecoinId: z.string().optional(),
   symbol: z.string(),
   bps: z.number(),
   mcapUsd: z.number().nullable(),
   severity: z.enum(["critical", "watch"]),
+  severityBasis: z.enum(["current", "peak-fallback"]).optional(),
+  peakBasis: DepegEventProjectionEvidenceSchema.shape.peakBasis,
   activeCount: z.number().nullable().optional(),
   date: z.string().nullable().optional(),
 });
@@ -848,6 +958,10 @@ const DigestSnapshotInputDataSchema = z
       resolved: z.array(z.string()).nullable(),
     }).optional(),
     degradedSources: z.array(z.string()).optional(),
+    dataNotes: z.array(z.string()).optional(),
+    redemptionBackstops: z.array(DigestRedemptionBackstopContextSchema).optional(),
+    chainSupplyRotation: z.array(DigestChainSupplyRotationSchema).optional(),
+    storyClusters: z.array(DigestStoryClusterSchema).optional(),
     changeSummary: DigestChangeSummarySchema.optional(),
     nextTriggers: z.array(DigestNextTriggerSchema).optional(),
     forwardLookOutcomes: z.array(DigestForwardLookOutcomeSchema).optional(),
@@ -992,10 +1106,60 @@ const DigestSnapshotBlacklistEventSchema = z.object({
   timestamp: z.number(),
 });
 
+export const DigestWeeklySnapshotSummarySchema = z.object({
+  weekStart: z.string(),
+  weekEnd: z.string(),
+  dailyEditionCount: z.number().int().nonnegative(),
+  psiRange: z.object({
+    min: z.number().nullable(),
+    max: z.number().nullable(),
+    start: z.number().nullable(),
+    end: z.number().nullable(),
+    dominantBand: z.string().nullable(),
+    observedDays: z.number().int().nonnegative(),
+  }).nullable().optional(),
+  mcapRange: z.object({
+    startUsd: z.number().nullable(),
+    endUsd: z.number().nullable(),
+    changeUsd: z.number().nullable(),
+    changePct: z.number().nullable(),
+    unavailableReason: z.string().nullable().optional(),
+  }).nullable().optional(),
+  gaugeRange: z.object({
+    min: z.number(),
+    max: z.number(),
+  }).nullable().optional(),
+  uniqueDepegSignals: z.number().int().nonnegative().nullable().optional(),
+  blacklistSummary: z.object({
+    totalEvents: z.number().int().nonnegative().nullable(),
+    knownAmountUsd: z.number().nullable(),
+    coverageComplete: z.boolean(),
+    unavailableReason: z.string().nullable().optional(),
+  }).nullable().optional(),
+  forwardLookScoreboard: z.object({
+    hit: z.number().int().nonnegative(),
+    missed: z.number().int().nonnegative(),
+    pending: z.number().int().nonnegative(),
+    expired: z.number().int().nonnegative(),
+    unavailable: z.number().int().nonnegative(),
+  }).nullable().optional(),
+  topRiskSignals: z.array(z.object({
+    id: z.string(),
+    kind: z.string(),
+    label: z.string(),
+    symbols: z.array(z.string()),
+    date: z.string(),
+    carriedOver: z.boolean().optional(),
+  })).optional(),
+  degradedSources: z.array(z.string()).optional(),
+});
+export type DigestWeeklySnapshotSummary = z.infer<typeof DigestWeeklySnapshotSummarySchema>;
+
 export const DigestSnapshotResponseSchema = z.object({
   date: z.string(),
   inputData: DigestSnapshotInputDataSchema.nullable(),
   prevInputData: DigestSnapshotInputDataSchema.nullable(),
+  weeklySummary: DigestWeeklySnapshotSummarySchema.nullable().optional(),
   comparison: z.object({
     fromDate: DigestSafetyMapUtcDateSchema,
     toDate: DigestSafetyMapUtcDateSchema,
