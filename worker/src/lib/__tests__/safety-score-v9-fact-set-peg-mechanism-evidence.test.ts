@@ -32,6 +32,15 @@ import {
   transferFact,
 } from "./safety-score-v9-fact-set.test-support";
 
+/** An aggregate-supply asset whose permissionless transfer review carries a single-deployment attestation. */
+function attributedTransferAsset(options: Parameters<typeof exactFixedInput>[0] = {}) {
+  const fixed = exactFixedInput({ chainSupplyByChain: {}, aggregateCirculating: { peggedUSD: 1_000_000 }, ...options });
+  const transfer = transferFact("permissionless");
+  transfer.transferScopeAttestation = transferAttestation();
+  const extension = buildTransferBaseline(fixed, true, transfer, { contracts: [{ chain: "ethereum", address: "0xalpha", decimals: 18 }] });
+  return { fixed, extension, asset: compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]! };
+}
+
 function transferAttestation() {
   return { kind: "single-deployment-attribution" as const, version: 1 as const, reviewedAt: "1970-01-01", expiresAt: "1970-01-02",
     reviewer: "Fixture reviewer", deploymentKey: safetyScoreV9TransferDeploymentKey("ethereum", "0xalpha"), exhaustiveLiability: true as const,
@@ -482,16 +491,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
   });
 
   it("attributes a current single-deployment transfer review from aggregate supply", () => {
-    const fixed = exactFixedInput({
-      chainSupplyByChain: {},
-      aggregateCirculating: { peggedUSD: 1_000_000 },
-    });
-    const transfer = transferFact("permissionless");
-    transfer.transferScopeAttestation = transferAttestation();
-    const extension = buildTransferBaseline(fixed, true, transfer, {
-      contracts: [{ chain: "ethereum", address: "0xalpha", decimals: 18 }],
-    });
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+    const { asset } = attributedTransferAsset();
     const attributionEvidence = asset.evidence.find(
       (evidence) => evidence.sourceId === "safety-score-v9.single-deployment-attribution.v1",
     );
@@ -506,17 +506,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
   });
 
   it("keeps an expired single-deployment transfer attestation bounded unknown", () => {
-    const fixed = exactFixedInput({
-      clockSec: Date.parse("1970-01-03T00:00:00Z") / 1_000,
-      chainSupplyByChain: {},
-      aggregateCirculating: { peggedUSD: 1_000_000 },
-    });
-    const transfer = transferFact("permissionless");
-    transfer.transferScopeAttestation = transferAttestation();
-    const extension = buildTransferBaseline(fixed, true, transfer, {
-      contracts: [{ chain: "ethereum", address: "0xalpha", decimals: 18 }],
-    });
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+    const { asset } = attributedTransferAsset({ clockSec: Date.parse("1970-01-03T00:00:00Z") / 1_000 });
 
     expect(asset.accessReview.transfer.status.observationState).toBe("bounded-unknown");
     expect(asset.accessReview.transfer).not.toHaveProperty("scopeBasis");

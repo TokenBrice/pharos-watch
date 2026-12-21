@@ -45,6 +45,12 @@ interface FullPriceCacheRow {
   consensus_sources_json: string | null;
 }
 
+const USDC_FULL_ROW = {
+  asset_id: "usdc-circle", price: 0.9998, updated_at: 1800000000, source: "coingecko", confidence: "high",
+  observed_at: 1799999900, observed_at_mode: "upstream", synced_at: 1800000010,
+  agree_sources_json: JSON.stringify(["coingecko", "defillama"]), consensus_sources_json: JSON.stringify(["coingecko"]),
+};
+
 describe("setCacheIfAbsent", () => {
   it("preserves the first value and timestamp on a key conflict", async () => {
     const { sqlite, db } = fixtures.open();
@@ -171,18 +177,7 @@ describe("getPriceCache", () => {
   it("returns metadata from the full-schema query", async () => {
     const { db, queries } = makeDb({
       fullRows: [
-        {
-          asset_id: "usdc-circle",
-          price: 0.9998,
-          updated_at: 1800000000,
-          source: "coingecko",
-          confidence: "high",
-          observed_at: 1799999900,
-          observed_at_mode: "upstream",
-          synced_at: 1800000010,
-          agree_sources_json: JSON.stringify(["coingecko", "defillama"]),
-          consensus_sources_json: JSON.stringify(["coingecko"]),
-        },
+        USDC_FULL_ROW,
       ],
     });
 
@@ -223,18 +218,7 @@ describe("getPriceCache", () => {
   it("falls back to empty source arrays when cached source JSON is malformed", async () => {
     const { db } = makeDb({
       fullRows: [
-        {
-          asset_id: "usdc-circle",
-          price: 0.9998,
-          updated_at: 1800000000,
-          source: "coingecko",
-          confidence: "high",
-          observed_at: 1799999900,
-          observed_at_mode: "upstream",
-          synced_at: 1800000010,
-          agree_sources_json: "{bad-json",
-          consensus_sources_json: JSON.stringify({ not: "array" }),
-        },
+        { ...USDC_FULL_ROW, agree_sources_json: "{bad-json", consensus_sources_json: JSON.stringify({ not: "array" }) },
       ],
     });
 

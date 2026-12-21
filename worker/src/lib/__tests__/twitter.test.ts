@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildTweetText, postDigestTweet, TwitterPostError } from "../twitter";
-import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { mockFetch, jsonResponse } from "@shared/test-utils/mock-fetch";
 import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
@@ -93,7 +93,7 @@ describe("twitter helpers", () => {
     vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
     vi.spyOn(console, "log").mockImplementation(() => {});
 
-    const response = new Response(JSON.stringify({ data: { id: "1" } }), { status: 201 });
+    const response = jsonResponse({ data: { id: "1" } }, 201);
     const fetchSpy = mockFetch([{ match: () => true, respond: () => response }]);
 
     await expect(postDigestTweet("Daily Digest", "Daily Digest: USDT outpaced USDC.", creds, null, null, null, { coins: ["USDT"] })).resolves.toMatchObject({
@@ -127,12 +127,12 @@ describe("twitter helpers", () => {
       if (url === "https://upload.twitter.com/1.1/media/upload.json") {
         expect(init?.body).toBeInstanceOf(FormData);
         expect((init?.headers as Record<string, string>).Authorization).toContain('oauth_consumer_key="api-key"');
-        return new Response(JSON.stringify({ media_id_string: "1234567890123456789" }), { status: 200 });
+        return jsonResponse({ media_id_string: "1234567890123456789" });
       }
       const payload = JSON.parse(String(init?.body));
       expect(payload.media).toEqual({ media_ids: ["1234567890123456789"] });
       expect(payload.text).toContain("Map: 21 Aug");
-      return new Response(JSON.stringify({ data: { id: "1" } }), { status: 201 });
+      return jsonResponse({ data: { id: "1" } }, 201);
     });
     vi.stubGlobal("fetch", fetchSpy);
 

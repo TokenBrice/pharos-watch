@@ -84,6 +84,14 @@ function seedParkedReconcilingSlot(sqlite: DatabaseSync, slotKey: string, slotSt
   ).run(slotKey, slotStartedAt, slotStartedAt + 1, claimedAt);
 }
 
+/** An ordinary failed terminal yield slot that must never be reopened. */
+function seedFailedYieldSlot(sqlite: DatabaseSync) {
+  sqlite.prepare(
+    `INSERT INTO cron_slot_executions (slot_key, slot_started_at, state, result_status, execution_owner, started_at, updated_at, metadata)
+     VALUES ('hourlyYieldSync', ?, 'finished', 'error', 'done', ?, ?, '{"reason":"scheduled-slot-failed"}')`,
+  ).run(YIELD_SLOT, YIELD_SLOT, YIELD_SLOT + 60);
+}
+
 function slotRow(sqlite: DatabaseSync, slotKey: string, slotStartedAt: number) {
   const row = sqlite.prepare(
     `SELECT state, result_status, execution_owner, execution_generation, metadata
@@ -209,10 +217,7 @@ describe("one-shot scheduled slot catch-up", () => {
       `INSERT INTO cron_slot_executions (slot_key, slot_started_at, state, execution_owner, started_at, updated_at)
        VALUES ('quarterHourly', ?, 'running', 'live', ?, ?)`,
     ).run(QUARTER_SLOT, QUARTER_SLOT + 500, QUARTER_SLOT + 590);
-    sqlite.prepare(
-      `INSERT INTO cron_slot_executions (slot_key, slot_started_at, state, result_status, execution_owner, started_at, updated_at, metadata)
-       VALUES ('hourlyYieldSync', ?, 'finished', 'error', 'done', ?, ?, '{"reason":"scheduled-slot-failed"}')`,
-    ).run(YIELD_SLOT, YIELD_SLOT, YIELD_SLOT + 60);
+    seedFailedYieldSlot(sqlite);
     await expect(arm(db, queue, QUARTER_SLOT + 600)).resolves.toEqual([]);
     expect(sent).toEqual([]);
   });
@@ -436,10 +441,7 @@ describe("one-shot scheduled slot catch-up", () => {
 
   it("never reopens an ordinary failed or successful terminal", async () => {
     const { sqlite, db } = fixtures.open();
-    sqlite.prepare(
-      `INSERT INTO cron_slot_executions (slot_key, slot_started_at, state, result_status, execution_owner, started_at, updated_at, metadata)
-       VALUES ('hourlyYieldSync', ?, 'finished', 'error', 'done', ?, ?, '{"reason":"scheduled-slot-failed"}')`,
-    ).run(YIELD_SLOT, YIELD_SLOT, YIELD_SLOT + 60);
+    seedFailedYieldSlot(sqlite);
     const work = vi.fn(async () => undefined);
     await expect(runScheduledSlotWithFence(db, "hourlyYieldSync", work, {
       slotStartedAt: YIELD_SLOT, owner: "catch-up", invocationId: "catch-up", catchUp: CATCH_UP,

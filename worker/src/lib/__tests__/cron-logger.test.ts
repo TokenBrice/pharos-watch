@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import {
@@ -26,6 +27,15 @@ import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { buildResourcePressure } from "../cron-resource-pressure";
 
 const PROGRESS_SKIP_TEST_JOBS = [...Object.keys(PROGRESS_TELEMETRY_SKIP_JOBS), "prune-future", "future-watchdog"];
+
+function captureClockDb() {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-03-03T10:00:00Z"));
+  const calls: DbCall[] = [];
+  return { calls, db: makeCaptureDb(calls) };
+}
+const expectRunResourcePressure = (sqlite: DatabaseSync, expected: unknown) =>
+  expect(JSON.parse((sqlite.prepare("SELECT metadata FROM cron_runs").get() as { metadata: string }).metadata).resourcePressure).toEqual(expected);
 
 describe("cron progress cleanup", () => {
   const fixtures = createLatestSchemaFixtureTracker();
@@ -187,10 +197,7 @@ describe("cron progress telemetry", () => {
   });
 
   it("coalesces same-stage updates within ten seconds but always writes a stage change", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-03T10:00:00Z"));
-    const calls: DbCall[] = [];
-    const db = makeCaptureDb(calls);
+    const { calls, db } = captureClockDb();
 
     await logCronRun(db, "sync-stablecoins", async (_signal, reportProgress) => {
       await reportProgress({ stage: "scan", itemsDone: 1 });
@@ -206,10 +213,7 @@ describe("cron progress telemetry", () => {
   });
 
   it("coalesces same-stage updates for thirty seconds once a run passes its first minute", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-03T10:00:00Z"));
-    const calls: DbCall[] = [];
-    const db = makeCaptureDb(calls);
+    const { calls, db } = captureClockDb();
 
     await logCronRun(db, "sync-stablecoins", async (_signal, reportProgress) => {
       await reportProgress({ stage: "scan", itemsDone: 1 });
@@ -387,8 +391,7 @@ describe("logCronRun", () => {
       await report({ stage: "decode", metadata: { resourcePressure: progress } });
       return { metadata: JSON.stringify({ resourcePressure: terminal }) };
     });
-    const row = sqlite.prepare("SELECT metadata FROM cron_runs").get() as { metadata: string };
-    expect(JSON.parse(row.metadata).resourcePressure).toEqual(offset < 0 ? progress : terminal);
+    expectRunResourcePressure(sqlite, offset < 0 ? progress : terminal);
   });
 
   it("retains valid progress evidence when later progress or terminal evidence is invalid", async () => {
@@ -400,8 +403,7 @@ describe("logCronRun", () => {
       await report({ stage: "publish", metadata: { resourcePressure: invalid } });
       return { metadata: JSON.stringify({ resourcePressure: invalid }) };
     });
-    const row = sqlite.prepare("SELECT metadata FROM cron_runs").get() as { metadata: string };
-    expect(JSON.parse(row.metadata).resourcePressure).toEqual(pressure);
+    expectRunResourcePressure(sqlite, pressure);
   });
 
   it("retains coalesced evidence on throw without refreshing its observation clock", async () => {
@@ -413,8 +415,7 @@ describe("logCronRun", () => {
       await report({ stage: "work", metadata: { resourcePressure: latest } });
       throw new Error("decode failed");
     })).rejects.toThrow("decode failed");
-    const row = sqlite.prepare("SELECT metadata FROM cron_runs").get() as { metadata: string };
-    expect(JSON.parse(row.metadata).resourcePressure).toEqual(latest);
+    expectRunResourcePressure(sqlite, latest);
   });
 
   it("keeps suppressed progress evidence at terminal and compacts durable progress", async () => {
@@ -427,8 +428,7 @@ describe("logCronRun", () => {
       expect(progress.metadata.length).toBeLessThan(65_536);
       return {};
     });
-    const row = sqlite.prepare("SELECT metadata FROM cron_runs").get() as { metadata: string };
-    expect(JSON.parse(row.metadata).resourcePressure).toEqual(pressure);
+    expectRunResourcePressure(sqlite, pressure);
   });
 
   it("does not infer heap or platform failure for uninstrumented errors", async () => {
@@ -448,8 +448,7 @@ describe("logCronRun", () => {
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_run_progress").get()).toEqual({ count: 0 });
       return {};
     });
-    const row = sqlite.prepare("SELECT metadata FROM cron_runs").get() as { metadata: string };
-    expect(JSON.parse(row.metadata).resourcePressure).toEqual(pressure);
+    expectRunResourcePressure(sqlite, pressure);
   });
 
   it("clears timeout on successful completion (signal not aborted)", async () => {

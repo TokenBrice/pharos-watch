@@ -61,6 +61,7 @@ import {
 } from "@shared/types/safety-score-v9-incidents";
 import { routeSafetyScoreV9NegativeIncidentReviews } from "../safety-score-v9/extension-incidents";
 import { reviewedScope } from "@shared/lib/__tests__/safety-score-v9-control-scope.test-support";
+import { negativeReviewEvidence } from "./safety-score-v9-fact-builders.test-support";
 
 const CLOCK_SEC = Date.UTC(2026, 6, 17) / 1_000;
 const WINDOW_SEC = Math.ceil(3 * 365.25 * 86_400);
@@ -912,16 +913,7 @@ const mintControlKey = (assetId: string, control: MintAuthorityControl): string 
 const reviewPayload = (scope: { kind: "control"; controlId: string } | { kind: "control"; controlKey: string }) => ({
   reviewId: `fixture-negative:${ASSET_ID}`, assetId: ASSET_ID, scope, reviewedAt: "2026-10-07T14:00:00Z", reviewer: "Fixture researcher",
   windowStartSec: Date.parse("2024-01-01T00:00:00Z") / 1_000, windowEndSec: MINT_CLOCK, conclusion: "no-known-incident",
-  searchedSurfaces: [
-    { kind: "issuer-status", url: "https://example.com/issuer-status", finding: "Issuer status and announcements searched for this asset and chain; no known control incident." },
-    { kind: "explorer-events", url: "https://example.com/explorer-events", finding: "Exact deployment's displayed events tab shows no Pause/EmergencyStop events; paused()=false at pinned block 123 with timestamp 2026-10-07T13:00:00Z." },
-    { kind: "incident-tracker", url: "https://example.com/incident-tracker", finding: "DefiLlama hacks, rekt.news and rail-provider security disclosures searched by issuer, asset, rail and chain; no known affected control." },
-  ],
-  sources: [
-    { label: "Primary status", url: "https://example.com/issuer-status", observedAt: "2026-10-07T14:00:00Z", location: "Status archive", excerpt: "Operational" },
-    { label: "Exact explorer and pinned emergency read", url: "https://example.com/explorer-events", observedAt: "2026-10-07T14:00:00Z", location: "Creation timestamp 2024-01-01; events tab; block 123", excerpt: "No displayed emergency event; paused=false." },
-    { label: "Incident and rail searches", url: "https://example.com/incident-tracker", observedAt: "2026-10-07T14:00:00Z", location: "Issuer/asset/rail/chain search results", excerpt: "No known affected control found." },
-  ],
+  ...negativeReviewEvidence(),
 });
 
 describe("Safety Score v9 authored mint-control identity (IR-1d)", () => {

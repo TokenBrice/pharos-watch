@@ -5,7 +5,7 @@ import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-eviden
 import { BridgeRouteRiskProfileSchema } from "@shared/types/stablecoin-meta-control-schemas";
 import type { V9AllocationScopeIdentityReview } from "@shared/types/safety-score-v9-allocation";
 import type { BridgeRouteDeployment } from "@shared/types/stablecoin-meta-control-schemas";
-import { bridgeFixtures } from "./safety-score-v9-fact-builders.test-support";
+import { bridgeFixtures, negativeReviewEvidence } from "./safety-score-v9-fact-builders.test-support";
 import usdatRisk from "@shared/data/stablecoins/domains/risk-review/usdat-saturn.json";
 import xgldRisk from "@shared/data/stablecoins/domains/risk-review/xgld-unitas.json";
 import {
@@ -85,6 +85,14 @@ const BASE_ROUTE = "base:0x3333333333333333333333333333333333333333";
 const ASSET_ID = "fixture-authored-bridge";
 
 const { route, bridgeControl, bridgeProfile } = bridgeFixtures("2026-10-01", SOURCE, BASE_ROUTE);
+const REPRESENTATION_ROUTE = {
+  issuanceModel: "bridge-representation", routeClass: "third-party", riskTier: "external-lock-mint", semantics: "lock-mint", scope: "peripheral",
+} as const;
+const PRODUCER_ROUTE_KEY = "unmatched-chain:fixture:producer-uuid-a";
+const unmatchedSupplyReview = (deploymentRouteKey: string): NonNullable<Parameters<typeof adaptBridgeReview>[1]> => ({
+  selectedBridgeRoutes: [{ deploymentRouteKey, supplyUsd: 2_000_000, supplyShare: 0.2, reviewState: "unmatched" }],
+  selectedRouteSupplyShare: 0, unknownRouteSupplyShare: 0.2, unreviewedRouteSupplyShare: 0, failureDomains: [],
+});
 
 function meta(overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
   return { id: ASSET_ID, mechanismArchetype: "fiat-cash", ...overrides };
@@ -133,16 +141,7 @@ const NEGATIVE_REVIEW = V9NegativeIncidentReviewSchema.parse({
   windowStartSec: Date.parse("2024-01-01T00:00:00Z") / 1_000,
   windowEndSec: CLOCK,
   conclusion: "no-known-incident",
-  searchedSurfaces: [
-    { kind: "issuer-status", url: "https://example.com/issuer-status", finding: "Issuer status and announcements searched for this asset and chain; no known control incident." },
-    { kind: "explorer-events", url: "https://example.com/explorer-events", finding: "Exact deployment's displayed events tab shows no Pause/EmergencyStop events; paused()=false at pinned block 123 with timestamp 2026-10-07T13:00:00Z. Displayed tab is bounded, not a lifetime log census." },
-    { kind: "incident-tracker", url: "https://example.com/incident-tracker", finding: "DefiLlama hacks, rekt.news and rail-provider security disclosures searched by issuer, asset, rail and chain; no known affected control." },
-  ],
-  sources: [
-    { label: "Primary status", url: "https://example.com/issuer-status", observedAt: "2026-10-07T14:00:00Z", location: "Status archive", excerpt: "Operational" },
-    { label: "Exact explorer and pinned emergency read", url: "https://example.com/explorer-events", observedAt: "2026-10-07T14:00:00Z", location: "Creation timestamp 2024-01-01; events tab; block 123", excerpt: "No displayed emergency event; paused=false." },
-    { label: "Incident and rail searches", url: "https://example.com/incident-tracker", observedAt: "2026-10-07T14:00:00Z", location: "Issuer/asset/rail/chain search results", excerpt: "No known affected control found." },
-  ],
+  ...negativeReviewEvidence("Exact deployment's displayed events tab shows no Pause/EmergencyStop events; paused()=false at pinned block 123 with timestamp 2026-10-07T13:00:00Z. Displayed tab is bounded, not a lifetime log census."),
 });
 
 describe("Safety Score v9 authored bridge-control identity", () => {
@@ -176,30 +175,12 @@ describe("Safety Score v9 authored bridge-control identity", () => {
   });
 
   it("leaves digest-only control forms without authored identity", () => {
-    const fallback = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE, {
-      issuanceModel: "bridge-representation",
-      routeClass: "third-party",
-      riskTier: "external-lock-mint",
-      semantics: "lock-mint",
-      scope: "peripheral",
-    })]) })).controls[0]!;
+    const fallback = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE, REPRESENTATION_ROUTE)]) })).controls[0]!;
     expect(fallback.controlKey.startsWith("bridge-meta:")).toBe(true);
     expect(fallback.authoredControlId).toBeUndefined();
     expect(fallback.authoredControlIds).toBeUndefined();
 
-    const supplyReview: NonNullable<Parameters<typeof adaptBridgeReview>[1]> = {
-      selectedBridgeRoutes: [{
-        deploymentRouteKey: "unmatched-chain:fixture:producer-uuid-a",
-        supplyUsd: 2_000_000,
-        supplyShare: 0.2,
-        reviewState: "unmatched",
-      }],
-      selectedRouteSupplyShare: 0,
-      unknownRouteSupplyShare: 0.2,
-      unreviewedRouteSupplyShare: 0,
-      failureDomains: [],
-    };
-    const supplyControl = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)]) }), supplyReview)
+    const supplyControl = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)]) }), unmatchedSupplyReview(PRODUCER_ROUTE_KEY))
       .controls.find((control) => control.controlKey.startsWith("bridge-supply:"));
     expect(supplyControl).toBeDefined();
     expect(supplyControl!.authoredControlId).toBeUndefined();
@@ -211,19 +192,7 @@ describe("Safety Score v9 authored bridge-control identity", () => {
       const metadata = meta({
         bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)], { controls: [bridgeControl()] }),
       });
-      const supplyReview: NonNullable<Parameters<typeof adaptBridgeReview>[1]> = {
-        selectedBridgeRoutes: [{
-          deploymentRouteKey: producerRouteKey,
-          supplyUsd: 2_000_000,
-          supplyShare: 0.2,
-          reviewState: "unmatched",
-        }],
-        selectedRouteSupplyShare: 0,
-        unknownRouteSupplyShare: 0.2,
-        unreviewedRouteSupplyShare: 0,
-        failureDomains: [],
-      };
-      const adapted = adapt(metadata, supplyReview);
+      const adapted = adapt(metadata, unmatchedSupplyReview(producerRouteKey));
       const { compiled } = compileFixture(metadata);
       return {
         adapted: adapted.controls.find((control) => control.controlKey.startsWith("bridge-meta:"))!,
@@ -231,7 +200,7 @@ describe("Safety Score v9 authored bridge-control identity", () => {
         gaps: compiled.assets[0]!.gaps.map((gap) => gap.gapId),
       };
     };
-    const first = build("unmatched-chain:fixture:producer-uuid-a");
+    const first = build(PRODUCER_ROUTE_KEY);
     const second = build("unmatched-chain:fixture:producer-uuid-b");
     // The producer recomputation changes digest identity for its own row...
     expect(first.producer.controlKey).not.toBe(second.producer.controlKey);
@@ -259,13 +228,7 @@ describe("Safety Score v9 authored bridge-control identity", () => {
   });
 
   it("fails closed on census upper bounds that are unreviewed or at the documentation bar", () => {
-    const representationRoute = route("base:0x4444444444444444444444444444444444444444", {
-      issuanceModel: "bridge-representation",
-      routeClass: "third-party",
-      riskTier: "external-lock-mint",
-      semantics: "lock-mint",
-      scope: "peripheral",
-    });
+    const representationRoute = route("base:0x4444444444444444444444444444444444444444", REPRESENTATION_ROUTE);
     const metadata = meta({ bridgeRouteRisk: bridgeProfile([representationRoute]) });
     type SupplyReview = NonNullable<Parameters<typeof adaptBridgeReview>[1]>;
     const supplyReview = (row: SupplyReview["selectedBridgeRoutes"][number]): SupplyReview => ({
@@ -1153,19 +1116,26 @@ function record(
   });
 }
 
+const STALE_REJECTION = {
+  admissionCode: "supply-attribution.admission.rejected-stale",
+  fallbackCode: "supply-attribution.fallback.aggregate-only",
+  rejectionCode: "safe-block-unavailable",
+  sourceObservedAtSec: null,
+  contentSha256: null,
+};
+const journalCount = (sqlite: DatabaseSync) =>
+  sqlite.prepare("SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal").get();
+const synthesizeWithoutLeaf = (current: ReturnType<typeof record>) => {
+  const { journalId: _journalId, rejectionCode: _rejectionCode, ...legacyPayload } = current;
+  return SupplyAttributionJournalV1Schema.parse({ ...legacyPayload, journalId: computeSupplyAttributionJournalIdV1(legacyPayload) });
+};
+
 describe("Safety Score V9 supply attribution journal store", () => {
   it("persists immutable attempts and loads only the latest bounded prior rows", async () => {
     const { sqlite: handle, db } = openDb();
     using sqlite = handle;
     const first = record("supply-attribution:1", 100);
-    const second = record("supply-attribution:2", 200, {
-      admissionCode: "supply-attribution.admission.rejected-stale",
-      fallbackCode: "supply-attribution.fallback.aggregate-only",
-      rejectionCode: "safe-block-unavailable",
-      sourceObservedAtSec: null,
-      failedRouteId: null,
-      contentSha256: null,
-    });
+    const second = record("supply-attribution:2", 200, STALE_REJECTION);
     const third = record("supply-attribution:3", 300);
     await expect(
       appendSupplyAttributionJournalV1(db, [third, first, second], 400),
@@ -1176,13 +1146,7 @@ describe("Safety Score V9 supply attribution journal store", () => {
     await expect(
       appendSupplyAttributionJournalV1(db, [third], 401),
     ).resolves.toEqual({ accepted: 1, assets: 1 });
-    expect(
-      sqlite
-        .prepare(
-          "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-        )
-        .get(),
-    ).toEqual({ count: 3 });
+    expect(journalCount(sqlite)).toEqual({ count: 3 });
 
     const { journalId: _journalId, ...secondPayload } = second;
     const conflicting = createSupplyAttributionJournalV1({
@@ -1199,22 +1163,8 @@ describe("Safety Score V9 supply attribution journal store", () => {
   it("loads immutable V1 rows written before leaf diagnostics", async () => {
     const { sqlite: handle, db } = openDb();
     using sqlite = handle;
-    const current = record("supply-attribution:legacy", 100, {
-      admissionCode: "supply-attribution.admission.rejected-stale",
-      fallbackCode: "supply-attribution.fallback.aggregate-only",
-      rejectionCode: "safe-block-unavailable",
-      sourceObservedAtSec: null,
-      contentSha256: null,
-    });
-    const {
-      journalId: _journalId,
-      rejectionCode: _rejectionCode,
-      ...legacyPayload
-    } = current;
-    const legacy = SupplyAttributionJournalV1Schema.parse({
-      ...legacyPayload,
-      journalId: computeSupplyAttributionJournalIdV1(legacyPayload),
-    });
+    const current = record("supply-attribution:legacy", 100, STALE_REJECTION);
+    const legacy = synthesizeWithoutLeaf(current);
     const payloadJson = JSON.stringify(legacy);
     sqlite
       .prepare(
@@ -1246,22 +1196,8 @@ describe("Safety Score V9 supply attribution journal store", () => {
   it("rejects new writes that bypass the exact rejection leaf factory guard", async () => {
     const { sqlite: handle, db } = openDb();
     using sqlite = handle;
-    const current = record("supply-attribution:missing-leaf", 100, {
-      admissionCode: "supply-attribution.admission.rejected-stale",
-      fallbackCode: "supply-attribution.fallback.aggregate-only",
-      rejectionCode: "safe-block-unavailable",
-      sourceObservedAtSec: null,
-      contentSha256: null,
-    });
-    const {
-      journalId: _journalId,
-      rejectionCode: _rejectionCode,
-      ...legacyPayload
-    } = current;
-    const synthesizedWithoutLeaf = SupplyAttributionJournalV1Schema.parse({
-      ...legacyPayload,
-      journalId: computeSupplyAttributionJournalIdV1(legacyPayload),
-    });
+    const current = record("supply-attribution:missing-leaf", 100, STALE_REJECTION);
+    const synthesizedWithoutLeaf = synthesizeWithoutLeaf(current);
 
     await expect(
       appendSupplyAttributionJournalV1(
@@ -1270,13 +1206,7 @@ describe("Safety Score V9 supply attribution journal store", () => {
         200,
       ),
     ).rejects.toThrow(/exact leaf code/);
-    expect(
-      sqlite
-        .prepare(
-          "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-        )
-        .get(),
-    ).toEqual({ count: 0 });
+    expect(journalCount(sqlite)).toEqual({ count: 0 });
   });
 
   it("prunes by per-asset count and retention", async () => {
@@ -1291,13 +1221,7 @@ describe("Safety Score V9 supply attribution journal store", () => {
         ),
     );
     await appendSupplyAttributionJournalV1(db, capped, 1_000);
-    expect(
-      sqlite
-        .prepare(
-          "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-        )
-        .get(),
-    ).toEqual({
+    expect(journalCount(sqlite)).toEqual({
       count: SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET,
     });
 
@@ -1338,12 +1262,6 @@ describe("Safety Score V9 supply attribution journal store", () => {
         200,
       ),
     ).rejects.toThrow(/future record/);
-    expect(
-      sqlite
-        .prepare(
-          "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-        )
-        .get(),
-    ).toEqual({ count: 0 });
+    expect(journalCount(sqlite)).toEqual({ count: 0 });
   });
 });

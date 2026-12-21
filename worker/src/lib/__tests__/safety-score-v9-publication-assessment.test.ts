@@ -282,10 +282,7 @@ describe("Safety Score V9 publication assessment", () => {
   });
 
   it("rejects expired measured-route witnesses outside the candidate census", () => {
-    const input = {
-      inputHealth: currentInputHealth(), candidate: candidate(),
-      acceptedPublication: null, coverageFloors: [],
-    };
+    const input = plainInput();
     expect(assessV9Publication(input).decision).toBe("publish");
     expect(() => assessV9Publication({
       ...input, expiredMeasuredExitAssetIds: ["missing-asset"],
@@ -582,10 +579,7 @@ describe("Safety Score V9 publication assessment", () => {
   });
 
   it("rejects a direct quarantine that names no candidate asset", () => {
-    const input = {
-      inputHealth: currentInputHealth(), candidate: candidate(),
-      acceptedPublication: null, coverageFloors: [],
-    };
+    const input = plainInput();
     expect(assessV9Publication(input).decision).toBe("publish");
     expect(() => assessV9Publication({
       ...input, quarantinedAssetIds: ["missing-asset"],
@@ -875,6 +869,11 @@ function buildUsdcCandidate(clockSec: number) {
   });
 }
 
+const registryCandidate = (...assetIds: string[]) => buildSafetyScoreV9Candidate({
+  fixedInput: createUsdcFixedInput(CURRENT_CLOCK_SEC, assetIds), publishedAtSec: CURRENT_CLOCK_SEC + 10, registry: { metaById: TRACKED_META_BY_ID },
+});
+const plainInput = () => ({ inputHealth: currentInputHealth(), candidate: candidate(), acceptedPublication: null, coverageFloors: [] });
+
 function expectReasonAttributionReconciliation(
   card: ReturnType<typeof buildUsdcCandidate>["candidate"]["cards"][number],
 ): void {
@@ -941,11 +940,7 @@ describe("Safety Score V9 score-trace reconciliation", { timeout: 30_000 }, () =
     // UMINT's exact native NAV path now has a reviewed applicability scope; the
     // remaining unresolved profiles must still reuse their existing witnesses.
     const assetIds = ["earnusd-lido", "fiusd-sygnum", "xgld-unitas"];
-    const pipeline = buildSafetyScoreV9Candidate({
-      fixedInput: createUsdcFixedInput(CURRENT_CLOCK_SEC, assetIds),
-      publishedAtSec: CURRENT_CLOCK_SEC + 10,
-      registry: { metaById: TRACKED_META_BY_ID },
-    });
+    const pipeline = registryCandidate(...assetIds);
     for (const assetId of assetIds) {
       const asset = pipeline.compiledFacts.assets.find((entry) => entry.assetId === assetId)!;
       const evaluated = pipeline.evaluatedSet.assets.find((entry) => entry.assetId === assetId)!;
@@ -968,11 +963,7 @@ describe("Safety Score V9 score-trace reconciliation", { timeout: 30_000 }, () =
 
   it("admits UMINT's reviewed NAV applicability without resolving its undisclosed oracle profile", () => {
     const assetId = "umint-ubs";
-    const pipeline = buildSafetyScoreV9Candidate({
-      fixedInput: createUsdcFixedInput(CURRENT_CLOCK_SEC, [assetId]),
-      publishedAtSec: CURRENT_CLOCK_SEC + 10,
-      registry: { metaById: TRACKED_META_BY_ID },
-    });
+    const pipeline = registryCandidate(assetId);
     const asset = pipeline.compiledFacts.assets.find((entry) => entry.assetId === assetId)!;
     const oracle = asset.economicControlReview.oracle;
     const gapId = `${assetId}:gap:economic-control:oracle`;
@@ -1009,11 +1000,7 @@ describe("Safety Score V9 score-trace reconciliation", { timeout: 30_000 }, () =
 
   it("attributes deployment bridge materiality to factor gaps before aggregate review gaps", () => {
     const assetId = "acred-apollo-securitize";
-    const pipeline = buildSafetyScoreV9Candidate({
-      fixedInput: createUsdcFixedInput(CURRENT_CLOCK_SEC, [assetId]),
-      publishedAtSec: CURRENT_CLOCK_SEC + 10,
-      registry: { metaById: TRACKED_META_BY_ID },
-    });
+    const pipeline = registryCandidate(assetId);
     const compiled = structuredClone(pipeline.compiledFacts);
     const asset = compiled.assets[0]!;
     asset.economicControlReview.bridge.status.observationState = "bounded-unknown";

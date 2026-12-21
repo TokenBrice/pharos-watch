@@ -136,6 +136,15 @@ afterEach(() => {
   fixtures.closeAll();
 });
 
+const expectNotLeased = (run: ReturnType<typeof vi.fn>) => {
+  expect(leaseMocks.runCronWithLease).not.toHaveBeenCalled();
+  expect(run).not.toHaveBeenCalled();
+};
+const expectMemoryLaneLeased = (fixture: { db: D1Database }, ttlSec: number) =>
+  expect(leaseMocks.runCronWithLease).toHaveBeenCalledWith(
+    fixture.db, V9_MEMORY_LANE_LEASE_KEY, expect.any(Function), expect.objectContaining({ ttlSec, heartbeatSec: 15 }),
+  );
+
 describe("runV9AfterCoreWithinWindow", () => {
   beforeEach(() => {
     mockSuccessfulCronLease(leaseMocks.runCronWithLease.mockReset());
@@ -159,12 +168,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       minimumRemainingMs: 10_000,
     });
     expect(fixture.bind).toHaveBeenCalledWith(sec("2026-07-26T12:00:00Z"));
-    expect(leaseMocks.runCronWithLease).toHaveBeenCalledWith(
-      fixture.db,
-      V9_MEMORY_LANE_LEASE_KEY,
-      expect.any(Function),
-      expect.objectContaining({ ttlSec: 60, heartbeatSec: 15 }),
-    );
+    expectMemoryLaneLeased(fixture, 60);
   });
 
   describe("publication priority over supply attribution", () => {
@@ -180,8 +184,7 @@ describe("runV9AfterCoreWithinWindow", () => {
         publicationDeadlineMs: ts("2026-10-23T09:25:00Z"),
       });
       expect(fixture.bind).toHaveBeenCalledWith(sec("2026-10-23T09:22:00Z"));
-      expect(leaseMocks.runCronWithLease).not.toHaveBeenCalled();
-      expect(run).not.toHaveBeenCalled();
+      expectNotLeased(run);
     });
 
     it("lets the late publisher claim the lane at the same instant", async () => {
@@ -309,8 +312,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       });
       expect(JSON.parse(result.metadata!)).toMatchObject({ acceptedAtSec });
       expect(fixture.bind).toHaveBeenCalledWith(V9_PUBLICATION_HEALTH_CACHE_KEY);
-      expect(leaseMocks.runCronWithLease).not.toHaveBeenCalled();
-      expect(run).not.toHaveBeenCalled();
+      expectNotLeased(run);
     });
 
     it.each([
@@ -419,8 +421,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       const run = vi.fn();
       const result = await runV9AfterCoreWithinWindow(secondChanceOptions(fixture.db), run);
       expect(result).toMatchObject({ status: "degraded", productivity: { reason: "v9-publication-second-chance-unknown" } });
-      expect(leaseMocks.runCronWithLease).not.toHaveBeenCalled();
-      expect(run).not.toHaveBeenCalled();
+      expectNotLeased(run);
     });
   });
 
@@ -451,8 +452,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     expect(JSON.parse(result.metadata!)).toMatchObject({
       reason: "v9-slot-window-too-short", remainingMs: 20_000, minimumRemainingMs: 25_000,
     });
-    expect(leaseMocks.runCronWithLease).not.toHaveBeenCalled();
-    expect(run).not.toHaveBeenCalled();
+    expectNotLeased(run);
   });
 
   it("allows a compiler run longer than the former 60-second window", async () => {
@@ -475,12 +475,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     });
     await vi.advanceTimersByTimeAsync(60_000);
     await rejected;
-    expect(leaseMocks.runCronWithLease).toHaveBeenCalledWith(
-      fixture.db,
-      V9_MEMORY_LANE_LEASE_KEY,
-      expect.any(Function),
-      expect.objectContaining({ ttlSec: 90, heartbeatSec: 15 }),
-    );
+    expectMemoryLaneLeased(fixture, 90);
   });
 
   it.each([

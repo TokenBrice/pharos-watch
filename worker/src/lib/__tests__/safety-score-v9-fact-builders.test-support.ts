@@ -154,3 +154,22 @@ export function bridgeFixtures(reviewedAt: string, source: ReturnType<typeof rev
 
   return { route, bridgeControl, bridgeProfile };
 }
+
+/** Searched surfaces and cited sources for a fixture no-known-incident control review. */
+export function negativeReviewEvidence(
+  explorerFinding = "Exact deployment's displayed events tab shows no Pause/EmergencyStop events; paused()=false at pinned block 123 with timestamp 2026-10-07T13:00:00Z.",
+) {
+  const status = "https://example.com/issuer-status", explorer = "https://example.com/explorer-events", tracker = "https://example.com/incident-tracker";
+  return {
+    searchedSurfaces: [
+      { kind: "issuer-status", url: status, finding: "Issuer status and announcements searched for this asset and chain; no known control incident." },
+      { kind: "explorer-events", url: explorer, finding: explorerFinding },
+      { kind: "incident-tracker", url: tracker, finding: "DefiLlama hacks, rekt.news and rail-provider security disclosures searched by issuer, asset, rail and chain; no known affected control." },
+    ],
+    sources: [
+      { label: "Primary status", url: status, observedAt: "2026-10-07T14:00:00Z", location: "Status archive", excerpt: "Operational" },
+      { label: "Exact explorer and pinned emergency read", url: explorer, observedAt: "2026-10-07T14:00:00Z", location: "Creation timestamp 2024-01-01; events tab; block 123", excerpt: "No displayed emergency event; paused=false." },
+      { label: "Incident and rail searches", url: tracker, observedAt: "2026-10-07T14:00:00Z", location: "Issuer/asset/rail/chain search results", excerpt: "No known affected control found." },
+    ],
+  };
+}

@@ -188,6 +188,21 @@ function buildCapture({
   });
 }
 
+function registryMetaById(activeAssetIds: readonly string[]) {
+  return new Map(activeAssetIds.map((id) => {
+    const meta = ACTIVE_META_BY_ID.get(id);
+    if (!meta) throw new Error(`expected registry metadata for ${id}`);
+    return [id, meta] as const;
+  }));
+}
+
+function reviewedControls(extension: ReturnType<typeof buildSafetyScoreV9BaselineExtension>, assetId: string) {
+  const asset = extension.assets.find((candidate) => candidate.assetId === assetId)!;
+  const controlReview = asset.controlReview;
+  if (!controlReview || !("controls" in controlReview)) throw new Error(`expected reviewed controls for ${assetId}`);
+  return { asset, controlReview };
+}
+
 function fixedInput(
   activeAssetIds: readonly string[] = [ASSET_ID],
   supplyUsdById: Readonly<Record<string, number>> = {},
@@ -447,13 +462,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
   it("compiles DUSD's resolved control review with the recovery module as a bypass surface, not a mint path", () => {
     const assetId = "dusd-dialectic";
     const activeAssetIds = [assetId, "usdc-circle"];
-    const metaById = new Map(
-      activeAssetIds.map((id) => {
-        const meta = ACTIVE_META_BY_ID.get(id);
-        if (!meta) throw new Error(`expected registry metadata for ${id}`);
-        return [id, meta] as const;
-      }),
-    );
+    const metaById = registryMetaById(activeAssetIds);
     const profile = metaById.get(assetId)!.mintAuthority!;
     // Clock kept ahead of the usdc-circle parent's 2026-08-08 mint-authority
     // review, which the scoring-clock guard would otherwise reject as future.
@@ -462,11 +471,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       capturedAt: REGISTRY_FIXTURE_CAPTURED_AT,
     });
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
-    const asset = extension.assets.find((candidate) => candidate.assetId === assetId)!;
-    const controlReview = asset.controlReview;
-    if (!controlReview || !("controls" in controlReview)) {
-      throw new Error("expected DUSD's reviewed controls");
-    }
+    const { asset, controlReview } = reviewedControls(extension, assetId);
     const mintControls = controlReview.controls.filter((control) =>
       control.controlKey.startsWith(`mint-meta:${assetId}:`),
     );
@@ -707,13 +712,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
   it("keeps syzUSD supply local while attributing one serial claim to yzUSD", () => {
     const { assetId, parentId } = UNRESOLVED_INHERITED_WRAPPER;
     const activeAssetIds = [assetId, parentId];
-    const metaById = new Map(
-      activeAssetIds.map((id) => {
-        const meta = ACTIVE_META_BY_ID.get(id);
-        if (!meta) throw new Error(`expected registry metadata for ${id}`);
-        return [id, meta] as const;
-      }),
-    );
+    const metaById = registryMetaById(activeAssetIds);
     const localSupplyUsd = 48_488_933;
     const parentSupplyUsd = 45_340_688.25;
     const input = fixedInput(
@@ -774,13 +773,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
   it("does not substitute share accounting for an explicit unresolved inherited mint path", () => {
     const { assetId, parentId } = UNRESOLVED_INHERITED_WRAPPER;
     const activeAssetIds = [assetId, parentId];
-    const metaById = new Map(
-      activeAssetIds.map((id) => {
-        const meta = ACTIVE_META_BY_ID.get(id);
-        if (!meta) throw new Error(`expected registry metadata for ${id}`);
-        return [id, meta] as const;
-      }),
-    );
+    const metaById = registryMetaById(activeAssetIds);
     // The wrapper's real variant graph and share-accounting control stay
     // registry-derived; only the inherited mint path is authored, appended after
     // the curated controls so no existing control key shifts index.
@@ -795,11 +788,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       omitLiveReserveIds: [assetId],
     });
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
-    const asset = extension.assets.find((candidate) => candidate.assetId === assetId)!;
-    const controlReview = asset.controlReview;
-    if (!controlReview || !("controls" in controlReview)) {
-      throw new Error(`expected reviewed controls for ${assetId}`);
-    }
+    const { asset, controlReview } = reviewedControls(extension, assetId);
     const shareControl = controlReview.controls.find(
       (control) => control.controlKind === "mint" && control.capabilities.length === 0,
     )!;

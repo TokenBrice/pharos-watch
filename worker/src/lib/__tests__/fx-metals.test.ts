@@ -13,6 +13,7 @@ import { asRawDeviationBps } from "@shared/types/reference-admission";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { FxSyncRunState } from "../../cron/sync-fx-rates-helpers";
 import { getFxReferenceTypeFromState, loadFxRateState, persistFxRateState } from "../fx-rate-state";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 
 const validateMetalRate = (pegKey: MetalPegKey, rate: number): boolean =>
   pegKey === "peggedGOLD"
@@ -23,7 +24,7 @@ const validateWithPriorDelta = (pegKey: MetalPegKey, rate: number, prevRate: num
   isValidFxRate(pegKey, rate, prevRate, "[fx-metals-test]");
 
 function okResult(body: Record<string, unknown>) {
-  return { response: new Response(JSON.stringify(body), { status: 200 }), body };
+  return { response: jsonResponse(body), body };
 }
 
 const silverContributors = (observedAtSec: number) => ["silver-a", "silver-b", "silver-c"].map((assetId) => ({
@@ -109,11 +110,11 @@ describe("resolveMetalReferenceRates", () => {
   it("does not synthesize provenance for live or peer-median metal values", async () => {
     vi.mocked(fetchJsonWithRetry)
       .mockResolvedValueOnce({
-        response: new Response(JSON.stringify({ price: 2_900 }), { status: 200 }),
+        response: jsonResponse({ price: 2_900 }),
         body: { price: 2_900 },
       })
       .mockResolvedValueOnce({
-        response: new Response(JSON.stringify({ price: 32 }), { status: 200 }),
+        response: jsonResponse({ price: 32 }),
         body: { price: 32 },
       });
 

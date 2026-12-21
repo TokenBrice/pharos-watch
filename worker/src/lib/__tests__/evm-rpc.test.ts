@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildChainRpcs, registerRpcAuth, type ChainRpcConfig, type RpcEndpoint } from "../chain-registry";
 import { word, encodeBytes, encodeAggregate3Return } from "../../test-helpers/__shared/evm-multicall.test-support";
 import { FetchRequestNotStartedError } from "../abort";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 
 const fetchWithRetryMock = vi.fn();
 const { recordDwellirCreditsMock } = vi.hoisted(() => ({ recordDwellirCreditsMock: vi.fn() }));
@@ -63,7 +64,7 @@ const {
 function rpcResponse(body: unknown): Response {
   // Single-response fixtures must carry the same identity as the real request.
   if (body && typeof body === "object" && !Array.isArray(body) && !("id" in body)) body = { id: 1, ...body };
-  return new Response(JSON.stringify(body), { status: 200 });
+  return jsonResponse(body);
 }
 
 const FIXTURE_HASH = `0x${"a".repeat(64)}` as const;
@@ -329,7 +330,7 @@ describe("evm-rpc helpers", () => {
 
   it("falls back to a later RPC URL when the first one fails", async () => {
     fetchWithRetryMock
-      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "Not found" }), { status: 404 }))
+      .mockResolvedValueOnce(jsonResponse({ error: "Not found" }, 404))
       .mockResolvedValueOnce(rpcResponse({ result: "0xc8" }));
 
     const result = await fetchTokenSupply(undefined, {
@@ -672,7 +673,7 @@ describe("evm-rpc helpers", () => {
   });
 
   it.each([undefined, "1", 2, 1.5])("rejects an unmatched single response identity %s before admitting data", async id => {
-    fetchWithRetryMock.mockResolvedValueOnce(new Response(JSON.stringify({ id, result: "0x10" })));
+    fetchWithRetryMock.mockResolvedValueOnce(jsonResponse({ id, result: "0x10" }));
     expect(await fetchJsonRpcHexAtUrl("https://rpc.example", "eth_chainId", [])).toBeNull();
     expect(fetchWithRetryMock).toHaveBeenCalledTimes(1);
   });
@@ -1104,7 +1105,7 @@ describe("evm-rpc helpers", () => {
     const bscUrl = "https://api-bsc-mainnet-archive.n.dwellir.com";
     const chainRpcs = chainRpcsWith("bsc", [registryEndpoint("https://bsc-public-a.example"), dwellirEndpoint(bscUrl)]);
     fetchWithRetryMock.mockImplementation(async (url: string) =>
-      url === bscUrl ? new Response(JSON.stringify({ error: { message: "plan does not include this method" } }), { status: 403 }) : httpFailure(500));
+      url === bscUrl ? jsonResponse({ error: { message: "plan does not include this method" } }, 403) : httpFailure(500));
     await expect(fetchTokenSupply("bsc", { chainRpcs, maxRetries: 1 })).resolves.toBeNull();
     expect(attemptedUrls()).toEqual([bscUrl, "https://bsc-public-a.example"]);
     expect(fetchWithRetryMock.mock.calls[0]?.[2]).toBe(1);

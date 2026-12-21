@@ -226,6 +226,26 @@ function modeledSharedProfiles() {
 /** Mint posture for a reviewed control under the V1 candidate policy semantics. */
 const reviewedMintPosture = (control: NonNullable<Parameters<typeof deriveV9MintPosture>[0]>, issuanceFacts: Parameters<typeof deriveV9MintPosture>[4]) =>
   deriveV9MintPosture(control, makeReviewedMintInput(control.controlKey), false, V9_CANDIDATE_POLICY_V1.policy.semantic, issuanceFacts);
+const compiledPosture = (result: { rows: V9AssetFactsV3["controls"]; asset: V9AssetFactsV3 }) => reviewedMintPosture(result.rows[0]!, result.asset.issuanceFacts);
+/** Mint posture of the asset's unbounded mint control. */
+const assetPosture = (asset: V9AssetFactsV3) => reviewedMintPosture(
+  asset.controls.find((row) => row.capSemantics.kind === "unbounded" && row.capabilities.includes("mint"))!, asset.issuanceFacts);
+const expectFactValidationFailed = (external: V9AssetFactsV3) => {
+  const rejected = admitSafetyScoreV9ExtensionAsset(external, CLOCK);
+  expect(rejected.admissionQuarantine).toMatchObject({ code: "fact-validation-failed" });
+  expect(rejected.issuanceFacts).toBeUndefined();
+};
+function compactClassFixture() {
+  const profile = modeledClassProfile(), certificates = profile.executionCertificates!, klass = certificates.classes[0]!;
+  profile.controls![1]!.executionScope = modeledProfile().controls![1]!.executionScope;
+  delete profile.controls![1]!.executionClassRef; certificates.members = [];
+  return { profile, certificates, klass };
+}
+function admitCompactMember(certificates: ReturnType<typeof compactClassFixture>["certificates"], clone: string, codeRead: object) {
+  certificates.evidence.push(codeRead);
+  certificates.censuses[0]!.authoritativeMembers.push(clone);
+  certificates.censuses[0]!.observations.push({ memberRef: clone, authorized: true, evidenceRefIds: ["clone-code"] });
+}
 
 describe("v10.05 source-bound operational and voting compilation", () => {
   it("reuses only strictly admitted frozen asset identities and rejects an altered external clone", () => {
@@ -268,9 +288,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     expect(Object.isFrozen(original)).toBe(false);
     expect(control.executionScope).toBe(original);
     control.executionScopeContributors[0]!.scope!.paths[0]!.permissionChangeRefs = ["missing-path"];
-    const rejected = admitSafetyScoreV9ExtensionAsset(external, CLOCK);
-    expect(rejected.admissionQuarantine).toMatchObject({ code: "fact-validation-failed" });
-    expect(rejected.issuanceFacts).toBeUndefined();
+    expectFactValidationFailed(external);
   });
 
   it("interns equal strictly parsed producer facts before sealing and rejects an invalid external fact", () => {
@@ -289,9 +307,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     expect(admitSafetyScoreV9ExtensionAsset(admitted, CLOCK)).toBe(admitted);
     bundle.process!.matchedMemberCount = -1;
     Object.freeze(bundle);
-    const rejected = admitSafetyScoreV9ExtensionAsset(external, CLOCK);
-    expect(rejected.admissionQuarantine).toMatchObject({ code: "fact-validation-failed" });
-    expect(rejected.issuanceFacts).toBeUndefined();
+    expectFactValidationFailed(external);
   });
 
   it.each(["missing-bundle", "mismatch", "mixed-governance", "mixed-process", "mixed-diagnostics", "missing-native-ref", "bridge-ref"] as const)("joins the canonical bundle and rejects the single %s reference gate", (failure) => {
@@ -401,9 +417,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
   });
 
   it("joins compact codeHash reads only through the content-bound reviewed member table", () => {
-    const profile = modeledClassProfile(), certificates = profile.executionCertificates!, klass = certificates.classes[0]!;
-    profile.controls![1]!.executionScope = modeledProfile().controls![1]!.executionScope;
-    delete profile.controls![1]!.executionClassRef; certificates.members = [];
+    const { profile, certificates, klass } = compactClassFixture();
     klass.sourcePathRefs = [{ controlRef: PROGRAM, pathId: "interest" }];
     klass.compactMembers = [{ deployment: PROGRAM, codeHash: CODE_HASH, codeSize: 100, immutables: {}, state: {}, evidenceRefIds: ["code-1"] }];
     Object.assign(certificates.evidence.find((row) => row.id === "code-1")!, { readType: "read-bundle", codeHash: undefined, codeSize: undefined,
@@ -545,7 +559,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     profile.controls![1]!.executionScope!.paths[0]!.unavoidableDelaySec = 60;
     const short = compile(profile);
     expect(short.governance).toMatchObject({ coverage: "complete", minUnavoidableDelaySec: 60, votingPower: "live-balance" });
-    expect(reviewedMintPosture(short.rows[0]!, short.asset.issuanceFacts)).toBe("unbounded-adverse");
+    expect(compiledPosture(short)).toBe("unbounded-adverse");
     profile.controls![1]!.executionScope!.paths[0]!.unavoidableDelaySec = null;
     expect(compile(profile).governance.minUnavoidableDelaySec).toBeNull();
     profile.controls![1]!.executionScope!.inventory = "partial";
@@ -968,11 +982,6 @@ describe("governance public-clock and replacement-approval admission", () => {
     return profile;
   }
 
-  function posture(asset: V9AssetFactsV3) {
-    const control = asset.controls.find((row) => row.capSemantics.kind === "unbounded" && row.capabilities.includes("mint"))!;
-    return reviewedMintPosture(control, asset.issuanceFacts);
-  }
-
   describe.each(["D29", "D30"] as const)("%s public-clock admission", (family) => {
     it.each(["zero", "short", "null", "calldata-unbound", "calldata-unknown"] as const)("denies the single %s clock gate on the fastest authority alternative", (failure) => {
       const profile = governanceProfile(family), graph = profile.authorityGraph!;
@@ -988,7 +997,7 @@ describe("governance public-clock and replacement-approval admission", () => {
       const positive = compile(profile);
       expect(positive.governance).toMatchObject({ coverage: "complete", minUnavoidableDelaySec: delay, nonGovernorUnboundedPathKeys: [],
         votingControl: { qualified: true } });
-      expect(posture(positive.asset)).toBe(family === "D29" ? "unbounded-governed" : "unbounded-veto-guarded");
+      expect(assetPosture(positive.asset)).toBe(family === "D29" ? "unbounded-governed" : "unbounded-veto-guarded");
 
       const fast = graph.edges.find((edge) => edge.id === "fast-public-route")!;
       if (failure === "zero") fast.publicDelaySec = 0;
@@ -1002,7 +1011,7 @@ describe("governance public-clock and replacement-approval admission", () => {
       expect(authoredPath.unavoidableDelaySec).toBe(delay);
       expect(denied.governance).toMatchObject({ coverage: "complete", nonGovernorUnboundedPathKeys: [], votingControl: { qualified: true },
         minUnavoidableDelaySec: failure === "zero" ? 0 : failure === "short" ? delay - 1 : null });
-      expect(posture(denied.asset)).toBe("unbounded-adverse");
+      expect(assetPosture(denied.asset)).toBe("unbounded-adverse");
     });
   });
 
@@ -1017,7 +1026,7 @@ describe("governance public-clock and replacement-approval admission", () => {
     expect(positive.governance.votingControl).toMatchObject({ qualified: true, largestSingleControllerShareBps: 10000,
       unknownAboveThresholdVoteOwnershipControllerIds: [], otherHolderVoteOperatorControllerIds: [],
       censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
-    expect(posture(positive.asset)).toBe(family === "D29" ? "unbounded-governed" : family === "D30" ? "unbounded-veto-guarded" : "unbounded-operationally-governed");
+    expect(assetPosture(positive.asset)).toBe(family === "D29" ? "unbounded-governed" : family === "D30" ? "unbounded-veto-guarded" : "unbounded-operationally-governed");
     if (family === "H") expect(positive.process?.minOperationalExerciseDelaySec).toBe(0);
 
     controller.voteReplacementApproval = "unknown";
@@ -1027,7 +1036,7 @@ describe("governance public-clock and replacement-approval admission", () => {
       censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
     expect(denied.governance.diagnostics).toContainEqual(expect.objectContaining({ code: "voting-control-unproved", gate: "D32",
       field: "controllers.dominant-own-holder.voteReplacementApproval" }));
-    expect(posture(denied.asset)).toBe("unbounded-adverse");
+    expect(assetPosture(denied.asset)).toBe("unbounded-adverse");
     if (family === "H") expect(denied.process?.coverage).toBe("incomplete");
   });
 
@@ -1056,7 +1065,7 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     expect(authority(profile, "raise")).toMatchObject({ closed: true, governorRooted: true, publicDelaySec: 172800 });
     const positive = compile(profile);
     expect(positive.process?.coverage).toBe("complete");
-    expect(reviewedMintPosture(positive.rows[0]!, positive.asset.issuanceFacts)).toBe("unbounded-operationally-governed");
+    expect(compiledPosture(positive)).toBe("unbounded-operationally-governed");
     const inner = graph.edges.find((edge) => edge.id === "inner-clock")!;
     if (failure === "null-delay") inner.publicDelaySec = null;
     else inner.calldataBound = false;
@@ -1065,7 +1074,7 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     const denied = compile(profile);
     expect(denied.process).toMatchObject({ coverage: "incomplete", minDiscretionaryPublicDelaySec: null });
     expect(denied.process?.diagnostics).toContainEqual(expect.objectContaining({ code: "delay-unproved", gate: "H1", controlRef: PROGRAM, pathId: "raise" }));
-    expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
+    expect(compiledPosture(denied)).toBe("unbounded-adverse");
   });
 
   it.each(["self-loop", "two-node-cycle"] as const)("denies a terminal fixed-program %s without a certified governor component", (cycle) => {
@@ -1080,7 +1089,7 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     expect(authority(profile, "interest")).toMatchObject({ closed: true, governorRooted: false, publicDelaySec: 0 });
     const positive = compile(profile);
     expect(positive.process?.coverage).toBe("complete");
-    expect(reviewedMintPosture(positive.rows[0]!, positive.asset.issuanceFacts)).toBe("unbounded-operationally-governed");
+    expect(compiledPosture(positive)).toBe("unbounded-operationally-governed");
     graph.edges.push({ ...edge, id: "fixed-back-edge", from: cycle === "self-loop" ? "operational-program" : "fixed-leaf", to: "operational-program" });
     restamp(profile);
     expect(authority(profile, "interest")?.closed).toBe(false);
@@ -1089,14 +1098,12 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     expect(denied.process?.diagnostics).toContainEqual(expect.objectContaining({
       code: "graph-cycle-unclosed", controlRef: PROGRAM, pathId: "interest", field: "authorityGraph.nodes.operational-program",
     }));
-    expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
+    expect(compiledPosture(denied)).toBe("unbounded-adverse");
   });
 
   function compactCloneFixture() {
     const clone = "ethereum:0x4444444444444444444444444444444444444444";
-    const profile = modeledClassProfile(), certificates = profile.executionCertificates!, klass = certificates.classes[0]!;
-    profile.controls![1]!.executionScope = modeledProfile().controls![1]!.executionScope;
-    delete profile.controls![1]!.executionClassRef; certificates.members = [];
+    const { profile, certificates, klass } = compactClassFixture();
     profile.controls![1]!.executionScope!.paths[0]!.affectedDeployments.push(clone);
     klass.memberRefs = [clone];
     klass.sourcePathRefs = [{ controlRef: PROGRAM, pathId: "interest" }];
@@ -1110,12 +1117,10 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     klass.compactMembers = [{ deployment: clone, codeHash: CODE_HASH, codeSize: 100,
       immutables: { original: PROGRAM }, state: {}, evidenceRefIds: ["clone-code"] }];
     const codeRead = { ...certificates.evidence.find((row) => row.id === "code-1")!, id: "clone-code", deployment: clone };
-    certificates.evidence.push(codeRead);
-    certificates.censuses[0]!.authoritativeMembers.push(clone);
-    certificates.censuses[0]!.observations.push({ memberRef: clone, authorized: true, evidenceRefIds: ["clone-code"] });
+    admitCompactMember(certificates, clone, codeRead);
     const positive = compile(profile);
     expect(positive.process?.diagnostics).toEqual([]);
-    expect(reviewedMintPosture(positive.rows[0]!, positive.asset.issuanceFacts)).toBe("unbounded-operationally-governed");
+    expect(compiledPosture(positive)).toBe("unbounded-operationally-governed");
     klass.compactMembers[0]!.codeHash = HASH; codeRead.codeHash = HASH;
     expect(klass.compactMembers[0]!.immutables.original).toBe(klass.runtimeVariants[0]!.deployment);
     const denied = compile(profile);
@@ -1123,7 +1128,7 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     expect(denied.process?.diagnostics).toContainEqual(expect.objectContaining({
       code: "runtime-unmatched", field: "compactMembers.codeHash", controlRef: PROGRAM, pathId: "interest", memberRef: clone,
     }));
-    expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
+    expect(compiledPosture(denied)).toBe("unbounded-adverse");
   });
 
   it.each(["wrong-clone-hash", "unreviewed-implementation", "wrong-implementation", "unproved-clone-template"] as const)("admits an exact reviewed EIP-1167 clone but denies the single %s gate", (failure) => {
@@ -1139,13 +1144,11 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     klass.compactMembers = [{ deployment: clone, codeHash: HASH, codeSize: 45,
       immutables: { original: PROGRAM }, state: {}, evidenceRefIds: ["clone-code"] }];
     const codeRead = { ...certificates.evidence.find((row) => row.id === "code-1")!, id: "clone-code", deployment: clone, codeHash: HASH, codeSize: 45 };
-    certificates.evidence.push(codeRead);
-    certificates.censuses[0]!.authoritativeMembers.push(clone);
-    certificates.censuses[0]!.observations.push({ memberRef: clone, authorized: true, evidenceRefIds: ["clone-code"] });
+    admitCompactMember(certificates, clone, codeRead);
     expect(MintAuthorityProfileSchema.safeParse(profile).success).toBe(true);
     const positive = compile(profile);
     expect(positive.process?.diagnostics).toEqual([]);
-    expect(reviewedMintPosture(positive.rows[0]!, positive.asset.issuanceFacts)).toBe("unbounded-operationally-governed");
+    expect(compiledPosture(positive)).toBe("unbounded-operationally-governed");
     if (failure === "wrong-clone-hash") {
       const wrongHash: `0x${string}` = `0x${"ef".repeat(32)}`;
       klass.compactMembers[0]!.codeHash = wrongHash;
@@ -1160,7 +1163,7 @@ describe("authority clock, cycle, and compact runtime admission", () => {
       field: failure === "unreviewed-implementation" ? "compactMembers.implementation" : "compactMembers.codeHash",
       controlRef: PROGRAM, pathId: "interest", memberRef: clone,
     }));
-    expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
+    expect(compiledPosture(denied)).toBe("unbounded-adverse");
   });
 });
 
@@ -1184,11 +1187,6 @@ describe("D32 vote-caster and replacement authority traversal", () => {
     return profile;
   }
 
-  function posture(asset: V9AssetFactsV3) {
-    const control = asset.controls.find((row) => row.capSemantics.kind === "unbounded" && row.capabilities.includes("mint"))!;
-    return reviewedMintPosture(control, asset.issuanceFacts);
-  }
-
   describe.each(["D29", "D30", "H"] as const)("%s other-holder authority", (family) => {
     const qualifiedPosture = family === "D29" ? "unbounded-governed" : family === "D30" ? "unbounded-veto-guarded" : "unbounded-operationally-governed";
 
@@ -1201,7 +1199,7 @@ describe("D32 vote-caster and replacement authority traversal", () => {
       expect(positive.governance.votingControl).toMatchObject({ qualified: true, largestSingleControllerShareBps: 10000,
         unknownAboveThresholdVoteOwnershipControllerIds: [], otherHolderVoteOperatorControllerIds: [], diagnostics: [],
         censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
-      expect(posture(positive.asset)).toBe(qualifiedPosture);
+      expect(assetPosture(positive.asset)).toBe(qualifiedPosture);
       if (family === "H") expect(positive.process?.coverage).toBe("complete");
 
       edge.activation = "active"; restamp(profile);
@@ -1211,7 +1209,7 @@ describe("D32 vote-caster and replacement authority traversal", () => {
         censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
       expect(denied.governance.votingControl!.diagnostics).toEqual([expect.objectContaining({ code: "voting-other-holder-operator",
         gate: "D32", field: "controllers.dominant-own-holder.otherHoldersPowerRaw" })]);
-      expect(posture(denied.asset)).toBe("unbounded-adverse");
+      expect(assetPosture(denied.asset)).toBe("unbounded-adverse");
       if (family === "H") expect(denied.process?.coverage).toBe("incomplete");
     });
 
@@ -1219,7 +1217,7 @@ describe("D32 vote-caster and replacement authority traversal", () => {
       const profile = votingProfile(family), node = profile.authorityGraph!.nodes.find((row) => row.id === "vote-program")!;
       const positive = compile(profile);
       expect(positive.governance.votingControl).toMatchObject({ qualified: true, diagnostics: [] });
-      expect(posture(positive.asset)).toBe(qualifiedPosture);
+      expect(assetPosture(positive.asset)).toBe(qualifiedPosture);
 
       if (failure !== "unclosed-nonterminal") node.kind = "unknown";
       if (failure !== "unknown-terminal") node.terminal = false;
@@ -1230,7 +1228,7 @@ describe("D32 vote-caster and replacement authority traversal", () => {
         censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
       expect(denied.governance.votingControl!.diagnostics).toEqual([expect.objectContaining({ code: "voting-control-unproved",
         gate: "D32", field: "controllers.dominant-own-holder.voteAuthority" })]);
-      expect(posture(denied.asset)).toBe("unbounded-adverse");
+      expect(assetPosture(denied.asset)).toBe("unbounded-adverse");
       if (family === "H") expect(denied.process?.coverage).toBe("incomplete");
     });
 
@@ -1248,7 +1246,7 @@ describe("D32 vote-caster and replacement authority traversal", () => {
       expect(denied.governance.votingControl).toMatchObject({ qualified: false, unknownAboveThresholdVoteOwnershipControllerIds: [],
         otherHolderVoteOperatorControllerIds: ["dominant-own-holder"] });
       expect(denied.governance.votingControl!.diagnostics).toEqual([expect.objectContaining({ code: "voting-other-holder-operator", gate: "D32" })]);
-      expect(posture(denied.asset)).toBe("unbounded-adverse");
+      expect(assetPosture(denied.asset)).toBe("unbounded-adverse");
     });
 
     it("retains a qualifying key-controlled controller voting only its own proved stake", () => {
@@ -1262,7 +1260,7 @@ describe("D32 vote-caster and replacement authority traversal", () => {
       expect(positive.governance.votingControl).toMatchObject({ qualified: true, largestSingleControllerShareBps: 6000,
         unknownAboveThresholdVoteOwnershipControllerIds: [], otherHolderVoteOperatorControllerIds: [], diagnostics: [],
         censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
-      expect(posture(positive.asset)).toBe(qualifiedPosture);
+      expect(assetPosture(positive.asset)).toBe(qualifiedPosture);
       if (family === "H") expect(positive.process?.coverage).toBe("complete");
     });
   });
