@@ -1,4 +1,4 @@
-import { linePattern, type CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, linePattern, type CompilerProfile } from "./shared";
 
 const issued = linePattern("USDA issued and in circulation");
 
@@ -24,7 +24,7 @@ export const PROFILE: CompilerProfile = {
     { label: "cash custodian", pattern: /BitGo Trust Company, Inc\. [^\n]+ to\s+safeguard fiat currency reserves/ },
   ],
   rejectedText: [
-    { label: "modified opinion", pattern: /qualified opinion|adverse opinion|except for|disclaimer of opinion/i },
+    { label: "modified opinion", pattern: MODIFIED_OPINION_PATTERN },
   ],
   assetRows: [
     {

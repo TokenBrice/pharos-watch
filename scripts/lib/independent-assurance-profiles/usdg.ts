@@ -1,4 +1,4 @@
-import type { CompilerProfile } from "./shared";
+import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 export const PROFILE: CompilerProfile = {
   product: "USDG",
@@ -44,7 +44,7 @@ export const PROFILE: CompilerProfile = {
     { label: "unmodified conclusion", pattern: /In our opinion, the Management.s Assertion has been properly stated[\s\S]*?in all material respects/ },
     { label: "all tokens redeemable", pattern: /All USDG tokens are redeemable\. There are no temporary or permanent USDG nonredeemable tokens/ },
   ],
-  rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i }],
+  rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN }],
   reportedTotals: [
     { label: "Exhibit A redeemable tokens", expected: "3005563294", pattern: /^Exhibit A October 30 redeemable tokens ([\d,]+)$/m },
     { label: "Exhibit B redemption assets", expected: "3010206586", pattern: /^\s*Total Redemption Assets\s+\$[\d,]+\s+\$([\d,]+)\s*$/m },

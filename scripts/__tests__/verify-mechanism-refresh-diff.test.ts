@@ -89,22 +89,21 @@ describe("mechanism refresh captured artifact handoff", () => {
     const incoming = artifact("2026-07-22T21:05:00.000Z", "91");
     const path = `${evidenceRoot}/${protocolApiEvidenceFilename(original)}`;
     try {
-      write(root, path, serializeProtocolApiMeasurement(original));
-      write(join(root, "captures"), path, serializeProtocolApiMeasurement(incoming));
-      expect(() => restoreMechanismRefreshArtifacts(asset, join(root, "captures"), root))
-        .toThrow("Conflicting mechanism artifact");
-      expect(readFileSync(join(root, path), "utf8")).toBe(serializeProtocolApiMeasurement(original));
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+      const ser = serializeProtocolApiMeasurement(original), caps = join(root, "captures");
+      write(root, path, ser); write(caps, path, serializeProtocolApiMeasurement(incoming));
+      expect(() => restoreMechanismRefreshArtifacts(asset, caps, root)).toThrow("Conflicting mechanism artifact");
+      expect(readFileSync(join(root, path), "utf8")).toBe(ser);
+      write(caps, path.replace(asset, "usde-ethena"), ser);
+      expect(() => restoreMechanismRefreshArtifacts("usde-ethena", caps, root)).toThrow("Mismatched mechanism artifact asset");
+    } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
-  it("requires an artifact directory only for restoration", () => {
-    expect(() => parseMechanismRefreshVerifierArgs(["--asset", asset, "--stage", "restore-artifacts"]))
-      .toThrow("--artifacts-dir is required only for restore-artifacts");
-    expect(() => parseMechanismRefreshVerifierArgs([
-      "--asset", asset, "--stage", "prepare-branch", "--artifacts-dir", "/tmp/captures",
-    ])).toThrow("--artifacts-dir is required only for restore-artifacts");
+  it("requires --artifacts-dir only for restore-artifacts and validates --asset", () => {
+    for (const [args, err] of [
+      [["--asset", asset, "--stage", "restore-artifacts"], "--artifacts-dir is required only for restore-artifacts"],
+      [["--asset", asset, "--stage", "prepare-branch", "--artifacts-dir", "/tmp/c"], "--artifacts-dir is required only for restore-artifacts"],
+      [["--asset", "unknown-coin", "--stage", "verify-diff"], "unknown --asset"],
+    ] as const) expect(() => parseMechanismRefreshVerifierArgs(args)).toThrow(err);
   });
 });
 
@@ -176,16 +175,17 @@ describe("mechanism refresh branch lifecycle", () => {
   }
 
   it.each(["validate-branch", "prepare-branch"] as const)(
-    "%s deletes only the squash-merged target branch before starting again from main",
+    "%s handles squash-merged branch (only prepare-branch deletes)",
     (stage) => {
       const run = branchRunner();
       verifyMechanismRefresh({ asset, stage }, { repository, run });
-      expect(run).toHaveBeenCalledWith("gh", deleteArgs);
-      expect(run).toHaveBeenCalledWith("git", deleteTrackingArgs);
-      expect(run.mock.calls.filter(([file, args]) => file === "gh" && args[0] === "api")).toHaveLength(1);
       if (stage === "prepare-branch") {
+        expect(run).toHaveBeenCalledWith("gh", deleteArgs);
+        expect(run).toHaveBeenCalledWith("git", deleteTrackingArgs);
         expect(run.mock.calls.at(-1)).toEqual(["git", checkoutMainArgs]);
       } else {
+        expect(run).not.toHaveBeenCalledWith("gh", deleteArgs);
+        expect(run).not.toHaveBeenCalledWith("git", deleteTrackingArgs);
         expect(run.mock.calls.some(([, args]) => args[0] === "checkout")).toBe(false);
       }
       expect(run).toHaveBeenCalledWith("git", ["fetch", "origin", "main:refs/remotes/origin/main"]);

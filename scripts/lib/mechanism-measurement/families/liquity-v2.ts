@@ -41,7 +41,7 @@ interface LiquityV2BranchCallNames {
 }
 
 interface ReadLiquityV2BranchOptions {
-  afterDebt?: (debt: bigint) => Promise<void>;
+  afterDebt?: (debt: bigint, collateral: bigint) => Promise<void>;
   caller: EthCallJournal;
   controller: string;
   depositsCall: { signature: string };
@@ -77,7 +77,7 @@ export async function readLiquityV2Branch({
 }: ReadLiquityV2BranchOptions): Promise<LiquityV2BranchState> {
   const collateral = await readJournalUint(caller, { name: names.collateral, to: controller, ...LIQUITY_V2_CALLS.getEntireBranchColl }, 0, labels.collateral);
   const debt = await readJournalUint(caller, { name: names.debt, to: controller, ...LIQUITY_V2_CALLS.getEntireBranchDebt }, 0, labels.debt);
-  await afterDebt?.(debt);
+  await afterDebt?.(debt, collateral);
   const stabilityPool = await readJournalAddress(caller, { name: names.stabilityPool, to: controller, ...LIQUITY_V2_CALLS.stabilityPool }, labels.stabilityPool);
   const spDeposits = await readJournalUint(caller, { name: names.deposits, to: stabilityPool, ...depositsCall }, 0, labels.deposits);
   const shutdownTime = Number(

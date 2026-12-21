@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { z } from "zod";
 import { createR2MeasurementsClient } from "../r2-measurements-client";
 import type { R2ObjectClient } from "../r2-object-client";
@@ -195,4 +196,33 @@ export function parseMechanismCaptureSummary(value: unknown, path = "capture sum
   const parsed = MechanismCaptureSummarySchema.safeParse(value);
   if (!parsed.success) throw new Error(`${path} is invalid: ${parsed.error.message}`);
   return parsed.data;
+}
+
+const SHOCK_SUMMARY_DIGEST_KEYS = [
+  "schemaVersion",
+  "kind",
+  "assetId",
+  "archetype",
+  "family",
+  "applicability",
+  "completeness",
+  "block",
+  "sourcePin",
+  "shockPolicy",
+  "measuredFacts",
+  "codePins",
+  "callsConsumed",
+  "codePinsConsumed",
+  "journalPath",
+] as const;
+
+export function computeShockSummaryDigest(summary: Record<string, unknown>): string {
+  const projected: Record<string, unknown> = {};
+  for (const key of SHOCK_SUMMARY_DIGEST_KEYS) {
+    if (!(key in summary)) {
+      throw new Error(`Shock summary is missing required field for digest: ${key}`);
+    }
+    projected[key] = summary[key];
+  }
+  return captureHash(Buffer.from(stableJsonStringifyV1(projected), "utf8"));
 }

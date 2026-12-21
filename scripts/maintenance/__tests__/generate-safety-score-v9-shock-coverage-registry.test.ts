@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { computeShockSummaryDigest } from "../../lib/mechanism-measurement/capture-summary";
 import {
   SHOCK_COVERAGE_REGISTRY_PATH,
   SHOCK_COVERAGE_REPLAY_ATTESTATIONS_PATH,
@@ -108,6 +109,7 @@ describe("Safety Score v9 shock-coverage measurement registry", () => {
     writeFileSync(summaryPath, JSON.stringify(summary));
     const attestation = {
       journalPath: String(summary.summary.journalPath), journalSha256: summary.sha256,
+      summaryDigest: computeShockSummaryDigest(summary.summary),
       attestedAt: "2026-09-01", exactReplayPassed: true, callsConsumed: 7, codePinsConsumed: 2,
     };
     const attestations = {
@@ -120,17 +122,18 @@ describe("Safety Score v9 shock-coverage measurement registry", () => {
     return { root, summary, summaryPath, attestation, attestations, attestationPath };
   }
 
-  it("trusts only a passing attestation for the exact path and digest", () => {
+  it("trusts only a passing attestation for the exact path, digest, and projected summary", () => {
     const f = fixture();
     expect(buildShockCoverageMeasurementRegistry(f.root).measurements[0]).toMatchObject({
       exactReplayPassed: true, replayVerification: { callsConsumed: 7, codePinsConsumed: 2 },
     });
-    for (const state of ["missing", "digest", "failed"]) {
+    for (const state of ["missing", "digest", "summaryDigest", "failed"]) {
       if (state === "missing") rmSync(f.attestationPath);
       else {
         f.attestations.attestations = [{
           ...f.attestation,
           journalSha256: state === "digest" ? "0".repeat(64) : f.attestation.journalSha256,
+          summaryDigest: state === "summaryDigest" ? "f".repeat(64) : f.attestation.summaryDigest,
           exactReplayPassed: state !== "failed",
         }];
         writeFileSync(f.attestationPath, JSON.stringify(f.attestations));

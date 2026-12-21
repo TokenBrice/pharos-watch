@@ -10,6 +10,7 @@ import {
   CAPTURE_SUMMARY_SUFFIX,
   MECHANISM_MEASUREMENT_ROOT,
   capturePathFromSummary,
+  computeShockSummaryDigest,
   parseMechanismCaptureSummary,
 } from "../lib/mechanism-measurement/capture-summary";
 import {
@@ -89,6 +90,7 @@ const ReplayAttestationsSchema = z
         .object({
           journalPath: z.string().min(1),
           journalSha256: z.string().regex(/^[0-9a-f]{64}$/),
+          summaryDigest: z.string().regex(/^[0-9a-f]{64}$/),
           attestedAt: z.string().date(),
           exactReplayPassed: z.boolean(),
           callsConsumed: z.number().int().nonnegative(),
@@ -222,8 +224,12 @@ function projectShockCoverageSource(
   ) {
     throw new Error(`Shock-coverage applicability mismatch: ${journalPath}`);
   }
+  const summaryDigest = computeShockSummaryDigest(journal);
   const replayAttestation = replayAttestations?.attestations.find(
-    (attestation) => attestation.journalPath === journalPath && attestation.journalSha256 === journalSha256,
+    (attestation) =>
+      attestation.journalPath === journalPath &&
+      attestation.journalSha256 === journalSha256 &&
+      attestation.summaryDigest === summaryDigest,
   );
   const exactReplayPassed = replayAttestation?.exactReplayPassed === true;
   return {
@@ -292,7 +298,27 @@ export function buildShockCoverageMeasurementRegistry(root = REPO_ROOT): ShockCo
 }
 
 export function renderShockCoverageMeasurementRegistry(registry: ShockCoverageMeasurementRegistryV1): string {
-  return `${JSON.stringify(registry, null, 2)}\n`;
+  const renderedMeasurements = registry.measurements.map((measurement, index) => {
+    const { codePins, ...rest } = measurement;
+    const fields = Object.entries(rest)
+      .map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`)
+      .join(",");
+    const pins = codePins
+      .map((pin, pinIndex) => `      ${JSON.stringify(pin)}${pinIndex + 1 < codePins.length ? "," : ""}`)
+      .join("\n");
+    const comma = index + 1 < registry.measurements.length ? "," : "";
+    return `    {${fields},"codePins":[\n${pins}\n    ]}${comma}`;
+  });
+  return [
+    "{",
+    `  "schemaVersion": ${JSON.stringify(registry.schemaVersion)},`,
+    `  "kind": ${JSON.stringify(registry.kind)},`,
+    `  "measurements": [`,
+    ...renderedMeasurements,
+    "  ]",
+    "}",
+    "",
+  ].join("\n");
 }
 
 // Keep every historical clock and pin. Repeated ordered pin sets account for

@@ -1,6 +1,8 @@
 import type { IndependentAssuranceManifest, IndependentAssuranceProduct } from "@shared/lib/independent-assurance";
 
 export const AMOUNT = "([0-9][0-9,]*(?:\\.[0-9]+)?)";
+export const MODIFIED_OPINION_PATTERN =
+  /\b(?:qualified\s+opinion|adverse\s+opinion|disclaimer\s+of\s+opinion|except\s+for)\b/i;
 
 export interface CompilerProfile {
   product: IndependentAssuranceProduct;

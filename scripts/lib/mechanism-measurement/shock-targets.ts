@@ -74,12 +74,11 @@ if (
   throw new Error("Canonical shock-coverage targets must have string assetIds");
 }
 
-export const SHOCK_COVERAGE_TARGET_DETAILS = Object.freeze([
+export const SHOCK_COVERAGE_TARGETS = Object.freeze([
   ...rawShockCoverageTargets,
 ]) as readonly ShockCoverageTarget[];
-export const SHOCK_COVERAGE_TARGETS = SHOCK_COVERAGE_TARGET_DETAILS;
 export const SHOCK_COVERAGE_TARGET_IDS: readonly string[] = Object.freeze(
-  SHOCK_COVERAGE_TARGET_DETAILS.map((target) => target.assetId),
+  SHOCK_COVERAGE_TARGETS.map((target) => target.assetId),
 );
 if (
   SHOCK_COVERAGE_TARGET_IDS.some((assetId) => !/^[a-z0-9][a-z0-9-]*$/.test(assetId))
@@ -126,8 +125,9 @@ export function assessShockCoverageApplicability(assetId: string): ShockCoverage
     };
   }
 
-  const explicit = EXPLICIT_INELIGIBLE[assetId];
-  if (explicit) return { assetId, ...explicit };
+  if (Object.hasOwn(EXPLICIT_INELIGIBLE, assetId)) {
+    return { assetId, ...EXPLICIT_INELIGIBLE[assetId]! };
+  }
 
   return {
     assetId,

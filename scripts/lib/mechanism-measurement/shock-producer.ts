@@ -38,6 +38,30 @@ export async function readAddress(caller: ShockCallJournal, spec: ShockEthCallSp
   return value;
 }
 
+function getterSpec(targetPrefix: string, role: string, to: string, signature: string): ShockEthCallSpec {
+  return { name: `${targetPrefix}.${signature.slice(0, signature.indexOf("("))}`, role, to, signature };
+}
+
+export function readGetterAddress(
+  caller: ShockCallJournal,
+  targetPrefix: string,
+  role: string,
+  to: string,
+  signature: string,
+): Promise<string> {
+  return readAddress(caller, getterSpec(targetPrefix, role, to, signature));
+}
+
+export function readGetterUint(
+  caller: ShockCallJournal,
+  targetPrefix: string,
+  role: string,
+  to: string,
+  signature: string,
+): Promise<bigint> {
+  return readUint(caller, getterSpec(targetPrefix, role, to, signature));
+}
+
 export function requirePass(checks: PassCheck[], id: string, condition: boolean, detail: string): void {
   if (!condition) throw new Error(`Check failed: ${id} - ${detail}`);
   checks.push({ id, status: "pass", detail });

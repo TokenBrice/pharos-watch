@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
 import {
   assertCliUsage,
@@ -268,11 +268,13 @@ export async function readProtocolApiArtifact(
   const summaryPath = `${absolutePath.slice(0, -".json".length)}${CAPTURE_SUMMARY_SUFFIX}`;
   let schemaVersion: number | null = null;
   let summarySha256: string | null = null;
+  let summaryMechanism: string | null = null;
   let frozenV1MetadataRecognized = false;
   if (existsSync(summaryPath)) {
     const summary = parseMechanismCaptureSummary(JSON.parse(readFileSync(summaryPath, "utf8")), summaryPath);
     schemaVersion = typeof summary.summary.schemaVersion === "number" ? summary.summary.schemaVersion : null;
     summarySha256 = summary.sha256;
+    summaryMechanism = summary.mechanism;
     if (absolutePath === resolve(rootDir, FROZEN_LEGACY_V1_PATH)) {
       if (summary.sha256 !== FROZEN_LEGACY_V1_SHA256 || schemaVersion !== 1) {
         throw new Error(`Unknown or modified legacy protocol API artifact: ${absolutePath}`);
@@ -312,6 +314,33 @@ export async function readProtocolApiArtifact(
   const replayed = replayProtocolApiMeasurement(parsed);
   if (serializeProtocolApiMeasurement(replayed) !== source) {
     throw new Error(`Protocol API artifact is not canonical: ${absolutePath}`);
+  }
+  if (summaryMechanism !== null && summaryMechanism !== replayed.assetId) {
+    throw new Error(`Protocol API summary mechanism mismatch: ${summaryMechanism} !== ${replayed.assetId} (${absolutePath})`);
+  }
+  const evidenceRoot = resolve(rootDir, DEFAULT_OUT_DIR);
+  const relFromRoot = relative(evidenceRoot, absolutePath);
+  if (relFromRoot && !relFromRoot.startsWith("..") && !relFromRoot.startsWith(sep)) {
+    const segments = relFromRoot.split(sep);
+    if (segments.length !== 2 || !Object.hasOwn(PROTOCOL_API_TARGETS, segments[0]!)) {
+      throw new Error(`Protocol API artifact is outside allowlisted target directories: ${absolutePath}`);
+    }
+    if (segments[0] !== replayed.assetId) {
+      throw new Error(
+        `Protocol API artifact asset mismatch: ${absolutePath} is under ${segments[0]} but contains ${replayed.assetId}`,
+      );
+    }
+    const expectedFilename = protocolApiEvidenceFilename(replayed);
+    if (segments[1] !== expectedFilename) {
+      throw new Error(`Protocol API artifact filename mismatch: ${segments[1]} !== ${expectedFilename} (${absolutePath})`);
+    }
+  } else {
+    const parentDir = basename(dirname(absolutePath));
+    if (Object.hasOwn(PROTOCOL_API_TARGETS, parentDir) && parentDir !== replayed.assetId) {
+      throw new Error(
+        `Protocol API artifact asset mismatch: ${absolutePath} is under ${parentDir} but contains ${replayed.assetId}`,
+      );
+    }
   }
   return { status: "verified-v2", artifact: replayed };
 }
@@ -423,9 +452,19 @@ export async function runProtocolApiMeasurementCli(
     const options = parseOptions([...argv]);
     if (!options) return 0;
     if (options.replayPaths.length > 0 || options.replayAll) {
-      const paths = options.replayAll
-        ? discoverProtocolArtifacts(resolve(cwd, DEFAULT_OUT_DIR))
-        : options.replayPaths;
+      let paths: string[];
+      if (options.replayAll) {
+        const evidenceRoot = resolve(cwd, DEFAULT_OUT_DIR);
+        if (!existsSync(evidenceRoot)) {
+          throw new Error(`Missing protocol API evidence root: ${evidenceRoot}`);
+        }
+        paths = discoverProtocolArtifacts(evidenceRoot);
+        if (paths.length === 0) {
+          throw new Error(`No protocol API artifacts found under ${evidenceRoot}`);
+        }
+      } else {
+        paths = options.replayPaths;
+      }
       const artifacts: ProtocolApiMechanismMeasurement[] = [];
       let normalizedV1Count = 0;
       let unavailableCount = 0;

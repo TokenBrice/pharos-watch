@@ -164,118 +164,6 @@ export interface EthCallJournal {
   recordLogsDecoded(decoded: string): void;
 }
 
-/**
- * eth_call transport that journals every call (input and output bytes plus a
- * human-readable decode) so the evidence file is byte-replayable. All calls
- * run against one pinned block on one RPC endpoint; any failure throws and
- * the whole measurement aborts — never a partial or mixed-source file.
- */
-export class JournaledEthCaller implements EthCallJournal {
-  readonly calls: MeasurementCall[] = [];
-  readonly logQueries: MeasurementLogQuery[] = [];
-
-  constructor(
-    private readonly rpcUrl: string,
-    private readonly blockTag: string,
-  ) {}
-
-  async call(spec: EthCallSpec): Promise<string> {
-    if (isTronRpcUrl(this.rpcUrl)) {
-      throw new Error("historical-state-unsupported: TRON constant calls execute latest state");
-    }
-    const selector = selectorForSignature(spec.signature);
-    const callData = `${selector}${(spec.args ?? []).map(encodeWord).join("")}`;
-    const returnData = (await rpcRequest(this.rpcUrl, "eth_call", [
-      { to: spec.to, data: callData },
-      this.blockTag,
-    ])) as string;
-    if (typeof returnData !== "string" || !returnData.startsWith("0x") || returnData.length < 4) {
-      throw new Error(`${spec.name}: malformed return data`);
-    }
-    this.calls.push({
-      name: spec.name,
-      to: spec.to.toLowerCase(),
-      signature: spec.signature,
-      selector,
-      callData,
-      returnData: returnData.toLowerCase(),
-      decoded: "", // set by recordDecoded after the caller interprets the bytes
-    });
-    return returnData.toLowerCase();
-  }
-
-  /** Attach the human-readable decode to the most recent journaled call. */
-  recordDecoded(decoded: string): void {
-    const last = this.calls[this.calls.length - 1];
-    if (!last) throw new Error("recordDecoded called before any call");
-    last.decoded = decoded;
-  }
-
-  async queryLogs(spec: LogQuerySpec): Promise<readonly MeasurementLog[]> {
-    if (spec.fromBlock < 0 || spec.toBlock < spec.fromBlock) throw new Error(`${spec.name}: invalid log range`);
-    const address = normalizeAddress(spec.address, `${spec.name} address`);
-    const topics = spec.topics.map((topic) => topic.toLowerCase());
-    if (topics.some((topic) => !/^0x[0-9a-f]{64}$/.test(topic))) {
-      throw new Error(`${spec.name}: malformed log topic`);
-    }
-    const raw = await rpcRequest(this.rpcUrl, "eth_getLogs", [
-      {
-        address,
-        fromBlock: `0x${spec.fromBlock.toString(16)}`,
-        toBlock: `0x${spec.toBlock.toString(16)}`,
-        topics,
-      },
-    ]);
-    if (!Array.isArray(raw)) throw new Error(`${spec.name}: malformed eth_getLogs result`);
-    const logs = raw.map((entry, index): MeasurementLog => {
-      if (!entry || typeof entry !== "object") throw new Error(`${spec.name}: malformed log ${index}`);
-      const log = entry as Record<string, unknown>;
-      const normalized = {
-        address: String(log.address).toLowerCase(),
-        blockHash: String(log.blockHash).toLowerCase(),
-        blockNumber: String(log.blockNumber).toLowerCase(),
-        transactionHash: String(log.transactionHash).toLowerCase(),
-        transactionIndex: String(log.transactionIndex).toLowerCase(),
-        logIndex: String(log.logIndex).toLowerCase(),
-        data: String(log.data).toLowerCase(),
-        topics: Array.isArray(log.topics) ? log.topics.map((topic) => String(topic).toLowerCase()) : [],
-        removed: log.removed === true,
-      };
-      if (
-        normalized.address !== address ||
-        !/^0x[0-9a-f]{64}$/.test(normalized.blockHash) ||
-        !/^0x[0-9a-f]+$/.test(normalized.blockNumber) ||
-        !/^0x[0-9a-f]{64}$/.test(normalized.transactionHash) ||
-        !/^0x[0-9a-f]+$/.test(normalized.transactionIndex) ||
-        !/^0x[0-9a-f]+$/.test(normalized.logIndex) ||
-        !/^0x[0-9a-f]*$/.test(normalized.data) ||
-        normalized.topics.length === 0 ||
-        normalized.topics.some((topic) => !/^0x[0-9a-f]{64}$/.test(topic)) ||
-        normalized.removed
-      ) {
-        throw new Error(`${spec.name}: invalid or removed log ${index}`);
-      }
-      return normalized;
-    });
-    this.logQueries.push({
-      name: spec.name,
-      address,
-      fromBlock: spec.fromBlock,
-      toBlock: spec.toBlock,
-      topics,
-      logs,
-      decoded: "",
-    });
-    return logs;
-  }
-
-  recordLogsDecoded(decoded: string): void {
-    const last = this.logQueries[this.logQueries.length - 1];
-    if (!last) throw new Error("recordLogsDecoded called before any log query");
-    last.decoded = decoded;
-  }
-}
-
 /** Offline caller that verifies and replays a captured eth_call journal in order. */
 export class ReplayEthCaller implements EthCallJournal {
   readonly calls: MeasurementCall[] = [];
@@ -352,49 +240,28 @@ export class ReplayEthCaller implements EthCallJournal {
   }
 }
 
-export async function pinBlock(rpcUrl: string): Promise<PinnedBlock> {
-  let selection: PinnedBlock["selection"] = "finalized";
-  let header = (await rpcRequest(rpcUrl, "eth_getBlockByNumber", ["finalized", false]).catch(() => null)) as {
-    number?: string;
-    hash?: string;
-    timestamp?: string;
-  } | null;
-  if (!header?.number || !header.hash || !header.timestamp) {
-    selection = "latest-minus-10";
-    const latestHex = (await rpcRequest(rpcUrl, "eth_blockNumber", [])) as string;
-    const target = BigInt(latestHex) - 10n;
-    header = (await rpcRequest(rpcUrl, "eth_getBlockByNumber", [`0x${target.toString(16)}`, false])) as {
-      number?: string;
-      hash?: string;
-      timestamp?: string;
-    };
-  }
-  if (!header?.number || !header.hash || !header.timestamp) {
-    throw new Error("Could not pin a block on this RPC endpoint");
-  }
-  const timestampUnix = Number(BigInt(header.timestamp));
-  return {
-    number: Number(BigInt(header.number)),
-    hash: header.hash.toLowerCase(),
-    timestampUnix,
-    timestampIso: new Date(timestampUnix * 1000).toISOString(),
-    selection,
-  };
+interface RpcBlockHeader {
+  number?: string;
+  hash?: string;
+  timestamp?: string;
 }
 
-export async function fetchBlockByNumber(rpcUrl: string, blockNumber: number): Promise<PinnedBlock> {
-  const header = (await rpcRequest(rpcUrl, "eth_getBlockByNumber", [`0x${blockNumber.toString(16)}`, false])) as {
-    number?: string;
-    hash?: string;
-    timestamp?: string;
-  } | null;
+function toPinnedBlock(
+  header: RpcBlockHeader | null,
+  selection: PinnedBlock["selection"],
+  expectedBlockNumber?: bigint,
+): PinnedBlock {
   if (!header?.number || !header.hash || !header.timestamp) {
-    throw new Error(`Block ${blockNumber} not available on this RPC endpoint`);
+    throw new Error(
+      expectedBlockNumber === undefined
+        ? "Could not pin a block on this RPC endpoint"
+        : `Block ${expectedBlockNumber} not available on this RPC endpoint`,
+    );
   }
   const verifiedBlockNumber = BigInt(header.number);
-  if (verifiedBlockNumber !== BigInt(blockNumber)) {
+  if (expectedBlockNumber !== undefined && verifiedBlockNumber !== expectedBlockNumber) {
     throw new Error(
-      `Block ${blockNumber} RPC response was labelled as block ${verifiedBlockNumber}; refusing mismatched evidence`,
+      `Block ${expectedBlockNumber} RPC response was labelled as block ${verifiedBlockNumber}; refusing mismatched evidence`,
     );
   }
   const timestampUnix = Number(BigInt(header.timestamp));
@@ -403,6 +270,34 @@ export async function fetchBlockByNumber(rpcUrl: string, blockNumber: number): P
     hash: header.hash.toLowerCase(),
     timestampUnix,
     timestampIso: new Date(timestampUnix * 1000).toISOString(),
-    selection: "operator-pinned",
+    selection,
   };
+}
+
+export async function pinBlock(rpcUrl: string): Promise<PinnedBlock> {
+  const finalized = (await rpcRequest(rpcUrl, "eth_getBlockByNumber", ["finalized", false]).catch(
+    () => null,
+  )) as RpcBlockHeader | null;
+  if (finalized?.number && finalized.hash && finalized.timestamp) {
+    return toPinnedBlock(finalized, "finalized");
+  }
+  const latestHex = (await rpcRequest(rpcUrl, "eth_blockNumber", [])) as string;
+  const target = BigInt(latestHex) - 10n;
+  if (target <= 0n) {
+    throw new Error("Could not pin a block on this RPC endpoint");
+  }
+  const header = (await rpcRequest(rpcUrl, "eth_getBlockByNumber", [
+    `0x${target.toString(16)}`,
+    false,
+  ])) as RpcBlockHeader | null;
+  return toPinnedBlock(header, "latest-minus-10", target);
+}
+
+export async function fetchBlockByNumber(rpcUrl: string, blockNumber: number): Promise<PinnedBlock> {
+  const expected = BigInt(blockNumber);
+  const header = (await rpcRequest(rpcUrl, "eth_getBlockByNumber", [
+    `0x${expected.toString(16)}`,
+    false,
+  ])) as RpcBlockHeader | null;
+  return toPinnedBlock(header, "operator-pinned", expected);
 }
