@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { fireEvent, screen, act, cleanup, render, waitFor } from "@testing-library/react";
+import { fireEvent, screen, act, render, waitFor } from "@testing-library/react";
+import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import { CoinEmblem } from "@/app/alt-pegs/fiat-world-atlas/coin-emblem";
 import { summarizeCohort } from "@/app/alt-pegs/fiat-world-atlas/cohort-coin-emblems";
@@ -196,10 +197,7 @@ describe("WorldMap", () => {
     mockFetch([{ match: "/maps/world-countries.svg", body: WORLD_SVG }], { requireMatch: true });
   });
 
-  afterEach(() => {
-    cleanup();
-    vi.unstubAllGlobals();
-  });
+  afterEach(cleanupFrontendTest);
 
 
   it("strips href/xlink:href and on* attributes from a poisoned SVG response", async () => {

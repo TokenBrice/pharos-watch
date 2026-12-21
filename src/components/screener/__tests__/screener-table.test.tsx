@@ -6,18 +6,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScreenerTable } from "@/components/screener/screener-table";
 import { PEG_SCORE_HEADER_TITLE } from "@/lib/definitions";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { cleanupFrontendTest, renderWithQueryClient } from "@/test-utils/frontend";
 import { SCREENER_FILTER_DEFAULTS, type ScreenerFilters, type ScreenerRow, type ScreenerSortKey } from "@/lib/screener-filters";
 import type { DataTableSortControls } from "@/components/data-table-shell";
 import { ScreenerToolbar } from "@/components/screener/screener-toolbar";
 import { useJustEntered } from "@/hooks/use-just-entered";
 
-function render(ui: React.ReactNode) {
-  const client = new QueryClient();
-  return rtlRender(ui, {
-    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
-  });
-}
+const render = (ui: React.ReactNode) => renderWithQueryClient(ui, new QueryClient());
 
 const row: ScreenerRow = {
   id: "usdt-tether",

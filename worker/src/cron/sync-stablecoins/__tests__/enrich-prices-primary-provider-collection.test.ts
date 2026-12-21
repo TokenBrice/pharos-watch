@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, mockD1 } from "@shared/test-utils/mock-d1";
 import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
@@ -207,22 +207,19 @@ describe("critical publication provider collection", () => {
     // collection schedules the no-candidate recovery bookkeeping write. The
     // circuit row read succeeds; persisting the recovered record fails.
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        rows: [
-          {
-            key: `circuit:${CIRCUIT_SOURCE.KRAKEN_PRICES}`,
-            value: JSON.stringify({
-              state: "half-open",
-              consecutiveFailures: 3,
-              lastFailureAt: nowSec - 900,
-              lastSuccessAt: null,
-              openedAt: nowSec - 1800,
-            }),
-            updated_at: nowSec,
-          },
-        ],
-      },
+      matchCacheLookup([
+        {
+          key: `circuit:${CIRCUIT_SOURCE.KRAKEN_PRICES}`,
+          value: JSON.stringify({
+            state: "half-open",
+            consecutiveFailures: 3,
+            lastFailureAt: nowSec - 900,
+            lastSuccessAt: null,
+            openedAt: nowSec - 1800,
+          }),
+          updated_at: nowSec,
+        },
+      ]),
       { match: "INSERT INTO cache", rows: [], throwError: new Error("circuit cache write unavailable") },
     ]);
     vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source === CIRCUIT_SOURCE.CG_PRICES);

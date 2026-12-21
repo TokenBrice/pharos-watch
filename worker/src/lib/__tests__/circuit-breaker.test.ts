@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { filterD1HistoryEntries, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import type { CircuitRecord } from "../circuit-breaker";
 import {
   getCircuitRecord,
@@ -55,12 +55,7 @@ function countCircuitRecordReads(
   db: { getHistory: () => Array<{ sql: string; binds: unknown[] }> },
   source: string,
 ): number {
-  return db
-    .getHistory()
-    .filter((entry) =>
-      entry.sql.includes("SELECT value, updated_at FROM cache WHERE key = ?") &&
-      entry.binds[0] === `circuit:${source}`
-    ).length;
+  return filterD1HistoryEntries(db, "SELECT value, updated_at FROM cache WHERE key = ?", [0, `circuit:${source}`]).length;
 }
 
 function circuitCacheKeysTouched(db: { getHistory: () => Array<{ sql: string; binds: unknown[] }> }): string[] {
@@ -115,10 +110,7 @@ describe("circuit-breaker", () => {
     });
 
     it("fails closed for malformed JSON instead of inventing a closed record", async () => {
-      const db = mockD1([{
-        match: "cache",
-        rows: [{ key: "circuit:test", value: "not-json", updated_at: 100 }],
-      }]);
+      const db = mockD1([matchRows("cache", [{ key: "circuit:test", value: "not-json", updated_at: 100 }])]);
       await expect(getCircuitRecord(db, "test")).rejects.toThrow("Invalid circuit record for test");
     });
 
@@ -127,10 +119,7 @@ describe("circuit-breaker", () => {
       async (field) => {
         const stored = JSON.stringify({ ...makeRecord({ state: "open", consecutiveFailures: 3 }), [field]: "overflow" })
           .replace('"overflow"', "1e999");
-        const db = mockD1([{
-          match: "cache",
-          rows: [{ key: "circuit:overflow", value: stored, updated_at: 100 }],
-        }]);
+        const db = mockD1([matchRows("cache", [{ key: "circuit:overflow", value: stored, updated_at: 100 }])]);
         await expect(getCircuitRecord(db, "overflow")).rejects.toThrow("Invalid circuit record for overflow");
         expect(await getCircuitStates(db)).toEqual({});
       },
@@ -584,10 +573,7 @@ describe("circuit-breaker", () => {
     });
 
     it("leaves a repaired corrupt row open instead of publishing an unmeasured success", async () => {
-      const db = mockD1([{
-        match: "cache",
-        rows: [{ key: "circuit:src", value: "not-json", updated_at: 100 }],
-      }]);
+      const db = mockD1([matchRows("cache", [{ key: "circuit:src", value: "not-json", updated_at: 100 }])]);
 
       await recoverBreakerOnNoCandidate(db, "src");
 

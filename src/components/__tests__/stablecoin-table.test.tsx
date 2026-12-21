@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StablecoinTable } from "@/components/stablecoin-directory/stablecoin-table";
-import { cleanupFrontendTest, installMatchMediaMock, resetBrowserStorage } from "@/test-utils/frontend";
+import { cleanupFrontendTest, installMatchMediaMock, renderWithQueryClient, resetBrowserStorage } from "@/test-utils/frontend";
 import { buildV9SafetyTableMap } from "@/lib/safety-score-v9-consumers";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
@@ -12,10 +12,7 @@ import { makeDexLiquidityData } from "@/test/fixtures/dex-liquidity";
 import { makePegSummaryCoin } from "@/test-utils/peg-summary-fixtures";
 
 const push = vi.fn();
-const render = (ui: React.ReactNode) => {
-  const client = new QueryClient();
-  return rtlRender(ui, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
-};
+const render = (ui: React.ReactNode) => renderWithQueryClient(ui, new QueryClient());
 
 const { downloadCsvMock } = vi.hoisted(() => ({
   downloadCsvMock: vi.fn(),

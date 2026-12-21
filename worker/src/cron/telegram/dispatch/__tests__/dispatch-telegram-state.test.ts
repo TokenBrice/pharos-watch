@@ -11,7 +11,7 @@ import {
   buildAlertSafetyV9SourceEnvelopeFromParts,
   ALERT_SAFETY_V9_SOURCE_GENERATION,
 } from "../../../../lib/alert-safety-source-cache";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchCacheLookup, mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import type { ReportCardsV9CurrentResponse } from "@shared/types/report-cards-v9";
@@ -164,12 +164,7 @@ describe("loadDewsRows", () => {
       updated_at: completedDewsAt,
     };
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: ["dews:published-generation"],
-        rows: [pointer],
-        first: pointer,
-      },
+      matchCacheLookup([pointer], { matchBinds: ["dews:published-generation"], first: pointer }),
       {
         match: "pharos:telegram-dispatch:dews-published-exact",
         matchBinds: [completedDewsAt],

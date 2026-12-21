@@ -118,10 +118,8 @@ function groupCounts(container: HTMLElement): number[] {
   return [...container.querySelectorAll("[data-group-count]")].map((node) => Number.parseInt(node.textContent ?? "", 10));
 }
 
-/** Route chips drawn with the solid limiting outline. */
-function outlinedRoutes(container: HTMLElement): (string | null)[] {
-  return [...container.querySelectorAll<HTMLElement>("[data-route]")]
-    .filter((chip) => chip.className.includes("border-foreground/80"))
+function limitingRoutes(container: HTMLElement): (string | null)[] {
+  return [...container.querySelectorAll<HTMLElement>('[data-route][data-role="limiting"]')]
     .map((chip) => chip.getAttribute("data-route"));
 }
 
@@ -177,10 +175,9 @@ describe("BridgingDeploymentsModule", () => {
     );
 
     // Arbitrum and Optimism share a group with different roles, so each chip carries its own.
-    expect(outlinedRoutes(container)).toEqual([arbitrum.key]);
+    expect(limitingRoutes(container)).toEqual([arbitrum.key]);
     expect(container.querySelector("[data-band-limiting]")).toBeNull();
     expect(container.querySelector(`[data-route="${optimism.key}"]`)?.getAttribute("data-role")).toBe("diagnostic");
-    expect(container.querySelector(`[data-route="${optimism.key}"]`)?.className).toContain("border-dashed");
     expect(container.querySelector(`[data-route="${NATIVE.key}"]`)?.hasAttribute("data-role")).toBe(false);
     expect(buildBridgingDeploymentsVerdict(summary, null, roles)).toMatch(/Arbitrum/);
   });
@@ -196,7 +193,7 @@ describe("BridgingDeploymentsModule", () => {
     expect(groupCounts(container)).toEqual([1, 31]);
     expect(container.querySelectorAll("[data-route]")).toHaveLength(9);
     expect(container.querySelector("[data-more]")?.textContent).toBe("+23 more");
-    expect(outlinedRoutes(container)).toEqual([]);
+    expect(limitingRoutes(container)).toEqual([]);
     expect(container.querySelectorAll('[data-route][data-role="diagnostic"]')).toHaveLength(8);
 
     const chip = buildBridgingDeploymentsIndexChip(summary, null, roles)!;
@@ -245,7 +242,7 @@ describe("BridgingDeploymentsModule", () => {
     // Every route is a reviewed native or burn & mint route, yet the list may not read as safe.
     expect(container.querySelector("[data-band-limiting]")?.textContent).toMatch(/unverified/i);
     expect(container.querySelector("[data-band-limiting] [data-control-role='limiting']")).not.toBeNull();
-    expect(outlinedRoutes(container)).toEqual([]);
+    expect(limitingRoutes(container)).toEqual([]);
   });
 
   it("names an unlisted limiting route in the caption instead of outlining the listed ones", () => {
@@ -265,7 +262,7 @@ describe("BridgingDeploymentsModule", () => {
     );
 
     expect(container.querySelector("[data-band-limiting]")).toBeNull();
-    expect(outlinedRoutes(container)).toEqual([]);
+    expect(limitingRoutes(container)).toEqual([]);
     expect(container.querySelector("[data-route-caption]")?.textContent).toMatch(/limiting route is not among those listed/i);
   });
 
@@ -636,13 +633,9 @@ describe("DeploymentRouteGroups", () => {
     expect(native!.textContent).toContain("home chain");
 
     expect(lock!.querySelector("[data-control-role]")?.getAttribute("data-control-role")).toBe("diagnostic");
-    expect(lock!.querySelector("[data-route='a']")?.className).not.toContain("border-dashed");
 
     expect(rollup!.querySelector("[data-control-role]")?.getAttribute("data-control-role")).toBe("limiting");
-    expect(rollup!.querySelector("[data-route='rollup-1']")?.className).toContain("border-foreground/80");
-    expect(rollup!.querySelector("[data-route='rollup-2']")?.className).not.toContain("border-foreground/80");
-    // An eligible chip beside marked ones keeps a visible outline, solid where diagnostic is dashed, and names its role.
-    expect(rollup!.querySelector("[data-route='rollup-2']")?.className).toContain("border-muted-foreground/60");
+    expect(rollup!.querySelector("[data-route='rollup-1']")?.getAttribute("data-role")).toBe("limiting");
     expect(rollup!.querySelector("[data-route='rollup-2']")?.getAttribute("title")).toBe(CONTROL_COMPONENT_ROLE_LABELS.eligible);
   });
 

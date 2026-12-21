@@ -756,12 +756,15 @@ describe("handleMintBurnFlows contract tests", () => {
     }
   });
 
-  registerStablecoinParameterContract({ name: "mint/burn flows", path: "/api/mint-burn-flows", invoke: handleMintBurnFlows, cases: [{ kind: "unknown", stablecoin: "99999" }] });
-
-  it("returns 404 for a valid stablecoin that is not tracked for mint/burn flows", async () => {
-    const res = await handleMintBurnFlows(db, mintBurnFlowsUrl("?stablecoin=susdai-usd-ai"));
-    expect(res.status).toBe(404);
-    await expect(res.json()).resolves.toEqual({ error: 'Stablecoin "susdai-usd-ai" is not tracked for mint/burn flows' });
+  registerStablecoinParameterContract({
+    name: "mint/burn flows",
+    path: "/api/mint-burn-flows",
+    invoke: handleMintBurnFlows,
+    cases: [
+      { kind: "unknown", stablecoin: "99999" },
+      { kind: "unknown", name: "returns 404 for a valid stablecoin that is not tracked for mint/burn flows", stablecoin: "susdai-usd-ai",
+        error: 'Stablecoin "susdai-usd-ai" is not tracked for mint/burn flows' },
+    ],
   });
 
   it("rejects out-of-range hours instead of clamping them", async () => {

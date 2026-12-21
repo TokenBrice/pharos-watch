@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeAltHeroChart } from "@/components/homepage/home-alt-hero-chart";
 import { HomeAltHeroStaticChart } from "@/components/homepage/home-alt-hero-static-chart";
@@ -206,10 +206,7 @@ describe("dated hero history preview", () => {
   });
 });
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
+afterEach(() => { vi.clearAllMocks(); });
 
 describe("HomeAltHeroLiveChart", () => {
   it("settles an empty live history into the neutral placeholder", () => {

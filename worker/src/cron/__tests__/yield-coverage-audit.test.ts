@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMockD1Preset, mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, createMockD1Preset, mockD1 } from "@shared/test-utils/mock-d1";
 
 const lifecycleFixture = vi.hoisted(() => ({
   coins: undefined as Array<{ id: string; symbol: string }> | undefined,
@@ -216,12 +216,12 @@ describe("coverage detector pre-cap cohorts", () => {
     for (const candidate of candidates.recommendationCandidates) expect(allReadIds).toContain(candidate.id);
     const suppressed = candidates.recommendationCandidates.find((item) => item.kind === "lending-allowlist")!;
     const nowSec = Math.floor(Date.now() / 1000);
-    const reviewedDb = mockD1([{ match: "yield_coverage_review_dispositions", rows: [{
+    const reviewedDb = mockD1([matchRows("yield_coverage_review_dispositions", [{
       queue_item_id: suppressed.id, queue_item_kind: suppressed.kind,
       evidence_fingerprint: buildYieldCoverageEvidenceFingerprint(suppressed), disposition: "watch",
       evidence: "Reviewed matching source evidence", review_owner: "yield-review",
       reviewed_at: nowSec - 60, next_review_at: nowSec + 3600, expires_at: nowSec + 7200,
-    }] }]);
+    }])]);
     await runYieldCoverageAudit(reviewedDb);
     const reviewWrites = mockSetCache.mock.calls.filter((call) => call[1] === "yield-coverage-audit");
     const reviewed = JSON.parse(String(reviewWrites[reviewWrites.length - 1]?.[2]));
@@ -535,20 +535,17 @@ describe("runYieldCoverageAudit", () => {
     );
     expect(reviewedItem).toBeDefined();
     const nowSec = Math.floor(Date.now() / 1_000);
-    const db = mockD1([{
-      match: "yield_coverage_review_dispositions",
-      rows: reviewedItem ? [{
-        queue_item_id: reviewedItem.id,
-        queue_item_kind: reviewedItem.kind,
-        evidence_fingerprint: buildYieldCoverageEvidenceFingerprint(reviewedItem),
-        disposition: "watch",
-        evidence: "Reviewed protocol category and pool identity.",
-        review_owner: "yield-review",
-        reviewed_at: nowSec - 60,
-        next_review_at: nowSec + 3_600,
-        expires_at: nowSec + 7_200,
-      }] : [],
-    }]);
+    const db = mockD1([matchRows("yield_coverage_review_dispositions", reviewedItem ? [{
+      queue_item_id: reviewedItem.id,
+      queue_item_kind: reviewedItem.kind,
+      evidence_fingerprint: buildYieldCoverageEvidenceFingerprint(reviewedItem),
+      disposition: "watch",
+      evidence: "Reviewed protocol category and pool identity.",
+      review_owner: "yield-review",
+      reviewed_at: nowSec - 60,
+      next_review_at: nowSec + 3_600,
+      expires_at: nowSec + 7_200,
+    }] : [])]);
     const progressUpdates: CronProgressUpdate[] = [];
     const result = await runYieldCoverageAudit(db, undefined, async (update) => {
       progressUpdates.push(update);
@@ -712,10 +709,7 @@ describe("runYieldCoverageAudit", () => {
     });
     mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
 
-    const result = await runYieldCoverageAudit(mockD1([{
-      match: "yield_coverage_review_dispositions",
-      rows: [],
-    }]));
+    const result = await runYieldCoverageAudit(mockD1([matchRows("yield_coverage_review_dispositions")]));
 
     expect(result.status).toBe("ok");
     const report = JSON.parse(String(mockSetCache.mock.calls[0]?.[2])) as {

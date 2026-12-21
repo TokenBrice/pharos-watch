@@ -9,6 +9,8 @@ import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import babelFish from "@shared/data/stablecoins/coins/xusd-babelfish.json";
 import usual from "@shared/data/stablecoins/coins/usd0-usual.json";
 import {
+  abiWord,
+  abiWords,
   expectedSlice,
   expectAdapterWarning,
   runAdapter,
@@ -52,8 +54,6 @@ function testAddress(suffix: string) {
 }
 
 const addressWord = (address: string) => BigInt(address);
-const abiWords = (...words: bigint[]) => `0x${words.map((w) => w.toString(16).padStart(64, "0")).join("")}`;
-const word = (value: bigint): `0x${string}` => `0x${value.toString(16).padStart(64, "0")}`;
 const uintArrayResult = (values: bigint[]) => abiWords(32n, BigInt(values.length), ...values);
 const callArg = (call: AdapterRpcCall) => BigInt(`0x${call.data.slice(10)}`);
 const callAddressArg = (call: AdapterRpcCall) => `0x${call.data.slice(-40)}`;
@@ -146,7 +146,7 @@ function honeyNetwork(options: HoneyOptions = {}): AdapterNetworkSpec {
     rpc[`${vault}:convertToAssets(uint256)`] = options.failConvertToAssets ? null : options.convertToAssets ?? 10_000_000n;
     rpc[`${asset}:${DECIMALS_SELECTOR}`] = 6n;
     if (options.assetBalanceByHolder) {
-      for (const h of [vault, custodyHolders[i]]) rpc[`${asset}:${BALANCE_OF_SELECTOR}${word(addressWord(h)).slice(2)}`] = options.assetBalanceByHolder(h.toLowerCase());
+      for (const h of [vault, custodyHolders[i]]) rpc[`${asset}:${BALANCE_OF_SELECTOR}${abiWord(addressWord(h)).slice(2)}`] = options.assetBalanceByHolder(h.toLowerCase());
     } else rpc[`${asset}:${BALANCE_OF_SELECTOR}`] = 8_000_000n;
     if (custody) rpc[`${asset}:allowance(address,address)`] = 7_000_000n;
   });
@@ -988,8 +988,8 @@ async function runOpt(branches: unknown[], network: AdapterNetworkSpec = {}, opt
 }
 
 describe("branch multichain and receipt observations", () => {
-  const aggregateCall = `${holder}:0xa5fdc5de${word(BigInt(token)).slice(2)}`;
-  const aggregateRead = () => ({ contract: holder, selector: "0xa5fdc5de", args: [word(BigInt(token))] });
+  const aggregateCall = `${holder}:0xa5fdc5de${abiWord(BigInt(token)).slice(2)}`;
+  const aggregateRead = () => ({ contract: holder, selector: "0xa5fdc5de", args: [abiWord(BigInt(token))] });
 
   function receiptBranch(name: string, decimals: number) {
     return {
@@ -1027,7 +1027,7 @@ describe("branch multichain and receipt observations", () => {
     }
     await expect(run(null)).rejects.toThrow("plume liability");
     await expect(run(1n, 601)).rejects.toThrow("block clock");
-    await expect(run(1n, 0, { "eth_getBlockByNumber:0x64": () => ({ hash: word(1n) }) })).rejects.toThrow("observation block");
+    await expect(run(1n, 0, { "eth_getBlockByNumber:0x64": () => ({ hash: abiWord(1n) }) })).rejects.toThrow("observation block");
   });
 
   it("aggregates holdings using each chain's pinned block", async () => {

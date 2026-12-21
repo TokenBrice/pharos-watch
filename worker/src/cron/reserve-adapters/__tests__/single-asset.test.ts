@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  abiWord,
+  addressWord,
   expectAdapterWarning,
   expectedSlice,
   installAdapterNetwork,
@@ -887,14 +889,6 @@ const M_TOKEN = "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b";
 const SWAP_FACILITY = "0xb6807116b3b1b321a390594e31ecd6e0076f6278";
 const SWAPPER = "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd";
 
-function word(value: bigint | number): `0x${string}` {
-  return `0x${BigInt(value).toString(16).padStart(64, "0")}`;
-}
-
-function addressWord(address: string): `0x${string}` {
-  return `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
-}
-
 function balanceOf(owner: string): `0x${string}` {
   return `0x70a08231${owner.slice(2).toLowerCase().padStart(64, "0")}`;
 }
@@ -940,15 +934,15 @@ function wrapperNetwork(
         : chain;
     const answer = <T extends `0x${string}`>(value: T): T | null => deployment.unavailable ? null : value;
     rpc[`${chainId}:${WRAPPER}:0xc3b6f939`] = answer(addressWord(M_TOKEN));
-    rpc[`${chainId}:${WRAPPER}:0x18160ddd`] = answer(word(deployment.supply));
-    rpc[`${chainId}:${WRAPPER}:0x313ce567`] = answer(word(6));
-    rpc[`${chainId}:${M_TOKEN}:${balanceOf(WRAPPER)}`] = answer(word(deployment.balance));
-    rpc[`${chainId}:${M_TOKEN}:0x313ce567`] = answer(word(6));
+    rpc[`${chainId}:${WRAPPER}:0x18160ddd`] = answer(abiWord(deployment.supply));
+    rpc[`${chainId}:${WRAPPER}:0x313ce567`] = answer(abiWord(6));
+    rpc[`${chainId}:${M_TOKEN}:${balanceOf(WRAPPER)}`] = answer(abiWord(deployment.balance));
+    rpc[`${chainId}:${M_TOKEN}:0x313ce567`] = answer(abiWord(6));
     if (extension) {
       rpc[`${chainId}:${WRAPPER}:0xae06b7e4`] = answer(addressWord(SWAP_FACILITY));
-      rpc[`${chainId}:${SWAP_FACILITY}:0x5c975abb`] = routeUnavailable ? null : answer(word(0));
+      rpc[`${chainId}:${SWAP_FACILITY}:0x5c975abb`] = routeUnavailable ? null : answer(abiWord(0));
       rpc[`${chainId}:${SWAP_FACILITY}:${canSwapViaPath(SWAPPER, WRAPPER, M_TOKEN)}`] =
-        routeUnavailable ? null : answer(word(1));
+        routeUnavailable ? null : answer(abiWord(1));
     }
   }
   return {
@@ -1034,7 +1028,7 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
     const { network } = await runWrapper("wm-m0", baseConfig(), { ...spec, multicall: false, rpc: { ...spec.rpc, "ethereum:0xca11bde05977b3631167028862be2a173976ca11:0x82ad56cb": null } });
     expect(new Set(network.rpcCalls.map(c => c.block)).size).toBe(1);
     expect(network.rpcCalls[0].block).not.toBe("latest");
-    spec.rpc![`ethereum:${WRAPPER}:0x18160ddd`] = `${word(10)}${word(0).slice(2)}`;
+    spec.rpc![`ethereum:${WRAPPER}:0x18160ddd`] = `${abiWord(10)}${abiWord(0).slice(2)}`;
     await expect(runWrapper("wm-m0", baseConfig(), spec)).rejects.toThrow(/totalSupply/);
   });
 

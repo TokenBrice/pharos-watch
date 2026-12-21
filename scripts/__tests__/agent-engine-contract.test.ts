@@ -86,7 +86,8 @@ describe("agent engine integration", () => {
 
   it("fails the process for unavailable change selection", () => {
     const result = spawnSync(process.execPath, ["--import", "tsx", "scripts/ci/pharos-change-contract.ts", "--base-ref=missing-agent-audit-ref"], { encoding: "utf8" });
-    expect(result.status).not.toBe(0);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("missing-agent-audit-ref");
     expect(result.stdout).toBe("");
   });
 

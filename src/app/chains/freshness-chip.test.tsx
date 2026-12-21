@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChainsFreshnessChip } from "./freshness-chip";
@@ -13,10 +14,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(receivedAt);
 });
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+afterEach(cleanupFrontendTest);
 
 const chip = () => screen.queryByRole("button", { name: /Stale data/ });
 const openChip = () => fireEvent.click(chip()!);

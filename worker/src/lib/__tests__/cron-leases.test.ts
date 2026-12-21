@@ -1,3 +1,4 @@
+import { makeExecutionContext } from "../../test-helpers/__shared/worker-env";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   acquireCronLease,
@@ -542,7 +543,7 @@ describe("scheduled runtime timeout budgeting", () => {
   function buildRuntime(db: D1Database, slotBudgetStartedAtMs: number) {
     return createScheduledRuntimeContext(
       { DB: db } as unknown as Parameters<typeof createScheduledRuntimeContext>[0],
-      { waitUntil: vi.fn(), passThroughOnException: vi.fn() } as unknown as ExecutionContext,
+      makeExecutionContext().ctx,
       {
         cron: "*/15 * * * *",
         scheduleKey: "quarterHourly",

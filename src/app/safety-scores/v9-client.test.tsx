@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanupFrontendTest, createNextLinkMock, installMatchMediaMock } from "@/test-utils/frontend";
+import { cleanupFrontendTest, createNextLinkMock, installMatchMediaMock, renderWithQueryClient } from "@/test-utils/frontend";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import type { SafetyScoresPreview } from "@/lib/safety-grade-snapshot";
@@ -65,15 +65,10 @@ function makePreview(overrides: Partial<SafetyScoresPreview> = {}): SafetyScores
   };
 }
 
-function renderSync(ui: Parameters<typeof rtlRender>[0]) {
-  const queryClient = new QueryClient();
-  return rtlRender(ui, { wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> });
-}
-
 async function render(ui: Parameters<typeof rtlRender>[0]) {
   let result!: ReturnType<typeof rtlRender>;
   await act(async () => {
-    result = renderSync(ui);
+    result = renderWithQueryClient(ui, new QueryClient());
     await import("@/components/safety-scores/report-card-mini-v9");
   });
   return result;
@@ -122,7 +117,7 @@ describe("ReportCardsV9Client", () => {
 
   it("shows loading placeholders until live grid cards resolve when opened in grid view", async () => {
     window.history.replaceState(null, "", "/safety-scores/?view=grid");
-    renderSync(<ReportCardsV9Client />);
+    renderWithQueryClient(<ReportCardsV9Client />, new QueryClient());
     expect(screen.getAllByLabelText("Loading safety card")).toHaveLength(2);
     expect(await screen.findAllByTestId("v9-card")).toHaveLength(2);
     expect(screen.queryByText(/Ratings are held at the last verified snapshot/)).toBeNull();
@@ -367,7 +362,7 @@ describe("ReportCardsV9Client", () => {
     expect(html).toContain("Grades as of 2026-10-27");
     expect(html).toContain('href="/stablecoin/asset-a/"');
     mocks.useReportCardsV9.mockClear();
-    const { container, rerender } = renderSync(page());
+    const { container, rerender } = renderWithQueryClient(page(), new QueryClient());
     const previewJump = screen.getByRole("link", { name: "View grades" }).getAttribute("href");
     const link = screen.getByText("Asset A").closest("a")!;
     const image = container.querySelector("img")!;

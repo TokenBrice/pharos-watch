@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -37,7 +37,7 @@ function rowNames(): string[] {
 
 describe("UpcomingClient", () => {
   beforeEach(() => window.history.replaceState(null, "", "/upcoming/"));
-  afterEach(() => { cleanup(); vi.useRealTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
 
   it("expires an unrevised target only at the next UTC midnight without a rerender or refetch", () => {
     vi.useFakeTimers();

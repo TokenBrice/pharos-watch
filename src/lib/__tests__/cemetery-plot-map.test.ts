@@ -567,6 +567,7 @@ describe("graveGeometry", () => {
     const firstCol = mClasses.indexOf("col e");
     expect(mClasses.indexOf("medallion")).toBeGreaterThan(-1);
     expect(mClasses.indexOf("medallion")).toBeLessThan(firstCol);
+    expect(mClasses).toContain("moss");
     expect(mClasses.indexOf("moss")).toBeLessThan(firstCol);
     // D5: colossal column omits any fallen drum (only one fracture cap on the snapped shaft).
     const ustGeo = stoneGeometry({ ...lot3, shape: plotShapeOf("broken-column", 3) });

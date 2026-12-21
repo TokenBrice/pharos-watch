@@ -1,6 +1,7 @@
 import { unixNowSec as nowS } from "@shared/lib/time-constants";
 import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { readJsonResponse as readJson } from "../../test-helpers/__shared/auth";
+import { registerCachedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { YieldRankingsResponseSchema as RespSchema, type YieldRanking, type YieldRankingsResponse } from "@shared/types/yield";
@@ -293,8 +294,11 @@ describe("handleYieldRankings", () => {
     expect((await rowOf([{ ...baseRow, decisionLedger: dl }]))?.decisionLedger).toEqual(dl);
   });
 
-  it("returns 503 when cache is empty", async () => {
-    expect((await handle(mockD1([{ match: "SELECT value, updated_at FROM cache WHERE key =", matchBinds: ["yield-rankings:v2", "yield-rankings"], rows: [], first: null }]))).status).toBe(503);
+  registerCachedEndpointContract({
+    name: "yield rankings",
+    invoke: handle,
+    miss: { body: { error: "Data not yet available" }, cacheControl: null },
+    failedRead: { status: 500, body: { error: "Internal Server Error" }, cacheControl: null },
   });
 
   it("keeps the coherent publish-time snapshot when the accepted compact index is held", async () => {

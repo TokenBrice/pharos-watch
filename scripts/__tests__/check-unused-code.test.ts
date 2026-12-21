@@ -13,7 +13,8 @@ import { createTempRepoTracker } from "./helpers/test-state";
 const CHECKER = resolve(process.cwd(), "scripts/ci/check-unused-code.ts");
 const TSX_LOADER = resolve(process.cwd(), "node_modules/tsx/dist/loader.mjs");
 
-let workspace: string | undefined;
+const unusedFixtures = createTempRepoTracker("pharos-unused-code");
+afterEach(unusedFixtures.cleanup);
 
 /** The scanner resolves aliases from `vitest.config.ts` and audits the allowlist, so fixtures supply both. */
 const SCAFFOLD: Record<string, string> = {
@@ -37,7 +38,7 @@ function writeFixture(
   files: Record<string, string>,
   scaffold: Record<string, string> = SCAFFOLD,
 ): string {
-  workspace = mkdtempSync(join(tmpdir(), "pharos-unused-code-"));
+  const workspace = unusedFixtures.makeRoot();
   for (const [relativePath, contents] of Object.entries({ ...scaffold, ...files })) {
     const absolute = join(workspace, relativePath);
     mkdirSync(resolve(absolute, ".."), { recursive: true });

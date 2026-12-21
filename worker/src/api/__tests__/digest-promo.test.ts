@@ -1,4 +1,5 @@
 import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
+import { registerCachedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -135,13 +136,14 @@ describe("handleDigestPromo", () => {
     });
   });
 
-  it("returns a reasoned uncached failure instead of an empty success on failed reads", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const db = mockD1([{ match: "FROM daily_digest", rows: [], throwError: new Error("read failed") }]);
-    const response = await handleDigestPromo(db);
-    expect(response.status).toBe(503);
-    expectNoStore(response);
-    expect(await response.json()).toEqual({ error: "Digest promo unavailable", reason: "digest-promo-unavailable" });
+  registerCachedEndpointContract({
+    name: "digest promo",
+    invoke: handleDigestPromo,
+    miss: false,
+    failedRead: {
+      tables: [{ match: "FROM daily_digest", rows: [], throwError: new Error("read failed") }],
+      body: { error: "Digest promo unavailable", reason: "digest-promo-unavailable" },
+    },
   });
 
   it("does not admit invalid edition metadata as a successful projection", async () => {

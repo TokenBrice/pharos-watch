@@ -3,7 +3,7 @@ import { getCronJobMeta } from "@shared/lib/cron-jobs";
 import { CACHE_FRESHNESS_LANES } from "@shared/lib/api-freshness";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import { ACTIVE_CANARY_CHECK_IDS } from "../../lib/canary-checks";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
@@ -105,10 +105,7 @@ describe("blacklist config watch conditions", () => {
   }
 
   it("raises the config that has not succeeded for two producer intervals", async () => {
-    const db = mockD1([{
-      match: "FROM blacklist_sync_state",
-      rows: [syncStateRow(NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, NOW - 60)],
-    }]);
+    const db = mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, NOW - 60)])]);
 
     const result = await loadBlacklistConfigWatchConditions(db, NOW);
 
@@ -122,10 +119,7 @@ describe("blacklist config watch conditions", () => {
   });
 
   it("leaves a config that succeeded inside the budget recoverable", async () => {
-    const db = mockD1([{
-      match: "FROM blacklist_sync_state",
-      rows: [syncStateRow(NOW - 60, NOW - 60)],
-    }]);
+    const db = mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(NOW - 60, NOW - 60)])]);
 
     const result = await loadBlacklistConfigWatchConditions(db, NOW);
 
@@ -134,10 +128,7 @@ describe("blacklist config watch conditions", () => {
   });
 
   it("raises a config that has never succeeded once it has been attempted", async () => {
-    const db = mockD1([{
-      match: "FROM blacklist_sync_state",
-      rows: [syncStateRow(null, NOW - 60)],
-    }]);
+    const db = mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(null, NOW - 60)])]);
 
     const result = await loadBlacklistConfigWatchConditions(db, NOW);
 
@@ -149,10 +140,7 @@ describe("blacklist config watch conditions", () => {
   });
 
   it("does not treat a future last-success clock as fresh evidence", async () => {
-    const db = mockD1([{
-      match: "FROM blacklist_sync_state",
-      rows: [syncStateRow(NOW + 10 * 86_400, NOW - 60)],
-    }]);
+    const db = mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(NOW + 10 * 86_400, NOW - 60)])]);
 
     const result = await loadBlacklistConfigWatchConditions(db, NOW);
 
@@ -164,11 +152,7 @@ describe("blacklist config watch conditions", () => {
   });
 
   it("reports a failed config-state read instead of healthy conditions", async () => {
-    const db = mockD1([{
-      match: "FROM blacklist_sync_state",
-      throwError: new Error("D1 unavailable"),
-      rows: [],
-    }]);
+    const db = mockD1([matchRows("FROM blacklist_sync_state", [], { throwError: new Error("D1 unavailable") })]);
 
     await expect(loadBlacklistConfigWatchConditions(db, NOW)).resolves.toEqual({
       conditions: [],

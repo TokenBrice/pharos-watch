@@ -1,3 +1,4 @@
+import { filterD1HistoryEntries, matchRows } from "@shared/test-utils/mock-d1";
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { mockWorkerFixture } from "../../test-helpers/cron";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -374,9 +375,7 @@ describe("snapshotChainSupply", () => {
     const result = await snapshotChainSupply(db);
     expect(result.itemCount).toBe(3);
 
-    const inserts = db
-      .getHistory()
-      .filter((entry) => entry.sql.includes("INSERT OR REPLACE INTO chain_supply_history"));
+    const inserts = filterD1HistoryEntries(db, "INSERT OR REPLACE INTO chain_supply_history");
     expect(inserts).toHaveLength(1);
     expect(inserts[0]!.binds.filter((_, index) => index % 6 === 0)).toEqual(["ethereum", "bsc", "citrea"]);
     expect(inserts[0]!.binds.filter((_, index) => index % 6 === 2)).toEqual([60, 40, 10]);
@@ -624,9 +623,7 @@ describe("snapshotChainSupply", () => {
     });
 
     expect(result.itemCount).toBe(3);
-    const inserts = db
-      .getHistory()
-      .filter((entry) => entry.sql.includes("INSERT OR REPLACE INTO chain_supply_history"));
+    const inserts = filterD1HistoryEntries(db, "INSERT OR REPLACE INTO chain_supply_history");
     expect(inserts.flatMap((entry) => entry.binds)).toContain(85);
   });
 
@@ -759,11 +756,7 @@ describe("snapshotChainSupply", () => {
     const freshUpdatedAt = Math.floor(Date.now() / 1000) - 60;
     const db = mockD1({
       stablecoins: { assets: payload, updatedAt: freshUpdatedAt },
-      tables: [{
-        match: "INSERT OR REPLACE INTO chain_supply_history",
-        rows: [],
-        throwError: new Error("chain write failed"),
-      }],
+      tables: [matchRows("INSERT OR REPLACE INTO chain_supply_history", [], { throwError: new Error("chain write failed") })],
     });
     const batches: D1PreparedStatement[][] = [];
     const originalBatch = db.batch.bind(db);

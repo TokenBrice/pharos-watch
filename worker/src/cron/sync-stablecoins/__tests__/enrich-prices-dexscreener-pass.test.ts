@@ -13,7 +13,7 @@ vi.mock("../../../lib/dexscreener", async (importOriginal) => {
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { DEXSCREENER_MIN_LIQUIDITY_USD } from "../../../lib/dex-cron-constants";
 import { fetchDsTokenPoolsWithStatus } from "../../../lib/dexscreener";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, mockD1 } from "@shared/test-utils/mock-d1";
 import { runDexScreenerPass } from "../enrich-prices-dexscreener-pass";
 import type { PeggedAsset } from "../enrich-prices";
 
@@ -52,12 +52,7 @@ function exactPool(tokenAddress: string, pairAddress: string, priceUsd: string, 
 
 function circuitClosedDb() {
   return mockD1([
-    {
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      matchBinds: [`circuit:${CIRCUIT_SOURCE.DEXSCREENER_PRICES}`],
-      rows: [],
-      first: null,
-    },
+    matchFirst("SELECT value, updated_at FROM cache WHERE key = ?", null, { matchBinds: [`circuit:${CIRCUIT_SOURCE.DEXSCREENER_PRICES}`] }),
   ], { assertMatchesUsed: true });
 }
 

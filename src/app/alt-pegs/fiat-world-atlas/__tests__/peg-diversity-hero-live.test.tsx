@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import type { StablecoinData } from "@shared/types/supply";
@@ -62,10 +62,7 @@ function emblemValues(): string[] {
   return Array.from(screen.getByTestId("emblems").querySelectorAll("li")).map((li) => `${li.dataset.id}:${li.textContent}`);
 }
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
+afterEach(() => { vi.clearAllMocks(); });
 
 describe.each(["default", "fullscreen"] as const)("PegDiversityHeroLive (%s)", (variant) => {
   it("keeps retained positions through a failed refresh without the unavailable overlay", () => {

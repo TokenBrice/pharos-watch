@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook, waitFor as wf } from "@testing-library/react";
+import { act, renderHook, waitFor as wf } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -70,7 +70,7 @@ async function persisted() {
   return { db, sqlite, auth, row, apply: applyTelegramMiniAppMutation };
 }
 
-afterEach(() => { cleanup(); while (dbs.length > 0) dbs.pop()?.close(); vi.useRealTimers(); postSnap.mockReset(); refreshBundle.mockReset(); postPreview.mockReset(); });
+afterEach(() => { while (dbs.length > 0) dbs.pop()?.close(); vi.useRealTimers(); postSnap.mockReset(); refreshBundle.mockReset(); postPreview.mockReset(); });
 
 describe("useMiniAppMutations", () => {
   it("revokes captured mutation and signed-read callbacks after persisted forget-me", async () => {

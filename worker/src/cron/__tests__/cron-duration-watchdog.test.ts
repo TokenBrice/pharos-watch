@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { CRON_TIMEOUT_MS } from "../../lib/cron-timeouts";
 import { runCronDurationWatchdog } from "../cron-duration-watchdog";
 import { runCronSentinelSources } from "../cron-sentinel-result";
@@ -40,22 +40,17 @@ function statsMatcher(
       stats.recent_budget_truncations ?? stats.budget_truncations ?? 0,
     ...stats,
   };
-  return {
-    match: "FROM cron_runs",
-    matchBinds: [
-      timeoutMs,
-      timeoutMs,
-      NOW_SEC - 24 * 3600,
-      timeoutMs,
-      NOW_SEC - 24 * 3600,
-      job,
-      SINCE_SEC,
-      STALE_SLOT_CHILD_ERROR,
-      STALE_SLOT_METADATA_REASON,
-    ],
-    rows: [row],
-    first: row,
-  };
+  return matchRows("FROM cron_runs", [row], { matchBinds: [
+    timeoutMs,
+    timeoutMs,
+    NOW_SEC - 24 * 3600,
+    timeoutMs,
+    NOW_SEC - 24 * 3600,
+    job,
+    SINCE_SEC,
+    STALE_SLOT_CHILD_ERROR,
+    STALE_SLOT_METADATA_REASON,
+  ], first: row });
 }
 
 function slotStatsMatcher(rows: Record<string, unknown>[]): MockTableConfig {

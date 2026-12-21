@@ -3,7 +3,7 @@
 import { expectNoText, expectText } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cloneElement, createElement, isValidElement, type ReactElement } from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type * as Recharts from "recharts";
 import { YieldScatterPlot } from "@/components/yield/yield-scatter-plot";
 import { LOGO_GAP } from "@/lib/yield-scatter";
@@ -27,7 +27,7 @@ vi.mock("recharts", async (importOriginal) => {
     Tooltip: (props: Parameters<typeof actual.Tooltip>[0]) => { chart.tooltip(props); return null; },
   };
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); chart.mobile = false; chart.width = 900; });
+afterEach(() => { vi.clearAllMocks(); chart.mobile = false; chart.width = 900; });
 
 function showTooltip(id: string) {
   const points = chart.scatter.mock.calls.at(-1)![0].data as Array<{ id: string }>;

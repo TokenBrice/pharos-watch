@@ -282,7 +282,7 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
     const boldCard = cardFor(pipeline, "bold-liquity");
     const boldFacts = factsFor(pipeline, "bold-liquity");
     expect(boldCard?.grade).not.toBe("NR");
-    expect(boldCard?.score).not.toBeNull();
+    expect(boldCard?.score).toBeTypeOf("number");
     expect(boldFacts?.gaps.map((gap) => gap.reasonCode)).not.toContain("missing-mechanism-review");
     expect(boldFacts?.gaps.map((gap) => gap.reasonCode)).not.toContain("missing-oracle-review");
     expect(boldFacts?.mechanismRiskReview.status.observationState).toBe("known");

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { runInNewContext } from "node:vm";
@@ -290,7 +291,7 @@ describe("document data bootstrap", () => {
       supplyObservedAt: 80, circulating: { peggedUSD: 10 }, circulatingPrevDay: {},
       circulatingPrevWeek: {}, circulatingPrevMonth: {}, nativeSupply: { current: 10, prevWeek: null, prevMonth: null },
     };
-    const response = new Response(JSON.stringify(summary), { headers: { "X-Data-Updated-At": "100" } });
+    const response = jsonResponse(summary, 200, { "Content-Type": "text/plain;charset=UTF-8", "X-Data-Updated-At": "100" });
     if (settled) {
       release(response);
       await Promise.resolve();
@@ -309,7 +310,7 @@ describe("document data bootstrap", () => {
     expect(fetchSpy).toHaveBeenCalledOnce();
     expect(fetchSpy.mock.calls[0]?.[0]).toBe("/_site-data/stablecoin-live-summary/usdt-tether");
     expect(new Headers(fetchSpy.mock.calls[0]?.[1]?.headers).get("Accept")).toBe(PUBLIC_API_ACCEPT);
-    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify(summary)));
+    fetchSpy.mockResolvedValueOnce(jsonResponse(summary, 200, { "Content-Type": "text/plain;charset=UTF-8" }));
     await queryClient.fetchQuery(options);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
@@ -382,9 +383,7 @@ describe("document data bootstrap", () => {
       supplyObservedAt: 180, circulating: {}, circulatingPrevDay: {}, circulatingPrevWeek: {},
       circulatingPrevMonth: {}, nativeSupply: { current: null, prevWeek: null, prevMonth: null },
     };
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ ...summary, price: 0.5 }), {
-      headers: { "X-Data-Updated-At": "100" },
-    }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ ...summary, price: 0.5 }, 200, { "Content-Type": "text/plain;charset=UTF-8", "X-Data-Updated-At": "100" }));
     runInNewContext(getStablecoinDetailDataBootstrapScript("usdt-tether"), {
       window: browser, fetch, setTimeout, clearTimeout, AbortController, DOMException, Date,
     });
@@ -407,7 +406,7 @@ describe("document data bootstrap", () => {
       supplyObservedAt: null, circulating: {}, circulatingPrevDay: {}, circulatingPrevWeek: {},
       circulatingPrevMonth: {}, nativeSupply: { current: null, prevWeek: null, prevMonth: null },
     };
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(summary)));
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(summary, 200, { "Content-Type": "text/plain;charset=UTF-8" }));
     runInNewContext(getStablecoinDetailDataBootstrapScript("usdt-tether"), {
       window: browser, fetch, setTimeout, clearTimeout, AbortController, DOMException, Date,
     });

@@ -21,7 +21,7 @@ import {
 } from "./mini-app-api";
 import { makeMiniAppState } from "@shared/test-utils/telegram-mini-app-state";
 import { createElement } from "react";
-import { cleanup, fireEvent, render, screen, act, renderHook } from "@testing-library/react";
+import { fireEvent, render, screen, act, renderHook } from "@testing-library/react";
 import { AddCoinsScreen } from "./components/AddCoinsScreen";
 import { CoinScreen } from "./components/CoinScreen";
 import {
@@ -204,8 +204,6 @@ const state = makeMiniAppState({ catalog: { recommendedPresets: [], searchableCo
 const baseScreenProps = { state, nowSec: 0, canEdit: true, busy: false, pendingOperation: null, onMutate: () => {} };
 
 describe("Mini App NAV peg labels", () => {
-  afterEach(cleanup);
-
   it("renders the catalog peg label on a coin screen instead of the raw peg code", () => {
     render(createElement(CoinScreen, { ...baseScreenProps, coinId: NAV_COIN.stablecoinId, webApp: null, onRemove: () => {} }));
     expect(screen.getByText(/USDe NAV/)).toBeTruthy();
@@ -231,8 +229,6 @@ const RELAUNCH_CASES: [MiniAppScreen, string][] = [
 ];
 
 describe("Mini App navigation", () => {
-  afterEach(() => cleanup());
-
   describe("initialStackFromStartParam", () => {
     it.each<[string | null, MiniAppScreen[]]>([
       [null, [{ name: "home" }]],

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StabilityIndexClient } from "./client";
 import { downloadChartPng } from "@/lib/chart-export";
+import { installIntersectionObserverMock } from "@/test-utils/frontend";
 
 vi.mock("@/lib/chart-export", () => ({ downloadChartPng: vi.fn() }));
 
@@ -158,14 +159,6 @@ vi.mock("@/lib/analytics", () => ({
   trackEvent: vi.fn(),
 }));
 
-function keepHistoryOffscreen() {
-  vi.stubGlobal("IntersectionObserver", class {
-    observe() {}
-    disconnect() {}
-    unobserve() {}
-  });
-}
-
 describe("StabilityIndexClient", () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -196,7 +189,7 @@ describe("StabilityIndexClient", () => {
   });
 
   it("keeps offscreen history behind its reserved viewport gate without delaying headline statistics", () => {
-    keepHistoryOffscreen();
+    installIntersectionObserverMock();
     const { container } = render(<StabilityIndexClient />);
     expect(screen.queryByText("score-chart-3")).toBeNull();
     expect(screen.getAllByText("89.4").length).toBeGreaterThan(0);
@@ -206,7 +199,7 @@ describe("StabilityIndexClient", () => {
   });
 
   it("keeps chart mounting bounded and expands only after selecting All", () => {
-    keepHistoryOffscreen();
+    installIntersectionObserverMock();
     const { container } = render(<StabilityIndexClient />);
     const gate = container.querySelector('[aria-label="PSI history"] > div')!;
     act(() => gate.dispatchEvent(new Event("pharos:lazy-section-reveal")));

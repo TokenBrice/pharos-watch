@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from "react";
 import type { HistorySection } from "../../sections/history-section";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeHealthyStatusResponse } from "@/test-utils/status-fixtures";
 
@@ -80,10 +80,7 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
+afterEach(() => { vi.clearAllMocks(); });
 
 describe("HistoryClient", () => {
 

@@ -2,7 +2,8 @@
 
 import { hydrateRoot } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { PreLaunchDetail } from "@/components/upcoming/pre-launch-detail";
@@ -50,7 +51,7 @@ function ClockSurfaces({ input }: { input: StablecoinMeta }) {
 }
 
 describe("PreLaunchDetail", () => {
-  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
+  afterEach(() => { cleanupFrontendTest(); vi.restoreAllMocks(); });
 
   it("uses the dossier identity header and keeps the launch narrative in a closed module fold", () => {
     const document = staticDocument();

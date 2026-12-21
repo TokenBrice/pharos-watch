@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { loadBudgetOnlySurfaceStatuses, recordBudgetSurfaceTelemetry } from "../budget-surface-telemetry";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 
 const producerMocks = vi.hoisted(() => ({ recordProducerOutcome: vi.fn() }));
 
@@ -13,26 +13,23 @@ describe("budget-only surface telemetry", () => {
   it("loads known budget-only surface rows and marks missing telemetry separately", async () => {
     const now = 1_800_000_000;
     const db = mockD1([
-      {
-        match: "FROM cache",
-        rows: [
-          {
-            key: "cron:budget-surface:digest-trigger-poll",
-            updated_at: now - 60,
-            value: JSON.stringify({
-              version: 1,
-              surface: "digest-trigger-poll",
-              checkedAt: now - 60,
-              durationMs: 120,
-              dueCount: 1,
-              processedCount: 0,
-              outcome: "skipped",
-              skippedReason: "daily-digest-lease-locked",
-              metadata: { requestId: "manual-1" },
-            }),
-          },
-        ],
-      },
+      matchRows("FROM cache", [
+        {
+          key: "cron:budget-surface:digest-trigger-poll",
+          updated_at: now - 60,
+          value: JSON.stringify({
+            version: 1,
+            surface: "digest-trigger-poll",
+            checkedAt: now - 60,
+            durationMs: 120,
+            dueCount: 1,
+            processedCount: 0,
+            outcome: "skipped",
+            skippedReason: "daily-digest-lease-locked",
+            metadata: { requestId: "manual-1" },
+          }),
+        },
+      ]),
     ]);
 
     const result = await loadBudgetOnlySurfaceStatuses(db, now);
@@ -83,11 +80,11 @@ describe("budget-only surface telemetry", () => {
   it.each([[900, "fresh"], [1801, "stale"]])("uses the quarter-hour collector cadence at age %s", async (age, status) => {
     const now = 1_800_000_000;
     const checkedAt = now - Number(age);
-    const db = mockD1([{ match: "FROM cache", rows: [{
+    const db = mockD1([matchRows("FROM cache", [{
       key: "cron:budget-surface:price-corroboration", updated_at: checkedAt,
       value: JSON.stringify({ version: 1, surface: "price-corroboration", checkedAt,
         durationMs: 2000, dueCount: 20, processedCount: 15, outcome: "ok" }),
-    }] }]);
+    }])]);
     const result = await loadBudgetOnlySurfaceStatuses(db, now);
     expect(result.surfaces.find((surface) => surface.job === "price-corroboration")).toEqual(expect.objectContaining({
       expectedIntervalSec: 900, maxAgeSec: 1800, telemetryStatus: status, outcome: "ok",
@@ -99,11 +96,11 @@ describe("budget-only surface telemetry", () => {
     async (skew, status, ageSeconds) => {
       const readNow = 1_800_000_000;
       const checkedAt = readNow + Number(skew);
-      const db = mockD1([{ match: "FROM cache", rows: [{
+      const db = mockD1([matchRows("FROM cache", [{
         key: "cron:budget-surface:price-corroboration", updated_at: checkedAt,
         value: JSON.stringify({ version: 1, surface: "price-corroboration", checkedAt,
           durationMs: 2000, dueCount: 20, processedCount: 15, outcome: "ok" }),
-      }] }]);
+      }])]);
       const result = await loadBudgetOnlySurfaceStatuses(db, readNow, readNow);
       expect(result.surfaces.find((surface) => surface.job === "price-corroboration")).toEqual(expect.objectContaining({
         telemetryStatus: status, ageSeconds,

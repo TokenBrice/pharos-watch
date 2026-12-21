@@ -162,7 +162,7 @@ describe("trade and parent clocks", () => {
     mockSample(sample()); const result = await fetchHiveNativeHbdPrice({ ...parent(), observedAt: NOW - age });
     expect(result.diagnostic.parent.ageSec).toBe(age);
     expect(result.diagnostic.rejectionReason).toBe(age > 300 || age < -60 ? "hive_usd_stale" : null);
-    if (age < 0 && result.quote) expect(result.quote.observedAt).toBe(NOW);
+    if (age === -60) expect(result.quote?.observedAt).toBe(NOW);
   });
   it.each([{ id: "hive_dollar" }, { id: "USDT" }, { price: 0 }, { price: NaN }, { observedAt: null }, { observedAtMode: "local_fetch" }])("fails closed without an independently observed exact HIVE/USD parent: %j", async (override) => {
     const fetcher = mockSample(sample());

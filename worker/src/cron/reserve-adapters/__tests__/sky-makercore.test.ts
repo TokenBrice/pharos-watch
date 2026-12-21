@@ -6,6 +6,7 @@ import {
   type SkyGroupResult,
 } from "../sky-makercore";
 import {
+  addressWord,
   adapterFixture,
   evaluateAdapterSnapshotAdmission,
   expectWarningEffect,
@@ -25,9 +26,6 @@ const TIN_SELECTOR = "0x568d4b6f";
 const TOUT_SELECTOR = "0xfae036d5";
 const HALTED_SWAP_FEE = (1n << 256n) - 1n;
 
-function encodeAddressWord(address: string): string {
-  return `0x${address.replace(/^0x/, "").toLowerCase().padStart(64, "0")}`;
-}
 interface SkyNetworkOptions {
   capacity?: boolean;
   balance?: bigint;
@@ -42,8 +40,8 @@ function skyNetwork(groups: SkyGroupResult[], options: SkyNetworkOptions = {}): 
   return {
     json: { [SKY_URL]: { count: groups.length, results: groups } },
     rpc: {
-      [`ethereum:${GEM_SELECTOR}`]: capacityAvailable ? encodeAddressWord(options.gem ?? SKY_LITE_PSM_USDC_ADDRESS) : null,
-      [`ethereum:${POCKET_SELECTOR}`]: capacityAvailable ? encodeAddressWord(options.pocket ?? SKY_LITE_PSM_USDC_POCKET) : null,
+      [`ethereum:${GEM_SELECTOR}`]: capacityAvailable ? addressWord(options.gem ?? SKY_LITE_PSM_USDC_ADDRESS) : null,
+      [`ethereum:${POCKET_SELECTOR}`]: capacityAvailable ? addressWord(options.pocket ?? SKY_LITE_PSM_USDC_POCKET) : null,
       [`ethereum:${TIN_SELECTOR}`]: capacityAvailable ? (options.tin === undefined ? 0n : options.tin) : null,
       [`ethereum:${TOUT_SELECTOR}`]: capacityAvailable ? (options.tout === undefined ? 0n : options.tout) : null,
       "ethereum:0x70a08231": capacityAvailable ? (options.balance ?? 123_456_000000n) : null,
@@ -281,7 +279,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
     spec.block = { number: 100, timestamp: SKY_NOW };
     spec.rpc!["eth_getBlockByNumber:latest"] = () => ({ number: head++, timestamp: SKY_NOW });
     spec.rpc![`ethereum:${POCKET_SELECTOR}`] = ({ block }) =>
-      encodeAddressWord(block === "0x64" ? SKY_LITE_PSM_USDC_POCKET : "0x0000000000000000000000000000000000000001");
+      addressWord(block === "0x64" ? SKY_LITE_PSM_USDC_POCKET : "0x0000000000000000000000000000000000000001");
     spec.rpc![`ethereum:${TOUT_SELECTOR}`] = ({ block }) => {
       head += 1;
       return block === "0x64" ? HALTED_SWAP_FEE : 0n;

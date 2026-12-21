@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 import executionReviewRegistry from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import reserveBounds from "@shared/data/safety-score-v9/reserve-bound-facts-v1.json";
@@ -28,6 +27,7 @@ import {
   groupRenewalCalendar,
   parseCurationExpiryHorizon,
   renderCurationExpiryQueue,
+  runCurationExpiryQueue,
   renderCurationExpiryReport,
   utcWeekStartDate,
   type CurationExpirySources,
@@ -655,7 +655,6 @@ describe("renewal calendar and absolute horizon", () => {
   });
 
   it("rejects --horizon usage errors at the CLI boundary", () => {
-    const root = resolve(import.meta.dirname, "../../..");
     const dir = mkdtempSync(join(tmpdir(), "expiry-queue-flags-"));
     try {
       const replayPath = join(dir, "replay.json");
@@ -668,30 +667,26 @@ describe("renewal calendar and absolute horizon", () => {
           evaluatedSet: { assets: [] },
         },
       }));
-      const run = (...args: string[]) => spawnSync(process.execPath,
-        ["--import", "tsx", "worker/scripts/list-curation-expiry-queue.ts", "--replay", replayPath, ...args],
-        { cwd: root, encoding: "utf8" });
-
-      const ok = run("--horizon", "2027-01-19", "--by-week", "--output", outputPath);
-      expect(ok.status).toBe(0);
+      const run = (...args: string[]) => runCurationExpiryQueue(["--replay", replayPath, ...args]);
+      expect(run("--horizon", "2027-01-19", "--by-week", "--output", outputPath)).toBe(0);
       const markdown = readFileSync(outputPath, "utf8");
       expect(markdown.startsWith("# Safety Score evidence pre-expiry queue (horizon 2027-01-19, exclusive UTC start)")).toBe(true);
       expect(markdown).toContain("## Renewal calendar by UTC week (Monday start)");
       expect(markdown).not.toContain("usdy-ondo-finance");
 
-      const conflicting = run("--days", "10", "--horizon", "2027-01-19");
-      expect(conflicting.status).toBe(2);
-      expect(conflicting.stderr).toContain("--days and --horizon cannot be used together");
+      expect(() => run("--days", "10", "--horizon", "2027-01-19")).toThrow(expect.objectContaining({
+        exitCode: 2, message: expect.stringContaining("--days and --horizon cannot be used together"),
+      }));
 
-      const invalid = run("--horizon", "2027-02-30");
-      expect(invalid.status).toBe(2);
-      expect(invalid.stderr).toContain("--horizon must be a UTC calendar date in YYYY-MM-DD form");
+      expect(() => run("--horizon", "2027-02-30")).toThrow(expect.objectContaining({
+        exitCode: 2, message: expect.stringContaining("--horizon must be a UTC calendar date in YYYY-MM-DD form"),
+      }));
 
-      const past = run("--horizon", "2026-09-01");
-      expect(past.status).toBe(2);
-      expect(past.stderr).toContain("is not after the capture clock");
+      expect(() => run("--horizon", "2026-09-01")).toThrow(expect.objectContaining({
+        exitCode: 2, message: expect.stringContaining("is not after the capture clock"),
+      }));
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 120_000);
+  });
 });

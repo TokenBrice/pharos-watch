@@ -62,7 +62,7 @@ const IQR_REMAINING_SEC = [1_800, 7_200] as const;
 const PREDICTED_REMAINING_SEC = 3_600;
 const ACTUAL_REMAINING_SEC = IQR_REMAINING_SEC[1];
 const ACTUAL_ENDED_AT = LOCKED_AT + ACTUAL_REMAINING_SEC;
-const SIGNED_DURATION_ERROR_SEC = PREDICTED_REMAINING_SEC - ACTUAL_REMAINING_SEC;
+const SIGNED_DURATION_ERROR_SEC = ACTUAL_REMAINING_SEC - PREDICTED_REMAINING_SEC;
 
 const PREDICTION_ROW = {
   ...BASE_ROW,
@@ -166,7 +166,7 @@ describe("DdrTrackRecordSection", () => {
     expect(incidents.querySelectorAll("li")).toHaveLength(2);
     expect(incidents.textContent).toContain("2023-11-14");
     expect(incidents.textContent).toContain("Correct recoverable");
-    expect(incidents.textContent).toContain("−1h inside band");
+    expect(incidents.textContent).toContain("+1h inside band");
     expect(incidents.textContent).toContain("missed recovered");
 
     expectText(DDRR_PUBLIC_WARNING);

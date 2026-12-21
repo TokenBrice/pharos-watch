@@ -7,7 +7,7 @@ import {
   resetAuthoritativePriceSourceMocks,
 } from "./authoritative-price-sources.test-support";
 
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { resolveVaultNavSupplyPrice } from "../authoritative-price-sources/erc4626-nav";
 import type { PeggedAsset } from "../pegged-asset";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -122,10 +122,7 @@ describe("resolveVaultNavSupplyPrice", () => {
     const nowSec = NOW_SEC;
     const db = mockD1([
       { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
-      {
-        match: "FROM authoritative_vault_rates",
-        rows: [{ stablecoin_id: "eearn-ember", rate: 1.0392, observed_at: nowSec - 3600 }],
-      },
+      matchRows("FROM authoritative_vault_rates", [{ stablecoin_id: "eearn-ember", rate: 1.0392, observed_at: nowSec - 3600 }]),
     ], { assertMatchesUsed: true });
 
     const override = await resolveVaultNavSupplyPrice("eearn-ember", previousPayload(nowSec), db);

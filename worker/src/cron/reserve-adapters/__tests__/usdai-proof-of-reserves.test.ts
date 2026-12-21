@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import {
+  abiWords,
   adapterFixture,
   expectAdapterWarning,
   expectedSlice,
@@ -26,10 +27,6 @@ const CORROBORATED_RAW_PAYLOAD = readGzipTextFixture(new URL("./fixtures/usdai-o
 const LOAN_ROUTER_BALANCES = "0x66518b81";
 const VAULT_BALANCES = "0x7bb98a68";
 const DEPOSIT_TIMELOCK_BALANCE = "0x37d0a739";
-
-function twoWords(first: bigint, second = 0n): string {
-  return `0x${first.toString(16).padStart(64, "0")}${second.toString(16).padStart(64, "0")}`;
-}
 
 /** The fixture's two-slice composition: ~94.4% PYUSD collateral and ~5.6% GPU-backed loans. */
 function expectPyusdAndGpuLoanSlices(result: { slices: unknown }): void {
@@ -180,9 +177,9 @@ function proofNetwork(
       [`${anchor.assetAddress}:decimals()`]: value("asset-decimals", 18n),
       [`${anchor.assetAddress}:balanceOf(address)`]: value("idle-asset", 944_000n * 10n ** 18n),
       [`${anchor.vaultAddress}:${LOAN_ROUTER_BALANCES}`]: value(
-        "loan-router-balances", twoWords(56_000n * 10n ** 18n),
+        "loan-router-balances", abiWords(56_000n * 10n ** 18n, 0n),
       ),
-      [`${anchor.vaultAddress}:${VAULT_BALANCES}`]: value("vault-balances", twoWords(944_000n * 10n ** 18n)),
+      [`${anchor.vaultAddress}:${VAULT_BALANCES}`]: value("vault-balances", abiWords(944_000n * 10n ** 18n, 0n)),
       [`${anchor.vaultAddress}:${DEPOSIT_TIMELOCK_BALANCE}`]: value("deposit-timelock", 0n),
       [`${anchor.liquidReserves[0]!.tokenAddress}:balanceOf(address)`]: value("balance-0", 944_000n * 10n ** 6n),
       [`${anchor.liquidReserves[0]!.tokenAddress}:decimals()`]: value("decimals-0", 6n),
@@ -578,10 +575,10 @@ describe("USD.AI on-chain composition corroboration", () => {
           [`${anchor.vaultAddress}:decimals()`]: 18n,
           [`${anchor.assetAddress}:decimals()`]: 18n,
           [`${anchor.assetAddress}:balanceOf(address)`]: value("idle-asset", DEPOSITS),
-          [`${anchor.vaultAddress}:${VAULT_BALANCES}`]: value("vault-balances", twoWords(DEPOSITS, REDEMPTION_RESERVED)),
+          [`${anchor.vaultAddress}:${VAULT_BALANCES}`]: value("vault-balances", abiWords(DEPOSITS, REDEMPTION_RESERVED)),
           [`${anchor.vaultAddress}:${DEPOSIT_TIMELOCK_BALANCE}`]: value("deposit-timelock", TIMELOCK),
           [`${anchor.vaultAddress}:${LOAN_ROUTER_BALANCES}`]: value(
-            "loan-router-balances", twoWords(PENDING, ACCRUED),
+            "loan-router-balances", abiWords(PENDING, ACCRUED),
           ),
           [`${anchor.liquidReserves[0]!.tokenAddress}:balanceOf(address)`]: value("balance-0", 260_363_184_436_082n),
           [`${anchor.liquidReserves[0]!.tokenAddress}:decimals()`]: 6n,
@@ -640,7 +637,7 @@ describe("USD.AI on-chain composition corroboration", () => {
     // in both its deposit accounting and its observed token holdings.
     const run = await runCorroboration({
       "idle-asset": DEPOSITS + TIMELOCK - 1n * 10n ** 18n,
-      "vault-balances": twoWords(DEPOSITS + TIMELOCK - 1n * 10n ** 18n, REDEMPTION_RESERVED),
+      "vault-balances": abiWords(DEPOSITS + TIMELOCK - 1n * 10n ** 18n, REDEMPTION_RESERVED),
       "deposit-timelock": 1n * 10n ** 18n,
     });
     expect(run.result.warnings?.map(({ code }) => code)).toEqual(["missing-share-rows-ignored"]);
@@ -652,7 +649,7 @@ describe("USD.AI on-chain composition corroboration", () => {
 
   it("keeps composition unverified when on-chain deal principal drifts beyond tolerance", async () => {
     const { result } = await runCorroboration({
-      "loan-router-balances": twoWords(PENDING * 102n / 100n, ACCRUED),
+      "loan-router-balances": abiWords(PENDING * 102n / 100n, ACCRUED),
     });
     expect(result.metadata?.freshnessMode).toBe("unverified");
     expect(result.metadata?.details).toMatchObject({
@@ -664,7 +661,7 @@ describe("USD.AI on-chain composition corroboration", () => {
   it("rejects accounted deposits the vault's observed USDai does not hold", async () => {
     const run = await runCorroboration({
       "idle-asset": 0n,
-      "vault-balances": twoWords(DEPOSITS + TIMELOCK - 1n * 10n ** 18n, REDEMPTION_RESERVED),
+      "vault-balances": abiWords(DEPOSITS + TIMELOCK - 1n * 10n ** 18n, REDEMPTION_RESERVED),
       "deposit-timelock": 1n * 10n ** 18n,
     });
     expect(run.result.slices.map(({ sourceKey }) => sourceKey)).toEqual([

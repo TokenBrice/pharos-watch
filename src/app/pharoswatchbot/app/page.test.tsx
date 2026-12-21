@@ -15,7 +15,7 @@ import PharosWatchBotMiniAppPage, { metadata } from "./page";
 import { baseState, makeMiniAppState as mkState } from "@shared/test-utils/telegram-mini-app-state";
 import type { TelegramMiniAppOperation, TelegramMiniAppState } from "./types";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import { installMatchMediaMock } from "@/test-utils/frontend";
+import { cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
 import { PharosWatchBotMiniAppClient } from "./client";
 
 type MiniAppWebApp = NonNullable<NonNullable<Window["Telegram"]>["WebApp"]>;
@@ -181,7 +181,7 @@ function hideFor(ms: number): void {
   document.dispatchEvent(new Event("visibilitychange"));
 }
 
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.sessionStorage.clear(); Reflect.deleteProperty(window, "Telegram"); setPath(""); });
+afterEach(() => { cleanupFrontendTest(); vi.restoreAllMocks(); window.sessionStorage.clear(); Reflect.deleteProperty(window, "Telegram"); setPath(""); });
 
 describe("PharosWatchBotMiniAppPage", () => {
   it("makes forget-me terminal for retained native Back, Settings, and Main callbacks", async () => {

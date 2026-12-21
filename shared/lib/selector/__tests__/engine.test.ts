@@ -495,10 +495,23 @@ describe("runSelector — universal properties", () => {
     expect(out.recommended[1]?.rankRobustness?.label).toBe("concentration-adjusted");
   });
 
+  function routeMatrixData(): SelectorData {
+    const rows = new Map(buildFixtureData().rows);
+    for (const pegCurrency of SELECTOR_ELIGIBLE_PEG_CURRENCIES) {
+      if (pegCurrency === "USD") continue;
+      for (const base of [fixtureRow(), fixtureRow("yzusd-yuzu")]) {
+        const id = `${base.id}-${pegCurrency}`;
+        rows.set(id, { ...base, id, pegCurrency });
+      }
+    }
+    return { rows };
+  }
+
   it("never recommends an NR asset across a representative route matrix", () => {
-    const data = buildFixtureData();
+    const data = routeMatrixData();
     for (const input of routeInputs()) {
       const out = runSelector(input, data, FIXTURE_DATASET);
+      expect(out.universe.active).toBeGreaterThan(1);
       expect(out.recommended.some((r) => r.safetyGrade === "NR"), `${input.pegCurrency}/${input.profile}/${input.horizon}/${input.depegTolerance}/${input.composability}/${input.exitSpeed}`).toBe(false);
     }
     const treasury = runSelector(makeInput({ profile: "treasury" }), data, FIXTURE_DATASET);
@@ -508,9 +521,10 @@ describe("runSelector — universal properties", () => {
   });
 
   it("never recommends an NR asset across the combinatorial route suite", { tags: ["nightly"] }, () => {
-    const data = buildFixtureData();
+    const data = routeMatrixData();
     for (const input of routeInputs("full")) {
       const out = runSelector(input, data, FIXTURE_DATASET);
+      expect(out.universe.active).toBeGreaterThan(1);
       expect(out.recommended.some((r) => r.safetyGrade === "NR"), `${input.pegCurrency}/${input.profile}/${input.horizon}/${input.depegTolerance}/${input.composability}/${input.exitSpeed}`).toBe(false);
     }
   });
@@ -550,16 +564,17 @@ describe("runSelector — universal properties", () => {
   });
 
   it("howey-uncertain coins are pre-excluded", () => {
-    for (const rec of runSelector(makeInput(), buildFixtureData(), FIXTURE_DATASET).recommended) {
-      expect(rec.id).not.toBe("susde-ethena");
-      expect(rec.id).not.toBe("sdai-sky");
-    }
+    const base = fixtureRow();
+    const rows = new Map([base.id, "susde-ethena", "sdai-sky"].map((id) => [id, { ...base, id }]));
+    const out = runSelector(makeInput(), { rows }, FIXTURE_DATASET);
+    expect(out.universe.active).toBe(1);
+    expect(out.recommended.map((rec) => rec.id)).toEqual([base.id]);
   });
 
   it("active-depeg blocks the test coin under tight tolerance", () => {
-    for (const rec of runSelector(makeInput({ depegTolerance: "tight" }), buildFixtureData(), FIXTURE_DATASET).recommended) {
-      expect(rec.id).not.toBe("active-depeg-test");
-    }
+    const out = runSingleRow(makeInput({ depegTolerance: "tight" }), fixtureRow("active-depeg-test"));
+    expect(out.exclusionSummary).toContainEqual(expect.objectContaining({ reason: "active-depeg", sampleIds: ["active-depeg-test"] }));
+    expect(out.recommended).toEqual([]);
   });
 
   it("coverage-too-thin row is reported in skippedForCoverage", () => {

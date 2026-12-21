@@ -35,7 +35,7 @@ import { MINT_BURN_CONFIG_SPECS } from "../mint-burn-contracts-data";
 import { buildChainRpcs, getRpcAuth } from "../chain-registry";
 import { mintBurnRpcEndpoints } from "../mint-burn-pipeline/rpc";
 import { DWELLIR_CHAINS } from "@shared/lib/dwellir-chains";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, mockD1 } from "@shared/test-utils/mock-d1";
 import { makeMintBurnScanSegments } from "../../test-helpers/__shared/mint-burn";
 import type { MintBurnScanSegment } from "../mint-burn-pipeline/scan-coverage";
 import { computeMintBurnSyncFreshnessStatus, resolveMintBurnFreshnessConfig } from "../mint-burn-health-config";
@@ -616,15 +616,11 @@ describe("readMintBurnCronSnapshot chain heads", () => {
     // The producer writes the cross-chain compatibility head when the Ethereum
     // head is unavailable, while chainHeads carries only the chains it could read.
     const db = mockD1([
-      {
-        match: "SELECT started_at, status, metadata",
-        rows: [],
-        first: {
-          started_at: now - 600,
-          status: "degraded",
-          metadata: JSON.stringify({ chainHead: arbitrumHead, chainHeads: { arbitrum: arbitrumHead } }),
-        },
-      },
+      matchFirst("SELECT started_at, status, metadata", {
+        started_at: now - 600,
+        status: "degraded",
+        metadata: JSON.stringify({ chainHead: arbitrumHead, chainHeads: { arbitrum: arbitrumHead } }),
+      }),
     ], { assertMatchesUsed: true });
 
     const snapshot = await readMintBurnCronSnapshot(db);

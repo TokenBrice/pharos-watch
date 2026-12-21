@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { afterEach, describe, expect, it } from "vitest";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { getActiveWorkerVersionMarker } from "../worker-version-first-seen";
+
+const fixtures = createLatestSchemaFixtureTracker();
+afterEach(() => fixtures.closeAll());
 
 describe("worker version marker persistence", () => {
   it("reads verified markers independently for both script roles", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = fixtures.open();
     expect(await getActiveWorkerVersionMarker(db, "public")).toBeNull();
     expect(await getActiveWorkerVersionMarker(db, "heavy")).toBeNull();
     const version = "12345678-1234-1234-1234-123456789abc";
@@ -17,7 +20,6 @@ describe("worker version marker persistence", () => {
         scriptName, workerVersion: version, activatedAt: marker.activatedAt,
       });
     }
-    sqlite.close();
   });
 
   it.each([
@@ -26,10 +28,9 @@ describe("worker version marker persistence", () => {
     JSON.stringify({ worker: "heavy", scriptName: "stablecoin-api", workerVersion: "12345678-1234-1234-1234-123456789abc", activatedAt: 1_800_000_000 }),
     JSON.stringify({ worker: "heavy", scriptName: "stablecoin-heavy", workerVersion: "12345678-1234-1234-1234-123456789abc", activatedAt: 1_800_000_001 }),
   ])("treats malformed or mismatched evidence as absent", async (value) => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = fixtures.open();
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run("worker-active-version:heavy", value, 1_800_000_000);
     expect(await getActiveWorkerVersionMarker(db, "heavy")).toBeNull();
-    sqlite.close();
   });
 });

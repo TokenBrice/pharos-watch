@@ -7,7 +7,7 @@ import { ReportCardMiniV9 } from "../safety-scores/report-card-mini-v9";
 import { projectV9TableCard } from "@shared/lib/report-cards-v9-projections";
 import { makeReportCardsV9Response, makeV9Card, makeV9Pillars } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
-import { cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
+import { cleanupFrontendTest, installIntersectionObserverMock, installMatchMediaMock } from "@/test-utils/frontend";
 
 vi.mock("@/components/compare/radar-chart-v9", () => ({
   CompareRadarV9: () => <div data-testid="mini-radar" style={{ height: 140 }}>Radar</div>,
@@ -33,26 +33,16 @@ describe("ReportCardMiniV9 viewport radar", () => {
 
   it("mounts only the near-viewport radar while retaining its exact-height reserve", () => {
     installMatchMediaMock();
-    const observers: Array<{ callback: IntersectionObserverCallback; target?: Element; margin?: string }> = [];
-    vi.stubGlobal("IntersectionObserver", class {
-      entry: (typeof observers)[number];
-      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
-        this.entry = { callback, margin: options?.rootMargin };
-        observers.push(this.entry);
-      }
-      observe(target: Element) { this.entry.target = target; }
-      disconnect() {}
-      unobserve() {}
-    });
+    const observers = installIntersectionObserverMock();
     const { container } = render(<ReportCardMiniV9 card={card} identity={identity} />);
     expect(screen.getByText("Tether")).toBeTruthy();
     expect(screen.queryByTestId("mini-radar")).toBeNull();
-    const near = observers.find((observer) => observer.margin === "200px")!;
+    const near = observers.find((observer) => observer.options?.rootMargin === "200px")!;
     expect(near).toBeTruthy();
-    expect((near.target as HTMLElement).style.minHeight).toBe("140px");
-    act(() => near.callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+    expect((near.targets[0] as HTMLElement).style.minHeight).toBe("140px");
+    act(() => near.trigger({ isIntersecting: true }));
     expect(screen.getByTestId("mini-radar")).toBeTruthy();
-    expect((near.target as HTMLElement).style.minHeight).toBe("140px");
+    expect((near.targets[0] as HTMLElement).style.minHeight).toBe("140px");
     expect(container.textContent).toContain("Backing 80/100; Exit 70/100; Economic Control 60/100.");
   });
 

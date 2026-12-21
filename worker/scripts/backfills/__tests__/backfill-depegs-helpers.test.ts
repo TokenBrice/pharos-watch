@@ -361,6 +361,12 @@ describe("fetchHistoricalSecondaryFxRates", () => {
         match: "SELECT value, updated_at FROM cache WHERE key = ?",
         matchBinds: ["fx-history-secondary:2025-06"],
         rows: [],
+        first: null,
+      },
+      {
+        match: "SELECT value, updated_at FROM cache WHERE key = ?",
+        matchBinds: ["fx-history-secondary:2025"],
+        rows: [],
         first: {
           value: cachedValue,
           updated_at: Math.floor(Date.now() / 1000),
@@ -377,6 +383,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
         rate: 1 / 7.2,
       },
     ]);
+    expect(db.getHistory().map((entry) => entry.binds)).toContainEqual(["fx-history-secondary:2025"]);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const cacheWrite = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache"));
     expect(JSON.parse(cacheWrite?.binds[1] as string)).toEqual({

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { formatCurrency } from "@shared/lib/format";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
@@ -260,9 +260,9 @@ describe("canonical comparable digest evidence", () => {
       };
     };
     const admitted = closedRow(now - 600, true);
-    const ctx = makeCollectorCtx(mockD1([{ match: "FROM depeg_events", rows: [
+    const ctx = makeCollectorCtx(mockD1([matchRows("FROM depeg_events", [
       closedRow(now - 300, false), admitted, closedRow(now - DAY_SECONDS + 60, true),
-    ] }]));
+    ])]));
     Object.assign(ctx, { nowSec: now, trackedStablecoinIds: new Set([id]), mcapById: new Map([[id, 1e8]]), evidence: {} });
     const result = await collectResolvedDepegs(ctx);
     expect(result.value.resolvedDepegCount).toBe(1);
@@ -286,24 +286,21 @@ describe("canonical comparable digest evidence", () => {
     const DAY_SECONDS = 86_400;
     const now = 1_795_017_600;
     const collect = async (at: number, quote: number, kind: "traded-pair" | "conversion" = "traded-pair") => {
-      const ctx = makeCollectorCtx(mockD1([{
-        match: "FROM depeg_events",
-        rows: [{
-          stablecoin_id: "eurc-circle", symbol: "EURC", peg_type: "peggedEUR", source: "live",
-          direction: "below", peak_deviation_bps: -800, started_at: now - 3 * DAY_SECONDS,
-          start_price: 0.985, peak_price: 0.92, peg_reference: 1, quote_mode: "native-peg",
-          incident_peak_json: JSON.stringify({
-            id: 1, stablecoin_id: "eurc-circle", peg_type: "peggedEUR", source: "live", quote_mode: "usd",
-            peg_reference: 1.2, peak_deviation_bps: -1000, peak_price: 1.08, peak_peg_reference: 1.2,
-            peak_quote_domain: "usd", started_at: now - 4 * DAY_SECONDS, ended_at: now - 3 * DAY_SECONDS,
-            pending_reason: null, peer_basis_json: null,
-          }),
-          current_native_quote: JSON.stringify({
-            value: quote, observedAt: at - NATIVE_QUOTE_AGE_SEC, source: "coingecko",
-            derivation: { kind, lineage: { venue: "bitstamp", pair: "EURC/EUR" } },
-          }),
-        }],
-      }]));
+      const ctx = makeCollectorCtx(mockD1([matchRows("FROM depeg_events", [{
+        stablecoin_id: "eurc-circle", symbol: "EURC", peg_type: "peggedEUR", source: "live",
+        direction: "below", peak_deviation_bps: -800, started_at: now - 3 * DAY_SECONDS,
+        start_price: 0.985, peak_price: 0.92, peg_reference: 1, quote_mode: "native-peg",
+        incident_peak_json: JSON.stringify({
+          id: 1, stablecoin_id: "eurc-circle", peg_type: "peggedEUR", source: "live", quote_mode: "usd",
+          peg_reference: 1.2, peak_deviation_bps: -1000, peak_price: 1.08, peak_peg_reference: 1.2,
+          peak_quote_domain: "usd", started_at: now - 4 * DAY_SECONDS, ended_at: now - 3 * DAY_SECONDS,
+          pending_reason: null, peer_basis_json: null,
+        }),
+        current_native_quote: JSON.stringify({
+          value: quote, observedAt: at - NATIVE_QUOTE_AGE_SEC, source: "coingecko",
+          derivation: { kind, lineage: { venue: "bitstamp", pair: "EURC/EUR" } },
+        }),
+      }])]));
       ctx.nowSec = at;
       ctx.trackedStablecoinIds = new Set([...ctx.trackedStablecoinIds, "eurc-circle"]);
       ctx.mcapById.set("eurc-circle", 250_000_000);

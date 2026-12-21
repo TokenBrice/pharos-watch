@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
 import { useMemo } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -73,14 +74,10 @@ describe("yield source-age freshness boundaries", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(ASSESSED_AT * 1000);
-    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    installNoopResizeObserver();
     HTMLElement.prototype.scrollIntoView = vi.fn();
   });
-  afterEach(() => {
-    cleanup();
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(cleanupFrontendTest);
 
   it("crosses each source's public gate on its own clock without a refetch or manual rerender", () => {
     const ranking = makeRanking();

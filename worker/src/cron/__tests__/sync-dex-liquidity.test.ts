@@ -4,7 +4,7 @@ import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/
 import type { DatabaseSync } from "node:sqlite";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 import { createLatestSchemaSqlite as mkSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchFirst, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { createKnownPoolIdentityIndex } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { indexFluidDefiLlamaAliases, indexFluidSwapStatuses, type FluidSwapStatusIndex } from "../dex-liquidity/fluid-swap-status";
@@ -125,11 +125,7 @@ function coverageCount(cnt: number) {
 }
 
 function globalLiquidity(first: { total_tvl_usd: number | null; updated_at?: number | null }) {
-  return {
-    match: "SELECT total_tvl_usd, updated_at, chain_tvl_json FROM dex_liquidity WHERE stablecoin_id = '__global__'",
-    rows: [],
-    first,
-  };
+  return matchFirst("SELECT total_tvl_usd, updated_at, chain_tvl_json FROM dex_liquidity WHERE stablecoin_id = '__global__'", first);
 }
 
 function coverageRows(rows: Array<{ stablecoin_id: string; total_tvl_usd: number }> = []) {

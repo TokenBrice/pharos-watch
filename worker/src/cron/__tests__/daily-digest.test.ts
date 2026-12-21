@@ -566,7 +566,7 @@ describe("market and risk collectors", () => {
   });
 
   it("records the cache-fallback seven-day change as unavailable, never zero", async () => {
-    vm(loadCache).mockResolvedValue({ kind: "unavailable", reason: "stablecoins-cache-missing" } as never);
+    vm(loadCache).mockResolvedValue({ kind: "error", reason: "missing-cache", updatedAt: null });
     expect((await buildIn(mkScen().db)).inputData.mcap7dDelta).toBeNull();
   });
 

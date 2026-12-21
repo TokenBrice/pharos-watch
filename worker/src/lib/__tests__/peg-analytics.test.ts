@@ -264,7 +264,7 @@ describe("derivePegAnalyticsSnapshot", () => {
     expect(lowCap?.currentDeviationBps).toBe(-1000); expect(lowCap?.depegEventCoverageLimited).toBe(true);
     expect(lowCap?.currentSupplyUnavailable).toBeUndefined(); expect(lowCap?.currentPriceUnavailable).toBeUndefined();
     const obsCap = (await snapOf([usdAsset({ price: 0.9, circulating: { peggedUSD: 8e6 } })])).pegDataById.get(U);
-    expect(obsCap?.currentSupplyUnavailable).toBeUndefined(); expect(obsCap?.currentDeviationBps).not.toBeNull();
+    expect(obsCap?.currentSupplyUnavailable).toBeUndefined(); expect(obsCap?.currentDeviationBps).toBe(-1000);
     for (const assets of [[usdAsset({ price: null, circulating: { peggedUSD: 8e6 } })], []]) {
       const missing = (await snapOf(assets)).pegDataById.get(U);
       expect(missing?.currentPriceUnavailable).toBe(true); expect(missing?.currentDeviationBps).toBeNull();

@@ -3,27 +3,18 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChartBrush, type BrushedRange } from "./sync";
-
-// jsdom lacks ResizeObserver; ChartBrush wires one up on mount.
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+import { installNoopResizeObserver } from "@/test-utils/frontend";
 
 const DAY = 86_400_000;
 // Fixed UTC domain: 2024-01-01 .. 2024-01-11 (span = 10 days).
 const DOMAIN: readonly [number, number] = [Date.UTC(2024, 0, 1), Date.UTC(2024, 0, 11)];
 const SPAN = DOMAIN[1] - DOMAIN[0];
 
-beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", ResizeObserverStub);
-});
+beforeEach(installNoopResizeObserver);
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  cleanup();
 });
 
 describe("ChartBrush keyboard + ARIA contract", () => {

@@ -371,7 +371,7 @@ describe("safety-score map — the blank-poster cascade (§11.2b rule 8 / P0-5)"
     const { cards: c, assets: a } = universe();
     const run = await runGenerator({ cards: c, assets: a.map((row) => ({ ...row, circulating: { peggedUSD: 0 } })) });
     expect(run.status).toBe(1);
-    expect(run.stderr).not.toMatch(/Supply join coverage/);
+    expect(run.stderr).toMatch(/Bubble scale is not finite.*maxMcap=0/);
     expect(existsSync(run.pngPath)).toBe(false);
   });
 

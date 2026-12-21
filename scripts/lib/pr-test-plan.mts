@@ -29,6 +29,8 @@ export type PrTestPartitionMode = "round-robin" | "duration";
 export interface PrTestTimings {
   generatedAt: string;
   files: Record<string, number>;
+  /** Summed PR-tier assertion time, available for tag-aware nightly reports. */
+  prFiles?: Record<string, number>;
   wallFiles?: Record<string, number>;
 }
 
@@ -63,6 +65,7 @@ const TimingsSchema = z.object({
   version: z.literal(1),
   generatedAt: z.string().refine((value) => Number.isFinite(Date.parse(value)), "generatedAt must be an ISO timestamp"),
   files: z.record(z.string().min(1), z.number().finite().nonnegative()),
+  prFiles: z.record(z.string().min(1), z.number().finite().nonnegative()).optional(),
   wallFiles: z.record(z.string().min(1), z.number().finite().nonnegative()).optional(),
 });
 
@@ -129,7 +132,8 @@ export function createPrTestPlan(
   const shardCount = shardCountForFileCount(ordered.length);
   // Wall-clock measurements include import and setup, so they carry no extra overhead.
   const wall = timings?.wallFiles && Object.keys(timings.wallFiles).length > 0 ? timings.wallFiles : undefined;
-  const durations = timings ? new Map(Object.entries(wall ?? timings.files)) : undefined;
+  const pr = timings?.prFiles && Object.keys(timings.prFiles).length > 0 ? timings.prFiles : undefined;
+  const durations = timings ? new Map(Object.entries(wall ?? pr ?? timings.files)) : undefined;
   return {
     version: 1,
     base,
@@ -170,8 +174,8 @@ export function readTestTimings(path: string, { now = Date.now() }: { now?: numb
   const age = now - generatedAt;
   if (age < -5 * 60_000) return { ok: false, reason: `generatedAt ${result.data.generatedAt} is in the future` };
   if (age > TEST_TIMINGS_MAX_AGE_MS) return { ok: false, reason: `generatedAt ${result.data.generatedAt} is older than 7 days` };
-  const { generatedAt: at, files, wallFiles } = result.data;
-  return { ok: true, timings: { generatedAt: at, files, ...(wallFiles ? { wallFiles } : {}) } };
+  const { generatedAt: at, files, prFiles, wallFiles } = result.data;
+  return { ok: true, timings: { generatedAt: at, files, ...(prFiles ? { prFiles } : {}), ...(wallFiles ? { wallFiles } : {}) } };
 }
 
 /** Remove Vitest's own hash partition: the explicit file list is already partitioned. */

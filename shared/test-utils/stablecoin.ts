@@ -63,6 +63,7 @@ export function makeStablecoin(overrides: Partial<StablecoinData> = {}): Stablec
     name: "USD Coin",
     symbol: "USDC",
     geckoId: null,
+    listingClass: null,
     pegType,
     pegMechanism: "fiat-backed",
     price: 1,
@@ -82,7 +83,7 @@ export function makeStablecoin(overrides: Partial<StablecoinData> = {}): Stablec
     chainCirculating: {},
     chains: [],
     ...overrides,
-  } as StablecoinData;
+  };
 }
 
 export function makeAltPegCoin(id: string, marketCap: number): StablecoinData {

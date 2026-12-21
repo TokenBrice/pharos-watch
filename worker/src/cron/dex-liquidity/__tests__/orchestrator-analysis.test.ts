@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { makeCompleteVolumeAvailability } from "../../__tests__/dex-liquidity-persistence.test-support";
-import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { analyzeDexLiquidityPostScoring } from "../orchestrator-analysis";
 import type { DexLiquidityDriftCandidate } from "../orchestrator-drift";
 import { buildDexLiquidityPublicationGenerationId } from "../persistence";
@@ -80,11 +80,7 @@ function mockStrictAnalysisDb(
 ) {
   return mockD1([
     { match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: count },
-    {
-      match: "SELECT total_tvl_usd, updated_at, chain_tvl_json FROM dex_liquidity WHERE stablecoin_id = '__global__'",
-      rows: [],
-      first: global,
-    },
+    matchFirst("SELECT total_tvl_usd, updated_at, chain_tvl_json FROM dex_liquidity WHERE stablecoin_id = '__global__'", global),
     { match: "GROUP BY coverage_class", rows: [] },
     { match: "ORDER BY total_tvl_usd DESC", rows: topTen },
     { match: "FROM cron_runs", rows: cronHistory },
@@ -161,11 +157,11 @@ function cliffAnalysisDb(previousTvl: number, candidates: DexLiquidityDriftCandi
     { match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: { cnt: 1 } },
     { match: "SELECT total_tvl_usd, updated_at", rows: [], first: { total_tvl_usd: 6_000_000_000, updated_at: 1_784_000_000 } },
     { match: "ORDER BY total_tvl_usd DESC", rows: [{ stablecoin_id: "usds-sky", total_tvl_usd: previousTvl }] },
-    { match: "FROM cron_runs", rows: [{ started_at: 1_784_000_000, status: "ok", metadata: makeCronMetadata({
+    matchRows("FROM cron_runs", [{ started_at: 1_784_000_000, status: "ok", metadata: makeCronMetadata({
       dlProtocolsAvailable: true, currentGlobalTvl: 6_000_000_000, currentCoverage: 1,
       stagedPoolsMerged: 0, stagedPoolsSkipped: 0, priceObservationCoins: 0,
       measuredBalanceCoveragePct: 0, weakCoverageCoins: 0, qualityDriftCandidates: candidates,
-    }) }] },
+    }) }]),
   ]);
 }
 
@@ -318,11 +314,11 @@ describe("analyzeDexLiquidityPostScoring", () => {
       const db = mockD1([
         { match: "ORDER BY total_tvl_usd DESC", rows: index === 0 ? [{ stablecoin_id: "usds-sky", total_tvl_usd: previousTvl }] : [] },
         { match: "FROM dex_liquidity_run_rows r", rows: [{ stablecoin_id: "usds-sky", total_tvl_usd: previousTvl, protocol_tvl_json: "{}" }] },
-        { match: "FROM cron_runs", rows: [{ started_at: 1_784_000_000 + index * 3600, status: "ok", metadata: makeCronMetadata({
+        matchRows("FROM cron_runs", [{ started_at: 1_784_000_000 + index * 3600, status: "ok", metadata: makeCronMetadata({
           dlProtocolsAvailable: true, currentGlobalTvl: 6_000_000_000, stagedPoolsMerged: 0,
           stagedPoolsSkipped: 0, priceObservationCoins: 0, measuredBalanceCoveragePct: 0, weakCoverageCoins: 0,
           qualityDriftCandidates: candidates,
-        }) }] },
+        }) }]),
       ]);
       const analysis = await analyze({ db,
         scoreResults: new Map([["usds-sky", { ...BASE_SCORE_RESULT, tvl, effectiveTvl: tvl }]]),
@@ -350,16 +346,13 @@ describe("analyzeDexLiquidityPostScoring", () => {
       { id: "tiny-step", previous: 1, current: 2 },
       { id: "zero-baseline", previous: 0, current: 10_000 },
     ];
-    const db = mockD1([{
-      match: "FROM dex_liquidity_run_rows r",
-      rows: coins.map((coin) => ({
-        stablecoin_id: coin.id,
-        total_tvl_usd: coin.previous,
-        protocol_tvl_json: coin.id === "surge"
-          ? JSON.stringify({ curve: 80, uniswap: 20 })
-          : coin.id === "crash" ? "malformed" : JSON.stringify({ curve: coin.previous }),
-      })),
-    }], { assertMatchesUsed: true });
+    const db = mockD1([matchRows("FROM dex_liquidity_run_rows r", coins.map((coin) => ({
+      stablecoin_id: coin.id,
+      total_tvl_usd: coin.previous,
+      protocol_tvl_json: coin.id === "surge"
+        ? JSON.stringify({ curve: 80, uniswap: 20 })
+        : coin.id === "crash" ? "malformed" : JSON.stringify({ curve: coin.previous }),
+    })))], { assertMatchesUsed: true });
     const analysis = await analyze({
       db,
       currentGenerationId: "current",
@@ -396,16 +389,13 @@ describe("analyzeDexLiquidityPostScoring", () => {
     ]);
   });
   it("distinguishes absent current coins and missing positive baselines from valid comparisons", async () => {
-    const db = mockD1([{
-      match: "FROM dex_liquidity_run_rows r",
-      rows: [
-        { stablecoin_id: "gone", total_tvl_usd: 100, protocol_tvl_json: null },
-        { stablecoin_id: "zero-prior", total_tvl_usd: 0, protocol_tvl_json: null },
-        { stablecoin_id: "invalid-prior", total_tvl_usd: -10, protocol_tvl_json: null },
-        { stablecoin_id: "invalid-current", total_tvl_usd: 100, protocol_tvl_json: null },
-        { stablecoin_id: "current-zero", total_tvl_usd: 100, protocol_tvl_json: null },
-      ],
-    }]);
+    const db = mockD1([matchRows("FROM dex_liquidity_run_rows r", [
+      { stablecoin_id: "gone", total_tvl_usd: 100, protocol_tvl_json: null },
+      { stablecoin_id: "zero-prior", total_tvl_usd: 0, protocol_tvl_json: null },
+      { stablecoin_id: "invalid-prior", total_tvl_usd: -10, protocol_tvl_json: null },
+      { stablecoin_id: "invalid-current", total_tvl_usd: 100, protocol_tvl_json: null },
+      { stablecoin_id: "current-zero", total_tvl_usd: 100, protocol_tvl_json: null },
+    ])]);
     const analysis = await analyze({
       db,
       scoreResults: new Map([
@@ -812,10 +802,10 @@ describe("analyzeDexLiquidityPostScoring", () => {
       const clean = mode === "scoped";
       const analysis = await analyze({ poolRejections: [rejection],
         db: mockAnalysisDb([
-          ...(clean ? [{ match: "FROM cron_runs", rows: [{ status: "ok", metadata: JSON.stringify({ rowsDropped: 67,
+          ...(clean ? [matchRows("FROM cron_runs", [{ status: "ok", metadata: JSON.stringify({ rowsDropped: 67,
             poolRejectionMateriality: { candidateRejectedPoolCount: 0 }, sourceCoverage: {
               poolRejectionCoverage: assessPoolRejectionCoverage([], null, new Map(), undefined, 1),
-            } }) }] }] : [{ match: "g.started_at AS generation_started_at", rows: mode === "expired" ? [] : rows }]),
+            } }) }])] : [{ match: "g.started_at AS generation_started_at", rows: mode === "expired" ? [] : rows }]),
           { match: "FROM dex_liquidity_run_rows r", rows: [{ stablecoin_id: "usdt-tether", total_tvl_usd: clean ? 100_000 : 90_000, coverage_class: "primary" }] },
         ]), scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: 90_000 }]]),
       });

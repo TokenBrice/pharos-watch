@@ -13,6 +13,7 @@ import {
   type FirmMarket,
 } from "../dola-inverse";
 import {
+  addressWord,
   expectAdapterWarning,
   expectedSlice,
   expectValidAdapterOutput,
@@ -59,10 +60,6 @@ const DOLA_LIVE_CONFIG = {
   inputs: { primary: { kind: "http-json", url: DOLA_ENDPOINT } },
 } as never;
 
-function word(hexBody: string): string {
-  return `0x${hexBody.replace(/^0x/, "").padStart(64, "0")}`;
-}
-
 function dolaNetwork(options: {
   vault?: string | null;
   collateral?: string | null;
@@ -77,7 +74,7 @@ function dolaNetwork(options: {
 } = {}) {
   // Destructuring defaults apply only to `undefined`, so an explicit `null` still models a failed read.
   const {
-    vault = word(SUSDS_ADDRESS), collateral = word(USDS_ADDRESS), dola = word(DOLA_ADDRESS), fed = word(FED_ADDRESS),
+    vault = addressWord(SUSDS_ADDRESS), collateral = addressWord(USDS_ADDRESS), dola = addressWord(DOLA_ADDRESS), fed = addressWord(FED_ADDRESS),
     sellFeeBps = 20n, maxWithdraw = 0n, supply = 0n,
   } = options;
   return installAdapterNetwork({
@@ -474,8 +471,8 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
   });
 
   it.each([
-    ["the PSM vault identity no longer matches sUSDS", { vault: word("0x1111111111111111111111111111111111111111") }],
-    ["fed() names a retired PSM Fed generation", { fed: word("0x400510611bcbf9171f0e548f1c3dca7159e60d28") }],
+    ["the PSM vault identity no longer matches sUSDS", { vault: addressWord("0x1111111111111111111111111111111111111111") }],
+    ["fed() names a retired PSM Fed generation", { fed: addressWord("0x400510611bcbf9171f0e548f1c3dca7159e60d28") }],
   ])("withholds the whole redemption block when %s", async (_reason, identity) => {
     const { result } = await runDola({ ...identity, supply: 5_000n * 10n ** 18n });
 
@@ -538,10 +535,10 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
       chains: { ethereum: "https://rpc.example" },
       json: { [DOLA_ENDPOINT]: { timestamp: 1_776_330_494 } },
       rpc: {
-        [`${PSM_ADDRESS}:${VAULT_SELECTOR}`]: word(SUSDS_ADDRESS),
-        [`${PSM_ADDRESS}:${COLLATERAL_SELECTOR}`]: word(USDS_ADDRESS),
-        [`${PSM_ADDRESS}:${DOLA_SELECTOR}`]: word(DOLA_ADDRESS),
-        [`${PSM_ADDRESS}:${FED_SELECTOR}`]: word(FED_ADDRESS),
+        [`${PSM_ADDRESS}:${VAULT_SELECTOR}`]: addressWord(SUSDS_ADDRESS),
+        [`${PSM_ADDRESS}:${COLLATERAL_SELECTOR}`]: addressWord(USDS_ADDRESS),
+        [`${PSM_ADDRESS}:${DOLA_SELECTOR}`]: addressWord(DOLA_ADDRESS),
+        [`${PSM_ADDRESS}:${FED_SELECTOR}`]: addressWord(FED_ADDRESS),
         [`${PSM_ADDRESS}:${SUPPLY_SELECTOR}`]: 0n,
         [`${PSM_ADDRESS}:${SELL_FEE_BPS_SELECTOR}`]: 20n,
         [`${SUSDS_ADDRESS}:${MAX_WITHDRAW_DATA}`]: 0n,

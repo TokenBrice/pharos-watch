@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UseQueryOptions } from "@tanstack/react-query";
 import { QueryClient } from "@tanstack/react-query";
@@ -26,7 +26,7 @@ function queryOptions() {
   return useQueryMock.mock.lastCall![0] as UseQueryOptions;
 }
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { vi.clearAllMocks(); });
 
 describe("useRegisteredAdminQuery", () => {
   it("retains the ops cache scope, descriptor gate, cadence and zero retry default", () => {

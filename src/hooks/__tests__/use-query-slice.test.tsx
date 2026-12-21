@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { queryWrapper } from "@/test-utils/frontend";
-import { renderHook, act, cleanup, waitFor } from "@testing-library/react";
+import { cleanupFrontendTest, queryWrapper } from "@/test-utils/frontend";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { useMemo } from "react";
 import { describe, expect, it, afterEach, vi } from "vitest";
 import { useQuerySlice, type QueryResultLike } from "@/hooks/use-query-slice";
@@ -125,7 +125,7 @@ describe("caller-local query groups", () => {
 });
 
 describe("Dependency scenarios", () => {
-  afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+  afterEach(() => { cleanupFrontendTest(); vi.restoreAllMocks(); });
 
   it("withdraws cached current numbers at the artifact budget before the next fetch", () => {
     const pollingOptions = vi.spyOn(apiQuery, "createApiPollingQueryOptions");

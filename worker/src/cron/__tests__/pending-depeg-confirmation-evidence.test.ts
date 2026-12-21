@@ -1,7 +1,7 @@
 import { DEPEG_PENDING_MIN_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { assertAllFetchRoutesUsed, mockFetch, type MockFetchSpy } from "@shared/test-utils/mock-fetch";
-import { assertAllD1MatchesUsed, mockD1Strict, type MockD1Database } from "@shared/test-utils/mock-d1";
+import { matchRows, assertAllD1MatchesUsed, mockD1Strict, type MockD1Database } from "@shared/test-utils/mock-d1";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 
@@ -187,20 +187,17 @@ describe("collectConfirmationEvidence DEX source grouping and freshness", () => 
   ])("cannot confirm or prove recovery from $label sources in a fresh aggregate", async ({ clock }) => {
     const boundary = clock === NOW_SEC - DEX_FRESHNESS_SEC;
     for (const price of [0.95, 0.997]) {
-      const db = mockD1Strict([{
-        match: "SELECT stablecoin_id, dex_price_usd, deviation_from_primary_bps, source_pool_count, source_total_tvl, updated_at, price_sources_json FROM dex_prices",
-        rows: [{
-          ...dexRows(NOW_SEC, price).get(COIN_ID)!,
-          price_sources_json: JSON.stringify(["curve", "uniswap"].map((protocol, i) => ({
-            protocol, sourceFamily: protocol, chain: "ethereum", price, tvl: 3_000_000,
-            updatedAt: NOW_SEC,
-            ...(clock === undefined ? {} : {
-              observedAt: boundary ? NOW_SEC - 30 : clock,
-              aggregateObservedAt: boundary && i ? NOW_SEC - 30 : clock,
-            }),
-          }))),
-        }],
-      }]);
+      const db = mockD1Strict([matchRows("SELECT stablecoin_id, dex_price_usd, deviation_from_primary_bps, source_pool_count, source_total_tvl, updated_at, price_sources_json FROM dex_prices", [{
+        ...dexRows(NOW_SEC, price).get(COIN_ID)!,
+        price_sources_json: JSON.stringify(["curve", "uniswap"].map((protocol, i) => ({
+          protocol, sourceFamily: protocol, chain: "ethereum", price, tvl: 3_000_000,
+          updatedAt: NOW_SEC,
+          ...(clock === undefined ? {} : {
+            observedAt: boundary ? NOW_SEC - 30 : clock,
+            aggregateObservedAt: boundary && i ? NOW_SEC - 30 : clock,
+          }),
+        }))),
+      }])]);
       const loaded = await loadDexPrices(db, NOW_SEC);
       expect(loaded.dexPriceSources.size).toBe(boundary ? 1 : 0);
       const evidence = await collect(noOffchain({ db, ...loaded }));

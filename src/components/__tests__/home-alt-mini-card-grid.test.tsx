@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { installMatchMediaMock } from "@/test-utils/frontend";
+import { installMatchMediaMock, renderWithQueryClient } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,9 +43,9 @@ const promo = {
 };
 
 function renderWithClient(ui: React.ReactElement) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  clients.push(client);
-  return { client, ...render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>) };
+  const view = renderWithQueryClient(ui);
+  clients.push(view.client);
+  return view;
 }
 
 function makeMovedCoin(id: string, symbol: string, currentSupply: number, previousWeekSupply: number) {

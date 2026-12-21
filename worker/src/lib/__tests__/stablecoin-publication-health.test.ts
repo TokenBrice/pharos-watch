@@ -19,7 +19,7 @@ import { transitionHasPublicImpact } from "@shared/lib/status-public-impact";
 import { evaluateSafetyPublicationSizeCauses } from "../status/evaluation-rules";
 import { loadSafetyPublicationSize, SAFETY_PUBLICATION_SIZE_RAW_HEADROOM_WARN_BYTES, type SafetyPublicationSizeObservation } from "../status/safety-publication-size";
 import { BLACKLIST_RECENT_WINDOW_SEC } from "@shared/lib/status-thresholds";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchFirst, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import type { BlacklistGapMetrics } from "../blacklist-gaps";
 import { makeBlacklistReconciliationStatusRow } from "../../test-helpers/__shared/fixtures";
 import { getDataQuality } from "../status/data-quality";
@@ -587,21 +587,14 @@ function stablecoinsPayload(): string {
 describe("getDataQuality repair debt", () => {
   it("derives DDR repair debt fields from canonical task rows", async () => {
     const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [
-          {
-            key: "stablecoins",
-            value: stablecoinsPayload(),
-            updated_at: NOW - 60,
-          },
-        ],
-      },
-      {
-        match: "FROM depeg_events WHERE ended_at IS NULL",
-        rows: [],
-        first: { cnt: 0 },
-      },
+      matchRows("SELECT value, updated_at FROM cache WHERE key = ?", [
+        {
+          key: "stablecoins",
+          value: stablecoinsPayload(),
+          updated_at: NOW - 60,
+        },
+      ]),
+      matchFirst("FROM depeg_events WHERE ended_at IS NULL", { cnt: 0 }),
       {
         match: "COUNT(*) OVER ()",
         rows: [
@@ -628,17 +621,14 @@ describe("getDataQuality repair debt", () => {
           },
         ],
       },
-      {
-        match: "FROM worker_repair_tasks",
-        rows: [
-          {
-            kind: "ddr-repair-required-event",
-            open_count: 3,
-            oldest_created_at: NOW - 300,
-            next_attempt_at: null,
-          },
-        ],
-      },
+      matchRows("FROM worker_repair_tasks", [
+        {
+          kind: "ddr-repair-required-event",
+          open_count: 3,
+          oldest_created_at: NOW - 300,
+          next_attempt_at: null,
+        },
+      ]),
       {
         match: "MAX(updated_at) as latest",
         rows: [],
@@ -649,16 +639,13 @@ describe("getDataQuality repair debt", () => {
         rows: [],
         first: { cnt: 0 },
       },
-      {
-        match: "SELECT stablecoin_id, SUM(supply) as total_supply",
-        rows: [
-          { stablecoin_id: "usdt-tether", total_supply: 100_000_000 },
-          { stablecoin_id: "null-bucket", total_supply: 100 },
-          { stablecoin_id: "zero-bucket", total_supply: 100 },
-          { stablecoin_id: "kau-kinesis", total_supply: 50 },
-          { stablecoin_id: "kag-kinesis", total_supply: 1_000 },
-        ],
-      },
+      matchRows("SELECT stablecoin_id, SUM(supply) as total_supply", [
+        { stablecoin_id: "usdt-tether", total_supply: 100_000_000 },
+        { stablecoin_id: "null-bucket", total_supply: 100 },
+        { stablecoin_id: "zero-bucket", total_supply: 100 },
+        { stablecoin_id: "kau-kinesis", total_supply: 50 },
+        { stablecoin_id: "kag-kinesis", total_supply: 1_000 },
+      ]),
       {
         match: "blacklist-reconciliation-status-latest",
         rows: [makeBlacklistReconciliationStatusRow()],

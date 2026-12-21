@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { makeBlacklistRow } from "../../../test-helpers/__shared/fixtures";
 import { D1_BATCH_SIZE } from "../../../lib/constants";
 import type { BlacklistRunBudget } from "../../../lib/blacklist/run-budget";
@@ -143,14 +143,8 @@ describe("processFetchedBlacklistRows", () => {
       address: "0x0000000000000000000000000000000000000123",
     });
     const db = mockD1([
-      {
-        match: "SELECT id FROM blacklist_events WHERE id IN",
-        rows: [{ id: duplicateRow.id }],
-      },
-      {
-        match: "SELECT * FROM blacklist_events",
-        rows: [duplicateRow as unknown as Record<string, unknown>],
-      },
+      matchRows("SELECT id FROM blacklist_events WHERE id IN", [{ id: duplicateRow.id }]),
+      matchRows("SELECT * FROM blacklist_events", [duplicateRow as unknown as Record<string, unknown>]),
     ]);
     vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue({
       updated: 1,
@@ -213,14 +207,8 @@ describe("processFetchedBlacklistRows", () => {
       address: `0x${(index + 1).toString(16).padStart(40, "0")}`,
     }));
     const db = mockD1([
-      {
-        match: "SELECT id FROM blacklist_events WHERE id IN",
-        rows: duplicateRows.map((row) => ({ id: row.id })),
-      },
-      {
-        match: "SELECT * FROM blacklist_events",
-        rows: [],
-      },
+      matchRows("SELECT id FROM blacklist_events WHERE id IN", duplicateRows.map((row) => ({ id: row.id }))),
+      matchRows("SELECT * FROM blacklist_events"),
     ]);
     const batchSizes: number[] = [];
     const originalBatch = db.batch.bind(db);
@@ -266,14 +254,8 @@ describe("processFetchedBlacklistRows", () => {
       timestamp: 200,
     });
     const db = mockD1([
-      {
-        match: "SELECT id FROM blacklist_events WHERE id IN",
-        rows: [{ id: blacklistRow.id }, { id: unblacklistRow.id }],
-      },
-      {
-        match: "SELECT * FROM blacklist_events",
-        rows: [unblacklistRow as unknown as Record<string, unknown>],
-      },
+      matchRows("SELECT id FROM blacklist_events WHERE id IN", [{ id: blacklistRow.id }, { id: unblacklistRow.id }]),
+      matchRows("SELECT * FROM blacklist_events", [unblacklistRow as unknown as Record<string, unknown>]),
     ]);
     vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue({
       updated: 0,
@@ -309,10 +291,7 @@ describe("processFetchedBlacklistRows", () => {
       timestamp: 21,
     });
     const db = mockD1([
-      {
-        match: "SELECT id FROM blacklist_events WHERE id IN",
-        rows: [],
-      },
+      matchRows("SELECT id FROM blacklist_events WHERE id IN"),
     ]);
     vi.mocked(enrichRowBalances).mockResolvedValue({ attempted: 0, succeeded: 0, failed: 0 });
     vi.mocked(insertBlacklistRows).mockResolvedValue(2);

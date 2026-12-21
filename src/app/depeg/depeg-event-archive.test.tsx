@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DepegEventEntry } from "@shared/types/peg";
 
@@ -102,9 +102,6 @@ describe("depeg event archive badges", () => {
 });
 
 describe("depeg event archive filters", () => {
-  afterEach(() => {
-    cleanup();
-  });
 
   it("filters archive rows by coin search, direction and severity while keeping SSR list complete", () => {
     render(<DepegEventArchive />);

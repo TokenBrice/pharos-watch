@@ -449,11 +449,13 @@ describe("Safety Score history V2", () => {
   });
 
   it("loads only the latest V2 row per coin with a deterministic history-id tiebreak", async () => {
-    const { db } = createHistoryDatabase();
+    const { db, sqlite } = createHistoryDatabase();
+    // Force ties to arrive in the opposite order unless the query names history_id.
+    sqlite.exec("DROP INDEX idx_safety_score_history_v2_coin; CREATE INDEX fixture_history_order ON safety_score_history_v2(stablecoin_id, recorded_at DESC, history_id ASC)");
     const baselines = [
       ["usdc-circle", 200, "B", 72, "safety-score-v9:200", "history:older", 200],
+      ["usdc-circle", 300, "B+", 78, "safety-score-v9:300-z", "history:300:z", 299],
       ["usdc-circle", 300, "A-", 82, "safety-score-v9:300-a", "history:300:a", 300],
-      ["usdc-circle", 300, "A", 85, "safety-score-v9:300-z", "history:300:z", 301],
       ["usdt-tether", 250, "B+", 78, "safety-score-v9:250", "history:tether", 250],
     ] as const;
     await db.batch(baselines.map(([stablecoinId, recordedAt, grade, score, publicationGenerationId, historyId, createdAt]) =>
@@ -469,7 +471,7 @@ describe("Safety Score history V2", () => {
     const rows = await fetchLatestSafetyScoreHistoryV2Rows(db);
 
     expect(rows.map((row) => [row.stablecoin_id, row.history_id, row.grade])).toEqual([
-      ["usdc-circle", "history:300:z", "A"],
+      ["usdc-circle", "history:300:z", "B+"],
       ["usdt-tether", "history:tether", "B+"],
     ]);
   });

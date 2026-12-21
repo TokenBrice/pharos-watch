@@ -1,3 +1,4 @@
+import { makeExecutionContext } from "../../test-helpers/__shared/worker-env";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -252,17 +253,17 @@ describe("api key helpers", () => {
       }),
     } as unknown as Parameters<typeof checkApiKeyRateLimit>[0];
 
-    const waitUntil = vi.fn();
-    const execCtx = { waitUntil, passThroughOnException: () => {} } as unknown as ExecutionContext;
+    const { ctx: execCtx, waits } = makeExecutionContext();
+    const { waitUntil } = execCtx;
     await checkApiKeyRateLimit(db, 7, 100, 600, execCtx);
     expect(waitUntil).toHaveBeenCalledTimes(1);
     await checkApiKeyRateLimit(db, 7, 100, 630, execCtx);
     expect(waitUntil).toHaveBeenCalledTimes(1);
     await checkApiKeyRateLimit(db, 7, 100, 660, execCtx);
     expect(waitUntil).toHaveBeenCalledTimes(2);
-    expect(waitUntil.mock.calls[1]?.[0]).not.toBe(waitUntil.mock.calls[0]?.[0]);
+    expect(waits[1]).not.toBe(waits[0]);
     pruneResolvers.forEach((r) => r());
-    await Promise.all(waitUntil.mock.calls.map((call) => call[0]));
+    await Promise.all(waits);
   });
 
   it("skips the rate-limit prune entirely when no ExecutionContext is supplied", async () => {

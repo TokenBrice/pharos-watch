@@ -1,3 +1,4 @@
+import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import {
@@ -11,7 +12,7 @@ import { fetchGoldTokens } from "../sync-stablecoins/supplemental-assets/gold";
 import { fetchSilverTokens } from "../sync-stablecoins/supplemental-assets/silver";
 import { resolveSupplementalCoinGeckoMcap, fetchSupplementalPriceData } from "../sync-stablecoins/supplemental-assets/shared";
 import { fillMissingSupplyHistory } from "../sync-stablecoins/phase-helpers";
-import { createMockD1Preset } from "@shared/test-utils/mock-d1";
+import { matchRows, createMockD1Preset } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { buildChainRpcs } from "../../lib/chain-registry";
@@ -32,21 +33,7 @@ afterEach(() => {
 });
 
 function makeMeta(contracts: StablecoinMeta["contracts"], id = "test-stablecoin"): StablecoinMeta {
-  return {
-    id,
-    name: "Test Stablecoin",
-    symbol: "TEST",
-    detailProvider: "coingecko",
-    contracts,
-    flags: {
-      pegCurrency: "USD",
-      backing: "rwa-backed",
-      governance: "centralized",
-      yieldBearing: false,
-      rwa: false,
-      navToken: false,
-    },
-  } as StablecoinMeta;
+  return makeStablecoinMeta({ id, name: "Test Stablecoin", detailProvider: "coingecko", contracts });
 }
 
 function makeCircuitRow(source: string, state: "closed" | "open" | "half-open", openedAt: number | null = null) {
@@ -309,10 +296,7 @@ describe("fetchSupplementalPriceData", () => {
   it("skips supplemental DefiLlama price fetches while the DL coins circuit is open", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [makeCircuitRow(CIRCUIT_SOURCE.DL_COINS, "open", nowSec)],
-      },
+      matchRows("SELECT value, updated_at FROM cache WHERE key = ?", [makeCircuitRow(CIRCUIT_SOURCE.DL_COINS, "open", nowSec)]),
     ]);
     const fetchMock = mockFetch([], { requireMatch: true });
     const meta = { ...makeMeta([]), geckoId: "test" } as StablecoinMeta;
@@ -324,10 +308,7 @@ describe("fetchSupplementalPriceData", () => {
   it("quarantines malformed quotes by key while recovering the half-open DL coins circuit", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [makeCircuitRow(CIRCUIT_SOURCE.DL_COINS, "open", nowSec - 31 * 60)],
-      },
+      matchRows("SELECT value, updated_at FROM cache WHERE key = ?", [makeCircuitRow(CIRCUIT_SOURCE.DL_COINS, "open", nowSec - 31 * 60)]),
     ]);
     const keyrockKey = "arc:0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123";
     const yuzuKey = "plasma:0x6695c0f8706c5ace3bdf8995073179cca47926dc";
@@ -393,10 +374,7 @@ describe("fetchSupplementalPriceData", () => {
     ["nonempty all-malformed batch", { coins: { "coingecko:test": { price: 1, timestamp: 1_800_000_000, confidence: null } } }],
   ])("records a malformed supplemental DefiLlama price %s as a DL coins failure", async (_label, body) => {
     const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-      },
+      matchRows("SELECT value, updated_at FROM cache WHERE key = ?"),
     ]);
     mockFetch([{ match: () => true, body }]);
     const meta = { ...makeMeta([]), geckoId: "test" } as StablecoinMeta;
@@ -552,10 +530,7 @@ describe("fetchGoldTokens", () => {
     });
 
     const db = mockD1([
-      {
-        match: "FROM supply_history",
-        rows: [{ stablecoin_id: "xaut-tether", snapshot_date: utcMidnight(7), circulating_usd: 2_496_955_497 }],
-      },
+      matchRows("FROM supply_history", [{ stablecoin_id: "xaut-tether", snapshot_date: utcMidnight(7), circulating_usd: 2_496_955_497 }]),
     ]);
 
     await expect(fillMissingSupplyHistory(db, assets)).resolves.toBe(0);
@@ -571,13 +546,10 @@ describe("fetchGoldTokens", () => {
   it("skips DefiLlama protocol fanout while the DL protocols circuit is open", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [
-          makeCircuitRow(CIRCUIT_SOURCE.DL_COINS, "closed"),
-          makeCircuitRow(CIRCUIT_SOURCE.DL_PROTOCOLS, "open", nowSec),
-        ],
-      },
+      matchRows("SELECT value, updated_at FROM cache WHERE key = ?", [
+        makeCircuitRow(CIRCUIT_SOURCE.DL_COINS, "closed"),
+        makeCircuitRow(CIRCUIT_SOURCE.DL_PROTOCOLS, "open", nowSec),
+      ]),
     ]);
     const fetchMock = mockFetch([{ match: "/prices/current/", body: { coins: {} } }], { requireMatch: true });
 
@@ -608,15 +580,12 @@ describe("fetchGoldTokens", () => {
   it("fills empty historical buckets from exact daily observations without replacing observed zero", async () => {
     vi.useFakeTimers({ now: Date.UTC(2026, 10, 13, 12), toFake: ["Date"] });
     const snapshotDate = (daysAgo: number) => Date.UTC(2026, 10, 13 - daysAgo) / 1000;
-    const db = mockD1([{
-      match: "FROM supply_history",
-      rows: ["empty", "observed-zero", "gho-aave", "out-of-bound"].flatMap((stablecoin_id) =>
-        [1, 7, 30].map((days, i) => ({
-          stablecoin_id, snapshot_date: snapshotDate(days), circulating_usd: 1.1 * (99 - i),
-          circulating_native: stablecoin_id === "out-of-bound" ? 50 : 99 - i,
-          supply_provenance: JSON.stringify({ supplySource: "defillama", supplyObservedAt: snapshotDate(days) + 12 * 3600, supplyChainGuard: null }),
-        }))),
-    }]);
+    const db = mockD1([matchRows("FROM supply_history", ["empty", "observed-zero", "gho-aave", "out-of-bound"].flatMap((stablecoin_id) =>
+      [1, 7, 30].map((days, i) => ({
+        stablecoin_id, snapshot_date: snapshotDate(days), circulating_usd: 1.1 * (99 - i),
+        circulating_native: stablecoin_id === "out-of-bound" ? 50 : 99 - i,
+        supply_provenance: JSON.stringify({ supplySource: "defillama", supplyObservedAt: snapshotDate(days) + 12 * 3600, supplyChainGuard: null }),
+      }))))]);
     const assets = ["empty", "observed-zero", "out-of-bound", "no-history", "gho-aave"].map((id) => ({
       id,
       name: id,
@@ -654,11 +623,8 @@ describe("fetchGoldTokens", () => {
       date.setUTCHours(0, 0, 0, 0);
       return Math.floor(date.getTime() / 1000);
     };
-    const db = mockD1([{
-      match: "FROM supply_history",
-      rows: [{ stablecoin_id: "multi", snapshot_date: snapshotDate(1), circulating_usd: 100, circulating_native: 100,
-        supply_provenance: JSON.stringify({ supplySource: "defillama", supplyObservedAt: Math.floor(now.getTime() / 1000) - 86_400, supplyChainGuard: null }) }],
-    }]);
+    const db = mockD1([matchRows("FROM supply_history", [{ stablecoin_id: "multi", snapshot_date: snapshotDate(1), circulating_usd: 100, circulating_native: 100,
+      supply_provenance: JSON.stringify({ supplySource: "defillama", supplyObservedAt: Math.floor(now.getTime() / 1000) - 86_400, supplyChainGuard: null }) }])]);
     const asset = {
       id: "multi",
       name: "Multi-bucket fixture",

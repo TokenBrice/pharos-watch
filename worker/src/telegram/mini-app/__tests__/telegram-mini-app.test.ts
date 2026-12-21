@@ -1,3 +1,4 @@
+import { makeExecutionContext } from "../../../test-helpers/__shared/worker-env";
 import { readJsonResponse } from "../../../test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -367,11 +368,7 @@ describe("handleTelegramMiniAppSession", () => {
 
   it("offloads post-auth session telemetry to execCtx.waitUntil without invoking it pre-auth", async () => {
     const initData = await privateInitData();
-    const waitUntilPromises: Promise<unknown>[] = [];
-    const execCtx = {
-      waitUntil: vi.fn((promise: Promise<unknown>) => { waitUntilPromises.push(promise); }),
-      passThroughOnException: vi.fn(),
-    } as unknown as ExecutionContext;
+    const { ctx: execCtx, waits: waitUntilPromises } = makeExecutionContext();
 
     expect((await postSession(makeMiniAppDb(), { initData: "auth_date=1&hash=" + "0".repeat(64) }, undefined, execCtx)).status).toBe(401);
     expect(execCtx.waitUntil).not.toHaveBeenCalled();
@@ -1194,11 +1191,7 @@ describe("handleTelegramMiniAppMutation", () => {
   it("reuses the strict stablecoins publication across follow-preset and post-mutation state, and offloads telemetry to waitUntil", async () => {
     const { db, sqlite } = persistedDb();
     const prepareSpy = vi.spyOn(db, "prepare");
-    const waitUntilPromises: Promise<unknown>[] = [];
-    const execCtx = {
-      waitUntil: vi.fn((p: Promise<unknown>) => { waitUntilPromises.push(p); }),
-      passThroughOnException: vi.fn(),
-    } as unknown as ExecutionContext;
+    const { ctx: execCtx, waits: waitUntilPromises } = makeExecutionContext();
     const res = await postMutate(db, { kind: "follow-preset", presetId: "usd-top10", alertTypes: { dews: true } }, { versioned: true, execCtx });
     const snapshot = TelegramMiniAppSnapshotSchema.parse(await readJsonResponse(res, 200));
     const stablecoinsReads = prepareSpy.mock.calls.filter(

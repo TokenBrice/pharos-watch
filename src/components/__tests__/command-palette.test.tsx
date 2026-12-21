@@ -40,10 +40,7 @@ const {
   watchlistIdsMock: { current: [] as string[] },
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
-  usePathname: () => pathnameMock.current,
-}));
+vi.mock("next/navigation", async () => (await import("@/test-utils/frontend")).createNextNavigationMock({ push: pushMock, pathname: () => pathnameMock.current }));
 
 vi.mock("next/image", () => ({
   default: (props: ImgHTMLAttributes<HTMLImageElement>) => <img {...props} alt={props.alt ?? ""} />,

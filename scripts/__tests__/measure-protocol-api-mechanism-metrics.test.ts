@@ -1,26 +1,18 @@
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { readGzipBufferFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { fetchProtocolApiObservation as fetchObs, readProtocolApiArtifact as readArt, runProtocolApiMeasurementCli as runCliFn } from "../maintenance/measure-protocol-api-mechanism-metrics";
 import { buildProtocolApiMeasurement as build, ETHENA_PROTOCOL_API_URLS as ETHENA_URLS, FALCON_TRANSPARENCY_URL as FALCON_URL, isSameProtocolApiSourceSnapshot as sameSnap, protocolApiEvidenceFilename as artFile, ProtocolApiMechanismMeasurementSchema as ArtSchema, replayProtocolApiMeasurement as replay, serializeProtocolApiMeasurement as ser, validateProtocolApiArtifactSet as valSet, type ProtocolApiMechanismMeasurement, type RawProtocolApiObservationInput } from "../lib/mechanism-measurement/protocol-api";
 import { buildMechanismCaptureSummary as buildSum, summaryPathForCapture as sumPath } from "../lib/mechanism-measurement/capture-summary";
 
-const CLI_SCRIPT = resolve("scripts/maintenance/measure-protocol-api-mechanism-metrics.ts");
-const TSX_LOADER = import.meta.resolve("tsx");
 const CAP_AT = new Date("2026-07-22T20:05:00.000Z");
 const LEGACY = "shared/data/safety-score-v9/mechanism-measurements/usde-ethena/2026-07-22T20-00-16.250Z-protocol-api.json";
 const FROZEN_LEGACY = new URL("./fixtures/usde-ethena-frozen-legacy-protocol-api-v1.json.gz", import.meta.url);
 const js = JSON.stringify;
 
-const runProtocolCli = (args: readonly string[], cwd: string) => {
-  const env: NodeJS.ProcessEnv = { ...process.env, TSX_TSCONFIG_PATH: resolve("tsconfig.json") };
-  delete env.CLOUDFLARE_ACCOUNT_ID; delete env.R2_MEASUREMENTS_ACCESS_KEY_ID; delete env.R2_MEASUREMENTS_SECRET_ACCESS_KEY;
-  return spawnSync(process.execPath, ["--import", TSX_LOADER, CLI_SCRIPT, ...args], { cwd, env, encoding: "utf8", timeout: 15_000 });
-};
 const withTmp = async <T>(pfx: string, fn: (dir: string) => Promise<T> | T) => {
   const dir = mkdtempSync(join(tmpdir(), pfx));
   try { return await fn(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -257,7 +249,7 @@ describe("protocol API CLI policy", () => {
     expect(valSet([older, newer]).map((a) => a.snapshotId)).toEqual([newer.snapshotId, older.snapshotId]);
     const olderP = join(dir, "older.json"), newerP = join(dir, "newer.json"), nonP = join(dir, "noncanonical.json");
     writeFileSync(olderP, ser(older)); writeFileSync(newerP, ser(newer));
-    const rep = runProtocolCli(["--replay", olderP, "--replay", newerP], dir);
+    const rep = await runCli(["--replay", olderP, "--replay", newerP], dir);
     expect(rep.status, rep.stderr).toBe(0); expect(rep.stdout).toContain(olderP); expect(rep.stdout).toContain(newerP);
     writeFileSync(nonP, js(older, null, 2));
     const nc = await runCli(["--replay", nonP], dir);

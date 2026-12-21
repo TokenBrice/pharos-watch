@@ -10,10 +10,7 @@ const { usePathnameMock, replaceMock, useOpsUiHostMock, useThemeToggleMock } = v
   useThemeToggleMock: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
-  usePathname: usePathnameMock,
-  useRouter: () => ({ replace: replaceMock }),
-}));
+vi.mock("next/navigation", async () => (await import("@/test-utils/frontend")).createNextNavigationMock({ replace: replaceMock, pathname: usePathnameMock }));
 
 vi.mock("@/hooks/use-ops-ui-host", () => ({
   useOpsUiHost: useOpsUiHostMock,

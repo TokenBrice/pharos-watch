@@ -59,6 +59,38 @@ export function encodeLatestRoundData({
   ]);
 }
 
+const MIN_INT256 = -(1n << 255n);
+const MAX_UINT256 = (1n << 256n) - 1n;
+const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+
+/**
+ * ABI-encode one 32-byte word: a 256-bit quantity (negatives use two's complement), a
+ * boolean flag, or a `0x`-prefixed hex body (up to 32 bytes) right-aligned.
+ */
+export function abiWord(value: bigint | number | boolean | string): `0x${string}` {
+  if (typeof value === "string") {
+    const hex = value.replace(/^0x/, "");
+    if (!/^[0-9a-fA-F]{1,64}$/.test(hex)) {
+      throw new RangeError(`abiWord: expected 1..64 hex digits, got "${value}"`);
+    }
+    return `0x${hex.toLowerCase().padStart(64, "0")}` as `0x${string}`;
+  }
+  return uint256Word(typeof value === "boolean" ? (value ? 1n : 0n) : BigInt(value)) as `0x${string}`;
+}
+
+/** A 20-byte EVM address as one ABI word. */
+export function addressWord(address: string): `0x${string}` {
+  if (!EVM_ADDRESS_RE.test(address)) {
+    throw new RangeError(`addressWord: expected 20-byte 0x-prefixed address, got "${address}"`);
+  }
+  return abiWord(address);
+}
+
+/** Concatenate words into one multi-word ABI return payload. */
+export function abiWords(...values: readonly (bigint | number | boolean | string)[]): `0x${string}` {
+  return `0x${values.map((value) => abiWord(value).slice(2)).join("")}` as `0x${string}`;
+}
+
 export function expectedSlice(
   sourceKey: string, name: string, pct: unknown, risk: string,
   ...dependency: [] | [coinId: string, depType: string]
@@ -124,6 +156,11 @@ export interface AdapterHttpResponse {
 
 type Responder<T> = T | ((request: Request) => T | Promise<T>);
 
+export type AdapterRpcBlockSelector =
+  | string
+  | { readonly blockHash: string; readonly requireCanonical?: boolean }
+  | { readonly blockNumber: string };
+
 export interface AdapterRpcCall {
   /** Chain id when the RPC URL belongs to the chain registry. */
   chain?: string;
@@ -136,7 +173,7 @@ export interface AdapterRpcCall {
   selector: string;
   /** Full calldata for eth_call, or storage slot for eth_getStorageAt. */
   data: string;
-  block: string;
+  block: AdapterRpcBlockSelector;
   viaMulticall: boolean;
 }
 
@@ -236,6 +273,9 @@ function normalizeUrl(url: string): string {
 }
 
 function uint256Word(value: bigint): string {
+  if (value < MIN_INT256 || value > MAX_UINT256) {
+    throw new RangeError(`uint256Word: value ${value} out of 256-bit word range`);
+  }
   const unsigned = value < 0n ? (1n << 256n) + value : value;
   return `0x${unsigned.toString(16).padStart(64, "0")}`;
 }
@@ -453,6 +493,29 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
     return answer;
   }
 
+  function parseBlockSelector(param: unknown): AdapterRpcBlockSelector {
+    if (typeof param === "string") return param;
+    if (param === undefined) return "latest";
+    if (typeof param === "object" && param !== null && !Array.isArray(param)) {
+      const candidate = param as Record<string, unknown>;
+      const keys = Object.keys(candidate);
+      if (
+        typeof candidate.blockHash === "string"
+        && keys.every((key) => key === "blockHash" || key === "requireCanonical")
+        && (!("requireCanonical" in candidate) || typeof candidate.requireCanonical === "boolean")
+      ) {
+        return {
+          blockHash: candidate.blockHash,
+          ...("requireCanonical" in candidate ? { requireCanonical: candidate.requireCanonical as boolean } : {}),
+        };
+      }
+      if (typeof candidate.blockNumber === "string" && keys.length === 1) {
+        return { blockNumber: candidate.blockNumber };
+      }
+    }
+    return JSON.stringify(param) ?? String(param);
+  }
+
   async function handleAddressRead(
     method: "eth_getStorageAt" | "eth_getBalance",
     url: string,
@@ -462,8 +525,7 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
     const contract = String(params[0] ?? "").toLowerCase();
     const isStorage = method === "eth_getStorageAt";
     const data = isStorage ? String(params[1] ?? "").toLowerCase() : "";
-    const blockParam = isStorage ? params[2] : params[1];
-    const block = typeof blockParam === "string" ? blockParam : "latest";
+    const block = parseBlockSelector(isStorage ? params[2] : params[1]);
     return resolveCall({
       chain,
       url,
@@ -478,7 +540,7 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
 
   async function handleEthCall(url: string, chain: string | undefined, params: unknown[]): Promise<RoutedAnswer> {
     const target = params[0] as { to?: string; data?: string } | undefined;
-    const block = typeof params[1] === "string" ? params[1] : "latest";
+    const block = parseBlockSelector(params[1]);
     const contract = (target?.to ?? "").toLowerCase();
     const data = (target?.data ?? "").toLowerCase();
     if (multicallEnabled && contract === MULTICALL3_ADDRESS.toLowerCase() && data.startsWith(AGGREGATE3_SELECTOR)) {

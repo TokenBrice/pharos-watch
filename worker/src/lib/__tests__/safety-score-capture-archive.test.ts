@@ -1,3 +1,4 @@
+import { makeExecutionContext } from "../../test-helpers/__shared/worker-env";
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -57,22 +58,18 @@ function deferredUpload() {
   return { put, pending, resolve, reject, uploadStarted, bucket: { put } as unknown as R2Bucket };
 }
 
-function backgroundContext() {
-  const waits: Promise<unknown>[] = [];
-  const ctx = { waitUntil: (promise: Promise<unknown>) => { waits.push(promise); } } as unknown as ExecutionContext;
-  return { ctx, waits };
-}
 
 const archiveRowCount = (sqlite: { prepare(sql: string): { get(): { n?: unknown } | undefined } }) => sqlite.prepare("SELECT count(*) AS n FROM safety_score_capture_archive").get()?.n;
 
 describe("accepted Safety capture archive", () => {
   /** A background-continuation archive whose R2 PUT never settles on its own. */
-  function pendingArchive(deadlineMs?: number) {
+  function pendingArchive(deadlineOffsetMs?: number) {
     vi.useFakeTimers();
     const { sqlite, db } = fixtures.open();
     const upload = deferredUpload();
-    const { ctx, waits } = backgroundContext();
+    const { ctx, waits } = makeExecutionContext();
     const logger = vi.spyOn(structuredLog, "logWorkerEvent");
+    const deadlineMs = deadlineOffsetMs === undefined ? undefined : Date.now() + deadlineOffsetMs;
     const result = archiveSafetyScoreCapture({ db, bucket: upload.bucket, ctx, ...(deadlineMs === undefined ? {} : { deadlineMs }),
       publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() });
     return { sqlite, upload, waits, logger, result };
@@ -204,7 +201,7 @@ describe("accepted Safety capture archive", () => {
   it("settles abort during PUT promptly and owns late success with waitUntil", async () => {
     const { sqlite, db } = fixtures.open();
     const upload = deferredUpload();
-    const { ctx, waits } = backgroundContext();
+    const { ctx, waits } = makeExecutionContext();
     const caller = new AbortController();
     const result = archiveSafetyScoreCapture({ db, bucket: upload.bucket, ctx, signal: caller.signal,
       publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() });
@@ -220,7 +217,7 @@ describe("accepted Safety capture archive", () => {
   });
 
   it("times out within the remaining publication budget and indexes a late upload independently", async () => {
-    const { sqlite, upload, waits, logger, result } = pendingArchive(Date.now() + 3_000);
+    const { sqlite, upload, waits, logger, result } = pendingArchive(3_000);
     await upload.uploadStarted;
     await vi.advanceTimersByTimeAsync(999);
     expect(waits).toHaveLength(0);

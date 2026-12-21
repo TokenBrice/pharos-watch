@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
+import { describe, expect, it, vi } from "vitest";
+import type { ZodType } from "zod";
+import { mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 
 export interface StablecoinParameterContractDescriptor {
   name: string;
@@ -79,5 +80,68 @@ export function registerUnauthorizedEndpointContract(
         expect(await response.json()).toEqual(descriptor.body);
       }
     });
+  });
+}
+
+export interface CachedEndpointRefusal {
+  /** Exact JSON body; omit when the suite does not pin the refusal copy. */
+  body?: unknown;
+  /** Full D1 fixture; defaults to one cache-key read returning no row (or throwing). */
+  tables?: readonly MockTableConfig[];
+  /** HTTP status of the refusal; defaults to 503. */
+  status?: number;
+  /** Expected Cache-Control. Defaults to "no-store"; `null` leaves it unasserted. */
+  cacheControl?: string | null;
+}
+
+export interface CachedEndpointContractDescriptor {
+  name: string;
+  invoke: (db: D1Database) => Promise<Response>;
+  /** Cache miss: the cache read returns no row. Defaults to an unpinned 503; `false` skips. */
+  miss?: CachedEndpointRefusal | false;
+  /** Failed read: the cache read throws. Defaults to an unpinned 503; `false` skips. */
+  failedRead?: CachedEndpointRefusal | false;
+  /** Served hit: exact response headers plus an optional Zod body check. */
+  served?: {
+    db: () => D1Database;
+    headers?: Record<string, string | null>;
+    schema?: ZodType<unknown>;
+  };
+}
+
+const cacheKeyRead = (throwError?: Error): MockTableConfig => ({
+  match: "FROM cache WHERE key", rows: [], first: null, ...(throwError ? { throwError } : {}),
+});
+
+export function registerCachedEndpointContract(descriptor: CachedEndpointContractDescriptor): void {
+  describe(`${descriptor.name} cached endpoint contract`, () => {
+    for (const failedRead of [false, true]) {
+      const refusal = (failedRead ? descriptor.failedRead : descriptor.miss) ?? {};
+      if (refusal === false) continue;
+      const status = refusal.status ?? 503;
+      it(`returns ${status} when the cache ${failedRead ? "read throws" : "is missing"}`, async () => {
+        const db = mockD1([...(refusal.tables ?? [cacheKeyRead(failedRead ? new Error("D1 read failed") : undefined)])]);
+        const quiet = failedRead ? vi.spyOn(console, "error").mockImplementation(() => undefined) : null;
+        try {
+          const response = await descriptor.invoke(db);
+          expect(response.status).toBe(status);
+          if (refusal.cacheControl !== null) expect(response.headers.get("Cache-Control")).toBe(refusal.cacheControl ?? "no-store");
+          if (refusal.body !== undefined) expect(await response.json()).toEqual(refusal.body);
+        } finally {
+          quiet?.mockRestore();
+        }
+      });
+    }
+    const { served } = descriptor;
+    if (served) {
+      it("serves a cached hit with the pinned freshness headers", async () => {
+        const response = await descriptor.invoke(served.db());
+        expect(response.status).toBe(200);
+        for (const [name, value] of Object.entries(served.headers ?? {})) {
+          expect(response.headers.get(name), name).toBe(value);
+        }
+        if (served.schema) expect(served.schema.safeParse(await response.json()).success).toBe(true);
+      });
+    }
   });
 }

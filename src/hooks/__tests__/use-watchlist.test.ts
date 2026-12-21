@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act, renderHook, waitFor, cleanup } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { createElement } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -206,7 +207,7 @@ describe("usePortfolio", () => {
   const mount = (param?: string) => renderHook(() => usePortfolio(param)).result;
   const replay = (key: string | null = KEY) => act(() => { window.dispatchEvent(new StorageEvent("storage", { key })); });
   beforeEach(() => { window.localStorage.clear(); setUrl("/portfolio/"); });
-  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  afterEach(() => { cleanupFrontendTest(); vi.restoreAllMocks(); });
 
   it("normalizes only for display on load and merges duplicate amounts", () => {
     const rows = [usdc, usdc, { ...usdt, amount: 0 }, { ...usdt, amount: -1 }, { coinId: "1", amount: 2 }, { coinId: "not-a-coin", amount: 5 }];
@@ -382,7 +383,7 @@ describe("useShowWorkMode", () => {
   const KEY = "pharos.show-work";
   let originalUrl: string, originalState: unknown;
   beforeEach(() => { originalUrl = window.location.href; originalState = window.history.state; window.localStorage.clear(); setUrl("/methodology/"); });
-  afterEach(() => { cleanup(); window.localStorage.clear(); window.history.replaceState(originalState, "", originalUrl); });
+  afterEach(() => { window.localStorage.clear(); window.history.replaceState(originalState, "", originalUrl); });
 
   it("lets localStorage override a URL initializer", () => {
     window.localStorage.setItem(KEY, "false");
