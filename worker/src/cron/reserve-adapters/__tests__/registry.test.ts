@@ -688,6 +688,29 @@ describe("installAdapterNetwork block-method routing", () => {
     expect(latest.result).toBeUndefined();
     expect(latest.error).toBeDefined();
   });
+
+  it("preserves EIP-1898 object block selectors on eth_call, eth_getBalance, and eth_getStorageAt", async () => {
+    const hash = `0x${"b".repeat(64)}`;
+    const contract = `0x${"1".repeat(40)}`;
+    const slot = `0x${"0".repeat(63)}2`;
+    const network = installAdapterNetwork({
+      rpc: {
+        [`${contract}:totalSupply()`]: 100n,
+        [`eth_getBalance:${contract}`]: 200n,
+        [`eth_getStorageAt:${contract}:${slot}`]: 300n,
+      },
+    });
+    const hashPin = { blockHash: hash, requireCanonical: true };
+    const numberPin = { blockNumber: "0x3039" };
+
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, hashPin])).result).toBeDefined();
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_getBalance", [contract, hashPin])).result).toBeDefined();
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_getStorageAt", [contract, slot, numberPin])).result).toBeDefined();
+    expect((await rpc(ETHEREUM_RPC_URL, "eth_call", [{ to: contract, data: "0x18160ddd" }, "0x3039"])).result).toBeDefined();
+
+    expect(network.rpcCalls.map((call) => call.block)).toEqual([hashPin, hashPin, numberPin, "0x3039"]);
+    expect(network.unmatched).toEqual([]);
+  });
 });
 
 describe("parsePositiveNumericLike", () => {

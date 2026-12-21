@@ -846,7 +846,8 @@ describe("usdai-hub adapter", () => {
     spec.block = { number: 100, timestamp: 1_757_000_000 };
     spec.rpc!["eth_getBlockByNumber:latest"] = () => ({ number: head++, timestamp: 1_757_000_000 });
     spec.rpc![`${USDAI_ADDRESSES.hub}:0x18160ddd`] = ({ block }) => {
-      const number = block === "latest" ? head : Number.parseInt(block.slice(2), 16);
+      const tag = typeof block === "string" ? block : "blockNumber" in block ? block.blockNumber : null;
+      const number = tag === "latest" ? head : tag ? Number.parseInt(tag.slice(2), 16) : Number.NaN;
       head += 1;
       return (number === 100 ? 100n : 80n) * 10n ** 18n;
     };

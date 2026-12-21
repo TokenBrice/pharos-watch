@@ -143,6 +143,11 @@ export interface AdapterHttpResponse {
 
 type Responder<T> = T | ((request: Request) => T | Promise<T>);
 
+export type AdapterRpcBlockSelector =
+  | string
+  | { readonly blockHash: string; readonly requireCanonical?: boolean }
+  | { readonly blockNumber: string };
+
 export interface AdapterRpcCall {
   /** Chain id when the RPC URL belongs to the chain registry. */
   chain?: string;
@@ -155,7 +160,7 @@ export interface AdapterRpcCall {
   selector: string;
   /** Full calldata for eth_call, or storage slot for eth_getStorageAt. */
   data: string;
-  block: string;
+  block: AdapterRpcBlockSelector;
   viaMulticall: boolean;
 }
 
@@ -472,6 +477,24 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
     return answer;
   }
 
+  function parseBlockSelector(param: unknown): AdapterRpcBlockSelector {
+    if (typeof param === "string") return param;
+    if (param === undefined) return "latest";
+    if (typeof param === "object" && param !== null) {
+      const candidate = param as { blockHash?: unknown; requireCanonical?: unknown; blockNumber?: unknown };
+      if (typeof candidate.blockHash === "string") {
+        return {
+          blockHash: candidate.blockHash,
+          ...(typeof candidate.requireCanonical === "boolean" ? { requireCanonical: candidate.requireCanonical } : {}),
+        };
+      }
+      if (typeof candidate.blockNumber === "string") {
+        return { blockNumber: candidate.blockNumber };
+      }
+    }
+    return JSON.stringify(param) ?? String(param);
+  }
+
   async function handleAddressRead(
     method: "eth_getStorageAt" | "eth_getBalance",
     url: string,
@@ -481,8 +504,7 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
     const contract = String(params[0] ?? "").toLowerCase();
     const isStorage = method === "eth_getStorageAt";
     const data = isStorage ? String(params[1] ?? "").toLowerCase() : "";
-    const blockParam = isStorage ? params[2] : params[1];
-    const block = typeof blockParam === "string" ? blockParam : "latest";
+    const block = parseBlockSelector(isStorage ? params[2] : params[1]);
     return resolveCall({
       chain,
       url,
@@ -497,7 +519,7 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
 
   async function handleEthCall(url: string, chain: string | undefined, params: unknown[]): Promise<RoutedAnswer> {
     const target = params[0] as { to?: string; data?: string } | undefined;
-    const block = typeof params[1] === "string" ? params[1] : "latest";
+    const block = parseBlockSelector(params[1]);
     const contract = (target?.to ?? "").toLowerCase();
     const data = (target?.data ?? "").toLowerCase();
     if (multicallEnabled && contract === MULTICALL3_ADDRESS.toLowerCase() && data.startsWith(AGGREGATE3_SELECTOR)) {
