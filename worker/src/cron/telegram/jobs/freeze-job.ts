@@ -149,7 +149,7 @@ export async function cancelRetractedFreezeDeliveries(db: D1Database, nowSec: nu
     db.prepare(
       `UPDATE telegram_jobs
           SET state = 'cancelled', completed_at = ?, error = 'freeze-claim-retracted'
-        WHERE kind = 'freeze' AND state = 'planning'
+        WHERE state IN ('planning', 'ready') AND state = 'planning' AND kind = 'freeze'
           AND ${retractedJobPredicate.replaceAll("%JOB%", "telegram_jobs.job_id")}`,
     ).bind(nowSec),
   ], { ...options, returnResults: true });

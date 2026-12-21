@@ -95,7 +95,7 @@ export async function fanOutPlanningTelegramJobs(
       // SAFETY: table is a static planning table name.
       `UPDATE ${table} SET state = 'cancelled', completed_at = ?, error = COALESCE(error, 'expired_while_planning'),
           payload_json = ${CLEAR_JOB_MESSAGE_TEXT_SQL}
-        WHERE state = 'planning' AND expires_at <= ?`,
+        WHERE state IN ('planning', 'ready') AND state = 'planning' AND expires_at <= ?`,
     ).bind(nowSec, nowSec)), { signal: options.signal });
 
   const maxPages = options.maxPages ?? TELEGRAM_FANOUT_MAX_PAGES_PER_RUN;

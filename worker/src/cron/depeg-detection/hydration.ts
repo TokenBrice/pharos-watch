@@ -30,6 +30,7 @@ import {
 import { deriveDetectionPegRates } from "./reference-policy";
 import { persistActiveNativeEventQuotes } from "../../lib/native-peg-quote-cache";
 
+// The pagers use unary +id to favor the open-event partial index over a historical rowid walk.
 // Page past the admission ceiling so older excess rows can recover too.
 export async function loadOpenEventPages<Row extends { id: number }>(
   statement: D1PreparedStatement, signal?: AbortSignal, ...prefix: number[]

@@ -229,7 +229,9 @@ export async function runFreezeBatch(db: D1Database, nowSec: number): Promise<Te
   // The latest durable job's range is the floor: a lost or stale cache
   // cursor must never re-batch freezes a job already covered.
   const latestJob = await db.prepare(
-    "SELECT MAX(CAST(json_extract(payload_json, '$.toChangeId') AS INTEGER)) AS to_change_id FROM telegram_jobs WHERE kind = 'freeze_batch'",
+    `SELECT MAX(CAST(json_extract(payload_json, '$.toChangeId') AS INTEGER)) AS to_change_id
+       FROM telegram_jobs
+      WHERE kind = 'freeze_batch' AND job_id >= 'freeze_batch:' AND job_id < 'freeze_batch;'`,
   ).first<{ to_change_id: number | null }>();
   const jobFloor = latestJob?.to_change_id == null ? null : Number(latestJob.to_change_id);
   if (jobFloor != null) cursor = Math.max(cursor ?? 0, jobFloor);
