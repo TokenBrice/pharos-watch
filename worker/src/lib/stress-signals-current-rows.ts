@@ -317,20 +317,22 @@ async function loadCurrentRows<Row extends { stablecoin_id: string; computed_at:
   }
 
   if (completedAt != null && expectedRowCount != null && stablecoinIdsDigest != null) {
+    let exactResults: Row[] = [];
     try {
       const exactStmt = db.prepare(queries.exact).bind(completedAt);
       const exactRows = await runWithOverloadRetry(() => exactStmt.all<Row>());
-      const exactResults = exactRows.results ?? [];
-      return isCompleteLatestGeneration(
-        exactResults,
-        completedAt,
-        expectedRowCount,
-        stablecoinIdsDigest,
-      ) ? exactResults : [];
+      exactResults = exactRows.results ?? [];
     } catch (error) {
       options.onReadError?.(error);
-      return latestRows;
     }
+    // The bounded latest rows already failed the completeness check above, so a
+    // failed exact read is unavailable, never an incomplete generation (V04-B06).
+    return isCompleteLatestGeneration(
+      exactResults,
+      completedAt,
+      expectedRowCount,
+      stablecoinIdsDigest,
+    ) ? exactResults : [];
   }
 
   let legacyResults: Row[];
@@ -384,7 +386,8 @@ async function loadCurrentRowForCoin<Row extends { computed_at: number }>(
       return await runWithOverloadRetry(() => exactStmt.first<Row>());
     } catch (error) {
       options.onReadError?.(error);
-      return latest;
+      // `latest` was already judged not to be the published generation row.
+      return null;
     }
   }
 

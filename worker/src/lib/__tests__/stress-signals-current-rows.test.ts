@@ -70,10 +70,10 @@ describe("stress-signal current-row helpers", () => {
     expect((await loadAll(db, nowSec, { ...STALE, onReadError })).results).toEqual([stale]); expect(onReadError).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the single-coin latest row when the exact published read rejects", async () => {
+  it("withholds the single-coin row when the exact published read rejects", async () => {
     const older = one(at - 60), onReadError = vi.fn();
     const db = mockD1([ptrTbl(ptr(at, ["usdt-tether", "usdc-circle"])), qTbl("stress-signals:latest-one", [older], { matchBinds: ["usdt-tether", at], first: older }), qTbl("stress-signals:published-exact-one", [], { matchBinds: ["usdt-tether", at], throwError: new Error("D1 exhausted") })]);
-    expect(await loadCoin(db, "usdt-tether", nowSec, { ...STALE, onReadError })).toEqual(older); expect(onReadError).toHaveBeenCalledTimes(1);
+    expect(await loadCoin(db, "usdt-tether", nowSec, { ...STALE, onReadError })).toBeNull(); expect(onReadError).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a stale single-coin latest row when the legacy history read rejects", async () => {
@@ -99,10 +99,10 @@ describe("stress-signal current-row helpers", () => {
     expect((await loadAll(db, nowSec, STALE)).results).toEqual([]);
   });
 
-  it("degrades to the bounded latest rows when the exact generation read rejects", async () => {
+  it("fails closed instead of degrading to the bounded latest rows when the exact generation read rejects", async () => {
     const sub = row("usdc-circle", at), onReadError = vi.fn();
     const db = mockD1([ptrTbl(ptr(at, ["usdt-tether", "usdc-circle"])), qTbl("stress-signals:latest-all", [{ ...sub }], { matchBinds: [at] }), qTbl("stress-signals:published-exact-all", [], { matchBinds: [at], throwError: new Error("D1 unavailable") })]);
-    expect((await loadAll(db, nowSec, { ...STALE, onReadError })).results).toEqual([sub]); expect(onReadError).toHaveBeenCalledTimes(1);
+    expect((await loadAll(db, nowSec, { ...STALE, onReadError })).results).toEqual([]); expect(onReadError).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the canonical merge for legacy pointers without exact-set proof", async () => {
