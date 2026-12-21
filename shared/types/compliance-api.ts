@@ -1,19 +1,10 @@
 import { z } from "zod";
 import { ApiMetaEnvelopeSchema } from "@pharos/contracts/api-meta";
-import {
-  GENIUS_APPLICABILITY_VALUES,
-  GENIUS_AUTHORIZATION_STATUS_VALUES,
-  GENIUS_DASP_OFFER_SALE_STATUS_VALUES,
-  GENIUS_ENFORCEMENT_STATUS_VALUES,
-  GENIUS_FOREIGN_EXCEPTION_STATUS_VALUES,
-  GENIUS_ISSUER_PATHWAY_VALUES,
-  GENIUS_PRIMARY_FEDERAL_REGULATOR_VALUES,
-  GENIUS_SOURCE_KIND_VALUES,
-  MICA_AUTHORIZATION_TYPE_VALUES,
-  MICA_STATUS_VALUES,
-  MICA_TOKEN_TYPE_VALUES,
-} from "./compliance-vocabulary";
-import { StablecoinLinkSchema } from "./stablecoin-meta-primitives";
+import { GeniusProfileSchema, MicaProfileSchema } from "./stablecoin-meta-compliance-schemas";
+
+// The API shares profile enums and booleans. Its string fields also accept legacy payloads.
+const mica = MicaProfileSchema.shape;
+const genius = GeniusProfileSchema.shape;
 
 const ComplianceApiRegimeGeniusSchema = z.object({
   publicLawDate: z.string(),
@@ -29,39 +20,39 @@ const ComplianceApiRegimeGeniusSchema = z.object({
 
 export const ComplianceApiMicaSchema = z.object({
   reviewedAt: z.iso.date().optional(),
-  status: z.enum(MICA_STATUS_VALUES),
-  tokenType: z.enum(MICA_TOKEN_TYPE_VALUES).nullable(),
-  authorizationType: z.enum(MICA_AUTHORIZATION_TYPE_VALUES).nullable(),
+  status: mica.status,
+  tokenType: mica.tokenType.unwrap().nullable(),
+  authorizationType: mica.authorizationType.unwrap().nullable(),
   competentAuthority: z.string().nullable(),
   authorizedEntity: z.string().nullable(),
-  significant: z.boolean().nullable(),
-  references: z.array(StablecoinLinkSchema),
+  significant: mica.significant.unwrap().nullable(),
+  references: mica.references.unwrap(),
 });
 
 const ComplianceApiGeniusReferenceSchema = z.object({
   label: z.string(),
   url: z.string(),
-  sourceKind: z.enum(GENIUS_SOURCE_KIND_VALUES),
+  sourceKind: genius.references.unwrap().element.shape.sourceKind,
   sourceDate: z.string().optional(),
   accessedAt: z.string().optional(),
 });
 
 export const ComplianceApiGeniusSchema = z.object({
-  applicability: z.enum(GENIUS_APPLICABILITY_VALUES),
-  authorizationStatus: z.enum(GENIUS_AUTHORIZATION_STATUS_VALUES),
-  issuerPathway: z.enum(GENIUS_ISSUER_PATHWAY_VALUES),
+  applicability: genius.applicability,
+  authorizationStatus: genius.authorizationStatus,
+  issuerPathway: genius.issuerPathway,
   issuerEntity: z.string().nullable(),
   issuerDomicile: z.string().nullable(),
   licensingRegulator: z.string().nullable(),
-  primaryFederalRegulator: z.enum(GENIUS_PRIMARY_FEDERAL_REGULATOR_VALUES).nullable(),
+  primaryFederalRegulator: genius.primaryFederalRegulator.unwrap().nullable(),
   stateRegulator: z.string().nullable(),
-  foreignExceptionStatus: z.enum(GENIUS_FOREIGN_EXCEPTION_STATUS_VALUES).nullable(),
-  enforcementStatus: z.enum(GENIUS_ENFORCEMENT_STATUS_VALUES).nullable(),
-  daspOfferSaleStatus: z.enum(GENIUS_DASP_OFFER_SALE_STATUS_VALUES).nullable(),
-  reserveDisclosurePresent: z.boolean().nullable(),
+  foreignExceptionStatus: genius.foreignExceptionStatus.unwrap().nullable(),
+  enforcementStatus: genius.enforcementStatus.unwrap().nullable(),
+  daspOfferSaleStatus: genius.daspOfferSaleStatus.unwrap().nullable(),
+  reserveDisclosurePresent: genius.reserveDisclosurePresent.unwrap().nullable(),
   reserveDisclosureUrl: z.string().nullable(),
-  redemptionPolicyPresent: z.boolean().nullable(),
-  monthlyAttestationPresent: z.boolean().nullable(),
+  redemptionPolicyPresent: genius.redemptionPolicyPresent.unwrap().nullable(),
+  monthlyAttestationPresent: genius.monthlyAttestationPresent.unwrap().nullable(),
   notes: z.string().nullable(),
   references: z.array(ComplianceApiGeniusReferenceSchema),
   reviewer: z.string(),
