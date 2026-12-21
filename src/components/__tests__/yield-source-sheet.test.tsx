@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -57,9 +58,9 @@ describe("YieldSourceSheet", () => {
     useRankMock.mockReturnValue({ data, dataUpdatedAt: Date.now() });
     render(<QueryClientProvider client={new QueryClient()}><YieldLeaderboard rows={[makeYieldViewModelRow(data.rankings[0])]} logos={{}} riskFreeRate={4.25} medianApy={4} scalingFactor={8} /></QueryClientProvider>);
     clickBtn("2 sources"); act(() => vi.advanceTimersByTime(50)); act(() => vi.advanceTimersByTime(1949));
-    expect(screen.getByText("Partial evidence")).toBeTruthy();
+    expectText("Partial evidence");
     act(() => vi.advanceTimersByTime(1));
-    expect(screen.queryByText("Partial evidence")).toBeNull(); expect(screen.getByText("Not rated")).toBeTruthy();
+    expectNoText("Partial evidence"); expectText("Not rated");
   });
 
   it("shows the advanced observation age rather than the publication-time age", () => {
@@ -67,27 +68,27 @@ describe("YieldSourceSheet", () => {
     r.sourceRisk = { sourceRiskScore: null, sourceRiskPenalty: null, sourceDepthRatio: null, rewardShare: null, sourceAgeSeconds: 14401, observationCount30d: null, sourceSwitchCount30d: null };
     r.provenance = mkProv({ sourceFreshness: "stale", sourceObservedAt: null, sourceAgeSeconds: 14401 });
     renderSheet(r);
-    expect(screen.getAllByText(/4h ago/).length).toBeGreaterThan(0); expect(screen.queryByText(/0s ago/)).toBeNull();
+    expect(screen.getAllByText(/4h ago/).length).toBeGreaterThan(0); expectNoText(/0s ago/);
   });
 
   it("keeps the sheet open through loading, error, retry, unavailable and loaded states", () => {
     const onRetry = vi.fn(), p = { logo: undefined, riskFreeRate: 3, medianApy: null, open: true, onOpenChange: vi.fn(), onRetry };
     const { rerender } = render(<YieldSourceSheet {...p} ranking={null} loading />);
-    expect(screen.getByRole("heading", { name: "Yield source details" })).toBeTruthy(); expect(screen.queryByRole("status")).toBeNull();
+    expectRole("heading", { name: "Yield source details" }); expectNoRole("status");
     rerender(<YieldSourceSheet {...p} ranking={null} error={new Error("source fetch failed")} />);
-    expect(screen.getByRole("heading", { name: "Yield source details" })).toBeTruthy();
+    expectRole("heading", { name: "Yield source details" });
     clickBtn("Retry"); expect(onRetry).toHaveBeenCalledOnce();
     rerender(<YieldSourceSheet {...p} ranking={null} />);
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull(); expect(screen.getByRole("heading", { name: "Yield source details" })).toBeTruthy();
+    expectNoRole("button", { name: "Retry" }); expectRole("heading", { name: "Yield source details" });
     rerender(<YieldSourceSheet {...p} ranking={mkRank("usdc", "best-usdc", "alt-usdc")} />);
     expect(screen.getByRole("link", { name: "usdc-best" }).getAttribute("href")).toBe("https://example.com/usdc/best"); expect(chart()).toBeTruthy();
     const ret = mkRank("usdc", "best-usdc", "alt-usdc");
     clickBtn(/usdc-alt/i);
     rerender(<YieldSourceSheet {...p} ranking={ret} error={new Error("refresh failed")} />);
-    expect(screen.getByRole("link", { name: "usdc-best" })).toBeTruthy(); expect(chart().textContent).toContain("alt-usdc");
-    expect(screen.queryByRole("status")).toBeNull(); expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expectRole("link", { name: "usdc-best" }); expect(chart().textContent).toContain("alt-usdc");
+    expectNoRole("status"); expectNoRole("button", { name: "Retry" });
     rerender(<YieldSourceSheet {...p} ranking={ret} />);
-    expect(screen.queryByRole("status")).toBeNull(); expect(chart().textContent).toContain("alt-usdc");
+    expectNoRole("status"); expect(chart().textContent).toContain("alt-usdc");
   });
 
   it("resets the selected source when the ranking changes", () => {
@@ -130,26 +131,26 @@ describe("YieldSourceSheet", () => {
 
   it("reads a native holder-yield source as depth not applicable in the sheet and card", () => {
     renderSheet({ ...mkRank("buidl", "best-buidl", "alt-buidl"), yieldType: "rebase", dataSource: "rate-derived", sourceTvlUsd: null, sourceRisk: { sourceDepthRatio: null, sourceRiskPenalty: 1 }, altSources: [] });
-    expect(screen.getByText("Native · depth n/a")).toBeTruthy(); expect(screen.getByText("Depth").nextElementSibling?.textContent).toBe("Native");
-    expect(screen.queryByText(/Unknown depth/)).toBeNull(); expect(screen.getByText("Clean")).toBeTruthy(); expect(screen.queryByText("Watch")).toBeNull();
+    expectText("Native · depth n/a"); expect(screen.getByText("Depth").nextElementSibling?.textContent).toBe("Native");
+    expectNoText(/Unknown depth/); expectText("Clean"); expectNoText("Watch");
   });
 
   it("shows current and previous source identity for source changes", () => {
     renderSheet({ ...mkRank("usdc", "best-usdc", "alt-usdc"), provenance: mkProv({ sourceKey: "best-usdc", sourceSwitch: true, previousBestSourceKey: "alt-usdc", selectionReason: "Higher confidence than retained alternates." }), decisionLedger: { selectedReasonCode: "curated-over-discovered", previousBestSourceKey: "alt-usdc", sourceSwitch: true, apy30dDeltaFromPrevious: 0.8, rejectedCount: 1, alternatives: [{ sourceKey: "alt-usdc", yieldSource: "usdc-alt", apy30dDelta: -0.2, rejectionReasonCode: "lower-confidence" }] } });
-    for (const t of ["Current source key:", "Previous source:", "Curated source preferred", "Source changed (+0.80 pp APY30d)", "1 alternate rejected"]) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ["Current source key:", "Previous source:", "Curated source preferred", "Source changed (+0.80 pp APY30d)", "1 alternate rejected"]) expectText(t);
     for (const t of ["best-usdc", "usdc-alt", "alt-usdc", "Curated"]) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText("Why this source won")).toBeTruthy();
+    expectLabel("Why this source won");
   });
 
   it("shows modeled evidence qualification without presenting it as a direct observation", () => {
     renderSheet({ ...mkRank("usdc", "best-usdc", "alt-usdc"), provenance: mkProv({ sourceKey: "rate-derived:usdc", confidenceTier: "deterministic", calculationMode: "benchmark-model", evidenceClass: "modeled-proxy", evidenceCompleteness: 0.7143, scoreQualification: "estimated", selectionReason: "Modeled proxy retained as context." }) });
-    for (const t of ["Estimated", "Modeled proxy", "Benchmark model", "71% evidence"]) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ["Estimated", "Modeled proxy", "Benchmark model", "71% evidence"]) expectText(t);
   });
 
   it("renders the source-risk sparkbar under the APY with the provided score", () => {
     renderSheet({ ...mkRank("usdc", "best-usdc", "alt-usdc"), sourceRisk: { sourceRiskScore: 72, sourceAgeSeconds: null } });
     expect(screen.getAllByTestId("yield-source-risk-bar").map((n) => n.textContent)).toContain("72");
-    expect(screen.getByText("Score")).toBeTruthy(); expect(screen.getByText("72/100")).toBeTruthy(); expect(screen.getByText("Penalty")).toBeTruthy();
+    expectText("Score"); expectText("72/100"); expectText("Penalty");
     expect(screen.getAllByText("1.00x").length).toBeGreaterThan(0);
   });
 
@@ -167,7 +168,7 @@ describe("YieldSourceSheet", () => {
   it("does not render a freshness stamp when sourceAgeSeconds is missing", () => {
     const b = mkRank("usdc", "best-usdc", "alt-usdc");
     renderSheet({ ...b, provenance: { ...b.provenance!, sourceObservedAt: null, sourceAgeSeconds: null }, sourceRisk: null, altSources: b.altSources.map((s) => ({ ...s, sourceRisk: null })) });
-    expect(screen.queryByText(/ago$/)).toBeNull();
+    expectNoText(/ago$/);
   });
 
   it("renders the deep-dive yield link without a sources param by default", () => {
@@ -194,7 +195,7 @@ describe("YieldSourceSheet", () => {
     const r = mkRank("buidl-blackrock", "selected", "alternate");
     r.provenance = mkProv({ scoreQualification: "NR", calculationMode: "direct-read", evidenceClass: "direct-onchain" });
     renderSheet(r);
-    expect(screen.getByText("Not graded")).toBeTruthy();
-    expect(screen.queryByText("Not rated")).toBeNull();
+    expectText("Not graded");
+    expectNoText("Not rated");
   });
 });

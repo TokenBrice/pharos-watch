@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { hydrateRoot } from "react-dom/client";
@@ -58,10 +59,10 @@ describe("PriceTransparencyCard", () => {
     renderCard();
     const triggers = screen.getAllByRole("button", { name: "Explain Price Transparency" });
     expect(triggers.length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Explain Peg Score" })).toBeNull();
+    expectNoRole("button", { name: "Explain Peg Score" });
     act(() => { triggers[triggers.length - 1].click(); });
-    expect(screen.getByText("The current USD price with its confidence, candidate source depth and, where available, a DEX check.")).toBeTruthy();
-    expect(screen.queryByText(/time-at-peg/)).toBeNull();
+    expectText("The current USD price with its confidence, candidate source depth and, where available, a DEX check.");
+    expectNoText(/time-at-peg/);
   });
 
   it("points the evidence footer at the pricing methodology, not the Peg Score", () => {
@@ -73,13 +74,13 @@ describe("PriceTransparencyCard", () => {
 
   it("keeps the compact title plain", () => {
     renderCard({ compact: true });
-    expect(screen.queryByRole("button", { name: "Explain Price Transparency" })).toBeNull();
+    expectNoRole("button", { name: "Explain Price Transparency" });
   });
 
   it.each([false, true])("names the USD basis for a non-USD peg in compact=%s", (compact) => {
     renderCard({ coinData: makeCoinData("coingecko", { pegType: "peggedEUR", price: 1.1187 }), compact });
     expect(screen.getAllByText(/USD 1\.1187/).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/\$1\.1187/)).toBeNull();
+    expectNoText(/\$1\.1187/);
   });
 
   it.each([false, true])("separates nominal par from observations in compact=%s", (compact) => {
@@ -90,13 +91,13 @@ describe("PriceTransparencyCard", () => {
       }),
       compact,
     });
-    expect(screen.getByText("N/A")).toBeTruthy();
-    expect(screen.getByText("Observed price unavailable now")).toBeTruthy();
-    expect(screen.getByText(/Nominal par reference:.*1\.0000/)).toBeTruthy();
-    expect(screen.queryByText(/^high$/i)).toBeNull();
-    expect(screen.queryByText(/Updated|1m|1 min/)).toBeNull();
-    expect(screen.queryByText("Protocol Redemption")).toBeNull();
-    expect(screen.queryByText("Used")).toBeNull();
+    expectText("N/A");
+    expectText("Observed price unavailable now");
+    expectText(/Nominal par reference:.*1\.0000/);
+    expectNoText(/^high$/i);
+    expectNoText(/Updated|1m|1 min/);
+    expectNoText("Protocol Redemption");
+    expectNoText("Used");
   });
 
   it("retains an observed discount alongside the separate nominal reference", () => {
@@ -106,9 +107,9 @@ describe("PriceTransparencyCard", () => {
         nominalPriceReference: { price: 1, source: "protocol-par", mode: "nominal_reference" },
       }),
     });
-    expect(screen.getByText("$0.9500")).toBeTruthy();
-    expect(screen.getByText("High confidence")).toBeTruthy();
-    expect(screen.getByText(/Nominal par reference:.*1\.0000/)).toBeTruthy();
+    expectText("$0.9500");
+    expectText("High confidence");
+    expectText(/Nominal par reference:.*1\.0000/);
   });
 
   it("surfaces Kraken, Bitstamp, and Jupiter with display labels and statuses", () => {
@@ -117,21 +118,21 @@ describe("PriceTransparencyCard", () => {
       consensusSources: ["coingecko", "kraken", "bitstamp", "jupiter"],
       agreeSources: ["coingecko", "kraken", "bitstamp"],
     });
-    expect(screen.getByText("Set by 3 agreeing sources")).toBeTruthy();
-    expect(screen.getByText("4 sources checked")).toBeTruthy();
-    expect(screen.queryByText(/3\+\/3/)).toBeNull();
+    expectText("Set by 3 agreeing sources");
+    expectText("4 sources checked");
+    expectNoText(/3\+\/3/);
     const used = screen.getByRole("list", { name: "Used for price" });
     expect(within(used).getByText("Kraken")).toBeTruthy();
     expect(within(used).getByText("Bitstamp")).toBeTruthy();
     const checked = screen.getByRole("list", { name: "Also checked" });
     expect(within(checked).getByText("Jupiter")).toBeTruthy();
     expect(within(checked).queryByText("Kraken")).toBeNull();
-    expect(screen.getByText(/other tracked sources? had no feed for this coin\./)).toBeTruthy();
+    expectText(/other tracked sources? had no feed for this coin\./);
   });
 
   it("names the source-depth shortfall against the three-source target", () => {
     renderCard({ coinData: makeCoinData("coingecko+kraken"), consensusSources: ["coingecko", "kraken"], agreeSources: ["coingecko", "kraken"] });
-    expect(screen.getByText("2 of 3 target sources")).toBeTruthy();
+    expectText("2 of 3 target sources");
   });
 
   it.each([false, true])("reads a non-dollar peg in its own unit with USD beside it (compact=%s)", (compact) => {
@@ -140,9 +141,9 @@ describe("PriceTransparencyCard", () => {
       dexPriceCheck: { agrees: true, dexPrice: 1.1866, dexDeviationBps: -20, sourcePools: 5, sourceTvl: 3_390_000, observedAtSec: Date.parse("2026-11-13T19:00:00Z") / 1000 },
       pegCurrency: "CHF", pegRef: 1.19, compact,
     });
-    expect(screen.getByText("CHF 0.9992")).toBeTruthy();
-    expect(screen.getByText("USD 1.1890")).toBeTruthy();
-    expect(screen.getByText("CHF 0.9971")).toBeTruthy();
+    expectText("CHF 0.9992");
+    expectText("USD 1.1890");
+    expectText("CHF 0.9971");
   });
 
   it.each([
@@ -150,8 +151,8 @@ describe("PriceTransparencyCard", () => {
     { pegCurrency: undefined, expected: "USD 3,844.03" },
   ])("groups thousands and keeps cents for large prices ($expected)", ({ pegCurrency, expected }) => {
     renderCard({ coinData: makeCoinData("coingecko", { pegType: "peggedGOLD", price: 3844.0331 }), pegCurrency, pegRef: 3850, compact: true });
-    expect(screen.getByText(expected)).toBeTruthy();
-    expect(screen.queryByText(/3844\.0331/)).toBeNull();
+    expectText(expected);
+    expectNoText(/3844\.0331/);
   });
 
   it("renders compact rail layout with summary, DEX check, and source sections", () => {
@@ -162,19 +163,19 @@ describe("PriceTransparencyCard", () => {
       dexPriceCheck: { agrees: true, dexPrice: 0.9992, dexDeviationBps: 8.1, sourcePools: 12, sourceTvl: 22_320_000 },
       compact: true,
     });
-    expect(screen.getByRole("heading", { name: "Price Transparency" })).toBeTruthy();
-    expect(screen.getByText("$1.0000")).toBeTruthy();
-    expect(screen.getByText("High confidence")).toBeTruthy();
-    expect(screen.getByText("4 sources checked")).toBeTruthy();
-    expect(screen.getByText("DEX check")).toBeTruthy();
-    expect(screen.getByText("Agrees")).toBeTruthy();
-    expect(screen.getByText("DEX price is within 0.5% of the primary price.")).toBeTruthy();
-    expect(screen.getByText("$0.9992")).toBeTruthy();
-    expect(screen.getByText(/12 DEX price sources/)).toBeTruthy();
-    expect(screen.getByText("0.08% from reference")).toBeTruthy();
-    expect(screen.getByText("CoinGecko")).toBeTruthy();
-    expect(screen.getByText("Kraken")).toBeTruthy();
-    expect(screen.getByText("Uniswap V3")).toBeTruthy();
+    expectRole("heading", { name: "Price Transparency" });
+    expectText("$1.0000");
+    expectText("High confidence");
+    expectText("4 sources checked");
+    expectText("DEX check");
+    expectText("Agrees");
+    expectText("DEX price is within 0.5% of the primary price.");
+    expectText("$0.9992");
+    expectText(/12 DEX price sources/);
+    expectText("0.08% from reference");
+    expectText("CoinGecko");
+    expectText("Kraken");
+    expectText("Uniswap V3");
     expect(container.querySelector('img[src*="coingecko.png"]')).toBeTruthy();
     expect(container.querySelector('img[src*="kraken.png"]')).toBeTruthy();
     expect(container.querySelector('img[src*="uniswap-v3.png"]')).toBeTruthy();
@@ -190,8 +191,8 @@ describe("PriceTransparencyCard", () => {
         coinData: makeCoinData("coingecko", { pegType: "peggedGOLD", price: 3500, priceObservedAt: Date.parse(primary) / 1000 }),
         dexPriceCheck: { agrees: false, dexPrice: 3430, dexDeviationBps: -200, sourcePools: 3, sourceTvl: 8_000_000, observedAtSec: dex == null ? undefined : Date.parse(dex) / 1000 },
       });
-      expect(screen.getByText(expected)).toBeTruthy();
-      expect(screen.getByText("Disagrees")).toBeTruthy();
+      expectText(expected);
+      expectText("Disagrees");
     });
 
     it.each([
@@ -202,7 +203,7 @@ describe("PriceTransparencyCard", () => {
       const summary = screen.getByText(`${sourcePools} DEX price ${sourcePools === 1 ? "source" : "sources"}`, { exact: false }).parentElement!;
       expect(summary.textContent).toContain("TVL");
       expect(summary.textContent).toContain("2.5");
-      expect(screen.queryByText(/\b\d+ pools?\b/)).toBeNull();
+      expectNoText(/\b\d+ pools?\b/);
     });
 
     const navCheck = { agrees: true, dexPrice: 1.2513, dexDeviationBps: -1, sourcePools: 9, sourceTvl: 40_000_000 };
@@ -214,8 +215,8 @@ describe("PriceTransparencyCard", () => {
       renderCard({ coinData: makeCoinData("coingecko", { price: 1.2514 }), dexPriceCheck: { ...navCheck, agrees }, compact });
       expect(screen.queryByText("Agrees") !== null).toBe(agrees);
       expect(screen.queryByText("Disagrees") !== null).toBe(!agrees);
-      expect(screen.getByText(/0\.5% of the primary price|primary price by more than 0\.5%/)).toBeTruthy();
-      expect(screen.getByText("$1.2513")).toBeTruthy();
+      expectText(/0\.5% of the primary price|primary price by more than 0\.5%/);
+      expectText("$1.2513");
     });
 
     it.each([
@@ -223,8 +224,8 @@ describe("PriceTransparencyCard", () => {
       { label: "an unobserved price", coinData: makeCoinData("protocol-par", { priceObservedAtMode: "nominal_reference" }), check: navCheck },
     ])("shows no agree/disagree verdict with $label", ({ coinData, check }) => {
       renderCard({ coinData, dexPriceCheck: check });
-      expect(screen.queryByText("Agrees")).toBeNull();
-      expect(screen.queryByText("Disagrees")).toBeNull();
+      expectNoText("Agrees");
+      expectNoText("Disagrees");
     });
   });
 });

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DdrTrackRecordSection } from "@/components/stablecoin-detail/ddr-track-record-section";
@@ -149,8 +150,8 @@ describe("DdrTrackRecordSection", () => {
     mockReview([PREDICTION_ROW, COVERAGE_ROW]);
     render(<DdrTrackRecordSection stablecoinId={COIN} />);
 
-    expect(screen.getByText("DDR track record")).toBeTruthy();
-    expect(screen.getByText("1/1 correct")).toBeTruthy();
+    expectText("DDR track record");
+    expectText("1/1 correct");
 
     // Fact values, not just their labels: one scored forecast, called correctly,
     // with the median absolute duration miss of this scenario (1h).
@@ -168,9 +169,9 @@ describe("DdrTrackRecordSection", () => {
     expect(incidents.textContent).toContain("−1h inside band");
     expect(incidents.textContent).toContain("missed recovered");
 
-    expect(screen.getByText(DDRR_PUBLIC_WARNING)).toBeTruthy();
+    expectText(DDRR_PUBLIC_WARNING);
     expect(screen.getByRole("link", { name: "Full DDRR review" }).getAttribute("href")).toBe("/depeg");
-    expect(screen.getByText("Reviewed 2023-11-16")).toBeTruthy();
+    expectText("Reviewed 2023-11-16");
   });
 
   it("keeps producer statistics when this coin is entirely outside a capped public sample", () => {
@@ -184,11 +185,11 @@ describe("DdrTrackRecordSection", () => {
       }, error: null, refetch: vi.fn(),
     });
     render(<DdrTrackRecordSection stablecoinId={COIN} />);
-    expect(screen.getByText("1/1 correct")).toBeTruthy();
-    expect(screen.getByRole("group", { name: "DDR track record facts" })).toBeTruthy();
+    expectText("1/1 correct");
+    expectRole("group", { name: "DDR track record facts" });
     expect(screen.getByRole("list", { name: "Reviewed depeg incidents" }).querySelectorAll("li")).toHaveLength(0);
-    expect(screen.getByText(/public incident sample is incomplete/)).toBeTruthy();
-    expect(screen.getByText("+1 more reviewed incidents")).toBeTruthy();
+    expectText(/public incident sample is incomplete/);
+    expectText("+1 more reviewed incidents");
   });
 
   it("retains stale-cache review evidence without a raw reason or retry notice", () => {
@@ -196,9 +197,9 @@ describe("DdrTrackRecordSection", () => {
     query.data!._meta.degraded = true;
     query.data!._meta.degradedReason = "stale-cache";
     const { container } = render(<DdrTrackRecordSection stablecoinId={COIN} />);
-    expect(screen.queryByText(/Snapshot reason/)).toBeNull();
-    expect(screen.getByRole("group", { name: "DDR track record facts" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Retry ddr track record" })).toBeNull();
+    expectNoText(/Snapshot reason/);
+    expectRole("group", { name: "DDR track record facts" });
+    expectNoRole("button", { name: "Retry ddr track record" });
     expect(container.querySelector("[data-health-state]")).toBeNull();
   });
 
@@ -217,7 +218,7 @@ describe("DdrTrackRecordSection", () => {
     expect(banner()).toBeNull();
     act(() => vi.advanceTimersByTime(1));
     expect(banner()?.getAttribute("data-health-state")).toBe("stale");
-    expect(screen.getByRole("group", { name: "DDR track record facts" })).toBeTruthy();
+    expectRole("group", { name: "DDR track record facts" });
     expect(query.refetch).not.toHaveBeenCalled();
   });
 
@@ -227,8 +228,8 @@ describe("DdrTrackRecordSection", () => {
     Object.assign(query, { error: new Error("HTTP 503") });
     const { container } = render(<DdrTrackRecordSection stablecoinId={COIN} />);
     act(() => vi.advanceTimersByTime(0));
-    expect(screen.getByRole("group", { name: "DDR track record facts" })).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectRole("group", { name: "DDR track record facts" });
+    expectNoRole("alert");
     expect(container.querySelector("[data-health-state]")).toBeNull();
   });
 
@@ -261,10 +262,10 @@ describe("DdrTrackRecordSection", () => {
       render(<DdrTrackRecordSection stablecoinId={COIN} />);
 
       expect(screen.getByRole("alert").textContent).toContain("temporarily unavailable");
-      expect(screen.getByText(`Snapshot reason: ${reason}`)).toBeTruthy();
-      expect(screen.queryByRole("group", { name: "DDR track record facts" })).toBeNull();
-      expect(screen.queryByRole("list", { name: "Reviewed depeg incidents" })).toBeNull();
-      expect(screen.queryByText(/no records/i)).toBeNull();
+      expectText(`Snapshot reason: ${reason}`);
+      expectNoRole("group", { name: "DDR track record facts" });
+      expectNoRole("list", { name: "Reviewed depeg incidents" });
+      expectNoText(/no records/i);
       fireEvent.click(screen.getByRole("button", { name: "Retry ddr track record" }));
       expect(query.refetch).toHaveBeenCalledTimes(1);
     },
@@ -274,16 +275,16 @@ describe("DdrTrackRecordSection", () => {
     const query = mockReview([PREDICTION_ROW]);
     query.data!._meta.incidentRowsTruncated = true;
     render(<DdrTrackRecordSection stablecoinId={COIN} />);
-    expect(screen.getByText("Partial coverage")).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "DDR track record facts" })).toBeNull();
-    expect(screen.getByText(/aggregates are withheld/)).toBeTruthy();
+    expectText("Partial coverage");
+    expectNoRole("group", { name: "DDR track record facts" });
+    expectText(/aggregates are withheld/);
   });
 
   it("marks retained pre-summary snapshots unavailable rather than deriving sampled statistics", () => {
     const query = mockReview([PREDICTION_ROW]);
     delete query.data!.summary.byStablecoin;
     render(<DdrTrackRecordSection stablecoinId={COIN} />);
-    expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "DDR track record facts" })).toBeNull();
+    expectRole("alert");
+    expectNoRole("group", { name: "DDR track record facts" });
   });
 });

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { RailSafetySummary } from "../rail-safety-summary";
@@ -45,7 +46,7 @@ describe("RailSafetySummary", () => {
     items[3] = { ...items[3]!, pending: true };
     const { container } = render(<RailSafetySummary items={items} gradeRead="pending" liveAsOf="as of 2026-11-14 22:03 UTC" />);
 
-    expect(screen.getByText("A-")).toBeTruthy();
+    expectText("A-");
     expect(container.querySelector('[data-safety-state="saved"]')?.textContent).toBe("Grade as of 2026-10-22");
     expect(dewsRow().textContent).not.toContain("—");
     expect(dewsRow().querySelector(".animate-pulse")).not.toBeNull();
@@ -54,9 +55,9 @@ describe("RailSafetySummary", () => {
   it("leaves out a NAV token's peg and DEWS rows, which carry no reading", () => {
     const { container } = render(<RailSafetySummary items={signals({ grade: "B+", dews: "—" })} navToken />);
 
-    expect(screen.queryByText("DEWS")).toBeNull();
-    expect(screen.queryByText("Peg")).toBeNull();
-    expect(screen.getByText("Liquidity")).toBeTruthy();
+    expectNoText("DEWS");
+    expectNoText("Peg");
+    expectText("Liquidity");
     expect(container.textContent).not.toMatch(/N\/A|—/);
   });
 
@@ -65,13 +66,13 @@ describe("RailSafetySummary", () => {
 
     expect(dewsRow().textContent).toContain("12");
     expect(dewsRow().textContent).not.toContain("N/A");
-    expect(screen.getByText("Grade as of 2026-11-14 22:03 UTC")).toBeTruthy();
+    expectText("Grade as of 2026-11-14 22:03 UTC");
   });
 
   it("leaves out an unavailable DEWS reading for an ordinary coin instead of a dash row", () => {
     const { container } = render(<RailSafetySummary items={signals({ grade: "B+", dews: "—" })} />);
 
-    expect(screen.queryByText("DEWS")).toBeNull();
+    expectNoText("DEWS");
     expect(container.textContent).not.toContain("—");
   });
 
@@ -89,7 +90,7 @@ describe("RailSafetySummary", () => {
     expect(headline?.textContent).toContain("Frozen");
     expect(headline?.textContent).toContain("not scored");
     expect(headline?.textContent).not.toContain("—");
-    expect(screen.queryByText("DEWS")).toBeNull();
+    expectNoText("DEWS");
   });
 
   it("shows a loading placeholder, not 'Not scored', while the report-card read is in flight", () => {
@@ -286,7 +287,7 @@ describe("SafetyGradeHero score", () => {
     </>;
     const { container, rerender } = render(view(makeV9Card({ id: "qcad-stablecorp", grade: "C-", score: 53, provisional: true, unknownPricedWeightShare: 0.75 })));
     expect(screen.getAllByRole("button", { name: "Explain Safety Score C- · 53/100" })[0]?.textContent).toBe("C-· 53/100");
-    expect(screen.getByRole("link", { name: "C-· 53/100" })).toBeTruthy();
+    expectRole("link", { name: "C-· 53/100" });
     for (const label of ["Provisional", "75% unknown weight", `Grade ${liveAsOf}`]) expect(screen.getAllByText(label)).toHaveLength(2);
     rerender(view(makeV9Card({ score: 62, grade: "B", gradeHold: { rawGrade: "C+", heldFromGenerationId: "previous" } })));
     expect(screen.getAllByText("Grade held")).toHaveLength(2);
@@ -335,8 +336,8 @@ describe("FrozenStateBanner", () => {
   it("renders the epitaph, cause, and both destinations from one obituary", () => {
     render(<FrozenStateBanner symbol="USR" frozenAt="2026-04-27" obituary={obituary} />);
 
-    expect(screen.getByRole("heading", { name: /Sunset by issuer\./ })).toBeTruthy();
-    expect(screen.getByText(/Abandoned/i)).toBeTruthy();
+    expectRole("heading", { name: /Sunset by issuer\./ });
+    expectText(/Abandoned/i);
     expect(screen.getByRole("link", { name: /cemetery/i }).getAttribute("href")).toBe("/cemetery/");
     expect(screen.getByRole("link", { name: /Resolv announcement/i }).getAttribute("href")).toBe(obituary.sourceUrl);
   });
@@ -346,16 +347,16 @@ describe("FrozenStateBanner", () => {
 
     const hideButton = screen.getByRole("button", { name: "Hide full obituary" });
     expect(hideButton.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText(obituary.obituary)).toBeTruthy();
+    expectText(obituary.obituary);
 
     fireEvent.click(hideButton);
     const readButton = screen.getByRole("button", { name: "Read full obituary" });
     expect(readButton.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText(obituary.obituary)).toBeNull();
+    expectNoText(obituary.obituary);
 
     fireEvent.click(readButton);
     expect(screen.getByRole("button", { name: "Hide full obituary" }).getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText(obituary.obituary)).toBeTruthy();
+    expectText(obituary.obituary);
   });
 });
 
@@ -363,7 +364,7 @@ describe("FrozenDataNote", () => {
   it("states the freeze date and that collection has stopped", () => {
     render(<FrozenDataNote frozenAt="2026-04-27" />);
 
-    expect(screen.getByText(/2026-04-27/)).toBeTruthy();
-    expect(screen.getByText(/no longer collects new metrics/i)).toBeTruthy();
+    expectText(/2026-04-27/);
+    expectText(/no longer collects new metrics/i);
   });
 });

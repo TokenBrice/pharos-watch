@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { YieldHealthCard } from "@/components/status/yield-health";
@@ -180,9 +181,9 @@ describe("YieldHealthCard", () => {
     status.mockReturnValueOnce({ data: { crons: { [job]: { runs: [] } }, producerHeads: [head], sectionErrors: {} } });
     const card = <YieldHealthCard health={makeHealth()} />;
     const view = render(card);
-    expect(screen.getByText(/Monthly audit.*2023.*UTC.*degraded/)).toBeTruthy();
+    expectText(/Monthly audit.*2023.*UTC.*degraded/);
     view.rerender(<YieldHealthCard health={makeHealth()} />);
-    expect(screen.getByText(/Producer history unavailable/)).toBeTruthy();
+    expectText(/Producer history unavailable/);
   });
 
 
@@ -207,10 +208,10 @@ describe("YieldHealthCard", () => {
   it("renders per-family supplemental health counts", () => {
     render(<YieldHealthCard health={makeHealth()} />);
 
-    expect(screen.getByText("1/4 fresh · 1 degraded · 1 stale · 1 missing")).toBeTruthy();
-    expect(screen.getByText(/\+2 vs 118/)).toBeTruthy();
-    expect(screen.getByText("1/2 healthy · 0 degraded · 1 stale · 0 unknown")).toBeTruthy();
-    expect(screen.getByText(/GBP · 1 row/)).toBeTruthy();
+    expectText("1/4 fresh · 1 degraded · 1 stale · 1 missing");
+    expectText(/\+2 vs 118/);
+    expectText("1/2 healthy · 0 degraded · 1 stale · 0 unknown");
+    expectText(/GBP · 1 row/);
     expect(screen.getAllByText(/stale ·/).length).toBeGreaterThan(0);
   });
 
@@ -244,9 +245,9 @@ describe("YieldHealthCard", () => {
       />,
     );
 
-    expect(screen.getByText("120/120 rows with sourceRisk")).toBeTruthy();
-    expect(screen.getByText(/^95% \(best /)).toBeTruthy();
-    expect(screen.getByText(/^91% \(best /)).toBeTruthy();
+    expectText("120/120 rows with sourceRisk");
+    expectText(/^95% \(best /);
+    expectText(/^91% \(best /);
   });
 
   it("renders missing source-risk coverage without crashing", () => {
@@ -273,8 +274,8 @@ describe("YieldHealthCard", () => {
       />,
     );
 
-    expect(screen.getByText("no ranking rows")).toBeTruthy();
-    expect(screen.getByText(/Coverage queue: queue unavailable/)).toBeTruthy();
+    expectText("no ranking rows");
+    expectText(/Coverage queue: queue unavailable/);
   });
 
   it("never prints a zero gap or candidate count for a partial coverage audit", () => {
@@ -294,8 +295,8 @@ describe("YieldHealthCard", () => {
       />,
     );
 
-    expect(screen.getByText(/Coverage queue: queue unavailable/)).toBeTruthy();
-    expect(screen.queryByText(/0 candidates/)).toBeNull();
+    expectText(/Coverage queue: queue unavailable/);
+    expectNoText(/0 candidates/);
   });
 
   it("names an unreadable rankings cache instead of claiming an empty ranking cohort", () => {
@@ -350,9 +351,9 @@ describe("YieldHealthCard", () => {
       />,
     );
 
-    expect(screen.getByText(/USD · 137 rows · 4 proxy-selected/)).toBeTruthy();
-    expect(screen.getByText(/Fetched but unused: CAD \(boc-policy-rate/)).toBeTruthy();
-    expect(screen.getByText(/Unknown published keys: XYZ/)).toBeTruthy();
+    expectText(/USD · 137 rows · 4 proxy-selected/);
+    expectText(/Fetched but unused: CAD \(boc-policy-rate/);
+    expectText(/Unknown published keys: XYZ/);
   });
 
   it("renders eligible best and alternate coverage, and n/a where nothing is eligible", () => {
@@ -388,9 +389,9 @@ describe("YieldHealthCard", () => {
       />,
     );
 
-    expect(screen.getByText("Depth · 199/206")).toBeTruthy();
-    expect(screen.getByText(/97% \(best 95% \/ alt 98%\)/)).toBeTruthy();
-    expect(screen.getByText(/n\/a \(best n\/a \/ alt n\/a\)/)).toBeTruthy();
+    expectText("Depth · 199/206");
+    expectText(/97% \(best 95% \/ alt 98%\)/);
+    expectText(/n\/a \(best n\/a \/ alt n\/a\)/);
   });
 
   it("flags a fresh supplemental family that published no sources", () => {
@@ -409,8 +410,8 @@ describe("YieldHealthCard", () => {
       />,
     );
 
-    expect(screen.getByText(/0 sources \(30m ago\) · fresh but empty/)).toBeTruthy();
-    expect(screen.getByText(/^12 sources \(1h ago\)$/)).toBeTruthy();
+    expectText(/0 sources \(30m ago\) · fresh but empty/);
+    expectText(/^12 sources \(1h ago\)$/);
   });
 
   it("marks a retained family so a degraded fetch is not read as fresh", () => {
@@ -429,7 +430,7 @@ describe("YieldHealthCard", () => {
       />,
     );
 
-    expect(screen.getByText("8 sources (30m ago) · retained")).toBeTruthy();
+    expectText("8 sources (30m ago) · retained");
   });
 
   it("renders whole-queue totals and marks the queue display-only", () => {
@@ -447,12 +448,12 @@ describe("YieldHealthCard", () => {
       />,
     );
 
-    expect(screen.getByText("Review vocabulary: accept, watch (display-only)")).toBeTruthy();
-    expect(screen.getByText(/146 total visible · 40 producer-published · 106 producer-truncated/)).toBeTruthy();
-    expect(screen.getByText(/By-kind full visible totals: manifest-missing 54 · native-exact-pool 92/)).toBeTruthy();
-    expect(screen.getByText(/Deployment place/)).toBeTruthy();
-    expect(screen.getByText(/Venue protocol/)).toBeTruthy();
-    expect(screen.getByText(/Venue chain/)).toBeTruthy();
-    expect(screen.getByText(/9 suppressed · truncated/)).toBeTruthy();
+    expectText("Review vocabulary: accept, watch (display-only)");
+    expectText(/146 total visible · 40 producer-published · 106 producer-truncated/);
+    expectText(/By-kind full visible totals: manifest-missing 54 · native-exact-pool 92/);
+    expectText(/Deployment place/);
+    expectText(/Venue protocol/);
+    expectText(/Venue chain/);
+    expectText(/9 suppressed · truncated/);
   });
 });

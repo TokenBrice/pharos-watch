@@ -2,14 +2,12 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { buildBandStripCells, RegimeBar, RegimeBarToggle } from "@/components/psi-beacon/regime-bar";
 import { CHROME_DISMISS_EVENT, dismissChromeOverlays } from "@/lib/chrome-popover";
 import { PSI_HEX_COLORS, PSI_UNKNOWN_BAND_HEX } from "@shared/lib/classification";
 import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
-
-afterEach(cleanup);
 
 const useStabilityIndexMock = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-shell-queries", () => ({ useStabilityIndex: useStabilityIndexMock }));

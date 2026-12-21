@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeAltHero } from "@/components/homepage/home-alt-hero";
@@ -66,11 +67,11 @@ describe("HomeAltHero producer freshness", () => {
       meta: { updatedAt: NOW / 1000, ageSeconds: 0, status: "fresh" },
     });
     const view = render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
-    expect(screen.getByText("Core market cap")).toBeTruthy();
+    expectText("Core market cap");
     expect(view.container.textContent).not.toMatch(/known|subtotal|Partial|assets observed/);
-    expect(screen.getByText("80.0%")).toBeTruthy();
+    expectText("80.0%");
     expect(screen.getAllByText("20.0%")).toHaveLength(2);
-    expect(screen.queryByText("share unavailable")).toBeNull();
+    expectNoText("share unavailable");
   });
 
   // Homepage rule (docs/homepage.md): producer health never renders as a
@@ -81,10 +82,10 @@ describe("HomeAltHero producer freshness", () => {
       meta: { updatedAt: NOW / 1000, ageSeconds: 0, status: "fresh" },
     });
     render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
-    expect(screen.getByText(/^As of October 10, 2026/)).toBeTruthy();
+    expectText(/^As of October 10, 2026/);
     const headline = screen.getByText(/^Core market cap/);
     expect(headline.getAttribute("title")).toBe("Excludes 2 off-catalog PSI historical assets");
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
   });
 
   it.each([
@@ -94,7 +95,7 @@ describe("HomeAltHero producer freshness", () => {
   ] satisfies [string, ApiMeta | undefined, number][])("keeps %s data visible without a warning", (_case, meta, dataUpdatedAt) => {
     useStablecoinsMock.mockReturnValue({ data, dataUpdatedAt, error: null, meta, refetch: vi.fn() });
     const view = render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
     expect(view.container.textContent).not.toMatch(/Stale|Degraded|Freshness unavailable|Refresh failed|Retained|Live ·/);
     expect(screen.getAllByText(/^\$100(?:\.0)?$/).length).toBeGreaterThan(0);
   });
@@ -106,8 +107,8 @@ describe("HomeAltHero producer freshness", () => {
   ] satisfies [string, ApiMeta | undefined][])("does not treat a recent receipt as producer time with %s metadata", (_case, meta) => {
     useStablecoinsMock.mockReturnValue({ data, dataUpdatedAt: NOW, meta, error: null, refetch: vi.fn() });
     render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByText(/as of October 10, 2026/i)).toBeNull();
+    expectNoRole("status");
+    expectNoText(/as of October 10, 2026/i);
     expect(screen.getAllByText(/^\$100(?:\.0)?$/).length).toBeGreaterThan(0);
   });
 
@@ -117,9 +118,9 @@ describe("HomeAltHero producer freshness", () => {
       meta: { updatedAt: NOW / 1000 - 60, ageSeconds: 60, status: "fresh" },
     });
     const view = render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
-    expect(screen.getByText(/^As of/)).toBeTruthy();
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    expectText(/^As of/);
+    expectNoRole("status");
+    expectNoRole("button", { name: /retry/i });
     expect(view.container.textContent).not.toMatch(/Refresh failed|Last successful update/);
   });
 
@@ -128,14 +129,14 @@ describe("HomeAltHero producer freshness", () => {
     const boundaryFallback = buildLiveHomepageHeroSnapshot(data, asOfMs / 1000);
     useStablecoinsMock.mockReturnValue({ data: undefined, dataUpdatedAt: 0, error: null, refetch: vi.fn() });
     render(<HomeAltHero snapshot={boundaryFallback} fallbackSelectedAtMs={NOW} />);
-    expect(screen.getByText(/^As of/)).toBeTruthy();
+    expectText(/^As of/);
     act(() => { vi.advanceTimersByTime(60_000); });
-    expect(screen.queryByText(/^As of/)).toBeNull();
-    expect(screen.getByText("Updating")).toBeTruthy();
+    expectNoText(/^As of/);
+    expectText("Updating");
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
     // Unavailable keeps the plain Core headline, never a known-subtotal claim.
-    expect(screen.getByText("Core market cap")).toBeTruthy();
-    expect(screen.queryByText(/known subtotal/)).toBeNull();
+    expectText("Core market cap");
+    expectNoText(/known subtotal/);
   });
 
   it("ages a healthy producer generation during a long-lived page session without a warning", () => {
@@ -145,8 +146,8 @@ describe("HomeAltHero producer freshness", () => {
     });
     render(<HomeAltHero snapshot={fallback} fallbackSelectedAtMs={NOW} />);
     act(() => { vi.advanceTimersByTime(DATA_HEALTH_PRESETS.stablecoins.staleTime * (FRESHNESS_RATIOS.DEGRADED + 1)); });
-    expect(screen.queryByText(/^Stale ·/)).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoText(/^Stale ·/);
+    expectNoRole("status");
   });
 
   it("renders domain-explicit subtitle, clickable cohort links, and 7d/30d supply deltas", () => {
@@ -178,8 +179,8 @@ describe("HomeAltHero producer freshness", () => {
     });
     const view = render(<HomeAltHero snapshot={snapshotWithHistory} fallbackSelectedAtMs={NOW} />);
     expect(view.container.textContent).toMatch(/Independent safety grades, peg stress, freeze risk, and liquidity across \d+ active stablecoins\./);
-    expect(screen.getByText("+4.8%")).toBeTruthy();
-    expect(screen.getByText("+10.0%")).toBeTruthy();
+    expectText("+4.8%");
+    expectText("+10.0%");
     expect(screen.getByRole("link", { name: /USDT/ }).getAttribute("href")).toMatch(/^\/stablecoin\/usdt-tether\/?$/);
     expect(screen.getByRole("link", { name: /USDC/ }).getAttribute("href")).toMatch(/^\/stablecoin\/usdc-circle\/?$/);
     expect(screen.getByRole("link", { name: /USDS \+ DAI/ }).getAttribute("href")).toMatch(/^\/compare\/usds-sky-vs-dai-makerdao\/?$/);
@@ -217,9 +218,9 @@ describe("HomeAltHero producer freshness", () => {
       meta: { updatedAt: postCutoverMs / 1000, ageSeconds: 0, status: "fresh" },
     });
     render(<HomeAltHero snapshot={postFallback} fallbackSelectedAtMs={postCutoverMs} />);
-    expect(screen.queryByText(/-\d+\.\d+%/)).toBeNull();
-    expect(screen.queryByText("7d")).toBeNull();
-    expect(screen.queryByText("30d")).toBeNull();
+    expectNoText(/-\d+\.\d+%/);
+    expectNoText("7d");
+    expectNoText("30d");
   });
 });
 
@@ -266,7 +267,7 @@ describe("HomeAltHero static fallback from a pre-provenance dataset (K-031, ADR-
     });
 
     const view = render(<HomeAltHero snapshot={snapshot} fallbackSelectedAtMs={Date.parse(snapshot.asOfISO!)} />);
-    expect(screen.getByText("Core market cap")).toBeTruthy();
+    expectText("Core market cap");
     expect(view.container.textContent).not.toMatch(/Partial|known subtotal|assets observed/);
     expect(snapshot.cohort.usdt).toBe(100);
     expect(snapshot.cohort.usdc).toBe(100);

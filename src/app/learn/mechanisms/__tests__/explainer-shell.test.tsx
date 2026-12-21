@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getActiveByArchetype } from "@shared/lib/stablecoins/by-mechanism";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
 import { MECHANISM_MATRIX } from "@/lib/mechanism-matrix";
@@ -24,8 +24,6 @@ beforeAll(() => {
 afterAll(() => {
   globalThis.ResizeObserver = originalResizeObserver;
 });
-
-afterEach(cleanup);
 
 describe("ArchetypeExplainerBody representative coins", () => {
   it("does not assert that every tracked example is a live coin", () => {

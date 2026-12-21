@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { UpcomingPegCoinsSection } from "@/components/taxonomy/peg-hub-sections";
 import type { UpcomingPegCoinEntry } from "@/lib/peg-hub-content";
 
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
-
-afterEach(cleanup);
 
 const entries: UpcomingPegCoinEntry[] = [
   {

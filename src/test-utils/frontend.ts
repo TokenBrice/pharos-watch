@@ -1,5 +1,7 @@
-import { cleanup } from "@testing-library/react";
-import { vi } from "vitest";
+import { createElement, type ReactNode } from "react";
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import { cleanup, screen } from "@testing-library/react";
+import { expect, vi } from "vitest";
 
 type MatchMediaMock = ReturnType<typeof vi.fn>;
 
@@ -58,4 +60,34 @@ export async function createNextLinkMock() {
       },
     ),
   };
+}
+
+export function queryWrapper(client: QueryClient) {
+  return function QueryWrapper({ children }: { children: ReactNode }) {
+    return createElement(QueryClientProvider, { client }, children);
+  };
+}
+
+export function expectText(...args: Parameters<typeof screen.getByText>) {
+  expect(screen.getByText(...args)).toBeTruthy();
+}
+
+export function expectRole(...args: Parameters<typeof screen.getByRole>) {
+  expect(screen.getByRole(...args)).toBeTruthy();
+}
+
+export function expectLabel(...args: Parameters<typeof screen.getByLabelText>) {
+  expect(screen.getByLabelText(...args)).toBeTruthy();
+}
+
+export function expectNoText(...args: Parameters<typeof screen.queryByText>) {
+  expect(screen.queryByText(...args)).toBeNull();
+}
+
+export function expectNoRole(...args: Parameters<typeof screen.queryByRole>) {
+  expect(screen.queryByRole(...args)).toBeNull();
+}
+
+export function expectNoLabel(...args: Parameters<typeof screen.queryByLabelText>) {
+  expect(screen.queryByLabelText(...args)).toBeNull();
 }

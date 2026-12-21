@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DigestArchiveClient } from "@/components/digest/digest-archive-client";
@@ -117,7 +118,7 @@ describe("DigestArchiveClient build-time lead", () => {
       isLoading: false,
     });
     render(<DigestArchiveClient />);
-    expect(screen.getByText(expected)).toBeTruthy();
+    expectText(expected);
   });
 
   it("opens the exact corrected edition with coin links on load and restores it with history", () => {
@@ -141,25 +142,25 @@ describe("DigestArchiveClient build-time lead", () => {
     expect(article.textContent).not.toContain(corrected.text);
     expect(article.querySelector('a[href^="/stablecoin/kau-"]')).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "Editorial correction" }).textContent).toContain(correction.text);
-    expect(screen.getByText("The data behind this digest")).toBeTruthy();
+    expectText("The data behind this digest");
     open("#date=2026-01-01", "hashchange");
-    expect(screen.getByText("This edition is unavailable in the digest archive.")).toBeTruthy();
+    expectText("This edition is unavailable in the digest archive.");
     open(`#date=${date}`, "popstate");
-    expect(screen.getByRole("article", { name: corrected.title })).toBeTruthy();
+    expectRole("article", { name: corrected.title });
   });
 
   it("renders the dated seed during loading and after a failed initial refresh", () => {
     mockArchive();
     const view = render(<DigestArchiveClient initialLead={leadEdition} />);
-    expect(screen.getByRole("heading", { name: "Build-time lead" })).toBeTruthy();
-    expect(screen.getByText("August 31, 2026")).toBeTruthy();
+    expectRole("heading", { name: "Build-time lead" });
+    expectText("August 31, 2026");
     expect(screen.getByRole("link", { name: /Continue reading/ }).getAttribute("href")).toBe("/digest#date=2026-08-31");
 
     mockArchive({ isLoading: false, error: new Error("Offline") });
     view.rerender(<DigestArchiveClient initialLead={leadEdition} />);
-    expect(screen.getByRole("heading", { name: "Build-time lead" })).toBeTruthy();
-    expect(screen.getByText("Query error notice")).toBeTruthy();
-    expect(screen.queryByText(/Critical depeg:/)).toBeNull();
+    expectRole("heading", { name: "Build-time lead" });
+    expectText("Query error notice");
+    expectNoText(/Critical depeg:/);
   });
 
   it("enriches exact-match lead in place and replaces atomically on same-day rerun", () => {
@@ -169,7 +170,7 @@ describe("DigestArchiveClient build-time lead", () => {
 
     mockArchive({ data: { digests: [{ ...digest(leadEdition.generatedAt, "Live title"), ...liveRiskContent }] }, isLoading: false });
     view.rerender(<DigestArchiveClient initialLead={leadEdition} />);
-    expect(screen.getByRole("heading", { name: "Build-time lead" })).toBeTruthy();
+    expectRole("heading", { name: "Build-time lead" });
     expect(screen.getByText("Captured edition text")).toBe(paragraph);
     const pill = screen.getByText(/Critical depeg: PMUSD -5,284 bps/);
     expect(paragraph.compareDocumentPosition(pill) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -178,15 +179,15 @@ describe("DigestArchiveClient build-time lead", () => {
     // Same-day rerun (newer generatedAt) replaces title & copy atomically.
     mockArchive({ data: { digests: [{ ...digest(leadEdition.generatedAt + 60, "Rerun title"), digestText: "Rerun copy", ...liveRiskContent }] }, isLoading: false });
     view.rerender(<DigestArchiveClient initialLead={leadEdition} />);
-    expect(screen.getByRole("heading", { name: "Rerun title" })).toBeTruthy();
-    expect(screen.getByText("Rerun copy")).toBeTruthy();
+    expectRole("heading", { name: "Rerun title" });
+    expectText("Rerun copy");
   });
 
   it("leaves every live edition in the archive when the seed is missing", () => {
     mockArchive({ data: { digests: [digest(leadEdition.generatedAt, "Live edition")] }, isLoading: false });
     render(<DigestArchiveClient />);
-    expect(screen.getByRole("link", { name: /Live edition/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Continue reading/ })).toBeNull();
+    expectRole("link", { name: /Live edition/ });
+    expectNoRole("link", { name: /Continue reading/ });
   });
 
   it("replaces an older seed with a newer live edition and orders archive above trigger record", () => {
@@ -200,12 +201,12 @@ describe("DigestArchiveClient build-time lead", () => {
       digest(olderLead.generatedAt, "Seed archive row"),
     ] }, isLoading: false });
     view.rerender(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-09-01", generatedAt: newerAt, title: "Newer seed" }} />);
-    expect(screen.getByRole("heading", { name: "Newer live edition" })).toBeTruthy();
+    expectRole("heading", { name: "Newer live edition" });
     expect(screen.getByRole("link", { name: /Continue reading/ }).getAttribute("href")).toBe("/digest#date=2026-08-31");
-    expect(screen.getByRole("link", { name: /Seed archive row/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Newer live edition/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /Same-day weekly/ })).toBeTruthy();
-    expect(screen.getByText(/Critical depeg: PMUSD -5,284 bps/)).toBeTruthy();
+    expectRole("link", { name: /Seed archive row/ });
+    expectNoRole("link", { name: /Newer live edition/ });
+    expectRole("link", { name: /Same-day weekly/ });
+    expectText(/Critical depeg: PMUSD -5,284 bps/);
     const archiveSection = screen.getByRole("region", { name: "Digest archive list" });
     const triggerHeading = screen.getByText("Trigger record");
     expect(archiveSection.compareDocumentPosition(triggerHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -224,7 +225,7 @@ describe("DigestArchiveClient archive filtering, UTC dates, risk badges & covera
     ];
     mockArchive({ data: { digests }, isLoading: false });
     const view = render(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-11-01", generatedAt: leadAt, title: "Lead edition" }} />);
-    expect(screen.getByText("Showing 1 archive entry.")).toBeTruthy();
+    expectText("Showing 1 archive entry.");
     const octLink = screen.getByRole("link", { name: /October daily/i });
     expect(octLink.getAttribute("href")).toBe("/digest#date=2026-10-31");
     expect(octLink.textContent).toContain("OCT 31");
@@ -233,13 +234,13 @@ describe("DigestArchiveClient archive filtering, UTC dates, risk badges & covera
     mockArchive({ data: { digests }, isLoading: false }, new URLSearchParams("q=edition"));
     view.rerender(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-11-01", generatedAt: leadAt, title: "Lead edition" }} />);
     expect((screen.getByLabelText("Filter by month") as HTMLSelectElement).value).toBe("all");
-    expect(screen.getByRole("link", { name: /Lead edition/ })).toBeTruthy();
+    expectRole("link", { name: /Lead edition/ });
 
     // Weekly filter auto-selects All months across months.
     mockArchive({ data: { digests }, isLoading: false }, new URLSearchParams("view=weekly"));
     view.rerender(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-11-01", generatedAt: leadAt, title: "Lead edition" }} />);
     expect((screen.getByLabelText("Filter by month") as HTMLSelectElement).value).toBe("all");
-    expect(screen.getByRole("link", { name: /September recap/ })).toBeTruthy();
+    expectRole("link", { name: /September recap/ });
   });
 
   it("renders below-peg risk signals with a negative bps sign", () => {
@@ -257,7 +258,7 @@ describe("DigestArchiveClient archive filtering, UTC dates, risk badges & covera
     });
     render(<DigestArchiveClient />);
     expect(screen.getAllByText("PMUSD -5284 bps").length).toBeGreaterThan(0);
-    expect(screen.queryByText("PMUSD +5284 bps")).toBeNull();
+    expectNoText("PMUSD +5284 bps");
   });
 
   it.each([
@@ -278,8 +279,8 @@ describe("DigestArchiveClient archive filtering, UTC dates, risk badges & covera
     expect(link.textContent).toContain(label);
     expect(link.textContent).not.toContain("Known mcap subtotal");
     if (supplyCoverage?.observedCount === 0) expect(link.textContent).not.toContain("$0");
-    if (expectsNote) expect(screen.getByText(/Known mcap subtotal where full-universe/)).toBeTruthy();
-    else expect(screen.queryByText(/Known mcap subtotal where full-universe/)).toBeNull();
+    if (expectsNote) expectText(/Known mcap subtotal where full-universe/);
+    else expectNoText(/Known mcap subtotal where full-universe/);
   });
 });
 
@@ -294,18 +295,18 @@ describe("DigestArchiveClient retention and health", () => {
     mockArchive({ data: { digests: [] }, isLoading: false, dataUpdatedAt: t0, meta });
     const view = render(<DigestArchiveClient />);
     act(() => { vi.advanceTimersByTime(50); });
-    expect(screen.getByText("No digests yet. Check back tomorrow.")).toBeTruthy();
-    expect(screen.queryByText("Showing an older snapshot")).toBeNull();
+    expectText("No digests yet. Check back tomorrow.");
+    expectNoText("Showing an older snapshot");
 
     mockArchive({ data: { digests: [] }, isLoading: false, dataUpdatedAt: t0, error: new Error("Offline"), meta });
     view.rerender(<DigestArchiveClient />);
-    expect(screen.getByText("No digests yet. Check back tomorrow.")).toBeTruthy();
-    expect(screen.queryByText("Query error notice")).toBeNull();
+    expectText("No digests yet. Check back tomorrow.");
+    expectNoText("Query error notice");
 
     act(() => {
       vi.advanceTimersByTime(FRESHNESS_RATIOS.DEGRADED * API_FRESHNESS_MAX_AGE_SEC.digestArchive * 1000);
     });
-    expect(screen.getByText("Showing an older snapshot")).toBeTruthy();
+    expectText("Showing an older snapshot");
 
     const recoveredAt = Date.now();
     mockArchive({
@@ -314,7 +315,7 @@ describe("DigestArchiveClient retention and health", () => {
     });
     view.rerender(<DigestArchiveClient />);
     act(() => { vi.advanceTimersByTime(1); });
-    expect(screen.queryByText("Showing an older snapshot")).toBeNull();
+    expectNoText("Showing an older snapshot");
   });
 
   it("keeps retained edition links through a failed refetch and shows error only when nothing retained", () => {
@@ -325,10 +326,10 @@ describe("DigestArchiveClient retention and health", () => {
     mockArchive({ data: { digests }, isLoading: false, dataUpdatedAt: 1, error: new Error("Offline") });
     const view = render(<DigestArchiveClient initialLead={leadEdition} />);
     expect(screen.getByRole("link", { name: /Archived digest/i }).getAttribute("href")).toBe("/digest#date=2026-08-30");
-    expect(screen.queryByText("Query error notice")).toBeNull();
+    expectNoText("Query error notice");
 
     mockArchive({ data: undefined, isLoading: false, error: new Error("Offline") });
     view.rerender(<DigestArchiveClient />);
-    expect(screen.getByText("Query error notice")).toBeTruthy();
+    expectText("Query error notice");
   });
 });

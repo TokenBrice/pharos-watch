@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoLabel, expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PysBreakdown, type PysBreakdownProps } from "@/components/yield/pys-breakdown";
@@ -60,7 +61,7 @@ describe("PysBreakdown", () => {
     render(<YieldWhyPysStrip benchmarkSpread={spread} benchmarkLabel="SOFR" benchmarkRate={rate}
       stabilityPct={90} sustainabilityMult={0.9} grade="A" safetyScore={90}
       adjustedRiskPenalty={1} sourceRiskPenalty={1} sourceRiskDriverLabel={null} />);
-    expect(screen.getByLabelText(`Bench spread: ${delta}, vs SOFR (${reference})`)).toBeTruthy();
+    expectLabel(`Bench spread: ${delta}, vs SOFR (${reference})`);
   });
 
   it.each([null, undefined])("renders unavailable benchmark evidence for %s strip inputs", (missing) => {
@@ -69,19 +70,19 @@ describe("PysBreakdown", () => {
       benchmarkRate={missing as number | null}
       stabilityPct={90} sustainabilityMult={0.9} grade="A" safetyScore={90}
       adjustedRiskPenalty={1} sourceRiskPenalty={1} sourceRiskDriverLabel={null} />);
-    expect(screen.getByLabelText("Bench spread: —, Benchmark unavailable")).toBeTruthy();
+    expectLabel("Bench spread: —, Benchmark unavailable");
   });
 
   it("keys the neutral source-risk line on the resolved penalty, not only on an empty driver list", () => {
     const { unmount } = renderWithProvider(
       baseProps({ mode: "popover", sourceRiskPenalty: 1.25, sourceRiskDrivers: [] }),
     );
-    expect(screen.getByLabelText(/Divided by source-risk penalty 1\.25 times/)).toBeTruthy();
-    expect(screen.queryByLabelText("Source risk neutral")).toBeNull();
+    expectLabel(/Divided by source-risk penalty 1\.25 times/);
+    expectNoLabel("Source risk neutral");
     unmount();
 
     renderWithProvider(baseProps({ mode: "popover", sourceRiskPenalty: 1, sourceRiskDrivers: [] }));
-    expect(screen.getByLabelText("Source risk neutral")).toBeTruthy();
+    expectLabel("Source risk neutral");
   });
 
   it("renders score, breakdown lines, and methodology link with version label", () => {
@@ -90,11 +91,11 @@ describe("PysBreakdown", () => {
     // Whole scores print without a decimal; a real fraction keeps one.
     expect(container.querySelector("summary")?.textContent).toMatch(/^50Breakdown/);
 
-    expect(screen.getByLabelText(/Base APY 5\.00%/)).toBeTruthy();
-    expect(screen.getByLabelText(/Effective yield 4\.50%/)).toBeTruthy();
-    expect(screen.getByLabelText(/Divided by source-risk penalty 1.00 times/)).toBeTruthy();
-    expect(screen.getByLabelText(/Divided by safety penalty 1\.00 times/)).toBeTruthy();
-    expect(screen.getByLabelText(/Multiplied by consistency 90 percent/)).toBeTruthy();
+    expectLabel(/Base APY 5\.00%/);
+    expectLabel(/Effective yield 4\.50%/);
+    expectLabel(/Divided by source-risk penalty 1.00 times/);
+    expectLabel(/Divided by safety penalty 1\.00 times/);
+    expectLabel(/Multiplied by consistency 90 percent/);
 
     const link = screen.getByRole("link", {
       name: `Yield methodology ${YIELD_METHODOLOGY_VERSION_LABEL} changelog`,
@@ -148,7 +149,7 @@ describe("PysBreakdown", () => {
 
     // The only rendered content should be the dash; no tooltip trigger label and no title.
     expect(container.textContent).toBe("—");
-    expect(screen.queryByLabelText(/Pharos Yield Score unavailable/)).toBeNull();
+    expectNoLabel(/Pharos Yield Score unavailable/);
     const span = container.querySelector("span");
     expect(span).not.toBeNull();
     expect(span?.getAttribute("aria-label")).toBeNull();
@@ -247,9 +248,7 @@ describe("PysBreakdown", () => {
         baseProps({ mode: "popover", safetyScore: null, grade: null }),
       );
       expect((container.textContent ?? "").includes(`default ${PYS_DEFAULT_SAFETY_SCORE}`)).toBe(true);
-      expect(
-        screen.getByLabelText(`No safety grade available, defaulted to ${PYS_DEFAULT_SAFETY_SCORE}`),
-      ).toBeTruthy();
+      expectLabel(`No safety grade available, defaulted to ${PYS_DEFAULT_SAFETY_SCORE}`);
     });
 
     it("omits the default-safety badge when safetyScore is provided", () => {
@@ -262,7 +261,7 @@ describe("PysBreakdown", () => {
         baseProps({ mode: "popover", sustainabilityMult: PYS_SUSTAINABILITY_FLOOR }),
       );
       expect((container.textContent ?? "").includes("floor 30%")).toBe(true);
-      expect(screen.getByLabelText("Consistency hit the methodology floor")).toBeTruthy();
+      expectLabel("Consistency hit the methodology floor");
     });
 
     it("omits the sustainability floor badge when multiplier is above the floor", () => {
@@ -277,7 +276,7 @@ describe("PysBreakdown", () => {
         baseProps({ mode: "popover", sourceRiskPenalty: PYS_MAX_SOURCE_RISK_PENALTY }),
       );
       expect((container.textContent ?? "").includes("cap 2.5×")).toBe(true);
-      expect(screen.getByLabelText("Source-risk penalty hit the methodology cap")).toBeTruthy();
+      expectLabel("Source-risk penalty hit the methodology cap");
     });
 
     it("omits the source-risk clamp badge when penalty is below the max", () => {
@@ -292,7 +291,7 @@ describe("PysBreakdown", () => {
         baseProps({ mode: "popover", benchmarkSelectionMode: "fallback-usd" }),
       );
       expect((container.textContent ?? "").includes("USD fallback")).toBe(true);
-      expect(screen.getByLabelText("Benchmark resolved via USD fallback")).toBeTruthy();
+      expectLabel("Benchmark resolved via USD fallback");
     });
 
     it("omits the benchmark-fallback badge for native mode", () => {
@@ -372,7 +371,7 @@ describe("PysBreakdown — printed equation (D14)", () => {
     // up to display rounding only.
     expect(Math.abs(base + adjustment + rebase - effective)).toBeLessThanOrEqual(0.06);
     expect(effective).toBeCloseTo(12 + 2 + 0.32, 2);
-    expect(screen.queryByLabelText("Effective yield floored at 0%")).toBeNull();
+    expectNoLabel("Effective yield floored at 0%");
   });
 
   it("prints the scaling step and a two-decimal safety divisor so the ladder reproduces the served PYS", () => {
@@ -408,7 +407,7 @@ describe("PysBreakdown — printed equation (D14)", () => {
     const safety = printed(labelled(/^Divided by safety penalty/), /penalty ([\d.]+) times/);
     const consistency = printed(labelled(/Multiplied by consistency/), /consistency (\d+) percent/);
     const pysLabel = labelled(/Pharos Yield Score/);
-    expect(screen.getByText("× 8 → PYS")).toBeTruthy();
+    expectText("× 8 → PYS");
     expect(pysLabel).toContain("× 8 scaling factor");
     // Every printed factor reconciles to the served score within display rounding.
     const reproduced = (effective / source / safety) * (consistency / 100) * 8;
@@ -438,6 +437,6 @@ describe("PysBreakdown — printed equation (D14)", () => {
     );
     expect(base + adjustment).toBeLessThan(0);
     expect(effective).toBe(0);
-    expect(screen.getByLabelText("Effective yield floored at 0%")).toBeTruthy();
+    expectLabel("Effective yield floored at 0%");
   });
 });

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import type { LaunchedUntrackedRow, LaunchNewsItem, UpcomingCurrencyGroup } from "@/lib/upcoming-static-content";
 
@@ -33,8 +33,6 @@ const { HomeBlogBanner } = await import("../homepage/home-blog-banner");
 const { HorizonConstellation } = await import("../upcoming/horizon-constellation");
 const { UpcomingClient } = await import("../upcoming/upcoming-client");
 const { UpcomingLaunchedSection, UpcomingStaticSections } = await import("../upcoming/upcoming-static-sections");
-
-afterEach(cleanup);
 
 function prefetchOf(link: HTMLElement): string | null {
   return link.getAttribute("data-prefetch");

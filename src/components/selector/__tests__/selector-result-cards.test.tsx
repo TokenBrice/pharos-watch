@@ -5,7 +5,7 @@ import { render, screen } from "@testing-library/react";
 import type { SelectorRecommendation } from "@shared/lib/selector";
 
 import { SelectorShortlistCard } from "@/components/selector/selector-shortlist-card";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { cleanupFrontendTest, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 
 const { trendHistory } = vi.hoisted(() => ({
   trendHistory: { data: [] as Array<{ date: number; price: number | null; circulatingUsd: number }> },
@@ -79,10 +79,10 @@ describe("SelectorShortlistCard", () => {
     }));
     render(<SelectorShortlistCard rank={1} recommendation={{ ...baseRecommendation, symbol }}
       profile="treasury" isMobile={false} />);
-    expect(screen.getByText("7d price")).toBeTruthy();
-    expect(screen.getByRole("img", { name: (name) => name.startsWith(`${symbol} 7-day price trajectory relative to latest observed price`) })).toBeTruthy();
-    expect(screen.queryByText("7d peg")).toBeNull();
-    expect(screen.queryByRole("img", { name: /current peg level|peg deviation/i })).toBeNull();
+    expectText("7d price");
+    expectRole("img", { name: (name) => name.startsWith(`${symbol} 7-day price trajectory relative to latest observed price`) });
+    expectNoText("7d peg");
+    expectNoRole("img", { name: /current peg level|peg deviation/i });
   });
 
   it("keeps price gaps disconnected in the mobile price-only strip", () => {
@@ -93,7 +93,7 @@ describe("SelectorShortlistCard", () => {
       profile="treasury" isMobile />);
     const price = screen.getByRole("img", { name: /7-day price trajectory relative to latest observed price/ });
     expect(price.querySelector("polyline, path")).toBeNull();
-    expect(screen.queryByText("30d supply")).toBeNull();
+    expectNoText("30d supply");
   });
 
 
@@ -107,8 +107,8 @@ describe("SelectorShortlistCard", () => {
       />,
     );
 
-    expect(screen.getByText("Safety grade A")).toBeTruthy();
-    expect(screen.getByText("Resilience score 91 of 100")).toBeTruthy();
+    expectText("Safety grade A");
+    expectText("Resilience score 91 of 100");
   });
 
   it("renders an expandable effective score breakdown", () => {
@@ -134,8 +134,8 @@ describe("SelectorShortlistCard", () => {
       />,
     );
 
-    expect(screen.getByText(/Score breakdown/i)).toBeTruthy();
-    expect(screen.getByText(/effective per-coin weights/i)).toBeTruthy();
+    expectText(/Score breakdown/i);
+    expectText(/effective per-coin weights/i);
     // After the mono/tabular pass, numbers live in nested <span>s, so use
     // normalizer-aware matchers that flatten descendant text content.
     const breakdown = screen.getByText(/Score breakdown/i).closest("details") as HTMLElement;
@@ -168,8 +168,8 @@ describe("SelectorShortlistCard", () => {
       />,
     );
 
-    expect(screen.getByText(/Source risk: mid/i)).toBeTruthy();
-    expect(screen.getByText(/Data freshness: 3m old/i)).toBeTruthy();
+    expectText(/Source risk: mid/i);
+    expectText(/Data freshness: 3m old/i);
     expect(screen.getByRole("link", { name: /Inspect on Yield Intelligence/i }).getAttribute("href")).toBe(
       "/stablecoin/usdc-usd-coin/yield/",
     );
@@ -181,9 +181,9 @@ describe("SelectorShortlistCard", () => {
       <SelectorShortlistCard rank={1} recommendation={{ ...trading, perInputStaleness: { pegSummary: 361, dexTvl: 90 } }}
         profile="trading" isMobile={isMobile} />,
     );
-    expect(screen.getByText("Oldest input")).toBeTruthy();
-    expect(screen.getByText("6m")).toBeTruthy();
-    expect(screen.getByText("Oldest input 6 minutes old when results were computed")).toBeTruthy();
+    expectText("Oldest input");
+    expectText("6m");
+    expectText("Oldest input 6 minutes old when results were computed");
     expect(container.textContent).not.toMatch(/Stale|Freshness|freshness watch/);
     expect(screen.getByLabelText("Profile-conditioned evidence").innerHTML).not.toContain("state-warn");
 
@@ -192,7 +192,7 @@ describe("SelectorShortlistCard", () => {
         <SelectorShortlistCard rank={1} recommendation={{ ...trading, perInputStaleness: { pegSummary: age } }}
           profile="trading" isMobile={isMobile} />,
       );
-      expect(screen.getByText(text)).toBeTruthy();
+      expectText(text);
     }
   });
 
@@ -206,8 +206,8 @@ describe("SelectorShortlistCard", () => {
         }}
         profile="trading" isMobile={false} />,
     );
-    expect(screen.queryByText("Oldest input")).toBeNull();
-    expect(screen.getByText("DEWS stress Calm, score 12 of 100. Lower is better.")).toBeTruthy();
-    expect(screen.getByText("Calm 12")).toBeTruthy();
+    expectNoText("Oldest input");
+    expectText("DEWS stress Calm, score 12 of 100. Lower is better.");
+    expectText("Calm 12");
   });
 });

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import type { ComponentProps } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -48,29 +49,29 @@ it("labels only consecutive UTC-day observations as a 24h market-cap change", ()
   rerender(<McapChart data={[
     data[0], { ...data[1], date: START + 3 * 86_400 },
   ]} stablecoinId="test" controlledRange="all" />);
-  expect(screen.queryByText(/% 24h/)).toBeNull();
+  expectNoText(/% 24h/);
 });
 
 it("qualifies the 24h anchor inside a brush ending at an older observation", () => {
   const sparse = [...data.slice(0, 2), { ...data[2], date: START + 4 * 86_400 }];
   syncState.brushedRange = [START * 1000, (START + 86_400) * 1000];
   const { rerender } = render(<McapChart data={sparse} stablecoinId="test" controlledRange="all" />);
-  expect(screen.getByText("+10.00% 24h")).toBeTruthy();
+  expectText("+10.00% 24h");
   syncState.brushedRange = [(START + 86_400) * 1000, (START + 4 * 86_400) * 1000];
   rerender(<McapChart data={sparse} stablecoinId="test" controlledRange="all" />);
-  expect(screen.queryByText(/% 24h/)).toBeNull();
+  expectNoText(/% 24h/);
 });
 
 it("keeps observed zero supply but withholds a percentage with a zero baseline", () => {
   const { rerender } = render(<McapChart data={[
     data[0], { ...data[1], circulatingUsd: 0 },
   ]} stablecoinId="test" controlledRange="all" />);
-  expect(screen.getByText("-100.00% 24h")).toBeTruthy();
-  expect(screen.getByRole("figure", { name: "Market cap chart showing 2 data points" })).toBeTruthy();
+  expectText("-100.00% 24h");
+  expectRole("figure", { name: "Market cap chart showing 2 data points" });
   rerender(<McapChart data={[
     { ...data[0], circulatingUsd: 0 }, data[1],
   ]} stablecoinId="test" controlledRange="all" />);
-  expect(screen.queryByText(/% 24h/)).toBeNull();
+  expectNoText(/% 24h/);
 });
 
 it("withholds the 24h change when either day is a recorded partial-chain remainder (K-031)", () => {
@@ -84,16 +85,16 @@ it("withholds the 24h change when either day is a recorded partial-chain remaind
   ]} stablecoinId="test" controlledRange="all" />);
   // The partial point stays numeric; only the change is withheld.
   expect(screen.getAllByText("$1.10M").length).toBeGreaterThan(0);
-  expect(screen.queryByText(/% 24h/)).toBeNull();
+  expectNoText(/% 24h/);
   rerender(<McapChart data={[
     { ...data[0], supplyProvenance: partialProvenance }, data[1],
   ]} stablecoinId="test" controlledRange="all" />);
-  expect(screen.queryByText(/% 24h/)).toBeNull();
+  expectNoText(/% 24h/);
   // Unrecorded legacy provenance keeps the ordinary change.
   rerender(<McapChart data={[
     { ...data[0], supplyProvenance: null }, data[1],
   ]} stablecoinId="test" controlledRange="all" />);
-  expect(screen.getByText("+10.00% 24h")).toBeTruthy();
+  expectText("+10.00% 24h");
 });
 
 it("expands standalone charts with a bounded annual key and an uncapped retained-all key", async () => {
@@ -109,9 +110,9 @@ it("expands standalone charts with a bounded annual key and an uncapped retained
   const { rerender, unmount } = render(expandableChart(client, { controlledRange: "90d" }));
   expect(requests).toEqual([]);
   rerender(expandableChart(client, { controlledRange: "1y" }));
-  await waitFor(() => expect(screen.getByRole("figure", { name: "Market cap chart showing 4 data points" })).toBeTruthy());
+  await waitFor(() => expectRole("figure", { name: "Market cap chart showing 4 data points" }));
   rerender(expandableChart(client, { controlledRange: "all" }));
-  await waitFor(() => expect(screen.getByRole("figure", { name: "Market cap chart showing 5 data points" })).toBeTruthy());
+  await waitFor(() => expectRole("figure", { name: "Market cap chart showing 5 data points" }));
   expect(requests).toEqual([
     expect.stringContaining("stablecoin=usdt-tether&days=365"),
     expect.stringContaining("stablecoin=usdt-tether&range=all"),
@@ -129,9 +130,9 @@ it("highlights the 90-day seed after a wide expansion read fails, without a noti
   const { unmount } = render(expandableChart(client, { controlledRange: "all", onControlledRangeChange: vi.fn() }));
   // The polling query retries twice before it settles.
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3), { timeout: 8_000 });
-  expect(screen.queryByRole("status", { name: "Market history coverage" })).toBeNull();
+  expectNoRole("status", { name: "Market history coverage" });
   expect(screen.getByRole("button", { name: "90d" }).getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByRole("figure", { name: "Market cap chart showing 3 data points" })).toBeTruthy();
+  expectRole("figure", { name: "Market cap chart showing 3 data points" });
   unmount();
   client.clear();
 });
@@ -140,7 +141,7 @@ it("highlights the 90-day seed while a wide expansion read is still loading", as
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { unmount } = render(expandableChart(client, { controlledRange: "1y", onControlledRangeChange: vi.fn() }));
-  expect(screen.queryByRole("status", { name: "Market history coverage" })).toBeNull();
+  expectNoRole("status", { name: "Market history coverage" });
   expect(screen.getByRole("button", { name: "90d" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByRole("button", { name: "1y" }).getAttribute("aria-pressed")).toBe("false");
   unmount();
@@ -157,9 +158,9 @@ it("uses its own range controls to switch an uncontrolled expandable chart from 
   }));
   const client = new QueryClient();
   const { unmount } = render(expandableChart(client, {}));
-  await waitFor(() => expect(screen.getByRole("figure", { name: "Market cap chart showing 4 data points" })).toBeTruthy());
+  await waitFor(() => expectRole("figure", { name: "Market cap chart showing 4 data points" }));
   fireEvent.click(screen.getByRole("button", { name: "1y" }));
-  await waitFor(() => expect(screen.getByRole("figure", { name: "Market cap chart showing 3 data points" })).toBeTruthy());
+  await waitFor(() => expectRole("figure", { name: "Market cap chart showing 3 data points" }));
   expect(requests).toEqual([
     expect.stringContaining("range=all"),
     expect.stringContaining("days=365"),

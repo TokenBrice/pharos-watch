@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
@@ -130,7 +131,7 @@ describe("YieldInstrumentBoard", () => {
   ])("labels the collapsed board benchmark difference in pp with compact benchmark tag: $spread", ({ apy30d, spread }) => {
     const { container } = renderBoard({ ...baseRow, apy30d });
     expect(container.textContent).toContain(`${spread} vs T-Bill`);
-    expect(screen.getByText(`30-day APY: ${apy30d.toFixed(2)}%`)).toBeTruthy();
+    expectText(`30-day APY: ${apy30d.toFixed(2)}%`);
   });
 
   it("marks the current APY inside the 30-day range, not the 30-day mean", () => {
@@ -175,7 +176,7 @@ describe("YieldInstrumentBoard", () => {
     });
     expect(container.querySelector('[data-coin-state="paused"]')?.getAttribute("title"))
       .toBe("Paused · Venue steakUSDG: Morpho flags deposits as disabled");
-    expect(screen.queryByText("No warnings")).toBeNull();
+    expectNoText("No warnings");
   });
 
   it("renders the rank-attribution chip when pys delta is material", () => {
@@ -190,7 +191,7 @@ describe("YieldInstrumentBoard", () => {
 
     renderBoard(row);
 
-    expect(screen.getByLabelText("Rank change: +3, driver APY")).toBeTruthy();
+    expectLabel("Rank change: +3, driver APY");
   });
 
   it("omits the rank chip when pys delta is below threshold", () => {
@@ -205,7 +206,7 @@ describe("YieldInstrumentBoard", () => {
 
     renderBoard(row);
 
-    expect(screen.queryByLabelText(/Rank change/)).toBeNull();
+    expectNoLabel(/Rank change/);
   });
 
   it("renders a null PYS reason tooltip when pysNullReason is set", () => {
@@ -230,16 +231,16 @@ describe("YieldInstrumentBoard", () => {
 
     renderRow(row);
 
-    expect(screen.getByText("Source risk 42/100 | 1.32x")).toBeTruthy();
+    expectText("Source risk 42/100 | 1.32x");
   });
 
   it.each([null, undefined])("discloses score-only risk inline in Source without a duplicate Coin warning icon (penalty=%s)", (sourceRiskPenalty) => {
     const { container } = renderBoard({ ...baseRow, warningSignals: [], sourceRisk: { sourceRiskScore: 42, sourceRiskPenalty } });
-    expect(screen.getByText("Source risk 42/100 | n/a")).toBeTruthy();
+    expectText("Source risk 42/100 | n/a");
     expect(container.textContent).not.toMatch(/0\.00[x×]|1\.00[x×]/);
     // Suppresses duplicate Coin-column warning icon when warningSignalCount === 0.
-    expect(screen.queryByRole("button", { name: /Source risk 42\/100/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /warning signal/ })).toBeNull();
+    expectNoRole("button", { name: /Source risk 42\/100/ });
+    expectNoRole("button", { name: /warning signal/ });
   });
 
   it("renders a crisp numeric warning pill on desktop when warning signals exist", () => {
@@ -262,16 +263,16 @@ describe("YieldInstrumentBoard", () => {
     } as YieldViewModelRow;
 
     const desktop = renderBoard(row);
-    expect(screen.getByText("Native")).toBeTruthy();
-    expect(screen.getByText("Venue TVL not applicable: yield accrues on the asset itself")).toBeTruthy();
-    expect(screen.getByText("Native · depth n/a")).toBeTruthy();
-    expect(screen.queryByText("Unknown depth")).toBeNull();
+    expectText("Native");
+    expectText("Venue TVL not applicable: yield accrues on the asset itself");
+    expectText("Native · depth n/a");
+    expectNoText("Unknown depth");
     desktop.unmount();
 
     renderMobileCard(row);
-    expect(screen.getByText("Native")).toBeTruthy();
-    expect(screen.getByText("Native · depth n/a")).toBeTruthy();
-    expect(screen.queryByText("Depth: Unknown")).toBeNull();
+    expectText("Native");
+    expectText("Native · depth n/a");
+    expectNoText("Depth: Unknown");
   });
 
   it("keeps the em dash and unknown depth for an external opportunity with no venue TVL", () => {
@@ -284,10 +285,10 @@ describe("YieldInstrumentBoard", () => {
 
     renderBoard(row);
 
-    expect(screen.getByText("TVL unavailable")).toBeTruthy();
-    expect(screen.getByText("Unknown depth")).toBeTruthy();
-    expect(screen.queryByText("Native")).toBeNull();
-    expect(screen.queryByText("Native · depth n/a")).toBeNull();
+    expectText("TVL unavailable");
+    expectText("Unknown depth");
+    expectNoText("Native");
+    expectNoText("Native · depth n/a");
   });
 
   it("labels a scoring-stale 4h-old default source neutrally below the public gate", () => {
@@ -301,8 +302,8 @@ describe("YieldInstrumentBoard", () => {
 
     const freshness = screen.getByText("Observed 4h ago");
     expect(freshness.className).not.toContain("text-state-warn");
-    expect(screen.queryByText("Stale · 4h ago")).toBeNull();
-    expect(screen.queryByText("stale source")).toBeNull();
+    expectNoText("Stale · 4h ago");
+    expectNoText("stale source");
   });
 
   it("labels a 30h-old price-derived source by its observation age", () => {
@@ -317,7 +318,7 @@ describe("YieldInstrumentBoard", () => {
 
     const freshness = screen.getByText("Observed 1d ago");
     expect(freshness.className).toContain("text-foreground");
-    expect(screen.queryByText("Stale · 1d ago")).toBeNull();
+    expectNoText("Stale · 1d ago");
   });
 
   it.each(rowRenderers)("toggles compare by row identity on %s", (_surface, renderRow) => {
@@ -333,7 +334,7 @@ describe("YieldInstrumentBoard", () => {
     const onToggleSort = vi.fn();
     renderBoard(baseRow, false, { onToggleSort });
 
-    expect(screen.queryByRole("group", { name: "Sort yield leaderboard" })).toBeNull();
+    expectNoRole("group", { name: "Sort yield leaderboard" });
     const pysHeader = screen.getByRole("columnheader", { name: /PYS/ });
     expect(pysHeader.getAttribute("aria-sort")).toBe("descending");
 
@@ -367,11 +368,11 @@ describe("YieldInstrumentBoard", () => {
     expect(screen.getAllByText("30-day APY: 4.30%").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Pharos Yield Score 76.0 out of 100").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByLabelText("Safety grade: B+, score 82 out of 100").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByLabelText("Add USDT to compare")).toBeTruthy();
+    expectLabel("Add USDT to compare");
     expect(screen.getByRole("link", { name: "View yield opportunities for USDT" }).getAttribute("href")).toBe("/yield");
     expect(desktop.container.textContent).toContain("Aave");
     // No warnings → the board surfaces no warning indicator (clean row, tint only).
-    expect(screen.queryByLabelText(/warning signal/)).toBeNull();
+    expectNoLabel(/warning signal/);
     desktop.unmount();
 
     const mobile = renderMobileCard(baseRow);
@@ -379,10 +380,10 @@ describe("YieldInstrumentBoard", () => {
     expect(Object.fromEntries(
       displayAttributes.map((attribute) => [attribute, mobileDisplay?.getAttribute(attribute)]),
     )).toEqual(desktopContract);
-    expect(screen.getByText("4.30%")).toBeTruthy();
-    expect(screen.getByText("PYS 76.0")).toBeTruthy();
-    expect(screen.getByText("B+")).toBeTruthy();
-    expect(screen.getByLabelText("Add USDT to compare")).toBeTruthy();
+    expectText("4.30%");
+    expectText("PYS 76.0");
+    expectText("B+");
+    expectLabel("Add USDT to compare");
     expect(screen.getByRole("link", { name: "View yield opportunities for USDT" }).getAttribute("href")).toBe("/yield");
     expect(mobile.container.textContent).toContain("Aave");
     expect(mobile.container.textContent).toContain("No warnings");
@@ -415,7 +416,7 @@ describe("YieldInstrumentBoard — Why this PYS strip", () => {
     const row = { ...baseRow, pharosYieldScore: null } as YieldViewModelRow;
     renderRow(row, true);
 
-    expect(screen.queryByRole("group", { name: "Why this PYS" })).toBeNull();
+    expectNoRole("group", { name: "Why this PYS" });
     expect(screen.getByTestId("yield-history-chart")).toBeTruthy();
   });
 
@@ -442,8 +443,8 @@ describe("YieldInstrumentBoard — zone chip benchmark resolution", () => {
     // 2.0% APY beats the EUR benchmark (1.94) but not the chart-wide USD
     // frame (3.5): a Sweet Spot chip proves the EUR rate was used.
     renderBoard(eurRowWithoutRate(), false, { benchmarks: REGISTRY_WITH_EUR });
-    expect(screen.getByText("Sweet Spot")).toBeTruthy();
-    expect(screen.getByText("+0.06 pp vs EUR 3M")).toBeTruthy();
+    expectText("Sweet Spot");
+    expectText("+0.06 pp vs EUR 3M");
   });
 
   it("uses the same resolved EUR benchmark for the expanded history chart", () => {
@@ -456,7 +457,7 @@ describe("YieldInstrumentBoard — zone chip benchmark resolution", () => {
 
   it("uses an explicitly USD display frame without attributing it to the published PYS", () => {
     renderBoard(eurRowWithoutRate(), true);
-    expect(screen.getByText("High grade, modest APY")).toBeTruthy();
+    expectText("High grade, modest APY");
     const chart = screen.getByTestId("yield-history-chart");
     expect(chart.getAttribute("data-benchmark-rate")).toBe("3.5");
     expect(chart.getAttribute("data-benchmark-label")).toBe("USD benchmark (display fallback)");
@@ -487,7 +488,7 @@ describe("YieldMobileCard", () => {
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip.textContent).toContain("Source risk 42/100 | n/a");
     expect(tooltip.textContent).not.toMatch(/0\.00[x×]|1\.00[x×]/);
-    expect(screen.queryByText("No warnings")).toBeNull();
+    expectNoText("No warnings");
   });
 
   it("exposes mobile history and source-sheet controls", () => {
@@ -503,21 +504,21 @@ describe("YieldMobileCard", () => {
 
     expect(onToggleExpanded).toHaveBeenCalledWith("usdt-tether");
     expect(onOpenSourceSheet).toHaveBeenCalledWith("usdt-tether");
-    expect(screen.getByText("Depth: Moderate")).toBeTruthy();
+    expectText("Depth: Moderate");
   });
 
   it("renders confidence and watchlist controls", () => {
     renderYieldMobileCard(mobileCardRow);
 
-    expect(screen.getByText("Curated")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /USDT.*watchlist/i })).toBeTruthy();
+    expectText("Curated");
+    expectRole("button", { name: /USDT.*watchlist/i });
   });
 
   it("falls back to bare em-dash when PYS is null without a reason", () => {
     const fallbackRow = { ...mobileCardRow, pharosYieldScore: null } as YieldViewModelRow;
     renderYieldMobileCard(fallbackRow);
 
-    expect(screen.getByText("PYS —")).toBeTruthy();
+    expectText("PYS —");
   });
 
   it("threads the payload scaling factor through the row display (E7)", () => {
@@ -545,7 +546,7 @@ describe("YieldMobileCard — zone chip benchmark resolution", () => {
     // 2.0% APY beats the EUR benchmark (1.94) but not the USD frame (3.5):
     // a Sweet Spot chip proves the EUR rate was used.
     renderYieldMobileCard(eurRowWithoutRate, { benchmarks: REGISTRY_WITH_EUR });
-    expect(screen.getByText("Sweet Spot")).toBeTruthy();
+    expectText("Sweet Spot");
   });
 
   it("uses resolved EUR for history without inventing the missing published scoring hurdle", () => {
@@ -559,7 +560,7 @@ describe("YieldMobileCard — zone chip benchmark resolution", () => {
 
   it("identifies the USD display frame without claiming it was the published PYS hurdle", () => {
     renderYieldMobileCard(eurRowWithoutRate, { expanded: true });
-    expect(screen.getByText("High grade, modest APY")).toBeTruthy();
+    expectText("High grade, modest APY");
     const chart = screen.getByTestId("yield-history-chart");
     expect(chart.getAttribute("data-benchmark-rate")).toBe("3.5");
     expect(chart.getAttribute("data-benchmark-label")).toBe("USD benchmark (display fallback)");
@@ -584,7 +585,7 @@ describe("YieldMobileCard — zone chip benchmark resolution", () => {
     expect(container.textContent).not.toContain("40/100");
     expect(container.textContent).not.toContain("unscored");
     expect(container.textContent).not.toContain("Safety Unrated");
-    expect(screen.queryByRole("button", { name: /warning signal/ })).toBeNull();
+    expectNoRole("button", { name: /warning signal/ });
     if (surface === "desktop") {
       expect(container.textContent).toContain("Tokenized fund");
     }

@@ -6,7 +6,7 @@ import { API_PATHS, type StatusPageAction } from "@shared/lib/api-endpoints";
 import { AdminActionButton } from "@/components/status/admin-action-button";
 import { AdminActionExecutionProvider, useAdminActionExecutions } from "@/components/status/admin-action-execution-provider";
 import type { ActionReadinessCheck } from "@/lib/status/admin-ops-insights";
-import { mockFetch, type MockFetchSpy } from "@shared/test-utils/mock-fetch";
+import { jsonResponse, mockFetch, type MockFetchSpy } from "@shared/test-utils/mock-fetch";
 
 const ASSET_SCOPE: StatusPageAction["scope"] = {
   type: "asset-or-batch", assetIdentifier: "stablecoin-id", assetLabel: "Stablecoin ID",
@@ -30,8 +30,6 @@ const renderActions = (actions: StatusPageAction[], createIdempotencyKey: () => 
 const btn = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const clickBtn = (name: string | RegExp) => fireEvent.click(btn(name));
 const openAndConfirm = (label = "Repair Blacklist Gaps") => { clickBtn(label); clickBtn("Confirm"); };
-const jsonResp = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 const requestIdempotencyKey = (callIndex: number): string | null =>
   new Headers(fetchMock.mock.calls[callIndex]?.[1]?.headers).get("Idempotency-Key");
 
@@ -56,7 +54,7 @@ function installDeferredFetch() {
   installFetch([{ match: "/api/admin/", respond: () => new Promise<Response>((r) => { resolveFetch = r; }) }]);
   return async (body: unknown = { ok: true }) => {
     await waitFor(() => { if (typeof resolveFetch !== "function") throw new Error("fetch responder not installed"); });
-    resolveFetch(jsonResp(body));
+    resolveFetch(jsonResponse(body));
   };
 }
 
@@ -184,8 +182,8 @@ describe("AdminActionButton", () => {
 
   it("retries timed-out execution with original key and creates new key only for new execution", async () => {
     fetchMock
-      .mockResolvedValueOnce(jsonResp({ error: "upstream_timeout" }, 504))
-      .mockResolvedValueOnce(jsonResp({ ok: true }, 200, { "Idempotency-Key": "first-intent-key", "X-Idempotent-Replay": "true" }));
+      .mockResolvedValueOnce(jsonResponse({ error: "upstream_timeout" }, 504))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }, 200, { "Idempotency-Key": "first-intent-key", "X-Idempotent-Replay": "true" }));
     const keys = ["first-intent-key", "second-intent-key"];
     const { unmount } = renderActions([makeAction()], () => keys.shift() ?? "unexpected-key");
     openAndConfirm();
@@ -197,7 +195,7 @@ describe("AdminActionButton", () => {
     unmount();
 
     installFetch();
-    fetchMock.mockResolvedValueOnce(jsonResp({ error: "invalid_scope" }, 400)).mockResolvedValueOnce(jsonResp({ ok: true }));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ error: "invalid_scope" }, 400)).mockResolvedValueOnce(jsonResponse({ ok: true }));
     const keys2 = ["first-intent-key", "second-intent-key"];
     renderActions([makeAction()], () => keys2.shift() ?? "unexpected-key");
     openAndConfirm();

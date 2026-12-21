@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Link from "next/link";
@@ -39,7 +40,7 @@ async function issueKey() {
   // listeners are registered in one effect body, so an armed beforeunload is
   // the readiness signal for the capture-phase link guard as well.
   await waitFor(() => {
-    expect(screen.getByText(token)).toBeTruthy();
+    expectText(token);
     const armed = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(armed);
     expect(armed.defaultPrevented).toBe(true);
@@ -68,16 +69,16 @@ describe("DonorKeyClaim one-time reveal", () => {
   it("recovers a token after route unmount and retains unload protection until copied", async () => {
     const view = render(<><DonorKeyClaim /><PendingApiKeyRecovery /></>);
     await issueKey();
-    expect(screen.queryByRole("region", { name: "Unsaved API keys" })).toBeNull();
+    expectNoRole("region", { name: "Unsaved API keys" });
     view.rerender(<PendingApiKeyRecovery />);
-    await waitFor(() => expect(screen.getByRole("region", { name: "Unsaved API keys" })).toBeTruthy());
-    expect(screen.getByText(token)).toBeTruthy();
+    await waitFor(() => expectRole("region", { name: "Unsaved API keys" }));
+    expectText(token);
     const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(true);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
     fireEvent.click(screen.getByRole("button", { name: "Copy API key" }));
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Unsaved API keys" })).toBeNull());
+    await waitFor(() => expectNoRole("region", { name: "Unsaved API keys" }));
     const afterSave = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(afterSave);
     expect(afterSave.defaultPrevented).toBe(false);
@@ -90,20 +91,20 @@ describe("DonorKeyClaim one-time reveal", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error("blocked")) } });
     fireEvent.click(screen.getByRole("button", { name: "Copy API key" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Copy failed"));
-    expect(screen.getByText(token)).toBeTruthy();
+    expectText(token);
     let rejectCopy!: (error: Error) => void;
     if (lateRetry) {
       navigator.clipboard.writeText = vi.fn(() => new Promise<void>((_, reject) => { rejectCopy = reject; }));
       fireEvent.click(screen.getByRole("button", { name: "Copy API key" }));
     }
     fireEvent.click(screen.getByRole("button", { name: "I saved this key" }));
-    expect(screen.queryByRole("region", { name: "Unsaved API keys" })).toBeNull();
+    expectNoRole("region", { name: "Unsaved API keys" });
     const second = `${token}_second`;
     try {
       act(() => { retainPendingApiKey(second)(); });
       if (lateRetry) await act(async () => rejectCopy(new Error("blocked")));
-      expect(screen.getByText(second)).toBeTruthy();
-      expect(screen.queryByRole("alert")).toBeNull();
+      expectText(second);
+      expectNoRole("alert");
     } finally {
       act(() => clearPendingApiKey(second));
     }
@@ -115,7 +116,7 @@ describe("DonorKeyClaim one-time reveal", () => {
     vi.mocked(claimDonorKey).mockReturnValue(new Promise((resolve) => { resolveClaim = resolve; }));
     const view = render(<><DonorKeyClaim /><PendingApiKeyRecovery /></>);
     fireEvent.click(screen.getByRole("button", { name: "Claim supporter key" }));
-    await waitFor(() => expect(screen.getByText("Issuing the key")).toBeTruthy());
+    await waitFor(() => expectText("Issuing the key"));
     view.rerender(<PendingApiKeyRecovery />);
     const pendingUnload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(pendingUnload);
@@ -124,9 +125,9 @@ describe("DonorKeyClaim one-time reveal", () => {
       status: "issued", token,
       key: { keyPrefix: "prefix-test", maskedToken: "prefix-test...", tier: "donor", rateLimitPerMinute: 10, expiresAt: null },
     }));
-    expect(screen.getByText(token)).toBeTruthy();
+    expectText(token);
     fireEvent.click(screen.getByRole("button", { name: "I saved this key" }));
-    expect(screen.queryByRole("region", { name: "Unsaved API keys" })).toBeNull();
+    expectNoRole("region", { name: "Unsaved API keys" });
     const savedUnload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(savedUnload);
     expect(savedUnload.defaultPrevented).toBe(false);
@@ -155,7 +156,7 @@ describe("DonorKeyClaim failure details", () => {
     expect(alert.textContent).toContain("$4.25");
     expect(alert.textContent).toContain("$10");
     expect(alert.textContent).toContain("2026-09-06");
-    expect(screen.queryByText(token)).toBeNull();
+    expectNoText(token);
   });
 
   it.each([
@@ -185,11 +186,11 @@ describe("DonorKeyClaim failure details", () => {
 
   it("shows the wallet hand-off after a claim attempt without a wallet and drops it once one injects", async () => {
     render(<DonorKeyClaim />);
-    expect(screen.queryByText("Open in MetaMask")).toBeNull();
+    expectNoText("Open in MetaMask");
     fireEvent.click(screen.getByRole("button", { name: "Claim supporter key" }));
-    expect(screen.getByText("Open in MetaMask")).toBeTruthy();
+    expectText("Open in MetaMask");
     vi.stubGlobal("ethereum", { request: vi.fn() });
     act(() => { window.dispatchEvent(new Event("ethereum#initialized")); });
-    expect(screen.queryByText("Open in MetaMask")).toBeNull();
+    expectNoText("Open in MetaMask");
   });
 });

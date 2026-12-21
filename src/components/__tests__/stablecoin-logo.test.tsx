@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StablecoinLogo } from "../stablecoin-logo";
 import collections from "@/lib/logo-variants.generated.json";
 import { compactLogoVariants } from "@/lib/logo-variants";
-
-afterEach(cleanup);
 
 describe("StablecoinLogo density selection", () => {
   it("publishes high-density candidates in server markup without changing the reserved header geometry", () => {

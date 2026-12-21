@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { queryWrapper } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
@@ -139,7 +140,7 @@ describe("stablecoin detail request budget", () => {
       return new Promise<Response>(() => {});
     }));
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const wrapper = queryWrapper(queryClient);
     const coin = TRACKED_META_BY_ID.get("usdt-tether")!;
     const { result, unmount } = renderHook(() => useStablecoinDetailViewModel({
       id: coin.id, coin, summary: null, supplementalQueryControls: DISABLED_DETAIL_QUERY_CONTROLS,
@@ -173,9 +174,7 @@ describe("stablecoin detail request budget", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
+    const wrapper = queryWrapper(queryClient);
     const coin = TRACKED_META_BY_ID.get("usdt-tether")!;
     const { rerender } = renderHook(
       ({ flowsNear }) => useStablecoinDetailViewModel({

@@ -14,6 +14,8 @@ const octoberFixture = readGzipJsonFixture<{ chartPoints: unknown; histories: Pa
   new URL("../../../shared/test-utils/fixtures/hero-chart-oct10.json.gz", import.meta.url),
 );
 
+const historyPoint = (date: number, circulatingUsd: number, price: number | null = 1) => ({ date, circulatingUsd, price });
+
 describe("buildTotalMcapChartRows", () => {
   it("renders real October provider history and prelaunch cohorts without false gaps", () => {
     const rows = buildTotalMcapChartRows(StablecoinChartResponseSchema.parse(octoberFixture.chartPoints), octoberFixture.histories);
@@ -46,21 +48,21 @@ describe("buildTotalMcapChartRows", () => {
       ],
       {
         usdtHistory: [
-          { date: 90, circulatingUsd: 10, price: 1 },
-          { date: 150, circulatingUsd: 20, price: 1 },
-          { date: 260, circulatingUsd: 30, price: 1 },
+          historyPoint(90, 10),
+          historyPoint(150, 20),
+          historyPoint(260, 30),
         ],
         usdcHistory: [
-          { date: 80, circulatingUsd: 5, price: 1 },
-          { date: 210, circulatingUsd: 15, price: 1 },
+          historyPoint(80, 5),
+          historyPoint(210, 15),
         ],
         usdsHistory: [
-          { date: 70, circulatingUsd: 2, price: 1 },
-          { date: 220, circulatingUsd: 4, price: 1 },
+          historyPoint(70, 2),
+          historyPoint(220, 4),
         ],
         daiHistory: [
-          { date: 95, circulatingUsd: 3, price: 1 },
-          { date: 230, circulatingUsd: 6, price: 1 },
+          historyPoint(95, 3),
+          historyPoint(230, 6),
         ],
       },
     );
@@ -79,7 +81,7 @@ describe("buildTotalMcapChartRows", () => {
         { date: 1_780_000_200, totalCirculatingUSD: { peggedUSD: 75 } },
       ],
       {
-        usdtHistory: [{ date: 1_780_000_150, circulatingUsd: 20, price: 1 }],
+        usdtHistory: [historyPoint(1_780_000_150, 20)],
         usdcHistory: [],
         usdsHistory: [],
         daiHistory: [],
@@ -100,19 +102,19 @@ describe("buildTotalMcapChartRows", () => {
       ],
       {
         usdtHistory: [
-          { date: 1_580_000_000, circulatingUsd: 4_000, price: 1 },
-          { date: 1_620_000_000, circulatingUsd: 8_000, price: 1 },
+          historyPoint(1_580_000_000, 4_000),
+          historyPoint(1_620_000_000, 8_000),
         ],
         usdcHistory: [
-          { date: 1_580_000_000, circulatingUsd: 2_000, price: 1 },
-          { date: 1_620_000_000, circulatingUsd: 4_000, price: 1 },
+          historyPoint(1_580_000_000, 2_000),
+          historyPoint(1_620_000_000, 4_000),
         ],
         usdsHistory: [
-          { date: 1_620_000_000, circulatingUsd: 500, price: 1 },
+          historyPoint(1_620_000_000, 500),
         ],
         daiHistory: [
-          { date: 1_580_000_000, circulatingUsd: 1_000, price: 1 },
-          { date: 1_620_000_000, circulatingUsd: 2_000, price: 1 },
+          historyPoint(1_580_000_000, 1_000),
+          historyPoint(1_620_000_000, 2_000),
         ],
       },
     );
@@ -146,9 +148,9 @@ describe("buildTotalMcapChartRows", () => {
       [{ date: 100, totalCirculatingUSD: { peggedUSD: 100 } }],
       {
         usdtHistory: [
-          { date: 200, circulatingUsd: 80, price: 1 },
-          { date: 100, circulatingUsd: 30, price: 1 },
-          { date: 90, circulatingUsd: 10, price: 1 },
+          historyPoint(200, 80),
+          historyPoint(100, 30),
+          historyPoint(90, 10),
         ],
         usdcHistory: [], usdsHistory: [], daiHistory: [],
       },
@@ -159,33 +161,31 @@ describe("buildTotalMcapChartRows", () => {
     expect(buildTotalMcapChartRows(
       [{ date: 100, totalCirculatingUSD: { peggedUSD: 20 } }],
       {
-        usdtHistory: [{ date: 100, circulatingUsd: 30, price: 1 }],
-        usdcHistory: [{ date: 100, circulatingUsd: 0, price: 1 }],
-        usdsHistory: [{ date: 100, circulatingUsd: 0, price: 1 }],
-        daiHistory: [{ date: 100, circulatingUsd: 0, price: 1 }],
+        usdtHistory: [historyPoint(100, 30)],
+        usdcHistory: [historyPoint(100, 0)],
+        usdsHistory: [historyPoint(100, 0)],
+        daiHistory: [historyPoint(100, 0)],
       },
     )).toEqual([{ ts: 100000, usdt: 30, usdc: 0, sky: 0, others: null, nonUsd: 0, total: 20 }]);
   });
 
-  it("preserves explicit observed zero and computes a known residual", () => {
-    const zero = [{ date: 100, circulatingUsd: 0, price: 1 }];
+  const observedZero = [historyPoint(100, 0)];
+  it.each([
+    ["preserves explicit observed zero and computes a known residual",
+      { history: observedZero, total: 20, cohort: 0, others: 20 }],
+    ["retains the aggregate when all histories are unavailable",
+      { history: null, total: 100, cohort: null, others: null }],
+  ] as const)("%s", (_name, { history, total, cohort, others }) => {
     expect(buildTotalMcapChartRows(
-      [{ date: 100, totalCirculatingUSD: { peggedUSD: 20 } }],
-      { usdtHistory: zero, usdcHistory: zero, usdsHistory: zero, daiHistory: zero },
-    )).toEqual([{ ts: 100000, usdt: 0, usdc: 0, sky: 0, others: 20, nonUsd: 0, total: 20 }]);
-  });
-
-  it("retains the aggregate when all histories are unavailable", () => {
-    expect(buildTotalMcapChartRows(
-      [{ date: 100, totalCirculatingUSD: { peggedUSD: 100 } }],
-      { usdtHistory: null, usdcHistory: null, usdsHistory: null, daiHistory: null },
-    )).toEqual([{ ts: 100000, usdt: null, usdc: null, sky: null, others: null, nonUsd: 0, total: 100 }]);
+      [{ date: 100, totalCirculatingUSD: { peggedUSD: total } }],
+      { usdtHistory: history, usdcHistory: history, usdsHistory: history, daiHistory: history },
+    )).toEqual([{ ts: 100000, usdt: cohort, usdc: cohort, sky: cohort, others, nonUsd: 0, total }]);
   });
 
   it.each(["usdtHistory", "usdcHistory", "usdsHistory", "daiHistory"] as const)(
     "withholds only dependent cohorts until %s recovers",
     (missing) => {
-      const observed = [{ date: 100, circulatingUsd: 10, price: 1 }];
+      const observed = [historyPoint(100, 10)];
       const histories = {
         usdtHistory: observed, usdcHistory: observed, usdsHistory: observed, daiHistory: observed,
       };
@@ -210,7 +210,7 @@ describe("buildTotalMcapChartRows", () => {
     const date = 1_700_000_000;
     const next = date + MAX_SUPPLY_SNAPSHOT_DISTANCE_SEC + 1;
     const history = [
-      { date: next + 1, circulatingUsd: 20, price: 1 },
+      historyPoint(next + 1, 20),
       { date, circulatingUsd: 10, price: 1 },
     ];
     const rows = buildTotalMcapChartRows(
@@ -229,8 +229,8 @@ describe("buildTotalMcapChartRows", () => {
 
   it("does not infer zero from a postlaunch archive start without a dated zero row", () => {
     const history = [
-      { date: 1_780_000_100, circulatingUsd: 0, price: null },
-      { date: 1_780_000_200, circulatingUsd: 10, price: 1 },
+      historyPoint(1_780_000_100, 0, null),
+      historyPoint(1_780_000_200, 10),
     ];
     expect(buildTotalMcapChartRows(
       [1_780_000_090, 1_780_000_100, 1_780_000_150, 1_780_000_200].map((date) => ({ date, totalCirculatingUSD: { peggedUSD: 100 } })),
@@ -241,7 +241,7 @@ describe("buildTotalMcapChartRows", () => {
   });
 
   it("withholds aggregate-dependent values when a published bucket is unavailable", () => {
-    const zero = [{ date: 100, circulatingUsd: 0, price: 1 }];
+    const zero = [historyPoint(100, 0)];
     expect(buildTotalMcapChartRows(
       [{ date: 100, totalCirculatingUSD: { peggedUSD: 100, peggedEUR: null } }],
       { usdtHistory: zero, usdcHistory: zero, usdsHistory: zero, daiHistory: zero },
@@ -259,7 +259,7 @@ describe("buildTotalMcapChartRows", () => {
 
   it("returns no rows for an empty chart", () => {
     expect(buildTotalMcapChartRows([], {
-      usdtHistory: [{ date: 100, circulatingUsd: 30, price: 1 }],
+      usdtHistory: [historyPoint(100, 30)],
       usdcHistory: [], usdsHistory: [], daiHistory: [],
     })).toEqual([]);
   });
@@ -279,9 +279,9 @@ describe("buildTotalMcapChartRows", () => {
           { date: 200, circulatingUsd: 17, price: 1, supplyProvenance: provenance(true) },
           { date: 300, circulatingUsd: 20, price: 1, supplyProvenance: provenance() },
         ],
-        usdcHistory: [{ date: 100, circulatingUsd: 5, price: 1 }, { date: 200, circulatingUsd: 0, price: 1 }],
-        usdsHistory: [{ date: 100, circulatingUsd: 2, price: 1 }, { date: 200, circulatingUsd: 4, price: 1 }],
-        daiHistory: [{ date: 100, circulatingUsd: 3, price: 1 }, { date: 200, circulatingUsd: 6, price: 1 }],
+        usdcHistory: [historyPoint(100, 5), historyPoint(200, 0)],
+        usdsHistory: [historyPoint(100, 2), historyPoint(200, 4)],
+        daiHistory: [historyPoint(100, 3), historyPoint(200, 6)],
       },
     );
     // The legacy (unrecorded) row stays numeric; the partial row does not fall back to the older point.

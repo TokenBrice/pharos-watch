@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { PublicStatusComponent, PublicStatusTransition } from "@shared/types/status/public-health";
@@ -76,10 +77,10 @@ describe("PublicServiceSummarySection", () => {
     expect(row.getByText("Yield rankings last updated 2h ago.")).toBeTruthy();
     expect(row.getByText("Delayed after 1h, degraded after 3h, outage after 6h without an update.")).toBeTruthy();
     expect(row.getByText("cache-stale:yield-data:delayed")).toBeTruthy();
-    expect(screen.getByText(`${PUBLIC_STATUS_COMPONENT_IDS.length - 1} of ${PUBLIC_STATUS_COMPONENT_IDS.length} operational`)).toBeTruthy();
+    expectText(`${PUBLIC_STATUS_COMPONENT_IDS.length - 1} of ${PUBLIC_STATUS_COMPONENT_IDS.length} operational`);
     // A failed history read shows no bars rather than an empty (healthy-looking) runway.
     expect(screen.queryAllByRole("group", { name: /last \d+ days/ })).toHaveLength(0);
-    expect(screen.getByText(/Component history could not be loaded/)).toBeTruthy();
+    expectText(/Component history could not be loaded/);
   });
 
   it("states when component history began inside the window", () => {
@@ -90,8 +91,8 @@ describe("PublicServiceSummarySection", () => {
       historyDays={30} nowSec={NOW} publicHistoryStartedAt={NOW - 3600} footnote="Two price gaps are under review." />);
 
     expect(screen.getAllByRole("group", { name: /last \d+ days/ })).toHaveLength(PUBLIC_STATUS_COMPONENT_IDS.length);
-    expect(screen.getByText(/Component history began/)).toBeTruthy();
-    expect(screen.getByText("Two price gaps are under review.")).toBeTruthy();
+    expectText(/Component history began/);
+    expectText("Two price gaps are under review.");
   });
 });
 
@@ -108,12 +109,12 @@ describe("PublicIncidentList", () => {
     ];
     render(<PublicIncidentList transitions={transitions} nowSec={INCIDENT_NOW} historyDays={30} hasMore={false} />);
 
-    expect(screen.getByText("Mint and burn flows")).toBeTruthy();
-    expect(screen.getByText("Degraded")).toBeTruthy();
-    expect(screen.getByText("50m")).toBeTruthy();
+    expectText("Mint and burn flows");
+    expectText("Degraded");
+    expectText("50m");
     const detail = screen.getByText("mint-burn-sync-age:degraded").closest("details");
     expect(detail?.open).toBe(false);
-    expect(screen.queryByText(/older changes in this window were not loaded/)).toBeNull();
+    expectNoText(/older changes in this window were not loaded/);
   });
 
   it("shows an ongoing incident at its current state and names its earlier peak", () => {
@@ -123,9 +124,9 @@ describe("PublicIncidentList", () => {
       row(1, [{ id: "yield", state: "degraded", reasons: [] }]),
       row(2, [{ id: "charts", state: "outage", reasons: [] }]),
     ]} />);
-    expect(screen.getByText("Yield")).toBeTruthy();
-    expect(screen.queryByText(/Historical charts/)).toBeNull();
-    expect(screen.getByText(/Peaked at outage/)).toBeTruthy();
+    expectText("Yield");
+    expectNoText(/Historical charts/);
+    expectText(/Peaked at outage/);
   });
 
   it("labels legacy operator rows honestly and states the load bound (R7)", () => {
@@ -135,13 +136,13 @@ describe("PublicIncidentList", () => {
     ];
     render(<PublicIncidentList transitions={transitions} nowSec={INCIDENT_NOW} historyDays={30} hasMore />);
 
-    expect(screen.getByText("Earlier incidents")).toBeTruthy();
-    expect(screen.getByText("Earlier incident (overall state only)")).toBeTruthy();
+    expectText("Earlier incidents");
+    expectText("Earlier incident (overall state only)");
     // Legacy degraded maps onto the component vocabulary, never a raw "Stale".
-    expect(screen.getByText("Degraded")).toBeTruthy();
-    expect(screen.getByText("Ongoing")).toBeTruthy();
-    expect(screen.getByText("No incidents recorded in the last 30 days.")).toBeTruthy();
-    expect(screen.getByText("Showing the latest 1 status changes; older changes in this window were not loaded.")).toBeTruthy();
+    expectText("Degraded");
+    expectText("Ongoing");
+    expectText("No incidents recorded in the last 30 days.");
+    expectText("Showing the latest 1 status changes; older changes in this window were not loaded.");
   });
 
   it("labels a legacy incident still open at the cutover as handed off, not resolved", () => {
@@ -153,8 +154,8 @@ describe("PublicIncidentList", () => {
       <PublicIncidentList transitions={transitions} nowSec={INCIDENT_NOW} historyDays={30} hasMore={false} publicHistoryStartedAt={INCIDENT_NOW} />,
     );
 
-    expect(screen.queryByText(/Resolved/)).toBeNull();
-    expect(screen.getByText(/Handed off to the component log/)).toBeTruthy();
+    expectNoText(/Resolved/);
+    expectText(/Handed off to the component log/);
     expect(container.querySelector(`time[datetime="${new Date(INCIDENT_NOW * 1000).toISOString()}"]`)).not.toBeNull();
   });
 

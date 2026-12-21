@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FlowSummaryCard } from "@/components/mint-burn/flow-summary-card";
@@ -40,8 +41,8 @@ describe("FlowSummaryCard", () => {
 
     if (established) {
       expect(screen.getAllByText("partial")).toHaveLength(4);
-      expect(screen.getByText("−$3.00M")).toBeTruthy();
-    } else expect(screen.getByText("partial")).toBeTruthy();
+      expectText("−$3.00M");
+    } else expectText("partial");
     expect(
       screen.getByTitle("30-day window is incomplete; value reflects the covered portion only."),
     ).toBeTruthy();
@@ -57,14 +58,14 @@ describe("FlowSummaryCard", () => {
       netFlow30d: classification, netFlow90d: classification,
     } })] });
     const { container } = render(<FlowSummaryCard stablecoinId="usdc-circle" />);
-    expect(screen.getByText("Direction unavailable")).toBeTruthy();
+    expectText("Direction unavailable");
     expect(container.querySelector(`[data-reason-codes="${classification.unavailableReason}"]`)).toBeTruthy();
-    expect(screen.queryByRole("img", { name: /mint and burn balance/ })).toBeNull();
+    expectNoRole("img", { name: /mint and burn balance/ });
     expect(container.textContent).not.toContain("+$1.00M");
     expect(container.textContent).not.toContain("−$3.00M");
     expect(container.textContent).toMatch(/classification/i);
     // Withheld nets get no tile and no placeholder; one quiet line names them.
-    expect(screen.queryByRole("list", { name: /Net mint minus burn/ })).toBeNull();
+    expectNoRole("list", { name: /Net mint minus burn/ });
     expect(container.querySelector('[aria-label="Net mint minus burn by window"]')).toBeNull();
     expect(container.textContent).not.toContain("—");
     expect(container.querySelector("[data-flow-gap-note]")?.textContent).toMatch(/24h, 7d, 30d, and 90d nets withheld: /);
@@ -86,17 +87,17 @@ describe("FlowSummaryCard", () => {
 
     expect(container.textContent).toContain("≥ −$3.00M");
     expect(container.textContent?.replaceAll("≥ −$3.00M", "")).not.toContain("−$3.00M");
-    expect(screen.queryByText("Burning")).toBeNull();
-    expect(screen.queryByText("Flat")).toBeNull();
-    expect(screen.getByText("Direction unavailable")).toBeTruthy();
+    expectNoText("Burning");
+    expectNoText("Flat");
+    expectText("Direction unavailable");
     expect(screen.getAllByText(/Lower bound: 4 mint \/ 0 burn events unpriced; unpriced mints can only raise the net/).length)
       .toBeGreaterThan(0);
     expect(container.textContent).not.toMatch(/[-−]42/);
-    expect(screen.getByText(/pressure shift unavailable/i)).toBeTruthy();
+    expectText(/pressure shift unavailable/i);
     expect(container.textContent).not.toContain("+$1.00M");
-    expect(screen.getByText(/Balance not shown\. 4 mint \/ 0 burn events unpriced in the last 24h, so the volumes are lower bounds/i)).toBeTruthy();
+    expectText(/Balance not shown\. 4 mint \/ 0 burn events unpriced in the last 24h, so the volumes are lower bounds/i);
     expect(container.querySelector('[data-reason-codes="valuation-partial"]')).toBeTruthy();
-    expect(screen.queryByRole("img", { name: /mint and burn balance/ })).toBeNull();
+    expectNoRole("img", { name: /mint and burn balance/ });
     expect(container.textContent).toContain("−$5.00M");
   });
 
@@ -127,9 +128,9 @@ describe("FlowSummaryCard", () => {
       })],
     });
     const { container } = render(<FlowSummaryCard stablecoinId="usdc-circle" />);
-    expect(screen.getByText("Direction unavailable")).toBeTruthy();
+    expectText("Direction unavailable");
     expect(container.querySelector('[data-reason-codes="window-unavailable"]')).toBeTruthy();
-    expect(screen.queryByRole("img", { name: /mint and burn balance/ })).toBeNull();
+    expectNoRole("img", { name: /mint and burn balance/ });
     expect(container.textContent).not.toMatch(/No priced mint or burn volume/);
     expect(container.textContent).not.toContain("−$3.00M");
     expect(container.textContent).not.toContain("−$5.00M");
@@ -166,7 +167,7 @@ describe("FlowSummaryCard", () => {
     // Direction tones the chip and the signed nets; the 90d asterisk is spelled out.
     expect(screen.getByText("Burning").closest("span")?.className).toContain("text-red-700");
     expect(screen.getAllByText("−$3.00M")[0]!.className).toContain("text-red-700");
-    expect(screen.getByText("−3.00% of supply")).toBeTruthy();
+    expectText("−3.00% of supply");
     expect(screen.getByTitle(/90-day tracked-chain start supply is unavailable/)).toBeTruthy();
     expect(container.textContent).toContain("Supply shares use tracked-chain supply at each window's start");
     expect(container.textContent).toMatch(/\* Includes hours recorded before pricing checks began/);
@@ -196,9 +197,9 @@ describe("FlowSummaryCard", () => {
       valuation: makeMintBurnCoinValuation({}, { netFlow90d: "unknown" }),
     })] });
     const { container } = render(<FlowSummaryCard stablecoinId="usds-sky" />);
-    expect(screen.getByText("+0.29% of supply")).toBeTruthy();
-    expect(screen.getByText("−37.50% of supply")).toBeTruthy();
-    expect(screen.getByText("−53.65% of supply")).toBeTruthy();
+    expectText("+0.29% of supply");
+    expectText("−37.50% of supply");
+    expectText("−53.65% of supply");
     // Never divides by current tracked-chain supply ($3.22B → −112.22% / −106.45%).
     expect(container.textContent).not.toContain("112.22%");
     expect(container.textContent).not.toContain("106.45%");
@@ -229,9 +230,9 @@ describe("FlowSummaryCard", () => {
       valuation: makeMintBurnCoinValuation({}, { netFlow90d: "unknown" }),
     })] });
     render(<FlowSummaryCard stablecoinId="u-united-stables" />);
-    expect(screen.getByText("+0.99% of supply")).toBeTruthy();
-    expect(screen.getByText("+2.11% of supply")).toBeTruthy();
-    expect(screen.getByText("+14.06% of supply")).toBeTruthy();
+    expectText("+0.99% of supply");
+    expectText("+2.11% of supply");
+    expectText("+14.06% of supply");
     expect(screen.getByTitle(/90-day tracked-chain start supply is unavailable/)).toBeTruthy();
   });
 
@@ -275,13 +276,13 @@ describe("FlowSummaryCard", () => {
     expect(container.textContent).toContain("90-day net: +$495.71M");
     expect(container.textContent).not.toContain("15.93%");
     // One sentence needs no status chip or leaderboard link beside it.
-    expect(screen.queryByText("No activity")).toBeNull();
-    expect(screen.queryByRole("link", { name: /View all flows/ })).toBeNull();
+    expectNoText("No activity");
+    expectNoRole("link", { name: /View all flows/ });
     expect(container.textContent).not.toContain("$0.00");
     expect(container.textContent).not.toMatch(/\bNR\b/);
     expect(container.textContent).not.toMatch(/usual|baseline/);
-    expect(screen.queryByText("24h net")).toBeNull();
-    expect(screen.queryByRole("img")).toBeNull();
+    expectNoText("24h net");
+    expectNoRole("img");
   });
 });
 
@@ -307,7 +308,7 @@ it.each([
   useMintBurnFlowsMock.mockReturnValue({ ...query, error: new Error("refresh failed") });
   rerender(<FlowSummaryCard stablecoinId="usdc-circle" />);
   expect(container.querySelector("time")?.getAttribute("datetime")).toBe(producerTime);
-  expect(screen.queryByText(/refresh failed/i)).toBeNull();
+  expectNoText(/refresh failed/i);
 });
 
 it("does not attribute the aggregate FTQ dependency to coin flow totals", () => {

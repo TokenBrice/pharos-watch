@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import * as React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -54,8 +55,8 @@ describe("Pharos table primitives", () => {
     expect(table.getAttribute("aria-label")).toBe("Stablecoin Overview table");
     expect(screen.getByText("Name").closest("th")?.getAttribute("data-slot")).toBe("table-head");
     expect(screen.getByText("USDC").closest("td")?.getAttribute("data-slot")).toBe("table-cell");
-    expect(screen.getByText("Toolbar")).toBeTruthy();
-    expect(screen.getByText("Footer")).toBeTruthy();
+    expectText("Toolbar");
+    expectText("Footer");
   });
 
   it("renders caption and label props through the base table frame", () => {
@@ -72,7 +73,7 @@ describe("Pharos table primitives", () => {
     const shell = screen.getByTestId("reference-surface");
     const table = screen.getByRole("table", { name: "Reference table" });
     expect(shell.getAttribute("data-table-id")).toBe("methodology-reference");
-    expect(screen.queryByText("Swipe sideways for more columns")).toBeNull();
+    expectNoText("Swipe sideways for more columns");
     expect(table.getAttribute("aria-label")).toBe("Reference table");
     expect(screen.getByText("Methodology reference").getAttribute("data-slot")).toBe("table-caption");
   });
@@ -89,7 +90,7 @@ describe("Pharos table primitives", () => {
     const viewport = surface.querySelector("[data-slot='table-viewport']");
     expect(surface.getAttribute("tabindex")).toBe("0");
     expect(viewport?.getAttribute("aria-label")).toBe("Scrollable coverage matrix");
-    expect(screen.queryByText("Swipe sideways for more columns")).toBeNull();
+    expectNoText("Swipe sideways for more columns");
   });
 
   it("renders a compact content table from column and row definitions", () => {
@@ -103,9 +104,9 @@ describe("Pharos table primitives", () => {
     );
 
     expect(screen.getByTestId("methodology-example-table").getAttribute("data-table-id")).toBe("methodology-example");
-    expect(screen.queryByText("Swipe sideways for more columns")).toBeNull();
+    expectNoText("Swipe sideways for more columns");
     expect(screen.getByText("Name").closest("th")?.getAttribute("scope")).toBe("col");
-    expect(screen.getByRole("table", { name: "Condition band meanings" })).toBeTruthy();
+    expectRole("table", { name: "Condition band meanings" });
     expect(screen.getByText("BEDROCK").closest("th")?.getAttribute("scope")).toBe("row");
     expect(screen.getByText("BEDROCK").closest("tr")?.getAttribute("data-row-intent")).toBe("static");
   });
@@ -149,7 +150,7 @@ describe("Pharos table primitives", () => {
       viewportProps: { ref: vpObjRef, mobileScrollHint: false },
     });
     expect(vpObjRef.current).toBe(screen.getByRole("table").parentElement);
-    expect(screen.queryByText("Swipe sideways for more columns")).toBeNull();
+    expectNoText("Swipe sideways for more columns");
     const initialShell = screen.getByTestId("virtual-shell");
     expect(ref.current).toBe(initialShell);
     expect(surfaceObjRef.current).toBe(initialShell);
@@ -176,7 +177,7 @@ describe("Pharos table primitives", () => {
         <TableBody><TableRow><TableCell>USDC</TableCell></TableRow></TableBody>
       </TableFrame>,
     );
-    expect(screen.getByText("Updated toolbar")).toBeTruthy();
+    expectText("Updated toolbar");
     expect(surfaceCalls).toEqual([shell]);
     expect(viewportCalls).toEqual([viewport]);
   });
@@ -231,9 +232,9 @@ describe("Pharos table primitives", () => {
 
   it("renders a Page X of Y indicator alongside pagination controls", () => {
     render(<TablePagination page={1} totalPages={5} rangeStart={21} rangeEnd={40} total={95} onPrevious={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.getByText("Page 2 of 5")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Go to previous page" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Go to next page" })).toBeTruthy();
+    expectText("Page 2 of 5");
+    expectRole("button", { name: "Go to previous page" });
+    expectRole("button", { name: "Go to next page" });
   });
 
   it("marks page-sticky TableViewport horizontally scrollable when the table exceeds viewport width and clears once it fits", () => {
@@ -295,7 +296,7 @@ describe("TableToolbar", () => {
     expect(screen.getByRole("menuitemcheckbox", { name: "Price" }).getAttribute("aria-checked")).toBe("false");
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Reset to defaults" }));
     expect(screen.getByRole("menuitemcheckbox", { name: "Price" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.queryByRole("menuitemcheckbox", { name: "Reset to defaults" })).toBeNull();
+    expectNoRole("menuitemcheckbox", { name: "Reset to defaults" });
   });
 
   it("exports only while enabled", () => {
@@ -330,7 +331,7 @@ describe("TableToolbar", () => {
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
 
     expect(await screen.findByText("1 column hidden to fit width")).toBeTruthy();
-    expect(screen.getByText("Fit-hidden")).toBeTruthy();
+    expectText("Fit-hidden");
     fireEvent.click(screen.getByRole("menuitem", { name: "Show all columns" }));
     expect(onShowAllColumns).toHaveBeenCalledTimes(1);
   });
@@ -351,7 +352,7 @@ describe("TableToolbar", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Export table as CSV, NDJSON, or Markdown" })).toBeTruthy();
-    expect(screen.queryByRole("radiogroup", { name: "Table density" })).toBeNull();
+    expectRole("button", { name: "Export table as CSV, NDJSON, or Markdown" });
+    expectNoRole("radiogroup", { name: "Table density" });
   });
 });

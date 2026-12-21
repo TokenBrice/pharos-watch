@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { SelectorInput } from "@shared/lib/selector";
@@ -64,16 +65,16 @@ describe("SelectorResultSummary", () => {
     act(() => { fireEvent.click(shareButton()); fireEvent.click(shareButton()); });
     expect(onCopyShareLink).toHaveBeenCalledTimes(2);
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByRole("button", { name: /Link copied/i })).toBeTruthy();
+    expectRole("button", { name: /Link copied/i });
     await act(async () => { previous.resolve(); });
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("button", { name: /Link copied/i })).toBeTruthy();
+    expectNoRole("alert");
+    expectRole("button", { name: /Link copied/i });
   });
 
   it.each([{ surviving: 1, relaxedReasons: ["exit speed"] }, { surviving: 0, relaxedReasons: [] }])("describes relaxed entries without excluding strict fits (%j)", ({ surviving, relaxedReasons }) => {
     render(<SelectorResultSummary {...summaryProps({ universe: { active: 12, surviving }, usedRelaxedFallback: true, relaxedReasons })} />);
-    expect(screen.queryByText(/No clean fit survived/i)).toBeNull();
-    expect(screen.getByText(/^Pharos (relaxed: exit speed|widened one or more soft constraints)\.$/i)).toBeTruthy();
+    expectNoText(/No clean fit survived/i);
+    expectText(/^Pharos (relaxed: exit speed|widened one or more soft constraints)\.$/i);
   });
 
   it("renders trust banners, handoff chips, answer chips, and blocks a disabled share", () => {
@@ -99,16 +100,16 @@ describe("SelectorResultSummary", () => {
       />,
     );
 
-    expect(screen.getByText(/Low-confidence shortlist/i)).toBeTruthy();
-    expect(screen.getByText(/Sparse coverage/i)).toBeTruthy();
-    expect(screen.getByText(/Relaxed fallback used/i)).toBeTruthy();
-    expect(screen.getByText(/Share links store these answers/i)).toBeTruthy();
-    expect(screen.getByText(/^DEWS$/i)).toBeTruthy();
-    expect(screen.getByText(/^60 max$/i)).toBeTruthy();
-    expect(screen.queryByText(/Selector constraints cannot be expressed/i)).toBeNull();
-    expect(screen.getByText(/Safety, Resilience, Dependency Risk/i)).toBeTruthy();
-    expect(screen.queryByRole("navigation", { name: /Next actions/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Export JSON/i })).toBeNull();
+    expectText(/Low-confidence shortlist/i);
+    expectText(/Sparse coverage/i);
+    expectText(/Relaxed fallback used/i);
+    expectText(/Share links store these answers/i);
+    expectText(/^DEWS$/i);
+    expectText(/^60 max$/i);
+    expectNoText(/Selector constraints cannot be expressed/i);
+    expectText(/Safety, Resilience, Dependency Risk/i);
+    expectNoRole("navigation", { name: /Next actions/i });
+    expectNoRole("button", { name: /Export JSON/i });
 
     const share = shareButton();
     expect(share.getAttribute("aria-describedby")).toBeTruthy();
@@ -137,7 +138,7 @@ describe("SelectorResultSummary", () => {
       "287 in scope USD stablecoins → 283 filtered → 3 shortlist entries",
     );
     expect(heading.textContent).not.toContain("skipped");
-    expect(screen.queryByText(/Sparse coverage/i)).toBeNull();
+    expectNoText(/Sparse coverage/i);
   });
 
   it("names no skipped coins when none were skipped for coverage", () => {
@@ -177,7 +178,7 @@ describe("SelectorResultSummary", () => {
       await pending.promise;
     });
 
-    expect(screen.getByRole("button", { name: /Link copied/i })).toBeTruthy();
+    expectRole("button", { name: /Link copied/i });
     expect(screen.getByRole("status").textContent).toBe("Share link copied.");
   });
 
@@ -187,9 +188,9 @@ describe("SelectorSnapshotBanner", () => {
   it("labels server-recomputed snapshots as Pharos-verified", () => {
     render(<SelectorSnapshotBanner mode="frozen" trust="verified" capturedAt={1_700_000_000_000} />);
 
-    expect(screen.getByText("Pharos-verified snapshot")).toBeTruthy();
-    expect(screen.getByText(/recomputed this snapshot from canonical source data/i)).toBeTruthy();
-    expect(screen.queryByText("Unverified client snapshot")).toBeNull();
+    expectText("Pharos-verified snapshot");
+    expectText(/recomputed this snapshot from canonical source data/i);
+    expectNoText("Unverified client snapshot");
   });
 
 });
@@ -199,9 +200,9 @@ describe("SelectorSkippedDisclosure", () => {
     render(<SelectorSkippedDisclosure coins={[{
       id: "usdc-circle", symbol: "USDC", missingSignals: ["insufficient-control-evidence"],
     }]} />);
-    expect(screen.getByText("USDC")).toBeTruthy();
-    expect(screen.getByText(/missing:.*freeze-control evidence/i)).toBeTruthy();
-    expect(screen.queryByText(/insufficient-control-evidence/)).toBeNull();
+    expectText("USDC");
+    expectText(/missing:.*freeze-control evidence/i);
+    expectNoText(/insufficient-control-evidence/);
   });
 });
 
