@@ -4,7 +4,8 @@ import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import { BridgeRouteRiskProfileSchema } from "@shared/types/stablecoin-meta-control-schemas";
 import type { V9AllocationScopeIdentityReview } from "@shared/types/safety-score-v9-allocation";
-import type { BridgeRouteControl, BridgeRouteDeployment, BridgeRouteRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
+import type { BridgeRouteDeployment } from "@shared/types/stablecoin-meta-control-schemas";
+import { bridgeFixtures } from "./safety-score-v9-fact-builders.test-support";
 import usdatRisk from "@shared/data/stablecoins/domains/risk-review/usdat-saturn.json";
 import xgldRisk from "@shared/data/stablecoins/domains/risk-review/xgld-unitas.json";
 import {
@@ -83,55 +84,7 @@ const SOURCE = { label: "Fixture review", url: "https://example.com/review" };
 const BASE_ROUTE = "base:0x3333333333333333333333333333333333333333";
 const ASSET_ID = "fixture-authored-bridge";
 
-function route(id: string, overrides: Partial<BridgeRouteDeployment> = {}): BridgeRouteDeployment {
-  const separator = id.indexOf(":");
-  const chain = id.slice(0, separator);
-  return {
-    id,
-    destinationChain: chain,
-    contractAddress: id.slice(separator + 1),
-    protocol: "Fixture transfer rail",
-    issuanceModel: "native-issuance",
-    routeClass: "native",
-    riskTier: "single-chain-or-native",
-    semantics: "native-mint",
-    scope: "canonical",
-    reviewDisposition: "reviewed",
-    observedAt: "2026-10-01",
-    sources: [SOURCE],
-    ...overrides,
-  };
-}
-
-function bridgeControl(overrides: Partial<BridgeRouteControl> = {}): BridgeRouteControl {
-  return {
-    id: "fixture-bridge-control",
-    label: "Fixture structured bridge controller",
-    routeRefs: [BASE_ROUTE],
-    capabilities: ["bridge-mint"],
-    controllerChain: "base",
-    controllerAddress: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-    authorityType: "contract",
-    sources: [SOURCE],
-    ...overrides,
-  };
-}
-
-function bridgeProfile(
-  routes: BridgeRouteDeployment[],
-  overrides: Partial<BridgeRouteRiskProfile> = {},
-): BridgeRouteRiskProfile {
-  return {
-    tier: "issuer-native-burn-mint",
-    summary: "The fixture has reviewed native and transfer-rail deployments.",
-    reviewedAt: "2026-10-01",
-    reviewer: "Fixture reviewer",
-    confidence: "verified",
-    sources: [SOURCE],
-    routes,
-    ...overrides,
-  };
-}
+const { route, bridgeControl, bridgeProfile } = bridgeFixtures("2026-10-01", SOURCE, BASE_ROUTE);
 
 function meta(overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
   return { id: ASSET_ID, mechanismArchetype: "fiat-cash", ...overrides };
@@ -1202,210 +1155,195 @@ function record(
 
 describe("Safety Score V9 supply attribution journal store", () => {
   it("persists immutable attempts and loads only the latest bounded prior rows", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const first = record("supply-attribution:1", 100);
-      const second = record("supply-attribution:2", 200, {
-        admissionCode: "supply-attribution.admission.rejected-stale",
-        fallbackCode: "supply-attribution.fallback.aggregate-only",
-        rejectionCode: "safe-block-unavailable",
-        sourceObservedAtSec: null,
-        failedRouteId: null,
-        contentSha256: null,
-      });
-      const third = record("supply-attribution:3", 300);
-      await expect(
-        appendSupplyAttributionJournalV1(db, [third, first, second], 400),
-      ).resolves.toEqual({ accepted: 3, assets: 1 });
-      await expect(
-        loadSupplyAttributionJournalByIdV1(db, ["wm-m0"], 250),
-      ).resolves.toEqual({ "wm-m0": [first, second] });
-      await expect(
-        appendSupplyAttributionJournalV1(db, [third], 401),
-      ).resolves.toEqual({ accepted: 1, assets: 1 });
-      expect(
-        sqlite
-          .prepare(
-            "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-          )
-          .get(),
-      ).toEqual({ count: 3 });
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const first = record("supply-attribution:1", 100);
+    const second = record("supply-attribution:2", 200, {
+      admissionCode: "supply-attribution.admission.rejected-stale",
+      fallbackCode: "supply-attribution.fallback.aggregate-only",
+      rejectionCode: "safe-block-unavailable",
+      sourceObservedAtSec: null,
+      failedRouteId: null,
+      contentSha256: null,
+    });
+    const third = record("supply-attribution:3", 300);
+    await expect(
+      appendSupplyAttributionJournalV1(db, [third, first, second], 400),
+    ).resolves.toEqual({ accepted: 3, assets: 1 });
+    await expect(
+      loadSupplyAttributionJournalByIdV1(db, ["wm-m0"], 250),
+    ).resolves.toEqual({ "wm-m0": [first, second] });
+    await expect(
+      appendSupplyAttributionJournalV1(db, [third], 401),
+    ).resolves.toEqual({ accepted: 1, assets: 1 });
+    expect(
+      sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
+        )
+        .get(),
+    ).toEqual({ count: 3 });
 
-      const { journalId: _journalId, ...secondPayload } = second;
-      const conflicting = createSupplyAttributionJournalV1({
-        ...secondPayload,
-        admissionCode:
-          "supply-attribution.admission.rejected-reconciliation",
-        rejectionCode: "packet-reconciliation-failed",
-      });
-      await expect(
-        appendSupplyAttributionJournalV1(db, [conflicting], 402),
-      ).rejects.toThrow(/UNIQUE constraint failed/);
-    } finally {
-      sqlite.close();
-    }
+    const { journalId: _journalId, ...secondPayload } = second;
+    const conflicting = createSupplyAttributionJournalV1({
+      ...secondPayload,
+      admissionCode:
+        "supply-attribution.admission.rejected-reconciliation",
+      rejectionCode: "packet-reconciliation-failed",
+    });
+    await expect(
+      appendSupplyAttributionJournalV1(db, [conflicting], 402),
+    ).rejects.toThrow(/UNIQUE constraint failed/);
   });
 
   it("loads immutable V1 rows written before leaf diagnostics", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const current = record("supply-attribution:legacy", 100, {
-        admissionCode: "supply-attribution.admission.rejected-stale",
-        fallbackCode: "supply-attribution.fallback.aggregate-only",
-        rejectionCode: "safe-block-unavailable",
-        sourceObservedAtSec: null,
-        contentSha256: null,
-      });
-      const {
-        journalId: _journalId,
-        rejectionCode: _rejectionCode,
-        ...legacyPayload
-      } = current;
-      const legacy = SupplyAttributionJournalV1Schema.parse({
-        ...legacyPayload,
-        journalId: computeSupplyAttributionJournalIdV1(legacyPayload),
-      });
-      const payloadJson = JSON.stringify(legacy);
-      sqlite
-        .prepare(
-          `INSERT INTO safety_score_v9_supply_attribution_journal (
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const current = record("supply-attribution:legacy", 100, {
+      admissionCode: "supply-attribution.admission.rejected-stale",
+      fallbackCode: "supply-attribution.fallback.aggregate-only",
+      rejectionCode: "safe-block-unavailable",
+      sourceObservedAtSec: null,
+      contentSha256: null,
+    });
+    const {
+      journalId: _journalId,
+      rejectionCode: _rejectionCode,
+      ...legacyPayload
+    } = current;
+    const legacy = SupplyAttributionJournalV1Schema.parse({
+      ...legacyPayload,
+      journalId: computeSupplyAttributionJournalIdV1(legacyPayload),
+    });
+    const payloadJson = JSON.stringify(legacy);
+    sqlite
+      .prepare(
+        `INSERT INTO safety_score_v9_supply_attribution_journal (
              journal_id, schema_version, lane, asset_id, attempt_id,
              attempted_at, completed_at, source_id, admission_code,
              fallback_code, payload_json, payload_bytes, recorded_at
            ) VALUES (?, 1, 'supply-attribution', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .run(
-          legacy.journalId,
-          legacy.assetId,
-          legacy.attemptId,
-          legacy.attemptedAtSec,
-          legacy.completedAtSec,
-          legacy.sourceId,
-          legacy.admissionCode,
-          legacy.fallbackCode,
-          payloadJson,
-          new TextEncoder().encode(payloadJson).byteLength,
-          101,
-        );
+      )
+      .run(
+        legacy.journalId,
+        legacy.assetId,
+        legacy.attemptId,
+        legacy.attemptedAtSec,
+        legacy.completedAtSec,
+        legacy.sourceId,
+        legacy.admissionCode,
+        legacy.fallbackCode,
+        payloadJson,
+        new TextEncoder().encode(payloadJson).byteLength,
+        101,
+      );
 
-      await expect(
-        loadSupplyAttributionJournalByIdV1(db, ["wm-m0"], 200),
-      ).resolves.toEqual({ "wm-m0": [legacy] });
-    } finally {
-      sqlite.close();
-    }
+    await expect(
+      loadSupplyAttributionJournalByIdV1(db, ["wm-m0"], 200),
+    ).resolves.toEqual({ "wm-m0": [legacy] });
   });
 
   it("rejects new writes that bypass the exact rejection leaf factory guard", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const current = record("supply-attribution:missing-leaf", 100, {
-        admissionCode: "supply-attribution.admission.rejected-stale",
-        fallbackCode: "supply-attribution.fallback.aggregate-only",
-        rejectionCode: "safe-block-unavailable",
-        sourceObservedAtSec: null,
-        contentSha256: null,
-      });
-      const {
-        journalId: _journalId,
-        rejectionCode: _rejectionCode,
-        ...legacyPayload
-      } = current;
-      const synthesizedWithoutLeaf = SupplyAttributionJournalV1Schema.parse({
-        ...legacyPayload,
-        journalId: computeSupplyAttributionJournalIdV1(legacyPayload),
-      });
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const current = record("supply-attribution:missing-leaf", 100, {
+      admissionCode: "supply-attribution.admission.rejected-stale",
+      fallbackCode: "supply-attribution.fallback.aggregate-only",
+      rejectionCode: "safe-block-unavailable",
+      sourceObservedAtSec: null,
+      contentSha256: null,
+    });
+    const {
+      journalId: _journalId,
+      rejectionCode: _rejectionCode,
+      ...legacyPayload
+    } = current;
+    const synthesizedWithoutLeaf = SupplyAttributionJournalV1Schema.parse({
+      ...legacyPayload,
+      journalId: computeSupplyAttributionJournalIdV1(legacyPayload),
+    });
 
-      await expect(
-        appendSupplyAttributionJournalV1(
-          db,
-          [synthesizedWithoutLeaf],
-          200,
-        ),
-      ).rejects.toThrow(/exact leaf code/);
-      expect(
-        sqlite
-          .prepare(
-            "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-          )
-          .get(),
-      ).toEqual({ count: 0 });
-    } finally {
-      sqlite.close();
-    }
+    await expect(
+      appendSupplyAttributionJournalV1(
+        db,
+        [synthesizedWithoutLeaf],
+        200,
+      ),
+    ).rejects.toThrow(/exact leaf code/);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
+        )
+        .get(),
+    ).toEqual({ count: 0 });
   });
 
   it("prunes by per-asset count and retention", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const capped = Array.from(
-        { length: SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET + 1 },
-        (_, index) =>
-          record(
-            `supply-attribution:cap:${String(index).padStart(2, "0")}`,
-            100 + index,
-          ),
-      );
-      await appendSupplyAttributionJournalV1(db, capped, 1_000);
-      expect(
-        sqlite
-          .prepare(
-            "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-          )
-          .get(),
-      ).toEqual({
-        count: SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET,
-      });
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const capped = Array.from(
+      { length: SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET + 1 },
+      (_, index) =>
+        record(
+          `supply-attribution:cap:${String(index).padStart(2, "0")}`,
+          100 + index,
+        ),
+    );
+    await appendSupplyAttributionJournalV1(db, capped, 1_000);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
+        )
+        .get(),
+    ).toEqual({
+      count: SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET,
+    });
 
-      const currentNow =
-        1_000 + SUPPLY_ATTRIBUTION_JOURNAL_STORE_RETENTION_SEC + 1;
-      await appendSupplyAttributionJournalV1(
-        db,
-        [record("supply-attribution:current", currentNow)],
-        currentNow,
-      );
-      expect(
-        sqlite
-          .prepare(
-            "SELECT attempt_id FROM safety_score_v9_supply_attribution_journal",
-          )
-          .all(),
-      ).toEqual([{ attempt_id: "supply-attribution:current" }]);
-    } finally {
-      sqlite.close();
-    }
+    const currentNow =
+      1_000 + SUPPLY_ATTRIBUTION_JOURNAL_STORE_RETENTION_SEC + 1;
+    await appendSupplyAttributionJournalV1(
+      db,
+      [record("supply-attribution:current", currentNow)],
+      currentNow,
+    );
+    expect(
+      sqlite
+        .prepare(
+          "SELECT attempt_id FROM safety_score_v9_supply_attribution_journal",
+        )
+        .all(),
+    ).toEqual([{ attempt_id: "supply-attribution:current" }]);
   });
 
   it("rejects inactive assets and future records before writing", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const { journalId: _journalId, ...payload } = record(
-        "supply-attribution:inactive",
-        100,
-      );
-      const inactive = createSupplyAttributionJournalV1({
-        ...payload,
-        assetId: "not-a-tracked-asset",
-      });
-      await expect(
-        appendSupplyAttributionJournalV1(db, [inactive], 200),
-      ).rejects.toThrow(/inactive asset/);
-      await expect(
-        appendSupplyAttributionJournalV1(
-          db,
-          [record("supply-attribution:future", 201)],
-          200,
-        ),
-      ).rejects.toThrow(/future record/);
-      expect(
-        sqlite
-          .prepare(
-            "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-          )
-          .get(),
-      ).toEqual({ count: 0 });
-    } finally {
-      sqlite.close();
-    }
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const { journalId: _journalId, ...payload } = record(
+      "supply-attribution:inactive",
+      100,
+    );
+    const inactive = createSupplyAttributionJournalV1({
+      ...payload,
+      assetId: "not-a-tracked-asset",
+    });
+    await expect(
+      appendSupplyAttributionJournalV1(db, [inactive], 200),
+    ).rejects.toThrow(/inactive asset/);
+    await expect(
+      appendSupplyAttributionJournalV1(
+        db,
+        [record("supply-attribution:future", 201)],
+        200,
+      ),
+    ).rejects.toThrow(/future record/);
+    expect(
+      sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
+        )
+        .get(),
+    ).toEqual({ count: 0 });
   });
 });

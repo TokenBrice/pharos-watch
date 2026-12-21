@@ -124,6 +124,10 @@ function getCadenceCompletion(db: MockD1Database): { sql: string; binds: unknown
     );
 }
 
+function mockChartFetch(nowSec: number) {
+  mockFetch([{ match: "stablecoincharts/all", body: makeRawChartPoints(120, nowSec) }]);
+}
+
 describe("syncStablecoinCharts", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -151,12 +155,7 @@ describe("syncStablecoinCharts", () => {
 
   it("writes transformed chart payload to cache on happy path", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    mockFetch([
-      {
-        match: "stablecoincharts/all",
-        body: makeRawChartPoints(120, nowSec),
-      },
-    ]);
+    mockChartFetch(nowSec);
 
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
@@ -273,12 +272,7 @@ describe("syncStablecoinCharts", () => {
 
   it("merges structural supplemental supply-history overlays into the cached chart payload", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    mockFetch([
-      {
-        match: "stablecoincharts/all",
-        body: makeRawChartPoints(120, nowSec),
-      },
-    ]);
+    mockChartFetch(nowSec);
 
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
@@ -404,12 +398,7 @@ describe("syncStablecoinCharts", () => {
       date: nowSec - (300 - index) * 86_400,
       totalCirculatingUSD: { peggedUSD: 1_000_000 + index },
     }));
-    mockFetch([
-      {
-        match: "stablecoincharts/all",
-        body: makeRawChartPoints(120, nowSec),
-      },
-    ]);
+    mockChartFetch(nowSec);
 
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
@@ -439,12 +428,7 @@ describe("syncStablecoinCharts", () => {
 
   it("does not advance the last-write marker when a CAS skip cannot confirm a newer canonical chart cache", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    mockFetch([
-      {
-        match: "stablecoincharts/all",
-        body: makeRawChartPoints(120, nowSec),
-      },
-    ]);
+    mockChartFetch(nowSec);
 
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
@@ -477,12 +461,7 @@ describe("syncStablecoinCharts", () => {
 
   it("advances the last-write marker after CAS skip only when readback confirms newer canonical chart cache", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    mockFetch([
-      {
-        match: "stablecoincharts/all",
-        body: makeRawChartPoints(120, nowSec),
-      },
-    ]);
+    mockChartFetch(nowSec);
 
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
@@ -748,7 +727,7 @@ describe("syncStablecoinCharts", () => {
 
   it("fails closed when the chart perimeter cache row is malformed, invalid, or unreadable", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    mockFetch([{ match: "stablecoincharts/all", body: makeRawChartPoints(120, nowSec) }]);
+    mockChartFetch(nowSec);
     const perimeter = { universe: CORE_STABLECOIN_AGGREGATE_UNIVERSE, cutoverDate: CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE };
     const read = { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: [STABLECOIN_CHARTS_PERIMETER_CACHE_KEY], rows: [] };
     for (const [label, value] of [

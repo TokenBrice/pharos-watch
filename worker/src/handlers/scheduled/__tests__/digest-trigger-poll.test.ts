@@ -37,7 +37,7 @@ import { resolveDigestSafetyMap } from "../../../lib/digest-safety-map";
 import { getCache } from "../../../lib/db-cache";
 import { recordBudgetSurfaceTelemetry } from "../../../lib/budget-surface-telemetry";
 import { buildTelegramCreds, buildTwitterCreds } from "../../../lib/runtime-credentials";
-import { drainTelegramDigestOutbox } from "../../../telegram/outbox/digest-outbox";
+import { drainTelegramDigestOutbox, type TelegramDigestOutboxDrainSummary } from "../../../telegram/outbox/digest-outbox";
 import { runDigestTriggerPollSlot } from "../digest-trigger-poll";
 import { generateWeeklyRecap } from "../../../cron/weekly-recap";
 
@@ -56,6 +56,25 @@ type DigestForceRunIntent = {
   state: "pending" | "running" | "succeeded" | "failed_transient" | "dead_letter";
   lastError: string | null;
 };
+
+function drainResult(overrides: Partial<TelegramDigestOutboxDrainSummary> = {}): TelegramDigestOutboxDrainSummary {
+  return {
+    due: 0,
+    attempted: 0,
+    sent: 0,
+    pending: 0,
+    executionUnknown: 0,
+    failedPermanent: 0,
+    skipped: 0,
+    staleSendingReconciled: 0,
+    retainedExecutionUnknown: 0,
+    retainedFailedPermanent: 0,
+    retainedExecutionUnknownTotal: 0,
+    retainedFailedPermanentTotal: 0,
+    prunedSent: 0,
+    ...overrides,
+  };
+}
 
 function buildIntent(
   requestId: string,
@@ -99,21 +118,7 @@ describe("runDigestTriggerPollSlot", () => {
     vi.mocked(buildTwitterCreds).mockReturnValue(null);
     vi.mocked(resumeDailyDigestDelivery).mockResolvedValue({ kind: "no-publishable-digest" });
     vi.mocked(resolveDigestSafetyMap).mockResolvedValue({ kind: "unavailable", reason: "manifest-http-404" });
-    vi.mocked(drainTelegramDigestOutbox).mockResolvedValue({
-      due: 0,
-      attempted: 0,
-      sent: 0,
-      pending: 0,
-      executionUnknown: 0,
-      failedPermanent: 0,
-      skipped: 0,
-      staleSendingReconciled: 0,
-      retainedExecutionUnknown: 0,
-      retainedFailedPermanent: 0,
-      retainedExecutionUnknownTotal: 0,
-      retainedFailedPermanentTotal: 0,
-      prunedSent: 0,
-    });
+    vi.mocked(drainTelegramDigestOutbox).mockResolvedValue(drainResult());
   });
 
   afterEach(() => {
@@ -233,21 +238,12 @@ describe("runDigestTriggerPollSlot", () => {
 
   it("surfaces retained terminal rows from the authoritative outbox drain", async () => {
     vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
-    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce({
-      due: 0,
-      attempted: 0,
-      sent: 0,
-      pending: 0,
-      executionUnknown: 0,
-      failedPermanent: 0,
-      skipped: 0,
-      staleSendingReconciled: 0,
+    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce(drainResult({
       retainedExecutionUnknown: 1,
       retainedFailedPermanent: 2,
       retainedExecutionUnknownTotal: 1,
       retainedFailedPermanentTotal: 2,
-      prunedSent: 0,
-    });
+    }));
 
     await runDigestTriggerPollSlot(buildRuntime());
 
@@ -265,21 +261,9 @@ describe("runDigestTriggerPollSlot", () => {
 
   it("keeps the outbox drain surface ok when retained terminal rows are older than the review window", async () => {
     vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
-    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce({
-      due: 0,
-      attempted: 0,
-      sent: 0,
-      pending: 0,
-      executionUnknown: 0,
-      failedPermanent: 0,
-      skipped: 0,
-      staleSendingReconciled: 0,
-      retainedExecutionUnknown: 0,
-      retainedFailedPermanent: 0,
-      retainedExecutionUnknownTotal: 0,
+    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce(drainResult({
       retainedFailedPermanentTotal: 1,
-      prunedSent: 0,
-    });
+    }));
 
     await runDigestTriggerPollSlot(buildRuntime());
 
@@ -296,21 +280,11 @@ describe("runDigestTriggerPollSlot", () => {
 
   it("drains a stored Telegram edition without invoking digest generation", async () => {
     vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
-    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce({
+    vi.mocked(drainTelegramDigestOutbox).mockResolvedValueOnce(drainResult({
       due: 1,
       attempted: 1,
       sent: 1,
-      pending: 0,
-      executionUnknown: 0,
-      failedPermanent: 0,
-      skipped: 0,
-      staleSendingReconciled: 0,
-      retainedExecutionUnknown: 0,
-      retainedFailedPermanent: 0,
-      retainedExecutionUnknownTotal: 0,
-      retainedFailedPermanentTotal: 0,
-      prunedSent: 0,
-    });
+    }));
 
     await runDigestTriggerPollSlot(buildRuntime());
 

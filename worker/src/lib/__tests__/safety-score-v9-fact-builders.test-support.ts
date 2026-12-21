@@ -1,3 +1,4 @@
+import type { BridgeRouteControl, BridgeRouteDeployment, BridgeRouteRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
 import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
 import type { RedemptionV9RouteReviewTerms } from "@shared/lib/redemption-backstop-configs/shared";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
@@ -98,4 +99,58 @@ export function immutableMintReview(
     controlKey: "mint:known", status: v9Status("known", "v9.control.mint-review"),
     reconciliation, supervision, upgrade: { state: "immutable" as const, controlKey: null },
   };
+}
+
+export function bridgeFixtures(reviewedAt: string, source: ReturnType<typeof reviewSource>, baseRoute: string) {
+  function route(id: string, overrides: Partial<BridgeRouteDeployment> = {}): BridgeRouteDeployment {
+    const separator = id.indexOf(":");
+    const chain = id.slice(0, separator);
+    return {
+      id,
+      destinationChain: chain,
+      contractAddress: id.slice(separator + 1),
+      protocol: "Fixture transfer rail",
+      issuanceModel: "native-issuance",
+      routeClass: "native",
+      riskTier: "single-chain-or-native",
+      semantics: "native-mint",
+      scope: "canonical",
+      reviewDisposition: "reviewed",
+      observedAt: reviewedAt,
+      sources: [source],
+      ...overrides,
+    };
+  }
+
+  function bridgeControl(overrides: Partial<BridgeRouteControl> = {}): BridgeRouteControl {
+    return {
+      id: "fixture-bridge-control",
+      label: "Fixture structured bridge controller",
+      routeRefs: [baseRoute],
+      capabilities: ["bridge-mint"],
+      controllerChain: "base",
+      controllerAddress: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      authorityType: "contract",
+      sources: [source],
+      ...overrides,
+    };
+  }
+
+  function bridgeProfile(
+    routes: BridgeRouteDeployment[],
+    overrides: Partial<BridgeRouteRiskProfile> = {},
+  ): BridgeRouteRiskProfile {
+    return {
+      tier: "issuer-native-burn-mint",
+      summary: "The fixture has reviewed native and transfer-rail deployments.",
+      reviewedAt,
+      reviewer: "Fixture reviewer",
+      confidence: "verified",
+      sources: [source],
+      routes,
+      ...overrides,
+    };
+  }
+
+  return { route, bridgeControl, bridgeProfile };
 }

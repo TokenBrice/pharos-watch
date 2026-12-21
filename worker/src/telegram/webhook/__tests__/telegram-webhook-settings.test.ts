@@ -5,24 +5,10 @@ import { FROZEN_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/
 import { TELEGRAM_PRESET_LABEL_BY_ID, type TelegramPresetId } from "../../common/presets";
 import {
   createTelegramFetchSpy,
-  mockTelegramD1 as baseMockD1,
+  mockFirstFollowD1 as mockD1,
   telegramApiCalls,
   telegramCallBody,
 } from "../../../test-helpers/__shared/telegram";
-import type { MockTableConfig } from "@shared/test-utils/mock-d1";
-import type { MockTelegramD1Options } from "../../../test-helpers/__shared/telegram";
-
-function mockD1(tables: MockTableConfig[] = [], options: MockTelegramD1Options = {}) {
-  return baseMockD1(tables, {
-    ...options,
-    fallbackTables: [
-      ...(options.fallbackTables ?? []),
-      // Store enable batches include the idempotent first-follow claim.
-      { match: "INSERT OR IGNORE INTO telegram_subscribers", rows: [] },
-    ],
-  });
-}
-
 import type { PresetSubscriptionRow, SubscriptionRow } from "../telegram-webhook-shared";
 
 const {

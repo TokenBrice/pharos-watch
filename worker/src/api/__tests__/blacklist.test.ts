@@ -115,9 +115,17 @@ describe("handleBlacklist", () => {
     expect((await handleBlacklist(mockD1([]), new URL(`https://x/api/blacklist?q=${"a".repeat(129)}`))).status).toBe(400);
   });
 
-  it("rejects invalid stablecoin ID with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?stablecoin=<script>"));
+  it.each([
+    ["rejects invalid stablecoin ID with 400", "stablecoin=<script>"],
+    ["rejects invalid chain parameter with 400", "chain=InvalidChain"],
+    ["rejects invalid chainId parameter with 400", "chainId=unknown-chain"],
+    ["rejects known chainIds outside blacklist tracker coverage", "chainId=fantom"],
+    ["rejects mismatched chain and chainId parameters", "chain=Tron&chainId=ethereum"],
+    ["rejects invalid eventType with 400", "eventType=hack"],
+    ["rejects invalid sortBy with 400", "sortBy=amount"],
+    ["rejects invalid sortDirection with 400", "sortDirection=sideways"],
+  ])("%s", async (_title, query) => {
+    const res = await handleBlacklist(mockD1([]), new URL(`https://x/api/blacklist?${query}`));
     expect(res.status).toBe(400);
   });
 
@@ -141,12 +149,6 @@ describe("handleBlacklist", () => {
     expect(dataBinds).not.toContain("usdt");
   });
 
-  it("rejects invalid chain parameter with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?chain=InvalidChain"));
-    expect(res.status).toBe(400);
-  });
-
   it("accepts chainId filters and normalizes them before binding", async () => {
     const db = mockD1([{ match: "blacklist_events", rows: [] }]);
 
@@ -157,30 +159,6 @@ describe("handleBlacklist", () => {
     expect(dataBinds).not.toContain("Ethereum");
   });
 
-  it("rejects invalid chainId parameter with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?chainId=unknown-chain"));
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects known chainIds outside blacklist tracker coverage", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?chainId=fantom"));
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects mismatched chain and chainId parameters", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?chain=Tron&chainId=ethereum"));
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects invalid eventType with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?eventType=hack"));
-    expect(res.status).toBe(400);
-  });
-
   it("accepts valid eventType filters before pagination", async () => {
     const db = mockD1([{ match: "blacklist_events", rows: [] }]);
 
@@ -188,18 +166,6 @@ describe("handleBlacklist", () => {
     const dataBinds = db.getHistory().find((entry) => entry.sql.includes("FROM blacklist_events"))?.binds ?? [];
     expect(res.status).toBe(200);
     expect(dataBinds).toContain("destroy");
-  });
-
-  it("rejects invalid sortBy with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?sortBy=amount"));
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects invalid sortDirection with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?sortDirection=sideways"));
-    expect(res.status).toBe(400);
   });
 
   it.each(["a".repeat(48), "a".repeat(49), "a".repeat(128), "%", "_", "\\", "\u8cc7\u7523"])(

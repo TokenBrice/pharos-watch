@@ -1072,57 +1072,51 @@ describe("dispatchTelegramAlerts", () => {
     ).toEqual({ count: 0 });
   });
 
-  it("emits worsening depeg alerts when the configured bps step is crossed", async () => {
+  it.each([
+    ["emits worsening depeg alerts when the configured bps step is crossed", {
+      deviationBps: 120, price: 0.988,
+      event: { peakDeviationBps: 260, startPrice: 0.974 },
+      global: false,
+      checkDelivery: () => {
+        expect(telegramDeliveryTranscript[0]?.html).toContain("depeg deepened");
+      },
+    }],
+    ["renders the active depeg peak price when a worsening event moved far past its opening price", {
+      deviationBps: 3800, price: 0.62,
+      event: { peakDeviationBps: -5940, startPrice: 0.9884, peakPrice: 0.406 },
+      global: false,
+      checkDelivery: () => {
+        expect(telegramDeliveryTranscript[0]?.html).toContain("depeg deepened to 59.4% below $1.00 ($0.4060)");
+        expect(telegramDeliveryTranscript[0]?.html).toContain("Was 38.0% at the previous check");
+        expect(telegramDeliveryTranscript[0]?.html).not.toContain("$0.9884");
+      },
+    }],
+    ["emits global worsening depeg alerts when the configured global bps step is crossed", {
+      deviationBps: 120, price: 0.988,
+      event: { peakDeviationBps: 260, startPrice: 0.974 },
+      global: true,
+      checkDelivery: () => {
+        expect(telegramDeliveryTranscript).toEqual([
+          expect.objectContaining({ chatId: "global-123", html: expect.stringContaining("depeg deepened") }),
+        ]);
+      },
+    }],
+  ] as const)("%s", async (_title, { deviationBps, price, event, global, checkDelivery }) => {
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
-      depeg: {
-        [USDC]: {
-          stablecoinId: USDC,
-          symbol: "USDC",
-          direction: "below",
-          deviationBps: 120,
-          price: 0.988,
-          pegReference: 1,
-        },
-      },
+      depeg: { [USDC]: { stablecoinId: USDC, symbol: "USDC", direction: "below", deviationBps, price, pegReference: 1 } },
     });
-    harness.seed({
-      depegs: [{ stablecoinId: USDC, peakDeviationBps: 260, startPrice: 0.974 }],
-      subscribers: [{ chatId: "12345" }],
-      subscriptions: [{ chatId: "12345", stablecoinId: USDC, alerts: { depeg: true }, depegWorseningBpsStep: 100 }],
-    });
+    const subscriber = global
+      ? { subscribers: [{ chatId: "global-123", global: { depeg: true }, globalDepegWorseningBpsStep: 100 }] }
+      : {
+          subscribers: [{ chatId: "12345" }],
+          subscriptions: [{ chatId: "12345", stablecoinId: USDC, alerts: { depeg: true }, depegWorseningBpsStep: 100 }],
+        };
+    harness.seed({ depegs: [{ stablecoinId: USDC, ...event }], ...subscriber });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata.eventsDetected.depegWorsening).toBe(1);
-    expect(telegramDeliveryTranscript[0]?.html).toContain("depeg deepened");
-  });
-
-  it("renders the active depeg peak price when a worsening event moved far past its opening price", async () => {
-    const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, {
-      depeg: {
-        [USDC]: {
-          stablecoinId: USDC,
-          symbol: "USDC",
-          direction: "below",
-          deviationBps: 3800,
-          price: 0.62,
-          pegReference: 1,
-        },
-      },
-    });
-    harness.seed({
-      depegs: [{ stablecoinId: USDC, peakDeviationBps: -5940, startPrice: 0.9884, peakPrice: 0.406 }],
-      subscribers: [{ chatId: "12345" }],
-      subscriptions: [{ chatId: "12345", stablecoinId: USDC, alerts: { depeg: true }, depegWorseningBpsStep: 100 }],
-    });
-
-    const metadata = await dispatchMetadata(harness);
-
-    expect(metadata.eventsDetected.depegWorsening).toBe(1);
-    expect(telegramDeliveryTranscript[0]?.html).toContain("depeg deepened to 59.4% below $1.00 ($0.4060)");
-    expect(telegramDeliveryTranscript[0]?.html).toContain("Was 38.0% at the previous check");
-    expect(telegramDeliveryTranscript[0]?.html).not.toContain("$0.9884");
+    checkDelivery();
   });
 
   it("does not call an unalerted intermediate peak the chat's last alert", async () => {
@@ -1191,32 +1185,6 @@ describe("dispatchTelegramAlerts", () => {
     expect(metadata).toMatchObject({ eventsDetected: { depegTriggered: 1 }, messagesSent: 1, subscribersNotified: 1 });
     expect(telegramDeliveryTranscript).toEqual([
       expect.objectContaining({ chatId: "global-123", html: expect.stringContaining("2.6% below $1.00") }),
-    ]);
-  });
-
-  it("emits global worsening depeg alerts when the configured global bps step is crossed", async () => {
-    const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, {
-      depeg: {
-        [USDC]: {
-          stablecoinId: USDC,
-          symbol: "USDC",
-          direction: "below",
-          deviationBps: 120,
-          price: 0.988,
-          pegReference: 1,
-        },
-      },
-    });
-    harness.seed({
-      depegs: [{ stablecoinId: USDC, peakDeviationBps: 260, startPrice: 0.974 }],
-      subscribers: [{ chatId: "global-123", global: { depeg: true }, globalDepegWorseningBpsStep: 100 }],
-    });
-    const metadata = await dispatchMetadata(harness);
-
-    expect(metadata.eventsDetected.depegWorsening).toBe(1);
-    expect(telegramDeliveryTranscript).toEqual([
-      expect.objectContaining({ chatId: "global-123", html: expect.stringContaining("depeg deepened") }),
     ]);
   });
 

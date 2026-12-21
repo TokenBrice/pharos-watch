@@ -33,98 +33,89 @@ import {
 
 describe("live-reserves-store", () => {
   it("requires a pending attempt and records repeated finalization exactly once", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const attemptId = "attempt-idempotent-history";
-      await expect(finalizeReserveSuccess(db, attemptId)).resolves.toEqual({ finalized: false });
-      expect(sqlite.prepare("SELECT * FROM reserve_composition").all()).toEqual([]);
-      expect(sqlite.prepare("SELECT * FROM reserve_composition_history").all()).toEqual([]);
-      expect(sqlite.prepare("SELECT * FROM reserve_sync_attempt_history").all()).toEqual([]);
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput(attemptId));
-      for (let pass = 0; pass < 2; pass++) {
-        await expect(finalizeReserveSuccess(db, attemptId)).resolves.toEqual({ finalized: true });
-        expect(sqlite.prepare("SELECT attempt_id, fetched_at FROM reserve_composition").all())
-          .toEqual([{ attempt_id: attemptId, fetched_at: 1_000 }]);
-        expect(sqlite.prepare("SELECT last_status, last_success_attempt_id, pending_attempt_id FROM reserve_sync_state").all())
-          .toEqual([{ last_status: "ok", last_success_attempt_id: attemptId, pending_attempt_id: null }]);
-        expect(sqlite.prepare("SELECT attempt_id FROM reserve_composition_history").all()).toEqual([{ attempt_id: attemptId }]);
-        expect(sqlite.prepare("SELECT attempt_id FROM reserve_sync_attempt_history").all()).toEqual([{ attempt_id: attemptId }]);
-      }
-    } finally {
-      sqlite.close();
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    const attemptId = "attempt-idempotent-history";
+    await expect(finalizeReserveSuccess(db, attemptId)).resolves.toEqual({ finalized: false });
+    expect(sqlite.prepare("SELECT * FROM reserve_composition").all()).toEqual([]);
+    expect(sqlite.prepare("SELECT * FROM reserve_composition_history").all()).toEqual([]);
+    expect(sqlite.prepare("SELECT * FROM reserve_sync_attempt_history").all()).toEqual([]);
+    await beginReserveSyncAttempt(db, reserveSyncAttemptInput(attemptId));
+    for (let pass = 0; pass < 2; pass++) {
+      await expect(finalizeReserveSuccess(db, attemptId)).resolves.toEqual({ finalized: true });
+      expect(sqlite.prepare("SELECT attempt_id, fetched_at FROM reserve_composition").all())
+        .toEqual([{ attempt_id: attemptId, fetched_at: 1_000 }]);
+      expect(sqlite.prepare("SELECT last_status, last_success_attempt_id, pending_attempt_id FROM reserve_sync_state").all())
+        .toEqual([{ last_status: "ok", last_success_attempt_id: attemptId, pending_attempt_id: null }]);
+      expect(sqlite.prepare("SELECT attempt_id FROM reserve_composition_history").all()).toEqual([{ attempt_id: attemptId }]);
+      expect(sqlite.prepare("SELECT attempt_id FROM reserve_sync_attempt_history").all()).toEqual([{ attempt_id: attemptId }]);
     }
   });
 
   it("persists configuration identity and excludes diagnostics from change detection", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const config = ACTIVE_STABLECOINS.find((coin) => coin.id === "iusd-infinifi")!.liveReservesConfig!;
-      const fingerprint = computeLiveReserveConfigFingerprint(config);
-      for (const [index, durationMs] of [10, 999].entries()) {
-        const attemptId = `diag-${index}`;
-        await beginReserveSyncAttempt(db, reserveSyncAttemptInput(attemptId));
-        expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_sync_state").get())
-          .toEqual({ config_fingerprint: fingerprint });
-        await finalizeReserveSuccess(db, attemptId, {
-          composition: { fetchedAt: 1000 + index, metadata: { diag: { durationMs } } },
-          syncState: { lastSuccessAt: 1000 + index },
-        });
-      }
-      expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_composition").get())
-        .toEqual({ config_fingerprint: fingerprint });
-      expect(sqlite.prepare("SELECT slices, metadata FROM reserve_composition_history").get())
-        .toEqual(sqlite.prepare("SELECT slices, '{}' AS metadata FROM reserve_composition").get());
-      expect(sqlite.prepare("SELECT COUNT(DISTINCT payload_sha256) AS count FROM reserve_composition_history").get())
-        .toEqual({ count: 1 });
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("large"));
-      await finalizeReserveSuccess(db, "large", {
-        composition: { fetchedAt: 1002, metadata: { details: { label: "x".repeat(4096) } } },
-        syncState: { lastSuccessAt: 1002 },
-      });
-      expect(sqlite.prepare("SELECT json_extract(metadata, '$.payloadOmitted') AS reason FROM reserve_composition_history WHERE attempt_id = 'large'").get())
-        .toEqual({ reason: "size-limit" });
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("failure"));
-      await finalizeReserveSyncAttempt(db, reserveSyncStateInput("failure", { lastStatus: "error" }));
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    const config = ACTIVE_STABLECOINS.find((coin) => coin.id === "iusd-infinifi")!.liveReservesConfig!;
+    const fingerprint = computeLiveReserveConfigFingerprint(config);
+    for (const [index, durationMs] of [10, 999].entries()) {
+      const attemptId = `diag-${index}`;
+      await beginReserveSyncAttempt(db, reserveSyncAttemptInput(attemptId));
       expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_sync_state").get())
         .toEqual({ config_fingerprint: fingerprint });
-      expect(sqlite.prepare("SELECT status FROM reserve_sync_attempt_history WHERE attempt_id = 'failure'").get())
-        .toEqual({ status: "error" });
-    } finally {
-      sqlite.close();
+      await finalizeReserveSuccess(db, attemptId, {
+        composition: { fetchedAt: 1000 + index, metadata: { diag: { durationMs } } },
+        syncState: { lastSuccessAt: 1000 + index },
+      });
     }
+    expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_composition").get())
+      .toEqual({ config_fingerprint: fingerprint });
+    expect(sqlite.prepare("SELECT slices, metadata FROM reserve_composition_history").get())
+      .toEqual(sqlite.prepare("SELECT slices, '{}' AS metadata FROM reserve_composition").get());
+    expect(sqlite.prepare("SELECT COUNT(DISTINCT payload_sha256) AS count FROM reserve_composition_history").get())
+      .toEqual({ count: 1 });
+    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("large"));
+    await finalizeReserveSuccess(db, "large", {
+      composition: { fetchedAt: 1002, metadata: { details: { label: "x".repeat(4096) } } },
+      syncState: { lastSuccessAt: 1002 },
+    });
+    expect(sqlite.prepare("SELECT json_extract(metadata, '$.payloadOmitted') AS reason FROM reserve_composition_history WHERE attempt_id = 'large'").get())
+      .toEqual({ reason: "size-limit" });
+    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("failure"));
+    await finalizeReserveSyncAttempt(db, reserveSyncStateInput("failure", { lastStatus: "error" }));
+    expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_sync_state").get())
+      .toEqual({ config_fingerprint: fingerprint });
+    expect(sqlite.prepare("SELECT status FROM reserve_sync_attempt_history WHERE attempt_id = 'failure'").get())
+      .toEqual({ status: "error" });
   });
 
   it("rejects stale checkpoint owners and expired starts without stealing the pending fence", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const checkpoint = {
-        scheduleKey: "fourHourlyReserveSync", slotStartedAt: 1000, job: "sync-live-reserves",
-        attemptNo: 1, executionGeneration: 2, invocationId: "owner",
-      };
-      sqlite.exec(`INSERT INTO worker_scheduled_checkpoints (
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    const checkpoint = {
+      scheduleKey: "fourHourlyReserveSync", slotStartedAt: 1000, job: "sync-live-reserves",
+      attemptNo: 1, executionGeneration: 2, invocationId: "owner",
+    };
+    sqlite.exec(`INSERT INTO worker_scheduled_checkpoints (
         schedule_key, slot_started_at, job, attempt_no, execution_generation, invocation_id,
         queue_hash, state, next_item_key, current_domain_attempt_id, items_done, items_total,
         child_dispositions_json, created_at, updated_at
       ) VALUES ('fourHourlyReserveSync',1000,'sync-live-reserves',1,2,'owner',
         'queue','running','iusd-infinifi','owned',0,1,'{}',1000,1000)`);
-      await beginReserveSyncAttempt(db, { ...reserveSyncAttemptInput("owned"), checkpoint });
-      for (const denied of [
-        { ...checkpoint, executionGeneration: 1 },
-        { ...checkpoint, invocationId: "stale-owner" },
-        checkpoint,
-      ]) {
-        await expect(beginReserveSyncAttempt(db, {
-          ...reserveSyncAttemptInput("intruder"), checkpoint: denied,
-        })).rejects.toThrow("ownership");
-      }
+    await beginReserveSyncAttempt(db, { ...reserveSyncAttemptInput("owned"), checkpoint });
+    for (const denied of [
+      { ...checkpoint, executionGeneration: 1 },
+      { ...checkpoint, invocationId: "stale-owner" },
+      checkpoint,
+    ]) {
       await expect(beginReserveSyncAttempt(db, {
-        ...reserveSyncAttemptInput("expired"), deadlineMs: Date.now() - 1000,
-      })).rejects.toThrow("deadline");
-      expect(sqlite.prepare("SELECT pending_attempt_id FROM reserve_sync_state").get())
-        .toEqual({ pending_attempt_id: "owned" });
-    } finally {
-      sqlite.close();
+        ...reserveSyncAttemptInput("intruder"), checkpoint: denied,
+      })).rejects.toThrow("ownership");
     }
+    await expect(beginReserveSyncAttempt(db, {
+      ...reserveSyncAttemptInput("expired"), deadlineMs: Date.now() - 1000,
+    })).rejects.toThrow("deadline");
+    expect(sqlite.prepare("SELECT pending_attempt_id FROM reserve_sync_state").get())
+      .toEqual({ pending_attempt_id: "owned" });
   });
 
   it("uses two binding calls per scheduled success while checkpointing before pending state", async () => {
@@ -291,64 +282,57 @@ describe("live-reserves-store", () => {
 describe("live-reserves-store", () => {
 
   it("fences late attempts by fetched timestamp and stored attempt identity", async () => {
-    const sqlite = createLatestSchemaSqlite().sqlite;
-    try {
-      const db = createSqliteD1(sqlite);
-      const readComposition = () =>
-        sqlite
-          .prepare("SELECT fetched_at, attempt_id FROM reserve_composition WHERE stablecoin_id = ?")
-          .get("iusd-infinifi");
-      const finalize = async (attemptId: string, fetchedAt: number) => {
-        await beginReserveSyncAttempt(db, reserveSyncAttemptInput(attemptId));
-        return finalizeReserveSuccess(db, attemptId, {
-          composition: { fetchedAt },
-          syncState: { lastSuccessAt: fetchedAt, lastSuccessAttemptId: attemptId },
-        });
-      };
+    using sqlite = createLatestSchemaSqlite().sqlite;
+    const db = createSqliteD1(sqlite);
+    const readComposition = () =>
+      sqlite
+        .prepare("SELECT fetched_at, attempt_id FROM reserve_composition WHERE stablecoin_id = ?")
+        .get("iusd-infinifi");
+    const finalize = async (attemptId: string, fetchedAt: number) => {
+      await beginReserveSyncAttempt(db, reserveSyncAttemptInput(attemptId));
+      return finalizeReserveSuccess(db, attemptId, {
+        composition: { fetchedAt },
+        syncState: { lastSuccessAt: fetchedAt, lastSuccessAttemptId: attemptId },
+      });
+    };
 
-      await expect(finalize("attempt-authoritative", 1_000)).resolves.toEqual({ finalized: true });
-      for (const [attemptId, fetchedAt] of [["attempt-older", 900], ["attempt-equal", 1_000]] as const) {
-        await expect(finalize(attemptId, fetchedAt)).resolves.toEqual({ finalized: false });
-        expect(readComposition()).toEqual({ fetched_at: 1_000, attempt_id: "attempt-authoritative" });
-      }
-      await expect(finalize("attempt-newer", 1_100)).resolves.toEqual({ finalized: true });
-      expect(readComposition()).toEqual({ fetched_at: 1_100, attempt_id: "attempt-newer" });
-      sqlite.prepare("UPDATE reserve_composition SET attempt_id = NULL WHERE stablecoin_id = ?").run("iusd-infinifi");
-      await expect(finalize("attempt-equal-legacy", 1_100)).resolves.toEqual({ finalized: true });
-      expect(readComposition()).toEqual({ fetched_at: 1_100, attempt_id: "attempt-equal-legacy" });
-    } finally {
-      sqlite.close();
+    await expect(finalize("attempt-authoritative", 1_000)).resolves.toEqual({ finalized: true });
+    for (const [attemptId, fetchedAt] of [["attempt-older", 900], ["attempt-equal", 1_000]] as const) {
+      await expect(finalize(attemptId, fetchedAt)).resolves.toEqual({ finalized: false });
+      expect(readComposition()).toEqual({ fetched_at: 1_000, attempt_id: "attempt-authoritative" });
     }
+    await expect(finalize("attempt-newer", 1_100)).resolves.toEqual({ finalized: true });
+    expect(readComposition()).toEqual({ fetched_at: 1_100, attempt_id: "attempt-newer" });
+    sqlite.prepare("UPDATE reserve_composition SET attempt_id = NULL WHERE stablecoin_id = ?").run("iusd-infinifi");
+    await expect(finalize("attempt-equal-legacy", 1_100)).resolves.toEqual({ finalized: true });
+    expect(readComposition()).toEqual({ fetched_at: 1_100, attempt_id: "attempt-equal-legacy" });
   });
 
 
   it("accepts an ambiguous committed failure write only after readback", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("attempt-ambiguous-failure"));
-      const batch = db.batch.bind(db);
-      vi.spyOn(db, "batch").mockImplementationOnce(async (statements) => {
-        await batch(statements);
-        throw new Error("Network connection lost");
-      });
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("attempt-ambiguous-failure"));
+    const batch = db.batch.bind(db);
+    vi.spyOn(db, "batch").mockImplementationOnce(async (statements) => {
+      await batch(statements);
+      throw new Error("Network connection lost");
+    });
 
-      await expect(finalizeReserveSyncAttempt(
-        db,
-        reserveSyncStateInput("attempt-ambiguous-failure", {
-          lastStatus: "error",
-          lastError: "provider failed",
-        }),
-      )).resolves.toEqual({ finalized: true });
+    await expect(finalizeReserveSyncAttempt(
+      db,
+      reserveSyncStateInput("attempt-ambiguous-failure", {
+        lastStatus: "error",
+        lastError: "provider failed",
+      }),
+    )).resolves.toEqual({ finalized: true });
 
-      expect(sqlite.prepare(
-        "SELECT status, COUNT(*) AS n FROM reserve_sync_attempt_history WHERE attempt_id = ?",
-      ).all("attempt-ambiguous-failure")).toEqual([{ status: "error", n: 1 }]);
-      expect(sqlite.prepare(
-        "SELECT pending_attempt_id, last_status FROM reserve_sync_state WHERE stablecoin_id = ?",
-      ).get("iusd-infinifi")).toEqual({ pending_attempt_id: null, last_status: "error" });
-    } finally {
-      sqlite.close();
-    }
+    expect(sqlite.prepare(
+      "SELECT status, COUNT(*) AS n FROM reserve_sync_attempt_history WHERE attempt_id = ?",
+    ).all("attempt-ambiguous-failure")).toEqual([{ status: "error", n: 1 }]);
+    expect(sqlite.prepare(
+      "SELECT pending_attempt_id, last_status FROM reserve_sync_state WHERE stablecoin_id = ?",
+    ).get("iusd-infinifi")).toEqual({ pending_attempt_id: null, last_status: "error" });
   });
 
   it("publishes neither canonical row past the deadline and both rows inside it", async () => {
@@ -502,77 +486,67 @@ describe("live-reserves-store", () => {
   });
 
   it("clears non-authoritative attempt fencing but guards an existing canonical success during deferral", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const defer = () => buildReserveSyncRecordDeferredStatement(db, {
-        stablecoinId: "iusd-infinifi", adapterKey: "infinifi",
-        breakerKey: "live-reserves:infinifi", attemptedAt: 2_000,
-        reason: "run-budget-exhausted",
-      }).run();
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("pending"));
-      await defer();
-      expect(sqlite.prepare("SELECT last_attempt_id, pending_attempt_id FROM reserve_sync_state").get())
-        .toEqual({ last_attempt_id: null, pending_attempt_id: null });
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("canonical"));
-      await expect(finalizeReserveSuccess(db, "canonical")).resolves.toEqual({ finalized: true });
-      const before = sqlite.prepare("SELECT * FROM reserve_sync_state").get();
-      const composition = sqlite.prepare("SELECT * FROM reserve_composition").get();
-      await defer();
-      expect(sqlite.prepare("SELECT * FROM reserve_sync_state").get()).toEqual(before);
-      expect(sqlite.prepare("SELECT * FROM reserve_composition").get()).toEqual(composition);
-    } finally {
-      sqlite.close();
-    }
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    const defer = () => buildReserveSyncRecordDeferredStatement(db, {
+      stablecoinId: "iusd-infinifi", adapterKey: "infinifi",
+      breakerKey: "live-reserves:infinifi", attemptedAt: 2_000,
+      reason: "run-budget-exhausted",
+    }).run();
+    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("pending"));
+    await defer();
+    expect(sqlite.prepare("SELECT last_attempt_id, pending_attempt_id FROM reserve_sync_state").get())
+      .toEqual({ last_attempt_id: null, pending_attempt_id: null });
+    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("canonical"));
+    await expect(finalizeReserveSuccess(db, "canonical")).resolves.toEqual({ finalized: true });
+    const before = sqlite.prepare("SELECT * FROM reserve_sync_state").get();
+    const composition = sqlite.prepare("SELECT * FROM reserve_composition").get();
+    await defer();
+    expect(sqlite.prepare("SELECT * FROM reserve_sync_state").get()).toEqual(before);
+    expect(sqlite.prepare("SELECT * FROM reserve_composition").get()).toEqual(composition);
   });
 
   it("rolls authority and both histories back when either history insert fails", async () => {
     for (const table of ["reserve_composition_history", "reserve_sync_attempt_history"]) {
-      const { sqlite, db } = createLatestSchemaSqlite();
-      try {
-        await beginReserveSyncAttempt(db, reserveSyncAttemptInput("history-failure"));
-        sqlite.exec(`CREATE TRIGGER reject_history BEFORE INSERT ON ${table}
+      const { sqlite: handle, db } = createLatestSchemaSqlite();
+      using sqlite = handle;
+      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("history-failure"));
+      sqlite.exec(`CREATE TRIGGER reject_history BEFORE INSERT ON ${table}
           BEGIN SELECT RAISE(ABORT, 'history unavailable'); END`);
-        await expect(finalizeReserveSuccess(db, "history-failure")).rejects.toThrow("history unavailable");
-        expect(sqlite.prepare("SELECT * FROM reserve_composition").all()).toEqual([]);
-        expect(sqlite.prepare("SELECT * FROM reserve_composition_history").all()).toEqual([]);
-        expect(sqlite.prepare("SELECT * FROM reserve_sync_attempt_history").all()).toEqual([]);
-        expect(sqlite.prepare("SELECT pending_attempt_id, last_success_at FROM reserve_sync_state").get())
-          .toEqual({ pending_attempt_id: "history-failure", last_success_at: null });
-      } finally {
-        sqlite.close();
-      }
+      await expect(finalizeReserveSuccess(db, "history-failure")).rejects.toThrow("history unavailable");
+      expect(sqlite.prepare("SELECT * FROM reserve_composition").all()).toEqual([]);
+      expect(sqlite.prepare("SELECT * FROM reserve_composition_history").all()).toEqual([]);
+      expect(sqlite.prepare("SELECT * FROM reserve_sync_attempt_history").all()).toEqual([]);
+      expect(sqlite.prepare("SELECT pending_attempt_id, last_success_at FROM reserve_sync_state").get())
+        .toEqual({ pending_attempt_id: "history-failure", last_success_at: null });
     }
   });
 
   it("requires the complete authority invariant for ambiguous-write readback", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("authoritative"));
-      await finalizeReserveSuccess(db, "authoritative");
-      const readback = () => didReserveSyncSuccessBecomeAuthoritative(db, "iusd-infinifi", 1000, "authoritative");
-      expect(await readback()).toBe(true);
-      for (const mutation of [
-        "UPDATE reserve_sync_state SET last_success_at = 999",
-        "UPDATE reserve_sync_state SET last_attempt_id = 'other'",
-        "UPDATE reserve_sync_state SET last_success_attempt_id = 'other'",
-        "UPDATE reserve_sync_state SET pending_attempt_id = 'other'",
-        "UPDATE reserve_composition SET attempt_id = 'other'",
-        "UPDATE reserve_composition SET fetched_at = 999",
-      ]) {
-        sqlite.exec("SAVEPOINT inconsistent");
-        sqlite.exec(mutation);
-        expect(await readback()).toBe(false);
-        sqlite.exec("ROLLBACK TO inconsistent; RELEASE inconsistent");
-      }
-    } finally {
-      sqlite.close();
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("authoritative"));
+    await finalizeReserveSuccess(db, "authoritative");
+    const readback = () => didReserveSyncSuccessBecomeAuthoritative(db, "iusd-infinifi", 1000, "authoritative");
+    expect(await readback()).toBe(true);
+    for (const mutation of [
+      "UPDATE reserve_sync_state SET last_success_at = 999",
+      "UPDATE reserve_sync_state SET last_attempt_id = 'other'",
+      "UPDATE reserve_sync_state SET last_success_attempt_id = 'other'",
+      "UPDATE reserve_sync_state SET pending_attempt_id = 'other'",
+      "UPDATE reserve_composition SET attempt_id = 'other'",
+      "UPDATE reserve_composition SET fetched_at = 999",
+    ]) {
+      sqlite.exec("SAVEPOINT inconsistent");
+      sqlite.exec(mutation);
+      expect(await readback()).toBe(false);
+      sqlite.exec("ROLLBACK TO inconsistent; RELEASE inconsistent");
     }
   });
 
   it("preserves history rows referenced by the current attempt closure past the age cutoff", async () => {
-    const sqlite = createLatestSchemaSqlite().sqlite;
-    try {
-      sqlite.exec(`
+    using sqlite = createLatestSchemaSqlite().sqlite;
+    sqlite.exec(`
         INSERT INTO reserve_composition (stablecoin_id, slices, fetched_at, source, attempt_id)
           VALUES ('usdo-openeden', '[]', 1000, 'adapter', 'attempt-old-current');
         INSERT INTO reserve_sync_state
@@ -591,28 +565,25 @@ describe("live-reserves-store", () => {
             ('usdo-openeden', 9500, 'adapter', 'adapter', 'ok', 'attempt-recent');
       `);
 
-      const db = createSqliteD1(sqlite);
-      const prepare = vi.spyOn(db, "prepare");
-      const result = await pruneLiveReserveHistory(db, 10_000, {
-        retentionSec: 1_000,
-      });
+    const db = createSqliteD1(sqlite);
+    const prepare = vi.spyOn(db, "prepare");
+    const result = await pruneLiveReserveHistory(db, 10_000, {
+      retentionSec: 1_000,
+    });
 
-      expect(result.compositionHistoryDeleted).toBe(1);
-      expect(result.attemptHistoryDeleted).toBe(1);
-      const sql = prepare.mock.calls.find(([sql]) => sql.startsWith("DELETE FROM reserve_sync_attempt_history"))![0];
-      expect(sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...Array(sql.match(/\?/g)!.length).fill(9000))
-        .map((row) => row.detail).join("\n")).toContain("idx_reserve_sync_attempt_history_time (attempted_at<?)");
-      const compositionLeft = sqlite
-        .prepare("SELECT attempt_id FROM reserve_composition_history ORDER BY attempt_id")
-        .all() as Array<{ attempt_id: string }>;
-      expect(compositionLeft.map((row) => row.attempt_id)).toEqual(["attempt-old-current"]);
-      const attemptsLeft = sqlite
-        .prepare("SELECT attempt_id FROM reserve_sync_attempt_history ORDER BY attempt_id")
-        .all() as Array<{ attempt_id: string }>;
-      expect(attemptsLeft.map((row) => row.attempt_id)).toEqual(["attempt-old-current", "attempt-recent"]);
-    } finally {
-      sqlite.close();
-    }
+    expect(result.compositionHistoryDeleted).toBe(1);
+    expect(result.attemptHistoryDeleted).toBe(1);
+    const sql = prepare.mock.calls.find(([sql]) => sql.startsWith("DELETE FROM reserve_sync_attempt_history"))![0];
+    expect(sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...Array(sql.match(/\?/g)!.length).fill(9000))
+      .map((row) => row.detail).join("\n")).toContain("idx_reserve_sync_attempt_history_time (attempted_at<?)");
+    const compositionLeft = sqlite
+      .prepare("SELECT attempt_id FROM reserve_composition_history ORDER BY attempt_id")
+      .all() as Array<{ attempt_id: string }>;
+    expect(compositionLeft.map((row) => row.attempt_id)).toEqual(["attempt-old-current"]);
+    const attemptsLeft = sqlite
+      .prepare("SELECT attempt_id FROM reserve_sync_attempt_history ORDER BY attempt_id")
+      .all() as Array<{ attempt_id: string }>;
+    expect(attemptsLeft.map((row) => row.attempt_id)).toEqual(["attempt-old-current", "attempt-recent"]);
   });
 });
 
@@ -674,9 +645,9 @@ describe("pruneLiveReserveHistory limits", () => {
   it.each(["deadline", "batch-budget"] as const)(
     "resumes history after %s exhaustion",
     async (limit) => {
-      const { sqlite, db } = createLatestSchemaSqlite();
-      try {
-        sqlite.exec(`
+      const { sqlite: handle, db } = createLatestSchemaSqlite();
+      using sqlite = handle;
+      sqlite.exec(`
           INSERT INTO reserve_composition_history
             (stablecoin_id, fetched_at, adapter_key, slices, attempt_id)
             VALUES ('usdo-openeden', 1000, 'adapter', '[]', 'old-1'),
@@ -686,30 +657,27 @@ describe("pruneLiveReserveHistory limits", () => {
             VALUES ('usdo-openeden', 1000, 'adapter', 'adapter', 'ok', 'old-1'),
                    ('usdo-openeden', 1001, 'adapter', 'adapter', 'ok', 'old-2');
         `);
-        const deleted = limit === "deadline" ? 0 : 1;
-        expect(await pruneStoredReserveHistory(db, 10_000, {
-          retentionSec: 1_000, batchSize: 1, maxBatches: 1,
-          ...(limit === "deadline" ? { deadlineMs: Date.now() - 1 } : {}),
-        })).toEqual({
-          cutoff: 9_000, compositionHistoryDeleted: deleted,
-          attemptHistoryDeleted: deleted, truncated: true,
-        });
-        const tables = ["reserve_composition_history", "reserve_sync_attempt_history"];
-        for (const table of tables) {
-          expect(sqlite.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()).toEqual({ count: 2 - deleted });
-        }
+      const deleted = limit === "deadline" ? 0 : 1;
+      expect(await pruneStoredReserveHistory(db, 10_000, {
+        retentionSec: 1_000, batchSize: 1, maxBatches: 1,
+        ...(limit === "deadline" ? { deadlineMs: Date.now() - 1 } : {}),
+      })).toEqual({
+        cutoff: 9_000, compositionHistoryDeleted: deleted,
+        attemptHistoryDeleted: deleted, truncated: true,
+      });
+      const tables = ["reserve_composition_history", "reserve_sync_attempt_history"];
+      for (const table of tables) {
+        expect(sqlite.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()).toEqual({ count: 2 - deleted });
+      }
 
-        expect(await pruneStoredReserveHistory(db, 10_000, {
-          retentionSec: 1_000, batchSize: 1, maxBatches: 3,
-        })).toEqual({
-          cutoff: 9_000, compositionHistoryDeleted: 2 - deleted,
-          attemptHistoryDeleted: 2 - deleted, truncated: false,
-        });
-        for (const table of tables) {
-          expect(sqlite.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()).toEqual({ count: 0 });
-        }
-      } finally {
-        sqlite.close();
+      expect(await pruneStoredReserveHistory(db, 10_000, {
+        retentionSec: 1_000, batchSize: 1, maxBatches: 3,
+      })).toEqual({
+        cutoff: 9_000, compositionHistoryDeleted: 2 - deleted,
+        attemptHistoryDeleted: 2 - deleted, truncated: false,
+      });
+      for (const table of tables) {
+        expect(sqlite.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()).toEqual({ count: 0 });
       }
     },
   );
@@ -717,46 +685,40 @@ describe("pruneLiveReserveHistory limits", () => {
 
 describe("reserve attempt authoritative readback", () => {
   it.each([false, true])("preserves failed writes when readback fails: %s", async (unreadable) => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      await beginStoreWriteAttempt(db, reserveSyncAttemptInput("pending"));
-      const error = new Error("write failed");
-      vi.spyOn(db, "batch").mockRejectedValueOnce(error);
-      const prepare = db.prepare.bind(db);
-      if (unreadable) vi.spyOn(db, "prepare").mockImplementation((sql) => {
-        if (sql.includes("SELECT 1 AS finalized")) throw new Error("readback failed");
-        return prepare(sql);
-      });
-      await expect(finalizeStoreWriteAttempt(db, reserveSyncStateInput("pending", { lastStatus: "error" })))
-        .rejects.toBe(error);
-      expect(sqlite.prepare("SELECT pending_attempt_id, last_status FROM reserve_sync_state").get())
-        .toEqual({ pending_attempt_id: "pending", last_status: "skipped" });
-      expect(sqlite.prepare("SELECT * FROM reserve_sync_attempt_history").all()).toEqual([]);
-    } finally {
-      sqlite.close();
-    }
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    await beginStoreWriteAttempt(db, reserveSyncAttemptInput("pending"));
+    const error = new Error("write failed");
+    vi.spyOn(db, "batch").mockRejectedValueOnce(error);
+    const prepare = db.prepare.bind(db);
+    if (unreadable) vi.spyOn(db, "prepare").mockImplementation((sql) => {
+      if (sql.includes("SELECT 1 AS finalized")) throw new Error("readback failed");
+      return prepare(sql);
+    });
+    await expect(finalizeStoreWriteAttempt(db, reserveSyncStateInput("pending", { lastStatus: "error" })))
+      .rejects.toBe(error);
+    expect(sqlite.prepare("SELECT pending_attempt_id, last_status FROM reserve_sync_state").get())
+      .toEqual({ pending_attempt_id: "pending", last_status: "skipped" });
+    expect(sqlite.prepare("SELECT * FROM reserve_sync_attempt_history").all()).toEqual([]);
   });
 
   it("requires matching published snapshot authority", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      await beginStoreWriteAttempt(db, reserveSyncAttemptInput("failed-attempt"));
-      expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "failed-attempt")).toBe(false);
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    await beginStoreWriteAttempt(db, reserveSyncAttemptInput("failed-attempt"));
+    expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "failed-attempt")).toBe(false);
 
-      expect(await finalizeStoreWriteAttempt(db, reserveSyncStateInput("failed-attempt", {
-        lastStatus: "error", lastError: "adapter unavailable",
-      }))).toEqual({ finalized: true });
-      expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "failed-attempt")).toBe(false);
-      expect(sqlite.prepare("SELECT pending_attempt_id, last_status FROM reserve_sync_state").get())
-        .toEqual({ pending_attempt_id: null, last_status: "error" });
+    expect(await finalizeStoreWriteAttempt(db, reserveSyncStateInput("failed-attempt", {
+      lastStatus: "error", lastError: "adapter unavailable",
+    }))).toEqual({ finalized: true });
+    expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "failed-attempt")).toBe(false);
+    expect(sqlite.prepare("SELECT pending_attempt_id, last_status FROM reserve_sync_state").get())
+      .toEqual({ pending_attempt_id: null, last_status: "error" });
 
-      await beginStoreWriteAttempt(db, reserveSyncAttemptInput("successful-attempt"));
-      expect(await finalizeReserveSuccess(db, "successful-attempt")).toEqual({ finalized: true });
-      expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "successful-attempt")).toBe(true);
-      expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "failed-attempt")).toBe(false);
-      expect(await didReserveSyncAttemptBecomeAuthoritative(db, "usdo-openeden", "successful-attempt")).toBe(false);
-    } finally {
-      sqlite.close();
-    }
+    await beginStoreWriteAttempt(db, reserveSyncAttemptInput("successful-attempt"));
+    expect(await finalizeReserveSuccess(db, "successful-attempt")).toEqual({ finalized: true });
+    expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "successful-attempt")).toBe(true);
+    expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "failed-attempt")).toBe(false);
+    expect(await didReserveSyncAttemptBecomeAuthoritative(db, "usdo-openeden", "successful-attempt")).toBe(false);
   });
 });

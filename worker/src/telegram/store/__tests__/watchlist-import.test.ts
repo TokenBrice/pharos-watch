@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
-import { describe, expect, it } from "vitest";
-import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { afterEach, describe, expect, it } from "vitest";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { packWatchlistDirectState, type WatchlistDirectState } from "../../mini-app/watchlist-state";
 import { applyWatchlistDirectPatch, loadWatchlistPortableState } from "../watchlist-import";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -9,9 +9,8 @@ import { isSubscribableCoin } from "../subscription-eligibility";
 const NOW = 1_783_680_000;
 
 
-function openLatestSchema(): { sqlite: DatabaseSync; db: D1Database } {
-  return createLatestSchemaSqlite();
-}
+const fixtures = createLatestSchemaFixtureTracker();
+afterEach(fixtures.closeAll);
 
 function direct(stablecoinId: string, alertDews: boolean): WatchlistDirectState {
   return {
@@ -98,180 +97,152 @@ function readState(sqlite: DatabaseSync): unknown {
 
 describe("generation-fenced watchlist direct patch", () => {
   it("distinguishes an absent subscriber from a retained empty generation-zero subscriber", async () => {
-    const { sqlite, db } = openLatestSchema();
-    try {
-      const absent = await loadWatchlistPortableState(db, "chat", "catalog-test", true);
-      expect(absent).toEqual({
-        state: { registryVersion: "catalog-test", direct: [], presets: [] },
-        preferenceGeneration: null,
-        directSnoozes: new Map(),
-      });
-      sqlite.prepare(`
+    const { sqlite, db } = fixtures.open();
+    const absent = await loadWatchlistPortableState(db, "chat", "catalog-test", true);
+    expect(absent).toEqual({
+      state: { registryVersion: "catalog-test", direct: [], presets: [] },
+      preferenceGeneration: null,
+      directSnoozes: new Map(),
+    });
+    sqlite.prepare(`
         INSERT INTO telegram_subscribers (chat_id, created_at, last_active_at, preference_generation)
         VALUES ('chat', ?, ?, 0)
       `).run(NOW, NOW);
-      expect(await loadWatchlistPortableState(db, "chat", "catalog-test", true))
-        .toEqual({ ...absent, preferenceGeneration: 0 });
-    } finally {
-      sqlite.close();
-    }
+    expect(await loadWatchlistPortableState(db, "chat", "catalog-test", true))
+      .toEqual({ ...absent, preferenceGeneration: 0 });
   });
 
   it("completes a 20-coin direct bulk patch atomically without changing preset intent", async () => {
-    const { sqlite, db } = openLatestSchema();
+    const { sqlite, db } = fixtures.open();
     const ids = [...TRACKED_META_BY_ID.keys()].filter(isSubscribableCoin).slice(0, 20);
     expect(ids).toHaveLength(20);
-    try {
-      sqlite.prepare(`
+    sqlite.prepare(`
         INSERT INTO telegram_subscribers (chat_id, username, created_at, last_active_at, preference_generation)
         VALUES ('bulk-chat', 'alice', ?, ?, 9)
       `).run(NOW, NOW);
-      sqlite.prepare(`
+    sqlite.prepare(`
         INSERT INTO telegram_preset_subscriptions (
           chat_id, preset_id, alert_dews, alert_depeg, alert_safety, created_at, updated_at
         ) VALUES ('bulk-chat', 'usd-top25', 1, 1, 0, ?, ?)
       `).run(NOW, NOW);
-      const outcome = await applyWatchlistDirectPatch(db, {
-        chatId: "bulk-chat",
-        expectedPreferenceGeneration: 9,
-        generationLease: 4_100_000_000_000_020,
-        directEntriesToUpsert: ids.map((stablecoinId) => packWatchlistDirectState(direct(stablecoinId, true))),
-        directRemoveIds: [],
-      });
-      expect(outcome).toBe("applied");
-      expect(sqlite.prepare("SELECT preference_generation FROM telegram_subscribers WHERE chat_id = 'bulk-chat'").get()).toEqual({ preference_generation: 10 });
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_subscriptions WHERE chat_id = 'bulk-chat'").get()).toEqual({ count: 20 });
-      expect(sqlite.prepare("SELECT alert_dews, alert_depeg FROM telegram_preset_subscriptions WHERE chat_id = 'bulk-chat'").get()).toEqual({ alert_dews: 1, alert_depeg: 1 });
-      await expect(applyWatchlistDirectPatch(db, {
-        chatId: "bulk-chat",
-        expectedPreferenceGeneration: 9,
-        generationLease: 4_100_000_000_000_021,
-        directEntriesToUpsert: [],
-        directRemoveIds: ids,
-      })).resolves.toBe("stale");
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_subscriptions WHERE chat_id = 'bulk-chat'").get()).toEqual({ count: 20 });
-    } finally {
-      sqlite.close();
-    }
+    const outcome = await applyWatchlistDirectPatch(db, {
+      chatId: "bulk-chat",
+      expectedPreferenceGeneration: 9,
+      generationLease: 4_100_000_000_000_020,
+      directEntriesToUpsert: ids.map((stablecoinId) => packWatchlistDirectState(direct(stablecoinId, true))),
+      directRemoveIds: [],
+    });
+    expect(outcome).toBe("applied");
+    expect(sqlite.prepare("SELECT preference_generation FROM telegram_subscribers WHERE chat_id = 'bulk-chat'").get()).toEqual({ preference_generation: 10 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_subscriptions WHERE chat_id = 'bulk-chat'").get()).toEqual({ count: 20 });
+    expect(sqlite.prepare("SELECT alert_dews, alert_depeg FROM telegram_preset_subscriptions WHERE chat_id = 'bulk-chat'").get()).toEqual({ alert_dews: 1, alert_depeg: 1 });
+    await expect(applyWatchlistDirectPatch(db, {
+      chatId: "bulk-chat",
+      expectedPreferenceGeneration: 9,
+      generationLease: 4_100_000_000_000_021,
+      directEntriesToUpsert: [],
+      directRemoveIds: ids,
+    })).resolves.toBe("stale");
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_subscriptions WHERE chat_id = 'bulk-chat'").get()).toEqual({ count: 20 });
   });
 
   it("creates a first-time Mini App subscriber inside the guarded batch", async () => {
-    const { sqlite, db } = openLatestSchema();
+    const { sqlite, db } = fixtures.open();
     const desired = [direct("usdc-circle", true)];
-    try {
-      const outcome = await applyWatchlistDirectPatch(db, {
-        chatId: "mini-app-chat",
-        ensureSubscriber: { username: "alice" },
-        expectedPreferenceGeneration: 0,
-        generationLease: 4_100_000_000_000_010,
-        directEntriesToUpsert: desired.map(packWatchlistDirectState),
-        directRemoveIds: [],
-      });
-      expect(outcome).toBe("applied");
-      expect(sqlite.prepare("SELECT preference_generation FROM telegram_subscribers WHERE chat_id = 'mini-app-chat'").get()).toEqual({ preference_generation: 1 });
-      expect(sqlite.prepare("SELECT stablecoin_id FROM telegram_subscriptions WHERE chat_id = 'mini-app-chat'").get()).toEqual({ stablecoin_id: "usdc-circle" });
-    } finally {
-      sqlite.close();
-    }
+    const outcome = await applyWatchlistDirectPatch(db, {
+      chatId: "mini-app-chat",
+      ensureSubscriber: { username: "alice" },
+      expectedPreferenceGeneration: 0,
+      generationLease: 4_100_000_000_000_010,
+      directEntriesToUpsert: desired.map(packWatchlistDirectState),
+      directRemoveIds: [],
+    });
+    expect(outcome).toBe("applied");
+    expect(sqlite.prepare("SELECT preference_generation FROM telegram_subscribers WHERE chat_id = 'mini-app-chat'").get()).toEqual({ preference_generation: 1 });
+    expect(sqlite.prepare("SELECT stablecoin_id FROM telegram_subscriptions WHERE chat_id = 'mini-app-chat'").get()).toEqual({ stablecoin_id: "usdc-circle" });
   });
 
   it("rejects stale preferences without touching state", async () => {
-    const { sqlite, db } = openLatestSchema();
+    const { sqlite, db } = fixtures.open();
     const desired = [direct("usdc-circle", false)];
-    try {
-      seed(sqlite);
-      const before = readState(sqlite);
-      const outcome = await applyWatchlistDirectPatch(db, {
-        chatId: "chat",
-        expectedPreferenceGeneration: 4,
-        generationLease: 4_100_000_000_000_002,
-        directEntriesToUpsert: desired.map(packWatchlistDirectState),
-        directRemoveIds: ["dai-makerdao"],
-      });
-      expect(outcome).toBe("stale");
-      expect(readState(sqlite)).toEqual(before);
-    } finally {
-      sqlite.close();
-    }
+    seed(sqlite);
+    const before = readState(sqlite);
+    const outcome = await applyWatchlistDirectPatch(db, {
+      chatId: "chat",
+      expectedPreferenceGeneration: 4,
+      generationLease: 4_100_000_000_000_002,
+      directEntriesToUpsert: desired.map(packWatchlistDirectState),
+      directRemoveIds: ["dai-makerdao"],
+    });
+    expect(outcome).toBe("stale");
+    expect(readState(sqlite)).toEqual(before);
   });
 
   it("rolls every guarded write back when the batch tail fails", async () => {
-    const { sqlite, db } = openLatestSchema();
+    const { sqlite, db } = fixtures.open();
     const desired = [direct("usdc-circle", false)];
-    try {
-      seed(sqlite);
-      const before = readState(sqlite);
-      sqlite.exec(`
+    seed(sqlite);
+    const before = readState(sqlite);
+    sqlite.exec(`
         CREATE TRIGGER fail_generation_restore BEFORE UPDATE OF preference_generation ON telegram_subscribers
         WHEN NEW.preference_generation = 6
         BEGIN SELECT RAISE(ABORT, 'generation restore failed'); END;
       `);
-      await expect(applyWatchlistDirectPatch(db, {
-        chatId: "chat",
-        expectedPreferenceGeneration: 5,
-        generationLease: 4_100_000_000_000_003,
-        directEntriesToUpsert: desired.map(packWatchlistDirectState),
-        directRemoveIds: ["dai-makerdao"],
-      })).rejects.toThrow();
-      expect(readState(sqlite)).toEqual(before);
-    } finally {
-      sqlite.close();
-    }
+    await expect(applyWatchlistDirectPatch(db, {
+      chatId: "chat",
+      expectedPreferenceGeneration: 5,
+      generationLease: 4_100_000_000_000_003,
+      directEntriesToUpsert: desired.map(packWatchlistDirectState),
+      directRemoveIds: ["dai-makerdao"],
+    })).rejects.toThrow();
+    expect(readState(sqlite)).toEqual(before);
   });
 
   it("revalidates packed ids before touching durable state", async () => {
-    const { sqlite, db } = openLatestSchema();
-    try {
-      seed(sqlite);
-      const before = readState(sqlite);
-      await expect(applyWatchlistDirectPatch(db, {
-        chatId: "chat",
-        expectedPreferenceGeneration: 5,
-        generationLease: 4_100_000_000_000_004,
-        directEntriesToUpsert: ["retired-stablecoin~1"],
-        directRemoveIds: ["dai-makerdao"],
-      })).rejects.toThrow("failed validation");
-      expect(readState(sqlite)).toEqual(before);
-    } finally {
-      sqlite.close();
-    }
+    const { sqlite, db } = fixtures.open();
+    seed(sqlite);
+    const before = readState(sqlite);
+    await expect(applyWatchlistDirectPatch(db, {
+      chatId: "chat",
+      expectedPreferenceGeneration: 5,
+      generationLease: 4_100_000_000_000_004,
+      directEntriesToUpsert: ["retired-stablecoin~1"],
+      directRemoveIds: ["dai-makerdao"],
+    })).rejects.toThrow("failed validation");
+    expect(readState(sqlite)).toEqual(before);
   });
 
   it("does not load expired snooze-only rows as watchlist intent", async () => {
-    const { sqlite, db } = openLatestSchema();
-    try {
-      seed(sqlite);
-      sqlite.exec(`
+    const { sqlite, db } = fixtures.open();
+    seed(sqlite);
+    sqlite.exec(`
         INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_freeze_override)
         VALUES ('chat', 'pyusd-paypal', 1);
         INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, safety_mode)
         VALUES ('chat', 'lusd-liquity', 'upgrade-only');
       `);
-      const { state, preferenceGeneration, directSnoozes } = await loadWatchlistPortableState(db, "chat", "catalog-test");
-      expect(preferenceGeneration).toBe(5);
-      const empty = {
-        alertDews: false, alertDepeg: false, alertSafety: false, alertLaunch: false,
-        alertReserve: false, alertFreeze: false, overrideDews: false, overrideDepeg: false,
-        overrideSafety: false, overrideLaunch: false, overrideReserve: false, overrideFreeze: false,
-        dewsMinBand: null, safetyMode: null, depegWorseningBpsStep: null,
-      };
-      expect(state.direct).toEqual([
-        { ...empty, stablecoinId: "dai-makerdao", alertDews: true, overrideDews: true, overrideDepeg: true, dewsMinBand: "WARNING" },
-        { ...empty, stablecoinId: "lusd-liquity", safetyMode: "upgrade-only" },
-        { ...empty, stablecoinId: "pyusd-paypal", overrideFreeze: true },
-        { ...empty, stablecoinId: "usdc-circle", alertDews: true, alertDepeg: true, overrideDews: true, overrideDepeg: true, dewsMinBand: "ALERT", depegWorseningBpsStep: 100 },
-      ]);
-      expect(state.presets).toEqual([
-        { presetId: "eur-top10", alertDews: true, alertDepeg: true, alertSafety: false, depegWorseningBpsStep: 250 },
-        { presetId: "usd-top25", alertDews: true, alertDepeg: false, alertSafety: false, depegWorseningBpsStep: null },
-      ]);
-      expect([...directSnoozes]).toEqual([
-        ["dai-makerdao", NOW + 100_000], ["frax-frax", NOW + 100_000],
-        ["lusd-liquity", null], ["pyusd-paypal", null],
-        ["usdc-circle", NOW + 100_000], ["usdt-tether", NOW - 1],
-      ]);
-    } finally {
-      sqlite.close();
-    }
+    const { state, preferenceGeneration, directSnoozes } = await loadWatchlistPortableState(db, "chat", "catalog-test");
+    expect(preferenceGeneration).toBe(5);
+    const empty = {
+      alertDews: false, alertDepeg: false, alertSafety: false, alertLaunch: false,
+      alertReserve: false, alertFreeze: false, overrideDews: false, overrideDepeg: false,
+      overrideSafety: false, overrideLaunch: false, overrideReserve: false, overrideFreeze: false,
+      dewsMinBand: null, safetyMode: null, depegWorseningBpsStep: null,
+    };
+    expect(state.direct).toEqual([
+      { ...empty, stablecoinId: "dai-makerdao", alertDews: true, overrideDews: true, overrideDepeg: true, dewsMinBand: "WARNING" },
+      { ...empty, stablecoinId: "lusd-liquity", safetyMode: "upgrade-only" },
+      { ...empty, stablecoinId: "pyusd-paypal", overrideFreeze: true },
+      { ...empty, stablecoinId: "usdc-circle", alertDews: true, alertDepeg: true, overrideDews: true, overrideDepeg: true, dewsMinBand: "ALERT", depegWorseningBpsStep: 100 },
+    ]);
+    expect(state.presets).toEqual([
+      { presetId: "eur-top10", alertDews: true, alertDepeg: true, alertSafety: false, depegWorseningBpsStep: 250 },
+      { presetId: "usd-top25", alertDews: true, alertDepeg: false, alertSafety: false, depegWorseningBpsStep: null },
+    ]);
+    expect([...directSnoozes]).toEqual([
+      ["dai-makerdao", NOW + 100_000], ["frax-frax", NOW + 100_000],
+      ["lusd-liquity", null], ["pyusd-paypal", null],
+      ["usdc-circle", NOW + 100_000], ["usdt-tether", NOW - 1],
+    ]);
   });
 });

@@ -41,6 +41,25 @@ function mockD1(
   ], options);
 }
 
+function buildRebuildSourceDb(pendingError?: Error): MockD1Database {
+  return mockD1([
+    { match: "FROM telegram_watcher_lifecycle_daily", rows: [] },
+    { match: "FROM telegram_subscribers s", first: pulseAggregate(), rows: [] },
+    { match: "FROM telegram_preset_subscriptions", rows: [] },
+    { match: "FROM telegram_subscriptions", rows: [] },
+    {
+      match: "FROM telegram_deliveries",
+      ...(pendingError ? { throwError: pendingError } : { first: { pending_count: 0 } }),
+      rows: [],
+    },
+    {
+      match: "FROM telegram_usage_daily",
+      first: { mini_app_sessions: 0, mini_app_mutations: 0, mini_app_denied: 0, mini_app_replay_claimed: 0 },
+      rows: [],
+    },
+  ]);
+}
+
 describe("handleTelegramPulse", () => {
   it("serves a fresh materialized pulse snapshot without live aggregate reads", async () => {
     const cachedPulse = {
@@ -187,40 +206,7 @@ describe("handleTelegramPulse", () => {
   });
 
   it("reports unavailable pending deliveries through quality instead of privacy suppression", async () => {
-    const db = mockD1([
-      {
-        match: "FROM telegram_watcher_lifecycle_daily",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_subscribers s",
-        first: pulseAggregate(),
-        rows: [],
-      },
-      {
-        match: "FROM telegram_preset_subscriptions",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_subscriptions",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_deliveries",
-        throwError: new Error("pending table unavailable"),
-        rows: [],
-      },
-      {
-        match: "FROM telegram_usage_daily",
-        first: {
-          mini_app_sessions: 0,
-          mini_app_mutations: 0,
-          mini_app_denied: 0,
-          mini_app_replay_claimed: 0,
-        },
-        rows: [],
-      },
-    ]);
+    const db = buildRebuildSourceDb(new Error("pending table unavailable"));
 
     const response = await handleTelegramPulse(db);
     const body = (await response.json()) as {
@@ -470,43 +456,6 @@ describe("publishTelegramPulseSnapshotWithOutcome", () => {
         } as unknown as MockPreparedStatement;
       },
     } as unknown as MockD1Database;
-  }
-
-  function buildRebuildSourceDb(): MockD1Database {
-    return mockD1([
-      {
-        match: "FROM telegram_watcher_lifecycle_daily",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_subscribers s",
-        first: pulseAggregate(),
-        rows: [],
-      },
-      {
-        match: "FROM telegram_preset_subscriptions",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_subscriptions",
-        rows: [],
-      },
-      {
-        match: "FROM telegram_deliveries",
-        first: { pending_count: 0 },
-        rows: [],
-      },
-      {
-        match: "FROM telegram_usage_daily",
-        first: {
-          mini_app_sessions: 0,
-          mini_app_mutations: 0,
-          mini_app_denied: 0,
-          mini_app_replay_claimed: 0,
-        },
-        rows: [],
-      },
-    ]);
   }
 
   it("reports a failed snapshot write and does not advance the heavy-section marker", async () => {

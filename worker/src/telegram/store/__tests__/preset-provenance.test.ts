@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
-import { describe, expect, it } from "vitest";
-import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { afterEach, describe, expect, it } from "vitest";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mergeSubscriberMaps } from "../../../cron/telegram/dispatch/dispatch-telegram-subscribers";
 import type { SubscriberRow } from "../../../cron/telegram/dispatch/dispatch-telegram-routing";
 import { applySubscribeIntent, applyUnsubscribeIntent } from "../presets";
@@ -8,9 +8,8 @@ import { applySubscribeIntent, applyUnsubscribeIntent } from "../presets";
 const NOW = 1_783_680_000;
 
 
-function openLatestSchema(): { sqlite: DatabaseSync; db: D1Database } {
-  return createLatestSchemaSqlite();
-}
+const fixtures = createLatestSchemaFixtureTracker();
+afterEach(fixtures.closeAll);
 
 function insertSubscriber(sqlite: DatabaseSync, chatId: string): void {
   sqlite.prepare(
@@ -54,129 +53,113 @@ function subscriberRow(overrides: Partial<SubscriberRow> = {}): SubscriberRow {
 
 describe("Telegram direct/preset provenance on the latest schema", () => {
   it("preserves a direct follow when the same preset is followed and unfollowed", async () => {
-    const { sqlite, db } = openLatestSchema();
-    try {
-      await applySubscribeIntent(db, {
-        chatId: "direct-and-preset",
-        username: "alice",
-        directStablecoinIds: ["usdc-circle"],
-        alertTypes: new Set(["dews"]),
-      });
-      const beforePreset = directRows(sqlite, "direct-and-preset");
+    const { sqlite, db } = fixtures.open();
+    await applySubscribeIntent(db, {
+      chatId: "direct-and-preset",
+      username: "alice",
+      directStablecoinIds: ["usdc-circle"],
+      alertTypes: new Set(["dews"]),
+    });
+    const beforePreset = directRows(sqlite, "direct-and-preset");
 
-      await applySubscribeIntent(db, {
-        chatId: "direct-and-preset",
-        username: "alice",
-        directStablecoinIds: [],
-        presetIds: ["usd-top25"],
-        alertTypes: new Set(["dews", "depeg"]),
-        depegWorseningBpsStep: 250,
-      });
-      expect(directRows(sqlite, "direct-and-preset")).toEqual(beforePreset);
+    await applySubscribeIntent(db, {
+      chatId: "direct-and-preset",
+      username: "alice",
+      directStablecoinIds: [],
+      presetIds: ["usd-top25"],
+      alertTypes: new Set(["dews", "depeg"]),
+      depegWorseningBpsStep: 250,
+    });
+    expect(directRows(sqlite, "direct-and-preset")).toEqual(beforePreset);
 
-      await applyUnsubscribeIntent(db, {
-        chatId: "direct-and-preset",
-        directStablecoinIds: [],
-        presetIds: ["usd-top25"],
-      });
-      expect(directRows(sqlite, "direct-and-preset")).toEqual(beforePreset);
-      expect(presetIds(sqlite, "direct-and-preset")).toEqual([]);
-    } finally {
-      sqlite.close();
-    }
+    await applyUnsubscribeIntent(db, {
+      chatId: "direct-and-preset",
+      directStablecoinIds: [],
+      presetIds: ["usd-top25"],
+    });
+    expect(directRows(sqlite, "direct-and-preset")).toEqual(beforePreset);
+    expect(presetIds(sqlite, "direct-and-preset")).toEqual([]);
   });
 
   it("preserves explicit local off and tuning rows across preset lifecycle", async () => {
-    const { sqlite, db } = openLatestSchema();
-    try {
-      insertSubscriber(sqlite, "local-policy");
-      sqlite.prepare(
-        `INSERT INTO telegram_subscriptions (
+    const { sqlite, db } = fixtures.open();
+    insertSubscriber(sqlite, "local-policy");
+    sqlite.prepare(
+      `INSERT INTO telegram_subscriptions (
            chat_id, stablecoin_id, alert_dews, alert_dews_override,
            alert_depeg, alert_depeg_override, depeg_worsening_bps_step
          ) VALUES (?, 'usdc-circle', 0, 1, 1, 1, 500)`,
-      ).run("local-policy");
-      const localPolicy = directRows(sqlite, "local-policy");
+    ).run("local-policy");
+    const localPolicy = directRows(sqlite, "local-policy");
 
-      await applySubscribeIntent(db, {
-        chatId: "local-policy",
-        username: null,
-        directStablecoinIds: [],
-        presetIds: ["usd-top25"],
-        alertTypes: new Set(["dews", "depeg"]),
-        depegWorseningBpsStep: 100,
-      });
-      await applyUnsubscribeIntent(db, {
-        chatId: "local-policy",
-        directStablecoinIds: [],
-        presetIds: ["usd-top25"],
-      });
+    await applySubscribeIntent(db, {
+      chatId: "local-policy",
+      username: null,
+      directStablecoinIds: [],
+      presetIds: ["usd-top25"],
+      alertTypes: new Set(["dews", "depeg"]),
+      depegWorseningBpsStep: 100,
+    });
+    await applyUnsubscribeIntent(db, {
+      chatId: "local-policy",
+      directStablecoinIds: [],
+      presetIds: ["usd-top25"],
+    });
 
-      expect(directRows(sqlite, "local-policy")).toEqual(localPolicy);
-    } finally {
-      sqlite.close();
-    }
+    expect(directRows(sqlite, "local-policy")).toEqual(localPolicy);
   });
 
   it("removes only the named source when presets overlap", async () => {
-    const { sqlite, db } = openLatestSchema();
-    try {
-      await applySubscribeIntent(db, {
-        chatId: "overlap",
-        username: null,
-        directStablecoinIds: [],
-        presetIds: ["usd-top10", "usd-top25"],
-        alertTypes: new Set(["dews"]),
-      });
-      expect(presetIds(sqlite, "overlap")).toEqual(["usd-top10", "usd-top25"]);
-      expect(directRows(sqlite, "overlap")).toEqual([]);
+    const { sqlite, db } = fixtures.open();
+    await applySubscribeIntent(db, {
+      chatId: "overlap",
+      username: null,
+      directStablecoinIds: [],
+      presetIds: ["usd-top10", "usd-top25"],
+      alertTypes: new Set(["dews"]),
+    });
+    expect(presetIds(sqlite, "overlap")).toEqual(["usd-top10", "usd-top25"]);
+    expect(directRows(sqlite, "overlap")).toEqual([]);
 
-      await applyUnsubscribeIntent(db, {
-        chatId: "overlap",
-        directStablecoinIds: [],
-        presetIds: ["usd-top10"],
-      });
-      expect(presetIds(sqlite, "overlap")).toEqual(["usd-top25"]);
+    await applyUnsubscribeIntent(db, {
+      chatId: "overlap",
+      directStablecoinIds: [],
+      presetIds: ["usd-top10"],
+    });
+    expect(presetIds(sqlite, "overlap")).toEqual(["usd-top25"]);
 
-      await applyUnsubscribeIntent(db, {
-        chatId: "overlap",
-        directStablecoinIds: [],
-        presetIds: ["usd-top25"],
-      });
-      expect(presetIds(sqlite, "overlap")).toEqual([]);
-    } finally {
-      sqlite.close();
-    }
+    await applyUnsubscribeIntent(db, {
+      chatId: "overlap",
+      directStablecoinIds: [],
+      presetIds: ["usd-top25"],
+    });
+    expect(presetIds(sqlite, "overlap")).toEqual([]);
   });
 
   it("keeps ambiguous legacy materialized rows as conservative direct intent", async () => {
-    const { sqlite, db } = openLatestSchema();
-    try {
-      insertSubscriber(sqlite, "legacy");
-      sqlite.prepare(
-        `INSERT INTO telegram_subscriptions (
+    const { sqlite, db } = fixtures.open();
+    insertSubscriber(sqlite, "legacy");
+    sqlite.prepare(
+      `INSERT INTO telegram_subscriptions (
            chat_id, stablecoin_id, alert_dews, alert_depeg, depeg_worsening_bps_step
          ) VALUES ('legacy', 'usdc-circle', 1, 1, 250)`,
-      ).run();
-      const legacy = directRows(sqlite, "legacy");
+    ).run();
+    const legacy = directRows(sqlite, "legacy");
 
-      await applySubscribeIntent(db, {
-        chatId: "legacy",
-        username: null,
-        directStablecoinIds: [],
-        presetIds: ["usd-top25"],
-        alertTypes: new Set(["dews", "depeg"]),
-      });
-      await applyUnsubscribeIntent(db, {
-        chatId: "legacy",
-        directStablecoinIds: [],
-        presetIds: ["usd-top25"],
-      });
+    await applySubscribeIntent(db, {
+      chatId: "legacy",
+      username: null,
+      directStablecoinIds: [],
+      presetIds: ["usd-top25"],
+      alertTypes: new Set(["dews", "depeg"]),
+    });
+    await applyUnsubscribeIntent(db, {
+      chatId: "legacy",
+      directStablecoinIds: [],
+      presetIds: ["usd-top25"],
+    });
 
-      expect(directRows(sqlite, "legacy")).toEqual(legacy);
-    } finally {
-      sqlite.close();
-    }
+    expect(directRows(sqlite, "legacy")).toEqual(legacy);
   });
 
   it("keeps direct tuning authoritative in either merge order", () => {

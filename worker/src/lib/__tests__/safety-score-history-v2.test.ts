@@ -68,6 +68,15 @@ function createHistoryDatabase(): { sqlite: DatabaseSync; db: D1Database } {
 }
 
 
+function insertRawHistory(sqlite: DatabaseSync, fields: (string | number | null)[]) {
+  sqlite.prepare(`INSERT INTO safety_score_history_v2
+    (history_id, stablecoin_id, recorded_at, model, methodology_version,
+     policy_id, policy_digest, evaluation_build_digest, base_input_generation_id,
+     model_publication_generation_id, transition_kind,
+     grade, score, prev_grade, prev_score, legacy_recorded_at, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(...fields);
+}
+
 function v8Identity(
   overrides: Partial<SafetyScoreV8PublicationIdentity> = {},
 ): SafetyScoreV8PublicationIdentity {
@@ -318,62 +327,16 @@ describe("Safety Score history V2", () => {
         createdAt: 205,
       }),
     ]);
-    sqlite
-      .prepare(
-        `INSERT INTO safety_score_history_v2
-         (history_id, stablecoin_id, recorded_at, model, methodology_version,
-          policy_id, policy_digest, evaluation_build_digest, base_input_generation_id,
-          model_publication_generation_id, transition_kind,
-          grade, score, prev_grade, prev_score, legacy_recorded_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        "v2-only-organic",
-        "usdc-circle",
-        300,
-        "v8",
-        METHODOLOGY,
-        null,
-        null,
-        digest("b"),
-        BASE_INPUT_GENERATION_ID,
-        "report-cards:8.17:300",
-        "organic-grade-change",
-        "A+",
-        94,
-        "A",
-        88,
-        null,
-        305,
-      );
-    sqlite
-      .prepare(
-        `INSERT INTO safety_score_history_v2
-         (history_id, stablecoin_id, recorded_at, model, methodology_version,
-          policy_id, policy_digest, evaluation_build_digest, base_input_generation_id,
-          model_publication_generation_id, transition_kind,
-          grade, score, prev_grade, prev_score, legacy_recorded_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        "same-day-v9-boundary",
-        "usdc-circle",
-        300,
-        "v9",
-        "9.0",
-        "v9-rc-1",
-        digest("d"),
-        digest("e"),
-        BASE_INPUT_GENERATION_ID,
-        "safety-score-v9:300",
-        "methodology-boundary-baseline",
-        "A",
-        87,
-        null,
-        null,
-        null,
-        306,
-      );
+    insertRawHistory(sqlite, [
+      "v2-only-organic", "usdc-circle", 300, "v8", METHODOLOGY,
+      null, null, digest("b"), BASE_INPUT_GENERATION_ID, "report-cards:8.17:300",
+      "organic-grade-change", "A+", 94, "A", 88, null, 305,
+    ]);
+    insertRawHistory(sqlite, [
+      "same-day-v9-boundary", "usdc-circle", 300, "v9", "9.0",
+      "v9-rc-1", digest("d"), digest("e"), BASE_INPUT_GENERATION_ID, "safety-score-v9:300",
+      "methodology-boundary-baseline", "A", 87, null, null, null, 306,
+    ]);
 
     const rows = await fetchSafetyScoreHistoryCompatibilityRows(db, "usdc-circle", 0);
 
@@ -417,34 +380,11 @@ describe("Safety Score history V2", () => {
 
   it("returns V2 boundaries with their full V9 identity and rejects malformed policy rows", async () => {
     const { sqlite, db } = createHistoryDatabase();
-    sqlite
-      .prepare(
-        `INSERT INTO safety_score_history_v2
-         (history_id, stablecoin_id, recorded_at, model, methodology_version,
-          policy_id, policy_digest, evaluation_build_digest, base_input_generation_id,
-          model_publication_generation_id, transition_kind,
-          grade, score, prev_grade, prev_score, legacy_recorded_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        "v9-boundary",
-        "usdc-circle",
-        300,
-        "v9",
-        "9.0",
-        "v9-rc-1",
-        digest("d"),
-        digest("e"),
-        BASE_INPUT_GENERATION_ID,
-        "safety-score-v9:300",
-        "methodology-boundary-baseline",
-        "A",
-        88,
-        null,
-        null,
-        null,
-        301,
-      );
+    insertRawHistory(sqlite, [
+      "v9-boundary", "usdc-circle", 300, "v9", "9.0",
+      "v9-rc-1", digest("d"), digest("e"), BASE_INPUT_GENERATION_ID, "safety-score-v9:300",
+      "methodology-boundary-baseline", "A", 88, null, null, null, 301,
+    ]);
 
     const [row] = await fetchSafetyScoreHistoryV2Rows(db, "usdc-circle", 0);
     expect(row).toBeDefined();
@@ -510,56 +450,21 @@ describe("Safety Score history V2", () => {
 
   it("loads only the latest V2 row per coin with a deterministic history-id tiebreak", async () => {
     const { db } = createHistoryDatabase();
-    await db.batch([
+    const baselines = [
+      ["usdc-circle", 200, "B", 72, "safety-score-v9:200", "history:older", 200],
+      ["usdc-circle", 300, "A-", 82, "safety-score-v9:300-a", "history:300:a", 300],
+      ["usdc-circle", 300, "A", 85, "safety-score-v9:300-z", "history:300:z", 301],
+      ["usdt-tether", 250, "B+", 78, "safety-score-v9:250", "history:tether", 250],
+    ] as const;
+    await db.batch(baselines.map(([stablecoinId, recordedAt, grade, score, publicationGenerationId, historyId, createdAt]) =>
       prepareSafetyScoreHistoryV2Write(db, {
-        stablecoinId: "usdc-circle",
-        recordedAt: 200,
-        grade: "B",
-        score: 72,
+        stablecoinId, recordedAt, grade, score, historyId, createdAt,
         prevGrade: null,
         prevScore: null,
         transitionKind: "initial-baseline",
-        identity: v9Identity({ publicationGenerationId: "safety-score-v9:200" }),
-        historyId: "history:older",
-        createdAt: 200,
+        identity: v9Identity({ publicationGenerationId }),
       }),
-      prepareSafetyScoreHistoryV2Write(db, {
-        stablecoinId: "usdc-circle",
-        recordedAt: 300,
-        grade: "A-",
-        score: 82,
-        prevGrade: null,
-        prevScore: null,
-        transitionKind: "initial-baseline",
-        identity: v9Identity({ publicationGenerationId: "safety-score-v9:300-a" }),
-        historyId: "history:300:a",
-        createdAt: 300,
-      }),
-      prepareSafetyScoreHistoryV2Write(db, {
-        stablecoinId: "usdc-circle",
-        recordedAt: 300,
-        grade: "A",
-        score: 85,
-        prevGrade: null,
-        prevScore: null,
-        transitionKind: "initial-baseline",
-        identity: v9Identity({ publicationGenerationId: "safety-score-v9:300-z" }),
-        historyId: "history:300:z",
-        createdAt: 301,
-      }),
-      prepareSafetyScoreHistoryV2Write(db, {
-        stablecoinId: "usdt-tether",
-        recordedAt: 250,
-        grade: "B+",
-        score: 78,
-        prevGrade: null,
-        prevScore: null,
-        transitionKind: "initial-baseline",
-        identity: v9Identity({ publicationGenerationId: "safety-score-v9:250" }),
-        historyId: "history:tether",
-        createdAt: 250,
-      }),
-    ]);
+    ));
 
     const rows = await fetchLatestSafetyScoreHistoryV2Rows(db);
 

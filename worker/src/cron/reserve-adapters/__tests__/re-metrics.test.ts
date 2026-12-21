@@ -971,36 +971,15 @@ describe("adaptSgForgeCoinvertible", () => {
     expect(() => adaptSgForgeCoinvertible("<html></html>", "eur")).toThrow("layout-changed");
   });
 
-  it("keeps European slash dates when they are not future-dated", () => {
-    const html = SGFORGE_SAMPLE_HTML.replace(CURRENT_LAST_UPDATE_RE, "Last update 7/05/26");
-    const result = adaptSgForgeCoinvertible(html, "eur", { nowSec: MAY_7_2026_NOON_UTC });
+  it.each([
+    ["keeps European slash dates when they are not future-dated", "7/05/26", MAY_7_2026_NOON_UTC, Date.UTC(2026, 4, 7) / 1000],
+    ["accepts current SG Forge markup with a line break and four-digit slash date", "2/06/2026", Date.UTC(2026, 5, 2, 12) / 1000, Date.UTC(2026, 5, 2) / 1000],
+    ["falls back to U.S. slash dates when the European interpretation would be future-dated", "5/07/26", MAY_7_2026_NOON_UTC, Date.UTC(2026, 4, 7) / 1000],
+  ] as const)("%s", (_title, lastUpdate, nowSec, sourceTimestamp) => {
+    const html = SGFORGE_SAMPLE_HTML.replace(CURRENT_LAST_UPDATE_RE, `Last update ${lastUpdate}`);
+    const result = adaptSgForgeCoinvertible(html, "eur", { nowSec });
 
-    expect(result.metadata).toMatchObject({
-      lastUpdate: "7/05/26",
-      sourceTimestamp: Date.UTC(2026, 4, 7) / 1000,
-    });
-  });
-
-  it("accepts current SG Forge markup with a line break and four-digit slash date", () => {
-    // The live fixture already carries the `<br/>` between the amount and the
-    // "Last update" span, so only the date needs to be pinned here.
-    const html = SGFORGE_SAMPLE_HTML.replace(CURRENT_LAST_UPDATE_RE, "Last update 2/06/2026");
-    const result = adaptSgForgeCoinvertible(html, "eur", { nowSec: Date.UTC(2026, 5, 2, 12) / 1000 });
-
-    expect(result.metadata).toMatchObject({
-      lastUpdate: "2/06/2026",
-      sourceTimestamp: Date.UTC(2026, 5, 2) / 1000,
-    });
-  });
-
-  it("falls back to U.S. slash dates when the European interpretation would be future-dated", () => {
-    const html = SGFORGE_SAMPLE_HTML.replace(CURRENT_LAST_UPDATE_RE, "Last update 5/07/26");
-    const result = adaptSgForgeCoinvertible(html, "eur", { nowSec: MAY_7_2026_NOON_UTC });
-
-    expect(result.metadata).toMatchObject({
-      lastUpdate: "5/07/26",
-      sourceTimestamp: Date.UTC(2026, 4, 7) / 1000,
-    });
+    expect(result.metadata).toMatchObject({ lastUpdate, sourceTimestamp });
   });
 
   it("throws parse-failed when localized amounts become unreadable", () => {

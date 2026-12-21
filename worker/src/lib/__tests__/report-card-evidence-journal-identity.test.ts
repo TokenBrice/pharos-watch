@@ -235,39 +235,33 @@ function seed(sqlite: DatabaseSync, records: readonly ReportCardEvidenceJournalV
 
 describe("report-card evidence journal store", () => {
   it("loads the latest bounded canonical projection in completion order", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const first = record("reserve-run:1", 100);
-      const second = record("reserve-run:2", 200, {
-        admissionCode: "reserve.admission.rejected-stale",
-        fallbackCode: "reserve.fallback.curated",
-        contentSha256: null,
-      });
-      const third = record("reserve-run:3", 300);
-      seed(sqlite, [third, first, second], 400);
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const first = record("reserve-run:1", 100);
+    const second = record("reserve-run:2", 200, {
+      admissionCode: "reserve.admission.rejected-stale",
+      fallbackCode: "reserve.fallback.curated",
+      contentSha256: null,
+    });
+    const third = record("reserve-run:3", 300);
+    seed(sqlite, [third, first, second], 400);
 
-      await expect(
-        loadReportCardEvidenceJournalByIdV1(db, ["usdc-circle"], 400),
-      ).resolves.toEqual({
-        "usdc-circle": [second, third],
-      });
-    } finally {
-      sqlite.close();
-    }
+    await expect(
+      loadReportCardEvidenceJournalByIdV1(db, ["usdc-circle"], 400),
+    ).resolves.toEqual({
+      "usdc-circle": [second, third],
+    });
   });
 
   it("drops rows outside the 45-day retention window", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const oldNow = 2_000;
-      seed(sqlite, [record("reserve-old", oldNow)], oldNow);
-      const currentNow = oldNow + BOUNDED_JOURNAL_RETENTION_SEC + 1;
-      await expect(
-        loadReportCardEvidenceJournalByIdV1(db, ["usdc-circle"], currentNow),
-      ).resolves.toEqual({});
-    } finally {
-      sqlite.close();
-    }
+    const { sqlite: handle, db } = openDb();
+    using sqlite = handle;
+    const oldNow = 2_000;
+    seed(sqlite, [record("reserve-old", oldNow)], oldNow);
+    const currentNow = oldNow + BOUNDED_JOURNAL_RETENTION_SEC + 1;
+    await expect(
+      loadReportCardEvidenceJournalByIdV1(db, ["usdc-circle"], currentNow),
+    ).resolves.toEqual({});
   });
 
   it("rejects reads for assets outside the active registry", async () => {

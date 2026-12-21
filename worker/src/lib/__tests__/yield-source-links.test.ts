@@ -11,78 +11,48 @@ const djedLiqwidPool = ["4a0746b8", "61f7", "40b2", "9378", "80e902aec4f9"].join
 const apyusdKaminoPool = ["675dcb0e", "d8d7", "5930", "93d6", "ccde2777466c"].join("-");
 
 describe("resolveYieldSourceUrl", () => {
-  it("prefers curated protocol links for discovered lending sources", () => {
-    expect(
-      resolveYieldSourceUrl({
-        stablecoinId: "lusd-liquity",
-        sourceKey: "aave-v3:lusd",
-        yieldSource: "Aave v3",
-      }),
-    ).toBe("https://app.aave.com/");
-  });
-
-  it("falls back to an app link from stablecoin metadata when present", () => {
-    expect(
-      resolveYieldSourceUrl({
-        stablecoinId: "sdusd-dtrinity",
-        sourceKey: "pool-dstake",
-        yieldSource: "dTRINITY dStake (sdUSD)",
-      }),
-    ).toBe("https://app.dtrinity.org/");
-  });
-
-  it("links a pinned native DL pool to its issuer rather than DeFiLlama", () => {
-    expect(
-      resolveYieldSourceUrl({
-        stablecoinId: "susde-ethena",
-        sourceKey: "66985a81-9c51-46ca-9977-42b4fe7bc6df",
-        yieldSource: "Ethena staking (sUSDe)",
-      }),
-    ).toBe("https://ethena.fi/");
-  });
-
-  it("links a discovered DL lending pool to its venue rather than DeFiLlama", () => {
-    expect(
-      resolveYieldSourceUrl({
-        stablecoinId: "djed-coti",
-        sourceKey: djedLiqwidPool,
-        yieldSource: "Liqwid",
-        venueProtocol: "liqwid",
-      }),
-    ).toBe("https://app.liqwid.finance/");
-  });
-
-  it("names a DL pool's venue by its project before the row label", () => {
-    expect(
-      resolveYieldSourceUrl({
-        stablecoinId: "apyusd-apyx",
-        sourceKey: apyusdKaminoPool,
-        yieldSource: "Apyx apyUSD vault",
-        venueProtocol: "kamino-lend",
-      }),
-    ).toBe("https://app.kamino.finance/");
-  });
-
-  it("keeps an unmapped DL venue on DeFiLlama instead of the issuer app", () => {
-    expect(
-      resolveYieldSourceUrl({
-        stablecoinId: "usdc-circle",
-        sourceKey: djedLiqwidPool,
-        yieldSource: "Unmapped venue",
-        venueProtocol: "unmapped-venue",
-      }),
-    ).toBe(`https://defillama.com/yields/pool/${djedLiqwidPool}`);
-  });
-
-  it("ignores inherited object keys as venue or label names", () => {
-    expect(
-      resolveYieldSourceUrl({
-        stablecoinId: "nonexistent-coin",
-        sourceKey: djedLiqwidPool,
-        yieldSource: "constructor",
-        venueProtocol: "__proto__",
-      }),
-    ).toBe(`https://defillama.com/yields/pool/${djedLiqwidPool}`);
+  it.each([
+    ["prefers curated protocol links for discovered lending sources",
+      "lusd-liquity", "aave-v3:lusd", "Aave v3", undefined,
+      "https://app.aave.com/"],
+    ["falls back to an app link from stablecoin metadata when present",
+      "sdusd-dtrinity", "pool-dstake", "dTRINITY dStake (sdUSD)", undefined,
+      "https://app.dtrinity.org/"],
+    ["links a pinned native DL pool to its issuer rather than DeFiLlama",
+      "susde-ethena", "66985a81-9c51-46ca-9977-42b4fe7bc6df", "Ethena staking (sUSDe)", undefined,
+      "https://ethena.fi/"],
+    ["links a discovered DL lending pool to its venue rather than DeFiLlama",
+      "djed-coti", djedLiqwidPool, "Liqwid", "liqwid",
+      "https://app.liqwid.finance/"],
+    ["names a DL pool's venue by its project before the row label",
+      "apyusd-apyx", apyusdKaminoPool, "Apyx apyUSD vault", "kamino-lend",
+      "https://app.kamino.finance/"],
+    ["keeps an unmapped DL venue on DeFiLlama instead of the issuer app",
+      "usdc-circle", djedLiqwidPool, "Unmapped venue", "unmapped-venue",
+      `https://defillama.com/yields/pool/${djedLiqwidPool}`],
+    ["ignores inherited object keys as venue or label names",
+      "nonexistent-coin", djedLiqwidPool, "constructor", "__proto__",
+      `https://defillama.com/yields/pool/${djedLiqwidPool}`],
+    ["matches prefixed protocol labels before falling back to coin metadata",
+      "usdc-circle", "protocol-api:morpho-vault:ethereum:0xabc", "Morpho: Gauntlet USDC Prime", undefined,
+      "https://app.morpho.org/"],
+    ["matches chain-qualified labels emitted by chain-aware source keys",
+      "usdc-circle", "aave-v3-onchain:base", "Aave v3 (base)", undefined,
+      "https://app.aave.com/"],
+    ["preserves a structured linked alternative's child-owned source link",
+      "usde-ethena", "linked-variant:srusde-strata:structured-wrapper", "Strata senior USDe tranche", undefined,
+      "https://strata.markets"],
+    ["resolves real Pendle fixed-yield labels to the selected market and chain",
+      "nonexistent-coin", "protocol-api:pendle:ethereum:0x0bef762d2094ac80821c657dea6783fc43435292", "Pendle fixed yield: Axis USDx", undefined,
+      "https://app.pendle.finance/trade/markets/0x0bef762d2094ac80821c657dea6783fc43435292/swap?view=pt&chain=ethereum"],
+    ["keeps weighted groups on their owner app rather than inventing a single pool",
+      "sdusd-dtrinity", "defillama-weighted:dtrinity-sdusd", "dTRINITY dStake (sdUSD)", undefined,
+      "https://app.dtrinity.org/"],
+    ["keeps the issuer fallback for a non-pool source",
+      "usde-ethena", "price-derived", "Price-derived", undefined,
+      "https://ethena.fi/"],
+  ] as const)("%s", (_title, stablecoinId, sourceKey, yieldSource, venueProtocol, expected) => {
+    expect(resolveYieldSourceUrl({ stablecoinId, sourceKey, yieldSource, venueProtocol })).toBe(expected);
   });
 
   it("returns null when no curated link and no metadata link exists", () => {
@@ -93,36 +63,6 @@ describe("resolveYieldSourceUrl", () => {
         yieldSource: "Unknown Protocol",
       }),
     ).toBeNull();
-  });
-
-  it("matches prefixed protocol labels before falling back to coin metadata", () => {
-    expect(
-      resolveYieldSourceUrl({
-        stablecoinId: "usdc-circle",
-        sourceKey: "protocol-api:morpho-vault:ethereum:0xabc",
-        yieldSource: "Morpho: Gauntlet USDC Prime",
-      }),
-    ).toBe("https://app.morpho.org/");
-  });
-
-  it("matches chain-qualified labels emitted by chain-aware source keys", () => {
-    expect(
-      resolveYieldSourceUrl({
-        stablecoinId: "usdc-circle",
-        sourceKey: "aave-v3-onchain:base",
-        yieldSource: "Aave v3 (base)",
-      }),
-    ).toBe("https://app.aave.com/");
-  });
-
-  it("preserves a structured linked alternative's child-owned source link", () => {
-    expect(
-      resolveYieldSourceUrl({
-        stablecoinId: "usde-ethena",
-        sourceKey: "linked-variant:srusde-strata:structured-wrapper",
-        yieldSource: "Strata senior USDe tranche",
-      }),
-    ).toBe("https://strata.markets");
   });
 
   it("does not trust a linked child that is unrelated to the requested parent", () => {
@@ -163,14 +103,6 @@ describe("resolveYieldSourceUrl", () => {
     })).not.toContain("yearn.fi");
   });
 
-  it("resolves real Pendle fixed-yield labels to the selected market and chain", () => {
-    expect(resolveYieldSourceUrl({
-      stablecoinId: "nonexistent-coin",
-      sourceKey: "protocol-api:pendle:ethereum:0x0bef762d2094ac80821c657dea6783fc43435292",
-      yieldSource: "Pendle fixed yield: Axis USDx",
-    })).toBe("https://app.pendle.finance/trade/markets/0x0bef762d2094ac80821c657dea6783fc43435292/swap?view=pt&chain=ethereum");
-  });
-
   it.each([
     "protocol-api:pendle:ethereum:0x123",
     "protocol-api:pendle:ethereum&other=value:0x0bef762d2094ac80821c657dea6783fc43435292",
@@ -181,22 +113,6 @@ describe("resolveYieldSourceUrl", () => {
       sourceKey,
       yieldSource: "Unmapped source",
     })).toBeNull();
-  });
-
-  it("keeps weighted groups on their owner app rather than inventing a single pool", () => {
-    expect(resolveYieldSourceUrl({
-      stablecoinId: "sdusd-dtrinity",
-      sourceKey: "defillama-weighted:dtrinity-sdusd",
-      yieldSource: "dTRINITY dStake (sdUSD)",
-    })).toBe("https://app.dtrinity.org/");
-  });
-
-  it("keeps the issuer fallback for a non-pool source", () => {
-    expect(resolveYieldSourceUrl({
-      stablecoinId: "usde-ethena",
-      sourceKey: "price-derived",
-      yieldSource: "Price-derived",
-    })).toBe("https://ethena.fi/");
   });
 
   it("covers every allowlisted lending protocol label with a curated source URL", () => {

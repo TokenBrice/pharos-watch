@@ -50,6 +50,14 @@ function skyNetwork(groups: SkyGroupResult[], options: SkyNetworkOptions = {}): 
   };
 }
 
+function skyGroup(group: string, name: string, debt: string): SkyGroupResult {
+  return { group, group_name: name, debt, collateral: debt, datetime: "2026-04-05T17:33:24" };
+}
+
+function litePsmGroups(): SkyGroupResult[] {
+  return [skyGroup("stablecoins", "Stablecoins", "4000000000"), skyGroup("spark", "Spark", "3000000000")];
+}
+
 function runSky(
   groups: SkyGroupResult[],
   networkOptions: SkyNetworkOptions = {},
@@ -190,13 +198,7 @@ describe("adaptSkyModules", () => {
 
   it("omits modules with zero debt", () => {
     const withZero: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "5000000000",
-        collateral: "5000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
+      skyGroup("stablecoins", "Stablecoins", "5000000000"),
       { group: "legacy-rwa", group_name: "Legacy RWA", debt: "0", collateral: "0", datetime: "2026-04-05T17:33:24" },
     ];
     const slices = adaptSkyModules(withZero);
@@ -213,20 +215,8 @@ describe("adaptSkyModules", () => {
 
   it("buckets unknown groups into Other modules with high risk", () => {
     const withUnknown: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "9000000000",
-        collateral: "9000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "new-module",
-        group_name: "New Module",
-        debt: "1000000000",
-        collateral: "1000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
+      skyGroup("stablecoins", "Stablecoins", "9000000000"),
+      skyGroup("new-module", "New Module", "1000000000"),
     ];
     const slices = adaptSkyModules(withUnknown);
     const otherSlice = slices.find((s) => s.name === "Other modules");
@@ -240,27 +230,9 @@ describe("adaptSkyModules", () => {
 
   it("maps the osero and keel allocators to medium risk without a guessed coinId", () => {
     const withAllocators: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "9000000000",
-        collateral: "9000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "osero",
-        group_name: "Osero",
-        debt: "25000000",
-        collateral: "25000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "keel",
-        group_name: "Keel",
-        debt: "5000000",
-        collateral: "5000000",
-        datetime: "2026-04-05T17:33:24",
-      },
+      skyGroup("stablecoins", "Stablecoins", "9000000000"),
+      skyGroup("osero", "Osero", "25000000"),
+      skyGroup("keel", "Keel", "5000000"),
     ];
     const slices = adaptSkyModules(withAllocators);
     const byName = Object.fromEntries(slices.map((s) => [s.name, s]));
@@ -474,22 +446,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
   });
 
   it("attributes only measured canonical USDC and leaves the remainder unlinked", async () => {
-    const groups: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "4000000000",
-        collateral: "4000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "spark",
-        group_name: "Spark",
-        debt: "3000000000",
-        collateral: "3000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-    ];
+    const groups = litePsmGroups();
     const { result, network } = await runSky(groups);
     const usdc = result.slices.find((slice) => slice.coinId === "usdc-circle");
     const residual = result.slices.find((slice) => slice.sourceKey === "sky-makercore:module:stablecoins-residual");
@@ -542,22 +499,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
   });
 
   it("falls back without redemption metadata when LitePSM capacity is unavailable", async () => {
-    const groups: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "4000000000",
-        collateral: "4000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "spark",
-        group_name: "Spark",
-        debt: "3000000000",
-        collateral: "3000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-    ];
+    const groups = litePsmGroups();
     const { result } = await runSky(groups, { capacity: false });
 
     expect(result.metadata?.redemption).toBeUndefined();
@@ -575,20 +517,8 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
     "lets the shared materiality policy classify %s unknown debt",
     async (_label, unknownDebt, emitsDiscovery, degraded) => {
       const groups: SkyGroupResult[] = [
-        {
-          group: "stablecoins",
-          group_name: "Stablecoins",
-          debt: "9000000000",
-          collateral: "9000000000",
-          datetime: "2026-04-05T17:33:24",
-        },
-        {
-          group: "new-module",
-          group_name: "New Module",
-          debt: unknownDebt,
-          collateral: unknownDebt,
-          datetime: "2026-04-05T17:33:24",
-        },
+        skyGroup("stablecoins", "Stablecoins", "9000000000"),
+        skyGroup("new-module", "New Module", unknownDebt),
       ];
       const { result, report } = await runSky(groups);
       expect(
@@ -604,13 +534,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
 
   it("rejects the shared book when an unknown module has malformed debt", async () => {
     const groups: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "9000000000",
-        collateral: "9000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
+      skyGroup("stablecoins", "Stablecoins", "9000000000"),
       {
         group: "new-module",
         group_name: "New Module",
@@ -631,13 +555,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
         collateral: "9000000000",
         datetime: "2026-04-05T17:33:24",
       },
-      {
-        group: "spark",
-        group_name: "Spark",
-        debt: "1000000000",
-        collateral: "1000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
+      skyGroup("spark", "Spark", "1000000000"),
     ];
     await expect(runSky(groups)).rejects.toThrow(/stablecoins\.debt/);
   });
@@ -679,22 +597,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
   });
 
   it("propagates an aborted signal before publishing a snapshot", async () => {
-    const groups: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "4000000000",
-        collateral: "4000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "spark",
-        group_name: "Spark",
-        debt: "3000000000",
-        collateral: "3000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-    ];
+    const groups = litePsmGroups();
     const controller = new AbortController();
     const reason = new Error("cron timed out");
     controller.abort(reason);

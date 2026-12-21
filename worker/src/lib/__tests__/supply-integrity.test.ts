@@ -570,31 +570,28 @@ function markerRow(value: Record<string, unknown>) {
 
 describe("supply snapshot completion identity", () => {
   it("admits the exact 1800-second cache boundary using the supplied observation clock", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const nowSec = SNAPSHOT_DATE + 3600;
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
-        "stablecoins",
-        JSON.stringify({ peggedAssets: [{
-          id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD",
-          pegMechanism: "fiat-backed", circulating: { peggedUSD: 100 }, chains: [],
-        }] }),
-        nowSec - 1800,
-      );
-      const result = await preflightSupplySnapshot(db, {
-        nowSec,
-        maxCacheAgeSec: 1800,
-        requiredActiveIds: ["usdt-tether"],
-        publicationWaivers: [],
-        deriveCoverage: (payload) => ({ accountedIds: payload.peggedAssets.map((asset) => asset.id), context: null }),
-      });
-      expect(result).toMatchObject({
-        kind: "ready", cacheAgeSec: 1800, snapshotDate: SNAPSHOT_DATE,
-        publicationCoverage: { complete: true },
-      });
-    } finally {
-      sqlite.close();
-    }
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    const nowSec = SNAPSHOT_DATE + 3600;
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+      "stablecoins",
+      JSON.stringify({ peggedAssets: [{
+        id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD",
+        pegMechanism: "fiat-backed", circulating: { peggedUSD: 100 }, chains: [],
+      }] }),
+      nowSec - 1800,
+    );
+    const result = await preflightSupplySnapshot(db, {
+      nowSec,
+      maxCacheAgeSec: 1800,
+      requiredActiveIds: ["usdt-tether"],
+      publicationWaivers: [],
+      deriveCoverage: (payload) => ({ accountedIds: payload.peggedAssets.map((asset) => asset.id), context: null }),
+    });
+    expect(result).toMatchObject({
+      kind: "ready", cacheAgeSec: 1800, snapshotDate: SNAPSHOT_DATE,
+      publicationCoverage: { complete: true },
+    });
   });
 
   it("is order-independent but changes for a same-count ID replacement", () => {

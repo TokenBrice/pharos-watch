@@ -216,6 +216,14 @@ describe("historical CoinGecko prices-only transport parity", () => {
 });
 
 const jsonResult = (body: unknown) => ({ response: { ok: true }, body });
+function nativeQuoteOptions(granularity: "hourly" | "daily", pegCurrency: string) {
+  return {
+    granularity,
+    range: { startSec: 1_700_000_000, endSec: 1_700_000_720 },
+    quote: { pegCurrency, useNativePegQuote: true },
+  };
+}
+
 const makeMeta = (overrides: Partial<Parameters<typeof fetchMarketBackfillPriceSeries>[0]> = {}) =>
   ({ id: "eurc-circle", flags: { pegCurrency: "EUR" as const }, ...overrides });
 
@@ -347,23 +355,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
       ],
     }));
 
-    const pending = fetchMarketBackfillPriceSeries(
-      makeMeta(),
-      "euro-coin",
-      {
-        granularity: "hourly",
-        range: {
-          startSec: 1_700_000_000,
-          endSec: 1_700_000_720,
-        },
-        quote: {
-          pegCurrency: "EUR",
-          useNativePegQuote: true,
-        },
-      },
-    );
-    await vi.runAllTimersAsync();
-    const result = await pending;
+    const result = await finish(fetchMarketBackfillPriceSeries(makeMeta(), "euro-coin", nativeQuoteOptions("hourly", "EUR")));
 
     expect(fetchWithRetryMock).toHaveBeenCalledTimes(1);
     expect(fetchWithRetryMock.mock.calls[0]?.[0]).toContain("vs_currency=eur");
@@ -384,23 +376,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
     vi.useFakeTimers();
     fetchWithRetryMock.mockResolvedValueOnce(jsonResult({ prices: [] }));
 
-    const pending = fetchMarketBackfillPriceSeries(
-      makeMeta(),
-      "euro-coin",
-      {
-        granularity: "hourly",
-        range: {
-          startSec: 1_700_000_000,
-          endSec: 1_700_000_720,
-        },
-        quote: {
-          pegCurrency: "EUR",
-          useNativePegQuote: true,
-        },
-      },
-    );
-    await vi.runAllTimersAsync();
-    const result = await pending;
+    const result = await finish(fetchMarketBackfillPriceSeries(makeMeta(), "euro-coin", nativeQuoteOptions("hourly", "EUR")));
 
     expect(fetchWithRetryMock).toHaveBeenCalledTimes(2);
     expect(fetchWithRetryMock.mock.calls[0]?.[0]).toContain("vs_currency=eur");
@@ -432,17 +408,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
         },
       }),
       "anchorx",
-      {
-        granularity: "daily",
-        range: {
-          startSec: 1_700_000_000,
-          endSec: 1_700_000_720,
-        },
-        quote: {
-          pegCurrency: "CNH",
-          useNativePegQuote: true,
-        },
-      },
+      nativeQuoteOptions("daily", "CNH"),
     );
 
     expect(result.diagnostics).toMatchObject({ quoteMode: "usd", quoteCurrency: "usd" });
@@ -463,18 +429,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
     await fetchMarketBackfillPriceSeries(
       makeMeta(),
       "euro-coin",
-      {
-        granularity: "daily",
-        range: {
-          startSec: 1_700_000_000,
-          endSec: 1_700_000_720,
-        },
-        quote: {
-          pegCurrency: "EUR",
-          useNativePegQuote: true,
-        },
-        coingeckoApiKey: "cg-pro-key",
-      },
+      { ...nativeQuoteOptions("daily", "EUR"), coingeckoApiKey: "cg-pro-key" },
     );
 
     expect(fetchWithRetryMock).toHaveBeenCalledTimes(1);
