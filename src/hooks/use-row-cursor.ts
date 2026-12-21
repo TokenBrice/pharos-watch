@@ -1,11 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { type Virtualizer } from "@tanstack/react-virtual";
 
 export interface UseRowCursorOptions<T> {
   rows: readonly T[];
-  virtualizer?: Virtualizer<HTMLElement, Element> | null;
   getRowId: (row: T) => string;
   onOpen?: (row: T) => void;
   onToggleStar?: (row: T) => void;
@@ -37,7 +35,6 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 export function useRowCursor<T>(opts: UseRowCursorOptions<T>): UseRowCursorResult {
   const {
     rows,
-    virtualizer,
     getRowId,
     onOpen,
     onToggleStar,
@@ -72,19 +69,6 @@ export function useRowCursor<T>(opts: UseRowCursorOptions<T>): UseRowCursorResul
     },
     [enabled, setCursorIndex],
   );
-
-  useEffect(() => {
-    if (!cursorActive) return;
-    if (!virtualizer) return;
-    if (rowsLength === 0) return;
-    const virtualItems = virtualizer.getVirtualItems();
-    if (virtualItems.length > 0) {
-      const firstIndex = virtualItems[0].index;
-      const lastIndex = virtualItems[virtualItems.length - 1].index;
-      if (cursorIndexBounded >= firstIndex && cursorIndexBounded <= lastIndex) return;
-    }
-    virtualizer.scrollToIndex(cursorIndexBounded);
-  }, [cursorActive, cursorIndexBounded, rowsLength, virtualizer]);
 
   useEffect(() => {
     if (!enabled) return;

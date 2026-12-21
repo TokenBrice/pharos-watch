@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
+import { pluralize } from "@shared/lib/plural";
 import type { YieldSourceBoardModel, YieldSourceBoardRiskDriverCount } from "@/lib/yield-source-board-model";
 import { SourceQualityBars, type YieldSourceBoardFilters } from "@/components/yield/yield-source-board-quality";
 import { SourceLaneRow } from "@/components/yield/yield-source-board-lane";
@@ -18,10 +19,6 @@ interface YieldSourceBoardProps {
 
 const LANE_DIGEST_COUNT = 5;
 type DisclosureKey = "switches" | "anomalies";
-
-function pluralize(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
 
 function SourceRiskDriverChips({ drivers }: { drivers: readonly YieldSourceBoardRiskDriverCount[] }) {
   if (drivers.length === 0) {

@@ -179,7 +179,7 @@ function cacheFindings(key: string, cache: HealthResponse["caches"][string]): Co
     // generation is published, so the age bands alone colour the component.
     findings.push({
       state: "operational",
-      summary: `${subject}: the latest update reported incomplete inputs. The published data is current.`,
+      summary: `${subject}: the latest update reported incomplete inputs.`,
       reason: `cache:${key}:quality:${cache.degradedReason ?? "unknown"}`,
     });
   } else if (cache.degraded === null) {

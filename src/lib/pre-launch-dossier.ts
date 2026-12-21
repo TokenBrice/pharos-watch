@@ -1,5 +1,6 @@
 import { DAY_MS } from "@shared/lib/time-constants";
 import { formatUtcDayLabel } from "@shared/lib/format";
+import { pluralize } from "@shared/lib/plural";
 import type { DateHistoryEntry, LaunchMilestone } from "@shared/types/stablecoin-meta-primitives";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { LAUNCH_PHASE_LABELS, PRE_LAUNCH_UNPHASED_LABEL } from "@shared/lib/classification/pre-launch";
@@ -62,10 +63,6 @@ export function parseFuzzyRange(raw: string): FuzzyRange | null {
 
 export function formatPhaseLabel(coin: Pick<StablecoinMeta, "launchPhase">): string {
   return coin.launchPhase ? LAUNCH_PHASE_LABELS[coin.launchPhase] : PRE_LAUNCH_UNPHASED_LABEL;
-}
-
-export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 /** Newest first; equal dates keep registry order. */

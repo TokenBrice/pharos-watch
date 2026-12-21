@@ -4,7 +4,7 @@ import type { ReactNode, RefObject } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { alignAnchorAfterHydration, revealAnchorId } from "@/lib/anchor-reveal";
+import { alignAnchorAfterHydration, readLocationHashId, revealAnchorId } from "@/lib/anchor-reveal";
 
 interface LongformSection {
   id: string;
@@ -86,14 +86,6 @@ function getRailOffset(railNode: HTMLDivElement, height: number, stickyOffsetPx?
       ? computedTop
       : readStickyHeaderBottomPx());
   return Math.ceil(height + stickyTop + 16);
-}
-
-function getHashSectionId() {
-  try {
-    return decodeURIComponent(window.location.hash.replace(/^#/, ""));
-  } catch {
-    return "";
-  }
 }
 
 function scrollToSection(sectionId: string, offset: number) {
@@ -310,7 +302,7 @@ export function LongformScrollspyNav({
   });
 
   useEffect(() => {
-    const id = getHashSectionId();
+    const id = readLocationHashId();
     if (id) {
       pendingScrollSyncRef.current = alignAnchorAfterHydration(id, true, { align: () => alignInitial(id) });
     }

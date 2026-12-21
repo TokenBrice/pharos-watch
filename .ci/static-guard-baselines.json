@@ -22,36 +22,6 @@
           ]
         }
       },
-      "src/components/contagion-graph/contagion-graph-insights.tsx": {
-        "formatterZeroFallback": {
-          "count": 1,
-          "kind": "formatterZeroFallback",
-          "reason": "Legacy formatter default pending an unavailable display state.",
-          "fingerprints": [
-            "79277dc2c5c2362ebfd5c65c"
-          ]
-        }
-      },
-      "src/components/yield/yield-instrument-board.tsx": {
-        "placeholderFallback": {
-          "count": 1,
-          "kind": "placeholderFallback",
-          "reason": "Legacy semantic placeholder pending explicit unavailable-state handling.",
-          "fingerprints": [
-            "4b2dedd783258a614129ce04"
-          ]
-        }
-      },
-      "src/components/yield/yield-leaderboard.tsx": {
-        "placeholderFallback": {
-          "count": 1,
-          "kind": "placeholderFallback",
-          "reason": "Legacy semantic placeholder pending explicit unavailable-state handling.",
-          "fingerprints": [
-            "dade6f654eba5685cfc59749"
-          ]
-        }
-      },
       "src/lib/depeg-event-snapshot.ts": {
         "catchFailOpenReturn": {
           "count": 2,
@@ -1269,16 +1239,6 @@
           "reason": "Legacy ESLint suppression predating required inline descriptions.",
           "fingerprints": [
             "75452e5ec111959ede8057f8"
-          ]
-        }
-      },
-      "src/components/stablecoin-directory/stablecoin-table-model.ts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "TanStack Virtual is intentional for unpaginated directory tables.",
-          "fingerprints": [
-            "27524d4717e32a1ebbdfd3bd"
           ]
         }
       },

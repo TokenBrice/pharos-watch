@@ -4,6 +4,7 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { readLocationHashId } from "@/lib/anchor-reveal";
 
 export interface DocTocHeading {
   id: string;
@@ -34,14 +35,6 @@ function readStickyHeaderBottomPx(): number {
 function isDocumentBottom(): boolean {
   const scrollHeight = Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0);
   return scrollHeight > window.innerHeight && window.scrollY + window.innerHeight >= scrollHeight - 1;
-}
-
-function getHashId(): string {
-  try {
-    return decodeURIComponent(window.location.hash.replace(/^#/, ""));
-  } catch {
-    return "";
-  }
 }
 
 /**
@@ -106,7 +99,7 @@ export function DocsToc({ headings, children }: DocsTocProps) {
     };
 
     const handleHashChange = () => {
-      const hashId = getHashId();
+      const hashId = readLocationHashId();
       if (hashId && ids.includes(hashId)) {
         setActiveId(hashId);
       } else {
@@ -115,7 +108,7 @@ export function DocsToc({ headings, children }: DocsTocProps) {
     };
 
     const initialFrame = window.requestAnimationFrame(() => {
-      const hashId = getHashId();
+      const hashId = readLocationHashId();
       if (hashId && ids.includes(hashId)) {
         setActiveId(hashId);
       } else {

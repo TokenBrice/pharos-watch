@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useEvents, useLatestEvents } from "@/hooks/use-events";
 import { ApiFetchError } from "@/lib/api";
-import { projectTapeEventsForReader } from "@/lib/tape-derive";
+import { projectTapeEventsForReader, utcDayKey } from "@/lib/tape-derive";
 import { digestPage, mergeDigestedPages } from "@/lib/tape-digest";
 import type { TimelineEventQueryParams } from "./timeline-controller";
 import { useActiveDepegEvents } from "@/hooks/use-depeg-events";
@@ -114,7 +114,13 @@ export function useTimelineFeedData({ queryParams, permalinkId, nowMs }: UseTime
     }),
     [pages, nowMs, retractedEventIds],
   );
-  const digestedDays = useMemo(() => mergeDigestedPages(perPageDigests), [perPageDigests]);
+  const partialDayKey = events.hasNextPage && rawEvents.length > 0
+    ? utcDayKey(rawEvents[rawEvents.length - 1].ts)
+    : undefined;
+  const digestedDays = useMemo(
+    () => mergeDigestedPages(perPageDigests, partialDayKey),
+    [perPageDigests, partialDayKey],
+  );
 
   const rawBufferEvent = useMemo(() => {
     if (!permalinkId || isInLoadedFeed || permalinkRetracted) return null;
