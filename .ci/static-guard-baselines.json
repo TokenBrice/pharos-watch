@@ -408,7 +408,7 @@
       },
       "worker/scripts/reconcile-night-watch-blacklist.ts": {
         "interpolation": {
-          "count": 5,
+          "count": 6,
           "kind": "debt",
           "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue escaping or validated integer bounds (no ? bind parameters in CLI).",
           "fingerprints": [
@@ -416,7 +416,8 @@
             "d09af506921108880ade1db9",
             "eb261fc8ed4132822467ebdd",
             "90d80e52b4223e37b7f2e251",
-            "69f475e2943a23d0f0394a62"
+            "69f475e2943a23d0f0394a62",
+            "6923ed6ac67ca4762a3167c6"
           ]
         }
       },
@@ -566,6 +567,16 @@
           ]
         }
       },
+      "worker/src/lib/blacklist-gaps.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, enum literal list, or internal SQL helper passed into enclosing clause.",
+          "fingerprints": [
+            "9d02651afb25bbba3a757c72"
+          ]
+        }
+      },
       "worker/src/lib/blacklist/current-balance-debt.ts": {
         "d1-heavy-table-scan": {
           "count": 1,
@@ -615,6 +626,17 @@
           ]
         }
       },
+      "worker/src/lib/depeg-resolver-incident-store.ts": {
+        "interpolation": {
+          "count": 2,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, enum literal list, or internal SQL helper passed into enclosing clause.",
+          "fingerprints": [
+            "2e22b9c02cfc5b5285f684d5",
+            "b32ade47b4e069b320e480ef"
+          ]
+        }
+      },
       "worker/src/lib/depeg-resolver-lock-opportunity-store.ts": {
         "interpolation": {
           "count": 4,
@@ -644,6 +666,16 @@
           "fingerprints": [
             "878024f07952def459fda5cb",
             "8bcafe4d5e8b5ba126437a26"
+          ]
+        }
+      },
+      "worker/src/lib/depeg-resolver-repair-store.ts": {
+        "interpolation": {
+          "count": 1,
+          "kind": "debt",
+          "reason": "Reviewed V08-B08 baseline: static SQL fragment, enum literal list, or internal SQL helper passed into enclosing clause.",
+          "fingerprints": [
+            "1a1f5167a317ae7297eb4e43"
           ]
         }
       },
@@ -691,11 +723,12 @@
       },
       "worker/src/lib/repair-tasks.ts": {
         "interpolation": {
-          "count": 1,
+          "count": 2,
           "kind": "debt",
           "reason": "Reviewed V08-B08 baseline: static SQL fragment, compile-time constant, or buildInClause/runChunkedInFilter parameter passed to helper.",
           "fingerprints": [
-            "57d593eda426390107b737e3"
+            "57d593eda426390107b737e3",
+            "abe228ab2d44ae06ad942b68"
           ]
         }
       },

@@ -199,13 +199,14 @@ describe("yield-history-cleanup", () => {
     }
   });
 
-  it("refuses remote cleanup without an export artifact before any pause or lease read", async () => {
+  it("refuses remote cleanup without an export artifact before any remote D1 read", async () => {
     const client = { ...createD1Client("stablecoin-db"), query: vi.fn(() => []), executeStatements: vi.fn() };
     vi.mocked(createWorkerD1Client).mockReturnValue(client);
     await expect(runYieldHistoryCleanupCli(executeArgs, { printJson: vi.fn() }))
       .rejects.toThrow("Remote cleanup requires --export <artifact> before --execute");
+    expect(createWorkerD1Client).not.toHaveBeenCalled();
+    expect(client.query).not.toHaveBeenCalled();
     expect(client.executeStatements).not.toHaveBeenCalled();
-    expect(client.query.mock.calls.some((call) => /cron_leases|writer-pause/.test(String(call)))).toBe(false);
   });
 
   it("rejects restore artifacts holding unrelated identities or duplicate tier rows before any write", async () => {

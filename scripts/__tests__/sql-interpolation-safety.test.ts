@@ -240,4 +240,47 @@ describe("static guard site ratchet", () => {
     expect(scanSqlSafetySource("worker/src/a.ts", safe)).toEqual([]);
     expect(scanSqlSafetySource("worker/src/a.ts", unsafe).map((v) => v.rule)).toEqual(["interpolation"]);
   });
+
+  it("rejects dynamic join separators, shadowed bindings/helpers, and later-position clause interpolations", () => {
+    const cases = [
+      // Major 1: dynamic or non-comma join separators in IN / VALUES
+      `function f(ids: string[], sep: string) { const p = ids.map(() => "?").join(sep); return \`SELECT 1 FROM t WHERE id IN (\${p})\`; }`,
+      `function f(n: number, sep: string) { return \`INSERT INTO t(a,b) VALUES (\${Array(n).fill("?").join(sep)})\`; }`,
+      `function f(ids: string[]) { return \`SELECT 1 FROM t WHERE id IN (\${ids.map(() => "?").join(" OR ")})\`; }`,
+      `function f(Array: any, n: number) { return \`INSERT INTO t(a) VALUES (\${Array(n).fill("?").join(",")})\`; }`,
+      // Major 2: shadowed literal const, shadowed helper, or shadowed callback parameter
+      `const dir = "ASC"; function f(dir: string) { return \`SELECT id FROM t ORDER BY \${dir}\`; }`,
+      `const dir = "ASC"; function f({ dir }: { dir: string }) { return \`SELECT id FROM t ORDER BY \${dir}\`; }`,
+      `const buildInClause = (x: string) => ({ sql: x }); function f(x: string) { const c = buildInClause(x); return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      `function f(runChunkedInFilter: any, x: string) { return runChunkedInFilter([x], (sql: string) => \`SELECT 1 FROM t WHERE id IN (\${sql})\`, async () => {}); }`,
+      `function f(ids: string[], inner: string) { return runChunkedInFilter(ids, (sql: string) => { const g = (sql: string) => \`SELECT 1 FROM t WHERE id IN (\${sql})\`; return g(inner); }, async () => {}); }`,
+      `function f(ids: string[]) { const c = buildInClause(ids); c.sql = "1 OR 1=1"; return \`SELECT 1 FROM t WHERE id IN (\${c.sql})\`; }`,
+      // Major 3: later VALUES tuple fields, later IN members, BETWEEN upper bound, multi-column ORDER BY / LIMIT
+      `function f(x: string) { return \`INSERT INTO t(a, b) VALUES (?, \${x})\`; }`,
+      `function f(x: string) { return \`INSERT INTO t(a, b) VALUES (?, '\${x}')\`; }`,
+      `function f(x: string) { return \`INSERT INTO t(a) VALUES (?), (\${x})\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE id IN (?, \${x})\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE id IN ('a', '\${x}')\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE created_at BETWEEN ? AND \${x}\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t WHERE created_at BETWEEN 'a' AND '\${x}'\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t ORDER BY id ASC, \${x}\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t LIMIT ?, \${x}\`; }`,
+      `function f(x: string) { return \`SELECT 1 FROM t LIMIT 10 OFFSET \${x}\`; }`,
+    ];
+    for (const src of cases) {
+      expect(scanSqlSafetySource("worker/src/a.ts", src).map((v) => v.rule), src).toEqual(["interpolation"]);
+    }
+
+    // Positive controls: safe static comma placeholders, real module helper, and BETWEEN ? AND ? AND predicate
+    const safeCases = [
+      `const dir = "ASC"; function f() { return \`SELECT id FROM t ORDER BY \${dir}\`; }`,
+      `function f(ids: string[]) { const p = ids.map(() => "?").join(", "); return \`SELECT 1 FROM t WHERE id IN (\${p})\`; }`,
+      `function f(n: number) { return \`INSERT INTO t(a,b) VALUES (\${new Array(n).fill("?").join(",")})\`; }`,
+      `function f(ids: string[]) { return runChunkedInFilter(ids, (sql: string) => \`SELECT 1 FROM t WHERE id IN (\${sql})\`, async () => {}); }`,
+      `function f() { return \`SELECT 1 FROM t WHERE created_at BETWEEN 0 AND \${Number.MAX_SAFE_INTEGER}\`; }`,
+    ];
+    for (const src of safeCases) {
+      expect(scanSqlSafetySource("worker/src/a.ts", src), src).toEqual([]);
+    }
+  });
 });

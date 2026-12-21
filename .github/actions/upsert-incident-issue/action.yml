@@ -41,11 +41,17 @@ runs:
         [[ "$KEY" =~ ^[a-z0-9-]+$ && "$OUTCOME" =~ ^(success|failure)$ ]]
         marker="<!-- pharos-incident:$KEY -->"
         url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
-        body=$(printf '%s\n\n[Monitor run](%s) failed. [Runbook](%s/%s/blob/main/%s)' "$marker" "$url" "$GITHUB_SERVER_URL" "$GH_REPO" "$RUNBOOK")
-        if [[ -n "$BODY_FILE" && "$OUTCOME" == failure ]]; then
-          body=$(cat "$BODY_FILE")
-          [[ -n "$body" ]]
-          body="$marker"$'\n'"$body"
+        rendered_body_file=$(mktemp)
+        trap 'rm -f "$rendered_body_file"' EXIT
+        if [[ "$OUTCOME" == failure ]]; then
+          if [[ -n "$BODY_FILE" ]]; then
+            [[ -s "$BODY_FILE" ]]
+            { printf '%s\n' "$marker"; cat "$BODY_FILE"; } > "$rendered_body_file"
+          else
+            [[ -n "$RUNBOOK" ]]
+            printf '%s\n\n[Monitor run](%s) failed. [Runbook](%s/%s/blob/main/%s)\n' \
+              "$marker" "$url" "$GITHUB_SERVER_URL" "$GH_REPO" "$RUNBOOK" > "$rendered_body_file"
+          fi
         fi
         create_labels=()
         edit_labels=()
@@ -61,18 +67,21 @@ runs:
         numbers=$(lookup)
         if [[ "$OUTCOME" == success ]]; then
           recovery="Recovered in $url"
-          if [[ -n "$RECOVERY_FILE" ]]; then recovery=$(cat "$RECOVERY_FILE"); fi
+          if [[ -n "$RECOVERY_FILE" ]]; then
+            recovery=$(cat "$RECOVERY_FILE")
+            [[ -n "$recovery" ]]
+          fi
           for n in $numbers; do gh issue close "$n" --reason completed --comment "$recovery"; done
           exit 0
         fi
         if [[ -z "$numbers" ]]; then
-          gh issue create "${create_labels[@]}" --title "$TITLE" --body "$body"
+          gh issue create "${create_labels[@]}" --title "$TITLE" --body-file "$rendered_body_file"
           # A concurrent retry may have created a duplicate. Keep the oldest.
           numbers=$(lookup)
         fi
         primary=${numbers%%$'\n'*}
         [[ -n "$primary" ]]
-        gh issue edit "$primary" "${edit_labels[@]}" --body "$body"
+        gh issue edit "$primary" "${edit_labels[@]}" --body-file "$rendered_body_file"
         for n in $numbers; do
           if [[ "$n" != "$primary" ]]; then gh issue close "$n" --comment "Duplicate of #$primary"; fi
         done

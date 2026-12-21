@@ -208,47 +208,228 @@ export function findInsertArityMismatches(source: string, file = "source.ts"): S
   return mismatches;
 }
 
-function isQuestionMarkPlaceholderBuilder(expr: ts.Expression): boolean {
+function bindingPatternContains(pattern: ts.BindingName, name: string): boolean {
+  if (ts.isIdentifier(pattern)) return pattern.text === name;
+  if (ts.isObjectBindingPattern(pattern)) {
+    return pattern.elements.some((el) => bindingPatternContains(el.name, name));
+  }
+  if (ts.isArrayBindingPattern(pattern)) {
+    return pattern.elements.some((el) => !ts.isOmittedExpression(el) && bindingPatternContains(el.name, name));
+  }
+  return false;
+}
+
+type BindingResolution =
+  | { kind: "none" }
+  | { kind: "const"; decl: ts.VariableDeclaration }
+  | { kind: "other" };
+
+function inspectScopeBinding(scope: ts.Node, name: string, refPos: number): BindingResolution {
+  if (ts.isFunctionLike(scope)) {
+    for (const param of scope.parameters) {
+      if (bindingPatternContains(param.name, name)) return { kind: "other" };
+    }
+    if ((ts.isFunctionExpression(scope) || ts.isFunctionDeclaration(scope)) && scope.name?.text === name) {
+      return { kind: "other" };
+    }
+  }
+  if (ts.isCatchClause(scope) && scope.variableDeclaration && bindingPatternContains(scope.variableDeclaration.name, name)) {
+    return { kind: "other" };
+  }
+  if (
+    (ts.isForStatement(scope) || ts.isForInStatement(scope) || ts.isForOfStatement(scope))
+    && scope.initializer
+    && ts.isVariableDeclarationList(scope.initializer)
+  ) {
+    for (const decl of scope.initializer.declarations) {
+      if (bindingPatternContains(decl.name, name)) return { kind: "other" };
+    }
+  }
+  const statements = ts.isBlock(scope) || ts.isSourceFile(scope) || ts.isCaseClause(scope) || ts.isDefaultClause(scope)
+    ? scope.statements
+    : null;
+  if (!statements) return { kind: "none" };
+  let constDecl: ts.VariableDeclaration | null = null;
+  for (const stmt of statements) {
+    if (ts.isVariableStatement(stmt)) {
+      const isConst = (stmt.declarationList.flags & ts.NodeFlags.Const) !== 0;
+      for (const decl of stmt.declarationList.declarations) {
+        if (!bindingPatternContains(decl.name, name)) continue;
+        if (!isConst || decl.pos > refPos) return { kind: "other" };
+        constDecl = decl;
+      }
+    } else if (ts.isFunctionDeclaration(stmt) && stmt.name?.text === name) {
+      return { kind: "other" };
+    } else if (ts.isClassDeclaration(stmt) && stmt.name?.text === name) {
+      return { kind: "other" };
+    } else if (ts.isImportDeclaration(stmt) && stmt.importClause) {
+      const clause = stmt.importClause;
+      if (clause.name?.text === name) return { kind: "other" };
+      const nb = clause.namedBindings;
+      if (nb && ts.isNamespaceImport(nb) && nb.name.text === name) return { kind: "other" };
+      if (nb && ts.isNamedImports(nb) && nb.elements.some((el) => el.name.text === name)) return { kind: "other" };
+    }
+  }
+  return constDecl ? { kind: "const", decl: constDecl } : { kind: "none" };
+}
+
+function hasHoistedVarInFunction(fnScope: ts.Node, name: string): boolean {
+  let found = false;
+  const walk = (n: ts.Node): void => {
+    if (found) return;
+    if (n !== fnScope && ts.isFunctionLike(n)) return;
+    if (ts.isVariableDeclarationList(n) && (n.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const)) === 0) {
+      if (n.declarations.some((d) => bindingPatternContains(d.name, name))) {
+        found = true;
+        return;
+      }
+    }
+    ts.forEachChild(n, walk);
+  };
+  walk(fnScope);
+  return found;
+}
+
+function findLocalConstInitializer(node: ts.Node, name: string): ts.VariableDeclaration | null {
+  let scope: ts.Node | undefined = node.parent;
+  while (scope) {
+    const res = inspectScopeBinding(scope, name, node.pos);
+    if (res.kind === "const") return res.decl;
+    if (res.kind === "other") return null;
+    if ((ts.isFunctionLike(scope) || ts.isSourceFile(scope)) && hasHoistedVarInFunction(scope, name)) return null;
+    scope = scope.parent;
+  }
+  return null;
+}
+
+function isIdentifierBoundLocally(node: ts.Node, name: string, stopBefore?: ts.Node): boolean {
+  let scope: ts.Node | undefined = node.parent;
+  while (scope && scope !== stopBefore) {
+    const res = inspectScopeBinding(scope, name, node.pos);
+    if (res.kind !== "none") return true;
+    if ((ts.isFunctionLike(scope) || ts.isSourceFile(scope)) && hasHoistedVarInFunction(scope, name)) return true;
+    scope = scope.parent;
+  }
+  return false;
+}
+
+function isTrustedModuleHelper(refNode: ts.Node, helperName: string): boolean {
+  let scope: ts.Node | undefined = refNode.parent;
+  while (scope) {
+    if (ts.isSourceFile(scope)) {
+      if (hasHoistedVarInFunction(scope, helperName)) return false;
+      for (const stmt of scope.statements) {
+        if (ts.isVariableStatement(stmt) && stmt.declarationList.declarations.some((d) => bindingPatternContains(d.name, helperName))) {
+          return false;
+        }
+        if ((ts.isFunctionDeclaration(stmt) || ts.isClassDeclaration(stmt)) && stmt.name?.text === helperName) {
+          return false;
+        }
+      }
+      return true;
+    }
+    if (inspectScopeBinding(scope, helperName, refNode.pos).kind !== "none") return false;
+    if (ts.isFunctionLike(scope) && hasHoistedVarInFunction(scope, helperName)) return false;
+    scope = scope.parent;
+  }
+  return true;
+}
+
+function hasPropertyAssignmentInScope(decl: ts.VariableDeclaration, varName: string, propName: string): boolean {
+  let scope: ts.Node | undefined = decl.parent;
+  while (scope && !ts.isBlock(scope) && !ts.isSourceFile(scope) && !ts.isCaseClause(scope) && !ts.isDefaultClause(scope)) {
+    scope = scope.parent;
+  }
+  if (!scope) return false;
+  let mutated = false;
+  const walk = (n: ts.Node): void => {
+    if (mutated) return;
+    if (
+      ts.isBinaryExpression(n)
+      && n.operatorToken.kind >= ts.SyntaxKind.FirstAssignment
+      && n.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+      && ts.isPropertyAccessExpression(n.left)
+      && ts.isIdentifier(n.left.expression)
+      && n.left.expression.text === varName
+      && n.left.name.text === propName
+    ) {
+      mutated = true;
+      return;
+    }
+    ts.forEachChild(n, walk);
+  };
+  walk(scope);
+  return mutated;
+}
+
+function returnsQuestionMarkLiteral(fn: ts.Expression): boolean {
+  if (ts.isArrowFunction(fn)) {
+    if (ts.isStringLiteral(fn.body)) return fn.body.text.trim() === "?";
+    if (ts.isBlock(fn.body) && fn.body.statements.length === 1) {
+      const only = fn.body.statements[0]!;
+      return ts.isReturnStatement(only) && !!only.expression && ts.isStringLiteral(only.expression)
+        && only.expression.text.trim() === "?";
+    }
+  }
+  return false;
+}
+
+function isArrayConstructorReceiver(expr: ts.Expression, refNode: ts.Node): boolean {
+  let current = expr;
+  while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
+    current = current.expression;
+  }
+  if ((ts.isNewExpression(current) || ts.isCallExpression(current))
+    && ts.isIdentifier(current.expression)
+    && current.expression.text === "Array"
+    && !isIdentifierBoundLocally(refNode, "Array")) {
+    return true;
+  }
+  return false;
+}
+
+function isQuestionMarkPlaceholderBuilder(expr: ts.Expression, refNode: ts.Node): boolean {
   let current = expr;
   while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
     current = current.expression;
   }
   if (!ts.isCallExpression(current) || !ts.isPropertyAccessExpression(current.expression)) return false;
   if (current.expression.name.text !== "join") return false;
+  // Require an explicit static comma separator (never a dynamic separator or omitted/unknown args).
+  if (current.arguments.length !== 1) return false;
+  const sepArg = current.arguments[0]!;
+  if (!ts.isStringLiteral(sepArg) || !/^\s*,\s*$/.test(sepArg.text)) return false;
+
   const receiver = current.expression.expression;
   if (!ts.isCallExpression(receiver) || !ts.isPropertyAccessExpression(receiver.expression)) return false;
   const method = receiver.expression.name.text;
   if (method === "fill" && receiver.arguments.length === 1) {
     const fillArg = receiver.arguments[0]!;
-    return ts.isStringLiteral(fillArg) && fillArg.text.trim() === "?";
+    return ts.isStringLiteral(fillArg) && fillArg.text.trim() === "?"
+      && isArrayConstructorReceiver(receiver.expression.expression, refNode);
   }
   if (method === "map" && receiver.arguments.length >= 1) {
-    const callback = receiver.arguments[0]!;
-    if (ts.isArrowFunction(callback) && ts.isStringLiteral(callback.body) && callback.body.text.trim() === "?") {
-      return true;
-    }
+    return returnsQuestionMarkLiteral(receiver.arguments[0]!);
   }
   if (
     method === "from"
     && ts.isIdentifier(receiver.expression.expression)
     && receiver.expression.expression.text === "Array"
+    && !isIdentifierBoundLocally(refNode, "Array")
     && receiver.arguments.length >= 2
   ) {
-    const callback = receiver.arguments[1]!;
-    if (ts.isArrowFunction(callback) && ts.isStringLiteral(callback.body) && callback.body.text.trim() === "?") {
-      return true;
-    }
+    return returnsQuestionMarkLiteral(receiver.arguments[1]!);
   }
   return false;
 }
 
-function isBuildInClauseExpr(expr: ts.Expression): boolean {
+function isBuildInClauseExpr(expr: ts.Expression, refNode: ts.Node): boolean {
   let current = expr;
   while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
     current = current.expression;
   }
   if (ts.isConditionalExpression(current)) {
-    return isBuildInClauseExpr(current.whenTrue) && isBuildInClauseExpr(current.whenFalse);
+    return isBuildInClauseExpr(current.whenTrue, refNode) && isBuildInClauseExpr(current.whenFalse, refNode);
   }
   if (ts.isObjectLiteralExpression(current)) {
     const sqlProp = current.properties.find(
@@ -260,32 +441,10 @@ function isBuildInClauseExpr(expr: ts.Expression): boolean {
     const trimmed = sqlProp.initializer.text.trim();
     return /^NULL$/i.test(trimmed) || trimmed.split(",").every((part) => part.trim() === "?");
   }
-  return ts.isCallExpression(current)
-    && ts.isIdentifier(current.expression)
-    && current.expression.text === "buildInClause";
-}
-
-function findLocalConstInitializer(node: ts.Node, name: string): ts.VariableDeclaration | null {
-  let scope: ts.Node | undefined = node.parent;
-  while (scope) {
-    if (ts.isBlock(scope) || ts.isSourceFile(scope) || ts.isCaseClause(scope) || ts.isDefaultClause(scope)) {
-      for (const stmt of scope.statements) {
-        if (!ts.isVariableStatement(stmt)) continue;
-        if ((stmt.declarationList.flags & ts.NodeFlags.Const) === 0) continue;
-        for (const decl of stmt.declarationList.declarations) {
-          if (decl.pos > node.pos) continue;
-          if (ts.isIdentifier(decl.name) && decl.name.text === name) return decl;
-          if (ts.isObjectBindingPattern(decl.name)) {
-            for (const el of decl.name.elements) {
-              if (ts.isIdentifier(el.name) && el.name.text === name) return decl;
-            }
-          }
-        }
-      }
-    }
-    scope = scope.parent;
+  if (!ts.isCallExpression(current) || !ts.isIdentifier(current.expression) || current.expression.text !== "buildInClause") {
+    return false;
   }
-  return null;
+  return isTrustedModuleHelper(refNode, "buildInClause");
 }
 
 function isRunChunkedInFilterParam(expr: ts.Expression, template: ts.TemplateExpression): boolean {
@@ -298,10 +457,12 @@ function isRunChunkedInFilterParam(expr: ts.Expression, template: ts.TemplateExp
         ts.isIdentifier(firstParam.name)
         && firstParam.name.text === expr.text
         && ts.isCallExpression(current.parent)
+        && current.parent.arguments[1] === current
         && ts.isIdentifier(current.parent.expression)
         && current.parent.expression.text === "runChunkedInFilter"
       ) {
-        return true;
+        if (isIdentifierBoundLocally(template, expr.text, current)) return false;
+        return isTrustedModuleHelper(current.parent, "runChunkedInFilter");
       }
     }
     current = current.parent;
@@ -313,6 +474,15 @@ function isStaticLiteralConst(expr: ts.Expression, template: ts.TemplateExpressi
   let current = expr;
   while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
     current = current.expression;
+  }
+  if (
+    ts.isPropertyAccessExpression(current)
+    && ts.isIdentifier(current.expression)
+    && current.expression.text === "Number"
+    && (current.name.text === "MAX_SAFE_INTEGER" || current.name.text === "MIN_SAFE_INTEGER")
+    && !isIdentifierBoundLocally(template, "Number")
+  ) {
+    return true;
   }
   if (!ts.isIdentifier(current)) return false;
   const decl = findLocalConstInitializer(template, current.text);
@@ -329,32 +499,140 @@ function isSafeInPlaceholderExpression(expr: ts.Expression, template: ts.Templat
   while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isSatisfiesExpression(current)) {
     current = current.expression;
   }
-  if (isQuestionMarkPlaceholderBuilder(current) || isRunChunkedInFilterParam(current, template)) return true;
+  if (isQuestionMarkPlaceholderBuilder(current, template) || isRunChunkedInFilterParam(current, template)) return true;
   if (ts.isPropertyAccessExpression(current) && current.name.text === "sql") {
-    if (isBuildInClauseExpr(current.expression)) return true;
+    if (isBuildInClauseExpr(current.expression, template)) return true;
     if (ts.isIdentifier(current.expression)) {
       const decl = findLocalConstInitializer(template, current.expression.text);
-      if (decl && ts.isIdentifier(decl.name) && decl.initializer && isBuildInClauseExpr(decl.initializer)) return true;
+      if (
+        decl
+        && ts.isIdentifier(decl.name)
+        && decl.initializer
+        && !hasPropertyAssignmentInScope(decl, current.expression.text, "sql")
+        && isBuildInClauseExpr(decl.initializer, decl)
+      ) {
+        return true;
+      }
     }
   }
   if (ts.isIdentifier(current)) {
     const decl = findLocalConstInitializer(template, current.text);
     if (!decl?.initializer) return false;
     if (ts.isIdentifier(decl.name)) {
-      if (isQuestionMarkPlaceholderBuilder(decl.initializer)) return true;
+      if (isQuestionMarkPlaceholderBuilder(decl.initializer, decl)) return true;
       if (
         ts.isPropertyAccessExpression(decl.initializer)
         && decl.initializer.name.text === "sql"
-        && isBuildInClauseExpr(decl.initializer.expression)
+        && isBuildInClauseExpr(decl.initializer.expression, decl)
       ) {
         return true;
       }
-    } else if (ts.isObjectBindingPattern(decl.name) && isBuildInClauseExpr(decl.initializer)) {
+    } else if (ts.isObjectBindingPattern(decl.name) && isBuildInClauseExpr(decl.initializer, decl)) {
       const element = decl.name.elements.find((el) => ts.isIdentifier(el.name) && el.name.text === current.text);
       const propName = element?.propertyName
         ? (ts.isIdentifier(element.propertyName) ? element.propertyName.text : null)
         : current.text;
       if (propName === "sql") return true;
+    }
+  }
+  return false;
+}
+
+function structuralSqlPreservingSpans(sql: string): string {
+  return sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`|\[[^\]]*\]/g, (token) => {
+    if (token.startsWith("--") || token.startsWith("/*")) return " ".repeat(token.length);
+    if (!token.includes("${}")) return "x".repeat(token.length);
+    // Preserve dynamic interpolation markers inside quoted SQL strings so
+    // clauses like `VALUES (?, '${x}')` or `BETWEEN 'a' AND '${x}'` stay visible.
+    return ` ${"${}"}${" ".repeat(Math.max(0, token.length - 4))}`;
+  });
+}
+
+/**
+ * Inspect each remaining dynamic `${}` span inside its enclosing SQL clause so
+ * later VALUES tuple fields, later IN list members, BETWEEN upper bounds, and
+ * multi-column ORDER BY / LIMIT / OFFSET expressions cannot slip past the regex.
+ */
+function hasUnsafeDynamicClauseInterpolation(sql: string): boolean {
+  if (!/^\s*(?:SELECT|DELETE|UPDATE|INSERT|REPLACE)\b/i.test(sql)) return false;
+  const cleaned = structuralSqlPreservingSpans(sql);
+  let searchFrom = 0;
+  while (searchFrom < cleaned.length) {
+    const pos = cleaned.indexOf("${}", searchFrom);
+    if (pos === -1) break;
+    searchFrom = pos + 3;
+    const before = cleaned.slice(0, pos);
+
+    // 1. Inside any enclosing parentheses of VALUES (...) or IN (...) value lists.
+    //    Stop at subquery boundaries (`(SELECT ...` / `(WITH ...`), whose interior
+    //    is governed by the subquery's own clauses rather than the outer list.
+    let depth = 0;
+    for (let i = before.length - 1; i >= 0; i--) {
+      const ch = before[i];
+      if (ch === ")") depth++;
+      else if (ch === "(") {
+        if (depth === 0) {
+          const beforeOpen = before.slice(0, i).trimEnd();
+          const insideOpen = before.slice(i + 1).trimStart();
+          if (/^(?:SELECT|WITH)\b/i.test(insideOpen)) break;
+          if (/\bIN$/i.test(beforeOpen)) return true;
+          if (/\bVALUES$/i.test(beforeOpen)) return true;
+          if (beforeOpen.endsWith(",") && /\bVALUES\s*\(/i.test(beforeOpen)) return true;
+        } else {
+          depth--;
+        }
+      }
+    }
+
+    // 2. Upper bound of BETWEEN: `... BETWEEN <lower> AND ${}` (strictly ONE top-level AND)
+    const lastBetween = before.search(/\bBETWEEN\b(?![\s\S]*\bBETWEEN\b)/i);
+    if (lastBetween >= 0) {
+      const tail = before.slice(lastBetween + "BETWEEN".length);
+      let d = 0;
+      let balanced = true;
+      let topLevelAnds = 0;
+      let topLevelEndsWithAnd = false;
+      let tokenStart = -1;
+      for (let i = 0; i <= tail.length; i++) {
+        const ch = tail[i] ?? " ";
+        if (ch === "(") {
+          d++;
+          tokenStart = -1;
+        } else if (ch === ")") {
+          if (--d < 0) { balanced = false; break; }
+          tokenStart = -1;
+        } else if (d === 0 && (ch === ";" || ch === ",")) {
+          balanced = false;
+          break;
+        } else if (/[A-Za-z0-9_]/.test(ch)) {
+          if (tokenStart < 0) tokenStart = i;
+        } else if (tokenStart >= 0) {
+          if (d === 0) {
+            const word = tail.slice(tokenStart, i).toUpperCase();
+            if (word === "AND") {
+              topLevelAnds++;
+              topLevelEndsWithAnd = tail.slice(i).trim().length === 0;
+            } else {
+              topLevelEndsWithAnd = false;
+            }
+          }
+          tokenStart = -1;
+        }
+      }
+      if (balanced && d === 0 && topLevelAnds === 1 && topLevelEndsWithAnd) {
+        return true;
+      }
+    }
+
+    // 4. Multi-column ORDER BY / LIMIT ?, ${} / OFFSET ${}
+    if (/\bOFFSET\s*$/i.test(before)) return true;
+    if (/\bLIMIT\s+[\w?]+\s*,\s*$/i.test(before)) return true;
+    const lastOrderBy = before.search(/\bORDER\s+BY\b(?![\s\S]*\bORDER\s+BY\b)/i);
+    if (lastOrderBy >= 0) {
+      const orderTail = before.slice(lastOrderBy);
+      if (!/\b(?:LIMIT|OFFSET|UNION|INTERSECT|EXCEPT)\b/i.test(orderTail) && /,\s*$/.test(orderTail)) {
+        return true;
+      }
     }
   }
   return false;
@@ -922,12 +1200,16 @@ export function scanSqlSafetySource(
         && isSafeInPlaceholderExpression(span.expression, template);
       const valuesPlaceholders = /\bVALUES\s*\(\s*$/i.test(prevLiteral)
         && /^\s*\)/.test(span.literal.text)
-        && isQuestionMarkPlaceholderBuilder(span.expression);
+        && isQuestionMarkPlaceholderBuilder(span.expression, template);
       const staticConst = isStaticLiteralConst(span.expression, template);
       sql += (inPlaceholders || valuesPlaceholders || staticConst ? "?" : "${}") + span.literal.text;
     }
     const normalized = sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, " ");
-    if (!SQL_INTERPOLATION_PATTERN.test("`" + sql) && !SQL_INTERPOLATION_PATTERN.test("`" + normalized)) continue;
+    if (
+      !SQL_INTERPOLATION_PATTERN.test("`" + sql)
+      && !SQL_INTERPOLATION_PATTERN.test("`" + normalized)
+      && !hasUnsafeDynamicClauseInterpolation(normalized)
+    ) continue;
     if (hasSafetyReview(template, sourceFile) || hasGuardedInterpolation(template)) continue;
     const lineIndex = sourceFile.getLineAndCharacterOfPosition(index).line;
     violations.push({

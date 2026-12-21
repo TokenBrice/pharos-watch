@@ -299,10 +299,19 @@ export function emitGithubOutputs(classification: DeployClassification): void {
   writeGithubOutputLine("worker_deploy_required", classification.workerDeployRequired ? "true" : "false");
 }
 
-async function activatedWorkerBase(env: NodeJS.ProcessEnv): Promise<string | undefined> {
+export async function activatedWorkerBase(
+  env: NodeJS.ProcessEnv,
+  {
+    fetchImpl = fetch,
+    execFile = (cmd: string, args: readonly string[]) => execFileSync(cmd, [...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }),
+  }: {
+    fetchImpl?: typeof fetch;
+    execFile?: (cmd: string, args: readonly string[]) => string;
+  } = {},
+): Promise<string | undefined> {
   try {
     const shas = await Promise.all(["stablecoin-api", "stablecoin-heavy"].map(async (script) => {
-      const [active] = await fetchWorkerDeployments(env, fetch, script);
+      const [active] = await fetchWorkerDeployments(env, fetchImpl, script);
       const message = active?.annotations?.["workers/message"] ?? "";
       const match = /^GitHub Actions deploy ([a-f0-9]{40})$/.exec(message);
       if (!match) throw new Error("Missing deployment SHA");
@@ -310,32 +319,44 @@ async function activatedWorkerBase(env: NodeJS.ProcessEnv): Promise<string | und
       return match[1];
     }));
     if (shas[0] !== shas[1]) return undefined;
-    execFileSync("git", ["merge-base", "--is-ancestor", shas[0], env.DEPLOY_HEAD_SHA ?? "HEAD"]);
+    execFile("git", ["merge-base", "--is-ancestor", shas[0], env.DEPLOY_HEAD_SHA ?? "HEAD"]);
     return shas[0];
   } catch {
     return undefined;
   }
 }
 
-export async function runCli(env: NodeJS.ProcessEnv = process.env, json = false): Promise<void> {
+export async function runCli(
+  env: NodeJS.ProcessEnv = process.env,
+  json = false,
+  deps: {
+    fetchImpl?: typeof fetch;
+    execFile?: (cmd: string, args: readonly string[]) => string;
+  } = {},
+): Promise<DeployClassification> {
   const classification = classifyDeployChanges({
     baseSha: env.DEPLOY_BASE_SHA,
     eventName: env.DEPLOY_EVENT_NAME,
     headSha: env.DEPLOY_HEAD_SHA,
+    execFile: deps.execFile,
   });
 
   if (env.DEPLOY_COMPARE_ACTIVE_WORKERS === "true") {
     const worker = classifyDeployChanges({
-      baseSha: await activatedWorkerBase(env), eventName: env.DEPLOY_EVENT_NAME, headSha: env.DEPLOY_HEAD_SHA,
+      baseSha: await activatedWorkerBase(env, deps),
+      eventName: env.DEPLOY_EVENT_NAME,
+      headSha: env.DEPLOY_HEAD_SHA,
+      execFile: deps.execFile,
     });
     classification.workerDeployRequired = worker.workerDeployRequired;
     classification.workerChanged = worker.workerChanged;
     classification.deployRequired = classification.pagesDeployRequired || worker.workerDeployRequired;
+    classification.reason = `${classification.reason}; active Worker comparison: ${worker.reason}`;
     console.error(`[deploy-changes] Active Worker comparison: ${worker.reason}`);
   }
   if (json) {
     console.log(JSON.stringify(classification));
-    return;
+    return classification;
   }
   console.error(`[deploy-changes] ${classification.reason}`);
   if (classification.changedFiles.length > 0) {
@@ -358,6 +379,7 @@ export async function runCli(env: NodeJS.ProcessEnv = process.env, json = false)
   console.error(`[deploy-changes] v9_resource_required=${classification.v9ResourceRequired}`);
 
   emitGithubOutputs(classification);
+  return classification;
 }
 
 runDirectCli(import.meta.url, () => {

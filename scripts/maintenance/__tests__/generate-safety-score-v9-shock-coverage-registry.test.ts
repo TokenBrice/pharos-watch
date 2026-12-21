@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { computeShockSummaryDigest } from "../../lib/mechanism-measurement/capture-summary";
+import { runShockCoverageReplayAttestationsCli } from "../generate-safety-score-v9-shock-coverage-attestations";
 import {
   SHOCK_COVERAGE_REGISTRY_PATH,
   SHOCK_COVERAGE_REPLAY_ATTESTATIONS_PATH,
@@ -165,5 +166,24 @@ describe("Safety Score v9 shock-coverage measurement registry", () => {
     f.summary.summary.journalPath = `captures/${f.summary.mechanism}/different.json`;
     writeFileSync(resolve(dirname(f.summaryPath), "second.summary.json"), JSON.stringify(f.summary));
     expect(() => buildShockCoverageMeasurementRegistry(f.root)).toThrow(/Duplicate shock-coverage measurement clock/);
+  });
+
+  it("fails closed in the attestation CLI when raw capture is absent and summaryDigest is missing or mismatched", async () => {
+    const f = fixture();
+    await expect(runShockCoverageReplayAttestationsCli([], f.root)).resolves.toBeUndefined();
+    await expect(runShockCoverageReplayAttestationsCli(["--check"], f.root)).resolves.toBeUndefined();
+
+    const withoutDigest = { ...f.attestation } as Record<string, unknown>;
+    delete withoutDigest.summaryDigest;
+    writeFileSync(f.attestationPath, JSON.stringify({ ...f.attestations, attestations: [withoutDigest] }));
+    await expect(runShockCoverageReplayAttestationsCli([], f.root))
+      .rejects.toThrow(/missing summaryDigest and raw capture .* is absent/);
+
+    writeFileSync(f.attestationPath, JSON.stringify({
+      ...f.attestations,
+      attestations: [{ ...f.attestation, summaryDigest: "0".repeat(64) }],
+    }));
+    await expect(runShockCoverageReplayAttestationsCli([], f.root))
+      .rejects.toThrow(/projection mismatch/);
   });
 });

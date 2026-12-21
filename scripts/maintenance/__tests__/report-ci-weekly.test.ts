@@ -345,7 +345,8 @@ describe("weekly CI report", () => {
       const w = (r: WeeklyRun[]) => () => validateWeeklyWindow(r, [], baseReport.since, baseReport.until);
       expect(() => main([...baseArgs, "--expected-runs", "5"])).toThrow(/expected 5/);
       expect(w(runs)).toThrow(/Incomplete jobs/);
-      expect(w(Array(201).fill(runs[2]).map((x, id) => ({ ...x, id })))).toThrow(/200-run/);
+      expect(w(Array(401).fill(runs[2]).map((x, id) => ({ ...x, id })))).toThrow(/400-run/);
+      expect(() => validateWeeklyWindow(Array(3).fill(runs[2]).map((x, id) => ({ ...x, id })), [], baseReport.since, baseReport.until, undefined, 2)).toThrow(/2-run/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

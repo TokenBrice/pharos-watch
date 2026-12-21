@@ -40,7 +40,7 @@ import {
 } from "../lib/change-contract-routing.ts";
 import { PR_LANES, PR_PREPARE_BUDGET_SECONDS } from "../lib/pr-lanes.mts";
 
-const USAGE = `Usage: node --import tsx scripts/maintenance/report-ci-weekly.ts --runs <runs.json> --jobs <jobs.json> --since <ISO> [--expected-runs <N>] [--timings <test-timings.json>] [--added-test-log <git-log.txt>] [--issues <issues.json>] [--until <ISO>] [--run-url <url>] [--repo-root <dir>] [--output <report.md>] [--json]
+const USAGE = `Usage: node --import tsx scripts/maintenance/report-ci-weekly.ts --runs <runs.json> --jobs <jobs.json> --since <ISO> [--expected-runs <N>] [--max-runs <N>] [--timings <test-timings.json>] [--added-test-log <git-log.txt>] [--issues <issues.json>] [--until <ISO>] [--run-url <url>] [--repo-root <dir>] [--output <report.md>] [--json]
 
 Renders the weekly CI report from inputs the weekly workflow already fetched.
 --runs/--jobs are the GitHub runs and jobs of "Pull Request Checks"; --timings
@@ -52,7 +52,7 @@ optional inputs render as unavailable evidence, never as zero.`;
 
 /** Per-file budget: a test file slower than this on the nightly run is flagged. */
 export const SLOW_TEST_FILE_SECONDS = 10;
-export const MAX_WEEKLY_RUNS = 200;
+export const MAX_WEEKLY_RUNS = 400;
 const REPORTED_SLOW_FILES = 10;
 const REPORTED_ADDED_FILES = 10;
 const CODE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
@@ -266,14 +266,15 @@ export function validateWeeklyWindow(
   since: string,
   until: string,
   expectedRuns?: number,
+  maxRuns = MAX_WEEKLY_RUNS,
 ): void {
   const sinceMs = Date.parse(since);
   const untilMs = Date.parse(until);
   if (!Number.isFinite(sinceMs) || !Number.isFinite(untilMs) || untilMs < sinceMs) {
     throw new Error("weekly report window must have valid ascending --since/--until timestamps");
   }
-  if (runs.length > MAX_WEEKLY_RUNS) {
-    throw new Error(`Incomplete run window: ${runs.length} runs exceed the ${MAX_WEEKLY_RUNS}-run budget`);
+  if (runs.length > maxRuns) {
+    throw new Error(`Incomplete run window: ${runs.length} runs exceed the ${maxRuns}-run budget`);
   }
   if (expectedRuns !== undefined && runs.length !== expectedRuns) {
     throw new Error(`Incomplete run window: expected ${expectedRuns} run(s) but received ${runs.length}`);
@@ -881,6 +882,7 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
     options: {
       "added-test-log": { type: "string" },
       "expected-runs": { type: "string" },
+      "max-runs": { type: "string" },
       issues: { type: "string" },
       jobs: { type: "string" },
       json: { type: "boolean" },
@@ -901,9 +903,12 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
   }
   const since = requireCliString(values.since, "--since");
   const until = typeof values.until === "string" && values.until ? values.until : new Date().toISOString();
+  const maxRuns = values["max-runs"] === undefined
+    ? MAX_WEEKLY_RUNS
+    : parseCliInteger(values["max-runs"], { name: "--max-runs", min: 1, max: 5_000 });
   const expectedRuns = values["expected-runs"] === undefined
     ? undefined
-    : parseCliInteger(values["expected-runs"], { name: "--expected-runs", min: 0, max: MAX_WEEKLY_RUNS });
+    : parseCliInteger(values["expected-runs"], { name: "--expected-runs", min: 0, max: maxRuns });
   const root = typeof values["repo-root"] === "string" && values["repo-root"] ? resolve(values["repo-root"]) : process.cwd();
   const unavailable: UnavailableInput[] = [];
   const notes: string[] = [];
@@ -912,7 +917,7 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
   const jobsText = requireCliString(values.jobs, "--jobs");
   const runs = parseWeeklyRuns(JSON.parse(readFileSync(resolve(runsText), "utf8")));
   const jobs = parseWeeklyJobs(JSON.parse(readFileSync(resolve(jobsText), "utf8")));
-  validateWeeklyWindow(runs, jobs, since, until, expectedRuns);
+  validateWeeklyWindow(runs, jobs, since, until, expectedRuns, maxRuns);
 
   let timings: WeeklyReportInput["timings"] = null;
   const timingsInput = readOptionalInput(typeof values.timings === "string" ? values.timings : undefined, "test-timings");

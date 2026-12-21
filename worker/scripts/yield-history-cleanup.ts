@@ -567,6 +567,12 @@ export async function runYieldHistoryCleanupCli(
     return;
   }
 
+  if (execute && !sqlitePath && !exportPath) {
+    // The runbook aborts remote mutation without a persisted rollback artifact;
+    // refuse before any remote D1 read, pause check, or lease check.
+    throw new Error("Remote cleanup requires --export <artifact> before --execute");
+  }
+
   const beforeRows = sqlitePath ? loadCleanupRowsFromSqlite(sqlitePath) : loadCleanupRowsFromWrangler(remote);
   const beforeArtifact = createYieldHistoryCleanupArtifact(beforeRows, operator);
   const beforeSummary = {
@@ -589,11 +595,6 @@ export async function runYieldHistoryCleanupCli(
   }
 
   if (!sqlitePath) {
-    // The runbook aborts remote mutation without a persisted rollback artifact;
-    // refuse before any pause or lease read can certify the writer as idle.
-    if (!exportPath) {
-      throw new Error("Remote cleanup requires --export <artifact> before --execute");
-    }
     const writerPause = readWriterPauseFromWrangler(remote);
     if (!writerPause) {
       throw new Error(`Writer pause guard is not armed. Run --arm-writer-pause before --execute.`);

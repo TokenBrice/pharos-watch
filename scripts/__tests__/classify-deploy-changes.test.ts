@@ -5,6 +5,7 @@ import { dirname, relative, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  activatedWorkerBase,
   classifyChangedFiles,
   classifyDeployChanges,
   emitGithubOutputs,
@@ -17,6 +18,7 @@ import {
   hasWorkerReleaseImpact,
   hasV9ContagionImpact,
   hasV9ResourceImpact,
+  runCli,
 } from "../ci/classify-deploy-changes.ts";
 import { DEPLOY_IMPACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { splitNullDelimited } from "../lib/changed-files.mts";
@@ -604,5 +606,95 @@ describe("classifyDeployChanges", () => {
     expect(received).toEqual([
       ["git", ["diff", "--name-only", "--no-renames", "-z", "aaa; touch /tmp/should-not-run...bbb && echo injected"]],
     ]);
+  });
+
+  describe("DEPLOY_COMPARE_ACTIVE_WORKERS active Worker comparison", () => {
+    const baseSha = "1".repeat(40);
+    const activeSha = "2".repeat(40);
+    const otherSha = "3".repeat(40);
+    const headSha = "4".repeat(40);
+    const cfEnv: NodeJS.ProcessEnv = {
+      NODE_ENV: "test",
+      CLOUDFLARE_ACCOUNT_ID: "acct-1",
+      CLOUDFLARE_API_TOKEN: "tok-1",
+      DEPLOY_EVENT_NAME: "push",
+      DEPLOY_BASE_SHA: baseSha,
+      DEPLOY_HEAD_SHA: headSha,
+      DEPLOY_COMPARE_ACTIVE_WORKERS: "true",
+    };
+    const cfResponse = (deployments: unknown[]) =>
+      new Response(JSON.stringify({ success: true, result: { deployments } }), { status: 200 });
+    const activeDeploy = (message: string, percentage = 100) => ({
+      annotations: { "workers/message": message },
+      versions: [{ version_id: "v1", percentage }],
+    });
+
+    it.each([
+      ["split SHAs", [activeDeploy(`GitHub Actions deploy ${activeSha}`), activeDeploy(`GitHub Actions deploy ${otherSha}`)], true],
+      ["unparseable message", [activeDeploy("manual deploy"), activeDeploy(`GitHub Actions deploy ${activeSha}`)], true],
+      ["non-100% traffic", [activeDeploy(`GitHub Actions deploy ${activeSha}`, 50), activeDeploy(`GitHub Actions deploy ${activeSha}`)], true],
+      ["non-ancestor SHA", [activeDeploy(`GitHub Actions deploy ${activeSha}`), activeDeploy(`GitHub Actions deploy ${activeSha}`)], false],
+    ] as const)("fails closed to workerDeployRequired=true on %s", async (_label, perScript, isAncestor) => {
+      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+        const url = String(input);
+        return cfResponse([url.includes("stablecoin-heavy") ? perScript[1] : perScript[0]]);
+      });
+      const execFile = vi.fn((_cmd: string, args: readonly string[]) => {
+        if (args[0] === "merge-base") {
+          if (!isAncestor) throw new Error("not ancestor");
+          return "";
+        }
+        return "docs/testing.md\0";
+      });
+      expect(await activatedWorkerBase(cfEnv, { fetchImpl, execFile })).toBeUndefined();
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      try {
+        const result = await runCli(cfEnv, true, { fetchImpl, execFile });
+        expect(result.workerDeployRequired).toBe(true);
+        expect(result.deployRequired).toBe(true);
+        expect(result.reason).toContain("active Worker comparison: Missing push diff base/head");
+      } finally {
+        errSpy.mockRestore();
+        logSpy.mockRestore();
+      }
+    });
+
+    it("fails closed on API error or missing Cloudflare credentials", async () => {
+      const failingFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response("boom", { status: 500 }));
+      const execFile = vi.fn(() => "docs/testing.md\0");
+      expect(await activatedWorkerBase(cfEnv, { fetchImpl: failingFetch, execFile })).toBeUndefined();
+      const missingCredsFetch = vi.fn<typeof fetch>();
+      expect(await activatedWorkerBase({ ...cfEnv, CLOUDFLARE_API_TOKEN: "" }, { fetchImpl: missingCredsFetch, execFile })).toBeUndefined();
+      expect(missingCredsFetch).not.toHaveBeenCalled();
+    });
+
+    it("classifies Worker impact from a verified matching ancestor SHA and never fetches when flag is off", async () => {
+      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () =>
+        cfResponse([activeDeploy(`GitHub Actions deploy ${activeSha}`)]),
+      );
+      const execFile = vi.fn((_cmd: string, args: readonly string[]) => {
+        if (args[0] === "merge-base") return "";
+        if (args.at(-1) === `${activeSha}...${headSha}`) return "worker/src/api/health.ts\0";
+        return "docs/testing.md\0";
+      });
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      try {
+        const activeResult = await runCli(cfEnv, true, { fetchImpl, execFile });
+        expect(activeResult.workerDeployRequired).toBe(true);
+        expect(activeResult.pagesDeployRequired).toBe(false);
+        expect(activeResult.reason).toContain("active Worker comparison: Detected 1 changed file(s) in push range");
+        expect(fetchImpl).toHaveBeenCalledTimes(2);
+
+        fetchImpl.mockClear();
+        const offResult = await runCli({ ...cfEnv, DEPLOY_COMPARE_ACTIVE_WORKERS: "false" }, true, { fetchImpl, execFile });
+        expect(offResult.workerDeployRequired).toBe(false);
+        expect(fetchImpl).not.toHaveBeenCalled();
+      } finally {
+        errSpy.mockRestore();
+        logSpy.mockRestore();
+      }
+    });
   });
 });
