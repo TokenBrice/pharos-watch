@@ -192,7 +192,7 @@ describe("batched registry retention", () => {
     await vi.runAllTimersAsync();
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM alpha").get()).toEqual({ n: committed ? 4 : 2 });
     expect(batch).toHaveBeenCalledTimes(committed ? 1 : 3);
-    expect(JSON.parse(log.mock.calls[0][1])).toMatchObject({ batchOutcomeUnknown: committed });
+    expect(JSON.parse(log.mock.calls[0][0]).metadata).toMatchObject({ batchOutcomeUnknown: committed });
     expect(await result).toMatchObject(committed
       ? { message: expect.stringContaining("retention-batch-outcome-unknown"), completedResults: {} }
       : { alpha: { pruned: 4, cappedAtLimit: true } });
@@ -246,13 +246,14 @@ describe("batched registry retention", () => {
     expect(sqlite.prepare("SELECT observed_at FROM alpha ORDER BY observed_at").all()).toEqual([{ observed_at: 4 }, { observed_at: 90 }]);
     expect(sqlite.prepare("SELECT observed_at FROM beta").all()).toEqual([{ observed_at: 90 }]);
     expect(batch.mock.calls.map(([statements]) => statements.length)).toEqual(windowed ? [1, 1, 1, 1] : [1, 1, 1]);
-    expect(JSON.parse(log.mock.calls[0][1])).toMatchObject({
-      status: "ok", completedRounds: windowed ? 3 : 2, batchOutcomeUnknown: false, durationMs: 37,
+    expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({ event: "retention-group", status: "ok" });
+    expect(JSON.parse(log.mock.calls[0][0]).metadata).toMatchObject({
+      completedRounds: windowed ? 3 : 2, batchOutcomeUnknown: false, durationMs: 37,
       completed: [
         { key: "a".repeat(100), pruned: 3, rowsRead: costs ? 30 : null, rowsWritten: costs ? 32 : 3, d1DurationMs: costs ? 34 : null },
       ],
     });
-    expect(JSON.parse(log.mock.calls[1][1]).completed).toEqual([
+    expect(JSON.parse(log.mock.calls[1][0]).metadata.completed).toEqual([
       { key: "beta", pruned: 1, rowsRead: costs ? 30 : null, rowsWritten: costs ? 31 : 1, d1DurationMs: costs ? 32 : null },
     ]);
   });
@@ -325,9 +326,10 @@ describe("batched registry retention", () => {
     if (when === "failed") await pass.toMatchObject({ cause, failedRetentionGroup: [{ key: "alpha" }] });
     else await pass.toBe(cause);
     expect(batch).toHaveBeenCalledTimes(when === "before" ? 0 : when === "after" ? 1 : 2);
-    if (when !== "before") expect(JSON.parse(log.mock.calls[0][1])).toMatchObject({
-      status: when === "failed" ? "error" : "aborted", error: "x".repeat(500),
-      completedRounds: 1, batchOutcomeUnknown: when !== "after", completed: [{ key: "alpha", pruned: 2 }],
+    if (when !== "before") expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
+      status: when === "failed" ? "error" : "aborted",
+      metadata: { error: "x".repeat(500), completedRounds: 1, batchOutcomeUnknown: when !== "after",
+        completed: [{ key: "alpha", pruned: 2 }] },
     });
     batch.mockRestore();
     expect((await runRetentionPolicies(db, { alpha: policy("alpha") }, 100)).alpha.pruned).toBe(when === "before" ? 3 : 2);

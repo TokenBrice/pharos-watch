@@ -19,16 +19,16 @@ import {
 } from "../../../lib/price-validation";
 import { validatePublishedAssetPrice, type TrustedPriceReference } from "../../../lib/price-publish-policy";
 import { validatePricingSourceFreshness } from "../../../lib/pricing-source-freshness";
-import { DLPriceResponseSchema } from "../../../lib/schemas";
-import { DefiLlamaCoinsPriceSchema, type DefiLlamaCoinsPriceResponse } from "../../../lib/upstream-schemas";
+import type { z } from "zod";
+import { DLPriceEntrySchema, DLPriceResponseSchema } from "../../../lib/schemas";
 import type { PeggedAsset } from "../enrich-prices";
 import { fetchCuratedAggregateOnChainMcap, toPublicChainCirculating } from "./onchain-supply";
 
 type SupplyQuantityFields = Pick<StablecoinData, "circulatingNative" | "valuationPriceUsd" | "valuationObservedAtSec">;
 
 export type CoinGeckoMcapData = Record<string, { usd?: number; usd_market_cap?: number; last_updated_at?: number }>;
-type SupplementalDefiLlamaPriceData = { coins: NonNullable<DefiLlamaCoinsPriceResponse["coins"]> };
-const SupplementalDefiLlamaPriceEntrySchema = DefiLlamaCoinsPriceSchema.shape.coins.unwrap().valueType;
+const SupplementalDefiLlamaPriceEntrySchema = DLPriceEntrySchema.partial({ price: true });
+type SupplementalDefiLlamaPriceData = { coins: Record<string, z.infer<typeof SupplementalDefiLlamaPriceEntrySchema>> };
 const SUPPLEMENTAL_DL_CONTRACT_MIN_CONFIDENCE = 0.8;
 
 export interface SupplementalPriceResolution {

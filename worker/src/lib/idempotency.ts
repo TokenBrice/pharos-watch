@@ -31,6 +31,13 @@ export interface IdempotentActionOptions {
   isPreExecutionRetryable?: (response: Response) => boolean;
 }
 
+const preExecutionRetryable = Symbol("preExecutionRetryable");
+
+/** Mark only responses produced before the protected action has made any changes. */
+export function markPreExecutionRetryable(response: Response): Response {
+  return Object.assign(response, { [preExecutionRetryable]: true });
+}
+
 const PENDING_RESPONSE_STATUS = -1;
 const EXECUTION_UNKNOWN_RESPONSE_STATUS = -2;
 const EXECUTION_UNKNOWN_HTTP_STATUS = 503;
@@ -444,36 +451,31 @@ export async function runIdempotentAction(
     return withIdempotencyHeaders(errorResponse(409, "Idempotency reservation ownership was lost"), key, true);
   }
 
+  const finishUnknown = async (onPersistFailure?: () => void) => {
+    const body = buildExecutionUnknownBody();
+    const persisted = await persistTerminalResponse(
+      db, action, key, fingerprint, token, EXECUTION_UNKNOWN_RESPONSE_STATUS, body, Math.floor(Date.now() / 1000),
+    );
+    if (!persisted) onPersistFailure?.();
+    return withIdempotencyHeaders(buildExecutionUnknownResponse(body), key, false);
+  };
+
   let response: Response;
   try {
     response = await execute();
   } catch (error) {
-    const failureBody = buildExecutionUnknownBody();
-    const persisted = await persistTerminalResponse(
-      db,
-      action,
-      key,
-      fingerprint,
-      token,
-      EXECUTION_UNKNOWN_RESPONSE_STATUS,
-      failureBody,
-      Math.floor(Date.now() / 1000),
-    );
-    if (!persisted) {
-      logWorkerEvent({
-        scope: "admin",
-        level: "error",
-        event: "idempotency_execution_unknown_unpersisted",
-        route: action,
-        source: "admin_idempotency_keys",
-        message: "Admin action failed after execution started and its unknown outcome could not be persisted",
-        error,
-      });
-    }
-    return withIdempotencyHeaders(buildExecutionUnknownResponse(failureBody), key, false);
+    return finishUnknown(() => logWorkerEvent({
+      scope: "admin",
+      level: "error",
+      event: "idempotency_execution_unknown_unpersisted",
+      route: action,
+      source: "admin_idempotency_keys",
+      message: "Admin action failed after execution started and its unknown outcome could not be persisted",
+      error,
+    }));
   }
 
-  if (options.isPreExecutionRetryable?.(response)) {
+  if (preExecutionRetryable in response || options.isPreExecutionRetryable?.(response)) {
     const released = await releasePreExecutionReservation(db, action, key, fingerprint, token);
     return withIdempotencyHeaders(released ? response : buildExecutionUnknownResponse(), key, false);
   }
@@ -481,28 +483,14 @@ export async function runIdempotentAction(
   const executionOutcomeUnknown =
     options.isExecutionOutcomeUnknown?.(response) ?? hasUnconfirmedExecutionOutcome(response);
   if (executionOutcomeUnknown) {
-    const failureBody = buildExecutionUnknownBody();
-    const persisted = await persistTerminalResponse(
-      db,
-      action,
-      key,
-      fingerprint,
-      token,
-      EXECUTION_UNKNOWN_RESPONSE_STATUS,
-      failureBody,
-      Math.floor(Date.now() / 1000),
-    );
-    if (!persisted) {
-      logWorkerEvent({
-        scope: "admin",
-        level: "error",
-        event: "idempotency_unconfirmed_response_unpersisted",
-        route: action,
-        source: "admin_idempotency_keys",
-        message: "An unconfirmed admin response could not be persisted as execution_unknown",
-      });
-    }
-    return withIdempotencyHeaders(buildExecutionUnknownResponse(failureBody), key, false);
+    return finishUnknown(() => logWorkerEvent({
+      scope: "admin",
+      level: "error",
+      event: "idempotency_unconfirmed_response_unpersisted",
+      route: action,
+      source: "admin_idempotency_keys",
+      message: "An unconfirmed admin response could not be persisted as execution_unknown",
+    }));
   }
 
   const responseBody = await response.clone().text();
@@ -520,18 +508,7 @@ export async function runIdempotentAction(
         message: "Sensitive response redaction failed after execution; returning execution_unknown",
         error,
       });
-      const failureBody = buildExecutionUnknownBody();
-      await persistTerminalResponse(
-        db,
-        action,
-        key,
-        fingerprint,
-        token,
-        EXECUTION_UNKNOWN_RESPONSE_STATUS,
-        failureBody,
-        Math.floor(Date.now() / 1000),
-      );
-      return withIdempotencyHeaders(buildExecutionUnknownResponse(failureBody), key, false);
+      return finishUnknown();
     }
   }
   const persisted = await persistTerminalResponse(

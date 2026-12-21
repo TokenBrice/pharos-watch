@@ -170,19 +170,19 @@ function supersedeLegacyLowercaseDeploymentRows(
   });
 }
 
-function addFiniteSupply(current: number, value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return current;
-  return current + value;
-}
+// A missing chain in a valid sparse map is zero. A null document or entry is unreadable.
+type ChainTvl = ReadonlyMap<string, number | null> | null;
 
-function parseChainTvl(value: string | null): Map<string, number> {
+function parseChainTvl(value: string | null): ChainTvl {
   const parsed = parseJsonObject(value);
-  if (parsed == null) return new Map();
-  const result = new Map<string, number>();
+  if (parsed == null) return null;
+  const result = new Map<string, number | null>();
   for (const [chain, rawTvl] of Object.entries(parsed)) {
-    if (typeof rawTvl !== "number" || !Number.isFinite(rawTvl) || rawTvl < 0) continue;
     const canonical = canonicalChain(chain);
-    result.set(canonical, (result.get(canonical) ?? 0) + rawTvl);
+    const previous = result.get(canonical);
+    if (previous === null) continue;
+    const total = typeof rawTvl === "number" && rawTvl >= 0 ? (previous ?? 0) + rawTvl : NaN;
+    result.set(canonical, Number.isFinite(total) ? total : null);
   }
   return result;
 }
@@ -193,7 +193,7 @@ function isDeploymentOutcome(value: string | null): value is DeploymentOutcome {
 
 async function loadDexDeploymentSupplyJoin(db: D1Database): Promise<{
   rowsById: Map<string, DexDeploymentSupplyJoinRow[]>;
-  chainTvlById: Map<string, Map<string, number>>;
+  chainTvlById: Map<string, ChainTvl>;
 }> {
   const rows = await db
     .prepare(
@@ -211,7 +211,7 @@ async function loadDexDeploymentSupplyJoin(db: D1Database): Promise<{
     .all<DexDeploymentJoinDbRow>();
 
   const rowsById = new Map<string, DexDeploymentSupplyJoinRow[]>();
-  const chainTvlById = new Map<string, Map<string, number>>();
+  const chainTvlById = new Map<string, ChainTvl>();
   for (const row of rows.results ?? []) {
     if (!chainTvlById.has(row.stablecoin_id)) {
       chainTvlById.set(row.stablecoin_id, parseChainTvl(row.chain_tvl_json));
@@ -281,7 +281,7 @@ function admitsStoredDeploymentOutcome(
 export function computeDexDeploymentSupplyCoverage(
   asset: Pick<StablecoinData, "chainCirculating" | "contracts"> & Partial<Pick<StablecoinData, "circulating">>,
   deploymentRows: readonly DexDeploymentSupplyJoinRow[],
-  chainTvl: ReadonlyMap<string, number>,
+  chainTvl: ChainTvl,
   options?: { asOfSec: number; maxOutcomeAgeSec: number },
 ): DexDeploymentSupplyCoverage | null {
   const supplyByChain = new Map<string, number>();
@@ -289,7 +289,7 @@ export function computeDexDeploymentSupplyCoverage(
     // An unknown chain balance cannot be dropped from a full-supply coverage denominator.
     if (typeof point?.current !== "number" || !Number.isFinite(point.current) || point.current < 0) return null;
     const canonical = canonicalChain(chain);
-    supplyByChain.set(canonical, addFiniteSupply(supplyByChain.get(canonical) ?? 0, point?.current));
+    supplyByChain.set(canonical, (supplyByChain.get(canonical) ?? 0) + point.current);
   }
   const capturedSupplyUsd = [...supplyByChain.values()].reduce((sum, value) => sum + value, 0);
   const totalSupplyUsd = getCirculatingRawOrNull(asset);
@@ -333,13 +333,15 @@ export function computeDexDeploymentSupplyCoverage(
             options.asOfSec - row.observedAt <= options.maxOutcomeAgeSec)) &&
         admitsStoredDeploymentOutcome(row, options),
     );
-    if (contracts.length !== 1 || freshMatching.length !== 1 || outcomes.length !== 1) {
+    const storedTvl = chainTvl === null ? null : chainTvl.get(chain);
+    const chainTvlUsd = storedTvl === undefined ? 0 : storedTvl;
+    if (contracts.length !== 1 || freshMatching.length !== 1 || outcomes.length !== 1 ||
+        chainTvlUsd === null || !Number.isFinite(chainTvlUsd) || chainTvlUsd < 0) {
       unknownSupplyUsd += supplyUsd;
       unknownChains.push(chain);
       continue;
     }
 
-    const chainTvlUsd = chainTvl.get(chain) ?? 0;
     switch (freshMatching[0]!.outcome) {
       case "observed_pools":
         if (chainTvlUsd > 0) observedSupplyUsd += supplyUsd;
@@ -349,14 +351,14 @@ export function computeDexDeploymentSupplyCoverage(
         }
         break;
       case "verified_no_pools":
-        if (chainTvlUsd <= 0) verifiedNoPoolsSupplyUsd += supplyUsd;
+        if (chainTvlUsd === 0) verifiedNoPoolsSupplyUsd += supplyUsd;
         else {
           unknownSupplyUsd += supplyUsd;
           unknownChains.push(chain);
         }
         break;
       case "provider_inaccessible":
-        if (chainTvlUsd <= 0) providerInaccessibleSupplyUsd += supplyUsd;
+        if (chainTvlUsd === 0) providerInaccessibleSupplyUsd += supplyUsd;
         else {
           unknownSupplyUsd += supplyUsd;
           unknownChains.push(chain);
@@ -398,7 +400,7 @@ function attachDexDeploymentSupplyCoverage(
       { circulating: asset.circulating, chainCirculating: asset.chainCirculating,
         contracts: deployments.length > 0 ? deployments : asset.contracts },
       join.rowsById.get(stablecoinId) ?? [],
-      join.chainTvlById.get(stablecoinId) ?? new Map(),
+      join.chainTvlById.get(stablecoinId) ?? null,
       { asOfSec, maxOutcomeAgeSec: resolveDexDeploymentCensusMaxAgeSec(deployments) },
     );
     if (coverage) {

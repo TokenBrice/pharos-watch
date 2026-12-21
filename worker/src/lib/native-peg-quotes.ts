@@ -43,34 +43,9 @@ async function readNativePegResponseSnippet(response: Response, signal?: AbortSi
  * CoinGecko does not serve are documented in the registry-coverage test.
  */
 const SUPPORTED_COINGECKO_NATIVE_PEG_CURRENCIES = new Map<string, string[]>([
-  ["AED", ["aed"]],
-  ["AUD", ["aud"]],
-  ["ARS", ["ars"]],
-  ["BRL", ["brl"]],
-  ["CAD", ["cad"]],
-  ["CHF", ["chf"]],
-  ["CLP", ["clp"]],
-  ["CNY", ["cny"]],
-  ["CZK", ["czk"]],
-  ["EUR", ["eur"]],
-  ["GBP", ["gbp"]],
-  ["HKD", ["hkd"]],
-  ["IDR", ["idr"]],
-  ["INR", ["inr"]],
-  ["JPY", ["jpy"]],
-  ["KRW", ["krw"]],
-  ["MXN", ["mxn"]],
-  ["MYR", ["myr"]],
-  ["NGN", ["ngn"]],
-  ["NZD", ["nzd"]],
-  ["PHP", ["php"]],
-  ["PLN", ["pln"]],
-  ["RUB", ["rub"]],
-  ["SGD", ["sgd"]],
-  ["TRY", ["try"]],
-  ["VND", ["vnd"]],
-  ["ZAR", ["zar"]],
-]);
+  "AED", "AUD", "ARS", "BRL", "CAD", "CHF", "CLP", "CNY", "CZK", "EUR", "GBP", "HKD", "IDR", "INR",
+  "JPY", "KRW", "MXN", "MYR", "NGN", "NZD", "PHP", "PLN", "RUB", "SGD", "TRY", "VND", "ZAR",
+].map((code) => [code, [code.toLowerCase()]]));
 
 export interface NativePegQuoteRequest {
   stablecoinId: string;

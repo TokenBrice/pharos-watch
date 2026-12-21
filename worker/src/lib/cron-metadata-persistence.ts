@@ -1,3 +1,4 @@
+import { logWorkerEvent } from "./structured-log";
 import { stripSensitive } from "./safe-error-message";
 import { parseJsonObject } from "./json-parse";
 import { isRecord } from "@shared/lib/type-guards";
@@ -227,8 +228,10 @@ export function compactCronMetadataForPersistence(
     // Keep every consumer key and expose the exception instead of failing the terminal write.
     compaction.overBudget = true;
     compacted = JSON.stringify(retained);
-    console.warn("[cron-metadata] Consumer evidence exceeds persistence budget", {
-      job: job ?? "default", budgetBytes, persistedBytes: utf8Bytes(compacted),
+    logWorkerEvent({
+      scope: "lib", level: "warn", event: "cron_metadata_over_budget",
+      message: "Consumer evidence exceeds persistence budget", job: job ?? "default",
+      metadata: { budgetBytes, persistedBytes: utf8Bytes(compacted) },
     });
   }
   return { metadata: compacted, originalBytes, persistedBytes: utf8Bytes(compacted), compacted: true };

@@ -89,20 +89,11 @@ interface PaginatedEventCursorConfig<TRow> {
   columns: readonly PaginatedEventCursorColumn<TRow>[];
 }
 
-interface PaginatedEventResponseConfig<TRow, TEvent, TExtra extends Record<string, unknown>> {
-  tableName: string;
-  indexName?: string;
-  orderBy: string;
-  queryComment?: string;
-  conditions: string[];
-  filterBindings: (string | number)[];
-  countStatements?: readonly D1PreparedStatement[];
-  snapshot?: PaginatedEventSnapshot;
-  mapRow: (row: TRow) => TEvent;
+interface PaginatedEventResponseConfig<TRow, TEvent, TExtra extends Record<string, unknown>>
+  extends Omit<PaginatedEventQueryConfig<TRow, TEvent>, keyof ParsedPagination> {
   searchParams: URLSearchParams;
   pagination: PaginatedEventPaginationConfig;
   parsedPagination?: ParsedPagination;
-  cursor?: PaginatedEventCursorConfig<TRow>;
   freshness: {
     /** One job, or every lane that can produce the served rows. */
     producerJob: string | readonly string[];

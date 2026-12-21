@@ -42,20 +42,6 @@ export function resolveMorphoRateLimitBackoff(response: Response, nowMs: number)
   };
 }
 
-function buildMorphoRateLimitBackoffPayload(
-  backoff: MorphoRateLimitBackoff,
-  recordedAtSec: number,
-  origin: MorphoRateLimitOrigin,
-): string {
-  return JSON.stringify({
-    backoffUntilSec: recordedAtSec + Math.min(backoff.backoffSec, MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC),
-    reason: MORPHO_RATE_LIMIT_BACKOFF_REASON,
-    source: backoff.source,
-    recordedAtSec,
-    origin,
-  } satisfies PersistedMorphoRateLimitBackoff);
-}
-
 export function parseMorphoRateLimitBackoff(
   raw: string | null | undefined,
   nowSec: number,
@@ -111,7 +97,13 @@ export async function persistMorphoRateLimitBackoff(
   nowSec = Math.floor(Date.now() / 1000),
 ): Promise<PersistedMorphoRateLimitBackoff> {
   const key = morphoRateLimitCacheKey(origin);
-  const payload = buildMorphoRateLimitBackoffPayload(backoff, recordedAtSec, origin);
+  const attempted: PersistedMorphoRateLimitBackoff = {
+    backoffUntilSec: recordedAtSec + Math.min(backoff.backoffSec, MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC),
+    reason: MORPHO_RATE_LIMIT_BACKOFF_REASON,
+    source: backoff.source,
+    recordedAtSec,
+    origin,
+  };
   const checkNowSec = Math.max(recordedAtSec, nowSec);
   const result = await db
     .prepare(
@@ -129,15 +121,8 @@ export async function persistMorphoRateLimitBackoff(
       + "THEN CAST(json_extract(cache.value, '$.backoffUntilSec') AS INTEGER) "
       + "ELSE 0 END < CAST(json_extract(excluded.value, '$.backoffUntilSec') AS INTEGER)",
     )
-    .bind(key, payload, recordedAtSec, origin, origin, checkNowSec, MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC)
+    .bind(key, JSON.stringify(attempted), recordedAtSec, origin, origin, checkNowSec, MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC)
     .run();
-  const attempted: PersistedMorphoRateLimitBackoff = {
-    backoffUntilSec: recordedAtSec + Math.min(backoff.backoffSec, MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC),
-    reason: MORPHO_RATE_LIMIT_BACKOFF_REASON,
-    source: backoff.source,
-    recordedAtSec,
-    origin,
-  };
   if ((result.meta?.changes ?? 1) === 0) {
     const existing = await db
       .prepare("SELECT value FROM cache WHERE key = ?")

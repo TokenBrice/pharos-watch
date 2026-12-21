@@ -475,6 +475,25 @@ describe("report-card V9 publication input health", () => {
     expect(inputs.v9PublicationInputHealth.dex.state).toBe("stale");
   });
 
+  it("requires readable chain TVL to certify empty deployments", async () => {
+    const asset = makeStablecoin({ id: "test-coin", circulating: { peggedUSD: 100 },
+      contracts: [{ chain: "ethereum", address: "0x111", decimals: 18 }],
+      chainCirculating: { Ethereum: supplyPoint(100) } });
+    mocks.loadDexLiquiditySnapshot.mockResolvedValue({ map: { [asset.id]: {} }, latestUpdatedAt: NOW_SEC });
+    for (const [chainTvl, verified] of [
+      ["{}", 100], ['{"ethereum":0}', 100], ["broken", 0], ["[]", 0],
+      ['{"Ethereum":-1,"ethereum":0}', 0], ['{"ethereum":"0"}', 0],
+    ] as const) {
+      const inputs = await loadReportCardsSnapshotInputs(mockD1([{ match: "FROM dex_liquidity", rows: [{
+        stablecoin_id: asset.id, chain: "ethereum", contract_address: "0x111", outcome: "verified_no_pools",
+        outcome_observed_at: NOW_SEC, chain_tvl_json: chainTvl,
+      }] }]), { preloadedStablecoinsCache: { ...stablecoinsCache(), payload: { peggedAssets: [asset] } } });
+      expect(inputs.dexLiquiditySnapshot.map[asset.id], chainTvl).toMatchObject({
+        deploymentSupplyCoverage: { verifiedNoPoolsSupplyUsd: verified, unknownSupplyUsd: 100 - verified },
+      });
+    }
+  });
+
   it("records a fulfilled but stale DEX scoring snapshot as stale", async () => {
     mocks.loadDexLiquiditySnapshot.mockResolvedValue({
       map: {},

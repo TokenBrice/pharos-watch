@@ -23,6 +23,10 @@ export interface GtProbeStats {
   };
 }
 
+function emptyTransport(): GtProbeTransportStats {
+  return { attempted: 0, priced: 0, lookupMisses: 0, upstreamErrors: 0 };
+}
+
 export function createEmptyGtProbeStats(): GtProbeStats {
   return {
     probed: 0,
@@ -35,18 +39,8 @@ export function createEmptyGtProbeStats(): GtProbeStats {
     budgetExhausted: false,
     budgetSkipped: 0,
     transports: {
-      coingeckoOnchain: {
-        attempted: 0,
-        priced: 0,
-        lookupMisses: 0,
-        upstreamErrors: 0,
-      },
-      geckoTerminalPublic: {
-        attempted: 0,
-        priced: 0,
-        lookupMisses: 0,
-        upstreamErrors: 0,
-      },
+      coingeckoOnchain: emptyTransport(),
+      geckoTerminalPublic: emptyTransport(),
     },
   };
 }

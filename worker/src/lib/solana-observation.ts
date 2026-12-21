@@ -1,3 +1,4 @@
+import { encodeBase58 } from "./tron-address";
 import { z } from "zod";
 import { getChainObservationRequests, type ChainObservationContext } from "./chain-observation-context";
 import { getRpcAuthHeaders, registryRpcUrls } from "./chain-registry";
@@ -69,13 +70,7 @@ export async function fetchSolanaAccountBatch(addresses: string[], signal: Abort
 
 export function solanaPublicKey(bytes: Uint8Array): string {
   if (bytes.length !== 32) throw new Error("Invalid Solana public key length");
-  const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-  let value = 0n;
-  for (const byte of bytes) value = (value << 8n) | BigInt(byte);
-  let result = "";
-  while (value > 0n) { result = alphabet[Number(value % 58n)] + result; value /= 58n; }
-  for (const byte of bytes) { if (byte !== 0) break; result = "1" + result; }
-  return result;
+  return encodeBase58(bytes);
 }
 
 /** Decode mint quantity and the time-selected Token-2022 scaled-UI multiplier. */
