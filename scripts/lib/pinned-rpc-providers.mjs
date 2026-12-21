@@ -8,7 +8,13 @@ export async function resolvePinnedProvider(chain, provider) {
   const meta = CHAIN_META[canonicalChain];
   if (provider === "dwellir") {
     const evm = DWELLIR_CHAINS.find((entry) => entry.chainId === canonicalChain);
-    if (evm) return { endpoint: dwellirRpcUrl(evm), protocol: "evm", credential: "DWELLIR_API_KEY", maxLogBlockSpan: evm.maxLogBlockSpan };
+    if (evm) return {
+      endpoint: dwellirRpcUrl(evm), protocol: "evm", credential: "DWELLIR_API_KEY", maxLogBlockSpan: evm.maxLogBlockSpan,
+      // Explicit debug support in the vendor network details, reviewed 2026-12-21.
+      callTracer: evm.stateHistory === "archive" && [
+        "ethereum", "arbitrum", "base", "optimism", "gnosis", "linea", "tempo", "robinhood", "xlayer", "elysium",
+      ].includes(canonicalChain),
+    };
     const native = DWELLIR_NATIVE_ENDPOINTS.find((entry) => entry.network === canonicalChain);
     if (native) return { endpoint: native.baseUrl, protocol: native.protocol, credential: "DWELLIR_API_KEY" };
     // Dwellir Sui serves gRPC, which this pinned research CLI does not support.
@@ -54,7 +60,7 @@ export async function resolvePinnedProvider(chain, provider) {
     // https://www.alchemy.com/docs/solana/account-archive
     if (canonicalChain === "solana") return { endpoint: `https://${ALCHEMY_RPC_NAMES.solana}.g.alchemy.com/v2/`, protocol: "solana-jsonrpc", credential: "ALCHEMY_API_KEY" };
     // Discovery annotations and the reviewed research-only roster stay separate.
-    const researchChains = ["bsc", "fraxtal", "rootstock", "arc", "tempo"];
+    const researchChains = ["bsc", "fraxtal", "rootstock", "arc", "tempo", "xlayer"];
     const slug = meta?.providers?.alchemy ?? (researchChains.includes(canonicalChain) ? ALCHEMY_RPC_NAMES[canonicalChain] : undefined);
     if (!slug || meta?.type !== "evm") return null;
     return { endpoint: `https://${slug}.g.alchemy.com/v2/`, protocol: "evm", credential: "ALCHEMY_API_KEY" };

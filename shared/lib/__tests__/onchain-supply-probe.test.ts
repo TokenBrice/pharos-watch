@@ -157,6 +157,8 @@ describe("curated on-chain supply paths", () => {
   it("reallocates sUSDe's reviewed Monad OFT representation out of the canonical escrow residual", () => {
     const meta = TRACKED_META_BY_ID.get("susde-ethena")!;
     const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
+    expect(meta.contracts?.some(({ chain }) => chain === "blast")).toBe(true);
+    expect(selected?.map(({ contract }) => contract.chain)).not.toContain("blast");
     expect(selected?.find(({ contract }) => contract.chain === "monad")?.contract.address)
       .toBe("0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2");
     expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[meta.id]).toBe("ethereum");

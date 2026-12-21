@@ -238,7 +238,7 @@ const SUSDE_OFT = "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2";
 const SUSDE_REPRESENTATION_CHAINS = [
   "plasma", "linea", "fraxtal", "hyperevm", "berachain", "zircuit", "metis", "xlayer",
   "base", "bsc", "morph-l2", "scroll", "kava", "swellchain", "mode", "mantle",
-  "arbitrum", "manta", "blast", "optimism", "zksync", "avalanche", "solana", "monad",
+  "arbitrum", "manta", "optimism", "zksync", "avalanche", "solana", "monad",
 ];
 const makeSusdeMeta = () => makeMeta({ id: "susde-ethena", name: "Staked USDe", symbol: "sUSDe", flags: YIELD_NAV_FLAGS, contracts: [
   { chain: "ethereum", address: "0x9d39a5de30e57443bff2a8307a4256c8797a3497", decimals: 18 },
@@ -452,9 +452,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
 
   it("splits sUSDe's canonical row into free float and an unattributed escrow remainder", async () => {
     mockSusdeLegs();
-    // The OFT adapter escrows 300, but only 240 of it is claimed by configured
-    // representation legs (including Monad): TON, Aptos and unmatched escrow are
-    // the remaining 60.
+    // 23 live representations consume 230 of 300. Stranded Blast stock stays in escrow.
     fetchOnchainUint256Mock.mockResolvedValue(300n * 10n ** 18n);
 
     const result = await fetchCuratedAggregateOnChainMcap(makeSusdeMeta(), 1);
@@ -462,7 +460,8 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(result?.mcap).toBe(1_000);
     expect(result?.chainCirculating?.Ethereum?.current).toBe(700);
     expect(result?.chainCirculating?.Monad?.current).toBe(10);
-    expect(result?.chainCirculating?.["sUSDe unattributed OFT escrow"]?.current).toBe(60);
+    expect(result?.chainCirculating).not.toHaveProperty("Blast");
+    expect(result?.chainCirculating?.["sUSDe unattributed OFT escrow"]?.current).toBe(70);
     const published = Object.values(result?.chainCirculating ?? {}).reduce((sum, value) => sum + value.current, 0);
     expect(published).toBeCloseTo(1_000, 6);
     const joinedCalls = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls;

@@ -51,7 +51,7 @@ describe("rpc parity targets", () => {
 
   it("selects only verified chain-local block-number sentinels", () => {
     expect(RPC_PARITY_TARGETS.filter((entry) => entry.latestStateProbe === "arbsys-block-number")
-      .map((entry) => entry.chainId)).toEqual(["arbitrum", "robinhood"]);
+      .map((entry) => entry.chainId)).toEqual(["arbitrum", "robinhood", "elysium"]);
     expect(RPC_PARITY_TARGETS.filter((entry) => entry.latestStateProbe === "state-bracket")
       .map((entry) => entry.chainId)).toEqual(["xdc"]);
     const multicall3Chains = RPC_PARITY_TARGETS
@@ -61,7 +61,7 @@ describe("rpc parity targets", () => {
     // of the pinned arbsys/state-bracket chains above.
     expect(multicall3Chains).toEqual(
       RPC_PARITY_TARGETS.map((entry) => entry.chainId)
-        .filter((chainId) => !["arbitrum", "robinhood", "xdc"].includes(chainId)),
+        .filter((chainId) => !["arbitrum", "robinhood", "elysium", "xdc"].includes(chainId)),
     );
     expect(new Set(RPC_PARITY_TARGETS.map((entry) => entry.latestStateProbe))).toEqual(
       new Set(["arbsys-block-number", "state-bracket", "multicall3-block-number"]),
@@ -88,15 +88,17 @@ describe("rpc parity targets", () => {
     const keyed = resolveRpcParityComparator(target("base"), buildChainRpcs("parity-test-alchemy-key"));
     expect(keyed?.ref.operator).toBe("alchemy");
     expect(keyed?.ref.host).toBe("base-mainnet.g.alchemy.com");
+    expect(resolveRpcParityComparator(target("xlayer"), buildChainRpcs("key"))?.ref.host).toBe("xlayer-mainnet.g.alchemy.com");
     // The comparator claim never carries the keyed URL's credential.
     expect(keyed?.ref.host).not.toContain("parity-test-alchemy-key");
 
   });
 
   it.each([
+    ["elysium", "https://elysium-rpc.publicnode.com"],
     ["celo", "https://forno.celo.org"],
     ["xdc", "https://erpc.xinfin.network"],
-    ["robinhood", "https://robinhood-rpc.publicnode.com"],
+    ["robinhood", "https://rpc.mainnet.chain.robinhood.com"],
     ["arc", "https://arc-rpc.publicnode.com"],
     ["chiliz", "https://rpc.ankr.com/chiliz"],
     ["viction", "https://rpc.viction.xyz"],

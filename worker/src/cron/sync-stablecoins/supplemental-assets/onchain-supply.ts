@@ -105,7 +105,7 @@ function joinedSupplyRpcOptions(input: {
 }): EvmRpcOptions {
   return {
     signal: input.signal, timeoutMs: 10_000,
-    chainRpcs: input.curated?.rpcUrl ? undefined : input.chainRpcs,
+    chainRpcs: input.chainRpcs,
     extraRpcUrls: [input.curated?.rpcUrl, input.curated?.fallbackRpcUrl].filter((url): url is string => !!url),
   };
 }
@@ -586,7 +586,7 @@ async function fetchOnChainSupplyForContract(input: {
           decimals,
           excludedTokenAccounts: input.curated!.excludedTokenAccounts!,
           signal: supplySignal,
-          chainRpcs: input.curated?.rpcUrl ? undefined : input.chainRpcs,
+          chainRpcs: input.chainRpcs,
         })
         : family === "solana" && stateClockRequired
           ? await observeSolanaTokenSupply(supplyContract.address, supplySignal, { jsonRequestExecutor }, rpcUrl, fallbackRpcUrl)
@@ -618,9 +618,7 @@ async function fetchOnChainSupplyForContract(input: {
       // The positive-only probe collapses observed zero into a read failure, which must never trigger share carry.
       preserveObservedZero: input.onFailure != null,
       signal: supplySignal,
-      // A reviewed supply pin retains its original route; the full map would
-      // otherwise prepend registry endpoints ahead of that pin.
-      chainRpcs: input.curated?.rpcUrl ? undefined : input.chainRpcs,
+      chainRpcs: input.chainRpcs,
       dwellirNative: input.dwellirNative,
       rpcUrl,
       fallbackRpcUrl,

@@ -34,8 +34,8 @@ const capture = readGzipJsonFixture<{
   chains: Record<string, EvmCapture | SolanaCapture> & { solana: SolanaCapture };
 }>(new URL("./fixtures/sfrax-stock-2026-10-21.json.gz", import.meta.url));
 
-const NOW = capture.readCompletedAt;
-const PRICE = 1.25; // Explicit synthetic test scalar; the fixture is a token-stock observation, not a market quote.
+const SHIFT = 61 * 86400, NOW = capture.readCompletedAt + SHIFT, START = capture.readStartedAt + SHIFT;
+const BURNS = 1_819_065_666_000_000_000_000n, PRICE = 1.25;
 const meta = TRACKED_META_BY_ID.get("sfrax-frax")!;
 const evmCaptures = Object.fromEntries(Object.entries(capture.chains).filter(([chain]) => chain !== "solana")) as Record<string, EvmCapture>;
 const databases = createLatestSchemaFixtureTracker();
@@ -67,7 +67,7 @@ beforeEach(() => {
     expect(number).toBe(packet.block.number);
     const seen = headersSeen.get(chain) ?? 0;
     headersSeen.set(chain, seen + 1);
-    return { ...packet.block, hash: (changedHeader === chain && seen > 0 ? `0x${"f".repeat(64)}` : packet.block.hash) as `0x${string}` };
+    return { ...packet.block, timestamp: packet.block.timestamp + SHIFT, hash: (changedHeader === chain && seen > 0 ? `0x${"f".repeat(64)}` : packet.block.hash) as `0x${string}` };
   });
   vi.spyOn(evmRpc, "fetchEvmRpcBatch").mockImplementation(async (chain, calls, options) => {
     const packet = chain ? evmCaptures[chain] : undefined;
@@ -86,7 +86,7 @@ beforeEach(() => {
   });
   vi.stubGlobal("fetch", vi.fn(async (_input: unknown, init?: RequestInit) => {
     const request = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
-    if (request.method === "getBlockTime") return Response.json({ result: solanaFault === "stale" ? NOW - 301 : solanaFault === "future" ? NOW + 1 : capture.chains.solana.block.timestamp });
+    if (request.method === "getBlockTime") return Response.json({ result: solanaFault === "stale" ? NOW - 301 : solanaFault === "future" ? NOW + 1 : capture.chains.solana.block.timestamp + SHIFT });
     expect(request.method).toBe("getMultipleAccounts");
     expect(request.params).toEqual(capture.chains.solana.request.params);
     return Response.json(solanaValue);
@@ -106,13 +106,25 @@ async function observedAsset() {
 describe("sFRAX current-token-stock perimeter", () => {
   it("dispatches the ordinary aggregate entry point to the complete stock reader, preferred over CG cap", async () => {
     expect(prefersOnChainSupplyMcap(meta)).toBe(true);
-    const result = await fetchCuratedAggregateOnChainMcap(meta, PRICE);
+    const chainRpcs = new Map(), result = await fetchCuratedAggregateOnChainMcap(meta, PRICE, chainRpcs);
+    expect(evmRpc.fetchEvmBlockNumber).toHaveBeenCalledWith("metis", expect.objectContaining({ chainRpcs, extraRpcUrls: expect.arrayContaining(["https://metis-rpc.publicnode.com"]) }));
     expect(result?.supplySource).toBe("onchain-circulating-supply");
-    expect(deriveSfraxStockPerimeter(result?.supplyPerimeter)?.totalSupplyRaw.toString()).toBe(capture.expectedFloatRaw18);
+    const derived = deriveSfraxStockPerimeter(result?.supplyPerimeter)!;
+    expect(derived.totalSupplyRaw + BURNS).toBe(BigInt(capture.expectedFloatRaw18));
+    expect(derived.observation.grossSupplyRaw.blast).toBe("862314578000000000000");
+    expect(derived.observation.blocks.blast).toEqual({ frozen: true, haltedAt: "2026-11-04", sourceBlock: 26292757, timestamp: 1793208875 });
+    expect(derived.observedAt).toBe(evmCaptures.ethereum.block.timestamp + SHIFT);
+    for (const rpc of [evmRpc.fetchEvmBlockNumber, evmRpc.fetchEvmBlockHeader, evmRpc.fetchEvmRpcBatch]) expect(vi.mocked(rpc).mock.calls.map(([c]) => c)).not.toContain("blast");
+    derived.observation.grossSupplyRaw.blast = "0";
+    expect(deriveSfraxStockPerimeter(derived.observation)).toBeNull();
   });
   it("replays every actual pinned stock and custody component, preserving one-raw Solana seed and including Compound", async () => {
     const asset = await observedAsset();
-    const derived = deriveSfraxStockPerimeter(asset.supplyPerimeter)!;
+    const derived = deriveSfraxStockPerimeter({
+      ...asset.supplyPerimeter, readStartedAt: capture.readStartedAt, readCompletedAt: capture.readCompletedAt,
+      grossSupplyRaw: { ...asset.supplyPerimeter!.grossSupplyRaw, blast: BigInt(capturedWord(evmCaptures.blast, SFRAX_STOCK_PERIMETER.oftAdapter, "0x18160ddd")!).toString() },
+      blocks: Object.fromEntries(Object.entries(capture.chains).map(([chain, packet]) => [chain, packet.block])),
+    })!;
     expect(derived.totalSupplyRaw.toString()).toBe(capture.expectedFloatRaw18);
     expect(Object.fromEntries(Object.entries(derived.chainSupplyRaw).map(([chain, raw]) => [chain, raw.toString()])))
       .toEqual(capture.expectedChainRaw18);
@@ -123,23 +135,27 @@ describe("sFRAX current-token-stock perimeter", () => {
     expect(derived.mcap / PRICE).toBeCloseTo(32_780_401.111922745, 7);
     expect(derived.observedAt).toBe(Math.min(...Object.values(capture.chains).map((packet) => packet.block.timestamp)));
     expect(asset.supplyPerimeter).not.toHaveProperty("pendingRaw");
-    const normalized = normalizeStablecoinsPayload({ peggedAssets: [asset] }, capture.readStartedAt);
+    const normalized = normalizeStablecoinsPayload({ peggedAssets: [asset] }, START);
     const published = StablecoinListResponseSchema.parse(normalized).peggedAssets[0]!;
     expect(published.supplyUnavailableReason).toBeUndefined();
     expect(published.supplySource).toBe("onchain-circulating-supply");
-    expect(getCirculatingRawOrNull(published)).toBe(derived.mcap);
+    expect(getCirculatingRawOrNull(published)).toBe(asset.circulating!.peggedUSD);
     expect(published.chainCirculating.Avalanche.current).toBe(0); // Measured zero, not a failed leg.
-    expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledTimes(18);
+    expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledTimes(16);
   });
 
-  it.each(["ethereum", "fraxtal"])(
+  it.each(Object.keys(evmCaptures).filter((chain) => chain !== "blast"))(
     "withholds the entire generation when %s cannot be read", async (chain) => {
       missingChain = chain;
       await expect(fetchSfraxStockSupply(meta, PRICE)).resolves.toBeNull();
     },
   );
-  it.each(["fraxtal"])("withholds a changed canonical %s header", async (chain) => {
-    changedHeader = chain;
+  it("rejects stale, future or substituted live blocks and changed headers", async () => {
+    const p = (await observedAsset()).supplyPerimeter!;
+    for (const [c, b] of Object.entries(p.blocks)) {
+      if (!("frozen" in b)) for (const bad of [p.blocks.blast, { ...b, timestamp: NOW - 301 }, { ...b, timestamp: NOW + 1 }]) expect(deriveSfraxStockPerimeter({ ...p, blocks: { ...p.blocks, [c]: bad } })).toBeNull();
+    }
+    changedHeader = "fraxtal";
     await expect(fetchSfraxStockSupply(meta, PRICE)).resolves.toBeNull();
   });
   it("refuses unbound ferry identities and prefunded stock above issued supply", async () => {
@@ -179,8 +195,8 @@ describe("sFRAX current-token-stock perimeter", () => {
   it("replaces fallback carry with this run's complete stock packet without mixing historical perimeters", async () => {
     const asset = buildSupplementalAsset({
       meta, mcap: 1_000_000, supplySource: "coingecko-fallback",
-      supplyObservedAt: capture.readStartedAt, nowSec: capture.readStartedAt,
-      priceResolution: { price: PRICE, source: "coingecko", observedAt: capture.readStartedAt, observedAtMode: "upstream" },
+      supplyObservedAt: START, nowSec: START,
+      priceResolution: { price: PRICE, source: "coingecko", observedAt: START, observedAtMode: "upstream" },
     });
     Object.assign(asset, {
       supplyUnavailableReason: "economic-float-unreconciled",
@@ -194,14 +210,14 @@ describe("sFRAX current-token-stock perimeter", () => {
         method: "coingecko-single-missing-chain", admission: "retained", missingChainId: "ethereum",
         canonicalSource: "defillama", canonicalCurrentUsd: 900_000,
         supplementalSource: "coingecko", supplementalCurrentUsd: 1_000_000,
-        ratio: 1.1, maxRatio: 2, observedAt: capture.readStartedAt - 60,
+        ratio: 1.1, maxRatio: 2, observedAt: START - 60,
       },
     });
 
     await overlayFallbackCuratedAggregateSupply([asset]);
 
     const derived = deriveSfraxStockPerimeter(asset.supplyPerimeter)!;
-    expect(derived.totalSupplyRaw.toString()).toBe(capture.expectedFloatRaw18);
+    expect(derived.totalSupplyRaw + BURNS).toBe(BigInt(capture.expectedFloatRaw18));
     expect(asset.circulating).toEqual({ peggedUSD: derived.mcap });
     expect(asset.supplyObservedAt).toBe(derived.observedAt);
     expect(asset.supplySource).toBe("onchain-circulating-supply");
@@ -213,7 +229,7 @@ describe("sFRAX current-token-stock perimeter", () => {
     for (const field of ["supplyUnavailableReason", "supplyRestored", "supplyGapFill", "supplyChainGuard"] as const) {
       expect(asset).not.toHaveProperty(field);
     }
-    const published = normalizeStablecoinsPayload({ peggedAssets: [asset] }, capture.readStartedAt).peggedAssets[0]!;
+    const published = normalizeStablecoinsPayload({ peggedAssets: [asset] }, START).peggedAssets[0]!;
     expect(getCirculatingRawOrNull(published)).toBe(derived.mcap);
     expect(published.supplyUnavailableReason).toBeUndefined();
   });
@@ -222,7 +238,7 @@ describe("sFRAX current-token-stock perimeter", () => {
     const asset = await observedAsset();
     const assets = [asset];
     const db = databases.open().db;
-    const outcome = await validateAndWriteStablecoinsCache({ assets, db, syncStartSec: capture.readStartedAt, validationContext }, () => ({ metadata: "blocked" }));
+    const outcome = await validateAndWriteStablecoinsCache({ assets, db, syncStartSec: START, validationContext }, () => ({ metadata: "blocked" }));
     expect(outcome).toMatchObject({ written: true });
     const published = StablecoinListResponseSchema.parse(JSON.parse((await getCache(db, "stablecoins"))!.value)).peggedAssets[0]!;
     expect(published.supplyUnavailableReason).toBeUndefined();
@@ -241,7 +257,7 @@ describe("sFRAX current-token-stock perimeter", () => {
       { ...asset, circulating: { peggedUSD: asset.circulating!.peggedUSD + 1 } },
       { ...asset, supplyRestored: true },
     ]) {
-      const published = normalizeStablecoinsPayload({ peggedAssets: [invalid] }, capture.readStartedAt).peggedAssets[0]!;
+      const published = normalizeStablecoinsPayload({ peggedAssets: [invalid] }, START).peggedAssets[0]!;
       expect(published.supplyUnavailableReason).toBe("economic-float-unreconciled");
       expect(getCirculatingRawOrNull(published)).toBeNull();
     }
