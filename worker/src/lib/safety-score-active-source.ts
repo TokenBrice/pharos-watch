@@ -2,9 +2,14 @@ import { SafetyScoreCohortSchema, type SafetyScoreCohort, type SafetyScoreCohort
 import { SafetyScoreIndexSchema } from "@shared/types/safety-score-index";
 import type { V9PublicationHealth } from "@shared/types/report-cards-v9";
 import { safetyScorePublicationIdentitiesMatch } from "@shared/lib/safety-score-publication";
+import {
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+} from "@shared/lib/safety-score-v9-publication-limits";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { throwIfAborted } from "./abort";
 import { publicationIdentityFromStorageEnvelope, SafetyScoreV9SchemaCutoverPendingError } from "./safety-score-v9/publication-codec";
+import { PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES } from "./safety-score-v9/publication-dictionary";
 import { SAFETY_SCORE_V9_CACHE_KEYS, parseSafetyScoreV9PublicationHealthCache, resolveSafetyScoreV9EffectivePublicationHealth } from "./safety-score-v9/publication-health";
 import type { ReportCardsV9CurrentResponse } from "@shared/types/report-cards-v9";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
@@ -144,6 +149,13 @@ export async function loadActiveSafetyScoreCohort(db: D1Database, signal?: Abort
           AND json_extract(p.value, '$.encoding') = 'gzip-json-dictionary-base64-v1'
           AND json_type(p.value, '$.packedBytes') = 'integer'
           AND json_extract(p.value, '$.packedBytes') > 0
+          AND json_extract(p.value, '$.packedBytes') <= ?
+          AND json_type(p.value, '$.uncompressedBytes') = 'integer'
+          AND json_extract(p.value, '$.uncompressedBytes') > 0
+          AND json_extract(p.value, '$.uncompressedBytes') <= ?
+          AND json_type(p.value, '$.compressedBytes') = 'integer'
+          AND json_extract(p.value, '$.compressedBytes') > 0
+          AND json_extract(p.value, '$.compressedBytes') <= ?
           THEN json_extract(p.value, '$.identity') END AS publication_identity,
         json_extract(p.value, '$.identity.resultDigest') AS result_digest,
         p.updated_at AS publication_updated_at
@@ -151,7 +163,11 @@ export async function loadActiveSafetyScoreCohort(db: D1Database, signal?: Abort
         LEFT JOIN cache c ON c.key = ?
         LEFT JOIN cache h ON h.key = ?
         LEFT JOIN cache i ON i.key = ?
-        WHERE p.key = ?`).bind(SAFETY_SCORE_V9_CACHE_KEYS.cohort, SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth,
+        WHERE p.key = ?`).bind(
+        PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
+        SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+        SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+        SAFETY_SCORE_V9_CACHE_KEYS.cohort, SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth,
         SAFETY_SCORE_V9_CACHE_KEYS.scoreIndex, SAFETY_SCORE_V9_CACHE_KEYS.publication),
       db.prepare(`SELECT k.key AS chunk_key, k.value AS chunk FROM cache c
         JOIN cache k ON json_valid(c.value)

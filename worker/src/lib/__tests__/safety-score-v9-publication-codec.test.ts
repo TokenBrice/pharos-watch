@@ -66,14 +66,14 @@ function compressionBudgetPublication(entropyBytes: number): SafetyScoreV9Curren
 }
 
 describe("Safety Score V9 publication codec", () => {
-  it("reads optional local authority exposure through canonical and compressed storage", async () => {
+  it("reads optional local authority exposure through compressed storage and refuses bare schema-8 JSON", async () => {
     const publication = makeWorkerSafetyScoreV9Publication();
     const exposure = { worstQuality: 60, coveredShare: 0.99,
       slices: [{ deploymentLabel: "Ethereum vault", share: 0.99, quality: 60 }], moreCount: 0 };
     publication.cards[0]!.localAuthorityExposure = exposure;
-    for (const stored of [stableJsonStringifyV1(publication), await serializeSafetyScoreV9Publication(publication)]) {
-      expect((await parseSafetyScoreV9Publication(stored)).cards[0]!.localAuthorityExposure).toEqual(exposure);
-    }
+    const stored = await serializeSafetyScoreV9Publication(publication);
+    expect((await parseSafetyScoreV9Publication(stored)).cards[0]!.localAuthorityExposure).toEqual(exposure);
+    await expect(parseSafetyScoreV9Publication(stableJsonStringifyV1(publication))).rejects.toThrow(/storageSchemaVersion/);
   });
   it("emits dictionary storage and refuses the retired storage-v1 envelope", async () => {
     const first = makeWorkerSafetyScoreV9Publication().cards[0]!;
@@ -218,14 +218,14 @@ describe("Safety Score V9 publication codec", () => {
     });
   });
 
-  it.each(["compressed", "canonical"] as const)("preserves independent mutable cards when decoding repeated strings (%s)", async (encoding) => {
+  it("preserves independent mutable cards when decoding repeated strings", async () => {
     const first = makeWorkerSafetyScoreV9Publication().cards[0]!;
     first.sharedBookId = "Repeated évidence \u{10400} \u0000 \"text\"";
     const second = structuredClone(first);
     second.id = "usdt-tether";
     const publication = makeWorkerSafetyScoreV9Publication({ cards: [first, second] });
     const canonical = stableJsonStringifyV1(publication);
-    const stored = encoding === "compressed" ? await serializeSafetyScoreV9Publication(publication) : canonical;
+    const stored = await serializeSafetyScoreV9Publication(publication);
     const decoded = await parseSafetyScoreV9Publication(stored);
     expect(stableJsonStringifyV1(decoded)).toBe(canonical);
     expect(decoded.cards[0]!.sharedBookId).toBe(decoded.cards[1]!.sharedBookId);
@@ -419,13 +419,13 @@ describe("Safety Score V9 publication codec", () => {
 
   it("rejects a malformed retired stressStateDigest", async () => {
     const publication = makeWorkerSafetyScoreV9Publication();
-    const stored = stableJsonStringifyV1({
-      ...publication,
-      cards: publication.cards.map((card) => ({
+    const stored = await authenticatedPayload(publication, (payload) => ({
+      ...payload,
+      cards: payload.cards.map((card) => ({
         ...card,
         stressStateDigest: "not-a-digest",
       })),
-    });
+    }));
 
     await expect(parseSafetyScoreV9Publication(stored)).rejects.toThrow();
   });
@@ -457,10 +457,10 @@ describe("Safety Score V9 publication codec", () => {
       /Malformed Safety Score v9 publication JSON/,
     );
     const publication = makeWorkerSafetyScoreV9Publication();
-    // Uncompressed payload with reordered keys is valid JSON but not the
-    // canonical serialization the store authenticates.
-    const reordered = JSON.stringify(Object.fromEntries(Object.entries(publication).reverse()));
-    expect(JSON.parse(reordered)).toEqual(publication);
+    // Reordered envelope keys are valid JSON but fail canonical-envelope validation.
+    const stored = JSON.parse(await serializeSafetyScoreV9Publication(publication)) as Record<string, unknown>;
+    const reordered = JSON.stringify(Object.fromEntries(Object.entries(stored).reverse()));
+    expect(JSON.parse(reordered)).toEqual(stored);
     await expect(parseSafetyScoreV9Publication(reordered)).rejects.toThrow(/not canonical/);
   });
 

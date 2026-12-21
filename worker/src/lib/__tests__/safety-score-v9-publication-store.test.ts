@@ -26,6 +26,7 @@ import {
   SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY,
   serializeSafetyScoreV9Publication,
 } from "../safety-score-v9/publication-codec";
+import { PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES } from "../safety-score-v9/publication-dictionary";
 import { handleReportCardsV9 } from "../../api/report-cards-v9";
 import {
   V9_PUBLIC_MATERIALIZATION_CACHE_KEY,
@@ -99,26 +100,42 @@ describe("Safety Score V9 publication store", () => {
     expect(await loadSafetyScoreV9LenderCollateralState(db)).toMatchObject({ kind: "accepted" });
   });
 
-  it("rejects a legacy storage-v1 row with matching sidecars across full and metadata-only readers", async () => {
+  it.each([
+    "legacy-storage-v1",
+    "bare-schema-8-json",
+    "oversized-packed-bytes",
+  ] as const)("rejects %s publication rows with matching sidecars across full and metadata-only readers", async variant => {
     const { sqlite, db } = database();
     const publication = makeWorkerSafetyScoreV9Publication();
     await persistSafetyScoreV9Publication(db, currentInput(publication));
     const currentEnvelope = JSON.parse(await serializeSafetyScoreV9Publication(publication)) as Record<string, unknown>;
-    const payload = Buffer.from(stableJsonStringifyV1(publication));
-    const compressed = gzipSync(payload);
-    const { packedBytes: _packedBytes, ...baseEnvelope } = currentEnvelope;
-    const legacyStored = stableJsonStringifyV1({
-      ...baseEnvelope,
-      storageSchemaVersion: 1,
-      encoding: "gzip-base64",
-      payloadSha256: createHash("sha256").update(payload).digest("hex"),
-      uncompressedBytes: payload.byteLength,
-      compressedBytes: compressed.byteLength,
-      payload: bytesToBase64(new Uint8Array(compressed)),
-    });
-    sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(legacyStored, SAFETY_SCORE_V9_CACHE_KEYS.publication);
+    let invalidStored: string;
+    if (variant === "legacy-storage-v1") {
+      const payload = Buffer.from(stableJsonStringifyV1(publication));
+      const compressed = gzipSync(payload);
+      const { packedBytes: _packedBytes, ...baseEnvelope } = currentEnvelope;
+      invalidStored = stableJsonStringifyV1({
+        ...baseEnvelope,
+        storageSchemaVersion: 1,
+        encoding: "gzip-base64",
+        payloadSha256: createHash("sha256").update(payload).digest("hex"),
+        uncompressedBytes: payload.byteLength,
+        compressedBytes: compressed.byteLength,
+        payload: bytesToBase64(new Uint8Array(compressed)),
+      });
+    } else if (variant === "bare-schema-8-json") {
+      invalidStored = stableJsonStringifyV1(publication);
+    } else {
+      invalidStored = stableJsonStringifyV1({
+        ...currentEnvelope,
+        packedBytes: PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES + 1,
+      });
+    }
+    sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(invalidStored, SAFETY_SCORE_V9_CACHE_KEYS.publication);
 
-    await expect(loadSafetyScoreV9Publication(db)).rejects.toThrow(/storageSchemaVersion/);
+    await expect(loadSafetyScoreV9Publication(db)).rejects.toThrow(
+      variant === "oversized-packed-bytes" ? /packedBytes|15048577/ : /storageSchemaVersion/,
+    );
     expect(await loadSafetyScoreV9PublicationIdentityEnvelope(db)).toBeNull();
     await expect(loadSafetyScoreV9PublicationIdentityEnvelopeForHealth(db))
       .rejects.toThrow(SafetyScoreV9PublicationIdentityUnreadableError);

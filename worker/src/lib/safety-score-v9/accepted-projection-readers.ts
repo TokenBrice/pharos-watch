@@ -1,4 +1,8 @@
 import { safetyScorePublicationIdentitiesMatch } from "@shared/lib/safety-score-publication";
+import {
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+} from "@shared/lib/safety-score-v9-publication-limits";
 import type { V9PublicationHealth } from "@shared/types/report-cards-v9";
 import { rethrowIfAborted, throwIfAborted } from "../abort";
 import { logWorkerEvent } from "../structured-log";
@@ -15,6 +19,7 @@ import {
   SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY,
   SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY,
 } from "./publication-codec";
+import { PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES } from "./publication-dictionary";
 import { parseSafetyScoreV9PublicationHealthCache, SAFETY_SCORE_V9_CACHE_KEYS } from "./publication-health";
 
 export type SafetyScoreV9AcceptedProjectionState<T> =
@@ -53,6 +58,13 @@ async function loadAcceptedProjectionRow(
       AND json_extract(p.value, '$.encoding') = 'gzip-json-dictionary-base64-v1'
       AND json_type(p.value, '$.packedBytes') = 'integer'
       AND json_extract(p.value, '$.packedBytes') > 0
+      AND json_extract(p.value, '$.packedBytes') <= ?
+      AND json_type(p.value, '$.uncompressedBytes') = 'integer'
+      AND json_extract(p.value, '$.uncompressedBytes') > 0
+      AND json_extract(p.value, '$.uncompressedBytes') <= ?
+      AND json_type(p.value, '$.compressedBytes') = 'integer'
+      AND json_extract(p.value, '$.compressedBytes') > 0
+      AND json_extract(p.value, '$.compressedBytes') <= ?
       THEN json_extract(p.value, '$.identity') END AS publication_identity,
     p.updated_at AS publication_updated_at,
     s.key IS NOT NULL AS sibling_present, i.key IS NOT NULL AS index_present,
@@ -69,6 +81,9 @@ async function loadAcceptedProjectionRow(
     LEFT JOIN cache d ON d.key = ?
     LEFT JOIN cache b ON b.key = ?
     LEFT JOIN cache a ON a.key = ?`).bind(
+    PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
+    SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+    SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
     projectionKey, SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth,
     SAFETY_SCORE_V9_CACHE_KEYS.publication, siblingKey,
     SAFETY_SCORE_V9_CACHE_KEYS.scoreIndex,

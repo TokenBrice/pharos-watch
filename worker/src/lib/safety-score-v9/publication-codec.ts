@@ -139,18 +139,6 @@ function decodeCanonicalBase64(value: string, label: string): Uint8Array {
   return bytes;
 }
 
-function parsePublicationPayload(
-  raw: string,
-  label: string,
-): SafetyScoreV9CurrentResponse {
-  const parsed = parseJson(raw);
-  if (!parsed.ok) throw new Error(`Malformed ${label} JSON: ${parsed.message}`);
-  if (stableJsonStringifyV1(parsed.value) !== raw) {
-    throw new Error(`${label} JSON is not canonical`);
-  }
-  return admitPublicationPayload(parsed.value);
-}
-
 // Validation must not retain a second cohort when the schema made no changes.
 // Compare the schema output, not assumptions about transforms/defaults, so future
 // normalizations are still serialized and stripped fields never leak.
@@ -227,17 +215,6 @@ function admitPublicationPayload(value: unknown, reuseUnchangedCards = false): S
   }).parse(value);
 }
 
-
-function compressedStorageCandidate(value: unknown): boolean {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const candidate = value as Record<string, unknown>;
-  return (
-    candidate.storageSchemaVersion !== undefined ||
-    candidate.encoding === "gzip-base64" ||
-    candidate.kind === PUBLICATION_STORAGE_KIND
-  );
-}
-
 export async function admitAndSerializeSafetyScoreV9Publication(
   value: SafetyScoreV9CurrentResponse,
   signal?: AbortSignal,
@@ -300,12 +277,6 @@ export async function parseSafetyScoreV9Publication(
   if (!raw.ok) {
     throw new Error(
       `Malformed Safety Score v9 publication JSON: ${raw.message}`,
-    );
-  }
-  if (!compressedStorageCandidate(raw.value)) {
-    return parsePublicationPayload(
-      storedValue,
-      "Safety Score v9 publication",
     );
   }
 
