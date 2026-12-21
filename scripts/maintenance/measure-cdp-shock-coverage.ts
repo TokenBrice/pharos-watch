@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-import { parseCliInteger, parseStrictCliArgs, runCliEntrypoint, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import {
   buildMechanismCaptureSummary,
   computeShockSummaryDigest,
@@ -21,7 +21,6 @@ import {
   SHOCK_COVERAGE_TARGETS,
   type ShockCoverageTarget,
 } from "../lib/mechanism-measurement/shock-targets";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
 const DEFAULT_OUT_DIR = "shared/data/safety-score-v9/mechanism-measurements";
 
@@ -317,7 +316,7 @@ async function measureTarget(options: CliOptions, assetId: string): Promise<void
   );
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) void runCliEntrypoint(
+runDirectCli(import.meta.url,
   async () => {
     const options = parseOptions(process.argv.slice(2));
     if (!options) return;

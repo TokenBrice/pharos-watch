@@ -121,7 +121,7 @@ function read(root: string, file: string): string {
 describe("retire-tests", () => {
   it("plans registry edits, hand-fix references and evidence rows without writing", () => {
     const root = fixture();
-    const plan = planTestRetirement({ root, paths: [OLD], replacement: NEXT });
+    const plan = planTestRetirement({ root, paths: [OLD.replace("/", "/./")], replacement: NEXT });
 
     expect(plan.errors).toEqual([]);
     expect(plan.edits.map((edit) => edit.file)).toEqual([

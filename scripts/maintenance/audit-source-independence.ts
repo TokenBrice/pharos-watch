@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 
+import { ReserveSliceSchema } from "@shared/types/reserves";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -316,7 +317,12 @@ function loadScoreGradeLiveIds(capturePath: string): ReadonlySet<string> {
   }
   return new Set(
     Object.entries(liveReserveMap as Record<string, unknown>)
-      .filter(([, rows]) => Array.isArray(rows) && rows.length > 0)
+      .filter(([assetId, rows]) => {
+        if (!Array.isArray(rows) || !rows.every((row) => ReserveSliceSchema.safeParse(row).success)) {
+          throw new Error(`Invalid reserve slices for ${assetId} in ${capturePath}`);
+        }
+        return rows.length > 0;
+      })
       .map(([assetId]) => assetId),
   );
 }

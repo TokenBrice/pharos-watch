@@ -303,7 +303,7 @@ export async function runPrChecks(
     const runtime = runtimeVersions();
     assertPinnedRuntime(runtime, repoRoot);
     if (staged) throw new Error("check:pr tests the checkout; use check:focused --staged for index-selected iteration.");
-    let weakened = flags.plan || flags.forwardedTestArgs.length > 0;
+    if (flags.forwardedTestArgs.length) incompleteReasons.push("forwarded-test-args");
     if (flags.forwardedTestArgs.some((arg) => /^--plan(?:-out|-only)?(?:=|$)/.test(arg))) {
       throw new Error("Test plan-only flags do not execute checks. Use check:pr --plan for a non-executing runner-wide plan.");
     }
@@ -332,14 +332,14 @@ export async function runPrChecks(
     const checkout = inspect(baseSha, head);
     const { headSha, treeClean } = checkout;
     if (!treeClean) {
-      weakened = true;
       incompleteReasons.push("dirty-worktree");
       warn("[check:pr] WARNING: dirty-worktree — tracked or untracked edits are outside the committed range. Checks provide authoring feedback; hosted CI is the readiness authority.");
     }
     if (checkout.requestedHeadSha !== headSha) {
       throw new Error(`--head=${head} resolves to ${checkout.requestedHeadSha}, not checked-out HEAD ${headSha}. Tests inspect the checkout; check out the requested commit first.`);
     }
-    weakened ||= baseUnverified || (noFetch && staleBase);
+    if (baseUnverified) incompleteReasons.push("base-refresh-failed");
+    if (noFetch && staleBase) incompleteReasons.push("stale-base");
     const changedFiles = collectChangedFiles({ base: baseSha, head: headSha, cwd: repoRoot });
     const classification = classifyChangedFiles(changedFiles);
     const lanes = buildPrCheckPlan(changedFiles, classification, flags);
@@ -362,15 +362,18 @@ export async function runPrChecks(
     if (flags.plan) {
       log(`[check:pr] Selected lanes: ${lanes.join(", ")}`);
       for (const command of commands) log(`[check:pr] ${command.lane}: ${command.cmd}`);
+      let testFiles: string[] = [];
       if (lanes.includes("pr-tests")) {
         const testPaths = collectPrTestPaths(changedFiles, { cwd: repoRoot });
         const plan = createPrTestPlan(baseSha, selectTests(baseSha, testPaths, env));
+        testFiles = plan.shards.flat();
         log(`[check:pr] Selected test files (${plan.fileCount}):\n${plan.shards.flat().join("\n")}`);
         log(`[check:pr] CI partitions (${plan.shardCount}; local tests are unsharded): ${JSON.stringify(plan.shards)}`);
       } else log("[check:pr] Selected test files/partitions: none (docs-only).");
       for (const leaf of leaves.filter((candidate) => candidate.status === "deferred-to-ci")) {
         log(`[check:pr] ${leaf.id}: deferred to the GitHub PR gate (run locally with --with-pages).`);
       }
+      if (json) stdout.write(`${JSON.stringify({ status: "plan", base: baseSha, head: headSha, lanes, commands, testFiles, incompleteReasons })}\n`);
       log("[check:pr] PLAN ONLY: no checks executed; not readiness proof. Test discovery may import modules. No fetch, clean install/bootstrap assertion, merge checkout, CI artifact transport or production acceptance.");
       return 0;
     }
@@ -422,7 +425,7 @@ export async function runPrChecks(
     leaves.push(...commands.map((command) => executed.get(command)!));
     log("[check:pr] Final leaf summary (status | milliseconds | command | first actionable error):");
     for (const leaf of leaves) log(`${leaf.status} | ${leaf.durationMs} | ${leaf.command}${leaf.firstError ? ` | ${leaf.firstError}` : ""}`);
-    const outcome = leaves.some((leaf) => leaf.status === "failed") ? "failed" : weakened ? "incomplete" : "passed";
+    const outcome = leaves.some((leaf) => leaf.status === "failed") ? "failed" : incompleteReasons.length ? "incomplete" : "passed";
     reportGateResult({
       base: baseSha, head: headSha, changedFiles, classification,
       lanes: leaves.filter((leaf) => leaf.status !== "not-selected" && leaf.status !== "deferred-to-ci").map((leaf) => ({

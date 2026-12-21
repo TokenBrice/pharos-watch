@@ -11,7 +11,6 @@
  * Run: PHAROS_API_KEY=... tsx scripts/maintenance/yield-venue-risk-calibration.ts
  * (or with the key in .env.local). Read-only; prints a Markdown-ish report.
  */
-import { existsSync } from "node:fs";
 import { computePYS, derivePysSourceRiskPenalty, yieldStabilityToApyVarianceScore, type PysSourceRiskPenaltyInput } from "@shared/lib/yield-scoring";
 import {
   resolveDependencyConcentration,
@@ -19,7 +18,7 @@ import {
   venueRiskTierOf,
   venueRiskWeightedOf,
 } from "@shared/lib/yield-source-risk-registry";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { isDirectRun, loadRepoEnvLocal } from "../lib/smoke-runtime.mjs";
 import type { YieldRanking, YieldRankingsResponse } from "@shared/types/yield";
 import { getUsycNavFreshness, getYieldSourceAgingThresholdMs, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 
@@ -35,10 +34,7 @@ export function getCalibrationConcentrationReason(
 
 function loadKey(): string {
   if (process.env.PHAROS_API_KEY) return process.env.PHAROS_API_KEY;
-  const envFile = new URL("../../.env.local", import.meta.url);
-  if (existsSync(envFile)) {
-    process.loadEnvFile(envFile);
-  }
+  loadRepoEnvLocal();
   const key = process.env.PHAROS_API_KEY?.trim();
   if (!key) throw new Error("PHAROS_API_KEY not found in env or .env.local");
   return key;
@@ -201,7 +197,7 @@ async function main(): Promise<void> {
   console.log();
   console.log(`Rows touched by the new venue/concentration model: ${movers.length}`);
   const drops = movers.filter((m) => m.delta < 0);
-  console.log(`  PYS decreases: ${drops.length}  |  increases: ${movers.length - drops.length}`);
+  console.log(`  PYS decreases: ${drops.length}  |  increases: ${movers.filter((m) => m.delta > 0).length}`);
   if (drops.length) {
     const maxDrop = drops[0];
     const meanDrop = drops.reduce((s, m) => s + m.delta, 0) / drops.length;

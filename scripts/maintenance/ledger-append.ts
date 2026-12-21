@@ -250,7 +250,8 @@ export function parseLedgerInstant(value: string): number | null {
   }
   const parsed = Date.parse(value);
   if (!Number.isFinite(parsed)) return null;
-  if (value.length === 10 && new Date(parsed).toISOString().slice(0, 10) !== value) return null;
+  const day = value.slice(0, 10);
+  if (new Date(day).toISOString().slice(0, 10) !== day) return null;
   return parsed;
 }
 
@@ -713,7 +714,7 @@ export function appendCurationLedgerDecisions(
   for (const [index, candidate] of input.decisions.entries()) {
     let decision: NewCurationLedgerDecision;
     try {
-      decision = validateNewCurationLedgerDecision(candidate, input.ledger);
+      decision = validateNewCurationLedgerDecision(candidate, { ...input.ledger, decisions: next as CurationLedgerDecision[] });
     } catch (error) {
       if (error instanceof LedgerAppendError) {
         const candidateGroup =

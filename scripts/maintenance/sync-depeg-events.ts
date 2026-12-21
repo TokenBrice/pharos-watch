@@ -30,8 +30,7 @@ import type { z } from "zod";
 import { hasDedicatedDepegEventPage, selectStaticDepegEventPages } from "@/lib/depeg-event-config";
 import { hasReviewedDepegEvent, readDepegEventIndex, readDepegEventSnapshot, resolveRetainedDepegEventPage } from "@/lib/depeg-event-snapshot";
 
-import { parseStrictCliArgs, runCliEntrypoint, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { DEPEG_LEDGER_CAPTURE_RELATIVE_PATH, depegLedgerCaptureId, type DepegLedgerCapture } from "../lib/depeg-ledger-capture";
 import {
   apiFetchHeaders,
@@ -328,10 +327,9 @@ export async function runDepegSync(argv = process.argv.slice(2)) {
   for (const { slug, retainedPage } of readDepegEventIndex({ missing: "empty" }, outputPaths.indexFile)) {
     const current = previousBySlug.get(slug);
     const page = retainedPage ? resolveRetainedDepegEventPage(retainedPage, current) : current;
-    if (page) {
-      previousPagesBySlug.set(slug, page);
-      previousBySlug.set(slug, page);
-    }
+    if (!page) throw new SnapshotIntegrityError(`Indexed depeg slug ${slug} has no snapshot shard or retained page`);
+    previousPagesBySlug.set(slug, page);
+    previousBySlug.set(slug, page);
   }
   const previousEntries = [...previousBySlug.values()];
   const previousPages = [...previousPagesBySlug.values()];
@@ -567,6 +565,4 @@ export async function runDepegSync(argv = process.argv.slice(2)) {
   }
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void runCliEntrypoint(() => runDepegSync(), { label: "sync-depeg-events", usage: USAGE });
-}
+runDirectCli(import.meta.url, () => runDepegSync(), { label: "sync-depeg-events", usage: USAGE });

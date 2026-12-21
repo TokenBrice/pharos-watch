@@ -12,7 +12,7 @@ import {
   parseAttributes,
   wordCount,
 } from "../seo-html-parse.mjs";
-import { getAnchorHrefs, stripNonElementMarkup } from "./markup.mjs";
+import { collectElementTags, getAnchorHrefs, stripNonElementMarkup } from "./markup.mjs";
 import { collectSnippetTextErrors, collectStaticPreviewErrors } from "./previews.mjs";
 import { STABLECOIN_PROFILE_ROUTE_PATTERN, collectStablecoinProfileRenderErrors } from "./profiles.mjs";
 import { isIndexable } from "./robots.mjs";
@@ -155,7 +155,8 @@ export function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
   const loadingWords = richnessCheck ? (visibleText.match(LOADING_SHELL_PATTERN)?.length ?? 0) : 0;
   const ogImageTag = [...html.matchAll(/<meta\b[^>]*>/gi)]
     .find((match) => parseAttributes(match[0]).get("property")?.toLowerCase() === "og:image");
-  const h1Html = /<h1(?=[\s>])[\s\S]*?<\/h1\s*>/i.exec(stripNonElementMarkup(html))?.[0] ?? "";
+  const elementMarkup = stripNonElementMarkup(html);
+  const h1Html = /<h1(?=[\s>])[\s\S]*?<\/h1\s*>/i.exec(elementMarkup)?.[0] ?? "";
 
   return {
     filePath,
@@ -183,9 +184,10 @@ export function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
     docRelatedRoute: extractAttr(html, /data-doc-related-route="([^"]+)"/i) || null,
     visibleMainH1Count: VISIBLE_MAIN_H1_ROUTE_PATTERN.test(route) ? countVisibleMainTags(html, "h1") : null,
     hasFatalCsrBailout: hasFatalCsrBailoutMarker(html),
-    hrefs: getAnchorHrefs(html),
+    hrefs: getAnchorHrefs(elementMarkup),
     // Public dataset mirrors resolve to these API reference anchors.
-    datasetAnchorIds: route === "/api/reference/" ? [...html.matchAll(/\bid="(dataset-[a-z0-9-]+)"/g)].map((match) => match[1]) : [],
+    datasetAnchorIds: route === "/api/reference/" ? collectElementTags(elementMarkup)
+      .map((tag) => tag.attrs.get("id")).filter((id) => id?.startsWith("dataset-")) : [],
     structuredData,
     structuredDataNodes,
     structuredDataErrors,

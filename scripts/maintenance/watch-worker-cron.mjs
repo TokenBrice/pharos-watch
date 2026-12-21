@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { HealthResponseSchema } from "../../shared/types/status/public-health.ts";
+import { StatusHistoryResponseSchema, StatusResponseSchema } from "../../shared/types/status/response.ts";
 import { createD1Client, sqlString } from "../lib/remote-d1.ts";
 import { selectD1, D1_QUERIES } from "./ops-d1.ts";
 import { collectWorkerHttpProbes } from "../lib/worker-http-probes.mts";
@@ -85,18 +87,6 @@ export function parseWorkerWatchArgs(argv) {
       ? parseCliInteger(value, { name: flag, min: 1 }) : value;
   }
 
-  if (!Number.isFinite(args.sinceMinutes) || args.sinceMinutes <= 0) {
-    throw new Error("--since-minutes must be a positive number");
-  }
-  if (!Number.isFinite(args.limit) || args.limit <= 0) {
-    throw new Error("--limit must be a positive number");
-  }
-  if (!Number.isFinite(args.metadataBytes) || args.metadataBytes <= 0) {
-    throw new Error("--metadata-bytes must be a positive number");
-  }
-  if (!Number.isFinite(args.maxBufferMb) || args.maxBufferMb <= 0) {
-    throw new Error("--max-buffer-mb must be a positive number");
-  }
   return args;
 }
 
@@ -279,9 +269,15 @@ function printHuman(report) {
 
 function metadataSelect(args, columnName) {
   if (args.includeFullMetadata) {
-    return `${columnName}, length(${columnName}) AS metadata_bytes`;
+    return `${columnName}, length(CAST(${columnName} AS BLOB)) AS metadata_bytes`;
   }
-  return `length(${columnName}) AS metadata_bytes, substr(${columnName}, 1, ${Math.floor(args.metadataBytes)}) AS metadata_preview`;
+  return `length(CAST(${columnName} AS BLOB)) AS metadata_bytes, substr(${columnName}, 1, ${Math.floor(args.metadataBytes)}) AS metadata_preview`;
+}
+
+export function workerProbeErrors(probes) {
+  const schemas = { health: HealthResponseSchema, status: StatusResponseSchema, statusHistory: StatusHistoryResponseSchema };
+  return Object.entries(probes).filter(([name, probe]) => !probe.ok || !schemas[name]?.safeParse(probe.payload).success)
+    .map(([name, probe]) => `${name}: HTTP ${probe.status} unavailable or invalid response`);
 }
 
 export async function collectWorkerCronSnapshot(args, {
@@ -293,10 +289,15 @@ export async function collectWorkerCronSnapshot(args, {
   const limit = Math.floor(args.limit);
   const metadataBytes = Math.floor(args.metadataBytes);
 
+  const truncatePreview = (row) => {
+    if (typeof row.metadata_preview !== "string" || Buffer.byteLength(row.metadata_preview) <= metadataBytes) return row;
+    const prefix = Buffer.from(row.metadata_preview).subarray(0, metadataBytes);
+    return { ...row, metadata_preview: new TextDecoder().decode(prefix, { stream: true }) };
+  };
   const truncated = [];
   function bounded(name, rows, cap) {
     if (rows.length > cap) truncated.push(name);
-    return rows.slice(0, cap);
+    return rows.slice(0, cap).map(truncatePreview);
   }
   async function requiredRows(table, sql) {
     try { return await select(args, sql); }
@@ -408,8 +409,7 @@ export async function collectWorkerCronSnapshot(args, {
     artifact: "queueBacklog", sql: D1_QUERIES["queue-backlog"],
   }, null, select);
   const probes = await probeCollector(args);
-  const probeErrors = Object.entries(probes).filter(([, probe]) => !probe.ok || !probe.payload || typeof probe.payload !== "object")
-    .map(([name, probe]) => `${name}: HTTP ${probe.status} unavailable or invalid response`);
+  const probeErrors = workerProbeErrors(probes);
   const optionalResults = {
     queueBacklog,
     repairTasks,
@@ -442,7 +442,7 @@ export async function collectWorkerCronSnapshot(args, {
     recentRuns,
     slots,
     leases,
-    progress,
+    progress: progress.map(truncatePreview),
     repairTasks: bounded("repairTasks", repairTasks.rows, 80),
     canaryRuns: bounded("canaryRuns", canaryRuns.rows, 80),
     publicationGenerations: {

@@ -193,6 +193,7 @@ export function parseCoverageAuditCliArgs<T extends CoverageAuditShellOptions>(
     }
     if (arg === "--report") {
       const value = argv[index + 1];
+      if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
       if (!value && !descriptor.allowMissingReportPath) throw new Error("--report requires a path");
       options.reportPath = value ?? null;
       if (value !== undefined) index += 1;
@@ -200,6 +201,7 @@ export function parseCoverageAuditCliArgs<T extends CoverageAuditShellOptions>(
     }
     if (descriptor.includeGeneratedAt && arg === "--generated-at") {
       const value = argv[index + 1];
+      if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
       if (!value && !descriptor.allowMissingGeneratedAt) {
         throw new Error(descriptor.generatedAtMissingMessage ?? "--generated-at requires an ISO timestamp");
       }
@@ -226,6 +228,7 @@ export function parseCoverageAuditCliArgs<T extends CoverageAuditShellOptions>(
       continue;
     }
     const value = argv[index + 1];
+    if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
     if (!value && !option.allowMissingValue) {
       throw new Error(option.missingMessage ?? `${arg} requires a value`);
     }
@@ -315,6 +318,7 @@ export function parseCandidateReportOption(
   const arg = argv[index];
   if (arg === "--coin") {
     const value = argv[index + 1];
+    if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
     if (!value) throw new Error("--coin requires a stablecoin ID");
     options.coinIds.push(value);
     return index + 1;
@@ -337,6 +341,7 @@ export function parseCandidateReportOption(
   }
   if (arg === "--report") {
     const value = argv[index + 1];
+    if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
     if (!value) throw new Error("--report requires a path");
     options.reportPath = value;
     return index + 1;
@@ -347,6 +352,7 @@ export function parseCandidateReportOption(
   }
   if (arg === "--generated-at") {
     const value = argv[index + 1];
+    if (value?.startsWith("--")) throw new Error(`${arg} requires a value`);
     if (!value) throw new Error("--generated-at requires an ISO timestamp");
     options.generatedAt = value;
     return index + 1;

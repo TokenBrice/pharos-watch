@@ -34,6 +34,7 @@ export interface DexGapStablecoinRow {
   agreeSources?: string[];
   marketCapUsd?: number;
   circulating?: Record<string, number>;
+  deployments?: number;
   contracts?: Array<{ chain: string; address: string; decimals?: number }>;
   tradedContracts?: Array<{ chain: string; address: string; decimals?: number }>;
 }
@@ -158,23 +159,17 @@ interface CliOptions {
   generatedAt: string | null;
 }
 
-function asRecordArray(value: unknown): UnknownRecord[] {
-  if (Array.isArray(value)) return value.filter(isRecord);
-  if (isRecord(value) && Array.isArray(value.results)) return value.results.filter(isRecord);
-  if (Array.isArray((value as { result?: unknown[] }).result)) {
-    return ((value as { result: unknown[] }).result).filter(isRecord);
-  }
-  return [];
-}
-
 function unwrapRows(payload: unknown): UnknownRecord[] {
-  if (Array.isArray(payload) && payload.length === 1 && isRecord(payload[0]) && Array.isArray(payload[0].results)) {
-    return payload[0].results.filter(isRecord);
+  const envelope = Array.isArray(payload) && payload.length === 1 && isRecord(payload[0]) &&
+    ("results" in payload[0] || "success" in payload[0]) ? payload[0] : payload;
+  if (isRecord(envelope) && (("success" in envelope && envelope.success !== true) || envelope.error != null ||
+    ("errors" in envelope && (!Array.isArray(envelope.errors) || envelope.errors.length)))) {
+    throw new Error("DEX audit input contains a failed query");
   }
-  if (isRecord(payload) && Array.isArray(payload.results)) return payload.results.filter(isRecord);
-  return asRecordArray(payload);
+  const rows = isRecord(envelope) ? envelope.results ?? envelope.result ?? envelope.peggedAssets ?? envelope.rows : envelope;
+  if (!Array.isArray(rows) || !rows.every(isRecord)) throw new Error("Expected a DEX audit row array");
+  return rows;
 }
-
 
 function expandedSources(row: DexGapStablecoinRow): string[] {
   const rawSources = [
@@ -195,7 +190,7 @@ function marketCapUsd(row: DexGapStablecoinRow): number | null {
 }
 
 function deploymentCount(row: DexGapStablecoinRow): number {
-  return (row.contracts?.length ?? 0) + (row.tradedContracts?.length ?? 0);
+  return row.deployments ?? ((row.contracts?.length ?? 0) + (row.tradedContracts?.length ?? 0));
 }
 
 function parseProtocolSources(row: DexGapDexPriceRow, warnings: string[]): DexProtocolSourceSnapshot[] {
@@ -368,7 +363,7 @@ export function buildDexPricingSourceGapAudit(input: BuildAuditInput): DexPricin
 function buildStablecoinRow(
   id: string,
   row: Record<string, unknown>,
-  extras?: Pick<DexGapStablecoinRow, "circulating" | "contracts" | "tradedContracts">,
+  extras?: Pick<DexGapStablecoinRow, "deployments" | "circulating" | "contracts" | "tradedContracts">,
 ): DexGapStablecoinRow {
   return {
     id,
@@ -386,17 +381,19 @@ function buildStablecoinRow(
 
 function normalizeStablecoinRows(payload: unknown): DexGapStablecoinRow[] {
   if (isRecord(payload) && Array.isArray(payload.rows)) {
-    return payload.rows.filter(isRecord).flatMap((row) => {
+    return unwrapRows(payload).flatMap((row) => {
       const id = stringValue(row.coinId ?? row.id);
-      if (!id) return [];
-      return [buildStablecoinRow(id, row)];
+      if (!id) throw new Error("Stablecoin audit row missing ID");
+      const metadata = isRecord(row.metadata) ? row.metadata : {};
+      return [buildStablecoinRow(id, row, {
+        deployments: (numberValue(metadata.contracts) ?? 0) + (numberValue(metadata.tradedContracts) ?? 0),
+      })];
     });
   }
 
-  const rows = isRecord(payload) && Array.isArray(payload.peggedAssets) ? payload.peggedAssets : payload;
-  return unwrapRows(rows).flatMap((row) => {
+  return unwrapRows(payload).flatMap((row) => {
     const id = stringValue(row.id);
-    if (!id) return [];
+    if (!id) throw new Error("Stablecoin audit row missing ID");
     return [buildStablecoinRow(id, row, {
       circulating: isRecord(row.circulating) ? row.circulating as Record<string, number> : undefined,
       contracts: Array.isArray(row.contracts) ? row.contracts as DexGapStablecoinRow["contracts"] : undefined,
@@ -408,7 +405,7 @@ function normalizeStablecoinRows(payload: unknown): DexGapStablecoinRow[] {
 function normalizeDexPriceRows(payload: unknown): DexGapDexPriceRow[] {
   return unwrapRows(payload).flatMap((row) => {
     const stablecoinId = stringValue(row.stablecoin_id ?? row.stablecoinId);
-    if (!stablecoinId) return [];
+    if (!stablecoinId) throw new Error("DEX audit row missing stablecoin ID");
     return [{
       stablecoin_id: stablecoinId,
       dex_price_usd: numberValue(row.dex_price_usd ?? row.dexPriceUsd),
@@ -423,7 +420,7 @@ function normalizeDexPriceRows(payload: unknown): DexGapDexPriceRow[] {
 function normalizeDexLiquidityRows(payload: unknown): DexGapDexLiquidityRow[] {
   return unwrapRows(payload).flatMap((row) => {
     const stablecoinId = stringValue(row.stablecoin_id ?? row.stablecoinId);
-    if (!stablecoinId) return [];
+    if (!stablecoinId) throw new Error("DEX audit row missing stablecoin ID");
     return [{
       stablecoin_id: stablecoinId,
       symbol: stringValue(row.symbol),
@@ -458,7 +455,7 @@ function normalizeCurveCandidates(payload: unknown): CurvePoolCandidate[] {
       outputDecimals == null ||
       !referenceSymbol
     ) {
-      return [];
+      throw new Error("Invalid Curve pool candidate");
     }
     return [{
       stablecoinId,

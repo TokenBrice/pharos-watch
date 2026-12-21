@@ -56,7 +56,7 @@ const DigestSyncResponseSchema = DigestArchiveResponseSchema.extend({
 });
 
 
-export interface DigestSyncCliOptions {
+interface DigestSyncCliOptions {
   allowArchiveShrink: boolean;
   allowExistingOnFetchFailure: boolean;
   apiUrl: string | null;
@@ -66,7 +66,7 @@ export interface DigestSyncCliOptions {
   output: string | null;
 }
 
-export function parseDigestSyncArgs(argv: string[]): DigestSyncCliOptions {
+function parseDigestSyncArgs(argv: string[]): DigestSyncCliOptions {
   const { values } = parseStrictCliArgs(argv, {
     conflicts: [["check", "dry-run"]],
     options: {
@@ -182,8 +182,9 @@ export async function runDigestSync(argv = process.argv.slice(2)) {
   headers.set("Cache-Control", "no-cache");
   headers.set("Pragma", "no-cache");
 
+  let result;
   try {
-    const { entries, outputFile } = await syncJson<DigestContentEntry>({
+    result = await syncJson<DigestContentEntry>({
       writeTo: outputPath,
       parse: async () => {
         const digests: DigestArchiveEntry[] = [];
@@ -286,22 +287,6 @@ export async function runDigestSync(argv = process.argv.slice(2)) {
       },
       write: false,
     });
-    const written = !options.dryRun;
-    if (written) {
-      mkdirSync(new URL(".", outputPath), { recursive: true });
-      const temporaryFile = `${outputFile}.${randomUUID()}.tmp`;
-      try {
-        writeFileSync(temporaryFile, JSON.stringify(entries, null, 2) + "\n", { flag: "wx" });
-        renameSync(temporaryFile, outputFile);
-      } finally {
-        rmSync(temporaryFile, { force: true });
-      }
-    }
-    console.log(
-      written
-        ? `Wrote ${entries.length} digests to ${outputFile}`
-        : `[sync-digests] Dry run: would write ${entries.length} digests to ${outputFile}`,
-    );
   } catch (err) {
     const allowExisting =
       options.allowExistingOnFetchFailure ||
@@ -318,6 +303,23 @@ export async function runDigestSync(argv = process.argv.slice(2)) {
     }
     throw err;
   }
+  const { entries, outputFile } = result;
+  const written = !options.dryRun;
+  if (written) {
+    mkdirSync(new URL(".", outputPath), { recursive: true });
+    const temporaryFile = `${outputFile}.${randomUUID()}.tmp`;
+    try {
+      writeFileSync(temporaryFile, JSON.stringify(entries, null, 2) + "\n", { flag: "wx" });
+      renameSync(temporaryFile, outputFile);
+    } finally {
+      rmSync(temporaryFile, { force: true });
+    }
+  }
+  console.log(
+    written
+      ? `Wrote ${entries.length} digests to ${outputFile}`
+      : `[sync-digests] Dry run: would write ${entries.length} digests to ${outputFile}`,
+  );
 }
 
 runDirectCli(import.meta.url, () => runDigestSync(), { label: "sync-digests", usage: USAGE });
