@@ -8,7 +8,12 @@ import { base64ToBytes } from "@shared/lib/base64";
 import { toErrorMessage } from "@shared/lib/error-utils";
 
 const accountSchema = z.object({ owner: z.string(), executable: z.boolean(), data: z.tuple([z.string().max(100_000), z.literal("base64")]) });
-const responseSchema = z.object({ result: z.object({ context: z.object({ slot: z.number().int().positive().safe() }), value: z.array(accountSchema.nullable()).max(100) }) });
+const successEnvelope = z.object({ jsonrpc: z.literal("2.0"), error: z.never().optional() });
+const responseSchema = successEnvelope.extend({
+  id: z.literal(1),
+  result: z.object({ context: z.object({ slot: z.number().int().positive().safe() }), value: z.array(accountSchema.nullable()).max(100) }),
+});
+const blockTimeSchema = successEnvelope.extend({ id: z.literal(2), result: z.number().int().positive().safe() });
 export interface SolanaAccount { owner: string; data: Uint8Array; executable?: boolean }
 export const SOLANA_TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 export const SOLANA_TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
@@ -32,7 +37,7 @@ async function fetchSolanaAccountCensus(addresses: string[], signal: AbortSignal
       let timestamp = 0;
       if (includeBlockTime) {
         const timeRaw = await getChainObservationRequests(ctx).post<unknown>(url, { jsonrpc: "2.0", id: 2, method: "getBlockTime", params: [result.context.slot] }, signal, 10_000, options);
-        timestamp = z.object({ result: z.number().int().positive().safe() }).parse(timeRaw).result;
+        timestamp = blockTimeSchema.parse(timeRaw).result;
       }
       const accounts = new Map<string, SolanaAccount | null>();
       result.value.forEach((account, i) => {

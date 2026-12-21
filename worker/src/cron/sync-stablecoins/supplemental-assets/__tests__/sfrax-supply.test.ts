@@ -86,7 +86,7 @@ beforeEach(() => {
   });
   vi.stubGlobal("fetch", vi.fn(async (_input: unknown, init?: RequestInit) => {
     const request = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
-    if (request.method === "getBlockTime") return Response.json({ result: solanaFault === "stale" ? NOW - 301 : solanaFault === "future" ? NOW + 1 : capture.chains.solana.block.timestamp + SHIFT });
+    if (request.method === "getBlockTime") return Response.json({ jsonrpc: "2.0", id: 2, result: solanaFault === "stale" ? NOW - 301 : solanaFault === "future" ? NOW + 1 : capture.chains.solana.block.timestamp + SHIFT });
     expect(request.method).toBe("getMultipleAccounts");
     expect(request.params).toEqual(capture.chains.solana.request.params);
     return Response.json(solanaValue);

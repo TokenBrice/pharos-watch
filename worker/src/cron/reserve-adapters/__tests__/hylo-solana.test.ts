@@ -83,11 +83,12 @@ function hyloNetwork(
     json: {
       [SOLANA_RPC_URL]: async (request: Request) => {
         const rpc = await request.clone().json() as { method: string; params: unknown[] };
-        if (rpc.method === "getBlockTime") return { result: NOW_SEC };
+        if (rpc.method === "getBlockTime") return { jsonrpc: "2.0", id: 2, result: NOW_SEC };
         accountRequests += 1;
         onAccounts?.(rpc, accountRequests);
         const addresses = rpc.params[0] as string[];
         return {
+          jsonrpc: "2.0", id: 1,
           result: {
             context: { slot: capture.response.result.context.slot },
             value: addresses.map((address) => accounts[address]
