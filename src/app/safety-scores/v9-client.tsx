@@ -592,34 +592,36 @@ export function ReportCardsV9Client({
     if (!matchesFirstFlush) onHandoff?.();
   }, [matchesFirstFlush, onHandoff]);
 
+  const renderFreshnessNotices = (hasReportCards: boolean) => (
+    <QueryFreshnessNotices
+      error={reportCardsQuery.error ?? stablecoinsQuery.error}
+      hasData={hasReportCards || !!stablecoinsQuery.data?.peggedAssets?.length}
+      onRetry={handleRetry}
+      queries={[
+        {
+          preset: "reportCards",
+          dataUpdatedAt: reportCardsQuery.dataUpdatedAt,
+          error: reportCardsQuery.error,
+          hasData: hasReportCards,
+          meta: reportCardsQuery.meta,
+        },
+        {
+          preset: "stablecoins",
+          dataUpdatedAt: stablecoinsQuery.dataUpdatedAt,
+          error: stablecoinsQuery.error,
+          hasData: !!stablecoinsQuery.data?.peggedAssets?.length,
+          meta: stablecoinsQuery.meta,
+        },
+      ]}
+    />
+  );
+
   if (onHandoff) return null;
 
   if (reportCardsQuery.isLoading || usePreview) {
     return (
       <div className="space-y-6">
-        {!reportCardsQuery.isLoading && (
-          <QueryFreshnessNotices
-            error={reportCardsQuery.error ?? stablecoinsQuery.error}
-            hasData={false}
-            onRetry={handleRetry}
-            queries={[
-              {
-                preset: "reportCards",
-                dataUpdatedAt: reportCardsQuery.dataUpdatedAt,
-                error: reportCardsQuery.error,
-                hasData: false,
-                meta: reportCardsQuery.meta,
-              },
-              {
-                preset: "stablecoins",
-                dataUpdatedAt: stablecoinsQuery.dataUpdatedAt,
-                error: stablecoinsQuery.error,
-                hasData: !!stablecoinsQuery.data?.peggedAssets?.length,
-                meta: stablecoinsQuery.meta,
-              },
-            ]}
-          />
-        )}
+        {!reportCardsQuery.isLoading && renderFreshnessNotices(false)}
         <SafetyScoresContentLoadingState preview={usePreview ? initialPreview : null} />
       </div>
     );
@@ -701,27 +703,7 @@ export function ReportCardsV9Client({
 
   return (
     <div className="space-y-6">
-      <QueryFreshnessNotices
-        error={reportCardsQuery.error ?? stablecoinsQuery.error}
-        hasData={cards.length > 0 || !!stablecoinsQuery.data?.peggedAssets?.length}
-        onRetry={handleRetry}
-        queries={[
-          {
-            preset: "reportCards",
-            dataUpdatedAt: reportCardsQuery.dataUpdatedAt,
-            error: reportCardsQuery.error,
-            hasData: cards.length > 0,
-            meta: reportCardsQuery.meta,
-          },
-          {
-            preset: "stablecoins",
-            dataUpdatedAt: stablecoinsQuery.dataUpdatedAt,
-            error: stablecoinsQuery.error,
-            hasData: !!stablecoinsQuery.data?.peggedAssets?.length,
-            meta: stablecoinsQuery.meta,
-          },
-        ]}
-      />
+      {renderFreshnessNotices(cards.length > 0)}
       <SafetyPublicationNotice evidence={evidence} />
       <SafetyScoresHero
         data={liveData ? {
