@@ -424,6 +424,10 @@ async function fetchDlPriceChart(
         timeoutMs: 20_000,
         returnFinalResponse: true,
         throwOnFinalNetworkError: true,
+        beforeRequest: () => {
+          lastHttpStatus = null;
+          return true;
+        },
         onResponse: (response) => {
           lastHttpStatus = response.status;
         },
@@ -461,16 +465,17 @@ async function fetchDlPriceChart(
       const parsed = DefiLlamaCoinChartPointSchema.safeParse(point);
       return parsed.success ? [parsed.data] : [];
     });
-    if (rawPrices.length > 0 && validPrices.length === 0) {
+    const admittedPrices = dedupeAndSortPrices(validPrices);
+    if (rawPrices.length > 0 && admittedPrices.length === 0) {
       logWorkerEventArgs("api", "warn",
         `[backfill-pricing] DL fallback chart validation failed for ${coinId}:`,
-        `all ${rawPrices.length} price row(s) malformed`);
+        `all ${rawPrices.length} price row(s) unadmitted`);
       return {
         ok: false,
         failedRange: { source: "defillama", start, end: requestedEnd, reason: "invalid-payload" },
       };
     }
-    return { ok: true, prices: dedupeAndSortPrices(validPrices) };
+    return { ok: true, prices: admittedPrices };
   } catch (err) {
     rethrowIfAborted(err, signal);
     logWorkerEventArgs("api", "error", `[backfill-pricing] DL fallback failed for ${coinId}:`, err);

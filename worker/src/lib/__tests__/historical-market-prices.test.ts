@@ -5,7 +5,7 @@ import { USER_AGENT } from "../constants";
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), log: vi.fn() }));
 vi.mock("../fetch-retry", () => ({ fetchJsonWithRetry: mocks.fetch }));
-vi.mock("../structured-log", () => ({ logWorkerEventArgs: mocks.log }));
+vi.mock("../structured-log", () => ({ logWorkerEvent: vi.fn(), logWorkerEventArgs: mocks.log }));
 
 const DAY = 86_400;
 const EPOCH = 1_517_270_400; // 2018-01-30T00:00:00Z
@@ -489,16 +489,17 @@ describe("fetchMarketBackfillPriceSeries", () => {
     const realRetry = await vi.importActual<typeof import("../fetch-retry")>("../fetch-retry");
 
     // 1. Real fetchJsonWithRetry preserves HTTP 400 and exhausted network errors via global fetch.
+    vi.useFakeTimers();
     const fetchSpy = vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response(JSON.stringify({ prices: [] }), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ coins: { "coingecko:tether": { prices: [{ timestamp: startSec, price: 1 }] } } }), { status: 200 }))
-      .mockResolvedValueOnce(new Response("bad request", { status: 400 }));
+      .mockImplementation(async () => new Response("bad request", { status: 400 }));
     fetchWithRetryMock.mockImplementation((...args: Parameters<typeof realRetry.fetchJsonWithRetry>) =>
       realRetry.fetchJsonWithRetry(...args));
     try {
-      const http400 = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
+      const http400 = await finish(fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
         granularity: "daily", range: { startSec, endSec }, quote: { pegCurrency: "USD" },
-      });
+      }));
       expect(http400.prices).toEqual([{ timestamp: startSec, price: 1 }]);
       expect(http400.diagnostics.failedRanges).toEqual([
         { source: "defillama", start: page2Start, end: endSec, reason: "http-400" },
@@ -506,21 +507,27 @@ describe("fetchMarketBackfillPriceSeries", () => {
 
       fetchSpy.mockReset()
         .mockResolvedValueOnce(new Response(JSON.stringify({ prices: [] }), { status: 200 }))
+        .mockResolvedValueOnce(new Response("busy", { status: 503 }))
         .mockRejectedValue(new TypeError("network down"));
-      const netErr = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
+      const retryNetErr = await finish(fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
         granularity: "daily", range: { startSec, endSec: startSec + DAY }, quote: { pegCurrency: "USD" },
-      });
-      expect(netErr.prices).toBeNull();
-      expect(netErr.diagnostics.failedRanges).toEqual([
+      }));
+      expect(retryNetErr.prices).toBeNull();
+      expect(retryNetErr.diagnostics.failedRanges).toEqual([
         { source: "defillama", start: startSec, end: startSec + DAY, reason: "fetch-error" },
       ]);
     } finally {
+      vi.useRealTimers();
       fetchSpy.mockRestore();
       fetchWithRetryMock.mockReset();
     }
 
-    // 2. HTTP 200 error object (missing coins) and only-malformed rows both record invalid-payload.
-    for (const badBody of [{ error: "rate limited" }, { coins: { "coingecko:tether": { prices: [{ timestamp: "bad", price: null }] } } }]) {
+    // 2. HTTP 200 error object, malformed-only rows, and zero-only rows all record invalid-payload.
+    for (const badBody of [
+      { error: "rate limited" },
+      { coins: { "coingecko:tether": { prices: [{ timestamp: "bad", price: null }] } } },
+      { coins: { "coingecko:tether": { prices: [{ timestamp: page2Start, price: 0 }] } } },
+    ]) {
       fetchWithRetryMock
         .mockResolvedValueOnce(jsonResult({ prices: [] }))
         .mockResolvedValueOnce(jsonResult({ coins: { "coingecko:tether": { prices: [{ timestamp: startSec, price: 1 }] } } }))
