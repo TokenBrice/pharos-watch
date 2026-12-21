@@ -495,8 +495,8 @@ export async function logCronRun(
     lastProgressWriteStage = snapshot.stage;
     progressWriteTail = progressWriteTail.then(async () => {
       try {
-        lastProgressWriteLeaseOwner = snapshot.leaseOwner;
         await upsertCronProgress(db, job, startSec, slotStartedAt, snapshot);
+        lastProgressWriteLeaseOwner = snapshot.leaseOwner;
       } catch (err) {
         console.warn(`[db] Failed to upsert cron progress for ${job}:`, err);
       }
@@ -538,7 +538,7 @@ export async function logCronRun(
       producer?.producerPath ?? null, producer?.producerKind ?? null, producer?.invocationId ?? null,
       producer?.workerVersion ?? null, producer && terminal.productivity.productive ? 1 : 0,
       producer ? terminal.productivity.publications?.length ?? 0 : 0, producer?.calendarPeriod ?? null, terminal.degradedReason,
-    ).run(), 3, undefined, threw && !producer ? undefined : TERMINAL_ACCOUNTING_RETRY);
+    ).run(), 3, undefined, TERMINAL_ACCOUNTING_RETRY);
     if (producer) {
       stage = "producer-history";
       await recordProducerOutcome(db, {

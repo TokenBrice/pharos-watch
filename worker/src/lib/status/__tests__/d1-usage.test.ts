@@ -5,9 +5,9 @@ import { mockD1 } from "@shared/test-utils/mock-d1";
 import {
   D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY,
   getD1UsageSummary,
+  refreshD1CapacityMonitoring,
   refreshD1TableGrowthSnapshot,
 } from "../d1-usage";
-import { refreshD1CapacityMonitoring } from "../d1-capacity-monitor";
 
 const CONFIG = {
   accountId: "acct-123",
@@ -730,13 +730,15 @@ describe("refreshD1CapacityMonitoring", () => {
   const fixtures = createLatestSchemaFixtureTracker();
   afterEach(() => fixtures.closeAll());
 
-  it("keeps capacity telemetry available without an alert side effect", async () => {
-    mockFetch([mockSuccessfulDatabaseInfo({ file_size: 4_000_000_000 })]);
+  it("reuses the fresh capacity assessment without another HTTP request", async () => {
+    const fetch = mockFetch([mockSuccessfulDatabaseInfo({ file_size: 4_000_000_000 })]);
     const { db } = fixtures.open();
     await expect(refreshD1CapacityMonitoring(db, CONFIG, NOW)).resolves.toMatchObject({
       assessment: { observedAt: NOW, databaseSizeBytes: 4_000_000_000, utilizationPercent: 40 },
       error: null,
     });
+    await expect(refreshD1CapacityMonitoring(db, CONFIG, NOW + 1)).resolves.toMatchObject({ assessment: { observedAt: NOW }, error: null });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("returns capacity-observation failure telemetry without alert reporting", async () => {

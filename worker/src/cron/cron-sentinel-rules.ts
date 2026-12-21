@@ -112,19 +112,21 @@ export const CRON_SENTINEL_FRESHNESS_RULE_IDS = [
  */
 export type CronSentinelFreshnessRuleId = (typeof CRON_SENTINEL_FRESHNESS_RULE_IDS)[number];
 
+export const DIGEST_PUBLICATION_CONDITIONS = [
+  "daily-row",
+  "daily-telegram",
+  "daily-twitter",
+  "daily-inputs",
+  "weekly-row",
+  "weekly-telegram",
+  "weekly-twitter",
+  "weekly-inputs",
+  "map-producer-lag",
+] as const;
+
 export const CRON_SENTINEL_RULE_IDS: Record<CronSentinelRuleSource, readonly string[]> = {
   freshness: CRON_SENTINEL_FRESHNESS_RULE_IDS,
-  "digest-publication": [
-    "daily-row",
-    "daily-telegram",
-    "daily-twitter",
-    "daily-inputs",
-    "weekly-row",
-    "weekly-telegram",
-    "weekly-twitter",
-    "weekly-inputs",
-    "map-producer-lag",
-  ],
+  "digest-publication": DIGEST_PUBLICATION_CONDITIONS,
   duration: [
     "duration-average",
     "duration-cap-hits",

@@ -3,6 +3,7 @@ import {
   getCronSlotStartedAtForTrigger,
   V9_PUBLICATION_SECOND_CHANCE,
 } from "@shared/lib/cron-jobs";
+import { resolveScheduledSlotPolicy } from "./scheduled-slot-policy";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "./abort";
 import {
@@ -384,7 +385,10 @@ export async function runV9AfterCoreWithinWindow(
             AND json_extract(m.value, '$.projectionVersion') = ? THEN 0 ELSE 1 END AS pending,
           CASE WHEN json_extract(f.value, '$.publicationGenerationId') = json_extract(p.value, '$.identity.publicationGenerationId')
             THEN 1 ELSE 0 END AS failed
-          FROM cache p LEFT JOIN cache m ON m.key = ? LEFT JOIN cache f ON f.key = ? WHERE p.key = ?`)
+          FROM cache p
+          LEFT JOIN cache m ON m.key = ? AND json_valid(m.value)
+          LEFT JOIN cache f ON f.key = ? AND json_valid(f.value)
+          WHERE p.key = ?`)
           .bind(V9_PUBLIC_REPRESENTATION_VERSION, V9_PUBLIC_MATERIALIZATION_CACHE_KEY,
             SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationFailure, SAFETY_SCORE_V9_CACHE_KEYS.publication)
           .first<{ generation_id: string; pending: number; failed: number }>();
@@ -517,11 +521,7 @@ export async function runV9AfterCoreWithinWindow(
           .bind(
             options.currentSlotKey,
             options.slotStartedAt,
-            // Matches the largest slot-fence stale window (6 minutes): a
-            // competing row whose heartbeat is older than that has either been
-            // reconciled already or is about to be, so it must not suppress
-            // this lane for the half hour the old 35-minute bind allowed.
-            coreSlotStartedAt - 6 * 60,
+            Math.floor(Date.now() / 1000) - resolveScheduledSlotPolicy(options.currentSlotKey).slotSilenceSec,
           )
           .first<ActiveV9SlotRow>();
         if (activeV9Slot) {

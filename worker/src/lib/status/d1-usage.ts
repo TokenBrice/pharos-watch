@@ -1,3 +1,4 @@
+import { buildInClause } from "../d1-primitives";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY } from "@shared/lib/operational-cache-keys";
 import { assessD1Capacity, assessD1QuotaUsage } from "@shared/lib/d1-capacity";
@@ -320,7 +321,7 @@ function buildD1TableGrowthDiscoveryQuery(): { sql: string; binds: unknown[] } {
   const predicates: string[] = [];
   const binds: unknown[] = [];
   if (exactNames.length > 0) {
-    predicates.push(`name IN (${exactNames.map(() => "?").join(", ")})`);
+    predicates.push(`name IN (${buildInClause(exactNames).sql})`);
     binds.push(...exactNames);
   }
   for (const prefix of prefixes) {
@@ -334,7 +335,7 @@ function buildD1TableGrowthDiscoveryQuery(): { sql: string; binds: unknown[] } {
             FROM sqlite_master
            WHERE type = 'table'
              AND (${predicates.join(" OR ")})
-             AND name NOT IN (${excludedNames.map(() => "?").join(", ")})
+             AND name NOT IN (${buildInClause(excludedNames).sql})
            ORDER BY name`,
     binds,
   };
@@ -496,6 +497,11 @@ async function fetchDatabaseInfo(config: CloudflareD1StatusConfig): Promise<D1Da
   return parseDatabaseInfoEnvelope(payload);
 }
 
+async function recentCapacityAssessment(db: D1Database, nowSeconds: number) {
+  const cached = await loadCachedD1CapacityAssessment(db, nowSeconds, D1_CAPACITY_OBSERVATION_INTERVAL_SEC);
+  return cached.assessment;
+}
+
 async function assessDatabaseCapacity(
   databaseInfo: D1DatabaseInfoResult,
   nowSeconds: number,
@@ -509,12 +515,8 @@ async function assessDatabaseCapacity(
   }
 
   try {
-    const cached = await loadCachedD1CapacityAssessment(
-      db,
-      nowSeconds,
-      D1_CAPACITY_OBSERVATION_INTERVAL_SEC,
-    );
-    if (cached.assessment) return cached.assessment;
+    const cached = await recentCapacityAssessment(db, nowSeconds);
+    if (cached) return cached;
     return await refreshD1CapacityAssessment(db, databaseSizeBytes, nowSeconds);
   } catch (error) {
     logWorkerEvent({
@@ -645,6 +647,8 @@ export async function refreshD1CapacityMonitoring(
   nowSeconds: number,
 ): Promise<D1CapacityMonitoringResult> {
   try {
+    const cached = await recentCapacityAssessment(db, nowSeconds).catch(() => null);
+    if (cached) return { assessment: cached, error: null };
     const info = await fetchDatabaseInfo(config);
     const assessment = await assessDatabaseCapacity(info, nowSeconds, db);
     if (!assessment) throw new Error("Cloudflare D1 database info omitted file_size");

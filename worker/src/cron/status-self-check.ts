@@ -36,8 +36,7 @@ import {
 import { hasDivergence } from "../lib/status-discrepancy-view";
 import type { CloudflareD1StatusBindings, CloudflareD1StatusConfig } from "../lib/env";
 import type { WorkerCanaryMode } from "../lib/canary-checks";
-import { refreshD1CapacityMonitoring } from "../lib/status/d1-capacity-monitor";
-import { refreshD1TableGrowthSnapshot } from "../lib/status/d1-usage";
+import { refreshD1CapacityMonitoring, refreshD1TableGrowthSnapshot } from "../lib/status/d1-usage";
 import { getCache, setCache } from "../lib/db-cache";
 import { createD1CostTracker } from "../lib/d1-cost";
 

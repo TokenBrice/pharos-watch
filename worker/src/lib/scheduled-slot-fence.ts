@@ -1,3 +1,4 @@
+import { buildInClause } from "./d1-primitives";
 import type { ScheduledExecutionFence } from "./scheduled-execution-contract";
 import type { ScheduledWorkerRole } from "@shared/lib/scheduled-runner-registry";
 import { logWorkerEvent, logWorkerEventArgs } from "./structured-log";
@@ -230,7 +231,7 @@ async function finishStaleScheduledSlotExecution(
              SELECT 1
                FROM cron_run_progress progress
               WHERE progress.slot_started_at = cron_slot_executions.slot_started_at
-                AND progress.job IN (${childJobs.map(() => "?").join(", ")})
+                AND progress.job IN (${buildInClause(childJobs).sql})
            )`
       : "";
   const staleMetadata = JSON.stringify({

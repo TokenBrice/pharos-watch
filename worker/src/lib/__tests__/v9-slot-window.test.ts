@@ -577,7 +577,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const result = await runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs), run);
     expect(result.status).toBe("skipped_neutral");
     expect(result.productivity?.reason).toBe("v9-competing-slot-active");
-    expect(fixture.bind).toHaveBeenLastCalledWith("v9PublicationOffset", Math.floor(scheduledTimeMs / 1_000), sec("2026-07-26T12:00:00Z") - 6 * 60);
+    expect(fixture.bind).toHaveBeenLastCalledWith("v9PublicationOffset", Math.floor(scheduledTimeMs / 1_000), sec("2026-07-26T12:09:01Z"));
     expect(run).not.toHaveBeenCalled();
   });
 
