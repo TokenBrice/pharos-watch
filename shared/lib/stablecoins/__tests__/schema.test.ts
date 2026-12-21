@@ -1,3 +1,4 @@
+// Nightly tier: PR coverage retained by scripts/ci/check-stablecoin-data.ts
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { z } from "zod";
 import type { StablecoinMeta, StablecoinObituary, StablecoinListingStatusReview } from "../../../types/stablecoin-meta-schemas";
@@ -20,7 +21,6 @@ import { CANONICAL_STABLECOIN_FLAGS, makeRawStablecoinMeta as makeCoin, makeStab
 import { makeBridgeAuthority, makeSafeControl } from "./schema.test-support";
 import { makeCompiledVotingControl } from "../../__tests__/safety-score-v9-fixtures.test-support";
 import { TRACKED_SOURCE_COINS, TRACKED_STABLECOINS } from "../registry";
-import { LIVE_RESERVE_ADAPTER_DEFINITIONS, LiveReservesConfigSchema } from "../../live-reserve-adapters";
 import { CANONICAL_ETH_RESERVE_RISK } from "../../reserve-asset-risk";
 
 const baseFlags = CANONICAL_STABLECOIN_FLAGS;
@@ -1132,7 +1132,7 @@ describe("StablecoinMeta schema — PoR / composition lockstep", () => {
   });
 });
 
-describe("StablecoinMeta catalog — live reserve invariants", () => {
+describe("StablecoinMeta catalog — live reserve invariants", { tags: ["nightly"] }, () => {
   it("uses explicit breaker scopes when a live-reserve adapter is reused across multiple coins", () => {
     const liveCoins = TRACKED_STABLECOINS.filter((c) => c.liveReservesConfig);
     const counts = new Map<string, number>();
@@ -1170,19 +1170,8 @@ describe("StablecoinMeta catalog — live reserve invariants", () => {
     expect(Array.from(scopeSourceGroups.entries()).filter(([, s]) => s.size > 1).map(([scope]) => scope)).toEqual([]);
   });
 
-  it("keeps configured live reserve inputs compatible with adapter input-kind constraints and exposes no suspended configs", () => {
-    const issues = TRACKED_STABLECOINS.filter((c) => c.liveReservesConfig).flatMap((c) => {
-      const cfg = c.liveReservesConfig!;
-      expect(cfg.suspended, c.id).toBeUndefined();
-      const parsed = LiveReservesConfigSchema.safeParse(cfg);
-      const allowed = LIVE_RESERVE_ADAPTER_DEFINITIONS[cfg.adapter].primaryInputKinds as readonly string[];
-      const invalid = [cfg.inputs.primary.kind, ...(cfg.inputs.fallbacks ?? []).map((f) => f.kind)].filter((k) => !allowed.includes(k));
-      return [
-        ...(parsed.success ? [] : [`${c.id}:schema:${parsed.error.issues[0]?.message ?? "invalid"}`]),
-        ...invalid.map((k) => `${c.id}:${cfg.adapter}:${k}`),
-      ];
-    });
-    expect(issues).toEqual([]);
+  it("exposes no suspended live reserve configurations", () => {
+    for (const coin of TRACKED_STABLECOINS) expect(coin.liveReservesConfig?.suspended, coin.id).toBeUndefined();
   });
 
   it("keeps direct ETH and WETH reserve mappings aligned with the canonical ETH risk tier", () => {
@@ -1204,7 +1193,9 @@ describe("StablecoinMeta catalog — live reserve invariants", () => {
     }
     expect(mismatches).toEqual([]);
   });
+});
 
+describe("Reserve review composition filing", () => {
   it("validates reserveReview.compositionFiling strictly and fails closed on mismatches", () => {
     const baseReview = {
       ...filingReview(), reviewer: "Fixture reviewer", confidence: "verified" as const, rationale: "Schedules I and V.",

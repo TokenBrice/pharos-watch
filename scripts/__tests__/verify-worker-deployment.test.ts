@@ -43,21 +43,6 @@ function unorderedHistory(): ListedWorkerDeployment[] {
   ];
 }
 
-function runCli(env: Record<string, string | undefined>) {
-  const outputPath = join(tempDir(), "github-output.txt");
-  writeFileSync(outputPath, "");
-  const result = spawnSync(
-    process.execPath,
-    ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", SCRIPT],
-    {
-      cwd: process.cwd(),
-      encoding: "utf8",
-      env: { ...process.env, GITHUB_OUTPUT: outputPath, GITHUB_SHA: SHA, ...env },
-    },
-  );
-  return { ...result, githubOutput: readFileSync(outputPath, "utf8") };
-}
-
 describe("verifyActiveWorkerDeployment", () => {
   it("accepts the SHA-tagged deployment when it is the sole version at full traffic", () => {
     expect(verifyActiveWorkerDeployment(activeDeployment(), workerDeployMessage(SHA))).toEqual({
@@ -332,9 +317,14 @@ describe("Cloudflare deployment API verification", () => {
 
 describe("verify-worker-deployment CLI", () => {
   it("fails without credentials using Node alone, before any production request", () => {
-    const result = runCli({ CLOUDFLARE_API_TOKEN: undefined, CLOUDFLARE_ACCOUNT_ID: undefined });
-    expect(result.status).not.toBe(0);
-    expect(result.githubOutput).toBe("");
+    const outputPath = join(tempDir(), "github-output.txt");
+    writeFileSync(outputPath, "");
+    const result = spawnSync(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", SCRIPT], {
+      encoding: "utf8",
+      env: { NODE_ENV: "test", GITHUB_OUTPUT: outputPath, GITHUB_SHA: SHA },
+    });
+    expect(result.status).toBe(1);
+    expect(readFileSync(outputPath, "utf8")).toBe("");
     expect(result.stderr).toContain("CLOUDFLARE_ACCOUNT_ID");
   });
 });

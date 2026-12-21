@@ -1,6 +1,6 @@
-import { spawnSync } from "node:child_process";
+import { CliUsageError } from "../lib/cli-args.mjs";
 import { EDITORIAL_POLICY } from "@shared/lib/editorial-style";
-import { compactEditorialPrompt } from "../maintenance/editorial-cli";
+import { compactEditorialPrompt, runEditorialCli } from "../maintenance/editorial-cli";
 import { renderModule, validatePolicy } from "../maintenance/generate-editorial-style";
 import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
@@ -56,22 +56,23 @@ describe("editorial authoring", () => {
   });
 
   it("distinguishes usage, hard findings, advisory feedback and help", () => {
-    const run = (...args: string[]) => spawnSync(process.execPath,
-      ["--import", "tsx", "scripts/maintenance/editorial-cli.ts", ...args], { encoding: "utf8" });
-    expect(run("scan", "--file", "missing", "--help").status).toBe(0);
-    expect(run("scan", "--register", "weekly", "--register", "weekly").status).toBe(2);
-    const prompt = JSON.parse(run("prompt", "--register", "ai-summary", "--json").stdout);
+    using output = vi.spyOn(console, "log").mockImplementation(() => {});
+    using help = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    expect(runEditorialCli(["scan", "--file", "missing", "--help"])).toBe(0);
+    expect(help).toHaveBeenCalledWith(expect.stringContaining("Usage:"));
+    expect(() => runEditorialCli(["scan", "--register", "weekly", "--register", "weekly"])).toThrow(CliUsageError);
+    const lastJson = () => JSON.parse(output.mock.lastCall![0]);
+    expect(runEditorialCli(["prompt", "--register", "ai-summary", "--json"])).toBe(0);
+    const prompt = lastJson();
     expect(prompt.register).toBe("coin-summary");
     expect(prompt.hard).toContain("no-clause-dash");
     expect(prompt.advisory).toContain("no-corrective-cleft");
     withTempRepo("editorial", { "a.json": '{"—":[{"title":"A — B"}]}', "b.md": "Delve into the market." }, (dir) => {
-      const scan = (file: string) => run("scan", "--register", "weekly", "--field", "draft", "--json", "--file", join(dir, file));
-      const hard = scan("a.json");
-      expect(hard.status).toBe(1);
-      expect(JSON.parse(hard.stdout)).toMatchObject({ hard: 1, findings: [{ field: "draft.—[0].title", ruleId: "no-clause-dash" }] });
-      const review = scan("b.md");
-      expect(review.status).toBe(0);
-      expect(JSON.parse(review.stdout).advisory).toBeGreaterThan(0);
+      const scan = (file: string) => runEditorialCli(["scan", "--register", "weekly", "--field", "draft", "--json", "--file", join(dir, file)]);
+      expect(scan("a.json")).toBe(1);
+      expect(lastJson()).toMatchObject({ hard: 1, findings: [{ field: "draft.—[0].title", ruleId: "no-clause-dash" }] });
+      expect(scan("b.md")).toBe(0);
+      expect(lastJson().advisory).toBeGreaterThan(0);
     });
   });
 });

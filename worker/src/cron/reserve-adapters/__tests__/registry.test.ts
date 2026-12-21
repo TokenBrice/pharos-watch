@@ -1,3 +1,4 @@
+// Nightly tier: PR coverage retained by shared/lib/__tests__/live-reserve-adapters-schemas.test.ts
 import { describe, expect, it, vi } from "vitest";
 import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveWarning } from "@shared/types/live-reserves";
 import {
@@ -46,33 +47,18 @@ import { accumulateBucketedExposure, classifyBucketedValues } from "../classific
 import { catchAndWarn } from "../warnings";
 
 describe("adapter registry completeness", () => {
+  it("validates active catalog params through each adapter's registered schema", { tags: ["nightly"] }, () => {
+    for (const coin of ACTIVE_STABLECOINS) {
+      const config = coin.liveReservesConfig;
+      if (config) expect(parseLiveReserveAdapterParams(config.adapter, config.params), coin.id).toEqual(expect.any(Object));
+    }
+  });
 
-  it.each(LIVE_RESERVE_ADAPTER_KEYS)(
-    "%s validates params through its registered schema",
-    (key) => {
-      const configs = ACTIVE_STABLECOINS.flatMap((coin) =>
-        coin.liveReservesConfig?.adapter === key ? [coin.liveReservesConfig] : [],
-      );
-      for (const config of configs) {
-        expect(parseLiveReserveAdapterParams(key, config.params)).toEqual(expect.any(Object));
-      }
-      // An array is invalid even for no-params adapters; missing schemas and
-      // unrelated TypeErrors must not masquerade as schema validation, so the
-      // message must open with "<key> adapter params invalid" followed by "."
-      // or ":" — not merely contain the adapter name somewhere.
-      let message: string | undefined;
-      try {
-        parseLiveReserveAdapterParams(key, [] as never);
-      } catch (error) {
-        message = error instanceof Error ? error.message : String(error);
-      }
-      const prefix = `${key} adapter params invalid`;
-      expect(
-        message !== undefined && message.startsWith(prefix) && /^[.:]/.test(message.slice(prefix.length)),
-        `expected "${key} adapter params invalid." (or ": …") error, got: ${message}`,
-      ).toBe(true);
-    },
-  );
+  it.each(LIVE_RESERVE_ADAPTER_KEYS)("%s rejects malformed params through its registered schema", (key) => {
+    const parse = vi.fn(() => parseLiveReserveAdapterParams(key, [] as never));
+    expect(parse).toThrow();
+    expect((parse.mock.results[0].value as Error).message.match(/^([^.:]+)[.:]/)?.[1]).toBe(`${key} adapter params invalid`);
+  });
 
   it("registers a callable fetcher for every adapter", () => {
     expect(new Set(LIVE_RESERVE_ADAPTER_KEYS).size).toBe(LIVE_RESERVE_ADAPTER_KEYS.length);

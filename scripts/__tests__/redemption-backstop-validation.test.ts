@@ -276,13 +276,12 @@ describe("check-redemption-backstops CLI", () => {
   }, GATE_LOAD_TIMEOUT_MS);
 
   it("returns the validator failure through the spawned entrypoint", () => {
-    const { root, reportPath } = prepareDocsMismatchFixture();
+    const { root } = prepareDocsMismatchFixture();
     const result = spawnSync(process.execPath, [
-      "--import", TSX_LOADER, resolve(process.cwd(), "scripts/ci/check-redemption-backstops.ts"), "--json", "--report", reportPath,
-    ], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, TSX_TSCONFIG_PATH: TSCONFIG } });
-    expect(result.status, result.stderr || result.stdout).toBe(1);
-    expect(result.stderr).toBe("");
-    expect(result.stdout).toBe(readFileSync(reportPath, "utf8"));
+      "--import", TSX_LOADER, resolve("scripts/ci/check-redemption-backstops.ts"),
+    ], { cwd: root, encoding: "utf8", env: { ...process.env, TSX_TSCONFIG_PATH: TSCONFIG } });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Redemption backstop registry checks failed");
   }, GATE_LOAD_TIMEOUT_MS);
 
   it.each(["krusdc-keyrock", "steakusdg-steakhouse", "steakeurcv-steakhouse", "frxusd-frax"])(

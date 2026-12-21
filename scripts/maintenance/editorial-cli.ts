@@ -29,12 +29,12 @@ function scanValues(value: unknown, register: string, field?: string): Editorial
     scanValues(item, register, field ? `${field}.${key}` : key));
 }
 
-runDirectCli(import.meta.url, () => {
-  const { values, positionals } = parseStrictCliArgs(process.argv.slice(2), {
+export function runEditorialCli(argv: readonly string[] = process.argv.slice(2)): number {
+  const { values, positionals } = parseStrictCliArgs(argv, {
     allowPositionals: true,
     options: { register: { type: "string" }, file: { type: "string" }, field: { type: "string" }, json: { type: "boolean" } },
   });
-  if (writeCliHelpIfRequested(values, USAGE)) return;
+  if (writeCliHelpIfRequested(values, USAGE)) return 0;
   const [command] = positionals;
   assertCliUsage(positionals.length === 1 && (command === "prompt" || command === "scan"), "Expected prompt or scan");
   const requested = requireCliString(values.register, "--register");
@@ -46,7 +46,7 @@ runDirectCli(import.meta.url, () => {
     console.log(values.json ? JSON.stringify(result) : [
       result.prompt, `Hard: ${result.hard.join(", ")}`, `Advisory: ${result.advisory.join(", ")}`,
     ].join("\n"));
-    return;
+    return 0;
   }
 
   const file = requireCliString(values.file, "--file");
@@ -57,8 +57,7 @@ runDirectCli(import.meta.url, () => {
   } catch (error) {
     if (!values.json) throw error;
     console.log(JSON.stringify({ file, register, error: String(error) }));
-    process.exitCode = 1;
-    return;
+    return 1;
   }
   const findings = scanValues(content, register, typeof values.field === "string" ? values.field : undefined);
   const hard = findings.filter(({ severity }) => severity === "hard").length;
@@ -71,5 +70,9 @@ runDirectCli(import.meta.url, () => {
     }
     console.log(`${hard} hard, ${advisory} advisory`);
   }
-  process.exitCode = hard ? 1 : 0;
+  return hard ? 1 : 0;
+}
+
+runDirectCli(import.meta.url, () => {
+  process.exitCode = runEditorialCli();
 }, { label: "editorial", usage: USAGE });

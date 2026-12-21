@@ -29,6 +29,8 @@ export type PrTestPartitionMode = "round-robin" | "duration";
 export interface PrTestTimings {
   generatedAt: string;
   files: Record<string, number>;
+  /** Summed PR-tier assertion time, available for tag-aware nightly reports. */
+  prFiles?: Record<string, number>;
   wallFiles?: Record<string, number>;
 }
 
@@ -63,6 +65,7 @@ const TimingsSchema = z.object({
   version: z.literal(1),
   generatedAt: z.string().refine((value) => Number.isFinite(Date.parse(value)), "generatedAt must be an ISO timestamp"),
   files: z.record(z.string().min(1), z.number().finite().nonnegative()),
+  prFiles: z.record(z.string().min(1), z.number().finite().nonnegative()).optional(),
   wallFiles: z.record(z.string().min(1), z.number().finite().nonnegative()).optional(),
 });
 
@@ -170,8 +173,8 @@ export function readTestTimings(path: string, { now = Date.now() }: { now?: numb
   const age = now - generatedAt;
   if (age < -5 * 60_000) return { ok: false, reason: `generatedAt ${result.data.generatedAt} is in the future` };
   if (age > TEST_TIMINGS_MAX_AGE_MS) return { ok: false, reason: `generatedAt ${result.data.generatedAt} is older than 7 days` };
-  const { generatedAt: at, files, wallFiles } = result.data;
-  return { ok: true, timings: { generatedAt: at, files, ...(wallFiles ? { wallFiles } : {}) } };
+  const { generatedAt: at, files, prFiles, wallFiles } = result.data;
+  return { ok: true, timings: { generatedAt: at, files, ...(prFiles ? { prFiles } : {}), ...(wallFiles ? { wallFiles } : {}) } };
 }
 
 /** Remove Vitest's own hash partition: the explicit file list is already partitioned. */

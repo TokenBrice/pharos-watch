@@ -72,7 +72,7 @@ import {
   assertCliUsage,
   parseCliInteger,
   parseStrictCliArgs,
-  runCliEntrypoint,
+  runDirectCli,
   writeCliHelpIfRequested,
 } from "../../scripts/lib/cli-args.mjs";
 
@@ -1373,8 +1373,8 @@ export function renderCurationExpiryReport(
   return lines.join("\n");
 }
 
-async function main(): Promise<void> {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+export function runCurationExpiryQueue(argv: readonly string[] = process.argv.slice(2)): number {
+  const { values } = parseStrictCliArgs(argv, {
     conflicts: [["days", "horizon"]],
     options: {
       replay: { type: "string" },
@@ -1384,7 +1384,7 @@ async function main(): Promise<void> {
       output: { type: "string" },
     },
   });
-  if (writeCliHelpIfRequested(values, USAGE)) return;
+  if (writeCliHelpIfRequested(values, USAGE)) return 0;
   assertCliUsage(typeof values.replay === "string", "--replay is required");
   const horizon = values.horizon === undefined ? null : parseCurationExpiryHorizon(String(values.horizon));
   assertCliUsage(
@@ -1420,10 +1420,11 @@ async function main(): Promise<void> {
     for (const diagnostic of report.diagnostics) {
       console.error(`curation-expiry-queue: census diagnostic ${diagnostic.family} ${diagnostic.assetId ?? "-"} ${diagnostic.scope}: ${diagnostic.message}`);
     }
-    process.exitCode = 1;
+    return 1;
   }
+  return 0;
 }
 
-if (process.argv[1]?.endsWith("list-curation-expiry-queue.ts")) {
-  void runCliEntrypoint(main, { label: "curation-expiry-queue", usage: USAGE });
-}
+runDirectCli(import.meta.url, () => {
+  process.exitCode = runCurationExpiryQueue();
+}, { label: "curation-expiry-queue", usage: USAGE });

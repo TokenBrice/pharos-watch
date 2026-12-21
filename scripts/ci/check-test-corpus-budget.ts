@@ -134,7 +134,7 @@ Options:
       --base=<ref>      Frozen PR base for H3, the base ceilings and the base sizes (default: PR_BASE_SHA, GITHUB_BASE_SHA)
       --head=<ref>      Head under test (default: PR_HEAD_SHA, GITHUB_HEAD_SHA, HEAD)
       --metrics-only    Check H2 only, against the checked-out file; skip H3 (nightly and main runs, which have no PR base)
-      --timings=<path>  Nightly timings for touched PR tests (default: .ci/test-timings.json, limit ${MAX_TEST_DURATION_MS} ms)
+      --timings=<path>  Nightly timings for touched PR tests (default: .tmp/test-timings.json if present, then .ci/test-timings.json, limit ${MAX_TEST_DURATION_MS} ms)
       --override        ${TEST_BUDGET_OVERRIDE_LABEL} label with cross-model review and a Test-Budget-Justification:
                         line in TEST_BUDGET_PR_BODY or a non-empty TEST_BUDGET_JUSTIFICATION
       --update          Rewrite the ceilings as min(current + slack, existing); never evaluates H3
@@ -436,15 +436,20 @@ function checkTestDurations(
     stdout.write(`test durations: unavailable for ${touched.length} touched file(s) — ${result.reason}\n`);
     return [];
   }
-  const { files, generatedAt } = result.timings;
+  const { files, prFiles, generatedAt } = result.timings;
   const findings: TestCorpusFinding[] = [];
   let recorded = 0;
   for (const file of touched) {
     // Match the weekly report's summed assertions, excluding import and setup.
-    const duration = files[file];
+    const measuredPr = prFiles?.[file];
+    const duration = measuredPr ?? files[file];
     if (duration === undefined) continue;
+    if (measuredPr === undefined && declaresNightlyTag(readFileSync(resolve(root, file), "utf8"))) {
+      stdout.write(`test durations: ${file}: PR-tier duration unavailable in legacy timing data\n`);
+      continue;
+    }
     recorded++;
-    if (duration <= MAX_TEST_DURATION_MS || declaresNightlyTag(readFileSync(resolve(root, file), "utf8"))) continue;
+    if (duration <= MAX_TEST_DURATION_MS) continue;
     findings.push({
       code: "slow-test-file",
       detail: `${file}: ${duration} ms > ${MAX_TEST_DURATION_MS} ms. Split or optimize the test, or move slow cases to .nightly.test.ts.`,
@@ -656,7 +661,8 @@ export function runTestCorpusBudgetCheck({
     budgetDeleted: checkedOut === null && frozenBudget !== null,
   });
   if (delta !== null) {
-    const path = typeof values.timings === "string" ? values.timings : ".ci/test-timings.json";
+    const path = typeof values.timings === "string" ? values.timings : (existsSync(resolve(root, ".tmp/test-timings.json"))
+      ? ".tmp/test-timings.json" : ".ci/test-timings.json");
     findings.push(...checkTestDurations(root, path, delta, stdout));
   }
   if (findings.length === 0) {

@@ -340,17 +340,22 @@ describe("test corpus budget CLI", () => {
     write(testFile("tag"), `it("slow", { tags: ["${NIGHTLY_TEST_TAG}"] }, fn)`);
     write(testFile("new"), "new");
     commit("head");
-    const args = ["--base=HEAD~1", "--timings=times.json"];
-    const record = () => write("times.json", JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), files }));
+    const args = ["--base=HEAD~1"];
+    const record = (prFiles?: Record<string, number>) => write(".tmp/test-timings.json", JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), files, prFiles }));
     record();
     const out = capture();
     expect(check(root, args, out)).toBe(1);
     expect(out.text).toContain(`${OWNER}: 10001 ms`);
     expect(out.text).toContain("new.test.ts: 12000 ms");
+    expect(out.text).toContain("tag.test.ts: PR-tier duration unavailable");
     files[OWNER] = 10000;
     files[testFile("new")] = 10000;
-    record();
+    record({ [testFile("tag")]: 10_000 });
     expect(check(root, args)).toBe(0);
+    record({ [testFile("tag")]: 10_001 });
+    const mixed = capture();
+    expect(check(root, args, mixed)).toBe(1);
+    expect(mixed.text).toContain("tag.test.ts: 10001 ms");
   });
 
   it("fails when the PR deletes the committed budget file", () => {
@@ -490,18 +495,21 @@ describe("nightly test timing extraction", () => {
   it("sums assertion durations per file and rounds to 100 ms", () => {
     const directory = reports({
       "shard-1.json": vitestReport([["/repo/src/a.test.ts", [1_234, 566]], ["/repo/worker/b.test.ts", []]]),
-      "shard-2.json": vitestReport([["/repo/scripts/c.test.ts", [95]]]),
+      "shard-2.json": { testResults: [{ name: "/repo/scripts/c.test.ts", assertionResults: [
+        { duration: 95, tags: [] }, { duration: 505, tags: [NIGHTLY_TEST_TAG] },
+      ] }] },
       "nested/shard-3.json": vitestReport([["/repo/src/d.test.ts", [1_049]]]),
     });
     const { timings, skipped } = mergeTestTimings([join(directory, "shard-1.json"), join(directory, "shard-2.json"), join(directory, "nested/shard-3.json")], { cwd: "/repo" });
     expect(timings.version).toBe(1);
     expect(Number.isFinite(Date.parse(timings.generatedAt))).toBe(true);
     expect(timings.files).toEqual({
-      "scripts/c.test.ts": 100,
+      "scripts/c.test.ts": 600,
       "src/a.test.ts": 1_800,
       "src/d.test.ts": 1_000,
       "worker/b.test.ts": 0,
     });
+    expect(timings.prFiles).toEqual({ "scripts/c.test.ts": 100 });
     expect(skipped).toEqual([]);
   });
 
