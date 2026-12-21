@@ -52,8 +52,8 @@ describe("parseDwellirRoutingDisabledChains", () => {
   });
 
   it("recognizes all reviewed native network rollback IDs", () => {
-    expect([...parseDwellirRoutingDisabledChains(" Aptos, MOVEMENT, tron, Starknet, aptos ")])
-      .toEqual(["aptos", "movement", "tron", "starknet"]);
+    expect([...parseDwellirRoutingDisabledChains(" Aptos, MOVEMENT, tron, Starknet, SUI, aptos ")])
+      .toEqual(["aptos", "movement", "tron", "starknet", "sui"]);
   });
 
   it("logs one structured warning for all unknown IDs without admitting them", () => {
