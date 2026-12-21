@@ -74,11 +74,6 @@ export function decodeAddress(topicOrData: string): string {
   return "0x" + cleaned.slice(24).toLowerCase();
 }
 
-export function decodeUint256(hexData: string, decimals: number): number {
-  const cleaned = hexData.startsWith("0x") ? hexData.slice(2) : hexData;
-  return decimalNumberFromBigInt(BigInt("0x" + cleaned), decimals);
-}
-
 export function decodeUint256Word(hexData: string | null | undefined, decimals: number): number | null {
   if (typeof hexData !== "string") return null;
   const cleaned = hexData.startsWith("0x") ? hexData.slice(2) : hexData;

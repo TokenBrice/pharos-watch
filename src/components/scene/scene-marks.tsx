@@ -3,8 +3,7 @@
  * tokens ("lh-e e") to CSS classes, so colour stays in the theme's custom properties. A scene that extends the mark
  * union with its own kinds renders those through `renderMark`.
  *
- * Boundary-agnostic: no hooks, no client directive. `marksToSvgString` (`@shared/lib/scene/svg-string`) emits the
- * same geometry as a string for server-rendered cards.
+ * Boundary-agnostic: no hooks, no client directive.
  */
 import type { ReactElement } from "react";
 import type { SceneAtlas } from "@shared/lib/scene/atlas";

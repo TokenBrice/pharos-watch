@@ -1084,13 +1084,10 @@ describe("handleHealth", () => {
   it("keeps health degraded rather than stale when FX is in repeated cached-fallback with fresh usable sync", async () => {
     const now = nowSec();
     const body = await healthyBody(now, {
-      extraCacheRows: [{
-        key: "fx-rates-meta", updated_at: now - 60,
-        value: JSON.stringify({
-          usableSyncAt: now - 60, mode: "cached-fallback", sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
-          sourceModeByPeg: { peggedEUR: "cached" }, sourceCadenceByPeg: { peggedEUR: "intraday" }, consecutiveFallbackRuns: 4,
-        }),
-      }],
+      extraCacheRows: fxRatesCacheRows(now - 60, undefined, {
+        mode: "cached-fallback", sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
+        sourceModeByPeg: { peggedEUR: "cached" }, consecutiveFallbackRuns: 4,
+      }),
     });
     expect(body.status).toBe("degraded");
     expect(body.caches["fx-rates"]).toMatchObject({ mode: "cached-fallback", sourceStatus: "degraded" });

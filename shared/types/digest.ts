@@ -107,7 +107,6 @@ export interface DigestV8SafetyCoin {
 }
 
 export type DigestV9SafetyCoin = z.output<typeof DigestV9SafetyCoinSchema>;
-export type DigestV9SafetyPillar = DigestV9SafetyCoin["pillars"]["backing"];
 export type DigestV9SafetyCap = DigestV9SafetyCoin["caps"][number];
 
 export type DigestSafetyScores =

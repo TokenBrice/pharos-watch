@@ -17,6 +17,7 @@ vi.mock("../../lib/safety-score-index", () => ({ loadActiveSafetyScoreIndex: mId
 
 import { handleYieldRankings as handle } from "../cache-handlers";
 import { buildYieldMethodology } from "../../cron/yield-sync/publication-generation";
+import { YIELD_RANKINGS_VERSION_KEY, YIELD_SERVED_GENERATION_SQL } from "../../lib/yield-rankings-coin-cache";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { conditionalGetResponse, scopeResponseEtag } from "../../lib/api-response";
 import { handleYieldRankingsCoin } from "../yield-rankings-cache";
@@ -82,6 +83,21 @@ describe("handleYieldRankings", () => {
     mIdx.mockReset().mockImplementation(async () => idxSrc([["rated-coin", 66, "B-"], ["ustbl-spiko", 66, "B-"], ["eutbl-spiko", 66, "B-"]], curId, nowS()));
   });
   afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it("selects a generation in SQL only when its publication clocks and identity pass API admission", () => {
+    const { sqlite } = fixtures.open();
+    const set = sqlite.prepare("INSERT OR REPLACE INTO cache VALUES ('yield-rankings', ?, ?)");
+    const select = sqlite.prepare(`SELECT ${YIELD_SERVED_GENERATION_SQL} AS generation`);
+    for (const [at, override] of [[123, {}], [0, {}], [1.5, {}], [123, { cutoffAt: 0 }],
+      [123, { generationId: " \t" }], [123, { schemaVersion: true }], [123, { updatedAt: 124 }]] as const) {
+      const payload = { updatedAt: at, publication: { ...pub(at), ...override } };
+      set.run(JSON.stringify(payload), at);
+      expect(select.get()?.generation).toBe(admitYieldPublication(payload, at)?.generationId ?? null);
+    }
+    const version = { updatedAt: 123, publication: pub(123, "versioned") };
+    sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run(YIELD_RANKINGS_VERSION_KEY, JSON.stringify(version), 123);
+    expect(select.get()?.generation).toBe("versioned");
+  });
 
   it("hydrates live safety scores from the report-card snapshot and falls back to NR defaults for missing cards", async () => {
     const at = nowS() - 30;

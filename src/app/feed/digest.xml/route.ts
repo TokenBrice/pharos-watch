@@ -1,6 +1,7 @@
 import { createRssRoute, toRfc822, type RssItem } from "@/lib/rss";
 import { parseDigestParagraph, splitDigestParagraphs } from "@/lib/digest";
 import { DIGEST_CORRECTIONS, DIGEST_ENTRIES, isStaticDigestEdition, resolveDigestHref } from "@/lib/digest-registry";
+import { escapeHtml } from "@shared/lib/markup-escape";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import type { DigestContentEntry } from "@shared/types/digest";
 
@@ -8,15 +9,6 @@ export const dynamic = "force-static";
 export const revalidate = false;
 
 const FEED_PATH = "/feed/digest.xml";
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
 
 function renderDigestDescriptionHtml(entry: DigestContentEntry): string {
   const blocks: string[] = [];

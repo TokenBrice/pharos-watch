@@ -23,7 +23,6 @@ import { registerStablecoinParameterContract } from "../../test-helpers/__shared
 import { handleYieldHistory } from "../yield-history";
 import { YIELD_HISTORY_OWNERSHIP_HANDOFFS } from "../../lib/yield-history-ownership-handoffs";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
-import { YIELD_WEIGHTED_POOL_GROUPS } from "../../lib/yield-config/yield-config-weighted-pools";
 import { AUTO_LENDING_POOL_MAP } from "../../lib/yield-config/yield-config-lending-protocols";
 import { DIRECT_PROTOCOL_API_STRATEGIES, ON_CHAIN_RATE_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import { YieldHistoryResponseSchema, type YieldHistoryResponse } from "@shared/types/yield";
@@ -347,7 +346,6 @@ describe("handleYieldHistory", () => {
     for (const [stablecoinId, sourceKeys] of Object.entries(YIELD_HISTORY_OWNERSHIP_HANDOFFS)) {
       const activeKeys = new Set([
         YIELD_POOL_MAP[stablecoinId],
-        YIELD_WEIGHTED_POOL_GROUPS[stablecoinId]?.sourceKey,
         ON_CHAIN_RATE_CONFIGS.some((config) => config.stablecoinId === stablecoinId) ? `onchain:${stablecoinId}` : undefined,
         DIRECT_PROTOCOL_API_STRATEGIES[stablecoinId]?.sourceKey,
         autoLendingPoolsById[stablecoinId],

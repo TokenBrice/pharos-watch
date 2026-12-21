@@ -182,17 +182,9 @@ describe("handleStatus", () => {
     const now = nowSec();
     const db = statusLoadersD1([
       queryRows("cache WHERE key IN", [
-        { key: "fx-rates", updated_at: now - 300, value: JSON.stringify({ peggedEUR: 1.08 }) },
-        {
-          key: "fx-rates-meta", updated_at: now - 300,
-          value: JSON.stringify({
-            usableSyncAt: now - 300, mode: "live",
-            sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
-            sourceModeByPeg: { peggedEUR: "live" },
-            sourceCadenceByPeg: { peggedEUR: "intraday" },
-            sourceDateByPeg: { peggedEUR: null },
-          }),
-        },
+        ...fxRatesCacheRows(now - 300, { peggedEUR: 1.08 }, {
+          sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
+        }),
         { key: "stablecoins", updated_at: now - 4_000, value: JSON.stringify({ peggedAssets: singleUsdt(1) }) },
       ]),
       queryRows("cron_runs", [makeCronRow("sync-stablecoins")]),

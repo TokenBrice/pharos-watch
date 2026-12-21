@@ -13,7 +13,6 @@ import { hasSiteSessionSigningKey, SITE_SESSION_HEADER, SITE_SESSION_HINT_HEADER
 import {
   SITE_DATA_ALLOWED_METHOD,
   SITE_DATA_CLIENT_IP_HEADER,
-  SITE_DATA_PROXY_SECRET_HEADER,
   isSiteDataAllowedApiPath,
   isSiteDataAllowedMethod,
 } from "@shared/lib/site-data-lane";
@@ -45,8 +44,8 @@ import { isApiKeyRequestAttributionDisabled } from "../../lib/request-source-att
 import {
   hasValidAdminCredential,
   hasValidSiteProxyCredential,
+  hasValidSiteProxySecret,
   isWorkerPreviewRequest,
-  timingSafeCompare,
 } from "../../lib/auth";
 import { validateWorkerEnvContract } from "../../lib/env";
 import type { Env } from "../../lib/env";
@@ -245,105 +244,98 @@ async function limitAnonymousPublicationRead(
   }
 }
 
-async function presentsSiteProxySecret(request: Request, env: Env): Promise<boolean> {
-  const presented = request.headers.get(SITE_DATA_PROXY_SECRET_HEADER)?.trim();
-  if (!presented) return false;
-  for (const secret of [env.SITE_API_SHARED_SECRET?.trim(), env.SITE_API_SHARED_SECRET_PREVIOUS?.trim()]) {
-    if (secret && await timingSafeCompare(presented, secret)) return true;
-  }
-  return false;
-}
-
 let ogImageRateLimitOutageLogged = false;
 
 /**
- * OG images are fetched by social crawlers with no retry budget, so this lane
- * never fails closed: a missing binding or a limiter error serves normally and
- * logs once per isolate.
+ * OG images and safety badges are fetched by social crawlers / READMEs with no
+ * retry budget, so neither lane fails closed: a missing binding or limiter
+ * error serves normally and logs once per isolate.
  */
+async function limitAnonymousOgOrBadge(
+  env: Env,
+  key: string,
+  route: "public-api-og" | "public-api-badge",
+  outageMessage: string,
+  onLimited: () => Response,
+): Promise<Response | null> {
+  try {
+    if (!env.OG_IMAGE_RATE_LIMIT) throw new Error("OG image rate-limit binding missing");
+    return (await env.OG_IMAGE_RATE_LIMIT.limit({ key })).success ? null : onLimited();
+  } catch (error) {
+    if (!ogImageRateLimitOutageLogged) {
+      ogImageRateLimitOutageLogged = true;
+      logWorkerEvent({
+        scope: "http",
+        level: "warn",
+        event: "og_image_rate_limit_unavailable",
+        route,
+        requestLane: "public-api",
+        message: outageMessage,
+        error,
+      });
+    }
+    return null;
+  }
+}
+
 async function limitAnonymousOgImageRead(request: Request, env: Env): Promise<Response | null> {
   // Same client-network keying as limitAnonymousPublicationRead's public lane.
   // The Pages scorecard capture forwards its caller's edge IP beside the proxy
   // secret; a forwarded IP never chooses the bucket unless that secret verifies.
   const forwarded = request.headers.get(SITE_DATA_CLIENT_IP_HEADER)?.trim();
-  const address = forwarded && await presentsSiteProxySecret(request, env)
+  const address = forwarded && await hasValidSiteProxySecret(request, env)
     ? forwarded : request.headers.get("CF-Connecting-IP");
   const key = clientAddressLimiterSubject(address) ?? "unknown";
-  try {
-    if (!env.OG_IMAGE_RATE_LIMIT) throw new Error("OG image rate-limit binding missing");
-    const result = await env.OG_IMAGE_RATE_LIMIT.limit({ key });
-    return result.success
-      ? null
-      : errorResponse(429, "Too many requests", { retryAfterSec: 60, noStore: true });
-  } catch (error) {
-    if (!ogImageRateLimitOutageLogged) {
-      ogImageRateLimitOutageLogged = true;
-      logWorkerEvent({
-        scope: "http",
-        level: "warn",
-        event: "og_image_rate_limit_unavailable",
-        route: "public-api-og",
-        requestLane: "public-api",
-        message: "OG image rate limiter unavailable; serving OG images without it",
-        error,
-      });
-    }
-    return null;
-  }
+  return limitAnonymousOgOrBadge(
+    env,
+    key,
+    "public-api-og",
+    "OG image rate limiter unavailable; serving OG images without it",
+    () => errorResponse(429, "Too many requests", { retryAfterSec: 60, noStore: true }),
+  );
 }
 
 async function limitAnonymousBadgeRead(request: Request, url: URL, env: Env): Promise<Response | null> {
   const key = clientAddressLimiterSubject(request.headers.get("CF-Connecting-IP")) ?? "unknown";
-  try {
-    if (!env.OG_IMAGE_RATE_LIMIT) throw new Error("OG image rate-limit binding missing");
-    const result = await env.OG_IMAGE_RATE_LIMIT.limit({ key });
-    if (result.success) return null;
-    const match = url.pathname.match(DYNAMIC_API_PATHS.safetyBadge.pattern);
-    let symbol: string | undefined;
-    let name: string | undefined;
-    if (match?.[1]) {
-      try {
-        const decodedId = decodeURIComponent(match[1]);
-        const meta = WORKER_ACTIVE_META_BY_ID.get(decodedId);
-        if (meta) {
-          symbol = meta.symbol;
-          name = meta.name;
+  return limitAnonymousOgOrBadge(
+    env,
+    key,
+    "public-api-badge",
+    "OG/badge rate limiter unavailable; serving safety badges without it",
+    () => {
+      const match = url.pathname.match(DYNAMIC_API_PATHS.safetyBadge.pattern);
+      let symbol: string | undefined;
+      let name: string | undefined;
+      if (match?.[1]) {
+        try {
+          const decodedId = decodeURIComponent(match[1]);
+          const meta = WORKER_ACTIVE_META_BY_ID.get(decodedId);
+          if (meta) {
+            symbol = meta.symbol;
+            name = meta.name;
+          }
+        } catch {
+          // Malformed URI falls through to neutral symbol-less badge.
         }
-      } catch {
-        // Malformed URI falls through to neutral symbol-less badge.
       }
-    }
-    const rawStyle = url.searchParams.get("style")?.trim().toLowerCase();
-    const rawTheme = url.searchParams.get("theme")?.trim().toLowerCase();
-    const svg = renderSafetyBadgeSvg(
-      { kind: "unavailable", symbol, name },
-      { style: rawStyle === "card" ? "card" : "flat", theme: rawTheme === "light" ? "light" : "dark" },
-    );
-    return new Response(request.method === "HEAD" ? null : svg, {
-      status: 200,
-      headers: {
-        "Content-Type": "image/svg+xml; charset=utf-8",
-        "Cache-Control": "no-store",
-        "Retry-After": "60",
-        "X-Safety-Score-Status": "unavailable",
-        "X-Badge-Reason": "rate-limited",
-      },
-    });
-  } catch (error) {
-    if (!ogImageRateLimitOutageLogged) {
-      ogImageRateLimitOutageLogged = true;
-      logWorkerEvent({
-        scope: "http",
-        level: "warn",
-        event: "og_image_rate_limit_unavailable",
-        route: "public-api-badge",
-        requestLane: "public-api",
-        message: "OG/badge rate limiter unavailable; serving safety badges without it",
-        error,
+      const rawStyle = url.searchParams.get("style")?.trim().toLowerCase();
+      const rawTheme = url.searchParams.get("theme")?.trim().toLowerCase();
+      const svg = renderSafetyBadgeSvg(
+        { kind: "unavailable", symbol, name },
+        { style: rawStyle === "card" ? "card" : "flat", theme: rawTheme === "light" ? "light" : "dark" },
+      );
+      return new Response(request.method === "HEAD" ? null : svg, {
+        status: 200,
+        headers: {
+          "Content-Type": "image/svg+xml; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Retry-After": "60",
+          "X-Safety-Score-Status": "unavailable",
+          "X-Badge-Reason": "rate-limited",
+        },
       });
-    }
-    return null;
-  }
+    },
+  );
 }
 
 export async function evaluateAccessGate(

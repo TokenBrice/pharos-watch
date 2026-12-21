@@ -431,10 +431,6 @@ export function parseValidatedEmail(value: unknown): { delivery: string; normali
   return validDomain ? { delivery: `${local}@${domain}`, normalized: `${local.toLowerCase()}@${domain}` } : null;
 }
 
-export function normalizeValidatedEmail(value: unknown): string | null {
-  return parseValidatedEmail(value)?.normalized ?? null;
-}
-
 function normalizeOwnerEmail(value: unknown): string | null {
   const normalized = normalizeOptionalString(value, API_KEY_OWNER_EMAIL_MAX_LENGTH);
   return normalized ? normalized.toLowerCase() : null;
@@ -595,9 +591,7 @@ export function getCachedApiKeyByPrefix(
     cache.set(keyPrefix, cached);
     return cached.row;
   }
-  if (cached.freshUntilMs <= nowMs) {
-    cache.delete(keyPrefix);
-  }
+  cache.delete(keyPrefix);
   return null;
 }
 

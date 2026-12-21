@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium, type Browser } from "playwright";
+import { escapeHtml } from "@shared/lib/markup-escape";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { launchChromiumBrowser } from "../lib/smoke-runtime.mjs";
 import { previewRoutes, requireExport, startReplay } from "./preview-agent";
@@ -165,10 +166,6 @@ export function visualReport(results: Result[], frozenTime: Date) {
   }
   const captured = results.filter((r) => r.captured).length;
   return { status: captured === results.length ? "ok" : "incomplete", frozenTime: frozenTime.toISOString(), captured, issueCount, counts, results };
-}
-
-function escapeHtml(value: string) {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
 export function contactSheet(report: ReturnType<typeof visualReport>, outDir: string, baseDir?: string) {

@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import {
   decodeAddress,
-  decodeUint256,
   decodeUint256Word,
   createBudget,
   budgetExhausted,
@@ -54,33 +53,6 @@ describe("readDataWord", () => {
   });
 });
 
-
-describe("decodeUint256", () => {
-  it("decodes standard uint256 with 18 decimals", () => {
-    const hex = "0x" + "de0b6b3a7640000".padStart(64, "0");
-    expect(decodeUint256(hex, 18)).toBeCloseTo(1.0, 10);
-  });
-
-  it("decodes uint256 with 6 decimals (USDC)", () => {
-    const hex = "0x" + "f4240".padStart(64, "0");
-    expect(decodeUint256(hex, 6)).toBeCloseTo(1.0, 10);
-  });
-
-  it("decodes zero value", () => {
-    const hex = "0x" + "0".padStart(64, "0");
-    expect(decodeUint256(hex, 18)).toBe(0);
-  });
-
-  it("handles hex without 0x prefix", () => {
-    const hex = "00000000000000000000000000000000000000000000000000000000000f4240";
-    expect(decodeUint256(hex, 6)).toBeCloseTo(1.0, 10);
-  });
-
-  it("decodes large values (1 billion USDC)", () => {
-    const hex = "0x" + "38d7ea4c68000".padStart(64, "0");
-    expect(decodeUint256(hex, 6)).toBeCloseTo(1_000_000_000, 0);
-  });
-});
 
 describe("decodeUint256Word", () => {
   it("returns null for malformed or short words", () => {

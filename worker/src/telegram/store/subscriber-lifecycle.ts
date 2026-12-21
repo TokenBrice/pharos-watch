@@ -133,12 +133,18 @@ function prepareSubscriberPurge(
     // Fan-out cursors are the last chat id written. Rewind one that names this
     // chat to the previous subscriber: every chat up to it was already written
     // (replayed rows are ignored by the unique key), so resume stays correct.
-    ...(["telegram_jobs", "telegram_reference_alert_plans"] as const).map((table) => prepare(
-      `UPDATE ${table}
+    prepare(
+      `UPDATE telegram_jobs
           SET cursor = COALESCE((SELECT MAX(chat_id) FROM telegram_subscribers WHERE chat_id < ?), '')
         WHERE cursor = ?`,
       chatId, chatId,
-    )),
+    ),
+    prepare(
+      `UPDATE telegram_reference_alert_plans
+          SET cursor = COALESCE((SELECT MAX(chat_id) FROM telegram_subscribers WHERE chat_id < ?), '')
+        WHERE cursor = ?`,
+      chatId, chatId,
+    ),
     // A broadcast job remembers its canary chat; scrub it from the shared payload.
     prepare(
       `UPDATE telegram_jobs SET payload_json = json_remove(payload_json, '$.excludeChatId')

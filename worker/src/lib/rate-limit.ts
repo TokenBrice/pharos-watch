@@ -1,5 +1,5 @@
 import { logWorkerEventArgs } from "./structured-log";
-import { bytesToHex } from "./hash";
+import { hashClientIp } from "@shared/lib/client-ip-hash";
 import type { MinimalD1Database } from "./minimal-d1";
 import { FEEDBACK_GLOBAL_RATE_LIMIT_MAX_SUBMISSIONS, FEEDBACK_GLOBAL_RATE_LIMIT_WINDOW_SEC } from "@shared/lib/ops-limits";
 
@@ -24,12 +24,6 @@ export const RATE_LIMITS = {
   HORIZON_MS: 1000,
 } as const;
 
-async function hashIpWithSalt(ip: string, salt: string): Promise<string> {
-  const data = new TextEncoder().encode(ip + salt);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  return bytesToHex(new Uint8Array(hashBuffer)).slice(0, 32);
-}
-
 export async function reserveFeedbackRateLimit(
   db: RateLimitDb,
   ip: string,
@@ -39,7 +33,7 @@ export async function reserveFeedbackRateLimit(
   execCtx?: ExecutionContext,
 ): Promise<FeedbackRateLimitReservation | null> {
   const now = Math.floor(Date.now() / 1000);
-  const ipHash = await hashIpWithSalt(ip, salt);
+  const ipHash = await hashClientIp(ip, salt);
 
   const insertResult = await db
     .prepare(

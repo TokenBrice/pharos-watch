@@ -321,6 +321,7 @@ function* serializeMaterialization(
   let pending: string[] = [];
   let pendingBytes = 0;
   let totalBytes = 0;
+  const healthPrefixBytes = encoder.encode(`{"publicationHealth":${JSON.stringify(snapshot.publicationHealth)}`).byteLength;
   const finishFragment = (): V9PublicMaterializationFragment => {
     const body = pending.join("");
     const bytes = pendingBytes;
@@ -342,7 +343,7 @@ function* serializeMaterialization(
       const piece = text.slice(start, end);
       const bytes = encoder.encode(piece).byteLength;
       totalBytes += bytes;
-      if (totalBytes > V9_PUBLIC_REPRESENTATION_MAX_BYTES) throw new Error("v9-public-representation-oversized");
+      if (healthPrefixBytes + totalBytes > V9_PUBLIC_REPRESENTATION_MAX_BYTES) throw new Error("v9-public-representation-oversized");
       if (pendingBytes + bytes > V9_PUBLIC_FRAGMENT_MAX_BYTES) {
         yield finishFragment();
       }
@@ -563,10 +564,14 @@ export async function loadV9PublicMaterializedResponse(db: D1Database, represent
       heldSinceSec: effectiveHealth.heldSinceSec,
       reasons: [{ code: "v9-public-materialization-pending" }],
     };
+    const healthPrefix = encoder.encode(`{"publicationHealth":${JSON.stringify(publicationHealth)}`);
+    if (healthPrefix.byteLength + bytes > V9_PUBLIC_REPRESENTATION_MAX_BYTES) {
+      return unavailable("v9-public-representation-oversized");
+    }
     let position = -1;
     const body = new ReadableStream<Uint8Array>({
       pull(controller) {
-        if (position === -1) { controller.enqueue(encoder.encode(`{"publicationHealth":${JSON.stringify(publicationHealth)}`)); position = 0; }
+        if (position === -1) { controller.enqueue(healthPrefix); position = 0; }
         else if (position < fragments.length) { const text = fragments[position]!; fragments[position++] = ""; controller.enqueue(encoder.encode(text)); }
         else controller.close();
       },
