@@ -202,7 +202,23 @@ const StoredDeliveryContext = z.object({
 
 // Chunk splitting closes and reopens tags, but preserves all rendered text.
 function withoutTags(value: string): string {
-  return value.replace(/<[^>]*>/g, "");
+  let out = "";
+  let pos = 0;
+  while (pos < value.length) {
+    const open = value.indexOf("<", pos);
+    if (open === -1) {
+      out += value.slice(pos);
+      break;
+    }
+    const close = value.indexOf(">", open + 1);
+    if (close === -1) {
+      out += value.slice(pos);
+      break;
+    }
+    out += value.slice(pos, open);
+    pos = close + 1;
+  }
+  return out;
 }
 
 function parseStoredSafetyContext(raw: string) {

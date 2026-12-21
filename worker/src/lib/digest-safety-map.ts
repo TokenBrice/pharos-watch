@@ -16,6 +16,7 @@ const MANIFEST_URL = `${SITE_ORIGIN}/safety-scores/map.json`;
 const IMAGE_PATH = "/safety-scores/map.png";
 const SAFETY_MAP_PHASE_TIMEOUT_MS = 8_000;
 const MANIFEST_MAX_BYTES = 16_384;
+const DIGEST_MAP_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const UTC_DAY_SEC = 86_400;
 const MANIFEST_DATE_PROBE_TIMEOUT_MS = 3_000;
 
@@ -94,7 +95,6 @@ export function buildDigestSafetyMapCaptions(
 /** Consume or cancel the whole bounded download before either channel uploads. */
 export async function fetchDigestMapPng(imageUrl: string, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
   throwIfAborted(signal);
-  const maxBytes = 5 * 1024 * 1024;
   const timeout = AbortSignal.timeout(10_000);
   const imageSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   const imageResponse = await fetchWithRetry(imageUrl, { signal: imageSignal }, 0, { retryMode: "network-only", throwOnFinalNetworkError: true });
@@ -109,12 +109,12 @@ export async function fetchDigestMapPng(imageUrl: string, signal?: AbortSignal):
     throw new Error(`Safety map image has unsupported content type: ${contentType || "missing"}`);
   }
   const declaredLength = Number(imageResponse.headers.get("Content-Length"));
-  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+  if (Number.isFinite(declaredLength) && declaredLength > DIGEST_MAP_IMAGE_MAX_BYTES) {
     await cancelResponseBodyQuietly(imageResponse);
-    throw new Error(`Safety map image exceeds ${maxBytes} bytes`);
+    throw new Error(`Safety map image exceeds ${DIGEST_MAP_IMAGE_MAX_BYTES} bytes`);
   }
-  const imageBytes = await readResponseBytesWithinLimitWithSignal(imageResponse, maxBytes, imageSignal);
-  if (imageBytes.byteLength === 0 || imageBytes.byteLength > maxBytes) {
+  const imageBytes = await readResponseBytesWithinLimitWithSignal(imageResponse, DIGEST_MAP_IMAGE_MAX_BYTES, imageSignal);
+  if (imageBytes.byteLength === 0 || imageBytes.byteLength > DIGEST_MAP_IMAGE_MAX_BYTES) {
     throw new Error(`Safety map image size is invalid: ${imageBytes.byteLength}`);
   }
 
