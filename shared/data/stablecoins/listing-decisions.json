@@ -17,6 +17,7 @@
     "armusdcs-wintermute": "stablecoin-variant",
     "pendleusdc-pendle": "stablecoin-variant",
     "yvusdc-yearn": "stablecoin-variant",
+    "yvusd-yearn": "stablecoin-variant",
     "steakusdc-steakhouse": "stablecoin-variant",
     "bbqusdc-steakhouse": "stablecoin-variant",
     "earnusd-lido": "stablecoin-variant",

@@ -310,7 +310,7 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
     expected: {
       slices: [
         { sourceKey: "alchemix-myt:ethereum:0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef", name: "InfiniFi siUSD position (Ethereum MYT)", pct: expect.closeTo(37.86434309089224, 6), risk: "high", coinId: "siusd-infinifi", depType: "collateral" },
-        { sourceKey: "alchemix-myt:ethereum:0xdfdc17f784e16d7634ac270911d98755c68ae220", name: "Yearn yvUSD vault position (Ethereum MYT)", pct: expect.closeTo(36.223957133022054, 6), risk: "high" },
+        { sourceKey: "alchemix-myt:ethereum:0xdfdc17f784e16d7634ac270911d98755c68ae220", name: "Yearn yvUSD vault position (Ethereum MYT)", pct: expect.closeTo(36.223957133022054, 6), risk: "high", coinId: "yvusd-yearn", depType: "collateral" },
         { sourceKey: "alchemix-myt:ethereum:0x320e38ca23fb11cc1f673b204e301210d3758653", name: "Fluid Lite USD vault position (Ethereum MYT)", pct: expect.closeTo(18.44896567106636, 6), risk: "high", coinId: "fliteusd-fluid", depType: "collateral" },
         { sourceKey: "alchemix-myt:optimism:0xffb328c128f344badf75e9cd8c3e8420a6448482", name: "Aave V3 USDC supply (Optimism MYT)", pct: expect.closeTo(7.04942176529413, 6), risk: "medium", coinId: "usdc-circle", depType: "collateral" },
         { sourceKey: "alchemix-myt:arbitrum:0xffb328c128f344badf75e9cd8c3e8420a6448482", name: "Aave V3 USDC supply (Arbitrum MYT)", pct: expect.closeTo(0.3834081366430283, 6), risk: "medium", coinId: "usdc-circle", depType: "collateral" },

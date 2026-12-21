@@ -1435,6 +1435,20 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Fresh ERC-4626 reserve telemetry measures Yearn V3 default-queue withdrawable capacity from total idle USDC plus each funded strategy's maxRedeem(vault) value; if the live snapshot is unavailable, the route is left unrated instead of falling back to full NAV.",
     ],
   }),
+  "yvusd-yearn": erc4626InstantConfig({
+    symbol: "USDC",
+    reviewedAt: "2026-12-21",
+    feeDescription:
+      "Yearn v3 vault withdrawals redeem yvUSD to USDC at the live vault accounting exchange rate with no separate withdrawal fee; realized strategy losses reduce share NAV.",
+    docs: [
+      sourceRefFull("Yearn yvUSD vault documentation", "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"),
+      sourceRefFull("Sourcify verified VaultV3 v3.0.4 implementation", "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"),
+    ],
+    notes: [
+      "Fresh ERC-4626 reserve telemetry measures Yearn V3 default-queue withdrawable capacity from accounted idle USDC plus debt-capped funded default-queue strategy liquidity; if the live snapshot is unavailable, the route is left unrated instead of falling back to full NAV.",
+      "Off-queue cross-chain, leveraged, and fixed-term positions can constrain larger immediate exits; Locked yvUSD is a separate lock wrapper with its own cooldown.",
+    ],
+  }),
   "sgho-aave": erc4626InstantConfig({
     symbol: "GHO",
     reviewedAt: REVIEWED_STABLECOIN_AUDIT_AT,

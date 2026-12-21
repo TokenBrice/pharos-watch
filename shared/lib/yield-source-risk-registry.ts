@@ -692,6 +692,7 @@ export const YIELD_VARIANT_CHILD_VENUE_PROTOCOLS: Readonly<Record<string, string
   "syrupusdt-maple": "maple",
   "ybold-yearn": "yearn",
   "yvusdc-yearn": "yearn",
+  "yvusd-yearn": "yearn",
   // Children whose wrapper venue is reviewed but was unpublished (A8): the Sky
   // savings-rate stack (sUSDS/stUSDS carry the reviewed Sky/Spark savings-rate
   // surface, same as the sDAI/Spark entries above), Cap's staked cUSD, and
@@ -751,6 +752,12 @@ export const YIELD_DEPENDENCY_CONCENTRATION: Record<string, YieldDependencyConce
     severity: "low",
     note: "Sky remains the largest funded ecosystem without regaining the former near-total dominance. 2026-12-07 re-review: pinned Ethereum reads at block 26575256-26575260 and Yearn Kong GraphQL confirm $17.52M fully deployed (totalIdle 0) split 53.9% Sky (USDC to yvUSDS-1 Depositor, $9.44M, in default queue), 34.7% Cap (stcUSD/USDC Pawn Broker Market, $6.09M, outside default queue) and 11.4% infiniFi (Flex siUSD/USDC Lender, $1.99M, outside default queue); severity remains low.",
     reviewedAt: "2026-12-07",
+  },
+  "yvusd-yearn": {
+    ecosystem: "Sky",
+    severity: "medium",
+    note: "Sky ecosystem strategies account for roughly two-thirds of funded vault debt and over 85% of immediate default-queue withdrawal capacity. 2026-12-21 review: pinned Ethereum reads at block 26679224 confirm $12.20M totalAssets/totalDebt (totalIdle 0) split 67.6% Sky (USDC to yvUSDS-1 Depositor, $8.25M, queue #1), 11.1% Morpho (Yearn OG USDC Compounder, $1.35M, queue #5), 7.7% Katana cross-chain yvUSDC ($0.94M, off-queue), 7.6% infiniFi Flex siUSD looper ($0.92M, off-queue), 5.5% Pendle PT-USD3-15JUL2027 ($0.67M, off-queue), and 0.6% Cap Flex stcUSD looper ($0.07M, off-queue); severity set to medium.",
+    reviewedAt: "2026-12-21",
   },
   // Informational (severity low = no added penalty): single-curator MetaMorpho
   // vaults whose apparent market-level diversification is bounded by one curator +

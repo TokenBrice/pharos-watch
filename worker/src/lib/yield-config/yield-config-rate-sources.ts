@@ -197,6 +197,9 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   // yUSD over USDC: convertToAssets(1e18) = 998453 (0.998453), unchanged since the
   // last distribution on 2026-02-01, so a measured 0% is genuine; totalAssets 10,696,287 USDC.
   erc4626Rate("yusd-yieldfi", "ethereum", "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb", 18, 6, 6),
+  // Reviewed 2026-12-21 at finalized Ethereum block 26679224: yvUSD over USDC,
+  // convertToAssets(1e6) = 1047143 (1.047143); totalAssets 12,203,298.26 USDC.
+  erc4626Rate("yvusd-yearn", "ethereum", "0x696d02db93291651ed510704c9b286841d506987", 6, 6, 6),
   // Reviewed 2026-12-07 at Ethereum block 26574616. fxSAVE's asset fxSP
   // (FxUSDBasePool) is itself an appreciating NAV share, so convertToAssets
   // (1.12185 fxSP per fxSAVE) would under-report holder USD return by the fxSP

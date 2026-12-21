@@ -119,6 +119,8 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   "ybold-yearn": "4c29f645-12db-461f-a1d7-16900d624271",
   // yvUSDC - yearn-finance USDC vault, Ethereum, $29M TVL, ~3.43% APY
   "yvusdc-yearn": "7d89af7a-24c9-4292-aa38-7c71b05fbd6d",
+  // yvUSD - yearn-finance unlocked USD yVault (0x696d02Db...), Ethereum, ~$12.2M TVL, ~7.37% APY (distinct from Locked yvUSD 13995c55-...)
+  "yvusd-yearn": "d5959f91-86ce-4177-b234-49e1f17d8f82",
   // apyUSD holder vault; DL labels its apxUSD deposit asset. RateView measures vested holder income.
   "apyusd-apyx": "cb6139f9-4a68-4efd-8245-0312a92aee55",
   // Fluid Lite USD Vault (fLiteUSD) - fluid-lite, Ethereum, $41.0M TVL, ~7.3% APY

@@ -333,7 +333,7 @@ export async function fetchAlchemixMytReserves(
       observedBlocks: observations.map((observation) => observation.observedBlock),
       totalReserveUsd,
       // Share held by strategies with no reviewed entry. Reviewed baskets that
-      // stay unlinked (for example yvUSD) are not unknown exposure.
+      // stay unlinked (for example Base Morpho VaultV2 claims) are not unknown exposure.
       unknownExposurePct: totalReserveUsd > 0 ? (unreviewedUsd / totalReserveUsd) * 100 : 0,
       // Vault real assets include borrower equity above debt, so they are not
       // compared with issuance: no supplyUsd and no collateralization ratio.
