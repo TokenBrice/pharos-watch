@@ -198,6 +198,30 @@ export interface CurrentPriceOverride {
   };
 }
 
+/**
+ * Selects the oldest observation timestamp together with its provenance mode.
+ * On timestamp ties, any non-upstream mode wins conservatively so a parent's
+ * `local_fetch` clock is never promoted to `upstream` (ADR-33).
+ */
+export function selectOldestObservedClock(
+  contributors: readonly [{ observedAt: number; observedAtMode?: PriceObservedAtMode | null }, ...{ observedAt: number; observedAtMode?: PriceObservedAtMode | null }[]],
+): { observedAt: number; observedAtMode: PriceObservedAtMode } {
+  let observedAt = contributors[0].observedAt;
+  let observedAtMode: PriceObservedAtMode = contributors[0].observedAtMode ?? "upstream";
+  for (let i = 1; i < contributors.length; i += 1) {
+    const contributor = contributors[i];
+    const mode: PriceObservedAtMode = contributor.observedAtMode ?? "upstream";
+    if (
+      contributor.observedAt < observedAt ||
+      (contributor.observedAt === observedAt && observedAtMode === "upstream" && mode !== "upstream")
+    ) {
+      observedAt = contributor.observedAt;
+      observedAtMode = mode;
+    }
+  }
+  return { observedAt, observedAtMode };
+}
+
 /** Public parent attribution from override metadata; provider diagnostics are never projected. */
 export function projectPriceDerivation(metadata: CurrentPriceOverride["metadata"]): PriceDerivation | undefined {
   if (!metadata?.inheritedFrom) return undefined;

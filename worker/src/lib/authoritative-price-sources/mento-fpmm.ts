@@ -7,7 +7,7 @@ import { fetchEvmBlockHeaderAtTag, fetchEvmBlockHeader, fetchEvmMulticall3Aggreg
 import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
-import { resolveTrustedOverrideParent, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
+import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 import { BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR } from "../evm-selectors";
 
 const USDM = "0x765de816845861e75a25fca122bb6898b8b1282a";
@@ -124,10 +124,13 @@ export async function fetchMentoFpmmPrice(id: string, context: LivePriceContext,
     }
     const price = Number(small) / Number(UNIT) * parent.trustedParent.price;
     if (!Number.isFinite(price) || price <= 0) return reject("price-invalid");
-    const observedAt = Math.min(timestamp, parent.trustedParent.observedAt);
+    const { observedAt, observedAtMode } = selectOldestObservedClock([
+      { observedAt: timestamp, observedAtMode: "upstream" },
+      parent.trustedParent,
+    ]);
     if (Math.floor(Date.now() / 1000) - observedAt >= maxObservationAgeSec) return reject("expired-during-fetch");
     return { price, source: "mento-fpmm", confidence: "fallback",
-      observedAt, observedAtMode: "upstream" };
+      observedAt, observedAtMode };
   } catch {
     return reject("state-malformed");
   }
