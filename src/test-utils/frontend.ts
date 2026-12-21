@@ -43,8 +43,13 @@ export function installNoopResizeObserver(): void {
 export interface IntersectionObserverMock {
   readonly callback: IntersectionObserverCallback;
   readonly options?: IntersectionObserverInit | undefined;
+  readonly root: Element | Document | null;
+  readonly rootMargin: string;
+  readonly thresholds: readonly number[];
   readonly observe: ReturnType<typeof vi.fn>;
+  readonly unobserve: ReturnType<typeof vi.fn>;
   readonly disconnect: ReturnType<typeof vi.fn>;
+  readonly takeRecords: ReturnType<typeof vi.fn<() => IntersectionObserverEntry[]>>;
   /** Observed elements, in order. */
   readonly targets: Element[];
   /** Fire the callback with `entries`; the observer is the second argument. */
@@ -55,10 +60,18 @@ export interface IntersectionObserverMock {
 export function installIntersectionObserverMock(): IntersectionObserverMock[] {
   const instances: IntersectionObserverMock[] = [];
   vi.stubGlobal("IntersectionObserver", class {
+    readonly root: Element | Document | null;
+    readonly rootMargin: string;
+    readonly thresholds: readonly number[];
     readonly observe = vi.fn((target: Element) => { this.targets.push(target); });
+    readonly unobserve = vi.fn();
     readonly disconnect = vi.fn();
+    readonly takeRecords = vi.fn((): IntersectionObserverEntry[] => []);
     readonly targets: Element[] = [];
     constructor(readonly callback: IntersectionObserverCallback, readonly options?: IntersectionObserverInit) {
+      this.root = options?.root ?? null;
+      this.rootMargin = options?.rootMargin ?? "";
+      this.thresholds = Array.isArray(options?.threshold) ? [...options.threshold] : [options?.threshold ?? 0];
       instances.push(this);
     }
     trigger(...entries: Partial<IntersectionObserverEntry>[]) {

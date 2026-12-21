@@ -2,7 +2,7 @@
 
 import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import type { ComponentProps } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { McapChart } from "@/components/chart-primitives/mcap-chart";
 import { makeChainGapGuard } from "@shared/test-utils/stablecoin";
@@ -37,6 +37,7 @@ vi.mock("@/components/chart-primitives/sync", async (importOriginal) => ({
 }));
 
 afterEach(() => {
+  cleanup();
   syncState.brushedRange = null;
   vi.unstubAllGlobals();
 });

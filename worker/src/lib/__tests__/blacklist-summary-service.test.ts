@@ -1,4 +1,4 @@
-import { createExecutionContext } from "../../test-helpers/__shared/worker-env";
+import { makeExecutionContext } from "../../test-helpers/__shared/worker-env";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -560,7 +560,7 @@ describe("blacklist summary freeze aggregates", () => {
     release();
     sqlite.exec(BLACKLIST_DERIVED_GENERATION_ROTATION_SQL);
     if (kind === "post-wipe") sqlite.prepare("UPDATE cache SET value = json_set(value, '$.postWipeValidThrough', ?) WHERE key = ?").run(now - 1, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
-    const { ctx: execCtx, waits: pending } = createExecutionContext();
+    const { ctx: execCtx, waits: pending } = makeExecutionContext();
     const ctx = kind === "no-execCtx" ? undefined : execCtx;
     const responses = await Promise.all([handleBlacklistSummary(db, ctx), handleBlacklistSummary(db, ctx)]);
     await Promise.all(pending);
@@ -592,7 +592,7 @@ describe("blacklist summary freeze aggregates", () => {
   it("registers the winning request build and claim release on execCtx.waitUntil", async () => {
     const { sqlite, db } = sqliteFixtures.open();
     const gate = pauseSummaryWrite(db);
-    const { ctx: execCtx, waits: waitUntilPromises } = createExecutionContext();
+    const { ctx: execCtx, waits: waitUntilPromises } = makeExecutionContext();
     const pending = handleBlacklistSummary(db, execCtx);
     await gate.paused;
     expect(execCtx.waitUntil).toHaveBeenCalledTimes(1);

@@ -187,6 +187,7 @@ describe("YieldClient", () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.useRealTimers();
     vi.clearAllMocks();
     coinStatesByIdMock.current = new Map();

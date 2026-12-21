@@ -12,7 +12,7 @@ import type { DataTableSortControls } from "@/components/data-table-shell";
 import { ScreenerToolbar } from "@/components/screener/screener-toolbar";
 import { useJustEntered } from "@/hooks/use-just-entered";
 
-const render = renderWithQueryClient;
+const render = (ui: React.ReactNode) => renderWithQueryClient(ui, new QueryClient());
 
 const row: ScreenerRow = {
   id: "usdt-tether",

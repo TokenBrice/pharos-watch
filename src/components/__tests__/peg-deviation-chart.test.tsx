@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PegDeviationChart } from "@/components/chart-primitives/peg-deviation-chart";
 import type { SupplyHistoryPoint } from "@/hooks/use-stablecoins";
@@ -22,7 +22,10 @@ vi.mock("@/components/chart-primitives/sync", async (importOriginal) => ({
   }),
 }));
 
-afterEach(() => { syncState.brushedRange = null; });
+afterEach(() => {
+  cleanup();
+  syncState.brushedRange = null;
+});
 
 const history: SupplyHistoryPoint[] = [
   { date: START, circulatingUsd: 1_000_000, price: 0.999 },

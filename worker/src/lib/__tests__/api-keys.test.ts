@@ -1,4 +1,4 @@
-import { createExecutionContext } from "../../test-helpers/__shared/worker-env";
+import { makeExecutionContext } from "../../test-helpers/__shared/worker-env";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -253,7 +253,7 @@ describe("api key helpers", () => {
       }),
     } as unknown as Parameters<typeof checkApiKeyRateLimit>[0];
 
-    const { ctx: execCtx, waits } = createExecutionContext();
+    const { ctx: execCtx, waits } = makeExecutionContext();
     const { waitUntil } = execCtx;
     await checkApiKeyRateLimit(db, 7, 100, 600, execCtx);
     expect(waitUntil).toHaveBeenCalledTimes(1);

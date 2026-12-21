@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement, lazy, type ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAllTrackingTimers } from "@/lib/analytics";
@@ -44,6 +44,7 @@ describe("Compliance client boundary", () => {
   });
 
   afterEach(() => {
+    cleanup();
     clearAllTrackingTimers();
     delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
@@ -218,7 +219,10 @@ describe("ComplianceStatusDistributionBars", () => {
     window.history.replaceState(null, "", "/compliance/");
   });
 
-  afterEach(() => { window.history.replaceState(null, "", "/compliance/"); });
+  afterEach(() => {
+    cleanup();
+    window.history.replaceState(null, "", "/compliance/");
+  });
 
   it("keeps each neutral GENIUS outcome visually distinct and clickable in both bar and legend", () => {
     const { container } = render(

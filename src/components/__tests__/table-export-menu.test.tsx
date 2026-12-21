@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -54,6 +54,7 @@ describe("TableExportMenu", () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.useRealTimers();
     downloadCsvWithPreambleMock.mockReset();
     downloadNdjsonWithPreambleMock.mockReset();

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { compile } from "tailwindcss";
@@ -108,6 +108,7 @@ describe("PortfolioClient URL sync and risk workspace", () => {
   });
 
   afterEach(() => {
+    cleanup();
     realPortfolio = false;
     vi.restoreAllMocks();
     vi.unstubAllGlobals();

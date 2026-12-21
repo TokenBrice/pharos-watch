@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
   Providers,
   SORT_COLUMN_EVENT,
@@ -59,6 +59,7 @@ function pressKey(key: string, options: KeyboardEventInit = {}, target: EventTar
 }
 
 afterEach(() => {
+  cleanup();
   setThemeMock.mockClear();
   refetchQueries.mockReset().mockResolvedValue(undefined);
   pathname = "/";

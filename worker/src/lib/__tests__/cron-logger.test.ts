@@ -1,4 +1,4 @@
-import { createExecutionContext, createWorkerEnv } from "../../test-helpers/__shared/worker-env";
+import { makeExecutionContext, createWorkerEnv } from "../../test-helpers/__shared/worker-env";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -367,7 +367,7 @@ describe("logCronRun", () => {
         productivity: { productive: true, publications: mode === "unproven" ? [] : [
           { surface: "stablecoins", generationId: "stablecoins:1234", publishedAt: 1234 }] } };
     };
-    const runtime = createScheduledRuntimeContext(createWorkerEnv({ DB: db }), createExecutionContext().ctx,
+    const runtime = createScheduledRuntimeContext(createWorkerEnv({ DB: db }), makeExecutionContext().ctx,
       { cron: "0 * * * *", scheduleKey: "quarterHourly", scheduledTimeMs: Date.now(), slotStartedAt: 1234, parentSignal: ac.signal });
     const pending = mode.startsWith("scheduled") ? runtime.runLeasedCron("sync-stablecoins", fn)
       : logCronRun(db, "sync-stablecoins", fn, { abortSignal: ac.signal,

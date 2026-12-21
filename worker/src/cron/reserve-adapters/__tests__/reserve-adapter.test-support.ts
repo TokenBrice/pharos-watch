@@ -59,19 +59,32 @@ export function encodeLatestRoundData({
   ]);
 }
 
+const MIN_INT256 = -(1n << 255n);
+const MAX_UINT256 = (1n << 256n) - 1n;
+const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+
 /**
- * ABI-encode one 32-byte word: a quantity (negatives use two's complement), a
- * boolean flag, or a `0x`-prefixed hex body (address, selector, bytes) right-aligned.
+ * ABI-encode one 32-byte word: a 256-bit quantity (negatives use two's complement), a
+ * boolean flag, or a `0x`-prefixed hex body (up to 32 bytes) right-aligned.
  */
 export function abiWord(value: bigint | number | boolean | string): `0x${string}` {
   if (typeof value === "string") {
-    return `0x${value.replace(/^0x/, "").toLowerCase().padStart(64, "0")}` as `0x${string}`;
+    const hex = value.replace(/^0x/, "");
+    if (!/^[0-9a-fA-F]{1,64}$/.test(hex)) {
+      throw new RangeError(`abiWord: expected 1..64 hex digits, got "${value}"`);
+    }
+    return `0x${hex.toLowerCase().padStart(64, "0")}` as `0x${string}`;
   }
   return uint256Word(typeof value === "boolean" ? (value ? 1n : 0n) : BigInt(value)) as `0x${string}`;
 }
 
-/** A 20-byte address as one ABI word. */
-export const addressWord = (address: string): `0x${string}` => abiWord(address);
+/** A 20-byte EVM address as one ABI word. */
+export function addressWord(address: string): `0x${string}` {
+  if (!EVM_ADDRESS_RE.test(address)) {
+    throw new RangeError(`addressWord: expected 20-byte 0x-prefixed address, got "${address}"`);
+  }
+  return abiWord(address);
+}
 
 /** Concatenate words into one multi-word ABI return payload. */
 export function abiWords(...values: readonly (bigint | number | boolean | string)[]): `0x${string}` {
@@ -260,6 +273,9 @@ function normalizeUrl(url: string): string {
 }
 
 function uint256Word(value: bigint): string {
+  if (value < MIN_INT256 || value > MAX_UINT256) {
+    throw new RangeError(`uint256Word: value ${value} out of 256-bit word range`);
+  }
   const unsigned = value < 0n ? (1n << 256n) + value : value;
   return `0x${unsigned.toString(16).padStart(64, "0")}`;
 }
@@ -480,15 +496,20 @@ export function installAdapterNetwork(spec: AdapterNetworkSpec = {}): AdapterNet
   function parseBlockSelector(param: unknown): AdapterRpcBlockSelector {
     if (typeof param === "string") return param;
     if (param === undefined) return "latest";
-    if (typeof param === "object" && param !== null) {
-      const candidate = param as { blockHash?: unknown; requireCanonical?: unknown; blockNumber?: unknown };
-      if (typeof candidate.blockHash === "string") {
+    if (typeof param === "object" && param !== null && !Array.isArray(param)) {
+      const candidate = param as Record<string, unknown>;
+      const keys = Object.keys(candidate);
+      if (
+        typeof candidate.blockHash === "string"
+        && keys.every((key) => key === "blockHash" || key === "requireCanonical")
+        && (!("requireCanonical" in candidate) || typeof candidate.requireCanonical === "boolean")
+      ) {
         return {
           blockHash: candidate.blockHash,
-          ...(typeof candidate.requireCanonical === "boolean" ? { requireCanonical: candidate.requireCanonical } : {}),
+          ...("requireCanonical" in candidate ? { requireCanonical: candidate.requireCanonical as boolean } : {}),
         };
       }
-      if (typeof candidate.blockNumber === "string") {
+      if (typeof candidate.blockNumber === "string" && keys.length === 1) {
         return { blockNumber: candidate.blockNumber };
       }
     }

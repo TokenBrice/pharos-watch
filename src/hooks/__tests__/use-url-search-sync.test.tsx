@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useUrlFilters } from "@/hooks/use-url-filters";
@@ -34,6 +34,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   clearAllTrackingTimers();
   vi.clearAllTimers();
   vi.useRealTimers();

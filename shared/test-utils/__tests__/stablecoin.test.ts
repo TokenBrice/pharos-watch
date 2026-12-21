@@ -4,7 +4,7 @@ import { makeAltPegCoin, makeStablecoin } from "../stablecoin";
 
 describe("makeStablecoin", () => {
   it("satisfies the output schema with default values", () => {
-    expect(StablecoinDataOutputSchema.safeParse(makeStablecoin()).success).toBe(true);
+    expect(StablecoinDataOutputSchema.parse(makeStablecoin())).toMatchObject({ id: "usdc-circle" });
   });
 
   it("keeps the default supply bucket aligned with an overridden peg type", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { InstrumentPanel, TelegramSocialProofChip } from "./instrument-panel";
 import { useTelegramPulse } from "@/hooks/api-hooks";
@@ -99,6 +99,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.clearAllMocks();
   vi.useRealTimers();
   chartMock.ready = false;

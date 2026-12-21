@@ -81,7 +81,10 @@ describe("Compliance client regime isolation", () => {
     window.history.replaceState(null, "", "/compliance/");
   });
 
-  afterEach(() => { clearAllTrackingTimers(); });
+  afterEach(() => {
+    cleanup();
+    clearAllTrackingTimers();
+  });
 
   it("applies status only to the selected regime and clears it when another regime mounts", async () => {
     window.history.replaceState(null, "", "/compliance/?regime=genius&status=issuer-announced-intent&type=ART");

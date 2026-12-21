@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StablecoinTable } from "@/components/stablecoin-directory/stablecoin-table";
 import { cleanupFrontendTest, installMatchMediaMock, renderWithQueryClient, resetBrowserStorage } from "@/test-utils/frontend";
@@ -11,7 +12,7 @@ import { makeDexLiquidityData } from "@/test/fixtures/dex-liquidity";
 import { makePegSummaryCoin } from "@/test-utils/peg-summary-fixtures";
 
 const push = vi.fn();
-const render = renderWithQueryClient;
+const render = (ui: React.ReactNode) => renderWithQueryClient(ui, new QueryClient());
 
 const { downloadCsvMock } = vi.hoisted(() => ({
   downloadCsvMock: vi.fn(),

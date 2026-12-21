@@ -132,7 +132,8 @@ export function createPrTestPlan(
   const shardCount = shardCountForFileCount(ordered.length);
   // Wall-clock measurements include import and setup, so they carry no extra overhead.
   const wall = timings?.wallFiles && Object.keys(timings.wallFiles).length > 0 ? timings.wallFiles : undefined;
-  const durations = timings ? new Map(Object.entries(wall ?? timings.files)) : undefined;
+  const pr = timings?.prFiles && Object.keys(timings.prFiles).length > 0 ? timings.prFiles : undefined;
+  const durations = timings ? new Map(Object.entries(wall ?? pr ?? timings.files)) : undefined;
   return {
     version: 1,
     base,

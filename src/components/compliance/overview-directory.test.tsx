@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComplianceOverviewRow } from "@/lib/compliance-model";
 import { OverviewDirectory } from "./overview-directory";
 
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
-afterEach(() => { window.history.replaceState(null, "", "/"); });
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
 
 // Synthetic rows: the case asserts paging arithmetic, not the curated compliance roster.
 const rows: ComplianceOverviewRow[] = Array.from({ length: 30 }, (_, index) => ({
