@@ -281,6 +281,24 @@ describe("fetchMarketBackfillPriceSeries", () => {
     });
   });
 
+  it("drops overwritten CoinGecko from sourcesUsed and pages >800-day bounded DefiLlama fallbacks", async () => {
+    const start = 1_704_067_200;
+    const end = start + 900 * DAY;
+    fetchWithRetryMock
+      .mockResolvedValueOnce(jsonResult({ prices: [[start * 1000, 1]] }))
+      .mockResolvedValueOnce(jsonResult({ coins: { "coingecko:tether": { prices: [{ timestamp: start, price: 0.99 }] } } }))
+      .mockResolvedValueOnce(jsonResult({ coins: { "coingecko:tether": { prices: [{ timestamp: end, price: 1.01 }] } } }));
+    const result = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
+      granularity: "daily", range: { startSec: start, endSec: end },
+    });
+    expect(result.prices).toEqual([{ timestamp: start, price: 0.99 }, { timestamp: end, price: 1.01 }]);
+    expect(result.diagnostics.sourcesUsed).toEqual(["defillama"]);
+    expect(fetchWithRetryMock.mock.calls.slice(1).map(([url]) => url)).toEqual([
+      `https://coins.llama.fi/chart/coingecko:tether?start=${start}&span=800&period=1d`,
+      `https://coins.llama.fi/chart/coingecko:tether?start=${start + 799 * DAY}&span=102&period=1d`,
+    ]);
+  });
+
   it("excludes above-limit prices at both inclusive policy endpoints but retains the exact maximum", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_534_000_001_000);

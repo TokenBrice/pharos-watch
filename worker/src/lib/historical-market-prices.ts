@@ -391,6 +391,8 @@ const DefiLlamaCoinChartSchema = z.object({
   }).nullable().optional()).nullable().optional(),
 });
 
+const DEFILLAMA_CHART_MAX_SPAN_DAYS = 800;
+
 async function fetchDlPriceChart(
   coinId: string,
   start: number,
@@ -425,6 +427,31 @@ async function fetchDlPriceChart(
     logWorkerEventArgs("api", "error", `[backfill-pricing] DL fallback failed for ${coinId}:`, err);
     return [];
   }
+}
+
+async function fetchDlPriceChartBoundedRange(
+  coinId: string,
+  start: number,
+  end: number | null,
+  signal?: AbortSignal,
+): Promise<PricePoint[]> {
+  const normalizedEnd = end ?? Math.floor(Date.now() / 1000);
+  const totalDays = Math.max(1, Math.ceil((normalizedEnd - start) / DAY_SECONDS) + 1);
+  if (totalDays <= DEFILLAMA_CHART_MAX_SPAN_DAYS) {
+    return fetchDlPriceChart(coinId, start, end, signal);
+  }
+
+  // Page bounded ranges longer than DefiLlama's 800-day chart window serially,
+  // overlapping boundary days so dedupe leaves no silent truncation gap.
+  const stepSec = (DEFILLAMA_CHART_MAX_SPAN_DAYS - 1) * DAY_SECONDS;
+  const collected: PricePoint[] = [];
+  for (let chunkStart = start; chunkStart <= normalizedEnd; chunkStart += stepSec) {
+    const chunkEnd = Math.min(normalizedEnd, chunkStart + stepSec);
+    const chunkPrices = await fetchDlPriceChart(coinId, chunkStart, chunkEnd, signal);
+    collected.push(...chunkPrices);
+    if (chunkEnd >= normalizedEnd) break;
+  }
+  return dedupeAndSortPrices(collected);
 }
 
 export async function fetchMarketBackfillPriceSeries(
@@ -507,6 +534,11 @@ export async function fetchMarketBackfillPriceSeries(
     }
   }
 
+  const mergedByTimestamp = new Map<number, { point: PricePoint; source: HistoricalMarketSource }>();
+  for (const point of cgPrices) {
+    mergedByTimestamp.set(point.timestamp, { point, source: primarySource });
+  }
+
   if (shouldMergeDefiLlama) {
     const coinId = `coingecko:${geckoId}`;
     const twoYearsAgo = Math.floor(Date.now() / 1000) - (2 * 365 * DAY_SECONDS);
@@ -515,7 +547,7 @@ export async function fetchMarketBackfillPriceSeries(
     const rangeEnd = options?.range?.endSec ?? null;
     const dlPrices = dedupeAndSortPrices([
       ...(rangeStart != null || rangeEnd != null
-        ? await fetchDlPriceChart(coinId, rangeStart ?? fourYearsAgo, rangeEnd, options?.signal)
+        ? await fetchDlPriceChartBoundedRange(coinId, rangeStart ?? fourYearsAgo, rangeEnd, options?.signal)
         : await fetchDlPriceChart(coinId, fourYearsAgo, null, options?.signal)),
       ...(rangeStart != null || rangeEnd != null
         ? []
@@ -526,13 +558,20 @@ export async function fetchMarketBackfillPriceSeries(
     const dlAdjusted = applyHistoricalPolicyAdjustments(meta.id, dlPrices, "defillama");
     diagnostics.perSourceStats.push(buildSeriesStats("defillama", dlAdjusted.prices));
     diagnostics.policyAdjustments.push(...dlAdjusted.adjustments);
-    if (dlAdjusted.prices.length > 0) {
-      mergedPrices = dedupeAndSortPrices([...cgPrices, ...dlAdjusted.prices]);
-      appendUniqueSources(diagnostics.sourcesUsed, "defillama");
+    for (const point of dlAdjusted.prices) {
+      mergedByTimestamp.set(point.timestamp, { point, source: "defillama" });
     }
   }
 
-  if (cgPrices.length > 0) {
+  const mergedEntries = [...mergedByTimestamp.values()].sort(
+    (left, right) => left.point.timestamp - right.point.timestamp,
+  );
+  mergedPrices = mergedEntries.map((entry) => entry.point);
+  const survivingSources = new Set(mergedEntries.map((entry) => entry.source));
+  if (survivingSources.has("defillama")) {
+    appendUniqueSources(diagnostics.sourcesUsed, "defillama");
+  }
+  if (survivingSources.has(primarySource)) {
     appendUniqueSources(diagnostics.sourcesUsed, primarySource);
   }
 

@@ -62,6 +62,22 @@ describe("fetchCoingeckoSimplePrices", () => {
     });
   });
 
+  it("treats an all-invalid numeric batch as upstream-error while preserving stale no-data", async () => {
+    mockFetch([{
+      match: "api.coingecko.com/api/v3/simple/price",
+      body: { a: { usd: 0 }, b: { usd: -1 }, c: { usd: 1, last_updated_at: 0 } },
+    }]);
+    const bad = await fetchCoingeckoSimplePrices(["a", "b", "c"], null, undefined, NOW_SEC);
+    expect(bad.kind).toBe("upstream-error");
+
+    mockFetch([{
+      match: "api.coingecko.com/api/v3/simple/price",
+      body: { a: { usd: 1, last_updated_at: NOW_SEC - 3_600 } },
+    }]);
+    const stale = await fetchCoingeckoSimplePrices(["a"], null, undefined, NOW_SEC);
+    expect(stale.kind).toBe("no-data");
+  });
+
   it.each([
     [0.001774, 7.06, { pegType: "peggedRUB" }, { peggedRUB: 0.01218 }, "rejected"],
     [1.0501, 999.99, { pegType: "peggedUSD" }, undefined, "rejected"],

@@ -123,6 +123,19 @@ describe("handleCoinGeckoOnlyDetail", () => {
     expect(response.status).toBe(200);
     expect(recordOutcomeSafeMock).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.CG_DETAIL_PLATFORMS, healthy);
   });
+
+  it("does not count a local D1 fallback failure as a CoinGecko circuit failure", async () => {
+    fetchWithRetryMock.mockResolvedValue(Response.json({ market_caps: [], prices: [] }));
+    const detail = makeDetailHelpers(async () => { throw new Error("D1 unavailable"); });
+    const response = await handleCoinGeckoOnlyDetail(
+      { db, stablecoinId: "susds-sky", geckoId: "susds", pegType: "peggedUSD" },
+      detail,
+    );
+    expect(response.status).toBe(503);
+    expect(recordOutcomeSafeMock).toHaveBeenCalledTimes(1);
+    expect(recordOutcomeSafeMock).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.CG_DETAIL_PLATFORMS, true);
+    expect(detail.trySupplyHistoryFallback).not.toHaveBeenCalled();
+  });
 });
 
 it("uses only local detail history for the recycled Solomon CoinGecko identity", async () => {
