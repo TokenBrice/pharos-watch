@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ExitOutputPriceObservationSchema } from "@shared/types/exit-output-price";
+import type { StablecoinData } from "@shared/types/supply";
 import { buildExitOutputPriceById, buildNavPriceById } from "../report-cards-snapshot";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 
@@ -53,9 +54,10 @@ describe("NAV price capture", () => {
   });
 
   it("uses priceUpdatedAt only as the alias for an absent legacy observation field", () => {
-    const legacy = nav();
+    // Rows cached before the observation clock existed carry no such key at all.
+    const legacy: Partial<StablecoinData> = nav();
     delete legacy.priceObservedAt;
-    expect(buildNavPriceById([legacy], NOW)["susn-noon"]).toMatchObject({ observedAtSec: NOW - 10 });
+    expect(buildNavPriceById([legacy as StablecoinData], NOW)["susn-noon"]).toMatchObject({ observedAtSec: NOW - 10 });
   });
 
   it.each([
