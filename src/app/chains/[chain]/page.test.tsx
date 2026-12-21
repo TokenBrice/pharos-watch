@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { getActiveChainIds } from "@shared/lib/chains";
 import { CHAIN_META } from "@shared/types/chain-identity";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { isChainProfileIndexable, MIN_INDEXABLE_CHAIN_STABLECOINS } from "@/lib/chain-indexing";
 import { buildChainProfileJsonLd } from "@/lib/chain-json-ld";
 import { CHAIN_CONTRACT_TABLE_PILOTS } from "@/lib/presentation-pilots.mjs";
@@ -109,7 +110,7 @@ describe("ChainProfilePage", () => {
 
   it("ranks base coins ahead of NAV tokens and variants, and writes whole-sentence descriptions", async () => {
     for (const chain of getActiveChainIds()) {
-      const deployments = getTrackedDeploymentsForChain(chain);
+      const deployments = getTrackedDeploymentsForChain(chain).filter((deployment) => !isTokenizedFundId(deployment.id));
       const metadata = await generateMetadata({ params: Promise.resolve({ chain }) });
       const description = String(metadata.description);
       expect(description, chain).toMatch(/\.$/);
@@ -143,7 +144,7 @@ describe("ChainProfilePage", () => {
     expect(shown.length).toBe(Math.min(20, candidates.length));
     expect(html.match(/scope="col"/g)).toHaveLength(4);
     expect(html.match(/scope="row"/g)).toHaveLength(shown.length);
-    for (const header of ["Stablecoin", "Contract address", "Decimals", "Explorer"]) {
+    for (const header of ["Asset", "Contract address", "Decimals", "Explorer"]) {
       expect(html).toContain(`>${header}</th>`);
     }
 
@@ -209,5 +210,30 @@ describe("ChainProfilePage", () => {
     expect(itemList.numberOfItems).toBe(deployments.length);
     expect(itemList.itemListElement).toHaveLength(deployments.length);
     expect(JSON.stringify(itemList)).not.toContain("contracts");
+  });
+
+  it("lists tokenized funds apart and never counts them as stablecoins in copy or JSON-LD", async () => {
+    const withFunds = getActiveChainIds().filter((chain) =>
+      getTrackedDeploymentsForChain(chain).some((deployment) => isTokenizedFundId(deployment.id)),
+    );
+    expect(withFunds.length).toBeGreaterThan(0);
+    for (const chain of withFunds) {
+      const deployments = getTrackedDeploymentsForChain(chain);
+      const stablecoins = deployments.filter((deployment) => !isTokenizedFundId(deployment.id));
+      const funds = deployments.filter((deployment) => isTokenizedFundId(deployment.id));
+      const html = await renderChainPage(chain);
+      const metadata = await generateMetadata({ params: Promise.resolve({ chain }) });
+      const [, itemList] = buildChainProfileJsonLd({ chainId: chain, meta: CHAIN_META[chain], deployments: stablecoins });
+      const [firstFund] = funds;
+
+      expect(html, chain).toContain(`${stablecoins.length} stablecoins in the checked-in Pharos registry`);
+      expect(html, chain).toContain(funds.length === 1
+        ? "1 tracked tokenized fund, which is not a stablecoin"
+        : `${funds.length} tracked tokenized funds, which are not stablecoins`);
+      expect(html, chain).toContain("Tracked tokenized funds on");
+      expectHrefAllowTrailingSlash(html, firstFund.href);
+      expect(`${metadata.title} ${metadata.description}`, chain).not.toContain(firstFund.symbol);
+      expect(itemList.numberOfItems).toBe(stablecoins.length);
+    }
   });
 });

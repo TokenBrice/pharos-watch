@@ -99,7 +99,7 @@ vi.mock("next/link", async () => {
 
 // Import AFTER mocks
 import { SelectorClient } from "./client";
-import { SELECTOR_STATE_DEFAULTS, toSelectorInput } from "@/lib/selector-state";
+import { SELECTOR_STATE_DEFAULTS, toSelectorInput, transition } from "@/lib/selector-state";
 
 // Helpers
 
@@ -371,6 +371,16 @@ describe("SelectorClient — state machine", () => {
 });
 
 describe("selector-state input adapter", () => {
+  const skipped = { ...SELECTOR_STATE_DEFAULTS, profile: "treasury" as const, horizon: "6mplus" as const, depegTolerance: "zero" as const, venue: ["custody" as const], exitSpeed: "1h" as const };
+
+  it("reads a skipped exit answer as any on the mobile submit, the URL path and after relaxing", () => {
+    const submitted = transition({ ...skipped, exitSpeed: null }, { type: "advance-to-result" });
+    expect(submitted).toMatchObject({ exitSpeed: "any", step: "result" });
+    expect(toSelectorInput({ ...skipped, step: "result" })?.exitSpeed).toBe("any");
+    const relaxed = transition({ ...skipped, exitSpeed: null, step: "result" }, { type: "relax", constraint: "depegTolerance" });
+    expect(toSelectorInput(relaxed)).toMatchObject({ depegTolerance: "tight", exitSpeed: "any" });
+  });
+
   it("persists exact venue preferences into SelectorInput", () => {
     expect(toSelectorInput({
       ...SELECTOR_STATE_DEFAULTS, profile: "yield", pegCurrency: "USD",

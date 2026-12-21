@@ -2,6 +2,7 @@ import { getActiveChainIds } from "@shared/lib/chains";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { BACKING_LABELS_SHORT, GOVERNANCE_LABELS_SHORT, PEG_LABELS_SHORT } from "@shared/lib/classification";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { PEG_TAXONOMY_PAGES } from "@/lib/peg-taxonomy";
 import {
@@ -146,19 +147,21 @@ export function rankChainDeployments<T extends { isNavOrVariant: boolean }>(
 }
 
 export function getChainTrackedDeploymentCount(chainId: string): number {
-  return getTrackedDeploymentsForChain(chainId).reduce(
-    (sum, deployment) => sum + deployment.contractCount,
-    0,
-  );
+  return getTrackedDeploymentsForChain(chainId)
+    .filter((deployment) => !isTokenizedFundId(deployment.id))
+    .reduce((sum, deployment) => sum + deployment.contractCount, 0);
 }
 
 /**
- * Count tracked contracts per chain in a single O(stablecoins × contracts) pass
- * so callers iterating every chain don't re-scan ACTIVE_STABLECOINS per chain. [audit S-020]
+ * Count tracked stablecoin contracts per chain in a single O(stablecoins ×
+ * contracts) pass so callers iterating every chain don't re-scan
+ * ACTIVE_STABLECOINS per chain. Tokenized funds share the registry but are
+ * never counted as stablecoins. [audit S-020]
  */
 function buildChainContractCounts(): Map<string, number> {
   const counts = new Map<string, number>();
   for (const stablecoin of ACTIVE_STABLECOINS) {
+    if (isTokenizedFundId(stablecoin.id)) continue;
     for (const contract of stablecoin.contracts ?? []) {
       counts.set(contract.chain, (counts.get(contract.chain) ?? 0) + 1);
     }

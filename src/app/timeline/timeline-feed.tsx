@@ -111,6 +111,9 @@ export function TimelineFeed({
   // offset; the swapped slot carries a different key so React replaces it, never moves it.
 
   const showPermalinkNotice = permalinkRetracted || (!permalinkBufferIsLoading && !permalinkBufferError && !permalinkResolved);
+  // The oldest loaded day is cut mid-day while a next page exists; its count is
+  // a floor, never a complete day (ADR-34).
+  const boundaryDayKey = hasNextPage ? digestedDays[digestedDays.length - 1]?.dayKey : undefined;
 
   return (
     <>
@@ -215,6 +218,7 @@ export function TimelineFeed({
                   nowMs={nowMs}
                   logos={logos}
                   highlightedId={highlightedId}
+                  partial={day.dayKey === boundaryDayKey}
                 />
               ))}
               {hasNextPage ? (
@@ -225,8 +229,6 @@ export function TimelineFeed({
                         <Loader2 className="mr-1.5 h-3 w-3 animate-spin" aria-hidden="true" />
                         Loading…
                       </>
-                    ) : total != null && total > visibleEvents.length ? (
-                      `Load more (${(total - visibleEvents.length).toLocaleString()} remaining)`
                     ) : (
                       "Load more"
                     )}

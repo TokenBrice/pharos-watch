@@ -66,5 +66,7 @@ export const GET = createRssRoute({
   feedUrl: `${SITE_URL}${FEED_PATH}`,
   description:
     "Confirmed depeg events tracked by pharos.watch — symbol, direction, peak deviation, and tracking or recovery status.",
-  items: () => depegItems(readDepegEventSnapshot({ missing: "empty" })),
+  // The static export has the depeg ledger; a missing snapshot fails the build
+  // rather than publishing an empty feed (ADR-28).
+  items: () => depegItems(readDepegEventSnapshot({ missing: "throw" })),
 });

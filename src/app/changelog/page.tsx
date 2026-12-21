@@ -6,18 +6,19 @@ import { EditorialColophon } from "@/components/digest/editorial-colophon";
 import { EditorialMasthead } from "@/components/digest/editorial-masthead";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { SeeAlsoFooter } from "@/components/see-also-footer";
-import { safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata } from "@/lib/page-metadata";
 import { changelogs } from "@/data/changelogs";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { formatLongDate } from "@shared/lib/format";
 import {
   CHANGELOG_MONTH_ARCHIVES,
+  INDEXABLE_CHANGELOG_MONTH_ARCHIVES,
   RECENT_CHANGELOGS,
   formatShortMonthLabel,
   isMethodologySummaryHref,
   summarizeChangelogEntries,
 } from "@/lib/changelog-history";
+import { changelogItemListJsonLd } from "./changelog-json-ld";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Changelog: Weekly Release Notes",
@@ -38,30 +39,12 @@ export default function ChangelogPage() {
     : undefined;
   const corpusStats = summarizeChangelogEntries(changelogs);
   const recentSet = new Set(RECENT_CHANGELOGS);
-
-  const changelogJsonLd = safeJsonLd({
-    "@context": "https://schema.org",
-    "@type": "ItemList",
+  // Only indexable months: a structured-data target that serves noindex is a dead end.
+  const changelogJsonLd = changelogItemListJsonLd({
     name: "Pharos Changelog",
     description: "Weekly release notes for Pharos.",
-    numberOfItems: changelogs.length,
-    itemListElement: changelogs.map((entry, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      item: {
-        "@type": "Article",
-        headline: entry.headline ?? `Changelog - Week of ${entry.dateRange.to}`,
-        datePublished: `${entry.dateRange.to}T00:00:00Z`,
-        description: entry.summary
-          .map((s) => s.label)
-          .slice(0, 3)
-          .join("; "),
-        author: { "@id": `${SITE_URL}#person-tokenbrice` },
-        publisher: { "@id": `${SITE_URL}#organization` },
-        url: `${SITE_URL}/changelog/archive/${entry.dateRange.to.slice(0, 7)}/#week-${entry.dateRange.to}`,
-        mainEntityOfPage: `${SITE_URL}/changelog/archive/${entry.dateRange.to.slice(0, 7)}/#week-${entry.dateRange.to}`,
-      },
-    })),
+    entries: INDEXABLE_CHANGELOG_MONTH_ARCHIVES.flatMap((archive) => archive.entries),
+    entryPath: (entry) => `/changelog/archive/${entry.dateRange.to.slice(0, 7)}/#week-${entry.dateRange.to}`,
   });
 
   return (

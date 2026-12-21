@@ -11,6 +11,7 @@ import { deploymentCountLabel, stablecoinCountLabel } from "@/lib/chain-labels";
 import { CHAIN_CONTRACT_TABLE_PILOTS } from "@/lib/presentation-pilots.mjs";
 import { buildStaticCompareHref } from "@/lib/compare-links";
 import { safeJsonLd } from "@/lib/json-ld";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import {
   CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
   CHAIN_HEALTH_METHODOLOGY_VERSION,
@@ -38,6 +39,18 @@ import {
  */
 const CHAIN_CONTRACT_TABLE_CHAIN_IDS = new Set(CHAIN_CONTRACT_TABLE_PILOTS.map(({ chain }) => chain));
 
+/**
+ * Tokenized funds share the registry and stay listed beside the cohort, but
+ * every "stablecoin" count, title, description and JSON-LD list excludes them,
+ * matching the Markdown twin.
+ */
+function partitionChainDeployments(deployments: readonly ChainTrackedDeployment[]) {
+  return {
+    stablecoins: deployments.filter((deployment) => !isTokenizedFundId(deployment.id)),
+    funds: deployments.filter((deployment) => isTokenizedFundId(deployment.id)),
+  };
+}
+
 export function generateStaticParams() {
   return getActiveChainIds().map((chain) => ({ chain }));
 }
@@ -51,10 +64,10 @@ export async function generateMetadata({ params }: { params: Promise<{ chain: st
       robots: { index: false },
     };
   }
-  const deployments = getTrackedDeploymentsForChain(chain);
+  const { stablecoins } = partitionChainDeployments(getTrackedDeploymentsForChain(chain));
   return buildPageMetadata({
-    title: chainPageTitle(meta.name, deployments),
-    description: buildChainMetaDescription(meta.name, deployments),
+    title: chainPageTitle(meta.name, stablecoins),
+    description: buildChainMetaDescription(meta.name, stablecoins),
     canonical: `/chains/${chain}/`,
     robots: isChainProfileIndexable(chain) ? undefined : { index: false, follow: true },
   });
@@ -137,18 +150,25 @@ function buildChainEditorialIntro({
   chainName,
   meta,
   deployments,
+  fundCount,
 }: {
   chainName: string;
   meta: ChainMeta;
   deployments: readonly ChainTrackedDeployment[];
+  fundCount: number;
 }): string[] {
   const highlightedDeployments = rankChainDeployments(deployments).slice(0, 5);
   const trackedDeploymentCount = deployments.reduce((sum, deployment) => sum + deployment.contractCount, 0);
+  const fundClause = fundCount === 1
+    ? " It also lists 1 tracked tokenized fund, which is not a stablecoin."
+    : fundCount > 0
+      ? ` It also lists ${fundCount} tracked tokenized funds, which are not stablecoins.`
+      : "";
 
   if (trackedDeploymentCount === 0) {
     const explorerHost = new URL(meta.explorerUrl).hostname;
     return [
-      `${chainName} is ${buildChainRuntimeDescription(meta)} in the Pharos chain map; its registered explorer is ${explorerHost}. The checked-in registry currently maps zero active tracked stablecoin contracts to this profile, so there are no named deployments or static peg and backing mixes to summarize.`,
+      `${chainName} is ${buildChainRuntimeDescription(meta)} in the Pharos chain map; its registered explorer is ${explorerHost}. The checked-in registry currently maps zero active tracked stablecoin contracts to this profile, so there are no named deployments or static peg and backing mixes to summarize.${fundClause}`,
       `This route remains a chain-level monitoring surface because coordinated live data can report market supply even when no explicit contract is mapped. Until a deployment enters the checked-in registry, treat the live Chain Health card as the available evidence rather than assuming that ${chainName} has no stablecoin activity.`,
     ];
   }
@@ -162,7 +182,7 @@ function buildChainEditorialIntro({
       : `Each of the ${stablecoinCountLabel(stablecoinCount)} has one mapped contract on the network.`;
 
   return [
-    `${chainName} has ${deploymentCountLabel(trackedDeploymentCount)} across ${stablecoinCountLabel(stablecoinCount)} in the checked-in Pharos registry. The mapped set includes ${formatDeploymentList(highlightedDeployments)}. ${contractDistribution}`,
+    `${chainName} has ${deploymentCountLabel(trackedDeploymentCount)} across ${stablecoinCountLabel(stablecoinCount)} in the checked-in Pharos registry.${fundClause} The mapped set includes ${formatDeploymentList(highlightedDeployments)}. ${contractDistribution}`,
     `The ${chainName} cohort's peg mix is ${formatClassificationMix(deployments, "pegLabel")}; its backing mix is ${formatClassificationMix(deployments, "backingLabel")}; and its governance mix is ${formatClassificationMix(deployments, "governanceLabel")}. These counts classify stablecoins rather than contracts, so an asset with multiple deployments is not double-counted.`,
     `Current supply ordering, global market share, and largest-asset concentration for ${chainName} come from the coordinated live snapshots below. Keeping those volatile values in the live profile lets this static overview identify the exact registry cohort without presenting a build-time concentration figure as current.`,
   ];
@@ -189,7 +209,8 @@ function ChainRouteCta({
   chainName: string;
   deployments: readonly ChainTrackedDeployment[];
 }) {
-  const compareIds = rankChainDeployments(deployments).slice(0, 4).map((deployment) => deployment.id);
+  const { stablecoins } = partitionChainDeployments(deployments);
+  const compareIds = rankChainDeployments(stablecoins).slice(0, 4).map((deployment) => deployment.id);
 
   return (
     <section className="rounded-xl border border-border/60 bg-muted/20 px-4 py-4">
@@ -222,6 +243,29 @@ function ChainRouteCta({
   );
 }
 
+function DeploymentAnchorList({ deployments }: { deployments: readonly ChainTrackedDeployment[] }) {
+  return (
+    <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+      {deployments.map((deployment) => (
+        <li key={deployment.id} className="min-w-0">
+          <Link
+            href={deployment.href}
+            prefetch={false}
+            title={`${deployment.pegLabel} / ${deployment.backingLabel} / ${deployment.governanceLabel}`}
+            className="pharos-focus-ring flex min-w-0 items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent"
+          >
+            <span className="min-w-0 truncate font-medium text-foreground">{deployment.name}</span>
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              {deployment.symbol}
+              {deployment.contractCount > 1 ? ` ×${deployment.contractCount}` : ""}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function ChainDeploymentAnchors({
   chainName,
   deployments,
@@ -229,39 +273,41 @@ function ChainDeploymentAnchors({
   chainName: string;
   deployments: readonly ChainTrackedDeployment[];
 }) {
-  if (deployments.length === 0) {
+  const { stablecoins, funds } = partitionChainDeployments(deployments);
+  if (stablecoins.length === 0 && funds.length === 0) {
     return null;
   }
 
   return (
-    <ModuleDisclosure label={`Tracked stablecoins on ${chainName}`} count={deployments.length}>
-      <nav className="mt-2 space-y-3" aria-labelledby="chain-deployment-anchors-heading">
-        <h2 id="chain-deployment-anchors-heading" className="sr-only">
-          Tracked stablecoins on {chainName}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Tracked stablecoin profiles with verified contract deployments on {chainName}.
-        </p>
-        <ul className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
-          {deployments.map((deployment) => (
-            <li key={deployment.id} className="min-w-0">
-              <Link
-                href={deployment.href}
-                prefetch={false}
-                title={`${deployment.pegLabel} / ${deployment.backingLabel} / ${deployment.governanceLabel}`}
-                className="pharos-focus-ring flex min-w-0 items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent"
-              >
-                <span className="min-w-0 truncate font-medium text-foreground">{deployment.name}</span>
-                <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                  {deployment.symbol}
-                  {deployment.contractCount > 1 ? ` ×${deployment.contractCount}` : ""}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </ModuleDisclosure>
+    <>
+      {stablecoins.length > 0 ? (
+        <ModuleDisclosure label={`Tracked stablecoins on ${chainName}`} count={stablecoins.length}>
+          <nav className="mt-2 space-y-3" aria-labelledby="chain-deployment-anchors-heading">
+            <h2 id="chain-deployment-anchors-heading" className="sr-only">
+              Tracked stablecoins on {chainName}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Tracked stablecoin profiles with verified contract deployments on {chainName}.
+            </p>
+            <DeploymentAnchorList deployments={stablecoins} />
+          </nav>
+        </ModuleDisclosure>
+      ) : null}
+      {funds.length > 0 ? (
+        <ModuleDisclosure label={`Tracked tokenized funds on ${chainName} (not stablecoins)`} count={funds.length}>
+          <nav className="mt-2 space-y-3" aria-labelledby="chain-fund-anchors-heading">
+            <h2 id="chain-fund-anchors-heading" className="sr-only">
+              Tracked tokenized funds on {chainName}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Tokenized funds deployed on {chainName} are listed beside its stablecoins; they are not stablecoins and are
+              not counted above.
+            </p>
+            <DeploymentAnchorList deployments={funds} />
+          </nav>
+        </ModuleDisclosure>
+      ) : null}
+    </>
   );
 }
 
@@ -319,7 +365,8 @@ export default async function ChainProfilePage({ params }: { params: Promise<{ c
   const meta = CHAIN_META[chain];
   if (!meta) notFound();
   const deployments = getTrackedDeploymentsForChain(chain);
-  const taxonomyLinks = getRelatedChainTaxonomyLinks(deployments);
+  const { stablecoins, funds } = partitionChainDeployments(deployments);
+  const taxonomyLinks = getRelatedChainTaxonomyLinks(stablecoins);
 
   return (
     <>
@@ -341,7 +388,7 @@ export default async function ChainProfilePage({ params }: { params: Promise<{ c
         headerActions={<ShareButton />}
         leadParagraphs={[
           `Stablecoin supply, Chain Health and active deployments on ${meta.name}.`,
-          ...buildChainEditorialIntro({ chainName: meta.name, meta, deployments }),
+          ...buildChainEditorialIntro({ chainName: meta.name, meta, deployments: stablecoins, fundCount: funds.length }),
         ]}
         leadDisclosureLabel={`About the ${meta.name} registry cohort`}
       >
@@ -357,7 +404,7 @@ export default async function ChainProfilePage({ params }: { params: Promise<{ c
       {/* Last in <main>: the Ethereum graph is ~120 KB, so crawlers reach the
           H1 and visible content before it. Outside the shell's space-y-6 stack,
           so the script adds no trailing 24px margin. */}
-      <JsonLdScript json={safeJsonLd(buildChainProfileJsonLd({ chainId: chain, meta, deployments }))} />
+      <JsonLdScript json={safeJsonLd(buildChainProfileJsonLd({ chainId: chain, meta, deployments: stablecoins }))} />
     </>
   );
 }

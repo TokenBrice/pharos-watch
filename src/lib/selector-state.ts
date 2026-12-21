@@ -286,8 +286,14 @@ export function transition(
       return { ...withoutSnapshot, exitSpeed: action.value };
     case "answer-exit":
       return { ...withoutSnapshot, exitSpeed: action.value, step: "result" };
-    case "advance-to-result":
-      return { ...withoutSnapshot, step: "result", exitSpeed: shouldSkipExitStep(state.profile, state.horizon, state.depegTolerance) ? "any" : state.exitSpeed };
+    case "advance-to-result": {
+      // Same skip normalization as `answer-venue`: a skipped exit question
+      // reads as "any", never as a hidden or missing answer.
+      if (shouldSkipExitStep(state.profile, state.horizon, state.depegTolerance)) {
+        return { ...withoutSnapshot, exitSpeed: "any", step: "result" };
+      }
+      return { ...withoutSnapshot, step: "result" };
+    }
     case "restore-session":
       return { ...action.state, sid: null, ev: null };
     case "start-over":
@@ -300,6 +306,9 @@ export function transition(
       const next = { ...withoutSnapshot };
       if (action.constraint === "depegTolerance" && state.depegTolerance === "zero") {
         next.depegTolerance = "tight";
+        // Relaxing out of the skip state makes the exit question required
+        // again; a skipped answer is "any", so it stays answerable.
+        if (next.exitSpeed == null) next.exitSpeed = "any";
       } else if (action.constraint === "depegTolerance" && state.depegTolerance === "tight") {
         next.depegTolerance = "moderate";
       } else if (action.constraint === "venue") {
@@ -329,8 +338,11 @@ export function toSelectorInput(state: SelectorWizardState): SelectorInput | nul
   ) {
     return null;
   }
-  const exitSpeed = state.exitSpeed
-    ?? (shouldSkipExitStep(state.profile, state.horizon, state.depegTolerance) ? "any" : null);
+  // A skipped exit question always reads as "any"; a stale hidden answer
+  // never scores the result.
+  const exitSpeed = shouldSkipExitStep(state.profile, state.horizon, state.depegTolerance)
+    ? "any"
+    : state.exitSpeed;
   if (!exitSpeed) return null;
 
   return {

@@ -98,14 +98,19 @@ export function ResultPane({
   const [showSnapshotComparison, setShowSnapshotComparison] = useState(false);
 
   const outputForFocus = "output" in selectorResult ? selectorResult.output : null;
+  // Focus follows the submitted input, not the output object: a background
+  // refresh produces a new output for the same answers and must not steal focus.
+  const focusKey = input ? JSON.stringify(input) : state.sid;
+  // `null` while no output exists (loading or error), so the effect never fires.
+  const hasRecommendations = outputForFocus ? outputForFocus.recommended.length > 0 : null;
   useEffect(() => {
-    if (!outputForFocus) return;
+    if (hasRecommendations === null) return;
     const frame = requestAnimationFrame(() => {
-      const target = outputForFocus.recommended.length > 0 ? resultHeadingRef.current : resultFocusRef.current;
+      const target = hasRecommendations ? resultHeadingRef.current : resultFocusRef.current;
       target?.focus();
     });
     return () => cancelAnimationFrame(frame);
-  }, [selectorResult.status, outputForFocus]);
+  }, [selectorResult.status, focusKey, hasRecommendations]);
 
   if (selectorResult.status === "loading" || selectorResult.status === "snapshot-loading") {
     return (
