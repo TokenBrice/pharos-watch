@@ -238,6 +238,11 @@ describe("foldPublicIncidents", () => {
     expect(incidents[0]).toMatchObject({
       resolvedAt: null, startKnown: false, worstState: "outage", currentState: "delayed", current: [{ id: "charts", state: "delayed" }],
     });
+    const boundary = { at: NOW - 7200, components: [{ id: "charts" as const, state: "outage" as const, reasons: [] }] };
+    expect(foldPublicIncidents([row(3, NOW - 600, [])], { boundary })[0]).toMatchObject({
+      startedAt: NOW - 7200, startKnown: false, resolvedAt: NOW - 600, worstState: "outage",
+    });
+    expect(foldPublicIncidents([row(3, NOW - 600, [])], { boundary, truncated: true })).toEqual([]);
   });
 
   it("ignores legacy rows and lists incidents newest first", () => {

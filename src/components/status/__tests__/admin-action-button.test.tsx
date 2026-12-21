@@ -161,6 +161,12 @@ describe("AdminActionButton", () => {
     expect(btn("Confirm").disabled).toBe(true);
     clickBtn("Confirm");
     expect(fetchMock).not.toHaveBeenCalled();
+    // V06-B02: unmounting the trigger while its dialog is open blocks live execution
+    view.rerender(<AdminActionExecutionProvider><AdminActionButton action={action} readinessChecks={ready} /></AdminActionExecutionProvider>);
+    expect(btn("Confirm").disabled).toBe(false);
+    view.rerender(<AdminActionExecutionProvider><div /></AdminActionExecutionProvider>);
+    expect(await screen.findByText("Live execution blocked")).toBeTruthy();
+    expect(btn("Confirm").disabled).toBe(true);
     view.unmount();
 
     renderActions([makeAction({ acceptsStablecoinFilter: true, scope: ASSET_SCOPE, risk: "high", dryRun: { supported: true, default: true, liveSupported: true, queryParam: "dry-run" } })]);
@@ -183,14 +189,18 @@ describe("AdminActionButton", () => {
   it("retries timed-out execution with original key and creates new key only for new execution", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ error: "upstream_timeout" }, 504))
+      .mockRejectedValueOnce(new TypeError("offline"))
       .mockResolvedValueOnce(jsonResponse({ ok: true }, 200, { "Idempotency-Key": "first-intent-key", "X-Idempotent-Replay": "true" }));
     const keys = ["first-intent-key", "second-intent-key"];
     const { unmount } = renderActions([makeAction()], () => keys.shift() ?? "unexpected-key");
     openAndConfirm();
     await screen.findByText("Outcome unknown");
+    expect(screen.getByText(/HTTP 504/)).toBeTruthy();
+    clickBtn("Retry same execution");
+    await waitFor(() => expect(screen.queryByText(/HTTP 504/)).toBeNull());
     clickBtn("Retry same execution");
     await screen.findByText("Succeeded");
-    expect([requestIdempotencyKey(0), requestIdempotencyKey(1)]).toEqual(["first-intent-key", "first-intent-key"]);
+    expect([requestIdempotencyKey(0), requestIdempotencyKey(1), requestIdempotencyKey(2)]).toEqual(["first-intent-key", "first-intent-key", "first-intent-key"]);
     expect(screen.getByText("Idempotent replay: yes")).toBeTruthy();
     unmount();
 

@@ -39,6 +39,8 @@ interface MutationControllerOptions<Request, Execution extends AdminMutationExec
   decorateExecution?: (execution: AdminMutationExecution<Request>, request: Request) => Execution;
   getIdempotencyKeyPrefix?: (request: Request) => string | undefined;
   createIdempotencyKey?: () => string;
+  /** Drop superseded terminal records for the replaced lane when history is not displayed. */
+  pruneSuperseded?: boolean;
 }
 
 interface MutationControllerSnapshot<Execution> {
@@ -113,6 +115,7 @@ export function useAdminMutationController<Request, Execution extends AdminMutat
   decorateExecution,
   getIdempotencyKeyPrefix,
   createIdempotencyKey = createAdminMutationIdempotencyKey,
+  pruneSuperseded = false,
 }: MutationControllerOptions<Request, Execution>) {
   const currentIntentByLaneRef = useRef(new Map<string, string>());
   const recordsRef = useRef(new Map<string, Execution>());
@@ -156,12 +159,19 @@ export function useAdminMutationController<Request, Execution extends AdminMutat
         executedAt: null,
       };
       const execution = decorateExecution ? decorateExecution(base, request) : (base as unknown as Execution);
+      if (pruneSuperseded) {
+        const previousIntentId = currentIntentByLaneRef.current.get(laneKey);
+        const previous = previousIntentId ? recordsRef.current.get(previousIntentId) : undefined;
+        if (previous && !previous.requestInFlight && previous.status !== "unknown") {
+          recordsRef.current.delete(previous.intentId);
+        }
+      }
       recordsRef.current.set(execution.intentId, execution);
       currentIntentByLaneRef.current.set(laneKey, execution.intentId);
       if (shouldPublish) publish();
       return execution;
     },
-    [createIdempotencyKey, decorateExecution, getIdempotencyKeyPrefix, getLaneKey, publish],
+    [createIdempotencyKey, decorateExecution, getIdempotencyKeyPrefix, getLaneKey, pruneSuperseded, publish],
   );
 
   const perform = useCallback(
@@ -173,6 +183,13 @@ export function useAdminMutationController<Request, Execution extends AdminMutat
         requestInFlight: true,
         ok: false,
         attempts: execution.attempts + 1,
+        data: null,
+        output: "",
+        httpStatus: null,
+        idempotentReplay: null,
+        responseIdempotencyKey: null,
+        executionCertainty: null,
+        warning: null,
         startedAt: execution.startedAt ?? startedAt,
         executedAt: execution.executedAt ?? Math.floor(startedAt / 1000),
         completedAt: null,
@@ -352,6 +369,7 @@ export function useAdminMutationIntents() {
     getLaneKey: getIntentLaneKey,
     getMutationRequest: getIntentMutationRequest,
     getIdempotencyKeyPrefix: getIntentIdempotencyKeyPrefix,
+    pruneSuperseded: true,
   });
   const executions = controller.current;
 
@@ -412,9 +430,6 @@ export function useAdminMutationIntents() {
 
   return {
     executions,
-    execute,
-    retrySame: controller.retrySame,
-    executeNew: controller.executeNew,
     clear: controller.clear,
     runIntent,
   };

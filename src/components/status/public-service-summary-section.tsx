@@ -6,7 +6,7 @@ import { formatElapsedSeconds } from "@shared/lib/format";
 import { STATUS_SYSTEM_FRESHNESS_SEC } from "@shared/lib/public-health";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ComponentStatePill, StatusSection, TechnicalDetail, Timestamp } from "@/components/status/page-primitives";
-import { UptimeBar } from "@/components/status/uptime-bar";
+import { UPTIME_NO_DATA_TONE, UptimeBar } from "@/components/status/uptime-bar";
 import type { ComponentDayCell } from "@/lib/status/public-status-timeline";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,7 @@ const UPTIME_LEGEND_ITEMS = [
   { label: PUBLIC_COMPONENT_STATE_TONE.delayed.label, swatch: PUBLIC_COMPONENT_STATE_TONE.delayed.bar },
   { label: PUBLIC_COMPONENT_STATE_TONE.degraded.label, swatch: PUBLIC_COMPONENT_STATE_TONE.degraded.bar },
   { label: PUBLIC_COMPONENT_STATE_TONE.outage.label, swatch: PUBLIC_COMPONENT_STATE_TONE.outage.bar },
-  { label: "No data", swatch: "bg-muted/60 ring-1 ring-inset ring-border/60" },
+  { label: UPTIME_NO_DATA_TONE.label, swatch: UPTIME_NO_DATA_TONE.bar },
 ] as const;
 
 export type PublicHistoryLoadState = "loading" | "error" | "ready";

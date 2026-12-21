@@ -214,11 +214,48 @@ function rowIsOperational(row: PublicStatusTransition): boolean {
 }
 
 /** Fold public rows into incidents (operational → non-operational → operational), newest first. */
-export function foldPublicIncidents(transitions: readonly PublicStatusTransition[]): PublicIncident[] {
+export function foldPublicIncidents(
+  transitions: readonly PublicStatusTransition[],
+  options?: {
+    boundary?: PublicStatusHistoryBoundary | null;
+    truncated?: boolean;
+  },
+): PublicIncident[] {
   const rows = transitions.filter(isPublicRow).sort((a, b) => a.at - b.at || a.id - b.id);
   type OpenIncident = PublicIncident & { byId: Map<PublicStatusComponentId, PublicComponentState>; reasonSet: Set<string> };
   const incidents: OpenIncident[] = [];
   let open: OpenIncident | null = null;
+
+  const boundary = options?.boundary ?? null;
+  const truncated = options?.truncated === true;
+  if (!truncated && boundary != null && (rows.length === 0 || rows[0].at > boundary.at)) {
+    const affectedBoundary = boundary.components.filter((component) => component.state !== "operational");
+    if (affectedBoundary.length > 0) {
+      const byId = new Map<PublicStatusComponentId, PublicComponentState>();
+      const reasonSet = new Set<string>();
+      const current = affectedBoundary.map(({ id, state }) => ({ id, state }));
+      let currentState: PublicComponentState = "operational";
+      for (const component of affectedBoundary) {
+        currentState = worse(currentState, component.state);
+        byId.set(component.id, worse(byId.get(component.id) ?? "operational", component.state));
+        for (const reason of component.reasons) reasonSet.add(reason);
+      }
+      open = {
+        id: -Math.max(1, boundary.at),
+        startedAt: boundary.at,
+        startKnown: false,
+        resolvedAt: null,
+        worstState: currentState,
+        components: [],
+        current,
+        currentState,
+        reasons: [],
+        byId,
+        reasonSet,
+      };
+      incidents.push(open);
+    }
+  }
 
   rows.forEach((row, index) => {
     if (rowIsOperational(row)) {

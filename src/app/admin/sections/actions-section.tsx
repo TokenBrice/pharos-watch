@@ -49,13 +49,11 @@ export function ActionsSection({
       }
     >
       <AdminActionsPanel
-        status={{ causes: data.causes, crons: data.crons }}
         nowSeconds={data.timestamp}
         readinessChecks={readinessChecks}
         systemHealthy={systemHealthy}
         recommendations={recommendedActions}
         onActionFinished={handleRefresh}
-        showRecommendations
       />
     </StatusSection>
   );

@@ -24,18 +24,11 @@ export default function TriageClient() {
             <TriageSummary
               data={status}
               healthData={healthData}
-              issueGroups={model.issueGroups}
-              evidence={model.evidence}
-              attentionSections={model.attentionSections}
-              recommendedActions={model.recommendedActions}
+              model={model}
               isDiagnosticsOpen={diagnostics.isOpen}
               setIsDiagnosticsOpen={diagnostics.setIsOpen}
               diagnosticsHasNewSignal={diagnostics.hasNewSignal}
-              browserProbeSummary={model.browserProbeSummary}
               probeCoverageLabel="Critical Browser Probes"
-              querySyncs={model.querySyncs}
-              freshnessFloorMs={model.freshnessFloorMs}
-              clientDataStale={model.clientDataStale}
               lastUpdated={lastUpdated}
               handleRefresh={handleRefresh}
             />

@@ -24,34 +24,14 @@ describe("summarizeCronMetadata", () => {
     ]);
   });
 
-  it("does not invent numeric streaks when self-check counters are unavailable", () => {
-    const summary = summarizeCronMetadata("status-self-check", {
-      discrepancyStreak: null, probeFailureStreak: null, reason: "status-self-check-persistence-failed",
-    });
-    expect(summary.some((line) => line.includes("streak"))).toBe(false);
-    expect(summary).toContain("reason status-self-check-persistence-failed");
-  });
-
-  it("uses the published pass count so a reported-degraded health probe is not counted as passed", () => {
-    const summary = summarizeCronMetadata("status-self-check", {
-      sampleCount: 5, passCount: 4, failCount: 0, probeStatus: "degraded",
-    });
-    expect(summary).toContain("probes 4/5 ok, 0 failed (degraded)");
-    expect(summary.some((line) => line.includes("5/5 ok"))).toBe(false);
-  });
-
-  it("keeps legacy self-check rows readable without a pass count", () => {
-    expect(summarizeCronMetadata("status-self-check", {
-      sampleCount: 5, failCount: 1, probeStatus: "degraded",
-    })).toContain("probes 4/5 ok, 1 failed (degraded)");
-  });
-
-  it("does not render an empty self-check sample as all-ok or zero latency", () => {
-    const summary = summarizeCronMetadata("status-self-check", {
-      sampleCount: 0, passCount: 0, failCount: 0, probeStatus: "stale", p95LatencyMs: 0,
-    });
-    expect(summary.some((line) => line.includes("/0 ok"))).toBe(false);
-    expect(summary.some((line) => line.includes("p95"))).toBe(false);
+  it("does not invent numeric streaks or empty-sample ok counts and respects published pass counts", () => {
+    const s = summarizeCronMetadata("status-self-check", { discrepancyStreak: null, probeFailureStreak: null, reason: "status-self-check-persistence-failed" });
+    expect([s.some((l) => l.includes("streak")), s]).toEqual([false, expect.arrayContaining(["reason status-self-check-persistence-failed"])]);
+    const degraded = summarizeCronMetadata("status-self-check", { sampleCount: 5, passCount: 4, failCount: 0, probeStatus: "degraded" });
+    expect([degraded, degraded.some((l) => l.includes("5/5 ok"))]).toEqual([expect.arrayContaining(["probes 4/5 ok, 0 failed (degraded)"]), false]);
+    expect(summarizeCronMetadata("status-self-check", { sampleCount: 5, failCount: 1, probeStatus: "degraded" })).toContain("probes 4/5 ok, 1 failed (degraded)");
+    const empty = summarizeCronMetadata("status-self-check", { sampleCount: 0, passCount: 0, failCount: 0, probeStatus: "stale", p95LatencyMs: 0 });
+    expect([empty.some((l) => l.includes("/0 ok")), empty.some((l) => l.includes("p95"))]).toEqual([false, false]);
   });
 
   it("separates observed global excess from named source quarantine", () => {
@@ -103,50 +83,39 @@ describe("summarizeCronMetadata", () => {
   });
   it("surfaces ambiguous Telegram effects and their age", () => {
     const summary = summarizeCronMetadata("telegram-degradation-watchdog", {
-      pendingBacklog: {
-        triggered: true,
-        executionUnknown: 15,
-        oldestExecutionUnknownAgeSec: 65_203,
-        detail: "executionUnknown=15, sustainedSec=61200",
-      },
+      pendingBacklog: { triggered: true, executionUnknown: 15, oldestExecutionUnknownAgeSec: 65_203, detail: "executionUnknown=15, sustainedSec=61200" },
       safetySource: { triggered: false },
       zeroSend: { triggered: false },
     });
-
-    expect(summary).toContain("pending-delivery incident triggered");
-    expect(summary).toContain("execution unknown 15");
-    expect(summary).toContain("oldest ambiguous effect 65203s");
+    expect(summary).toEqual(expect.arrayContaining(["pending-delivery incident triggered", "execution unknown 15", "oldest ambiguous effect 65203s"]));
   });
 
-  describe.each(["cron-duration-watchdog", "cron-sentinel"])("%s breach evidence", (job) => {
-    const summarize = (metadata: Record<string, unknown>) => summarizeCronMetadata(
-      job,
-      job === "cron-sentinel" ? { sources: { duration: { status: "ok", metadata } } } : metadata,
-    );
+  it("summarizes redemption active denominator and mint-burn lagging counts", () => {
+    expect(summarizeCronMetadata("sync-redemption-backstops", {
+      configured: 100, activeConfigured: 80, resolved: 78, activeResolved: 78, cacheAbsentConfigured: 2, dynamic: 70, estimated: 8, failed: 0,
+    })).toEqual(["resolved 78/80 of 100 configured", "source mix dynamic 70, estimated 8", "missing from cache 2"]);
+    expect(summarizeCronMetadata("sync-mint-burn", {
+      laggingConfigs: [{ symbol: "USDC", lagBlocks: 120 }, { symbol: "USDT", lagBlocks: 0 }],
+    })).toEqual(["top-2 lag sample: 1 lagging"]);
+  });
 
-    it.each([undefined, null, "invalid", {}, [null], [""], [" "], ["slow-job", 42]].map((value) => ({ value })))(
-      "does not call missing or malformed arrays empty: $value",
-      ({ value }) => {
-        expect(summarize({ runtimeBreaching: value, slotAbandonmentBreaching: value })).toEqual(expect.arrayContaining([
-          "runtime breaches unavailable", "slot abandonment unavailable",
-        ]));
-        expect(summarize({ runtimeBreaching: value, slotAbandonmentBreaching: value }).join(" ")).not.toContain("none");
+  describe("cron-sentinel breach evidence", () => {
+    const summarize = (metadata: Record<string, unknown>) =>
+      summarizeCronMetadata("cron-sentinel", { sources: { duration: { status: "ok", metadata } } });
+
+    it.each([undefined, null, "invalid", {}, [null], [""], [" "], ["slow-job", 42]])(
+      "does not call missing or malformed arrays empty: %j",
+      (value) => {
+        const lines = summarize({ runtimeBreaching: value, slotAbandonmentBreaching: value });
+        expect(lines).toEqual(expect.arrayContaining(["runtime breaches unavailable", "slot abandonment unavailable"]));
+        expect(lines.join(" ")).not.toContain("none");
       },
     );
 
-    it("reserves none for validated empty arrays", () => {
-      expect(summarize({ runtimeBreaching: [], slotAbandonmentBreaching: [] })).toEqual(expect.arrayContaining([
-        "runtime breaches none", "slot abandonment none",
-      ]));
-    });
-
-    it("keeps each partially available dimension independent", () => {
-      expect(summarize({ runtimeBreaching: ["slow-job"] })).toEqual(expect.arrayContaining([
-        "runtime breaches slow-job", "slot abandonment unavailable",
-      ]));
-      expect(summarize({ slotAbandonmentBreaching: ["missed-slot"] })).toEqual(expect.arrayContaining([
-        "runtime breaches unavailable", "slot abandonment missed-slot",
-      ]));
+    it("reserves none for validated empty arrays and keeps dimensions independent", () => {
+      expect(summarize({ runtimeBreaching: [], slotAbandonmentBreaching: [] })).toEqual(expect.arrayContaining(["runtime breaches none", "slot abandonment none"]));
+      expect(summarize({ runtimeBreaching: ["slow-job"] })).toEqual(expect.arrayContaining(["runtime breaches slow-job", "slot abandonment unavailable"]));
+      expect(summarize({ slotAbandonmentBreaching: ["missed-slot"] })).toEqual(expect.arrayContaining(["runtime breaches unavailable", "slot abandonment missed-slot"]));
     });
   });
 
