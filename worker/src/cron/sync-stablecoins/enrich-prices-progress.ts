@@ -67,7 +67,7 @@ export function logEnrichmentSummary(
   counts: EnrichmentPassCounts,
   finalMissing: number,
 ): void {
-  const totalEnriched = (Object.values(counts) as number[]).reduce((sum, count) => sum + count, 0);
+  const totalEnriched = Math.max(0, totalMissing - finalMissing);
   logWorkerEvent({
     scope: "lib",
     level: "info",
