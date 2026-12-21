@@ -15,24 +15,30 @@ const SECONDARY_FX_PRIMARY_URL = "https://cdn.jsdelivr.net/npm/@fawazahmed0/curr
 const SECONDARY_FX_FALLBACK_URL = "https://latest.currency-api.pages.dev/v1/currencies/usd.min.json";
 const TERTIARY_FX_URL = "https://open.er-api.com/v6/latest/USD";
 
-const FxSourceDateSchema = z.string().refine(
-  (date) => isAdmissibleFxSourceDate(date, Math.floor(Date.now() / 1000)),
-  "Expected a real ISO source date no later than today",
-);
+function createFxSourceDateSchema(nowSec: number) {
+  return z.string().refine(
+    (date) => isAdmissibleFxSourceDate(date, nowSec),
+    "Expected a real ISO source date no later than today",
+  );
+}
 
-const FrankfurterResponseSchema = z.object({
-  // `applyFrankfurterRates` inverts every quote as USD-per-unit. A payload that
-  // reports another base (or drops the field) is invalid evidence, never a
-  // silently shifted 8% reference: fail closed and let the fallback path run.
-  base: z.literal("USD"),
-  date: FxSourceDateSchema,
-  rates: z.record(z.string(), z.number()),
-});
+function createFrankfurterResponseSchema(nowSec: number) {
+  return z.object({
+    // `applyFrankfurterRates` inverts every quote as USD-per-unit. A payload that
+    // reports another base (or drops the field) is invalid evidence, never a
+    // silently shifted 8% reference: fail closed and let the fallback path run.
+    base: z.literal("USD"),
+    date: createFxSourceDateSchema(nowSec),
+    rates: z.record(z.string(), z.number()),
+  });
+}
 
-const SecondaryCurrencyResponseSchema = z.object({
-  date: FxSourceDateSchema.optional(),
-  usd: z.record(z.string(), z.number()),
-});
+function createSecondaryCurrencyResponseSchema(nowSec: number) {
+  return z.object({
+    date: createFxSourceDateSchema(nowSec).optional(),
+    usd: z.record(z.string(), z.number()),
+  });
+}
 
 const ExchangeRateApiResponseSchema = z.object({
   result: z.string().optional(),
@@ -61,15 +67,19 @@ function buildSecondaryFxDatedPackageUrl(now = new Date()): string {
 }
 
 function rankIsoDate(dateText: string | null | undefined): number {
-  if (!dateText) return Number.NEGATIVE_INFINITY;
+  if (!dateText || !/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return Number.NEGATIVE_INFINITY;
   const parsed = Date.parse(`${dateText}T00:00:00Z`);
-  return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+  if (!Number.isFinite(parsed) || new Date(parsed).toISOString().slice(0, 10) !== dateText) {
+    return Number.NEGATIVE_INFINITY;
+  }
+  return parsed;
 }
 
 async function fetchSecondaryCurrencyCandidate(
   endpoint: SecondaryCurrencyEndpoint,
   url: string,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  nowSec: number,
 ): Promise<SecondaryCurrencyCandidate | null> {
   const result = await fetchJsonWithRetry(url, {
     headers: { "User-Agent": USER_AGENT },
@@ -81,7 +91,7 @@ async function fetchSecondaryCurrencyCandidate(
 
   try {
     const validation = validatePayloadWithSchema(
-      SecondaryCurrencyResponseSchema,
+      createSecondaryCurrencyResponseSchema(nowSec),
       result.body,
       `sync-fx-rates:secondary:${endpoint}`,
     );
@@ -115,6 +125,7 @@ function chooseSecondaryCurrencyCandidate(
 export async function loadFrankfurterPayload(
   primaryCurrencies: readonly string[],
   signal?: AbortSignal,
+  nowSec = Math.floor(Date.now() / 1000),
 ): Promise<FrankfurterLoadResult> {
   const url = `https://api.frankfurter.dev/v1/latest?base=USD&symbols=${primaryCurrencies.join(",")}`;
   const result = await fetchJsonWithRetry(url, {
@@ -130,7 +141,7 @@ export async function loadFrankfurterPayload(
   }
 
   const validation = validatePayloadWithSchema(
-    FrankfurterResponseSchema,
+    createFrankfurterResponseSchema(nowSec),
     result.body,
     "sync-fx-rates:frankfurter",
   );
@@ -154,6 +165,8 @@ export interface SecondaryCurrencyLoadOptions {
    * the existing all-mirror behavior for Frankfurter failure recovery.
    */
   endpoints?: readonly SecondaryCurrencyEndpoint[];
+  /** Shared decision clock for date admission and freshness evaluation (ADR-31). */
+  nowSec?: number;
 }
 
 const ALL_SECONDARY_ENDPOINTS: readonly SecondaryCurrencyEndpoint[] = [
@@ -170,6 +183,7 @@ export async function loadSecondaryCurrencyCandidate(
   signal?: AbortSignal,
   options: SecondaryCurrencyLoadOptions = {},
 ): Promise<SecondaryCurrencyLoadResult | null> {
+  const nowSec = options.nowSec ?? Math.floor(Date.now() / 1000);
   const endpoints = options.endpoints ?? ALL_SECONDARY_ENDPOINTS;
   const candidates = await Promise.all(
     endpoints.map((endpoint) => {
@@ -177,11 +191,10 @@ export async function loadSecondaryCurrencyCandidate(
         ? SECONDARY_FX_PRIMARY_URL
         : endpoint === "pages.dev"
           ? SECONDARY_FX_FALLBACK_URL
-          : buildSecondaryFxDatedPackageUrl();
-      return fetchSecondaryCurrencyCandidate(endpoint, url, signal);
+          : buildSecondaryFxDatedPackageUrl(new Date(nowSec * 1000));
+      return fetchSecondaryCurrencyCandidate(endpoint, url, signal, nowSec);
     }),
   );
-  const nowSec = Math.floor(Date.now() / 1000);
   const successfulEndpoints = candidates
     .filter((candidate): candidate is SecondaryCurrencyCandidate => candidate !== null)
     .filter(({ payload: { date, usd } }) => date != null &&

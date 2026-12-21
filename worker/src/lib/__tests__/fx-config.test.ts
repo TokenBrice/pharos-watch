@@ -216,21 +216,27 @@ describe("fx-rate-state cadence-aware freshness", () => {
     })).toBe("fresh");
   });
 
-  it.each(["sourceLastSuccessAtBySource", "sourceLastSuccessAt"])(
-    "hydrates source-success aliases once from %s", (field) => {
-      const state = buildState({
-        [field]: {
-          "secondary:jsdelivr": 123.9, jsdelivr: 456, fawazahmed0: 789,
-          "pages.dev": 234, "jsdelivr-versioned": 345, "openexchange-rates": 456,
-          "gold-api.com": 567, "chainlink-feeds": 678, unknown: 999,
-        },
-      }, { peggedEUR: 1.08 });
-      expect(state?.sourceLastSuccessAtBySource).toEqual({
-        "secondary:jsdelivr": 123, "secondary:pages.dev": 234, "secondary:jsdelivr-versioned": 345,
-        openExchangeRates: 456, metals: 567, chainlink: 678,
-      });
-    },
-  );
+  it("hydrates only canonical keys from sourceLastSuccessAtBySource and ignores legacy aliases", () => {
+    const state = buildState({
+      sourceLastSuccessAtBySource: {
+        "secondary:jsdelivr": 123.9,
+        "secondary:pages.dev": 234,
+        "secondary:jsdelivr-versioned": 345,
+        openExchangeRates: 456,
+        metals: 567,
+        chainlink: 678,
+        fawazahmed0: 789,
+        "gold-api.com": 888,
+        unknown: 999,
+      },
+    }, { peggedEUR: 1.08 });
+    expect(state?.sourceLastSuccessAtBySource).toEqual({
+      "secondary:jsdelivr": 123, "secondary:pages.dev": 234, "secondary:jsdelivr-versioned": 345,
+      openExchangeRates: 456, metals: 567, chainlink: 678,
+    });
+    expect(buildState({ sourceLastSuccessAt: { chainlink: 678 } }, { peggedEUR: 1.08 })?.sourceLastSuccessAtBySource)
+      .toEqual({});
+  });
 
   it.each([null, [], "bad", { chainlink: {}, metals: -1, openExchangeRates: "123" }].map((value) => ({ value })))(
     "drops malformed source-success metadata $value", ({ value }) => {

@@ -200,19 +200,6 @@ interface ApplyInverseRateMappingsInput {
   getPerUsd(currency: string): number | undefined;
 }
 
-interface ApplyPerUsdPayloadInput<TPayload> {
-  payload: TPayload;
-  mappings: SecondaryFxMappings;
-  includeMissingPrevious?: boolean;
-  cadence: FxSourceCadence;
-  source: FxReferenceObservation["source"];
-  resolveSourceMeta(payload: TPayload): {
-    sourceUpdatedAt: number | null;
-    sourceDate: string | null;
-  };
-  getPerUsd(payload: TPayload, currency: string): number | undefined;
-}
-
 function resolveDatedSourceUpdatedAt(
   dateText: string | null | undefined,
   syncStartSec: number,
@@ -655,51 +642,22 @@ export class FxSyncRunState {
     }
   }
 
-  private applyPerUsdPayload<TPayload>(input: ApplyPerUsdPayloadInput<TPayload>): void {
-    const {
-      payload,
-      mappings,
-      includeMissingPrevious,
-      cadence,
-      source,
-      resolveSourceMeta,
-      getPerUsd,
-    } = input;
-    const { sourceUpdatedAt, sourceDate } = resolveSourceMeta(payload);
-
-    this.applyInverseRateMappings({
-      mappings,
-      includeMissingPrevious,
-      sourceUpdatedAt,
-      sourceDate,
-      cadence,
-      source,
-      getPerUsd: (currency) => getPerUsd(payload, currency),
-    });
-  }
-
   applySecondaryRates(
     candidate: SecondaryCurrencyCandidate,
     mappings: SecondaryFxMappings,
     options: { includeMissingPrevious?: boolean } = {},
   ): void {
-    if (candidate.payload.date != null && !isAdmissibleFxSourceDate(candidate.payload.date, this.syncStartSec)) return;
-    this.applyPerUsdPayload({
-      payload: candidate,
+    const rawDate = candidate.payload.date;
+    if (rawDate != null && !isAdmissibleFxSourceDate(rawDate, this.syncStartSec)) return;
+    const sourceDate = typeof rawDate === "string" && rawDate.length > 0 ? rawDate : null;
+    this.applyInverseRateMappings({
       mappings,
       includeMissingPrevious: options.includeMissingPrevious,
+      sourceUpdatedAt: resolveDatedSourceUpdatedAt(sourceDate, this.syncStartSec),
+      sourceDate,
       cadence: "calendar-daily",
       source: "fawazahmed0",
-      resolveSourceMeta: ({ payload }) => {
-        const sourceDate = typeof payload.date === "string" && payload.date.length > 0
-          ? payload.date
-          : null;
-        return {
-          sourceUpdatedAt: resolveDatedSourceUpdatedAt(sourceDate, this.syncStartSec),
-          sourceDate,
-        };
-      },
-      getPerUsd: ({ payload }, currency) => payload.usd?.[currency.toLowerCase()],
+      getPerUsd: (currency) => candidate.payload.usd?.[currency.toLowerCase()],
     });
   }
 
@@ -712,22 +670,17 @@ export class FxSyncRunState {
     if (timestamp != null && (
       !Number.isSafeInteger(timestamp) || timestamp <= 0 || timestamp > this.syncStartSec
     )) return;
-    this.applyPerUsdPayload({
-      payload,
+    const sourceUpdatedAt = timestamp == null ? null : Math.floor(timestamp);
+    this.applyInverseRateMappings({
       mappings,
       includeMissingPrevious: options.includeMissingPrevious,
+      sourceUpdatedAt,
+      sourceDate: sourceUpdatedAt == null
+        ? null
+        : new Date(sourceUpdatedAt * 1000).toISOString().slice(0, 10),
       cadence: "calendar-daily",
       source: "exchangeRateApi",
-      resolveSourceMeta: () => {
-        const sourceUpdatedAt = timestamp == null ? null : Math.floor(timestamp);
-        return {
-          sourceUpdatedAt,
-          sourceDate: sourceUpdatedAt == null
-            ? null
-            : new Date(sourceUpdatedAt * 1000).toISOString().slice(0, 10),
-        };
-      },
-      getPerUsd: (sourcePayload, currency) => sourcePayload.rates[currency.toUpperCase()],
+      getPerUsd: (currency) => payload.rates[currency.toUpperCase()],
     });
   }
 
@@ -740,42 +693,55 @@ export class FxSyncRunState {
       secondaryMappings: SecondaryFxMappings;
     },
   ): Promise<"full" | "partial" | "unavailable"> {
-    const secondaryCandidate = await loaders.loadSecondaryCurrencyCandidate();
-    if (secondaryCandidate) {
-      this.usableRates = {};
-      this.applySecondaryRates(secondaryCandidate, loaders.primaryMappings);
-      this.applySecondaryRates(secondaryCandidate, loaders.secondaryMappings);
-      const fullCoverage = this.expectedPegKeys.every((pegKey) => pegKey in this.usableRates);
-      const hasProvenance = this.expectedPegKeys.every(
-        (pegKey) => this.sourceUpdatedAtByPeg[pegKey] != null,
-      );
-      this.fallbackMode = "secondary-live-fallback";
+    const applyFullSet = (
+      apply: () => void,
+      fallbackMode: string,
+      sourceKey: "fawazahmed0" | "exchangeRateApi",
+      extraSources: Record<string, string> = {},
+    ): boolean => {
+      for (const pegKey of new Set([...this.expectedPegKeys, ...Object.keys(this.usableRates)])) {
+        this.clearRate(pegKey);
+      }
+      apply();
+      const freshFull = this.hasFreshFullFxCoverage();
+      this.fallbackMode = fallbackMode;
       this.sources = {
         ...this.sources,
         frankfurter: frankfurterSource,
-        fawazahmed0: fullCoverage && hasProvenance ? "ok" : "partial",
+        ...extraSources,
+        [sourceKey]: freshFull ? "ok" : "partial",
       };
-      return fullCoverage ? "full" : "partial";
+      return freshFull;
+    };
+
+    const secondaryCandidate = await loaders.loadSecondaryCurrencyCandidate();
+    if (secondaryCandidate) {
+      const secondaryFreshFull = applyFullSet(
+        () => {
+          this.applySecondaryRates(secondaryCandidate, loaders.primaryMappings);
+          this.applySecondaryRates(secondaryCandidate, loaders.secondaryMappings);
+        },
+        "secondary-live-fallback",
+        "fawazahmed0",
+      );
+      if (secondaryFreshFull) return "full";
     }
 
     const exchangeRateApiPayload = await loaders.loadExchangeRateApiPayload();
     if (exchangeRateApiPayload) {
-      this.usableRates = {};
-      this.applyExchangeRateApiRates(exchangeRateApiPayload, loaders.primaryMappings);
-      this.applyExchangeRateApiRates(exchangeRateApiPayload, loaders.secondaryMappings);
-      const fullCoverage = this.expectedPegKeys.every((pegKey) => pegKey in this.usableRates);
-      const hasProvenance = this.expectedPegKeys.every(
-        (pegKey) => this.sourceUpdatedAtByPeg[pegKey] != null,
+      const eraFreshFull = applyFullSet(
+        () => {
+          this.applyExchangeRateApiRates(exchangeRateApiPayload, loaders.primaryMappings);
+          this.applyExchangeRateApiRates(exchangeRateApiPayload, loaders.secondaryMappings);
+        },
+        "exchange-rate-api-live-fallback",
+        "exchangeRateApi",
+        { fawazahmed0: secondaryCandidate ? "partial" : "error" },
       );
-      this.fallbackMode = "exchange-rate-api-live-fallback";
-      this.sources = {
-        ...this.sources,
-        frankfurter: frankfurterSource,
-        fawazahmed0: "error",
-        exchangeRateApi: fullCoverage && hasProvenance ? "ok" : "partial",
-      };
-      return fullCoverage ? "full" : "partial";
+      return eraFreshFull ? "full" : "partial";
     }
+
+    if (secondaryCandidate) return "partial";
 
     this.sources = {
       ...this.sources,
