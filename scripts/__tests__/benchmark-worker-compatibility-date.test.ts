@@ -53,6 +53,18 @@ describe("isolated Heavy compatibility smoke", () => {
     expect(entry).toContain("WORKER_SMOKE_BLOCKED_EGRESS");
     expect(entry).toContain("WORKER_SMOKE_BLOCKED_BUSINESS_WRITE");
     expect(entry).not.toContain("worker.fetch(");
+
+    const publicConfig = isolatedSmokeConfig(
+      readFileSync("worker/wrangler.toml", "utf8"),
+      selectSmokeConfig("worker/wrangler.toml", "runtime"),
+      "/tmp/public-entry.mjs",
+      "2026-10-08",
+    );
+    expect(publicConfig.vars).toEqual({
+      CORS_ORIGIN: "http://localhost",
+      REQUEST_SOURCE_ATTRIBUTION_DISABLED: "true",
+      API_KEY_REQUEST_ATTRIBUTION_DISABLED: "true",
+    });
   });
 
   it("admits only budget-surface cache telemetry among cache writes", async () => {

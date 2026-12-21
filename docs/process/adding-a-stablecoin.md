@@ -249,7 +249,7 @@ Record actually changed outputs and observed results; deferred post-deploy check
 
 ## Phase 8 - Push, Merge, Deploy, Then Backfill
 
-Backfill only after Phase 7, the protected-main PR gate, a GitHub merge and the production deploy; [deployment-process.md](../deployment-process.md) owns that sequence and needs release authorization. Skip pre-launch backfills. `backfill-supply-history` dispatches by metadata (commodities use CoinGecko market caps or reviewed EVM `totalSupply()` replay, never backward projection); `backfill-cg-prices` repairs prices only. Always target `--query 'stablecoin=<id>'` and read [One-Shot Backfills](../runbooks/one-shot-backfills.md) for credentials first.
+Backfill only after Phase 7, the protected-main PR gate, a GitHub merge and the production deploy; [deployment-process.md](../deployment-process.md) owns that sequence and needs release authorization. Skip pre-launch backfills. `backfill-supply-history` dispatches by metadata (commodities use CoinGecko market caps or reviewed EVM `totalSupply()` replay, never backward projection); `backfill-cg-prices` repairs missing market prices and inserts missing supply rows only for coins whose reviewed supply authority is CoinGecko (never DefiLlama or reviewed on-chain/native supply plans). Always target `--query 'stablecoin=<id>'` and read [One-Shot Backfills](../runbooks/one-shot-backfills.md) for credentials first.
 
 ```bash
 node --import tsx worker/scripts/one-shot-backfill.ts backfill-supply-history --query 'stablecoin=ausd-acme' --execute

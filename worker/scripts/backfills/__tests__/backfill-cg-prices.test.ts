@@ -144,6 +144,33 @@ describe("handleBackfillCgPrices", () => {
     expect(dlBody.errors).toBeUndefined();
     expect(dlAuthorityDb.getHistory().some(({ sql }) => sql.includes("INSERT OR IGNORE INTO supply_history"))).toBe(false);
   });
+
+  it.each([
+    ["usyc-hashnote", "reviewed preferMcap on-chain supply plan"],
+    ["jltxx-jpmorgan", "pinned native shares workflow"],
+    ["mxnb-juno", "historical on-chain totalSupply replay"],
+    ["sbold-k3-capital", "active supply hold"],
+    ["usdrf-realfi", "undefined detailProvider (DefiLlama default)"],
+  ])("refuses CoinGecko supply inserts for %s (%s)", async (stablecoinId) => {
+    const db = mockD1([{ match: "AS price FROM supply_history", rows: [] }]);
+    const res = await handleBackfillCgPricesTrusted({
+      db,
+      url: makeApiUrl(`/api/backfill-cg-prices?stablecoin=${stablecoinId}`),
+    });
+    const body = (await readJsonResponse(res, 200)) as {
+      coinsProcessed: number;
+      totalRowsInserted: number;
+      totalSupplyRowsSkipped?: number;
+      coinDetails?: Array<{ supplyRowsSkipped?: number }>;
+      errors?: string[];
+    };
+    expect(body.coinsProcessed).toBe(1);
+    expect(body.totalRowsInserted).toBe(0);
+    expect(body.totalSupplyRowsSkipped).toBe(1);
+    expect(body.coinDetails?.[0]?.supplyRowsSkipped).toBe(1);
+    expect(body.errors).toBeUndefined();
+    expect(db.getHistory().some(({ sql }) => sql.includes("INSERT OR IGNORE INTO supply_history"))).toBe(false);
+  });
 });
 
 it("does not import recycled Solomon CG market caps or prices into either generation", async () => {

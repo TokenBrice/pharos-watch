@@ -100,10 +100,14 @@ export function TelegramBroadcastPanel() {
     if (execution === null) return;
     if (execution.status === "succeeded") {
       // Same-intent retries replay the original request, even if the form
-      // changed after an uncertain outcome. Certify only that executed body.
+      // changed after an uncertain outcome. Certify only that executed body;
+      // clear certification after a live send so sequential clicks require a
+      // fresh dry-run preview before dispatching another fleet broadcast.
       if (dryRun) {
         const body = execution.request.body as TelegramBroadcastRequest;
         setPreviewedDraft({ messageHtml: body.messageHtml, scope: body.scope });
+      } else {
+        setPreviewedDraft(null);
       }
       setReceipt({
         receipt: buildAdminMutationReceiptMetadata(execution),

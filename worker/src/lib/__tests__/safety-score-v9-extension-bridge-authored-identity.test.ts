@@ -1121,6 +1121,43 @@ describe("lane incident certificate store", () => {
     expect(read.certificate).toEqual(windows[windows.length - 1]);
   });
 
+  it("prunes oldest adjacent-block windows with distinct timestamps and keeps rows across a block gap", async () => {
+    const { db, sqlite } = fixtures.open();
+    // Producer chains fromBlock = prior.toBlock + 1 with strictly advancing
+    // per-block timestamps (windowStartSec = prior.windowEndSec + 12).
+    const adjacent = Array.from({ length: LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP + 2 }, (_, index) =>
+      certificate({
+        fromBlock: 100 + index * 101,
+        toBlock: 200 + index * 101,
+        windowStartSec: NOW - 10_000 + index * 1_012,
+        windowEndSec: NOW - 9_000 + index * 1_012,
+      }),
+    );
+    for (const [index, window] of adjacent.entries()) {
+      const result = await persistLaneIncidentCertificates(db, rows(window), NOW);
+      expect(result.pruned).toBe(index >= LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP ? 1 : 0);
+    }
+
+    const read = expectCurrent(await load(db));
+    expect(read.windowCount).toBe(LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP);
+    expect(read.coveredFromSec).toBe(adjacent[2]?.windowStartSec);
+    expect(read.certificate).toEqual(adjacent[adjacent.length - 1]);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cache").get()).toEqual({
+      count: LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP,
+    });
+
+    // A skipped block keeps every row so the coverage gap stays visible.
+    const last = adjacent[adjacent.length - 1]!;
+    const afterGap = certificate({
+      fromBlock: last.toBlock + 2,
+      toBlock: last.toBlock + 102,
+      windowStartSec: last.windowEndSec + 12,
+      windowEndSec: last.windowEndSec + 1_012,
+    });
+    expect(await persistLaneIncidentCertificates(db, rows(afterGap), NOW)).toEqual({ written: 1, pruned: 0 });
+    expect(await load(db)).toMatchObject({ state: "coverage-gap", gapFromBlock: last.toBlock, gapToBlock: afterGap.fromBlock });
+  });
+
 });
 
 const DIGEST = "a".repeat(64);

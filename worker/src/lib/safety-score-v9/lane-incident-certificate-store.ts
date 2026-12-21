@@ -263,7 +263,14 @@ function decodeRow(
   return { ...parsedKey, cacheKey: key, certificate };
 }
 
-function compareCertificateRows(left: CertificateRow, right: CertificateRow): number {
+interface BlockRangeRow {
+  cacheKey: string;
+  fromBlock: number;
+  toBlock: number;
+  windowStartSec: number;
+}
+
+function compareBlockRangeRows(left: BlockRangeRow, right: BlockRangeRow): number {
   return (
     left.fromBlock - right.fromBlock ||
     left.toBlock - right.toBlock ||
@@ -273,21 +280,22 @@ function compareCertificateRows(left: CertificateRow, right: CertificateRow): nu
 }
 
 /**
- * Assess the retained pinned block ranges of one screening set. Ranges are
- * ordered by their start block; every next range must start at or before the
- * previous covered end block plus one, so an unscreened block interval is a gap,
- * not an implicit clean read. Block coverage (not block timestamps) is the
- * coverage unit: two adjacent ranges leave no unscreened block, while a skipped
- * block does. The timestamp envelope is reported separately as the freshness
- * witness.
+ * Check block-level contiguity across already-sorted rows. Every next range
+ * must start at or before the previous covered end block plus one, so an
+ * unscreened block interval is a gap, not an implicit clean read. Block
+ * coverage (not block timestamps) is the coverage unit: two adjacent ranges
+ * leave no unscreened block, while a skipped block does.
  */
-function assessChain(screeningSetId: string, rows: readonly CertificateRow[]): ChainAssessment {
-  const sorted = [...rows].sort(compareCertificateRows);
+function findBlockRangeGap<T extends BlockRangeRow>(sorted: readonly T[]): {
+  coveredThroughBlock: number;
+  coveredFromSec: number;
+  gap: { gapFromBlock: number; gapToBlock: number } | null;
+} {
   const first = sorted[0];
   if (!first) throw new Error("Lane incident certificate chain cannot be empty");
   let coveredThroughBlock = first.toBlock;
   let coveredFromSec = first.windowStartSec;
-  let gap: ChainAssessment["gap"] = null;
+  let gap: { gapFromBlock: number; gapToBlock: number } | null = null;
   for (let index = 1; index < sorted.length; index += 1) {
     const row = sorted[index];
     if (!row) continue;
@@ -298,6 +306,17 @@ function assessChain(screeningSetId: string, rows: readonly CertificateRow[]): C
     coveredThroughBlock = Math.max(coveredThroughBlock, row.toBlock);
     coveredFromSec = Math.min(coveredFromSec, row.windowStartSec);
   }
+  return { coveredThroughBlock, coveredFromSec, gap };
+}
+
+/**
+ * Assess the retained pinned block ranges of one screening set. Ranges are
+ * ordered by their start block; block coverage is checked by `findBlockRangeGap`
+ * and the timestamp envelope is reported separately as the freshness witness.
+ */
+function assessChain(screeningSetId: string, rows: readonly CertificateRow[]): ChainAssessment {
+  const sorted = [...rows].sort(compareBlockRangeRows);
+  const { coveredFromSec, coveredThroughBlock, gap } = findBlockRangeGap(sorted);
   return {
     screeningSetId,
     rows: sorted,
@@ -456,9 +475,7 @@ export async function loadLaneIncidentCertificates(
 }
 
 
-interface PruneCandidate {
-  cacheKey: string;
-  windowStartSec: number;
+interface PruneCandidate extends BlockRangeRow {
   windowEndSec: number;
 }
 
@@ -469,27 +486,18 @@ interface PendingCertificate {
 }
 
 /**
- * Choose the oldest rows to prune for one touched group. Pruning preserves the
- * continuity evidence: a group with a gap keeps every row until the producer
- * backfills the missing window.
+ * Choose the oldest rows to prune for one touched group. Pruning reuses the
+ * same block-contiguity rule as `assessChain`: a group with a block gap keeps
+ * every row until the producer backfills the missing window, and pruning never
+ * drops a window whose removal would introduce a gap in the retained tail.
  */
 function selectPrunableKeys(rows: readonly PruneCandidate[]): string[] {
   if (rows.length <= LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP) return [];
-  const sorted = [...rows].sort((left, right) =>
-    left.windowStartSec - right.windowStartSec ||
-    left.windowEndSec - right.windowEndSec ||
-    compareText(left.cacheKey, right.cacheKey),
-  );
-  let coveredThrough = sorted[0]?.windowEndSec ?? 0;
-  for (let index = 1; index < sorted.length; index += 1) {
-    const row = sorted[index];
-    if (!row) continue;
-    if (row.windowStartSec > coveredThrough) return [];
-    coveredThrough = Math.max(coveredThrough, row.windowEndSec);
-  }
-  return sorted
-    .slice(0, sorted.length - LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP)
-    .map((row) => row.cacheKey);
+  const sorted = [...rows].sort(compareBlockRangeRows);
+  if (findBlockRangeGap(sorted).gap) return [];
+  const pruneCount = sorted.length - LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP;
+  if (findBlockRangeGap(sorted.slice(pruneCount)).gap) return [];
+  return sorted.slice(0, pruneCount).map((row) => row.cacheKey);
 }
 
 /**
@@ -534,6 +542,8 @@ export async function persistLaneIncidentCertificates(
     const groupKey = `${parsed.deploymentKey}\u0000${parsed.screeningSetId}`;
     const candidate: PruneCandidate = {
       cacheKey: key,
+      fromBlock: parsed.fromBlock,
+      toBlock: parsed.toBlock,
       windowStartSec: parsed.windowStartSec,
       windowEndSec: parsed.windowEndSec,
     };
@@ -549,6 +559,8 @@ export async function persistLaneIncidentCertificates(
     for (const [key, pending] of newRows) {
       merged.set(key, {
         cacheKey: key,
+        fromBlock: pending.certificate.fromBlock,
+        toBlock: pending.certificate.toBlock,
         windowStartSec: pending.certificate.windowStartSec,
         windowEndSec: pending.certificate.windowEndSec,
       });
