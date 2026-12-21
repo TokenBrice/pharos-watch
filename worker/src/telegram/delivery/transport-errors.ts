@@ -19,18 +19,8 @@ export interface TelegramTransportFailure {
   blocked: boolean;
   delivery: "blocked" | "retryable_failure" | "permanent_failure";
   retryAfterSec: number | null;
-  rateLimitScope?: "chat" | "global";
+  rateLimitScope?: "chat";
   migrateToChatId?: string;
-}
-
-export class TelegramSendOriginatedError extends Error {
-  override cause?: unknown;
-
-  constructor(message: string, options?: { cause?: unknown }) {
-    super(message);
-    this.name = "TelegramSendOriginatedError";
-    if (options && "cause" in options) this.cause = options.cause;
-  }
 }
 
 interface TelegramErrorPayload {

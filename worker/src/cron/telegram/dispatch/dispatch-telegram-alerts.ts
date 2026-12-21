@@ -249,7 +249,7 @@ export async function dispatchTelegramAlerts(
 
   const sent = drain?.sent ?? 0;
   const attempted = drain?.attempted ?? 0;
-  if (transportAllowed) {
+  if (attempted > 0) {
     await recordOutcome(
       db,
       CIRCUIT_SOURCE.TELEGRAM_API,

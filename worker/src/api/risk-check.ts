@@ -1,3 +1,4 @@
+import { requireDewsCoverageProof } from "../lib/stress-signals-current-rows";
 import type { ApiMetaEnvelope } from "@pharos/contracts/api-meta";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { RISK_CHECK_MAX_ASSETS } from "@shared/lib/api-endpoints/queries";
@@ -327,7 +328,7 @@ export async function handleRiskCheck(db: D1Database, url: URL): Promise<Respons
     : { kind: "error" as const, reason: "cache-read-failed", updatedAt: null };
 
   const dewsPointer = cacheQueryResult.ok
-    ? parseDewsPublishedGeneration(cacheByKey.get(DEWS_PUBLICATION_POINTER_CACHE_KEY) ?? null, nowSec)
+    ? requireDewsCoverageProof(parseDewsPublishedGeneration(cacheByKey.get(DEWS_PUBLICATION_POINTER_CACHE_KEY) ?? null, nowSec))
     : { status: "read-failed" as const, error: "cache-read-failed" };
 
   // Decode only the projections of the requested coins' open events, so one
@@ -367,25 +368,13 @@ export async function handleRiskCheck(db: D1Database, url: URL): Promise<Respons
   // Round 2: parallel conditioned reads (DEWS rows, conditional DDR overlay)
   const [dewsRowsRead, ddrOverlay] = await Promise.all([
     dewsPointer.status === "ok"
-      ? (dewsPointer.expectedRowCount != null && dewsPointer.stablecoinIdsDigest != null
-          ? db.prepare(
+      ? db.prepare(
               `SELECT stablecoin_id, score, band, computed_at
                  FROM stress_signal_publication_rows
                 WHERE computed_at = ? AND stablecoin_id IN (${idInClause.sql})`,
             )
               .bind(dewsPointer.computedAt, ...idInClause.binds)
               .all<DewsRow>()
-          : db.prepare(
-              `SELECT stablecoin_id, score, band, computed_at
-                 FROM stress_signals s
-                WHERE stablecoin_id IN (${idInClause.sql}) AND computed_at = (
-                  SELECT MAX(computed_at) FROM stress_signals
-                  WHERE stablecoin_id = s.stablecoin_id AND computed_at <= ?
-                )`,
-            )
-              .bind(...idInClause.binds, dewsPointer.computedAt)
-              .all<DewsRow>()
-        )
           .then((res) => ({ ok: true as const, rows: res.results ?? [] }))
           .catch(() => ({ ok: false as const, rows: [] as DewsRow[] }))
       : Promise.resolve({ ok: true as const, rows: [] as DewsRow[] }),

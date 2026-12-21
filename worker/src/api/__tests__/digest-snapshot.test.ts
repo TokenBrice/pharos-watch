@@ -193,6 +193,8 @@ describe("handleDigestSnapshot", () => {
         weeklySignals: { riskLeaderboard: [{ id: "w1", kind: "depeg", label: "USDC slip", symbols: ["USDC"], date: "2026-10-04", carriedOver: true }] },
         degradedSourcesThisWeek: ["yield"],
       }));
+    // Weekly editions carry their summaries and can be served without either daily event source.
+    sqlite.exec("DROP VIEW depeg_events_with_provenance; DROP TABLE blacklist_events");
     const body = await parsedSnapshot(db, "2026-10-05-weekly");
     expect(body.weeklySummary).toMatchObject({
       weekStart: "2026-09-29", weekEnd: "2026-10-05", dailyEditionCount: 1, uniqueDepegSignals: 3, degradedSources: ["yield"],

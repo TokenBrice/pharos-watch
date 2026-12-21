@@ -1,6 +1,7 @@
 import {
   REQUEST_ATTRIBUTION_BUCKET_SEC,
-  REQUEST_ATTRIBUTION_PRUNE_INTERVAL_SEC,
+  REQUEST_ATTRIBUTION_BATCH_SIZE,
+  REQUEST_ATTRIBUTION_FLUSH_DELAY_MS,
   REQUEST_ATTRIBUTION_RETENTION_DAYS,
   createBufferedAttributionRecorder,
   isEnvFlagEnabled,
@@ -24,9 +25,6 @@ import { utcMonthStartSec } from "./api-key-core";
 
 export { isRequestSourceAttributionDisabled } from "@shared/lib/request-attribution";
 
-const API_REQUEST_SOURCE_STATS_RETENTION_SEC = REQUEST_ATTRIBUTION_RETENTION_DAYS * 24 * 60 * 60;
-const REQUEST_ATTRIBUTION_FLUSH_DELAY_MS = 10;
-const REQUEST_ATTRIBUTION_BATCH_SIZE = 50;
 const API_KEY_REQUEST_ATTRIBUTION_DISABLED_ENV = "API_KEY_REQUEST_ATTRIBUTION_DISABLED";
 
 interface BufferedWorkerRequestAttribution extends BufferedAttributionEntry {
@@ -43,8 +41,6 @@ interface BufferedApiKeyRequestAttribution extends BufferedAttributionEntry {
 const workerRequestRecorder = createBufferedAttributionRecorder<BufferedWorkerRequestAttribution, D1Database>({
   batchSize: REQUEST_ATTRIBUTION_BATCH_SIZE,
   flushDelayMs: REQUEST_ATTRIBUTION_FLUSH_DELAY_MS,
-  pruneIntervalSec: REQUEST_ATTRIBUTION_PRUNE_INTERVAL_SEC,
-  retentionSec: API_REQUEST_SOURCE_STATS_RETENTION_SEC,
   insertSql: `INSERT INTO api_request_source_samples (
            bucket_start,
            route_key,
@@ -60,7 +56,6 @@ const workerRequestRecorder = createBufferedAttributionRecorder<BufferedWorkerRe
          DO UPDATE SET
            sample_count = sample_count + excluded.sample_count,
            route_path = excluded.route_path`,
-  pruneSql: [],
   logLabel: "worker",
   buildKey: (entry) => `${entry.bucketStart}\t${entry.route.routeKey}\t${entry.lane}\t${entry.consumerClass}\t${entry.authenticationClass}\t${entry.sampleInverseRate}`,
   bindInsertParams: (entry) => [
@@ -82,8 +77,6 @@ const workerRequestRecorder = createBufferedAttributionRecorder<BufferedWorkerRe
 const apiKeyRequestRecorder = createBufferedAttributionRecorder<BufferedApiKeyRequestAttribution, D1Database>({
   batchSize: REQUEST_ATTRIBUTION_BATCH_SIZE,
   flushDelayMs: REQUEST_ATTRIBUTION_FLUSH_DELAY_MS,
-  pruneIntervalSec: REQUEST_ATTRIBUTION_PRUNE_INTERVAL_SEC,
-  retentionSec: API_REQUEST_SOURCE_STATS_RETENTION_SEC,
   insertSql: `INSERT INTO api_key_request_stats (
        api_key_id,
        bucket_start,
@@ -95,7 +88,6 @@ const apiKeyRequestRecorder = createBufferedAttributionRecorder<BufferedApiKeyRe
      DO UPDATE SET
        request_count = request_count + excluded.request_count,
        source_v2_request_count = source_v2_request_count + excluded.source_v2_request_count`,
-  pruneSql: [],
   logLabel: "api-key",
   buildKey: (entry) => `${entry.bucketStart}\t${entry.apiKeyId}`,
   bindInsertParams: (entry) => [
@@ -109,7 +101,6 @@ const apiKeyRequestRecorder = createBufferedAttributionRecorder<BufferedApiKeyRe
   },
 });
 
-const API_KEY_MONTHLY_USAGE_RETENTION_SEC = 400 * 24 * 60 * 60;
 
 // Month-to-date rollup for the per-key monthly request quota: one upsert per
 // flushed (key, UTC month), written by the same attribution call as
@@ -117,8 +108,6 @@ const API_KEY_MONTHLY_USAGE_RETENTION_SEC = 400 * 24 * 60 * 60;
 const apiKeyMonthlyUsageRecorder = createBufferedAttributionRecorder<BufferedApiKeyRequestAttribution, D1Database>({
   batchSize: REQUEST_ATTRIBUTION_BATCH_SIZE,
   flushDelayMs: REQUEST_ATTRIBUTION_FLUSH_DELAY_MS,
-  pruneIntervalSec: REQUEST_ATTRIBUTION_PRUNE_INTERVAL_SEC,
-  retentionSec: API_KEY_MONTHLY_USAGE_RETENTION_SEC,
   insertSql: `INSERT INTO api_key_monthly_usage (
        api_key_id,
        month_start,
@@ -127,7 +116,6 @@ const apiKeyMonthlyUsageRecorder = createBufferedAttributionRecorder<BufferedApi
      VALUES (?, ?, ?)
      ON CONFLICT(api_key_id, month_start)
      DO UPDATE SET request_count = request_count + excluded.request_count`,
-  pruneSql: [],
   logLabel: "api-key-monthly",
   buildKey: (entry) => `${entry.bucketStart}\t${entry.apiKeyId}`,
   bindInsertParams: (entry) => [
@@ -172,7 +160,6 @@ export async function recordWorkerRequestAttribution(
       sampleInverseRate,
       requestCount: 1,
     },
-    nowSec,
   );
 }
 
@@ -191,7 +178,6 @@ export async function recordApiKeyRequestAttribution(
         route: { routeKey: "api-key", routePath: "/api/*" },
         requestCount: 1,
       },
-      nowSec,
     ),
     apiKeyMonthlyUsageRecorder.record(
       db,
@@ -202,7 +188,6 @@ export async function recordApiKeyRequestAttribution(
         route: { routeKey: "api-key", routePath: "/api/*" },
         requestCount: 1,
       },
-      nowSec,
     ),
   ]);
 }

@@ -1,3 +1,4 @@
+import type { MintBurnEvent } from "@shared/types/mint-burn";
 import { errorResponse } from "../lib/api-response";
 import {
   parseEnumParam,
@@ -110,29 +111,7 @@ export const handleMintBurnEvents = async (db: D1Database, url: URL): Promise<Re
       filterBindings.push(minAmount);
     }
 
-    return buildPaginatedEventResponse<
-      EventRow,
-      {
-        id: string;
-        stablecoinId: string;
-        symbol: string;
-        chainId: string;
-        direction: "mint" | "burn";
-        flowType: EventRow["flow_type"];
-        amount: number;
-        amountUsd: number | null;
-        burnType: EventRow["burn_type"];
-        burnReviewReason: string | null;
-        counterparty: string | null;
-        txHash: string;
-        blockNumber: number;
-        timestamp: number;
-        explorerTxUrl: string;
-        priceUsed: number | null;
-        priceTimestamp: number | null;
-        priceSource: string | null;
-      }
-    >(db, {
+    return buildPaginatedEventResponse<EventRow, MintBurnEvent>(db, {
       tableName: "mint_burn_events",
       orderBy: "timestamp DESC, block_number DESC, id DESC",
       conditions,

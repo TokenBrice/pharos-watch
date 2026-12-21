@@ -78,10 +78,9 @@ describe("stress-signal current-row helpers", () => {
     await expect(loadGen(db, nowSec)).resolves.toEqual({ status: "unavailable", sourceStatus: "missing", reason: `published generation ${at} has no rows` });
   });
 
-  it("returns rows without exact-coverage proof for a legacy pointer", async () => {
-    const rows = [row("usdt-tether", at)];
-    const db = mockD1([ptrTbl(ptr(at)), qTbl("stress-signals:published-exact", rows.map((e) => ({ ...e })), { matchBinds: [at] })]);
-    await expect(loadGen(db, nowSec)).resolves.toEqual({ status: "ok", computedAt: at, rows, exactCoverageVerified: false });
+  it("rejects a legacy pointer without coverage proof", async () => {
+    const db = mockD1([ptrTbl(ptr(at))]);
+    await expect(loadGen(db, nowSec)).resolves.toEqual({ status: "unavailable", sourceStatus: "invalid", reason: "invalid-pointer:missing coverage proof" });
   });
 
   it("serves the telegram lane through its own exact published query set", async () => {

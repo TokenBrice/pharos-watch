@@ -170,22 +170,15 @@ export async function hasValidSiteProxyCredential(
     return false;
   }
 
-  const expectedSecret = env?.SITE_API_SHARED_SECRET?.trim();
-  const previousSecret = env?.SITE_API_SHARED_SECRET_PREVIOUS?.trim();
-  const presentedSecret = request.headers.get("X-Pharos-Site-Proxy-Secret")?.trim();
-  if (!presentedSecret) {
-    return false;
-  }
+  return hasValidSiteProxySecret(request, env);
+}
 
-  const acceptedSecrets = [expectedSecret, previousSecret].filter((secret): secret is string => Boolean(secret));
-  if (acceptedSecrets.length === 0) {
-    return false;
-  }
-
-  for (const secret of acceptedSecrets) {
-    if (await timingSafeCompare(presentedSecret, secret)) {
-      return true;
-    }
+export async function hasValidSiteProxySecret(request: Request, env?: SiteProxyAuthEnv): Promise<boolean> {
+  const presented = request.headers.get("X-Pharos-Site-Proxy-Secret")?.trim();
+  if (!presented) return false;
+  for (const configured of [env?.SITE_API_SHARED_SECRET, env?.SITE_API_SHARED_SECRET_PREVIOUS]) {
+    const secret = configured?.trim();
+    if (secret && await timingSafeCompare(presented, secret)) return true;
   }
   return false;
 }

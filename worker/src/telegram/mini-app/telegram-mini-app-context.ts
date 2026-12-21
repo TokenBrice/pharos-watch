@@ -1,3 +1,4 @@
+import { buildInClause } from "../../lib/db";
 import {
   API_FRESHNESS_MAX_AGE_SEC,
   STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC,
@@ -34,7 +35,7 @@ import {
 } from "../../lib/depeg-ledger-clock";
 import { readAdmittedPeerOnset, readAdmittedPeerPeak, readPendingObservationReceipt } from "../../lib/depeg-pending";
 import { getDepegThresholdBps } from "../../lib/depeg-threshold-policy";
-import { readDewsPublishedGenerationResult } from "../../lib/dews-publication-pointer";
+import { readCurrentDewsPointer } from "../../lib/stress-signals-current-rows";
 import { loadActiveSafetyScoreIndex } from "../../lib/safety-score-index";
 import { loadStablecoinsCache, type StablecoinsCacheLoadResult } from "../../lib/stablecoins-cache";
 import { resolveTelegramPresetTargets } from "../common/presets";
@@ -109,7 +110,7 @@ async function loadScopedOpenDepegs(
   | { ok: false; reason: string }
 > {
   if (stablecoinIds.length === 0) return { ok: true, rows: [], projections: new Map() };
-  const placeholders = stablecoinIds.map(() => "?").join(", ");
+  const placeholders = buildInClause(stablecoinIds).sql;
   try {
     // SAFETY: placeholders match bounded 1..20 validated stablecoinIds and
     // EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL is a static SQL fragment; values use D1 binds.
@@ -167,7 +168,7 @@ async function loadScopedDews(
   stablecoinIds: readonly string[],
   nowSec: number,
 ): Promise<DewsLoadState> {
-  const pointer = await readDewsPublishedGenerationResult(db, nowSec);
+  const pointer = await readCurrentDewsPointer(db, nowSec);
   if (pointer.status !== "ok") {
     const reason = pointer.status === "no-pointer"
       ? "dews-publication-missing"
@@ -186,16 +187,13 @@ async function loadScopedDews(
   if (stablecoinIds.length === 0) {
     return { pointerStatus: "ok", pointerReason: null, generation, readFailed: false, rowsById: new Map() };
   }
-  const placeholders = stablecoinIds.map(() => "?").join(", ");
-  const hasExactCoverage = pointer.expectedRowCount != null && pointer.stablecoinIdsDigest != null;
-  const table = hasExactCoverage ? "stress_signal_publication_rows" : "stress_signals";
+  const placeholders = buildInClause(stablecoinIds).sql;
   const rowsById = new Map<string, Pick<ScopedDewsRow, "band" | "score" | "computed_at">>();
   try {
-    // SAFETY: table is a closed internal literal union and placeholders match bounded 1..20 validated stablecoinIds; values use D1 binds.
     const result = await db
       .prepare(
         `SELECT stablecoin_id, score, band, computed_at
-           FROM ${table}
+           FROM stress_signal_publication_rows
           WHERE computed_at = ? AND stablecoin_id IN (${placeholders})`,
       )
       .bind(pointer.computedAt, ...stablecoinIds)
@@ -408,17 +406,14 @@ function buildSafetySignal(
       publicationId,
     };
   }
-  const partialEvidence = Boolean(card.partialEvidence);
+  const rating = {
+    ratingStatus: card.ratingStatus, grade: card.grade, score: card.score,
+    held, partialEvidence: Boolean(card.partialEvidence), methodologyVersion, publicationId,
+  };
   if (held) {
     return {
       provenance: nonOkProvenance("stale", "safety-score-index", nowSec, observedAt, publicationId, budgetSec, safetyIndex.reason),
-      ratingStatus: card.ratingStatus,
-      grade: card.grade,
-      score: card.score,
-      held: true,
-      partialEvidence,
-      methodologyVersion,
-      publicationId,
+      ...rating,
     };
   }
   if (observedAt == null || observedAt > nowSec || nowSec - observedAt > budgetSec) {
@@ -432,24 +427,12 @@ function buildSafetySignal(
         budgetSec,
         observedAt == null || observedAt > nowSec ? "invalid-publication-clock" : "safety-publication-stale",
       ),
-      ratingStatus: card.ratingStatus,
-      grade: card.grade,
-      score: card.score,
-      held: false,
-      partialEvidence,
-      methodologyVersion,
-      publicationId,
+      ...rating,
     };
   }
   return {
     provenance: okProvenance("safety-score-index", nowSec, observedAt, publicationId, budgetSec),
-    ratingStatus: card.ratingStatus,
-    grade: card.grade,
-    score: card.score,
-    held: false,
-    partialEvidence,
-    methodologyVersion,
-    publicationId,
+    ...rating,
   };
 }
 

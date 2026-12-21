@@ -516,25 +516,16 @@ describe("telegram drain pre-send failures", () => {
     ]);
   });
 
-  it("keeps successful pre-settlements and another owner's claim when the start callback throws", async () => {
+  it("moves a migrated subscriber and retries the delivery at the new chat ID", async () => {
     const { sqlite, db } = setup();
-    addSubscribers(sqlite, ["1", "3"]);
-    await enqueueTelegramJob(db, job("alert:start", [alertDelivery("1"), alertDelivery("2"), alertDelivery("3")]));
-    const sendMessage = vi.fn(async () => ok);
-    await expect(drain(db, {
-      sendMessage,
-      onDeliveryStarted: () => {
-        // A concurrent owner took chat 3's row; it must not be released by this invocation.
-        sqlite.prepare("UPDATE telegram_deliveries SET claim_owner = 'other' WHERE chat_id = '3'").run();
-        throw new Error("start hook failed");
-      },
-    })).rejects.toThrow("start hook failed");
-    expect(sendMessage).not.toHaveBeenCalled();
-    expect(claims(sqlite).map((r) => [r.chat_id, r.state, r.attempts, r.reason, r.claim_owner])).toEqual([
-      ["1", "retry", 0, "drain_aborted", null],
-      ["2", "cancelled", 0, "subscriber_missing", null],
-      ["3", "sending", 0, null, "other"],
-    ]);
+    addSubscriber(sqlite, "-123");
+    await enqueueTelegramJob(db, job("broadcast:move", [notice("-123")]));
+    const sendMessage = vi.fn(async () => ({ ...permanentFailure("chat_migrated"), migrateToChatId: "-100123" }));
+    expect((await drain(db, { sendMessage })).retried).toBe(1);
+    const [delivery] = rows(sqlite);
+    expect(delivery).toMatchObject({ chat_id: "-100123", state: "retry", attempts: 1 });
+    expect(sqlite.prepare("SELECT chat_id FROM telegram_subscribers").all()).toEqual([{ chat_id: "-100123" }]);
+    expect((await drain(db, { now: Number(delivery.next_attempt_at) })).sent).toBe(1);
   });
 
   it("releases a skipped tail when tail settlement fails, keeping the attempted head", async () => {

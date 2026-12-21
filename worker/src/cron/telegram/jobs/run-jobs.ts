@@ -133,7 +133,6 @@ export async function fanOutPlanningTelegramJobs(
       }
       let cursor = job.cursor;
       let plannedCount = Number(job.planned_count);
-      const payload = parsePayload(job);
       const failClosed = async (error: unknown) => {
         // Fail closed: keep the job planning (retried next run; cancelled at expiry).
         result.jobsFailedClosed += 1;
@@ -153,6 +152,13 @@ export async function fanOutPlanningTelegramJobs(
           errorClass: classifyTelegramLogError(error),
         });
       };
+      let payload: unknown;
+      try {
+        payload = parsePayload(job);
+      } catch (error) {
+        await failClosed(error);
+        continue;
+      }
       pages: while (result.pages < maxPages) {
         if (options.signal?.aborted) return result;
         if (options.softDeadlineAtMs != null && Date.now() >= options.softDeadlineAtMs) return result;

@@ -1,4 +1,4 @@
-import { errorResponse, jsonFreshResponse, jsonResponse } from "../lib/api-response";
+import { errorResponse, jsonFreshResponse, jsonResponse, undatedDigestHeaders } from "../lib/api-response";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { formatIsoDate } from "@shared/lib/format";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
@@ -263,12 +263,7 @@ export const handleDigestArchive = async (db: D1Database, url?: URL): Promise<Re
     // No served edition dates this read. Publish the documented unavailable
     // clock instead of the request second, and keep it out of the edge cache.
     return jsonResponse({ digests: publicDigests, ...(pagination ? { pagination } : {}) }, {
-      headers: {
-        "Cache-Control": CACHE_PROFILES.noStore,
-        "X-Data-Updated-At": "unknown",
-        "X-Data-Age": "unavailable",
-        Warning: '199 - "Digest archive has no published edition to date the response"',
-      },
+      headers: undatedDigestHeaders("Digest archive"),
     });
   }
 

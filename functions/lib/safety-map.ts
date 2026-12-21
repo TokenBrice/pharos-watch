@@ -24,11 +24,6 @@ export const SAFETY_MAP_JSON_HEADERS = {
   "X-Robots-Tag": "noindex, follow",
 } as const;
 
-export const SAFETY_MAP_IMAGE_HEADERS = {
-  "Content-Type": "image/png",
-  "X-Content-Type-Options": "nosniff",
-} as const;
-
 export const SAFETY_MAP_ERROR_HEADERS = {
   "Content-Type": "text/plain; charset=utf-8",
   "Cache-Control": "no-store",
@@ -76,4 +71,26 @@ export async function readSafetyMapKv<T>(read: () => Promise<T | null>): Promise
     console.warn("[safety-map] KV read failure", error);
     return { ok: false, error };
   }
+}
+
+export async function serveSafetyMapImage(
+  env: SafetyMapEnv,
+  keys: readonly string[],
+  contentType: string,
+  cacheControl: string,
+): Promise<Response> {
+  const store = env.SELECTOR_SNAPSHOTS;
+  if (store) {
+    for (const key of keys) {
+      const result = await readSafetyMapKv(() => store.get(key, { type: "arrayBuffer" }));
+      if (!result.ok) return safetyMapTextError(503, "Safety map store temporarily unavailable");
+      if (result.value?.byteLength) return new Response(result.value, {
+        headers: {
+          "Content-Type": contentType, "Content-Length": String(result.value.byteLength),
+          "X-Content-Type-Options": "nosniff", "Cache-Control": cacheControl,
+        },
+      });
+    }
+  }
+  return safetyMapTextError(404, "Safety map is not available");
 }

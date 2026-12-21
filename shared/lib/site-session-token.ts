@@ -107,9 +107,13 @@ export async function verifySiteSessionToken(input: {
 }
 
 export function readSiteSessionCookie(cookieHeader: string | null | undefined): string | null {
+  return readCookie(cookieHeader, SITE_SESSION_COOKIE_NAME);
+}
+
+export function readCookie(cookieHeader: string | null | undefined, name: string): string | null {
   for (const cookie of cookieHeader?.split(";") ?? []) {
     const separator = cookie.indexOf("=");
-    if (separator !== -1 && cookie.slice(0, separator).trim() === SITE_SESSION_COOKIE_NAME) {
+    if (separator !== -1 && cookie.slice(0, separator).trim() === name) {
       return cookie.slice(separator + 1).trim() || null;
     }
   }

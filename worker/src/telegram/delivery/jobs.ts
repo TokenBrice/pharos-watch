@@ -13,7 +13,7 @@ import type { LinkPreviewOptions } from "./telegram";
  * (an alert event, a freeze event, a broadcast, a digest edition, a roll-up);
  * each job owns one `telegram_deliveries` row per (chat, chunk).
  */
-export type TelegramJobKind = "alert" | "freeze" | "freeze_batch" | "rollup" | "broadcast" | "digest";
+export type TelegramJobKind = "alert" | "freeze" | "freeze_batch" | "rollup" | "broadcast";
 export const REFERENCE_ALERT_PLAN_PREFIX = "alert:ref-v1:";
 
 export function telegramPlanningTable(jobId: string) {
@@ -45,9 +45,7 @@ const TELEGRAM_DUPLICATE_PRIOR_STATES = ["pending", "retry", "sending", "sent", 
 export interface TelegramDeliveryInput {
   chatId: string;
   seq?: number;
-  method?: "sendMessage" | "sendPhoto";
   body: string;
-  photoUrl?: string;
   replyMarkup?: unknown;
   linkPreviewOptions?: LinkPreviewOptions;
   disableWebPagePreview?: boolean;
@@ -88,7 +86,6 @@ export interface TelegramJobRow {
 
 /** Send options persisted in `options_json`. */
 export interface TelegramDeliveryOptions {
-  photoUrl?: string;
   replyMarkup?: unknown;
   linkPreviewOptions?: LinkPreviewOptions;
   disableWebPagePreview?: boolean;
@@ -102,7 +99,6 @@ const DEFAULT_PRIORITY_BY_KIND: Record<TelegramJobKind, number> = {
   freeze_batch: TELEGRAM_PENDING_PRIORITY.reserve,
   rollup: TELEGRAM_PENDING_PRIORITY.reserve,
   broadcast: TELEGRAM_PENDING_PRIORITY.adminBroadcast,
-  digest: TELEGRAM_PENDING_PRIORITY.riskAlert,
 };
 
 function defaultPriority(kind: TelegramJobKind, families: readonly string[] | undefined): number {
@@ -114,7 +110,6 @@ function defaultPriority(kind: TelegramJobKind, families: readonly string[] | un
 
 function serializeOptions(input: TelegramDeliveryInput): string | null {
   const options: TelegramDeliveryOptions = {
-    ...(input.photoUrl ? { photoUrl: input.photoUrl } : {}),
     ...(input.replyMarkup != null ? { replyMarkup: input.replyMarkup } : {}),
     ...(input.linkPreviewOptions ? { linkPreviewOptions: input.linkPreviewOptions } : {}),
     ...(input.disableWebPagePreview ? { disableWebPagePreview: true } : {}),
@@ -153,17 +148,13 @@ export function buildTelegramDeliveryInsertStatements(
   if (deliveries.length === 0) return [];
   const rows = deliveries.map((input) => {
     const seq = input.seq ?? 0;
-    const method = input.method ?? "sendMessage";
-    if (method === "sendPhoto" && !input.photoUrl) {
-      throw new Error("Telegram sendPhoto delivery requires photoUrl");
-    }
     return [
       job.jobId,
       job.kind,
       input.chatId,
       seq,
       input.audience ?? "alert",
-      method,
+      "sendMessage",
       input.body,
       hashTelegramDeliveryBody(seq, input.dedupeBody ?? input.body),
       serializeOptions(input),
@@ -208,6 +199,7 @@ export function buildTelegramDeliveryInsertStatements(
                 AND prior.job_id <> v.column1
                 AND prior.state IN (${priorStates})
            )
+       ${job.kind === "rollup" ? "WHERE EXISTS (SELECT 1 FROM telegram_subscribers WHERE chat_id = v.column3)" : ""}
        RETURNING state`,
     ).bind(nowSec, nowSec - TELEGRAM_DUPLICATE_BODY_WINDOW_SEC, ...chunk.flat());
   });
@@ -225,13 +217,17 @@ export async function buildTelegramJobStatements(
   const direct = spec.deliveries != null;
   const table = telegramPlanningTable(spec.jobId);
   // A completed reference plan already has a receipt in the ordinary queue.
-  const dedupeReceipt = table === "telegram_jobs" ? "" : " WHERE NOT EXISTS (SELECT 1 FROM telegram_jobs WHERE job_id = ?)";
+  const insertGuard = spec.kind === "rollup"
+    ? " WHERE EXISTS (SELECT 1 FROM telegram_subscribers WHERE chat_id = ?)"
+    : table === "telegram_jobs" ? "" : " WHERE NOT EXISTS (SELECT 1 FROM telegram_jobs WHERE job_id = ?)";
+  const guardBinds = spec.kind === "rollup" ? [spec.deliveries?.[0]?.chatId ?? null]
+    : table === "telegram_jobs" ? [] : [spec.jobId];
   const statements = [
     db.prepare(
       // SAFETY: the table is one of two literal planning tables; the predicate is static.
       `INSERT OR IGNORE INTO ${table} (
          job_id, kind, payload_json, state, cursor, planned_count, created_at, expires_at
-       ) SELECT ?, ?, ?, ?, NULL, ?, ?, ?${dedupeReceipt}`,
+       ) SELECT ?, ?, ?, ?, NULL, ?, ?, ?${insertGuard}`,
     ).bind(
       spec.jobId,
       spec.kind,
@@ -240,7 +236,7 @@ export async function buildTelegramJobStatements(
       direct ? spec.deliveries!.length : 0,
       spec.createdAt,
       spec.expiresAt,
-      ...(dedupeReceipt ? [spec.jobId] : []),
+      ...guardBinds,
     ),
   ];
   if (direct) {

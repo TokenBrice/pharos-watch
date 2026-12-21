@@ -1,6 +1,6 @@
 import { addFreshnessHeaders } from "../lib/api-freshness";
 import { errorResponse, jsonResponse } from "../lib/api-response";
-import { buildMethodologyEnvelope } from "../lib/api-methodology";
+import { psiEnvelope } from "./methodology-envelopes";
 import { parseBooleanParam, parseIntParam } from "../lib/api-params";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
@@ -9,13 +9,7 @@ import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-prof
 import { decodeJsonString } from "../lib/cache-json";
 import { logMalformedJsonPath } from "../lib/json-decode-observability";
 import { getConditionBand } from "@shared/lib/psi-policy";
-import {
-  PSI_METHODOLOGY_CHANGELOG_PATH,
-  PSI_METHODOLOGY_VERSION,
-  PSI_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
-import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import { buildPsiChartData, getDisplayedPsi, getPsiBandStreak, upsertPsiHistoryPoint } from "@shared/lib/psi-view-model";
 import { getPsiEventScores } from "@shared/lib/psi-events";
 import { round1 } from "@shared/lib/math";
@@ -155,14 +149,7 @@ export const handleStabilityIndex = async (db: D1Database, url: URL): Promise<Re
     return jsonResponse({
       current: null,
       history: [],
-      methodology: buildMethodologyEnvelope({
-        version: PSI_METHODOLOGY_VERSION,
-        versionLabel: PSI_METHODOLOGY_VERSION_LABEL,
-        currentVersion: PSI_METHODOLOGY_VERSION,
-        currentVersionLabel: PSI_METHODOLOGY_VERSION_LABEL,
-        changelogPath: PSI_METHODOLOGY_CHANGELOG_PATH,
-        asOf: now,
-      }),
+      methodology: psiEnvelope(now),
     }, { noStore: true }); // An empty PSI has no producer clock to bound a shared lifetime.
   }
 
@@ -324,17 +311,10 @@ export const handleStabilityIndex = async (db: D1Database, url: URL): Promise<Re
     history: days === null ? history : history.filter((point) => point.date >= computedAt - days * DAY_SECONDS),
     ...(headlineAggregates ? { headlineAggregates } : {}),
     malformedRows,
-    methodology: buildMethodologyEnvelope({
-      version: methodologyVersion,
-      versionLabel: toMethodologyVersionLabel(methodologyVersion),
-      currentVersion: PSI_METHODOLOGY_VERSION,
-      currentVersionLabel: PSI_METHODOLOGY_VERSION_LABEL,
-      changelogPath: PSI_METHODOLOGY_CHANGELOG_PATH,
-      asOf: computedAt,
-    }),
+    methodology: psiEnvelope(computedAt, methodologyVersion),
   }, {
     headers: addFreshnessHeaders(
-      { "Cache-Control": CACHE_PROFILES.standard },
+      CACHE_PROFILES.standard,
       computedAt,
       API_FRESHNESS_MAX_AGE_SEC.stabilityIndex,
     ),

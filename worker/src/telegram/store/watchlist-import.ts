@@ -1,5 +1,7 @@
+import { isDewsAlertBand } from "@shared/lib/classification/risk";
+import { isDepegStepValue, isTelegramSafetyMode } from "@shared/types/status/telegram";
 import { D1_BATCH_SIZE } from "../../lib/constants";
-import { D1_MAX_BOUND_PARAMETERS } from "../../lib/db";
+import { buildInClause, D1_MAX_BOUND_PARAMETERS } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { TELEGRAM_ALERT_PERSISTENCE } from "@shared/lib/telegram-alert-families";
 import { TELEGRAM_ALERT_TYPES } from "@shared/types/status";
@@ -44,17 +46,9 @@ function directFromRow(row: PortableSubscriptionRow): WatchlistDirectState {
     overrideLaunch: Boolean(row.alert_launch_override),
     overrideReserve: Boolean(row.alert_reserve_override),
     overrideFreeze: Boolean(row.alert_freeze_override),
-    dewsMinBand: row.dews_min_band === "ALERT" || row.dews_min_band === "WARNING" || row.dews_min_band === "DANGER"
-      ? row.dews_min_band
-      : null,
-    safetyMode: row.safety_mode === "all" || row.safety_mode === "downgrade-only" || row.safety_mode === "upgrade-only"
-      ? row.safety_mode
-      : null,
-    depegWorseningBpsStep: row.depeg_worsening_bps_step === 100
-      || row.depeg_worsening_bps_step === 250
-      || row.depeg_worsening_bps_step === 500
-      ? row.depeg_worsening_bps_step
-      : null,
+    dewsMinBand: row.dews_min_band != null && isDewsAlertBand(row.dews_min_band) ? row.dews_min_band : null,
+    safetyMode: isTelegramSafetyMode(row.safety_mode) ? row.safety_mode : null,
+    depegWorseningBpsStep: isDepegStepValue(row.depeg_worsening_bps_step) ? row.depeg_worsening_bps_step : null,
   };
 }
 
@@ -64,11 +58,7 @@ function presetFromRow(row: PresetSubscriptionRow): WatchlistPresetState {
     alertDews: Boolean(row.alert_dews),
     alertDepeg: Boolean(row.alert_depeg),
     alertSafety: Boolean(row.alert_safety),
-    depegWorseningBpsStep: row.depeg_worsening_bps_step === 100
-      || row.depeg_worsening_bps_step === 250
-      || row.depeg_worsening_bps_step === 500
-      ? row.depeg_worsening_bps_step
-      : null,
+    depegWorseningBpsStep: isDepegStepValue(row.depeg_worsening_bps_step) ? row.depeg_worsening_bps_step : null,
   };
 }
 
@@ -216,7 +206,7 @@ function prepareGuardedDeletes(
   const chunkSize = D1_MAX_BOUND_PARAMETERS - 3;
   for (let index = 0; index < ids.length; index += chunkSize) {
     const chunk = ids.slice(index, index + chunkSize);
-    const placeholders = chunk.map(() => "?").join(", ");
+    const placeholders = buildInClause(chunk).sql;
     // SAFETY: table and column are closed internal literal unions; values use D1 binds.
     statements.push(db.prepare(`
       DELETE FROM ${table}
@@ -340,7 +330,7 @@ export async function applyWatchlistDirectPatch(
               WHERE incoming.stablecoin_id = telegram_subscriptions.stablecoin_id
            )
          WHERE chat_id = ?
-           AND stablecoin_id IN (${snoozeValues.map(() => "?").join(", ")})
+           AND stablecoin_id IN (${buildInClause(snoozeValues).sql})
            AND EXISTS (SELECT 1 FROM import_guard)
       `).bind(
         input.chatId,

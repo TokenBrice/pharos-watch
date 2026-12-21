@@ -1,3 +1,4 @@
+import { etagMatches } from "@shared/lib/http-response";
 import { scorecardHtml, type SocialScorecardEnv } from "../../lib/social-scorecard";
 import { sha256Hex } from "@shared/lib/sha256";
 import { SOCIAL_SCORECARD_OBJECT_PREFIX } from "@shared/lib/social-preview-storage";
@@ -18,29 +19,6 @@ const RESPONSE_HEADERS = {
   "X-Robots-Tag": "noindex, follow",
   "Referrer-Policy": "no-referrer",
 };
-
-function matchesIfNoneMatch(header: string | null, etag: string): boolean {
-  if (header === null) return false;
-  const value = header.trim();
-  if (value === "*") return true;
-  // GET/HEAD use weak comparison; a comma inside an opaque tag is not a separator.
-  const tags = /[ \t]*(?:W\/)?"([\x21\x23-\x7e\x80-\xff]*)"[ \t]*(?:,|$)/gy;
-  let offset = 0;
-  let matched = false;
-  while (offset < value.length) {
-    // HTTP list recipients ignore empty members.
-    if (value[offset] === "," || value[offset] === " " || value[offset] === "\t") {
-      offset++;
-      continue;
-    }
-    tags.lastIndex = offset;
-    const tag = tags.exec(value);
-    if (!tag) return false;
-    matched ||= `"${tag[1]}"` === etag;
-    offset = tags.lastIndex;
-  }
-  return matched;
-}
 
 async function readScorecard(context: ScorecardContext, id: string, imageOnly: boolean): Promise<Response> {
   const bucket = context.env.SOCIAL_PREVIEWS;
@@ -63,7 +41,7 @@ async function readScorecard(context: ScorecardContext, id: string, imageOnly: b
       "Cache-Control": imageOnly ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate",
       ETag: etag,
     };
-    if (matchesIfNoneMatch(context.request.headers.get("If-None-Match"), etag)) {
+    if (etagMatches(context.request.headers.get("If-None-Match"), etag)) {
       return new Response(null, { status: 304, headers });
     }
     return new Response(context.request.method.toUpperCase() === "HEAD" ? null : imageOnly ? image as Uint8Array<ArrayBuffer> : html, { headers });

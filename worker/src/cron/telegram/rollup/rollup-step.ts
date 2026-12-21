@@ -87,16 +87,26 @@ function freezeAlertFromChange(change: StoredTelegramChange): FreezeAlert | null
 }
 
 /** Group statements per chat into atomic batches without splitting one chat's set. */
-async function executeGroupedBatches(db: D1Database, groups: readonly D1PreparedStatement[][]): Promise<void> {
+async function commitRollupGroups(db: D1Database, groups: readonly D1PreparedStatement[][]) {
+  const counts = { sentChats: 0, emptyChats: 0 };
   let batch: D1PreparedStatement[] = [];
-  for (const group of groups) {
-    if (batch.length > 0 && batch.length + group.length > D1_BATCH_SIZE) {
-      await executeAtomicBatch(db, batch);
-      batch = [];
+  let starts: Array<{ index: number; empty: boolean }> = [];
+  const flush = async () => {
+    const results = await executeAtomicBatch(db, batch, { returnResults: true });
+    for (const { index, empty } of starts) {
+      // A forgotten subscriber or an existing job makes its guarded insert a no-op.
+      if (results[index]?.meta.changes) counts[empty ? "emptyChats" : "sentChats"]++;
     }
+    batch = [];
+    starts = [];
+  };
+  for (const group of groups) {
+    if (batch.length + group.length > D1_BATCH_SIZE) await flush();
+    starts.push({ index: batch.length, empty: group.length === 1 });
     batch.push(...group);
   }
-  if (batch.length > 0) await executeAtomicBatch(db, batch);
+  if (batch.length) await flush();
+  return counts;
 }
 
 /**
@@ -448,12 +458,11 @@ export async function runDailyRollup(db: D1Database, nowSec: number): Promise<Te
       privateChat: isPrivateChat(chatId),
     });
     const marker = db.prepare(
-      `INSERT INTO telegram_rollup_state (chat_id, last_rollup_local_date, last_rollup_at) VALUES (?, ?, ?)
+      `INSERT INTO telegram_rollup_state (chat_id, last_rollup_local_date, last_rollup_at) SELECT chat_id, ?, ? FROM telegram_subscribers WHERE chat_id = ?
        ON CONFLICT(chat_id) DO UPDATE SET last_rollup_local_date = excluded.last_rollup_local_date,
                                           last_rollup_at = excluded.last_rollup_at`,
-    ).bind(chatId, localDate, nowSec);
+    ).bind(localDate, nowSec, chatId);
     if (message == null) {
-      result.emptyChats++;
       groups.push([marker]);
       continue;
     }
@@ -475,11 +484,9 @@ export async function runDailyRollup(db: D1Database, nowSec: number): Promise<Te
         ...(freezeSourceKeys.length > 0 ? { freezeSourceKeys } : {}),
       })),
     });
-    result.sentChats++;
     groups.push([...jobStatements, marker]);
   }
-  await executeGroupedBatches(db, groups);
-  return result;
+  return { ...result, ...await commitRollupGroups(db, groups) };
 }
 
 /**

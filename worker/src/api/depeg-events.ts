@@ -8,7 +8,7 @@ import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-prof
 import { DEPEG_EVENTS_SITE_API_MAX_LIMIT } from "@shared/lib/api-endpoints/queries";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { resolveOrReject, parseBooleanParam } from "../lib/api-params";
-import { buildMethodologyEnvelope } from "../lib/api-methodology";
+import { dewsEnvelope } from "./methodology-envelopes";
 import { buildPaginatedEventResponse, parsePaginatedEventParams } from "../lib/api-pagination";
 import { errorResponse, jsonResponse } from "../lib/api-response";
 import { SITE_DATA_CLIENT_IP_HEADER } from "@shared/lib/site-data-lane";
@@ -30,13 +30,7 @@ import {
   rowToPublicDepegEvent,
 } from "../lib/depeg-event-projection";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
-import {
-  DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
-  DEPEG_DEWS_METHODOLOGY_VERSION,
-  DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
-import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import { WORKER_ACTIVE_META_BY_ID as ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DepegEvent, DepegPendingIncident } from "@shared/types/peg";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -439,14 +433,7 @@ export const handleDepegEvents = async (
         const methodologyVersion = getMethodologyVersionAt("depeg-dews", latestEventTs);
         return {
           ...(includePending ? { pending: await loadPendingIncidents(db, stablecoinId) } : {}),
-          methodology: buildMethodologyEnvelope({
-            version: methodologyVersion,
-            versionLabel: toMethodologyVersionLabel(methodologyVersion),
-            currentVersion: DEPEG_DEWS_METHODOLOGY_VERSION,
-            currentVersionLabel: DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
-            changelogPath: DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
-            asOf: latestEventTs,
-          }),
+          methodology: dewsEnvelope(latestEventTs, methodologyVersion),
         };
       },
     });

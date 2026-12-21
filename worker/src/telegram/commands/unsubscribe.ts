@@ -1,8 +1,7 @@
+import { loadFollowState } from "../store/follow-state";
 import { parseTargetArgs, resolveTicker, suggestClosestPreset } from "../common/alerts-parser";
 import { recordTelegramUsageEvent } from "../store/usage-analytics";
-import { loadPresetSubscriptions } from "../store/presets";
-import { loadSubscriberByChat, unixNow } from "../store/subscribers";
-import { loadSubscriptionRowsByChat } from "../store/subscriptions";
+import { unixNow } from "../store/subscribers";
 import { buildNotFoundMessage, cmdForChat, followsNothing } from "../webhook/telegram-webhook-messages";
 import type { WebhookCommandHandler } from "./context";
 import { buildBulkConfirmReplyMarkup, dedupePresetIds, runFollowCommand } from "./action-runner";
@@ -50,11 +49,7 @@ export const handleUnsubscribe: WebhookCommandHandler = async (ctx, args) => {
 
   if (parsed.includeAll) {
     const nowSec = ctx.operationNowSec ?? unixNow();
-    const [subscriber, subscriptions, presetSubscriptions] = await Promise.all([
-      loadSubscriberByChat(db, ctx.chatId),
-      loadSubscriptionRowsByChat(db, ctx.chatId),
-      loadPresetSubscriptions(db, ctx.chatId),
-    ]);
+    const [subscriber, subscriptions, presetSubscriptions] = await loadFollowState(db, ctx.chatId);
     const hasActiveSnooze = (subscriber?.alert_snooze_until_ts ?? 0) > nowSec;
     if (
       followsNothing({ subscriber, subscriptions, presetSubscriptions })

@@ -4,7 +4,6 @@ import { createCronResult } from "../../../lib/cron-result";
 import {
   type CappedDeleteResult,
   type CappedPruneStatement,
-  deleteCapped,
   runCappedPruneFamily,
 } from "../../shared/capped-delete";
 import { RETENTION_DELETE_BATCH_LIMIT, RETENTION_DELETE_RUN_LIMIT } from "../../../lib/bounded-prune";
@@ -98,38 +97,6 @@ async function pruneTelegramProcessedUpdatesCapped(
 }
 
 export type { CappedDeleteResult };
-
-function deleteCachePrefixOlderThanCapped(
-  db: D1Database,
-  prefix: string,
-  cutoff: number,
-  signal?: AbortSignal,
-): Promise<CappedDeleteResult> {
-  return deleteCapped(
-    db,
-    `DELETE FROM cache
-            WHERE key IN (
-              SELECT key
-                FROM cache
-               WHERE key >= ? AND key < ?
-                 AND updated_at < ?
-               ORDER BY updated_at ASC, key ASC
-               LIMIT ?
-            )`,
-    (limit) => [...keyPrefixRange(prefix), cutoff, limit],
-    RETENTION_DELETE_BATCH_LIMIT,
-    RETENTION_DELETE_BATCH_LIMIT,
-    signal,
-  );
-}
-
-export function pruneTelegramMiniAppMutationBurstCache(
-  db: D1Database,
-  cutoff: number,
-  signal?: AbortSignal,
-): Promise<CappedDeleteResult> {
-  return deleteCachePrefixOlderThanCapped(db, MINI_APP_MUTATION_BURST_CACHE_PREFIX, cutoff, signal);
-}
 
 /**
  * One homogeneous capped-delete retention step. `countsTowardRunBudget` marks

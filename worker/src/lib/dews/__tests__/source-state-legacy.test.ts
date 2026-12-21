@@ -1,3 +1,4 @@
+import { buildDewsStablecoinIdsDigest } from "../../dews-publication-pointer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinData } from "@shared/types/supply";
 import { buildDewsScoringResult } from "../scoring";
@@ -11,9 +12,9 @@ function stressRow(stablecoinId: string, payload: unknown, band: string, compute
   return { stablecoin_id: stablecoinId, signals_json: JSON.stringify(payload), band, computed_at: computedAt };
 }
 
-function publishedPointer(publishedAt: number) {
+function publishedPointer(publishedAt: number, ids: string[]) {
   return {
-    value: JSON.stringify({ updatedAt: publishedAt, source: "compute-dews", publishStatus: "published" }),
+    value: JSON.stringify({ updatedAt: publishedAt, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: ids.length, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(ids) }),
     updated_at: publishedAt,
   };
 }
@@ -34,16 +35,16 @@ function mockDbWithPrevRows(
     contract_address: string | null;
     timestamp: number;
   }> = [],
-  publishedGeneration: number | null = 1_700_000_000,
+  publishedGeneration: number | null = prevRows[0]?.computed_at ?? null,
 ): D1Database {
-  const pointerRow = publishedGeneration == null ? null : publishedPointer(publishedGeneration);
+  const pointerRow = publishedGeneration == null ? null : publishedPointer(publishedGeneration, prevRows.filter(row => row.computed_at === publishedGeneration).map(row => row.stablecoin_id));
   const filterByCutoff = <T extends { computed_at: number }>(rows: T[], binds: unknown[]): T[] => {
     const cutoff = typeof binds[0] === "number" ? binds[0] : null;
-    return cutoff == null ? rows : rows.filter((row) => row.computed_at <= cutoff);
+    return cutoff == null ? rows : rows.filter((row) => row.computed_at === cutoff);
   };
   const stmt = (sql: string, binds: unknown[] = []) => {
     const all = async <T>() => {
-      if (sql.includes("FROM stress_signals s")) {
+      if (sql.includes("FROM stress_signal_publication_rows")) {
         return { results: filterByCutoff(prevRows, binds) as unknown as T[] };
       }
       if (sql.includes("FROM blacklist_events")) {
@@ -303,7 +304,7 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
       if (sql.includes("pharos:dews:yield-rankings-cache")) return "cache:yield-rankings";
       if (sql.includes("FROM cache WHERE key = ?")) return `cache:${String(binds[0])}`;
       if (sql.includes("FROM stability_index_samples")) return "latest-psi-score";
-      if (sql.includes("FROM stress_signals s")) return "previous-stress-legacy";
+      if (sql.includes("FROM stress_signal_publication_rows")) return "previous-stress-legacy";
       return sql.replace(/\s+/g, " ").trim();
     };
 
@@ -356,7 +357,7 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
           }] });
         } else if (call.label === "cache:dews:published-generation") {
           call.resolve({
-            value: JSON.stringify({ updatedAt: nowSec - 600, source: "compute-dews", publishStatus: "published" }),
+            value: JSON.stringify({ updatedAt: nowSec - 600, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdc-circle"]) }),
             updated_at: nowSec - 600,
           });
         } else {

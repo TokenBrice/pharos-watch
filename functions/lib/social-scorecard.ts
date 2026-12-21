@@ -1,3 +1,4 @@
+import { escapeHtml } from "@shared/lib/markup-escape";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { clientAddressLimiterSubject, hashClientIp } from "@shared/lib/client-ip-hash";
@@ -94,9 +95,6 @@ async function captureSocialScorecard(request: Request, stablecoinId: string, en
   return sealSocialScorecard(metadata, image);
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
-}
 
 export function scorecardHtml(id: string, metadata: SocialScorecardMetadata): string {
   const paths = socialScorecardPaths(id);

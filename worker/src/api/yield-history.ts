@@ -1,7 +1,7 @@
 import { isLegacyDeterministicOnChainSourceKey } from "../lib/yield-config/yield-history-identity-transitions";
 import { isReviewedPublishedYieldSourceExcluded } from "../lib/yield-config/yield-opportunity-exclusions";
 import { YieldTypeSchema } from "@shared/types/yield-vocabulary";
-import { buildMethodologyEnvelope } from "../lib/api-methodology";
+import { yieldEnvelope } from "./methodology-envelopes";
 import { parseStablecoinHistoryQuery } from "../lib/api-history";
 import { jsonResponseWithHeaders, errorResponse } from "../lib/api-response";
 import { addFreshnessHeaders, buildFreshnessMeta, getLatestSuccessfulCronTimestampResult } from "../lib/api-freshness";
@@ -28,9 +28,6 @@ import {
 } from "@shared/types/yield";
 import { computePYS } from "@shared/lib/yield-scoring";
 import {
-  YIELD_METHODOLOGY_CHANGELOG_PATH,
-  YIELD_METHODOLOGY_VERSION,
-  YIELD_METHODOLOGY_VERSION_LABEL,
 } from "@shared/lib/methodology-versions/constants";interface YieldHistoryRow {
   recorded_at: number;
   apy: number;
@@ -397,7 +394,7 @@ export const handleYieldHistory = async (db: D1Database, url: URL): Promise<Resp
           "X-Data-Updated-At": "unknown",
           "X-Data-Freshness-Budget": String(freshnessMeta.freshBudgetSec),
         }
-      : addFreshnessHeaders({ "Cache-Control": CACHE_PROFILES.slow }, publishedCutoff, interval, freshnessMeta);
+      : addFreshnessHeaders(CACHE_PROFILES.slow, publishedCutoff, interval, freshnessMeta);
     // A fallback cap can bound the query without establishing publication freshness.
     if (freshnessMeta.reason === "publication-cutoff-unavailable" || freshnessMeta.reason === "yield-publication-age") {
       responseHeaders["Cache-Control"] = "no-store";
@@ -405,14 +402,7 @@ export const handleYieldHistory = async (db: D1Database, url: URL): Promise<Resp
       responseHeaders["X-Data-Freshness-Reason"] = freshnessMeta.reason;
       responseHeaders.Warning = `110 - "Yield publication ${freshnessMeta.status} (${freshnessMeta.reason})"`;
     }
-    const methodology = buildMethodologyEnvelope({
-      version: YIELD_METHODOLOGY_VERSION,
-      versionLabel: YIELD_METHODOLOGY_VERSION_LABEL,
-      currentVersion: YIELD_METHODOLOGY_VERSION,
-      currentVersionLabel: YIELD_METHODOLOGY_VERSION_LABEL,
-      changelogPath: YIELD_METHODOLOGY_CHANGELOG_PATH,
-      asOf: latestHistoryTimestamp,
-    });
+    const methodology = yieldEnvelope(latestHistoryTimestamp);
 
     return jsonResponseWithHeaders(
       {

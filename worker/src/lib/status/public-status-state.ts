@@ -290,16 +290,6 @@ interface PublicTransitionRow {
 }
 
 /**
- * Owner ruling (2026-11-11): rows written when one failed database read was
- * published as a ten-component outage are not served. The API probes of the
- * same runs passed, and no later release writes this reason. The one row
- * published straight out of such an outage from a single unreadable
- * evaluation (2026-11-10T19:39:57Z) goes with them, by its exact clock.
- * Removable once the rows leave the 30-day window (2026-12-11).
- */
-const SERVED_ROW_SQL = `(causes_json IS NULL OR (causes_json NOT LIKE '%"db-unavailable"%' AND created_at != 1794339597))`;
-
-/**
  * Persisted public-projection transitions in a window, newest first, served
  * under the current colouring rule (`dropNoticeOnlyTransitionComponents`).
  * Throws on read failure.
@@ -313,7 +303,7 @@ export async function listPublicStatusTransitions(
     db.prepare(
       `/* pharos:public-status-transitions */ SELECT id, previous_status, next_status, transition_type, reason, causes_json, created_at
        FROM status_transitions
-       WHERE scope = ? AND created_at >= ? AND ${SERVED_ROW_SQL}
+       WHERE scope = ? AND created_at >= ?
        ORDER BY created_at DESC, id DESC
        LIMIT ?`,
     ).bind(PUBLIC_STATUS_SCOPE, from, limit + 1).all<PublicTransitionRow>(),
@@ -325,7 +315,7 @@ export async function listPublicStatusTransitions(
     db.prepare(
       `/* pharos:public-status-boundary */ SELECT causes_json, created_at
        FROM status_transitions
-       WHERE scope = ? AND created_at <= ? AND ${SERVED_ROW_SQL}
+       WHERE scope = ? AND created_at <= ?
        ORDER BY created_at DESC, id DESC
        LIMIT 1`,
     ).bind(PUBLIC_STATUS_SCOPE, from).first<Pick<PublicTransitionRow, "causes_json" | "created_at">>(),

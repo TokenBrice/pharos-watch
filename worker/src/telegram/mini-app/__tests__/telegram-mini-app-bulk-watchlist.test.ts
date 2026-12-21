@@ -9,7 +9,6 @@ import {
   TelegramMiniAppMutationError,
   applyTelegramMiniAppMutation,
   executeTelegramMiniAppBulkWatchlistApply,
-  executeTelegramMiniAppBulkWatchlistPreview,
 } from "../telegram-mini-app-mutations";
 import { loadTelegramMiniAppState } from "../telegram-mini-app-state";
 
@@ -72,7 +71,7 @@ afterEach(() => {
 });
 
 describe("Telegram Mini App bulk watchlist lifecycle", () => {
-  it.each(["remove", "bulk"] as const)("fences a later write after the %s snapshot and restores only the newer settings", async (mode) => {
+  it("fences a later write after the removal snapshot and restores only the newer settings", async () => {
     let armed = false;
     const { db, sqlite } = setup({
       onAll: () => {
@@ -93,25 +92,8 @@ describe("Telegram Mini App bulk watchlist lifecycle", () => {
     sqlite.prepare("UPDATE telegram_subscriptions SET dews_min_band = 'DANGER' WHERE chat_id = ? AND stablecoin_id = 'usdc-circle'")
       .run(AUTH.userId);
     armed = true;
-    const bulkTargets = { addStablecoinIds: [], removeStablecoinIds: ["usdc-circle"] };
-    let undo;
-    if (mode === "remove") {
-      await expect(applyTelegramMiniAppMutation(db, AUTH, { kind: "remove-coin", stablecoinId: "usdc-circle" }, UNDO_OPTS))
-        .rejects.toMatchObject({ code: "stale-bulk-preview" });
-    } else {
-      const stale = await executeTelegramMiniAppBulkWatchlistPreview(db, AUTH, {
-        kind: "preview-bulk-watchlist", ...bulkTargets,
-      }, UNDO_OPTS);
-      expect(stale.result).toMatchObject({
-        expectedPreferenceGeneration: 7,
-        undo: { restoreDirectRows: [{ stablecoinId: "usdc-circle", dewsMinBand: "DANGER", snoozeUntilTs: NOW + 3_600 }] },
-      });
-      await expect(applyTelegramMiniAppMutation(db, AUTH, {
-        kind: "confirm-bulk-watchlist", ...bulkTargets,
-        expectedPreferenceGeneration: stale.result.expectedPreferenceGeneration,
-        previewFingerprint: stale.result.previewFingerprint,
-      }, UNDO_OPTS)).rejects.toMatchObject({ code: "stale-bulk-preview" });
-    }
+    await expect(applyTelegramMiniAppMutation(db, AUTH, { kind: "remove-coin", stablecoinId: "usdc-circle" }, UNDO_OPTS))
+      .rejects.toMatchObject({ code: "stale-bulk-preview" });
     const latest = { dews_min_band: "WARNING", alert_snooze_until_ts: NOW + 7_200 };
     const readCoin = () => sqlite.prepare(`
       SELECT dews_min_band, alert_snooze_until_ts FROM telegram_subscriptions
@@ -120,19 +102,7 @@ describe("Telegram Mini App bulk watchlist lifecycle", () => {
     expect(readCoin()).toEqual(latest);
     expect(sqlite.prepare("SELECT preference_generation FROM telegram_subscribers WHERE chat_id = ?").get(AUTH.userId))
       .toEqual({ preference_generation: 8 });
-    if (mode === "remove") {
-      undo = await applyTelegramMiniAppMutation(db, AUTH, { kind: "remove-coin", stablecoinId: "usdc-circle" }, UNDO_OPTS);
-    } else {
-      const fresh = await executeTelegramMiniAppBulkWatchlistPreview(db, AUTH, {
-        kind: "preview-bulk-watchlist", ...bulkTargets,
-      }, UNDO_OPTS);
-      await applyTelegramMiniAppMutation(db, AUTH, {
-        kind: "confirm-bulk-watchlist", ...bulkTargets,
-        expectedPreferenceGeneration: fresh.result.expectedPreferenceGeneration,
-        previewFingerprint: fresh.result.previewFingerprint,
-      }, UNDO_OPTS);
-      undo = fresh.result.undo;
-    }
+    const undo = await applyTelegramMiniAppMutation(db, AUTH, { kind: "remove-coin", stablecoinId: "usdc-circle" }, UNDO_OPTS);
     if (!undo) throw new Error("Expected fresh removal undo");
     expect(undo).toMatchObject({
       expectedPreferenceGeneration: 9,
@@ -256,100 +226,9 @@ describe("Telegram Mini App bulk watchlist lifecycle", () => {
       .toEqual({ preference_generation: 8 });
   });
 
-  it("previews, confirms, and undoes a bounded direct bulk edit without touching presets", async () => {
-    let portableStateReads = 0;
-    const { db, sqlite } = setup({
-      onAll(sql) {
-        if (sql.includes("WITH subscriber AS")) portableStateReads += 1;
-      },
-    });
-    const preview = await executeTelegramMiniAppBulkWatchlistPreview(db, AUTH, {
-      kind: "preview-bulk-watchlist",
-      addStablecoinIds: ["usdt-tether"],
-      removeStablecoinIds: ["usdc-circle", "dai-makerdao", "eurc-circle"],
-    }, UNDO_OPTS);
-    expect(portableStateReads).toBe(1);
-    expect(preview.result).toMatchObject({
-      expectedPreferenceGeneration: 7,
-      adds: ["usdt-tether"],
-      removes: ["dai-makerdao", "usdc-circle"],
-      unchanged: ["eurc-circle"],
-      sourceImpact: expect.arrayContaining([
-        expect.objectContaining({ stablecoinId: "usdt-tether", action: "add", inheritedSourcesAfter: expect.arrayContaining(["global", "preset"]) }),
-        expect.objectContaining({ stablecoinId: "usdc-circle", action: "remove", inheritedSourcesAfter: expect.arrayContaining(["global", "preset"]) }),
-      ]),
-      undo: expect.objectContaining({ expectedPreferenceGeneration: 8, removeStablecoinIds: ["usdt-tether"] }),
-    });
-
-    await expect(applyTelegramMiniAppMutation(db, AUTH, {
-      kind: "confirm-bulk-watchlist",
-      addStablecoinIds: ["usdt-tether"],
-      removeStablecoinIds: ["usdc-circle", "dai-makerdao", "eurc-circle"],
-      expectedPreferenceGeneration: preview.result.expectedPreferenceGeneration,
-      previewFingerprint: preview.result.previewFingerprint,
-    }, UNDO_OPTS)).resolves.toBeUndefined();
-    expect(sqlite.prepare("SELECT stablecoin_id FROM telegram_subscriptions WHERE chat_id = ? ORDER BY stablecoin_id").all(AUTH.userId))
-      .toEqual([{ stablecoin_id: "usdt-tether" }]);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_preset_subscriptions WHERE chat_id = ?").get(AUTH.userId))
-      .toEqual({ count: 2 });
-
-    const legacyRestoreRows = preview.result.undo.restoreDirectRows.map(({ alertFreeze: _alertFreeze, overrideFreeze: _overrideFreeze, ...row }) => row);
-    await expect(applyTelegramMiniAppMutation(db, AUTH, {
-      kind: "undo-bulk-watchlist",
-      restoreDirectRows: legacyRestoreRows,
-      removeStablecoinIds: preview.result.undo.removeStablecoinIds,
-      expectedPreferenceGeneration: preview.result.undo.expectedPreferenceGeneration,
-      expectedFingerprint: "preview-v1-1-deadbeef",
-    }, UNDO_OPTS)).rejects.toMatchObject({ code: "stale-bulk-preview" } satisfies Partial<TelegramMiniAppMutationError>);
-    await expect(applyTelegramMiniAppMutation(db, AUTH, {
-      kind: "undo-bulk-watchlist",
-      restoreDirectRows: legacyRestoreRows,
-      removeStablecoinIds: preview.result.undo.removeStablecoinIds,
-      expectedPreferenceGeneration: preview.result.undo.expectedPreferenceGeneration,
-      expectedFingerprint: preview.result.undo.expectedFingerprint,
-    }, UNDO_OPTS)).resolves.toBeUndefined();
-    expect(sqlite.prepare("SELECT stablecoin_id, alert_snooze_until_ts FROM telegram_subscriptions WHERE chat_id = ? ORDER BY stablecoin_id").all(AUTH.userId))
-      .toEqual([
-        { stablecoin_id: "dai-makerdao", alert_snooze_until_ts: null },
-        { stablecoin_id: "usdc-circle", alert_snooze_until_ts: NOW + 3_600 },
-      ]);
-  });
-
-  it("adds a coin whose row only carries retired launch flags and undoes back to that dormant row", async () => {
-    const { db, sqlite } = setup();
-    sqlite.prepare(`INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_launch, alert_launch_override)
-      VALUES (?, 'usdt-tether', 1, 1)`).run(AUTH.userId);
-    const read = () => sqlite.prepare(
-      "SELECT alert_dews, alert_depeg, alert_launch, alert_launch_override FROM telegram_subscriptions WHERE chat_id = ? AND stablecoin_id = 'usdt-tether'",
-    ).get(AUTH.userId);
-    const preview = await executeTelegramMiniAppBulkWatchlistPreview(db, AUTH, {
-      kind: "preview-bulk-watchlist", addStablecoinIds: ["usdt-tether"], removeStablecoinIds: [],
-    }, UNDO_OPTS);
-    expect(preview.result).toMatchObject({ adds: ["usdt-tether"], unchanged: [] });
-    expect(preview.result.undo.removeStablecoinIds).toEqual([]);
-    expect(preview.result.undo.restoreDirectRows).toEqual([
-      expect.objectContaining({ stablecoinId: "usdt-tether", alertLaunch: true, overrideLaunch: true, alertDews: false }),
-    ]);
-    await applyTelegramMiniAppMutation(db, AUTH, {
-      kind: "confirm-bulk-watchlist",
-      addStablecoinIds: ["usdt-tether"],
-      removeStablecoinIds: [],
-      expectedPreferenceGeneration: preview.result.expectedPreferenceGeneration,
-      previewFingerprint: preview.result.previewFingerprint,
-    }, UNDO_OPTS);
-    expect(read()).toEqual({ alert_dews: 1, alert_depeg: 1, alert_launch: 0, alert_launch_override: 0 });
-    await applyTelegramMiniAppMutation(db, AUTH, { kind: "undo-bulk-watchlist", ...preview.result.undo }, UNDO_OPTS);
-    expect(read()).toEqual({ alert_dews: 0, alert_depeg: 0, alert_launch: 1, alert_launch_override: 1 });
-  });
-
-  it("rejects no-op bulk previews and applies every explicit direct alert disable", async () => {
+  it("applies every explicit direct alert disable", async () => {
     const { db, sqlite } = setup();
     sqlite.prepare("UPDATE telegram_subscriptions SET alert_safety = 1, alert_launch = 1, alert_reserve = 1 WHERE chat_id = ? AND stablecoin_id = 'usdc-circle'").run(AUTH.userId);
-    await expect(executeTelegramMiniAppBulkWatchlistPreview(db, AUTH, {
-      kind: "preview-bulk-watchlist",
-      addStablecoinIds: ["dai-makerdao"],
-      removeStablecoinIds: ["eurc-circle"],
-    })).rejects.toMatchObject({ code: "stale-bulk-preview" } satisfies Partial<TelegramMiniAppMutationError>);
     await expect(applyTelegramMiniAppMutation(db, AUTH, {
       kind: "set-coin",
       stablecoinId: "usdc-circle",
