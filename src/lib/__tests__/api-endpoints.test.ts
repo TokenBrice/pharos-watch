@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   API_PATHS,
   DYNAMIC_ENDPOINT_DESCRIPTORS,
+  getEndpointDefinition,
   getEndpointDefinitionByKey,
   getSiteDataAccess,
   getPublicApiAccess,
@@ -16,7 +17,6 @@ import {
   isAdminPath,
   isCacheBypassPath,
   isStaticEndpointPath,
-  isMutatingAdminPath,
   isProtectedPublicApiPath,
   isSiteDataAllowedPath,
   matchDynamicAdminEndpoint,
@@ -77,7 +77,6 @@ describe("api endpoint registry", () => {
     expect(STATIC_ENDPOINT_ROUTE_DEFINITIONS.map((endpoint) => endpoint.key)).toContain("status-cron-detail");
     expect(isAdminPath(path)).toBe(true);
     expect(isCacheBypassPath(path)).toBe(true);
-    expect(isMutatingAdminPath(path)).toBe(false);
     expect(isSiteDataAllowedPath(path)).toBe(false);
     expect(validateEndpointMethod(new URL(`${path}?job=sync-stablecoins`, "https://ops-api.pharos.watch"), "GET")).toBeNull();
     expect(validateEndpointMethod(new URL(path, "https://ops-api.pharos.watch"), "POST")).toMatchObject({
@@ -114,10 +113,10 @@ describe("api endpoint registry", () => {
   });
 
   it("flags mutating admin paths for method guards", () => {
-    expect(isMutatingAdminPath("/api/remediate-blacklist-amount-gaps")).toBe(true);
-    expect(isMutatingAdminPath("/api/trigger-digest")).toBe(true);
-    expect(isMutatingAdminPath("/api/backfill-dews")).toBe(true);
-    expect(isMutatingAdminPath("/api/stablecoins")).toBe(false);
+    expect(getEndpointDefinition("/api/remediate-blacklist-amount-gaps")?.mutatingAdmin).toBe(true);
+    expect(getEndpointDefinition("/api/trigger-digest")?.mutatingAdmin).toBe(true);
+    expect(getEndpointDefinition("/api/backfill-dews")?.mutatingAdmin).toBe(true);
+    expect(getEndpointDefinition("/api/stablecoins")?.mutatingAdmin).toBe(false);
   });
 
   it("flags cache-bypass paths for edge cache skip rules", () => {

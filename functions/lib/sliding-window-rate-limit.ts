@@ -8,13 +8,14 @@ export function isSlidingWindowRateLimited(
 ): boolean {
   const cutoff = now - windowMs;
   const recent = (timestampsByKey.get(key) ?? []).filter((ts) => ts > cutoff);
+  timestampsByKey.delete(key);
   if (recent.length >= maxPerWindow) {
     timestampsByKey.set(key, recent);
     return true;
   }
 
   recent.push(now);
-  if (!timestampsByKey.has(key) && timestampsByKey.size >= maxTrackedKeys) {
+  if (timestampsByKey.size >= maxTrackedKeys) {
     const oldest = timestampsByKey.keys().next().value;
     if (oldest !== undefined) timestampsByKey.delete(oldest);
   }

@@ -118,6 +118,10 @@ function sortKeyToLabel(sortKey: number): string {
   return `Q${q} '${(year % 100).toString().padStart(2, "0")}`;
 }
 
+function emptyCoinCounts(): Record<BlacklistStablecoin, number> {
+  return Object.fromEntries(BLACKLIST_STABLECOINS.map((coin) => [coin, 0])) as Record<BlacklistStablecoin, number>;
+}
+
 function buildBlacklistQuarterlyChartFromSnapshots(
   currentBalances: ReadonlyMap<string, BlacklistCurrentBalanceSnapshot>,
   latestByAddr: BlacklistEvent[],
@@ -130,8 +134,6 @@ function buildBlacklistQuarterlyChartFromSnapshots(
       if (prev == null || row.timestamp > prev) latestBlacklistTsByKey.set(key, row.timestamp);
     }
   }
-  const emptyBucket = (): Record<BlacklistStablecoin, number> =>
-    Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0])) as Record<BlacklistStablecoin, number>;
   const buckets = new Map<number, Record<BlacklistStablecoin, number>>();
   for (const snapshot of currentBalances.values()) {
     if (snapshot.amountUsd == null || snapshot.amountUsd <= 0) continue;
@@ -139,7 +141,7 @@ function buildBlacklistQuarterlyChartFromSnapshots(
     const legacyKey = buildBlacklistAddressCountKey(snapshot.stablecoin, snapshot.chainId, snapshot.address);
     const ts = latestBlacklistTsByKey.get(scopedKey) ?? latestBlacklistTsByKey.get(legacyKey) ?? snapshot.observedAt;
     const sortKey = quarterToSortKey(ts);
-    const bucket = buckets.get(sortKey) ?? emptyBucket();
+    const bucket = buckets.get(sortKey) ?? emptyCoinCounts();
     bucket[snapshot.stablecoin] = (bucket[snapshot.stablecoin] ?? 0) + snapshot.amountUsd;
     buckets.set(sortKey, bucket);
   }
@@ -451,10 +453,7 @@ function resolveActiveBlacklistRecords(
   const frozenAddresses = activeRecords.filter((record) =>
     (record.destroyedAt == null || record.blockPersistsAfterDestroy) && !record.orderAmbiguityReason).length;
 
-  const perCoinFrozenAddressCount = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0])) as Record<
-    BlacklistStablecoin,
-    number
-  >;
+  const perCoinFrozenAddressCount = emptyCoinCounts();
   for (const record of activeRecords) {
     if (record.destroyedAt != null || record.orderAmbiguityReason) continue;
     if (!isBlacklistStablecoin(record.stablecoin)) continue;
@@ -727,14 +726,8 @@ async function buildBlacklistSummaryPayload(
   const freezeLedgerMeta = buildFreezeLedgerMeta(currentBalances, gapMetrics, trackedStats.trackedAmountGapCount, now);
   const dataQuality = buildDataQuality(freezeLedgerMeta, gapMetrics, coverage, activeStats.ambiguousOrderCount);
 
-  const perCoinBlacklistCounts = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0])) as Record<
-    BlacklistStablecoin,
-    number
-  >;
-  const perCoinTotalEvents = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0])) as Record<
-    BlacklistStablecoin,
-    number
-  >;
+  const perCoinBlacklistCounts = emptyCoinCounts();
+  const perCoinTotalEvents = emptyCoinCounts();
   let destroyedTotal = 0;
   const destroyedCoverage = { knownCount: 0, unavailableCount: 0 };
   const blacklistBySymbol = new Map<string, number>();
@@ -765,8 +758,8 @@ async function buildBlacklistSummaryPayload(
   const emptyCoverage = () => ({ knownCount: 0, unavailableCount: 0 });
   const perCoinFrozenCoverage = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, emptyCoverage()]));
   const perCoinDestroyedCoverage = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, emptyCoverage()]));
-  const perCoinFrozenTotal: Record<string, number | null> = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0]));
-  const perCoinDestroyedTotal: Record<string, number | null> = Object.fromEntries(BLACKLIST_STABLECOINS.map((s) => [s, 0]));
+  const perCoinFrozenTotal: Record<string, number | null> = emptyCoinCounts();
+  const perCoinDestroyedTotal: Record<string, number | null> = emptyCoinCounts();
   for (const snapshot of currentBalances.values()) {
     if (isDestroySnapshot(snapshot) || !isBlacklistStablecoin(snapshot.stablecoin)) continue;
     const coverage = perCoinFrozenCoverage[snapshot.stablecoin]!;

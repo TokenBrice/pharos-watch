@@ -93,25 +93,6 @@ export const DEPEG_TRACKER_UNKNOWN_STATUS = {
   cls: "border-border/60 bg-muted/30 text-muted-foreground",
 } as const;
 
-/**
- * Derive the highest DEWS risk level from an array of threat bands.
- * Returns a lowercase token suitable for UI styling: "danger" | "warning" | "alert" | "calm".
- */
-export type DewsRiskLevel = "danger" | "warning" | "alert" | "calm";
-
-export function getDewsRiskLevel(bands: ThreatBand[]): DewsRiskLevel {
-  let maxOrder = 0;
-  for (const band of bands) {
-    const order = THREAT_BAND_ORDER[band] ?? 0;
-    if (order > maxOrder) maxOrder = order;
-  }
-  if (maxOrder >= THREAT_BAND_ORDER.DANGER) return "danger";
-  if (maxOrder >= THREAT_BAND_ORDER.WARNING) return "warning";
-  if (maxOrder >= THREAT_BAND_ORDER.ALERT) return "alert";
-  // WATCH (order 1) intentionally collapses into "calm": DewsRiskLevel has no "watch" tier.
-  return "calm";
-}
-
 export const CRON_STATUS_COLORS: Record<
   "ok" | "degraded" | "skipped_locked" | "skipped_neutral" | "error",
   string

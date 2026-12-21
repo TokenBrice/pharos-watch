@@ -1,8 +1,9 @@
+import { loadBlacklistConfigStates } from "../../../lib/blacklist/config-states";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONTRACT_CONFIGS } from "../../../lib/blacklist-contracts";
 import { D1_RESOURCE_WINDOW_MS } from "../../../lib/d1-overload-retry";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { deriveSyncBlacklistStatus, loadBlacklistConfigStates, recordProcessedRows } from "../sync-support";
+import { deriveSyncBlacklistStatus, recordProcessedRows } from "../sync-support";
 import {
   claimBlacklistConfigAttempt,
   finalizeBlacklistConfigAttempt,

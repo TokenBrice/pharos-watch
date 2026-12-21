@@ -6,11 +6,19 @@ import {
   isEligibleDonor as eligible,
   resolveDonorKeyCreditIds,
   resolveDonorKeyQualifyingStablecoin as resolveCoin,
-  sumEligibleDonationsByAddress as sumByAddr,
   summarizeDonorKeyEligibility as summarize,
 } from "../donor-eligibility";
 import type { Donation } from "../schema";
 import type { ReportCardGrade } from "../../../types/report-card-grade";
+
+const sumByAddr = (list: readonly Donation[], grades: ReadonlyMap<string, ReportCardGrade>) => {
+  const totals = new Map<string, number>();
+  for (const address of new Set(list.map((row) => row.from_address.toLowerCase()))) {
+    const summary = summarize(address, list, grades);
+    if (summary.rows.some((entry) => entry.status === "counted")) totals.set(address, summary.qualifyingUsd);
+  }
+  return totals;
+};
 
 const GRADES = new Map<string, ReportCardGrade>([
   ["usdc-circle", "A"], ["usdt-tether", "A"], ["dai-makerdao", "B+"], ["usdglo-glo", "B-"],

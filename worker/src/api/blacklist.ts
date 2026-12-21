@@ -1,14 +1,9 @@
 import { errorResponse } from "../lib/api-response";
 import { parseEnumParam, parseOptionalEnumParam } from "../lib/api-params";
-import { buildMethodologyEnvelope } from "../lib/api-methodology";
+import { blacklistEnvelope } from "./methodology-envelopes";
 import { buildPaginatedEventResponse } from "../lib/api-pagination";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { CHAIN_META } from "@shared/types/chain-identity";
-import {
-  BLACKLIST_TRACKER_METHODOLOGY_CHANGELOG_PATH,
-  BLACKLIST_TRACKER_METHODOLOGY_VERSION,
-  BLACKLIST_TRACKER_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
@@ -203,14 +198,7 @@ export const handleBlacklist = async (db: D1Database, url: URL): Promise<Respons
       const methodologyVersionLabel = toMethodologyVersionLabel(methodologyVersion);
 
       return {
-        methodology: buildMethodologyEnvelope({
-          version: methodologyVersion,
-          versionLabel: methodologyVersionLabel,
-          currentVersion: BLACKLIST_TRACKER_METHODOLOGY_VERSION,
-          currentVersionLabel: BLACKLIST_TRACKER_METHODOLOGY_VERSION_LABEL,
-          changelogPath: BLACKLIST_TRACKER_METHODOLOGY_CHANGELOG_PATH,
-          asOf: latestTs,
-        }),
+        methodology: blacklistEnvelope(latestTs, methodologyVersion, methodologyVersionLabel),
       };
     },
   });

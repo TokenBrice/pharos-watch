@@ -4,7 +4,6 @@ import { compileV9FactSetV3 } from "@shared/lib/safety-score-v9/compile";
 import {
   buildV9EvidenceGapQueue,
   isV9DocumentationGapEntry,
-  parseV9EvidenceGapQueue,
   v9ResearchedTerminalReviewState,
 } from "@shared/lib/safety-score-v9/evidence-gap-queue";
 import { loadV9MethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
@@ -300,7 +299,7 @@ describe("Safety Score v9 evidence-gap queue", () => {
       materiality: { basis: "asset-wide", fractionOfAsset: 1 },
       supplyWeight: { state: "current-valid", canonicalUsd: 10_000_000, materialityWeightedUsd: 10_000_000 },
     });
-    expect(parseV9EvidenceGapQueue(queue)).toEqual(queue);
+    expect(V9EvidenceGapQueueV3Schema.parse(queue)).toEqual(queue);
     expect(buildV9EvidenceGapQueue({ factSet, policy: POLICY }).queueDigest).toBe(queue.queueDigest);
   });
 
@@ -503,6 +502,6 @@ describe("reserve remainder and unavailable-bound policy binding", () => {
     expect(buildQueue(core, V9_CANDIDATE_POLICY_V1).entries.find((e) => e.gapId === gapId)?.materiality).toEqual({
       basis: "collateral-exposure", fractionOfAsset: exposure.weight,
     });
-    expect(() => parseV9EvidenceGapQueue({ schemaVersion: 99 })).toThrow("Unsupported Safety Score v9 evidence-gap queue schema version: 99");
+    expect(V9EvidenceGapQueueV3Schema.safeParse({ schemaVersion: 99 }).success).toBe(false);
   });
 });

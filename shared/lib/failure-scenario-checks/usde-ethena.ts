@@ -2,7 +2,10 @@ import { decodeFunctionData, decodeFunctionResult, encodeFunctionData, formatUni
 import timelockHistory from "../../data/failure-scenarios/usde-timelock-history.json";
 import {
   memoizeRead,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
   requireScenarioChain,
+  scenarioFalsifierBlock,
   scenarioSourceAddress,
   type ScenarioCheck,
   type ScenarioCheckContext,
@@ -54,12 +57,6 @@ const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const THRESHOLD_FIGURE = "Signatures to repoint the minter";
 const QUOTES_FIGURE = "Payout for 9M USDe in three sampled pools";
 
-function baseline(context: ScenarioCheckContext, id: string): bigint {
-  const block = context.record.falsifiers.find((entry) => entry.id === id)?.checkedAtBlock;
-  if (block == null) throw new Error(`No recorded baseline block for ${id}`);
-  return BigInt(block);
-}
-
 function delay(context: ScenarioCheckContext): bigint {
   const figure = context.record.keyFigures.find((entry) => entry.label === "Public delay before execution");
   const hours = figure?.value.match(/^(\d+) hours$/)?.[1];
@@ -67,11 +64,8 @@ function delay(context: ScenarioCheckContext): bigint {
   return BigInt(hours) * 3600n;
 }
 
-async function code(context: ScenarioCheckContext, sourceId: string, blockNumber: bigint): Promise<`0x${string}`> {
-  const { client } = requireScenarioChain(context);
-  const bytecode = await client.getBytecode({ address: scenarioSourceAddress(context.record, sourceId), blockNumber });
-  if (!bytecode || bytecode === "0x") throw new Error(`No runtime bytecode for ${sourceId} at ${blockNumber}`);
-  return keccak256(bytecode);
+function code(context: ScenarioCheckContext, sourceId: string, blockNumber: bigint): Promise<`0x${string}`> {
+  return readScenarioCodeHash(context, 1, scenarioSourceAddress(context.record, sourceId), blockNumber, keccak256);
 }
 
 function safeThreshold(context: ScenarioCheckContext) {
@@ -82,13 +76,10 @@ function safeThreshold(context: ScenarioCheckContext) {
 }
 
 async function safeGuardAddress(context: ScenarioCheckContext): Promise<Address> {
-  const { client, blockNumber } = requireScenarioChain(context);
+  const { blockNumber } = requireScenarioChain(context);
   const address = scenarioSourceAddress(context.record, "safe");
-  return memoizeRead(context, `usde-safe-guard:${blockNumber}:${address}`, async () => {
-    const storage = await client.getStorageAt({ address, slot: GUARD_SLOT, blockNumber });
-    if (!storage || !/^0x0{24}[0-9a-fA-F]{40}$/.test(storage)) throw new Error("Safe guard storage unavailable or malformed");
-    return `0x${storage.slice(-40).toLowerCase()}` as const;
-  });
+  return memoizeRead(context, `usde-safe-guard:${blockNumber}:${address}`, () =>
+    readScenarioStoredAddress(context, 1, address, GUARD_SLOT, blockNumber));
 }
 
 type RoleChange = { event: string; block: number; transaction: string; role: string; account: string; sender: string };
@@ -243,7 +234,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context): Promise<ScenarioCheckVerdict> {
       const { client, blockNumber } = requireScenarioChain(context);
       const address = scenarioSourceAddress(context.record, "timelock");
-      const pin = baseline(context, "timelock-delay-proposers");
+      const pin = scenarioFalsifierBlock(context, "timelock-delay-proposers");
       const recordedCode = await code(context, "timelock", pin);
       const observedCode = await code(context, "timelock", blockNumber);
       if (recordedCode !== observedCode) return { verdict: "changed", recorded: recordedCode, observed: observedCode, reason: "Timelock runtime changed; proposer-role semantics require source review" };
@@ -291,6 +282,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Five owner signatures still meet the Safe threshold",
     async run(context) {
       const threshold = await safeThreshold(context);
+      if (threshold < 1n) return { verdict: "unavailable", reason: "Governance Safe reported an invalid zero threshold" };
       return { verdict: threshold <= 5n ? "holds" : "changed", observed: threshold.toString(), recorded: "at most 5" };
     },
   },
@@ -360,7 +352,7 @@ const checks: readonly ScenarioCheck[] = [
       const guard = scenarioSourceAddress(context.record, "guard");
       const observedGuard = await safeGuardAddress(context);
       if (observedGuard !== guard.toLowerCase()) return { verdict: "changed", recorded: guard.toLowerCase(), observed: observedGuard, reason: "Safe guard changed; review its veto capabilities" };
-      const pin = baseline(context, "safe-independent-veto");
+      const pin = scenarioFalsifierBlock(context, "safe-independent-veto");
       const recorded = {
         guard: guard.toLowerCase(),
         code: await code(context, "guard", pin),
@@ -380,7 +372,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context): Promise<ScenarioCheckVerdict> {
       const { client, blockNumber } = requireScenarioChain(context);
       const guard = scenarioSourceAddress(context.record, "guard");
-      const pin = baseline(context, "safe-independent-veto");
+      const pin = scenarioFalsifierBlock(context, "safe-independent-veto");
       if (blockNumber < pin) return { verdict: "unavailable", reason: "Run block predates the reviewed relayer whitelist" };
       const flags = await Promise.all(REVIEWED_RELAYERS.map((executor) =>
         client.readContract({ address: guard, abi: ABI, functionName: "executorWhitelist", args: [executor], blockNumber })));
@@ -411,7 +403,7 @@ const checks: readonly ScenarioCheck[] = [
       const safe = scenarioSourceAddress(context.record, "safe");
       const guard = scenarioSourceAddress(context.record, "guard");
       if (await safeGuardAddress(context) !== guard.toLowerCase() ||
-          await code(context, "guard", blockNumber) !== await code(context, "guard", baseline(context, "safe-guard-denial"))) {
+          await code(context, "guard", blockNumber) !== await code(context, "guard", scenarioFalsifierBlock(context, "safe-guard-denial"))) {
         return { verdict: "unavailable", reason: "Guard address or runtime changed; its allowlist semantics require review" };
       }
       const observed = await client.readContract({ address: guard, abi: ABI, functionName: "allowedSafes", args: [safe], blockNumber });
@@ -423,7 +415,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Token's uncapped mint implementation remains unchanged",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context);
-      const recorded = await code(context, "token", baseline(context, "token-mint-limit"));
+      const recorded = await code(context, "token", scenarioFalsifierBlock(context, "token-mint-limit"));
       const observed = await code(context, "token", blockNumber);
       return { verdict: observed === recorded ? "holds" : "changed", recorded, observed, reason: "Compare USDe token runtime, not the separate EthenaMinting per-block limit; changed code requires mint-path source review" };
     },

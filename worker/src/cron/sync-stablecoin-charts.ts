@@ -15,8 +15,7 @@ import { createCronResult } from "../lib/cron-result";
 import { fetchTextWithRetry } from "../lib/fetch-retry";
 import { DEFILLAMA_BASE } from "../lib/constants";
 import { getFxReferenceTypeFromState, loadFxRateState } from "../lib/fx-rate-state";
-import { buildInClause } from "../lib/db";
-import { chunkArray } from "../lib/collections";
+import { runChunkedInFilter } from "../lib/db";
 import {
   normalizeStablecoinChartBuckets,
   normalizeStablecoinChartDateSeconds,
@@ -42,9 +41,6 @@ import { throwIfAborted } from "../lib/abort";
 import { runCadenceBucketPublication } from "../lib/cadence-bucket";
 import { logWorkerEvent } from "../lib/structured-log";
 import { parseJson } from "../lib/json-parse";
-
-// D1 caps bound parameters per query at 100; keep headroom for non-IN binds.
-const SUPPLEMENTAL_HISTORY_IN_CHUNK_SIZE = 90;
 
 /** Implied rate must be within 1/N to Nx of our cached FX rate.
  *  3x tolerates multi-year FX drift (e.g. ARS ~10x over 4 years won't hit
@@ -263,22 +259,20 @@ async function runStablecoinChartsPublication(
   if (STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.length > 0) {
     const supplementalIds = STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map((config) => config.id);
     const overlayRows: SupplyHistoryChartRow[] = [];
-    for (const idChunk of chunkArray(supplementalIds, SUPPLEMENTAL_HISTORY_IN_CHUNK_SIZE)) {
-      throwIfAborted(signal);
-      const supplementalIn = buildInClause(idChunk);
-      supplementalHistoryChunks++;
-      supplementalHistoryMaxBindCount = Math.max(supplementalHistoryMaxBindCount, supplementalIn.binds.length);
-      const overlayRowsResult = await db
-        .prepare(
-          `SELECT stablecoin_id, snapshot_date, circulating_usd
+    await runChunkedInFilter(
+      supplementalIds,
+      (clause) => `SELECT stablecoin_id, snapshot_date, circulating_usd
            FROM supply_history
-           WHERE stablecoin_id IN (${supplementalIn.sql})
+           WHERE stablecoin_id IN (${clause})
            ORDER BY stablecoin_id ASC, snapshot_date ASC`,
-        )
-        .bind(...supplementalIn.binds)
-        .all<SupplyHistoryChartRow>();
-      if (overlayRowsResult.results) overlayRows.push(...overlayRowsResult.results);
-    }
+      async (sql, binds) => {
+        throwIfAborted(signal);
+        supplementalHistoryChunks++;
+        supplementalHistoryMaxBindCount = Math.max(supplementalHistoryMaxBindCount, binds.length);
+        const result = await db.prepare(sql).bind(...binds).all<SupplyHistoryChartRow>();
+        overlayRows.push(...(result.results ?? []));
+      },
+    );
     normalizedRaw = mergeStructuralSupplementalHistoryIntoCharts(normalizedRaw.map((point) => ({
       date: point.date,
       totalCirculatingUSD: point.totalCirculatingUSD ?? {},

@@ -49,6 +49,11 @@ export async function loadOpenEventPages<Row extends { id: number }>(
   }
 }
 
+export function nativePegQuoteRequest(stablecoinId: string) {
+  const meta = PSI_ELIGIBLE_META_BY_ID.get(stablecoinId);
+  return { stablecoinId, geckoId: meta?.geckoId ?? null, pegCurrency: meta?.flags.pegCurrency ?? null };
+}
+
 export async function hydrateDepegDetection(
   db: D1Database,
   assets: PegAssetBase[],
@@ -67,14 +72,7 @@ export async function hydrateDepegDetection(
   const dexPoolChallengers = await loadDexPoolChallengers(db, POOL_CHALLENGE_MIN_TVL, DEX_FRESHNESS_SEC, now);
   throwIfAborted(signal);
   const nativePegQuotes = await fetchCurrentNativePegQuotes(
-    assets.map((asset) => {
-      const meta = PSI_ELIGIBLE_META_BY_ID.get(asset.id);
-      return {
-        stablecoinId: asset.id,
-        geckoId: meta?.geckoId ?? null,
-        pegCurrency: meta?.flags.pegCurrency ?? null,
-      };
-    }),
+    assets.map((asset) => nativePegQuoteRequest(asset.id)),
     signal,
     coingeckoApiKey,
     undefined,

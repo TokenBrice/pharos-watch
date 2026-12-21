@@ -45,7 +45,6 @@ function hardFindings(
 export function scanTwitterDigestWrapper(params: {
   rendered: string;
   title: string;
-  editionNumber: number | null;
   mapHook: string | null;
 }): DigestWrapperEditorialFinding[] {
   const titlePrefixLength = params.title ? params.title.length + 2 : 0;

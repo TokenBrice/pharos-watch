@@ -187,6 +187,7 @@ describe("stablecoin publication health", () => {
 
   it.each([
     [[...activeIds, "x"], 1, []],
+    [[...activeIds.slice(1), "retired"], 0, [activeIds[0]]],
     [activeIds.slice(1), -1, [activeIds[0]]],
     [activeIds.slice(1), 1, null],
   ])("reconciles another catalog's publication (%#)", async (priced, delta, missing) => {

@@ -2,7 +2,7 @@ import { V9RatingStatusSchema, V9CompactPartialEvidenceSchema, V9EvidencePillarS
 import { z } from "zod";
 import { CoreStablecoinAggregateUniverseSchema, type CoreStablecoinAggregateUniverse } from "./aggregate-universe";
 import { DigestSafetyMapUtcDateSchema, type DigestSafetyMapCapture } from "./digest-safety-map-contract";
-import type { DepegDirection, DepegEvent } from "./peg";
+import type { DepegDirection } from "./peg";
 import { DepegEventProjectionEvidenceSchema } from "./depeg-event-projection";
 import type { MintBurnFlowsResponse } from "./mint-burn";
 import {
@@ -107,7 +107,6 @@ export interface DigestV8SafetyCoin {
 }
 
 export type DigestV9SafetyCoin = z.output<typeof DigestV9SafetyCoinSchema>;
-export type DigestV9SafetyPillar = DigestV9SafetyCoin["pillars"]["backing"];
 export type DigestV9SafetyCap = DigestV9SafetyCoin["caps"][number];
 
 export type DigestSafetyScores =
@@ -191,33 +190,10 @@ export const DigestGradeTransitionAccountingSchema = z.discriminatedUnion("compl
 });
 export type DigestGradeTransitionAccounting = z.output<typeof DigestGradeTransitionAccountingSchema>;
 
-export type DigestEditorialCandidateKind =
-  | "depeg"
-  | "resolved-depeg"
-  | "psi"
-  | "supply"
-  | "mint-burn"
-  | "dews"
-  | "grade"
-  | "yield"
-  | "liquidity"
-  | "blacklist"
-  | "market";
-
-export type DigestEditorialCandidateNovelty =
-  | "new"
-  | "worsening"
-  | "improving"
-  | "reversal"
-  | "accelerating"
-  | "decelerating"
-  | "recurring"
-  | "chronic"
-  | "structural";
-
-export type DigestEditorialCandidateConfidence = "high" | "medium" | "low";
-
-export type DigestEditorialCandidateArtifactRisk = "none" | "low" | "medium" | "high";
+export type DigestEditorialCandidateKind = Exclude<DigestSignalChange["kind"], "gauge">;
+export type DigestEditorialCandidateNovelty = DigestStoryCluster["novelty"];
+export type DigestEditorialCandidateConfidence = DigestStoryCluster["confidence"];
+export type DigestEditorialCandidateArtifactRisk = DigestStoryCluster["artifactRisk"];
 
 export interface DigestEditorialCandidate {
   id: string;
@@ -370,6 +346,95 @@ export const DigestMcap7dDeltaCoverageSchema = z.object({
   message: "Covered supply members cannot exceed the universe",
 });
 
+const DigestTopDepegSchema = z.object({
+  stablecoinId: z.string().optional(),
+  symbol: z.string(),
+  /** Signed peak deviation of the open event (kept for archived-row compatibility). */
+  bps: z.number(),
+  direction: z.string().optional(),
+  mcapUsd: z.number(),
+  startedAt: z.number().optional(),
+  peakBasis: DepegEventProjectionEvidenceSchema.shape.peakBasis,
+  /** Signed deviation computed from the live price vs the reference the event is currently measured against. */
+  currentBps: z.number().optional(),
+  /**
+   * Reference the live deviation was measured against. USD-quoted events use the
+   * current authoritative reference; native-quote events use the event-native
+   * reference. Absent when no current reference was usable and on legacy rows.
+   */
+  pegReference: z.number().positive().optional(),
+  /** "current" when a USD-quoted reference was re-read this run; such editions compare across reference drift. */
+  pegReferenceBasis: z.literal("current").optional(),
+  priceObservedAt: z.number().optional(),
+  /** Prices and deviations share the event's quote domain, never an inferred USD peg. */
+  quoteMode: z.enum(["native-peg", "usd"]).optional(),
+  peakPriceNative: z.number().positive().optional(),
+  currentPriceNative: z.number().positive().optional(),
+  /** Which deviation severity decisions were made on: live price ("current") or the stored peak ("peak-fallback"). */
+  severityBasis: z.enum(["current", "peak-fallback"]).optional(),
+});
+
+const DigestBiggestSupplyChangeSchema = z.object({
+  id: z.string().optional(),
+  symbol: z.string(),
+  name: z.string(),
+  changeUsd: z.number(),
+  currentMcap: z.number(),
+  quantityEvidence: DigestSupplyQuantityEvidenceSchema.optional(),
+});
+
+const DigestIndexComponentsSchema = z.object({
+  severity: z.number().nullable(),
+  breadth: z.number().nullable(),
+  stressBreadth: z.number().nullable().optional(),
+  trend: z.number().nullable(),
+});
+
+const DigestStabilityIndexSchema = z.object({
+  score: z.number(),
+  band: z.string(),
+  components: DigestIndexComponentsSchema,
+});
+
+const DigestYieldAnomalySchema = z.object({
+  symbol: z.string(),
+  currentApy: z.number(),
+  apy7d: z.number(),
+  apy30d: z.number(),
+  warnings: z.array(z.string()),
+});
+
+const DigestLiquidityShiftSchema = z.object({
+  symbol: z.string(),
+  currentScore: z.number(),
+  previousScore: z.number(),
+  scoreDelta: z.number(),
+  currentTvl: z.number(),
+  // Added with the #179 liquidity admission gate; archived rows predate them.
+  /** Fractional raw-TVL change over the compared day, e.g. -0.42. */
+  tvlChangePct: z.number().nullable().optional(),
+  /** Composite score move implied by the TVL change under log-scale TVL Depth. */
+  expectedScoreDeltaFromTvl: z.number().nullable().optional(),
+  /** Coverage provenance of the newer row (primary or mixed). */
+  coverageClass: z.string().optional(),
+  coverageConfidence: z.number().optional(),
+});
+
+const DigestSupplyVelocitySchema = z.object({
+  coin: z.string(),
+  change1d: z.number(),
+  change7d: z.number(),
+  quantityEvidence: DigestSupplyQuantityEvidenceSchema.optional(),
+  signal: z.string(),
+});
+
+const DigestResolvedDepegSchema = z.object({
+  symbol: z.string(),
+  peakBps: z.number(),
+  durationHours: z.number(),
+  mcapUsd: z.number(),
+});
+
 export interface DigestInputData {
   digestVersion?: number;
   aggregateUniverse?: CoreStablecoinAggregateUniverse;
@@ -420,73 +485,26 @@ export interface DigestInputData {
     href?: string;
   }[];
   /** Chronic ledger: ongoing depegs the reader has already seen as headlines. */
-  standingConditions?: {
-    stablecoinId?: string;
-    symbol: string;
-    ageDays: number;
-    currentBps?: number;
-    peakBps?: number;
-    mcapUsd?: number;
-  }[];
+  standingConditions?: DigestStandingCondition[];
   /** Uncapped tracked open-event count; null when the query is unavailable. */
   activeDepegCount: number | null;
   /** Uncapped recovered-event count, before market-cap/severity/display filters. */
   resolvedDepegCount?: number | null;
   /** Full incident identities for weekly deduplication; absent on legacy editions. */
-  depegSignalKeys?: { active: string[] | null; resolved: string[] | null };
-  topDepegs: {
-    stablecoinId?: string;
-    symbol: string;
-    /** Signed peak deviation of the open event (kept for archived-row compatibility). */
-    bps: number;
+  depegSignalKeys?: DigestSnapshotInputData["depegSignalKeys"];
+  topDepegs: (z.output<typeof DigestTopDepegSchema> & {
     direction?: DepegDirection;
-    mcapUsd: number;
-    startedAt?: number;
-    /** Continuous multi-fragment incident onset when earlier than physical fragment `startedAt`. */
+    /** Continuous multi-fragment incident onset when earlier than physical fragment startedAt. */
     incidentStartedAt?: number;
     ageHours?: number;
     impactScore?: number;
     peakBps?: number;
-    peakBasis?: DepegEvent["peakBasis"];
     peakPriceUsd?: number;
     currentPriceUsd?: number;
-    /** Prices and deviations share the event's quote domain, never an inferred USD peg. */
-    quoteMode?: "native-peg" | "usd";
-    peakPriceNative?: number;
-    currentPriceNative?: number;
-    /** Signed deviation computed from the live price vs the reference the event is currently measured against. */
-    currentBps?: number;
-    /**
-     * Reference the live deviation was measured against. USD-quoted events use the
-     * current authoritative reference; native-quote events use the event-native
-     * reference. Absent when no current reference was usable and on legacy rows.
-     */
-    pegReference?: number;
-    /** "current" when a USD-quoted reference was re-read this run; such editions compare across reference drift. */
-    pegReferenceBasis?: "current";
-    priceObservedAt?: number;
-    /** Which deviation severity decisions were made on: live price ("current") or the stored peak ("peak-fallback"). */
-    severityBasis?: "current" | "peak-fallback";
     suppressReason?: string;
-  }[];
-  biggestSupplyChange: {
-    id: string;
-    symbol: string;
-    name: string;
-    changeUsd: number;
-    currentMcap: number;
-    quantityEvidence?: DigestSupplyQuantityEvidence;
-  } | null;
-  stabilityIndex: {
-    score: number;
-    band: string;
-    components: {
-      severity: number | null;
-      breadth: number | null;
-      stressBreadth?: number | null;
-      trend: number | null;
-    };
-  } | null;
+  })[];
+  biggestSupplyChange: (z.output<typeof DigestBiggestSupplyChangeSchema> & { id: string }) | null;
+  stabilityIndex: z.output<typeof DigestStabilityIndexSchema> | null;
   yesterdayIndex: { score: number; band: string } | null;
   blacklistActivity?: {
     eventCount: number;
@@ -515,15 +533,7 @@ export interface DigestInputData {
     median30dEventCount?: number | null;
     topEvents: { symbol: string; chain: string; type: "blacklist" | "destroy"; amountUsd: number | null }[];
   };
-  supplyVelocity?: {
-    /** Present on current captures; archived rows keep the symbol-only shape. */
-    stablecoinId?: string;
-    coin: string;
-    change1d: number;
-    change7d: number;
-    quantityEvidence?: DigestSupplyQuantityEvidence;
-    signal: string;
-  }[];
+  supplyVelocity?: (z.output<typeof DigestSupplyVelocitySchema> & { stablecoinId?: string })[];
   supplyChanges7d?: {
     /** Present on current captures; archived rows keep the symbol-only shape. */
     stablecoinId?: string;
@@ -532,17 +542,13 @@ export interface DigestInputData {
     quantityEvidence?: DigestSupplyQuantityEvidence;
   }[];
   safetyScores?: DigestSafetyScores;
-  resolvedDepegs?: {
+  resolvedDepegs?: (z.output<typeof DigestResolvedDepegSchema> & {
     stablecoinId?: string;
-    symbol: string;
-    peakBps: number;
     direction?: DepegDirection;
-    durationHours: number;
-    mcapUsd: number;
     startedAt?: number;
     endedAt?: number;
     impactScore?: number;
-  }[];
+  })[];
   mintBurnFlows?: {
     gaugeScore: number;
     gaugeBand: string;
@@ -650,41 +656,20 @@ export interface DigestInputData {
   gradeTransitions?: DigestGradeTransition[];
   /** Complete slim organic census; gradeTransitions is a presentation-only top five. */
   gradeTransitionAccounting?: DigestGradeTransitionAccounting;
-  yieldAnomalies?: {
+  yieldAnomalies?: (z.output<typeof DigestYieldAnomalySchema> & {
     stablecoinId?: string;
-    symbol: string;
-    currentApy: number;
-    apy7d: number;
-    apy30d: number;
-    warnings: string[];
     mcapUsd: number;
     yieldSource?: string | null;
     sourceTvlUsd?: number | null;
     apyBase?: number | null;
     apyReward?: number | null;
     excessYield?: number | null;
-  }[];
-  liquidityShifts?: {
+  })[];
+  liquidityShifts?: (Required<z.output<typeof DigestLiquidityShiftSchema>> & {
     stablecoinId?: string;
-    symbol: string;
-    currentScore: number;
-    previousScore: number;
-    scoreDelta: number;
-    currentTvl: number;
     previousTvl: number;
     mcapUsd: number;
-    /** Fractional raw-TVL change over the compared day, e.g. -0.42. */
-    tvlChangePct: number | null;
-    /**
-     * Composite move the TVL change alone implies under the current
-     * methodology's log-scale TVL Depth component. Present so coverage cannot
-     * read log compression as the score ignoring a real liquidity move.
-     */
-    expectedScoreDeltaFromTvl: number | null;
-    /** Coverage provenance of the newer row (`primary` or `mixed`; others are inadmissible). */
-    coverageClass: string;
-    coverageConfidence: number;
-  }[];
+  })[];
   crossDayTrends?: {
     psiTrajectory: { date: string; score: number; band: string }[];
     mcapTrajectory: { date: string; mcapUsd: number }[];
@@ -979,117 +964,19 @@ const DigestSnapshotInputDataSchema = z
     // The frontend accepts pre-cutover aliases and performs its own complete,
     // capture-matched parse before rendering; preserve that raw compatibility here.
     safetyMap: z.unknown().optional(),
-    topDepegs: z
-      .array(
-        z
-          .object({
-            stablecoinId: z.string().optional(),
-            symbol: z.string(),
-            bps: z.number(),
-            direction: z.string().optional(),
-            mcapUsd: z.number(),
-            startedAt: z.number().optional(),
-            peakBasis: DepegEventProjectionEvidenceSchema.shape.peakBasis,
-            currentBps: z.number().optional(),
-            pegReference: z.number().positive().optional(),
-            pegReferenceBasis: z.literal("current").optional(),
-            priceObservedAt: z.number().optional(),
-            quoteMode: z.enum(["native-peg", "usd"]).optional(),
-            peakPriceNative: z.number().positive().optional(),
-            currentPriceNative: z.number().positive().optional(),
-            severityBasis: z.enum(["current", "peak-fallback"]).optional(),
-          })
-          .passthrough(),
-      )
-      .optional(),
+    topDepegs: z.array(DigestTopDepegSchema.passthrough()).optional(),
     standingConditions: z.array(DigestStandingConditionSchema).optional(),
-    stabilityIndex: z
-      .object({
-        score: z.number(),
-        band: z.string(),
-        components: z
-          .object({
-            severity: z.number().nullable(),
-            breadth: z.number().nullable(),
-            stressBreadth: z.number().nullable().optional(),
-            trend: z.number().nullable(),
-          })
-          .passthrough(),
-      })
-      .passthrough()
-      .nullable()
-      .optional(),
-    biggestSupplyChange: z
-      .object({
-        id: z.string().optional(),
-        symbol: z.string(),
-        name: z.string(),
-        changeUsd: z.number(),
-        currentMcap: z.number(),
-        quantityEvidence: DigestSupplyQuantityEvidenceSchema.optional(),
-      })
-      .passthrough()
-      .nullable()
-      .optional(),
+    stabilityIndex: DigestStabilityIndexSchema.extend({
+      components: DigestIndexComponentsSchema.passthrough(),
+    }).passthrough().nullable().optional(),
+    biggestSupplyChange: DigestBiggestSupplyChangeSchema.passthrough().nullable().optional(),
     safetyScores: z
       .union([DigestV9SafetyScoresSnapshotSchema, DigestV8SafetyScoresSnapshotSchema])
       .optional(),
-    yieldAnomalies: z
-      .array(
-        z
-          .object({
-            symbol: z.string(),
-            currentApy: z.number(),
-            apy7d: z.number(),
-            apy30d: z.number(),
-            warnings: z.array(z.string()),
-          })
-          .passthrough(),
-      )
-      .optional(),
-    liquidityShifts: z
-      .array(
-        z
-          .object({
-            symbol: z.string(),
-            currentScore: z.number(),
-            previousScore: z.number(),
-            scoreDelta: z.number(),
-            currentTvl: z.number(),
-            // Added with the #179 liquidity admission gate; archived rows predate them.
-            tvlChangePct: z.number().nullable().optional(),
-            expectedScoreDeltaFromTvl: z.number().nullable().optional(),
-            coverageClass: z.string().optional(),
-            coverageConfidence: z.number().optional(),
-          })
-          .passthrough(),
-      )
-      .optional(),
-    supplyVelocity: z
-      .array(
-        z
-          .object({
-            coin: z.string(),
-            change1d: z.number(),
-            change7d: z.number(),
-            quantityEvidence: DigestSupplyQuantityEvidenceSchema.optional(),
-            signal: z.string(),
-          })
-          .passthrough(),
-      )
-      .optional(),
-    resolvedDepegs: z
-      .array(
-        z
-          .object({
-            symbol: z.string(),
-            peakBps: z.number(),
-            durationHours: z.number(),
-            mcapUsd: z.number(),
-          })
-          .passthrough(),
-      )
-      .optional(),
+    yieldAnomalies: z.array(DigestYieldAnomalySchema.passthrough()).optional(),
+    liquidityShifts: z.array(DigestLiquidityShiftSchema.passthrough()).optional(),
+    supplyVelocity: z.array(DigestSupplyVelocitySchema.passthrough()).optional(),
+    resolvedDepegs: z.array(DigestResolvedDepegSchema.passthrough()).optional(),
   })
   .passthrough();
 

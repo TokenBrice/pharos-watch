@@ -13,7 +13,8 @@ import { getCache, setCache } from "../db-cache";
 import { fetchEvmBlockHeader, fetchEvmBlockNumber, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmRpcBatch, type EvmBlockHeader, type EvmMulticall3Call, type EvmMulticall3Result, type EvmRpcOptions, type RecentFinalizedRpcPin } from "../evm-rpc";
 import { BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../evm-selectors";
 import { getPublicRpcUrl } from "../public-rpc-registry";
-import { decodeEvmUint256, fetchSafetyScoreV9SolanaRpc, findEvmBlockHeaderInTimestampWindow, rewindEvmBlockHeaderToScoringClock, type SafetyScoreV9SolanaRpcFetcher } from "./supply-observation-primitives";
+import { decodeEvmUint256, fetchSafetyScoreV9SolanaRpc, findEvmBlockHeaderInTimestampWindow, resolveSolanaFinalizedBlockAnchor, rewindEvmBlockHeaderToScoringClock, type SafetyScoreV9SolanaRpcFetcher } from "./supply-observation-primitives";
+import { assertNoEvmPinReorg, authenticateEvmFinalizedPin } from "./pending-observer-primitives";
 import { buildReviewedEconomicDeploymentInventory, deriveReviewedEconomicDeploymentPartition, economicProviderSupplyContradictionChain, economicSupplyInputDeploymentObservation, economicSupplyInputReferencePrice, REVIEWED_ECONOMIC_SUPPLY_PLANS } from "./supply-attribution-contract";
 import type { SafetyScoreV9SupplyAttributionInput } from "./supply-attribution-source-contract";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -43,22 +44,19 @@ export async function observeEconomicSolanaMint(input: {
   const owner = account?.value?.owner;
   if (!Number.isSafeInteger(slot) || slot! < 0 || account?.value?.data?.parsed?.type !== "mint" || !info || typeof info.supply !== "string" || !/^(0|[1-9][0-9]*)$/.test(info.supply) || info.decimals !== input.decimals ||
     (owner !== "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" && owner !== "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb") || (input.programOwner !== undefined && owner !== input.programOwner)) return null;
-  const startSlot = input.requireExactContextSlot ? slot! : Math.max(0, slot! - 64);
-  const slots = await read<number[]>("getBlocks", [startSlot, slot, { commitment: "finalized", minContextSlot: slot }], input.signal);
-  if (!Array.isArray(slots)) return null;
-  const anchor = input.requireExactContextSlot
-    ? slots.length === 1 && slots[0] === slot ? slot! : null
-    : slots.filter(value => Number.isSafeInteger(value) && value >= startSlot && value <= slot!)
-      .reduce<number | null>((latest, value) => latest === null || value > latest ? value : latest, null);
-  if (anchor === null) return null;
-  const block = await read<{ blockTime?: number; blockhash?: string }>("getBlock", [anchor, { commitment: "finalized", transactionDetails: "none", rewards: false, maxSupportedTransactionVersion: 0 }], input.signal);
+  const anchor = await resolveSolanaFinalizedBlockAnchor({
+    contextSlot: slot!,
+    requireExactContextSlot: input.requireExactContextSlot,
+    signal: input.signal,
+    fetchRpc: read,
+  });
   const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
-  if (!block || !Number.isInteger(block.blockTime) || block.blockTime! < 0 || block.blockTime! > input.clockSec || input.clockSec - block.blockTime! > policy.observationMaxAgeSec || typeof block.blockhash !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{32,64}$/.test(block.blockhash)) return null;
+  if (!anchor.ok || anchor.blockTimeSec > input.clockSec || input.clockSec - anchor.blockTimeSec > policy.observationMaxAgeSec) return null;
   // Hash the score-bearing RPC response projection. Incidental rentEpoch is u64
   // and may be an unsafe JS number; it is neither quantity nor identity evidence.
-  return { amount: info.supply, slot: `${slot}:${anchor}`, blockHash: block.blockhash, observedAtSec: block.blockTime!, responseSha256: sha256Hex(stableJsonStringifyV1({
+  return { amount: info.supply, slot: `${slot}:${anchor.slot}`, blockHash: anchor.blockHash, observedAtSec: anchor.blockTimeSec, responseSha256: sha256Hex(stableJsonStringifyV1({
     address: input.address, accountSlot: slot, owner, parsedType: account!.value!.data!.parsed!.type,
-    supply: info.supply, decimals: info.decimals, blockSlot: anchor, blockTime: block.blockTime, blockhash: block.blockhash,
+    supply: info.supply, decimals: info.decimals, blockSlot: anchor.slot, blockTime: anchor.blockTimeSec, blockhash: anchor.blockHash,
   })) };
 }
 
@@ -166,14 +164,18 @@ export async function observeCurveLzPending(input: {
     // Validate finalized pins and the predecessor of every persisted cursor.
     for (let i = 0; i < 2; i++) {
       const side = input.source.sides[i]!, pin = input.headers[i]!;
-      const finalized = await fetchEvmBlockHeader(side.chainId, "finalized", { ...options, minBlockNumber: pin.number, observedHeadBlock: pinOptions.get(side.chainId)?.observedHeadBlock });
-      if (!finalized || finalized.number < pin.number || pin.number < side.deploymentBlock) fail("pin-not-finalized");
-      pinOptions.set(side.chainId, { observedHeadBlock: finalized.number,
-        recentStatePin: {
-          chainId: side.chainId, header: pin, finalized, observedAtSec: input.clockSec,
-          maxAgeSec: input.pinMaxAgeSec ?? V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.observationMaxAgeSec,
-        },
+      const { rpcOptions } = await authenticateEvmFinalizedPin({
+        chainId: side.chainId,
+        pin,
+        clockSec: input.clockSec,
+        pinMaxAgeSec: input.pinMaxAgeSec,
+        minBlockNumber: side.deploymentBlock,
+        requireCanonicalHeader: false,
+        options,
+        observedHeadBlock: pinOptions.get(side.chainId)?.observedHeadBlock,
+        fail,
       });
+      pinOptions.set(side.chainId, rpcOptions);
       for (const cursor of [cp.directions[i]!.sent, cp.directions[1 - i]!.received]) {
         if (cursor.nextBlock < side.deploymentBlock || cursor.nextBlock > pin.number + 1 ||
           (cursor.anchor === null) !== (cursor.anchorHash === null) ||
@@ -372,10 +374,15 @@ export async function observeCurveLzPending(input: {
       }
     }
     if (cp.directions.some(direction => direction.recoveries.length > 0)) fail("recovery-history-missing");
-    for (let i = 0; i < 2; i++) {
-      const pin = input.headers[i]!, header = await fetchEvmBlockHeader(input.source.sides[i]!.chainId, pin.number, { ...options, observedHeadBlock: pinOptions.get(input.source.sides[i]!.chainId)?.observedHeadBlock });
-      if (!header || header.hash !== pin.hash || header.timestamp !== pin.timestamp) fail("pin-reorg");
-    }
+    await assertNoEvmPinReorg(
+      input.source.sides.map((side, i) => ({
+        chainId: side.chainId,
+        pin: input.headers[i]!,
+        observedHeadBlock: pinOptions.get(side.chainId)?.observedHeadBlock,
+      })),
+      options,
+      fail,
+    );
     const authenticated = stableJsonStringifyV1(cp);
     if (input.db) await setCache(input.db, cacheKey, authenticated, input.signal);
     const proof = { sourceDigest, checkpointDigest: sha256Hex(authenticated), pins: input.source.sides.map((side, i) => ({

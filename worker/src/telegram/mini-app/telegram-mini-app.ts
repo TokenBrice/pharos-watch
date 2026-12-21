@@ -14,7 +14,6 @@ import {
   type TelegramMiniAppSnapshot,
   type TelegramMiniAppVersionCompatibility,
 } from "@shared/lib/telegram-mini-app-contract";
-import { TELEGRAM_MINI_APP_CATALOG } from "@shared/lib/telegram-mini-app-catalog";
 import { jsonResponse } from "../../lib/api-response";
 import { readRequestTextBounded } from "../../lib/api-json-body";
 import type { JsonResponseOptions } from "../../lib/api-response";
@@ -36,8 +35,6 @@ import {
   TelegramMiniAppMutationError,
   applyTelegramMiniAppMutation,
   executeTelegramMiniAppBulkWatchlistApply,
-  executeTelegramMiniAppBulkWatchlistPreview,
-  isTelegramMiniAppBulkWatchlistPreviewOperation,
   mutationActionDetail,
 } from "./telegram-mini-app-mutations";
 import { loadTelegramMiniAppContext, validateContextRequestCoinIds } from "./telegram-mini-app-context";
@@ -50,7 +47,6 @@ export const TELEGRAM_MINI_APP_SESSION_AUTH_MAX_AGE_SEC = 24 * 60 * 60;
 // 5-min mutation window per community consensus; 24h session window preserved for reads.
 export const TELEGRAM_MINI_APP_MUTATION_AUTH_MAX_AGE_SEC = 5 * 60;
 const SESSION_COOLDOWN_SEC = 2;
-const BULK_PREVIEW_COOLDOWN_SEC = 1;
 const CONTEXT_COOLDOWN_SEC = 1;
 // Telegram never refreshes initData inside a running Mini App, so one expired
 // launch (one initData hash) is one incident however often the client retries.
@@ -89,19 +85,12 @@ function versionMismatchResponse(
 
 function stateResponse(
   state: TelegramMiniAppMutableState,
-  compatibility: Extract<TelegramMiniAppVersionCompatibility, "legacy" | "compatible">,
   options: {
     serverNowSec: number;
     undo?: TelegramMiniAppSnapshot["undo"];
     bulkResult?: TelegramMiniAppSnapshot["bulkResult"];
   },
 ): Response {
-  if (compatibility === "legacy") {
-    // Preserve legacy unversioned full-state shape without adding v10-only top-level/viewer fields.
-    const { directStateProof: _proof, viewer, ...rest } = state;
-    const { mutationAuthExpiresAt: _expiresAt, ...legacyViewer } = viewer;
-    return jsonResponse({ ...rest, viewer: legacyViewer, catalog: TELEGRAM_MINI_APP_CATALOG }, NO_STORE);
-  }
   const snapshot = createTelegramMiniAppSnapshot(state, options.serverNowSec);
   return jsonResponse({
     ...snapshot,
@@ -184,7 +173,6 @@ async function prepareMiniAppRequest<T extends { contractVersion?: string; catal
   invalidPayloadMessage: string,
 ): Promise<Response | {
   parsed: T;
-  compatibility: Extract<TelegramMiniAppVersionCompatibility, "legacy" | "compatible">;
   start: number;
   botToken: string;
 }> {
@@ -196,10 +184,10 @@ async function prepareMiniAppRequest<T extends { contractVersion?: string; catal
   if (parsed instanceof Response) return parsed;
 
   const compatibility = requestVersionCompatibility(request, parsed);
-  if (compatibility === "contract-version-mismatch" || compatibility === "catalog-version-mismatch") {
-    return versionMismatchResponse(compatibility);
+  if (compatibility !== "compatible") {
+    return versionMismatchResponse(compatibility === "legacy" ? "contract-version-mismatch" : compatibility);
   }
-  return { parsed, compatibility, start, botToken };
+  return { parsed, start, botToken };
 }
 
 function sourceCategory(auth?: TelegramMiniAppAuthContext | null, startParam?: string | null): string {
@@ -401,13 +389,9 @@ export const handleTelegramMiniAppSession = miniAppErrorHandler(
       "Invalid Mini App session payload",
     );
     if (prepared instanceof Response) return prepared;
-    const { parsed, compatibility, start, botToken: configuredBotToken } = prepared;
+    const { parsed, start, botToken: configuredBotToken } = prepared;
 
     if (parsed.contextRequest != null) {
-      // Scoped live context is a Contract v10 capability; reject unversioned callers pre-auth.
-      if (compatibility !== "compatible") {
-        return versionMismatchResponse("contract-version-mismatch");
-      }
       const auth = await validateOrResponse(db, parsed.initData, configuredBotToken, {
         maxAgeSec: TELEGRAM_MINI_APP_SESSION_AUTH_MAX_AGE_SEC,
         start,
@@ -494,7 +478,7 @@ export const handleTelegramMiniAppSession = miniAppErrorHandler(
       sessionEvents.push({ eventType: "mini_app_group_readonly", auth, outcome: "readonly", latencyMs });
     }
     await dispatchBestEffortTelemetry(execCtx, () => recordMiniAppEvents(db, sessionEvents));
-    return stateResponse(state, compatibility, { serverNowSec: nowSec });
+    return stateResponse(state, { serverNowSec: nowSec });
   },
 );
 
@@ -514,77 +498,41 @@ export const handleTelegramMiniAppMutation = miniAppErrorHandler(
       "Invalid Mini App mutation payload",
     );
     if (prepared instanceof Response) return prepared;
-    const { parsed, compatibility, start, botToken: configuredBotToken } = prepared;
+    const { parsed, start, botToken: configuredBotToken } = prepared;
 
-    if (parsed.operation.kind === "apply-bulk-watchlist" && compatibility !== "compatible") {
+    if (parsed.operation.kind === "preview-bulk-watchlist" || parsed.operation.kind === "confirm-bulk-watchlist") {
       return versionMismatchResponse("contract-version-mismatch");
     }
-
-    const bulkPreviewOperation = isTelegramMiniAppBulkWatchlistPreviewOperation(parsed.operation)
-      ? parsed.operation
-      : null;
-    const readOnlyPreview = bulkPreviewOperation != null;
     const auth = await validateOrResponse(db, parsed.initData, configuredBotToken, {
-      // Bulk preview is a signed read. They keep the 24h session
-      // freshness contract and must not consume the edit burst budget.
-      maxAgeSec: readOnlyPreview
-        ? TELEGRAM_MINI_APP_SESSION_AUTH_MAX_AGE_SEC
-        : TELEGRAM_MINI_APP_MUTATION_AUTH_MAX_AGE_SEC,
+      maxAgeSec: TELEGRAM_MINI_APP_MUTATION_AUTH_MAX_AGE_SEC,
       start,
       staleAuthEvent: {
-        eventType: readOnlyPreview ? "mini_app_portability" : "mini_app_mutation_denied",
+        eventType: "mini_app_mutation_denied",
         actionDetail: mutationActionDetail(parsed.operation),
       },
     }, botTokenPrevious, execCtx);
     if (auth instanceof Response) return auth;
 
-    if (readOnlyPreview) {
-      const cooldown = await acquireTelegramCommandCooldown(db, {
-        chatId: auth.userId,
-        commandKey: "mini-app:bulk-preview",
-        nowSec: unixNow(),
-        cooldownSec: BULK_PREVIEW_COOLDOWN_SEC,
+    const burst = await acquireTelegramMiniAppMutationBurst(db, {
+      userId: auth.userId,
+      botToken: configuredBotToken,
+      nowSec: unixNow(),
+    });
+    if (!burst.allowed) {
+      const latencyMs = Date.now() - start;
+      await dispatchBestEffortTelemetry(execCtx, () =>
+        recordMiniAppEvent(db, {
+          eventType: "mini_app_mutation_denied",
+          auth,
+          actionDetail: mutationActionDetail(parsed.operation),
+          outcome: "rate_limited",
+          failureClass: "rate_limited",
+          latencyMs,
+        }),
+      );
+      return miniAppError(429, "rate-limited", "Pharos Mini App edit limit reached", {
+        retryAfterSec: burst.retryAfterSec,
       });
-      if (!cooldown.allowed) {
-        const latencyMs = Date.now() - start;
-        await dispatchBestEffortTelemetry(execCtx, () =>
-          recordMiniAppEvent(db, {
-            eventType: "mini_app_portability",
-            auth,
-            actionDetail: mutationActionDetail(parsed.operation),
-            outcome: "rate_limited",
-            failureClass: "rate_limited",
-            latencyMs,
-          }),
-        );
-        return miniAppError(429, "rate-limited", "Mini App preview rate limited", {
-          retryAfterSec: cooldown.retryAfterSec,
-        });
-      }
-    }
-
-    if (!readOnlyPreview) {
-      const burst = await acquireTelegramMiniAppMutationBurst(db, {
-        userId: auth.userId,
-        botToken: configuredBotToken,
-        nowSec: unixNow(),
-      });
-      if (!burst.allowed) {
-        const latencyMs = Date.now() - start;
-        await dispatchBestEffortTelemetry(execCtx, () =>
-          recordMiniAppEvent(db, {
-            eventType: "mini_app_mutation_denied",
-            auth,
-            actionDetail: mutationActionDetail(parsed.operation),
-            outcome: "rate_limited",
-            failureClass: "rate_limited",
-            latencyMs,
-          }),
-        );
-        return miniAppError(429, "rate-limited", "Pharos Mini App edit limit reached", {
-          retryAfterSec: burst.retryAfterSec,
-        });
-      }
     }
 
     // Request-scoped strict publication promise so preset mutations that already
@@ -605,20 +553,6 @@ export const handleTelegramMiniAppMutation = miniAppErrorHandler(
     let undo: TelegramMiniAppSnapshot["undo"];
     let bulkResult: TelegramMiniAppSnapshot["bulkResult"];
     try {
-      if (bulkPreviewOperation) {
-        const preview = await executeTelegramMiniAppBulkWatchlistPreview(db, auth, bulkPreviewOperation, mutationOptions);
-        const latencyMs = Date.now() - start;
-        await dispatchBestEffortTelemetry(execCtx, () =>
-          recordMiniAppEvent(db, {
-            eventType: "mini_app_portability",
-            auth,
-            actionDetail: mutationActionDetail(parsed.operation),
-            outcome: "success",
-            latencyMs,
-          }),
-        );
-        return jsonResponse(preview, NO_STORE);
-      }
       if (parsed.operation.kind === "apply-bulk-watchlist") {
         const applied = await executeTelegramMiniAppBulkWatchlistApply(db, auth, parsed.operation, mutationOptions);
         undo = applied.undo;
@@ -631,7 +565,7 @@ export const handleTelegramMiniAppMutation = miniAppErrorHandler(
         const latencyMs = Date.now() - start;
         await dispatchBestEffortTelemetry(execCtx, () =>
           recordMiniAppEvent(db, {
-            eventType: readOnlyPreview ? "mini_app_portability" : "mini_app_mutation_denied",
+            eventType: "mini_app_mutation_denied",
             auth,
             actionDetail: mutationActionDetail(parsed.operation),
             outcome: err.code === "not-private" ? "denied" : "validation_error",
@@ -668,6 +602,6 @@ export const handleTelegramMiniAppMutation = miniAppErrorHandler(
         latencyMs,
       }),
     );
-    return stateResponse(state, compatibility, { serverNowSec: postMutationNowSec, undo, bulkResult });
+    return stateResponse(state, { serverNowSec: postMutationNowSec, undo, bulkResult });
   },
 );

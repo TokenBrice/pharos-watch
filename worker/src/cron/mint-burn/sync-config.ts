@@ -634,8 +634,6 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
           && summary.missingTimestampCount === 0 && summary.txContextShortfalls === 0 ? key : undefined,
       });
       for (const [hourKey, hour] of roundtrips.affectedHours) affectedHours.set(hourKey, hour);
-      persistResult.flowTypeChanges += roundtrips.changed;
-      persistResult.rowsUpdated += roundtrips.changed;
       persistResult.roundtripsDetected += roundtrips.toRoundtrip;
     }
   }

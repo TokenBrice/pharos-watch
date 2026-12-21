@@ -16,6 +16,9 @@ export const YIELD_COHORT_LAST_EXPIRY_CACHE_KEY = "yield-rankings:coin-cohort:la
 
 type YieldCoinCache = { value: string; updatedAt: number };
 
+// SQLite trim defaults to ASCII space. Match the whitespace removed by String.trim().
+const JS_WHITESPACE_SQL = "char(9,10,11,12,13,32,160,5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,8232,8233,8239,8287,12288,65279)";
+
 // The served generation is the one the rankings endpoint would serve: the
 // publication contract (published status, schema version, finite clocks) plus
 // the endpoint's payload-vs-row clock identity. A staged, failed, incomplete
@@ -23,16 +26,24 @@ type YieldCoinCache = { value: string; updatedAt: number };
 export const YIELD_SERVED_GENERATION_SQL = `(
               SELECT CASE WHEN NOT json_valid(value) THEN NULL
                           WHEN json_type(value, '$.publication.generationId') = 'text'
-                           AND json_extract(value, '$.publication.generationId') != ''
+                           AND trim(json_extract(value, '$.publication.generationId'), ${JS_WHITESPACE_SQL}) != ''
                            AND json_extract(value, '$.publication.status') = 'published'
+                           AND json_type(value, '$.publication.schemaVersion') IN ('integer', 'real')
                            AND json_extract(value, '$.publication.schemaVersion') = 1
                            AND json_type(value, '$.publication.updatedAt') IN ('integer', 'real')
                            AND json_type(value, '$.publication.cutoffAt') IN ('integer', 'real')
-                           AND json_type(value, '$.updatedAt') = 'integer'
+                           AND json_extract(value, '$.publication.cutoffAt') <= ${Number.MAX_VALUE}
+                           AND json_extract(value, '$.publication.cutoffAt') > 0
+                           AND typeof(updated_at) = 'integer'
+                           AND updated_at BETWEEN 1 AND ${Number.MAX_SAFE_INTEGER}
+                           AND json_type(value, '$.updatedAt') IN ('integer', 'real')
                            AND json_extract(value, '$.updatedAt') = updated_at
                            AND json_extract(value, '$.publication.updatedAt') = updated_at
                           THEN json_extract(value, '$.publication.generationId') END
-              FROM cache WHERE key = 'yield-rankings')`;
+              FROM cache WHERE key = (
+                SELECT COALESCE(version.key, base.key) FROM cache AS base
+                LEFT JOIN cache AS version ON version.key = '${YIELD_RANKINGS_VERSION_KEY}' AND version.updated_at = base.updated_at
+                WHERE base.key = 'yield-rankings'))`;
 
 export async function readYieldFreshnessAge(db: D1Database, now: number): Promise<number | null> {
   const row = await db.prepare("SELECT (? - MAX(updated_at)) as age FROM yield_data WHERE is_best = 1 AND (publication_generation_id IS NULL OR publication_state = 'published')")

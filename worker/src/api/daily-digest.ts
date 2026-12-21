@@ -1,5 +1,5 @@
 import { addFreshnessHeaders } from "../lib/api-freshness";
-import { jsonResponse } from "../lib/api-response";
+import { jsonResponse, undatedDigestHeaders } from "../lib/api-response";
 import { safeJsonParse } from "../lib/api-cache-read";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
@@ -41,12 +41,7 @@ export const handleDailyDigest = async (db: D1Database): Promise<Response> => {
 
   if (!row) {
     return jsonResponse(DailyDigestResponseSchema.parse({ digest: null }), {
-      headers: {
-        "Cache-Control": CACHE_PROFILES.noStore,
-        "X-Data-Updated-At": "unknown",
-        "X-Data-Age": "unavailable",
-        Warning: '199 - "Daily digest has no published edition to date the response"',
-      },
+      headers: undatedDigestHeaders("Daily digest"),
     });
   }
 
@@ -66,7 +61,7 @@ export const handleDailyDigest = async (db: D1Database): Promise<Response> => {
     ...intelligence,
   }, {
     headers: addFreshnessHeaders(
-      { "Cache-Control": CACHE_PROFILES.standard },
+      CACHE_PROFILES.standard,
       row.generated_at,
       API_FRESHNESS_MAX_AGE_SEC.dailyDigest,
     ),

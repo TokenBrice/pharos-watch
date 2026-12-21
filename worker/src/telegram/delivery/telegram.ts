@@ -28,13 +28,6 @@ export interface InlineKeyboardMarkup {
   inline_keyboard: InlineKeyboardButton[][];
 }
 
-/** Telegram Bot API force-reply markup. */
-export interface ForceReplyMarkup {
-  force_reply: true;
-  input_field_placeholder?: string;
-  selective?: boolean;
-}
-
 export interface TelegramBotApiPostOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -300,29 +293,6 @@ export async function sendToChat(
   );
 }
 
-/** Send a photo attachment with an HTML caption to a specific Telegram chat. */
-export async function sendPhotoToChat(
-  chatId: string,
-  photoUrl: string,
-  caption: string,
-  botToken: string,
-  opts?: SendToChatOpts,
-): Promise<SendToChatResult> {
-  return sendTelegramPayload(
-    "sendPhoto",
-    {
-      chat_id: chatId,
-      photo: photoUrl,
-      caption: caption.slice(0, TELEGRAM_PHOTO_CAPTION_MAX_LENGTH),
-      parse_mode: "HTML",
-      ...(opts?.disableNotification && { disable_notification: true }),
-      ...(opts?.replyMarkup != null && { reply_markup: opts.replyMarkup }),
-    },
-    botToken,
-    opts?.signal,
-  );
-}
-
 /** Upload photo bytes directly via multipart/form-data to bypass Telegram remote URL fetching. */
 export async function sendPhotoBytesToChat(
   chatId: string,
@@ -418,7 +388,6 @@ function buildUnsentRetryResult(
   chatId: string,
   errorClass: TelegramSendErrorClass,
   retryAfterSec: number | null,
-  rateLimitScope?: "chat" | "global",
   skippedReason?: BatchResult["skippedReason"],
 ): BatchResult {
   return {
@@ -431,7 +400,6 @@ function buildUnsentRetryResult(
     errorClass,
     delivery: "retryable_failure",
     retryAfterSec,
-    ...(rateLimitScope ? { rateLimitScope } : {}),
     attempted: false,
     ...(skippedReason ? { skippedReason } : {}),
   };
@@ -495,11 +463,11 @@ export async function schedulePerChatBatches<T extends { chatId: string }>(
 
   while (readyQueues.length > 0) {
     if (options.signal?.aborted) {
-      fillAllReady((item) => buildUnsentRetryResult(item.chatId, "timeout", null, undefined, "aborted"));
+      fillAllReady((item) => buildUnsentRetryResult(item.chatId, "timeout", null, "aborted"));
       break;
     }
     if (options.softDeadlineAtMs != null && Date.now() >= options.softDeadlineAtMs) {
-      fillAllReady((item) => buildUnsentRetryResult(item.chatId, "timeout", null, undefined, "soft_deadline"));
+      fillAllReady((item) => buildUnsentRetryResult(item.chatId, "timeout", null, "soft_deadline"));
       break;
     }
 
@@ -529,24 +497,6 @@ export async function schedulePerChatBatches<T extends { chatId: string }>(
       results[entry.index] = waveResults[waveIndex];
     }
     await options.afterSendBatch?.(entries, waveResults);
-
-    const globalRateLimitedResult = waveResults.find(
-      (result) =>
-        result.attempted !== false && result.errorClass === "rate_limit" && result.rateLimitScope === "global",
-    );
-    if (globalRateLimitedResult) {
-      const buildGlobalResult = (item: T) =>
-        buildUnsentRetryResult(
-          item.chatId,
-          "rate_limit",
-          globalRateLimitedResult?.retryAfterSec ?? null,
-          "global",
-          "global_rate_limit",
-        );
-      for (const queue of waveQueues) fillQueueTail(queue, buildGlobalResult);
-      fillAllReady(buildGlobalResult);
-      break;
-    }
 
     for (const [waveIndex, queue] of waveQueues.entries()) {
       const result = waveResults[waveIndex];

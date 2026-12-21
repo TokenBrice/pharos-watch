@@ -39,6 +39,14 @@ function supplyProbeChain(
   return { chain, ...SUPPLY_RPC_DEFAULTS[chain], ...overrides };
 }
 
+function plainDeployments(...chains: string[]): ReviewedOnchainSupplyDeployment[] {
+  return chains.map((chain) => ({ chain }));
+}
+
+function defaultDeployments(...chains: (keyof typeof SUPPLY_RPC_DEFAULTS)[]): ReviewedOnchainSupplyDeployment[] {
+  return chains.map((chain) => supplyProbeChain(chain));
+}
+
 export interface CuratedAggregateOnchainSupplyContract {
   config: CuratedOnchainSupplyContractConfig;
   contract: OnchainSupplyContract;
@@ -444,14 +452,10 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "arbitrum" },
-      { chain: "avalanche" },
-      { chain: "base" },
-      { chain: "ethereum" },
+      ...plainDeployments("arbitrum", "avalanche", "base", "ethereum"),
       { chain: "optimism", allowZeroSupply: true },
       supplyProbeChain("plume", { allowZeroSupply: true }),
-      { chain: "stellar" },
-      { chain: "solana" },
+      ...plainDeployments("stellar", "solana"),
     ],
   },
   // Reviewed 2026-11-27: OpenEden TBILL independent issuer-native deployments
@@ -482,9 +486,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "solana" },
-      { chain: "base" },
-      { chain: "polygon" },
+      ...plainDeployments("solana", "base", "polygon"),
       supplyProbeChain("monad"),
       { chain: "stellar" },
       { chain: "avalanche", allowZeroSupply: true },
@@ -651,9 +653,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "base", "solana"),
       supplyProbeChain("tempo"),
       supplyProbeChain("arc", { allowZeroSupply: true }),
     ],
@@ -665,9 +665,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   "ousd-open-standard": {
     aggregateContracts: [
       supplyProbeChain("tempo"),
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "base", "solana"),
     ],
   },
   // Reviewed 2026-10-25: AllUnity lists six issuer-native CHFAU deployments;
@@ -687,8 +685,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Include the positive 0G native deployment in the complete five-chain roster.
   "pyusdx-moonpay": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "arbitrum" },
+      ...plainDeployments("ethereum", "arbitrum"),
       supplyProbeChain("monad"),
       { chain: "base", allowZeroSupply: true },
       supplyProbeChain("0g", { allowZeroSupply: true }),
@@ -699,9 +696,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // https://usyc.docs.hashnote.com/overview/smart-contracts
   "usyc-hashnote": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "bsc" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "bsc", "solana"),
       { chain: "arc", allowZeroSupply: true },
     ],
     // Reviewed 2026-11-01: the complete four-chain native roster read
@@ -716,8 +711,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/
   "jtrsy-anemoy": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
+      ...plainDeployments("ethereum", "base"),
       { chain: "arbitrum", allowZeroSupply: true }, // Observed zero at Arbitrum block 528337782.
       { chain: "avalanche" },
       supplyProbeChain("plume"),
@@ -759,8 +753,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     requireStateClock: true,
     aggregateContracts: [
       { chain: "ethereum" },
-      supplyProbeChain("monad"),
-      supplyProbeChain("pharos"),
+      ...defaultDeployments("monad", "pharos"),
     ],
     canonicalSupplyChain: "ethereum",
     // D11, re-pinned 2026-11-04: pool.getLockBox()/getToken() bind this custody.
@@ -813,8 +806,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // https://docs.chain.link/ccip/directory/mainnet/token/sUSDat
   "susdat-saturn": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "bsc" },
+      ...plainDeployments("ethereum", "bsc"),
       supplyProbeChain("monad"),
       supplyProbeChain("xlayer", { allowZeroSupply: true }),
     ],
@@ -833,9 +825,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // escrowResidual for the remaining ~1.138 apyUSD unmatched pool custody.
   "apyusd-apyx": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "bsc" },
+      ...plainDeployments("ethereum", "base", "bsc"),
       supplyProbeChain("monad"),
       { chain: "solana" },
     ],
@@ -867,9 +857,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // deployment floor.
   "gldt-gold-dao": {
     aggregateContracts: [
-      { chain: "icp" },
-      { chain: "ethereum" },
-      { chain: "base" },
+      ...plainDeployments("icp", "ethereum", "base"),
       { chain: "arbitrum", allowZeroSupply: true },
     ],
     canonicalSupplyChain: "icp",
@@ -896,8 +884,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       supplyProbeChain("hyperevm"),
       { chain: "base" },
       { chain: "citrea", rpcUrl: "https://rpc.mainnet.citrea.xyz" },
-      supplyProbeChain("berachain"),
-      supplyProbeChain("tac"),
+      ...defaultDeployments("berachain", "tac"),
       { chain: "solana" },
       { chain: "bsc", allowZeroSupply: true },
     ],
@@ -950,10 +937,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   "susds-sky": {
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "optimism" },
-      { chain: "arbitrum" },
+      ...plainDeployments("ethereum", "base", "optimism", "arbitrum"),
       supplyProbeChain("unichain"),
     ],
     canonicalSupplyChain: "ethereum",
@@ -969,9 +953,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   "sdai-sky": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "optimism" },
+      ...plainDeployments("ethereum", "base", "optimism"),
       supplyProbeChain("worldchain"),
     ],
     canonicalSupplyChain: "ethereum",
@@ -991,23 +973,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   "susde-ethena": {
     aggregateContracts: [
       { chain: "ethereum" },
-      supplyProbeChain("plasma"),
-      supplyProbeChain("linea"),
-      supplyProbeChain("fraxtal"),
-      supplyProbeChain("hyperevm"),
-      supplyProbeChain("berachain"),
-      supplyProbeChain("zircuit"),
-      supplyProbeChain("metis"),
+      ...defaultDeployments("plasma", "linea", "fraxtal", "hyperevm", "berachain", "zircuit", "metis"),
       // The X Layer OFT is deployed and reviewed but currently holds no supply.
       supplyProbeChain("xlayer", { allowZeroSupply: true }),
-      { chain: "base" },
-      { chain: "bsc" },
-      supplyProbeChain("morph-l2"),
-      supplyProbeChain("scroll"),
-      supplyProbeChain("kava"),
-      supplyProbeChain("swellchain"),
-      supplyProbeChain("mode"),
-      supplyProbeChain("mantle"),
+      ...plainDeployments("base", "bsc"),
+      ...defaultDeployments("morph-l2", "scroll", "kava", "swellchain", "mode", "mantle"),
       { chain: "arbitrum" },
       supplyProbeChain("manta"),
       // Reviewed 2026-12-21. Blast halted 2026-11-04. Its stranded OFT stock
@@ -1015,8 +985,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       // Ethereum adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2.
       { chain: "optimism" },
       supplyProbeChain("zksync"),
-      { chain: "avalanche" },
-      { chain: "solana" },
+      ...plainDeployments("avalanche", "solana"),
       // Reviewed 2026-11-01: Monad's LayerZero OFT held 16,640,244.562356 sUSDe
       // (MonadScan), previously absorbed by the unattributed escrow residual.
       supplyProbeChain("monad"),
@@ -1048,23 +1017,15 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // unreadable leg fails the whole probe closed.
   "wsrusd-reservoir": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
+      ...plainDeployments("ethereum", "base"),
       supplyProbeChain("berachain"),
       // override: retain this asset's reviewed primary-only supply profile.
       supplyProbeChain("sonic", { fallbackRpcUrl: undefined }),
-      { chain: "arbitrum" },
-      { chain: "bsc" },
-      { chain: "avalanche" },
-      supplyProbeChain("unichain"),
-      supplyProbeChain("plume"),
+      ...plainDeployments("arbitrum", "bsc", "avalanche"),
+      ...defaultDeployments("unichain", "plume"),
       // override: retain this asset's reviewed primary-only supply profile.
       supplyProbeChain("sei", { fallbackRpcUrl: undefined }),
-      supplyProbeChain("worldchain"),
-      supplyProbeChain("katana"),
-      supplyProbeChain("hyperevm"),
-      supplyProbeChain("linea"),
-      supplyProbeChain("monad"),
+      ...defaultDeployments("worldchain", "katana", "hyperevm", "linea", "monad"),
       // override: retain this asset's reviewed primary-only supply profile.
       supplyProbeChain("pharos", { fallbackRpcUrl: undefined }),
       { chain: "solana" },
@@ -1086,15 +1047,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // still fails the whole aggregate closed.
   "yusd-yieldfi": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "arbitrum" },
-      { chain: "base" },
-      { chain: "optimism" },
-      supplyProbeChain("sonic"),
-      supplyProbeChain("plume"),
-      supplyProbeChain("katana"),
-      { chain: "bsc" },
-      { chain: "avalanche" },
+      ...plainDeployments("ethereum", "arbitrum", "base", "optimism"),
+      ...defaultDeployments("sonic", "plume", "katana"),
+      ...plainDeployments("bsc", "avalanche"),
       supplyProbeChain("plasma"),
     ],
   },
@@ -1107,11 +1062,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // reviewed dust, so those legs may contribute zero.
   "savusd-avant": {
     aggregateContracts: [
-      { chain: "avalanche" },
-      { chain: "ethereum" },
-      supplyProbeChain("linea"),
-      supplyProbeChain("plasma"),
-      supplyProbeChain("berachain"),
+      ...plainDeployments("avalanche", "ethereum"),
+      ...defaultDeployments("linea", "plasma", "berachain"),
       { chain: "bsc", allowZeroSupply: true },
       supplyProbeChain("monad"),
       supplyProbeChain("katana", { allowZeroSupply: true }),
@@ -1144,12 +1096,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // preference includes additive Solana (6 decimals) and Arc stock omitted by CG.
   "susdai-usd-ai": {
     aggregateContracts: [
-      { chain: "arbitrum" },
-      { chain: "ethereum" },
-      { chain: "base" },
+      ...plainDeployments("arbitrum", "ethereum", "base"),
       supplyProbeChain("plasma"),
-      { chain: "solana" },
-      { chain: "arc" },
+      ...plainDeployments("solana", "arc"),
     ],
     preferMcap: true,
   },
@@ -1203,11 +1152,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Ethereum bucket and the per-chain split is finally true.
   "thbill-theo": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "arbitrum" },
+      ...plainDeployments("ethereum", "arbitrum"),
       { chain: "base", allowZeroSupply: true },
-      supplyProbeChain("hyperevm"),
-      supplyProbeChain("stable"),
+      ...defaultDeployments("hyperevm", "stable"),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1262,9 +1209,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       unattributedChainLabel: "KRWQ unattributed OFT escrow",
     },
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "polygon" },
+      ...plainDeployments("ethereum", "base", "polygon"),
       supplyProbeChain("fraxtal"),
       supplyProbeChain("codex", { allowZeroSupply: true }),
       supplyProbeChain("morph-l2"),
@@ -1282,8 +1227,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum" },
       supplyProbeChain("plasma"),
       { chain: "bsc" },
-      supplyProbeChain("mantle"),
-      supplyProbeChain("ink"),
+      ...defaultDeployments("mantle", "ink"),
     ],
     canonicalSupplyChain: "ethereum",
   },
@@ -1298,10 +1242,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // Arc joins the same reviewed BurnMint representation partition (2026-10-01).
   "syrupusdc-maple": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "arbitrum" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "base", "arbitrum", "solana"),
       supplyProbeChain("ink", { allowZeroSupply: true }),
       supplyProbeChain("monad"),
       supplyProbeChain("robinhood", { allowZeroSupply: true }),
@@ -1330,10 +1271,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // public endpoints; any unreadable leg still fails the aggregate closed.
   "pgold-pleasing": {
     aggregateContracts: [
-      { chain: "arbitrum" },
-      { chain: "ethereum" },
-      supplyProbeChain("apechain"),
-      supplyProbeChain("pharos"),
+      ...plainDeployments("arbitrum", "ethereum"),
+      ...defaultDeployments("apechain", "pharos"),
     ],
     canonicalSupplyChain: "arbitrum",
   },
@@ -1394,10 +1333,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // = 193,329,406.829655, equal to CoinGecko market cap at $1 NAV.
   "vbill-vaneck": {
     aggregateContracts: [
-      { chain: "avalanche" },
-      { chain: "ethereum" },
-      { chain: "bsc" },
-      { chain: "solana" },
+      ...plainDeployments("avalanche", "ethereum", "bsc", "solana"),
     ],
   },
   // spUSDC is a per-chain Spark ERC-4626 over local USDC. The reviewed
@@ -1439,10 +1375,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // A same-address Gnosis token exists and reads 0; the issuer contract list omits it.
   "zarp-zarp": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "polygon" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "base", "polygon", "solana"),
     ],
   },
   // MXNB is an independently issuer-native FiatTokenV2_2 proxy across six EVMs.
@@ -1452,11 +1385,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // CoinGecko circulating (82,631,801.68821) to the displayed unit.
   "mxnb-juno": {
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "polygon" },
-      { chain: "arbitrum" },
-      { chain: "avalanche" },
-      { chain: "base" },
+      ...plainDeployments("ethereum", "polygon", "arbitrum", "avalanche", "base"),
       supplyProbeChain("arc"),
     ],
   },
@@ -1470,9 +1399,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "ethereum", allowZeroSupply: true },
       { chain: "gnosis" },
       supplyProbeChain("linea"),
-      { chain: "arbitrum" },
-      { chain: "base" },
-      { chain: "polygon" },
+      ...plainDeployments("arbitrum", "base", "polygon"),
     ],
   },
   // AxCNH is issuer-native FiatTokenV2 on Conflux and Ethereum (independent masterMinters).
@@ -1555,8 +1482,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       // available; re-checked 2026-09-28), so this leg reads the ZAN primary
       // alone rather than declaring a fallback that can never serve totalSupply.
       supplyProbeChain("pharos", { fallbackRpcUrl: undefined }),
-      supplyProbeChain("berachain"),
-      supplyProbeChain("aptos"),
+      ...defaultDeployments("berachain", "aptos"),
       // Reciprocal Plasma/Base pool identity reviewed 2026-10-20. This is a
       // represented-stock census leg, not bridge-control or in-flight clearance.
       // totalSupply() read 0 on 2026-10-23; a zero leg is an observed zero, not
@@ -1594,9 +1520,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     unreadableDeployments: [{ chain: "harmony", address: "0xcefbea899cfccdc653b171d063481b622086be3f" }],
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "bsc" },
-      { chain: "polygon" },
+      ...plainDeployments("ethereum", "bsc", "polygon"),
     ],
   },
   // cNGN's Bantu-native float has no supported supply reader. Destination
@@ -1652,9 +1576,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     requireStateClock: true,
     unreadableDeployments: [{ chain: "moonbeam", address: "0xfeb25f3fddad13f82c4d6dbc1481516f62236429" }],
     aggregateContracts: [
-      { chain: "polygon" },
-      { chain: "gnosis" },
-      { chain: "celo" },
+      ...plainDeployments("polygon", "gnosis", "celo"),
     ],
   },
   // ZCHF: Frankencoin native Ethereum + seven Chainlink CCIP BurnMintTokenPool 1.5.1 L2 spokes.
@@ -1666,12 +1588,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "optimism" },
-      { chain: "gnosis" },
-      { chain: "base" },
-      { chain: "arbitrum" },
-      { chain: "polygon" },
+      ...plainDeployments("ethereum", "optimism", "gnosis", "base", "arbitrum", "polygon"),
       { chain: "avalanche", allowZeroSupply: true },
       supplyProbeChain("sonic", { allowZeroSupply: true }),
     ],
@@ -1683,8 +1600,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "bsc" },
+      ...plainDeployments("ethereum", "bsc"),
     ],
   },
   // === #2169 D5: EURC reviewed on-chain circulating supply checkpoints ===
@@ -1701,9 +1617,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "avalanche" },
+      ...plainDeployments("ethereum", "base", "avalanche"),
       supplyProbeChain("worldchain"),
       { chain: "stellar" },
       {
@@ -1744,8 +1658,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       { chain: "nexus", address: "0x437cc33344a0b27a429f795ff6b469c72698b291" },
     ],
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "solana" },
+      ...plainDeployments("ethereum", "solana"),
       { chain: "arbitrum", allowZeroSupply: true },
       { chain: "base", allowZeroSupply: true },
       { chain: "plume", allowZeroSupply: true, fallbackRpcUrl: SUPPLY_RPC_DEFAULTS.plume.fallbackRpcUrl },
@@ -1774,14 +1687,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum" },
-      { chain: "base" },
-      { chain: "bsc" },
-      { chain: "polygon" },
+      ...plainDeployments("ethereum", "base", "bsc", "polygon"),
       { chain: "avalanche", allowZeroSupply: true },
-      { chain: "solana" },
-      { chain: "arbitrum" },
-      { chain: "gnosis" },
+      ...plainDeployments("solana", "arbitrum", "gnosis"),
       supplyProbeChain("arc", { allowZeroSupply: true }),
     ],
   },

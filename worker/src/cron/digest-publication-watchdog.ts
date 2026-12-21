@@ -15,7 +15,7 @@ import {
 } from "../lib/digest-sql-filters";
 import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import { recordOperatorAlertReceipt } from "../lib/status/operator-alert-health";
-import { deliverOperatorAlert } from "./cron-sentinel-rules";
+import { deliverOperatorAlert, DIGEST_PUBLICATION_CONDITIONS } from "./cron-sentinel-rules";
 import { dailyTwitterMarkerKey, readTwitterLedgerDelivered, weeklyTwitterMarkerKey } from "../lib/twitter-digest-ledger";
 import { isWatchdogCriticalDigestDegradedSource } from "./digest-input-quality";
 import { SAFETY_MAP_READY_AFTER_SEC } from "./safety-map-producer-kick";
@@ -28,23 +28,6 @@ const DIGEST_PUBLICATION_ALERT_COOLDOWN_SEC = 30 * 60;
 const DIGEST_DUE_GRACE_SEC = 25 * 60;
 const DAILY_DIGEST_DUE_AFTER_SEC = CRON_SCHEDULE_CADENCES.daily0805Utc.offsetSec + DIGEST_DUE_GRACE_SEC;
 const WEEKLY_DIGEST_DUE_AFTER_SEC = CRON_SCHEDULE_CADENCES.daily0810Utc.offsetSec + DIGEST_DUE_GRACE_SEC;
-
-/**
- * Single source for the condition set. The union is derived from it and every
- * persisted-state validator reads it, so adding a condition cannot silently
- * miss one of the checks.
- */
-const DIGEST_PUBLICATION_CONDITIONS = [
-  "daily-row",
-  "daily-telegram",
-  "daily-twitter",
-  "daily-inputs",
-  "weekly-row",
-  "weekly-telegram",
-  "weekly-twitter",
-  "weekly-inputs",
-  "map-producer-lag",
-] as const;
 
 type DigestPublicationCondition = typeof DIGEST_PUBLICATION_CONDITIONS[number];
 
@@ -78,7 +61,7 @@ const DigestPublicationWatchdogStateSchema = z.object({
 
 interface DigestPublicationObservation {
   condition: DigestPublicationCondition;
-  state: ConditionState;
+  state: ConditionState | "unknown";
   detail: string;
   advisory: boolean;
 }
@@ -289,8 +272,8 @@ async function readPublicationObservations(
       },
       {
         condition: `${kind}-inputs`,
-        state: criticalInputs.state === "unreadable"
-          || (criticalInputs.state === "readable" && criticalInputs.sources.length > 0) ? "stale" : "ok",
+        state: criticalInputs.state === "missing" ? "unknown"
+          : criticalInputs.state === "unreadable" || criticalInputs.sources.length > 0 ? "stale" : "ok",
         detail: criticalInputs.state === "missing"
           ? "no published row to inspect"
           : criticalInputs.state === "unreadable"
@@ -371,7 +354,11 @@ export async function runDigestPublicationWatchdog(
 
   for (const observation of observations) {
     const sameScope = isWeeklyCondition(observation.condition) ? sameWeek : sameDay;
-    const prior = sameScope ? previous?.statuses[observation.condition] ?? "ok" : "ok";
+    const prior = sameScope ? previous?.statuses[observation.condition] : undefined;
+    if (observation.state === "unknown") {
+      if (prior) nextStatuses[observation.condition] = prior;
+      continue;
+    }
     nextStatuses[observation.condition] = observation.state;
     if (observation.state === "stale") {
       if (prior !== "stale" && !alerted.has(observation.condition)) {

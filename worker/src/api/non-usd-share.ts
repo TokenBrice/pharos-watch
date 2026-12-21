@@ -50,7 +50,7 @@ export const handleNonUsdShare = async (db: D1Database, url: URL): Promise<Respo
     updatedAt = publication.updatedAt;
   }
   const headers = updatedAt == null ? { "Cache-Control": CACHE_PROFILES.slow } : addFreshnessHeaders(
-    { "Cache-Control": CACHE_PROFILES.slow }, updatedAt, API_FRESHNESS_MAX_AGE_SEC.nonUsdShare,
+    CACHE_PROFILES.slow, updatedAt, API_FRESHNESS_MAX_AGE_SEC.nonUsdShare,
   );
   return jsonResponseWithHeaders(points, headers);
 };

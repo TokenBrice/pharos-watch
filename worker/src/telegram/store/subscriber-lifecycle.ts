@@ -62,7 +62,7 @@ export const INACTIVE_TELEGRAM_SUBSCRIBER_ELIGIBILITY_SQL = `
         OR sub.alert_safety_override <> 0 OR sub.alert_launch_override <> 0
         OR sub.alert_reserve_override <> 0 OR sub.alert_freeze_override <> 0
         OR sub.dews_min_band IS NOT NULL OR sub.safety_mode IS NOT NULL
-        OR sub.depeg_worsening_bps_step IS NOT NULL OR sub.alert_snooze_until_ts IS NOT NULL)
+        OR sub.depeg_worsening_bps_step IS NOT NULL OR sub.alert_snooze_until_ts > ?)
   )
   AND NOT EXISTS (SELECT 1 FROM telegram_preset_subscriptions ps WHERE ps.chat_id = s.chat_id)
   AND NOT EXISTS (
@@ -78,13 +78,14 @@ export async function purgeInactiveTelegramSubscriber(
   db: D1Database,
   chatId: string,
   cutoffSec: number,
+  nowSec: number,
 ): Promise<boolean> {
   const results = await executeAtomicBatch(
     db,
     prepareSubscriberPurge(db, chatId, {
       sql: `EXISTS (SELECT 1 FROM telegram_subscribers s
                      WHERE s.chat_id = ? AND ${INACTIVE_TELEGRAM_SUBSCRIBER_ELIGIBILITY_SQL})`,
-      binds: [chatId, cutoffSec],
+      binds: [chatId, cutoffSec, nowSec],
     }),
     { returnResults: true },
   );
@@ -135,7 +136,13 @@ function prepareSubscriberPurge(
     prepare(
       `UPDATE telegram_jobs
           SET cursor = COALESCE((SELECT MAX(chat_id) FROM telegram_subscribers WHERE chat_id < ?), '')
-        WHERE state = 'planning' AND cursor = ?`,
+        WHERE cursor = ?`,
+      chatId, chatId,
+    ),
+    prepare(
+      `UPDATE telegram_reference_alert_plans
+          SET cursor = COALESCE((SELECT MAX(chat_id) FROM telegram_subscribers WHERE chat_id < ?), '')
+        WHERE cursor = ?`,
       chatId, chatId,
     ),
     // A broadcast job remembers its canary chat; scrub it from the shared payload.

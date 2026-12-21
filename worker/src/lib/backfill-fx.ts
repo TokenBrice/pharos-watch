@@ -1,3 +1,4 @@
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { logWorkerEventArgs } from "./structured-log";
 import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { COMMODITY_MEDIAN_EXCLUDES } from "@shared/lib/peg-rates";
@@ -25,19 +26,11 @@ import { mapWithConcurrency } from "./concurrency";
 import { decodeJsonString } from "./cache-json";
 import { sanitizeFxRates } from "./fx-rate-state";
 import {
-  PRIMARY_CURRENCY_TO_PEG,
   PRIMARY_PEG_TYPE_TO_CURRENCY_PAIRS,
-  SECONDARY_FX_CURRENCY_TO_PEG,
   SECONDARY_PEG_TYPE_TO_CURRENCY_PAIRS,
 } from "./fx-config";
 import type { D1Database } from "@cloudflare/workers-types";
 import { fetchCgPriceHistoryHourly, type HistoricalMarketBackfillRange } from "./historical-market-prices";
-
-function isValidSecondaryFxCacheDate(date: string, prefix: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !date.startsWith(prefix)) return false;
-  const timestamp = Date.parse(`${date}T00:00:00Z`);
-  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === date;
-}
 
 type SecondaryFxCache = Record<string, Record<string, number> | null>;
 
@@ -50,7 +43,7 @@ function normalizeSecondaryFxCache(
 
   const normalized: SecondaryFxCache = {};
   for (const [date, rawRates] of Object.entries(parsed as Record<string, unknown>)) {
-    if (!isValidSecondaryFxCacheDate(date, prefix)) continue;
+    if (!date.startsWith(prefix) || !isValidIsoDateOnly(date)) continue;
     if (rawRates === null) {
       normalized[date] = null;
       continue;
@@ -84,31 +77,17 @@ function isRecentSecondaryFxDate(date: string): boolean {
   return Date.now() / 1000 - Date.parse(`${date}T00:00:00Z`) / 1000 < SECONDARY_FX_PUBLICATION_GRACE_SEC;
 }
 
-function invertCurrencyToPegMap(
-  currencyToPeg: Readonly<Record<string, string>>,
-  pegTypeToCurrencyPairs: ReadonlyArray<readonly [string, string]>,
-): Record<string, string> {
-  const pegCurrencyByType: Record<string, string> = Object.fromEntries(pegTypeToCurrencyPairs);
-  return Object.fromEntries(
-    Object.entries(currencyToPeg).map(([currency, pegType]) => {
-      const pegCurrency = pegCurrencyByType[pegType];
-      if (!pegCurrency) {
-        throw new Error(`Missing backfill currency pair for ${pegType}`);
-      }
-      return [pegCurrency, currency.toUpperCase()];
-    }),
-  );
+function historicalFxMap(pairs: ReadonlyArray<readonly [string, string]>): Record<string, string> {
+  return Object.fromEntries(pairs.map(([, currency]) => [currency, currency.toUpperCase()]));
 }
 
 /** Maps registry pegCurrency → frankfurter currency code (ECB-published). */
-export const PEG_TO_FX: Record<string, string> = invertCurrencyToPegMap(
-  PRIMARY_CURRENCY_TO_PEG,
+export const PEG_TO_FX: Record<string, string> = historicalFxMap(
   PRIMARY_PEG_TYPE_TO_CURRENCY_PAIRS,
 );
 
 /** Maps registry pegCurrency → secondary currency-api code for non-ECB historical FX. */
-export const SECONDARY_PEG_TO_FX: Record<string, string> = invertCurrencyToPegMap(
-  SECONDARY_FX_CURRENCY_TO_PEG,
+export const SECONDARY_PEG_TO_FX: Record<string, string> = historicalFxMap(
   SECONDARY_PEG_TYPE_TO_CURRENCY_PAIRS,
 );
 
@@ -161,6 +140,7 @@ export async function fetchHistoricalFxRates(
 
     // data.rates is keyed by date string "YYYY-MM-DD"
     for (const [dateStr, dayRates] of Object.entries(data.rates)) {
+      if (!isValidIsoDateOnly(dateStr)) continue;
       const ts = Math.floor(new Date(dateStr + "T00:00:00Z").getTime() / 1000);
       for (const [currency, unitsPerUsd] of Object.entries(dayRates)) {
         if (unitsPerUsd > 0 && result[currency]) {

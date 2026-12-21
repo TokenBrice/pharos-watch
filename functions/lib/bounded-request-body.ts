@@ -1,7 +1,7 @@
+import { declaredLengthExceeds } from "@shared/lib/http-response";
 import {
   BoundedStreamOverflowError,
   bufferReadableStream,
-  parseDeclaredLength,
 } from "@shared/lib/bounded-stream";
 
 export type BoundedRequestBodyResult =
@@ -14,11 +14,7 @@ export async function readBoundedRequestBody(
   maxBytes: number,
   signal?: AbortSignal,
 ): Promise<BoundedRequestBodyResult> {
-  const declared = parseDeclaredLength(request.headers.get("Content-Length"));
-  if (
-    (declared.status === "valid" && declared.value > maxBytes) ||
-    (declared.status === "invalid" && declared.reason === "unsafe")
-  ) {
+  if (declaredLengthExceeds(request.headers, maxBytes)) {
     return { status: "too-large" };
   }
   if (!request.body) {

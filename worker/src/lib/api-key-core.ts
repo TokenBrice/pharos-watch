@@ -392,74 +392,25 @@ function normalizePlanInput(value: unknown): ApiKeyPlan | null | undefined | Res
   return errorResponse(400, `plan must be one of: ${API_KEY_PLAN_VALUES.join(", ")}, or null`);
 }
 
-function normalizeRateLimit(value: unknown): number | Response {
-  if (value == null || value === "") {
-    return API_KEY_DEFAULT_RATE_LIMIT_PER_MINUTE;
-  }
-  let parsed: number;
-  if (typeof value === "number") {
-    parsed = value;
-  } else if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!/^\d+$/.test(trimmed)) {
-      return errorResponse(
-        400,
-        `rateLimitPerMinute must be an integer between ${API_KEY_MIN_RATE_LIMIT_PER_MINUTE} and ${API_KEY_MAX_RATE_LIMIT_PER_MINUTE}`,
-      );
-    }
-    parsed = Number.parseInt(trimmed, 10);
-  } else {
-    return errorResponse(
-      400,
-      `rateLimitPerMinute must be an integer between ${API_KEY_MIN_RATE_LIMIT_PER_MINUTE} and ${API_KEY_MAX_RATE_LIMIT_PER_MINUTE}`,
-    );
-  }
-
-  if (!Number.isInteger(parsed) || !Number.isFinite(parsed) || parsed < API_KEY_MIN_RATE_LIMIT_PER_MINUTE || parsed > API_KEY_MAX_RATE_LIMIT_PER_MINUTE) {
-    return errorResponse(
-      400,
-      `rateLimitPerMinute must be an integer between ${API_KEY_MIN_RATE_LIMIT_PER_MINUTE} and ${API_KEY_MAX_RATE_LIMIT_PER_MINUTE}`,
-    );
+function normalizeBoundedInteger(value: unknown, min: number, max: number, message: string): number | Response {
+  const digits = min < 0 ? /^-?\d+$/ : /^\d+$/;
+  const parsed = typeof value === "string" && digits.test(value.trim()) ? Number.parseInt(value.trim(), 10) : value;
+  if (typeof parsed !== "number" || !Number.isInteger(parsed) || parsed < min || parsed > max) {
+    return errorResponse(400, message);
   }
   return parsed;
 }
 
-function normalizeMonthlyRequestQuota(
-  value: unknown,
-  fieldName: "monthlyRequestQuota",
-): number | null | undefined | Response {
-  if (value === undefined) {
-    return undefined;
-  }
-  if (value === null) {
-    return null;
-  }
-  let parsed: number;
-  if (typeof value === "number") {
-    parsed = value;
-  } else if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!/^\d+$/.test(trimmed)) {
-      return errorResponse(
-        400,
-        `${fieldName} must be a positive integer up to ${API_KEY_MAX_MONTHLY_REQUEST_QUOTA} or null`,
-      );
-    }
-    parsed = Number.parseInt(trimmed, 10);
-  } else {
-    return errorResponse(
-      400,
-      `${fieldName} must be a positive integer up to ${API_KEY_MAX_MONTHLY_REQUEST_QUOTA} or null`,
-    );
-  }
+function normalizeRateLimit(value: unknown): number | Response {
+  if (value == null || value === "") return API_KEY_DEFAULT_RATE_LIMIT_PER_MINUTE;
+  return normalizeBoundedInteger(value, API_KEY_MIN_RATE_LIMIT_PER_MINUTE, API_KEY_MAX_RATE_LIMIT_PER_MINUTE,
+    `rateLimitPerMinute must be an integer between ${API_KEY_MIN_RATE_LIMIT_PER_MINUTE} and ${API_KEY_MAX_RATE_LIMIT_PER_MINUTE}`);
+}
 
-  if (!Number.isInteger(parsed) || !Number.isFinite(parsed) || parsed < 1 || parsed > API_KEY_MAX_MONTHLY_REQUEST_QUOTA) {
-    return errorResponse(
-      400,
-      `${fieldName} must be a positive integer up to ${API_KEY_MAX_MONTHLY_REQUEST_QUOTA} or null`,
-    );
-  }
-  return parsed;
+function normalizeMonthlyRequestQuota(value: unknown): number | null | undefined | Response {
+  if (value == null) return value;
+  return normalizeBoundedInteger(value, 1, API_KEY_MAX_MONTHLY_REQUEST_QUOTA,
+    `monthlyRequestQuota must be a positive integer up to ${API_KEY_MAX_MONTHLY_REQUEST_QUOTA} or null`);
 }
 
 export function parseValidatedEmail(value: unknown): { delivery: string; normalized: string } | null {
@@ -480,46 +431,14 @@ export function parseValidatedEmail(value: unknown): { delivery: string; normali
   return validDomain ? { delivery: `${local}@${domain}`, normalized: `${local.toLowerCase()}@${domain}` } : null;
 }
 
-export function normalizeValidatedEmail(value: unknown): string | null {
-  return parseValidatedEmail(value)?.normalized ?? null;
-}
-
 function normalizeOwnerEmail(value: unknown): string | null {
   const normalized = normalizeOptionalString(value, API_KEY_OWNER_EMAIL_MAX_LENGTH);
   return normalized ? normalized.toLowerCase() : null;
 }
 
-function normalizeOptionalExpiresAt(
-  value: unknown,
-  fieldName: "expiresAt",
-): number | null | undefined | Response {
-  if (value === undefined) {
-    return undefined;
-  }
-  if (value === null) {
-    return null;
-  }
-  if (typeof value === "number") {
-    if (!Number.isInteger(value) || !Number.isFinite(value)) {
-      return errorResponse(400, `${fieldName} must be an integer Unix timestamp or null`);
-    }
-    return value;
-  }
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) {
-      return errorResponse(400, `${fieldName} must be an integer Unix timestamp or null`);
-    }
-    if (!/^-?\d+$/.test(trimmed)) {
-      return errorResponse(400, `${fieldName} must be an integer Unix timestamp or null`);
-    }
-    const parsed = Number.parseInt(trimmed, 10);
-    if (!Number.isFinite(parsed)) {
-      return errorResponse(400, `${fieldName} must be an integer Unix timestamp or null`);
-    }
-    return parsed;
-  }
-  return errorResponse(400, `${fieldName} must be an integer Unix timestamp or null`);
+function normalizeOptionalExpiresAt(value: unknown): number | null | undefined | Response {
+  if (value == null) return value;
+  return normalizeBoundedInteger(value, -Infinity, Infinity, "expiresAt must be an integer Unix timestamp or null");
 }
 
 export function randomBytes(length: number): Uint8Array {
@@ -672,9 +591,7 @@ export function getCachedApiKeyByPrefix(
     cache.set(keyPrefix, cached);
     return cached.row;
   }
-  if (cached.freshUntilMs <= nowMs) {
-    cache.delete(keyPrefix);
-  }
+  cache.delete(keyPrefix);
   return null;
 }
 
@@ -737,12 +654,12 @@ export function normalizeCreateInput(body: Record<string, unknown>): ApiKeyCreat
     return errorResponse(400, "plan can only be set for standard tier API keys");
   }
 
-  const monthlyRequestQuota = normalizeMonthlyRequestQuota(body.monthlyRequestQuota, "monthlyRequestQuota");
+  const monthlyRequestQuota = normalizeMonthlyRequestQuota(body.monthlyRequestQuota);
   if (monthlyRequestQuota instanceof Response) {
     return monthlyRequestQuota;
   }
 
-  const expiresAt = normalizeOptionalExpiresAt(body.expiresAt, "expiresAt");
+  const expiresAt = normalizeOptionalExpiresAt(body.expiresAt);
   if (expiresAt instanceof Response) {
     return expiresAt;
   }
@@ -802,7 +719,7 @@ export function normalizeUpdateInput(body: Record<string, unknown>): ApiKeyUpdat
   }
 
   if ("monthlyRequestQuota" in body) {
-    const normalized = normalizeMonthlyRequestQuota(body.monthlyRequestQuota, "monthlyRequestQuota");
+    const normalized = normalizeMonthlyRequestQuota(body.monthlyRequestQuota);
     if (normalized instanceof Response) {
       return normalized;
     }
@@ -817,7 +734,7 @@ export function normalizeUpdateInput(body: Record<string, unknown>): ApiKeyUpdat
   }
 
   if ("expiresAt" in body) {
-    const normalized = normalizeOptionalExpiresAt(body.expiresAt, "expiresAt");
+    const normalized = normalizeOptionalExpiresAt(body.expiresAt);
     if (normalized instanceof Response) {
       return normalized;
     }

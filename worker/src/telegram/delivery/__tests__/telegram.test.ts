@@ -9,10 +9,8 @@ const {
   editMessage,
   schedulePerChatBatches,
   sendPhotoBytesToChat,
-  sendPhotoToChat,
   sendToChat,
 } = await import("../telegram");
-const { classifyTelegramResponseFailure } = await import("../transport-errors");
 
 beforeEach(() => {
   fetchSpy = mockFetch([], { requireMatch: true });
@@ -160,44 +158,6 @@ describe("sendToChat", () => {
     expect(result.rateLimitScope).toBe("chat");
   });
 
-  it("sends a photo with a capped HTML caption and the shared result shape", async () => {
-    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-
-    const result = await sendPhotoToChat(
-      "12345",
-      "https://pharos.watch/safety-scores/map.png?date=2026-03-21",
-      "x".repeat(1_100),
-      "bot-token",
-      { disableNotification: true },
-    );
-
-    expect(result).toMatchObject({ ok: true, statusCode: 200, delivery: "sent" });
-    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain("/sendPhoto");
-    const body = JSON.parse(fetchSpy.mock.calls[0][1]!.body as string);
-    expect(body).toMatchObject({
-      chat_id: "12345",
-      photo: "https://pharos.watch/safety-scores/map.png?date=2026-03-21",
-      parse_mode: "HTML",
-      disable_notification: true,
-    });
-    expect(body.caption).toHaveLength(1_024);
-  });
-
-  it("classifies sendPhoto transport failures like sendMessage failures", async () => {
-    fetchSpy.mockResolvedValueOnce(new Response("Forbidden", { status: 403 }));
-
-    const result = await sendPhotoToChat("12345", "https://example.com/map.png", "Map", "bot-token");
-
-    expect(result).toMatchObject({
-      ok: false,
-      blocked: true,
-      retryable: false,
-      permanentFailure: true,
-      statusCode: 403,
-      delivery: "blocked",
-    });
-  });
-
   it("uploads photo bytes via multipart FormData without manual Content-Type", async () => {
     fetchSpy.mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }));
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
@@ -212,25 +172,6 @@ describe("sendToChat", () => {
     const file = form.get("photo") as File;
     expect([file.name, file.type]).toEqual(["safety-map-2026-12-07.png", "image/png"]);
     expect(new Uint8Array(await file.arrayBuffer())).toEqual(png);
-  });
-
-  it("retries transient remote-media 400s and logs closed-vocabulary reasons without echoing secrets", async () => {
-    const token = "12345678:SecretToken1234567890abcdef";
-    const padded = `${"x".repeat(132)} ${token} https://pharos.watch/map.png`;
-    const body = JSON.stringify({ ok: false, error_code: 400, description: `Bad Request: failed to get HTTP URL content: ${padded}` });
-    for (const sample of [body, '{"ok":false,"error_code":400,"description":"Bad Request: WEBPAGE_CURL_FAILED"}']) {
-      expect(classifyTelegramResponseFailure(400, sample, null)).toMatchObject({ retryable: true, permanentFailure: false, delivery: "retryable_failure" });
-    }
-    expect(classifyTelegramResponseFailure(400, '{"ok":false,"error_code":400,"description":"Bad Request: wrong file identifier/HTTP URL specified"}', null))
-      .toMatchObject({ retryable: false, permanentFailure: true, errorClass: "bad_request" });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    fetchSpy.mockResolvedValueOnce(new Response(body, { status: 400 }));
-    await expect(sendPhotoToChat("-1009988776655", "https://pharos.watch/map.png", "Map", token))
-      .resolves.toMatchObject({ ok: false, retryable: true, permanentFailure: false, statusCode: 400 });
-    const line = String(warn.mock.calls[0]?.[0]);
-    expect(JSON.parse(line)).toMatchObject({ scope: "telegram", level: "warn", action: "sendPhoto", statusCode: 400, errorClass: "server_error", reason: "remote_media_fetch_failed" });
-    for (const secret of ["12345678", "SecretToken", "-1009988776655", "pharos.watch"]) expect(line).not.toContain(secret);
-    warn.mockRestore();
   });
 
   it("does not infer global scope from Telegram description text", async () => {
@@ -757,37 +698,4 @@ describe("schedulePerChatBatches", () => {
     ).toBe(true);
   });
 
-  it("defers untouched queues after a globally scoped rate limit", async () => {
-    const results = await schedulePerChatBatches(
-      [{ chatId: "a" }, { chatId: "b" }, { chatId: "c" }],
-      2,
-      async (item) =>
-        item.chatId === "a"
-          ? {
-              ok: false,
-              blocked: false,
-              retryable: true,
-              permanentFailure: false,
-              statusCode: 429,
-              errorClass: "rate_limit",
-              delivery: "retryable_failure",
-              retryAfterSec: 12,
-              rateLimitScope: "global",
-            }
-          : {
-              ok: true,
-              blocked: false,
-              retryable: false,
-              permanentFailure: false,
-              statusCode: 200,
-              errorClass: null,
-              delivery: "sent",
-              retryAfterSec: null,
-            },
-    );
-
-    expect(results[0]).toMatchObject({ attempted: true, rateLimitScope: "global" });
-    expect(results[1]).toMatchObject({ attempted: true, delivery: "sent" });
-    expect(results[2]).toMatchObject({ attempted: false, skippedReason: "global_rate_limit", retryAfterSec: 12 });
-  });
 });

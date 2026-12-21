@@ -134,21 +134,8 @@ describe("loadPriceValidationReferences", () => {
 
   it("keeps references from a mismatched metadata generation stale", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const db = fxPairDb([
-      { key: "fx-rates", value: JSON.stringify({ peggedEUR: 1.08 }), updated_at: nowSec - 60 },
-      {
-        key: "fx-rates-meta",
-        updated_at: nowSec - 1_860,
-        value: JSON.stringify({
-          usableSyncAt: nowSec - 1_860,
-          mode: "live",
-          sourceUpdatedAtByPeg: { peggedEUR: nowSec - 1_900 },
-          sourceModeByPeg: { peggedEUR: "live" },
-          sourceCadenceByPeg: { peggedEUR: "intraday" },
-          consecutiveFallbackRuns: 0,
-        }),
-      },
-    ]);
+    const [rates, meta] = fxRatesCacheRows(nowSec - 1_860, { peggedEUR: 1.08 });
+    const db = fxPairDb([{ ...rates, updated_at: nowSec - 60 }, meta]);
 
     const result = await loadPriceValidationReferences(db);
 

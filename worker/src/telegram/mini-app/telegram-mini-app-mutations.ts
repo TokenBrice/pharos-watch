@@ -1,10 +1,8 @@
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { fnv1a32Hex } from "@shared/lib/fnv1a";
 import { sha256Hex } from "@shared/lib/sha256";
 import {
   DEFAULT_QUIET_END_HOUR,
   DEFAULT_QUIET_START_HOUR,
-  TELEGRAM_MINI_APP_CATALOG_VERSION,
   TELEGRAM_MINI_APP_CONTRACT_VERSION,
   type TelegramMiniAppBulkApplyResult,
   type TelegramMiniAppOperation,
@@ -126,12 +124,6 @@ async function undoMac(botToken: string, payload: string): Promise<string> {
   return bytesToHex(new Uint8Array(digest));
 }
 
-function previewFingerprint(value: unknown): string {
-  // Consistency fence only, not an authorization token.
-  const input = JSON.stringify(value);
-  return `preview-v1-${input.length}-${fnv1a32Hex(input)}`;
-}
-
 function importGenerationLease(): number {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
   let value = 0;
@@ -140,38 +132,7 @@ function importGenerationLease(): number {
 }
 
 function directDefault(stablecoinId: string): WatchlistDirectState {
-  return {
-    stablecoinId,
-    alertDews: true,
-    alertDepeg: true,
-    alertSafety: false,
-    alertLaunch: false,
-    alertReserve: false,
-    alertFreeze: false,
-    overrideDews: true,
-    overrideDepeg: true,
-    overrideSafety: false,
-    overrideLaunch: false,
-    overrideReserve: false,
-    overrideFreeze: false,
-    dewsMinBand: null,
-    safetyMode: null,
-    depegWorseningBpsStep: null,
-  };
-}
-
-function bulkPreviewFingerprint(
-  expectedPreferenceGeneration: number,
-  current: WatchlistState,
-  adds: readonly string[],
-  removes: readonly string[],
-): string {
-  return previewFingerprint({
-    expectedPreferenceGeneration,
-    direct: current.direct.map(packWatchlistDirectState).sort(),
-    adds: [...adds].sort(),
-    removes: [...removes].sort(),
-  });
+  return { ...emptyWatchlistDirectState(stablecoinId), alertDews: true, alertDepeg: true, overrideDews: true, overrideDepeg: true };
 }
 
 function buildBulkUndoPayload(input: {
@@ -201,16 +162,16 @@ function buildBulkUndoPayload(input: {
   ]);
 }
 
-async function signBulkUndoFingerprint(input: {
+async function buildBulkUndo(input: {
   userId: string;
   chatId: string;
   expectedPreferenceGeneration: number;
   direct: readonly WatchlistDirectState[];
-  restoreRows: readonly BulkUndoRow[];
-  removeStablecoinIds: readonly string[];
+  restoreRows: BulkUndoRow[];
+  removeStablecoinIds: string[];
   nowSec: number;
   options: Pick<ApplyTelegramMiniAppMutationOptions, "botToken" | "botTokenPrevious">;
-}): Promise<string> {
+}) {
   const expiresAt = input.nowSec + UNDO_TOKEN_TTL_SEC;
   const payload = buildBulkUndoPayload({ ...input, expiresAt });
   const [botToken] = resolveUndoBotTokens(input.options);
@@ -218,7 +179,12 @@ async function signBulkUndoFingerprint(input: {
     throw new Error("Telegram Mini App undo token signing requires a configured bot token");
   }
   const mac = await undoMac(botToken, payload);
-  return `undo-v1-${expiresAt}-${mac}`;
+  return {
+    expectedPreferenceGeneration: input.expectedPreferenceGeneration,
+    expectedFingerprint: `undo-v1-${expiresAt}-${mac}`,
+    restoreDirectRows: input.restoreRows,
+    removeStablecoinIds: input.removeStablecoinIds,
+  };
 }
 
 async function verifyBulkUndoFingerprint(input: {
@@ -402,91 +368,6 @@ async function setCoin(db: D1Database, chatId: string, username: string | null, 
   await executeAtomicBatch(db, statements);
 }
 
-export function isTelegramMiniAppBulkWatchlistPreviewOperation(
-  operation: TelegramMiniAppOperation,
-): operation is Extract<TelegramMiniAppBulkWatchlistOperation, { kind: "preview-bulk-watchlist" }> {
-  return operation.kind === "preview-bulk-watchlist";
-}
-
-export async function executeTelegramMiniAppBulkWatchlistPreview(
-  db: D1Database,
-  auth: TelegramMiniAppAuthContext,
-  operation: Extract<TelegramMiniAppBulkWatchlistOperation, { kind: "preview-bulk-watchlist" }>,
-  options: ApplyTelegramMiniAppMutationOptions = {},
-): Promise<TelegramMiniAppBulkWatchlistResponse> {
-  const chatId = privateChatId(auth);
-  for (const stablecoinId of operation.addStablecoinIds) assertCoinCanSubscribe(stablecoinId);
-  for (const stablecoinId of operation.removeStablecoinIds) assertCoin(stablecoinId);
-
-  const current = await loadWatchlistPortableState(db, chatId, WATCHLIST_REGISTRY_VERSION, true);
-  const expectedPreferenceGeneration = current.preferenceGeneration ?? 0;
-  const allDirectById = new Map(allStoredDirectRowsFromPortable(current).map((row) => [row.stablecoinId, row]));
-  const ownEnabledIds = ownEnabledDirectIds(current);
-  const adds = operation.addStablecoinIds.filter((stablecoinId) => !ownEnabledIds.has(stablecoinId)).sort();
-  const removes = operation.removeStablecoinIds.filter((stablecoinId) => ownEnabledIds.has(stablecoinId)).sort();
-  const unchanged = [
-    ...operation.addStablecoinIds.filter((stablecoinId) => ownEnabledIds.has(stablecoinId)),
-    ...operation.removeStablecoinIds.filter((stablecoinId) => !ownEnabledIds.has(stablecoinId)),
-  ].sort();
-  // Adding over an existing snooze-only, override-only, dormant, or inert row replaces it; undo restores its exact pre-image.
-  const overwrittenAdds = adds.filter((stablecoinId) => allDirectById.has(stablecoinId));
-  if (adds.length + removes.length === 0) {
-    throw new TelegramMiniAppMutationError("stale-bulk-preview", 409);
-  }
-  const desiredDirect = [
-    ...current.state.direct.filter((row) => !removes.includes(row.stablecoinId) && !adds.includes(row.stablecoinId)),
-    ...adds.map(directDefault),
-  ];
-  const followedPresetIds = current.state.presets.map((preset) => preset.presetId as TelegramPresetId);
-  const inheritedSources = await sourceImpactAfter(db, chatId, [...adds, ...removes], followedPresetIds, {
-    getStablecoinsCacheResult: options.getStablecoinsCacheResult,
-  });
-  const restoreDirectRows: BulkUndoRow[] = [...removes, ...overwrittenAdds].map((stablecoinId) => ({
-    ...allDirectById.get(stablecoinId)!,
-  }));
-  const removeStablecoinIds = adds.filter((stablecoinId) => !allDirectById.has(stablecoinId));
-  const nowSec = options.nowSec ?? unixNow();
-  return {
-    contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
-    catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
-    result: {
-      kind: "bulk-watchlist-preview",
-      expectedPreferenceGeneration,
-      previewFingerprint: bulkPreviewFingerprint(expectedPreferenceGeneration, current.state, adds, removes),
-      adds,
-      removes,
-      unchanged,
-      sourceImpact: [
-        ...adds.map((stablecoinId) => ({
-          stablecoinId,
-          action: "add" as const,
-          inheritedSourcesAfter: inheritedSources.get(stablecoinId) ?? [],
-        })),
-        ...removes.map((stablecoinId) => ({
-          stablecoinId,
-          action: "remove" as const,
-          inheritedSourcesAfter: inheritedSources.get(stablecoinId) ?? [],
-        })),
-      ],
-      undo: {
-        expectedPreferenceGeneration: expectedPreferenceGeneration + 1,
-        expectedFingerprint: await signBulkUndoFingerprint({
-          userId: auth.userId,
-          chatId,
-          expectedPreferenceGeneration: expectedPreferenceGeneration + 1,
-          direct: desiredDirect,
-          restoreRows: restoreDirectRows,
-          removeStablecoinIds,
-          nowSec,
-          options,
-        }),
-        restoreDirectRows,
-        removeStablecoinIds,
-      },
-    },
-  };
-}
-
 export interface BulkWatchlistApplyExecution {
   bulkResult: TelegramMiniAppBulkApplyResult;
   undo: TelegramMiniAppBulkWatchlistResponse["result"]["undo"];
@@ -587,53 +468,17 @@ export async function executeTelegramMiniAppBulkWatchlistApply(
             })),
           ],
     },
-    undo: {
+    undo: await buildBulkUndo({
+      userId: auth.userId,
+      chatId,
       expectedPreferenceGeneration: expectedPreferenceGeneration + 1,
-      expectedFingerprint: await signBulkUndoFingerprint({
-        userId: auth.userId,
-        chatId,
-        expectedPreferenceGeneration: expectedPreferenceGeneration + 1,
-        direct: desiredDirect,
-        restoreRows: restoreDirectRows,
-        removeStablecoinIds,
-        nowSec,
-        options,
-      }),
-      restoreDirectRows,
+      direct: desiredDirect,
+      restoreRows: restoreDirectRows,
       removeStablecoinIds,
-    },
+      nowSec,
+      options,
+    }),
   };
-}
-
-async function confirmBulkWatchlist(
-  db: D1Database,
-  auth: TelegramMiniAppAuthContext,
-  operation: Extract<TelegramMiniAppBulkWatchlistOperation, { kind: "confirm-bulk-watchlist" }>,
-): Promise<void> {
-  const chatId = privateChatId(auth);
-  for (const stablecoinId of operation.addStablecoinIds) assertCoinCanSubscribe(stablecoinId);
-  for (const stablecoinId of operation.removeStablecoinIds) assertCoin(stablecoinId);
-  const current = await loadWatchlistPortableState(db, chatId, WATCHLIST_REGISTRY_VERSION, true);
-  const expectedPreferenceGeneration = current.preferenceGeneration ?? 0;
-  const ownEnabledIds = ownEnabledDirectIds(current);
-  const adds = operation.addStablecoinIds.filter((stablecoinId) => !ownEnabledIds.has(stablecoinId)).sort();
-  const removes = operation.removeStablecoinIds.filter((stablecoinId) => ownEnabledIds.has(stablecoinId)).sort();
-  if (
-    adds.length + removes.length === 0
-    || operation.expectedPreferenceGeneration !== expectedPreferenceGeneration
-    || operation.previewFingerprint !== bulkPreviewFingerprint(expectedPreferenceGeneration, current.state, adds, removes)
-  ) {
-    throw new TelegramMiniAppMutationError("stale-bulk-preview", 409);
-  }
-  const outcome = await applyWatchlistDirectPatch(db, {
-    chatId,
-    ...(current.preferenceGeneration == null ? { ensureSubscriber: { username: auth.username } } : {}),
-    expectedPreferenceGeneration,
-    generationLease: importGenerationLease(),
-    directEntriesToUpsert: adds.map(directDefault).map(packWatchlistDirectState),
-    directRemoveIds: removes,
-  });
-  if (outcome !== "applied") throw new TelegramMiniAppMutationError("stale-bulk-preview", 409);
 }
 
 async function undoBulkWatchlist(
@@ -702,10 +547,8 @@ export async function applyTelegramMiniAppMutation(
   const username = auth.username;
   switch (operation.kind) {
     case "preview-bulk-watchlist":
-      throw new TelegramMiniAppMutationError("invalid-coin-patch");
     case "confirm-bulk-watchlist":
-      await confirmBulkWatchlist(db, auth, operation);
-      return;
+      throw new TelegramMiniAppMutationError("invalid-coin-patch");
     case "apply-bulk-watchlist":
       return (await executeTelegramMiniAppBulkWatchlistApply(db, auth, operation, options)).undo;
     case "undo-bulk-watchlist":
@@ -788,21 +631,16 @@ export async function applyTelegramMiniAppMutation(
       });
       if (outcome !== "applied") throw new TelegramMiniAppMutationError("stale-bulk-preview", 409);
       const nowSec = options.nowSec ?? unixNow();
-      return {
+      return buildBulkUndo({
+        userId: auth.userId,
+        chatId,
         expectedPreferenceGeneration: expectedPreferenceGeneration + 1,
-        expectedFingerprint: await signBulkUndoFingerprint({
-          userId: auth.userId,
-          chatId,
-          expectedPreferenceGeneration: expectedPreferenceGeneration + 1,
-          direct: current.state.direct.filter((row) => row.stablecoinId !== operation.stablecoinId),
-          restoreRows: restoreDirectRows,
-          removeStablecoinIds: [],
-          nowSec,
-          options,
-        }),
-        restoreDirectRows,
+        direct: current.state.direct.filter((row) => row.stablecoinId !== operation.stablecoinId),
+        restoreRows: restoreDirectRows,
         removeStablecoinIds: [],
-      };
+        nowSec,
+        options,
+      });
     }
     case "follow-preset": {
       assertPreset(operation.presetId);
@@ -828,8 +666,6 @@ export async function applyTelegramMiniAppMutation(
 }
 
 export function mutationActionDetail(operation: TelegramMiniAppOperation): string {
-  if (operation.kind === "preview-bulk-watchlist") return "bulk_watchlist_preview";
-  if (operation.kind === "confirm-bulk-watchlist") return "bulk_watchlist_confirm";
   if (operation.kind === "apply-bulk-watchlist") return "bulk_watchlist_apply";
   if (operation.kind === "undo-bulk-watchlist") return "bulk_watchlist_undo";
   if (operation.kind === "set-global") return operation.alertType;

@@ -16,7 +16,6 @@ import { AUTO_LENDING_POOL_MAP, LENDING_PROTOCOL_ALLOWLIST } from "../../lib/yie
 import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
-import { YIELD_WEIGHTED_POOL_GROUPS } from "../../lib/yield-config/yield-config-weighted-pools";
 import { isBlockedYieldOpportunitySource, selectVariantDlPool } from "../yield-helpers";
 import { resolveYieldSourceKeyRoute } from "../yield-sync/family-registry";
 import { explainExplicitYieldPoolEligibility, explainDeterministicAutoLendingEligibility, type AutoLendingEligibilityReasonCode } from "../yield-sync/resolve-pools";
@@ -119,7 +118,7 @@ interface IdentifyStaleAutoLendingOverrideOptions {
 }
 
 /** Registry that pins a curated DeFiLlama yield surface for one asset (B20). */
-export type CuratedPinRegistry = "native-pool" | "variant-pool" | "weighted-pool-group";
+export type CuratedPinRegistry = "native-pool" | "variant-pool";
 
 /**
  * A curated pin whose DeFiLlama surface has disappeared. `missing-pool` is the
@@ -133,7 +132,7 @@ export interface DeadCuratedPin {
   pin: string;
   /** Absent curated pool ids (empty for a variant pin, which resolves by symbol). */
   missingPoolIds: string[];
-  /** Curated pool ids still in the snapshot; a weighted group can fail while partial. */
+  /** Curated pool ids still in the snapshot. */
   presentPoolIds: string[];
   reasons: string[];
   /**
@@ -599,7 +598,6 @@ function buildVenueRiskConfigMissingQueueItem(
 const CURATED_PIN_REGISTRY_LABEL: Record<CuratedPinRegistry, string> = {
   "native-pool": "Curated native pool pin",
   "variant-pool": "Curated variant pin",
-  "weighted-pool-group": "Curated weighted pool group",
 };
 
 function buildDeadCuratedPinQueueItem(pin: DeadCuratedPin): CoverageAuditQueueItem {
@@ -1093,21 +1091,6 @@ export function identifyDeadCuratedPins(
         : variant.variantSymbol,
       missingPoolIds: [],
       presentPoolIds: [],
-      reasons: ["missing-pool"],
-      coverage: classifyCoverage(stablecoinId),
-    });
-  }
-
-  for (const [stablecoinId, group] of Object.entries(YIELD_WEIGHTED_POOL_GROUPS)) {
-    const missingPoolIds = group.poolIds.filter((poolId) =>
-      !snapshotPoolIds.has(poolId) && !unavailablePoolIds?.has(poolId));
-    if (missingPoolIds.length === 0) continue;
-    pins.push({
-      stablecoinId,
-      registry: "weighted-pool-group",
-      pin: missingPoolIds[0],
-      missingPoolIds,
-      presentPoolIds: group.poolIds.filter((poolId) => snapshotPoolIds.has(poolId)),
       reasons: ["missing-pool"],
       coverage: classifyCoverage(stablecoinId),
     });

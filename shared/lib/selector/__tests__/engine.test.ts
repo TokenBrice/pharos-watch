@@ -535,8 +535,15 @@ describe("runSelector — universal properties", () => {
     expect(rec?.watchText).toContain("Reserve evidence is bounded.");
   });
 
-  it("surfaces the published weakest V9 pillar when no binding cap applies", () => {
-    const row: MergedRow = { ...fixtureRow(), safetyEvidenceLevel: "adequate", safetyWeakestPillar: { pillar: "control", score: 40 }, safetyBindingCap: null };
+  it("surfaces the published weakest V9 pillar when no binding cap or higher-priority warning applies", () => {
+    const row: MergedRow = {
+      ...fixtureRow(),
+      governance: "decentralized",
+      canBeBlacklisted: false,
+      safetyEvidenceLevel: "adequate",
+      safetyWeakestPillar: { pillar: "control", score: 40 },
+      safetyBindingCap: null,
+    };
     const watchText = runSingleRow(makeInput({ profile: "treasury" }), row).recommended[0]?.watchText;
     expect(watchText).toContain("Economic Control at 40");
     expect(watchText).not.toContain("V9");

@@ -358,19 +358,34 @@ export async function prepareSafetyScoreV9Input(
     ...(transferMaterialityEntry ? [transferMaterialityEntry] : []),
   ], captureControl, v9SeedEntry !== null, committedAtSec, signal);
 
+  const degradedReason =
+    v9SeedEntry === null && transferMaterialityEntry === null
+      ? "v9-exact-peg-seed-and-transfer-materiality-unavailable"
+      : v9SeedEntry === null
+        ? "v9-exact-peg-seed-unavailable"
+        : transferMaterialityEntry === null
+          ? "transfer-materiality-unavailable"
+          : null;
+  const productivityReason =
+    v9SeedEntry === null && transferMaterialityEntry === null
+      ? "safety-score-v9-input-published-with-seed-and-transfer-materiality-unavailable"
+      : v9SeedEntry === null
+        ? "safety-score-v9-input-published-with-peg-seed-unavailable"
+        : transferMaterialityEntry === null
+          ? "safety-score-v9-input-published-with-transfer-materiality-unavailable"
+          : "safety-score-v9-input-published";
+
   return {
-    ...(transferMaterialityEntry === null
+    ...(degradedReason !== null
       ? { status: "degraded" as const }
       : {}),
     itemCount: capture.completeness.expectedCount,
     productivity: {
       productive: true,
-      reason:
-        transferMaterialityEntry === null
-          ? "safety-score-v9-input-published-with-transfer-materiality-unavailable"
-          : "safety-score-v9-input-published",
+      reason: productivityReason,
     },
     metadata: JSON.stringify({
+      ...(degradedReason !== null ? { reason: degradedReason } : {}),
       updatedAt: input.updatedAt,
       activeAssets: input.activeAssetIds.length,
       activeCards: capture.completeness.expectedCount,

@@ -80,7 +80,6 @@ vi.mock("../../lib/evm-logs", async (importOriginal) => ({
     Object.assign(async <T>(fn: () => Promise<T>) => fn(), { requestsPerSecond }),
   ),
   decodeAddress: vi.fn((hex: string) => "0x" + hex.slice(-40)),
-  decodeUint256: vi.fn(() => 1000000),
   decodeUint256Word: vi.fn((hex: string | null | undefined) =>
     typeof hex === "string" && /^(0x)?[0-9a-fA-F]{64}$/.test(hex) ? 1000000 : null,
   ),

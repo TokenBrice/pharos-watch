@@ -1,4 +1,4 @@
-import { D1_MAX_BOUND_PARAMETERS, executeAtomicBatch } from "../../lib/db";
+import { executeAtomicBatch, runChunkedInFilter } from "../../lib/db";
 import { buildUpsertPendingDepegStmt } from "../../lib/depeg-pending";
 import { serializeDepegPriceCoverage } from "../../lib/depeg-helpers";
 import type { DepegPersistenceCommand } from "./types";
@@ -61,19 +61,16 @@ async function loadEventAssetIds(
   const eventIds = [...new Set(commands.flatMap((command) =>
     command.type === "upsert-pending" ? [] : [command.id]
   ))];
-  if (eventIds.length === 0) return new Map();
-
-  const eventAssetIds = new Map<number, string>();
-  for (let offset = 0; offset < eventIds.length; offset += D1_MAX_BOUND_PARAMETERS) {
-    const eventIdChunk = eventIds.slice(offset, offset + D1_MAX_BOUND_PARAMETERS);
-    const placeholders = eventIdChunk.map(() => "?").join(", ");
-    const result = await db
-      .prepare(`SELECT id, stablecoin_id FROM depeg_events WHERE id IN (${placeholders})`)
-      .bind(...eventIdChunk)
-      .all<{ id: number; stablecoin_id: string }>();
-    for (const row of result.results ?? []) eventAssetIds.set(row.id, row.stablecoin_id);
-  }
-  return eventAssetIds;
+  const rows: Array<{ id: number; stablecoin_id: string }> = [];
+  await runChunkedInFilter(
+    eventIds,
+    (placeholders) => `SELECT id, stablecoin_id FROM depeg_events WHERE id IN (${placeholders})`,
+    async (sql, binds) => {
+      const result = await db.prepare(sql).bind(...binds).all<{ id: number; stablecoin_id: string }>();
+      rows.push(...(result.results ?? []));
+    },
+  );
+  return new Map(rows.map((row) => [row.id, row.stablecoin_id]));
 }
 
 export async function persistDepegCommands(

@@ -8,7 +8,7 @@ import { rethrowIfAborted, throwIfAborted } from "../abort";
 import { registryRpcUrls, type ChainRpcConfig } from "../chain-registry";
 import type { DwellirNativeCapability } from "../dwellir-native";
 import { getPublicRpcUrl } from "../public-rpc-registry";
-import { fetchSafetyScoreV9SolanaRpc } from "./supply-observation-primitives";
+import { fetchSafetyScoreV9SolanaRpc, resolveSolanaFinalizedBlockAnchor } from "./supply-observation-primitives";
 import { fetchMoveFungibleAssetSupply, type MoveFungibleAssetSupplyObservation } from "../chain-observation";
 import type {
   DeploymentSupplyCensusChainRead,
@@ -50,7 +50,6 @@ const CENSUS_MAX_LEDGER_IDENTIFIER_DIGITS = 20;
 const MOVE_LEDGER_CHAIN_IDS = { aptos: 1, movement: 126 } as const;
 
 const CANONICAL_UNSIGNED_INTEGER = /^(0|[1-9][0-9]*)$/;
-const SOLANA_BLOCKHASH = /^[1-9A-HJ-NP-Za-km-z]{32,64}$/;
 const MOVE_ADDRESS = /^0x[0-9a-f]{1,64}$/;
 
 /**
@@ -286,42 +285,18 @@ async function resolveSolanaPin(
   input: ObserveDeploymentSupplyCensusNonEvmChainInput,
   dependencies: DeploymentSupplyCensusNonEvmDependencies,
 ): Promise<SolanaPinResolution> {
-  const startSlot = Math.max(0, contextSlot - SOLANA_BLOCK_ANCHOR_LOOKBACK_SLOTS);
-  const blockSlots = await dependencies.fetchSafetyScoreV9SolanaRpc<number[]>(
-    "getBlocks",
-    [startSlot, contextSlot, { commitment: CENSUS_POLICY.solanaCommitment, minContextSlot: contextSlot }],
-    input.signal,
-    input.chainRpcs,
-  );
-  if (blockSlots === null || !Array.isArray(blockSlots)) return { reason: "read-unavailable" };
-  const slot = blockSlots
-    .filter(candidate => Number.isSafeInteger(candidate) && candidate >= startSlot && candidate <= contextSlot)
-    .reduce<number | null>((latest, candidate) => (latest === null || candidate > latest ? candidate : latest), null);
-  if (slot === null) return { reason: "missing-block-pin" };
-  const block = await dependencies.fetchSafetyScoreV9SolanaRpc<{ blockTime?: unknown; blockhash?: unknown }>(
-    "getBlock",
-    [slot, {
-      commitment: CENSUS_POLICY.solanaCommitment,
-      transactionDetails: "none",
-      rewards: false,
-      maxSupportedTransactionVersion: 0,
-    }],
-    input.signal,
-    input.chainRpcs,
-  );
-  if (block === null) return { reason: "read-unavailable" };
-  if (
-    typeof block.blockTime !== "number" ||
-    !Number.isInteger(block.blockTime) ||
-    block.blockTime < 0 ||
-    typeof block.blockhash !== "string" ||
-    !SOLANA_BLOCKHASH.test(block.blockhash)
-  ) {
-    return { reason: "missing-block-pin" };
-  }
-  const ageIssue = deploymentSupplyCensusPinAgeIssue(scoringClockSec, { blockTimeSec: block.blockTime });
+  const anchor = await resolveSolanaFinalizedBlockAnchor({
+    contextSlot,
+    lookbackSlots: SOLANA_BLOCK_ANCHOR_LOOKBACK_SLOTS,
+    commitment: CENSUS_POLICY.solanaCommitment,
+    signal: input.signal,
+    fetchRpc: (method, params, signal) =>
+      dependencies.fetchSafetyScoreV9SolanaRpc(method, params, signal, input.chainRpcs),
+  });
+  if (!anchor.ok) return { reason: anchor.reason };
+  const ageIssue = deploymentSupplyCensusPinAgeIssue(scoringClockSec, { blockTimeSec: anchor.blockTimeSec });
   if (ageIssue !== null) return { reason: ageIssue };
-  return { anchor: { slot, blockHash: block.blockhash, blockTimeSec: block.blockTime } };
+  return { anchor: { slot: anchor.slot, blockHash: anchor.blockHash, blockTimeSec: anchor.blockTimeSec } };
 }
 
 /**

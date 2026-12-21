@@ -79,6 +79,9 @@ export function reassembleSafetyScoreV9PublicationStoredValue(
     if (chunks.length > 0) throw new Error("Safety Score v9 inline publication has unexpected payload chunks");
     return envelopeValue;
   }
+  if (stableJsonStringifyV1(envelope) !== envelopeValue) {
+    throw new Error("Safety Score v9 sharded publication envelope is not canonical");
+  }
   const { payloadChunks, ...metadata } = envelope;
   const manifest = SafetyScoreV9PublicationPayloadChunksSchema.parse(payloadChunks);
   if ("payload" in metadata || typeof metadata.payloadSha256 !== "string") {

@@ -5,7 +5,7 @@ import type { CronEvent, CronTerminalAccountingStage, ProducerOutcome, ResourceP
 import { settleAfterAbort, CRON_ABORT_GRACE_MS, CRON_ABORT_OBSERVATION_MARGIN_MS } from "./cron-abort-settlement";
 import {
   markScheduledChildStarted, writeScheduledChildTerminal, CronChildTerminalSupersededError, childAttemptTable,
-  type ScheduledChildIdentity,
+  type ScheduledChildIdentity, type ScheduledChildTerminalInput,
 } from "./scheduled-child-terminal";
 import type { ScheduledExecutionFence } from "./scheduled-execution-contract";
 import type { CronResult, CronProgressUpdate, CronProgressReporter, CronProductivity } from "./cron-run-contract";
@@ -495,14 +495,60 @@ export async function logCronRun(
     lastProgressWriteStage = snapshot.stage;
     progressWriteTail = progressWriteTail.then(async () => {
       try {
-        lastProgressWriteLeaseOwner = snapshot.leaseOwner;
         await upsertCronProgress(db, job, startSec, slotStartedAt, snapshot);
+        lastProgressWriteLeaseOwner = snapshot.leaseOwner;
       } catch (err) {
         console.warn(`[db] Failed to upsert cron progress for ${job}:`, err);
       }
     });
     return progressWriteTail;
   };
+  async function persistCronRunTerminal(
+    terminal: Pick<ScheduledChildTerminalInput, "completedAt" | "status" | "disposition" | "degradedReason" | "producerOutcome"> & {
+      itemCount: number | null; metadata: string | null; error: string | null; productivity: CronProductivity;
+    },
+    threw: boolean,
+  ): Promise<void> {
+    if (scheduledIdentity) {
+      stage = "terminal-batch";
+      const saved = await writeScheduledChildTerminal(db, {
+        ...terminal, identity: scheduledIdentity, source: "real", token: terminalToken,
+        startedAt: startSec, durationMs: Date.now() - startMs,
+      });
+      if (!saved.accepted) throw new CronChildTerminalSupersededError(
+        saved.attemptKey, threw ? undefined : resolvedResult, threw ? null : outputPublishedAt, terminal.productivity.productive,
+      );
+      return;
+    }
+
+    const producer = options?.producer;
+    const insert = `INSERT INTO cron_runs
+      (job, started_at, duration_ms, status, item_count, metadata, slot_started_at, error, idempotency_key,
+       schedule_key, producer_path, producer_kind, invocation_id, worker_version,
+       productive, publication_count, calendar_period, degraded_reason)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) `;
+    const sql = threw && producer
+      ? insert + `ON CONFLICT(idempotency_key) WHERE idempotency_key IS NOT NULL DO UPDATE SET
+          status = 'error', error = excluded.error, metadata = COALESCE(excluded.metadata, cron_runs.metadata),
+          degraded_reason = excluded.degraded_reason, productive = 0, publication_count = 0`
+      : insert + "ON CONFLICT DO NOTHING";
+    await runWithOverloadRetry(() => db.prepare(sql).bind(
+      job, startSec, Date.now() - startMs, terminal.status, terminal.itemCount, terminal.metadata,
+      slotStartedAt, terminal.error, cronRunIdempotencyKey, producer?.scheduleKey ?? null,
+      producer?.producerPath ?? null, producer?.producerKind ?? null, producer?.invocationId ?? null,
+      producer?.workerVersion ?? null, producer && terminal.productivity.productive ? 1 : 0,
+      producer ? terminal.productivity.publications?.length ?? 0 : 0, producer?.calendarPeriod ?? null, terminal.degradedReason,
+    ).run(), 3, undefined, TERMINAL_ACCOUNTING_RETRY);
+    if (producer) {
+      stage = "producer-history";
+      await recordProducerOutcome(db, {
+        ...producer, job, idempotencyKey: cronRunIdempotencyKey, invokedAt: startSec,
+        completedAt: terminal.completedAt, outcome: terminal.producerOutcome, itemCount: terminal.itemCount,
+        metadata: terminal.metadata, error: terminal.error, productivity: terminal.productivity,
+      });
+    }
+  }
+
   // Required admission evidence is outside error accounting: no marker means no work.
   if (operationSignal.aborted) throw operationSignal.reason;
   if (scheduledIdentity) scheduledAttemptKey = await markScheduledChildStarted(db, scheduledIdentity, startSec);
@@ -542,7 +588,6 @@ export async function logCronRun(
       ?? buildResourcePressure();
     outputPublishedAt = confirmedCronOutputAt(resolvedResult, parsedMetadata, completedAt);
     productivity = inferCronProductivity(resolvedResult, parsedMetadata, outputPublishedAt);
-    const publicationCount = productivity.publications?.length ?? 0;
     const publicationMetadata = {
       ...(parsedMetadata ?? (resolvedResult?.metadata ? { legacyMetadata: resolvedResult.metadata } : {})),
       outputPublishedAt,
@@ -554,93 +599,12 @@ export async function logCronRun(
       : compactCronMetadataForPersistence(publicationJson, publicationMetadata, job).metadata;
     const resolvedError = resolvedResult?.error == null ? null : describeError(resolvedResult.error, stripSensitive).message;
     const degradedReason = resolveCronDegradedReason(job, resultStatus, resolvedResult, parsedMetadata);
-    const producer = options?.producer;
     persistingCompletedTelemetry = true;
-    if (scheduledIdentity) {
-      stage = "terminal-batch";
-      const terminal = await writeScheduledChildTerminal(db, {
-        identity: scheduledIdentity, source: "real", token: terminalToken,
-        startedAt: startSec, completedAt, durationMs: Date.now() - startMs, status: resultStatus,
-        disposition: "completed", degradedReason, producerOutcome: producerOutcomeForResult(resolvedResult),
-        itemCount: resolvedResult?.itemCount ?? null, metadata: persistedMetadata, error: resolvedError, productivity,
-      });
-      if (!terminal.accepted) throw new CronChildTerminalSupersededError(
-        terminal.attemptKey, resolvedResult, outputPublishedAt, productivity.productive,
-      );
-    } else if (producer) {
-      await runWithOverloadRetry(() =>
-        db.prepare(
-          `INSERT INTO cron_runs
-             (job, started_at, duration_ms, status, item_count, metadata, slot_started_at, error, idempotency_key,
-              schedule_key, producer_path, producer_kind, invocation_id, worker_version,
-              productive, publication_count, calendar_period, degraded_reason)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT DO NOTHING`,
-        ).bind(
-          job,
-          startSec,
-          Date.now() - startMs,
-          resultStatus,
-          resolvedResult?.itemCount ?? null,
-          persistedMetadata,
-          slotStartedAt,
-          resolvedError,
-          cronRunIdempotencyKey,
-          producer.scheduleKey,
-          producer.producerPath,
-          producer.producerKind,
-          producer.invocationId,
-          producer.workerVersion ?? null,
-          productivity.productive ? 1 : 0,
-          publicationCount,
-          producer.calendarPeriod ?? null,
-          degradedReason,
-        ).run(),
-        3,
-        undefined,
-        TERMINAL_ACCOUNTING_RETRY,
-      );
-      stage = "producer-history";
-      await recordProducerOutcome(db, {
-        ...producer,
-        job,
-        idempotencyKey: cronRunIdempotencyKey,
-        invokedAt: startSec,
-        completedAt,
-        outcome: producerOutcomeForResult(resolvedResult),
-        itemCount: resolvedResult?.itemCount ?? null,
-        metadata: persistedMetadata,
-        error: resolvedError,
-        productivity,
-      });
-    } else {
-      await runWithOverloadRetry(() =>
-        db
-          .prepare(
-            `INSERT INTO cron_runs
-               (job, started_at, duration_ms, status, item_count, metadata, slot_started_at, error, idempotency_key,
-                degraded_reason)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT DO NOTHING`,
-          )
-          .bind(
-            job,
-            startSec,
-            Date.now() - startMs,
-            resultStatus,
-            resolvedResult?.itemCount ?? null,
-            persistedMetadata,
-            slotStartedAt,
-            resolvedError,
-            cronRunIdempotencyKey,
-            degradedReason,
-          )
-          .run(),
-        3,
-        undefined,
-        TERMINAL_ACCOUNTING_RETRY,
-      );
-    }
+    await persistCronRunTerminal({
+      completedAt, status: resultStatus, disposition: "completed", degradedReason,
+      producerOutcome: producerOutcomeForResult(resolvedResult), itemCount: resolvedResult?.itemCount ?? null,
+      metadata: persistedMetadata, error: resolvedError, productivity,
+    }, false);
     persistingCompletedTelemetry = false;
   } catch (e) {
     if (e instanceof CronChildTerminalSupersededError) throw e;
@@ -659,91 +623,13 @@ export async function logCronRun(
     const terminalReason = resolveCronDegradedReason(job, "error", undefined, errorMetadata);
     stage = "cron-run";
     try {
-      const completedAt = Math.floor(Date.now() / 1000);
-      const producer = options?.producer;
-      if (scheduledIdentity) {
-        stage = "terminal-batch";
-        const terminal = await writeScheduledChildTerminal(db, {
-          identity: scheduledIdentity, source: "real", token: terminalToken,
-          startedAt: startSec, completedAt, durationMs: Date.now() - startMs, status: "error",
-          disposition: e instanceof CronJobAbandonedError ? "abandoned" : "completed",
-          degradedReason: terminalReason, producerOutcome: producerOutcomeForError(e), itemCount: null,
-          metadata: terminalMetadata, error: classifiedError.message,
-          productivity: { productive: false, reason: producerOutcomeForError(e) },
-        });
-        if (!terminal.accepted) throw new CronChildTerminalSupersededError(terminal.attemptKey, undefined, null, false);
-      } else if (producer) {
-        await runWithOverloadRetry(() =>
-          db.prepare(
-            `INSERT INTO cron_runs
-               (job, started_at, duration_ms, status, error, metadata, slot_started_at, idempotency_key,
-                schedule_key, producer_path, producer_kind, invocation_id, worker_version,
-                productive, publication_count, calendar_period, degraded_reason)
-             VALUES (?, ?, ?, 'error', ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
-             ON CONFLICT(idempotency_key) WHERE idempotency_key IS NOT NULL DO UPDATE SET
-               status = 'error',
-               error = excluded.error,
-               metadata = COALESCE(excluded.metadata, cron_runs.metadata),
-               degraded_reason = excluded.degraded_reason,
-               productive = 0,
-               publication_count = 0`,
-          ).bind(
-            job,
-            startSec,
-            Date.now() - startMs,
-            classifiedError.message,
-            terminalMetadata,
-            slotStartedAt,
-            cronRunIdempotencyKey,
-            producer.scheduleKey,
-            producer.producerPath,
-            producer.producerKind,
-            producer.invocationId,
-            producer.workerVersion ?? null,
-            producer.calendarPeriod ?? null,
-            terminalReason,
-          ).run(),
-          3,
-          undefined,
-          TERMINAL_ACCOUNTING_RETRY,
-        );
-        stage = "producer-history";
-        await recordProducerOutcome(db, {
-          ...producer,
-          job,
-          idempotencyKey: cronRunIdempotencyKey,
-          invokedAt: startSec,
-          completedAt,
-          outcome: producerOutcomeForError(e),
-          itemCount: null,
-          metadata: terminalMetadata,
-          error: classifiedError.message,
-          productivity: { productive: false, reason: producerOutcomeForError(e) },
-        });
-      } else {
-        await runWithOverloadRetry(() =>
-          db
-            .prepare(
-              `INSERT INTO cron_runs
-                 (job, started_at, duration_ms, status, error, metadata, slot_started_at, idempotency_key,
-                  degraded_reason)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT DO NOTHING`,
-            )
-            .bind(
-              job,
-              startSec,
-              Date.now() - startMs,
-              "error",
-              classifiedError.message,
-              terminalMetadata,
-              slotStartedAt,
-              cronRunIdempotencyKey,
-              terminalReason,
-            )
-            .run(),
-        );
-      }
+      const producerOutcome = producerOutcomeForError(e);
+      await persistCronRunTerminal({
+        completedAt: Math.floor(Date.now() / 1000), status: "error",
+        disposition: e instanceof CronJobAbandonedError ? "abandoned" : "completed",
+        degradedReason: terminalReason, producerOutcome, itemCount: null, metadata: terminalMetadata,
+        error: classifiedError.message, productivity: { productive: false, reason: producerOutcome },
+      }, true);
     } catch (logErr) {
       if (logErr instanceof CronChildTerminalSupersededError) throw logErr;
       throw new CronTerminalAccountingError({

@@ -83,7 +83,7 @@ export const handleStablecoinSummary = async (
     updatedAt: stablecoinsCache.updatedAt,
   }, {
     headers: addFreshnessHeaders(
-      { "Cache-Control": CACHE_PROFILES.producerBacked },
+      CACHE_PROFILES.producerBacked,
       freshnessAsOf,
       API_FRESHNESS_MAX_AGE_SEC.stablecoins,
     ),

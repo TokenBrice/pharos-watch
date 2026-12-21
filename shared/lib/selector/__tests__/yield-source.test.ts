@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { selectYieldSource } from "../yield-source";
-import type { MergedRow, YieldSourceCandidate } from "../types";
+import { resolveYieldSourceRail } from "../yield-source";
+import type { MergedRow, RecommendedSource, SelectorInput, YieldSourceCandidate } from "../types";
 import { buildFixtureData, makeInput } from "./fixture";
+
+const selectYieldSource = (row: MergedRow, input: SelectorInput): RecommendedSource | null => {
+  const { rail, exclusion } = resolveYieldSourceRail(row, input);
+  return exclusion == null ? rail?.source ?? null : null;
+};
 
 /**
  * `selector-v2.0` deleted the weighted venue formula that used to rank rails

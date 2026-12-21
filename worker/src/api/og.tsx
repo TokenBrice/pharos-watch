@@ -1,3 +1,4 @@
+import { decodeStrictPathSegment } from "../lib/worker-coin-id";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { cloneResponse } from "@shared/lib/http-response";
 import { handleDepegBriefingOg } from "./og-depeg";
@@ -28,12 +29,10 @@ function legacyOgRedirect(key: string): Response {
 }
 
 function decodeOgCapture(raw: string): string | Response {
-  try {
-    const decoded = decodeURIComponent(raw);
-    return encodeURIComponent(decoded) === raw ? decoded : new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain" } });
-  } catch {
-    return new Response("Malformed URI", { status: 400, headers: { "Content-Type": "text/plain" } });
-  }
+  const decoded = decodeStrictPathSegment(raw);
+  return typeof decoded === "string" ? decoded : new Response(decoded === 400 ? "Malformed URI" : "Not found", {
+    status: decoded, headers: { "Content-Type": "text/plain" },
+  });
 }
 
 export async function handleOg(

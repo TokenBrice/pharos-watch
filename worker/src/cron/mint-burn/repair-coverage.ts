@@ -1,4 +1,3 @@
-import { COVERAGE_REPAIR_MAX_BLOCKS } from "./repair-policy";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
@@ -8,7 +7,7 @@ import { isDurableMintBurnDecodeReceipt, loadMintBurnDecodeQuarantineReceipts } 
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import type { MintBurnContractConfig } from "../../lib/mint-burn-contracts";
 import { setCacheIfNewer } from "../../lib/db-cache";
-import { loadMintBurnSupplyProofRepairCursor, mintBurnSupplyProofRepairCursorKey } from "./repair-supply-proofs";
+import { COVERAGE_REPAIR_MAX_BLOCKS, loadMintBurnSupplyProofRepairCursor, mintBurnSupplyProofRepairCursorKey } from "./repair-supply-proofs";
 import { MINT_BURN_PENDING_RUNTIME_BUDGET_MS, MINT_BURN_REQUEST_RESERVE, type runMintBurnConfigPhase } from "./run-configs";
 import { MINT_BURN_EVENT_RETENTION_SEC } from "./retention";
 import { MINT_BURN_RETRY_BOUNDARY_REQUESTS, mintBurnScanRequestFloor } from "./scan-with-retry";

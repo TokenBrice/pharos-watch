@@ -1,3 +1,4 @@
+import { encodeBase58 } from "./tron-address";
 import { z } from "zod";
 import { getChainObservationRequests, type ChainObservationContext } from "./chain-observation-context";
 import { getRpcAuthHeaders, registryRpcUrls } from "./chain-registry";
@@ -7,7 +8,12 @@ import { base64ToBytes } from "@shared/lib/base64";
 import { toErrorMessage } from "@shared/lib/error-utils";
 
 const accountSchema = z.object({ owner: z.string(), executable: z.boolean(), data: z.tuple([z.string().max(100_000), z.literal("base64")]) });
-const responseSchema = z.object({ result: z.object({ context: z.object({ slot: z.number().int().positive().safe() }), value: z.array(accountSchema.nullable()).max(100) }) });
+const successEnvelope = z.object({ jsonrpc: z.literal("2.0"), error: z.never().optional() });
+const responseSchema = successEnvelope.extend({
+  id: z.literal(1),
+  result: z.object({ context: z.object({ slot: z.number().int().positive().safe() }), value: z.array(accountSchema.nullable()).max(100) }),
+});
+const blockTimeSchema = successEnvelope.extend({ id: z.literal(2), result: z.number().int().positive().safe() });
 export interface SolanaAccount { owner: string; data: Uint8Array; executable?: boolean }
 export const SOLANA_TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 export const SOLANA_TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
@@ -31,7 +37,7 @@ async function fetchSolanaAccountCensus(addresses: string[], signal: AbortSignal
       let timestamp = 0;
       if (includeBlockTime) {
         const timeRaw = await getChainObservationRequests(ctx).post<unknown>(url, { jsonrpc: "2.0", id: 2, method: "getBlockTime", params: [result.context.slot] }, signal, 10_000, options);
-        timestamp = z.object({ result: z.number().int().positive().safe() }).parse(timeRaw).result;
+        timestamp = blockTimeSchema.parse(timeRaw).result;
       }
       const accounts = new Map<string, SolanaAccount | null>();
       result.value.forEach((account, i) => {
@@ -69,13 +75,7 @@ export async function fetchSolanaAccountBatch(addresses: string[], signal: Abort
 
 export function solanaPublicKey(bytes: Uint8Array): string {
   if (bytes.length !== 32) throw new Error("Invalid Solana public key length");
-  const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-  let value = 0n;
-  for (const byte of bytes) value = (value << 8n) | BigInt(byte);
-  let result = "";
-  while (value > 0n) { result = alphabet[Number(value % 58n)] + result; value /= 58n; }
-  for (const byte of bytes) { if (byte !== 0) break; result = "1" + result; }
-  return result;
+  return encodeBase58(bytes);
 }
 
 /** Decode mint quantity and the time-selected Token-2022 scaled-UI multiplier. */

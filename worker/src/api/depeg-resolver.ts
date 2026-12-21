@@ -561,24 +561,14 @@ export const handleDepegResolver = async (db: D1Database): Promise<Response> => 
   const cached = await loadDepegResolverSnapshot(db);
   if (cached.kind === "ok") {
     const contract = validateDdrPublicCacheContract(cached.payload);
-    if (!contract.ok) {
-      const manifestFallback = await manifestFallbackResponse(db, contract.reason);
-      if (manifestFallback) {
-        return jsonFreshDegradedResponse(manifestFallback, manifestFallback._meta.computedAt, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
-      }
-      logWorkerEventArgs("api", "warn", `[depeg-resolver] cache contract invalid; serving degraded reason=${contract.reason}`);
-      const payload = await decorateDdrResponse(db, degradedResponse(contract.reason));
-      return jsonFreshDegradedResponse(payload, null, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
-    }
-    const latestManifest = await loadLatestPublicationManifest(db);
-    const manifestContract = cacheMatchesLatestManifest(cached.payload, latestManifest);
-    if (!manifestContract.ok) {
-      const manifestFallback = await manifestFallbackResponse(db, manifestContract.reason);
-      if (manifestFallback) {
-        return jsonFreshDegradedResponse(manifestFallback, manifestFallback._meta.computedAt, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
-      }
-      logWorkerEventArgs("api", "warn", `[depeg-resolver] cache manifest mismatch; serving degraded reason=${manifestContract.reason}`);
-      const payload = await decorateDdrResponse(db, degradedResponse(manifestContract.reason));
+    const accepted = contract.ok
+      ? cacheMatchesLatestManifest(cached.payload, await loadLatestPublicationManifest(db))
+      : contract;
+    if (!accepted.ok) {
+      const fallback = await manifestFallbackResponse(db, accepted.reason);
+      if (fallback) return jsonFreshDegradedResponse(fallback, fallback._meta.computedAt, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
+      logWorkerEventArgs("api", "warn", `[depeg-resolver] cache rejected; serving degraded reason=${accepted.reason}`);
+      const payload = await decorateDdrResponse(db, degradedResponse(accepted.reason));
       return jsonFreshDegradedResponse(payload, null, API_FRESHNESS_MAX_AGE_SEC.depegResolver);
     }
     const nowSec = Math.floor(Date.now() / 1000);

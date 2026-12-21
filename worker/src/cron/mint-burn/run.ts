@@ -24,7 +24,6 @@ import { pruneMintBurnRetention } from "./retention";
 import { runMintBurnSupplyReconciliation } from "../../lib/mint-burn-supply-reconciliation";
 import { completeMintBurnRun } from "./run-completion";
 import { mintBurnPublicationMetadata } from "./publication-metadata";
-import { mintBurnConfigKey as configKey } from "../../lib/mint-burn-contract-identity";
 import { configTier, runMintBurnConfigPhase, type MintBurnRunConfigPhaseResult } from "./run-configs";
 import {
   getMintBurnRunState,
@@ -159,7 +158,7 @@ export class MintBurnRun {
     const disabledPublicationKeys = new Set(symbolPolicy.retainedKeys);
 
     for (const config of allActiveConfigs) {
-      const key = configKey(config);
+      const key = mintBurnConfigKey(config);
       const reason = mintBurnDisabledReason(config, disabledConfigIds, disabledSymbols);
       if (reason || symbolPolicy.retainedKeys.has(key)) {
         disabledPublicationKeys.add(key);
@@ -175,7 +174,7 @@ export class MintBurnRun {
 
     const configsDisabled = disabledConfigReasons.size;
     const contractsTotal = allTrackableConfigs.length;
-    await syncMintBurnPublicationPolicy(db, disabledPublicationKeys, runTimestamp, allActiveConfigs.map(configKey));
+    await syncMintBurnPublicationPolicy(db, disabledPublicationKeys, runTimestamp, allActiveConfigs.map(mintBurnConfigKey));
     const publicationContext = await readMintBurnWindowContext(db, runTimestamp, allActiveConfigs, {
       signal,
       waitOutResourceWindow: true,
@@ -188,14 +187,14 @@ export class MintBurnRun {
       .filter((leg) => leg.status === "pending-admission").map((leg) => leg.configKey));
     const reactivationKeys = new Set(publicationContext.publication.legs
       .filter((leg) => leg.reason === "reactivation-pending").map((leg) => leg.configKey));
-    const grandfatheredKeys = new Set(allActiveConfigs.filter(isGrandfatheredMintBurnConfig).map(configKey));
+    const grandfatheredKeys = new Set(allActiveConfigs.filter(isGrandfatheredMintBurnConfig).map(mintBurnConfigKey));
     const pendingRetentionKeys = new Set(publicationContext.publication.legs
       .filter((leg) => leg.status === "pending-admission"
         || (leg.admittedAt == null && !grandfatheredKeys.has(leg.configKey)))
       .map((leg) => leg.configKey));
     const unsupportedKeys = new Set(publicationContext.publication.legs
       .filter((leg) => leg.reason === "unsupported-shared-bucket").map((leg) => leg.configKey));
-    enabledConfigs = enabledConfigs.filter((config) => !unsupportedKeys.has(configKey(config)));
+    enabledConfigs = enabledConfigs.filter((config) => !unsupportedKeys.has(mintBurnConfigKey(config)));
 
     if (enabledConfigs.length === 0) {
       const retention = lane === "critical"
@@ -265,8 +264,8 @@ export class MintBurnRun {
       ...rotatedConfigs.filter((config) => configTier(config) === "extended"),
     ];
     const configs = [
-      ...priorityConfigs.filter((config) => !pendingAdmissionKeys.has(configKey(config))),
-      ...priorityConfigs.filter((config) => pendingAdmissionKeys.has(configKey(config))),
+      ...priorityConfigs.filter((config) => !pendingAdmissionKeys.has(mintBurnConfigKey(config))),
+      ...priorityConfigs.filter((config) => pendingAdmissionKeys.has(mintBurnConfigKey(config))),
     ];
 
     await ensureMintBurnSyncStateRows(db, configs);
@@ -284,7 +283,7 @@ export class MintBurnRun {
       deadlineMs,
     };
     const chainContexts = await loadMintBurnChainContexts({
-      configs: configs.filter((config) => !pendingAdmissionKeys.has(configKey(config)))
+      configs: configs.filter((config) => !pendingAdmissionKeys.has(mintBurnConfigKey(config)))
         .concat(lane === "critical" ? publicationContext.diagnosticConfigs : []),
       apiKey,
       budget,
@@ -331,7 +330,7 @@ export class MintBurnRun {
     }, budget);
 
     const criticalContractsEnabled = enabledConfigs.filter((config) => configTier(config) === "critical"
-      && !pendingAdmissionKeys.has(configKey(config))).length;
+      && !pendingAdmissionKeys.has(mintBurnConfigKey(config))).length;
     const affectedHours = new Map<string, MintBurnAffectedHour>();
     const pendingCursorUpdates = new Map<string, number>();
     const pendingScanCoverage = new Map<string, MintBurnScanCoverage>();
@@ -346,7 +345,7 @@ export class MintBurnRun {
       chainContexts,
       preparePendingConfigs: async (pendingBudget, pendingDeadlineMs) => {
         const pendingContexts = await loadMintBurnChainContexts({
-          configs: configs.filter((config) => pendingAdmissionKeys.has(configKey(config))
+          configs: configs.filter((config) => pendingAdmissionKeys.has(mintBurnConfigKey(config))
             && !chainContexts.has(config.chain.chainId)),
           apiKey, budget: pendingBudget, signal, chainRpcs: options.chainRpcs,
           ...tronOptions,
@@ -385,7 +384,7 @@ export class MintBurnRun {
       db,
       jobName,
       lane,
-      enabledConfigKeys: enabledConfigs.filter((config) => !pendingAdmissionKeys.has(configKey(config)))
+      enabledConfigKeys: enabledConfigs.filter((config) => !pendingAdmissionKeys.has(mintBurnConfigKey(config)))
         .map((config) => mintBurnConfigKey(config)),
       configBreakdown: phaseResult.configBreakdown,
       activeProviderDeferrals: phaseResult.activeProviderDeferrals,
@@ -537,13 +536,13 @@ export class MintBurnRun {
       const supplyRanges = discoveries[1].status === "fulfilled" ? discoveries[1].value : [];
       if (discoveryFailed) await idleMintBurnRepairD1(deadlineMs, input.signal);
       for (const range of supplyRanges) {
-        supplyRepairRanges.set(`${configKey(range.config)}:${range.fromBlock}`, range);
+        supplyRepairRanges.set(`${mintBurnConfigKey(range.config)}:${range.fromBlock}`, range);
       }
       // One attempt per config: a window's coverage hole precedes its independent supply replay.
-      const repairs = [...new Map([...supplyRanges, ...gaps].map((range) => [configKey(range.config), range])).values()];
+      const repairs = [...new Map([...supplyRanges, ...gaps].map((range) => [mintBurnConfigKey(range.config), range])).values()];
       // Give one rotating admitted repair a head start when the extended scan spends its budget.
       const admittedRepairKeys = (ranges: typeof gaps) =>
-        ranges.map(({ config }) => configKey(config)).filter((key) => !input.pendingAdmissionKeys?.has(key));
+        ranges.map(({ config }) => mintBurnConfigKey(config)).filter((key) => !input.pendingAdmissionKeys?.has(key));
       const holeKeys = admittedRepairKeys(gaps);
       const leadKeys = new Set(input.lane === "extended" && !discoveryFailed
         ? holeKeys.length > 0 ? holeKeys : admittedRepairKeys(supplyRanges) : []);
@@ -556,7 +555,7 @@ export class MintBurnRun {
         input.budget.limit += repairReserve;
       }
       phaseResult.coverageRepairs = discoveryFailed ? input.configs.map((config) => ({
-        ...createMintBurnConfigSummary(config, configKey(config), config.tier ?? "critical"),
+        ...createMintBurnConfigSummary(config, mintBurnConfigKey(config), config.tier ?? "critical"),
         errors: 1, skippedReason: "repair-runtime-exhausted", repairReason: "repair-runtime-exhausted" as const,
       })) : await repairMintBurnCoverage(
         { ...input, deadlineMs }, repairs, repairProofs, phaseResult.activeProviderDeferrals,

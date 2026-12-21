@@ -1,3 +1,4 @@
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import { projectCurrentPegDeviation } from "@shared/lib/current-peg-projection";
 import { createCurrentPegReader, hasUsableCurrentPrice } from "../../lib/current-peg-observations";
@@ -372,10 +373,7 @@ function resolveDexHistoryWindowStart(startedAts: readonly number[], nowSec: num
  */
 function registryTerminalAtSec(meta: { status?: string | null; frozenAt?: string } | undefined): number | null {
   if (!meta || !isTerminalStablecoinStatus(meta.status ?? null) || !meta.frozenAt) return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(meta.frozenAt);
-  if (!match) return null;
-  const millis = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return Number.isFinite(millis) ? Math.floor(millis / 1000) : null;
+  return isValidIsoDateOnly(meta.frozenAt) ? Date.parse(meta.frozenAt) / 1000 : null;
 }
 
 export async function loadActiveConfirmedEvents(db: D1Database): Promise<DdrEventDbRow[]> {

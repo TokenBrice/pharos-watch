@@ -3,7 +3,7 @@ import { executeAtomicBatch, prepareMultiRowInsertStatements } from "../lib/db";
 import { prepareCacheUpsert } from "../lib/db-cache";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { recordCronFailure, type CronResult } from "../lib/cron-logger";
-import { createCronResult, type CronMetadataRecord } from "../lib/cron-result";
+import { createCronResult } from "../lib/cron-result";
 import { canonicalizeChainCirculating } from "@shared/lib/chains/circulating";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { isKinesisWrapperSupplyId, requiresOnchainSupplyStateClock } from "@shared/lib/onchain-supply-probe";
@@ -13,12 +13,13 @@ import { WORKER_CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/worker
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   STABLECOIN_PUBLICATION_WAIVERS,
-  classifyStablecoinPublicationGap,
   type StablecoinPublicationWaiver,
 } from "../lib/stablecoin-publication-coverage";
 import {
   buildSupplySnapshotCompletionMarker,
   preflightSupplySnapshot,
+  supplySnapshotCacheFailure,
+  supplySnapshotGapMetadata,
   SNAPSHOT_CHAIN_SUPPLY_LAST_WRITE_KEY,
   UPSTREAM_PUBLICATION_GAP_QUALITY_REASON,
 } from "../lib/supply-snapshot-completion";
@@ -72,17 +73,13 @@ export async function snapshotChainSupply(
   });
   if (preflight.kind === "cache-unavailable") {
     logWorkerEventArgs("handler", "error", "[snapshot-chain-supply] No stablecoins cache found");
-    return createCronResult({ status: "degraded", itemCount: 0, metadata: { reason: preflight.reason } });
+    return supplySnapshotCacheFailure(preflight);
   }
   if (preflight.kind === "cache-stale") {
     logWorkerEventArgs("handler", "warn", preflight.cacheAgeSec == null
       ? `[snapshot-chain-supply] Cache generation clock unusable (${preflight.reason}), skipping`
       : `[snapshot-chain-supply] Cache is ${preflight.cacheAgeSec}s old (>${CACHE_MAX_AGE_SEC}s), skipping`);
-    return createCronResult({
-      status: "degraded",
-      itemCount: 0,
-      metadata: { reason: "cache_stale", cacheAgeSec: preflight.cacheAgeSec, cacheClockReason: preflight.reason },
-    });
+    return supplySnapshotCacheFailure(preflight);
   }
 
   const {
@@ -94,14 +91,7 @@ export async function snapshotChainSupply(
     publicationCoverage,
     snapshotDate,
   } = preflight;
-  const publicationGapBand = classifyStablecoinPublicationGap(publicationCoverage);
-  const publicationGap: CronMetadataRecord = publicationGapBand === "none" ? {} : {
-    publicationGap: {
-      band: publicationGapBand,
-      missingActiveCount: publicationCoverage.missingActiveIds.length,
-      missingActiveIds: publicationCoverage.missingActiveIds.slice(0, 20),
-    },
-  };
+  const { publicationGapBand, publicationGap } = supplySnapshotGapMetadata(publicationCoverage);
   if (publicationGapBand === "systemic") {
     return createCronResult({
       status: "degraded",

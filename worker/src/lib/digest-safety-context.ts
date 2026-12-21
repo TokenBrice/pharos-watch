@@ -123,7 +123,7 @@ export async function loadDigestSafetyContext(
   return digestSafetyContextFromSource(await loadActiveSafetyScoreIndex(db, signal));
 }
 
-export function parseDigestSafetyContext(raw: unknown): DigestSafetyContext | null {
+function parseDigestSafetyContext(raw: unknown): DigestSafetyContext | null {
   return DigestSafetyContextSchema.safeParse(raw).data ?? null;
 }
 

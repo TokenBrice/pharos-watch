@@ -74,6 +74,10 @@ function parseLaneStarts(value: unknown): Map<string, number> | null {
   }
 }
 
+function classifyLaneAge(age: number, thresholds: { warningAfterSec: number; staleAfterSec: number }) {
+  return age > thresholds.staleAfterSec ? "stale" : age > thresholds.warningAfterSec ? "degraded" : "healthy";
+}
+
 function observeExpectedLanes(
   observation: SchedulerLiveness,
   laneStarts: Map<string, number>,
@@ -93,8 +97,7 @@ function observeExpectedLanes(
     lane.lastStartedAt = clock;
     lane.ageSeconds = observedAt - clock;
     lane.unavailableReason = null;
-    lane.status = lane.ageSeconds > lane.staleAfterSec ? "stale"
-      : lane.ageSeconds > lane.warningAfterSec ? "degraded" : "healthy";
+    lane.status = classifyLaneAge(lane.ageSeconds, lane);
   }
 }
 
@@ -116,6 +119,11 @@ export async function loadSchedulerLiveness(db: D1Database, now: number): Promis
     },
     expectedLanes: initialExpectedLanes("lane-slot-start-evidence-unreadable"),
   };
+  function markUnavailable(reason: string): void {
+    observation.unavailableReason = reason;
+    if (HEAVY_LIVENESS_PLAN) observation.heavy.unavailableReason = reason;
+    observation.expectedLanes = initialExpectedLanes(reason);
+  }
   let queried = false;
   try {
     const laneKeys = EXPECTED_LIVENESS_PLANS.map((plan) => plan.scheduleKey);
@@ -139,15 +147,11 @@ export async function loadSchedulerLiveness(db: D1Database, now: number): Promis
       .first<SlotStarts>();
     queried = true;
     if (!row) {
-      observation.unavailableReason = "slot-start-evidence-missing";
-      if (HEAVY_LIVENESS_PLAN) observation.heavy.unavailableReason = "slot-start-evidence-missing";
-      observation.expectedLanes = initialExpectedLanes("slot-start-evidence-missing");
+      markUnavailable("slot-start-evidence-missing");
       return observation;
     }
     if (typeof row.observed_at !== "number" || !Number.isFinite(row.observed_at) || row.observed_at <= 0) {
-      observation.unavailableReason = "slot-start-query-failed";
-      if (HEAVY_LIVENESS_PLAN) observation.heavy.unavailableReason = "slot-start-query-failed";
-      observation.expectedLanes = initialExpectedLanes("slot-start-query-failed");
+      markUnavailable("slot-start-query-failed");
       return observation;
     }
     const observedAt = row.observed_at;
@@ -161,8 +165,7 @@ export async function loadSchedulerLiveness(db: D1Database, now: number): Promis
         observation.heavy.lastStartedAt = null;
       } else {
         observation.heavy.ageSeconds = observedAt - row.heavy;
-        observation.heavy.status = observation.heavy.ageSeconds > observation.heavy.staleAfterSec ? "stale"
-          : observation.heavy.ageSeconds > observation.heavy.warningAfterSec ? "degraded" : "healthy";
+        observation.heavy.status = classifyLaneAge(observation.heavy.ageSeconds, observation.heavy);
       }
     }
     const laneStarts = parseLaneStarts(row.lanes);
@@ -185,13 +188,10 @@ export async function loadSchedulerLiveness(db: D1Database, now: number): Promis
     }
     observation.lastFiveMinuteStartedAt = Math.min(...delivered);
     observation.ageSeconds = observedAt - observation.lastFiveMinuteStartedAt;
-    observation.status = observation.ageSeconds > observation.staleAfterSec ? "stale"
-      : observation.ageSeconds > observation.warningAfterSec ? "degraded" : "healthy";
+    observation.status = classifyLaneAge(observation.ageSeconds, observation);
     return observation;
   } catch {
-    observation.unavailableReason = "slot-start-query-failed";
-    if (HEAVY_LIVENESS_PLAN) observation.heavy.unavailableReason = "slot-start-query-failed";
-    observation.expectedLanes = initialExpectedLanes("slot-start-query-failed");
+    markUnavailable("slot-start-query-failed");
     // Only a rejected query is a failed read (ADR-42); the same reason also
     // names an invalid observation clock, which was read.
     if (!queried) {

@@ -102,6 +102,11 @@ export async function readRetryableTwitterKeys(db: D1Database, keys: readonly st
   });
 }
 
+function readLedgerRow(db: D1Database, key: string, signal?: AbortSignal) {
+  return runWithOverloadRetry(() =>
+    db.prepare("SELECT value FROM cache WHERE key = ?").bind(key).first<{ value: string }>(), 3, signal);
+}
+
 /** Existing editions need durable evidence before another attempt is allowed. */
 export async function readTwitterDigestDeliveryStatus(
   db: D1Database,
@@ -148,14 +153,7 @@ async function replaceRecord(
   // pre-write value. Read the row back: only the intended record (including
   // this claim's token) proves the write landed; a different record is a lost
   // fence.
-  const row = await runWithOverloadRetry(() =>
-    db
-      .prepare("SELECT value FROM cache WHERE key = ?")
-      .bind(key)
-      .first<{ value: string }>(),
-    3,
-    signal,
-  );
+  const row = await readLedgerRow(db, key, signal);
   throwIfAborted(signal);
   if (!row) throw new Error(`Twitter digest delivery ledger disappeared (${key})`);
   return row.value === nextValue;
@@ -247,14 +245,7 @@ async function claimDelivery(
   let candidate = queued;
   let candidateValue = queuedValue;
   if (!inserted) {
-    const row = await runWithOverloadRetry(() =>
-      db
-        .prepare("SELECT value FROM cache WHERE key = ?")
-        .bind(key)
-        .first<{ value: string }>(),
-      3,
-      signal,
-    );
+    const row = await readLedgerRow(db, key, signal);
     if (!row) throw new Error(`Twitter digest delivery ledger disappeared (${key})`);
     candidateValue = row.value;
     const parsed = parseRecord(row.value);

@@ -4,7 +4,6 @@ import { getMintBurnRangeProofEligibility, mintBurnConservationFingerprint } fro
 import type { MintBurnContractConfig } from "../../lib/mint-burn-contracts";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { commitMintBurnMaterializedCoverage, type MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
-import { COVERAGE_REPAIR_MAX_BLOCKS } from "./repair-policy";
 import type { MintBurnCoverageGap } from "./repair-coverage";
 import { MINT_BURN_EVENT_RETENTION_SEC } from "./retention";
 
@@ -21,6 +20,8 @@ interface SupplyProofRepairCursor {
   lastBlock: number | null;
   maxBlocks?: number;
 }
+
+export const COVERAGE_REPAIR_MAX_BLOCKS = 10_000;
 
 export function mintBurnSupplyProofRepairCursorKey(configKey: string): string {
   return `mint-burn-range-proof-repair:v1:${configKey}`;

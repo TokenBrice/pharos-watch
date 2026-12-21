@@ -15,6 +15,7 @@ import { sweepTelegramJobs } from "../job-sweep";
 import { forgetSubscriber } from "../../store/subscriber-lifecycle";
 import { handleBlockedChat } from "../../store/blocked-subscribers";
 import { BLOCK_STRIKE_WINDOW_SEC } from "../../common/constants";
+import { PENDING_MAX_ATTEMPTS } from "@shared/lib/telegram-delivery-policy";
 
 const NOW = 1_800_000_000;
 const open: DatabaseSync[] = [];
@@ -516,24 +517,38 @@ describe("telegram drain pre-send failures", () => {
     ]);
   });
 
-  it("keeps successful pre-settlements and another owner's claim when the start callback throws", async () => {
+  it("moves a migrated subscriber and retries the delivery at the new chat ID", async () => {
     const { sqlite, db } = setup();
-    addSubscribers(sqlite, ["1", "3"]);
-    await enqueueTelegramJob(db, job("alert:start", [alertDelivery("1"), alertDelivery("2"), alertDelivery("3")]));
-    const sendMessage = vi.fn(async () => ok);
-    await expect(drain(db, {
-      sendMessage,
-      onDeliveryStarted: () => {
-        // A concurrent owner took chat 3's row; it must not be released by this invocation.
-        sqlite.prepare("UPDATE telegram_deliveries SET claim_owner = 'other' WHERE chat_id = '3'").run();
-        throw new Error("start hook failed");
-      },
-    })).rejects.toThrow("start hook failed");
-    expect(sendMessage).not.toHaveBeenCalled();
-    expect(claims(sqlite).map((r) => [r.chat_id, r.state, r.attempts, r.reason, r.claim_owner])).toEqual([
-      ["1", "retry", 0, "drain_aborted", null],
-      ["2", "cancelled", 0, "subscriber_missing", null],
-      ["3", "sending", 0, null, "other"],
+    addSubscriber(sqlite, "-123");
+    await enqueueTelegramJob(db, job("broadcast:move", [notice("-123")]));
+    const sendMessage = vi.fn(async () => ({ ...permanentFailure("chat_migrated"), migrateToChatId: "-100123" }));
+    expect((await drain(db, { sendMessage })).retried).toBe(1);
+    const [delivery] = rows(sqlite);
+    expect(delivery).toMatchObject({ chat_id: "-100123", state: "retry", attempts: 1 });
+    expect(sqlite.prepare("SELECT chat_id FROM telegram_subscribers").all()).toEqual([{ chat_id: "-100123" }]);
+    expect(qAll(sqlite, "SELECT chat_id, recent_failure_class FROM telegram_chat_delivery_diagnostics")).toEqual([
+      { chat_id: "-100123", recent_failure_class: "chat_migrated" },
+    ]);
+    expect((await drain(db, { now: Number(delivery.next_attempt_at) })).sent).toBe(1);
+  });
+
+  it("cancels tail chunks and keeps diagnostics on the migrated target when chat_migrated exhausts max attempts", async () => {
+    const { sqlite, db } = setup();
+    addSubscriber(sqlite, "-123");
+    await enqueueTelegramJob(db, job("broadcast:move-max", [
+      notice("-123", "head", { seq: 0 }),
+      notice("-123", "tail", { seq: 1 }),
+    ]));
+    sqlite.prepare("UPDATE telegram_deliveries SET attempts = ? WHERE seq = 0").run(PENDING_MAX_ATTEMPTS - 1);
+    const sendMessage = vi.fn(async () => ({ ...permanentFailure("chat_migrated"), migrateToChatId: "-100123" }));
+    const res = await drain(db, { sendMessage });
+    expect(res).toMatchObject({ failed: 1, cancelled: 1, retried: 0 });
+    expect(rows(sqlite).map((r) => [r.chat_id, r.seq, r.state, r.reason])).toEqual([
+      ["-100123", 0, "failed", "chat_migrated"],
+      ["-100123", 1, "cancelled", "predecessor_failed"],
+    ]);
+    expect(qAll(sqlite, "SELECT chat_id, recent_failure_class FROM telegram_chat_delivery_diagnostics")).toEqual([
+      { chat_id: "-100123", recent_failure_class: "chat_migrated" },
     ]);
   });
 

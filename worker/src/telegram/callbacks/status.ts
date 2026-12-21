@@ -25,7 +25,7 @@ export const handleStatusCallback: CallbackHandler = async ({ db, botToken, cb, 
         isGroup: isGroupChatType(chatType),
         alreadyFollowed: directFollow.available && directFollow.followed,
       });
-      await sendAuditedTelegramReply(db, chatId, buildStatusMessage(symbol, status), botToken, {
+      return sendAuditedTelegramReply(db, chatId, buildStatusMessage(symbol, status), botToken, {
         ...(replyMarkup ? { replyMarkup } : {}),
         actionDetail: "callback_status",
       });

@@ -1,4 +1,5 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
+import { base64ToBytes, bytesToBase64 } from "@shared/lib/base64";
 import { sha256Hex } from "@shared/lib/sha256";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
 import { throwIfAborted } from "../abort";
@@ -111,24 +112,38 @@ export function workerVersionsMatch(
   return expected !== null && actual !== null && expected === actual;
 }
 
-function uint8ToBase64(bytes: Uint8Array): string {
-  const chunkSize = 0x8000;
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    const slice = bytes.subarray(offset, Math.min(bytes.length, offset + chunkSize));
-    binary += String.fromCharCode(...slice);
-  }
-  return btoa(binary);
-}
+const V9_EVAL_RUN_COLUMNS = `run_id, schema_version, schedule_key, slot_started_at, clock_sec,
+  source_generation, base_input_generation_id, registry_fingerprint,
+  evaluation_build_digest, worker_version,
+  accepted_baseline_generation_id, accepted_baseline_sha256,
+  dex_generation_id, redemption_generation_id,
+  fact_set_digest, plan_digest, policy_digest,
+  quarantine_epoch, chunk_count, next_chunk_index,
+  materialize_step_count, next_materialize_step,
+  stage, state, execution_generation, execution_owner,
+  publication_generation_id, payload_sha256,
+  superseded_by_run_id, failure_reason, plan_metadata_json,
+  created_at, updated_at, finished_at`;
 
-function base64ToUint8(encoded: string): Uint8Array {
-  const binary = atob(encoded);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-  return bytes;
-}
+const ACTIVE_RUN_CLAIM_EXISTS_SQL = `EXISTS (
+  SELECT 1 FROM v9_eval_runs
+   WHERE run_id = ?
+     AND state = 'active'
+     AND stage = ?
+     AND next_chunk_index = ?
+     AND quarantine_epoch = ?
+     AND execution_generation = ?
+     AND evaluation_build_digest = ?
+     AND registry_fingerprint = ?
+     AND policy_digest = ?
+     AND worker_version = ?
+)
+  AND EXISTS (
+    SELECT 1 FROM cron_leases
+     WHERE job = ?
+       AND lease_owner = ?
+       AND lease_until >= ?
+  )`;
 
 export interface EncodedV9EvalChunkPart {
   partIndex: number;
@@ -154,7 +169,7 @@ export function encodeV9EvalChunkParts(
     throw new Error(`V9 eval chunk exceeds JSON byte ceiling: ${json.byteLength}`);
   }
   const compressed = deflateSync(json, { level: 1 });
-  const encoded = uint8ToBase64(compressed);
+  const encoded = bytesToBase64(compressed);
   if (encoded.length === 0) {
     throw new Error("Encoded V9 eval chunk payload must be non-empty");
   }
@@ -278,6 +293,7 @@ export async function readV9EvalChunk<T>(
     quarantineEpoch: number;
   },
   signal?: AbortSignal,
+  parse?: (value: unknown) => T,
 ): Promise<T | null> {
   throwIfAborted(signal);
   const result = await runWithOverloadRetry(
@@ -317,14 +333,15 @@ export async function readV9EvalChunk<T>(
     }
     combined += row.payload;
   }
+  let raw: unknown;
   if (encoding === "json") {
-    return JSON.parse(combined) as T;
+    raw = JSON.parse(combined);
+  } else if (encoding === "deflate-base64") {
+    raw = JSON.parse(strFromU8(inflateSync(base64ToBytes(combined))));
+  } else {
+    throw new Error(`Unsupported V9 eval chunk encoding: ${encoding}`);
   }
-  if (encoding === "deflate-base64") {
-    const inflated = strFromU8(inflateSync(base64ToUint8(combined)));
-    return JSON.parse(inflated) as T;
-  }
-  throw new Error(`Unsupported V9 eval chunk encoding: ${encoding}`);
+  return parse ? parse(raw) : (raw as T);
 }
 
 export async function loadV9EvalRun(
@@ -334,22 +351,7 @@ export async function loadV9EvalRun(
 ): Promise<V9EvalRunRow | null> {
   throwIfAborted(signal);
   return runWithOverloadRetry(
-    () => db.prepare(
-      `SELECT run_id, schema_version, schedule_key, slot_started_at, clock_sec,
-              source_generation, base_input_generation_id, registry_fingerprint,
-              evaluation_build_digest, worker_version,
-              accepted_baseline_generation_id, accepted_baseline_sha256,
-              dex_generation_id, redemption_generation_id,
-              fact_set_digest, plan_digest, policy_digest,
-              quarantine_epoch, chunk_count, next_chunk_index,
-              materialize_step_count, next_materialize_step,
-              stage, state, execution_generation, execution_owner,
-              publication_generation_id, payload_sha256,
-              superseded_by_run_id, failure_reason, plan_metadata_json,
-              created_at, updated_at, finished_at
-         FROM v9_eval_runs
-        WHERE run_id = ?`,
-    ).bind(runId).first<V9EvalRunRow>(),
+    () => db.prepare(`SELECT ${V9_EVAL_RUN_COLUMNS} FROM v9_eval_runs WHERE run_id = ?`).bind(runId).first<V9EvalRunRow>(),
     3,
     signal,
   );
@@ -362,19 +364,7 @@ export async function loadLatestActiveV9EvalRun(
   throwIfAborted(signal);
   return runWithOverloadRetry(
     () => db.prepare(
-      `SELECT run_id, schema_version, schedule_key, slot_started_at, clock_sec,
-              source_generation, base_input_generation_id, registry_fingerprint,
-              evaluation_build_digest, worker_version,
-              accepted_baseline_generation_id, accepted_baseline_sha256,
-              dex_generation_id, redemption_generation_id,
-              fact_set_digest, plan_digest, policy_digest,
-              quarantine_epoch, chunk_count, next_chunk_index,
-              materialize_step_count, next_materialize_step,
-              stage, state, execution_generation, execution_owner,
-              publication_generation_id, payload_sha256,
-              superseded_by_run_id, failure_reason, plan_metadata_json,
-              created_at, updated_at, finished_at
-         FROM v9_eval_runs
+      `SELECT ${V9_EVAL_RUN_COLUMNS} FROM v9_eval_runs
         WHERE state = 'active'
         ORDER BY updated_at DESC, run_id DESC
         LIMIT 1`,
@@ -421,6 +411,51 @@ export async function confirmV9EvalRunOwnership(
   return (result.meta.changes ?? 0) === 1;
 }
 
+function buildPruneChunksForRunStatement(
+  db: D1Database,
+  runId: string,
+  expectedState: V9EvalRunState,
+  fence?: { expectedGeneration: number; expectedQuarantineEpoch?: number },
+): D1PreparedStatement {
+  if (!fence) {
+    return db.prepare(
+      `DELETE FROM v9_eval_chunks
+        WHERE run_id = ?
+          AND EXISTS (SELECT 1 FROM v9_eval_runs WHERE run_id = ? AND state = ?)`,
+    ).bind(runId, runId, expectedState);
+  }
+  if (fence.expectedQuarantineEpoch === undefined) {
+    return db.prepare(
+      `DELETE FROM v9_eval_chunks
+        WHERE run_id = ?
+          AND EXISTS (
+            SELECT 1 FROM v9_eval_runs
+             WHERE run_id = ? AND state = ? AND execution_generation = ?
+          )`,
+    ).bind(runId, runId, expectedState, fence.expectedGeneration);
+  }
+  return db.prepare(
+    `DELETE FROM v9_eval_chunks
+      WHERE run_id = ?
+        AND EXISTS (
+          SELECT 1 FROM v9_eval_runs
+           WHERE run_id = ? AND state = ? AND execution_generation = ? AND quarantine_epoch = ?
+        )`,
+  ).bind(runId, runId, expectedState, fence.expectedGeneration, fence.expectedQuarantineEpoch);
+}
+
+async function runBatchedRunTransitions(
+  db: D1Database,
+  runIds: readonly string[],
+  buildStatements: (runId: string) => readonly D1PreparedStatement[],
+  signal?: AbortSignal,
+): Promise<void> {
+  for (let offset = 0; offset < runIds.length; offset += MAX_V9_EVAL_RUNS_PER_BATCH) {
+    const statements = runIds.slice(offset, offset + MAX_V9_EVAL_RUNS_PER_BATCH).flatMap(buildStatements);
+    await executeAtomicBatch(db, statements, { signal });
+  }
+}
+
 async function failAndPruneRunBatch(
   db: D1Database,
   runIds: readonly string[],
@@ -428,34 +463,33 @@ async function failAndPruneRunBatch(
   nowSec: number,
   signal?: AbortSignal,
 ): Promise<void> {
-  for (let offset = 0; offset < runIds.length; offset += MAX_V9_EVAL_RUNS_PER_BATCH) {
-    const slice = runIds.slice(offset, offset + MAX_V9_EVAL_RUNS_PER_BATCH);
-    const statements: D1PreparedStatement[] = [];
-    for (const runId of slice) {
-      statements.push(
-        db.prepare(
-          `UPDATE v9_eval_runs
-              SET state = 'failed',
-                  stage = 'failed',
-                  failure_reason = ?,
-                  updated_at = ?,
-                  finished_at = ?
-            WHERE run_id = ?
-              AND state = 'active'`,
-        ).bind(reason, nowSec, nowSec, runId),
-        db.prepare(
-          `DELETE FROM v9_eval_chunks
-            WHERE run_id = ?
-              AND EXISTS (
-                SELECT 1 FROM v9_eval_runs
-                 WHERE run_id = ?
-                   AND state = 'failed'
-              )`,
-        ).bind(runId, runId),
-      );
-    }
-    await executeAtomicBatch(db, statements, { signal });
-  }
+  await runBatchedRunTransitions(db, runIds, (runId) => [
+    db.prepare(
+      `UPDATE v9_eval_runs
+          SET state = 'failed', stage = 'failed', failure_reason = ?, updated_at = ?, finished_at = ?
+        WHERE run_id = ? AND state = 'active'`,
+    ).bind(reason, nowSec, nowSec, runId),
+    buildPruneChunksForRunStatement(db, runId, "failed"),
+  ], signal);
+}
+
+async function reconcileExpiredQueueExecutions(
+  db: D1Database,
+  failureReason: string,
+  nowSec: number,
+  nowMs: number,
+  signal?: AbortSignal,
+): Promise<number> {
+  const reconciled = await runWithOverloadRetry(
+    () => db.prepare(
+      `UPDATE v9_eval_queue_executions
+          SET state = 'finished', result_status = 'error', failure_reason = ?, updated_at = ?, finished_at = ?
+        WHERE state IN ('running', 'reconciling') AND deadline_ms < ?`,
+    ).bind(failureReason, nowSec, nowSec, nowMs).run(),
+    3,
+    signal,
+  );
+  return reconciled.meta.changes ?? 0;
 }
 
 export async function sweepStaleV9EvalRuns(
@@ -465,40 +499,19 @@ export async function sweepStaleV9EvalRuns(
   signal?: AbortSignal,
 ): Promise<{ sweptRunIds: string[]; reconciledExecutions: number }> {
   throwIfAborted(signal);
-  const cutoffSec = nowSec - V9_EVAL_RUN_STALE_SEC;
   const staleRuns = await runWithOverloadRetry(
     () => db.prepare(
-      `SELECT run_id
-         FROM v9_eval_runs
-        WHERE state = 'active'
-          AND updated_at < ?
-        ORDER BY updated_at ASC, run_id ASC`,
-    ).bind(cutoffSec).all<{ run_id: string }>(),
+      `SELECT run_id FROM v9_eval_runs WHERE state = 'active' AND updated_at < ? ORDER BY updated_at ASC, run_id ASC`,
+    ).bind(nowSec - V9_EVAL_RUN_STALE_SEC).all<{ run_id: string }>(),
     3,
     signal,
   );
   throwIfAborted(signal);
   const sweptRunIds = (staleRuns.results ?? []).map((row) => row.run_id);
-  if (sweptRunIds.length > 0) {
-    await failAndPruneRunBatch(db, sweptRunIds, "stale-run-swept", nowSec, signal);
-  }
-  const reconciled = await runWithOverloadRetry(
-    () => db.prepare(
-      `UPDATE v9_eval_queue_executions
-          SET state = 'finished',
-              result_status = 'error',
-              failure_reason = 'stale-execution-reconciled',
-              updated_at = ?,
-              finished_at = ?
-        WHERE state IN ('running', 'reconciling')
-          AND deadline_ms < ?`,
-    ).bind(nowSec, nowSec, nowMs).run(),
-    3,
-    signal,
-  );
+  if (sweptRunIds.length > 0) await failAndPruneRunBatch(db, sweptRunIds, "stale-run-swept", nowSec, signal);
   return {
     sweptRunIds,
-    reconciledExecutions: reconciled.meta.changes ?? 0,
+    reconciledExecutions: await reconcileExpiredQueueExecutions(db, "stale-execution-reconciled", nowSec, nowMs, signal),
   };
 }
 
@@ -516,50 +529,23 @@ export async function cleanupAbandonedV9EvalRunsOnOffMode(
 ): Promise<{ abortedRunIds: string[]; reconciledExecutions: number }> {
   throwIfAborted(signal);
   const activeRuns = await runWithOverloadRetry(
-    () => db.prepare(
-      `SELECT run_id
-         FROM v9_eval_runs
-        WHERE state = 'active'
-        ORDER BY updated_at ASC, run_id ASC`,
-    ).all<{ run_id: string }>(),
+    () => db.prepare(`SELECT run_id FROM v9_eval_runs WHERE state = 'active' ORDER BY updated_at ASC, run_id ASC`).all<{ run_id: string }>(),
     3,
     signal,
   );
   throwIfAborted(signal);
   const abortedRunIds = (activeRuns.results ?? []).map((row) => row.run_id);
-  if (abortedRunIds.length > 0) {
-    await failAndPruneRunBatch(db, abortedRunIds, "off-mode-rollback-aborted", nowSec, signal);
-  }
+  if (abortedRunIds.length > 0) await failAndPruneRunBatch(db, abortedRunIds, "off-mode-rollback-aborted", nowSec, signal);
   const expired = await runWithOverloadRetry(
-    () => db.prepare(
-      `SELECT COUNT(*) AS count
-         FROM v9_eval_queue_executions
-        WHERE state IN ('running', 'reconciling')
-          AND deadline_ms < ?`,
-    ).bind(nowMs).first<{ count: number }>(),
+    () => db.prepare(`SELECT COUNT(*) AS count FROM v9_eval_queue_executions WHERE state IN ('running', 'reconciling') AND deadline_ms < ?`)
+      .bind(nowMs).first<{ count: number }>(),
     3,
     signal,
   );
-  if ((expired?.count ?? 0) === 0) {
-    return { abortedRunIds, reconciledExecutions: 0 };
-  }
-  const reconciled = await runWithOverloadRetry(
-    () => db.prepare(
-      `UPDATE v9_eval_queue_executions
-          SET state = 'finished',
-              result_status = 'error',
-              failure_reason = 'off-mode-rollback-reconciled',
-              updated_at = ?,
-              finished_at = ?
-        WHERE state IN ('running', 'reconciling')
-          AND deadline_ms < ?`,
-    ).bind(nowSec, nowSec, nowMs).run(),
-    3,
-    signal,
-  );
+  if ((expired?.count ?? 0) === 0) return { abortedRunIds, reconciledExecutions: 0 };
   return {
     abortedRunIds,
-    reconciledExecutions: reconciled.meta.changes ?? 0,
+    reconciledExecutions: await reconcileExpiredQueueExecutions(db, "off-mode-rollback-reconciled", nowSec, nowMs, signal),
   };
 }
 
@@ -572,11 +558,7 @@ export async function supersedeActiveV9EvalRuns(
   throwIfAborted(signal);
   const activeRuns = await runWithOverloadRetry(
     () => db.prepare(
-      `SELECT run_id
-         FROM v9_eval_runs
-        WHERE state = 'active'
-          AND run_id != ?
-        ORDER BY updated_at ASC, run_id ASC`,
+      `SELECT run_id FROM v9_eval_runs WHERE state = 'active' AND run_id != ? ORDER BY updated_at ASC, run_id ASC`,
     ).bind(supersededByRunId).all<{ run_id: string }>(),
     3,
     signal,
@@ -584,35 +566,15 @@ export async function supersedeActiveV9EvalRuns(
   throwIfAborted(signal);
   const runIds = (activeRuns.results ?? []).map((row) => row.run_id);
   if (runIds.length === 0) return [];
-  for (let offset = 0; offset < runIds.length; offset += MAX_V9_EVAL_RUNS_PER_BATCH) {
-    const slice = runIds.slice(offset, offset + MAX_V9_EVAL_RUNS_PER_BATCH);
-    const statements: D1PreparedStatement[] = [];
-    for (const runId of slice) {
-      statements.push(
-        db.prepare(
-          `UPDATE v9_eval_runs
-              SET state = 'superseded',
-                  stage = 'superseded',
-                  superseded_by_run_id = ?,
-                  failure_reason = 'newer-evaluation-seeded',
-                  updated_at = ?,
-                  finished_at = ?
-            WHERE run_id = ?
-              AND state = 'active'`,
-        ).bind(supersededByRunId, nowSec, nowSec, runId),
-        db.prepare(
-          `DELETE FROM v9_eval_chunks
-            WHERE run_id = ?
-              AND EXISTS (
-                SELECT 1 FROM v9_eval_runs
-                 WHERE run_id = ?
-                   AND state = 'superseded'
-              )`,
-        ).bind(runId, runId),
-      );
-    }
-    await executeAtomicBatch(db, statements, { signal });
-  }
+  await runBatchedRunTransitions(db, runIds, (runId) => [
+    db.prepare(
+      `UPDATE v9_eval_runs
+          SET state = 'superseded', stage = 'superseded', superseded_by_run_id = ?,
+              failure_reason = 'newer-evaluation-seeded', updated_at = ?, finished_at = ?
+        WHERE run_id = ? AND state = 'active'`,
+    ).bind(supersededByRunId, nowSec, nowSec, runId),
+    buildPruneChunksForRunStatement(db, runId, "superseded"),
+  ], signal);
   return runIds;
 }
 
@@ -628,46 +590,14 @@ export async function stopV9EvalRunAndPrune(
   throwIfAborted(signal);
   const { expectedGeneration, expectedQuarantineEpoch } = fence;
   const results = await runWithOverloadRetry(
-    () =>
-      db.batch([
-        db.prepare(
-          `UPDATE v9_eval_runs
-              SET state = ?,
-                  stage = ?,
-                  failure_reason = ?,
-                  updated_at = ?,
-                  finished_at = ?
-            WHERE run_id = ?
-              AND state = 'active'
-              AND execution_generation = ?
-              AND quarantine_epoch = ?`,
-        ).bind(
-          terminal, terminal,
-          reason.slice(0, 500),
-          nowSec,
-          nowSec,
-          runId,
-          expectedGeneration,
-          expectedQuarantineEpoch,
-        ),
-        db.prepare(
-          `DELETE FROM v9_eval_chunks
-            WHERE run_id = ?
-              AND EXISTS (
-                SELECT 1 FROM v9_eval_runs
-                 WHERE run_id = ?
-                   AND state = ?
-                   AND execution_generation = ?
-                   AND quarantine_epoch = ?
-              )`,
-        ).bind(
-          runId,
-          runId,
-          terminal,
-          expectedGeneration,
-          expectedQuarantineEpoch,
-        ),
-      ]),
+    () => db.batch([
+      db.prepare(
+        `UPDATE v9_eval_runs
+            SET state = ?, stage = ?, failure_reason = ?, updated_at = ?, finished_at = ?
+          WHERE run_id = ? AND state = 'active' AND execution_generation = ? AND quarantine_epoch = ?`,
+      ).bind(terminal, terminal, reason.slice(0, 500), nowSec, nowSec, runId, expectedGeneration, expectedQuarantineEpoch),
+      buildPruneChunksForRunStatement(db, runId, terminal, { expectedGeneration, expectedQuarantineEpoch }),
+    ]),
     3,
     signal,
   );
@@ -687,39 +617,18 @@ export async function markV9EvalRunCompletedAndPrune(
 ): Promise<boolean> {
   throwIfAborted(signal);
   const results = await runWithOverloadRetry(
-    () =>
-      db.batch([
-        db.prepare(
-          `UPDATE v9_eval_runs
-              SET state = 'completed',
-                  stage = 'completed',
-                  publication_generation_id = COALESCE(?, publication_generation_id),
-                  payload_sha256 = COALESCE(?, payload_sha256),
-                  next_materialize_step = materialize_step_count,
-                  updated_at = ?,
-                  finished_at = ?
-            WHERE run_id = ?
-              AND state = 'active'
-              AND execution_generation = ?`,
-        ).bind(
-          input.publicationGenerationId,
-          input.payloadSha256,
-          input.nowSec,
-          input.nowSec,
-          input.runId,
-          input.expectedGeneration,
-        ),
-        db.prepare(
-          `DELETE FROM v9_eval_chunks
-            WHERE run_id = ?
-              AND EXISTS (
-                SELECT 1 FROM v9_eval_runs
-                 WHERE run_id = ?
-                   AND state = 'completed'
-                   AND execution_generation = ?
-              )`,
-        ).bind(input.runId, input.runId, input.expectedGeneration),
-      ]),
+    () => db.batch([
+      db.prepare(
+        `UPDATE v9_eval_runs
+            SET state = 'completed', stage = 'completed',
+                publication_generation_id = COALESCE(?, publication_generation_id),
+                payload_sha256 = COALESCE(?, payload_sha256),
+                next_materialize_step = materialize_step_count,
+                updated_at = ?, finished_at = ?
+          WHERE run_id = ? AND state = 'active' AND execution_generation = ?`,
+      ).bind(input.publicationGenerationId, input.payloadSha256, input.nowSec, input.nowSec, input.runId, input.expectedGeneration),
+      buildPruneChunksForRunStatement(db, input.runId, "completed", { expectedGeneration: input.expectedGeneration }),
+    ]),
     3,
     signal,
   );
@@ -735,47 +644,22 @@ export async function completeActiveV9EvalRunsForAcceptedGeneration(
   throwIfAborted(signal);
   const rows = await runWithOverloadRetry(
     () => db.prepare(
-      `SELECT run_id
-         FROM v9_eval_runs
-        WHERE state = 'active'
-          AND stage = 'materializing'
-          AND publication_generation_id = ?`,
+      `SELECT run_id FROM v9_eval_runs WHERE state = 'active' AND stage = 'materializing' AND publication_generation_id = ?`,
     ).bind(publicationGenerationId).all<{ run_id: string }>(),
     3,
     signal,
   );
   const runIds = (rows.results ?? []).map((row) => row.run_id);
   if (runIds.length === 0) return;
-  for (let offset = 0; offset < runIds.length; offset += MAX_V9_EVAL_RUNS_PER_BATCH) {
-    const slice = runIds.slice(offset, offset + MAX_V9_EVAL_RUNS_PER_BATCH);
-    const statements: D1PreparedStatement[] = [];
-    for (const runId of slice) {
-      statements.push(
-        db.prepare(
-          `UPDATE v9_eval_runs
-              SET state = 'completed',
-                  stage = 'completed',
-                  next_materialize_step = materialize_step_count,
-                  updated_at = ?,
-                  finished_at = ?
-            WHERE run_id = ?
-              AND state = 'active'
-              AND stage = 'materializing'
-              AND publication_generation_id = ?`,
-        ).bind(nowSec, nowSec, runId, publicationGenerationId),
-        db.prepare(
-          `DELETE FROM v9_eval_chunks
-            WHERE run_id = ?
-              AND EXISTS (
-                SELECT 1 FROM v9_eval_runs
-                 WHERE run_id = ?
-                   AND state = 'completed'
-              )`,
-        ).bind(runId, runId),
-      );
-    }
-    await executeAtomicBatch(db, statements, { signal });
-  }
+  await runBatchedRunTransitions(db, runIds, (runId) => [
+    db.prepare(
+      `UPDATE v9_eval_runs
+          SET state = 'completed', stage = 'completed',
+              next_materialize_step = materialize_step_count, updated_at = ?, finished_at = ?
+        WHERE run_id = ? AND state = 'active' AND stage = 'materializing' AND publication_generation_id = ?`,
+    ).bind(nowSec, nowSec, runId, publicationGenerationId),
+    buildPruneChunksForRunStatement(db, runId, "completed"),
+  ], signal);
 }
 
 export async function claimActiveV9EvalRunForCronResume(
@@ -911,6 +795,54 @@ export async function claimV9Continuation(
   );
   assertSlotDeadline(input.deadline);
 
+  const runClaimFenceBinds = (targetGeneration: number) => [
+    message.runId,
+    expectedStage,
+    expectedChunkIndex,
+    message.quarantineEpoch,
+    targetGeneration,
+    input.currentEvaluationBuildDigest,
+    input.currentRegistryFingerprint,
+    currentPolicyDigest,
+    runningWorkerVersion,
+    V9_MEMORY_LANE_LEASE_KEY,
+    input.leaseOwner,
+    nowSec,
+  ];
+  const buildClaimRunUpdateStatement = (targetGeneration: number) =>
+    db.prepare(
+      `UPDATE v9_eval_runs
+          SET execution_generation = execution_generation + 1,
+              execution_owner = ?,
+              updated_at = ?
+        WHERE run_id = ?
+          AND state = 'active'
+          AND stage = ?
+          AND next_chunk_index = ?
+          AND quarantine_epoch = ?
+          AND execution_generation = ?
+          AND worker_version = ?
+          AND EXISTS (
+            SELECT 1 FROM v9_eval_queue_executions
+             WHERE delivery_id = ?
+               AND execution_owner = ?
+               AND execution_generation = ?
+               AND state = 'running'
+          )`,
+    ).bind(
+      input.owner,
+      nowSec,
+      message.runId,
+      expectedStage,
+      expectedChunkIndex,
+      message.quarantineEpoch,
+      targetGeneration,
+      runningWorkerVersion,
+      input.deliveryId,
+      input.owner,
+      nextGeneration,
+    );
+
   let reclaimed = false;
   let results: D1Result[];
 
@@ -927,25 +859,7 @@ export async function claimV9Continuation(
             execution_generation, invocation_id, worker_version, state,
             started_at, updated_at, deadline_ms
           ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'running', ?, ?, ?
-            WHERE EXISTS (
-              SELECT 1 FROM v9_eval_runs
-               WHERE run_id = ?
-                 AND state = 'active'
-                 AND stage = ?
-                 AND next_chunk_index = ?
-                 AND quarantine_epoch = ?
-                 AND execution_generation = ?
-                 AND evaluation_build_digest = ?
-                 AND registry_fingerprint = ?
-                 AND policy_digest = ?
-                 AND worker_version = ?
-            )
-              AND EXISTS (
-                SELECT 1 FROM cron_leases
-                 WHERE job = ?
-                   AND lease_owner = ?
-                   AND lease_until >= ?
-              )
+            WHERE ${ACTIVE_RUN_CLAIM_EXISTS_SQL}
             ON CONFLICT(delivery_id) DO NOTHING`,
         ).bind(
           input.deliveryId,
@@ -964,51 +878,9 @@ export async function claimV9Continuation(
           nowSec,
           nowSec,
           input.deadline.platformDeadlineMs,
-          message.runId,
-          expectedStage,
-          expectedChunkIndex,
-          message.quarantineEpoch,
-          message.executionGeneration,
-          input.currentEvaluationBuildDigest,
-          input.currentRegistryFingerprint,
-          currentPolicyDigest,
-          runningWorkerVersion,
-          V9_MEMORY_LANE_LEASE_KEY,
-          input.leaseOwner,
-          nowSec,
+          ...runClaimFenceBinds(message.executionGeneration),
         ),
-        db.prepare(
-          `UPDATE v9_eval_runs
-              SET execution_generation = execution_generation + 1,
-                  execution_owner = ?,
-                  updated_at = ?
-            WHERE run_id = ?
-              AND state = 'active'
-              AND stage = ?
-              AND next_chunk_index = ?
-              AND quarantine_epoch = ?
-              AND execution_generation = ?
-              AND worker_version = ?
-              AND EXISTS (
-                SELECT 1 FROM v9_eval_queue_executions
-                 WHERE delivery_id = ?
-                   AND execution_owner = ?
-                   AND execution_generation = ?
-                   AND state = 'running'
-              )`,
-        ).bind(
-          input.owner,
-          nowSec,
-          message.runId,
-          expectedStage,
-          expectedChunkIndex,
-          message.quarantineEpoch,
-          message.executionGeneration,
-          runningWorkerVersion,
-          input.deliveryId,
-          input.owner,
-          nextGeneration,
-        ),
+        buildClaimRunUpdateStatement(message.executionGeneration),
       ]),
     );
   } else {
@@ -1037,18 +909,10 @@ export async function claimV9Continuation(
       db.batch([
         db.prepare(
           `UPDATE v9_eval_queue_executions
-              SET attempt_no = ?,
-                  execution_owner = ?,
-                  execution_generation = ?,
-                  invocation_id = ?,
-                  worker_version = ?,
-                  state = 'running',
-                  started_at = ?,
-                  updated_at = ?,
-                  deadline_ms = ?,
-                  finished_at = NULL,
-                  result_status = NULL,
-                  failure_reason = NULL
+              SET attempt_no = ?, execution_owner = ?, execution_generation = ?,
+                  invocation_id = ?, worker_version = ?, state = 'running',
+                  started_at = ?, updated_at = ?, deadline_ms = ?,
+                  finished_at = NULL, result_status = NULL, failure_reason = NULL
             WHERE delivery_id = ?
               AND run_id = ?
               AND execution_generation = ?
@@ -1056,25 +920,7 @@ export async function claimV9Continuation(
                 (state = 'finished' AND result_status = 'error')
                 OR (state = 'running' AND (attempt_no < ? OR deadline_ms <= ?))
               )
-              AND EXISTS (
-                SELECT 1 FROM v9_eval_runs
-                 WHERE run_id = ?
-                   AND state = 'active'
-                   AND stage = ?
-                   AND next_chunk_index = ?
-                   AND quarantine_epoch = ?
-                   AND execution_generation = ?
-                   AND evaluation_build_digest = ?
-                   AND registry_fingerprint = ?
-                   AND policy_digest = ?
-                   AND worker_version = ?
-              )
-              AND EXISTS (
-                SELECT 1 FROM cron_leases
-                 WHERE job = ?
-                   AND lease_owner = ?
-                   AND lease_until >= ?
-              )`,
+              AND ${ACTIVE_RUN_CLAIM_EXISTS_SQL}`,
         ).bind(
           attemptNo,
           input.owner,
@@ -1089,55 +935,26 @@ export async function claimV9Continuation(
           expectedRunGeneration,
           attemptNo,
           nowMs,
-          message.runId,
-          expectedStage,
-          expectedChunkIndex,
-          message.quarantineEpoch,
-          expectedRunGeneration,
-          input.currentEvaluationBuildDigest,
-          input.currentRegistryFingerprint,
-          currentPolicyDigest,
-          runningWorkerVersion,
-          V9_MEMORY_LANE_LEASE_KEY,
-          input.leaseOwner,
-          nowSec,
+          ...runClaimFenceBinds(expectedRunGeneration),
         ),
-        db.prepare(
-          `UPDATE v9_eval_runs
-              SET execution_generation = execution_generation + 1,
-                  execution_owner = ?,
-                  updated_at = ?
-            WHERE run_id = ?
-              AND state = 'active'
-              AND stage = ?
-              AND next_chunk_index = ?
-              AND quarantine_epoch = ?
-              AND execution_generation = ?
-              AND worker_version = ?
-              AND EXISTS (
-                SELECT 1 FROM v9_eval_queue_executions
-                 WHERE delivery_id = ?
-                   AND execution_owner = ?
-                   AND execution_generation = ?
-                   AND state = 'running'
-              )`,
-        ).bind(
-          input.owner,
-          nowSec,
-          message.runId,
-          expectedStage,
-          expectedChunkIndex,
-          message.quarantineEpoch,
-          expectedRunGeneration,
-          runningWorkerVersion,
-          input.deliveryId,
-          input.owner,
-          nextGeneration,
-        ),
+        buildClaimRunUpdateStatement(expectedRunGeneration),
       ]),
     );
   }
   assertSlotDeadline(input.deadline);
+
+  const fence: V9EvalQueueFence = {
+    deliveryId: input.deliveryId,
+    runId: message.runId,
+    scheduleKey: message.scheduleKey,
+    slotStartedAt: message.slotStartedAt,
+    stage: message.stage,
+    chunkIndex: message.chunkIndex,
+    quarantineEpoch: message.quarantineEpoch,
+    owner: input.owner,
+    invocationId: input.owner,
+    executionGeneration: nextGeneration,
+  };
 
   if (results[0]?.meta.changes !== 1 || results[1]?.meta.changes !== 1) {
     // Transport-replay readback: recover ownership if our own batch committed
@@ -1177,18 +994,7 @@ export async function claimV9Continuation(
     }
     return {
       status: "claimed",
-      fence: {
-        deliveryId: input.deliveryId,
-        runId: message.runId,
-        scheduleKey: message.scheduleKey,
-        slotStartedAt: message.slotStartedAt,
-        stage: message.stage,
-        chunkIndex: message.chunkIndex,
-        quarantineEpoch: message.quarantineEpoch,
-        owner: input.owner,
-        invocationId: input.owner,
-        executionGeneration: nextGeneration,
-      },
+      fence,
       run: updatedRun,
       readyToClaimMs: Math.max(0, Date.now() - owned.started_at * 1_000),
       reclaimed,
@@ -1197,18 +1003,7 @@ export async function claimV9Continuation(
 
   return {
     status: "claimed",
-    fence: {
-      deliveryId: input.deliveryId,
-      runId: message.runId,
-      scheduleKey: message.scheduleKey,
-      slotStartedAt: message.slotStartedAt,
-      stage: message.stage,
-      chunkIndex: message.chunkIndex,
-      quarantineEpoch: message.quarantineEpoch,
-      owner: input.owner,
-      invocationId: input.owner,
-      executionGeneration: nextGeneration,
-    },
+    fence,
     run: {
       ...run,
       execution_generation: nextGeneration,

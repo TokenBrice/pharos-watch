@@ -28,7 +28,6 @@ export const ChainHealthFactorsSchema = z.object({
 export type ChainHealthFactors = z.infer<typeof ChainHealthFactorsSchema>;
 
 export const ChainPegStabilityCoverageStatusSchema = z.enum(["complete", "partial", "unavailable"]);
-export type ChainPegStabilityCoverageStatus = z.infer<typeof ChainPegStabilityCoverageStatusSchema>;
 
 /**
  * Peg-observation coverage against the chain's full positive supply (every coin on the chain, including
@@ -138,8 +137,6 @@ export const ChainDetailSchema = z.object({
   totalUsd: z.number(),
   coins: z.array(ChainDetailCoinSchema),
 });
-
-export type ChainDetail = z.infer<typeof ChainDetailSchema>;
 
 export const ChainSummarySchema = z.object({
   id: z.string(),

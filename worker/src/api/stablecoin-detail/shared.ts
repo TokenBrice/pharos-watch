@@ -148,7 +148,7 @@ export function applyWrapperDetailHistoryFreshness(
   headers.set("Warning", '110 - "Stablecoin detail history is retained fallback data"');
   const cacheControl = headers.get("Cache-Control");
   if (cacheControl != null) {
-    const bounded = addFreshnessHeaders({ "Cache-Control": cacheControl }, clock, DETAIL_HISTORY_MAX_AGE_SECONDS, {
+    const bounded = addFreshnessHeaders(cacheControl, clock, DETAIL_HISTORY_MAX_AGE_SECONDS, {
       assessedAt: now, freshBudgetSec: DETAIL_HISTORY_MAX_AGE_SECONDS,
     });
     headers.set("Cache-Control", bounded["Cache-Control"] ?? cacheControl);

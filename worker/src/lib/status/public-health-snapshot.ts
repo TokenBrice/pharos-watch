@@ -9,7 +9,7 @@ import {
 } from "@shared/lib/public-health";
 import { assessFreshnessTimestamp } from "../api-freshness-age";
 import { STATUS_SYSTEM_FRESHNESS_SEC } from "../status-reliability-shared";
-import { loadStatusSnapshotPayload, writeStatusSnapshotPayload, type StatusSnapshotLoadResult } from "./status-snapshot-cache";
+import { loadStatusSnapshotPayload, type StatusSnapshotLoadResult } from "./status-snapshot-cache";
 
 /**
  * The admitted public-health projection published by the status self-check.
@@ -132,25 +132,14 @@ export function advancePublicHealthSnapshot(
 
 type PublicHealthStatus = HealthResponse["status"];
 
-function publicHealthSnapshotPayload(now: number, publicHealth: HealthResponse,
-  statusExcludingCacheFreshness?: PublicHealthStatus, statusExcludingCacheEvidence?: PublicHealthStatus) {
-  return {
-    version: 1 as const,
+/** The snapshot value the public state batch writes behind its fence (ADR-42). */
+export function publicHealthSnapshotValue(now: number, publicHealth: HealthResponse,
+  statusExcludingCacheFreshness?: PublicHealthStatus, statusExcludingCacheEvidence?: PublicHealthStatus): string {
+  return JSON.stringify({
+    version: 1,
     producedAt: now,
     publicHealth: { ...publicHealth, assessedAt: publicHealth.assessedAt ?? publicHealth.timestamp },
     ...(statusExcludingCacheFreshness != null ? { statusExcludingCacheFreshness } : {}),
     ...(statusExcludingCacheEvidence != null ? { statusExcludingCacheEvidence } : {}),
-  };
-}
-
-export function writeStatusPublicHealthSnapshot(db: D1Database, now: number, publicHealth: HealthResponse,
-  statusExcludingCacheFreshness?: PublicHealthStatus, statusExcludingCacheEvidence?: PublicHealthStatus): Promise<boolean> {
-  return writeStatusSnapshotPayload(db, STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, now,
-    publicHealthSnapshotPayload(now, publicHealth, statusExcludingCacheFreshness, statusExcludingCacheEvidence));
-}
-
-/** The snapshot value the public state batch writes behind its fence (ADR-42). */
-export function publicHealthSnapshotValue(now: number, publicHealth: HealthResponse,
-  statusExcludingCacheFreshness?: PublicHealthStatus, statusExcludingCacheEvidence?: PublicHealthStatus): string {
-  return JSON.stringify(publicHealthSnapshotPayload(now, publicHealth, statusExcludingCacheFreshness, statusExcludingCacheEvidence));
+  });
 }

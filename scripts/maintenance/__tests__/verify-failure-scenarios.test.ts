@@ -297,6 +297,62 @@ describe("PYUSD and USD1 bytecode fail-closed checks", () => {
   });
 });
 
+describe("Sky shared collateral book parser", () => {
+  const b32 = (s: string) => `0x${Buffer.from(s).toString("hex").padEnd(64, "0")}` as `0x${string}`;
+  const cases = [
+    { id: "dai-makerdao", totalBn: 8_332_000_000n, shares: { "LITE-PSM-USDC-A": 460n, "ALLOCATOR-SPARK-A": 297n, "ALLOCATOR-BLOOM-A": 138n, "ALLOCATOR-OBEX-A": 27n, "ALLOCATOR-GROVE-A": 16n } },
+    { id: "usds-sky", totalBn: 7_587_000_000n, shares: { "LITE-PSM-USDC-A": 373n, "ALLOCATOR-SPARK-A": 342n, "ALLOCATOR-BLOOM-A": 159n, "ALLOCATOR-GROVE-A": 17n } },
+    { id: "susds-sky", totalBn: 8_332_000_000n, shares: { "LITE-PSM-USDC-A": 460n, "ALLOCATOR-SPARK-A": 297n, "ALLOCATOR-BLOOM-A": 138n, "ALLOCATOR-OBEX-A": 27n, "ALLOCATOR-GROVE-A": 16n } },
+  ] as const;
+
+  it.each(cases)("parses LitePSM USDC and every configured debt share for checked-in $id", async ({ id, totalBn, shares }) => {
+    const rec = records[id]!;
+    const vat = scenarioSourceAddress(rec, "vat");
+    const usds = scenarioSourceAddress(rec, "usds");
+    const ils = scenarioSourceAddress(rec, "ils");
+    const chainlog = scenarioSourceAddress(rec, "chainlog");
+    const vault = "0x0000000000000000000000000000000000000101" as `0x${string}`;
+    const buffer = "0x0000000000000000000000000000000000000102" as `0x${string}`;
+    const entries = Object.entries(shares);
+    const totalWad = totalBn * 10n ** 18n;
+    const ilkList: `0x${string}`[] = [
+      ...entries.map(([k]) => b32(k)),
+      ...Array.from({ length: 32 - entries.length }, (_, i) => b32(`OTHER-${i}`)),
+    ];
+    const runWithPsmDelta = async (psmDeltaTenths: bigint) => {
+      const debtByIlk = new Map<string, bigint>();
+      let assigned = 0n;
+      for (const [k, tenths] of entries) {
+        const adj = k === "LITE-PSM-USDC-A" ? tenths + psmDeltaTenths : tenths;
+        const wad = (totalWad * adj) / 1_000n;
+        debtByIlk.set(b32(k), wad);
+        assigned += wad;
+      }
+      debtByIlk.set(b32("OTHER-0"), totalWad - assigned);
+      const client = {
+        readContract: vi.fn(async ({ address, functionName, args }: { address: string; functionName: string; args?: readonly unknown[] }) => {
+          const a = address.toLowerCase();
+          if (a === ils.toLowerCase() && functionName === "list") return ilkList;
+          if (a === chainlog.toLowerCase() && functionName === "list") return [b32("ALLOCATOR_SPARK_VAULT"), b32("ALLOCATOR_SPARK_BUFFER")];
+          if (a === chainlog.toLowerCase() && functionName === "getAddress") return args?.[0] === b32("ALLOCATOR_SPARK_VAULT") ? vault : buffer;
+          if (a === vat.toLowerCase() && functionName === "ilks") return [debtByIlk.get(String(args?.[0])) ?? 0n, 10n ** 27n, 0n, 0n, 0n];
+          if (a === vat.toLowerCase() && functionName === "urns") return [0n, 0n];
+          if (a === vault.toLowerCase() && functionName === "vat") return vat;
+          if (a === vault.toLowerCase() && functionName === "ilk") return b32("ALLOCATOR-SPARK-A");
+          if (a === vault.toLowerCase() && functionName === "buffer") return buffer;
+          if (a === vault.toLowerCase() && functionName === "usds") return usds;
+          if (a === usds.toLowerCase() && functionName === "balanceOf") return 0n;
+          throw new Error(`Unexpected Sky read ${address}.${functionName}`);
+        }),
+      } as unknown as ScenarioReadClient;
+      const check = FAILURE_SCENARIO_CHECKS[id]!.checks.find((c) => c.id === "shared-book-positions")!;
+      return check.run({ record: rec, chains: { 1: { client, blockNumber: 26_600_000n } }, memo: new Map() });
+    };
+    expect((await runWithPsmDelta(0n)).verdict).toBe("holds");
+    expect((await runWithPsmDelta(10n)).verdict).toBe("changed");
+  });
+});
+
 const reviewedBaselines = JSON.parse(readFileSync("shared/data/failure-scenario-documents.json", "utf8")) as ScenarioDocumentBaselines;
 const eurcWatches = Object.entries(reviewedBaselines["eurc-circle"]!);
 const hashOf = (label: string) => createHash("sha256").update(label).digest("hex");

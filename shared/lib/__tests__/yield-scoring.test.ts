@@ -23,7 +23,6 @@ import {
   benchmarkRecordAgeSeconds,
   classifyYieldBenchmarkFreshness,
   getYieldBenchmarkRecordMaxAgeSeconds,
-  isYieldBenchmarkRatePlausible,
 } from "@shared/lib/yield-benchmark-freshness";
 
 const scoringGoldenRows = SOURCE_RISK_GOLDEN_ROWS.map((row) =>
@@ -450,48 +449,48 @@ describe("benchmarkRecordAgeSeconds", () => {
   });
 });
 
-describe("isYieldBenchmarkRatePlausible", () => {
+describe("assessYieldBenchmarkRate acceptance", () => {
   it("rejects a unit-scale drift even inside the provider's broad range", () => {
-    expect(isYieldBenchmarkRatePlausible("USD", 0.43, 4.3)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("TRY", 4, 40)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("EUR", 0.9, 1.9)).toBe(false);
+    expect(assessYieldBenchmarkRate("USD", 0.43, 4.3).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("TRY", 4, 40).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("EUR", 0.9, 1.9).accepted).toBe(false);
   });
 
   it("rejects a 100x unit drift for the wide-band policy keys", () => {
     for (const [next, previous] of [[0.004, 0.4], [0.4, 0.004], [-0.004, -0.4]]) {
-      expect(isYieldBenchmarkRatePlausible("EUR", next, previous)).toBe(false);
+      expect(assessYieldBenchmarkRate("EUR", next, previous).accepted).toBe(false);
     }
-    expect(isYieldBenchmarkRatePlausible("TRY", 0.4, 40)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("RUB", 0.16, 16)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("MXN", 0.07, 7)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("BRL", 0.14, 14)).toBe(false);
-    expect(isYieldBenchmarkRatePlausible("TRY", 0, 40)).toBe(false);
+    expect(assessYieldBenchmarkRate("TRY", 0.4, 40).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("RUB", 0.16, 16).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("MXN", 0.07, 7).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("BRL", 0.14, 14).accepted).toBe(false);
+    expect(assessYieldBenchmarkRate("TRY", 0, 40).accepted).toBe(false);
   });
 
   it("admits ordinary moves inside each key's band", () => {
-    expect(isYieldBenchmarkRatePlausible("USD", 3.72, 4.33)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("TRY", 42, 40)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("CHF", -0.05, -0.02)).toBe(true);
+    expect(assessYieldBenchmarkRate("USD", 3.72, 4.33).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("TRY", 42, 40).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("CHF", -0.05, -0.02).accepted).toBe(true);
   });
 
   it.each([[0.0003, 0.0043, true], [-0.04, -0.005, true], [0.25, 0.05, false], [0.4, 0.004, false]])(
     "checks CHF moves near zero (%s to %s)", (prev, next, ok) => {
-      expect(isYieldBenchmarkRatePlausible("CHF", next, prev)).toBe(ok);
+      expect(assessYieldBenchmarkRate("CHF", next, prev).accepted).toBe(ok);
     },
   );
 
   it("admits ordinary moves of up to 50 bp, including sign crossings", () => {
-    expect(isYieldBenchmarkRatePlausible("USD", 0.5, 1.0)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("CAD", 0.5, 1.0)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("AUD", 0.25, 0.75)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("CHF", -0.75, -0.25)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("EUR", 0.0, -0.5)).toBe(true);
+    expect(assessYieldBenchmarkRate("USD", 0.5, 1.0).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("CAD", 0.5, 1.0).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("AUD", 0.25, 0.75).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("CHF", -0.75, -0.25).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("EUR", 0.0, -0.5).accepted).toBe(true);
   });
 
   it("cannot grade without a finite previous market observation", () => {
-    expect(isYieldBenchmarkRatePlausible("USD", 3.72, null)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("USD", 3.72, 0)).toBe(true);
-    expect(isYieldBenchmarkRatePlausible("USD", Number.NaN, 3.72)).toBe(false);
+    expect(assessYieldBenchmarkRate("USD", 3.72, null).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("USD", 3.72, 0).accepted).toBe(true);
+    expect(assessYieldBenchmarkRate("USD", Number.NaN, 3.72).accepted).toBe(false);
   });
 });
 

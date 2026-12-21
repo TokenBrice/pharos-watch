@@ -443,7 +443,6 @@ export async function syncDexDiscovery(
   let stagedRowsChanged = 0;
   let observedDeploymentOutcomesWritten = 0;
   let budgetExhausted = false;
-  const stagingWritesSkippedForBudget = 0;
   let cleanupSkippedForBudget = false;
   let cleanup: Awaited<ReturnType<typeof cleanupStaging>> | null = null;
   let deploymentOutcomesWritten = 0;
@@ -503,7 +502,6 @@ export async function syncDexDiscovery(
     tierBreakdown,
     censusCadenceHolds,
     budgetExhausted,
-    stagingWritesSkippedForBudget,
     cleanupSkippedForBudget,
     cleanup,
     runSeq,

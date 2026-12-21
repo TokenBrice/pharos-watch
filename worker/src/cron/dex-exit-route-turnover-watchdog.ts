@@ -20,7 +20,6 @@ import { escapeHtml, type TelegramCreds } from "../telegram/delivery/telegram";
 import { deliverOperatorAlert } from "./cron-sentinel-rules";
 import { incrementReason, physicalOutputKey } from "./dex-liquidity/route-telemetry";
 
-const LEGACY_SNAPSHOT_CACHE_KEY = "dex-exit-route-turnover-watchdog:snapshot:v1";
 export const DEX_EXIT_ROUTE_TURNOVER_SNAPSHOT_CACHE_KEY = "dex-exit-route-turnover-watchdog:snapshot:v2";
 /**
  * One alert per alert episode. The episode flag is committed only after
@@ -363,42 +362,30 @@ export async function runDexExitRouteTurnoverWatchdog(
     )
     .first<PublishedGenerationRow>();
   throwIfAborted(signal);
-  const [previousCache, legacyCache, alertStateCache] = await Promise.all([
+  const [previousCache, alertStateCache] = await Promise.all([
     getCache(db, DEX_EXIT_ROUTE_TURNOVER_SNAPSHOT_CACHE_KEY, signal),
-    getCache(db, LEGACY_SNAPSHOT_CACHE_KEY, signal),
     getCache(db, DEX_EXIT_ROUTE_TURNOVER_ALERT_STATE_CACHE_KEY, signal),
   ]);
   throwIfAborted(signal);
 
   const comparable = readRouteSnapshot(previousCache?.value);
-  const legacy = readRouteSnapshot(legacyCache?.value);
   let alertState = parseAlertState(alertStateCache?.value);
   let alertSent = false;
   let alertDeliveryFailed = false;
   let alertDeliveryErrorClass: string | null = null;
-  // Rollback can acknowledge and clear v1 without touching the v2 mirror.
-  const previousPending = legacy ? legacy.pendingAlert : comparable?.pendingAlert;
+  const previousPending = comparable?.pendingAlert;
   let pendingAlert = alertState.active ? undefined : previousPending;
   const finish = async (
     result: CronResult,
     snapshot: RouteSnapshot | null = comparable,
     alertingComparison: boolean | null = null,
   ): Promise<CronResult> => {
-    const rollbackBaseline = legacy ?? (pendingAlert && { schemaVersion: 1 as const, generationId: pendingAlert.generationId, coins: [] });
     let writeBaseline = snapshot !== comparable;
     let savedPending = comparable?.pendingAlert;
-    let savedLegacyPending = legacy?.pendingAlert;
     const persistDeliveryState = async (episode?: TurnoverAlertState) => {
       const entries: CacheEntryWrite[] = [];
-      const writeSnapshot = (key: string, baseline: RouteSnapshot) => {
-        entries.push({ key, value: JSON.stringify({ ...baseline, pendingAlert }) });
-      };
-      const pendingJson = JSON.stringify(pendingAlert);
-      if (snapshot && (writeBaseline || JSON.stringify(savedPending) !== pendingJson)) {
-        writeSnapshot(DEX_EXIT_ROUTE_TURNOVER_SNAPSHOT_CACHE_KEY, snapshot);
-      }
-      if (rollbackBaseline && JSON.stringify(savedLegacyPending) !== pendingJson) {
-        writeSnapshot(LEGACY_SNAPSHOT_CACHE_KEY, rollbackBaseline);
+      if (snapshot && (writeBaseline || JSON.stringify(savedPending) !== JSON.stringify(pendingAlert))) {
+        entries.push({ key: DEX_EXIT_ROUTE_TURNOVER_SNAPSHOT_CACHE_KEY, value: JSON.stringify({ ...snapshot, pendingAlert }) });
       }
       if (episode) {
         entries.push({ key: DEX_EXIT_ROUTE_TURNOVER_ALERT_STATE_CACHE_KEY, value: JSON.stringify(episode) });
@@ -406,7 +393,6 @@ export async function runDexExitRouteTurnoverWatchdog(
       await executeAtomicBatch(db, entries.map((entry) => prepareCacheUpsert(db, { ...entry, updatedAt: nowSec })), { signal });
       writeBaseline = false;
       savedPending = pendingAlert;
-      savedLegacyPending = pendingAlert;
     };
     await persistDeliveryState();
     const recordReceipt = () => recordOperatorAlertReceipt(db, "turnover", {
@@ -455,9 +441,7 @@ export async function runDexExitRouteTurnoverWatchdog(
       status: "skipped_neutral",
       itemCount: 0,
       metadata: { reason: "no-published-dex-generation" },
-    }), comparable ?? (legacy && pendingAlert
-      ? { schemaVersion: 1, generationId: legacy.generationId, coins: [] }
-      : null));
+    }));
   }
   const publishedRows = await db
     .prepare(
@@ -501,7 +485,6 @@ export async function runDexExitRouteTurnoverWatchdog(
         previousGenerationId: null,
         baselineCreated: true,
         recoveredFromInvalidBaseline: false,
-        rebasedLegacySnapshot: legacy !== null,
         ...coverageDiagnostics,
         comparedCoinCount: 0,
         evidenceKindChangedRouteCount: 0,

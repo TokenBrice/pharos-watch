@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { loadDexLiquidityMap, loadDexLiquiditySnapshot, loadDexLiquidityScores } from "../dex-liquidity";
+import { loadDexLiquiditySnapshot, loadDexLiquidityScores } from "../dex-liquidity";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 
 function mockDb(rows: Record<string, unknown>[]): D1Database {
@@ -154,7 +154,6 @@ describe("loadDexLiquiditySnapshot", () => {
       }),
     ]);
     const snapshot = await loadDexLiquiditySnapshot(db);
-    expect(await loadDexLiquidityMap(db)).toEqual(snapshot.map);
     const queries = vi.mocked(db.prepare).mock.calls.map(([sql]) => sql);
     for (const sql of queries) {
       expect(sql).toContain("state = 'published'");

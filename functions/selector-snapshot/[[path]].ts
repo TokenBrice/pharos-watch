@@ -201,10 +201,7 @@ function resolveSidFromParams(params: SelectorSnapshotContext["params"]): string
 }
 
 function hasSnapshotSegments(params: SelectorSnapshotContext["params"]): boolean {
-  const raw = params.path;
-  if (raw === undefined || raw === null) return false;
-  if (typeof raw === "string") return raw.length > 0;
-  return raw.length > 0;
+  return (params.path?.length ?? 0) > 0;
 }
 
 async function readSnapshotBody(request: Request): Promise<string | Response> {

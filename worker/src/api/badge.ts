@@ -176,54 +176,25 @@ export async function handleSafetyBadge(
   }
   const index = await loadActiveSafetyScoreIndex(db);
 
+  const unavailable = (safetyStatus: Parameters<typeof buildUnavailableSafetyBadgeResponse>[0]["safetyStatus"], reason: string) =>
+    buildUnavailableSafetyBadgeResponse({ symbol: meta.symbol, name: meta.name, style, theme, safetyStatus, reason, headOnly });
+
   if (index.kind === "error") {
-    return buildUnavailableSafetyBadgeResponse({
-      symbol: meta.symbol,
-      name: meta.name,
-      style,
-      theme,
-      safetyStatus: "unavailable",
-      reason: index.reason,
-      headOnly,
-    });
+    return unavailable("unavailable", index.reason);
   }
 
   const nowSec = Math.floor(Date.now() / 1000);
   if (index.kind === "held") {
-    return buildUnavailableSafetyBadgeResponse({
-      symbol: meta.symbol,
-      name: meta.name,
-      style,
-      theme,
-      safetyStatus: "held",
-      reason: "v9-publication-held",
-      headOnly,
-    });
+    return unavailable("held", "v9-publication-held");
   }
 
   if (!isSafetyScoreV9SnapshotFresh(index.snapshot, nowSec)) {
-    return buildUnavailableSafetyBadgeResponse({
-      symbol: meta.symbol,
-      name: meta.name,
-      style,
-      theme,
-      safetyStatus: "stale",
-      reason: "safety-score-publication-age",
-      headOnly,
-    });
+    return unavailable("stale", "safety-score-publication-age");
   }
 
   const card = index.snapshot.cards.find((entry) => entry.id === canonicalId);
   if (!card || card.ratingStatus === "pipeline-gap") {
-    return buildUnavailableSafetyBadgeResponse({
-      symbol: meta.symbol,
-      name: meta.name,
-      style,
-      theme,
-      safetyStatus: "current",
-      reason: card ? "pipeline-gap" : "not-in-safety-index",
-      headOnly,
-    });
+    return unavailable("current", card ? "pipeline-gap" : "not-in-safety-index");
   }
 
   const logoDataUri = await resolveCardLogo();

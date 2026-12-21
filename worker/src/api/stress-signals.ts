@@ -3,7 +3,7 @@ import { addFreshnessHeaders } from "../lib/api-freshness";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { errorResponse, jsonResponse } from "../lib/api-response";
 import { safeJsonParse } from "../lib/api-cache-read";
-import { buildMethodologyEnvelope } from "../lib/api-methodology";
+import { dewsEnvelope } from "./methodology-envelopes";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { API_FRESHNESS_MAX_AGE_SEC, STRESS_SIGNALS_DEGRADED_MAX_AGE_SEC } from "@shared/lib/api-freshness";
@@ -13,12 +13,9 @@ import {
   loadStressSignalCurrentRows,
 } from "../lib/stress-signals-current-rows";
 import {
-  DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
   DEPEG_DEWS_METHODOLOGY_VERSION,
-  DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
 } from "@shared/lib/methodology-versions/constants";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
-import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import { WORKER_ACTIVE_IDS as ACTIVE_IDS, WORKER_READABLE_IDS as READABLE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { DEWS_ELIGIBLE_IDS } from "@shared/lib/psi-eligible";
 import { unwrapStressSignalsEnvelope } from "@shared/lib/stress-signals-envelope";
@@ -230,14 +227,7 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
         malformedRows,
         currentStatus,
         currentReasons,
-        methodology: buildMethodologyEnvelope({
-          version: methodologyVersion,
-          versionLabel: toMethodologyVersionLabel(methodologyVersion),
-          currentVersion: DEPEG_DEWS_METHODOLOGY_VERSION,
-          currentVersionLabel: DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
-          changelogPath: DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
-          asOf: methodologyAsOf,
-        }),
+        methodology: dewsEnvelope(methodologyAsOf, methodologyVersion),
       }, { headers: responseHeaders });
     }
 
@@ -342,12 +332,5 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
         })
       : buildUnavailableHeaders("DEWS current rows unavailable");
 
-    return jsonResponse({ signals, updatedAt, oldestComputedAt: oldestComputedAt ?? undefined, eligibleCount, computedCount, missingCount, malformedRows, coverageRatio, coverageStatus: coverage.status, coverageReasons: coverage.reasons, methodology: buildMethodologyEnvelope({
-      version: methodologyVersion,
-      versionLabel: toMethodologyVersionLabel(methodologyVersion),
-      currentVersion: DEPEG_DEWS_METHODOLOGY_VERSION,
-      currentVersionLabel: DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
-      changelogPath: DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
-      asOf,
-    }) }, { headers: responseHeaders });
+    return jsonResponse({ signals, updatedAt, oldestComputedAt: oldestComputedAt ?? undefined, eligibleCount, computedCount, missingCount, malformedRows, coverageRatio, coverageStatus: coverage.status, coverageReasons: coverage.reasons, methodology: dewsEnvelope(asOf, methodologyVersion) }, { headers: responseHeaders });
   };

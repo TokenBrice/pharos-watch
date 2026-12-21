@@ -2,16 +2,6 @@
   "schemaVersion": 3,
   "guards": {
     "g1-fail-open-reads": {
-      "shared/lib/selector/recommendation.ts": {
-        "placeholderFallback": {
-          "count": 1,
-          "kind": "placeholderFallback",
-          "reason": "Legacy semantic placeholder pending explicit unavailable-state handling.",
-          "fingerprints": [
-            "ef170665045cb22213467f46"
-          ]
-        }
-      },
       "shared/lib/yield-opportunity-risk.ts": {
         "placeholderFallback": {
           "count": 1,
@@ -2041,12 +2031,11 @@
       },
       "worker/src/telegram/mini-app/telegram-mini-app-context.ts": {
         "safety": {
-          "count": 2,
+          "count": 1,
           "kind": "safety",
           "reason": "Legacy SQL reviews retained only for the listed statements.",
           "fingerprints": [
-            "b598c21d8ca771d12413e49c",
-            "ee3eeed927da0450026b51b8"
+            "b598c21d8ca771d12413e49c"
           ]
         }
       },

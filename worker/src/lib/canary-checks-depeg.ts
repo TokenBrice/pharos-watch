@@ -1,5 +1,5 @@
 import { hasCurrentPendingClosureVerdict, type PendingDepegRow } from "./depeg-pending";
-import { CANARY_METADATA_BUDGET } from "./canary-check-results";
+import { CANARY_METADATA_BUDGET, degradedResult, errorResult, failedResult, okResult, unavailableResult } from "./canary-check-results";
 import {
   DEX_FRESHNESS_SEC,
   DEX_PROTOCOL_SOURCE_FRESHNESS_SEC,
@@ -11,7 +11,6 @@ import { WORKER_ACTIVE_IDS, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/wo
 import { DEPEG_BLIND_EVENT_STRUCTURAL_REVIEW_MAX_AGE_SEC, STATUS_DEPEG_DETECTION_THRESHOLDS } from "@shared/lib/status-thresholds";
 import { OperationalReviewDurabilitySchema } from "@shared/types/live-reserves";
 import { getReferenceMarket, getReferenceMarketClosureStart, isMetalMarketClosed, type ReferenceMarket } from "@shared/lib/reference-market-hours";
-import { toErrorMessage } from "@shared/lib/error-utils";
 import { z } from "zod";
 import {
   getDepegRecoveryThresholdBps,
@@ -36,44 +35,6 @@ import { getDexPriceSourceEntries } from "./depeg-trust-policy";
 import type { DepegObservationCensus } from "../cron/depeg-detection/types";
 import { resolveStablecoinMarketHours, resolveStablecoinPriceGapReviews } from "./stablecoin-publication-coverage";
 import { PSI_HISTORICAL_PRICE_GAP_REVIEWS, STABLECOIN_PRICE_GAP_REVIEWS, type StablecoinPriceGapReview } from "./stablecoin-publication-reviews";
-
-type DepegCanaryFinding = {
-  status: "ok" | "degraded" | "error";
-  severity: "info" | "warning" | "error";
-  executionStatus: "completed" | "failed";
-  executionFailureReason: string | null;
-  error?: string;
-  metadata?: Record<string, unknown>;
-};
-
-function okFinding(metadata?: Record<string, unknown>): DepegCanaryFinding {
-  return { status: "ok", severity: "info", executionStatus: "completed", executionFailureReason: null, metadata };
-}
-
-function degradedFinding(error: string, metadata?: Record<string, unknown>): DepegCanaryFinding {
-  return { status: "degraded", severity: "warning", executionStatus: "completed", executionFailureReason: null, error, metadata };
-}
-
-function errorFinding(error: string, metadata?: Record<string, unknown>): DepegCanaryFinding {
-  return { status: "error", severity: "error", executionStatus: "completed", executionFailureReason: null, error, metadata };
-}
-
-function failedFinding(reason: string, metadata?: Record<string, unknown>): DepegCanaryFinding {
-  return {
-    status: "error",
-    severity: "error",
-    executionStatus: "failed",
-    executionFailureReason: reason,
-    error: reason,
-    metadata,
-  };
-}
-
-/** Our own read failed: report the measurement as failed, never as a healthy or broken producer. */
-function unavailableFinding(error: unknown): DepegCanaryFinding {
-  const message = toErrorMessage(error);
-  return failedFinding("canary-source-unavailable", { error: message.length <= 800 ? message : `${message.slice(0, 800)}...` });
-}
 
 /** Closure start per asset a closed reference market holds at `observedAt`, or held until less than `graceSec` before it. */
 function referenceMarketHeld(observedAt: number, graceSec: number): Map<string, number> {
@@ -201,7 +162,7 @@ export async function checkDepegDetectionCensus(db: D1Database, observedAt: numb
     const runs = await loadDepegCensusRuns(db);
     const maxAgeSec = CRON_INTERVALS[DEPEG_CENSUS_PRODUCER_JOB] * STATUS_DEPEG_DETECTION_THRESHOLDS.ledgerMaxAgeIntervals;
     if (runs.length === 0) {
-      return failedFinding("depeg-census-source-missing", { producerJob: DEPEG_CENSUS_PRODUCER_JOB, maxAgeSec });
+      return failedResult("depeg-census-source-missing", { producerJob: DEPEG_CENSUS_PRODUCER_JOB, maxAgeSec });
     }
     const latest = runs.find((run) => run.pipelineSucceeded);
     if (latest?.census == null) {
@@ -212,7 +173,7 @@ export async function checkDepegDetectionCensus(db: D1Database, observedAt: numb
         unavailableReason: run.unavailableReason,
         maxAgeSec,
       };
-      return latest ? failedFinding("depeg-census-invalid", metadata) : degradedFinding("depeg-census-missing", metadata);
+      return latest ? failedResult("depeg-census-invalid", metadata) : degradedResult("depeg-census-missing", metadata);
     }
     const prior = runs.find((run) => run.pipelineSucceeded && run.runStartedAt < latest.runStartedAt);
     const census = latest.census;
@@ -243,21 +204,21 @@ export async function checkDepegDetectionCensus(db: D1Database, observedAt: numb
       priorRunStartedAt: prior?.runStartedAt ?? null,
     };
     if (ageSec > maxAgeSec) {
-      return degradedFinding(`depeg detection census is ${ageSec}s old`, metadata);
+      return degradedResult(`depeg detection census is ${ageSec}s old`, metadata);
     }
     if (
       actionableShare != null && priorActionableShare != null
       && actionableShare > STATUS_DEPEG_DETECTION_THRESHOLDS.unavailableShareMax
       && priorActionableShare > STATUS_DEPEG_DETECTION_THRESHOLDS.unavailableShareMax
     ) {
-      return degradedFinding(
+      return degradedResult(
         `depeg observation actionable unavailable for ${gaps.actionableUnavailableCount}/${census.eligibleCount} eligible assets in two consecutive runs`,
         metadata,
       );
     }
-    return okFinding(metadata);
+    return okResult(metadata);
   } catch (error) {
-    return unavailableFinding(error);
+    return unavailableResult(error);
   }
 }
 
@@ -290,7 +251,7 @@ export async function checkDepegPendingConfirmation(db: D1Database, observedAt: 
         .first<PendingConfirmationSummaryRow>(),
     );
     if (!summary || !Number.isInteger(summary.severe_recent)) {
-      return failedFinding("depeg-pending-aggregate-unavailable");
+      return failedResult("depeg-pending-aggregate-unavailable");
     }
     const pending = await loadPendingCandidates(db);
     const olderThanBase = pending.filter((row) => row.first_seen_at <= observedAt - baseExpirySec);
@@ -325,21 +286,21 @@ export async function checkDepegPendingConfirmation(db: D1Database, observedAt: 
       })),
     };
     if (Number(summary.severe_recent) > 0) {
-      return errorFinding(
+      return errorResult(
         `${summary.severe_recent} extreme-move candidate(s) expired unconfirmed in the last ` +
           `${Math.round(STATUS_DEPEG_DETECTION_THRESHOLDS.unconfirmedSevereLookbackSec / 3600)}h without a public depeg event`,
         metadata,
       );
     }
     if (stalled.length > 0) {
-      return errorFinding(
+      return errorResult(
         `${stalled.length} depeg candidate(s) outlived every dynamic expiry limit`,
         metadata,
       );
     }
-    return okFinding(metadata);
+    return okResult(metadata);
   } catch (error) {
-    return unavailableFinding(error);
+    return unavailableResult(error);
   }
 }
 
@@ -404,7 +365,7 @@ export async function checkDdrEligibleUnsealed(db: D1Database, observedAt: numbe
     const unsealed = rows.results ?? [];
     const unsealedCount = unsealed.length === 0 ? 0 : unsealed[0].total_count;
     if (unsealedCount == null || !Number.isInteger(unsealedCount)) {
-      return failedFinding("ddr-unsealed-aggregate-unavailable");
+      return failedResult("ddr-unsealed-aggregate-unavailable");
     }
     const oldestEligibleAt = unsealed[0]?.eligible_at ?? null;
     const oldestAgeSec = oldestEligibleAt == null ? null : Math.max(0, observedAt - oldestEligibleAt);
@@ -419,16 +380,16 @@ export async function checkDdrEligibleUnsealed(db: D1Database, observedAt: numbe
         ageSec: Math.max(0, observedAt - row.eligible_at),
       })),
     };
-    if (unsealedCount === 0) return okFinding(metadata);
+    if (unsealedCount === 0) return okResult(metadata);
     if (oldestAgeSec != null && oldestAgeSec > STATUS_DEPEG_DETECTION_THRESHOLDS.ddrUnsealedMaxAgeSec) {
-      return errorFinding(
+      return errorResult(
         `${unsealedCount} eligible DDR incident(s) unsealed; oldest ${oldestAgeSec}s past eligibility`,
         metadata,
       );
     }
-    return degradedFinding(`${unsealedCount} eligible DDR incident(s) have no sealed prediction`, metadata);
+    return degradedResult(`${unsealedCount} eligible DDR incident(s) have no sealed prediction`, metadata);
   } catch (error) {
-    return unavailableFinding(error);
+    return unavailableResult(error);
   }
 }
 
@@ -604,14 +565,14 @@ export async function checkDepegOpenCoverage(db: D1Database, observedAt: number)
       || new Set(acknowledgedBlindReviewIds).size !== acknowledgedBlindReviewIds.length
       || (acknowledgedBlindEventCount > 0 && acknowledgedBlindReviewIds.length === 0)
       || !acknowledgedBlindReviewIds.every((id) => reviews.has(id))) {
-      return failedFinding("depeg-open-coverage-aggregate-unavailable");
+      return failedResult("depeg-open-coverage-aggregate-unavailable");
     }
     const noticeIds = blind.length === 0 ? [] : z.array(z.number().int().positive()).parse(
       JSON.parse(blind[0].notice_ids_json ?? "[]"));
     const unresolvedBlindEvents = notices.filter((notice) => noticeIds.includes(notice.eventId));
     if (unresolvedBlindEvents.length !== noticeIds.length || new Set(noticeIds).size !== noticeIds.length ||
       unresolvedBlindEvents.length + acknowledgedBlindEventCount > blindEventCount) {
-      return failedFinding("depeg-open-coverage-aggregate-unavailable");
+      return failedResult("depeg-open-coverage-aggregate-unavailable");
     }
     const unresolvedBlindEventCount = unresolvedBlindEvents.length;
     const actionableBlindEventCount = blindEventCount - acknowledgedBlindEventCount - unresolvedBlindEventCount;
@@ -644,20 +605,20 @@ export async function checkDepegOpenCoverage(db: D1Database, observedAt: number)
     // The persistence envelope truncates oversized metadata as a whole. Do not
     // suppress blindness if the complete contributor receipt cannot survive it.
     if (unresolvedBlindEventCount > 0 && JSON.stringify(metadata).length > CANARY_METADATA_BUDGET) {
-      return degradedFinding("depeg-open-coverage-receipt-over-budget", { ...metadata,
+      return degradedResult("depeg-open-coverage-receipt-over-budget", { ...metadata,
         unresolvedBlindEventCount: 0, unresolvedBlindEvents: [],
         actionableBlindEventCount: blindEventCount - acknowledgedBlindEventCount,
         actionableBlindEvents: events.filter((event) => reviews.get(event.eventId)?.stablecoinId !== event.stablecoinId),
         actionableBlindEventsTruncated: blindEventCount - acknowledgedBlindEventCount > events.length - acknowledgedBlindEvents.length });
     }
-    if (actionableBlindEventCount === 0) return okFinding(metadata);
-    return degradedFinding(
+    if (actionableBlindEventCount === 0) return okResult(metadata);
+    return degradedResult(
       `${actionableBlindEventCount} unreviewed open depeg event(s) have no trusted price observation within ${STATUS_DEPEG_DETECTION_THRESHOLDS.openEventBlindMaxAgeSec}s: ` +
         actionableBlindEvents.slice(0, 5).map((event) => `${event.symbol}(${event.stablecoinId})`).join(", "),
       metadata,
     );
   } catch (error) {
-    return unavailableFinding(error);
+    return unavailableResult(error);
   }
 }
 
@@ -715,7 +676,7 @@ export async function checkDepegDexSuppression(db: D1Database, observedAt: numbe
     const candidates = rows.results ?? [];
     const candidateCount = candidates.length === 0 ? 0 : candidates[0].candidate_count;
     if (candidateCount == null || !Number.isInteger(candidateCount)) {
-      return failedFinding("depeg-dex-suppression-aggregate-unavailable");
+      return failedResult("depeg-dex-suppression-aggregate-unavailable");
     }
     // The protocol-group predicate is JS policy; a saturated candidate scan
     // makes the published suppressed count a lower bound, which the finding
@@ -752,20 +713,20 @@ export async function checkDepegDexSuppression(db: D1Database, observedAt: numbe
       maxDexAgeSec: DEX_FRESHNESS_SEC,
       suppressed: suppressed.slice(0, 10),
     };
-    if (suppressed.length === 0) return okFinding(metadata);
+    if (suppressed.length === 0) return okResult(metadata);
     if (suppressed.length >= STATUS_DEPEG_DETECTION_THRESHOLDS.dexSuppressionErrorCount) {
-      return errorFinding(
+      return errorResult(
         `${suppressedLabel} USD-pegged assets have a DEX-recovery onset suppression with no pending candidate or open event`,
         metadata,
       );
     }
-    return degradedFinding(
+    return degradedResult(
       `DEX price recovery band suppressed a new depeg onset for ${suppressed.map((row) => row.stablecoinId).join(", ")}` +
         (suppressedCountIsLowerBound ? " (candidate scan capped)" : ""),
       metadata,
     );
   } catch (error) {
-    return unavailableFinding(error);
+    return unavailableResult(error);
   }
 }
 

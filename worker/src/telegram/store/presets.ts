@@ -1,5 +1,5 @@
 import { TELEGRAM_PRESET_ALERT_TYPES, type TelegramPresetAlertType } from "@shared/lib/telegram-alert-families";
-import { executeAtomicBatch } from "../../lib/db";
+import { buildInClause, executeAtomicBatch } from "../../lib/db";
 import { bytesToBase64Url } from "@shared/lib/base64url";
 import type { PresetSubscriptionRow } from "../webhook/telegram-webhook-shared";
 import {
@@ -194,7 +194,7 @@ function prepareRemovePresetSubscriptionStatements(
 ): D1PreparedStatement[] {
   const uniquePresetIds = Array.from(new Set(presetIds));
   if (uniquePresetIds.length === 0) return [];
-  const placeholders = uniquePresetIds.map(() => "?").join(", ");
+  const placeholders = buildInClause(uniquePresetIds).sql;
   return [
     db.prepare(`DELETE FROM telegram_preset_subscriptions WHERE chat_id = ? AND preset_id IN (${placeholders})`)
       .bind(chatId, ...uniquePresetIds),

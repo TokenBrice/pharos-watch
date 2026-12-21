@@ -1,5 +1,5 @@
 import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
-import { executeAtomicBatch, prepareMultiRowInsertStatements } from "../../../lib/db";
+import { prepareMultiRowInsertStatements } from "../../../lib/db";
 import { parseJsonObject } from "../../../lib/json-parse";
 import type { FreezeAlert } from "../../../telegram/common/alerts-formatting";
 
@@ -105,14 +105,6 @@ export function freezeAlertsToChangeLogEntries(
       ...(alert.eventTsSec != null && Number.isFinite(alert.eventTsSec) ? { eventTsSec: alert.eventTsSec } : {}),
     },
   }));
-}
-
-export async function recordTelegramChangeLog(
-  db: D1Database,
-  entries: readonly TelegramChangeLogEntry[],
-): Promise<void> {
-  const statements = buildTelegramChangeLogStatements(db, entries);
-  if (statements.length > 0) await executeAtomicBatch(db, statements);
 }
 
 function parseChangeLogRow(row: ChangeLogRow): StoredTelegramChange | null {

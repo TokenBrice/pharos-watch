@@ -1,4 +1,4 @@
-import type { FreshnessTimestampReason } from "./api-freshness-age";
+import { assessFreshnessTimestamp, type FreshnessTimestampReason } from "./api-freshness-age";
 import { decodeCachedJson } from "./cache-json";
 import {
   readCacheWithPolicy,
@@ -7,18 +7,8 @@ import {
   type CacheRetentionPolicy,
 } from "./db-cache";
 
-interface SafeParseSuccess<T> {
-  success: true;
-  data: T;
-}
-
-interface SafeParseFailure {
-  success: false;
-  error: { message: string };
-}
-
 interface SafeParseSchema<T> {
-  safeParse(value: unknown): SafeParseSuccess<T> | SafeParseFailure;
+  safeParse(value: unknown): { success: true; data: T } | { success: false; error: { message: string } };
 }
 
 export type VersionedSnapshotCacheClockReason = Extract<
@@ -81,7 +71,7 @@ export async function loadVersionedSnapshotCache<TPayload, TReason extends strin
       updatedAt: cached.updatedAt,
     };
   }
-  return parseVersionedSnapshotCache(
+  return decodeVersionedSnapshotCache(
     (cached.state === "fresh" || cached.state === "stale") && cached.usable
       ? { value: cached.value, updatedAt: cached.updatedAt }
       : null,
@@ -101,6 +91,20 @@ function rawSnapshotPolicy<TPayload, TReason extends string>(
 }
 
 export function parseVersionedSnapshotCache<TPayload, TReason extends string>(
+  cached: { value: string; updatedAt: number } | null,
+  options: VersionedSnapshotCacheOptions<TPayload, TReason>,
+): VersionedSnapshotCacheLoadResult<TPayload, TReason> {
+  if (cached) {
+    const { reason } = assessFreshnessTimestamp(Math.floor(Date.now() / 1_000), cached.updatedAt);
+    if (reason === "future-timestamp" || reason === "invalid-timestamp") {
+      return { kind: "error", reason: options.reasons.cacheClockRejected(reason), updatedAt: cached.updatedAt };
+    }
+    if (reason != null) return { kind: "error", reason: options.reasons.missingCache, updatedAt: null };
+  }
+  return decodeVersionedSnapshotCache(cached, options);
+}
+
+function decodeVersionedSnapshotCache<TPayload, TReason extends string>(
   cached: { value: string; updatedAt: number } | null,
   options: VersionedSnapshotCacheOptions<TPayload, TReason>,
 ): VersionedSnapshotCacheLoadResult<TPayload, TReason> {

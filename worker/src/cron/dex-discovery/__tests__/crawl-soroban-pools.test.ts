@@ -1,12 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import {
-  AQUARIUS_TICKERS_URL,
-  canonicalSorobanTokenId,
-  crawlSorobanPoolsStage,
-  isAquariusSorobanDeployment,
-} from "../crawl-soroban-pools";
+import { canonicalSorobanTokenId } from "@shared/lib/dex-soroban-identity";
+import { isAquariusSorobanDeployment } from "@shared/lib/dex-deployment-coverage";
+import { AQUARIUS_TICKERS_URL, crawlSorobanPoolsStage } from "../crawl-soroban-pools";
 import { discoveryContext } from "./discovery.test-support";
 
 const EURSAFO_TOKEN = "CBOOCGZSVRSZFRE4U2NWR2B4RXYVJWRCBTGOUD2JPI2TDJPWMTJX7FZP";

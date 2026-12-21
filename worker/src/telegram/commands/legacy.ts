@@ -1,3 +1,4 @@
+import { levenshteinDistance } from "../common/alerts-parser";
 import { TELEGRAM_COMMAND_NAMES } from "@shared/lib/telegram-bot-registration";
 import { formatCoinPayload } from "@shared/lib/telegram-mini-app-payloads";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
@@ -142,24 +143,8 @@ export async function replyToUnknownCommand(ctx: WebhookCommandContext, command:
 function suggestTwoEdits(token: string): string | null {
   // Longer typos (/subsriptions) are often two edits away; allow that only
   // when exactly one command is that close.
-  const matches = SUGGESTABLE_COMMANDS.filter((candidate) => editDistance(token.toLowerCase(), candidate) <= 2);
+  const matches = SUGGESTABLE_COMMANDS.filter((candidate) => levenshteinDistance(token.toLowerCase(), candidate) <= 2);
   return matches.length === 1 ? matches[0]! : null;
-}
-
-function editDistance(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i += 1) {
-    const current = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      current[j] = Math.min(
-        previous[j]! + 1,
-        current[j - 1]! + 1,
-        previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
-    }
-    previous = current;
-  }
-  return previous[b.length]!;
 }
 
 async function replyWithHelp(ctx: WebhookCommandContext, message: string): Promise<void> {

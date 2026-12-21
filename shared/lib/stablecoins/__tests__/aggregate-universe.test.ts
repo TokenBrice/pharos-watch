@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "../registry";
 import {
-  ACTIVE_REVIEW_HOLD_STABLECOINS,
   ACTIVE_TOKENIZED_FUNDS,
   ACTIVE_VARIANT_STABLECOINS,
   CORE_AGGREGATE_ACTIVE_STABLECOINS,
@@ -20,6 +19,7 @@ import {
   CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE,
   CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC,
   filterCoreAggregateStablecoins,
+  filterStablecoinsByListingClass,
   filterTokenizedFunds,
   getCoreAggregateUniverseForTimestamp,
 } from "../aggregate-universe";
@@ -40,6 +40,8 @@ import {
   MARKET_PERIMETER_MARKERS,
   SUPPLY_PERIMETER_CHANGES,
 } from "../../supply-perimeter-changes";
+
+const ACTIVE_REVIEW_HOLD_STABLECOINS = filterStablecoinsByListingClass(ACTIVE_STABLECOINS, "review-hold");
 
 describe("core stablecoin aggregate universe", () => {
   it("includes only reviewed core stablecoins", () => {

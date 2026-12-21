@@ -1,3 +1,4 @@
+import { sha256Hex } from "@shared/lib/sha256";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
@@ -136,13 +137,13 @@ function splitDailyProvenance(
 
 function makePrevFxDb(
   rates: Record<string, number>,
-  meta: unknown,
+  meta: object | null,
   at: number,
   extra: Omit<NonNullable<Parameters<typeof makeFxRatesDb>[0]>, "previousRates" | "previousMeta"> = {},
 ) {
   return makeFxRatesDb({
     previousRates: makeCacheRow(rates, at),
-    previousMeta: meta === null ? null : makeCacheRow(meta, at),
+    previousMeta: meta === null ? null : makeCacheRow({ ...meta, ratesSha256: sha256Hex(JSON.stringify(rates)) }, at),
     ...extra,
   });
 }
@@ -1014,6 +1015,7 @@ describe("syncFxRates", () => {
       const ttl = now - (condition === "expired" ? 21600 : 60);
       const previousMeta = condition === "missing" ? null : makeCacheRow({
         ...makeFxRatesMeta(prev, { usableSyncAt: now - 60, updatedAt: now - 60 }),
+        ratesSha256: sha256Hex(JSON.stringify(prev)),
         sourceLastSuccessAtBySource: { "secondary:jsdelivr": ttl, "secondary:pages.dev": ttl, "secondary:jsdelivr-versioned": ttl },
       }, now - (condition === "generation-mismatch" ? 120 : 60));
       const fetchSpy = mockFetch(fxMirrors());

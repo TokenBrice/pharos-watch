@@ -29,13 +29,14 @@ import {
   buildStablecoinsCacheFreshnessGateResult,
   buildSupplySnapshotCompletionMarker,
   preflightSupplySnapshot,
+  supplySnapshotCacheFailure,
+  supplySnapshotGapMetadata,
   SNAPSHOT_SUPPLY_LAST_WRITE_KEY,
   UPSTREAM_PUBLICATION_GAP_QUALITY_REASON,
 } from "../lib/supply-snapshot-completion";
 import {
   STABLECOIN_PUBLICATION_WAIVERS,
   evaluateStablecoinPublicationCoverage,
-  classifyStablecoinPublicationGap,
   type StablecoinPublicationWaiver,
 } from "../lib/stablecoin-publication-coverage";
 import { publishNonUsdShareHistory } from "../lib/non-usd-share-history";
@@ -215,18 +216,10 @@ export async function snapshotSupply(
   throwIfAborted(signal);
   if (preflight.kind === "cache-unavailable") {
     logWorkerEventArgs("handler", "error", "[snapshot-supply] No stablecoins cache found");
-    return createCronResult({
-      status: "degraded",
-      itemCount: 0,
-      metadata: { reason: preflight.reason },
-    });
+    return supplySnapshotCacheFailure(preflight);
   }
   if (preflight.kind === "cache-stale") {
-    return createCronResult({
-      status: "degraded",
-      itemCount: 0,
-      metadata: { reason: "cache_stale", cacheAgeSec: preflight.cacheAgeSec, cacheClockReason: preflight.reason },
-    });
+    return supplySnapshotCacheFailure(preflight);
   }
   const {
     cache: stablecoinsCache,
@@ -239,14 +232,7 @@ export async function snapshotSupply(
     requiredActiveIds,
     snapshotDate,
   } = preflight;
-  const publicationGapBand = classifyStablecoinPublicationGap(publicationCoverage);
-  const publicationGap: CronMetadataRecord = publicationGapBand === "none" ? {} : {
-    publicationGap: {
-      band: publicationGapBand,
-      missingActiveCount: publicationCoverage.missingActiveIds.length,
-      missingActiveIds: publicationCoverage.missingActiveIds.slice(0, 20),
-    },
-  };
+  const { publicationGapBand, publicationGap } = supplySnapshotGapMetadata(publicationCoverage);
   const qualityFindings = (restoredOnly: readonly string[] = []): CronMetadataRecord => {
     const reasons = [
       ...(publicationGapBand === "elevated" ? [UPSTREAM_PUBLICATION_GAP_QUALITY_REASON] : []),

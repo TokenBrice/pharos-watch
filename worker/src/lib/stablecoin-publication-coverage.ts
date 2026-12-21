@@ -218,14 +218,6 @@ export function isScheduledClosureGap(
     && marketHours.alertSuppressedIds.has(stablecoinId);
 }
 
-export function resolveStablecoinScheduledPriceClosures(
-  expectedActiveIds: readonly string[],
-  nowSec: number,
-  calendars: readonly StablecoinMarketHoursCalendar[] = STABLECOIN_MARKET_HOURS_CALENDARS,
-): ReadonlyMap<string, ActivePriceCoverageScheduledClosure> {
-  return resolveStablecoinMarketHours(expectedActiveIds, nowSec, calendars).closedById;
-}
-
 export interface ResolvedStablecoinPriceGapReviews {
   activeById: ReadonlyMap<string, StablecoinPriceGapReview>;
   expiredGapReviewIds: string[];

@@ -157,7 +157,7 @@ function isRpcExecutionRevertError(error: { code?: number; message?: string }): 
   return error.code === 3 || /\brevert/i.test(error.message ?? "");
 }
 
-function isRpcBatchNotExecutedError(error: { code?: number; message?: string }): boolean {
+export function isRpcBatchNotExecutedError(error: { code?: number; message?: string }): boolean {
   return !isRpcExecutionRevertError(error) && RPC_BATCH_NOT_EXECUTED_PATTERN.test(error.message ?? "");
 }
 
@@ -821,7 +821,7 @@ function parseHexInteger(value: string | undefined): number | null {
   const parsed = parseQuantityHex(value);
   if (parsed == null) return null;
   const parsedNumber = Number(parsed);
-  return Number.isFinite(parsedNumber) ? parsedNumber : null;
+  return Number.isSafeInteger(parsedNumber) ? parsedNumber : null;
 }
 
 export function isHexBytes(value: unknown): value is `0x${string}` {

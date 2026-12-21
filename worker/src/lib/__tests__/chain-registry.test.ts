@@ -18,7 +18,6 @@ import {
   registryRpcEndpoints,
   registryRpcUrls,
   resetChainRegistryStateForTests,
-  supplementalRpcEndpoints,
 } from "../chain-registry";
 
 const ALCHEMY_KEY = "alchemy-test-key";
@@ -92,7 +91,7 @@ describe("buildChainRpcs", () => {
       for (const config of chainRpcs.values()) {
         expect(config.endpoints.some((endpoint) => endpoint.operator === "dwellir")).toBe(false);
         expect(config.endpoints.some((endpoint) => endpoint.url.includes(".n.dwellir.com"))).toBe(false);
-        for (const endpoint of supplementalRpcEndpoints(config)) {
+        for (const endpoint of (config?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? [])) {
           expect(endpoint).toMatchObject({
             operator: ["pharos", "ink", "celo", "elysium"].includes(config.chainId) ? "public" : "alchemy",
             stateHistory: ["ink", "celo", "elysium"].includes(config.chainId) ? "unknown" : "archive", logsHistory: "none",
@@ -107,7 +106,7 @@ describe("buildChainRpcs", () => {
     expect(celo.endpoints.map(({ operator }) => operator)).toEqual(drpcApiKey
       ? ["drpc", "public", "public"] : ["public", "public"]);
     expect(celo.endpoints[celo.endpoints.length - 2]?.url).toBe("https://forno.celo.org");
-    expect(supplementalRpcEndpoints(celo)).toMatchObject([{
+    expect((celo?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? [])).toMatchObject([{
       url: "https://celo-rpc.publicnode.com", position: "supplemental", stateHistory: "unknown", logsHistory: "none",
     }]);
     expect(logScanRpcEndpoints(celo)).toEqual(registryRpcEndpoints(celo));
@@ -115,7 +114,7 @@ describe("buildChainRpcs", () => {
 
   it.each(KEY_COMBINATIONS)("keeps Ink and Elysium public state reads outside archive/log inventory ($label)", ({ alchemyApiKey, drpcApiKey }) => {
     const ink = buildChainRpcs(alchemyApiKey, drpcApiKey).get("ink")!;
-    expect(supplementalRpcEndpoints(ink)).toEqual([
+    expect((ink?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? [])).toEqual([
       "https://rpc-gel.inkonchain.com", "https://rpc-qnd.inkonchain.com",
     ].map(url => ({
       url, operator: "public", keyed: false, position: "supplemental",
@@ -124,7 +123,7 @@ describe("buildChainRpcs", () => {
     expect(hasRegistryRpc(ink)).toBe(Boolean(alchemyApiKey));
     expect(logScanRpcEndpoints(ink).map(endpoint => endpoint.operator)).toEqual(alchemyApiKey ? ["alchemy"] : []);
     const elysium = buildChainRpcs(alchemyApiKey, drpcApiKey).get("elysium")!;
-    expect(supplementalRpcEndpoints(elysium)).toEqual([{
+    expect((elysium?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? [])).toEqual([{
       url: "https://elysium-rpc.publicnode.com", operator: "public", keyed: false, position: "supplemental",
       stateHistory: "unknown", logsHistory: "none", verifiedAt: "2026-12-12",
     }]);
@@ -136,7 +135,7 @@ describe("buildChainRpcs", () => {
     const pharos = buildChainRpcs().get("pharos")!;
     expect(registryRpcUrls(pharos)).toEqual([]);
     expect(logScanRpcEndpoints(pharos)).toEqual([]);
-    expect(supplementalRpcEndpoints(pharos)).toEqual([
+    expect((pharos?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? [])).toEqual([
       { url: "https://rpc.pharos.xyz", operator: "public", keyed: false, position: "supplemental", stateHistory: "archive", logsHistory: "none", verifiedAt: "2026-10-05", maxLogBlockSpan: 1000, noBatch: true },
       { url: "https://api.zan.top/public/pharos-mainnet", operator: "public", keyed: false, position: "supplemental", stateHistory: "archive", logsHistory: "none", verifiedAt: "2026-10-05", maxLogBlockSpan: 1000, noBatch: true },
     ]);
@@ -270,7 +269,7 @@ describe("buildChainRpcs", () => {
     "promotes %s Dwellir while leaving census Alchemy supplemental", (chainId) => {
       const baseline = buildChainRpcs(ALCHEMY_KEY, DRPC_KEY).get(chainId);
       const admitted = buildChainRpcs(ALCHEMY_KEY, DRPC_KEY, { dwellirApiKey: DWELLIR_KEY }).get(chainId);
-      expect(supplementalRpcEndpoints(admitted).map((endpoint) => endpoint.operator)).toEqual(["alchemy"]);
+      expect((admitted?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? []).map((endpoint) => endpoint.operator)).toEqual(["alchemy"]);
       expect(registryRpcUrls(baseline)).toEqual([]);
       expect(primaryRpcUrl(admitted)).toBe(dwellirRpcUrl(dwellirEntry(chainId)));
       expect(hasRegistryRpc(admitted)).toBe(true);
@@ -338,7 +337,7 @@ describe("buildChainRpcs", () => {
       expect(primaryRpcUrl(config), chainId).toBeUndefined();
       expect(registryRpcUrls(config), chainId).toEqual([]);
       expect(logScanRpcEndpoints(config), chainId).toEqual([]);
-      expect(supplementalRpcEndpoints(config), chainId).toEqual([
+      expect((config?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? []), chainId).toEqual([
         expect.objectContaining({ operator: "alchemy", stateHistory: "archive", logsHistory: "none" }),
       ]);
     }
@@ -354,7 +353,7 @@ describe("buildChainRpcs", () => {
       expect(primaryRpcUrl(config), chainId).toBeUndefined();
       expect(registryRpcUrls(config), chainId).toEqual([]);
       expect(logScanRpcEndpoints(config), chainId).toEqual([]);
-      expect(supplementalRpcEndpoints(config), chainId).toHaveLength(1);
+      expect((config?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? []), chainId).toHaveLength(1);
       expect(config, chainId).toMatchObject({
         chainName: CHAIN_META[chainId]!.name,
         explorerUrl: CHAIN_META[chainId]!.explorerUrl,

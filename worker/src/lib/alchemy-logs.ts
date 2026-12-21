@@ -4,9 +4,9 @@ import { recordDwellirCredits } from "./rpc-provider-budget";
 import { parseQuantityHex } from "./bigint";
 import type { SubrequestBudget } from "./evm-logs";
 import { budgetExhausted } from "./evm-logs";
-import { batchExecute, buildInClause } from "./db";
+import { batchExecute, buildInClause, D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "./db";
 import { rethrowIfAborted, throwIfAborted } from "./abort";
-import { isSplittableLogRangeError, requestJsonRpcAtUrl } from "./evm-rpc";
+import { isRpcBatchNotExecutedError, isSplittableLogRangeError, requestJsonRpcAtUrl } from "./evm-rpc";
 import { logWorkerEvent } from "./structured-log";
 import type { CacheRetentionPolicy } from "./db-cache";
 import { isD1ResourceWindowError, isRetriableD1OverloadError, runWithOverloadRetry } from "./d1-overload-retry";
@@ -14,7 +14,6 @@ import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 
 const RpcErrorSchema = z.object({ code: z.number().int(), message: z.string() });
-const BATCH_NOT_EXECUTED = /\bbatch (?:did |was |has )?not (?:been )?execut|\bbatch (?:was )?(?:aborted|rejected)/i;
 
 const ALCHEMY_RPC_TIMEOUT_MS = 30_000;
 const TRANSACTION_CONTEXT_MAX_MEMBER_RETRIES = 8;
@@ -229,22 +228,6 @@ async function jsonRpcCall<T>(
       metadata: { method },
       error: err,
     });
-    if (transientHttpError) {
-      logWorkerEvent({
-        scope: "lib",
-        level: "warn",
-        event: "alchemy_json_rpc_non_json_response",
-        ...rpcDiagnostic(alchemyUrl, "JSON-RPC returned a non-JSON response body"),
-        status: res.status,
-        metadata: { method },
-      });
-      return {
-        result: null,
-        error: { code: -1, message: "non-JSON response body" },
-        status: res.status,
-        transientHttpError: true,
-      };
-    }
     return {
       result: null,
       error: { code: -1, message: "non-JSON response body" },
@@ -422,7 +405,7 @@ export async function getAlchemyTransactionContextBatchMany(
     if (!fetched.rows.has(item?.id)) continue;
     const error = item.error == null ? null : RpcErrorSchema.safeParse(item.error);
     if (error && !error.success) continue;
-    if (error?.success && error.data.code !== 3 && !/\brevert/i.test(error.data.message) && BATCH_NOT_EXECUTED.test(error.data.message)
+    if (error?.success && isRpcBatchNotExecutedError(error.data)
       && Number.isInteger(item.id) && item.id >= 0 && item.id < payload.length && !budgetExhausted(budget)
       && memberRetries < TRANSACTION_CONTEXT_MAX_MEMBER_RETRIES && (deadlineMs == null || Date.now() < deadlineMs)) {
       // Retry unexecuted members serially within the caller's abort, deadline,
@@ -716,10 +699,8 @@ async function fetchAlchemyLogsRange(
 }
 
 const TIMESTAMP_BATCH_SIZE = 50;
-// D1 enforces a relatively low SQL variable cap in some environments; keep this conservative.
-const D1_SAFE_MAX_SQL_VARIABLES = 90;
 const TIMESTAMP_CACHE_READ_FIXED_BINDINGS = 2; // chain_id + updated_at
-const TIMESTAMP_CACHE_READ_CHUNK = Math.max(1, D1_SAFE_MAX_SQL_VARIABLES - TIMESTAMP_CACHE_READ_FIXED_BINDINGS);
+const TIMESTAMP_CACHE_READ_CHUNK = Math.max(1, D1_SAFE_IN_CLAUSE_BIND_LIMIT - TIMESTAMP_CACHE_READ_FIXED_BINDINGS);
 const DEFAULT_TIMESTAMP_CACHE_MAX_AGE_SEC = 14 * DAY_SECONDS;
 const ALCHEMY_BLOCK_TIMESTAMP_CACHE_POLICY = {
   storage: "domain-table",
@@ -733,7 +714,6 @@ const TIMESTAMP_RETRY_BATCH_SIZES = [TIMESTAMP_BATCH_SIZE, 10, 1] as const;
 interface BlockTimestampBatchResult {
   timestamps: Map<number, number>;
   blockHashes: Map<number, string>;
-  missingBlocks: number[];
   issueCount: number;
 }
 
@@ -746,7 +726,6 @@ async function fetchBlockTimestampBatch(
   const missingAll = (issueCount = 1): BlockTimestampBatchResult => ({
     blockHashes: new Map<number, string>(),
     timestamps: new Map<number, number>(),
-    missingBlocks: batch,
     issueCount,
   });
 
@@ -794,23 +773,10 @@ async function fetchBlockTimestampBatch(
     }
 
     const headers = new Map<number, { number: number; hash: string; timestamp: number }>();
-    let issueCount = 0;
-    for (const response of parsed) {
-      if (!response || typeof response !== "object") {
-        issueCount++;
-        continue;
-      }
-      const rpc = response as Partial<JsonRpcResponse<{ number: string; timestamp: string; hash: string }>>;
-      const requestIndex = rpc.id;
-      if (typeof requestIndex !== "number" || !Number.isInteger(requestIndex)) {
-        issueCount++;
-        continue;
-      }
-      if (requestIndex < 0 || requestIndex >= batch.length) {
-        issueCount++;
-        continue;
-      }
-      if (!fetched.rows.has(requestIndex) || rpc.error) {
+    let issueCount = fetched.invalidRows;
+    for (const [requestIndex, row] of fetched.rows) {
+      const rpc = row as JsonRpcResponse<{ number: string; timestamp: string; hash: string }>;
+      if (rpc.error) {
         issueCount++;
         continue;
       }
@@ -832,9 +798,8 @@ async function fetchBlockTimestampBatch(
     const timestamps = new Map([...headers].map(([number, header]) => [number, header.timestamp]));
     const blockHashes = new Map([...headers].map(([number, header]) => [number, header.hash]));
 
-    const missingBlocks = batch.filter((block) => !timestamps.has(block));
-    if (missingBlocks.length > 0) issueCount++;
-    return { timestamps, blockHashes, missingBlocks, issueCount };
+    if (batch.some((block) => !timestamps.has(block))) issueCount++;
+    return { timestamps, blockHashes, issueCount };
   } catch (e) {
     logWorkerEvent({
       scope: "lib",

@@ -64,7 +64,6 @@ const getProbePathIdentityMock = vi.fn(
     `${probe.plane}|${probe.lane}|${probe.origin}|${probe.path}`,
 );
 const writeStatusRawSnapshotMock = vi.fn(async () => true);
-const writeStatusPublicHealthSnapshotMock = vi.fn(async () => true);
 const loadStatusSupplementsMock = vi.fn(async () => ({ sectionErrors: {} }));
 const assessPublicHealthMock = vi.fn(async () => makePublicHealth());
 const updateDiscrepancyObservationMock = vi.fn(async () => ({
@@ -112,10 +111,6 @@ vi.mock("../../lib/status-evaluation", () => ({
 vi.mock("../../lib/status/raw-snapshot", () => ({
   writeStatusRawSnapshot: writeStatusRawSnapshotMock,
 }));
-vi.mock("../../lib/status/public-health-snapshot", () => ({
-  STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY: "status:public-health-snapshot:v1",
-  writeStatusPublicHealthSnapshot: writeStatusPublicHealthSnapshotMock,
-}));
 vi.mock("../../lib/status/supplements", () => ({
   loadStatusSupplements: loadStatusSupplementsMock,
 }));
@@ -157,7 +152,6 @@ const {
   isBootstrapCacheMiss,
   classifyProbeStatus,
   selectStatusProbePathsForRun,
-  STATUS_DEEP_PROBE_FULL_SWEEP_WINDOW_SEC,
 } = await import("../status-self-check");
 const { STATUS_PROBE_THRESHOLDS } = await import("@shared/lib/status-thresholds");
 
@@ -218,7 +212,6 @@ describe("runStatusSelfCheck", () => {
     writeStatusProbeRunMock.mockResolvedValue(true);
     updateProbePathFailureStreaksMock.mockResolvedValue({ persistentFailures: [], persistenceSucceeded: true });
     writeStatusRawSnapshotMock.mockResolvedValue(true);
-    writeStatusPublicHealthSnapshotMock.mockResolvedValue(true);
     loadStatusSupplementsMock.mockResolvedValue({ sectionErrors: {} });
     assessPublicHealthMock.mockResolvedValue(makePublicHealth());
     fetchMock = mockFetch([], { requireMatch: true });
@@ -590,7 +583,7 @@ describe("runStatusSelfCheck", () => {
     expect(selectedAtStart.paths[0]).toBe("/api/health");
     expect(selectedNextBucket.paths[0]).toBe("/api/health");
     expect(selectedThirdBucket.paths[0]).toBe("/api/health");
-    expect(selectedAtStart.fullSweepWindowSec).toBe(STATUS_DEEP_PROBE_FULL_SWEEP_WINDOW_SEC);
+    expect(selectedAtStart.fullSweepWindowSec).toBe(3 * 900);
     expect([...selectedAtStart.paths, ...selectedNextBucket.paths, ...selectedThirdBucket.paths]).toEqual(
       expect.arrayContaining(["/api/a", "/api/b", "/api/c", "/api/d"]),
     );
@@ -696,7 +689,6 @@ describe("runStatusSelfCheck", () => {
       reason: "status-self-check-evidence-read-failed", failedOutputs: [], outputPublishedAt: null,
     });
     expect(reconcilePublicStatusStateMock).not.toHaveBeenCalled();
-    expect(writeStatusPublicHealthSnapshotMock).not.toHaveBeenCalled();
   });
 
   it.each([true, false])("publishes the public snapshot only with its state batch (read failed: %s)", async (readFailed) => {

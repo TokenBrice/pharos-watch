@@ -74,9 +74,7 @@ export const GENIUS_CLIENT_PROFILE_FIELDS = ["authorizationStatus"] as const sat
   keyof GeniusSourceProfile
 >;
 
-export const GENIUS_COMPLIANCE_PROFILE_FIELDS = [
-  "applicability",
-  "applicabilityBasis",
+const GENIUS_POSTURE_FIELDS = [
   "authorizationStatus",
   "issuerPathway",
   "issuerEntity",
@@ -92,6 +90,12 @@ export const GENIUS_COMPLIANCE_PROFILE_FIELDS = [
   "reserveDisclosureUrl",
   "redemptionPolicyPresent",
   "monthlyAttestationPresent",
+] as const satisfies ReadonlyArray<keyof GeniusSourceProfile>;
+
+export const GENIUS_COMPLIANCE_PROFILE_FIELDS = [
+  "applicability",
+  "applicabilityBasis",
+  ...GENIUS_POSTURE_FIELDS,
   "notes",
   "references",
   "negativeEvidenceReview",
@@ -102,21 +106,7 @@ export const GENIUS_COMPLIANCE_PROFILE_FIELDS = [
 /** Eager compliance-table posture; long-form evidence stays in per-coin detail. */
 export const GENIUS_COMPLIANCE_SUMMARY_FIELDS = [
   "applicability",
-  "authorizationStatus",
-  "issuerPathway",
-  "issuerEntity",
-  "issuerDomicile",
-  "licensingRegulator",
-  "primaryFederalRegulator",
-  "stateRegulator",
-  "foreignExceptionStatus",
-  "foreignExceptionEvidence",
-  "enforcementStatus",
-  "daspOfferSaleStatus",
-  "reserveDisclosurePresent",
-  "reserveDisclosureUrl",
-  "redemptionPolicyPresent",
-  "monthlyAttestationPresent",
+  ...GENIUS_POSTURE_FIELDS,
   "reviewer",
   "reviewedAt",
 ] as const satisfies ReadonlyArray<keyof GeniusSourceProfile>;

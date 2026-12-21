@@ -7,11 +7,12 @@ import {
 const FRESHNESS_RANK: Readonly<Record<string, number>> = { fresh: 0, degraded: 1, stale: 2 };
 
 export function addFreshnessHeaders(
-  headers: Record<string, string>,
+  cachePolicyOrHeaders: string | Record<string, string>,
   updatedAt: number,
   maxAgeSec: number,
   options: { assessedAt?: number; freshBudgetSec?: number; degradedBudgetSec?: number; cacheValidUntil?: number } = {},
 ): Record<string, string> {
+  const headers = typeof cachePolicyOrHeaders === "string" ? { "Cache-Control": cachePolicyOrHeaders } : cachePolicyOrHeaders;
   const assessedAt = options.assessedAt ?? Date.now() / 1000;
   const freshBudgetSec = options.freshBudgetSec ?? FRESHNESS_RATIOS.FRESH * maxAgeSec;
   const degradedBudgetSec = Math.max(freshBudgetSec, options.degradedBudgetSec ?? FRESHNESS_RATIOS.DEGRADED * maxAgeSec);

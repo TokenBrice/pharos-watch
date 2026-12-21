@@ -181,7 +181,7 @@ export const handleYieldAdapterManifest = async (): Promise<Response> => {
   };
   return jsonResponse(payload, {
     headers: addFreshnessHeaders(
-      { "Cache-Control": CACHE_PROFILES.standard },
+      CACHE_PROFILES.standard,
       updatedAtSec,
       MANIFEST_REVIEW_BUDGET_SEC,
     ),

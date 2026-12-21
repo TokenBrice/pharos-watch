@@ -74,11 +74,13 @@ describe("fetchBinancePricesDetailed", () => {
       match: matchAll,
       body: [
         { symbol: "USDTUSD", price: "0.9999" },
+        null,
         { symbol: "USDCUSD", price: "1.0001" },
         { symbol: "BTCUSD", price: "65000" },
       ],
     }]);
-    const results = (await fetchBinancePricesDetailed()).value.prices;
+    const { value: { prices: results, diagnostics } } = await fetchBinancePricesDetailed();
+    expect(diagnostics[0]).toMatchObject({ success: true, rejectionReasonCounts: { "invalid-shape": 1 } });
     expect(results.get("USDT")).toBeCloseTo(0.9999, 4);
     expect(results.get("USDC")).toBeCloseTo(1.0001, 4);
     expect(results.has("BTC")).toBe(false);
@@ -781,12 +783,14 @@ describe("fetchBitstampPrices", () => {
       body: [
         bitstampRow("USDT/USD", "1.0001", { timestamp: "1776439395" }),
         bitstampRow("USDC/USD", "0.9999", { timestamp: "1776439400" }),
+        bitstampRow("USDC/USD", "0.98"),
       ],
     }]);
     const outcome = await fetchBitstampPrices();
     expect(outcome.kind).toBe("ok");
     expect(outcome.value.observedAtBySymbol.get("USDT")).toBe(1776439395);
-    expect(outcome.value.observedAtBySymbol.get("USDC")).toBe(1776439400);
+    expect(outcome.value.prices.get("USDC")).toBe(0.98);
+    expect(outcome.value.observedAtBySymbol.has("USDC")).toBe(false);
   });
 
   it("does not turn an untraded placeholder book into a fresh quote", async () => {

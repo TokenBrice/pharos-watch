@@ -1,3 +1,4 @@
+import { nativePegQuoteRequest } from "./depeg-detection/hydration";
 import type { FxRateState } from "../lib/fx-rate-state";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
@@ -76,14 +77,7 @@ export async function confirmPendingDepegs(
   const now = Math.floor(Date.now() / 1000);
   const assetById = new Map(assets.map((a) => [a.id, a]));
   const nativePegQuotes = await fetchCurrentNativePegQuotes(
-    rows.map((row) => {
-      const meta = PSI_ELIGIBLE_META_BY_ID.get(row.stablecoin_id);
-      return {
-        stablecoinId: row.stablecoin_id,
-        geckoId: meta?.geckoId ?? null,
-        pegCurrency: meta?.flags.pegCurrency ?? null,
-      };
-    }),
+    rows.map((row) => nativePegQuoteRequest(row.stablecoin_id)),
     signal,
     coingeckoApiKey,
     undefined,

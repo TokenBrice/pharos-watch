@@ -1,6 +1,7 @@
+import type { ApiKeyAuditEntry } from "@pharos/contracts/api-keys";
 import { jsonResponse } from "../lib/api-response";
 import { parseOptionalPositiveIntegerParam } from "../lib/api-params";
-import { runAdminRoute, type AdminRouteContext } from "../lib/route-wrappers";
+import { makeAdminRoute, type AdminRouteContext } from "../lib/route-wrappers";
 import { loadAdminAuditPage, type AdminAuditPageDescriptor } from "./admin-audit-page";
 
 interface AuditLogRow {
@@ -37,41 +38,25 @@ const API_KEY_AUDIT_PAGE = {
     detail,
     createdAt: row.created_at,
   }),
-} satisfies AdminAuditPageDescriptor<AuditLogRow, {
-  id: number;
-  apiKeyId: number;
-  action: string;
-  actor: string;
-  detail: unknown;
-  createdAt: number;
-}>;
+} satisfies AdminAuditPageDescriptor<AuditLogRow, ApiKeyAuditEntry>;
 
-export function handleApiKeyAuditLog({ db, trustedAdmin, request }: AdminRouteContext): Promise<Response> {
-  return runAdminRoute(
-    {
-      endpoint: "api-key-audit-log",
-      request,
-      trustedAdmin,
-    },
-    async () => {
-      const url = new URL(request.url);
-      const limitParam = parseOptionalPositiveIntegerParam(url.searchParams.get("limit"), "limit", {
-        max: AUDIT_LOG_MAX_LIMIT,
-      });
-      if (limitParam instanceof Response) return limitParam;
-      const limit = limitParam == null ? AUDIT_LOG_DEFAULT_LIMIT : limitParam;
+export const handleApiKeyAuditLog = makeAdminRoute<AdminRouteContext>("api-key-audit-log", async ({ db, request }) => {
+  const url = new URL(request.url);
+  const limitParam = parseOptionalPositiveIntegerParam(url.searchParams.get("limit"), "limit", {
+    max: AUDIT_LOG_MAX_LIMIT,
+  });
+  if (limitParam instanceof Response) return limitParam;
+  const limit = limitParam == null ? AUDIT_LOG_DEFAULT_LIMIT : limitParam;
 
-      const apiKeyIdParam = url.searchParams.get("apiKeyId");
-      const apiKeyId = parseOptionalPositiveIntegerParam(apiKeyIdParam, "apiKeyId");
-      if (apiKeyId instanceof Response) return apiKeyId;
+  const apiKeyIdParam = url.searchParams.get("apiKeyId");
+  const apiKeyId = parseOptionalPositiveIntegerParam(apiKeyIdParam, "apiKeyId");
+  if (apiKeyId instanceof Response) return apiKeyId;
 
-      const entries = await loadAdminAuditPage(db, {
-        descriptor: API_KEY_AUDIT_PAGE,
-        limit,
-        ...(apiKeyId == null ? {} : { filterValue: apiKeyId }),
-      });
+  const entries = await loadAdminAuditPage(db, {
+    descriptor: API_KEY_AUDIT_PAGE,
+    limit,
+    ...(apiKeyId == null ? {} : { filterValue: apiKeyId }),
+  });
 
-      return jsonResponse({ entries });
-    },
-  );
-}
+  return jsonResponse({ entries });
+});

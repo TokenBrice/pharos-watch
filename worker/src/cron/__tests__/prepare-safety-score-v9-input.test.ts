@@ -508,12 +508,19 @@ describe("prepareSafetyScoreV9Input", () => {
     expect(control.capture.safetyScoreIdentity).toEqual(JSON.parse(entries[0].value).safetyScoreIdentity);
   });
 
-  it("cannot clear a recapture request when exact seed capture fails", async () => {
+  it("degrades with explicit reason and cannot clear recapture when exact seed capture fails", async () => {
     mockCapturePegProvenance.mockImplementationOnce(() => {
       throw new TypeError("depeg_event_provenance row 42 invalid; contact ops@example.com " + "x".repeat(400));
     });
     const result = await prepareSafetyScoreV9Input(makeDb());
-    const { v9ExactSeed } = JSON.parse(result.metadata!);
+    expect(result.status).toBe("degraded");
+    expect(result.productivity).toEqual({
+      productive: true,
+      reason: "safety-score-v9-input-published-with-peg-seed-unavailable",
+    });
+    const parsed = JSON.parse(result.metadata!);
+    expect(parsed.reason).toBe("v9-exact-peg-seed-unavailable");
+    const { v9ExactSeed } = parsed;
     expect(v9ExactSeed).toMatchObject({ status: "unavailable", code: "TypeError" });
     expect(v9ExactSeed.message).toMatch(/^TypeError: depeg_event_provenance row 42 invalid; contact \[email\] x+…$/);
     expect(v9ExactSeed.message.length).toBeLessThanOrEqual(220);

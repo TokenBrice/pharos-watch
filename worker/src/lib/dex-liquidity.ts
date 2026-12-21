@@ -417,8 +417,3 @@ export async function loadDexLiquiditySnapshot(db: D1Database): Promise<DexLiqui
     ? { map, latestUpdatedAt, quarantined }
     : { map, latestUpdatedAt };
 }
-
-export async function loadDexLiquidityMap(db: D1Database): Promise<DexLiquidityDbMap> {
-  const { map } = await loadDexLiquiditySnapshot(db);
-  return map;
-}

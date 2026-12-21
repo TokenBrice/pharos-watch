@@ -61,20 +61,6 @@ const DIGEST_SIGNAL_QUARANTINES: readonly DigestSignalQuarantine[] = [
   },
 ];
 
-export function isDigestSignalQuarantined(
-  stablecoinId: string,
-  family: DigestSignalFamily,
-  timestamp: number,
-): boolean {
-  const normalizedId = stablecoinId.trim().toLowerCase();
-  return DIGEST_SIGNAL_QUARANTINES.some((entry) =>
-    entry.stablecoinId === normalizedId &&
-    entry.family === family &&
-    timestamp >= entry.startAt &&
-    timestamp <= entry.endAt,
-  );
-}
-
 /** Registry entries of a family whose basis clock falls inside the incident window. */
 export function findDigestSignalQuarantines(
   family: DigestSignalFamily,

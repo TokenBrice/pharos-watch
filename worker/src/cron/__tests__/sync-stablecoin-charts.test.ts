@@ -1,3 +1,4 @@
+import { fxRatesCacheRows } from "../../lib/__tests__/fx-rate-state.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createMockD1Preset, findD1HistoryEntry, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
@@ -71,10 +72,8 @@ function fxPairRead(updatedAt: number, rates: Record<string, number>, meta?: Rec
   return {
     match: "SELECT key, value, updated_at FROM cache WHERE key IN",
     matchBinds: ["fx-rates", "fx-rates-meta"],
-    rows: [
-      { key: "fx-rates", value: JSON.stringify(rates), updated_at: updatedAt },
-      ...(meta ? [{ key: "fx-rates-meta", value: JSON.stringify(meta), updated_at: updatedAt }] : []),
-    ],
+    rows: meta ? fxRatesCacheRows(updatedAt, rates, meta)
+      : [{ key: "fx-rates", value: JSON.stringify(rates), updated_at: updatedAt }],
   };
 }
 

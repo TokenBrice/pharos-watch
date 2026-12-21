@@ -241,16 +241,10 @@ describe("handleStatus", () => {
     const db = fixtureMockD1([
       queryRows("cache WHERE key IN", [
         makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"),
-        { key: "fx-rates", updated_at: now - 60, value: JSON.stringify({ peggedEUR: 1.08 }) },
-        {
-          key: "fx-rates-meta", updated_at: now - 60,
-          value: JSON.stringify({
-            usableSyncAt: now - 60, mode: "cached-fallback",
-            sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
-            sourceModeByPeg: { peggedEUR: "cached" }, sourceCadenceByPeg: { peggedEUR: "intraday" },
-            consecutiveFallbackRuns: 4,
-          }),
-        },
+        ...fxRatesCacheRows(now - 60, { peggedEUR: 1.08 }, {
+          mode: "cached-fallback", sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
+          sourceModeByPeg: { peggedEUR: "cached" }, consecutiveFallbackRuns: 4,
+        }),
       ]),
       queryFirst("dex_liquidity", { age: 60 }),
       queryFirst("yield_data", { age: 60 }),
@@ -507,7 +501,10 @@ describe("handleStatus", () => {
     }
 
     it("does not emit onchain_monitor_low_sample when tracked coins are below the structural floor", async () => {
-      const body = await getStatus(buildOnchainDb(2, 1));
+      const body = await getStatus(buildOnchainDb(2, 10));
+      expect(body.causes.dataQuality).toContainEqual(expect.objectContaining({
+        code: "onchain_integrity_stale", severity: "critical", metric: "staleOnchainSupply", value: 10, threshold: 10,
+      }));
       expect(body.causes.dataQuality.map((c) => c.code)).not.toContain("onchain_monitor_low_sample");
     });
 

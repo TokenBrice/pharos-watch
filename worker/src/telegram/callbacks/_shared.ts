@@ -228,13 +228,13 @@ export async function runCallbackMutation<TValid>(context: CallbackContext, para
  *      recognized." otherwise.
  *   2. Run a `send` callback that posts the card (may throw — the ack still
  *      fires in the `finally`, see P1.16).
- *   3. Ack with a fixed "X sent." toast.
+ *   3. Acknowledge the observed send outcome.
  */
 export async function runReadOnlyCoinCallback(params: {
   botToken: string;
   cb: TelegramCallbackQuery;
   parsed: ParsedCallbackData;
-  send: (id: string, isPrivateChat: boolean) => Promise<void>;
+  send: (id: string, isPrivateChat: boolean) => Promise<{ ok: boolean }>;
   ackText: string;
   answerCallback: (options?: { text?: string }) => Promise<void>;
 }): Promise<void> {
@@ -244,10 +244,11 @@ export async function runReadOnlyCoinCallback(params: {
     return;
   }
   const isPrivateChat = callbackChatType(params.cb) === "private";
+  let sent = false;
   try {
-    await params.send(arg, isPrivateChat);
+    sent = (await params.send(arg, isPrivateChat)).ok;
   } finally {
-    await params.answerCallback({ text: params.ackText });
+    await params.answerCallback({ text: sent ? params.ackText : "Status not sent." });
   }
 }
 

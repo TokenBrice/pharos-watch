@@ -1,13 +1,23 @@
 import { formatUnits, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
-import type { Address, Hex } from "viem";
+import type { Address } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue, ScenarioCheckVerdict } from "./context";
-import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
+import {
+  compareEvidence,
+  memoizeRead,
+  paginateScenarioSafeModules,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
+  requireScenarioChain,
+  requireScenarioStorageWord,
+  scenarioDocumentWatch,
+  scenarioSourceAddress,
+  scenarioSourceBlock,
+} from "./context";
 
 const guardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
 const moduleGuardSlot = "0xb104e0b93118902c651344349b610029d694cfdec91c589c91ebafbcd0289947";
 const singletonSlot = toHex(0n, { size: 32 });
-const sentinel = "0x0000000000000000000000000000000000000001";
-const fullWordHex = /^0x[0-9a-fA-F]{64}$/;
 
 const abi = parseAbi([
   "function implementation() view returns (address)",
@@ -38,77 +48,6 @@ const abi = parseAbi([
   "function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)",
 ]);
 
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string) {
-  return {
-    verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" as const : "changed" as const,
-    observed,
-    recorded,
-    reason,
-  };
-}
-
-function baselineBlock(context: ScenarioCheckContext, sourceId: string): bigint {
-  const source = context.record.sources.find((entry) => entry.id === sourceId);
-  if (source?.block === undefined) throw new Error(`TUSD ${sourceId} evidence block is missing`);
-  return BigInt(source.block);
-}
-
-async function readStorageWord(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  slot: Hex,
-  blockNumber: bigint,
-): Promise<Hex> {
-  const { client } = requireScenarioChain(context, chainId);
-  const value = await client.getStorageAt({ address, slot, blockNumber });
-  if (!value || !fullWordHex.test(value)) {
-    throw new Error(`Storage word unavailable at ${address}, chain ${chainId}, slot ${slot}, block ${blockNumber}`);
-  }
-  return value.toLowerCase() as Hex;
-}
-
-async function readStoredAddress(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  slot: Hex,
-  blockNumber: bigint,
-): Promise<Address> {
-  const word = await readStorageWord(context, chainId, address, slot, blockNumber);
-  return `0x${word.slice(-40)}`;
-}
-
-async function readCodeHash(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  blockNumber: bigint,
-): Promise<Hex> {
-  const { client } = requireScenarioChain(context, chainId);
-  const code = await client.getBytecode({ address, blockNumber });
-  if (typeof code !== "string" || code === "0x" || code.length % 2 !== 0 || !/^0x[0-9a-fA-F]+$/.test(code)) {
-    throw new Error(`No valid contract code at ${address}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return keccak256(code as Hex);
-}
-
-async function readCodeBytes(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  blockNumber: bigint,
-): Promise<number> {
-  const { client } = requireScenarioChain(context, chainId);
-  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-  const code = await client.getBytecode({ address, blockNumber });
-  if (code === undefined || code === "0x") return 0;
-  if (typeof code !== "string" || code.length % 2 !== 0 || !/^0x[0-9a-fA-F]+$/.test(code)) {
-    throw new Error(`Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return (code.length - 2) / 2;
-}
-
 async function readSafeState(
   context: ScenarioCheckContext,
   chainId: number,
@@ -120,26 +59,20 @@ async function readSafeState(
   if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} returned invalid threshold ${threshold}`);
   const owners = await client.readContract({ address: safe, abi, functionName: "getOwners", blockNumber });
   if (owners.length === 0) throw new Error(`Safe ${safe} on chain ${chainId} returned an empty owner list`);
-  const guard = await readStorageWord(context, chainId, safe, guardSlot, blockNumber);
-  const moduleGuard = await readStorageWord(context, chainId, safe, moduleGuardSlot, blockNumber);
-  const modules: string[] = [];
-  let cursor: Address = sentinel;
-  const seen = new Set<string>();
-  do {
-    if (seen.has(cursor.toLowerCase())) throw new Error(`Safe module pagination cycles at ${safe} on chain ${chainId}`);
-    seen.add(cursor.toLowerCase());
-    const [page, next] = await client.readContract({
+  const guard = await requireScenarioStorageWord(context, chainId, safe, guardSlot, blockNumber);
+  const moduleGuard = await requireScenarioStorageWord(context, chainId, safe, moduleGuardSlot, blockNumber);
+  const modules = await paginateScenarioSafeModules(
+    (cursor) => client.readContract({
       address: safe, abi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber,
-    });
-    modules.push(...page.map((entry) => entry.toLowerCase()));
-    cursor = next;
-  } while (cursor.toLowerCase() !== sentinel);
-  const singleton = await readStoredAddress(context, chainId, safe, singletonSlot, blockNumber);
+    }),
+    { cycleMessage: `Safe module pagination cycles at ${safe} on chain ${chainId}` },
+  );
+  const singleton = await readScenarioStoredAddress(context, chainId, safe, singletonSlot, blockNumber);
   const ownerStates: { address: string; codeBytes: number }[] = [];
   for (const owner of [...owners].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))) {
     ownerStates.push({
       address: owner.toLowerCase(),
-      codeBytes: await readCodeBytes(context, chainId, owner, blockNumber),
+      codeBytes: await readScenarioCodeBytes(context, chainId, owner, blockNumber),
     });
   }
   return {
@@ -150,9 +83,9 @@ async function readSafeState(
     modules: modules.sort(),
     guard,
     moduleGuard,
-    safeCodeHash: await readCodeHash(context, chainId, safe, blockNumber),
+    safeCodeHash: await readScenarioCodeHash(context, chainId, safe, blockNumber, keccak256),
     singleton: singleton.toLowerCase(),
-    singletonCodeHash: await readCodeHash(context, chainId, singleton, blockNumber),
+    singletonCodeHash: await readScenarioCodeHash(context, chainId, singleton, blockNumber, keccak256),
   };
 }
 
@@ -182,13 +115,13 @@ function readDeploymentState(context: ScenarioCheckContext, chainId: 1 | 56, blo
       client.readContract({ address: token, abi, functionName: "proofOfReserveEnabled", blockNumber }),
       client.readContract({ address: token, abi, functionName: "chainReserveFeed", blockNumber }),
       client.readContract({ address: token, abi, functionName: "chainReserveHeartbeat", blockNumber }),
-      readCodeHash(context, chainId, token, blockNumber),
+      readScenarioCodeHash(context, chainId, token, blockNumber, keccak256),
     ]);
-    const tokenImplCodeHash = await readCodeHash(context, chainId, tokenImpl, blockNumber);
+    const tokenImplCodeHash = await readScenarioCodeHash(context, chainId, tokenImpl, blockNumber, keccak256);
 
     const controller = tokenOwner;
     const controllerMatchesRecorded = controller.toLowerCase() === recordedController.toLowerCase();
-    const controllerCodeBytes = await readCodeBytes(context, chainId, controller, blockNumber);
+    const controllerCodeBytes = await readScenarioCodeBytes(context, chainId, controller, blockNumber);
     if (controllerCodeBytes === 0) {
       throw new Error(`Controller ${controller} on chain ${chainId} has no contract code at block ${blockNumber}`);
     }
@@ -228,11 +161,11 @@ function readDeploymentState(context: ScenarioCheckContext, chainId: 1 | 56, blo
       client.readContract({ address: controller, abi, functionName: "registry", blockNumber }),
       client.readContract({ address: controller, abi, functionName: "PAUSED_IMPLEMENTATION", blockNumber }),
       client.readContract({ address: controller, abi, functionName: "proofOfReserveEnabler", blockNumber }),
-      readCodeHash(context, chainId, controller, blockNumber),
+      readScenarioCodeHash(context, chainId, controller, blockNumber, keccak256),
     ]);
     const [controllerImplCodeHash, mintKeyCodeBytes, registryOwner] = await Promise.all([
-      readCodeHash(context, chainId, controllerImpl, blockNumber),
-      readCodeBytes(context, chainId, mintKey, blockNumber),
+      readScenarioCodeHash(context, chainId, controllerImpl, blockNumber, keccak256),
+      readScenarioCodeBytes(context, chainId, mintKey, blockNumber),
       client.readContract({ address: registry, abi, functionName: "owner", blockNumber }),
     ]);
 
@@ -311,7 +244,7 @@ function readPorFeedSnapshot(context: ScenarioCheckContext, blockNumber: bigint)
       updatedAt: roundData[3].toString(),
       ethSupplyRaw: supply.toString(),
       ethSupplyFormatted: formatUnits(supply, Number(tokenDecimals)),
-      headroomAboveEthSupply: answer > supply,
+      headroomAboveEthSupply: answer * 10n ** BigInt(tokenDecimals) > supply * 10n ** BigInt(feedDecimals),
     };
   });
 }
@@ -379,7 +312,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Ethereum 2-of-3 controller Safe quorum, guard, and proxy-upgrade route",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, 1);
-      const baseline = baselineBlock(context, "eth-token");
+      const baseline = scenarioSourceBlock(context, "eth-token");
       const [observed, recorded] = await Promise.all([
         readDeploymentState(context, 1, blockNumber),
         readDeploymentState(context, 1, baseline),
@@ -392,7 +325,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Ethereum Proof-of-Reserve disable/feed-override route and multi-chain reserve headroom",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, 1);
-      const baseline = baselineBlock(context, "eth-token");
+      const baseline = scenarioSourceBlock(context, "eth-token");
       const [observed, recorded, porObserved] = await Promise.all([
         readDeploymentState(context, 1, blockNumber),
         readDeploymentState(context, 1, baseline),
@@ -435,7 +368,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "BNB Chain 2-of-3 controller Safe quorum, guard, and disabled Proof-of-Reserve state",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, 56);
-      const baseline = baselineBlock(context, "bsc-token");
+      const baseline = scenarioSourceBlock(context, "bsc-token");
       const [observed, recorded] = await Promise.all([
         readDeploymentState(context, 56, blockNumber),
         readDeploymentState(context, 56, baseline),
@@ -493,12 +426,12 @@ const checks: readonly ScenarioCheck[] = [
       label: `${chainLabel} Safe signers, controller pools, registry, and bytecode pins`,
       async run(context) {
         const { blockNumber } = requireScenarioChain(context, chainId);
-        const baseline = baselineBlock(context, sourceId);
+        const baseline = scenarioSourceBlock(context, sourceId);
         const [observed, recorded] = await Promise.all([
           readDeploymentState(context, chainId, blockNumber),
           readDeploymentState(context, chainId, baseline),
         ]);
-        return compare(observed, recorded);
+        return compareEvidence(observed, recorded);
       },
     };
   }),
@@ -510,7 +443,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context, 1);
       const token = scenarioSourceAddress(context.record, "eth-token");
-      const baseline = baselineBlock(context, "eth-token");
+      const baseline = scenarioSourceBlock(context, "eth-token");
       const read = async (at: bigint) => {
         const [supply, decimals] = await Promise.all([
           client.readContract({ address: token, abi, functionName: "totalSupply", blockNumber: at }),
@@ -518,7 +451,7 @@ const checks: readonly ScenarioCheck[] = [
         ]);
         return formatUnits(supply, Number(decimals));
       };
-      return compare(await read(blockNumber), await read(baseline));
+      return compareEvidence(await read(blockNumber), await read(baseline));
     },
   },
   {
@@ -529,7 +462,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context, 56);
       const token = scenarioSourceAddress(context.record, "bsc-token");
-      const baseline = baselineBlock(context, "bsc-token");
+      const baseline = scenarioSourceBlock(context, "bsc-token");
       const read = async (at: bigint) => {
         const [supply, decimals] = await Promise.all([
           client.readContract({ address: token, abi, functionName: "totalSupply", blockNumber: at }),
@@ -537,7 +470,7 @@ const checks: readonly ScenarioCheck[] = [
         ]);
         return formatUnits(supply, Number(decimals));
       };
-      return compare(await read(blockNumber), await read(baseline));
+      return compareEvidence(await read(blockNumber), await read(baseline));
     },
   },
   {
@@ -547,12 +480,12 @@ const checks: readonly ScenarioCheck[] = [
     label: "Ethereum Chainlink TUSD PoR reported reserve figure",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, 1);
-      const baseline = baselineBlock(context, "eth-por-feed");
+      const baseline = scenarioSourceBlock(context, "eth-por-feed");
       const [observed, recorded] = await Promise.all([
         readPorFeedSnapshot(context, blockNumber),
         readPorFeedSnapshot(context, baseline),
       ]);
-      return compare(observed.answerFormatted, recorded.answerFormatted);
+      return compareEvidence(observed.answerFormatted, recorded.answerFormatted);
     },
   },
   scenarioDocumentWatch(

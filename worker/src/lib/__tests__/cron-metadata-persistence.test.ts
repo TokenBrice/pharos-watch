@@ -230,8 +230,10 @@ describe("compactCronMetadataForPersistence", () => {
       budgetBytes: getCronMetadataBudgetBytes(job), retainedTopLevelDiagnostics: 0,
       omittedTopLevelDiagnostics: 1 });
     expect(parsed.diagnostics).toEqual({});
-    expect(warn).toHaveBeenCalledExactlyOnceWith("[cron-metadata] Consumer evidence exceeds persistence budget", {
-      job: job ?? "default", budgetBytes: getCronMetadataBudgetBytes(job), persistedBytes: result.persistedBytes,
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(warn.mock.calls[0][0])).toMatchObject({
+      event: "cron_metadata_over_budget", job: job ?? "default",
+      metadata: { budgetBytes: getCronMetadataBudgetBytes(job), persistedBytes: result.persistedBytes },
     });
   });
 });

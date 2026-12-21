@@ -21,13 +21,7 @@ const V9AssetQuarantineSchema = z
 // They stay readable (the failed-attempt key may never be rewritten) and are
 // normalized to V9PublicationAttempt with this placeholder.
 const LEGACY_QUARANTINE_MESSAGE = "cause not recorded (legacy record)";
-const V9StoredAssetQuarantineSchema = z
-  .object({
-    assetId: z.string().min(1),
-    code: V9AssetQuarantineCodeSchema,
-    message: V9QuarantineMessageSchema.optional(),
-  })
-  .strict();
+const V9StoredAssetQuarantineSchema = V9AssetQuarantineSchema.partial({ message: true }).strict();
 const V9PublicationPhaseElapsedMsSchema = z.object({
   enrichment: z.number().nonnegative().nullable(),
   baselineLoad: z.number().nonnegative().nullable(),

@@ -101,9 +101,9 @@ async function fixture(profile: typeof PROFILES[number] = PROFILES[0]) {
   vi.stubGlobal("fetch", vi.fn(async (_input: unknown, init?: RequestInit) => {
     const rpc = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
     requests.push(rpc);
-    if (rpc.method === "getBlockTime") return Response.json({ result: timestamp });
+    if (rpc.method === "getBlockTime") return Response.json({ jsonrpc: "2.0", id: 2, result: timestamp });
     if (rpc.method !== "getMultipleAccounts") throw new Error("Unexpected RPC method");
-    return Response.json({ result: { context: { slot: SLOT }, value: (rpc.params[0] as string[]).map((address) => {
+    return Response.json({ jsonrpc: "2.0", id: 1, result: { context: { slot: SLOT }, value: (rpc.params[0] as string[]).map((address) => {
       const account = accounts[address];
       return account ? { owner: account.owner, executable: account.executable, data: [bytesToBase64(account.bytes), "base64"] } : null;
     }) } });
@@ -166,9 +166,9 @@ describe("M0 Solana local wrapper", () => {
     const captured = new Map(capturedAddresses.map((address, i) => [address, currentCapture.response.result.value[i]] as const));
     vi.stubGlobal("fetch", vi.fn(async (_input: unknown, init?: RequestInit) => {
       const rpc = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
-      if (rpc.method === "getBlockTime") return Response.json({ result: currentCapture.block.timestamp });
+      if (rpc.method === "getBlockTime") return Response.json({ jsonrpc: "2.0", id: 2, result: currentCapture.block.timestamp });
       if (rpc.method !== "getMultipleAccounts") throw new Error("Unexpected captured RPC method");
-      return Response.json({ result: { context: currentCapture.response.result.context, value: (rpc.params[0] as string[]).map((address) => captured.get(address) ?? null) } });
+      return Response.json({ jsonrpc: "2.0", id: 1, result: { context: currentCapture.response.result.context, value: (rpc.params[0] as string[]).map((address) => captured.get(address) ?? null) } });
     }));
     const result = await fetchM0SolanaWrapperReserves(f.coin, f.config, new AbortController().signal, { nowSec: currentCapture.block.timestamp });
     const report = validateAdapterOutput(result, { adapter: getReserveAdapter("m0-solana-wrapper") ?? undefined });

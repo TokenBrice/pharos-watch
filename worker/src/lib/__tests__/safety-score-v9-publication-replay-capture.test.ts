@@ -24,6 +24,7 @@ import { buildFixedInputCacheEntry, REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BY
 import { buildSafetyScoreV9AcceptedPublicationBaseline } from "../safety-score-v9/publication-assessment";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { sha256Hex } from "@shared/lib/sha256";
+import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 
 const base = makeV9FixedInput({ assetId: "wm-m0", clockSec: 1_800_000_000, aggregateCirculating: { peggedUSD: 87_020_618.58982982 } });
 const enriched = withV9WmReviewedDeploymentAttribution(base);
@@ -99,15 +100,41 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
     expect(() => parseSafetyScoreV9PublicationReplayCacheRows([{ success: false, results: retainedRows() }])).toThrow();
   });
 
-  it("restores the compute-time enrichment the stripped base cache lacks", async () => {
+  it("restores compute-time enrichment and deployment supply census", async () => {
     expect(base.safetyScoreV9SupplyAttributionById["wm-m0"]).toBeUndefined();
-    const entry = await buildSafetyScoreV9PublicationReplayCapture(publication, enriched, null, null);
+    const censusBinding = {
+      generationId: "census:v1:2026-10-07",
+      registryFingerprint: "b".repeat(64),
+      sourceBaseInputGenerationId: base.baseInputGenerationId,
+    };
+    const { conservationRelativeTolerance: relativeTolerance, conservationAbsoluteToleranceUsd: absoluteToleranceUsd } =
+      V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
+    const censusById = {
+      "wm-m0": {
+        model: "deployment-supply-census-v1" as const,
+        observedAtSec: enriched.clockSec,
+        deployments: [],
+        conservation: {
+          aggregateSupplyUsd: 87_020_618.58982982, measuredSupplyUsd: 0, measuredShareSum: 0,
+          relativeTolerance, absoluteToleranceUsd, rosterComplete: true, conserved: true,
+        },
+        rejected: [],
+      },
+    };
+    const entry = await buildSafetyScoreV9PublicationReplayCapture(
+      publication,
+      { ...enriched, safetyScoreV9DeploymentSupplyCensusById: censusById, safetyScoreV9DeploymentSupplyCensusBinding: censusBinding },
+      null,
+      null,
+    );
     expect(entry.key).toBe(SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY);
 
     const capture = await parseSafetyScoreV9PublicationReplayCapture(entry.value, base);
     expect(capture.publicationGenerationId).toBe("report-cards:v9:accepted");
     expect(capture.transferMaterialityGeneration).toBeNull();
     expect(capture.fixedInput.safetyScoreV9SupplyAttributionById).toEqual(enriched.safetyScoreV9SupplyAttributionById);
+    expect(capture.fixedInput.safetyScoreV9DeploymentSupplyCensusById).toEqual(censusById);
+    expect(capture.fixedInput.safetyScoreV9DeploymentSupplyCensusBinding).toEqual(censusBinding);
     expect(capture.fixedInput.baseInputGenerationId).toBe(enriched.baseInputGenerationId);
   });
 

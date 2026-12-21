@@ -1,8 +1,12 @@
 import { encodeFunctionData, keccak256, parseAbi, type Hex } from "viem";
 import {
   memoizeRead,
+  readScenarioCodeHash,
   requireScenarioChain,
+  requireScenarioStorageWord,
+  scenarioFalsifierBlock,
   scenarioSourceAddress,
+  simulateScenarioCall,
   type ScenarioCheck,
   type ScenarioCheckContext,
   type ScenarioCheckVerdict,
@@ -57,12 +61,6 @@ const fallbackSlot = "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b
 const sentinel = "0x0000000000000000000000000000000000000001";
 const probeRecipient = "0x00000000000000000000000000000000ca1d0001";
 
-function baselineBlock(context: ScenarioCheckContext, id: string): bigint {
-  const block = context.record.falsifiers.find((entry) => entry.id === id)?.checkedAtBlock;
-  if (block === undefined) throw new Error(`No recorded baseline block for ${id}`);
-  return BigInt(block);
-}
-
 function safeState(context: ScenarioCheckContext, address: Hex, blockNumber: bigint) {
   return memoizeRead(context, `gho-safe:1:${blockNumber}:${address}`, async () => {
     const { client } = requireScenarioChain(context);
@@ -72,12 +70,9 @@ function safeState(context: ScenarioCheckContext, address: Hex, blockNumber: big
       client.readContract({ ...target, functionName: "getOwners" }),
       client.readContract({ ...target, functionName: "getModulesPaginated", args: [sentinel, 100n] }),
       client.readContract({ ...target, functionName: "masterCopy" }),
-      client.getStorageAt({ address, slot: guardSlot, blockNumber }),
-      client.getStorageAt({ address, slot: fallbackSlot, blockNumber }),
+      requireScenarioStorageWord(context, 1, address, guardSlot, blockNumber),
+      requireScenarioStorageWord(context, 1, address, fallbackSlot, blockNumber),
     ]);
-    if (!guard || !fallback || !/^0x[0-9a-f]{64}$/i.test(guard) || !/^0x[0-9a-f]{64}$/i.test(fallback)) {
-      throw new Error(`Safe guard or fallback storage is incomplete for ${address}`);
-    }
     return {
       threshold: threshold.toString(), owners: owners.map((owner) => owner.toLowerCase()).sort(),
       modules: [...modules].sort(), modulesNext: next, singleton, guard, fallback,
@@ -95,18 +90,18 @@ async function compareCode(
   sourceIds: readonly string[],
   reason: string,
 ): Promise<ScenarioCheckVerdict> {
-  const { client, blockNumber } = requireScenarioChain(context);
+  const { blockNumber } = requireScenarioChain(context);
   const recorded: Record<string, string> = {};
   const observed: Record<string, string> = {};
   for (const sourceId of sourceIds) {
     const address = scenarioSourceAddress(context.record, sourceId);
-    const oldCode = await client.getBytecode({ address, blockNumber: baselineBlock(context, id) });
-    const newCode = await client.getBytecode({ address, blockNumber });
-    if (!oldCode || oldCode === "0x" || !newCode || newCode === "0x") {
+    const oldHash = await readScenarioCodeHash(context, 1, address, scenarioFalsifierBlock(context, id), keccak256, { allowEmpty: true });
+    const newHash = await readScenarioCodeHash(context, 1, address, blockNumber, keccak256, { allowEmpty: true });
+    if (!oldHash || !newHash) {
       return { verdict: "unavailable", reason: `Missing runtime bytecode for ${sourceId} at the recorded or current block` };
     }
-    recorded[sourceId] = keccak256(oldCode);
-    observed[sourceId] = keccak256(newCode);
+    recorded[sourceId] = oldHash;
+    observed[sourceId] = newHash;
   }
   return {
     verdict: sourceIds.every((id) => recorded[id] === observed[id]) ? "holds" : "changed",
@@ -114,18 +109,6 @@ async function compareCode(
     observed,
     reason,
   };
-}
-
-function isExecutionRevert(error: unknown): boolean {
-  let current: unknown = error;
-  const visited = new Set<unknown>();
-  while (current && typeof current === "object" && !visited.has(current)) {
-    visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; cause?: unknown };
-    if (entry.name === "ExecutionRevertedError" || entry.code === 3 || /execution reverted/i.test(entry.details ?? "")) return true;
-    current = entry.cause;
-  }
-  return false;
 }
 
 interface ReserveInventory {
@@ -339,7 +322,7 @@ const checks: readonly ScenarioCheck[] = [
     async run(context) {
       const { blockNumber } = requireScenarioChain(context);
       const address = scenarioSourceAddress(context.record, "council");
-      const oldBlock = baselineBlock(context, "council-safe-guard");
+      const oldBlock = scenarioFalsifierBlock(context, "council-safe-guard");
       const recordedParent = await safeState(context, address, oldBlock);
       const observedParent = await safeState(context, address, blockNumber);
       if (JSON.stringify(recordedParent) !== JSON.stringify(observedParent)) {
@@ -377,7 +360,7 @@ const checks: readonly ScenarioCheck[] = [
       const comparison = await compareCode(context, "gho-holder-controls", ["gho"],
         "Bytecode comparison protects against treating an authorization revert as absence of a newly added control.");
       if (comparison.verdict === "unavailable") return comparison;
-      const { client, blockNumber } = requireScenarioChain(context);
+      const { blockNumber } = requireScenarioChain(context);
       const probes = parseAbi([
         "function pause()", "function unpause()", "function blacklist(address)",
         "function freeze(address)", "function seize(address)", "function burnFrom(address,uint256)",
@@ -391,13 +374,14 @@ const checks: readonly ScenarioCheck[] = [
             ? encodeFunctionData({ abi: probes, functionName, args: [probeRecipient, 10n ** 18n] })
             : encodeFunctionData({ abi: probes, functionName, args: [probeRecipient] });
         recorded[functionName] = "execution reverted";
-        try {
-          await client.call({ to: scenarioSourceAddress(context.record, "gho"), account: scenarioSourceAddress(context.record, "executor"), data, blockNumber });
-          observed[functionName] = "call succeeded";
-        } catch (error) {
-          if (!isExecutionRevert(error)) throw error;
-          observed[functionName] = "execution reverted";
-        }
+        observed[functionName] = await simulateScenarioCall(
+          context,
+          1,
+          scenarioSourceAddress(context.record, "executor"),
+          scenarioSourceAddress(context.record, "gho"),
+          data,
+          blockNumber,
+        );
       }
       return {
         verdict: comparison.verdict === "holds" && Object.keys(observed).every((id) => observed[id] === recorded[id]) ? "holds" : "changed",
@@ -418,7 +402,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Facilitator census and tracked GSM accounting",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context);
-      const oldBlock = baselineBlock(context, "gsm-reserve-backing");
+      const oldBlock = scenarioFalsifierBlock(context, "gsm-reserve-backing");
       const observed = await inventoryTopology(context, blockNumber);
       const recorded = await inventoryTopology(context, oldBlock);
       if (JSON.stringify(observed) !== JSON.stringify(recorded)) {

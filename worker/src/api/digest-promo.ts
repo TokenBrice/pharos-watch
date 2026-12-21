@@ -1,7 +1,7 @@
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { DigestPromoResponseSchema, type DigestPromoEdition } from "@shared/types/digest";
-import { jsonFreshResponse, jsonResponse } from "../lib/api-response";
+import { jsonFreshResponse, jsonResponse, undatedDigestHeaders } from "../lib/api-response";
 import { NON_BLOCKED_DIGEST_SQL_FILTER, NON_INTERNAL_DIGEST_SQL_FILTER, NON_WEEKLY_DIGEST_SQL_FILTER } from "../lib/digest-sql-filters";
 import { logWorkerEvent } from "../lib/structured-log";
 
@@ -83,12 +83,7 @@ export async function handleDigestPromo(db: D1Database): Promise<Response> {
 
     if (!current) {
       return jsonResponse(body, {
-        headers: {
-          "Cache-Control": CACHE_PROFILES.noStore,
-          "X-Data-Updated-At": "unknown",
-          "X-Data-Age": "unavailable",
-          Warning: '199 - "Digest promo has no published edition to date the response"',
-        },
+        headers: undatedDigestHeaders("Digest promo"),
       });
     }
 

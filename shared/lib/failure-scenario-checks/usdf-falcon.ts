@@ -2,7 +2,6 @@ import {
   decodeFunctionResult,
   encodeFunctionData,
   formatUnits,
-  isHex,
   keccak256,
   parseAbi,
   parseEther,
@@ -12,14 +11,21 @@ import {
   type Hex,
 } from "viem";
 import {
+  compareEvidence,
+  formatRoundedScenarioUnits,
   memoizeRead,
+  paginateScenarioSafeModules,
+  readScenarioCodeBytes,
+  readScenarioCodeHash,
+  readScenarioStoredAddress,
   requireScenarioChain,
+  requireScenarioStorageWord,
   scenarioDocumentWatch,
   scenarioSourceAddress,
+  scenarioSourceBlock,
+  simulateScenarioCall,
   type ScenarioCheck,
   type ScenarioCheckContext,
-  type ScenarioCheckValue,
-  type ScenarioCheckVerdict,
 } from "./context";
 
 const IMPLEMENTATION_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
@@ -27,7 +33,6 @@ const ADMIN_SLOT = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b
 const GUARD_SLOT = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
 const MODULE_GUARD_SLOT = "0xb104e0b93118902c651344349b610029d694cfdec91c589c91ebafbcd0289947";
 const SINGLETON_SLOT = toHex(0n, { size: 32 });
-const SENTINEL: Address = "0x0000000000000000000000000000000000000001";
 // Fresh, code-less probe address used exclusively inside eth_call simulations.
 const PROBE: Address = "0x00000000000000000000000000000000000a77ac";
 
@@ -77,112 +82,11 @@ const QUOTER_ABI = parseAbi([
   "function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,uint24 fee,uint160 sqrtPriceLimitX96) params) returns (uint256 amountOut,uint160 sqrtPriceX96After,uint32 initializedTicksCrossed,uint256 gasEstimate)",
 ]);
 
-function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, reason?: string): ScenarioCheckVerdict {
-  return {
-    verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" : "changed",
-    observed,
-    recorded,
-    ...(reason ? { reason } : {}),
-  };
-}
+const baselineBlock = (context: ScenarioCheckContext, chainId: number) =>
+  scenarioSourceBlock(context, chainId === 1 ? "usdf-eth" : "usdf-bsc");
 
-function baselineBlock(context: ScenarioCheckContext, chainId: number): bigint {
-  const sourceId = chainId === 1 ? "usdf-eth" : "usdf-bsc";
-  const block = context.record.sources.find((entry) => entry.id === sourceId)?.block;
-  if (block === undefined) throw new Error(`USDf ${sourceId} baseline block is missing`);
-  return BigInt(block);
-}
-
-function isExecutionRevert(error: unknown): boolean {
-  let current: unknown = error;
-  const visited = new Set<unknown>();
-  while (current && typeof current === "object" && !visited.has(current)) {
-    visited.add(current);
-    const entry = current as { name?: string; code?: number; details?: string; cause?: unknown };
-    if (entry.name === "ExecutionRevertedError" || entry.code === 3 || /execution reverted/i.test(entry.details ?? "")) {
-      return true;
-    }
-    current = entry.cause;
-  }
-  return false;
-}
-
-async function readStorageWord(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  slot: Hex,
-  blockNumber: bigint,
-): Promise<Hex> {
-  const { client } = requireScenarioChain(context, chainId);
-  const value = await client.getStorageAt({ address, slot, blockNumber });
-  if (!value || !/^0x[0-9a-fA-F]{64}$/.test(value)) {
-    throw new Error(`Storage word unavailable at ${address}, slot ${slot}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return value.toLowerCase() as Hex;
-}
-
-async function storedAddress(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  slot: Hex,
-  blockNumber: bigint,
-): Promise<Address> {
-  const word = await readStorageWord(context, chainId, address, slot, blockNumber);
-  if (!/^0x0{24}[0-9a-f]{40}$/.test(word)) {
-    throw new Error(`Malformed address word at ${address}, slot ${slot}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return `0x${word.slice(-40)}` as Address;
-}
-
-async function codeBytes(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  blockNumber: bigint,
-): Promise<number> {
-  const { client } = requireScenarioChain(context, chainId);
-  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
-  const code = await client.getBytecode({ address, blockNumber });
-  if (code === undefined || code === "0x") return 0;
-  if (typeof code !== "string" || !isHex(code) || code.length % 2 !== 0) {
-    throw new Error(`Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return (code.length - 2) / 2;
-}
-
-async function codeHash(
-  context: ScenarioCheckContext,
-  chainId: number,
-  address: Address,
-  blockNumber: bigint,
-): Promise<Hex> {
-  const { client } = requireScenarioChain(context, chainId);
-  const code = await client.getBytecode({ address, blockNumber });
-  if (!code || code === "0x" || !isHex(code) || code.length % 2 !== 0) {
-    throw new Error(`Bytecode unavailable at ${address}, chain ${chainId}, block ${blockNumber}`);
-  }
-  return keccak256(code);
-}
-
-async function simulate(
-  context: ScenarioCheckContext,
-  chainId: number,
-  account: Address,
-  to: Address,
-  data: Hex,
-  blockNumber: bigint,
-): Promise<"call succeeded" | "execution reverted"> {
-  const { client } = requireScenarioChain(context, chainId);
-  try {
-    await client.call({ account, to, data, blockNumber });
-    return "call succeeded";
-  } catch (error) {
-    if (!isExecutionRevert(error)) throw error;
-    return "execution reverted";
-  }
-}
+const codeHash = (context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint) =>
+  readScenarioCodeHash(context, chainId, address, blockNumber, keccak256);
 
 function readSafeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
   return memoizeRead(context, `usdf:safe:${chainId}:${blockNumber}:${safe.toLowerCase()}`, async () => {
@@ -190,34 +94,29 @@ function readSafeState(context: ScenarioCheckContext, chainId: number, safe: Add
     const [threshold, owners, guardWord, moduleGuardWord, singleton, safeCodeHash] = await Promise.all([
       client.readContract({ address: safe, abi: ABI, functionName: "getThreshold", blockNumber }),
       client.readContract({ address: safe, abi: ABI, functionName: "getOwners", blockNumber }),
-      readStorageWord(context, chainId, safe, GUARD_SLOT, blockNumber),
-      readStorageWord(context, chainId, safe, MODULE_GUARD_SLOT, blockNumber),
-      storedAddress(context, chainId, safe, SINGLETON_SLOT, blockNumber),
+      requireScenarioStorageWord(context, chainId, safe, GUARD_SLOT, blockNumber),
+      requireScenarioStorageWord(context, chainId, safe, MODULE_GUARD_SLOT, blockNumber),
+      readScenarioStoredAddress(context, chainId, safe, SINGLETON_SLOT, blockNumber),
       codeHash(context, chainId, safe, blockNumber),
     ]);
+    if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} reported invalid zero threshold`);
     const singletonCodeHash = await codeHash(context, chainId, singleton, blockNumber);
-    const modules: string[] = [];
-    let cursor: Address = SENTINEL;
-    const seen = new Set<string>();
-    do {
-      if (seen.has(cursor.toLowerCase())) throw new Error(`Safe module pagination cycled at ${safe} on chain ${chainId}`);
-      seen.add(cursor.toLowerCase());
-      const [page, next] = await client.readContract({
+    const modules = await paginateScenarioSafeModules(
+      (cursor) => client.readContract({
         address: safe,
         abi: ABI,
         functionName: "getModulesPaginated",
         args: [cursor, 100n],
         blockNumber,
-      });
-      modules.push(...page.map((entry) => entry.toLowerCase()));
-      cursor = next;
-    } while (cursor.toLowerCase() !== SENTINEL);
+      }),
+      { cycleMessage: `Safe module pagination cycled at ${safe} on chain ${chainId}` },
+    );
 
     const ownerCodes: { address: string; codeBytes: number }[] = [];
     for (const owner of [...owners].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))) {
       ownerCodes.push({
         address: owner.toLowerCase(),
-        codeBytes: await codeBytes(context, chainId, owner, blockNumber),
+        codeBytes: await readScenarioCodeBytes(context, chainId, owner, blockNumber),
       });
     }
 
@@ -247,9 +146,9 @@ function readEthControlPlane(context: ScenarioCheckContext, blockNumber: bigint)
     const ethPool = scenarioSourceAddress(context.record, "eth-ccip-pool");
 
     const [implementation, proxyAdmin, susdfProxyAdmin] = await Promise.all([
-      storedAddress(context, 1, usdf, IMPLEMENTATION_SLOT, blockNumber),
-      storedAddress(context, 1, usdf, ADMIN_SLOT, blockNumber),
-      storedAddress(context, 1, susdf, ADMIN_SLOT, blockNumber),
+      readScenarioStoredAddress(context, 1, usdf, IMPLEMENTATION_SLOT, blockNumber),
+      readScenarioStoredAddress(context, 1, usdf, ADMIN_SLOT, blockNumber),
+      readScenarioStoredAddress(context, 1, susdf, ADMIN_SLOT, blockNumber),
     ]);
 
     const [
@@ -281,8 +180,8 @@ function readEthControlPlane(context: ScenarioCheckContext, blockNumber: bigint)
       client.readContract({ address: minter, abi: ABI, functionName: "USDF", blockNumber }),
       client.readContract({ address: minter, abi: ABI, functionName: "hasRole", args: [DEFAULT_ADMIN_ROLE, safe], blockNumber }),
       client.readContract({ address: minter, abi: ABI, functionName: "hasRole", args: [MINTER_ROLE, minterSigner], blockNumber }),
-      codeBytes(context, 1, minterSigner, blockNumber),
-      codeBytes(context, 1, burnerEoa, blockNumber),
+      readScenarioCodeBytes(context, 1, minterSigner, blockNumber),
+      readScenarioCodeBytes(context, 1, burnerEoa, blockNumber),
       client.readContract({ address: susdf, abi: ABI, functionName: "hasRole", args: [DEFAULT_ADMIN_ROLE, safe], blockNumber }),
       client.readContract({ address: ethPool, abi: ABI, functionName: "owner", blockNumber }),
       client.readContract({ address: ethPool, abi: ABI, functionName: "getRateLimitAdmin", blockNumber }),
@@ -349,7 +248,7 @@ function readBscControlPlane(context: ScenarioCheckContext, blockNumber: bigint)
       poolCodeHash,
       safeState,
     ] = await Promise.all([
-      readStorageWord(context, 56, usdfBsc, IMPLEMENTATION_SLOT, blockNumber),
+      requireScenarioStorageWord(context, 56, usdfBsc, IMPLEMENTATION_SLOT, blockNumber),
       client.readContract({ address: usdfBsc, abi: ABI, functionName: "maxSupply", blockNumber }),
       client.readContract({ address: usdfBsc, abi: ABI, functionName: "hasRole", args: [DEFAULT_ADMIN_ROLE, safe], blockNumber }),
       client.readContract({ address: usdfBsc, abi: ABI, functionName: "hasRole", args: [MINTER_ROLE, bscPool], blockNumber }),
@@ -393,21 +292,11 @@ function readBscControlPlane(context: ScenarioCheckContext, blockNumber: bigint)
   });
 }
 
-function roundBillions(amount: bigint, decimals: number, places: number): string {
-  const divisor = 10n ** BigInt(decimals + 9 - places);
-  const rounded = (amount + divisor / 2n) / divisor;
-  const raw = formatUnits(rounded, places);
-  const [whole, fraction = ""] = raw.split(".");
-  return `${whole}.${fraction.padEnd(places, "0")}B`;
-}
+const roundBillions = (amount: bigint, decimals: number, places: number): string =>
+  `${formatRoundedScenarioUnits(amount, decimals, 9, places)}B`;
 
-function roundMillions(amount: bigint, decimals: number, places: number): string {
-  const divisor = 10n ** BigInt(decimals + 6 - places);
-  const rounded = (amount + divisor / 2n) / divisor;
-  const raw = formatUnits(rounded, places);
-  const [whole, fraction = ""] = raw.split(".");
-  return `${whole}.${fraction.padEnd(places, "0")}M`;
-}
+const roundMillions = (amount: bigint, decimals: number, places: number): string =>
+  `${formatRoundedScenarioUnits(amount, decimals, 6, places)}M`;
 
 const checks: readonly ScenarioCheck[] = [
   {
@@ -422,7 +311,7 @@ const checks: readonly ScenarioCheck[] = [
       ]);
       const usdf = scenarioSourceAddress(context.record, "usdf-eth");
       const minter = scenarioSourceAddress(context.record, "precollateralized-minter");
-      const mintSim = await simulate(
+      const mintSim = await simulateScenarioCall(
         context,
         1,
         minter,
@@ -454,7 +343,7 @@ const checks: readonly ScenarioCheck[] = [
           reason: "PreCollateralizedMinter bytecode changed; review whether signature, collateral, or cap semantics changed.",
         };
       }
-      return compare(
+      return compareEvidence(
         observed,
         recorded,
         "PreCollateralizedMinter checks ECDSA.recover against MINTER_ROLE and calls USDf.mint with no collateral check, cap, or delay.",
@@ -474,7 +363,7 @@ const checks: readonly ScenarioCheck[] = [
       const safe = scenarioSourceAddress(context.record, "safe-eth");
       const usdf = scenarioSourceAddress(context.record, "usdf-eth");
       const [grantSim, upgradeSim] = await Promise.all([
-        simulate(
+        simulateScenarioCall(
           context,
           1,
           safe,
@@ -482,7 +371,7 @@ const checks: readonly ScenarioCheck[] = [
           encodeFunctionData({ abi: ABI, functionName: "grantRole", args: [MINTER_ROLE, PROBE] }),
           blockNumber,
         ),
-        simulate(
+        simulateScenarioCall(
           context,
           1,
           safe,
@@ -551,7 +440,7 @@ const checks: readonly ScenarioCheck[] = [
       ]);
       const safe = scenarioSourceAddress(context.record, "safe-bsc");
       const usdfBsc = scenarioSourceAddress(context.record, "usdf-bsc");
-      const grantSim = await simulate(
+      const grantSim = await simulateScenarioCall(
         context,
         56,
         safe,
@@ -618,7 +507,7 @@ const checks: readonly ScenarioCheck[] = [
         proxyAdminCodeHash: plane.proxyAdminCodeHash,
         minterCodeHash: plane.minterCodeHash,
       });
-      return compare(
+      return compareEvidence(
         pick(observedPlane),
         pick(recordedPlane),
         "Any pointer or bytecode change requires source review for a newly introduced delay, collateral check, or supply cap.",
@@ -647,7 +536,7 @@ const checks: readonly ScenarioCheck[] = [
         tokenCodeHash: recordedPlane.tokenCodeHash,
         poolCodeHash: recordedPlane.poolCodeHash,
       };
-      return compare(
+      return compareEvidence(
         observed,
         recorded,
         "BurnMintERC20 treats maxSupply() == 0 as unlimited; a nonzero cap or bytecode change requires review.",
@@ -664,7 +553,7 @@ const checks: readonly ScenarioCheck[] = [
         readEthControlPlane(context, blockNumber),
         readEthControlPlane(context, baseline),
       ]);
-      return compare(observed, recorded);
+      return compareEvidence(observed, recorded);
     },
   },
   {
@@ -677,7 +566,7 @@ const checks: readonly ScenarioCheck[] = [
         readBscControlPlane(context, blockNumber),
         readBscControlPlane(context, baseline),
       ]);
-      return compare(observed, recorded);
+      return compareEvidence(observed, recorded);
     },
   },
   scenarioDocumentWatch(
@@ -713,7 +602,7 @@ const checks: readonly ScenarioCheck[] = [
       const plane = await readEthControlPlane(context, blockNumber);
       const singleKeyLabel = plane.signerHasMinterRole && plane.signerCodeBytes === 0 ? "1 EOA" : "changed minter";
       const observedValue = `${singleKeyLabel} or ${plane.safeState.threshold} of ${plane.safeState.ownerCount}`;
-      return compare(observedValue, recorded);
+      return compareEvidence(observedValue, recorded);
     },
   },
   {
@@ -858,7 +747,7 @@ const checks: readonly ScenarioCheck[] = [
         ethEscrow: ethEscrowMatch[1],
         bscSupply: bscSupplyMatch[1],
       };
-      return compare(observed, recorded);
+      return compareEvidence(observed, recorded);
     },
   },
   {
@@ -913,7 +802,7 @@ const checks: readonly ScenarioCheck[] = [
         readBalances(blockNumber),
         readBalances(baselineBlock(context, 1)),
       ]);
-      return compare(
+      return compareEvidence(
         observed,
         recorded,
         "Checks on-chain balances at the published Insurance Fund address; off-chain reserves or other wallets are not measured.",

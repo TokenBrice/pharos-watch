@@ -421,7 +421,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
   it.each([
     ["is unavailable", { dewsUnavailable: true }, "", "stress_signal_publication_rows"],
-    ["has unverified legacy coverage", {}, "UPDATE cache SET value = json_remove(value, '$.coverageVersion', '$.expectedRowCount', '$.stablecoinIdsDigest') WHERE key = 'dews:published-generation'", "generation-coverage-unverified"],
+    ["has unverified legacy coverage", {}, "UPDATE cache SET value = json_remove(value, '$.coverageVersion', '$.expectedRowCount', '$.stablecoinIdsDigest') WHERE key = 'dews:published-generation'", "invalid-pointer:missing coverage proof"],
   ] as const)("returns degraded when the DEWS dependency %s", async (_label, options, sql, reason) => {
     const db = makeDb(options);
     if (sql) db.sqlite.exec(sql);
@@ -435,7 +435,8 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("returns degraded when DEWS has no latest rows", async () => {
-    const db = makeDb({ dewsRows: [] });
+    const db = makeDb();
+    db.sqlite.exec("DELETE FROM stress_signal_publication_rows");
 
     const result = await computeAndStoreStabilityIndex(db);
 

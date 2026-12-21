@@ -74,7 +74,7 @@ export function suggestClosestToken(input: string, candidates: readonly string[]
   return best?.value ?? null;
 }
 
-function levenshteinDistance(a: string, b: string): number {
+export function levenshteinDistance(a: string, b: string): number {
   if (a === b) return 0;
   if (a.length === 0) return b.length;
   if (b.length === 0) return a.length;

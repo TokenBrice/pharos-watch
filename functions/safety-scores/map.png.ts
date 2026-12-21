@@ -2,10 +2,9 @@ import { SAFETY_MAP_LATEST_KEY, safetyMapArchiveKey } from "@shared/lib/safety-m
 import {
   SAFETY_MAP_ARCHIVE_CACHE_CONTROL,
   SAFETY_MAP_ARCHIVE_DATE_PATTERN,
-  SAFETY_MAP_IMAGE_HEADERS,
   SAFETY_MAP_LATEST_CACHE_CONTROL,
   getSafetyMapReadMethod,
-  readSafetyMapKv,
+  serveSafetyMapImage,
   safetyMapTextError,
   withoutSafetyMapBody,
   type SafetyMapContext,
@@ -67,34 +66,5 @@ export const onRequest = async ({ request, env }: SafetyMapContext): Promise<Res
   const resolved = resolveKey(request);
   if (resolved instanceof Response) return respond(resolved);
 
-  // An unbound namespace is the same observable state as an unpublished map:
-  // the poster is not available, and the digest must omit it.
-  if (!env.SELECTOR_SNAPSHOTS) {
-    return respond(safetyMapTextError(404, "Safety map is not available"));
-  }
-
-  const result = await readSafetyMapKv(() =>
-    env.SELECTOR_SNAPSHOTS!.get(resolved.key, { type: "arrayBuffer" }),
-  );
-  if (!result.ok) {
-    return respond(safetyMapTextError(503, "Safety map store temporarily unavailable"));
-  }
-
-  const bytes = result.value;
-  if (bytes === null || bytes.byteLength === 0) {
-    return respond(safetyMapTextError(404, "Safety map is not available"));
-  }
-
-  // `Content-Length` is set explicitly so a HEAD probe learns the poster's size
-  // without transferring it.
-  return respond(
-    new Response(bytes, {
-      status: 200,
-      headers: {
-        ...SAFETY_MAP_IMAGE_HEADERS,
-        "Cache-Control": resolved.cacheControl,
-        "Content-Length": String(bytes.byteLength),
-      },
-    }),
-  );
+  return respond(await serveSafetyMapImage(env, [resolved.key], "image/png", resolved.cacheControl));
 };

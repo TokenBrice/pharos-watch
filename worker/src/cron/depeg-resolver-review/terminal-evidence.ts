@@ -1,3 +1,4 @@
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { DEAD_STABLECOINS } from "@shared/lib/dead-stablecoins";
 import type { DdrrActualEventInput } from "@shared/lib/depeg-resolver-review";
 import { isTerminalStablecoinStatus } from "@shared/lib/stablecoin-lifecycle";
@@ -66,20 +67,8 @@ function utcSec(year: number, monthIndex: number, day: number): number {
 function dateIntervalFromSourceDate(sourceDate: string | null | undefined): TerminalEvidence | null {
   if (!sourceDate) return null;
 
-  const dayMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(sourceDate);
-  if (dayMatch) {
-    const year = Number(dayMatch[1]);
-    const month = Number(dayMatch[2]);
-    const day = Number(dayMatch[3]);
-    const start = utcSec(year, month - 1, day);
-    const check = new Date(start * 1000);
-    if (
-      check.getUTCFullYear() !== year ||
-      check.getUTCMonth() !== month - 1 ||
-      check.getUTCDate() !== day
-    ) {
-      return null;
-    }
+  if (isValidIsoDateOnly(sourceDate)) {
+    const start = Date.parse(sourceDate) / 1000;
     return {
       terminalEvidenceAt: start,
       terminalEvidenceInterval: { start, end: start + 86_400 },

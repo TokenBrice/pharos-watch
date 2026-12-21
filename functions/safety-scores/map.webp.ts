@@ -6,7 +6,7 @@ import {
 import {
   SAFETY_MAP_LATEST_CACHE_CONTROL,
   getSafetyMapReadMethod,
-  readSafetyMapKv,
+  serveSafetyMapImage,
   safetyMapTextError,
   withoutSafetyMapBody,
   type SafetyMapContext,
@@ -29,42 +29,6 @@ export const onRequest = async ({ request, env }: SafetyMapContext): Promise<Res
   if (width !== null && width !== MOBILE_WIDTH_PARAM) {
     return respond(safetyMapTextError(400, `Invalid width; expected ${MOBILE_WIDTH_PARAM}`));
   }
-  if (!env.SELECTOR_SNAPSHOTS) {
-    return respond(safetyMapTextError(404, "Safety map is not available"));
-  }
-
-  let bytes: ArrayBuffer | null = null;
-  if (width === MOBILE_WIDTH_PARAM) {
-    const mobileResult = await readSafetyMapKv(() =>
-      env.SELECTOR_SNAPSHOTS!.get(SAFETY_MAP_TEASER_MOBILE_KEY, { type: "arrayBuffer" }),
-    );
-    if (!mobileResult.ok) {
-      return respond(safetyMapTextError(503, "Safety map store temporarily unavailable"));
-    }
-    if (mobileResult.value !== null && mobileResult.value.byteLength > 0) {
-      bytes = mobileResult.value;
-    }
-  }
-
-  if (bytes === null) {
-    const result = await readSafetyMapKv(() =>
-      env.SELECTOR_SNAPSHOTS!.get(SAFETY_MAP_TEASER_KEY, { type: "arrayBuffer" }),
-    );
-    if (!result.ok) {
-      return respond(safetyMapTextError(503, "Safety map store temporarily unavailable"));
-    }
-    if (result.value === null || result.value.byteLength === 0) {
-      return respond(safetyMapTextError(404, "Safety map is not available"));
-    }
-    bytes = result.value;
-  }
-
-  return respond(new Response(bytes, {
-    headers: {
-      "Content-Type": "image/webp",
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": SAFETY_MAP_LATEST_CACHE_CONTROL,
-      "Content-Length": String(bytes.byteLength),
-    },
-  }));
+  const keys = width === MOBILE_WIDTH_PARAM ? [SAFETY_MAP_TEASER_MOBILE_KEY, SAFETY_MAP_TEASER_KEY] : [SAFETY_MAP_TEASER_KEY];
+  return respond(await serveSafetyMapImage(env, keys, "image/webp", SAFETY_MAP_LATEST_CACHE_CONTROL));
 };

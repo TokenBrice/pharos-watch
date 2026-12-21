@@ -283,7 +283,7 @@ export async function resolveTrackedYieldSources(params: {
     const wrapperPool = variant ? selectVariantDlPool(variant, params.dlPools, {
       isExcluded: (pool) => reservedExplicitPoolIds.has(pool.pool) || LAYER3_EXCLUDED_VENUE_PROJECTS.has(pool.project.trim().toLowerCase()),
     }).selected : null;
-    const holderPools = holder ? matchAllDlPools(id, symbol, params.dlPools, YIELD_POOL_MAP, {}, {
+    const holderPools = holder ? matchAllDlPools(id, symbol, params.dlPools, YIELD_POOL_MAP, {
       chainFilter: buildDlChainFilter(meta),
       contractAddresses: getTrackedContractAddresses(meta),
       reservedPoolIds: reservedExplicitPoolIds,

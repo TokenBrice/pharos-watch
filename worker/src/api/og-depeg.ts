@@ -13,7 +13,6 @@ import { currentAdmissionUnavailableReason } from "@shared/lib/reference-admissi
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import {
   WORKER_ACTIVE_IDS,
-  WORKER_FROZEN_IDS,
   WORKER_TRACKED_META_BY_ID,
 } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { buildSocialDepegBriefingElement } from "@shared/lib/social-card/templates";
@@ -27,7 +26,7 @@ import {
   resolveOpenIncidentEscalationMetadata,
 } from "../lib/depeg-escalation-metadata";
 import { rowPriceCoverage, type DepegRow } from "../lib/depeg-helpers";
-import { parseJson } from "../lib/json-parse";
+import { publicDepegCoverageJson } from "./public-depeg-coverage";
 import {
   effectiveStartedAtSql, EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL, PROJECTED_DEPEG_PEAK_SQL,
   readProjectedDepegPeak, readPublicDepegPeakBasis, type DepegPeakBasisRow,
@@ -64,20 +63,7 @@ function parseRowCoverage(row: {
   last_trusted_price_at?: number | null;
   price_coverage_gap_started_at?: number | null;
 }) {
-  let priceCoverageJson = row.price_coverage_json ?? null;
-  if (priceCoverageJson?.includes('"referenceHold"')) {
-    const decoded = parseJson(priceCoverageJson);
-    if (
-      decoded.ok &&
-      decoded.value != null &&
-      typeof decoded.value === "object" &&
-      !Array.isArray(decoded.value) &&
-      "referenceHold" in decoded.value
-    ) {
-      const { referenceHold: _referenceHold, ...coverage } = decoded.value as Record<string, unknown>;
-      priceCoverageJson = JSON.stringify(coverage);
-    }
-  }
+  const priceCoverageJson = publicDepegCoverageJson(row.price_coverage_json ?? null);
   return rowPriceCoverage({
     id: typeof row.id === "number" ? row.id : 0,
     price_coverage_json: priceCoverageJson,
@@ -160,7 +146,7 @@ async function renderDepegBriefing(db: D1Database): Promise<Response> {
   let legacyObservations: Map<string, CurrentPegObservation> | undefined;
   let expiresAt = Math.min(now + SECONDS_PER_MINUTE, marketFreshUntil ?? Infinity);
   const eligibleEvents = openEvents.results
-    .filter((row) => WORKER_ACTIVE_IDS.has(row.stablecoin_id) && !WORKER_FROZEN_IDS.has(row.stablecoin_id))
+    .filter((row) => WORKER_ACTIVE_IDS.has(row.stablecoin_id))
     .map((row) => ({ ...row, incidentPeak: readProjectedDepegPeak(row.incident_peak_json) }));
   const openRowCountByCoin = new Map<string, number>();
   for (const row of eligibleEvents) {

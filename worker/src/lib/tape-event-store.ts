@@ -1,5 +1,5 @@
 import { getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
-import { batchExecute, executeAtomicBatch } from "./db";
+import { batchExecute, buildInClause, executeAtomicBatch } from "./db";
 import { D1_BATCH_SIZE } from "./constants";
 import { getCache, setCache } from "./db-cache";
 import { runWithOverloadRetry } from "./d1-overload-retry";
@@ -262,7 +262,7 @@ function buildWhereClause(
   }
   if (filters.pegCurrency) {
     const pegValues = pegCurrencyFilterValues(filters.pegCurrency);
-    conditions.push(`peg_currency IN (${pegValues.map(() => "?").join(", ")})`);
+    conditions.push(`peg_currency IN (${buildInClause(pegValues).sql})`);
     bindings.push(...pegValues);
   }
   if (filters.chain) {

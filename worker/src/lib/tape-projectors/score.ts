@@ -67,28 +67,12 @@ function scoreProvenance(row: SafetyGradeSourceRow): SafetyScoreTapeProvenance |
 
   if (row.model === "v8") {
     if (row.policy_id !== null || row.policy_digest !== null) return null;
-    const identity = SafetyScorePublicationIdentitySchema.safeParse({
-      model: "v8",
-      schemaVersion: row.identity_schema_version,
-      methodologyVersion: row.methodology_version,
-      evaluationBuildDigest: row.evaluation_build_digest,
-      baseInputGenerationId: row.base_input_generation_id,
-      publicationGenerationId: row.model_publication_generation_id,
-    });
-    if (!identity.success) return null;
-    return {
-      identityStatus: "complete",
-      identity: identity.data,
-    };
-  }
-
-  if (row.policy_id === null || row.policy_digest === null) return null;
+  } else if (row.policy_id === null || row.policy_digest === null) return null;
   const identity = SafetyScorePublicationIdentitySchema.safeParse({
-    model: "v9",
+    model: row.model,
     schemaVersion: row.identity_schema_version,
     methodologyVersion: row.methodology_version,
-    policyId: row.policy_id,
-    policyDigest: row.policy_digest,
+    ...(row.model === "v8" ? {} : { policyId: row.policy_id, policyDigest: row.policy_digest }),
     evaluationBuildDigest: row.evaluation_build_digest,
     baseInputGenerationId: row.base_input_generation_id,
     publicationGenerationId: row.model_publication_generation_id,

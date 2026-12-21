@@ -549,6 +549,71 @@ export async function fetchSafetyScoreV9SolanaRpc<T>(
   return null;
 }
 
+export type SolanaBlockAnchorResult =
+  | { ok: true; slot: number; blockHash: string; blockTimeSec: number }
+  | { ok: false; reason: "read-unavailable" | "missing-block-pin" };
+
+const SOLANA_BLOCKHASH_RE = /^[1-9A-HJ-NP-Za-km-z]{32,64}$/;
+
+/**
+ * Resolve one produced finalized Solana block anchor at or before `contextSlot`
+ * (or strictly at `contextSlot` when `requireExactContextSlot` is set).
+ */
+export async function resolveSolanaFinalizedBlockAnchor(input: {
+  contextSlot: number;
+  lookbackSlots?: number;
+  requireExactContextSlot?: boolean;
+  commitment?: string;
+  signal?: AbortSignal;
+  fetchRpc: SafetyScoreV9SolanaRpcFetcher;
+}): Promise<SolanaBlockAnchorResult> {
+  const commitment = input.commitment ?? "finalized";
+  const lookback = input.lookbackSlots ?? REVIEWED_DEPLOYMENT_SOLANA_BLOCK_ANCHOR_LOOKBACK_SLOTS;
+  const startSlot = input.requireExactContextSlot ? input.contextSlot : Math.max(0, input.contextSlot - lookback);
+  const blockSlots = await input.fetchRpc<number[]>(
+    "getBlocks",
+    [startSlot, input.contextSlot, { commitment, minContextSlot: input.contextSlot }],
+    input.signal,
+  );
+  if (blockSlots === null || !Array.isArray(blockSlots)) {
+    return { ok: false, reason: "read-unavailable" };
+  }
+  const slot = input.requireExactContextSlot
+    ? blockSlots.length === 1 && blockSlots[0] === input.contextSlot ? input.contextSlot : null
+    : blockSlots
+      .filter((candidate) => Number.isSafeInteger(candidate) && candidate >= startSlot && candidate <= input.contextSlot)
+      .reduce<number | null>((latest, candidate) => (latest === null || candidate > latest ? candidate : latest), null);
+  if (slot === null) {
+    return { ok: false, reason: "missing-block-pin" };
+  }
+  const block = await input.fetchRpc<SolanaBlockResult>(
+    "getBlock",
+    [
+      slot,
+      {
+        commitment,
+        transactionDetails: "none",
+        rewards: false,
+        maxSupportedTransactionVersion: 0,
+      },
+    ],
+    input.signal,
+  );
+  if (block === null) {
+    return { ok: false, reason: "read-unavailable" };
+  }
+  if (
+    typeof block.blockTime !== "number" ||
+    !Number.isSafeInteger(block.blockTime) ||
+    block.blockTime < 0 ||
+    typeof block.blockhash !== "string" ||
+    !SOLANA_BLOCKHASH_RE.test(block.blockhash)
+  ) {
+    return { ok: false, reason: "missing-block-pin" };
+  }
+  return { ok: true, slot, blockHash: block.blockhash, blockTimeSec: block.blockTime };
+}
+
 export async function fetchReviewedDeploymentSolanaObservation(
   input: {
     routeId: string;
@@ -596,47 +661,12 @@ export async function fetchReviewedDeploymentSolanaObservation(
   // valid account snapshot is not rejected merely because its context slot was
   // skipped. This gives the observation a bounded finalized chronology anchor;
   // the mint and controller values still come from the single account request.
-  const blockAnchorStartSlot = Math.max(
-    0,
-    slot - REVIEWED_DEPLOYMENT_SOLANA_BLOCK_ANCHOR_LOOKBACK_SLOTS,
-  );
-  const blockSlots = await fetchRpc<number[]>(
-    "getBlocks",
-    [
-      blockAnchorStartSlot,
-      slot,
-      { commitment: "finalized", minContextSlot: slot },
-    ],
-    input.signal,
-  );
-  const blockSlot = (Array.isArray(blockSlots) ? blockSlots : [])
-    .filter((candidate) => Number.isSafeInteger(candidate)
-      && candidate >= blockAnchorStartSlot
-      && candidate <= slot)
-    .reduce<number | null>((latest, candidate) => latest === null || candidate > latest ? candidate : latest, null);
-  if (blockSlot === null) return null;
-
-  const block = await fetchRpc<SolanaBlockResult>(
-    "getBlock",
-    [
-      blockSlot,
-      {
-        commitment: "finalized",
-        transactionDetails: "none",
-        rewards: false,
-        maxSupportedTransactionVersion: 0,
-      },
-    ],
-    input.signal,
-  );
-  if (
-    !Number.isSafeInteger(block?.blockTime) ||
-    block!.blockTime! < 0 ||
-    typeof block?.blockhash !== "string" ||
-    !/^[1-9A-HJ-NP-Za-km-z]{32,64}$/.test(block.blockhash)
-  ) {
-    return null;
-  }
+  const anchor = await resolveSolanaFinalizedBlockAnchor({
+    contextSlot: slot,
+    signal: input.signal,
+    fetchRpc,
+  });
+  if (!anchor.ok) return null;
 
   return {
     routeId: input.routeId,
@@ -644,9 +674,9 @@ export async function fetchReviewedDeploymentSolanaObservation(
     contractAddress: input.contractAddress,
     decimals: info.decimals,
     rawSupply: info.supply,
-    blockNumberOrSlot: blockSlot.toString(),
-    blockTimeSec: block!.blockTime!,
-    blockHash: block!.blockhash!,
+    blockNumberOrSlot: anchor.slot.toString(),
+    blockTimeSec: anchor.blockTimeSec,
+    blockHash: anchor.blockHash,
     programOwner: mint!.owner!,
     mintAuthority: info.mintAuthority,
     controllerAddress: input.identity.controllerAddress,

@@ -65,10 +65,10 @@ describe("site-data per-source read ceiling", () => {
 });
 
 describe("bounded sliding-window operation", () => {
-  it("prunes the strict cutoff on rejection and evicts by insertion order only for new keys", () => {
+  it("prunes the strict cutoff on rejection and refreshes recency for admitted and rejected keys", () => {
     const timestamps = new Map<string, number[]>([["first", [0, 1]], ["second", [1]]]);
     expect(isSlidingWindowRateLimited(timestamps, "first", 10, 10, 1, 2)).toBe(true);
-    expect([...timestamps]).toEqual([["first", [1]], ["second", [1]]]);
+    expect([...timestamps]).toEqual([["second", [1]], ["first", [1]]]);
     expect(isSlidingWindowRateLimited(timestamps, "second", 11, 10, 1, 2)).toBe(false);
     expect([...timestamps]).toEqual([["first", [1]], ["second", [11]]]);
     expect(isSlidingWindowRateLimited(timestamps, "third", 11, 10, 1, 2)).toBe(false);

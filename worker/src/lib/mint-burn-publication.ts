@@ -92,13 +92,6 @@ export function resolveMintBurnDisabledSymbolPolicy(
   return { symbols, retainedKeys, ignored };
 }
 
-export function resolveMintBurnDisabledSymbols(
-  configs: readonly MintBurnContractConfig[],
-  disabledSymbols: ReadonlySet<string>,
-): Set<string> {
-  return resolveMintBurnDisabledSymbolPolicy(configs, disabledSymbols).symbols;
-}
-
 export interface MintBurnAdmissionRow {
   config_key: string;
   config_fingerprint: string;

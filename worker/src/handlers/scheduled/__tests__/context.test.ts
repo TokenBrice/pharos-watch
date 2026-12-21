@@ -17,7 +17,6 @@ import {
   hasRegistryRpc,
   logScanRpcEndpoints,
   registryRpcUrls,
-  supplementalRpcEndpoints,
   type ChainRpcConfig,
 } from "../../../lib/chain-registry";
 import type { CronResult } from "../../../lib/cron-logger";
@@ -476,7 +475,7 @@ describe("scheduled runtime Dwellir enablement", () => {
     expect(registryRpcUrls(registryOnly.get("megaeth"))).toEqual([]);
     const megaeth = runtime.chainRpcs.get("megaeth");
     expect(hasRegistryRpc(megaeth)).toBe(true);
-    expect(supplementalRpcEndpoints(megaeth).map((endpoint) => endpoint.operator)).toEqual(["alchemy"]);
+    expect((megaeth?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? []).map((endpoint) => endpoint.operator)).toEqual(["alchemy"]);
 
     for (const chainId of DWELLIR_ONLY_REGISTRY_CHAINS) {
       expect(hasRegistryRpc(registryOnly.get(chainId)), chainId).toBe(true);

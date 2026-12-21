@@ -99,10 +99,20 @@ describe("native Raydium CLMM exact-in", () => {
     expect(() => decodeRaydiumTickArray(data, array.address, fixture.poolAddress, 1, fixture.slot)).toThrow("tick liquidity");
   });
 
+  it.each([{ id: 2 }, { error: { code: -1 } }, { jsonrpc: "1.0" }])("rejects an invalid bank envelope %o", async (override) => {
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      const addresses = JSON.parse(String(init.body)).params[0] as string[];
+      return Response.json({ jsonrpc: "2.0", id: 1, ...override, result: {
+        context: { slot: fixture.slot }, value: addresses.map((address) => accounts[address] ?? null),
+      } });
+    });
+    await expect(fetchRaydiumSnapshot(fixture.poolAddress, replay().pool, fixture.tokenMintIn, new AbortController().signal)).rejects.toThrow("Solana census failed");
+  });
+
   it("rejects an RPC bank older than the required mint/discovery context", async () => {
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body));
-      return new Response(JSON.stringify({ result: { context: { slot: fixture.slot - 1 }, value: body.params[0].map((address: string) => accounts[address] ?? null) } }));
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { context: { slot: fixture.slot - 1 }, value: body.params[0].map((address: string) => accounts[address] ?? null) } }));
     }));
     await expect(fetchRaydiumSnapshot(fixture.poolAddress, replay().pool, fixture.tokenMintIn, new AbortController().signal)).rejects.toThrow("context");
   });
@@ -113,7 +123,7 @@ describe("native Raydium CLMM exact-in", () => {
       const body = JSON.parse(String(init.body));
       expect(body.params[0].length).toBeLessThanOrEqual(8);
       await Promise.resolve(); active--;
-      return new Response(JSON.stringify({ result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) => accounts[address] ?? null) } }));
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) => accounts[address] ?? null) } }));
     });
     vi.stubGlobal("fetch", fetch);
     const snapshot = await fetchRaydiumSnapshot(fixture.poolAddress, replay().pool, fixture.tokenMintIn, new AbortController().signal);
@@ -147,7 +157,7 @@ describe("native Raydium CLMM exact-in", () => {
     const changed = new Map([[fixture.poolAddress, poolData], [bitmapAddress, bitmap], [arrayAddress, arrayData]]);
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body));
-      return new Response(JSON.stringify({ result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) =>
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) =>
         changed.has(address) ? { owner: accounts[fixture.poolAddress].owner, executable: false, data: [Buffer.from(changed.get(address)!).toString("base64"), "base64"] } : accounts[address] ?? null) } }));
     }));
     const snapshot = await fetchRaydiumSnapshot(fixture.poolAddress, decodeRaydiumPool(poolData, fixture.slot), source.pool.tokenMintB, new AbortController().signal);
@@ -286,7 +296,7 @@ describe("Whirlpool", () => {
     it("rejects a bank older than discovery or the independently read mint bank", async () => {
       vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
         const body = JSON.parse(String(init.body));
-        return new Response(JSON.stringify({ result: { context: { slot: fixture.slot - 1 }, value: body.params[0].map((address: string) => accounts[address] ?? null) } }));
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { context: { slot: fixture.slot - 1 }, value: body.params[0].map((address: string) => accounts[address] ?? null) } }));
       }));
       await expect(fetchWhirlpoolSnapshot(fixture.poolAddress, replay().pool, new AbortController().signal)).rejects.toThrow("context");
       await expect(fetchWhirlpoolSnapshot(fixture.poolAddress, { ...replay().pool, slot: fixture.slot - 2 }, new AbortController().signal, undefined, fixture.slot)).rejects.toThrow("context");
@@ -295,7 +305,7 @@ describe("Whirlpool", () => {
     it("rejects discovery mint drift at the snapshot boundary", async () => {
       vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
         const body = JSON.parse(String(init.body));
-        return new Response(JSON.stringify({ result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) => accounts[address] ?? null) } }));
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) => accounts[address] ?? null) } }));
       }));
       const discovery = replay().pool;
       await expect(fetchWhirlpoolSnapshot(fixture.poolAddress, { ...discovery, tokenMintA: discovery.tokenMintB, tokenMintB: discovery.tokenMintA }, new AbortController().signal)).rejects.toThrow("identity changed");
@@ -309,7 +319,7 @@ describe("Whirlpool", () => {
         const body = JSON.parse(String(init.body));
         expect(body.method).toBe("getMultipleAccounts");
         expect(body.params[0].length).toBeLessThanOrEqual(8);
-        return new Response(JSON.stringify({ result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) =>
+        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) =>
           accounts[address] ?? ([discovery.tokenMintA, discovery.tokenMintB].includes(address) ? mintAccount : null)) } }));
       });
       vi.stubGlobal("fetch", fetch);

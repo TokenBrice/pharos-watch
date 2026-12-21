@@ -188,7 +188,7 @@ function buildComplianceFreshness(rows: readonly ReviewClocks[], nowSec: number)
   }
   const meta = buildFreshnessMeta(updatedAt, COMPLIANCE_REVIEW_BUDGET_SEC, "compliance", assessment);
   const headers = addFreshnessHeaders(
-    { "Cache-Control": CACHE_PROFILES.slow },
+    CACHE_PROFILES.slow,
     updatedAt,
     COMPLIANCE_REVIEW_BUDGET_SEC,
     assessment,

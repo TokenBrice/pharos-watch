@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { resolveYieldSourceUrl } from "../yield-source-links";
 import { LENDING_PROTOCOL_ALLOWLIST, LENDING_PROTOCOL_LABELS } from "../yield-config/yield-config-lending-protocols";
 import { resolveYieldRowSafety } from "@shared/lib/yield-opportunity-risk";
-import { classifyYieldSourceFreshness, qualifyYieldEvidence, scoreYieldPys } from "../yield-ranking-helpers";
+import { getComparisonAnchorStaleThresholdMs, qualifyYieldEvidence, scoreYieldPys } from "../yield-ranking-helpers";
 import { makeYieldRanking } from "@shared/test-utils/yield-ranking-fixtures";
 import { buildYieldRankChangeAttribution } from "../yield-rank-attribution";
 
@@ -155,9 +155,9 @@ function safety(yieldType: "nav-appreciation" | "lending-opportunity", underlyin
 
 describe("normalized yield qualification and final scoring", () => {
   it("keeps the price-derived anchor through exactly 45 days", () => {
-    const input = { dataSource: "price-derived", sourceKey: "price-derived", sourceAgeSeconds: 60 };
-    expect(classifyYieldSourceFreshness({ ...input, comparisonAnchorAgeSeconds: 45 * 86400 })).toBe("fresh");
-    expect(classifyYieldSourceFreshness({ ...input, comparisonAnchorAgeSeconds: 45 * 86400 + 1 })).toBe("stale");
+    const thresholdMs = getComparisonAnchorStaleThresholdMs("price-derived", "price-derived");
+    expect(45 * 86400 * 1000 > thresholdMs).toBe(false);
+    expect((45 * 86400 + 1) * 1000 > thresholdMs).toBe(true);
   });
   it.each(["nav-appreciation", "lending-opportunity"] as const)("consumes canonical %s safety without changing warning order", yieldType => {
     const resolution = safety(yieldType);
@@ -237,6 +237,10 @@ describe("publication rank attribution", () => {
       originalRow: published, hydratedRow: published, previousRank: 1,
       safetyChanged: false, methodologyChanged: false,
     })).toEqual(attribution);
+    expect(buildYieldRankChangeAttribution({
+      originalRow: published, hydratedRow: { ...published, pharosYieldScore: 50 }, previousRank: 1,
+      safetyChanged: true, methodologyChanged: false,
+    })).toMatchObject({ previousRank: 3, rankDelta: 2, previousPys: 30, pysDelta: 20, primaryDriver: "stablecoin-safety" });
     expect(buildYieldRankChangeAttribution({
       originalRow: published,
       hydratedRow: { ...published, liveRank: 2, pharosYieldScore: 35 },

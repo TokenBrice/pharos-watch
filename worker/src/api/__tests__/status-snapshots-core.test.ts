@@ -13,7 +13,7 @@ import { summarizeCronStatus, projectCronRunOutcome, CRON_STATUS_LATEST_FACT_KEY
 import {
   loadStatusPublicHealthSnapshot,
   STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY,
-  writeStatusPublicHealthSnapshot,
+  publicHealthSnapshotValue,
 } from "../../lib/status/public-health-snapshot";
 import { handleStatus } from "../status";
 import { handleStatusCronDetailRoute } from "../status-cron-detail";
@@ -842,7 +842,8 @@ describe("public health snapshot independence", () => {
   it("reads only its own key, never the operator envelope", async () => {
     const { sqlite, db } = fixtures.open();
     const health = makeHealthyHealthResponse();
-    expect(await writeStatusPublicHealthSnapshot(db, NOW, health)).toBe(true);
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+      .run(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, publicHealthSnapshotValue(NOW, health), NOW);
     // An unreadable operator envelope must not affect public admission.
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(STATUS_RAW_SNAPSHOT_CACHE_KEY, "{", NOW);
     const loaded = await loadStatusPublicHealthSnapshot(db, NOW + 30);

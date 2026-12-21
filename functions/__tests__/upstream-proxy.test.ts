@@ -28,6 +28,16 @@ describe("fetchUpstreamProxy", () => {
     expect(MAX_PROXY_RESPONSE_BODY_BYTES).toBe(24 * 1024 * 1024);
   });
 
+  it.each([true, false])("rejects a declared overflow despite a stalled cancel (streaming %s)", async (streamBody) => {
+    const cancel = vi.fn(() => new Promise<void>(() => {}));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new ReadableStream({ cancel }), {
+      headers: { "Content-Length": String(MAX_PROXY_RESPONSE_BODY_BYTES + 1) },
+    }));
+    const result = await run({ streamBody });
+    expect(result.response.status).toBe(502);
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
   it("buffers the response while preserving its status, status text, and headers", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("response-body", {
       status: 206,

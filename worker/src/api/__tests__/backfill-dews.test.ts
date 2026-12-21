@@ -1,3 +1,4 @@
+import { buildDewsStablecoinIdsDigest } from "../../lib/dews-publication-pointer";
 import { queryRows, queryBinds } from "./p4-route-response.test-support";
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -601,10 +602,10 @@ describe("refresh preview malformed-input diagnostics", () => {
     const db = mockD1([
       queryBinds("FROM cache WHERE key = ?", ["dews:published-generation"], [{
         key: "dews:published-generation",
-        value: JSON.stringify({ updatedAt: computedAt, source: "compute-dews", publishStatus: "published" }),
+        value: JSON.stringify({ updatedAt: computedAt, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdt-tether"]) }),
         updated_at: computedAt,
       }]),
-      matchMarker("dews:previous-stress-legacy", [{
+      matchMarker("dews:previous-stress-published-exact", [{
         stablecoin_id: "usdt-tether",
         signals_json: "{bad-json",
         band: "CALM",

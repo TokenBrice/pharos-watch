@@ -148,9 +148,9 @@ function applyTickerRows<T>(
   rows: Iterable<T>,
   results: Map<string, number>,
   resolveSymbol: (row: T) => string | undefined,
-  getBid: (row: T) => string | number | null | undefined,
-  getAsk: (row: T) => string | number | null | undefined,
-  getLastTrade: (row: T) => string | number | null | undefined,
+  getBid: (row: T) => unknown,
+  getAsk: (row: T) => unknown,
+  getLastTrade: (row: T) => unknown,
   options: TickerRowOptions<T> = {},
 ): void {
   for (const row of rows) {
@@ -172,6 +172,8 @@ function applyTickerRows<T>(
         const observedAt = getObservedAt(row);
         if (observedAt != null) {
           observedAtBySymbol.set(symbol, observedAt);
+        } else {
+          observedAtBySymbol.delete(symbol);
         }
       }
     }
@@ -196,10 +198,10 @@ function wideSpreadDiagnostic(
   };
 }
 
-function parseBitstampTimestamp(value: string | number | null | undefined): number | null {
-  if (value == null) return null;
-  const numeric = typeof value === "number" ? value : parseInt(String(value), 10);
-  return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+function parseBitstampTimestamp(value: unknown): number | null {
+  if (typeof value !== "number" && (typeof value !== "string" || !/^\d+$/.test(value))) return null;
+  const numeric = Number(value);
+  return Number.isSafeInteger(numeric) && numeric > 0 ? numeric : null;
 }
 
 function parseCoinbaseTime(value: string | null | undefined): number | null {
@@ -341,15 +343,24 @@ async function fetchBinanceTickerUrl(
     }
 
     diagnostic.responseRowCount = payload.length;
-    for (const ticker of payload as Array<{ symbol?: string; price?: string }>) {
-      const market = ticker.symbol ? BINANCE_PAIR_TO_MARKET.get(ticker.symbol) : undefined;
+    let invalidRows = 0;
+    for (const ticker of payload) {
+      if (!isRecord(ticker) || typeof ticker.symbol !== "string") {
+        invalidRows++;
+        continue;
+      }
+      const market = BINANCE_PAIR_TO_MARKET.get(ticker.symbol);
       const price = parseCexPrice(ticker.price);
-      if (!market || price == null) continue;
+      if (price == null) {
+        invalidRows++;
+        continue;
+      }
+      if (!market) continue;
 
       results.set(market.symbol, price);
     }
 
-
+    if (invalidRows) diagnostic.rejectionReasonCounts = { "invalid-shape": invalidRows };
     diagnostic.matchedCount = results.size;
     diagnostic.success = results.size > 0;
     return { prices: results, diagnostic };
@@ -382,7 +393,7 @@ export async function fetchBinancePricesDetailed(
   for (const url of urls) {
     const { prices, diagnostic } = await fetchBinanceTickerUrl(url, signal);
     diagnostics.push(diagnostic);
-    if (prices.size > 0) {
+    if (diagnostic.success) {
       return { kind: "ok", value: { prices, diagnostics } };
     }
   }
@@ -729,26 +740,17 @@ export async function fetchBitstampPrices(signal?: AbortSignal): Promise<Fetcher
   const value: CexTickerBatch = { prices, observedAtBySymbol, diagnostics: [] };
 
   try {
-    const { payload: tickers, transportOk, status } = await fetchCexJson<
-      Array<{
-        pair?: string;
-        market?: string;
-        bid?: string;
-        ask?: string;
-        last?: string;
-        timestamp?: string | number;
-      }>
-    >("https://www.bitstamp.net/api/v2/ticker/", signal);
-    if (!transportOk || !tickers) {
+    const { payload: tickers, transportOk, status } = await fetchCexJson<unknown>("https://www.bitstamp.net/api/v2/ticker/", signal);
+    if (!transportOk || !Array.isArray(tickers)) {
       return { kind: "upstream-error", value, reason: "Bitstamp ticker HTTP error" };
     }
 
     applyTickerRows(
-      tickers,
+      tickers.filter(isRecord),
       prices,
       (ticker) => {
         const pair = ticker.pair ?? ticker.market;
-        return pair ? BITSTAMP_PAIR_TO_SYMBOL.get(pair) : undefined;
+        return typeof pair === "string" ? BITSTAMP_PAIR_TO_SYMBOL.get(pair) : undefined;
       },
       (ticker) => ticker.bid,
       (ticker) => ticker.ask,

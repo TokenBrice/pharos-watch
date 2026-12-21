@@ -1,9 +1,12 @@
 import { decodeFunctionResult, encodeFunctionData, formatUnits, keccak256, parseAbi, type Address } from "viem";
 import {
   memoizeRead,
+  readScenarioReviewedRuntimes,
   requireScenarioChain,
+  requireScenarioStorageWord,
   scenarioDocumentWatch,
   scenarioSourceAddress,
+  scenarioSourceBlock,
   type ScenarioCheck,
   type ScenarioCheckContext,
   type ScenarioCheckValue,
@@ -140,12 +143,6 @@ const PAIRS = [
   { label: "WETH", address: "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2" as const },
 ] as const;
 
-function sourcePin(context: ScenarioCheckContext, sourceId: string): bigint {
-  const block = context.record.sources.find((entry) => entry.id === sourceId)?.block;
-  if (block == null) throw new Error(`No recorded source block for ${sourceId}`);
-  return BigInt(block);
-}
-
 function sourceAddr(context: ScenarioCheckContext, sourceId: string): Address {
   return scenarioSourceAddress(context.record, sourceId).toLowerCase() as Address;
 }
@@ -180,40 +177,17 @@ async function uintValue(
   });
 }
 
-async function runtime(context: ScenarioCheckContext, sourceId: string, blockNumber: bigint): Promise<`0x${string}`> {
-  const { client } = requireScenarioChain(context);
-  return memoizeRead(context, `bold-runtime:1:${sourceId}:${blockNumber}`, async () => {
-    const code = await client.getBytecode({ address: scenarioSourceAddress(context.record, sourceId), blockNumber });
-    if (typeof code !== "string" || code === "0x" || code.length % 2 !== 0 || !/^0x[0-9a-fA-F]+$/.test(code)) {
-      throw new Error(`No valid runtime bytecode for ${sourceId} at ${blockNumber}`);
-    }
-    return keccak256(code as `0x${string}`);
-  });
+function reviewedRuntimes(context: ScenarioCheckContext, sources: readonly string[]) {
+  return readScenarioReviewedRuntimes(context, "bold", sources, keccak256);
 }
 
-async function reviewedRuntimes(context: ScenarioCheckContext, sources: readonly string[]) {
-  const { blockNumber } = requireScenarioChain(context);
-  const recorded: Record<string, ScenarioCheckValue> = {};
-  const observed: Record<string, ScenarioCheckValue> = {};
-  for (const id of sources) {
-    recorded[id] = await runtime(context, id, sourcePin(context, id));
-    observed[id] = await runtime(context, id, blockNumber);
-  }
-  return { recorded, observed, unchanged: JSON.stringify(recorded) === JSON.stringify(observed) };
-}
-
-async function strictStorageWord(
+function strictStorageWord(
   context: ScenarioCheckContext,
   sourceId: string,
   slot: `0x${string}`,
   blockNumber: bigint,
 ): Promise<`0x${string}`> {
-  const { client } = requireScenarioChain(context);
-  const raw = await client.getStorageAt({ address: scenarioSourceAddress(context.record, sourceId), slot, blockNumber });
-  if (!raw || !/^0x[0-9a-fA-F]{64}$/.test(raw)) {
-    throw new Error(`Storage word unavailable or malformed for ${sourceId} slot ${slot} at ${blockNumber}`);
-  }
-  return raw.toLowerCase() as `0x${string}`;
+  return requireScenarioStorageWord(context, 1, scenarioSourceAddress(context.record, sourceId), slot, blockNumber);
 }
 
 function fixedPercent(value: bigint, decimals: 1 | 2): string {
@@ -828,7 +802,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "BOLD totalSupply and per-branch entire debt",
     async run(context) {
       const current = await systemState(context, requireScenarioChain(context).blockNumber);
-      const pin = sourcePin(context, "bold-token");
+      const pin = scenarioSourceBlock(context, "bold-token");
       const previous = await systemState(context, pin);
       const summarize = (state: SystemState): ScenarioCheckValue => ({
         supplyBold: formatUnits(state.supply, 18),
@@ -852,7 +826,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Per-branch collateral balances, Trove counts, live prices and collateral ratios",
     async run(context) {
       const current = await systemState(context, requireScenarioChain(context).blockNumber);
-      const pin = sourcePin(context, "weth-trove-manager");
+      const pin = scenarioSourceBlock(context, "weth-trove-manager");
       const previous = await systemState(context, pin);
       const summarize = (state: SystemState): ScenarioCheckValue => ({
         totalCollateralUsd: formatUnits(state.totalCollUsdLive, 18),
@@ -882,7 +856,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Per-branch Stability Pool deposits, coverage ratios and outside-debt redemption weights",
     async run(context) {
       const current = await systemState(context, requireScenarioChain(context).blockNumber);
-      const pin = sourcePin(context, "weth-stability-pool");
+      const pin = scenarioSourceBlock(context, "weth-stability-pool");
       const previous = await systemState(context, pin);
       const summarize = (state: SystemState): ScenarioCheckValue => ({
         totalSpDepositsBold: formatUnits(state.totalSpDeposits, 18),
@@ -914,7 +888,7 @@ const checks: readonly ScenarioCheck[] = [
     label: "Bounded Curve BOLD pools, Uniswap v3 pair/fee census and static Curve quotes",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
-      const pin = sourcePin(context, "curve-bold-usdc");
+      const pin = scenarioSourceBlock(context, "curve-bold-usdc");
       const current = await venues(context, blockNumber);
       const previous = await venues(context, pin);
       const boldAddr = sourceAddr(context, "bold-token");

@@ -107,7 +107,7 @@ type DigestTelegramPublicationOptions = Omit<
   "creds" | "required" | "missingCredentialNames"
 >;
 
-export function buildDigestTelegramPublication(
+function buildDigestTelegramPublication(
   creds: TelegramCreds | null,
   missingCredentialNames: readonly string[] | undefined,
   options: DigestTelegramPublicationOptions,
@@ -122,7 +122,7 @@ export function buildDigestTelegramPublication(
 }
 
 /** A stored Telegram edition belongs to the drain, never to a rebuilt enqueue. */
-export async function readDigestTelegramOutboxState(
+async function readDigestTelegramOutboxState(
   db: D1Database,
   editionKey: string,
 ): Promise<TelegramDigestOutboxState | null> {
@@ -235,7 +235,7 @@ function telegramDetails(raw: unknown) {
   return { tape, standing, dataNotes: input?.dataNotes ?? [] };
 }
 
-export async function deliverDigestEdition(
+async function deliverDigestEdition(
   input: DigestEditionDeliveryInput,
 ): Promise<DigestPublicationOutcome> {
   const job = input.kind === "daily" ? "daily-digest" : "weekly-recap";
@@ -275,7 +275,6 @@ export async function deliverDigestEdition(
     wrapperEditorialAlerts.twitter = scanTwitterDigestWrapper({
       rendered: renderedTweet,
       title: input.copy.title,
-      editionNumber: input.editionNumber,
       mapHook,
     });
   }

@@ -157,7 +157,7 @@ export const handleDexLiquidity = async (
   const datasetUpdatedAt = rows.length > 0 ? Math.max(...rows.map((row) => row.updated_at)) : null;
   const headers: Record<string, string> = datasetUpdatedAt != null
     ? addFreshnessHeaders(
-        { "Cache-Control": cacheControl },
+        cacheControl,
         datasetUpdatedAt,
         API_FRESHNESS_MAX_AGE_SEC.dexLiquidity,
       )

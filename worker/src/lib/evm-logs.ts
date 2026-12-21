@@ -74,11 +74,6 @@ export function decodeAddress(topicOrData: string): string {
   return "0x" + cleaned.slice(24).toLowerCase();
 }
 
-export function decodeUint256(hexData: string, decimals: number): number {
-  const cleaned = hexData.startsWith("0x") ? hexData.slice(2) : hexData;
-  return decimalNumberFromBigInt(BigInt("0x" + cleaned), decimals);
-}
-
 export function decodeUint256Word(hexData: string | null | undefined, decimals: number): number | null {
   if (typeof hexData !== "string") return null;
   const cleaned = hexData.startsWith("0x") ? hexData.slice(2) : hexData;
@@ -139,6 +134,7 @@ export async function getEvmBlockNumber(
     const parsedNumber = Number(parsed);
     return Number.isSafeInteger(parsedNumber) ? parsedNumber : null;
   } catch {
+    throwIfAborted(signal);
     return null;
   }
 }
@@ -355,21 +351,11 @@ export async function fetchEvmLogsForTopicWithCompleteness(
 
     // Sequential splits to avoid fanning out into 2^depth concurrent connections.
     // Matches the sequential pattern in alchemy-logs.ts.
-    const first = await fetchEvmLogsForTopicWithCompleteness(
-      evmChainId,
-      contractAddress,
-      topicHash,
-      apiKey,
-      fromBlock,
-      mid,
-      depth + 1,
-      rateLimit,
-      budget,
-      signal,
-      timeoutMs,
-      indexedTopic,
-      deadlineMs,
+    const scanHalf = (start: number, end: number) => fetchEvmLogsForTopicWithCompleteness(
+      evmChainId, contractAddress, topicHash, apiKey, start, end, depth + 1,
+      rateLimit, budget, signal, timeoutMs, indexedTopic, deadlineMs,
     );
+    const first = await scanHalf(fromBlock, mid);
     if (!first.complete) {
       return {
         ...first,
@@ -377,21 +363,7 @@ export async function fetchEvmLogsForTopicWithCompleteness(
         maxDepth: Math.max(depth, first.maxDepth),
       };
     }
-    const second = await fetchEvmLogsForTopicWithCompleteness(
-      evmChainId,
-      contractAddress,
-      topicHash,
-      apiKey,
-      mid + 1,
-      toBlock,
-      depth + 1,
-      rateLimit,
-      budget,
-      signal,
-      timeoutMs,
-      indexedTopic,
-      deadlineMs,
-    );
+    const second = await scanHalf(mid + 1, toBlock);
     return {
       logs: [...first.logs, ...second.logs],
       complete: second.complete,

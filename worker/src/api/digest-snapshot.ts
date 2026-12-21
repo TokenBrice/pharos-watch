@@ -94,6 +94,10 @@ function isNonNegativeInt(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
+function isSnapshotInputData(value: unknown): value is DigestInputData {
+  return SNAPSHOT_INPUT_SCHEMA.safeParse(value).success;
+}
+
 /**
  * Validate snapshot sections leniently so a null/missing `totalMcapUsd` or one
  * corrupted optional section never wipes out readable PSI, depegs, or scores.
@@ -156,7 +160,7 @@ function sanitizeSnapshotInputData(value: unknown): DigestInputData | null {
     out.mcap7dDelta = null;
   }
 
-  return SNAPSHOT_INPUT_SCHEMA.safeParse(out).success ? (out as unknown as DigestInputData) : null;
+  return isSnapshotInputData(out) ? out : null;
 }
 
 function buildWeeklySnapshotSummary(
@@ -355,56 +359,44 @@ export const handleDigestSnapshot = async (
     return errorResponse(404, "No digest found for this date");
   }
 
-  const notDisputed = notDisputedAuditVerdictSql("e.provenance_audit_verdict");
-  const depegStmt = db
-    .prepare(
-      `SELECT e.stablecoin_id, e.symbol, e.direction, e.peak_deviation_bps, e.started_at, e.ended_at
-       FROM depeg_events_with_provenance e
-       WHERE e.started_at < ? AND (e.ended_at IS NULL OR e.ended_at >= ?)
-         AND ${notDisputed.sql}
-         AND ${EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL}
-         AND NOT ${reviewedDepegDisputeSql("e")}
-       ORDER BY ABS(e.peak_deviation_bps) DESC
-       LIMIT 20`,
-    )
-    .bind(dayEnd, dayStart, ...notDisputed.binds);
-  const blacklistStmt = db
-    .prepare(
-      `SELECT stablecoin, chain_name, event_type, address, amount_native, amount_usd_at_event, amount_status, timestamp
-       FROM blacklist_events
-       WHERE timestamp >= ? AND timestamp < ? AND (${BLACKLIST_PUBLIC_EVENT_SQL})
-       ORDER BY timestamp DESC LIMIT 50`,
-    )
-    .bind(dayStart, dayEnd);
-  const blacklistAggregateStmt = db
-    .prepare(
-      `SELECT /* digest-snapshot:blacklist-summary */ COUNT(*) AS total_events, COUNT(amount_usd_at_event) AS valued_events,
-              SUM(amount_usd_at_event) AS known_amount_usd
-       FROM blacklist_events
-       WHERE timestamp >= ? AND timestamp < ? AND (${BLACKLIST_PUBLIC_EVENT_SQL})`,
-    )
-    .bind(dayStart, dayEnd);
-
   // Batch independent secondary reads (prior daily edition, depegs, blacklist sample + summary).
   let prevRow: DigestRow | null = null;
-  let depegResult: D1Result<DepegRow>;
-  let blacklistResult: D1Result<BlacklistRow>;
+  let depegResult: D1Result<DepegRow> | undefined;
+  let blacklistResult: D1Result<BlacklistRow> | undefined;
   let blacklistAggregateResult: D1Result<{
     total_events: number; valued_events: number; known_amount_usd: number | null;
-  }>;
+  }> | undefined;
 
-  if (isWeekly) {
-    const [depegs, blacklist, blacklistAggregate] = await db.batch([
-      depegStmt,
-      blacklistStmt,
-      blacklistAggregateStmt,
-    ]);
-    depegResult = depegs as D1Result<DepegRow>;
-    blacklistResult = blacklist as D1Result<BlacklistRow>;
-    blacklistAggregateResult = blacklistAggregate as D1Result<{
-      total_events: number; valued_events: number; known_amount_usd: number | null;
-    }>;
-  } else {
+  if (!isWeekly) {
+    const notDisputed = notDisputedAuditVerdictSql("e.provenance_audit_verdict");
+    const depegStmt = db
+      .prepare(
+        `SELECT e.stablecoin_id, e.symbol, e.direction, e.peak_deviation_bps, e.started_at, e.ended_at
+         FROM depeg_events_with_provenance e
+         WHERE e.started_at < ? AND (e.ended_at IS NULL OR e.ended_at >= ?)
+           AND ${notDisputed.sql}
+           AND ${EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL}
+           AND NOT ${reviewedDepegDisputeSql("e")}
+         ORDER BY ABS(e.peak_deviation_bps) DESC
+         LIMIT 20`,
+      )
+      .bind(dayEnd, dayStart, ...notDisputed.binds);
+    const blacklistStmt = db
+      .prepare(
+        `SELECT stablecoin, chain_name, event_type, address, amount_native, amount_usd_at_event, amount_status, timestamp
+         FROM blacklist_events
+         WHERE timestamp >= ? AND timestamp < ? AND (${BLACKLIST_PUBLIC_EVENT_SQL})
+         ORDER BY timestamp DESC LIMIT 50`,
+      )
+      .bind(dayStart, dayEnd);
+    const blacklistAggregateStmt = db
+      .prepare(
+        `SELECT /* digest-snapshot:blacklist-summary */ COUNT(*) AS total_events, COUNT(amount_usd_at_event) AS valued_events,
+                SUM(amount_usd_at_event) AS known_amount_usd
+         FROM blacklist_events
+         WHERE timestamp >= ? AND timestamp < ? AND (${BLACKLIST_PUBLIC_EVENT_SQL})`,
+      )
+      .bind(dayStart, dayEnd);
     const prevRowStmt = db
       .prepare(
         `SELECT generated_at, input_data FROM daily_digest
@@ -492,7 +484,7 @@ export const handleDigestSnapshot = async (
       && inputData.aggregateUniverse !== undefined && inputData.aggregateUniverse === prevInputData.aggregateUniverse,
   } : null;
 
-  const depegEvents = (depegResult.results ?? []).map((r) => ({
+  const depegEvents = (depegResult?.results ?? []).map((r) => ({
     stablecoinId: r.stablecoin_id,
     symbol: r.symbol,
     direction: r.direction,
@@ -501,7 +493,7 @@ export const handleDigestSnapshot = async (
     endedAt: r.ended_at,
   }));
 
-  const blacklistEvents = ((blacklistResult.results ?? []) as BlacklistRow[]).map((r) => ({
+  const blacklistEvents = (blacklistResult?.results ?? []).map((r) => ({
     stablecoin: r.stablecoin,
     chainName: r.chain_name,
     eventType: r.event_type,
@@ -511,11 +503,9 @@ export const handleDigestSnapshot = async (
     amountStatus: r.amount_status,
     timestamp: r.timestamp,
   }));
-  const blacklistAggregate = (blacklistAggregateResult.results as Array<{
-    total_events: number; valued_events: number; known_amount_usd: number | null;
-  }>)[0];
-  if (!blacklistAggregate) return errorResponse(503, "Blacklist context is unavailable");
-  const blacklistSummary = dayOpen ? undefined : {
+  const blacklistAggregate = blacklistAggregateResult?.results[0];
+  if (!isWeekly && !blacklistAggregate) return errorResponse(503, "Blacklist context is unavailable");
+  const blacklistSummary = dayOpen || !blacklistAggregate ? undefined : {
     totalEvents: blacklistAggregate.total_events,
     knownAmountUsd: blacklistAggregate.total_events === 0 ? 0 : blacklistAggregate.known_amount_usd,
     valuedEvents: blacklistAggregate.valued_events,

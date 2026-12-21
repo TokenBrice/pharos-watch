@@ -1,3 +1,4 @@
+import { loadFollowState } from "../store/follow-state";
 /**
  * `/start` onboarding. One card, three choices, a bounded Undo proof:
  *
@@ -20,12 +21,10 @@ import { buildTelegramMiniAppUrl } from "../common/mini-app-url";
 import { TELEGRAM_PRESET_LABEL_BY_ID, resolveTelegramPresetTargets, type TelegramPresetId } from "../common/presets";
 import { recordTelegramUsageEvent } from "../store/usage-analytics";
 import {
-  loadPresetSubscriptions,
   followPresetForSetup,
   restorePresetSubscription,
 } from "../store/presets";
-import { loadSubscriberByChat, unixNow } from "../store/subscribers";
-import { loadSubscriptionRowsByChat } from "../store/subscriptions";
+import { unixNow } from "../store/subscribers";
 import {
   MANAGE_ALERTS_LABEL,
   buildPresetUnavailableMessage,
@@ -99,64 +98,28 @@ async function sendSetupReply(
 
 /** `/start` without a coin, status, or subscribe payload. */
 export async function sendOnboarding(context: OnboardingReplyContext): Promise<void> {
-  const [subscriber, subscriptions, presetSubscriptions] = await Promise.all([
-    loadSubscriberByChat(context.db, context.chatId),
-    loadSubscriptionRowsByChat(context.db, context.chatId),
-    loadPresetSubscriptions(context.db, context.chatId),
-  ]);
+  const [subscriber, subscriptions, presetSubscriptions] = await loadFollowState(context.db, context.chatId);
   const empty = followsNothing({ subscriber, subscriptions, presetSubscriptions });
   const nowSec = context.operationNowSec ?? unixNow();
   const isPaused = (subscriber?.alert_snooze_until_ts ?? 0) > nowSec;
 
-  if (context.chatType !== "private") {
-    if (empty) {
-      if (!context.isGroupAdmin) {
-        await sendSetupReply(context, GROUP_MEMBER_MESSAGE, {
-          inline_keyboard: [[{ text: "Personal alerts", url: `${TELEGRAM_BOT_URL}?start=setup` }]],
-        });
-        return;
-      }
+  const group = context.chatType !== "private";
+  if (empty) {
+    if (!group) {
+      await sendSetupReply(context, NEW_USER_MESSAGE, buildOnboardingKeyboard());
+    } else if (context.isGroupAdmin) {
       await sendSetupReply(context, GROUP_ADMIN_MESSAGE, {
         inline_keyboard: [[{ text: FOLLOW_TOP_LABEL, callback_data: "setup:top25" }]],
       });
-      return;
-    }
-    const lines = [
-      "<b>Pharos Watch is active in this group.</b> Following:",
-      ...describeFollows({
-        subscriber,
-        subscriptions,
-        presetSubscriptions,
-        presetLabelById: TELEGRAM_PRESET_LABEL_BY_ID,
-        nowSec,
-        chatType: context.chatType,
-      }),
-      ...describeDeliveryState(subscriber, nowSec, context.chatType),
-    ];
-    if (!context.isGroupAdmin) {
-      await sendSetupReply(context, lines.join("\n"), {
+    } else {
+      await sendSetupReply(context, GROUP_MEMBER_MESSAGE, {
         inline_keyboard: [[{ text: "Personal alerts", url: `${TELEGRAM_BOT_URL}?start=setup` }]],
       });
-      return;
     }
-    await sendSetupReply(context, lines.join("\n"), {
-      inline_keyboard: [
-        [{ text: "Group settings", callback_data: "settings:home" }],
-        [
-          isPaused ? { text: "Resume alerts", callback_data: "snooze:off" } : { text: "Pause 24h", callback_data: "snooze:24h" },
-          { text: "Help", callback_data: "help:commands" },
-        ],
-      ],
-    });
-    return;
-  }
-
-  if (empty) {
-    await sendSetupReply(context, NEW_USER_MESSAGE, buildOnboardingKeyboard());
     return;
   }
   const lines = [
-    "<b>Welcome back.</b> You follow:",
+    group ? "<b>Pharos Watch is active in this group.</b> Following:" : "<b>Welcome back.</b> You follow:",
     ...describeFollows({
       subscriber,
       subscriptions,
@@ -167,9 +130,15 @@ export async function sendOnboarding(context: OnboardingReplyContext): Promise<v
     }),
     ...describeDeliveryState(subscriber, nowSec, context.chatType),
   ];
+  if (group && !context.isGroupAdmin) {
+    await sendSetupReply(context, lines.join("\n"), {
+      inline_keyboard: [[{ text: "Personal alerts", url: `${TELEGRAM_BOT_URL}?start=setup` }]],
+    });
+    return;
+  }
   await sendSetupReply(context, lines.join("\n"), {
     inline_keyboard: [
-      [manageAlertsButton()],
+      [group ? { text: "Group settings", callback_data: "settings:home" } : manageAlertsButton()],
       [
         isPaused ? { text: "Resume alerts", callback_data: "snooze:off" } : { text: "Pause 24h", callback_data: "snooze:24h" },
         { text: "Help", callback_data: "help:commands" },

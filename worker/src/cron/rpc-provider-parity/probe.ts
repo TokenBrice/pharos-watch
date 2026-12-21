@@ -235,7 +235,8 @@ async function transportRpcEndpoint(input: {
   }
 
   const parsed = parseJson(outcome.body);
-  if (!parsed.ok || parsed.value === null || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
+  if (!parsed.ok || parsed.value === null || typeof parsed.value !== "object" || Array.isArray(parsed.value)
+    || !("id" in parsed.value) || parsed.value.id !== 1 || !("jsonrpc" in parsed.value) || parsed.value.jsonrpc !== "2.0") {
     return { status: "error", result: null, latencyMs, errorClass: "invalid-response", httpStatus: outcome.response.status };
   }
   const payload = parsed.value as { result?: unknown; error?: unknown };
@@ -780,6 +781,16 @@ interface PrunedLogProbe {
   dwellirCall: RpcCallResult | null;
 }
 
+function probeRpc(
+  context: ChainProbeContext,
+  request: Pick<Parameters<typeof callRpcEndpoint>[0], "url" | "method" | "params" | "headers" | "metered" | "maxResponseBytes">,
+): Promise<RpcCallResult> {
+  return callRpcEndpoint({
+    ...request, deps: context.deps, signal: context.signal,
+    deadlineMs: context.deadlineMs, timeoutMs: remainingRequestTimeoutMs(context),
+  });
+}
+
 async function probeStateParity(
   input: RpcParityChainProbeInput,
   context: ChainProbeContext,
@@ -787,32 +798,18 @@ async function probeStateParity(
   comparatorHeaders: Record<string, string>,
 ): Promise<ParityStepProbe> {
   const callParams = [{ to: input.target.contract, data: TOTAL_SUPPLY_SELECTOR }, toHexQuantity(commonBlock)];
-  const comparatorCall = await callRpcEndpoint({
-    url: input.comparator.url,
-    method: "eth_call",
-    params: callParams,
-    headers: comparatorHeaders,
-    metered: false,
-    signal: context.signal,
-    timeoutMs: remainingRequestTimeoutMs(context),
-    deadlineMs: context.deadlineMs,
-    deps: context.deps,
+  const comparatorCall = await probeRpc(context, {
+    url: input.comparator.url, headers: comparatorHeaders, metered: false,
+    method: "eth_call", params: callParams,
   });
   if (comparatorCall.status === "aborted" || comparatorCall.status === "deadline") {
     return { checked: false, matched: false, stop: comparatorCall.status, comparatorCall, dwellirCall: null };
   }
   const comparatorSupply = normalizeRpcQuantity(comparatorCall.result);
 
-  const dwellirCall = await callRpcEndpoint({
-    url: input.dwellirUrl,
-    method: "eth_call",
-    params: callParams,
-    headers: { "X-Api-Key": input.dwellirApiKey },
-    metered: true,
-    signal: context.signal,
-    timeoutMs: remainingRequestTimeoutMs(context),
-    deadlineMs: context.deadlineMs,
-    deps: context.deps,
+  const dwellirCall = await probeRpc(context, {
+    url: input.dwellirUrl, headers: { "X-Api-Key": input.dwellirApiKey }, metered: true,
+    method: "eth_call", params: callParams,
   });
   if (dwellirCall.status === "aborted" || dwellirCall.status === "deadline") {
     return { checked: false, matched: false, stop: dwellirCall.status, comparatorCall, dwellirCall };
@@ -840,17 +837,9 @@ async function probeLogParity(
   const windowBlocks = input.target.logWindowBlocks ?? RPC_PARITY_LOG_WINDOW_BLOCKS;
   const fromBlock = Math.max(0, commonBlock - (windowBlocks - 1));
   const params = [{ address: input.target.contract, fromBlock: toHexQuantity(fromBlock), toBlock: toHexQuantity(commonBlock) }];
-  const comparatorLogs = await callRpcEndpoint({
-    url: comparator.url,
-    method: "eth_getLogs",
-    params,
-    headers: comparatorHeaders,
-    metered: false,
-    signal: context.signal,
-    timeoutMs: remainingRequestTimeoutMs(context),
-    deadlineMs: context.deadlineMs,
-    maxResponseBytes: RPC_PARITY_LOGS_MAX_RESPONSE_BYTES,
-    deps: context.deps,
+  const comparatorLogs = await probeRpc(context, {
+    url: comparator.url, headers: comparatorHeaders, metered: false,
+    method: "eth_getLogs", params, maxResponseBytes: RPC_PARITY_LOGS_MAX_RESPONSE_BYTES,
   });
   if (comparatorLogs.status === "aborted" || comparatorLogs.status === "deadline") {
     return { checked: false, matched: false, stop: comparatorLogs.status, comparatorCall: comparatorLogs, dwellirCall: null };
@@ -859,17 +848,9 @@ async function probeLogParity(
   // is nothing to compare against, so the sample records no log parity claim.
   const comparatorIdentities = comparatorLogs.status === "ok" ? sortedLogIdentities(comparatorLogs.result) : null;
 
-  const dwellirLogs = await callRpcEndpoint({
-    url: input.dwellirUrl,
-    method: "eth_getLogs",
-    params,
-    headers: { "X-Api-Key": input.dwellirApiKey },
-    metered: true,
-    signal: context.signal,
-    timeoutMs: remainingRequestTimeoutMs(context),
-    deadlineMs: context.deadlineMs,
-    maxResponseBytes: RPC_PARITY_LOGS_MAX_RESPONSE_BYTES,
-    deps: context.deps,
+  const dwellirLogs = await probeRpc(context, {
+    url: input.dwellirUrl, headers: { "X-Api-Key": input.dwellirApiKey }, metered: true,
+    method: "eth_getLogs", params, maxResponseBytes: RPC_PARITY_LOGS_MAX_RESPONSE_BYTES,
   });
   if (dwellirLogs.status === "aborted" || dwellirLogs.status === "deadline") {
     return { checked: false, matched: false, stop: dwellirLogs.status, comparatorCall: comparatorLogs, dwellirCall: dwellirLogs };
@@ -904,34 +885,18 @@ async function probePrunedLogTrap(
   const toBlock = Math.max(0, commonBlock - RPC_PARITY_PRUNED_LOG_DEPTH_BLOCKS);
   const fromBlock = Math.max(0, toBlock - (windowBlocks - 1));
   const params = [{ address: input.target.contract, fromBlock: toHexQuantity(fromBlock), toBlock: toHexQuantity(toBlock) }];
-  const comparatorLogs = await callRpcEndpoint({
-    url: comparator.url,
-    method: "eth_getLogs",
-    params,
-    headers: comparatorHeaders,
-    metered: false,
-    signal: context.signal,
-    timeoutMs: remainingRequestTimeoutMs(context),
-    deadlineMs: context.deadlineMs,
-    maxResponseBytes: RPC_PARITY_LOGS_MAX_RESPONSE_BYTES,
-    deps: context.deps,
+  const comparatorLogs = await probeRpc(context, {
+    url: comparator.url, headers: comparatorHeaders, metered: false,
+    method: "eth_getLogs", params, maxResponseBytes: RPC_PARITY_LOGS_MAX_RESPONSE_BYTES,
   });
   if (comparatorLogs.status === "aborted" || comparatorLogs.status === "deadline") {
     return { checked: false, trap: false, stop: comparatorLogs.status, comparatorCall: comparatorLogs, dwellirCall: null };
   }
   const comparatorCount = comparatorLogs.status === "ok" && Array.isArray(comparatorLogs.result) ? comparatorLogs.result.length : null;
 
-  const dwellirLogs = await callRpcEndpoint({
-    url: input.dwellirUrl,
-    method: "eth_getLogs",
-    params,
-    headers: { "X-Api-Key": input.dwellirApiKey },
-    metered: true,
-    signal: context.signal,
-    timeoutMs: remainingRequestTimeoutMs(context),
-    deadlineMs: context.deadlineMs,
-    maxResponseBytes: RPC_PARITY_LOGS_MAX_RESPONSE_BYTES,
-    deps: context.deps,
+  const dwellirLogs = await probeRpc(context, {
+    url: input.dwellirUrl, headers: { "X-Api-Key": input.dwellirApiKey }, metered: true,
+    method: "eth_getLogs", params, maxResponseBytes: RPC_PARITY_LOGS_MAX_RESPONSE_BYTES,
   });
   if (dwellirLogs.status === "aborted" || dwellirLogs.status === "deadline") {
     return { checked: false, trap: false, stop: dwellirLogs.status, comparatorCall: comparatorLogs, dwellirCall: dwellirLogs };

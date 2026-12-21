@@ -224,32 +224,16 @@ function reviewHorizons(
   });
 }
 
-function fallbackPublicPredictionId(assessment: DdrrAssessmentInput): number {
-  return assessment.publicPredictionId ?? assessment.eventId;
-}
-
-function fallbackAssessmentId(assessment: DdrrAssessmentInput): number {
-  return assessment.assessmentId ?? assessment.eventId;
-}
-
-function fallbackPredictionPolicyVersion(assessment: DdrrAssessmentInput): string {
-  return assessment.predictionPolicyVersion ?? "legacy";
-}
-
-function fallbackPublicationSnapshotToken(assessment: DdrrAssessmentInput): string {
-  return assessment.publicationSnapshotToken ?? "legacy-unmanifested";
-}
-
 function publicationFieldsFromAssessment<State extends "frozen" | "no_call">(assessment: DdrrAssessmentInput, predictionState: State, lockedAt: number) {
   return {
-    publicPredictionId: fallbackPublicPredictionId(assessment),
-    assessmentId: fallbackAssessmentId(assessment),
+    publicPredictionId: assessment.publicPredictionId,
+    assessmentId: assessment.assessmentId,
     predictionState,
-    predictionMethodologyVersion: assessment.predictionMethodologyVersion ?? assessment.methodologyVersion,
-    predictionPolicyVersion: fallbackPredictionPolicyVersion(assessment),
+    predictionMethodologyVersion: assessment.predictionMethodologyVersion,
+    predictionPolicyVersion: assessment.predictionPolicyVersion,
     lockedAt,
-    publishedAt: assessment.publishedAt ?? lockedAt,
-    publicationSnapshotToken: fallbackPublicationSnapshotToken(assessment),
+    publishedAt: assessment.publishedAt,
+    publicationSnapshotToken: assessment.publicationSnapshotToken,
   };
 }
 
@@ -257,7 +241,7 @@ function baseRowFromAssessment(assessment: DdrrAssessmentInput, outcome: DdrrDer
   return {
     eventId: assessment.eventId,
     currentEventId: assessment.currentEventId ?? assessment.eventId,
-    incidentKey: assessment.incidentKey ?? `legacy-event:${assessment.eventId}`,
+    incidentKey: assessment.incidentKey,
     stablecoinId: assessment.stablecoinId,
     symbol: assessment.symbol,
     name: assessment.name,
@@ -265,7 +249,7 @@ function baseRowFromAssessment(assessment: DdrrAssessmentInput, outcome: DdrrDer
     governance: assessment.governance,
     direction: assessment.direction,
     startedAt: assessment.startedAt,
-    eligibleAt: assessment.eligibleAt ?? assessment.startedAt,
+    eligibleAt: assessment.eligibleAt,
     sourceEventState: outcome.sourceEventState,
     terminalEvidenceAt: outcome.terminalEvidenceAt,
     terminalEvidenceInterval: outcome.terminalEvidenceInterval,

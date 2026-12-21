@@ -1,3 +1,4 @@
+import { buildDewsStablecoinIdsDigest } from "../../../lib/dews-publication-pointer";
 import { TELEGRAM_COMMAND_POLICIES } from "../../commands/definitions";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -322,11 +323,11 @@ describe("handleTelegramWebhook", () => {
       {
         match: "FROM cache WHERE key = ?", matchBinds: ["dews:published-generation"],
         rows: [{
-          value: JSON.stringify({ updatedAt: 1_700_000_000, source: "compute-dews", publishStatus: "published" }),
+          value: JSON.stringify({ updatedAt: 1_700_000_000, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdc-circle"]) }),
           updated_at: 1_700_000_000,
         }],
       },
-      { match: "FROM stress_signals", rows: [{ band: "CALM", score: 15, computed_at: 1_700_000_000 }] },
+      { match: "FROM stress_signal_publication_rows", rows: [{ band: "CALM", score: 15, computed_at: 1_700_000_000 }] },
       { match: "FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL", rows: [] },
       {
         match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"],

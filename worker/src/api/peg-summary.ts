@@ -1,3 +1,4 @@
+import { publicDepegCoverageJson } from "./public-depeg-coverage";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { classifyOpenIncidentTier } from "@shared/lib/active-depegs";
 import { logWorkerEventArgs } from "../lib/structured-log";
@@ -16,10 +17,10 @@ import { OpenIncidentSnapshotSchema, type DepegEvent, type OpenIncidentCoverage,
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { addFreshnessHeaders } from "../lib/api-freshness";
 import { errorResponse, jsonResponse } from "../lib/api-response";
-import { buildMethodologyEnvelope } from "../lib/api-methodology";
+import { dewsEnvelope } from "./methodology-envelopes";
 import { getDepegThresholdBpsForPegCurrency, MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
 import { rowPriceCoverage, type DepegRow } from "../lib/depeg-helpers";
-import { parseJson, parseJsonObject } from "../lib/json-parse";
+import { parseJsonObject } from "../lib/json-parse";
 import { loadStablecoinsCache, type LoadStablecoinsCacheOptions } from "../lib/stablecoins-cache";
 import {
   derivePegAnalyticsSnapshot,
@@ -37,13 +38,7 @@ import {
   EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL,
   IncidentProjectionUnavailableError,
 } from "../lib/depeg-event-projection";
-import {
-  DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
-  DEPEG_DEWS_METHODOLOGY_VERSION,
-  DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
-import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 
 /**
  * The peg unit the live observation map admits: the curated registry currency
@@ -194,20 +189,7 @@ function toOpenIncidentCoverage(coverage: DepegEvent["priceCoverage"]): OpenInci
 }
 
 function parseOpenCoverageRow(row: OpenCoverageRow): OpenIncidentCoverage | null {
-  let priceCoverageJson = row.price_coverage_json ?? null;
-  if (priceCoverageJson?.includes('"referenceHold"')) {
-    const decoded = parseJson(priceCoverageJson);
-    if (
-      decoded.ok &&
-      decoded.value != null &&
-      typeof decoded.value === "object" &&
-      !Array.isArray(decoded.value) &&
-      "referenceHold" in decoded.value
-    ) {
-      const { referenceHold: _referenceHold, ...coverage } = decoded.value as Record<string, unknown>;
-      priceCoverageJson = JSON.stringify(coverage);
-    }
-  }
+  const priceCoverageJson = publicDepegCoverageJson(row.price_coverage_json ?? null);
   const parsed = rowPriceCoverage({
     id: row.id,
     price_coverage_json: priceCoverageJson,
@@ -715,14 +697,7 @@ export const handlePegSummary = async (
           openIncidentsAsOfSec: openIncidentSplit.openIncidentsAsOfSec,
         }
       : {}),
-    methodology: buildMethodologyEnvelope({
-      version: methodologyVersion,
-      versionLabel: toMethodologyVersionLabel(methodologyVersion),
-      currentVersion: DEPEG_DEWS_METHODOLOGY_VERSION,
-      currentVersionLabel: DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
-      changelogPath: DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
-      asOf: freshnessAsOf,
-    }),
+    methodology: dewsEnvelope(freshnessAsOf, methodologyVersion),
     ...(degradedReason ? { degradedReason } : {}),
   }, { headers });
 };

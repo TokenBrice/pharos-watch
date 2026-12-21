@@ -1,7 +1,7 @@
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import type { OperatorWatchCondition } from "./operator-watch-types";
-import { loadBlacklistConfigStates } from "./blacklist/sync-support";
+import { loadBlacklistConfigStates } from "../lib/blacklist/config-states";
 
 /**
  * One missed six-hourly run leaves a config behind; two consecutive misses mean

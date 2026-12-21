@@ -1,3 +1,7 @@
+import { escapeXml } from "@shared/lib/markup-escape";
+
+export { escapeXml };
+
 /**
  * Minimal RSS 2.0 renderer for the pharos.watch `/feed/*.xml` routes.
  *
@@ -34,16 +38,6 @@ export interface RssFeed {
 type RssResponseFeed = Omit<RssFeed, "lastBuildDate"> & {
   lastBuildDate?: string;
 };
-
-/** Escape characters that have special meaning in XML element text/attributes. */
-export function escapeXml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
 
 /** Wrap rich text in CDATA, escaping any nested `]]>` sequences. */
 function cdata(value: string): string {

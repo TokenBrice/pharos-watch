@@ -89,7 +89,7 @@ function parseStablecoinPublicationHealth(
   const ownCatalogComplete = coverage.complete === true
     && presentActiveCount + waivedActiveCount === expectedActiveCount
     && missingActiveIds.length === 0;
-  if (ownCatalogComplete && expectedActiveCount !== WORKER_ACTIVE_IDS.size) {
+  if (ownCatalogComplete) {
     // A lifecycle deploy landed after this publication: reconcile it against the
     // deployed catalog. Price coverage partitions every published-catalog ID into
     // priced, nominal or missing, so retired IDs drop out and newly listed IDs are
@@ -102,7 +102,7 @@ function parseStablecoinPublicationHealth(
       const waived = new Set(waivedActiveIds);
       const current = [...WORKER_ACTIVE_IDS];
       const reconciledMissing = current.filter((id) => !publishedCatalog.has(id));
-      const reconciledWaived = current.filter((id) => waived.has(id));
+      const reconciledWaived = current.filter((id) => publishedCatalog.has(id) && waived.has(id));
       return {
         status: reconciledMissing.length === 0 ? "complete" : "incomplete",
         expectedActiveCount: current.length,

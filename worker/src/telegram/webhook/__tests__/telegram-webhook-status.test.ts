@@ -172,11 +172,11 @@ describe("loadStatusForCoin", () => {
       {
         match: "FROM cache WHERE key = ?", matchBinds: ["dews:published-generation"],
         rows: [{
-          value: JSON.stringify({ updatedAt: 1700000000, source: "compute-dews", publishStatus: "published" }),
+          value: JSON.stringify({ updatedAt: 1700000000, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdc-circle"]) }),
           updated_at: 1700000000,
         }],
       },
-      { match: "FROM stress_signals", rows: [{ band: "ALERT", score: 42, computed_at: 1700000000 }] },
+      { match: "FROM stress_signal_publication_rows", rows: [{ band: "ALERT", score: 42, computed_at: 1700000000 }] },
       { match: "FROM safety_grade_history", rows: [{ grade: "B+", score: 66, recorded_at: 1700000000 }] },
       { match: "FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL", rows: [] },
       { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [stablecoinsRow], first: stablecoinsRow },
@@ -273,7 +273,7 @@ describe("loadStatusForCoin", () => {
 
   it("handles a fully unseeded coin gracefully (null everywhere)", async () => {
     const db = mockD1([
-      { match: "FROM stress_signals", rows: [] },
+      { match: "FROM stress_signal_publication_rows", rows: [] },
       { match: "FROM safety_grade_history", rows: [] },
       { match: "FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL", rows: [] },
     ]);
@@ -294,7 +294,7 @@ describe("loadStatusForCoin", () => {
       snapshot: null,
     });
     const db = mockD1([
-      { match: "FROM stress_signals", rows: [] },
+      { match: "FROM stress_signal_publication_rows", rows: [] },
       { match: "FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL", rows: [] },
     ]);
 

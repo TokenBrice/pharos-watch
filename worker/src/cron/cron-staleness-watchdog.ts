@@ -390,29 +390,6 @@ function buildDependencyRecoveryChecks(observations: readonly CronStalenessObser
   );
 }
 
-function buildObservation(
-  laneKey: CacheFreshnessLaneKey,
-  lane: CacheFreshnessLaneConfig,
-  cache: Pick<CacheStatus, "ageSeconds" | "publishedAt" | "generationId"> | undefined,
-  assessedAt: number,
-): CronStalenessObservation | null {
-  const observation = buildFullObservation(laneKey, lane, cache, assessedAt);
-  return isStale(observation) ? observation : null;
-}
-
-export function evaluateCronStaleness(
-  caches: Record<string, Pick<CacheStatus, "ageSeconds" | "publishedAt" | "generationId"> | undefined>,
-  laneKeys: readonly CacheFreshnessLaneKey[] = deriveCronFreshnessProducers()
-    .flatMap((producer) => producer.laneKey == null ? [] : [producer.laneKey]),
-  assessedAt = Math.floor(Date.now() / 1000),
-): CronStalenessObservation[] {
-  return laneKeys.flatMap((laneKey) => {
-    const lane = CACHE_FRESHNESS_LANES[laneKey];
-    const observation = buildObservation(laneKey, lane, caches[lane.cacheKey], assessedAt);
-    return observation ? [observation] : [];
-  });
-}
-
 type ProducerFreshnessState = Record<string, "ok" | "stale">;
 
 const OPERATOR_SECTION_TITLES: Record<OperatorWatchSection, { raised: string; recovered: string }> = {

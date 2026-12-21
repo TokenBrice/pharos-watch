@@ -397,12 +397,6 @@ export const SCHEDULED_SLOT_DISPATCH_OFFSET_SEC: Readonly<Record<CronScheduleKey
   ) as Record<CronScheduleKey, number>,
 );
 
-export function getScheduledWorkerRoleForExpression(expression: string): ScheduledWorkerRole {
-  const plan = SCHEDULED_SLOT_PLANS_BY_SCHEDULE[expression];
-  if (!plan) throw new Error(`Unknown scheduled cron expression: ${expression}`);
-  return plan.worker;
-}
-
 export function listScheduledExpressionsForWorker(role: ScheduledWorkerRole): string[] {
   return Object.values(SCHEDULED_SLOT_PLANS)
     .filter((plan) => plan.worker === role)

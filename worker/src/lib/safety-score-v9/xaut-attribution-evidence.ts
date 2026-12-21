@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { toFunctionSelector, toHex } from "viem/utils";
 import { base64UrlToBytes } from "@shared/lib/base64url";
-import { PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
-import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { sha256Hex } from "@shared/lib/sha256";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -18,6 +16,12 @@ import { fetchEvmBlockHeader, fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregat
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData, encodeUint256 } from "../evm-selectors";
 import { fetchTextWithRetry } from "../fetch-retry";
 import { tryParseJson } from "../json-parse";
+import {
+  hasAttributionClockSkew,
+  resolveAttributionEvmRpcUrl,
+  validateAttributionObservation,
+  verifyAttributionBlockPinUnchanged,
+} from "./attribution-evidence-primitives";
 import { decodeEvmHexBytes, decodeEvmUint256 } from "./supply-observation-primitives";
 import type { SafetyScoreV9TransferMaterialityObservation } from "./transfer-materiality";
 import { TRANSFER_MATERIALITY_CAPTURE_BUDGET as budget } from "./transfer-materiality-observer";
@@ -159,8 +163,7 @@ async function readEvmReceipt(network: Network, url: string, clockSec: number, s
       decodeStrictAddressWord(underlying?.returnData) !== token.toLowerCase() || decodeEvmUint256(shared) !== 6n ||
       decodeStrictAddressWord(peer?.returnData) !== XAUT0_ADAPTER_ADDRESS ||
       (census && census.rawTokenUnits !== String(total)) || (systemAddress && (held === null || held > total))) return null;
-  const check = await fetchEvmBlockHeader(chain, number, options);
-  if (!check || check.number !== number || check.hash !== pin.hash || check.timestamp !== pin.timestamp) return null;
+  if (!await verifyAttributionBlockPinUnchanged(chain, number, pin, options)) return null;
   return { blockNumber: String(number), blockHash: pin.hash, observedAtSec: pin.timestamp,
     rawTokenUnits: String(total), ethereumAdapter: XAUT0_ADAPTER_ADDRESS,
     systemEscrow: held === null ? null : { systemAddress, heldRaw: String(held), outsideRaw: String(total - held) } };
@@ -168,22 +171,28 @@ async function readEvmReceipt(network: Network, url: string, clockSec: number, s
 
 function checkQuantity(rows: readonly SafetyScoreV9TransferMaterialityObservation[], decimals: number | null,
   clockSec: number) {
-  if (rows.length !== 1) return rows.length ? "quantity-duplicate" : "quantity-missing";
-  const row = rows[0]!;
-  if (row.status !== "accepted") return "quantity-rejected";
-  if (typeof row.rawTokenUnits !== "string" || !/^(0|[1-9]\d{0,77})$/.test(row.rawTokenUnits) || BigInt(row.rawTokenUnits) >= 2n ** 256n ||
-      typeof row.blockNumber !== "string" || !/^[1-9]\d{0,19}$/.test(row.blockNumber) ||
-      row.observedAtSec === null || !Number.isSafeInteger(row.observedAtSec) || row.observedAtSec < 0) {
-    return "quantity-invalid";
+  const first = rows[0];
+  const chain = first ? first.deploymentKey.split(":")[0]! : "";
+  const { issue } = validateAttributionObservation({
+    rows,
+    decimals,
+    requireEvmBlockHash: CHAIN_META[chain]?.type === "evm",
+    clockSec,
+    maxAgeSec: observationMaxAgeSec,
+  });
+  switch (issue) {
+    case null: return null;
+    case "missing": return "quantity-missing";
+    case "duplicate": return "quantity-duplicate";
+    case "rejected": return "quantity-rejected";
+    case "invalid-quantity":
+    case "invalid-block":
+    case "invalid-clock": return "quantity-invalid";
+    case "invalid-decimals": return "quantity-decimals-unverified";
+    case "invalid-block-hash": return "quantity-block-hash-invalid";
+    case "future": return "quantity-future";
+    case "stale": return "quantity-stale";
   }
-  if (decimals === null || row.decimals !== decimals) return "quantity-decimals-unverified";
-  const chain = row.deploymentKey.split(":")[0]!;
-  if (CHAIN_META[chain]?.type === "evm" && (!row.blockHash || !/^0x[0-9a-f]{64}$/.test(row.blockHash))) {
-    return "quantity-block-hash-invalid";
-  }
-  if (row.observedAtSec > clockSec) return "quantity-future";
-  if (clockSec - row.observedAtSec > observationMaxAgeSec) return "quantity-stale";
-  return null;
 }
 
 /** Diagnostic only. No fixed-input generation, aggregate or authority to create a partition. */
@@ -297,7 +306,7 @@ export async function readAttributionEvidence(input: {
   const clocks = deployments.flatMap(row => row.rawTokenUnits !== null && row.observedAtSec !== null ? [row.observedAtSec] : []);
   const observedQuantityCount = clocks.length;
   if (state) clocks.push(state.blockTimeSec);
-  if (clocks.length && Math.max(...clocks) - Math.min(...clocks) > observationMaxSkewSec) blockers.add("quantity-clock-skew");
+  if (hasAttributionClockSkew(clocks, observationMaxSkewSec)) blockers.add("quantity-clock-skew");
 
   // This is a separate census of Tenet's disclosed receipt stock. HyperCore
   // custody is inside HyperEVM totalSupply, never an additional OFT receipt.
@@ -331,8 +340,7 @@ export async function readAttributionEvidence(input: {
         rawTokenUnits: String(data.rawSupply), responseSha256: data.responseSha256,
       } };
     }
-    const url = zero ? ZERO_RPC : chain === "hyperevm" ? HYPEREVM_HISTORY_RPC_URL
-      : PUBLIC_RPC_URLS[chain] ?? SUPPLY_RPC_DEFAULTS[chain as keyof typeof SUPPLY_RPC_DEFAULTS]?.rpcUrl;
+    const url = zero ? ZERO_RPC : resolveAttributionEvmRpcUrl(chain);
     if (!url || (chain === "hyperevm" && !systemAddress)) return unresolved("receipt-config-unavailable");
     const stock = await readEvmReceipt(network, url, clockSec, signal, census,
       chain === "hyperevm" ? systemAddress : null).catch(() => null);

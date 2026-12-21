@@ -87,7 +87,7 @@ type WarningEvidence =
 
 type WarningBaseline =
   | { status: "no-history" }
-  | { status: "usable"; signals: string[] }
+  | { status: "usable"; signals: string[]; corruptRows: number }
   | { status: "unavailable" };
 
 function decodeWarningEvidence(raw: string | null | undefined): WarningEvidence {
@@ -208,7 +208,7 @@ async function fetchPriorWarningSignals(
       while (candidate) {
         const evidence = decodeWarningEvidence(candidate.warning_signals);
         if (evidence.status !== "unavailable") {
-          map.set(row.stablecoin_id, { status: "usable", signals: evidence.signals });
+          map.set(row.stablecoin_id, { status: "usable", signals: evidence.signals, corruptRows: seekSteps });
           break;
         }
         degradation.record(candidate, evidence.reason);
@@ -248,7 +248,7 @@ export async function projectYieldWarningEmitted(
   const degradation = warningDegradation();
   const priorByCoin = await fetchPriorWarningSignals(db, distinctCoinIds, since, degradation);
 
-  const events: TapeEventInsert[] = [];
+  const events = new Map<string, TapeEventInsert>();
   let maxCursor = since;
 
   // Walk per-coin and emit when net-new signals appear vs. the running snapshot.
@@ -264,25 +264,29 @@ export async function projectYieldWarningEmitted(
     const evidence = decodeWarningEvidence(row.warning_signals);
     if (evidence.status === "unavailable") {
       degradation.record(row, evidence.reason);
-      if (predecessor.status === "no-history") predecessor = { status: "unavailable" };
+      if (predecessor.status === "usable" && predecessor.corruptRows < MAX_PRIOR_WARNING_SEEK_STEPS) {
+        predecessor.corruptRows++;
+      } else {
+        predecessor = { status: "unavailable" };
+      }
       continue;
     }
     const currentSignals = evidence.signals;
     if (predecessor.status === "unavailable") {
       // An observed warning after an unknown prefix establishes state, not motion.
-      predecessor = { status: "usable", signals: currentSignals };
+      predecessor = { status: "usable", signals: currentSignals, corruptRows: 0 };
       continue;
     }
     const prevSignals = predecessor.status === "usable" ? predecessor.signals : [];
     if (currentSignals.length === 0) {
-      predecessor = { status: "usable", signals: currentSignals };
+      predecessor = { status: "usable", signals: currentSignals, corruptRows: 0 };
       continue;
     }
 
     const prevSet = new Set(prevSignals);
     const newSignals = currentSignals.filter((signal) => !prevSet.has(signal));
     if (newSignals.length === 0) {
-      predecessor = { status: "usable", signals: currentSignals };
+      predecessor = { status: "usable", signals: currentSignals, corruptRows: 0 };
       continue;
     }
 
@@ -294,7 +298,7 @@ export async function projectYieldWarningEmitted(
     const severity = severityForWarningSignals(newSignals);
     const signalLabel = newSignals.join(", ");
 
-    events.push({
+    events.set(sourceRowId, {
       eventId: buildTapeEventId({
         tsMs,
         type,
@@ -327,15 +331,16 @@ export async function projectYieldWarningEmitted(
       methodologyVersion: yieldMethodologyVersionAt(row.pys_inputs_at_publish, row.recorded_at),
     });
 
-    predecessor = { status: "usable", signals: currentSignals };
+    predecessor = { status: "usable", signals: currentSignals, corruptRows: 0 };
   }
 
   degradation.report();
-  return finalizeProjectorBatch(db, { events, maxCursor, cursorKey, options });
+  return finalizeProjectorBatch(db, { events: [...events.values()], maxCursor, cursorKey, options });
 }
 
 interface YieldDecisionRow {
   stablecoin_id: string;
+  generation_id: string;
   selected_source_key: string;
   selected_score: number | null;
   created_at: number;
@@ -349,14 +354,14 @@ async function fetchYieldDecisionsSince(
   limit: number,
 ): Promise<YieldDecisionRow[]> {
   return fetchRowsWithTieExpansion<YieldDecisionRow>(db, {
-    selectSql: `SELECT d.stablecoin_id, d.selected_source_key, d.selected_score, d.created_at,
+    selectSql: `SELECT d.stablecoin_id, d.generation_id, d.selected_source_key, d.selected_score, d.created_at,
       (SELECT h.pys_inputs_at_publish FROM yield_history h
         WHERE h.publication_generation_id = d.generation_id
           AND h.stablecoin_id = d.stablecoin_id AND h.source_key = d.selected_source_key
         ORDER BY h.recorded_at DESC LIMIT 1) AS pys_inputs_at_publish`,
     fromSql: "yield_source_decisions d",
     timeColumn: "created_at",
-    orderBySql: "created_at ASC, stablecoin_id ASC",
+    orderBySql: "created_at ASC, stablecoin_id ASC, generation_id ASC",
     since,
     until,
     limit,
@@ -409,13 +414,13 @@ export async function projectYieldPysDropped(
 
   rows.sort((a, b) => (
     a.stablecoin_id === b.stablecoin_id
-      ? a.created_at - b.created_at
+      ? a.created_at - b.created_at || (a.generation_id < b.generation_id ? -1 : a.generation_id > b.generation_id ? 1 : 0)
       : a.stablecoin_id.localeCompare(b.stablecoin_id)
   ));
   const distinctCoinIds = Array.from(new Set(rows.map((r) => r.stablecoin_id)));
   const priorByCoin = await fetchPriorPysScores(db, distinctCoinIds, since);
 
-  const events: TapeEventInsert[] = [];
+  const events = new Map<string, TapeEventInsert>();
   let maxCursor = since;
 
   let currentCoin: string | null = null;
@@ -450,7 +455,7 @@ export async function projectYieldPysDropped(
         // drives the threshold, the severity band and the payload.
         const displayedDelta = prevRounded - newRounded;
 
-        events.push({
+        events.set(sourceRowId, {
           eventId: buildTapeEventId({
             tsMs,
             type,
@@ -486,5 +491,5 @@ export async function projectYieldPysDropped(
     prevScore = newScore;
   }
 
-  return finalizeProjectorBatch(db, { events, maxCursor, cursorKey, options });
+  return finalizeProjectorBatch(db, { events: [...events.values()], maxCursor, cursorKey, options });
 }

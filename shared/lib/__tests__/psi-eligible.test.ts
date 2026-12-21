@@ -9,11 +9,11 @@ import {
   PSI_ELIGIBLE_STABLECOINS,
 } from "../psi-eligible";
 import {
-  ACTIVE_REVIEW_HOLD_IDS,
-  ACTIVE_TOKENIZED_FUND_IDS,
-  ACTIVE_VARIANT_IDS,
+  ACTIVE_TOKENIZED_FUNDS,
+  ACTIVE_VARIANT_STABLECOINS,
   CORE_AGGREGATE_ACTIVE_STABLECOINS,
 } from "../stablecoins/aggregate-registry";
+import { filterStablecoinsByListingClass } from "../stablecoins/aggregate-universe";
 import { ACTIVE_IDS, ACTIVE_STABLECOINS, FROZEN_IDS, PRE_LAUNCH_STABLECOINS } from "../stablecoins/registry";
 import { PSI_HISTORICAL_IDS, PSI_HISTORICAL_ASSETS } from "../psi-historical-assets";
 
@@ -30,7 +30,12 @@ describe("PSI eligibility", () => {
   });
 
   it("keeps variants, tokenized funds, and review holds monitored but outside the PSI monetary aggregate", () => {
-    for (const id of [...ACTIVE_VARIANT_IDS, ...ACTIVE_TOKENIZED_FUND_IDS, ...ACTIVE_REVIEW_HOLD_IDS]) {
+    const outsideCore = [
+      ...ACTIVE_VARIANT_STABLECOINS,
+      ...ACTIVE_TOKENIZED_FUNDS,
+      ...filterStablecoinsByListingClass(ACTIVE_STABLECOINS, "review-hold"),
+    ].map((coin) => coin.id);
+    for (const id of outsideCore) {
       expect(PSI_ELIGIBLE_IDS.has(id)).toBe(true);
       expect(PSI_ELIGIBLE_META_BY_ID.has(id)).toBe(true);
       expect(CORE_PSI_ELIGIBLE_IDS.has(id)).toBe(false);

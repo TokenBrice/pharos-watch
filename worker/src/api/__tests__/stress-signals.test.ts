@@ -1,3 +1,4 @@
+import { buildDewsStablecoinIdsDigest } from "../../lib/dews-publication-pointer";
 import { unixNowSec } from "@shared/lib/time-constants";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
@@ -39,25 +40,10 @@ const coinRow = (score: number, band: string, computed_at = nowSec, signals_json
 /** Single-coin history row. */
 const historyRow = (snapshot_date: number, score: number, signals_json = signalsJson): Row => ({ snapshot_date, score, band: "WATCH", signals_json });
 
-const AGGREGATE_STRESS_SIGNALS_CUTOFF_SQL = `
-  SELECT /* pharos:stress-signals:legacy-latest-all */
-    s.stablecoin_id, s.score, s.band, s.signals_json, s.computed_at
-  FROM stress_signals s
-  INNER JOIN (
-    SELECT stablecoin_id, MAX(computed_at) AS max_at
-    FROM stress_signals
-    WHERE computed_at <= ?
-    GROUP BY stablecoin_id
-  ) latest ON s.stablecoin_id = latest.stablecoin_id AND s.computed_at = latest.max_at
-`;
-
-const LEGACY_STRESS_SIGNAL_CUTOFF_SQL = `
-  SELECT /* pharos:stress-signals:legacy-latest-one */
-    score, band, signals_json, computed_at
-  FROM stress_signals
-  WHERE stablecoin_id = ? AND computed_at <= ?
-  ORDER BY computed_at DESC LIMIT 1
-`;
+const CURRENT_ALL_SQL = `SELECT /* pharos:stress-signals:published-exact-all */ stablecoin_id, score, band, signals_json, computed_at
+  FROM stress_signal_publication_rows WHERE computed_at = ? ORDER BY stablecoin_id ASC`;
+const CURRENT_COIN_SQL = `SELECT /* pharos:stress-signals:published-exact-one */ score, band, signals_json, computed_at
+  FROM stress_signal_publication_rows WHERE stablecoin_id = ? AND computed_at = ? LIMIT 1`;
 
 const STRESS_SIGNAL_HISTORY_SQL = `
   SELECT /* pharos:stress-signals:history-one */
@@ -71,24 +57,24 @@ const PUBLICATION_POINTER_SQL = `
   SELECT value, updated_at FROM cache WHERE key = ?
 `;
 
-function publicationPointerMatch(updatedAt: number, publishStatus: "published" | "draft") {
-  const row = { key: "dews:published-generation", value: JSON.stringify({ updatedAt, source: "compute-dews", publishStatus }), updated_at: updatedAt };
+function publicationPointerMatch(updatedAt: number, publishStatus: "published" | "draft", ids = ["usdt-tether"]) {
+  const row = { key: "dews:published-generation", value: JSON.stringify({ updatedAt, source: "compute-dews", publishStatus, coverageVersion: 2, expectedRowCount: ids.length, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(ids) }), updated_at: updatedAt };
   return { match: PUBLICATION_POINTER_SQL, matchBinds: ["dews:published-generation"], rows: [row], first: row };
 }
 const unreadablePointerMatch = () =>
   ({ match: PUBLICATION_POINTER_SQL, matchBinds: ["dews:published-generation"], rows: [], throwError: new Error("D1 read failed") });
 
-function makeStrictAggregateDb(rows: Row[], completedAt = nowSec) {
+function makeStrictAggregateDb(rows: Row[], completedAt = Number(rows[0]?.computed_at ?? nowSec)) {
   return mockD1([
-    publicationPointerMatch(completedAt, "published"),
-    { match: AGGREGATE_STRESS_SIGNALS_CUTOFF_SQL, matchBinds: [completedAt], rows },
+    ...(rows.length ? [publicationPointerMatch(completedAt, "published", rows.map(row => String(row.stablecoin_id)))] : [{ match: PUBLICATION_POINTER_SQL, rows: [], first: null }]),
+    ...(rows.length ? [{ match: CURRENT_ALL_SQL, matchBinds: [completedAt], rows }] : []),
   ], { strict: true });
 }
 
 function makeStrictSingleCoinDb(current: Row | null, historyRows: Row[] = [], completedAt = nowSec) {
   return mockD1([
     publicationPointerMatch(completedAt, "published"),
-    { match: LEGACY_STRESS_SIGNAL_CUTOFF_SQL, matchBinds: ["usdt-tether", completedAt], rows: current ? [current] : [], first: current },
+    { match: CURRENT_COIN_SQL, matchBinds: ["usdt-tether", completedAt], rows: current ? [current] : [], first: current },
     { match: STRESS_SIGNAL_HISTORY_SQL, rows: historyRows },
   ], { strict: true });
 }
@@ -127,7 +113,7 @@ describe("handleStressSignals contract tests", () => {
     expect(body.computedCount).toBe(1);
     expect(body.signals["usdt-tether"]).toMatchObject({ score: 12, computedAt: completedDewsAt });
     const history = db.getHistory();
-    expect(history.some((entry) => entry.sql.includes("FROM stress_signals") && entry.sql.includes("computed_at <= ?") && entry.binds[0] === completedDewsAt)).toBe(true);
+    expect(history.some((entry) => entry.sql.includes("FROM stress_signal_publication_rows") && entry.sql.includes("computed_at = ?") && entry.binds[0] === completedDewsAt)).toBe(true);
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
   });
 
@@ -200,7 +186,7 @@ describe("handleStressSignals contract tests", () => {
     expect(body.current).toMatchObject({ score: 21, computedAt: completedDewsAt });
     expect(body.currentStatus).toBe("ok");
     expect(db.getHistory().some((entry) =>
-      entry.sql.includes("FROM stress_signals") && entry.sql.includes("computed_at <= ?") &&
+      entry.sql.includes("FROM stress_signal_publication_rows") && entry.sql.includes("computed_at = ?") &&
       entry.binds[0] === "usdt-tether" && entry.binds[1] === completedDewsAt,
     )).toBe(true);
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
@@ -292,24 +278,15 @@ describe("handleStressSignals contract tests", () => {
     expect(body.history[1].amplifiers).toEqual({ psi: 1.05, contagion: 1.2 });
   });
 
-  it("uses the newest aggregate row for freshness headers while exposing oldest row diagnostics", async () => {
+  it("rejects mixed generation timestamps", async () => {
     const requestNowSec = unixNowSec();
     const freshComputedAt = requestNowSec - 60;
     const staleComputedAt = requestNowSec - 15_000;
     const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM", freshComputedAt), aggRow("usdc-circle", 40, "WATCH", staleComputedAt)]);
     const res = await getStressSignals(db);
     const body = await read<StressSignalsAllResponse>(res);
-    expect(body.updatedAt).toBe(freshComputedAt);
-    expect(body.oldestComputedAt).toBe(staleComputedAt);
-    expect(Number(res.headers.get("X-Data-Age"))).toBeLessThan(120);
-    expect(res.headers.get("Warning")).toBeNull();
-    expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=300, max-age=60");
-    expect(body.signals["usdt-tether"].ageClassification).toBe("fresh");
-    expect(body.signals["usdc-circle"].ageClassification).toBe("retainedLastValid");
-    expect(body.signals["usdc-circle"]).toMatchObject({
-      newestReturnedComputedAt: freshComputedAt, assessedAt: expect.any(Number),
-      freshBudgetSec: API_FRESHNESS_MAX_AGE_SEC.stressSignals, degradedBudgetSec: STRESS_SIGNALS_DEGRADED_MAX_AGE_SEC,
-    });
+    expect(body.coverageStatus).toBe("unavailable");
+    expect(body.signals).toEqual({});
   });
 
   it("does not warn on DEWS aggregate data that is inside the 30-minute cadence runway", async () => {

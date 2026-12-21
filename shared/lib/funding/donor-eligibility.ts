@@ -508,25 +508,6 @@ export function classifyDonorKeyDonation(
   return { status, stablecoin, grade };
 }
 
-/**
- * Sums receipt-date USD for stablecoins graded in the A/B bands at claim time, excluding
- * `pool` and `revenue` rows: pool senders are payout contracts (for example Giveth)
- * and can never sign a claim, and revenue is not a donation. Founder rows count so
- * the owner can test the live flow.
- */
-export function sumEligibleDonationsByAddress(
-  donations: readonly Donation[],
-  gradesById: ReadonlyMap<string, ReportCardGrade>,
-): Map<string, number> {
-  const totals = new Map<string, number>();
-  for (const row of donations) {
-    if (classifyDonorKeyDonation(row, gradesById).status !== "counted") continue;
-    const address = row.from_address.toLowerCase();
-    totals.set(address, (totals.get(address) ?? 0) + row.usd_at_receipt);
-  }
-  return totals;
-}
-
 export interface DonorKeyEligibilitySummary<T extends EligibilityDonation = Donation> {
   /** Receipt-date USD of this address's counted donations. */
   readonly qualifyingUsd: number;

@@ -2,7 +2,6 @@ import { handleMintBurnFlows } from "../../api/mint-burn-flows";
 import { MintBurnPerCoinResponseSchema } from "@shared/types/mint-burn";
 import { makeWorkerReportCardsV9Response } from "../../test-helpers/report-cards-v9";
 import { buildAggregateQueryParams, buildCoinSummaries, fetchAggregateData } from "../../lib/mint-burn-pipeline/flow-aggregate";
-import { COVERAGE_REPAIR_MAX_BLOCKS } from "../mint-burn/repair-policy";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -22,6 +21,7 @@ import * as abort from "../../lib/abort";
 import * as cache from "../../lib/db-cache";
 import { abiWord, reviewedBurnFixture } from "../../lib/__tests__/mint-burn-supply-proof.test-support";
 import {
+  COVERAGE_REPAIR_MAX_BLOCKS,
   commitMintBurnSupplyProofRepair as commitSupplyRepair, loadMintBurnSupplyProofRepairRanges as loadSupplyRepairs,
   mintBurnSupplyProofRepairCursorKey as repairCursorKey, loadMintBurnSupplyProofRepairCursor as loadRepairCursor,
 } from "../mint-burn/repair-supply-proofs";

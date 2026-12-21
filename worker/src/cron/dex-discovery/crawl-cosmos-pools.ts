@@ -58,8 +58,6 @@ export interface CosmosPoolsStageResult {
   stoppedEarly?: boolean;
 }
 
-export { isNobleSwapDiscoveryDeployment, isOsmosisSqsDiscoveryDeployment };
-
 function parseDenom(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const denom = value.trim();

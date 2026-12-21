@@ -17,6 +17,11 @@ import { listFreshnessSentinelBackedCacheKeys } from "../lib/freshness-sentinels
 import { logWorkerEvent } from "../lib/structured-log";
 import { STATUS_SNAPSHOT_OVERDUE_SEC, STATUS_SYSTEM_FRESHNESS_SEC } from "../lib/status-reliability-shared";
 
+const SCHEDULER_WARNINGS = new Set([
+  "scheduled_delivery_stalled", "scheduler_liveness_unavailable",
+  "heavy_scheduled_delivery_stalled", "heavy_scheduler_liveness_unavailable",
+]);
+
 /**
  * Re-read only the freshness sentinels of lanes the stored snapshot already
  * grades late, so a producer that published since the snapshot clears at
@@ -143,8 +148,7 @@ export const handleHealth = async (db: D1Database): Promise<Response> => {
     && (cachedHealth.schedulerLiveness?.status !== "healthy"
       || cachedHealth.schedulerLiveness?.heavy?.status !== "healthy"
       || cachedHealth.warnings.some((warning) =>
-        warning === "scheduled_delivery_stalled" || warning === "scheduler_liveness_unavailable"
-        || warning === "heavy_scheduled_delivery_stalled" || warning === "heavy_scheduler_liveness_unavailable"));
+        SCHEDULER_WARNINGS.has(warning)));
   if (cachedHealth != null && !cachedSchedulerUnhealthy) {
     const recovery = await assessRetainedLaneRecovery(db, now, cachedHealth, schedulerLiveness);
     if (typeof recovery === "object") {
@@ -168,8 +172,7 @@ export const handleHealth = async (db: D1Database): Promise<Response> => {
     const body: HealthResponse = {
       ...agedHealth, status, schedulerLiveness,
       warnings: [...agedHealth.warnings.filter((warning) =>
-        warning !== "scheduled_delivery_stalled" && warning !== "scheduler_liveness_unavailable"
-        && warning !== "heavy_scheduled_delivery_stalled" && warning !== "heavy_scheduler_liveness_unavailable"),
+        !SCHEDULER_WARNINGS.has(warning)),
       ...schedulerLivenessWarnings(schedulerLiveness),
       ...(recovery === "read-failed" ? [HEALTH_RECOVERY_READ_FAILED] : [])],
     };

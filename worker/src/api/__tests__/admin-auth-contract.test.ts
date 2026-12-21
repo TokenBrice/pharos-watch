@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   DYNAMIC_ENDPOINT_DESCRIPTORS,
   ENDPOINT_DEFINITIONS,
-  isMutatingAdminPath,
 } from "@shared/lib/api-endpoints";
 import { isMutatingAdminGetAllowed } from "@shared/lib/api-endpoints/validation";
 import { route } from "../../router";
@@ -51,7 +50,7 @@ function buildStaticAdminCases(): AdminProbeCase[] {
       // not the auth check we're trying to assert.
       if (
         method === "GET"
-        && isMutatingAdminPath(endpoint.path)
+        && endpoint.mutatingAdmin
         && !isMutatingAdminGetAllowed(new URL(`https://api.pharos.watch${path}`))
       ) {
         continue;

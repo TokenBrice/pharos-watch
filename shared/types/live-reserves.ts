@@ -48,12 +48,6 @@ export const LIVE_RESERVE_REDEMPTION_ROUTE_STATUS_VALUES = RedemptionRouteStatus
 
 export const LIVE_RESERVE_REDEMPTION_ROUTE_STATUS_SOURCE_VALUES = RedemptionRouteStatusSourceSchema.options;
 
-export type LiveReserveRedemptionCapacityKind = (typeof LIVE_RESERVE_REDEMPTION_CAPACITY_KIND_VALUES)[number];
-export type LiveReserveRedemptionFreshnessKind = (typeof LIVE_RESERVE_REDEMPTION_FRESHNESS_KIND_VALUES)[number];
-export type LiveReserveRedemptionRouteStatus = (typeof LIVE_RESERVE_REDEMPTION_ROUTE_STATUS_VALUES)[number];
-export type LiveReserveRedemptionRouteStatusSource =
-  (typeof LIVE_RESERVE_REDEMPTION_ROUTE_STATUS_SOURCE_VALUES)[number];
-
 export interface LiveReserveWarning {
   code: string;
   message: string;
@@ -130,7 +124,6 @@ export const ReserveSyncAdapterReliabilitySchema = /* @__PURE__ */ (() => z.obje
     other: ReserveFailureShareSchema,
   }).optional(),
 }))();
-export type ReserveSyncAdapterReliability = z.infer<typeof ReserveSyncAdapterReliabilitySchema>;
 
 export const OperationalReviewDurabilitySchema = /* @__PURE__ */ z.enum(["standard", "structural"]);
 
@@ -196,7 +189,6 @@ export const ReserveCohortStatusSchema = /* @__PURE__ */ (() => z.object({
   recentCompletionMaxSec: z.number().finite().nonnegative().nullable().optional(),
   queueExecution: ReserveContinuationExecutionStatusSchema.nullable().optional(),
 }).strict())();
-export type ReserveCohortStatus = z.output<typeof ReserveCohortStatusSchema>;
 
 export const ReserveCompositionOverviewSchema = /* @__PURE__ */ (() => z.object({
   configuredCoins: z.number(),
@@ -374,7 +366,6 @@ export const LiveReserveDiagnosticsSchema = /* @__PURE__ */ (() => z.object({
   /** Disclosed rounding envelope of a whole-number-percentage source (categories × 0.5 points). */
   roundingEnvelopePct: z.number().finite().nonnegative().optional(),
 }).passthrough())();
-export type LiveReserveDiagnostics = z.output<typeof LiveReserveDiagnosticsSchema>;
 
 /** Why a supply-comparing adapter withheld its reserve/liability ratio. */
 const LIABILITY_RATIO_UNAVAILABLE_REASON_VALUES = [
@@ -504,7 +495,6 @@ export const ReserveCollectionEligibilitySchema = /* @__PURE__ */ (() => z.objec
   scheduled: z.boolean(),
   reason: z.enum(["active", "quarantined", "frozen", "delisted"]),
 }).strict())();
-export type ReserveCollectionEligibility = z.output<typeof ReserveCollectionEligibilitySchema>;
 
 export const ReserveSyncStateViewSchema = /* @__PURE__ */ (() => z
   .object({

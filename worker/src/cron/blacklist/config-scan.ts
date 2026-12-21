@@ -24,11 +24,12 @@ import {
   blacklistSubrequestBudgetReached,
   type BlacklistRunBudget,
 } from "../../lib/blacklist/run-budget";
+import { loadBlacklistConfigStates } from "../../lib/blacklist/config-states";
 import {
-  loadBlacklistConfigStates,
   recordApiErrorConfig,
   recordProcessedRows,
   type SyncBlacklistApiErrorConfig,
+  type SyncBlacklistCounters,
 } from "./sync-support";
 import {
   claimBlacklistConfigAttempt,
@@ -37,7 +38,7 @@ import {
   recordBlacklistConfigSkips,
   type BlacklistConfigAttempt,
   type BlacklistConfigState,
-} from "./state";
+} from "../../lib/blacklist/state";
 
 const COVERAGE_FAILURE_CONFIG_SAMPLE_LIMIT = 6;
 
@@ -67,18 +68,6 @@ function blacklistCoverageVerdict(
   return "failed";
 }
 
-type ScanCounters = {
-  totalInsertedRows: number;
-  enrichCounters: { attempted: number; succeeded: number; failed: number };
-  currentBalanceCacheCounters: {
-    updated: number;
-    failed: number;
-    skippedDueBudget: number;
-    budgetExhausted: boolean;
-    deferredToDebt: number;
-  };
-};
-
 export type BlacklistCommittedScan = { fromCursor: number; toCursor: number };
 
 type ScanState = {
@@ -92,7 +81,7 @@ type ScanState = {
   etherscanCircuitSkips: number;
   tronGridCircuitSkips: number;
   incompleteRuntimeConfigs: number;
-  counters: ScanCounters;
+  counters: SyncBlacklistCounters;
   apiErrorClasses: Record<string, number>;
   apiErrorConfigs: SyncBlacklistApiErrorConfig[];
   configsAttempted: number;
