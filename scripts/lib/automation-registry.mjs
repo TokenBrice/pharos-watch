@@ -151,10 +151,9 @@ function generatedArtifact(definition) {
 export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "methodology-versions",
-    buildLifecycle: "compile-input",
+    buildLifecycle: "maintenance-only",
     checkCommand: "node --import tsx scripts/build-data/generate-methodology-versions.ts --check",
     command: "node --import tsx scripts/build-data/generate-methodology-versions.ts",
-    bootstrap: true,
     dependsOn: [],
     outputPaths: [
       "shared/lib/methodology-versions/constants.ts",
@@ -211,6 +210,10 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   }),
   generatedArtifact({
     id: "sitemap-dates",
+    importExceptions: [{
+      outputPath: "shared/lib/methodology-versions/constants.ts",
+      reason: "Reads the committed methodology-version constants for route inventory; methodology-versions checks constants.ts independently.",
+    }],
     buildLifecycle: "compile-input",
     checkCommand: "node --import tsx scripts/maintenance/generate-sitemap-dates.ts --check",
     command: "node --import tsx scripts/maintenance/generate-sitemap-dates.ts",
@@ -277,7 +280,8 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "public/postman/pharos-api.postman_collection.json",
       "public/postman/pharos-api.postman_environment.json",
     ],
-    phase: 0,
+    dependsOn: ["methodology-versions"],
+    phase: 1,
     script: "scripts/maintenance/generate-postman-collection.ts",
     sourcePaths: [
       "scripts/lib/public-api-artifact-catalog-builders.ts",
@@ -296,8 +300,9 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-openapi-spec.ts --check",
     command: "node --import tsx scripts/maintenance/generate-openapi-spec.ts",
     bootstrap: true,
+    dependsOn: ["methodology-versions"],
     outputPaths: ["public/openapi.json"],
-    phase: 0,
+    phase: 1,
     script: "scripts/maintenance/generate-openapi-spec.ts",
     sourcePaths: [
       "scripts/lib/public-api-artifact-catalog-builders.ts",
@@ -675,7 +680,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-public-datasets.ts --check",
     integrityCheckCommand: "node --import tsx scripts/maintenance/generate-public-datasets.ts --check --integrity-only",
     command: "node --import tsx scripts/maintenance/generate-public-datasets.ts",
-    dependsOn: ["report-card-registry-fingerprint"],
+    dependsOn: ["methodology-versions", "report-card-registry-fingerprint"],
     outputPaths: ["public/_redirects", "public/datasets/**", "src/lib/datasets/public-dataset-current.ts"],
     phase: 2,
     script: "scripts/maintenance/generate-public-datasets.ts",
@@ -692,7 +697,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     bootstrap: true,
     checkCommand: "node --import tsx scripts/maintenance/generate-llms-txt.ts --check",
     command: "node --import tsx scripts/maintenance/generate-llms-txt.ts",
-    dependsOn: ["report-card-registry-fingerprint", "stablecoin-client-projections", "stablecoin-client-registry"],
+    dependsOn: ["methodology-versions", "report-card-registry-fingerprint", "stablecoin-client-projections", "stablecoin-client-registry"],
     outputPaths: ["public/llms.txt"],
     phase: 2,
     script: "scripts/maintenance/generate-llms-txt.ts",
@@ -891,7 +896,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     bootstrapCommand: "node --import tsx scripts/maintenance/build-og-evergreen.ts --map-only",
     command: "node --import tsx scripts/maintenance/build-og-evergreen.ts",
     bootstrap: true,
-    dependsOn: ["stablecoin-catalog", "stablecoin-client-registry", "stablecoin-client-projections", "case-study-client-index", "changelog-registry", "og-cemetery"],
+    dependsOn: ["methodology-versions", "stablecoin-catalog", "stablecoin-client-registry", "stablecoin-client-projections", "case-study-client-index", "changelog-registry", "og-cemetery"],
     // PNGs render into the ignored public/og/v2/ build product (like out/): bootstrap never
     // writes it, so it is neither transported nor snapshotted by replay restoration.
     outputPaths: ["src/generated/social-preview-images.json"],
