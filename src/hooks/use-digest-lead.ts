@@ -18,9 +18,7 @@ export function digestDateSlug(ts: number): string {
 export function useDigestLead(initialLead?: DigestContentEntry) {
   const [seed] = useState(initialLead);
   const archiveQuery = useDigestArchive();
-  const archiveLead = seed
-    ? archiveQuery.data?.digests.find((entry) => entry.digestType !== "weekly") ?? null
-    : null;
+  const archiveLead = archiveQuery.data?.digests.find((entry) => entry.digestType !== "weekly") ?? null;
   const liveLead = archiveLead?.digestText && archiveLead.generatedAt
     ? { ...archiveLead, digest: archiveLead.digestText }
     : null;

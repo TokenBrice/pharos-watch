@@ -12,6 +12,11 @@ import { getApiDocumentRedirect } from "@/lib/api-document-navigation";
 import { API_PAGE_ANCHORS } from "@shared/lib/public-api-contract";
 
 describe("parsePaletteInput", () => {
+  it("requires an exact all argument to clear the watchlist", () => {
+    expect(parsePaletteInput("unpin ALL")).toMatchObject({ coinSymbol: "all" });
+    expect(parsePaletteInput("unpin all except USDC")).toMatchObject({ coinSymbol: "all except USDC", resolvedCoinId: null });
+  });
+
   it("builds a runnable screener URL from score and taxonomy filters", () => {
     const parsed = parsePaletteInput(
       "screen safety>=80 dews<20 peg=USD mechanism=cdp type=decentralized lifecycle=active supply>=1000000",

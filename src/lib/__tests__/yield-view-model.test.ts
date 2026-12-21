@@ -685,11 +685,12 @@ describe("Yield story callouts", () => {
         vmRow("tether", { apy30d: 3.3, sourceTvlUsd: 10_000_000 }),
       ]);
       expect(callouts?.largestMarket?.id).toBe("usdc");
-      expect(callouts?.unmeasuredTvlCount).toBe(2);
+      expect(callouts?.unmeasuredTvlCount).toBe(1);
     });
 
     it("returns null when filters hide every row", () => {
       expect(buildYieldStoryCallouts([])).toBeNull();
+      expect(buildYieldStoryCallouts([vmRow("usd", { safetyGrade: "A+", yieldStability: null })])?.mostStable).toBeNull();
     });
   });
 });

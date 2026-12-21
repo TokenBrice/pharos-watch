@@ -58,16 +58,19 @@ function shortcutListsMatch(a: string[], b: string[]): boolean {
 // cleared everything) state and is preserved, only malformed payloads fall back
 // to the defaults. Exact legacy defaults migrate to the current default set.
 function decodeShortcuts(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [...DEFAULT_SHORTCUT_HREFS];
+  const legacy = Array.isArray(raw);
+  const entries = !legacy && raw && typeof raw === "object" && "version" in raw && raw.version === 1 && "hrefs" in raw
+    ? raw.hrefs : raw;
+  if (!Array.isArray(entries)) return [...DEFAULT_SHORTCUT_HREFS];
   const seen = new Set<string>();
   const hrefs: string[] = [];
-  for (const entry of raw) {
+  for (const entry of entries) {
     if (typeof entry !== "string" || entry.length === 0) continue;
     if (seen.has(entry)) continue;
     seen.add(entry);
     hrefs.push(entry);
   }
-  if (LEGACY_DEFAULT_SHORTCUT_HREFS.some((legacy) => shortcutListsMatch(hrefs, legacy))) {
+  if (legacy && LEGACY_DEFAULT_SHORTCUT_HREFS.some((legacy) => shortcutListsMatch(hrefs, legacy))) {
     return [...DEFAULT_SHORTCUT_HREFS];
   }
   return hrefs;
@@ -89,7 +92,7 @@ export function useShortcuts(): ShortcutsState {
   const [hrefs, setHrefs, reset] = usePreference<string[]>(
     SHORTCUTS_STORAGE_KEY,
     DEFAULT_SHORTCUT_HREFS,
-    { decode: decodeShortcuts },
+    { decode: decodeShortcuts, encode: (hrefs) => ({ version: 1, hrefs }) },
   );
 
   const add = useCallback(

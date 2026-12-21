@@ -160,7 +160,6 @@ export function useCompareShareActions({
 
   const handleWebShare = useCallback(async () => {
     setShareLoading(true);
-    trackEvent("comparison_exported", { method: "share", coin_count: comparisonCoins.length });
     try {
       const data = await buildShareData();
       if (!data) return;
@@ -187,9 +186,11 @@ export function useCompareShareActions({
             showToast("Link copied to clipboard", 3000);
           } else {
             showToast("Could not copy to clipboard", 3000);
+            return;
           }
         }
       }
+      trackEvent("comparison_exported", { method: "share", coin_count: comparisonCoins.length });
     } catch (error) {
       if (!(error instanceof Error) || error.name !== "AbortError") {
         console.warn("Share failed:", error);

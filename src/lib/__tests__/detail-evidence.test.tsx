@@ -11,7 +11,7 @@ import type { DetailEvidence } from "@/lib/detail-evidence-selection";
 import { isDetailSnapshotQuery, seedStablecoinDetailQueryCache } from "@/lib/detail-snapshot";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import { DETAIL_EVIDENCE_TEST_NOW as now, makeDetailEvidence } from "@/test/fixtures/detail-evidence";
-import { HOMEPAGE_HERO_MAX_FALLBACK_AGE_MS } from "@/lib/homepage-hero-snapshot";
+import { RETAINED_EVIDENCE_MAX_AGE_MS } from "@/lib/retained-evidence-policy";
 
 const { restore, persist, liveRead } = vi.hoisted(() => ({ restore: vi.fn(), persist: vi.fn(), liveRead: vi.fn() }));
 vi.mock("@/lib/detail-evidence-persistence", () => ({ restoreDetailEvidence: restore, persistDetailEvidence: persist }));
@@ -123,17 +123,12 @@ describe("detail display evidence after hydration", () => {
   });
 
   it("reevaluates producer expiry while mounted without any live settlement", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
     render(<Page queryClient={client()} />);
     await act(async () => { disk.resolve(makeDetailEvidence()); });
-    await waitFor(() => expect(screen.getByTestId("provenance").textContent).toContain("Retained"));
-    vi.useFakeTimers();
-    // A fresh provider clock is installed on remount so its minute timer is controlled.
-    cleanup();
-    const queryClient = client();
-    render(<Page queryClient={queryClient} />);
-    await act(async () => { await Promise.resolve(); });
-    vi.spyOn(Date, "now").mockReturnValue(now + HOMEPAGE_HERO_MAX_FALLBACK_AGE_MS);
-    await act(async () => { vi.advanceTimersByTime(60_000); });
+    expect(screen.getByTestId("provenance").textContent).toContain("Retained");
+    await act(async () => { vi.advanceTimersByTime(RETAINED_EVIDENCE_MAX_AGE_MS - 60_000 + 1); });
     expect(screen.getByTestId("provenance").textContent).toContain("Current");
     expect(screen.getByTestId("price").textContent).toBe("0.99");
     vi.useRealTimers();
