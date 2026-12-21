@@ -26,7 +26,6 @@ import {
 } from "./reserves";
 import {
   ANY_FRESHNESS,
-  BUSINESS_DAY_VERIFIED_VALIDATION,
   DASHBOARD_SOURCE_MAX_AGE_SEC,
   DASHBOARD_VALIDATION,
   DASHBOARD_VERIFIED_NO_UNKNOWN_VALIDATION,
@@ -258,6 +257,24 @@ const HTTP_PROTOCOL_V1 = {
   validation: DASHBOARD_VALIDATION,
 } as const satisfies AdapterProfile;
 
+const ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1 = {
+  ...ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1,
+  redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
+} as const satisfies AdapterProfile;
+
+// Indexer/explorer JSON for one on-chain reserve bucket; origin is the observed
+// chain state behind the index, not the publisher's own attestation.
+const HTTP_INDEXED_SINGLE_BUCKET_V1 = {
+  primaryInputKinds: ["http-json"],
+  sourceModel: "single-bucket",
+  evidenceClass: "independent",
+  sourceOriginClass: "onchain-observation",
+  sharedSourceMode: "none",
+  configValidation: CONFIG_SINGLE_ASSET_V1,
+  redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
+  validation: LATEST_STATE_VALIDATION,
+} as const satisfies AdapterProfile;
+
 // ---------------------------------------------------------------------------
 // Adapter params schemas
 //
@@ -443,48 +460,22 @@ const assuranceParamsShape = {
   reportHosts: z.array(assuranceHostSchema).min(1),
 };
 
+/** Strict `{ product, profile, indexHost, reportHosts }` report-locator params. */
+function assuranceParams<const Product extends z.ZodTypeAny, const Profile extends string>(product: Product, profile: Profile) {
+  return z.object({ product, profile: z.literal(profile), ...assuranceParamsShape }).strict();
+}
+
 const paxosAssuranceParamsSchema = z.object({
   product: z.enum(["PAXG", "PYUSD", "USDP", "USDG", "GUSD"]).default("PAXG"),
 }).strict();
 
-const audxAssuranceParamsSchema = z
-  .object({
-    product: z.literal("AUDX"),
-    profile: z.literal("audx-v1"),
-    ...assuranceParamsShape,
-  })
-  .strict();
-
-const europAssuranceParamsSchema = z
-  .object({
-    product: z.literal("EUROP"),
-    profile: z.literal("europ-v1"),
-    ...assuranceParamsShape,
-  })
-  .strict();
-
-const rlusdAssuranceParamsSchema = z.object({
-  product: z.literal("RLUSD"),
-  profile: z.literal("rlusd-v1"),
-  ...assuranceParamsShape,
-}).strict();
-
-const straitsxAssuranceParamsSchema = z
-  .object({
-    product: z.enum(["XSGD", "XUSD"]),
-    profile: z.literal("straitsx-v1"),
-    ...assuranceParamsShape,
-  })
-  .strict();
-
-const usdgoAssuranceParamsSchema = z
-  .object({
-    product: z.literal("USDGO"),
-    profile: z.literal("usdgo-v1"),
-    ...assuranceParamsShape,
-    issuerCrossCheckUrl: z.literal("https://www.usdgo.com/api/lark-bitable"),
-  })
-  .strict();
+const audxAssuranceParamsSchema = assuranceParams(z.literal("AUDX"), "audx-v1");
+const europAssuranceParamsSchema = assuranceParams(z.literal("EUROP"), "europ-v1");
+const rlusdAssuranceParamsSchema = assuranceParams(z.literal("RLUSD"), "rlusd-v1");
+const straitsxAssuranceParamsSchema = assuranceParams(z.enum(["XSGD", "XUSD"]), "straitsx-v1");
+const usdgoAssuranceParamsSchema = assuranceParams(z.literal("USDGO"), "usdgo-v1").extend({
+  issuerCrossCheckUrl: z.literal("https://www.usdgo.com/api/lark-bitable"),
+});
 
 const mocV3BucketSchema = z
   .object({
@@ -2105,61 +2096,25 @@ const bridgeTransparencyParamsSchema = z
 // AUDD's William Buck ASRS 4400 agreed-upon-procedures report: published
 // through a static-validated / issuer-attested descriptor (the engagement is
 // explicitly not an assurance engagement).
-const auddAssuranceParamsSchema = z
-  .object({
-    product: z.literal("AUDD"),
-    profile: z.literal("audd-v1"),
-    ...assuranceParamsShape,
-  })
-  .strict();
+const auddAssuranceParamsSchema = assuranceParams(z.literal("AUDD"), "audd-v1");
 
 // Anchorage-published Deloitte attestation reports; reviewed products only.
 const anchorageAssuranceParamsSchema = z.discriminatedUnion("product", [
-  z
-    .object({
-      product: z.literal("USAT"),
-      profile: z.literal("usat-v1"),
-      ...assuranceParamsShape,
-    })
-    .strict(),
-  z
-    .object({
-      product: z.literal("USDPT"),
-      profile: z.literal("usdpt-v1"),
-      ...assuranceParamsShape,
-    })
-    .strict(),
+  assuranceParams(z.literal("USAT"), "usat-v1"),
+  assuranceParams(z.literal("USDPT"), "usdpt-v1"),
 ]);
 
 // Baker Tilly's monthly CADD CSAE 3000 report: the index links Google Drive
 // share URLs, so reportHosts pins both the drive.google.com share host and the
 // drive.usercontent.google.com host the direct download redirects to.
-const caddAssuranceParamsSchema = z
-  .object({
-    product: z.literal("CADD"),
-    profile: z.literal("cadd-v1"),
-    ...assuranceParamsShape,
-  })
-  .strict();
+const caddAssuranceParamsSchema = assuranceParams(z.literal("CADD"), "cadd-v1");
 
 // Hash-pinned issuer-signed reserve reports (Fact Finance BRLV PoR memo and
 // Catena Digital AUDM issuer-CEO attestation): non-independent, so they share a
 // static-validated / issuer-attested sibling descriptor.
 const issuerAttestedReportParamsSchema = z.discriminatedUnion("product", [
-  z
-    .object({
-      product: z.literal("BRLV"),
-      profile: z.literal("brlv-v1"),
-      ...assuranceParamsShape,
-    })
-    .strict(),
-  z
-    .object({
-      product: z.literal("AUDM"),
-      profile: z.literal("audm-v1"),
-      ...assuranceParamsShape,
-    })
-    .strict(),
+  assuranceParams(z.literal("BRLV"), "brlv-v1"),
+  assuranceParams(z.literal("AUDM"), "audm-v1"),
 ]);
 
 // BRLA: Notion-hosted transparency index; runtime resolves the reviewed UHY
@@ -2171,23 +2126,11 @@ export const usdaAssuranceParamsSchema = z.object({
   reportHosts: z.tuple([z.literal("anzens-usda-trust-reports.s3.eu-central-1.amazonaws.com")]),
 }).strict();
 
-const brlaAssuranceParamsSchema = z
-  .object({
-    product: z.literal("BRLA"),
-    profile: z.literal("brla-v1"),
-    ...assuranceParamsShape,
-  })
-  .strict();
+const brlaAssuranceParamsSchema = assuranceParams(z.literal("BRLA"), "brla-v1");
 
 // AUSD: Fern-hosted Agora transparency index; runtime verifies the reviewed
 // July report path hash on the index and fetches the stable Fern mirror.
-const agoraAssuranceParamsSchema = z
-  .object({
-    product: z.literal("AUSD"),
-    profile: z.literal("ausd-v1"),
-    ...assuranceParamsShape,
-  })
-  .strict();
+const agoraAssuranceParamsSchema = assuranceParams(z.literal("AUSD"), "ausd-v1");
 
 // FIDD: Fidelity Digital Assets transparency index; runtime selects the newest
 // dated Widen viewer matching the reviewed config pattern, then follows its
@@ -2203,24 +2146,12 @@ const fiddAssuranceParamsSchema = z
   .strict();
 
 // SBC: Brale SBC transparency index with direct monthly PDF links.
-const sbcAssuranceParamsSchema = z
-  .object({
-    product: z.literal("SBC"),
-    profile: z.literal("sbc-v1"),
-    ...assuranceParamsShape,
-  })
-  .strict();
+const sbcAssuranceParamsSchema = assuranceParams(z.literal("SBC"), "sbc-v1");
 
 // First Digital's AOGB ISAE 3000 reports: the issuer domain blocks Cloudflare
 // Worker egress, so discovery pins the issuer's Webflow mirror index and the
 // Webflow CDN host serving the PDFs.
-const fdusdAssuranceParamsSchema = z
-  .object({
-    product: z.literal("FDUSD"),
-    profile: z.literal("fdusd-v1"),
-    ...assuranceParamsShape,
-  })
-  .strict();
+const fdusdAssuranceParamsSchema = assuranceParams(z.literal("FDUSD"), "fdusd-v1");
 
 const mocDocParamsSchema = z.object({ rpcUrl: AbsoluteUrlSchema }).strict();
 
@@ -2376,28 +2307,11 @@ const ADAPTER_DECLARATIONS = {
       rationale: "Bound to lvusd-leverup: reviewed LVUSD-only Monad vault census and pinned supply reconciliation exclude LVMON and MON staking, fail closed on registry or identity drift, and retain measured undercollateralization without allowlisting the deficit or inferring redemption capacity.",
     },
   }),
-  "hylo-solana": {
+  "hylo-solana": declareAdapter(hyloSolanaParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     primaryInputKinds: ["onchain-solana"],
-    paramsSchema: hyloSolanaParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    sourceOriginClass: "onchain-observation",
     preferredFreshnessMode: "not-applicable",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
-  "3jane-usd3": {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V1,
-    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
+  }),
+  "3jane-usd3": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1),
   "anchorage-independent-assurance": declareAdapter(
     anchorageAssuranceParamsSchema,
     HTTP_DISCLOSURE_ATTESTATION_V3,
@@ -2447,18 +2361,13 @@ const ADAPTER_DECLARATIONS = {
     astherusEarnWrapperParamsSchema,
     ONCHAIN_SINGLE_ASSET_NO_TELEMETRY_V1,
   ),
-  "attestation-pdf-index": {
-    primaryInputKinds: ["http-html"],
-    paramsSchema: attestationPdfIndexParamsSchema,
+  "attestation-pdf-index": declareAdapter(attestationPdfIndexParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V1, {
     sourceModel: "validated-static",
     evidenceClass: "static-validated",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_ATTESTATION_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     // Quarterly publishers (Ripio wFIAT) inherit the lagged-quarterly cap;
     // monthly publishers tighten it per coin via `scoring.maxSourceAgeSec`.
     validation: LAGGED_QUARTERLY_ATTESTATION_VALIDATION,
-  },
+  }),
   "myrc-independent-assurance": declareAdapter(myrcAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V1, {
     primaryInputKinds: ["http-json"],
     sourceOriginClass: "independent-assurance",
@@ -2501,38 +2410,20 @@ const ADAPTER_DECLARATIONS = {
     sourceOriginClass: "issuer-attested",
     validation: DASHBOARD_VALIDATION,
   }),
-  btcfi: {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: btcfiParamsSchema,
-    sourceModel: "single-bucket",
+  btcfi: declareAdapter(btcfiParamsSchema, HTTP_PROTOCOL_V1, {
     evidenceClass: "independent",
-    sharedSourceMode: "none",
     configValidation: CONFIG_COLLATERAL_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: LATEST_STATE_VALIDATION,
-  },
-  "cap-vault": {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: capVaultParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    sharedSourceMode: "none",
+  }),
+  "cap-vault": declareAdapter(capVaultParamsSchema, ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1, {
     configValidation: CONFIG_PROTOCOL_V1,
-    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
-  "chainlink-nav": {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: chainlinkNavParamsSchema,
-    sourceModel: "single-bucket",
+  }),
+  "chainlink-nav": declareAdapter(chainlinkNavParamsSchema, ONCHAIN_SINGLE_ASSET_NO_TELEMETRY_V1, {
     // P5: native fund-share exposure only; portfolio scope emits a scoring-degraded warning.
-    evidenceClass: "independent",
     preferredFreshnessMode: "verified",
-    sharedSourceMode: "none",
     configValidation: CONFIG_SINGLE_ASSET_V1_V2,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: TIMESTAMPED_FEED_VALIDATION,
-  },
+  }),
   "jpmorgan-nav": {
     primaryInputKinds: ["http-html"],
     paramsSchema: z.object({ supplyAdmissionReview: ReserveNavSupplyAdmissionReviewSchema.optional() }).strict(),
@@ -2635,20 +2526,13 @@ const ADAPTER_DECLARATIONS = {
     configValidation: CONFIG_SINGLE_ASSET_V2,
     redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
   }),
-  "dola-inverse": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    preferredFreshnessMode: "verified",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V1,
+  "dola-inverse": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     // The adapter reads the Inverse PSM's own supply() and the sUSDS vault's
     // maxWithdraw() for it, which the DOLA -> USDS sell is paid out of, so
     // capacity is a direct measurement rather than a proxy for FiRM collateral.
     redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
     validation: DASHBOARD_VALIDATION,
-  },
+  }),
   "erc4626-single-asset": declareAdapter(erc4626SingleAssetParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {
     configValidation: CONFIG_SINGLE_ASSET_V1_V2,
     redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
@@ -2671,16 +2555,9 @@ const ADAPTER_DECLARATIONS = {
     displayBadgeKind: "proof",
     configValidation: CONFIG_COLLATERAL_V2,
   }),
-  "evm-branch-balances": {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: evmBranchBalancesParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V1,
+  "evm-branch-balances": declareAdapter(evmBranchBalancesParamsSchema, ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1, {
     redemptionTelemetry: { capacity: "direct", capacityParamsGated: true, fee: "current-bps" },
-    validation: LATEST_STATE_VALIDATION,
-  },
+  }),
   "parallelizer-balances": declareAdapter(parallelizerBalancesParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1, {
     // V2 binds each deployment's dependent waves to one chain-local block.
     configValidation: CONFIG_COLLATERAL_V2,
@@ -2730,30 +2607,16 @@ const ADAPTER_DECLARATIONS = {
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: DASHBOARD_VERIFIED_NO_UNKNOWN_VALIDATION,
   },
-  "frax-balance-sheet": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    preferredFreshnessMode: "verified",
+  "frax-balance-sheet": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     sourceOriginClass: "issuer-attested",
     displayBadgeKind: "proof",
-    sharedSourceMode: "none",
     configValidation: configPolicy(["attestation-mix"], [4]),
     redemptionTelemetry: PROXY_CAPACITY_TELEMETRY,
-    validation: DASHBOARD_WITH_UNKNOWN_CAP_VALIDATION,
-  },
-  fx: {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: fxParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
+  }),
+  fx: declareAdapter(fxParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1, {
     preferredFreshnessMode: "not-applicable",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V1,
     redemptionTelemetry: PROXY_CAPACITY_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
+  }),
   "gemini-independent-assurance": declareAdapter(noParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V2, {
     // Gemini's /dollar attestation list loads from its public Contentful
     // delivery collection (content_type=gusdAttestation), so the reviewed
@@ -2764,42 +2627,20 @@ const ADAPTER_DECLARATIONS = {
     // cycle; see LAGGED_MONTHLY_EXAMINATION_SOURCE_MAX_AGE_SEC.
     validation: LAGGED_MONTHLY_EXAMINATION_VALIDATION,
   }),
-  "sodax-sonic": {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "dynamic-mix",
+  "sodax-sonic": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     evidenceClass: "weak-live-probe",
-    sourceOriginClass: "onchain-observation",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
     provenance: {
       status: "staged",
       rationale: "The Sonic borrower census describes new bnUSD, not the tracked legacy ICON bnUSD(old) liability. The legacy binding is suspended pending an identity-bound source review; any new-token activation also requires complete Stability Fund and issuance/bridge scope.",
     },
-  },
-  gho: {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: ghoParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    sharedSourceMode: "none",
+  }),
+  "gho": declareAdapter(ghoParamsSchema, ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1, {
     configValidation: configPolicy(["protocol-reserve"], [3]),
-    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
-  "hive-hbd-protocol": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: hiveHbdProtocolParamsSchema,
-    sourceModel: "single-bucket",
-    evidenceClass: "independent",
-    sourceOriginClass: "onchain-observation",
-    sharedSourceMode: "none",
+  }),
+  "hive-hbd-protocol": declareAdapter(hiveHbdProtocolParamsSchema, HTTP_INDEXED_SINGLE_BUCKET_V1, {
     configValidation: CONFIG_PROTOCOL_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
+  }),
   // The vault's exit is a monthly epoch redemption whose stressed depth is
   // not observable on-chain; publishing capacity from NAV would fabricate it.
   "idle-cdo-epoch-variant": declareAdapter(idleCdoEpochVariantParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1),
@@ -2841,18 +2682,12 @@ const ADAPTER_DECLARATIONS = {
       sourceOriginClass: "issuer-attested",
     },
   ),
-  jupusd: {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: jupusdParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    preferredFreshnessMode: "verified",
-    sharedSourceMode: "none",
+  jupusd: declareAdapter(jupusdParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     // Reject legacy packets that normalized only the readable holdings.
     configValidation: CONFIG_COLLATERAL_V2,
     redemptionTelemetry: DIRECT_CAPACITY_TELEMETRY,
     validation: DASHBOARD_VALIDATION,
-  },
+  }),
   "kava-cdp": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     sourceOriginClass: "onchain-observation",
     preferredFreshnessMode: "not-applicable",
@@ -2862,30 +2697,15 @@ const ADAPTER_DECLARATIONS = {
     // redemption route), so the profile's no-telemetry policy is intentional.
     validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
   }),
-  "hliquity-hedera": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "single-bucket",
-    evidenceClass: "independent",
-    sourceOriginClass: "onchain-observation",
+  "hliquity-hedera": declareAdapter(noParamsSchema, HTTP_INDEXED_SINGLE_BUCKET_V1, {
     preferredFreshnessMode: "not-applicable",
-    sharedSourceMode: "none",
     configValidation: CONFIG_COLLATERAL_V2,
     // System debt/TCR is not an eligible-trove redemption census. Neither
     // redeemable capacity nor the unread baseRate + 0.5% fee is measured.
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
-  "kerne-signed-por": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: kerneSignedPorParamsSchema,
-    sourceModel: "single-bucket",
-    evidenceClass: "independent",
+  }),
+  "kerne-signed-por": declareAdapter(kerneSignedPorParamsSchema, HTTP_INDEXED_SINGLE_BUCKET_V1, {
     preferredFreshnessMode: "verified",
-    sourceOriginClass: "onchain-observation",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_SINGLE_ASSET_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     provenance: {
       status: "staged",
       rationale: "Bound to pre-launch kusd-kerne; retained through 2027-03-09 pending reviewed Pharos active transition with runtime-price PASS and separately proven exhaustive PSM assets/native liabilities/legal-book scope. Signature verification and selected holdings do not establish independent whole-book coverage.",
@@ -2896,44 +2716,24 @@ const ADAPTER_DECLARATIONS = {
       maxSourceAgeSec: KERNE_ATTESTATION_MAX_AGE_SEC,
       allowedFreshnessModes: VERIFIED_ONLY_FRESHNESS,
     },
-  },
+  }),
   "krwq-custodian": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     sourceOriginClass: "onchain-observation",
   }),
   "liquity-v1": declareAdapter(liquityV1ParamsSchema, ONCHAIN_SINGLE_ASSET_V2),
-  "liquity-native-active-pool": {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: liquityNativeActivePoolParamsSchema,
-    sourceModel: "single-bucket",
-    evidenceClass: "independent",
-    sharedSourceMode: "none",
+  "liquity-native-active-pool": declareAdapter(liquityNativeActivePoolParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {
     configValidation: CONFIG_COLLATERAL_V2,
     // Gross debt and system TCR do not measure executable eligible-Trove debt.
     redemptionTelemetry: { capacity: "none", fee: "current-bps" },
-    validation: LATEST_STATE_VALIDATION,
-  },
-  "liquity-v2-branches": {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: liquityV2BranchesParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    sharedSourceMode: "none",
+  }),
+  "liquity-v2-branches": declareAdapter(liquityV2BranchesParamsSchema, ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1, {
     configValidation: CONFIG_COLLATERAL_V1_V2,
-    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
-  m0: {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "single-bucket",
+  }),
+  m0: declareAdapter(noParamsSchema, HTTP_PROTOCOL_V1, {
+    // Subject-bound: gateway collateral is M backing, not an extension's M custody.
     evidenceClass: "independent",
     preferredFreshnessMode: "verified",
-    // Subject-bound: gateway collateral is M backing, not an extension's M custody.
-    sharedSourceMode: "none",
-    configValidation: CONFIG_PROTOCOL_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-    validation: DASHBOARD_VALIDATION,
-  },
+  }),
   "m0-wrapper-underlying": declareAdapter(m0WrapperUnderlyingParamsSchema, ONCHAIN_SINGLE_ASSET_V1),
   "m0-solana-wrapper": declareAdapter(m0SolanaWrapperParamsSchema, ONCHAIN_SINGLE_ASSET_NO_TELEMETRY_V1, {
     primaryInputKinds: ["onchain-solana"],
@@ -2981,22 +2781,16 @@ const ADAPTER_DECLARATIONS = {
     preferredFreshnessMode: "verified",
     validation: VERIFIED_ONLY_VALIDATION,
   }),
-  mento: {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: mentoParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    preferredFreshnessMode: "verified",
+  mento: declareAdapter(mentoParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     // Per-coin on-chain redemption reads (broker-pool/liquity-v2-cr/fpmm-pool)
     // make the adapter's output coin-specific, so results can no longer be
     // shared across coins within a run.
-    sharedSourceMode: "none",
     // v3: keyed collateral identities preserve native/bridge contributions;
     // dashboard-vs-CDP coherence and collateral-mix semantics are unchanged.
     configValidation: configPolicy(["collateral-mix"], [3]),
     redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
     validation: DASHBOARD_VALIDATION,
-  },
+  }),
   "money-llamma": {
     primaryInputKinds: ["onchain-evm"],
     paramsSchema: noParamsSchema,
@@ -3013,54 +2807,33 @@ const ADAPTER_DECLARATIONS = {
   // capacity is the Lender's own freePsmAssets accounting, cross-bounded by the
   // sUSDS payout ceiling, so both capacity and the 0 bps fee are direct same-run
   // measurements rather than a proxy for the CDP collateral.
-  "monolith-lender": {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: monolithLenderParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
+  "monolith-lender": declareAdapter(monolithLenderParamsSchema, ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1, {
     preferredFreshnessMode: "not-applicable",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V1,
-    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
+  }),
   "origin-vault-balances": declareAdapter(originVaultBalancesParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1),
   "quantoz-transparency": declareAdapter(
     quantozTransparencyParamsSchema,
     HTTP_DISCLOSURE_ATTESTATION_V1,
   ),
-  "re-metrics": {
+  "re-metrics": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     primaryInputKinds: ["http-html"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    preferredFreshnessMode: "verified",
-    sharedSourceMode: "none",
     configValidation: configPolicy(["collateral-mix"], [3]),
     redemptionTelemetry: DIRECT_CAPACITY_TELEMETRY,
     validation: DASHBOARD_VALIDATION,
-  },
+  }),
   "resupply-pairs": declareAdapter(resupplyPairsParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1),
   "reserve-protocol-dtf": declareAdapter(reserveProtocolDtfParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1, {
     preferredFreshnessMode: "not-applicable",
   }),
-  reservoir: {
+  reservoir: declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1, {
     primaryInputKinds: ["http-json"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    freshnessLimitation: "The reserve balance-sheet API publishes no accounting timestamp; same-run PSM reads date redemption liquidity, not the reserve book.",
     // Not shareable: the adapter's fee contract is coin-dependent (only srUSD
     // and wsrUSD exit through the SavingModule), while the shared-source cache
-    // key deliberately omits the coin id.
-    sharedSourceMode: "none",
-    configValidation: configPolicy(["protocol-reserve"], [2]),
-    // Capacity comes from a same-run read of the terminal USDC PSM balance, not
-    // from the balance-sheet payload; the adapter withholds the redemption
-    // block entirely when that read fails. The fee is the SavingModule's
-    // MANAGER-settable redeemFee(), read in the same run because no static
-    // bound is defensible.
-    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
+    // key deliberately omits the coin id. Capacity comes from a same-run read
+    // of the terminal USDC PSM balance, not from the balance-sheet payload; the
+    // adapter withholds the redemption block entirely when that read fails. The
+    // fee is the SavingModule's MANAGER-settable redeemFee(), read in the same
+    // run because no static bound is defensible.
     // The balance-sheet payload carries no accounting timestamp and the
     // adapter can therefore only ever attest `unverified` freshness (see
     // freshnessLimitation above). Allowing `verified` alongside it made
@@ -3075,20 +2848,16 @@ const ADAPTER_DECLARATIONS = {
     // claimed the full browser identity cleared that 403 -- production now
     // records 403 for both identities, so the gate, not the header set, is the
     // operative cause.
+    freshnessLimitation: "The reserve balance-sheet API publishes no accounting timestamp; same-run PSM reads date redemption liquidity, not the reserve book.",
+    configValidation: configPolicy(["protocol-reserve"], [2]),
     validation: UNVERIFIED_ONLY_WITH_UNKNOWN_CAP_VALIDATION,
-  },
+  }),
   "rlusd-independent-assurance": declareAdapter(rlusdAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V3),
-  "sgforge-coinvertible": {
-    primaryInputKinds: ["http-html"],
-    paramsSchema: sgForgeCoinvertibleParamsSchema,
+  "sgforge-coinvertible": declareAdapter(sgForgeCoinvertibleParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V1, {
     sourceModel: "single-bucket",
-    evidenceClass: "independent",
     preferredFreshnessMode: "verified",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_ATTESTATION_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: DISCLOSURE_VALIDATION,
-  },
+  }),
   "saturn-pyusdx": declareAdapter(saturnPyusdxParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     configValidation: configPolicy(["collateral-mix"], [3]),
     preferredFreshnessMode: "verified",
@@ -3112,30 +2881,19 @@ const ADAPTER_DECLARATIONS = {
       allowedFreshnessModes: VERIFIED_OR_UNVERIFIED_FRESHNESS,
     },
   }),
-  "single-asset": {
+  "single-asset": declareAdapter(singleAssetParamsSchema, HTTP_PROTOCOL_V1, {
     primaryInputKinds: ["http-json", "onchain-evm"],
-    paramsSchema: singleAssetParamsSchema,
-    sourceModel: "single-bucket",
-    evidenceClass: "weak-live-probe",
-    sharedSourceMode: "none",
     configValidation: CONFIG_SINGLE_ASSET_V2,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     // HTTP quantities remain unverified whole-reserve observations: a chain
     // supply clock is not a bank-reserve clock. On-chain reads prove liveness only.
     validation: { allowedFreshnessModes: ANY_FRESHNESS },
-  },
-  "sky-makercore": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    preferredFreshnessMode: "verified",
+  }),
+  "sky-makercore": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     sharedSourceMode: "source-invariant",
     // V3 excludes unpinned LitePSM identity, fee and pocket-balance packets.
     configValidation: configPolicy(["collateral-mix"], [3]),
     redemptionTelemetry: DIRECT_CAPACITY_TELEMETRY,
-    validation: DASHBOARD_WITH_UNKNOWN_CAP_VALIDATION,
-  },
+  }),
   "solomon-chancery": {
     primaryInputKinds: ["http-json"],
     paramsSchema: noParamsSchema,
@@ -3215,16 +2973,11 @@ const ADAPTER_DECLARATIONS = {
     },
     validation: DISCLOSURE_VALIDATION,
   },
-  "united-por": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: unitedPorParamsSchema,
-    sourceModel: "single-bucket",
+  "united-por": declareAdapter(unitedPorParamsSchema, HTTP_PROTOCOL_V1, {
     evidenceClass: "independent",
-    sharedSourceMode: "none",
     configValidation: CONFIG_SINGLE_ASSET_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: DASHBOARD_VERIFIED_VALIDATION,
-  },
+  }),
   "usdgo-transparency": declareAdapter(usdgoAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V3, {
     configValidation: configPolicy(["attestation-mix"], [3]),
   }),
@@ -3248,19 +3001,13 @@ const ADAPTER_DECLARATIONS = {
       allowedFreshnessModes: VERIFIED_ONLY_FRESHNESS,
     },
   }),
-  "usdd-data-platform": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: usddDataPlatformParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    preferredFreshnessMode: "verified",
-    sharedSourceMode: "none",
+  "usdd-data-platform": declareAdapter(usddDataPlatformParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     // v2: collateral rows dropping `lockedValue` fail the sync closed instead
     // of being silently summed as zero.
     configValidation: CONFIG_COLLATERAL_V1_V2,
     redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
     validation: DASHBOARD_VALIDATION,
-  },
+  }),
   "usdtb-transparency": declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     validation: DASHBOARD_VALIDATION,
   }),
@@ -3279,46 +3026,22 @@ const ADAPTER_DECLARATIONS = {
     configValidation: CONFIG_PROTOCOL_V3,
   }),
 
-  "djed-cardano": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: djedCardanoParamsSchema,
-    sourceModel: "single-bucket",
-    evidenceClass: "independent",
-    sourceOriginClass: "onchain-observation",
+  "djed-cardano": declareAdapter(djedCardanoParamsSchema, HTTP_INDEXED_SINGLE_BUCKET_V1, {
     preferredFreshnessMode: "not-applicable",
-    sharedSourceMode: "none",
     configValidation: CONFIG_COLLATERAL_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
+  }),
+  "matrixdock-frs": declareAdapter(matrixdockFrsParamsSchema, ONCHAIN_SINGLE_ASSET_NO_TELEMETRY_V1, {
+    evidenceClass: "weak-live-probe",
+    sourceOriginClass: "issuer-attested",
+  }),
   "dgld-gold-mapper": declareAdapter(dgldGoldMapperParamsSchema, HTTP_PROTOCOL_V1, {
     sourceOriginClass: "issuer-attested",
     configValidation: CONFIG_SINGLE_ASSET_V1,
     validation: DASHBOARD_VERIFIED_NO_UNKNOWN_VALIDATION,
   }),
-  "matrixdock-frs": {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: matrixdockFrsParamsSchema,
-    sourceModel: "single-bucket",
-    evidenceClass: "weak-live-probe",
-    sourceOriginClass: "issuer-attested",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_SINGLE_ASSET_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
-  "icp-gldt": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: icpGldtParamsSchema,
-    sourceModel: "single-bucket",
-    evidenceClass: "independent",
-    sourceOriginClass: "onchain-observation",
+  "icp-gldt": declareAdapter(icpGldtParamsSchema, HTTP_INDEXED_SINGLE_BUCKET_V1, {
     preferredFreshnessMode: "not-applicable",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_SINGLE_ASSET_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-    validation: LATEST_STATE_VALIDATION,
-  },
+  }),
   "onre-holdings-csv": {
     primaryInputKinds: ["http-html"],
     paramsSchema: noParamsSchema,
