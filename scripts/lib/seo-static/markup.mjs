@@ -1,16 +1,10 @@
-import { decodeHtml, parseAttributes } from "../seo-html-parse.mjs";
+import { VOID_TAGS, decodeHtml, parseAttributes } from "../seo-html-parse.mjs";
 
 export function getAnchorHrefs(html) {
-  const hrefs = [];
-  const anchorPattern = /<a\b[^>]*>/gi;
-  let match = anchorPattern.exec(html);
-  while (match) {
-    const attrs = parseAttributes(match[0]);
-    const href = attrs.get("href");
-    if (href) hrefs.push(href);
-    match = anchorPattern.exec(html);
-  }
-  return hrefs;
+  return collectElementTags(stripNonElementMarkup(html))
+    .filter((tag) => !tag.closing && tag.name === "a")
+    .map((tag) => tag.attrs.get("href"))
+    .filter(Boolean);
 }
 
 /** Only real exported markup: RSC flight data and JSON-LD live in `<script>`. */
@@ -33,22 +27,7 @@ export function extractMarkupText(html) {
   ).replace(/\s+/g, " ").trim();
 }
 
-export const VOID_ELEMENT_NAMES = new Set([
-  "area",
-  "base",
-  "br",
-  "col",
-  "embed",
-  "hr",
-  "img",
-  "input",
-  "link",
-  "meta",
-  "param",
-  "source",
-  "track",
-  "wbr",
-]);
+export const VOID_ELEMENT_NAMES = VOID_TAGS;
 
 /**
  * Exported markup with non-element content removed: `<head>`, hydration

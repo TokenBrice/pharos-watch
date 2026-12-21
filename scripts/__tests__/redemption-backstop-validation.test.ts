@@ -325,5 +325,9 @@ describe("check-redemption-backstops CLI", () => {
     expectFinding(validateCliFixture({
       "usdai-usd-ai": { ...baseConfig, routeFamily: "stablecoin-redeem", accessModel: "permissionless-onchain", settlementModel: "atomic" },
     }), { severity: "error", code: "unused-live-redemption-telemetry", stablecoinId: "usdai-usd-ai" });
+    expectFinding(validateRedemptionBackstopRegistry({
+      manifest: toManifest([singleOwner()]), mergedConfigs: { "usdt-tether": baseConfig }, sourceTextByPath: new Map(),
+      apiDocsText: "### `GET /api/redemption-backstops`\n### Other\n```json\n{}\n```\n",
+    }), { code: "api-docs-missing-redemption-backstops-example" });
   });
 });
