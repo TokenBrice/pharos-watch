@@ -25,6 +25,7 @@ import {
   detectWarningSignals,
   isDeterministicApyWithinSanityBounds,
   matchAllDlPools,
+  selectVariantDlPool,
   findBestLendingPool,
   isBlockedYieldOpportunitySource,
 } from "../yield-helpers";
@@ -309,61 +310,13 @@ describe("detectWarningSignals", () => {
   });
 });
 
-describe("matchAllDlPools", () => {
-  it("matches Layer 1 native pool by UUID from poolMap", () => {
-    const poolMap = { "usde-ethena": "uuid-123" };
-    const dlPools = [
-      makeDlYieldPool({ pool: "uuid-123", symbol: "USDe", tvlUsd: 5_000_000_000, apy: 12.4, apyBase: 10.2, apyReward: 2.2 }),
-      makeDlYieldPool({ pool: "uuid-other", symbol: "USDe", tvlUsd: 100_000, apy: 3.0, apyBase: 3.0 }),
-    ];
-
-    const result = matchAllDlPools("usde-ethena", "USDe", dlPools, poolMap, {});
-    expect(result).toHaveLength(1);
-    expect(result[0].pool).toBe("uuid-123");
-    expect(result[0].apy).toBe(12.4);
-  });
-
-  it("excludes Layer 1 pool with exposure !== single", () => {
-    const poolMap = { "test-coin": "uuid-multi" };
-    const dlPools = [
-      makeDlYieldPool({ pool: "uuid-multi", symbol: "TEST", exposure: "multi", tvlUsd: 1_000_000 }),
-    ];
-
-    const result = matchAllDlPools("test-coin", "TEST", dlPools, poolMap, {});
-    expect(result).toHaveLength(0);
-  });
-
-  it("matches Layer 2 variant wrapper pool alongside Layer 1", () => {
-    const poolMap = { "usde-ethena": "uuid-native" };
-    const variantMap = { "usde-ethena": { variantSymbol: "sUSDe" } };
-    const dlPools = [
-      makeDlYieldPool({ pool: "uuid-native", symbol: "USDe", tvlUsd: 5_000_000_000, apy: 0, apyBase: 0 }),
-      makeDlYieldPool({ pool: "uuid-wrapper", symbol: "sUSDe", stablecoin: false, tvlUsd: 3_000_000_000, apy: 12.4, apyBase: 12.4 }),
-    ];
-
-    const result = matchAllDlPools("usde-ethena", "USDe", dlPools, poolMap, variantMap);
-    expect(result).toHaveLength(2);
-    expect(result.map((r) => r.pool)).toContain("uuid-native");
-    expect(result.map((r) => r.pool)).toContain("uuid-wrapper");
-  });
-
-  it("deduplicates when Layer 1 and Layer 2 resolve to the same pool UUID", () => {
-    const poolMap = { "test-coin": "uuid-same" };
-    const variantMap = { "test-coin": { variantSymbol: "sTEST" } };
-    const dlPools = [
-      makeDlYieldPool({ pool: "uuid-same", symbol: "sTEST", tvlUsd: 1_000_000 }),
-    ];
-
-    const result = matchAllDlPools("test-coin", "TEST", dlPools, poolMap, variantMap);
-    expect(result).toHaveLength(1);
-  });
-
+describe("selectVariantDlPool", () => {
   it.each(["thusd-theo"])("rejects deposit-matched PT and LP markets for %s wrappers", (id) => {
     const variant = YIELD_VARIANT_MAP[id];
     for (const project of ["pendle-v2", "spectra-v2"]) {
       for (const symbol of [variant.variantSymbol, `PT-${variant.variantSymbol}`]) {
         const tokenization = makeDlYieldPool({ pool: "tokenization", symbol, project, underlyingTokens: [variant.variantAddress!] });
-        expect(matchAllDlPools(id, "BASE", [tokenization], {}, YIELD_VARIANT_MAP)).toEqual([]);
+        expect(selectVariantDlPool(variant, [tokenization]).selected).toBeNull();
       }
     }
     const nativeWrapper = makeDlYieldPool({
@@ -373,10 +326,10 @@ describe("matchAllDlPools", () => {
       stablecoin: false,
       underlyingTokens: [variant.variantAddress!],
     });
-    expect(matchAllDlPools(id, "BASE", [nativeWrapper], {}, YIELD_VARIANT_MAP).map((row) => row.pool))
-      .toEqual(["native-wrapper"]);
-    expect(matchAllDlPools(id, "BASE", [{ ...nativeWrapper, symbol: "DIFFERENT-RECEIPT" }], {}, YIELD_VARIANT_MAP))
-      .toEqual([]);
+    expect(selectVariantDlPool(variant, [nativeWrapper]).selected)
+      .toBe(nativeWrapper);
+    expect(selectVariantDlPool(variant, [{ ...nativeWrapper, symbol: "DIFFERENT-RECEIPT" }]).selected)
+      .toBeNull();
   });
 
   it.each([
@@ -392,75 +345,93 @@ describe("matchAllDlPools", () => {
       symbol: variant.variantSymbol,
       underlyingTokens: addresses == null ? addresses : [...addresses],
     });
-    const result = matchAllDlPools("thusd-theo", "thUSD", [wrapper], {}, YIELD_VARIANT_MAP);
-    expect(result.map((row) => row.pool)).toEqual(matches ? ["wrapper"] : []);
+    const result = selectVariantDlPool(variant, [wrapper]).selected;
+    expect(result).toBe(matches ? wrapper : null);
   });
 
   it("does not cross-contaminate variant symbols that are prefixes of other symbols", () => {
     // sUSDa must NOT match sUSDai — that's a different token
-    const variantMap = { "usda-avalon": { variantSymbol: "sUSDa" } };
+    const variant = { variantSymbol: "sUSDa" };
     const dlPools = [
       makeDlYieldPool({ pool: "uuid-susdai", symbol: "sUSDai", stablecoin: false, tvlUsd: 200_000_000, apy: 6.77, apyBase: 6.77 }),
       makeDlYieldPool({ pool: "uuid-susda", symbol: "sUSDa", stablecoin: false, tvlUsd: 50_000_000, apy: 4.5, apyBase: 4.5 }),
     ];
 
-    const result = matchAllDlPools("usda-avalon", "USDa", dlPools, {}, variantMap);
-    expect(result).toHaveLength(1);
-    expect(result[0].pool).toBe("uuid-susda");
-    expect(result[0].apy).toBe(4.5);
+    const result = selectVariantDlPool(variant, dlPools).selected;
+    expect(result?.pool).toBe("uuid-susda");
+    expect(result?.apy).toBe(4.5);
   });
 
   it("uses variant chain and address before symbol fallback", () => {
-    const variantMap = {
-      "test-coin": {
-        variantSymbol: "sTEST",
-        variantChain: "ethereum",
-        variantAddress: "0xdef",
-      },
+    const variant = {
+      variantSymbol: "sTEST",
+      variantChain: "ethereum",
+      variantAddress: "0xdef",
     };
     const dlPools = [
       makeDlYieldPool({ pool: "uuid-wrong-chain", chain: "Base", symbol: "sTEST", stablecoin: false, tvlUsd: 50_000_000, apy: 6, apyBase: 6, underlyingTokens: ["0xdef"] }),
       makeDlYieldPool({ pool: "uuid-correct", symbol: "sTEST", stablecoin: false, tvlUsd: 10_000_000, underlyingTokens: ["0xdef"] }),
     ];
 
-    const result = matchAllDlPools("test-coin", "TEST", dlPools, {}, variantMap);
-    expect(result).toHaveLength(1);
-    expect(result[0].pool).toBe("uuid-correct");
+    const result = selectVariantDlPool(variant, dlPools).selected;
+    expect(result?.pool).toBe("uuid-correct");
   });
 
   it("uses variantProject to disambiguate same-address wrapper venues", () => {
-    const variantMap = {
-      "test-coin": {
-        variantSymbol: "sTEST",
-        variantChain: "ethereum",
-        variantAddress: "0xdef",
-        variantProject: "native-wrapper",
-      },
+    const variant = {
+      variantSymbol: "sTEST",
+      variantChain: "ethereum",
+      variantAddress: "0xdef",
+      variantProject: "native-wrapper",
     };
     const dlPools = [
       makeDlYieldPool({ pool: "uuid-native", project: "native-wrapper", symbol: "sTEST", stablecoin: false, tvlUsd: 40_000_000, apy: 5.2, apyBase: 5.2, underlyingTokens: ["0xdef"] }),
       makeDlYieldPool({ pool: "uuid-lending", project: "morpho-v1", symbol: "sTEST", stablecoin: false, tvlUsd: 25_000_000, apy: 6.1, apyBase: 6.1, underlyingTokens: ["0xdef"] }),
     ];
 
-    const result = matchAllDlPools("test-coin", "TEST", dlPools, {}, variantMap);
-    expect(result).toHaveLength(1);
-    expect(result[0].pool).toBe("uuid-native");
-    expect(result[0].apy).toBe(5.2);
+    const result = selectVariantDlPool(variant, dlPools).selected;
+    expect(result?.pool).toBe("uuid-native");
+    expect(result?.apy).toBe(5.2);
   });
 
   it("skips ambiguous variant symbol matches when no stronger identity exists", () => {
-    const variantMap = { "test-coin": { variantSymbol: "sTEST", variantChain: "ethereum" } };
+    const variant = { variantSymbol: "sTEST", variantChain: "ethereum" };
     const dlPools = [
       makeDlYieldPool({ pool: "uuid-a", symbol: "sTEST", stablecoin: false, tvlUsd: 10_000_000 }),
       makeDlYieldPool({ pool: "uuid-b", symbol: "sTEST", stablecoin: false, tvlUsd: 9_000_000, apy: 4, apyBase: 4 }),
     ];
 
-    const result = matchAllDlPools("test-coin", "TEST", dlPools, {}, variantMap);
-    expect(result).toEqual([]);
+    const result = selectVariantDlPool(variant, dlPools).selected;
+    expect(result).toBeNull();
+  });
+});
+
+describe("matchAllDlPools", () => {
+  it("matches Layer 1 native pool by UUID from poolMap", () => {
+    const poolMap = { "usde-ethena": "uuid-123" };
+    const dlPools = [
+      makeDlYieldPool({ pool: "uuid-123", symbol: "USDe", tvlUsd: 5_000_000_000, apy: 12.4, apyBase: 10.2, apyReward: 2.2 }),
+      makeDlYieldPool({ pool: "uuid-other", symbol: "USDe", tvlUsd: 100_000, apy: 3.0, apyBase: 3.0 }),
+    ];
+
+    const result = matchAllDlPools("usde-ethena", "USDe", dlPools, poolMap);
+    expect(result).toHaveLength(1);
+    expect(result[0].pool).toBe("uuid-123");
+    expect(result[0].apy).toBe(12.4);
+  });
+
+  it("excludes Layer 1 pool with exposure !== single", () => {
+    const poolMap = { "test-coin": "uuid-multi" };
+    const dlPools = [
+      makeDlYieldPool({ pool: "uuid-multi", symbol: "TEST", exposure: "multi", tvlUsd: 1_000_000 }),
+    ];
+
+    const result = matchAllDlPools("test-coin", "TEST", dlPools, poolMap);
+    expect(result).toHaveLength(0);
   });
 
   it("returns empty array when dlPools is empty", () => {
-    const result = matchAllDlPools("test-coin", "TEST", [], { "test-coin": "uuid-1" }, {});
+    const result = matchAllDlPools("test-coin", "TEST", [], { "test-coin": "uuid-1" });
     expect(result).toHaveLength(0);
   });
 
@@ -470,7 +441,7 @@ describe("matchAllDlPools", () => {
       makeDlYieldPool({ pool: "other-uuid", symbol: "TEST", tvlUsd: 1_000_000 }),
     ];
 
-    const result = matchAllDlPools("test-coin", "TEST", dlPools, poolMap, {});
+    const result = matchAllDlPools("test-coin", "TEST", dlPools, poolMap);
     expect(result).toEqual([]);
   });
 
@@ -480,7 +451,7 @@ describe("matchAllDlPools", () => {
       { pool: "p2", symbol: "USDT", project: "test", tvlUsd: 10e6, apy: 2, apyBase: 2, apyReward: null, exposure: "single", stablecoin: true },
     ];
     // "USD" is 3 chars and should not match anything through fallback symbol matching.
-    const result = matchAllDlPools("no-static-match", "USD", pools, {}, {});
+    const result = matchAllDlPools("no-static-match", "USD", pools, {});
     expect(result).toHaveLength(0);
   });
 
@@ -489,7 +460,7 @@ describe("matchAllDlPools", () => {
       makeDlYieldPool({ pool: "p1", symbol: poolSymbol, project: "test", tvlUsd: 5e6, apy: 3, apyBase: 3 }),
     ];
 
-    const result = matchAllDlPools(id, symbol, pools, {}, {});
+    const result = matchAllDlPools(id, symbol, pools, {});
     expect(result).toHaveLength(0);
   });
 
@@ -498,7 +469,7 @@ describe("matchAllDlPools", () => {
       makeDlYieldPool({ pool: "p1", symbol: "FEUSDH", project: "test", tvlUsd: 5e6, apy: 3, apyBase: 3, underlyingTokens: ["0x111111a1a0667d36bd57c0a9f569b98057111111"] }),
     ];
 
-    const result = matchAllDlPools("usdh-test", "USDH", pools, {}, {}, {
+    const result = matchAllDlPools("usdh-test", "USDH", pools, {}, {
       contractAddresses: ["0x111111A1A0667d36Bd57c0A9f569b98057111111"],
     });
     expect(result).toEqual([]);
@@ -513,8 +484,8 @@ describe("matchAllDlPools", () => {
     ];
     const options = { contractAddresses: ["0xE24a3DC889621612422A64E6388927901608B91D"] };
 
-    expect(matchAllDlPools("susn-noon", "sUSN", pools, {}, {}, options).map((match) => match.pool)).toEqual(["native"]);
-    expect(matchAllDlPools("susn-noon", "sUSN", pools.slice(0, 2), {}, {}, options)).toEqual([]);
+    expect(matchAllDlPools("susn-noon", "sUSN", pools, {}, options).map((match) => match.pool)).toEqual(["native"]);
+    expect(matchAllDlPools("susn-noon", "sUSN", pools.slice(0, 2), {}, options)).toEqual([]);
   });
 
   it("rejects a multi-asset vault whose underlying set only contains the coin (B19)", () => {
@@ -530,7 +501,7 @@ describe("matchAllDlPools", () => {
       }),
     ];
 
-    const result = matchAllDlPools("dusd-alto", "DUSD", pools, {}, {}, {
+    const result = matchAllDlPools("dusd-alto", "DUSD", pools, {}, {
       contractAddresses: ["0x111111A1A0667d36Bd57c0A9f569b98057111111"],
     });
     expect(result).toHaveLength(0);
@@ -560,7 +531,7 @@ describe("matchAllDlPools", () => {
 
     // The address-corroborated pool is rejected for same-chain ambiguity; the
     // no-evidence sibling must not be adopted in its place.
-    const result = matchAllDlPools("sbold-k3-capital", "sBOLD", pools, {}, {}, {
+    const result = matchAllDlPools("sbold-k3-capital", "sBOLD", pools, {}, {
       chainFilter: new Set(["ethereum"]),
       contractAddresses: ["0x50BD66D59911f5e086ec87ae43c811E0D059DD11"],
     });
@@ -705,7 +676,7 @@ describe("findBestLendingPool", () => {
     for (const chain of ["hyperevm", "hyperliquid"]) {
       const options = { chainFilter: new Set([chain]), contractAddresses: new Map([[chain, new Set([addr])]]) };
       expect(findBestLendingPool("FEUSD", [pool], allowlist, options)?.pool).toBe(pool.pool);
-      expect(matchAllDlPools("test", "FEUSD", [pool], {}, {}, options)).toHaveLength(1);
+      expect(matchAllDlPools("test", "FEUSD", [pool], {}, options)).toHaveLength(1);
     }
     expect(findBestLendingPool("FEUSD", [pool], allowlist, {
       contractAddresses: new Map([["hyperevm", new Set(["other"])], ["hyperliquid", new Set([addr])]]),

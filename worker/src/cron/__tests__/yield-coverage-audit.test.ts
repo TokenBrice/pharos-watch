@@ -64,7 +64,6 @@ import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-con
 import { AUTO_LENDING_POOL_MAP } from "../../lib/yield-config/yield-config-lending-protocols";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
-import { YIELD_WEIGHTED_POOL_GROUPS } from "../../lib/yield-config/yield-config-weighted-pools";
 import { loadDlStablecoinPools } from "../yield-sync/sources-dl";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import type { YieldAdapterLifecycleEntry } from "../../lib/yield-config/yield-config-registry";
@@ -1130,8 +1129,6 @@ describe("identifyDeadCuratedPins", () => {
       .toEqual(Object.keys(YIELD_POOL_MAP).sort());
     expect(pins.filter((pin) => pin.registry === "variant-pool").map((pin) => pin.stablecoinId).sort())
       .toEqual(Object.keys(YIELD_VARIANT_MAP).sort());
-    expect(pins.filter((pin) => pin.registry === "weighted-pool-group").map((pin) => pin.stablecoinId).sort())
-      .toEqual(Object.keys(YIELD_WEIGHTED_POOL_GROUPS).sort());
     expect([...new Set(pins.map((pin) => pin.reasons.join(",")))]).toEqual(["missing-pool"]);
     // Without published ranking ids the audit cannot classify coverage.
     expect([...new Set(pins.map((pin) => pin.coverage))]).toEqual([null]);
@@ -1181,40 +1178,6 @@ describe("identifyDeadCuratedPins", () => {
       .toMatchObject({ coverage: "coverage-outage" });
   });
 
-  it("reports the absent legs of a weighted pool group and the ones still present", () => {
-    // The registry is empty since sdUSD was frozen; exercise the walk with a synthetic group.
-    const stablecoinId = "weighted-test-coin";
-    const group = {
-      sourceKey: "defillama-weighted:test",
-      poolIds: ["weighted-test-pool-a", "weighted-test-pool-b"],
-      yieldSource: "Test weighted vault",
-      yieldType: "lending-vault" as const,
-      expectedProject: "test-project",
-      expectedSymbol: "TESTV",
-      expectedChainsByPoolId: { "weighted-test-pool-a": "ethereum", "weighted-test-pool-b": "fraxtal" },
-    };
-    YIELD_WEIGHTED_POOL_GROUPS[stablecoinId] = group;
-    try {
-      const pins = identifyDeadCuratedPins(
-        [makeDlYieldPool({
-          pool: group.poolIds[0],
-          project: group.expectedProject,
-          symbol: group.expectedSymbol,
-        })],
-        { publishedStablecoinIds: new Set() },
-      );
-
-      expect(pins.find((pin) => pin.registry === "weighted-pool-group" && pin.stablecoinId === stablecoinId))
-        .toMatchObject({
-          missingPoolIds: group.poolIds.slice(1),
-          presentPoolIds: [group.poolIds[0]],
-          reasons: ["missing-pool"],
-          coverage: "coverage-outage",
-        });
-    } finally {
-      delete YIELD_WEIGHTED_POOL_GROUPS[stablecoinId];
-    }
-  });
 });
 
 

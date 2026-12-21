@@ -119,13 +119,13 @@ describe("yield identity and ownership boundaries", () => {
   it("prefers the steakUSDT pin to its larger unrelated namesake", () => {
     const correct = pool({ pool: YIELD_POOL_MAP["steakusdt-steakhouse"], symbol: "STEAKUSDT", project: "morpho-blue", tvlUsd: 75_000_000 });
     const other = pool({ pool: "ded5a855-23c1-459d-8390-ba2707fac7c5", symbol: "STEAKUSDT", project: "morpho-blue", tvlUsd: 86_000_000 });
-    expect(matchAllDlPools("steakusdt-steakhouse", "steakUSDT", [other, correct], YIELD_POOL_MAP, {}).map((entry) => entry.pool)).toEqual([correct.pool]);
+    expect(matchAllDlPools("steakusdt-steakhouse", "steakUSDT", [other, correct], YIELD_POOL_MAP).map((entry) => entry.pool)).toEqual([correct.pool]);
   });
 
   it("keeps sDOLA native and projects its yield to DOLA only as a deposit opportunity", async () => {
     const own = pool({ pool: YIELD_POOL_MAP["sdola-inverse-finance"], symbol: "SDOLA", project: "inverse-finance-firm" });
     const collateralMarket = pool({ pool: "curve-market", symbol: "SDOLA", project: "curve-llamalend", apy: 0, underlyingTokens: ["0xb45ad160634c528cc3d2926d9807104fa3157305"] });
-    expect(matchAllDlPools("sdola-inverse-finance", "sDOLA", [collateralMarket, own], YIELD_POOL_MAP, {}).map((entry) => entry.pool)).toEqual([own.pool]);
+    expect(matchAllDlPools("sdola-inverse-finance", "sDOLA", [collateralMarket, own], YIELD_POOL_MAP).map((entry) => entry.pool)).toEqual([own.pool]);
     const entries: ResolvedYieldEntry[] = [{ id: "sdola-inverse-finance", symbol: "sDOLA", yield: source({ sourceKey: own.pool, sourcePool: own.pool, yieldType: resolveYieldTypeLabel({ id: "sdola-inverse-finance", dataSource: "defillama" }) }) }];
     appendLinkedVariantParentYieldSources(entries);
     expect(deriveYieldSourceRole(await evaluated(entries[0]), { isSelected: true })).toBe("canonical-holder");
@@ -171,9 +171,9 @@ describe("yield identity and ownership boundaries", () => {
 
   it("fails closed for a missing native pin and a contradictory fallback underlying", () => {
     const generic = pool({ symbol: "NATIVE", underlyingTokens: ["0xwrong"] });
-    expect(matchAllDlPools("native", "NATIVE", [generic], { native: "missing" }, {})).toEqual([]);
-    expect(matchAllDlPools("native", "NATIVE", [generic], {}, {}, { contractAddresses: ["0xright"] })).toEqual([]);
-    expect(matchAllDlPools("native", "NATIVE", [{ ...generic, underlyingTokens: null }], {}, {}, { contractAddresses: ["0xright"] }).map((entry) => entry.pool)).toEqual([generic.pool]);
+    expect(matchAllDlPools("native", "NATIVE", [generic], { native: "missing" })).toEqual([]);
+    expect(matchAllDlPools("native", "NATIVE", [generic], {}, { contractAddresses: ["0xright"] })).toEqual([]);
+    expect(matchAllDlPools("native", "NATIVE", [{ ...generic, underlyingTokens: null }], {}, { contractAddresses: ["0xright"] }).map((entry) => entry.pool)).toEqual([generic.pool]);
   });
 
   it("does not promote the captured Royco APYUSD tranche into holder or linked parent yield", () => {
@@ -183,7 +183,7 @@ describe("yield identity and ownership boundaries", () => {
       pool({ pool: "2dfba4ef-85eb-4715-a5ba-075293f206bd", symbol: "APYUSD", project: "morpho-blue", apy: 0, apyBase: 0, tvlUsd: 7_231_894, underlyingTokens: [address] }),
       pool({ pool: "a061ebd7-b5db-57e9-9361-99504b710165", symbol: "SRROYAPYUSD", project: "royco-v2", apy: 19.71813, apyBase: 19.71813, tvlUsd: 3_003_715, underlyingTokens: [address] }),
     ];
-    const matches = matchAllDlPools("apyusd-apyx", "apyUSD", pools, YIELD_POOL_MAP, {}, { contractAddresses: [address] });
+    const matches = matchAllDlPools("apyusd-apyx", "apyUSD", pools, YIELD_POOL_MAP, { contractAddresses: [address] });
     const entries: ResolvedYieldEntry[] = matches.map((match) => ({
       id: "apyusd-apyx", symbol: "apyUSD",
       yield: source({ sourceKey: match.pool, currentApy: match.apy, yieldType: "nav-appreciation" }),
@@ -191,7 +191,7 @@ describe("yield identity and ownership boundaries", () => {
     appendLinkedVariantParentYieldSources(entries);
     expect(matches).toEqual([]);
     expect(entries.filter((entry) => ["apyusd-apyx", "apxusd-apyx"].includes(entry.id))).toEqual([]);
-    expect(matchAllDlPools("apyusd-apyx", "apyUSD", [pools[2]], YIELD_POOL_MAP, {}, { contractAddresses: [address] })).toEqual([]);
+    expect(matchAllDlPools("apyusd-apyx", "apyUSD", [pools[2]], YIELD_POOL_MAP, { contractAddresses: [address] })).toEqual([]);
   });
 
   it("restores captured Strata and Ethereum USTB holder pools without loosening ambiguity", () => {
@@ -203,7 +203,7 @@ describe("yield identity and ownership boundaries", () => {
     ];
     for (const [id, expected] of [["srusde-strata", strata], ["ustb-superstate", ustb]] as const) {
       const meta = TRACKED_META_BY_ID.get(id)!;
-      const matches = matchAllDlPools(id, meta.symbol, pools, YIELD_POOL_MAP, {}, { contractAddresses: meta.contracts?.map((contract) => contract.address) });
+      const matches = matchAllDlPools(id, meta.symbol, pools, YIELD_POOL_MAP, { contractAddresses: meta.contracts?.map((contract) => contract.address) });
       expect(matches).toEqual([{ pool: expected.pool, apy: expected.apy, apyBase: expected.apyBase, apyReward: null, tvlUsd: expected.tvlUsd }]);
     }
   });

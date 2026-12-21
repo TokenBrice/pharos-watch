@@ -1,3 +1,4 @@
+import { numberValue } from "@shared/lib/type-guards";
 import { z } from "zod";
 import { ZEPHYR_YIELD_HISTORY_POLICY } from "@shared/lib/yield-source-history";
 import { fetchJsonWithRetry } from "../fetch-retry";
@@ -45,10 +46,6 @@ const OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS = 8_000;
 const ZEPHYR_OBSERVATION_BUCKET_SEC = ZEPHYR_YIELD_HISTORY_POLICY.observationBucketSec;
 /** Same five-minute future-skew ceiling as the sibling issuer-NAV adapters. */
 export const ZEPHYR_MAX_FUTURE_SKEW_SEC = 5 * 60;
-
-function getFiniteNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
 
 function parseUnixSecondsHeader(res: Response, headerName: string): number | null {
   const raw = res.headers.get(headerName);
@@ -103,7 +100,7 @@ export async function fetchZephyrZysSource(signal?: AbortSignal): Promise<Zephyr
       return null;
     }
 
-    const oneDayApy = getFiniteNumber(payload.data.oneDay?.effectiveApy);
+    const oneDayApy = numberValue(payload.data.oneDay?.effectiveApy);
     if (
       oneDayApy == null ||
       oneDayApy < ZEPHYR_MIN_APY_PERCENT ||
