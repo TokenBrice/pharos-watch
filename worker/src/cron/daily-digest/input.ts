@@ -1,3 +1,4 @@
+import type { classifyRegime } from "./prompt/regime";
 import { loadPsiSampleAverage } from "../../lib/psi-sample-projection";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { DigestInputData } from "@shared/types/digest";
@@ -76,6 +77,7 @@ function aggregateCollectorReasons(
 }
 
 export interface DailyDigestInputBuildResult {
+  regime?: ReturnType<typeof classifyRegime>;
   inputData: DigestInputData;
   degradedReasons: string[];
   recentMeta: RecentDigestMetaEntry[];
@@ -556,7 +558,8 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
   inputData.causeContext = collectCauseContext(topDepegs, nowSec);
   inputData.standingConditions = buildStandingConditions(evidence.activeDepegs ?? topDepegs);
   inputData.editorialCandidates = buildEditorialCandidates(inputData, previousInputData);
-  Object.assign(inputData, buildDigestIntelligence(inputData, previousInputData, evidence));
+  const { regime, ...intelligence } = buildDigestIntelligence(inputData, previousInputData, evidence);
+  Object.assign(inputData, intelligence);
 
   return {
     inputData,
@@ -566,6 +569,7 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     recentLeadSignalIds,
     lifecycleFlags,
     recentTitles,
+    regime,
     stablecoinsCacheReason: null,
     llmSignals: {
       activeDepegCount,

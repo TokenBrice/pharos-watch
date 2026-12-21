@@ -794,8 +794,7 @@ function findRedemptionBackstop(
 ): DigestRedemptionBackstopContext | undefined {
   if (!backstops || backstops.length === 0) return undefined;
   if (stablecoinId) {
-    const byId = backstops.find((entry) => entry.stablecoinId === stablecoinId);
-    if (byId) return byId;
+    return backstops.find((entry) => entry.stablecoinId === stablecoinId);
   }
   if (!symbol) return undefined;
   const matches = backstops.filter((entry) => entry.symbol.toUpperCase() === symbol.toUpperCase());

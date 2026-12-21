@@ -199,6 +199,43 @@ export async function queueTwitterDigestDelivery(
   return { queued, queuedValue, inserted: Number(insert.meta.changes ?? 0) === 1 };
 }
 
+async function reconcileSendingClaim(
+  db: D1Database, key: string, candidateValue: string, candidate: TwitterDigestDeliveryRecord,
+  nowSec: number, signal?: AbortSignal,
+): Promise<TwitterDigestLedgerResult> {
+  if (nowSec - (candidate.sendingAt ?? candidate.updatedAt) < TWITTER_DIGEST_SENDING_TTL_SEC) {
+    return { status: "skipped", reason: "in-flight" };
+  }
+  const executionUnknown: TwitterDigestDeliveryRecord = {
+    ...candidate,
+    state: "execution_unknown",
+    updatedAt: nowSec,
+    completedAt: nowSec,
+    lastError: "delivery_owner_lost",
+  };
+  if (!(await replaceRecord(db, key, candidateValue, executionUnknown, signal))) {
+    return { status: "skipped", reason: "in-flight" };
+  }
+  logExecutionUnknown(key, candidate.attempts, "delivery_owner_lost");
+  return { status: "skipped", reason: "execution-unknown" };
+}
+
+/** Settle abandoned claims even after the edition leaves the retry window. */
+export async function reconcileAbandonedTwitterClaims(db: D1Database, nowSec: number, signal?: AbortSignal) {
+  const cutoff = nowSec - TWITTER_DIGEST_SENDING_TTL_SEC;
+  const rows = await db.prepare(`SELECT key, value FROM cache
+    WHERE (key GLOB 'daily-digest:twitter-sent:*' OR key GLOB 'weekly-recap:twitter-sent:*')
+      AND updated_at <= ?
+      AND CASE WHEN json_valid(value) THEN
+        json_extract(value, '$.state') = 'sending' AND COALESCE(json_extract(value, '$.sendingAt'), updated_at) <= ?
+      END
+    ORDER BY updated_at LIMIT 10`).bind(cutoff, cutoff).all<{ key: string; value: string }>();
+  for (const { key, value } of rows.results) {
+    const record = parseRecord(value);
+    if (record?.state === "sending") await reconcileSendingClaim(db, key, value, record, nowSec, signal);
+  }
+}
+
 async function claimDelivery(
   db: D1Database,
   key: string,
@@ -231,21 +268,7 @@ async function claimDelivery(
     if (candidate.state === "sent") return { status: "skipped", reason: "already-sent" };
     if (candidate.state === "execution_unknown") return { status: "skipped", reason: "execution-unknown" };
     if (candidate.state === "sending") {
-      if (nowSec - (candidate.sendingAt ?? candidate.updatedAt) < TWITTER_DIGEST_SENDING_TTL_SEC) {
-        return { status: "skipped", reason: "in-flight" };
-      }
-      const executionUnknown: TwitterDigestDeliveryRecord = {
-        ...candidate,
-        state: "execution_unknown",
-        updatedAt: nowSec,
-        completedAt: nowSec,
-        lastError: "delivery_owner_lost",
-      };
-      if (!(await replaceRecord(db, key, candidateValue, executionUnknown, signal))) {
-        return { status: "skipped", reason: "in-flight" };
-      }
-      logExecutionUnknown(key, candidate.attempts, "delivery_owner_lost");
-      return { status: "skipped", reason: "execution-unknown" };
+      return reconcileSendingClaim(db, key, candidateValue, candidate, nowSec, signal);
     }
     if (candidate.attempts >= TWITTER_DIGEST_MAX_ATTEMPTS) {
       logAttemptsExhausted(key, candidate.attempts);

@@ -1,3 +1,4 @@
+import { escapeRegExp } from "@shared/lib/escape-regexp";
 import { z } from "zod";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -41,6 +42,9 @@ export interface DigestCopyFields {
   extended?: string | null;
 }
 
+const trackedSymbols = new Set([...WORKER_TRACKED_META_BY_ID.values()].flatMap(({ symbol }) => [symbol, symbol.toUpperCase()]));
+const symbolAlternatives = [...trackedSymbols].map(escapeRegExp).join("|");
+
 const DIGEST_SAFETY_CLAIM_PATTERNS: readonly {
   marker: string;
   pattern: RegExp;
@@ -52,9 +56,11 @@ const DIGEST_SAFETY_CLAIM_PATTERNS: readonly {
   { marker: "binding-cap", pattern: /\bbinding\s+cap\b/i },
   {
     marker: "symbol-grade",
-    pattern:
-      // eslint-disable-next-line security/detect-unsafe-regex -- Bounded symbol width and disjoint token branches make this expression linear.
-      /\b[A-Z][A-Z0-9-]{1,14}\s+(?:is|was|remains?|holds?|held|sits?|moved|fell|rose|slipped|climbed|dropped|declined)\s+(?:at\s+|an?\s+|to\s+|from\s+)?(?:A[+-]?|B[+-]?|C[+-]?|D[+-]?|F|NR)(?![A-Za-z0-9])/,
+    // eslint-disable-next-line security/detect-non-literal-regexp -- Only escaped symbols from the tracked registry enter this expression.
+    pattern: new RegExp(
+      String.raw`(?<![\p{L}\p{N}_-])(?:${symbolAlternatives})`
+        + String.raw`\s+(?:is|was|remains?|holds?|held|sits?|moved|fell|rose|slipped|climbed|dropped|declined)\s+(?:at\s+|an?\s+|to\s+|from\s+)?(?:A[+-]?|B[+-]?|C[+-]?|D[+-]?|F|NR)(?![A-Za-z0-9])`, "u",
+    ),
   },
 ];
 
@@ -273,7 +279,8 @@ export async function checkDigestSafetyContextForDelivery(
     // Legacy rows may name multiple issuers by one symbol. A new generation
     // must be unambiguous about the rating of every possible match.
     const unchanged = matches.filter((card) => card.grade === coin.grade
-      && card.ratingStatus === (coin.ratingStatus ?? "rated"));
+      && (coin.ratingStatus ? card.ratingStatus === coin.ratingStatus
+        : coin.grade === "NR" ? card.ratingStatus !== "rated" : card.ratingStatus === "rated"));
     if (!unchanged.length || (!exact && unchanged.length !== matches.length)) return stale;
   }
   return { kind: "ok" };

@@ -1,4 +1,5 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
+import { z } from "zod";
 import type { DigestMeta } from "./prompt";
 import { toErrorMessage } from "@shared/lib/error-utils";
 
@@ -20,6 +21,17 @@ export interface RecentDigestMetaEntry {
   title: string | null;
 }
 
+const StoredDigestMetaSchema = z.object({
+  leadSignalId: z.string().optional(),
+  lead: z.string().optional(),
+  tone: z.string().optional(),
+  coins: z.array(z.string()).optional(),
+  usedCandidateIds: z.array(z.string()).optional(),
+  suppressedCandidateIds: z.array(z.string()).optional(),
+  editorialStyleVersion: z.string().optional(),
+  editorialStyleHash: z.string().optional(),
+});
+
 export function buildRecentDigestMeta(
   rows: Array<{
     digest_title: string | null;
@@ -33,9 +45,7 @@ export function buildRecentDigestMeta(
     if (row.digest_meta) {
       try {
         const decoded: unknown = JSON.parse(row.digest_meta);
-        if (decoded && typeof decoded === "object" && !Array.isArray(decoded)) {
-          storedMeta = decoded as DigestMeta;
-        }
+        storedMeta = StoredDigestMetaSchema.parse(decoded);
       } catch (err) {
         logWorkerEventArgs("handler", "warn", `[daily-digest] Failed to parse digest_meta: ${toErrorMessage(err)}`);
       }

@@ -112,7 +112,7 @@ function triggerDetail(trigger: TriggerWithoutDetail): string {
     case "dews-band":
       return `If ${symbol} escalates to ${trigger.thresholdLabel}, early-warning liquidity and peg stress have entered a higher risk tier.`;
     case "psi-score":
-      return `If PSI reaches ${trigger.thresholdLabel}, systemic peg stability steps down a published condition band.`;
+      return `If PSI reaches ${trigger.thresholdLabel}, systemic peg stability weakens further.`;
   }
 }
 
@@ -192,14 +192,7 @@ function matchByIdOrSymbol<T extends { stablecoinId?: string; symbol: string }>(
   symbol: string | undefined,
 ): T | undefined {
   if (!rows || rows.length === 0) return undefined;
-  const candidateCoinId = candidate.stablecoinId ?? candidate.id.split(":")[1];
-  if (candidateCoinId) {
-    const byId = rows.find((entry) => entry.stablecoinId != null && entry.stablecoinId === candidateCoinId);
-    if (byId) return byId;
-  }
-  if (!symbol) return undefined;
-  const matches = rows.filter((entry) => entry.symbol.toUpperCase() === symbol);
-  return matches.length === 1 ? matches[0] : matches[0];
+  return findTriggerTarget(rows, { stablecoinId: candidate.stablecoinId, symbol });
 }
 
 function triggerForCandidate(
@@ -212,12 +205,7 @@ function triggerForCandidate(
     return depeg ? depegTrigger(depeg, data.dataQuality?.generatedAt, candidate.id) : null;
   }
   if (candidate.kind === "supply" && symbol) {
-    const candidateCoinId = candidate.stablecoinId ?? candidate.id.split(":")[1];
-    const velocity =
-      (candidateCoinId
-        ? (data.supplyVelocity ?? []).find((entry) => entry.stablecoinId != null && entry.stablecoinId === candidateCoinId)
-        : undefined)
-      ?? (data.supplyVelocity ?? []).find((entry) => entry.coin.toUpperCase() === symbol);
+    const velocity = supplyObservation(data.supplyVelocity ?? [], { stablecoinId: candidate.stablecoinId, symbol });
     return velocity ? supplyVelocityTrigger(velocity, candidate.id) : null;
   }
   if (candidate.kind === "market" && data.biggestSupplyChange) {
@@ -231,6 +219,11 @@ function triggerForCandidate(
     return gaugeTrigger(data.mintBurnFlows.gaugeScore, candidate.id);
   }
   if (candidate.kind === "dews" && symbol) {
+    if (candidate.id === "dews:alert-plus-breadth") {
+      const first = data.dewsStress?.elevatedCoins[0];
+      return first?.symbol.toUpperCase() === symbol
+        ? dewsTrigger(symbol, first.band, candidate.id, first.stablecoinId) : null;
+    }
     const changed = matchByIdOrSymbol(data.dewsStress?.bandChanges, candidate, symbol);
     const elevated = matchByIdOrSymbol(data.dewsStress?.elevatedCoins, candidate, symbol);
     const matched = changed ?? elevated;
@@ -492,13 +485,13 @@ function psiTrigger(score: number, candidateId?: string): DigestNextTrigger | nu
 
   return withDetail({
     id: "trigger:psi-score",
-    label: "PSI band boundary",
+    label: nextWorseBand ? "PSI band boundary" : "PSI deterioration",
     metric: "psi-score",
     comparator: "lte",
     thresholdValue: threshold,
     thresholdLabel,
     candidateId,
-    rationale: "Crossing a published PSI condition-band boundary reflects broader market-wide peg stress.",
+    rationale: "A lower PSI indicates broader market-wide peg stress.",
   });
 }
 
@@ -569,7 +562,7 @@ function depegOutcome(trigger: DigestNextTrigger, data: DigestInputData, thresho
 
 function supplyObservation<T extends { stablecoinId?: string; coin: string }>(
   rows: readonly T[],
-  trigger: DigestNextTrigger,
+  trigger: Pick<DigestNextTrigger, "symbol" | "stablecoinId">,
 ): T | undefined {
   if (trigger.stablecoinId) return rows.find((row) => row.stablecoinId === trigger.stablecoinId);
   const matches = rows.filter((row) => row.coin.toUpperCase() === trigger.symbol?.toUpperCase());

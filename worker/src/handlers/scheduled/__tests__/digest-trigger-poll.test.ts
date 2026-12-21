@@ -62,7 +62,7 @@ function buildIntent(
   overrides: Partial<DigestForceRunIntent> = {},
 ): DigestForceRunIntent {
   return {
-    requestedAt: 1_700_000_000,
+    requestedAt: Math.floor(Date.now() / 1_000),
     requestId,
     attempts: 0,
     nextAttemptAt: 1_700_000_000,
@@ -80,6 +80,8 @@ describe("runDigestTriggerPollSlot", () => {
   let fixture: ReturnType<typeof fixtures.open>;
 
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-14T12:00:00Z"));
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     runLeasedCron = vi.fn();
@@ -153,7 +155,7 @@ describe("runDigestTriggerPollSlot", () => {
       cron: "*/5 * * * *",
       scheduleKey: "digestTriggerPoll" as ScheduledRuntimeContext["scheduleKey"],
       scheduledTimeMs: null,
-      slotStartedAt: 0,
+      slotStartedAt: Math.floor(Date.now() / 1_000),
       runLeasedCron: runLeasedCron as unknown as ScheduledRuntimeContext["runLeasedCron"],
     });
   }
@@ -711,6 +713,16 @@ describe("runDigestTriggerPollSlot", () => {
       requestId: "manual-weekly", kind: "weekly", state: "succeeded", attempts: 1, outcome: "skipped",
     });
     expect(summary.jobs[0]).toMatchObject({ job: "weekly-recap" });
+  });
+
+  it("expires a daily retry after its requested UTC day", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-14T00:01:00Z"));
+    const requestedAt = Date.now() / 1000 - 120;
+    seedIntent(buildIntent("daily-queued", { kind: "daily", requestedAt }));
+    await runDigestTriggerPollSlot(buildRuntime());
+    expect(readIntent()).toMatchObject({ state: "dead_letter", lastError: "daily-edition-expired" });
+    expect(generateDailyDigest).not.toHaveBeenCalled();
   });
 
   it("retains weekly kind across bounded transient retries", async () => {

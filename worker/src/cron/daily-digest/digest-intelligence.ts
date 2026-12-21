@@ -1,3 +1,5 @@
+import { classifyRegime } from "./prompt/regime";
+import { DigestNextTriggerSchema } from "@shared/types/digest";
 import type {
   DigestEditorialAudit,
   DigestInputData,
@@ -25,6 +27,13 @@ export function parseStoredDigestInput(value: string | null | undefined): Digest
     const candidate = parsed as Partial<DigestInputData>;
     if (!Array.isArray(candidate.topDepegs)) return null;
     if (typeof candidate.totalMcapUsd !== "number") return null;
+    if (candidate.nextTriggers != null) {
+      if (!Array.isArray(candidate.nextTriggers)) return null;
+      candidate.nextTriggers = candidate.nextTriggers.flatMap((entry) => {
+        const admitted = DigestNextTriggerSchema.safeParse(entry);
+        return admitted.success ? [admitted.data] : [];
+      });
+    }
     return candidate as DigestInputData;
   } catch {
     return null;
@@ -38,11 +47,13 @@ export function buildDigestIntelligence(
 ): Pick<
   DigestInputData,
   "storyClusters" | "changeSummary" | "nextTriggers" | "forwardLookOutcomes" | "riskTape" | "calmNarrativeFrame"
-> {
+> & { regime: ReturnType<typeof classifyRegime> } {
   const storyClusters = buildStoryClusters(data, data.editorialCandidates ?? []);
   const changeSummary = buildChangeSummary(data, previousData, evidence);
-  const calmNarrativeFrame = buildCalmNarrativeFrame({ ...data, changeSummary }, evidence);
+  const regime = classifyRegime({ ...data, changeSummary }, evidence);
+  const calmNarrativeFrame = buildCalmNarrativeFrame(data, regime);
   return {
+    regime,
     ...(storyClusters.length > 0 ? { storyClusters } : {}),
     changeSummary,
     nextTriggers: buildNextTriggers(data, previousData, evidence),

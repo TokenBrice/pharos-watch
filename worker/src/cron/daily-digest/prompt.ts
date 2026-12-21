@@ -72,10 +72,12 @@ export function buildUserPrompt(
       reason: string;
       mentionTokens?: readonly string[];
     }[];
+    regime?: ReturnType<typeof classifyRegime>;
     recentLeadSignalIds?: readonly (string | null | undefined)[];
   } = {},
 ): string {
-  const lines: string[] = [`Writing register: ${DIGEST_WRITING_REGISTER[classifyRegime(data)]}`];
+  const regime = options.regime ?? classifyRegime(data);
+  const lines: string[] = [`Writing register: ${DIGEST_WRITING_REGISTER[regime]}`];
 
   if (data.safetyContext?.status === "unavailable") {
     lines.push(
@@ -94,7 +96,7 @@ export function buildUserPrompt(
   pushStoryClusterLines(lines, data);
   pushEditorialCandidateLines(lines, data);
   pushMomentumLines(lines, data);
-  pushDigestIntelligenceLines(lines, data);
+  pushDigestIntelligenceLines(lines, data, regime);
 
   // The 7-day percentage is measured against the coins that actually have a
   // prior-week baseline; without one there is no denominator to divide by.

@@ -120,6 +120,7 @@ const {
   checkDigestSafetyContextForDelivery,
   digestSafetyContextFromPersistedInput,
   digestSafetyContextFromSource,
+  extractAuthoredDigestSafetyCoins,
   findDigestSafetyClaimMarkers,
   findUnboundDigestSafetyClaimMarkers,
 } = await import("../digest-safety-context");
@@ -171,6 +172,21 @@ describe("digest Safety Score delivery context", () => {
     await expect(
       checkDigestSafetyContextForDelivery({} as D1Database, authored),
     ).resolves.toEqual({ kind: "stale", reason: "identity-mismatch" });
+  });
+
+  it.each(["not-rated", "pipeline-gap"] as const)("admits a transition to NR with status %s", async (ratingStatus) => {
+    const current = activeV9();
+    current.snapshot.cards = [makeWorkerV9Card({ id: "coin", grade: "NR", ratingStatus, score: null })];
+    mockLoadActiveSafetyScoreSource.mockResolvedValue(current);
+    const { coins } = extractAuthoredDigestSafetyCoins({
+      gradeTransitions: [{ stablecoinId: "coin", symbol: "COIN", toGrade: "NR" }],
+    });
+    expect(coins).toHaveLength(1);
+    await expect(checkDigestSafetyContextForDelivery({} as D1Database, authored, undefined, 200, 110, coins))
+      .resolves.toEqual({ kind: "ok" });
+    current.snapshot.cards = [makeWorkerV9Card({ id: "coin", grade: "B", score: 70 })];
+    await expect(checkDigestSafetyContextForDelivery({} as D1Database, authored, undefined, 200, 110, coins))
+      .resolves.toMatchObject({ kind: "stale" });
   });
 
   it("expires an exact-identity delivery once the accepted publication leaves the consumer budget", async () => {
@@ -267,6 +283,8 @@ describe("digest Safety Score delivery context", () => {
     // A+/A- and bare A are ordinary published grades.
     expect(findDigestSafetyClaimMarkers({ text: "USDT remains at A- while USDC holds an A+" }))
       .toContain("symbol-grade");
+    expect(findDigestSafetyClaimMarkers({ text: "sUSD1+ remains at B-." })).toContain("symbol-grade");
+    expect(findDigestSafetyClaimMarkers({ text: "nonUSDC is A." })).toEqual([]);
     expect(findDigestSafetyClaimMarkers({ text: "USDC slipped to B+." })).toContain("symbol-grade");
     expect(findDigestSafetyClaimMarkers({ text: "USDT fell from A to B." })).toContain("symbol-grade");
     expect(findUnboundDigestSafetyClaimMarkers({

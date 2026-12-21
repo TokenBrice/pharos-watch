@@ -507,6 +507,7 @@ describe("worker.scheduled", () => {
       throw new Error("scheduled smoke attempted a live fetch");
     });
     const db = mockD1([
+      { match: "key GLOB 'daily-digest:twitter-sent:*'", rows: [] },
       { match: "FROM cron_runs", rows: [] },
       { match: "FROM cron_slot_executions", rows: [] },
       { match: "FROM stability_index WHERE computed_at", rows: [{ present: 1 }], first: { present: 1 } },

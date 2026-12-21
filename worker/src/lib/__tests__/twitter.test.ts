@@ -4,6 +4,7 @@ import { mockFetch } from "@shared/test-utils/mock-fetch";
 import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
+  reconcileAbandonedTwitterClaims,
   deliverTwitterDigestWithLedger,
   readTwitterDigestDeliveryStatus,
   type TwitterDigestDeliveryRecord,
@@ -300,6 +301,10 @@ describe("Twitter digest delivery ledger", () => {
         NOW_SEC - 121,
       );
 
+    await reconcileAbandonedTwitterClaims(db, NOW_SEC - 2);
+    expect(loadRecord(sqlite)).toMatchObject({ state: "sending" });
+    await reconcileAbandonedTwitterClaims(db, NOW_SEC);
+    expect(loadRecord(sqlite)).toMatchObject({ state: "execution_unknown", lastError: "delivery_owner_lost" });
     await expect(deliverTwitterDigestWithLedger(db, KEY, 17, NOW_SEC, vi.fn())).resolves.toEqual({
       status: "skipped",
       reason: "execution-unknown",

@@ -166,7 +166,7 @@ export async function generateWeeklyRecap(
                   ORDER BY generated_at DESC
                 ) AS row_rank
          FROM daily_digest
-         WHERE generated_at >= ? AND generated_at <= ? AND (${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
+         WHERE generated_at >= ? AND generated_at <= ? AND (${NON_WEEKLY_DIGEST_SQL_FILTER}) AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
        )
        SELECT generated_at, digest_title, digest_text, input_data
        FROM latest_daily

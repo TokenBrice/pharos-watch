@@ -39,6 +39,7 @@ vi.mock("../../telegram/outbox/digest-outbox", digestMock("mockDailyDigestOutbox
 vi.mock("../digest/telegram-transport", async (orig) => (await import("./daily-digest.test-support")).mockTelegramDigestTransportModule(await orig<typeof import("../digest/telegram-transport")>()));
 vi.mock("../../lib/circuit-breaker", digestMock("mockDailyDigestCircuitBreakerModule"));
 
+import { buildRecentDigestMeta } from "../daily-digest/runtime-helpers";
 import { buildUserPrompt as prompt } from "../daily-digest/prompt";
 import type { CanonicalSafetyGradeRow, CollectorContext } from "../daily-digest/collectors-shared";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
@@ -219,6 +220,58 @@ describe("intelligence, prompt, and regime contracts", () => {
   cur.dataQuality = { generatedAt: 200_000, stablecoinsCacheUpdatedAt: 200_000, stablecoinsCacheAgeSec: 0, windows: { blacklistActivity: { label: "24h", start: 113_600, end: 200_000 }, mintBurnFlows: { label: "24h", start: 113_600, end: 200_000 }, supplyVelocity: { label: "UTC", dates: [] }, psi: { label: "latest", sampleAt: 200_000, dailySnapshotAt: null } } };
   cur.topDepegs = [{ ...cur.topDepegs[0], currentBps: -175, severityBasis: "current", startedAt: 1, pegReference: 1, priceObservedAt: 200_000 }];
   const prev: DigestInputData = { ...cur, topDepegs: [{ ...cur.topDepegs[0], currentBps: -100, priceObservedAt: 113_600 }], dataQuality: { ...cur.dataQuality, generatedAt: 113_600 }, stabilityIndex: psiFixture(91, "BEDROCK", 2, 1, 0), nextTriggers: [{ id: "trigger:depeg:usdt", label: "USDT depeg widening", metric: "depeg-bps", comparator: "abs-gte", thresholdValue: 125, thresholdLabel: "125 bps off peg", symbol: "USDT", rationale: "Wider deviation raises severity.", detail: "If USDT reaches 125 bps off peg, severity rises." }] };
+
+  it("isolates malformed stored metadata and trigger history", () => {
+    const rows = ["USDC", ["USDC"]].map((coins) => ({
+      digest_title: "History", digest_text: "Previous daily", digest_meta: JSON.stringify({ coins }),
+    }));
+    const recent = buildRecentDigestMeta(rows);
+    expect(prompt(cur, recent)).toContain("coins: USDC");
+    expect(recent[0].rawText).toContain("Previous daily");
+    expect(parseStoredDigestInput(JSON.stringify({ ...prev, nextTriggers: {} }))).toBeNull();
+    expect(parseStoredDigestInput(JSON.stringify({ ...prev, nextTriggers: [null, ...prev.nextTriggers!] }))?.nextTriggers)
+      .toEqual(prev.nextTriggers);
+  });
+
+  it("uses full incident evidence for the writing register and isolates worsening by ID", () => {
+    const incidents = Array.from({ length: 9 }, (_, index) => ({
+      symbol: "USDM", stablecoinId: String(index), bps: 120, mcapUsd: 1e9,
+    }));
+    const data = { ...calmBase(), topDepegs: incidents.slice(0, 8) };
+    const intel = buildIntel(data, null, { activeDepegs: incidents });
+    expect(prompt(data, [], { regime: intel.regime })).toContain("Writing register: focused");
+    const chronic = { ...incidents[1], ageHours: 500, bps: 2000 };
+    expect(regime({ ...data, topDepegs: [incidents[0], chronic], editorialCandidates: [
+      { ...cur.editorialCandidates![0], stablecoinId: "0", symbols: ["USDM"] },
+    ] })).toBe("WATCHFUL");
+  });
+
+  it("describes further PSI deterioration within the lowest band", () => {
+    const data = { ...calmBase(), stabilityIndex: psiFixture(12, "MELTDOWN") };
+    const trigger = buildTrig(data).find((entry) => entry.metric === "psi-score");
+    expect(trigger).toMatchObject({ label: "PSI deterioration", thresholdValue: 7 });
+    expect(trigger?.detail).not.toContain("condition band");
+  });
+
+  it("binds a breadth watch and redemption capacity only to the identified issuer", () => {
+    const data: DigestInputData = { ...calmBase(), topDepegs: [], editorialCandidates: [
+      { ...cur.editorialCandidates![0], kind: "dews", id: "dews:alert-plus-breadth", symbols: ["USDM"] },
+      { ...cur.editorialCandidates![1], stablecoinId: "usdm-moneta", symbols: ["USDM"] },
+    ], dewsStress: {
+      bandCounts: { calm: 1, watch: 0, alert: 0, warning: 1, danger: 0 },
+      yesterdayBandCounts: null,
+      bandChanges: [{ stablecoinId: "usdm-mega", symbol: "USDM", from: "WATCH", to: "CALM", score: 5, topDriver: "peg" }],
+      elevatedCoins: [{ stablecoinId: "usdm-moneta", symbol: "USDM", band: "WARNING", score: 80, mcapUsd: 1e8 }],
+    }, redemptionBackstops: [
+      { stablecoinId: "usdm-mega", symbol: "USDM", effectiveExitScore: 80, immediateCapacityUsd: 1e8,
+        immediateCapacityRatio: 0.2, slippage1mBps: 5 },
+    ] };
+    const intel = buildIntel(data, null);
+    expect(intel.nextTriggers).toContainEqual(expect.objectContaining({ stablecoinId: "usdm-moneta", thresholdLabel: "DANGER" }));
+    const moneta = intel.storyClusters?.find((cluster) => cluster.stablecoinId === "usdm-moneta");
+    expect(moneta).toBeDefined();
+    expect(moneta?.exitContext).toBeUndefined();
+  });
 
   it("builds change, trigger, risk, and calm-frame intelligence and expires stale triggers", () => {
     const intel = buildIntel(cur, prev);
