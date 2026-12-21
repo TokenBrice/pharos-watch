@@ -55,15 +55,6 @@ export interface AboutDataPipelineStep {
   description: string;
 }
 
-export function getAboutLeadParagraphs({
-  activeStablecoins,
-}: Pick<AboutStablecoinCounts, "activeStablecoins">): string[] {
-  return [
-    "Most trackers show price. Pharos shows risk.",
-    `Live reserve feeds where a reviewed adapter exists, forward-looking depeg warnings across a ${activeStablecoins}-asset core universe of stablecoins, and public blacklist monitoring: everything that could make a stable asset fail.`,
-  ];
-}
-
 export const DATA_SOURCE_GROUPS = [
   {
     label: "Supply & price",

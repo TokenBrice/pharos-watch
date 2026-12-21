@@ -116,10 +116,6 @@
       transform: translateY(10px);
     }
   }
-  [data-revealed="true"] .pharos-timeline-card {
-    opacity: 1;
-    transform: translateY(0);
-  }
   .pharos-timeline-line {
     transform: scaleX(1);
     transform-origin: left center;
@@ -129,9 +125,6 @@
     [data-revealed="false"] .pharos-timeline-line {
       transform: scaleX(0);
     }
-  }
-  [data-revealed="true"] .pharos-timeline-line {
-    transform: scaleX(1);
   }
   :root[data-motion="reduced"] .pharos-timeline-card,
   :root[data-motion="reduced"] .pharos-timeline-line {
@@ -162,12 +155,6 @@
     }
   }
   @media print {
-    .pharos-timeline-card,
-    .pharos-timeline-line {
-      opacity: 1;
-      transform: none;
-      transition: none;
-    }
     .pharos-timeline-wide {
       width: auto;
       margin-inline: 0;

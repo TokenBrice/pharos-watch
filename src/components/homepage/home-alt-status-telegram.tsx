@@ -53,10 +53,10 @@ function TelegramFallbackLink(): React.JSX.Element {
 
 /** Right line: public Telegram watcher pulse as a single clickable line → /pharoswatchbot/. */
 function TelegramLine(): React.JSX.Element {
-  const { data: pulse, isLoading, isError } = useTelegramPulse();
+  const { data: pulse, isLoading } = useTelegramPulse();
 
   if (isLoading) return <Skeleton className="h-5 w-44" />;
-  if (!pulse || isError) {
+  if (!pulse) {
     return <TelegramFallbackLink />;
   }
 

@@ -1,4 +1,4 @@
-import { formatCurrency } from "@shared/lib/format";
+import { abbreviateNumberParts, formatCurrency } from "@shared/lib/format";
 import { DEX_VOLUME_BOUND_MIN_USD, resolveDexVolumeView, type DexVolumeView } from "@shared/lib/dex-volume-availability";
 import type { DexVolumeAvailability, DexVolumeCompleteness } from "@shared/types/dex-liquidity";
 
@@ -44,6 +44,10 @@ export function describeDexVolume(
   const informativeGrossUsd = partialGrossUsd != null && partialGrossUsd >= DEX_VOLUME_BOUND_MIN_USD
     ? partialGrossUsd
     : null;
+  const parts = informativeGrossUsd == null ? null : abbreviateNumberParts(informativeGrossUsd);
+  const lowerBoundText = parts && `≥ $${new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2, maximumFractionDigits: 2, roundingMode: "floor", useGrouping: false,
+  }).format(parts.short)}${parts.suffix}`;
   // A legacy payload's null (e.g. pre-record 7d volume) carries no completeness record.
   const label = availability == null ? "Not measured" : COMPLETENESS_LABEL[view.completeness];
   const coverage = availability?.volumeCoverage;
@@ -51,10 +55,10 @@ export function describeDexVolume(
   const coverageClause = typeof coverage === "number" ? ` over pools holding ${Math.floor(coverage * 100)}% of retained TVL` : "";
   return {
     text,
-    detail: informativeGrossUsd != null ? `Partial ≥ ${formatCurrency(informativeGrossUsd)}` : label,
-    lowerBound: informativeGrossUsd != null
+    detail: lowerBoundText ? `Partial ${lowerBoundText}` : label,
+    lowerBound: lowerBoundText
       ? {
-          text: `≥ ${formatCurrency(informativeGrossUsd)}`,
+          text: lowerBoundText,
           detail: typeof coverage === "number"
             ? `Partial lower bound: pools holding ${Math.floor(coverage * 100)}% of TVL`
             : "Partial lower bound: not every pool measured",

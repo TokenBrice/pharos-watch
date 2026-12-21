@@ -46,24 +46,22 @@ const EMPTY_CONTEXT: DdrRelatedContext = {
   mintSurge: null,
 };
 
-const TIER_TONES: Record<DdrResolutionTier, { band: string; accent: string }> = {
-  recovery_likely: {
-    band: DDR_VERDICT_CLASSES.recovery_likely.band,
-    accent: DDR_VERDICT_CLASSES.recovery_likely.accent,
-  },
-  at_risk: {
-    band: DDR_VERDICT_CLASSES.at_risk.band,
-    accent: DDR_VERDICT_CLASSES.at_risk.accent,
-  },
-  recovery_unlikely: {
-    band: DDR_VERDICT_CLASSES.recovery_unlikely.band,
-    accent: DDR_VERDICT_CLASSES.recovery_unlikely.accent,
-  },
-  insufficient_signal: {
-    band: "border-border/70 bg-muted/50 text-foreground",
-    accent: "text-foreground",
-  },
+const INSUFFICIENT_SIGNAL_CLASSES = {
+  band: "border-border/70 bg-muted/50 text-foreground",
+  accent: "text-foreground",
+  dot: "bg-muted-foreground/60",
+} as const;
+
+export const NOW_DOT_TONE: Record<DdrResolutionTier, string> = {
+  recovery_likely: DDR_VERDICT_CLASSES.recovery_likely.dot,
+  at_risk: DDR_VERDICT_CLASSES.at_risk.dot,
+  recovery_unlikely: DDR_VERDICT_CLASSES.recovery_unlikely.dot,
+  insufficient_signal: INSUFFICIENT_SIGNAL_CLASSES.dot,
 };
+
+export function getTierClasses(tier: DdrResolutionTier): { band: string; accent: string; dot: string } {
+  return tier === "insufficient_signal" ? INSUFFICIENT_SIGNAL_CLASSES : DDR_VERDICT_CLASSES[tier];
+}
 
 export interface DdrTierMeta {
   label: string;
@@ -71,11 +69,12 @@ export interface DdrTierMeta {
   blurb: string;
   band: string;
   accent: string;
+  dot: string;
 }
 
 /** Tier copy in the vocabulary the forecast was locked under; colors do not change with the label. */
 export function getTierMeta(tier: DdrResolutionTier, vocabulary: DdrTierVocabulary): DdrTierMeta {
-  return { ...DDR_TIER_LABELS[vocabulary][tier], ...TIER_TONES[tier] };
+  return { ...DDR_TIER_LABELS[vocabulary][tier], ...getTierClasses(tier) };
 }
 
 /** Rows locked before DDRv5 keep the labels they were published with. */
@@ -138,13 +137,6 @@ export const DDR_EVENT_STATE_LABELS: Record<DdrV2ResponseRow["live"]["eventState
 export function formatDdrDirection(row: Pick<DdrV2ResponseRow, "direction" | "pegCurrency">): string {
   return `${row.direction === "below" ? "▼ Below" : "▲ Above"} ${row.pegCurrency}`;
 }
-
-export const NOW_DOT_TONE: Record<DdrResolutionTier, string> = {
-  recovery_likely: DDR_VERDICT_CLASSES.recovery_likely.dot,
-  at_risk: DDR_VERDICT_CLASSES.at_risk.dot,
-  recovery_unlikely: DDR_VERDICT_CLASSES.recovery_unlikely.dot,
-  insufficient_signal: "bg-muted-foreground/60",
-};
 
 export const SEVERITY_LABEL: Record<DdrFactorSeverity, string> = {
   severe: "Severe",

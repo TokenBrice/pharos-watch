@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 
+import { createHash } from "node:crypto";
+import { renderToStaticMarkup } from "react-dom/server";
+import { HomeApiStrip } from "../homepage/home-api-strip";
+import { HomeMediaStrip } from "../homepage/home-media-strip";
 import { lazy, Suspense, type ComponentType } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -68,6 +72,14 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+vi.mock("@/lib/api-partners", () => ({ API_PARTNERS: [{ name: "API", logoSrc: "/api.png" }] }));
+vi.mock("@/lib/media-appearances", () => ({ MEDIA_APPEARANCES: [{ host: "Media", href: "/episode", hostLogoSrc: "/media.png" }] }));
+
+it("preserves the server HTML of both credibility strips", () => {
+  const html = renderToStaticMarkup(<><HomeApiStrip /><HomeMediaStrip /></>);
+  expect(createHash("sha256").update(html).digest("hex")).toBe("370b714f5fb09f9d5995bbbf51ea67d9f4a5d75321f18e3b0b23ca24247d90f4");
+});
+
 describe("HomeAltClient", () => {
   it("renders bands in the locked Q6 triage order with blog banner below pulse and yield ahead of horizon and DDR", async () => {
     render(
@@ -108,11 +120,7 @@ describe("HomeAltClient", () => {
     render(<HomeAltClient />);
     const rankings = await screen.findByRole("region", { name: "Loaded rankings" });
     expect(rankings.firstElementChild?.classList.contains("min-h-[1230px]")).toBe(true);
-    expect(screen.queryByTestId("mini-cards")).toBeNull();
-    expect(screen.queryByTestId("horizon")).toBeNull();
-    expect(screen.queryByTestId("ddr")).toBeNull();
-    expect(screen.queryByTestId("yield")).toBeNull();
-    expect(screen.queryByTestId("status")).toBeNull();
+    for (const id of ["mini-cards", "horizon", "ddr", "yield", "status"]) expect(screen.queryByTestId(id)).toBeNull();
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
   });
 

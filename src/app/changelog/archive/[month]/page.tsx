@@ -16,11 +16,11 @@ import {
   isIndexableChangelogMonth,
   summarizeChangelogEntries,
 } from "@/lib/changelog-history";
-import { safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata } from "@/lib/page-metadata";
 import { cn } from "@/lib/utils";
 import { formatLongDate } from "@shared/lib/format";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
+import { changelogItemListJsonLd } from "../../changelog-json-ld";
 
 interface ArchivePageProps {
   params: Promise<{ month: string }>;
@@ -117,29 +117,11 @@ export default async function ChangelogArchivePage({
     }),
   }));
 
-  const archiveJsonLd = safeJsonLd({
-    "@context": "https://schema.org",
-    "@type": "ItemList",
+  const archiveJsonLd = changelogItemListJsonLd({
     name: `Pharos Changelog: ${archive.label}`,
     description: `Weekly Pharos release notes for ${archive.label}.`,
-    numberOfItems: archive.entries.length,
-    itemListElement: archive.entries.map((entry, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      item: {
-        "@type": "Article",
-        headline: entry.headline ?? `Changelog - Week of ${entry.dateRange.to}`,
-        datePublished: `${entry.dateRange.to}T00:00:00Z`,
-        description: entry.summary
-          .map((s) => s.label)
-          .slice(0, 3)
-          .join("; "),
-        author: { "@id": `${SITE_URL}#person-tokenbrice` },
-        publisher: { "@id": `${SITE_URL}#organization` },
-        url: `${SITE_URL}${archive.path}#week-${entry.dateRange.to}`,
-        mainEntityOfPage: `${SITE_URL}${archive.path}#week-${entry.dateRange.to}`,
-      },
-    })),
+    entries: archive.entries,
+    entryPath: (entry) => `${archive.path}#week-${entry.dateRange.to}`,
   });
 
   return (

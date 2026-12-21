@@ -11,63 +11,18 @@ import {
   type CoverageStatusPreset,
 } from "./shared";
 
+function preset(kind: keyof typeof GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS, tone: CoverageStatusPreset["tone"], sortRank: number): CoverageStatusPreset {
+  return { kind, label: GENIUS_STATUS_SHORT_LABELS[kind], tone, sortRank, available: true, detail: GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS[kind] };
+}
+
 const GENIUS_STATUS_PRESETS = {
-  "ppsi-approved": {
-    kind: "ppsi-approved",
-    label: GENIUS_STATUS_SHORT_LABELS["ppsi-approved"],
-    tone: "emerald",
-    available: true,
-    sortRank: 7,
-    detail: GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS["ppsi-approved"],
-  },
-  "state-qualified": {
-    kind: "state-qualified",
-    label: GENIUS_STATUS_SHORT_LABELS["state-qualified"],
-    tone: "emerald",
-    available: true,
-    sortRank: 6,
-    detail: GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS["state-qualified"],
-  },
-  "official-application-pending": {
-    kind: "official-application-pending",
-    label: GENIUS_STATUS_SHORT_LABELS["official-application-pending"],
-    tone: "amber",
-    available: true,
-    sortRank: 5,
-    detail: GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS["official-application-pending"],
-  },
-  "issuer-announced-intent": {
-    kind: "issuer-announced-intent",
-    label: GENIUS_STATUS_SHORT_LABELS["issuer-announced-intent"],
-    tone: "sky",
-    available: true,
-    sortRank: 4,
-    detail: GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS["issuer-announced-intent"],
-  },
-  "no-public-authorization-found": {
-    kind: "no-public-authorization-found",
-    label: GENIUS_STATUS_SHORT_LABELS["no-public-authorization-found"],
-    tone: "slate",
-    available: true,
-    sortRank: 3,
-    detail: GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS["no-public-authorization-found"],
-  },
-  "not-applicable": {
-    kind: "not-applicable",
-    label: GENIUS_STATUS_SHORT_LABELS["not-applicable"],
-    tone: "slate",
-    available: true,
-    sortRank: 2,
-    detail: GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS["not-applicable"],
-  },
-  unknown: {
-    kind: "unknown",
-    label: GENIUS_STATUS_SHORT_LABELS.unknown,
-    tone: "amber",
-    available: true,
-    sortRank: 1,
-    detail: GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS.unknown,
-  },
+  "ppsi-approved": preset("ppsi-approved", "emerald", 7),
+  "state-qualified": preset("state-qualified", "emerald", 6),
+  "official-application-pending": preset("official-application-pending", "amber", 5),
+  "issuer-announced-intent": preset("issuer-announced-intent", "sky", 4),
+  "no-public-authorization-found": preset("no-public-authorization-found", "slate", 3),
+  "not-applicable": preset("not-applicable", "slate", 2),
+  unknown: preset("unknown", "amber", 1),
   unassessed: {
     kind: "unassessed",
     label: "Not Assessed",

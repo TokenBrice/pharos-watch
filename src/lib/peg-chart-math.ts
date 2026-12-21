@@ -21,7 +21,7 @@ export function computePegYAxis(prices: number[]): {
   // Floor at 50 bps so quiet pegs still show the in-band breathing room.
   if (half < 0.005) half = 0.005;
 
-  let step = TICK_STEPS[TICK_STEPS.length - 1];
+  let step = Math.max(TICK_STEPS[TICK_STEPS.length - 1], 10 ** Math.ceil(Math.log10(2 * half / 5)));
   for (const candidate of TICK_STEPS) {
     if (candidate >= (2 * half) / 5) {
       step = candidate;

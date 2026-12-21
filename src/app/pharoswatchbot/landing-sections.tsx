@@ -21,7 +21,7 @@ import {
 } from "@/lib/telegram-route-constants";
 import { BotSection } from "./bot-section";
 import { CommandManual } from "./command-manual";
-import { TelegramSocialProofChip } from "./instrument-panel";
+import { PROSE_LINK_CLASS, TelegramSocialProofChip } from "./instrument-panel";
 import { MiniAppScreenshotCarousel } from "./mini-app-screenshot-carousel";
 import {
   DAILY_CHANGES_TIME,
@@ -31,9 +31,6 @@ import {
   MINI_APP_SCREENSHOTS,
   TELEGRAM_ACTIONS,
 } from "./telegram-content";
-
-const PROSE_LINK_CLASS =
-  "pharos-focus-ring rounded-sm underline underline-offset-4 transition-colors hover:text-foreground";
 
 /** Header CTAs. `#bot` is the anchor other routes link to for "get alerts". */
 export function PrimaryActions() {

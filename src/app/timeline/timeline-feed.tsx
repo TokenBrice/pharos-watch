@@ -215,6 +215,7 @@ export function TimelineFeed({
                   nowMs={nowMs}
                   logos={logos}
                   highlightedId={highlightedId}
+                  partial={day.partial === true}
                 />
               ))}
               {hasNextPage ? (
@@ -225,8 +226,6 @@ export function TimelineFeed({
                         <Loader2 className="mr-1.5 h-3 w-3 animate-spin" aria-hidden="true" />
                         Loading…
                       </>
-                    ) : total != null && total > visibleEvents.length ? (
-                      `Load more (${(total - visibleEvents.length).toLocaleString()} remaining)`
                     ) : (
                       "Load more"
                     )}

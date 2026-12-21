@@ -26,10 +26,6 @@ export function subscribeSiteSession(listener: () => void): () => void {
   return () => { listeners.delete(listener); };
 }
 
-export function getSiteSessionState(): SessionState {
-  return state;
-}
-
 export function isSiteSessionPaused(): boolean {
   return rejected && state === "unavailable";
 }

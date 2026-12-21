@@ -1,50 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { DEX_GLOBAL_KEY, type DexLiquidityData, type DexLiquidityMap } from "@shared/types/dex-liquidity";
-import { buildLiquidityViewModel, formatLiquidityWarningMessage } from "./model";
+import { buildLiquidityMcapById, buildLiquidityViewModel, formatLiquidityWarningMessage } from "./model";
+import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { describeDexVolume } from "@/lib/dex-volume-display";
 import { getLiquidityCoverageBadge } from "@/lib/liquidity-coverage";
 
 function makeLiquidity(overrides: Partial<DexLiquidityData> = {}): DexLiquidityData {
   return {
-    totalTvlUsd: 100,
-    totalVolume24hUsd: 10,
-    totalVolume7dUsd: 70,
-    poolCount: 1,
-    pairCount: 1,
-    chainCount: 1,
-    protocolTvl: {},
-    chainTvl: {},
-    topPools: [],
-    liquidityScore: 50,
-    concentrationHhi: null,
-    depthStability: null,
-    tvlChange24h: null,
-    tvlChange7d: null,
-    updatedAt: 1,
-    dexPriceUsd: null,
-    dexDeviationBps: null,
-    priceSourceCount: null,
-    priceSourceTvl: null,
-    priceSources: null,
-    effectiveTvlUsd: 100,
-    avgPoolStress: null,
-    weightedBalanceRatio: null,
-    organicFraction: null,
-    durabilityScore: null,
-    coverageClass: "primary",
-    coverageConfidence: 1,
-    liquidityEvidenceClass: "measured",
-    hasMeasuredLiquidityEvidence: true,
-    trendworthy: true,
-    sourceMix: {},
-    balanceMeasuredTvlUsd: 0,
-    organicMeasuredTvlUsd: 0,
-    scoreComponents: null,
-    lockedLiquidityPct: null,
-    methodologyVersion: "test",
-    ...overrides,
+    totalTvlUsd: 100, totalVolume24hUsd: 10, totalVolume7dUsd: 70, poolCount: 1, pairCount: 1, chainCount: 1,
+    protocolTvl: {}, chainTvl: {}, topPools: [], liquidityScore: 50, concentrationHhi: null, depthStability: null,
+    tvlChange24h: null, tvlChange7d: null, updatedAt: 1, dexPriceUsd: null, dexDeviationBps: null,
+    priceSourceCount: null, priceSourceTvl: null, priceSources: null, effectiveTvlUsd: 100, avgPoolStress: null,
+    weightedBalanceRatio: null, organicFraction: null, durabilityScore: null, coverageClass: "primary",
+    coverageConfidence: 1, liquidityEvidenceClass: "measured", hasMeasuredLiquidityEvidence: true, trendworthy: true,
+    sourceMix: {}, balanceMeasuredTvlUsd: 0, organicMeasuredTvlUsd: 0, scoreComponents: null, lockedLiquidityPct: null,
+    methodologyVersion: "test", ...overrides,
   };
 }
 
@@ -114,6 +86,29 @@ describe("liquidity page model", () => {
       avgBalance: 88,
       avgOrganic: 60,
     });
+  });
+
+  it("excludes partial-coverage supply denominators from Depth/MCap while admitting below-materiality guards", () => {
+    const [partial, immaterial, complete] = ACTIVE_STABLECOINS;
+    const chain = {
+      chainId: "ethereum", chainLabel: "Ethereum", listCurrentUsd: 0, baselineUsd: 5_000_000,
+      baselineObservedAt: 1_792_700_000, baselineSource: "state" as const, resolution: "unavailable" as const,
+    };
+    const guard = { reason: "supply-chain-dropout" as const, status: "chains-unavailable" as const, quarantinedSince: 1_792_800_000 };
+    const mcapById = buildLiquidityMcapById([
+      makeStablecoin({ id: partial.id, circulating: { peggedUSD: 95e6 }, supplyChainGuard: { ...guard, partialCoverage: true, chains: [chain] } }),
+      makeStablecoin({ id: immaterial.id, circulating: { peggedUSD: 100e6 }, supplyChainGuard: { ...guard, chains: [{ ...chain, chainId: "base", chainLabel: "Base", baselineUsd: 1e5 }] } }),
+      makeStablecoin({ id: complete.id, circulating: { peggedUSD: 50e6 } }),
+    ]);
+    expect([mcapById.get(partial.id), mcapById.get(immaterial.id), mcapById.get(complete.id)]).toEqual([null, 100e6, 50e6]);
+
+    const model = buildLiquidityViewModel({
+      [DEX_GLOBAL_KEY]: makeLiquidity({ totalTvlUsd: 25e6 }),
+      [partial.id]: makeLiquidity({ totalTvlUsd: 10e6 }),
+      [immaterial.id]: makeLiquidity({ totalTvlUsd: 15e6 }),
+    }, "all", "", { mcapById });
+    expect(model.summaryStats).toMatchObject({ aggDepthToMcapRatio: null, aggDepthToMcapObservedCount: 1 });
+    expect(model.summaryStats?.medianDepthToMcapRatio).toBeCloseTo(0.15);
   });
 
   it("withholds the aggregate when a collapsed coin's prior value is non-invertible", () => {
@@ -283,69 +278,27 @@ describe("liquidity page model", () => {
   it("computes median 7d change, null-safe Depth/MCap aggregate, triage filters, and exit-route filters", () => {
     const [deepCurve, thinFluid, nrOther] = ACTIVE_STABLECOINS;
     const map: DexLiquidityMap = {
-      [DEX_GLOBAL_KEY]: makeLiquidity({
-        totalTvlUsd: 500,
-        protocolTvl: { curve: 300, fluid: 100, aerodrome: 100 },
-        chainTvl: { ethereum: 400, base: 100 },
-      }),
-      [deepCurve.id]: makeLiquidity({
-        liquidityScore: 82,
-        totalTvlUsd: 300,
-        tvlChange7d: 10,
-        protocolTvl: { curve: 300 },
-        chainTvl: { ethereum: 300 },
-      }),
-      [thinFluid.id]: makeLiquidity({
-        liquidityScore: 30,
-        totalTvlUsd: 100,
-        tvlChange7d: -100,
-        protocolTvl: { fluid: 100 },
-        chainTvl: { ethereum: 100 },
-      }),
-      [nrOther.id]: makeLiquidity({
-        liquidityScore: null,
-        totalTvlUsd: 100,
-        tvlChange7d: 20,
-        protocolTvl: { aerodrome: 100 },
-        chainTvl: { base: 100 },
-      }),
+      [DEX_GLOBAL_KEY]: makeLiquidity({ totalTvlUsd: 500, protocolTvl: { curve: 300, fluid: 100, aerodrome: 100 }, chainTvl: { ethereum: 400, base: 100 } }),
+      [deepCurve.id]: makeLiquidity({ liquidityScore: 82, totalTvlUsd: 300, tvlChange7d: 10, protocolTvl: { curve: 300 }, chainTvl: { ethereum: 300 } }),
+      [thinFluid.id]: makeLiquidity({ liquidityScore: 30, totalTvlUsd: 100, tvlChange7d: -100, protocolTvl: { fluid: 100 }, chainTvl: { ethereum: 100 } }),
+      [nrOther.id]: makeLiquidity({ liquidityScore: null, totalTvlUsd: 100, tvlChange7d: 20, protocolTvl: { aerodrome: 100 }, chainTvl: { base: 100 } }),
     };
-    const mcapById = new Map<string, number | null>([
-      [deepCurve.id, 1_000],
-      [thinFluid.id, 0],
-      [nrOther.id, null],
-    ]);
+    const mcapById = new Map<string, number | null>([[deepCurve.id, 1_000], [thinFluid.id, 0], [nrOther.id, null]]);
 
-    const full = buildLiquidityViewModel(map, "all", "", { mcapById });
-    expect(full.summaryStats).toMatchObject({
-      agg7dChange: null,
-      median7dChange: 10,
-      change7dCoinCount: 3,
-      // Only 1 of 3 observed DEX coins has positive supply, so deduped aggregate
-      // Depth/MCap is withheld and per-coin median is published instead (R7).
-      aggDepthToMcapRatio: null,
-      medianDepthToMcapRatio: 0.3,
-      aggDepthToMcapObservedCount: 1,
+    expect(buildLiquidityViewModel(map, "all", "", { mcapById }).summaryStats).toMatchObject({
+      agg7dChange: null, median7dChange: 10, change7dCoinCount: 3,
+      aggDepthToMcapRatio: null, medianDepthToMcapRatio: 0.3, aggDepthToMcapObservedCount: 1,
     });
 
-    // When every observed DEX coin has positive supply, aggregate Depth/MCap uses
-    // cross-coin deduped global TVL (500), never the summed gross per-coin TVLs (900).
     const overlapMap: DexLiquidityMap = {
       ...map,
       [deepCurve.id]: makeLiquidity({ liquidityScore: 82, totalTvlUsd: 300 }),
       [thinFluid.id]: makeLiquidity({ liquidityScore: 30, totalTvlUsd: 300 }),
       [nrOther.id]: makeLiquidity({ liquidityScore: null, totalTvlUsd: 300 }),
     };
-    const completeMcap = new Map<string, number | null>([
-      [deepCurve.id, 1_000],
-      [thinFluid.id, 500],
-      [nrOther.id, 500],
-    ]);
-    const matched = buildLiquidityViewModel(overlapMap, "all", "", { mcapById: completeMcap });
-    expect(matched.summaryStats).toMatchObject({
-      aggDepthToMcapRatio: 0.25,
-      medianDepthToMcapRatio: 0.6,
-      aggDepthToMcapObservedCount: 3,
+    const completeMcap = new Map<string, number | null>([[deepCurve.id, 1_000], [thinFluid.id, 500], [nrOther.id, 500]]);
+    expect(buildLiquidityViewModel(overlapMap, "all", "", { mcapById: completeMcap }).summaryStats).toMatchObject({
+      aggDepthToMcapRatio: 0.25, medianDepthToMcapRatio: 0.6, aggDepthToMcapObservedCount: 3,
     });
 
     const thinOnly = buildLiquidityViewModel(map, "all", "", { mcapById, triageFilter: "thin" });

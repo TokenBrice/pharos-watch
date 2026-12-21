@@ -74,93 +74,48 @@ export default function FreezeWatchClient({
   initialCoin?: BlacklistStablecoin;
   eventTypes?: string;
 }) {
-  const {
-    summary,
-    summaryLoading,
-    summaryError,
-    error,
-    pageError,
-    freshnessQueries,
-    sourceGenerations,
-    stablecoins,
-    stablecoinFxFallbackRates,
-    reportCardMap,
-    reportCardsMethodologyVersion,
-    blacklistStatusBuckets,
-    supportDataLoading,
-    stablecoinsError,
-    refetchSummary,
-    refetchPage,
-    refetchSupport,
-    statusBucket,
-    stablecoinFilter,
-    chainFilter,
-    eventTypeFilter,
-    sortKey,
-    sortDirection,
-    searchInput,
-    hasActiveLedgerFilters,
-    hasConflictingAddressFilters,
-    filtersClearedForAddressCheck,
-    handleStablecoinChange,
-    handleChainChange,
-    handleLatticeSelection,
-    handleEventTypeChange,
-    handleSearchChange,
-    handleHeroAddressChange,
-    handleHeroAddressSubmit,
-    handleResetFilters,
-    handleSortChange,
-    handleStatusBucketChange,
-    handleStatusBucketClear,
-    handlePreviousPage,
-    handleNextPage,
-    drilldownRef,
-    clampedPage,
-    total,
-    totalPages,
-    canPreviousPage,
-    canNextPage,
-    rangeStart,
-    rangeEnd,
-    pageLoading,
-    pageSettled,
-    pageMeta,
-    searchQuery,
-    events,
-    pageSize,
-  } = useFreezeWatchPageController(initialCoin);
+  const drilldownRef = useRef<HTMLDivElement>(null);
+  const controller = useFreezeWatchPageController(initialCoin, drilldownRef);
+  const { handleLatticeSelection } = controller;
 
   const focusedCoinId =
-    stablecoinFilter !== "all"
-      ? (getBlacklistStablecoinIdBySymbol(stablecoinFilter) ?? coinIdBySymbol(stablecoinFilter))
+    controller.stablecoinFilter !== "all"
+      ? (getBlacklistStablecoinIdBySymbol(controller.stablecoinFilter) ?? coinIdBySymbol(controller.stablecoinFilter))
       : null;
 
   const heroState = resolveQueryViewState({
-    hasData: blacklistStatusBuckets !== null,
-    isLoading: supportDataLoading,
-    error: stablecoinsError,
+    hasData: controller.blacklistStatusBuckets !== null,
+    isLoading: controller.supportDataLoading,
+    error: controller.stablecoinsError,
   });
   const heroUnavailable = heroState === "unavailable";
-  const heroLoading = summaryLoading || supportDataLoading;
-  const freezableSummary = computeFreezableSummary(blacklistStatusBuckets);
+  const heroLoading = controller.summaryLoading || controller.supportDataLoading;
+  const freezableSummary = computeFreezableSummary(controller.blacklistStatusBuckets);
   const { freezableMarketCap, freezableCount, freezableShare } = freezableSummary;
   const supplyAvailable = freezableSummary.coverage !== "unavailable";
   // Every active asset with a freeze-control bucket, including tokenized funds.
   const classifiedCount = freezableSummary.registryCount;
 
   const ledgerRef = useRef<HTMLElement>(null);
-  const hasFullAddressScope = !hasConflictingAddressFilters;
-  const hasCompleteAddressQuery = isCompleteAddress(searchInput);
+  const hasFullAddressScope = !controller.hasConflictingAddressFilters;
+  const hasCompleteAddressQuery = isCompleteAddress(controller.searchInput);
   // A result requires a settled read for exactly the typed address across the route's contract scope.
   const addressCheck =
-    hasFullAddressScope && searchInput.trim() === searchQuery.trim()
-      ? resolveAddressCheck({ query: searchQuery, settled: pageSettled, meta: pageMeta, events, total })
+    hasFullAddressScope && controller.searchInput.trim() === controller.searchQuery.trim()
+      ? resolveAddressCheck({
+          query: controller.searchQuery,
+          settled: controller.pageSettled,
+          meta: controller.pageMeta,
+          events: controller.events,
+          total: controller.total,
+          dataUpdatedAt: controller.pageUpdatedAt,
+          nowMs: controller.ledgerHealthNowMs ?? (controller.pageUpdatedAt > 0 ? controller.pageUpdatedAt : undefined),
+        })
       : null;
 
   const handleAddressSubmit = (event: FormEvent) => {
     event.preventDefault();
-    handleHeroAddressSubmit();
+    controller.handleHeroAddressSubmit();
     ledgerRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   };
 
@@ -181,8 +136,8 @@ export default function FreezeWatchClient({
       <div className="flex flex-wrap gap-2">
         <Input
           id="freezewatch-address-check"
-          value={searchInput}
-          onChange={(event) => handleHeroAddressChange(event.target.value)}
+          value={controller.searchInput}
+          onChange={(event) => controller.handleHeroAddressChange(event.target.value)}
           placeholder="0x… or T… address"
           autoComplete="off"
           spellCheck={false}
@@ -200,7 +155,7 @@ export default function FreezeWatchClient({
           ? `This lookup covers scanned ${initialCoin} contracts.`
           : "Results include all scanned assets. Coverage is limited to the contracts Pharos scans."}
       </p>
-      {filtersClearedForAddressCheck ? (
+      {controller.filtersClearedForAddressCheck ? (
         <p className="text-xs text-muted-foreground" role="status">
           Cleared active ledger filters to check this address across {initialCoin ? `scanned ${initialCoin} contracts` : "all scanned contracts"}.
         </p>
@@ -210,7 +165,7 @@ export default function FreezeWatchClient({
           Active ledger filters narrow this lookup.{" "}
           <button
             type="button"
-            onClick={handleHeroAddressSubmit}
+            onClick={controller.handleHeroAddressSubmit}
             className="pharos-focus-ring rounded-sm font-medium text-brand-accent-text underline underline-offset-4"
           >
             Clear filters to check {initialCoin ? `scanned ${initialCoin} contracts` : "all scanned contracts"}
@@ -241,21 +196,21 @@ export default function FreezeWatchClient({
       {focusedCoinId ? (
         <CoinCrossTrackerHatnote
           coinId={focusedCoinId}
-          coinSymbol={stablecoinFilter}
+          coinSymbol={controller.stablecoinFilter}
           currentTracker="freezewatch"
         />
       ) : null}
       <QueryFreshnessNotices
-        error={error}
-        hasData={freshnessQueries.some((query) => query.hasData)}
+        error={controller.error}
+        hasData={controller.freshnessQueries.some((query) => query.hasData)}
         onRetry={() => {
-          void refetchPage();
+          void controller.refetchPage();
           if (!initialCoin) {
-            void refetchSummary();
-            refetchSupport();
+            void controller.refetchSummary();
+            controller.refetchSupport();
           }
         }}
-        queries={freshnessQueries}
+        queries={controller.freshnessQueries}
       />
 
       {initialCoin ? addressForm : (
@@ -301,44 +256,44 @@ export default function FreezeWatchClient({
             footer={addressForm}
           >
             <FreezableSupplyMeter
-              buckets={blacklistStatusBuckets}
+              buckets={controller.blacklistStatusBuckets}
               isLoading={heroLoading}
               isUnavailable={heroUnavailable}
-              onRetry={refetchSupport}
-              selectedBucket={statusBucket}
-              onBucketSelect={handleStatusBucketChange}
+              onRetry={controller.refetchSupport}
+              selectedBucket={controller.statusBucket}
+              onBucketSelect={controller.handleStatusBucketChange}
             />
           </FeatureHeroSplit>
 
           <BlacklistStats
-            summary={summary}
-            isLoading={summaryLoading}
-            error={summaryError}
-            onRetry={() => void refetchSummary()}
+            summary={controller.summary}
+            isLoading={controller.summaryLoading}
+            error={controller.summaryError}
+            onRetry={() => void controller.refetchSummary()}
           />
 
-          {statusBucket ? (
+          {controller.statusBucket ? (
             <div ref={drilldownRef}>
               <BlacklistStatusDrilldown
-                status={statusBucket}
-                stablecoins={stablecoins}
-                sourceGenerations={sourceGenerations}
-                fxFallbackRates={stablecoinFxFallbackRates}
-                reportCards={reportCardMap}
-                reportCardsMethodologyVersion={reportCardsMethodologyVersion}
-                error={stablecoinsError}
-                isLoading={supportDataLoading}
-                onRetry={refetchSupport}
-                onClear={handleStatusBucketClear}
+                status={controller.statusBucket}
+                stablecoins={controller.stablecoins}
+                sourceGenerations={controller.sourceGenerations}
+                fxFallbackRates={controller.stablecoinFxFallbackRates}
+                reportCards={controller.reportCardMap}
+                reportCardsMethodologyVersion={controller.reportCardsMethodologyVersion}
+                error={controller.stablecoinsError}
+                isLoading={controller.supportDataLoading}
+                onRetry={controller.refetchSupport}
+                onClear={controller.handleStatusBucketClear}
               />
             </div>
           ) : null}
 
           <BlacklistChart
-            chart={summary?.chart}
-            isLoading={summaryLoading}
-            error={summaryError}
-            onRetry={() => void refetchSummary()}
+            chart={controller.summary?.chart}
+            isLoading={controller.summaryLoading}
+            error={controller.summaryError}
+            onRetry={() => void controller.refetchSummary()}
           />
         </>
       )}
@@ -354,21 +309,21 @@ export default function FreezeWatchClient({
           <div className="pharos-table-toolbar rounded-xl border border-border/60">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <BlacklistFilters
-                chains={summary?.chains ?? []}
-                stablecoinFilter={stablecoinFilter}
-                chainFilter={chainFilter}
-                eventTypeFilter={eventTypeFilter}
-                perCoinTotalEvents={summary?.stats.perCoinTotalEvents}
-                hasActiveFilters={hasActiveLedgerFilters}
-                onStablecoinChange={handleStablecoinChange}
-                onChainChange={handleChainChange}
-                onEventTypeChange={handleEventTypeChange}
-                onResetFilters={handleResetFilters}
+                chains={controller.summary?.chains ?? []}
+                stablecoinFilter={controller.stablecoinFilter}
+                chainFilter={controller.chainFilter}
+                eventTypeFilter={controller.eventTypeFilter}
+                perCoinTotalEvents={controller.summary?.stats.perCoinTotalEvents}
+                hasActiveFilters={controller.hasActiveLedgerFilters}
+                onStablecoinChange={controller.handleStablecoinChange}
+                onChainChange={controller.handleChainChange}
+                onEventTypeChange={controller.handleEventTypeChange}
+                onResetFilters={controller.handleResetFilters}
               />
               <div id="event-search" tabIndex={-1} className="w-full scroll-mt-24 sm:w-56">
                 <FilterSearchInput
-                  value={searchInput}
-                  onValueChange={handleSearchChange}
+                  value={controller.searchInput}
+                  onValueChange={controller.handleSearchChange}
                   placeholder="Search address..."
                   className="relative"
                   inputClassName="pl-8 h-11 sm:h-8 text-sm sm:text-xs"
@@ -381,28 +336,28 @@ export default function FreezeWatchClient({
 
         <section id="data" ref={ledgerRef} aria-label="Data table" tabIndex={-1} className="scroll-mt-24">
           <BlacklistTable
-            events={events}
-            isLoading={pageLoading}
-            error={pageError}
-            page={clampedPage}
-            pageSize={pageSize}
-            sortKey={sortKey}
-            sortDirection={sortDirection}
-            onSortChange={handleSortChange}
+            events={controller.events}
+            isLoading={controller.pageLoading}
+            error={controller.pageError}
+            page={controller.clampedPage}
+            pageSize={controller.pageSize}
+            sortKey={controller.sortKey}
+            sortDirection={controller.sortDirection}
+            onSortChange={controller.handleSortChange}
           />
         </section>
 
-        {total > 0 && (
+        {controller.total > 0 && (
           <TablePagination
-            page={clampedPage - 1} /* TablePagination expects 0-indexed page */
-            totalPages={totalPages}
-            rangeStart={rangeStart}
-            rangeEnd={rangeEnd}
-            total={total}
-            onPrevious={handlePreviousPage}
-            onNext={handleNextPage}
-            previousDisabled={!canPreviousPage}
-            nextDisabled={!canNextPage}
+            page={controller.clampedPage - 1} /* TablePagination expects 0-indexed page */
+            totalPages={controller.totalPages}
+            rangeStart={controller.rangeStart}
+            rangeEnd={controller.rangeEnd}
+            total={controller.total}
+            onPrevious={controller.handlePreviousPage}
+            onNext={controller.handleNextPage}
+            previousDisabled={!controller.canPreviousPage}
+            nextDisabled={!controller.canNextPage}
             noun="events"
           />
         )}
@@ -425,23 +380,23 @@ export default function FreezeWatchClient({
             description="Coverage cells show where Pharos watches issuer intervention events. Empty cells mean no tracker coverage, not no freeze risk."
           >
             <SovereigntyLattice
-              coverage={summary?.coverage}
-              stats={summary?.stats}
-              chains={summary?.chains ?? []}
-              isLoading={summaryLoading}
-              error={summaryError}
-              onRetry={() => void refetchSummary()}
+              coverage={controller.summary?.coverage}
+              stats={controller.summary?.stats}
+              chains={controller.summary?.chains ?? []}
+              isLoading={controller.summaryLoading}
+              error={controller.summaryError}
+              onRetry={() => void controller.refetchSummary()}
               onCellSelect={handleLatticeCellSelect}
             />
           </FreezeWatchSection>
 
           <InterventionSeismograph
-            stats={summary?.stats}
-            chart={summary?.chart}
-            totalEvents={summary?.totalEvents}
-            isLoading={summaryLoading}
-            error={summaryError}
-            onRetry={() => void refetchSummary()}
+            stats={controller.summary?.stats}
+            chart={controller.summary?.chart}
+            totalEvents={controller.summary?.totalEvents}
+            isLoading={controller.summaryLoading}
+            error={controller.summaryError}
+            onRetry={() => void controller.refetchSummary()}
           />
 
           <FreezeWatchSection

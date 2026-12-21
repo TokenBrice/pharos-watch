@@ -26,6 +26,10 @@ const ID_TO_COMPARE_COIN = new Map<string, CoinOption>(
   COMPARE_COIN_OPTIONS.map((option) => [option.id, option]),
 );
 
+export function isComparableCoinId(id: string): boolean {
+  return ID_TO_COMPARE_COIN.has(id);
+}
+
 /**
  * Build the dynamic "My Watchlist" coin list from the unified watchlist
  * snapshot, filtered against the known compare coin set so withheld/unknown

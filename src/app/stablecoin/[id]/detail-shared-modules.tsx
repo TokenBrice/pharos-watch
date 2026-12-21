@@ -14,7 +14,7 @@ import {
 import { hasMintAuthorityModuleData } from "@/lib/stablecoin-detail-mint-authority-view-model";
 import { hasRedemptionRouteModule, isEntryRoute } from "@/components/stablecoin-detail/redemption-route-evidence";
 import { formatReserveSnapshotLabel } from "@/components/stablecoin-detail/reserve-presentation";
-import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";
+import type { ReadyDetailViewModel } from "@/lib/stablecoin-detail-view-model-types";
 import { buildControlPostureView, type ControlPostureView } from "@/lib/control-posture";
 import { buildFailureDomainsView, type FailureDomainsView } from "@/lib/failure-domains";
 import type { MechanismBackingView } from "@/lib/mechanism-backing";
@@ -31,8 +31,6 @@ import {
 import { resolveMechanismArchetype, resolveScoreTier5, SCORE_TIER_5_CLASSES } from "@shared/lib/classification";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { findV9NativeMintComponent } from "@shared/lib/safety-score-v9/control-component-keys";
-
-type ReadyDetailViewModel = Extract<StablecoinDetailViewModel, { status: "ready" }>;
 
 export interface EvidenceIndexChip {
   label: string;

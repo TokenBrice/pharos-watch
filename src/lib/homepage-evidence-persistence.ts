@@ -3,7 +3,7 @@ import { HomepageSnapshotSchema, type HomepageSnapshot } from "@shared/types/hom
 import { DEPEG_DEWS_METHODOLOGY_VERSION, PSI_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import { isRetainableHomepageLane } from "@/lib/retained-evidence-policy";
-import { openPublicEvidenceDatabase, PUBLIC_EVIDENCE_STORE as STORE } from "@/lib/public-evidence-database";
+import { withPublicEvidence } from "@/lib/public-evidence-database";
 
 export const HOMEPAGE_EVIDENCE_QUERY_KEY = FRONTEND_API_QUERY_DESCRIPTORS.homepageSnapshot.queryKey;
 // v2 (K-031): retained v1 envelopes predate chain-coverage counts and could revive a false complete verdict.
@@ -55,48 +55,16 @@ export function mergeHomepageEvidence(
 
 
 export async function restoreHomepageEvidence(): Promise<HomepageSnapshot | null> {
-  const db = await openPublicEvidenceDatabase();
-  if (!db) return null;
-  const { promise, resolve } = Promise.withResolvers<HomepageSnapshot | null>();
-  try {
-    const transaction = db.transaction(STORE, "readonly");
-    const request = transaction.objectStore(STORE).get(KEY);
-    let snapshot: HomepageSnapshot | null = null;
-    request.onsuccess = () => { snapshot = parseHomepageEvidence(request.result); };
-    transaction.oncomplete = () => { db.close(); resolve(snapshot); };
-    transaction.onabort = transaction.onerror = () => { db.close(); resolve(null); };
-  } catch {
-    db.close();
-    resolve(null);
-  }
-  return promise;
+  return withPublicEvidence(KEY, "readonly", (raw) => parseHomepageEvidence(raw));
 }
 
 /** Only a bounded public projection is admitted, not query caches or user preferences. */
 export async function persistHomepageEvidence(data: unknown): Promise<void> {
   const parsed = HomepageSnapshotSchema.safeParse(data);
   if (!parsed.success) return;
-  const db = await openPublicEvidenceDatabase();
-  if (!db) return;
-  const { promise, resolve } = Promise.withResolvers<void>();
-  try {
-    // Read/merge/write in one serialized transaction also fences concurrent tabs.
-    const transaction = db.transaction(STORE, "readwrite");
-    const store = transaction.objectStore(STORE);
-    const request = store.get(KEY);
-    request.onsuccess = () => {
-      try {
-        const snapshot = mergeHomepageEvidence(parseHomepageEvidence(request.result), parsed.data);
-        const encoded = JSON.stringify({ version: HOMEPAGE_EVIDENCE_VERSION, methodology: HOMEPAGE_EVIDENCE_METHODOLOGY, snapshot });
-        if (encoded.length <= HOMEPAGE_EVIDENCE_MAX_CHARS) store.put(encoded, KEY);
-      } catch {
-        transaction.abort();
-      }
-    };
-    transaction.oncomplete = transaction.onabort = transaction.onerror = () => { db.close(); resolve(); };
-  } catch {
-    db.close();
-    resolve();
-  }
-  return promise;
+  await withPublicEvidence(KEY, "readwrite", (raw, store) => {
+    const snapshot = mergeHomepageEvidence(parseHomepageEvidence(raw), parsed.data);
+    const encoded = JSON.stringify({ version: HOMEPAGE_EVIDENCE_VERSION, methodology: HOMEPAGE_EVIDENCE_METHODOLOGY, snapshot });
+    if (encoded.length <= HOMEPAGE_EVIDENCE_MAX_CHARS) store.put(encoded, KEY);
+  });
 }

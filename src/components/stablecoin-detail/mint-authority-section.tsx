@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { pluralize } from "@shared/lib/plural";
 import { CircleCheck, CircleDashed, ExternalLink, Link2, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -148,23 +149,19 @@ function MintScoreLabel({ score }: { score: MintAuthorityDetailScoreViewModel })
   return score.bandKey === "nr" ? score.compactLabel : score.bandLabel;
 }
 
-function plural(count: number, noun: string, pluralNoun = `${noun}s`): string {
-  return `${count} ${count === 1 ? noun : pluralNoun}`;
-}
-
 /** Where a diagnostic row's findings sit, as counts and control names (never refs or ids). */
 function describeDiagnosticScope(group: MintIssuanceDiagnosticGroup): string | null {
   const parts: string[] = [];
   if (group.controlLabels.length > 0) {
     const shown = group.controlLabels.slice(0, MAX_DIAGNOSTIC_CONTROL_NAMES);
     const more = group.controlCount - shown.length;
-    parts.push(`${shown.join(", ")}${more > 0 ? ` + ${plural(more, "more control", "more controls")}` : ""}`);
+    parts.push(`${shown.join(", ")}${more > 0 ? ` + ${pluralize(more, "more control", "more controls")}` : ""}`);
   } else if (group.controlCount > 0) {
-    parts.push(plural(group.controlCount, "control"));
+    parts.push(pluralize(group.controlCount, "control"));
   }
   if (group.processLevel) parts.push("Process-level");
-  if (group.classCount > 0) parts.push(plural(group.classCount, "execution class", "execution classes"));
-  if (group.evidenceRefCount > 0) parts.push(`Cites ${plural(group.evidenceRefCount, "evidence reference")}`);
+  if (group.classCount > 0) parts.push(pluralize(group.classCount, "execution class", "execution classes"));
+  if (group.evidenceRefCount > 0) parts.push(`Cites ${pluralize(group.evidenceRefCount, "evidence reference")}`);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -187,7 +184,7 @@ function MintIssuanceDiagnosticRow({ group }: { group: MintIssuanceDiagnosticGro
           </span>
           <span className="font-medium text-foreground">{group.reasonLabel}</span>
         </p>
-        <span className="pharos-numeric shrink-0 text-xs text-muted-foreground">{plural(group.count, "finding")}</span>
+        <span className="pharos-numeric shrink-0 text-xs text-muted-foreground">{pluralize(group.count, "finding")}</span>
       </div>
       {group.fields.length > 0 ? (
         <ul aria-label="Affected fields" className="mt-1.5 flex flex-wrap gap-1.5">
@@ -236,7 +233,7 @@ function MintIssuanceDiagnostics({
         {groups.length > 0 ? (
           <>
             <p className="text-xs text-muted-foreground">
-              {plural(total, "finding")} across {plural(groups.length, "reason")}:{" "}
+              {pluralize(total, "finding")} across {pluralize(groups.length, "reason")}:{" "}
               {statusCounts.map(({ status, count }) => `${count} ${status.toLowerCase()}`).join(", ")}.
             </p>
             <ul className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border/60 bg-muted/15">

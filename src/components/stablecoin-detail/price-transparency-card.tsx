@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { pluralize } from "@shared/lib/plural";
 import { ChevronDown, CircleCheck, Maximize2, RefreshCw, TriangleAlert, XIcon } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
@@ -108,10 +109,6 @@ function formatPriceIn(usdPrice: number, unit: PriceUnit): string {
 
 function formatBpsAsPercent(bps: number): string {
   return `${(Math.abs(bps) / 100).toFixed(2)}%`;
-}
-
-function pluralize(count: number, singular: string): string {
-  return `${count} ${count === 1 ? singular : `${singular}s`}`;
 }
 
 function formatCompactUpdatedAt(epochSec: number | null | undefined): string | null {

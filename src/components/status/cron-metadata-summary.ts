@@ -257,7 +257,15 @@ function summarizeMintBurn(metadata: Record<string, unknown>): string[] {
   const criticalCoverage = readRecord(metadata.criticalCoverage);
   const criticalSatisfied = readNumber(criticalCoverage?.contractsSatisfied);
   const criticalEnabled = readNumber(criticalCoverage?.contractsEnabled);
-  const laggingConfigs = readArray(metadata.laggingConfigs)?.length ?? 0;
+  const laggingConfigs = readArray(metadata.laggingConfigs) ?? [];
+  let positiveLagSampleCount = 0;
+  let unknownLagSampleCount = 0;
+  for (const entry of laggingConfigs) {
+    const record = readRecord(entry);
+    const lagBlocks = readNumber(record?.lagBlocks);
+    if (lagBlocks == null) unknownLagSampleCount += 1;
+    else if (lagBlocks > 0) positiveLagSampleCount += 1;
+  }
 
   return [
     lane ? `lane ${lane}` : null,
@@ -271,7 +279,9 @@ function summarizeMintBurn(metadata: Record<string, unknown>): string[] {
     contractsDeferredExtended != null && contractsDeferredExtended > 0
       ? `extended deferred ${contractsDeferredExtended}`
       : null,
-    laggingConfigs > 0 ? `lagging configs tracked ${laggingConfigs}` : null,
+    positiveLagSampleCount > 0 || unknownLagSampleCount > 0
+      ? `top-${laggingConfigs.length} lag sample: ${positiveLagSampleCount} lagging${unknownLagSampleCount > 0 ? `, ${unknownLagSampleCount} unknown` : ""}`
+      : null,
     degradedStreak != null && degradedStreak > 0 ? `degraded streak ${degradedStreak}` : null,
   ].filter((line): line is string => line != null);
 }
@@ -325,8 +335,11 @@ function summarizeLiveReserves(metadata: Record<string, unknown>): string[] {
 function summarizeRedemptionBackstops(metadata: Record<string, unknown>): string[] {
   const synced = readNumber(metadata.synced);
   const configured = readNumber(metadata.configured);
+  const activeConfigured = readNumber(metadata.activeConfigured);
+  const cacheAbsentConfigured = readNumber(metadata.cacheAbsentConfigured);
   const failed = readNumber(metadata.failed);
   const resolved = readNumber(metadata.resolved);
+  const activeResolved = readNumber(metadata.activeResolved);
   const unresolved = readNumber(metadata.unresolved);
   const unresolvedMissingCapacity = readNumber(metadata.unresolvedMissingCapacity);
   // The tolerance grades runtime missing capacity only; structural rows are
@@ -343,14 +356,21 @@ function summarizeRedemptionBackstops(metadata: Record<string, unknown>): string
   const dynamic = readNumber(metadata.dynamic);
   const estimated = readNumber(metadata.estimated);
   const staticCount = readNumber(metadata.static);
-  const missingFromCache = readArray(metadata.missingFromCache)?.length ?? 0;
+  const missingFromCacheSample = readArray(metadata.missingFromCache)?.length ?? 0;
+  const missingFromCacheTruncated = readBoolean(metadata.missingFromCacheTruncated) === true;
+  const resolvedNumerator = activeResolved ?? resolved;
+  const resolvedDenominator = activeConfigured ?? configured;
+  const resolvedExtraConfigured =
+    activeConfigured != null && configured != null && activeConfigured !== configured
+      ? ` of ${configured} configured`
+      : "";
 
   return [
     synced != null && configured != null
       ? `synced ${synced}/${configured}${failed != null && failed > 0 ? `, failed ${failed}` : ""}`
       : null,
-    resolved != null
-      ? `resolved ${resolved}${configured != null ? `/${configured}` : ""}${coverageRatio != null ? ` (${Math.round(coverageRatio * 100)}%)` : ""}${unresolved != null && unresolved > 0 ? `, unrated ${unresolved}` : ""}`
+    resolvedNumerator != null
+      ? `resolved ${resolvedNumerator}${resolvedDenominator != null ? `/${resolvedDenominator}` : ""}${coverageRatio != null ? ` (${Math.round(coverageRatio * 100)}%)` : ""}${resolvedExtraConfigured}${unresolved != null && unresolved > 0 ? `, unrated ${unresolved}` : ""}`
       : null,
     unresolvedMissingCapacity != null && runtimeMissingCapacity != null && unresolvedMissingCapacity > 0
       && unresolvedCritical === 0 && missingCapacityOkThreshold != null
@@ -368,7 +388,11 @@ function summarizeRedemptionBackstops(metadata: Record<string, unknown>): string
     dynamic != null || estimated != null || staticCount != null
       ? `source mix${dynamic != null ? ` dynamic ${dynamic}` : ""}${estimated != null ? `, estimated ${estimated}` : ""}${staticCount != null ? `, static ${staticCount}` : ""}`
       : null,
-    missingFromCache > 0 ? `missing from cache ${missingFromCache}` : null,
+    cacheAbsentConfigured != null && cacheAbsentConfigured > 0
+      ? `missing from cache ${cacheAbsentConfigured}`
+      : missingFromCacheSample > 0
+        ? `missing from cache ${missingFromCacheTruncated ? "≥" : ""}${missingFromCacheSample}`
+        : null,
   ].filter((line): line is string => line != null);
 }
 
@@ -467,7 +491,6 @@ const SUMMARIZER_BY_JOB: Record<string, (metadata: Record<string, unknown>) => s
   "snapshot-supply": summarizeSnapshotSupply,
   "telegram-degradation-watchdog": summarizeTelegramWatchdog,
   "cron-sentinel": summarizeCronSentinel,
-  "cron-duration-watchdog": summarizeCronDurationWatchdog,
 };
 
 export function summarizeCronMetadata(

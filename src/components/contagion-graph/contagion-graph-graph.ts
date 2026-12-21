@@ -114,26 +114,18 @@ export function computeRippleState(
 
   // Links whose tgtId is the key; BFS walks these to find upstream providers that depend on hoveredId.
   const inboundByTarget = new Map<string, ResolvedLink[]>();
-  const directByNode = new Map<string, ResolvedLink[]>();
 
   for (const link of visibleLinks) {
     const downstream = inboundByTarget.get(link.tgtId) ?? [];
     downstream.push(link);
     inboundByTarget.set(link.tgtId, downstream);
 
-    const srcLinks = directByNode.get(link.srcId) ?? [];
-    srcLinks.push(link);
-    directByNode.set(link.srcId, srcLinks);
-
-    const tgtLinks = directByNode.get(link.tgtId) ?? [];
-    tgtLinks.push(link);
-    directByNode.set(link.tgtId, tgtLinks);
   }
 
   const nodeDistance = new Map<string, number>([[hoveredId, 0]]);
   const edgeDistance = new Map<number, number>();
 
-  const directLinks = directByNode.get(hoveredId) ?? [];
+  const directLinks = visibleLinks.filter((link) => link.srcId === hoveredId || link.tgtId === hoveredId);
   for (const link of directLinks) {
     const neighborId = link.srcId === hoveredId ? link.tgtId : link.srcId;
     if (!nodeDistance.has(neighborId)) nodeDistance.set(neighborId, 1);

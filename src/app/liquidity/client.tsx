@@ -31,7 +31,6 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { PEG_LABELS_SHORT } from "@shared/lib/classification";
 import { formatDateTimeLocale, timeAgo } from "@shared/lib/format";
-import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { dexVolumeToTvlRatio } from "@shared/lib/dex-volume-availability";
 import { LIQUIDITY_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
 import { prettifyProtocol } from "@/lib/dex-display-constants";
@@ -41,6 +40,7 @@ import { LiquidityContentLoadingState } from "./loading-state";
 import {
   LIQUIDITY_TRIAGE_FILTERS,
   PEG_FILTERS,
+  buildLiquidityMcapById,
   buildLiquidityViewModel,
   type LiquidityRouteFilter,
   type LiquidityTriageFilter,
@@ -143,15 +143,10 @@ export function LiquidityClient() {
     { getParam, setParam },
   );
 
-  const mcapById = useMemo(() => {
-    const map = new Map<string, number | null>();
-    const assets = stablecoinsQuery.data?.peggedAssets;
-    if (!assets) return map;
-    for (const asset of assets) {
-      map.set(asset.id, getCirculatingRawOrNull(asset));
-    }
-    return map;
-  }, [stablecoinsQuery.data?.peggedAssets]);
+  const mcapById = useMemo(
+    () => buildLiquidityMcapById(stablecoinsQuery.data?.peggedAssets),
+    [stablecoinsQuery.data?.peggedAssets],
+  );
 
   const routeNamedTopKeys = useMemo(() => {
     if (!liquidityMap || !routeFilter || routeFilter.key !== "_other-routes") return undefined;

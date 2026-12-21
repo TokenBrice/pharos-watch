@@ -112,15 +112,20 @@ describe("ApiKeysPanel create and token recovery", () => {
 
 describe("ApiKeysPanel lifecycle mutations", () => {
   it("converts custom expiry inputs to epoch seconds on save", async () => {
+    const exactSec = GENERATED_AT + 2 * 86_400 + 45;
     const expectedEpoch = Math.floor(new Date(2026, 3, 10, 12, 30, 0, 0).getTime() / 1000);
-    const fetchMock = vi.mocked(fetch).mockResolvedValue(jsonResponse({ key: makeKey({ expiresAt: expectedEpoch }) }));
-    renderPanel([makeKey()]);
+    const fetchMock = vi.mocked(fetch).mockResolvedValue(jsonResponse({ key: makeKey({ expiresAt: exactSec }) }));
+    renderPanel([makeKey({ expiresAt: exactSec })]);
     clickBtn(/^Edit Ops Key/);
+    fireEvent.change(screen.getByLabelText("Tier"), { target: { value: "partner" } });
+    clickBtn(/^Save changes to Ops Key/);
+    await screen.findByText("Updated Ops Key.");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).expiresAt).toBe(exactSec);
     fireEvent.change(screen.getByLabelText("Expires at"), { target: { value: "2026-04-10T12:30" } });
     clickBtn(/^Save changes to Ops Key/);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).expiresAt).toBe(expectedEpoch);
-    expect(requestIdempotencyKey(0)).toBeTruthy();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).expiresAt).toBe(expectedEpoch);
+    expect(requestIdempotencyKey(1)).toBeTruthy();
   });
 
   it("confirms rotate and deactivate with exact object effects and unique accessible names", async () => {

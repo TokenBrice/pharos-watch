@@ -19,18 +19,10 @@ import {
   buildReserveRecoveryForecast,
   formatNextRunWindow,
 } from "@/lib/status/admin-ops-insights";
-import type { StatusActionRecommendation } from "@/lib/status/action-recommendations";
 import { getAdminWorkspacePathForLegacyHash } from "@/lib/admin-workspaces";
 import {
-  type BrowserProbeSummary,
-  type DashboardEvidence,
-  type DashboardIssueGroups,
-  type DashboardQuerySync,
-  type DashboardSection,
   STATUS_DASHBOARD_FRESHNESS_POLICY,
-  buildDashboardEvidence,
-  buildPublicHealthStatusCauses,
-  normalizeStatusIssues,
+  type buildStatusDashboardData,
 } from "@/lib/status-dashboard-model";
 import {
   buildTriageHeadline,
@@ -112,21 +104,26 @@ function ClockRow({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+type TriageDashboardModel = Pick<
+  ReturnType<typeof buildStatusDashboardData>,
+  | "issueGroups"
+  | "evidence"
+  | "attentionSections"
+  | "recommendedActions"
+  | "browserProbeSummary"
+  | "querySyncs"
+  | "freshnessFloorMs"
+  | "clientDataStale"
+>;
+
 export interface TriageSummaryProps {
   data: StatusResponse;
   healthData: HealthResponse | null | undefined;
-  issueGroups?: DashboardIssueGroups;
-  evidence?: DashboardEvidence;
-  attentionSections: DashboardSection[];
-  recommendedActions: StatusActionRecommendation[];
+  model: TriageDashboardModel;
   isDiagnosticsOpen: boolean;
   setIsDiagnosticsOpen: (open: boolean) => void;
   diagnosticsHasNewSignal?: boolean;
-  browserProbeSummary: BrowserProbeSummary | null;
   probeCoverageLabel?: string;
-  querySyncs: DashboardQuerySync[];
-  freshnessFloorMs: number | null;
-  clientDataStale: boolean;
   lastUpdated: number;
   handleRefresh: () => void;
 }
@@ -134,28 +131,28 @@ export interface TriageSummaryProps {
 export function TriageSummary({
   data,
   healthData,
-  issueGroups,
-  evidence,
-  attentionSections,
-  recommendedActions,
+  model,
   isDiagnosticsOpen,
   setIsDiagnosticsOpen,
   diagnosticsHasNewSignal = false,
-  browserProbeSummary,
   probeCoverageLabel = "Browser probes",
-  querySyncs,
-  freshnessFloorMs,
-  clientDataStale,
   lastUpdated,
   handleRefresh,
 }: TriageSummaryProps) {
   const [isWatchingOpen, setIsWatchingOpen] = useState(false);
-  const issues = issueGroups
-    ? [...issueGroups.impacting, ...issueGroups.warnings, ...issueGroups.maintenance, ...issueGroups.watches]
-    : normalizeStatusIssues(data.causes, buildPublicHealthStatusCauses(healthData));
-  const resolvedEvidence = evidence ?? buildDashboardEvidence(querySyncs);
+  const {
+    issueGroups,
+    evidence,
+    attentionSections,
+    recommendedActions,
+    browserProbeSummary,
+    querySyncs,
+    freshnessFloorMs,
+    clientDataStale,
+  } = model;
+  const issues = [...issueGroups.impacting, ...issueGroups.warnings, ...issueGroups.maintenance, ...issueGroups.watches];
   const inbox = buildTriageInbox(issues, data);
-  const headline = buildTriageHeadline(inbox, resolvedEvidence);
+  const headline = buildTriageHeadline(inbox, evidence);
   const recoveryHold = describeRecoveryHold(data);
   const primaryItems = [...inbox.act, ...inbox.watch];
   const latestTransition = data.timeline[0] ?? null;
@@ -220,7 +217,7 @@ export function TriageSummary({
           {publicHeadline.title
             ? `Public status page: ${publicHeadline.title}.`
             : `Public status ${publicHeadline.label.toLowerCase()}.`}{" "}
-          Evidence {resolvedEvidence.label.toLowerCase()}.
+          Evidence {evidence.label.toLowerCase()}.
         </p>
         {recoveryHold ? <p className="text-sm text-muted-foreground">{recoveryHold}</p> : null}
       </div>
@@ -249,19 +246,24 @@ export function TriageSummary({
             </div>
           </div>
           <div className="mt-2 text-xs leading-relaxed opacity-90">
-            {reserveForecast.detail}{" "}
-            {data.reserveComposition.runBudgetTruncated ? (
+            {reserveForecast.detail}
+            {reserveForecast.state !== "blocked" ? (
               <>
-                The cursor should resume at{" "}
-                <span className="font-mono">
-                  {data.reserveComposition.nextCursorStablecoinId ?? "the next configured coin"}
-                </span>
-                .
+                {" "}
+                {data.reserveComposition.runBudgetTruncated ? (
+                  <>
+                    The cursor should resume at{" "}
+                    <span className="font-mono">
+                      {data.reserveComposition.nextCursorStablecoinId ?? "the next configured coin"}
+                    </span>
+                    .
+                  </>
+                ) : (
+                  "The reserve lane is reporting degraded evidence; the next scheduled run should catch up unless coverage falls further."
+                )}{" "}
+                Manual intervention is only needed if truncation repeats or the deferred queue stops shrinking.
               </>
-            ) : (
-              "The reserve lane is reporting degraded evidence; the next scheduled run should catch up unless coverage falls further."
-            )}{" "}
-            Manual intervention is only needed if truncation repeats or the deferred queue stops shrinking.
+            ) : null}
           </div>
         </div>
       ) : null}

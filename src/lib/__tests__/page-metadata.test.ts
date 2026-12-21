@@ -1,3 +1,4 @@
+import { hasVolatileAmount } from "@shared/lib/metadata-copy";
 import { describe, expect, it } from "vitest";
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { ACTIVE_IDS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
@@ -10,7 +11,6 @@ import {
   composeDescription,
   getLatestDatedMilestoneDate,
   getPageSocialPreview,
-  hasVolatileAmount,
   stripSymbolFromQualifier,
 } from "@/lib/page-metadata";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";

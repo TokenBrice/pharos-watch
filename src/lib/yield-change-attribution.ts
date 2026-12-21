@@ -1,3 +1,4 @@
+import { DAY_MS } from "@shared/lib/time-constants";
 /**
  * Per-coin "Why this APY changed" attribution.
  *
@@ -43,7 +44,6 @@ export const SOURCE_SWITCH_DELTA_THRESHOLD_PP = 0.5;
 /** The largest 30d single-day APY move must exceed this (in pp) to attribute to organic drift. */
 const ORGANIC_DELTA_THRESHOLD_PP = 1.0;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const THIRTY_DAYS_MS = 30 * DAY_MS;
 
 export type YieldChangeAttribution =

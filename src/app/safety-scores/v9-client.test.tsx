@@ -9,14 +9,14 @@ import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-sc
 import { makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import type { SafetyScoresPreview } from "@/lib/safety-grade-snapshot";
 
-const mocks = vi.hoisted(() => ({ useReportCardsV9: vi.fn(), useStablecoins: vi.fn() }));
+const mocks = vi.hoisted(() => ({ useReportCardsV9: vi.fn(), useStablecoins: vi.fn(), freshnessNotices: vi.fn((_props: unknown) => null) }));
 vi.mock("@/hooks/api-hooks", () => ({ useReportCardsV9Table: mocks.useReportCardsV9 }));
 vi.mock("@/hooks/use-stablecoins", () => ({ useStablecoins: mocks.useStablecoins }));
 vi.mock("next/link", async () => createNextLinkMock());
 vi.mock("@/components/safety-scores/report-card-mini-v9", () => ({
   ReportCardMiniV9: ({ card }: { card: { id: string } }) => <div data-testid="v9-card">{card.id}</div>,
 }));
-vi.mock("@/components/query-freshness-notices", () => ({ QueryFreshnessNotices: () => null }));
+vi.mock("@/components/query-freshness-notices", () => ({ QueryFreshnessNotices: (props: unknown) => mocks.freshnessNotices(props) }));
 
 import { ReportCardsV9Client } from "./v9-client";
 import { SafetyScoresLiveIsland as Island } from "./live-island";
@@ -488,5 +488,11 @@ describe("ReportCardsV9Client", () => {
     for (const [role, name] of [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const) {
       expect(screen.queryByRole(role, { name })).toBeNull();
     }
+    mocks.useReportCardsV9.mockReturnValue(query(undefined, { error: new Error("Ratings unavailable") }));
+    mocks.freshnessNotices.mockClear();
+    holdPreviewClock();
+    await renderPreview();
+    expect(mocks.freshnessNotices).toHaveBeenCalledWith(expect.objectContaining({ hasData: false }));
+    vi.useRealTimers();
   });
 });

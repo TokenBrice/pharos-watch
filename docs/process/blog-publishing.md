@@ -77,7 +77,10 @@ no RSS feed.
   the optional editor's note — is capped at 80 words.
 - **Week anchors are public API.** Each full entry retains `id="week-<to>"`
   and its date-only card ID. `/changelog/` keeps both IDs as compact links for
-  older releases, while ItemList JSON-LD points to full archive evidence.
+  older releases, while ItemList JSON-LD (`changelogItemListJsonLd` in
+  `src/app/changelog/changelog-json-ld.ts`, shared with the month archives)
+  lists only the indexable months' weeks, because a structured-data target on a
+  `noindex` shard is a dead end for crawlers.
 - **History is statically partitioned.** `src/lib/changelog-history.ts` derives
   the latest two weeks and complete `/changelog/archive/YYYY-MM/` documents
   from the generated registry. The landing renders only recent full cards,

@@ -37,15 +37,15 @@ function eventBadge(eventType: BlacklistEvent["eventType"]) {
 }
 
 export function BlacklistDetailEventFeed({ symbol, limit = 10 }: Props) {
-  const { data, isLoading, error, meta, dataUpdatedAt } = useBlacklistEventsPage({
+  const { data, isLoading, isPending, error, meta, dataUpdatedAt } = useBlacklistEventsPage({
     stablecoin: symbol,
     limit,
     offset: 0,
   });
 
   // Rows are replaced only when this exact page was never read; a failed refetch keeps them
-  // (and a retained `events: []` stays known-empty). Only material age reaches readers.
-  if (!data && isLoading) return <EventFeedSkeleton variant="blacklist" />;
+  // (and a retained `events: []` stays known-empty). Offline/paused queries stay in skeleton
+  // rather than claiming zero events (R2).
   if (!data && error) {
     return (
       <div className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
@@ -53,6 +53,7 @@ export function BlacklistDetailEventFeed({ symbol, limit = 10 }: Props) {
       </div>
     );
   }
+  if (!data && (isLoading || isPending)) return <EventFeedSkeleton variant="blacklist" />;
   const health = (
     <StaleDataBanner queries={[{ preset: "blacklist", dataUpdatedAt, error, hasData: true, meta, isLoading: false }]} />
   );

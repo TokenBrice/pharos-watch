@@ -21,7 +21,7 @@ import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
 
-type CalloutTone = "danger" | "caution" | "info" | "neutral";
+import { NoticeCallout, type CalloutTone } from "./coin-notice-callout";
 
 const TYPE_TONES = { danger: "danger", warning: "caution", info: "info" } as const satisfies Record<CoinNotice["type"], CalloutTone>;
 const TYPE_ICONS: Record<CoinNotice["type"], LucideIcon> = { danger: OctagonAlert, warning: AlertTriangle, info: Info };
@@ -173,43 +173,6 @@ export function ScopedDeadlineLink({ notices, nowMs }: { notices: readonly Displ
   ) : null;
 }
 
-/** The one flat notice callout: hairline border, severity tint, leading icon, title, scope pills and kicker, then the body. */
-function NoticeCallout({
-  tone,
-  Icon,
-  title,
-  scope,
-  kicker,
-  className,
-  children,
-}: {
-  tone: CalloutTone;
-  Icon: LucideIcon;
-  title?: string;
-  scope?: ReactNode;
-  kicker?: string | null;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={cn("flex items-start gap-3 rounded-lg border px-4 py-3", SEVERITY_TONE_CLASS[tone].banner, className)}>
-      <Icon aria-hidden="true" className={cn("mt-0.5 h-4 w-4 shrink-0", SEVERITY_TONE_CLASS[tone].text)} />
-      <div className="min-w-0 flex-1">
-        {title || scope || kicker ? (
-          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            {title ? (
-              <span className={cn("text-sm font-semibold", tone === "danger" ? SEVERITY_TONE_CLASS.danger.text : "text-foreground")}>{title}</span>
-            ) : null}
-            {scope}
-            {kicker ? <span className={cn("text-2xs font-medium", SEVERITY_TONE_CLASS[tone].text)}>{kicker}</span> : null}
-          </p>
-        ) : null}
-        {children}
-      </div>
-    </div>
-  );
-}
-
 const INLINE_SOURCE_LIMIT = 2;
 
 function NoticeSourceLink({ source }: { source: StablecoinLink }) {
@@ -347,9 +310,6 @@ export function NoticeStack({
     </div>
   );
 }
-
-/** The site chrome's notice (the paused live-data toast) shares the renderer. */
-export { NoticeStack as CoinNotices };
 
 const REST_TYPE_RANK = { danger: 0, warning: 1, info: 2 } as const satisfies Record<CoinNotice["type"], number>;
 

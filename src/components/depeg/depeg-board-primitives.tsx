@@ -1,9 +1,42 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { DEPEG_EVENT_LOAD_PIP_CLASS, getPegDeviationLevel, PEG_DEVIATION_TONE_CLASSES, QUALITY_TIER_3_CLASSES } from "@shared/lib/classification";
+import { DEPEG_EVENT_LOAD_PIP_CLASS, DEPEG_LIVE_PING_CLASS, getPegDeviationLevel, PEG_DEVIATION_TONE_CLASSES, QUALITY_TIER_3_CLASSES } from "@shared/lib/classification";
 import { clampScore } from "@shared/lib/math";
 import { getDeviationBarWidthPercent } from "@/components/depeg/depeg-board-model";
+import type { DepegEvent } from "@shared/types/peg";
+
+export function sortDepegEventsByRecency(events: readonly DepegEvent[]): DepegEvent[] {
+  return [...events].sort((a, b) => {
+    const activeDelta = Number(b.endedAt === null) - Number(a.endedAt === null);
+    if (activeDelta !== 0) return activeDelta;
+    return b.startedAt - a.startedAt;
+  });
+}
+
+export function LivePingDot({
+  animate = true,
+  className = "h-2 w-2",
+  pingClassName = DEPEG_LIVE_PING_CLASS,
+  dotClassName = "h-2 w-2 bg-state-danger-solid",
+}: {
+  animate?: boolean;
+  className?: string;
+  pingClassName?: string;
+  dotClassName?: string;
+}) {
+  return (
+    <span className={cn("relative flex items-center justify-center", className)}>
+      {animate ? (
+        <span
+          className={cn("motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full opacity-75", pingClassName)}
+          aria-hidden="true"
+        />
+      ) : null}
+      <span className={cn("relative inline-flex rounded-full", dotClassName)} />
+    </span>
+  );
+}
 
 export function DeviationBar({ bps }: { bps: number | null }) {
   if (bps === null) {

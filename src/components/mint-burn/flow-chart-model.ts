@@ -34,18 +34,7 @@ export interface ChartDatum {
 const DAY_SECONDS = DAY_HOURS * 60 * 60;
 const WATERFALL_BUCKET_THRESHOLD_HOURS = 7 * DAY_HOURS;
 
-interface AggregatedBucket {
-  ts: number;
-  mint: number | null;
-  burn: number | null;
-  net: number | null;
-  valuation: MintBurnValuationCompleteness | null;
-  mintClassification: MintBurnClassification["completeness"];
-  burnClassification: MintBurnClassification["completeness"];
-  scanComplete: boolean;
-  periodPartial: boolean;
-  isInterpolated: boolean;
-}
+type AggregatedBucket = Omit<ChartDatum, "positiveDelta" | "negativeDelta" | "cumulative" | "rollingNet">;
 
 function aggregateBuckets(
   sorted: MintBurnHourlyBucket[],
@@ -105,28 +94,13 @@ export function buildFlowChartModel(
   hourly: MintBurnHourlyBucket[],
   publishedWindow?: { start: number; end: number },
 ) {
-  /**
-   * Range probe: needs a separate pass on raw hourly so the threshold check is
-   * cheap and predictable. Used to pick the aggregation cadence (hourly vs
-   * daily) before we shape the chart data, and as the X-axis tick range.
-   */
-  const rangeHours = (() => {
-    if (hourly.length < 2) return 0;
-    let min = hourly[0].hourTs;
-    let max = hourly[0].hourTs;
-    for (const b of hourly) {
-      if (b.hourTs < min) min = b.hourTs;
-      if (b.hourTs > max) max = b.hourTs;
-    }
-    return (max - min) / 3600;
-  })();
-
+  const sorted = hourly.length > 0 ? [...hourly].sort((a, b) => a.hourTs - b.hourTs) : [];
+  const rangeHours = sorted.length < 2 ? 0 : (sorted[sorted.length - 1].hourTs - sorted[0].hourTs) / 3600;
   const useDailyBuckets = rangeHours > WATERFALL_BUCKET_THRESHOLD_HOURS;
   const bucketSeconds = useDailyBuckets ? DAY_SECONDS : HOUR_SECONDS;
 
   const chartData: ChartDatum[] = (() => {
-    if (hourly.length === 0) return [];
-    const sorted = [...hourly].sort((a, b) => a.hourTs - b.hourTs);
+    if (sorted.length === 0) return [];
     // Only the 30d daily re-bucketing can straddle the published window's edges.
     const buckets = aggregateBuckets(sorted, bucketSeconds, useDailyBuckets ? publishedWindow : undefined);
 
@@ -152,20 +126,11 @@ export function buildFlowChartModel(
         rollingCount += 1;
       }
       result.push({
-        ts: b.ts,
+        ...b,
         positiveDelta: b.net == null ? null : b.net > 0 ? b.net : 0,
         negativeDelta: b.net == null ? null : b.net < 0 ? b.net : 0,
-        mint: b.mint,
-        burn: b.burn,
-        net: b.net,
         cumulative: hasObservation && !cumulativeUnavailable ? cumulative : null,
         rollingNet: hasObservation && rollingCount === i - start + 1 ? rolling / rollingCount : null,
-        valuation: b.valuation,
-        mintClassification: b.mintClassification,
-        burnClassification: b.burnClassification,
-        scanComplete: b.scanComplete,
-        periodPartial: b.periodPartial,
-        isInterpolated: b.isInterpolated,
       });
     }
     return result;

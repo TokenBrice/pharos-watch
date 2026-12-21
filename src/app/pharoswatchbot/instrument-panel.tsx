@@ -164,7 +164,7 @@ function PanelLoading() {
   );
 }
 
-const PROSE_LINK_CLASS =
+export const PROSE_LINK_CLASS =
   "pharos-focus-ring rounded-sm underline underline-offset-4 transition-colors hover:text-foreground";
 
 /**

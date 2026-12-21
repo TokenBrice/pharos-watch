@@ -203,7 +203,6 @@
   --beam-1: color-mix(in oklab, var(--frost-blue) 28%, transparent);
   --beam-2: color-mix(in oklab, var(--frost-blue) 14%, transparent);
   --beam-end: color-mix(in oklab, var(--frost-blue) 26%, transparent);
-  --beam-rest-end: color-mix(in oklab, var(--frost-blue) 22%, transparent);
   --beam-blend: screen;
   --logo-rest: 0.94;
 }
@@ -943,7 +942,7 @@
 /* ------------------------------------------------------------------ inspector + record card */
 /* 761–1279 px: in flow below the plan (pinned only), scrolled into view clear of the fixed bottom nav (< 1024 px) and
    the Feedback button. ≥ 1280 px: docked beside its grave; the island sets left, top and max-height from
-   `placeInspectorCard` and draws the hairline connector. A hover preview never takes the pointer. */
+   `placeInspectorCard` and draws the hairline connector. */
 .inspector {
   position: relative;
   z-index: 6;
@@ -951,9 +950,6 @@
   margin: 8px 0 0;
   scroll-margin-top: 120px;
   scroll-margin-bottom: calc(var(--mobile-bottom-nav-safe-height, 4rem) + 16px);
-}
-.inspector[data-preview="true"] {
-  pointer-events: none;
 }
 /* landscape phones (desktop layer, ≤ 1024 px wide, ≤ 500 px tall): the in-flow card fits the band between the 60 px
    sticky header and the bottom nav and scrolls as a whole */
@@ -1191,11 +1187,6 @@
 }
 .cardRegister {
   font-weight: 600;
-}
-.cardHint {
-  margin: 8px 0 0;
-  font-size: 11.5px;
-  color: var(--muted-foreground);
 }
 .cardFlowerRow {
   display: flex;

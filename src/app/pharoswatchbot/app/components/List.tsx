@@ -347,3 +347,13 @@ export function ChoiceChips<T extends string>({ label, options, disabled, pendin
     </div>
   );
 }
+
+/** Standard coin row title: bold symbol with optional muted secondary name. */
+export function CoinRowTitle({ symbol, secondaryName }: { symbol: string; secondaryName: string | null }) {
+  return (
+    <>
+      <span className="font-medium">{symbol}</span>
+      {secondaryName ? <> <span className="text-muted-foreground">{secondaryName}</span></> : null}
+    </>
+  );
+}

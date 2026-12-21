@@ -18,6 +18,7 @@ export {
 
 interface UsePreferenceOptions<T> {
   decode?: (raw: unknown) => T;
+  encode?: (value: T) => unknown;
 }
 
 /**
@@ -29,50 +30,48 @@ export function usePreference<T>(
   defaultValue: T,
   options: UsePreferenceOptions<T> = {},
 ): [T, (value: T | ((prev: T) => T)) => void, () => void] {
-  const { decode } = options;
+  const { decode, encode } = options;
   const [value, setValue] = useState<T>(defaultValue);
-  const [storageLoadedKey, setStorageLoadedKey] = useState<string | null>(null);
-  const defaultValueRef = useRef(defaultValue);
-  const decodeRef = useRef(decode);
+  const current = useRef<{ key: string; value: T } | null>(null);
+  const codec = useRef({ defaultValue, decode, encode });
+  useEffect(() => { codec.current = { defaultValue, decode, encode }; }, [defaultValue, decode, encode]);
 
-  useEffect(() => {
-    defaultValueRef.current = defaultValue;
-    decodeRef.current = decode;
-  }, [defaultValue, decode]);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      const storage = getWindowStorage("local");
-      const fallback = defaultValueRef.current;
-      const decodeStored = decodeRef.current;
-      if (!storage) {
-        setStorageLoadedKey(key);
-        return;
+  const read = useCallback(() => {
+    if (current.current?.key === key) return current.current.value;
+    const storage = getWindowStorage("local");
+    const { defaultValue: fallback, decode, encode } = codec.current;
+    const stored = readJsonStorageValue(storage, key, (raw) => {
+      const decoded = decode ? decode(raw) : raw as T;
+      if (encode && JSON.stringify(encode(decoded)) !== JSON.stringify(raw)) {
+        writeJsonStorageValue(storage, key, encode(decoded));
       }
-      const storedValue = readJsonStorageValue(
-        storage,
-        key,
-        (parsed) => (decodeStored ? decodeStored(parsed) : (parsed as T)),
-        fallback,
-      );
-      setValue(storedValue);
-      setStorageLoadedKey(key);
-    }, 0);
-    return () => window.clearTimeout(timeout);
+      return decoded;
+    }, fallback);
+    current.current = { key, value: stored };
+    return stored;
   }, [key]);
 
-  // Persist to localStorage on change
   useEffect(() => {
-    if (storageLoadedKey !== key) return;
-    const storage = getWindowStorage("local");
-    if (!storage) return;
-    writeJsonStorageValue(storage, key, value);
-  }, [key, storageLoadedKey, value]);
+    const timer = window.setTimeout(() => {
+      const stored = read();
+      setValue(() => stored);
+    }, 0);
+    return () => { window.clearTimeout(timer); current.current = null; };
+  }, [read]);
+
+  const update = useCallback((next: T | ((previous: T) => T)) => {
+    const resolved = typeof next === "function" ? (next as (previous: T) => T)(read()) : next;
+    current.current = { key, value: resolved };
+    setValue(() => resolved);
+    writeJsonStorageValue(getWindowStorage("local"), key, codec.current.encode ? codec.current.encode(resolved) : resolved);
+  }, [key, read]);
 
   const reset = useCallback(() => {
-    setValue(defaultValue);
+    const fallback = codec.current.defaultValue;
+    current.current = { key, value: fallback };
+    setValue(() => fallback);
     safeStorageRemoveItem(getWindowStorage("local"), key);
-  }, [key, defaultValue]);
+  }, [key]);
 
-  return [value, setValue, reset];
+  return [value, update, reset];
 }

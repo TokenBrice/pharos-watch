@@ -118,6 +118,13 @@ export function ContagionGraphInsights({
   const upstreamCount = new Set(fullLinks.filter(link => link.srcId === inspectedNode.id).map(link => link.tgtId)).size;
   const exposure = directExposureById.get(inspectedNode.id)?.direct;
   const directKnown = dependentCount === 0 || directExposureKnownIds.has(inspectedNode.id);
+  const directExposureLabel = !directKnown
+    ? "Unavailable"
+    : dependentCount === 0
+      ? formatCurrency(0, 1)
+      : exposure
+        ? `${formatCurrency(exposure.knownUsd, 1)}${!exposure.complete ? " (known only)" : ""}`
+        : "Unavailable";
 
   return (
     <aside
@@ -163,7 +170,7 @@ export function ContagionGraphInsights({
           <MiniMetric label="Dependents" value={`${dependentCount} (${dependentSummary.count} visible)`} />
           <MiniMetric label="Upstream" value={`${upstreamCount} (${upstreamSummary.count} visible)`} />
           {detailScope ? null : (
-            <MiniMetric label="Direct dependent exposure" value={directKnown ? `${formatCurrency(exposure?.knownUsd ?? 0, 1)}${exposure && !exposure.complete ? " (known only)" : ""}` : "Unavailable"} />
+            <MiniMetric label="Direct dependent exposure" value={directExposureLabel} />
           )}
         </div>
         {!detailScope && exposure && !exposure.complete && (

@@ -7,7 +7,7 @@ import {
   TELEGRAM_MINI_APP_CONTRACT_VERSION,
 } from "@shared/lib/telegram-mini-app-contract";
 import { MiniAppRequestError } from "./error-messages";
-import { isMiniAppVersionMismatch, postMiniAppContext, refreshMiniAppBundleOnce } from "./mini-app-api";
+import { postMiniAppContext, refreshForVersionMismatch } from "./mini-app-api";
 import type {
   TelegramMiniAppActiveDepeg,
   TelegramMiniAppCoinSignal,
@@ -386,11 +386,16 @@ export function useMiniAppContext({
               ]),
             });
           }
+          const { coinSignals } = response.context;
+          const activeDepegPriceExpiries = response.context.activeDepegs.events
+            .map((event) => coinSignals[event.stablecoinId]?.price.provenance)
+            .filter((prov): prov is NonNullable<typeof prov> => prov != null)
+            .map((prov) => provenanceExpiresAtMs(prov, response.serverNowSec, receivedWallMs));
           const nextHomeDepegLaneByKey = capturedKey.startsWith("home:")
             ? new Map(base.homeDepegLaneByKey).set(capturedHomeKey, {
                 status: depegProvenance.status === "ok" ? "ok" : "unavailable",
                 events: depegProvenance.status === "ok" ? response.context.activeDepegs.events : [],
-                expiresAtMs: depegExpiresAtMs,
+                expiresAtMs: minExpiryMs([depegExpiresAtMs, ...activeDepegPriceExpiries]),
               })
             : base.homeDepegLaneByKey;
           return {
@@ -402,13 +407,7 @@ export function useMiniAppContext({
       })
       .catch((err) => {
         if (epochRef.current !== requestEpoch || activeLaunchKeyRef.current !== launchKey) return;
-        if (isMiniAppVersionMismatch(err)) {
-          if (!refreshMiniAppBundleOnce({
-            contractVersion: err.serverContractVersion,
-            catalogVersion: err.serverCatalogVersion,
-          })) {
-            onUpdateRequiredRef.current();
-          }
+        if (refreshForVersionMismatch(err, () => onUpdateRequiredRef.current())) {
           return;
         }
         if (err instanceof MiniAppRequestError && err.status === 401) {

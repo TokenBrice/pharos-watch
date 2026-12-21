@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { getStatusPageActions, type StatusPageAction, type StatusPageActionRisk } from "@shared/lib/api-endpoints";
-import type { StatusResponse } from "@shared/types/status/response";
 import { History, RefreshCw, Search, X } from "lucide-react";
 import { AdminActionButton } from "@/components/status/admin-action-button";
 import { useAdminActionExecutions } from "@/components/status/admin-action-execution-provider";
@@ -24,10 +23,7 @@ import {
   type ActionIntentCategory,
 } from "@/lib/actions-workbench-model";
 import type { ActionReadinessCheck } from "@/lib/status/admin-ops-insights";
-import {
-  deriveStatusActionRecommendations,
-  type StatusActionRecommendation,
-} from "@/lib/status/action-recommendations";
+import type { StatusActionRecommendation } from "@/lib/status/action-recommendations";
 import {
   STATUS_PAGE_RISK_CLASSES,
   STATUS_PAGE_RISK_LABELS,
@@ -48,13 +44,11 @@ const ACTIVITY_CLASS: Record<ActionActivity["status"], string> = {
 };
 
 interface AdminActionsPanelProps {
-  status: Pick<StatusResponse, "causes" | "crons">;
   nowSeconds: number;
   readinessChecks: readonly ActionReadinessCheck[];
   systemHealthy: boolean;
-  recommendations?: StatusActionRecommendation[];
+  recommendations: readonly StatusActionRecommendation[];
   onActionFinished?: () => void;
-  showRecommendations?: boolean;
 }
 
 function actionScopeLabel(action: StatusPageAction): string {
@@ -271,13 +265,11 @@ function RecentActivity({ group, nowSeconds }: { group: ActionActivityGroup; now
 }
 
 export function AdminActionsPanel({
-  status,
   nowSeconds,
   readinessChecks,
   systemHealthy,
-  recommendations: suppliedRecommendations,
+  recommendations,
   onActionFinished,
-  showRecommendations = true,
 }: AdminActionsPanelProps) {
   const [query, setQuery] = useState("");
   const [intent, setIntent] = useState<ActionIntentCategory | "all">("all");
@@ -285,10 +277,6 @@ export function AdminActionsPanel({
   const [catalogOpen, setCatalogOpen] = useState(!systemHealthy);
   const executions = useAdminActionExecutions();
   const actionLog = useAdminActionLog();
-  const recommendations = useMemo(
-    () => suppliedRecommendations ?? deriveStatusActionRecommendations(status),
-    [status, suppliedRecommendations],
-  );
   const activities = useMemo(
     () => reconcileActionActivity(ADMIN_ACTIONS, executions, actionLog.data?.entries ?? []),
     [actionLog.data?.entries, executions],
@@ -322,57 +310,55 @@ export function AdminActionsPanel({
 
   return (
     <div className="space-y-6">
-      {showRecommendations && (
-        <section aria-labelledby="recommended-actions-title" className="border-y border-border/60 py-4">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h3 id="recommended-actions-title" className="text-sm font-semibold text-foreground">
-                Recommended now
-              </h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Derived from active blockers and unhealthy cron lanes; readiness is checked again before execution.
-              </p>
-            </div>
-            <span className="pharos-numeric text-xs text-muted-foreground">{recommendations.length} suggested</span>
-          </div>
-          {recommendations.length > 0 ? (
-            <div className="mt-3 divide-y divide-border/60">
-              {recommendations.map((recommendation) => (
-                <div
-                  key={recommendation.action.path}
-                  className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium text-foreground">{recommendation.action.label}</span>
-                      <SeverityPill severity={recommendation.severity} />
-                      <StatusPill
-                        className={
-                          buildActionReadiness(recommendation.action, readinessChecks, "live").blocked
-                            ? "bg-state-danger-subtle text-state-danger-bright"
-                            : "bg-state-positive-subtle text-state-positive-bright"
-                        }
-                      >
-                        {readinessLabel(recommendation.action, readinessChecks)}
-                      </StatusPill>
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{recommendation.reason}</p>
-                  </div>
-                  <ActionCommands
-                    action={recommendation.action}
-                    readinessChecks={readinessChecks}
-                    onFinished={handleFinished}
-                  />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 text-sm text-muted-foreground">
-              No manual action is recommended by the current status model.
+      <section aria-labelledby="recommended-actions-title" className="border-y border-border/60 py-4">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h3 id="recommended-actions-title" className="text-sm font-semibold text-foreground">
+              Recommended now
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Derived from active blockers and unhealthy cron lanes; readiness is checked again before execution.
             </p>
-          )}
-        </section>
-      )}
+          </div>
+          <span className="pharos-numeric text-xs text-muted-foreground">{recommendations.length} suggested</span>
+        </div>
+        {recommendations.length > 0 ? (
+          <div className="mt-3 divide-y divide-border/60">
+            {recommendations.map((recommendation) => (
+              <div
+                key={recommendation.action.path}
+                className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-foreground">{recommendation.action.label}</span>
+                    <SeverityPill severity={recommendation.severity} />
+                    <StatusPill
+                      className={
+                        buildActionReadiness(recommendation.action, readinessChecks, "live").blocked
+                          ? "bg-state-danger-subtle text-state-danger-bright"
+                          : "bg-state-positive-subtle text-state-positive-bright"
+                      }
+                    >
+                      {readinessLabel(recommendation.action, readinessChecks)}
+                    </StatusPill>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{recommendation.reason}</p>
+                </div>
+                <ActionCommands
+                  action={recommendation.action}
+                  readinessChecks={readinessChecks}
+                  onFinished={handleFinished}
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">
+            No manual action is recommended by the current status model.
+          </p>
+        )}
+      </section>
 
       <section aria-labelledby="recent-actions-title">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">

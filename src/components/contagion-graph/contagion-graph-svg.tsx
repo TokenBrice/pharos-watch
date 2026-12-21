@@ -4,7 +4,7 @@ import type { KeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent, ReactN
 import { memo, useId, useRef, useState } from "react";
 import { footprintViewBox, upstreamArrowPoint } from "./contagion-graph-exposure";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { gradeColor, graphNodeLabel, TYPE_COLORS, TYPE_DASH } from "@/components/contagion-graph/contagion-graph-model";
+import { DEPENDENCY_TYPE_PRESENTATION, gradeColor, graphNodeLabel } from "@/components/contagion-graph/contagion-graph-model";
 import type { FocusMode, ResolvedLink } from "@/components/contagion-graph/contagion-graph-graph";
 import {
   GRAPH_DIM_EDGE_OPACITY,
@@ -170,7 +170,7 @@ function getEdgePresentation({
     : 0;
   const useHoverStroke = isEdgeDirectHovered || (isNodeHovered && isConnected && !isHop4);
   const strokeWidth = useHoverStroke ? GRAPH_EDGE_HOVER_STROKE_WIDTH : sw;
-  const strokeColor = useHoverStroke ? "var(--brand-accent)" : TYPE_COLORS[link.type];
+  const strokeColor = useHoverStroke ? "var(--brand-accent)" : DEPENDENCY_TYPE_PRESENTATION[link.type].color;
 
   return {
     edgeOpacity,
@@ -225,7 +225,7 @@ const ContagionGraphEdge = memo(function ContagionGraphEdge({
         stroke={highlighted ? "var(--brand-accent)" : strokeColor}
         strokeWidth={highlighted ? Math.max(3, strokeWidth) : strokeWidth}
         opacity={highlighted ? 1 : edgeOpacity}
-        strokeDasharray={TYPE_DASH[link.type]}
+        strokeDasharray={DEPENDENCY_TYPE_PRESENTATION[link.type].dash}
         pointerEvents="none"
         style={{
           transition: `opacity 200ms var(--motion-ease-standard) ${edgeDelay}ms, stroke-width 160ms var(--motion-ease-standard), stroke 200ms var(--motion-ease-standard)`,

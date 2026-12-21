@@ -338,14 +338,17 @@ interface DayDigestSectionProps {
   nowMs: number;
   logos: Record<string, string>;
   highlightedId: string | null;
+  /** The page cut this day mid-way, so its count is a floor and it is never a quiet day. */
+  partial?: boolean;
 }
 
-export function DayDigestSection({ day, nowMs, logos, highlightedId }: DayDigestSectionProps) {
+export function DayDigestSection({ day, nowMs, logos, highlightedId, partial = false }: DayDigestSectionProps) {
   const { primary, secondary } = formatDayLabel(day.dayKey, nowMs);
   const classCount = day.classes.length;
   const maxSev: TapeEventSeverity = day.classes[0]?.maxSeverity ?? "info";
   const glyph = SEVERITY_GLYPH[maxSev];
-  const isQuiet = day.totalCount <= 3;
+  const isQuiet = !partial && day.totalCount <= 3;
+  const countLabel = `${day.totalCount}${partial ? "+" : ""} EVT`;
   const quietTokens = isQuiet ? quietDayEventTokens(day) : [];
   const classDigestRows = day.classes.map((digest) => (
     <ClassDigestRow
@@ -368,7 +371,7 @@ export function DayDigestSection({ day, nowMs, logos, highlightedId }: DayDigest
           </h3>
           <span className="max-w-full break-words leading-snug tabular-nums text-muted-foreground sm:shrink-0">
             <span aria-hidden="true" className="hidden sm:inline">· </span>
-            {day.totalCount} EVT · {classCount} CLS · MAX {glyph}
+            {countLabel} · {classCount} CLS · MAX {glyph}
           </span>
           <span aria-hidden="true" className="w-full border-t border-border/60 sm:flex-1" />
         </div>
@@ -383,7 +386,7 @@ export function DayDigestSection({ day, nowMs, logos, highlightedId }: DayDigest
               {primary} · {secondary}
             </span>
             <span className="shrink-0 uppercase tracking-wide tabular-nums">
-              · {day.totalCount} EVT
+              · {countLabel}
             </span>
             {quietTokens.length > 0 ? (
               <span className="min-w-0 flex-[1_1_12rem] break-words lowercase">

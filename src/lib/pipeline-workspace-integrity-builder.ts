@@ -112,7 +112,7 @@ export function buildPipelineIntegrityModel(data: StatusResponse): PipelineInteg
             stablecoinPublication.status === "unknown"
               ? "Unknown"
               : `${stablecoinPublication.presentActiveCount + stablecoinPublication.waivedActiveCount}/${stablecoinPublication.expectedActiveCount}`,
-          detail: `${stablecoinPublication.missingActiveIds.length} missing; ${stablecoinPublication.waivedActiveCount} waived; ${stablecoinPublication.expiredWaiverIds.length} expired waivers.`,
+          detail: stablecoinPublication.status === "unknown" ? "Publication coverage is unknown." : `${stablecoinPublication.missingActiveIds.length} missing; ${stablecoinPublication.waivedActiveCount} waived; ${stablecoinPublication.expiredWaiverIds.length} expired waivers.`,
         }
       : unknownIntegrityRow(
           "stablecoin-publication", "Stablecoin publication coverage", "stablecoin_publication",

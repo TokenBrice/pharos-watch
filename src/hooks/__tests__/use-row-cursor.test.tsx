@@ -14,6 +14,7 @@ function CursorHarness({ onOpen, onStar, onCompare }: Record<"onOpen" | "onStar"
   return (
     <div ref={scopeRef}>
       <div data-testid="row" tabIndex={0}>Row {cursor.cursorId}</div>
+      {rows.map((r, i) => <div key={r.id} data-testid={`item-${r.id}`} {...cursor.getRowProps(i, r.id)}>{r.id}</div>)}
       <button><span data-testid="button-child">Next</span></button>
       <a href="#destination"><svg data-testid="link-icon" /></a>
       <input aria-label="Filter" />
@@ -53,6 +54,26 @@ describe("useRowCursor keyboard ownership", () => {
     fireEvent.keyDown(row, { key: "k" });
     fireEvent.keyDown(row, { key: "o" });
     expect(onOpen).toHaveBeenLastCalledWith(rows[0]);
+  });
+
+  it("scrolls keyboard-selected rows into view with block nearest without scrolling on hover", () => {
+    const orig = HTMLElement.prototype.scrollIntoView;
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    try {
+      render(<CursorHarness onOpen={vi.fn()} onStar={vi.fn()} onCompare={vi.fn()} />);
+      const row = screen.getByTestId("row");
+      row.focus();
+      fireEvent.keyDown(row, { key: "j" });
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+      expect(scrollIntoView.mock.instances[0]).toBe(screen.getByTestId("item-second"));
+      scrollIntoView.mockClear();
+      fireEvent.mouseEnter(screen.getByTestId("item-first"));
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = orig;
+    }
   });
 
   it("does not cancel or act on keys from native controls, nested icons or editable ancestors", () => {

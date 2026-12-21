@@ -1,40 +1,16 @@
 import type { ReactNode } from "react";
 import { formatCurrency } from "@shared/lib/format";
-import type { V9Grade } from "@shared/types/safety-score-v9";
 import { DEPENDENCY_TYPE_PRESENTATION, graphNodeLabel } from "@/components/contagion-graph/contagion-graph-model";
 import type { ResolvedLink } from "@/components/contagion-graph/contagion-graph-graph";
-import type { ContagionGraphCard } from "@/lib/contagion-layout";
+import type { GraphNode } from "@/lib/contagion-layout";
 import { describePartialEvidence, formatPartialEvidenceGap } from "@/lib/safety-score-reason-labels";
-
-interface TooltipNode {
-  id: string;
-  symbol: string;
-  grade: V9Grade | null;
-  partialEvidence?: ContagionGraphCard["partialEvidence"];
-  ratingStatus?: ContagionGraphCard["ratingStatus"];
-  pillars?: ContagionGraphCard["pillars"];
-  mcap: number | null;
-  r: number;
-}
-
-interface TooltipNodeMap {
-  get(id: string): TooltipNode | undefined;
-}
-
-interface TooltipLinkMap {
-  get(index: number): ResolvedLink | undefined;
-}
-
-interface PositionMap {
-  get(id: string): { x: number; y: number } | undefined;
-}
 
 interface TooltipContext {
   activeHoveredId: string | null;
   activeHoveredEdge: number | null;
-  nodeMap: TooltipNodeMap;
-  positions: PositionMap;
-  resolvedLinkByIndex: TooltipLinkMap;
+  nodeMap: ReadonlyMap<string, GraphNode>;
+  positions: ReadonlyMap<string, { x: number; y: number }>;
+  resolvedLinkByIndex: ReadonlyMap<number, ResolvedLink>;
   width: number;
   height: number;
   pad: number;

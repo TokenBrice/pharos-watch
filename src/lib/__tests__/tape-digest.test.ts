@@ -240,6 +240,8 @@ describe("mergeDigestedPages", () => {
       digestPage(page2, NOW_MS),
       digestPage(page3, NOW_MS),
     ]);
+    const partial = mergeDigestedPages([digestPage(page2, NOW_MS)], YESTERDAY_KEY);
+    expect(partial.map(day => day.partial)).toEqual([undefined, true]);
     const direct = digestByDayForTest([...page1, ...page2, ...page3], NOW_MS);
     expect(asPlain(merged)).toEqual(asPlain(direct));
 

@@ -20,23 +20,8 @@ import type {
   YieldViewModelFilters,
   YieldWatchlistFilter,
   YieldWarningsFilter,
-  YieldFilterOption,
 } from "@/lib/yield-view-config";
-import type { YieldType } from "@shared/types/yield-vocabulary";
-
-interface YieldViewModelOptions {
-  peg: YieldFilterOption<YieldPegFilter>[];
-  currencyTabs: YieldFilterOption<YieldPegFilter>[];
-  yieldType: YieldFilterOption<YieldType | "all">[];
-  warnings: YieldFilterOption[];
-  sourceConfidence: YieldFilterOption[];
-  benchmark: YieldFilterOption[];
-  opportunity: YieldFilterOption[];
-  depth: YieldFilterOption[];
-  sourceChanged: YieldFilterOption[];
-  sourcePosture: YieldFilterOption[];
-  attention: YieldFilterOption[];
-}
+import type { YieldViewModelOptions } from "@/lib/yield-view-model-types";
 
 function normalizeTextParam(value: string | null | undefined): string {
   return (value ?? "").trim().slice(0, 80);
@@ -88,7 +73,7 @@ function expandRiskBudget(params: YieldViewModelUrlParams): {
   risk: YieldRiskBudgetKey;
   params: YieldViewModelUrlParams;
 } {
-  const risk = parseRiskBudgetParam(params.risk);
+  const risk = parseRiskBudgetParam(params.risk?.trim());
   const spec = YIELD_RISK_BUDGET_SPECS.find((entry) => entry.key === risk);
   const expanded: YieldViewModelUrlParams = { ...params };
   for (const [key, value] of Object.entries(spec?.overrides ?? {})) {

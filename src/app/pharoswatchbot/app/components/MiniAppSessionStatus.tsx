@@ -53,6 +53,39 @@ interface MiniAppSessionStatusProps {
   onUpdateReopen?: () => void;
 }
 
+function RecoveryActions({
+  primaryLabel,
+  onPrimary,
+  canClose,
+  relaunchInMainButton,
+  onClose,
+}: {
+  primaryLabel: string;
+  onPrimary?: () => void;
+  canClose: boolean;
+  relaunchInMainButton: boolean;
+  onClose: () => void;
+}) {
+  const showBotFallback = !onPrimary && !canClose && !relaunchInMainButton;
+  if (!onPrimary && !canClose && !showBotFallback) return null;
+  const actionClass = cn(INLINE_BUTTON_CLASS, "text-[color:var(--telegram-link,var(--mini-accent))]");
+  return (
+    <div className="mt-2 -ml-3 flex flex-wrap">
+      {onPrimary ? (
+        <button type="button" onClick={onPrimary} className={actionClass}>{primaryLabel}</button>
+      ) : null}
+      {canClose ? (
+        <button type="button" onClick={onClose} className={actionClass}>Close</button>
+      ) : null}
+      {showBotFallback ? (
+        <a href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer" className={actionClass}>
+          Open PharosWatchBot <ExternalLink className="h-4 w-4" aria-hidden="true" />
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
 export function MiniAppSessionStatus({
   status,
   screenName,
@@ -70,30 +103,20 @@ export function MiniAppSessionStatus({
   onUpdateReopen,
 }: MiniAppSessionStatusProps) {
   if (updateRequired) {
-    const showBotFallback = !onUpdateReopen && !canClose && !relaunchInMainButton;
     return (
       <Callout tone="warn" title="Update required" role="alert">
         <p>Pharos was updated. Reopen it from PharosWatchBot to continue.</p>
-        {onUpdateReopen || canClose || showBotFallback ? (
-          <div className="mt-2 -ml-3 flex flex-wrap">
-            {onUpdateReopen ? (
-              <button type="button" onClick={onUpdateReopen} className={cn(INLINE_BUTTON_CLASS, "text-[color:var(--telegram-link,var(--mini-accent))]")}>Reopen</button>
-            ) : null}
-            {canClose ? (
-              <button type="button" onClick={onClose} className={cn(INLINE_BUTTON_CLASS, "text-[color:var(--telegram-link,var(--mini-accent))]")}>Close</button>
-            ) : null}
-            {showBotFallback ? (
-              <a href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer" className={cn(INLINE_BUTTON_CLASS, "text-[color:var(--telegram-link,var(--mini-accent))]")}>
-                Open PharosWatchBot <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </a>
-            ) : null}
-          </div>
-        ) : null}
+        <RecoveryActions
+          primaryLabel="Reopen"
+          onPrimary={onUpdateReopen}
+          canClose={canClose}
+          relaunchInMainButton={relaunchInMainButton}
+          onClose={onClose}
+        />
       </Callout>
     );
   }
 
-  const showStaleBotFallback = !onStaleAuthRelaunch && !canClose && !relaunchInMainButton;
   const staleAuthBanner = staleAuth ? (
     <Callout tone="warn" title={staleAuth.invalidLaunch
       ? "Reopen Mini App"
@@ -103,23 +126,13 @@ export function MiniAppSessionStatus({
           ? "Telegram windows can save changes for 5 minutes. Reopen it to keep editing; your settings below are still current."
           : "Reopen it from PharosWatchBot to see your alerts."}
       </p>
-      {onStaleAuthRelaunch || canClose || showStaleBotFallback ? (
-        <div className="mt-2 -ml-3 flex flex-wrap">
-          {onStaleAuthRelaunch ? (
-            <button type="button" onClick={onStaleAuthRelaunch} className={cn(INLINE_BUTTON_CLASS, "text-[color:var(--telegram-link,var(--mini-accent))]")}>
-              {staleAuth.invalidLaunch ? "Reopen Mini App" : "Reopen to edit"}
-            </button>
-          ) : null}
-          {canClose ? (
-            <button type="button" onClick={onClose} className={cn(INLINE_BUTTON_CLASS, "text-[color:var(--telegram-link,var(--mini-accent))]")}>Close</button>
-          ) : null}
-          {showStaleBotFallback ? (
-            <a href={TELEGRAM_BOT_URL} target="_blank" rel="noopener noreferrer" className={cn(INLINE_BUTTON_CLASS, "text-[color:var(--telegram-link,var(--mini-accent))]")}>
-              Open PharosWatchBot <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            </a>
-          ) : null}
-        </div>
-      ) : null}
+      <RecoveryActions
+        primaryLabel={staleAuth.invalidLaunch ? "Reopen Mini App" : "Reopen to edit"}
+        onPrimary={onStaleAuthRelaunch}
+        canClose={canClose}
+        relaunchInMainButton={relaunchInMainButton}
+        onClose={onClose}
+      />
     </Callout>
   ) : null;
   // An expired session can never refresh, so its reopen banner replaces every other one.

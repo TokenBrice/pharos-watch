@@ -32,7 +32,12 @@ const baseRow = makeYieldViewModelRow({
 function renderMobileCard(
   row: YieldViewModelRow,
   expanded = false,
-  overrides: { isCompared?: boolean; compareDisabled?: boolean; onToggleCompare?: (id: string) => void } = {},
+  overrides: {
+    isCompared?: boolean;
+    compareDisabled?: boolean;
+    onToggleCompare?: (id: string) => void;
+    benchmarks?: YieldBenchmarkRegistry | null;
+  } = {},
 ) {
   return renderYieldMobileCard(row, { expanded, ...overrides });
 }
@@ -61,9 +66,6 @@ function renderBoard(
         sortKey="pys"
         sortDirection="desc"
         onToggleSort={overrides.onToggleSort ?? vi.fn()}
-        rangeStart={1}
-        rangeEnd={1}
-        total={1}
         expandedId={expanded ? row.id : null}
         compareHas={() => overrides.isCompared ?? false}
         compareCanAdd={!(overrides.compareDisabled ?? false)}
@@ -424,44 +426,55 @@ describe("YieldInstrumentBoard — Why this PYS strip", () => {
 
 
 
-// A row published without a benchmarkRate used to fall straight to the
-// chart-wide USD risk-free frame; the chip must resolve the row's OWN
-// benchmark from the registry first (ZONE-CHIP).
 describe("YieldInstrumentBoard — zone chip benchmark resolution", () => {
-  function eurRowWithoutRate(): YieldViewModelRow {
-    return {
-      ...baseRow,
-      benchmarkKey: "EUR",
-      benchmarkLabel: "EUR 3M compounded €STR",
-      benchmarkRate: undefined,
-      apy30d: 2.0,
-      safetyScore: 82,
-    } as YieldViewModelRow;
-  }
+  const eurRowWithoutRate: YieldViewModelRow = {
+    ...baseRow,
+    benchmarkKey: "EUR",
+    benchmarkLabel: "EUR 3M compounded €STR",
+    benchmarkRate: undefined,
+    apy30d: 2.0,
+    safetyScore: 82,
+  };
 
-  it("resolves a missing row rate from the registry EUR entry, not the USD frame", () => {
-    // 2.0% APY beats the EUR benchmark (1.94) but not the chart-wide USD
-    // frame (3.5): a Sweet Spot chip proves the EUR rate was used.
-    renderBoard(eurRowWithoutRate(), false, { benchmarks: REGISTRY_WITH_EUR });
+  it.each(rowRenderers)("resolves a missing row rate from the registry EUR entry on %s", (surface, renderRow) => {
+    renderRow(eurRowWithoutRate, false, { benchmarks: REGISTRY_WITH_EUR });
     expectText("Sweet Spot");
-    expectText("+0.06 pp vs EUR 3M");
+    if (surface === "desktop") expectText("+0.06 pp vs EUR 3M");
   });
 
-  it("uses the same resolved EUR benchmark for the expanded history chart", () => {
-    renderBoard(eurRowWithoutRate(), true, { benchmarks: REGISTRY_WITH_EUR });
+  it.each(rowRenderers)("uses the resolved EUR benchmark for expanded history on %s", (_surface, renderRow) => {
+    renderRow(eurRowWithoutRate, true, { benchmarks: REGISTRY_WITH_EUR });
     const chart = screen.getByTestId("yield-history-chart");
-    expect(chart.getAttribute("data-benchmark-rate")).toBe("1.94");
-    expect(chart.getAttribute("data-benchmark-label")).toBe("EUR 3M compounded €STR");
+    expect([chart.getAttribute("data-benchmark-rate"), chart.getAttribute("data-benchmark-label")])
+      .toEqual(["1.94", "EUR 3M compounded €STR"]);
     expect(screen.getByRole("group", { name: "Why this PYS" }).textContent).toContain("Benchmark unavailable");
   });
 
-  it("uses an explicitly USD display frame without attributing it to the published PYS", () => {
-    renderBoard(eurRowWithoutRate(), true);
+  it.each(rowRenderers)("uses an explicitly USD display frame without attributing it to PYS on %s", (_surface, renderRow) => {
+    renderRow(eurRowWithoutRate, true);
     expectText("High grade, modest APY");
     const chart = screen.getByTestId("yield-history-chart");
-    expect(chart.getAttribute("data-benchmark-rate")).toBe("3.5");
-    expect(chart.getAttribute("data-benchmark-label")).toBe("USD benchmark (display fallback)");
+    expect([chart.getAttribute("data-benchmark-rate"), chart.getAttribute("data-benchmark-label")])
+      .toEqual(["3.5", "USD benchmark (display fallback)"]);
     expect(screen.getByRole("group", { name: "Why this PYS" }).textContent).toContain("Benchmark unavailable");
+  });
+
+  it.each(rowRenderers)("labels an ungraded tokenized fund as Not graded without inventing a score on %s", (surface, renderRow) => {
+    const fundRow = makeYieldViewModelRow({
+      id: "buidl-blackrock", symbol: "BUIDL", name: "BlackRock USD Institutional Digital Liquidity Fund",
+      isTokenizedFund: true, safetyGrade: "NR", safetyScore: 40, pharosYieldScore: null,
+      warningSignals: ["safety-unrated"], provenance: { ...YIELD_TEST_PROVENANCE, usedDefaultSafety: true },
+    });
+    const { container, unmount } = renderRow(fundRow, true);
+    expect(screen.getByLabelText("Not graded: tokenized fund").textContent).toBe("Not graded");
+    expect(container.textContent).not.toMatch(/40\/100|unscored|Safety Unrated/);
+    expectNoRole("button", { name: /warning signal/ });
+    if (surface === "desktop") expect(container.textContent).toContain("Tokenized fund");
+    unmount();
+
+    const warnedFund = renderRow({ ...fundRow, warningSignals: ["safety-unrated", "yield-spike"] }, true);
+    expect(warnedFund.container.textContent).toContain("Yield spike");
+    expect(warnedFund.container.textContent).not.toContain("Safety Unrated");
   });
 });
 
@@ -469,21 +482,14 @@ describe("YieldInstrumentBoard — zone chip benchmark resolution", () => {
 const mobileCardRow = makeYieldViewModelRow({
   benchmarkRate: 3.7,
   altSources: [{
-    sourceKey: "morpho",
-    yieldSource: "Morpho",
-    yieldType: "lending-vault",
-    currentApy: 4.15,
-    apy30d: 4.1,
-    sourceTvlUsd: 10_000_000,
-    dataSource: "fixture",
+    sourceKey: "morpho", yieldSource: "Morpho", yieldType: "lending-vault",
+    currentApy: 4.15, apy30d: 4.1, sourceTvlUsd: 10_000_000, dataSource: "fixture",
   }],
 });
 
 describe("YieldMobileCard", () => {
   it.each([{ warningSignals: [] }, { warningSignals: ["reward-heavy"] }])("discloses score-only risk without manufacturing a penalty alongside $warningSignals", async ({ warningSignals }) => {
-    renderYieldMobileCard({
-      ...mobileCardRow, warningSignals, sourceRisk: { sourceRiskScore: 42, sourceRiskPenalty: null },
-    });
+    renderYieldMobileCard({ ...mobileCardRow, warningSignals, sourceRisk: { sourceRiskScore: 42, sourceRiskPenalty: null } });
     fireEvent.focus(screen.getByText(warningSignals.length ? "1 warning" : "Source-risk"));
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip.textContent).toContain("Source risk 42/100 | n/a");
@@ -494,14 +500,11 @@ describe("YieldMobileCard", () => {
   it("exposes mobile history and source-sheet controls", () => {
     const onToggleExpanded = vi.fn();
     const onOpenSourceSheet = vi.fn();
-
     renderYieldMobileCard(mobileCardRow, { onToggleExpanded, onOpenSourceSheet });
-
     const historyButton = screen.getByRole("button", { name: "Show history" });
     expect(historyButton.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(historyButton);
     fireEvent.click(screen.getByRole("button", { name: "2 sources" }));
-
     expect(onToggleExpanded).toHaveBeenCalledWith("usdt-tether");
     expect(onOpenSourceSheet).toHaveBeenCalledWith("usdt-tether");
     expectText("Depth: Moderate");
@@ -509,15 +512,12 @@ describe("YieldMobileCard", () => {
 
   it("renders confidence and watchlist controls", () => {
     renderYieldMobileCard(mobileCardRow);
-
     expectText("Curated");
     expectRole("button", { name: /USDT.*watchlist/i });
   });
 
   it("falls back to bare em-dash when PYS is null without a reason", () => {
-    const fallbackRow = { ...mobileCardRow, pharosYieldScore: null } as YieldViewModelRow;
-    renderYieldMobileCard(fallbackRow);
-
+    renderYieldMobileCard({ ...mobileCardRow, pharosYieldScore: null });
     expectText("PYS —");
   });
 
@@ -527,72 +527,5 @@ describe("YieldMobileCard", () => {
     expect(strip.textContent).toContain("+0.60 pp");
     expect(strip.textContent).not.toContain("+0.60%");
     expect(strip.textContent).toContain("vs USD short rate (3.70%)");
-  });
-});
-
-// The chip must resolve a missing row rate from the registry EUR entry (the
-// row's own benchmark) instead of the chart-wide USD risk-free frame.
-describe("YieldMobileCard — zone chip benchmark resolution", () => {
-  const eurRowWithoutRate = {
-    ...mobileCardRow,
-    benchmarkKey: "EUR",
-    benchmarkLabel: "EUR 3M compounded €STR",
-    benchmarkRate: undefined,
-    apy30d: 2.0,
-    safetyScore: 82,
-  } as YieldViewModelRow;
-
-  it("resolves a missing row rate from the registry EUR entry, not the USD frame", () => {
-    // 2.0% APY beats the EUR benchmark (1.94) but not the USD frame (3.5):
-    // a Sweet Spot chip proves the EUR rate was used.
-    renderYieldMobileCard(eurRowWithoutRate, { benchmarks: REGISTRY_WITH_EUR });
-    expectText("Sweet Spot");
-  });
-
-  it("uses resolved EUR for history without inventing the missing published scoring hurdle", () => {
-    renderYieldMobileCard(eurRowWithoutRate, { benchmarks: REGISTRY_WITH_EUR, expanded: true });
-    const chart = screen.getByTestId("yield-history-chart");
-    expect(chart.getAttribute("data-benchmark-rate")).toBe("1.94");
-    expect(chart.getAttribute("data-benchmark-label")).toBe("EUR 3M compounded €STR");
-    expect(screen.getByRole("group", { name: "Why this PYS" }).textContent)
-      .toContain("Benchmark unavailable");
-  });
-
-  it("identifies the USD display frame without claiming it was the published PYS hurdle", () => {
-    renderYieldMobileCard(eurRowWithoutRate, { expanded: true });
-    expectText("High grade, modest APY");
-    const chart = screen.getByTestId("yield-history-chart");
-    expect(chart.getAttribute("data-benchmark-rate")).toBe("3.5");
-    expect(chart.getAttribute("data-benchmark-label")).toBe("USD benchmark (display fallback)");
-    expect(screen.getByRole("group", { name: "Why this PYS" }).textContent)
-      .toContain("Benchmark unavailable");
-  });
-
-  it.each(rowRenderers)("labels an ungraded tokenized fund as Not graded without inventing a score on %s", (surface, renderRow) => {
-    const fundRow = makeYieldViewModelRow({
-      id: "buidl-blackrock",
-      symbol: "BUIDL",
-      name: "BlackRock USD Institutional Digital Liquidity Fund",
-      isTokenizedFund: true,
-      safetyGrade: "NR",
-      safetyScore: 40,
-      pharosYieldScore: null,
-      warningSignals: ["safety-unrated"],
-      provenance: { ...YIELD_TEST_PROVENANCE, usedDefaultSafety: true },
-    });
-    const { container, unmount } = renderRow(fundRow, true);
-    expect(screen.getByLabelText("Not graded: tokenized fund").textContent).toBe("Not graded");
-    expect(container.textContent).not.toContain("40/100");
-    expect(container.textContent).not.toContain("unscored");
-    expect(container.textContent).not.toContain("Safety Unrated");
-    expectNoRole("button", { name: /warning signal/ });
-    if (surface === "desktop") {
-      expect(container.textContent).toContain("Tokenized fund");
-    }
-    unmount();
-
-    const warnedFund = renderRow({ ...fundRow, warningSignals: ["safety-unrated", "yield-spike"] }, true);
-    expect(warnedFund.container.textContent).toContain("Yield spike");
-    expect(warnedFund.container.textContent).not.toContain("Safety Unrated");
   });
 });

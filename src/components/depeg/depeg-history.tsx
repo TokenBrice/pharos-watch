@@ -3,11 +3,12 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useInfiniteDepegEvents } from "@/hooks/use-depeg-events";
 import { useTablePagination } from "@/hooks/use-table-pagination";
+import { LivePingDot, sortDepegEventsByRecency } from "@/components/depeg/depeg-board-primitives";
 import { DepegProvenanceBadges } from "@/components/depeg/depeg-provenance-badges";
+import { buildTablePaginationProps } from "@/components/stablecoin-directory/data-table-helpers";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTableShell, type DataTableColumn } from "@/components/data-table-shell";
-import { TablePagination } from "@/components/table-pagination";
 import { TableCell, TableRow } from "@/components/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorNotice } from "@/components/query-error-notice";
@@ -28,20 +29,12 @@ import { DEPEG_EVENT_MIN_SUPPLY_USD } from "@shared/lib/depeg-config";
 import { deviationColorClass } from "@/lib/severity-colors";
 import { CLIENT_TRACKED_STABLECOINS as TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { computePegStability } from "@/lib/peg-stability";
+import { TABLE_PAGE_SIZE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { DEPEG_DIRECTION_CLASSES, DEPEG_LIVE_PING_CLASS } from "@shared/lib/classification";
+import { DEPEG_DIRECTION_CLASSES } from "@shared/lib/classification";
 import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 import type { DepegEvent, PegSummaryCoin } from "@shared/types/peg";
 
-function sortEvents(events: DepegEvent[]): DepegEvent[] {
-  return [...events].sort((a, b) => {
-    if (!a.endedAt && b.endedAt) return -1;
-    if (a.endedAt && !b.endedAt) return 1;
-    return b.startedAt - a.startedAt;
-  });
-}
-
-const DEPEG_HISTORY_PAGE_SIZE = 25;
 // Incident-heavy coins otherwise open with a 25-row wall; the rest stays one tap away.
 const DEPEG_HISTORY_COLLAPSED_COUNT = 6;
 const EMPTY_EVENTS: DepegEvent[] = [];
@@ -52,9 +45,9 @@ const DEPEG_HISTORY_COLUMNS: readonly DataTableColumn[] = [
   { id: "direction", label: "Direction" },
   { id: "peakDeviation", label: "Peak deviation", className: "text-right" },
   { id: "duration", label: "Duration", className: "text-right" },
-  { id: "startPrice", label: "Start price", className: "hidden lg:table-cell text-right" },
-  { id: "peakPrice", label: "Peak price", className: "hidden lg:table-cell text-right" },
-  { id: "recoveryPrice", label: "Recovery price", className: "hidden lg:table-cell text-right" },
+  { id: "startPrice", label: "Start price", className: "hidden sm:table-cell text-right" },
+  { id: "peakPrice", label: "Peak price", className: "hidden sm:table-cell text-right" },
+  { id: "recoveryPrice", label: "Recovery price", className: "hidden sm:table-cell text-right" },
 ] as const;
 
 function DepegHistoryShell({ children }: { children: ReactNode }) {
@@ -128,20 +121,19 @@ export function DepegHistory({
   const thresholdCrossings = isFullyLoaded
     ? countedEvents.reduce((sum, event) => sum + (event.constituentEventCount ?? 1), 0)
     : null;
-  const sorted = useMemo(() => sortEvents(events), [events]);
+  const sorted = useMemo(() => sortDepegEventsByRecency(events), [events]);
   const metrics = isFullyLoaded ? computePegStability(sorted, observationStartedAt) : null;
   const worstDeviationBps = metrics?.worstDeviationBps ?? null;
   const worstPeakUnverified = worstDeviationBps != null &&
     countedEvents.some(event => event.peakDeviationBps === worstDeviationBps && hasUnverifiedDepegPeak(event));
   const [showAllIncidents, setShowAllIncidents] = useState(false);
-  const { effectivePage, totalPages, paginatedRows, rangeStart, rangeEnd, onPreviousPage, onNextPage } =
-    useTablePagination(sorted, { pageSize: DEPEG_HISTORY_PAGE_SIZE });
+  const paginationState = useTablePagination(sorted, { pageSize: TABLE_PAGE_SIZE });
   const isHydratingFullHistory = !isAutoLoadCapped && !hasLoadedAllPages &&
     (hasNextPage === true || isFetchingNextPage);
   const isCollapsible = sorted.length > DEPEG_HISTORY_COLLAPSED_COUNT;
   const isFolded = isCollapsible && !showAllIncidents;
   // Folded always shows the newest incidents, whichever page the reader left open.
-  const visibleRows = isFolded ? sorted.slice(0, DEPEG_HISTORY_COLLAPSED_COUNT) : paginatedRows;
+  const visibleRows = isFolded ? sorted.slice(0, DEPEG_HISTORY_COLLAPSED_COUNT) : paginationState.paginatedRows;
   // A capped traversal paginates what it loaded; the count it labels is the loaded count,
   // never the server-side total it never reached.
   // Pagination navigates the listed rows (disputed rows included), so its
@@ -253,10 +245,7 @@ export function DepegHistory({
             <span className="text-muted-foreground">Recorded recovery </span>
             {metrics.depeggedNow ? (
               <span className="inline-flex items-center gap-1.5 font-semibold text-state-danger">
-                <span className="relative flex h-2 w-2">
-                  <span className={cn("absolute inline-flex h-full w-full animate-ping rounded-full opacity-75", DEPEG_LIVE_PING_CLASS)} />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-state-danger-solid" />
-                </span>
+                <LivePingDot />
                 Depegged now
               </span>
             ) : metrics.currentStreakDays !== null ? (
@@ -313,42 +302,15 @@ export function DepegHistory({
           {pageableTotal != null ? ` / ${pageableTotal.toLocaleString()}` : ""} incidents{isFetchingNextPage ? "" : " loaded"}
         </p>
       ) : null}
-      <ol className="space-y-2 md:hidden" aria-label="Compact depeg event history">
-        {visibleRows.map((event) => (
-          <DepegEventCard key={event.id} event={event} />
-        ))}
-      </ol>
-      {showPagination ? (
-        <TablePagination
-          page={effectivePage}
-          totalPages={totalPages}
-          rangeStart={rangeStart}
-          rangeEnd={rangeEnd}
-          total={paginationTotal}
-          onPrevious={onPreviousPage}
-          onNext={onNextPage}
-          noun="incidents"
-          className="mt-3 rounded-xl border border-border/60 md:hidden"
-        />
-      ) : null}
       <DataTableShell
         tableId="stablecoin-depeg-history"
         testId="stablecoin-depeg-history-table"
         columns={DEPEG_HISTORY_COLUMNS}
-        containerClassName="hidden rounded-xl border overflow-hidden md:block"
+        containerClassName="rounded-xl border overflow-hidden"
         tableClassName="min-w-[420px]"
         pagination={
           showPagination
-            ? {
-                page: effectivePage,
-                totalPages,
-                rangeStart,
-                rangeEnd,
-                total: paginationTotal,
-                onPrevious: onPreviousPage,
-                onNext: onNextPage,
-                noun: "incidents",
-              }
+            ? buildTablePaginationProps(paginationState, { noun: "incidents", total: paginationTotal })
             : undefined
         }
       >
@@ -373,63 +335,6 @@ function formatEventDuration(event: DepegEvent): string {
   const { isRecovery } = getDepegEventClosurePresentation(event);
   const end = isRecovery ? event.analyticRecoveryAt ?? event.endedAt : event.endedAt;
   return formatDuration(event.startedAt, end);
-}
-
-function DepegEventCard({ event }: { event: DepegEvent }) {
-  const isOngoing = event.endedAt === null;
-  const absBps = Math.abs(event.peakDeviationBps);
-  const devColor = deviationColorClass(absBps);
-
-  return (
-    <li className="pharos-inset px-3 py-2">
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-mono text-xs text-muted-foreground">{formatChartDate(event.startedAt * 1000, "short-year")}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <Badge
-              variant="outline"
-              className={cn("text-xs", DEPEG_DIRECTION_CLASSES[event.direction].pill)}
-            >
-              {event.direction === "below" ? "Below" : "Above"}
-            </Badge>
-            <span className="text-2xs text-muted-foreground">
-              {event.source}
-              {(event.constituentEventCount ?? 1) > 1 ? ` · ${event.constituentEventCount} crossings` : ""}
-            </span>
-          </div>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className={`font-mono text-sm font-semibold tabular-nums ${devColor}`}>
-            {event.peakDeviationBps > 0 ? "+" : ""}
-            {event.peakDeviationBps} bps{event.peakBasis ? " from peer median · Lower confidence" : ""}{hasUnverifiedDepegPeak(event) ? " · Peak unverified" : ""}
-          </p>
-          <p className="mt-1 font-mono text-xs tabular-nums text-muted-foreground">
-            {isOngoing ? "Ongoing" : formatEventDuration(event)}
-          </p>
-        </div>
-      </div>
-      <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-border/40 pt-2 text-2xs">
-        <div>
-          <dt className="text-muted-foreground">Start</dt>
-          <dd className="mt-0.5 font-mono tabular-nums">
-            {formatEventPrice(event.startPrice, event, "start", 4) ?? "—"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Peak</dt>
-          <dd className="mt-0.5 font-mono tabular-nums">
-            {formatEventPrice(event.peakPrice, event, "peak", 4) ?? "—"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Recovery</dt>
-          <dd className="mt-0.5 font-mono tabular-nums">
-            {hasUnverifiedAnalyticRecovery(event) ? "Unverified" : (formatEventPrice(event.recoveryPrice, event, "recovery", 4) ?? "—")}
-          </dd>
-        </div>
-      </dl>
-    </li>
-  );
 }
 
 function DepegRow({ event }: { event: DepegEvent }) {
@@ -469,23 +374,20 @@ function DepegRow({ event }: { event: DepegEvent }) {
       <TableCell className="text-right font-mono tabular-nums text-sm">
         {isOngoing ? (
           <span className="inline-flex items-center gap-1.5">
-            <span className="relative flex h-2 w-2">
-              <span className={cn("absolute inline-flex h-full w-full animate-ping rounded-full opacity-75", DEPEG_LIVE_PING_CLASS)} />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-state-danger-solid" />
-            </span>
+            <LivePingDot />
             Ongoing
           </span>
         ) : (
           formatEventDuration(event)
         )}
       </TableCell>
-      <TableCell className="hidden lg:table-cell text-right font-mono tabular-nums text-sm">
+      <TableCell className="hidden sm:table-cell text-right font-mono tabular-nums text-sm">
         {formatEventPrice(event.startPrice, event, "start", 4) ?? "—"}
       </TableCell>
-      <TableCell className="hidden lg:table-cell text-right font-mono tabular-nums text-sm">
+      <TableCell className="hidden sm:table-cell text-right font-mono tabular-nums text-sm">
         {formatEventPrice(event.peakPrice, event, "peak", 4) ?? "—"}
       </TableCell>
-      <TableCell className="hidden lg:table-cell text-right font-mono tabular-nums text-sm">
+      <TableCell className="hidden sm:table-cell text-right font-mono tabular-nums text-sm">
         {hasUnverifiedAnalyticRecovery(event) ? "Unverified" : (formatEventPrice(event.recoveryPrice, event, "recovery", 4) ?? "—")}
       </TableCell>
     </TableRow>

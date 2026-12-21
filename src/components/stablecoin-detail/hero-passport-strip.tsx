@@ -78,6 +78,43 @@ function withPassportTooltip(item: HeroPassportItemViewModel, trigger: React.Rea
  * links discoverable without hover.
  * Values come from a bounded authored vocabulary — never CSS-truncated.
  */
+function PassportLink({
+  item,
+  className,
+  valueClassName,
+  wrapValue = false,
+  onJump,
+}: {
+  item: HeroPassportItemViewModel;
+  className: string;
+  valueClassName: string;
+  wrapValue?: boolean;
+  onJump: (sectionId: string) => void;
+}) {
+  const isHashJump = item.href.startsWith("#");
+  const value = <PassportItemValue item={item} valueClassName={valueClassName} />;
+  return withPassportTooltip(
+    item,
+    <IntentLink
+      key={item.key}
+      href={item.href}
+      aria-label={item.ariaLabel}
+      onClick={
+        isHashJump
+          ? (event) => {
+              event.preventDefault();
+              onJump(item.href.slice(1));
+            }
+          : undefined
+      }
+      className={className}
+    >
+      <span className="pharos-label leading-tight">{item.category}</span>
+      {wrapValue ? <span className="mt-0.5 flex">{value}</span> : value}
+    </IntentLink>,
+  );
+}
+
 export function HeroPassportStrip({
   items,
   pendingKeys = [],
@@ -137,35 +174,17 @@ export function HeroPassportStrip({
             compactDesktop ? "lg:hidden" : "lg:flex-wrap lg:gap-x-4 lg:overflow-visible"
           }`}
         >
-          {slots.map(({ item }) => {
-            if (!item) return null;
-            const isHashJump = item.href.startsWith("#");
-            return withPassportTooltip(
-              item,
-              <IntentLink
+          {slots.map(({ item }) =>
+            item ? (
+              <PassportLink
                 key={item.key}
-                href={item.href}
-                aria-label={item.ariaLabel}
-                onClick={
-                  isHashJump
-                    ? (event) => {
-                        event.preventDefault();
-                        jumpToSection(item.href.slice(1));
-                      }
-                    : undefined
-                }
+                item={item}
+                onJump={jumpToSection}
                 className={`pharos-focus-ring group flex shrink-0 snap-start flex-col justify-center rounded-sm ${compactDesktop ? "min-h-11" : "min-h-11 lg:min-h-0"}`}
-              >
-                <span className="pharos-label leading-tight">
-                  {item.category}
-                </span>
-                <PassportItemValue
-                  item={item}
-                  valueClassName="whitespace-nowrap text-xs font-semibold leading-snug"
-                />
-              </IntentLink>,
-            );
-          })}
+                valueClassName="whitespace-nowrap text-xs font-semibold leading-snug"
+              />
+            ) : null,
+          )}
         </div>
         {compactDesktop ? (
           // Wraps instead of scrolling: every fact stays visible at every
@@ -188,33 +207,15 @@ export function HeroPassportStrip({
                   </span>
                 );
               }
-              const isHashJump = item.href.startsWith("#");
-              return withPassportTooltip(
-                item,
-                <IntentLink
+              return (
+                <PassportLink
                   key={item.key}
-                  href={item.href}
-                  aria-label={item.ariaLabel}
-                  onClick={
-                    isHashJump
-                      ? (event) => {
-                          event.preventDefault();
-                          jumpToSection(item.href.slice(1));
-                        }
-                      : undefined
-                  }
+                  item={item}
+                  onJump={jumpToSection}
                   className={`pharos-focus-ring group flex min-h-[4.5rem] grow flex-col justify-center border-b border-r border-border/40 px-4 py-3 transition-colors hover:bg-muted/30 ${desktopCellBasis}`}
-                >
-                  <span className="pharos-label leading-tight">
-                    {item.category}
-                  </span>
-                  <span className="mt-0.5 flex">
-                    <PassportItemValue
-                      item={item}
-                      valueClassName="break-words text-xs font-semibold leading-snug"
-                    />
-                  </span>
-                </IntentLink>,
+                  valueClassName="break-words text-xs font-semibold leading-snug"
+                  wrapValue
+                />
               );
             })}
           </div>

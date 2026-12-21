@@ -1,8 +1,6 @@
 import {
   DEPENDENCY_TYPE_ORDER,
   DEPENDENCY_TYPE_PRESENTATION,
-  TYPE_COLORS,
-  TYPE_DASH,
 } from "@/components/contagion-graph/contagion-graph-model";
 import { GRADE_RADAR_COLORS } from "@shared/lib/classification";
 
@@ -33,7 +31,7 @@ export function ContagionGraphLegend({ deferHelp = false }: { deferHelp?: boolea
           title={DEPENDENCY_TYPE_PRESENTATION[type].description}
         >
           <svg width="16" height="6" className="shrink-0">
-            <line x1="0" y1="3" x2="16" y2="3" stroke={TYPE_COLORS[type]} strokeWidth={2} strokeDasharray={TYPE_DASH[type]} />
+            <line x1="0" y1="3" x2="16" y2="3" stroke={DEPENDENCY_TYPE_PRESENTATION[type].color} strokeWidth={2} strokeDasharray={DEPENDENCY_TYPE_PRESENTATION[type].dash} />
           </svg>
           {DEPENDENCY_TYPE_PRESENTATION[type].label}
         </span>

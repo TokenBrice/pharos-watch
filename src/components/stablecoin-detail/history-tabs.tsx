@@ -17,9 +17,9 @@ import type { DepegHistory as DepegHistoryComponent } from "@/components/depeg/d
 import type { LiveGrade } from "@/components/stablecoin-detail/safety-score-history-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDepegResolverReview, useSafetyScoreHistoryV2 } from "@/hooks/api-hooks";
-import { HISTORY_PANEL_ANCHORS, TAB_PANEL_REVEAL_EVENT } from "@/lib/anchor-reveal";
+import { HISTORY_PANEL_ANCHORS, readLocationHashId, TAB_PANEL_REVEAL_EVENT } from "@/lib/anchor-reveal";
 import { isDepegResolverEnabled, isDepegResolverReviewerEnabled } from "@/lib/feature-flags";
-import { readDdrTrackRecord } from "@/lib/stablecoin-detail-ddr-availability";
+import { evaluateDdrTrackRecordAvailability } from "./ddr-track-record-availability";
 import { cn } from "@/lib/utils";
 
 type DepegHistoryProps = Omit<
@@ -129,12 +129,7 @@ function HistoryTabAvailabilityProbe({
       || gradeData.legacyHistory.length > 0
       || gradeData.history.length > 0
     ));
-  const ddr = ddrEnabled && (
-    readDdrTrackRecord(ddrData, stablecoinId) != null
-    || ddrQuery.error != null
-    || ddrData?._meta?.degraded === true
-    || (ddrData != null && ddrData.summary.byStablecoin == null)
-  );
+  const ddr = ddrEnabled && evaluateDdrTrackRecordAvailability(ddrData, ddrQuery.error, stablecoinId).shouldShow;
 
   useEffect(() => {
     onAvailabilityChange({ grade, ddr });
@@ -174,6 +169,7 @@ export function HistoryTabs({
     return () => setHeaderSlots((count) => count - 1);
   }, []);
   const rootRef = useRef<HTMLDivElement>(null);
+  const pendingFocusTabRef = useRef<HistoryTabKey | null>(null);
 
   const handleAvailabilityChange = useCallback((next: HistoryTabAvailability) => {
     setAvailability((previous) =>
@@ -236,12 +232,7 @@ export function HistoryTabs({
       if (panel && root.contains(panel)) setSelected(panel.dataset.historyTab as HistoryTabKey);
     };
     const onHash = () => {
-      let id: string;
-      try {
-        id = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-      } catch {
-        return;
-      }
+      const id = readLocationHashId();
       if (id) selectFor(document.getElementById(id));
     };
     const onReveal = (event: Event) => {
@@ -257,17 +248,53 @@ export function HistoryTabs({
     };
   }, []);
 
+  const selectTabWithFocus = useCallback((key: HistoryTabKey) => {
+    pendingFocusTabRef.current = key;
+    setSelected(key);
+  }, []);
+
+  // Switching between tabs with and without a header slot relocates the tablist;
+  // restore focus to the newly selected tab so keyboard users do not drop to BODY.
+  useLayoutEffect(() => {
+    const targetKey = pendingFocusTabRef.current;
+    if (!targetKey || active?.key !== targetKey) return;
+    const tabButton = rootRef.current?.querySelector<HTMLButtonElement>(`#history-tab-${targetKey}`);
+    if (tabButton && document.activeElement !== tabButton) {
+      tabButton.focus();
+    }
+    if (tabButton) {
+      pendingFocusTabRef.current = null;
+    }
+  }, [active?.key, headerSlots]);
+
   const switcher = tabs.length > 1 ? (
-    <div role="tablist" aria-label="History views" className="flex flex-wrap gap-1">
+    <div
+      role="tablist"
+      aria-label="History views"
+      className="flex flex-wrap gap-1"
+      onKeyDown={(event) => {
+        const currentIndex = tabs.findIndex((tab) => tab.key === active?.key);
+        if (currentIndex < 0) return;
+        let nextIndex = -1;
+        if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabs.length;
+        else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+        else if (event.key === "Home") nextIndex = 0;
+        else if (event.key === "End") nextIndex = tabs.length - 1;
+        if (nextIndex < 0) return;
+        event.preventDefault();
+        selectTabWithFocus(tabs[nextIndex]!.key);
+      }}
+    >
       {tabs.map((tab) => (
         <button
           key={tab.key}
           type="button"
           role="tab"
           id={`history-tab-${tab.key}`}
+          tabIndex={tab.key === active?.key ? 0 : -1}
           aria-selected={tab.key === active?.key}
           aria-controls={HISTORY_PANEL_ANCHORS[tab.key]}
-          onClick={() => setSelected(tab.key)}
+          onClick={() => selectTabWithFocus(tab.key)}
           className={cn(
             "pharos-focus-ring pharos-control-pill shrink-0 px-3 sm:px-2.5 sm:py-1",
             tab.key === active?.key && "pharos-control-pill-active",

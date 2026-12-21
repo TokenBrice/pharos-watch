@@ -15,7 +15,7 @@
  */
 
 import { COMMAND_PALETTE_STABLECOINS } from "@/lib/command-palette-search-data";
-import { MAX_COMPARE_COINS } from "@/lib/compare-config";
+import { isComparableCoinId, MAX_COMPARE_COINS } from "@/lib/compare-config";
 import { buildLiveCompareUrl, buildStaticComparisonSlug, STATIC_COMPARE_PAIRS } from "@/lib/compare-links";
 import { mergeCoinsParam } from "@/lib/portfolio-codec";
 import { decodeState, encodeState } from "@/lib/url-state";
@@ -138,7 +138,7 @@ function buildCompareVerb(tokens: string[]): Extract<ParsedVerb, { kind: "compar
   const seen = new Set<string>();
   for (const token of limited) {
     const candidate = resolveCoinIdFromToken(token);
-    const id = candidate && STABLECOIN_META_BY_ID.get(candidate)?.status !== "pre-launch" ? candidate : null;
+    const id = candidate && isComparableCoinId(candidate) ? candidate : null;
     if (id && !seen.has(id)) {
       resolved.push(id);
       seen.add(id);
@@ -446,7 +446,7 @@ function parseScreenTokens(rest: string): ScreenTokens {
     const [, rawKey, rawOp, rawValue] = m;
     const key = rawKey.toLowerCase();
     const mapping = SCREEN_TOKEN_MAP[key];
-    if (!mapping) continue;
+    if (!Object.hasOwn(SCREEN_TOKEN_MAP, key)) continue;
 
     const op: "gte" | "lte" | "eq" =
       rawOp === ">=" || rawOp === ">" ? "gte" : rawOp === "<=" || rawOp === "<" ? "lte" : "eq";
@@ -459,6 +459,10 @@ function parseScreenTokens(rest: string): ScreenTokens {
         continue;
       }
       value = String(rawOp === "<" ? Math.ceil(bound) - 1 : Math.floor(bound) + 1);
+    }
+    if (key !== "dews" && (rawOp === "<" || rawOp === ">")) {
+      error = `Cannot represent a strict ${key} bound in the screener.`;
+      continue;
     }
     const pairs = mapping.resolve(op, value);
     for (const [k, v] of pairs) setOrAppend(k, v);
@@ -507,7 +511,9 @@ function parseTapeTokens(rest: string): Record<string, string> {
     if (!m) continue;
     const key = m[1].toLowerCase();
     if (!TAPE_ALLOWED_KEYS.has(key)) continue;
-    filters[key === "stablecoin" ? "coin" : key] = m[2].trim();
+    const value = m[2].trim();
+    if (key === "stablecoin" || key === "coin") filters.coin = resolveCoinIdFromToken(value) ?? value;
+    else filters[key] = value;
   }
   return filters;
 }
@@ -528,15 +534,6 @@ export function parsePaletteInput(input: string): ParsedVerb {
           .split(/[\s,]+/)
           .filter(Boolean)
           .filter((token) => !isCompareSeparator(token));
-        if (tokens.length === 0) {
-          return {
-            kind: "compare",
-            coinSymbols: [],
-            resolvedCoinIds: [],
-            unresolved: [],
-            href: buildCompareVerbHref([]),
-          };
-        }
         return buildCompareVerb(tokens);
       }
 
@@ -544,15 +541,6 @@ export function parsePaletteInput(input: string): ParsedVerb {
         const tokens = lead.rest
           .split(/[\s,]+/)
           .filter(Boolean);
-        if (tokens.length === 0) {
-          return {
-            kind: "portfolio",
-            coinSymbols: [],
-            resolvedCoinIds: [],
-            unresolved: [],
-            href: "/portfolio/",
-          };
-        }
         return buildPortfolioVerb(tokens);
       }
 
@@ -566,7 +554,7 @@ export function parsePaletteInput(input: string): ParsedVerb {
       }
 
       case "unpin": {
-        const token = lead.rest.split(/\s+/)[0] ?? "";
+        const token = lead.rest;
         if (token.toLowerCase() === "all") {
           return { kind: "unpin", coinSymbol: "all", resolvedCoinId: null };
         }

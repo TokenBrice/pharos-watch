@@ -1,6 +1,9 @@
 import { CLIENT_ACTIVE_STABLECOINS as ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
+import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { buildSupplyObservationProvenance, classifySupplyAmountCoverage } from "@shared/lib/supply-provenance";
 import type { DexLiquidityData, DexLiquidityMap } from "@shared/types/dex-liquidity";
 import type { PegCurrency } from "@shared/types/core";
+import type { StablecoinData } from "@shared/types/supply";
 import { DEX_GLOBAL_KEY } from "@shared/types/dex-liquidity";
 import type { LiquidityStatsData } from "@/components/liquidity/liquidity-stats-types";
 import type { LiquidityRow } from "@/components/liquidity/liquidity-table";
@@ -239,6 +242,22 @@ function computeLiquidityStats(
     avgBalance: balanceWeight > 0 ? Math.round((totalBalance / balanceWeight) * 100) : null,
     avgOrganic: organicWeight > 0 ? Math.round((totalOrganic / organicWeight) * 100) : null,
   };
+}
+
+/**
+ * Admits circulating supply denominators for Depth/MCap only when supply amount
+ * coverage is complete (ADR-28). Partial remainders would inflate the ratio.
+ */
+export function buildLiquidityMcapById(
+  assets: readonly StablecoinData[] | undefined,
+): Map<string, number | null> {
+  const map = new Map<string, number | null>();
+  if (!assets) return map;
+  for (const asset of assets) {
+    const coverage = classifySupplyAmountCoverage(buildSupplyObservationProvenance(asset));
+    map.set(asset.id, coverage === "complete" ? getCirculatingRawOrNull(asset) : null);
+  }
+  return map;
 }
 
 export function buildLiquidityViewModel(

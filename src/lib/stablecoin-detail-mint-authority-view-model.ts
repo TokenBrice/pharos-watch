@@ -1,3 +1,5 @@
+import { isRecord, stringValue } from "@shared/lib/type-guards";
+
 import type {
   MintAuthorityClientControlSummary,
   MintAuthorityClientSummary,
@@ -13,7 +15,6 @@ import {
   type MintAuthorityScoreDisplay,
   type PublishedMintComponent,
 } from "@/lib/mint-authority-display";
-import { formatMintAuthorityCustodyAttestation } from "@/lib/stablecoin-detail-mint-authority-format";
 import { buildMintAuthorityVerdict, formatMintTimelockDelay } from "@/lib/mint-authority-verdict";
 import type { StablecoinDetailCoinMeta } from "@/lib/stablecoin-detail-client-coin";
 import type { SafetyScoreV9IssuanceSummary } from "@shared/types/safety-score-v9-public-breakdowns";
@@ -595,4 +596,12 @@ export function buildMintAuthorityDetailViewModel(
 export function hasMintAuthorityModuleData(profile: MintAuthorityDetailViewModel | null | undefined): boolean {
   if (!profile) return false;
   return profile.status === "reviewed" || profile.processDiagnostics.length > 0 || profile.processMetrics.length > 0;
+}
+
+function formatMintAuthorityCustodyAttestation(value: unknown): string | null {
+  if (!isRecord(value)) return null;
+  const kind = stringValue(value.kind);
+  if (kind === "mpc") return "MPC-attested custody";
+  if (kind === "hsm") return "HSM-attested custody";
+  return null;
 }
