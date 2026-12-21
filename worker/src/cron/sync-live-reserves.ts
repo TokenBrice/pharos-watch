@@ -22,6 +22,7 @@ import {
   CONFIGURED_COINS,
   SYNC_ORDERED_CONFIGURED_COINS,
   type ConfiguredCoin,
+  mergeBreakerOutcome,
   type LiveReserveBreakerOutcome,
   type LiveReserveConfig,
   type LiveReserveDeferredTailOutcome,
@@ -31,9 +32,7 @@ import {
 } from "./sync-live-reserves-shared";
 import { finalizeReserveSyncRun, type ReserveSyncAttemptFailureGroup } from "./sync-live-reserves-finalize";
 import { createReserveAdapterRunner } from "./reserve-adapter-runner";
-export { createReserveAdapterRunner } from "./reserve-adapter-runner";
 import {
-  recordDeferredTail,
   selectConfiguredCoinRunQueue,
 } from "./sync-live-reserves-run-state";
 import {
@@ -111,7 +110,7 @@ async function runReserveCoinQueue(args: {
   syncStates: Map<string, ReserveSyncStateRecord>;
   budgetConfig: LiveReserveSyncBudgetConfig;
   reportProgress?: CronProgressReporter;
-  checkpoint?: ScheduledCheckpointIdentity;
+  checkpoint: ScheduledCheckpointIdentity;
   startIndex: number;
   recovering: boolean;
   fullQueue: readonly ConfiguredCoin[];
@@ -130,11 +129,7 @@ async function runReserveCoinQueue(args: {
   };
   let deferredTail: LiveReserveDeferredTailOutcome = {
     nextCursorStablecoinId: null,
-    cursorTailState: null,
     cursorRecordedAt: null,
-    cursorTailCompletedAt: null,
-    cursorTailFailedAt: null,
-    cursorTailError: null,
     runBudgetTruncationCount: 0,
   };
   const warningMessages: string[] = [];
@@ -204,61 +199,20 @@ async function runReserveCoinQueue(args: {
           `[sync-live-reserves] Run budget exhausted at coin ${index}/${total}, deferring remaining`,
         );
       }
-      if (args.checkpoint) {
-        const checkpointStartedMs = Date.now();
-        await advanceLiveReserveCheckpoint(args.db, args.checkpoint, {
-          nextItemKey: coin.id,
-          itemsDone: globalIndex,
-          ...(args.recovering
-            ? { recoveryLeaseUntil: Math.floor(Date.now() / 1000) + 15 * 60 }
-            : {}),
-        });
-        phaseTimings.stages.checkpoint += Date.now() - checkpointStartedMs;
-        checkpointBoundaryAdvanced = true;
-      }
-      const remainingCoins = args.orderedCoins.slice(index);
-      const attemptedAt = Math.floor(Date.now() / 1000);
-      if (args.checkpoint) {
-        // The frontier is the only continuation ledger. Untouched coins are
-        // not failed/skipped attempts and must retain their prior source health.
-        counts.deferredCoins = remainingCoins.length;
-        deferredTail = {
-          ...deferredTail,
-          nextCursorStablecoinId: coin.id,
-          cursorRecordedAt: attemptedAt,
-          runBudgetTruncationCount: workBudgetYield ? 0 : 1,
-        };
-        break;
-      }
-      try {
-        const deferred = await recordDeferredTail(
-          args.db,
-          remainingCoins,
-          attemptedAt,
-          args.signal,
-        );
-        for (const key of deferred.additionalBreakerKeys) {
-          breakerKeys.add(key);
-        }
-        counts.deferredCoins = deferred.counts.deferredCoins;
-        deferredTail = deferred.deferredTail;
-      } catch (error) {
-        for (const remaining of remainingCoins) {
-          breakerKeys.add(breakerKeyForConfig(remaining.liveReservesConfig!));
-        }
-        counts.deferredCoins = remainingCoins.length;
-        deferredTail = {
-          nextCursorStablecoinId: remainingCoins[0]?.id ?? null,
-          cursorTailState: "incomplete",
-          cursorRecordedAt: attemptedAt,
-          cursorTailCompletedAt: null,
-          cursorTailFailedAt: Math.floor(Date.now() / 1000),
-          cursorTailError: toErrorMessage(error),
-          runBudgetTruncationCount: remainingCoins.length > 0 ? 1 : 0,
-        };
-      }
-      counts.skipped += counts.deferredCoins;
-      counts.deferredSkipped += counts.deferredCoins;
+      const checkpointStartedMs = Date.now();
+      await advanceLiveReserveCheckpoint(args.db, args.checkpoint, {
+        nextItemKey: coin.id,
+        itemsDone: globalIndex,
+        ...recoveryLeaseField(args.recovering),
+      });
+      phaseTimings.stages.checkpoint += Date.now() - checkpointStartedMs;
+      checkpointBoundaryAdvanced = true;
+      counts.deferredCoins = args.orderedCoins.length - index;
+      deferredTail = {
+        nextCursorStablecoinId: coin.id,
+        cursorRecordedAt: Math.floor(Date.now() / 1000),
+        runBudgetTruncationCount: workBudgetYield ? 0 : 1,
+      };
       break;
     }
 
@@ -306,13 +260,11 @@ async function runReserveCoinQueue(args: {
       ),
       checkpoint: args.checkpoint,
       stageTimings: phaseTimings.stages,
-      checkpointProgress: args.checkpoint ? {
+      checkpointProgress: {
         itemsDone: globalIndex,
         itemsTotal: args.fullQueue.length,
-        ...(args.recovering
-          ? { recoveryLeaseUntil: Math.floor(Date.now() / 1000) + 15 * 60 }
-          : {}),
-      } : undefined,
+        ...recoveryLeaseField(args.recovering),
+      },
     });
     counts.attemptedCoins++;
     // A warning may be informational. Older producers omit the persisted status on sync.
@@ -356,23 +308,16 @@ async function runReserveCoinQueue(args: {
       warningMessages.push(...result.warningMessages);
     }
 
-    if (
-      result.breakerOutcome === false
-      || (result.breakerOutcome === true && breakerOutcomes.get(breakerKey) !== false)
-    ) {
-      breakerOutcomes.set(breakerKey, result.breakerOutcome);
-    }
+    mergeBreakerOutcome(breakerOutcomes, breakerKey, result.breakerOutcome);
 
   }
 
-  if (args.checkpoint && args.orderedCoins.length > 0 && !checkpointBoundaryAdvanced) {
+  if (args.orderedCoins.length > 0 && !checkpointBoundaryAdvanced) {
     const checkpointStartedMs = Date.now();
     await advanceLiveReserveCheckpoint(args.db, args.checkpoint, {
       nextItemKey: null,
       itemsDone: args.startIndex + args.orderedCoins.length,
-      ...(args.recovering
-        ? { recoveryLeaseUntil: Math.floor(Date.now() / 1000) + 15 * 60 }
-        : {}),
+      ...recoveryLeaseField(args.recovering),
     });
     phaseTimings.stages.checkpoint += Date.now() - checkpointStartedMs;
   }
@@ -391,32 +336,34 @@ async function runReserveCoinQueue(args: {
   };
 }
 
+function recoveryLeaseField(recovering: boolean) {
+  return recovering ? { recoveryLeaseUntil: Math.floor(Date.now() / 1000) + 15 * 60 } : {};
+}
+
 export async function syncLiveReserves(
   db: D1Database,
   signal: AbortSignal,
-  adapterCtx?: AdapterContext,
-  reportProgress?: CronProgressReporter,
-  budgetOverrides?: Partial<LiveReserveSyncBudgetConfig>,
-  checkpointIdentity?: ScheduledCheckpointIdentity,
+  adapterCtx: AdapterContext | undefined,
+  reportProgress: CronProgressReporter | undefined,
+  budgetOverrides: Partial<LiveReserveSyncBudgetConfig> | undefined,
+  checkpointIdentity: ScheduledCheckpointIdentity,
 ): Promise<CronResult> {
   const d1Cost = createD1CostTracker(db, ["outer-cron-lifecycle-excluded"]);
   db = d1Cost.db;
   const runStartedAt = Math.floor(Date.now() / 1000);
   const runStartedMs = Date.now();
   const budgetConfig = resolveLiveReserveSyncBudgetConfig(budgetOverrides);
-  let checkpoint = checkpointIdentity
-    ? await loadLiveReserveCheckpoint(db, checkpointIdentity)
-    : null;
-  if (checkpointIdentity && !checkpoint) {
+  let checkpoint = await loadLiveReserveCheckpoint(db, checkpointIdentity);
+  if (!checkpoint) {
     throw new Error("live reserve checkpoint missing");
   }
-  if (checkpoint && checkpoint.queueHash !== LIVE_RESERVE_QUEUE_HASH) {
+  if (checkpoint.queueHash !== LIVE_RESERVE_QUEUE_HASH) {
     throw new Error(
       `live reserve queue hash changed (${checkpoint.queueHash} -> ${LIVE_RESERVE_QUEUE_HASH}); refusing unsafe suffix replay`,
     );
   }
-  let checkpointResumeId = checkpoint?.nextItemKey ?? null;
-  if (checkpoint && checkpointResumeId && checkpoint.currentDomainAttemptId) {
+  let checkpointResumeId = checkpoint.nextItemKey ?? null;
+  if (checkpointResumeId && checkpoint.currentDomainAttemptId) {
     const authoritative = await didReserveSyncAttemptBecomeAuthoritative(
       db,
       checkpointResumeId,
@@ -428,12 +375,10 @@ export async function syncLiveReserves(
         throw new Error(`live reserve checkpoint item ${checkpointResumeId} no longer exists in the queue`);
       }
       checkpointResumeId = SYNC_ORDERED_CONFIGURED_COINS[completedIndex + 1]?.id ?? null;
-      await advanceLiveReserveCheckpoint(db, checkpointIdentity!, {
+      await advanceLiveReserveCheckpoint(db, checkpointIdentity, {
         nextItemKey: checkpointResumeId,
         itemsDone: completedIndex + 1,
-        ...(checkpoint.state === "recovering"
-          ? { recoveryLeaseUntil: Math.floor(Date.now() / 1000) + 15 * 60 }
-          : {}),
+        ...recoveryLeaseField(checkpoint.state === "recovering"),
       });
       checkpoint = { ...checkpoint, nextItemKey: checkpointResumeId, currentDomainAttemptId: null, itemsDone: completedIndex + 1 };
     }
@@ -445,7 +390,7 @@ export async function syncLiveReserves(
   const fullQueueTotal = SYNC_ORDERED_CONFIGURED_COINS.length;
   const checkpointResumeIndex = checkpointResumeId
     ? SYNC_ORDERED_CONFIGURED_COINS.findIndex((coin) => coin.id === checkpointResumeId)
-    : checkpoint && checkpoint.itemsDone >= fullQueueTotal
+    : checkpoint.itemsDone >= fullQueueTotal
       ? fullQueueTotal
       : 0;
   if (checkpointResumeId && checkpointResumeIndex < 0) {
@@ -516,7 +461,7 @@ export async function syncLiveReserves(
     reportProgress: resourceAwareReporter,
     checkpoint: checkpointIdentity,
     startIndex: Math.max(0, startIndex),
-    recovering: checkpoint?.state === "recovering",
+    recovering: checkpoint.state === "recovering",
     fullQueue: SYNC_ORDERED_CONFIGURED_COINS,
     telemetry,
   });
@@ -536,9 +481,9 @@ export async function syncLiveReserves(
       ...queueResult.phaseTimings,
     },
     cohortItemsDoneBeforeRun: Math.max(0, startIndex),
-    cohortGradingBeforeRun: checkpoint?.cohortGrading,
+    cohortGradingBeforeRun: checkpoint.cohortGrading,
     checkpointIdentity,
-    checkpointOwned: checkpointIdentity != null,
+    checkpointOwned: true,
     adapterLatency: telemetry.finalize(),
     adapterTelemetryProgress: telemetry.progress(),
   });
@@ -547,7 +492,7 @@ export async function syncLiveReserves(
     ? Object.fromEntries(Object.entries(parsedMetadata))
     : {};
   const finalizationDeadlineMs = typeof metadata.finalizationDeadlineMs === "number" ? metadata.finalizationDeadlineMs : undefined;
-  if (checkpointIdentity && queueResult.counts.deferredCoins === 0) {
+  if (queueResult.counts.deferredCoins === 0) {
     const accepted = await sealAcceptedReserveGeneration(
       db, checkpointIdentity, LIVE_RESERVE_QUEUE_HASH, CONFIGURED_COINS.map((coin) => coin.id), result,
       undefined, { signal, deadlineMs: finalizationDeadlineMs },

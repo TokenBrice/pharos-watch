@@ -33,7 +33,10 @@ export function mockLiveReserveD1(
   tables: MockTableConfig[] = [],
   additionalTables: MockTableConfig[] = [],
 ): MockD1Database {
-  return createMockD1([...tables, ...DEFAULT_LIVE_RESERVE_D1_TABLES, ...additionalTables]);
+  return createMockD1([...tables, ...DEFAULT_LIVE_RESERVE_D1_TABLES, ...additionalTables,
+    checkpointTable({ attemptNo: 1, invocationId: "test-slot", state: "running", nextItemKey: null, itemsDone: 0 }),
+    { match: "UPDATE worker_scheduled_checkpoints", rows: [], runMeta: { changes: 1 } },
+  ]);
 }
 
 export interface LiveReserveCheckpointTableOptions {
@@ -163,4 +166,29 @@ export function mockLiveReserveAdapterRegistry(fetchImpl: LiveReserveAdapterFetc
     };
   });
   return fetch;
+}
+
+type ReserveSync = typeof import("../sync-live-reserves").syncLiveReserves;
+let nextFixtureSlot = 1000;
+
+/** Start each full-run fixture at a fresh scheduler frontier. */
+export async function runReserveSyncFixture(
+  db: D1Database,
+  signal: AbortSignal,
+  ctx?: Parameters<ReserveSync>[2],
+  progress?: Parameters<ReserveSync>[3],
+  budget?: Parameters<ReserveSync>[4],
+  identity?: ScheduledCheckpointIdentity,
+) {
+  if (!identity) {
+    if ("getHistory" in db) {
+      identity = checkpointIdentity(1, "test-slot");
+    } else {
+      identity = checkpointIdentity(1, "test-slot", ++nextFixtureSlot);
+      const { beginLiveReserveCheckpoint } = await import("../../lib/reserve-checkpoint");
+      await beginLiveReserveCheckpoint(db, identity);
+    }
+  }
+  const { syncLiveReserves } = await import("../sync-live-reserves");
+  return syncLiveReserves(db, signal, ctx, progress, budget, identity);
 }

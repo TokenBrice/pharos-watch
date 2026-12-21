@@ -13,7 +13,6 @@ import {
   pruneLiveReserveHistory,
 } from "../live-reserves/store";
 import { hasConsistentSnapshotState } from "../live-reserves/store-snapshot-state";
-import { buildReserveSyncRecordDeferredStatement } from "../live-reserves/store-statements";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -483,27 +482,6 @@ describe("live-reserves-store", () => {
     const result = await finalizeReserveSuccess(db, attemptId);
 
     expect(result.finalized).toBe(true);
-  });
-
-  it("clears non-authoritative attempt fencing but guards an existing canonical success during deferral", async () => {
-    const { sqlite: handle, db } = createLatestSchemaSqlite();
-    using sqlite = handle;
-    const defer = () => buildReserveSyncRecordDeferredStatement(db, {
-      stablecoinId: "iusd-infinifi", adapterKey: "infinifi",
-      breakerKey: "live-reserves:infinifi", attemptedAt: 2_000,
-      reason: "run-budget-exhausted",
-    }).run();
-    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("pending"));
-    await defer();
-    expect(sqlite.prepare("SELECT last_attempt_id, pending_attempt_id FROM reserve_sync_state").get())
-      .toEqual({ last_attempt_id: null, pending_attempt_id: null });
-    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("canonical"));
-    await expect(finalizeReserveSuccess(db, "canonical")).resolves.toEqual({ finalized: true });
-    const before = sqlite.prepare("SELECT * FROM reserve_sync_state").get();
-    const composition = sqlite.prepare("SELECT * FROM reserve_composition").get();
-    await defer();
-    expect(sqlite.prepare("SELECT * FROM reserve_sync_state").get()).toEqual(before);
-    expect(sqlite.prepare("SELECT * FROM reserve_composition").get()).toEqual(composition);
   });
 
   it("rolls authority and both histories back when either history insert fails", async () => {
