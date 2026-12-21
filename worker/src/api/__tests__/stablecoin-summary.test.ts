@@ -1,9 +1,9 @@
+import { unixNowSec as nowSec } from "@shared/lib/time-constants";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { handleStablecoinSummary } from "../stablecoin-summary";
 
-const nowSec = () => Math.floor(Date.now() / 1000);
 
 function makePayload(): { peggedAssets: Record<string, unknown>[] } {
   return {
@@ -39,19 +39,11 @@ function cacheDb(value: string, updated_at = nowSec()) {
 const usdtSummary = (db: D1Database) => handleStablecoinSummary(db, "usdt-tether");
 
 describe("handleStablecoinSummary", () => {
-  it("returns 503 when stablecoins cache is corrupt", async () => {
-    const now = nowSec();
-    const db = cacheDb("{", now);
-    const res = await usdtSummary(db);
-
-    expect(await readJsonResponse(res, 503)).toEqual({ error: "Cached stablecoins data is corrupt" });
-  });
-
-  it("returns 503 when stablecoins cache payload is structurally invalid", async () => {
-    const now = nowSec();
-    const db = cacheDb(JSON.stringify({ peggedAssets: null }), now);
-    const res = await usdtSummary(db);
-
+  it.each([
+    ["returns 503 when stablecoins cache is corrupt", "{"],
+    ["returns 503 when stablecoins cache payload is structurally invalid", JSON.stringify({ peggedAssets: null })],
+  ])("%s", async (_name, value) => {
+    const res = await usdtSummary(cacheDb(value));
     expect(await readJsonResponse(res, 503)).toEqual({ error: "Cached stablecoins data is corrupt" });
   });
 

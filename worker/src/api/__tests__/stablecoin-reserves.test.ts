@@ -1,3 +1,5 @@
+import { unixNowSec as nowSec } from "@shared/lib/time-constants";
+import { queryFirst } from "./p4-route-response.test-support";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { describe, expect, it, vi } from "vitest";
@@ -17,7 +19,6 @@ import { YUZU_REVIEW as acknowledgedReview, installYuzuReview } from "../../lib/
 installYuzuReview();
 const reviewedFingerprint = computeLiveReserveConfigFingerprint(WORKER_TRACKED_META_BY_ID.get(acknowledgedReview.stablecoinId)!.liveReservesConfig!);
 
-const nowSec = () => Math.floor(Date.now() / 1000);
 
 function reviewedSyncRow(now: number, overrides: Parameters<typeof reserveSyncRow>[1] = {}) {
   return {
@@ -63,8 +64,8 @@ function reserveDb({ composition, sync }: {
 
 function storedReserveDb(composition: MockTableConfig["first"], sync: MockTableConfig["first"]) {
   return mockD1([
-    { match: "reserve_composition", rows: [], first: composition },
-    { match: "reserve_sync_state", rows: [], first: sync },
+    queryFirst("reserve_composition", composition),
+    queryFirst("reserve_sync_state", sync),
   ]);
 }
 
@@ -217,10 +218,7 @@ describe("handleStablecoinReserves", () => {
       const unmatchedError = "A new unreviewed issuer failure";
       const initialError = initialMatches ? acknowledgedReview.errorPrefix : unmatchedError;
       const nextError = initialMatches ? unmatchedError : acknowledgedReview.errorPrefix;
-      const syncTable = {
-        match: "FROM reserve_sync_state", rows: [],
-        first: reviewedSyncRow(now, { last_success_at: null, last_error: initialError }),
-      };
+      const syncTable = queryFirst("FROM reserve_sync_state", reviewedSyncRow(now, { last_success_at: null, last_error: initialError }));
       const db = mockD1([
         { match: "FROM reserve_composition", rows: [] },
         syncTable,
@@ -282,13 +280,10 @@ describe("handleStablecoinReserves", () => {
     const now = acknowledgedReview.reviewedAt + 1;
     const db = mockD1([
       { match: "FROM reserve_composition", rows: [] },
-      {
-        match: "FROM reserve_sync_state", rows: [],
-        first: reviewedSyncRow(now, {
-          last_success_at: null, last_status: "skipped", last_error: "Circuit open",
-          metadata: JSON.stringify({ failureCategory: "circuit-open" }),
-        }),
-      },
+      queryFirst("FROM reserve_sync_state", reviewedSyncRow(now, {
+        last_success_at: null, last_status: "skipped", last_error: "Circuit open",
+        metadata: JSON.stringify({ failureCategory: "circuit-open" }),
+      })),
       { match: "FROM reserve_sync_attempt_history", rows: [], throwError: new Error("Review history unavailable") },
     ]);
     vi.useFakeTimers();

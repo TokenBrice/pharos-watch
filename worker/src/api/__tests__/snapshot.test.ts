@@ -989,19 +989,16 @@ describe("historical snapshot recorded safety contracts", () => {
   });
 
 
-  it("does not accept witness summaries under the 10.10 accounting contract", async () => {
+  it.each([
+    ["does not accept witness summaries under the 10.10 accounting contract", "10.10"],
+    ["does not accept historical report7 as a 10.11 publication", "10.11"],
+  ] as const)("%s", async (_name, version) => {
     const envelope = structuredClone(historicalSnapshot);
-    setMethodology(envelope, "10.10");
+    setMethodology(envelope, version);
     const { row } = snapshotRow(envelope);
     expect((await handleSnapshotDay(database(row), envelope.snapshotDate)).status).toBe(500);
   });
 
-  it("does not accept historical report7 as a 10.11 publication", async () => {
-    const envelope = structuredClone(historicalSnapshot);
-    setMethodology(envelope, "10.11");
-    const { row } = snapshotRow(envelope);
-    expect((await handleSnapshotDay(database(row), envelope.snapshotDate)).status).toBe(500);
-  });
 
   it("still rejects an identity mismatch across metadata, envelope and report cards", async () => {
     const { row } = snapshotRow();

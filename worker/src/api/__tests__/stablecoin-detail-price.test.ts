@@ -1,3 +1,4 @@
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
@@ -163,7 +164,7 @@ describe("missing detail price enrichment", () => {
     expect(body.currentSupplyObservedAt).toBe(NOW - 7000);
     expect(body.price).toBe(0.997);
     expect(body.tokens).toEqual(tokens);
-    expect(result.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(result);
     expect(result.headers.get("Warning")).toContain("Response is stale");
   });
 
@@ -267,7 +268,7 @@ describe("missing detail price enrichment", () => {
   it("keeps a stale published quote visible while warning and disabling reuse", async () => {
     const result = await ov(makeDb({}, NOW - 6000));
     expect(await result.json()).toMatchObject({ price: 0.997 });
-    expect(result.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(result);
     expect(result.headers.get("Warning")).toContain("Response is stale");
     expect(result.headers.get("X-Data-Age")).toBe("6000");
   });
@@ -297,8 +298,10 @@ describe("missing detail price enrichment", () => {
     } });
     const result = await ov(makeDb(), "usdt-tether", response);
     expect(result.headers.has("Content-Length")).toBe(false);
-    expect(result.headers.get("Cache-Control")).toBe("no-store");
-    expect(result.headers.get("Warning")).toBe('110 - "Historical detail is stale"');
+    expectHeaders(result, {
+      "Cache-Control": "no-store",
+      "Warning": '110 - "Historical detail is stale"',
+    });
     expect(await result.json()).toMatchObject({ price: 0.997, tokens, providerField: "preserved" });
   });
 
@@ -497,10 +500,12 @@ describe("detail response paths", () => {
     expect({ price: body.price, tokens: body.tokens }).toEqual({ price: 0.997, tokens });
     if (age !== undefined) expect(result.headers.get("X-Data-Updated-At")).toBe(String(NOW - Math.max(age, 60)));
     if (age === 600) {
-      expect(result.headers.get("Cache-Control")).toBe("no-store");
-      expect(result.headers.get("X-Data-Age")).toBe("600");
-      expect(result.headers.get("X-Data-Freshness")).toBe("fresh");
-      expect(result.headers.get("Warning")).toBeNull();
+      expectHeaders(result, {
+        "Cache-Control": "no-store",
+        "X-Data-Age": "600",
+        "X-Data-Freshness": "fresh",
+        "Warning": null,
+      });
     }
     await Promise.all(waits);
   });

@@ -1,8 +1,9 @@
+import { queryRows, queryBinds } from "./p4-route-response.test-support";
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { matchMarker, mockD1 } from "@shared/test-utils/mock-d1";
 import { readJsonResponse, makeApiRequest, makeApiUrl, stubCryptoForAuth } from "../../test-helpers/__shared/auth";
-import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { handleStressSignals } from "../stress-signals";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
@@ -139,6 +140,9 @@ function dexClock(asOfSec: number): string {
 const supplyProvenance = (supplyObservedAt: number) =>
   JSON.stringify({ supplySource: "defillama", supplyObservedAt, supplyChainGuard: null });
 
+const sqliteFixtures = createLatestSchemaFixtureTracker();
+afterEach(sqliteFixtures.closeAll);
+
 describe("handleBackfillDEWS", () => {
   it("separates unavailable and partial history from measured false negatives", async () => {
     const day = 20_000 * 86_400;
@@ -149,13 +153,13 @@ describe("handleBackfillDEWS", () => {
         Array.from({ length: 15 }, (_, d) => ({ stablecoin_id, snapshot_date: day - d * 86_400, circulating_usd: 100_000_000 }))),
     ];
     const db = mockD1([
-      { match: "FROM depeg_events", rows: ids.map((stablecoin_id) => ({
+      queryRows("FROM depeg_events", ids.map((stablecoin_id) => ({
         stablecoin_id, peg_type: "peggedUSD", started_at: day, ended_at: day + 3600, peak_deviation_bps: 200,
-      })) },
-      { match: "FROM supply_history", rows: supplyRows.map((row) => ({
+      }))),
+      queryRows("FROM supply_history", supplyRows.map((row) => ({
         ...row, circulating_native: row.circulating_usd, supply_provenance: supplyProvenance(row.snapshot_date),
-      })) },
-      { match: "FROM dex_liquidity_history", rows: [] },
+      }))),
+      queryRows("FROM dex_liquidity_history"),
     ]);
     const scorer = vi.mocked(computeHistoricalDEWS);
     scorer.mockClear();
@@ -190,9 +194,9 @@ describe("handleBackfillDEWS", () => {
 
   it("reports a nullable detection rate when no pre-event history can be evaluated", async () => {
     const db = mockD1([
-      { match: "FROM depeg_events", rows: [{ stablecoin_id: "missing", peg_type: "peggedUSD", started_at: 1_710_000_000, ended_at: 1_710_003_600, peak_deviation_bps: 200 }] },
-      { match: "FROM supply_history", rows: [] },
-      { match: "FROM dex_liquidity_history", rows: [] },
+      queryRows("FROM depeg_events", [{ stablecoin_id: "missing", peg_type: "peggedUSD", started_at: 1_710_000_000, ended_at: 1_710_003_600, peak_deviation_bps: 200 }]),
+      queryRows("FROM supply_history"),
+      queryRows("FROM dex_liquidity_history"),
     ]);
     const response = await backfill(db);
     const body = await readJsonResponse<{
@@ -213,28 +217,19 @@ describe("handleBackfillDEWS", () => {
     const unitsPerUsd = native ? 0.5 : 1;
     const fxOnly = id === "eurc-circle" && !native;
     const db = mockD1([
-      {
-        match: "FROM depeg_events",
-        rows: [{ stablecoin_id: id, peg_type: id === "eurc-circle" ? "peggedEUR" : "peggedUSD",
-          started_at: startedAt, ended_at: startedAt + 7200, peak_deviation_bps: -150 }],
-      },
-      {
-        match: "FROM supply_history",
-        rows: [[0, 100_000_000], [1, 99_500_000], [7, 98_000_000]].map(([days, circulating_usd]) => ({
-          stablecoin_id: id, snapshot_date: day - days * 86400, circulating_usd: fxOnly && days > 0 ? 110_000_000 : circulating_usd,
-          ...(native && (fixture !== "usd-week" || days !== 7)
-            ? { circulating_native: circulating_usd / 2, supply_provenance: supplyProvenance(day - days * 86400) }
-            : typeof fixture === "number" ? { supply_provenance: supplyProvenance(day - days * 86400 + fixture) } : {}),
-        })),
-      },
-      {
-        match: "FROM dex_liquidity_history",
-        rows: [[0, 81, 2_200_000], [7, 77, 2_000_000]].map(([days, liquidity_score, total_tvl_usd]) => ({
-          stablecoin_id: id, snapshot_date: day - days * 86400, liquidity_score, total_tvl_usd,
-          coverage_confidence: 0.5, methodology_version: null,
-          volume_availability_json: dexClock(day - days * 86400),
-        })),
-      },
+      queryRows("FROM depeg_events", [{ stablecoin_id: id, peg_type: id === "eurc-circle" ? "peggedEUR" : "peggedUSD",
+          started_at: startedAt, ended_at: startedAt + 7200, peak_deviation_bps: -150 }]),
+      queryRows("FROM supply_history", [[0, 100_000_000], [1, 99_500_000], [7, 98_000_000]].map(([days, circulating_usd]) => ({
+        stablecoin_id: id, snapshot_date: day - days * 86400, circulating_usd: fxOnly && days > 0 ? 110_000_000 : circulating_usd,
+        ...(native && (fixture !== "usd-week" || days !== 7)
+          ? { circulating_native: circulating_usd / 2, supply_provenance: supplyProvenance(day - days * 86400) }
+          : typeof fixture === "number" ? { supply_provenance: supplyProvenance(day - days * 86400 + fixture) } : {}),
+      }))),
+      queryRows("FROM dex_liquidity_history", [[0, 81, 2_200_000], [7, 77, 2_000_000]].map(([days, liquidity_score, total_tvl_usd]) => ({
+        stablecoin_id: id, snapshot_date: day - days * 86400, liquidity_score, total_tvl_usd,
+        coverage_confidence: 0.5, methodology_version: null,
+        volume_availability_json: dexClock(day - days * 86400),
+      }))),
     ]);
 
     const request = makeApiRequest("/api/backfill-dews", { adminKey: "secret" });
@@ -273,13 +268,13 @@ describe("handleBackfillDEWS", () => {
     const day = 20000 * 86400;
     const evaluation = day - 7 * 86400;
     const db = mockD1([
-      { match: "FROM depeg_events", rows: [{ stablecoin_id: "usdt-tether", peg_type: "peggedUSD", started_at: day + 3600, ended_at: day + 7200, peak_deviation_bps: -150 }] },
-      { match: "FROM supply_history", rows: [{ stablecoin_id: "usdt-tether", snapshot_date: evaluation, circulating_usd: 100_000_000 }] },
-      { match: "FROM dex_liquidity_history", rows: [
+      queryRows("FROM depeg_events", [{ stablecoin_id: "usdt-tether", peg_type: "peggedUSD", started_at: day + 3600, ended_at: day + 7200, peak_deviation_bps: -150 }]),
+      queryRows("FROM supply_history", [{ stablecoin_id: "usdt-tether", snapshot_date: evaluation, circulating_usd: 100_000_000 }]),
+      queryRows("FROM dex_liquidity_history", [
         { stablecoin_id: "usdt-tether", snapshot_date: day - 15 * 86400, liquidity_score: 70, total_tvl_usd: 100, coverage_confidence: confidence, methodology_version: null, volume_availability_json: dexClock(day - 15 * 86400) },
         { stablecoin_id: "usdt-tether", snapshot_date: day - 14 * 86400, liquidity_score: 99, total_tvl_usd: 1000, coverage_confidence: 0.49, methodology_version: null },
         { stablecoin_id: "usdt-tether", snapshot_date: evaluation, liquidity_score: 80, total_tvl_usd: 200, coverage_confidence: 0.5, methodology_version: null, volume_availability_json: dexClock(evaluation) },
-      ] },
+      ]),
     ]);
     const request = makeApiRequest("/api/backfill-dews", { adminKey: "secret" });
     await handleBackfillDEWS({ db, url: makeApiUrl("/api/backfill-dews"), trustedAdmin: true, request });
@@ -299,27 +294,23 @@ describe("handleBackfillDEWS", () => {
     ["6.92", "6.92", 100],
     ["3.2", "3.1", 100],
   ] as const)("reconstructs TVL against the historical current anchor %s/%s without losing scores", async (current, historical, tvl7dAgo) => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = sqliteFixtures.open();
     const day = 20000 * 86400;
     const evaluation = day - 7 * 86400;
     vi.mocked(computeHistoricalDEWS).mockClear();
-    try {
-      sqlite.prepare("INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference) VALUES ('usdt-tether', 'USDT', 'peggedUSD', 'below', -150, ?, ?, 0.985, 1)")
-        .run(day, day + 3600);
-      sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('usdt-tether', ?, 100000000)")
-        .run(evaluation);
-      const insert = sqlite.prepare("INSERT INTO dex_liquidity_history (stablecoin_id, snapshot_date, total_tvl_usd, liquidity_score, coverage_class, coverage_confidence, methodology_version, volume_availability_json) VALUES ('usdt-tether', ?, ?, ?, 'primary', 0.9, ?, ?)");
-      insert.run(evaluation, 200, 80, current, dexClock(evaluation));
-      insert.run(evaluation - 7 * 86400, 100, 73, historical, dexClock(evaluation - 7 * 86400));
-      insert.run(evaluation - 6 * 86400, 9999, 90, current, dexClock(evaluation + 1));
-      const response = await backfill(db);
-      expect(response.status).toBe(200);
-      expect(computeHistoricalDEWS).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-        liquidityScore: 80, liquidityScore7dAgo: 73, tvlCurrent: 200, tvl7dAgo,
-      }));
-    } finally {
-      sqlite.close();
-    }
+    sqlite.prepare("INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference) VALUES ('usdt-tether', 'USDT', 'peggedUSD', 'below', -150, ?, ?, 0.985, 1)")
+      .run(day, day + 3600);
+    sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('usdt-tether', ?, 100000000)")
+      .run(evaluation);
+    const insert = sqlite.prepare("INSERT INTO dex_liquidity_history (stablecoin_id, snapshot_date, total_tvl_usd, liquidity_score, coverage_class, coverage_confidence, methodology_version, volume_availability_json) VALUES ('usdt-tether', ?, ?, ?, 'primary', 0.9, ?, ?)");
+    insert.run(evaluation, 200, 80, current, dexClock(evaluation));
+    insert.run(evaluation - 7 * 86400, 100, 73, historical, dexClock(evaluation - 7 * 86400));
+    insert.run(evaluation - 6 * 86400, 9999, 90, current, dexClock(evaluation + 1));
+    const response = await backfill(db);
+    expect(response.status).toBe(200);
+    expect(computeHistoricalDEWS).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      liquidityScore: 80, liquidityScore7dAgo: 73, tvlCurrent: 200, tvl7dAgo,
+    }));
   });
 
   it("rejects GET repair mutations without dry-run", async () => {
@@ -395,14 +386,10 @@ describe("handleBackfillDEWS", () => {
         rows: [],
         first: { cnt: 2 },
       },
-      {
-        match: "ORDER BY snapshot_date ASC, stablecoin_id ASC",
-        matchBinds: [1_773_100_800, 1_773_273_600, "usdt-tether"],
-        rows: [
-          { stablecoin_id: "usdt-tether", snapshot_date: 1_773_100_800 },
-          { stablecoin_id: "usdt-tether", snapshot_date: 1_773_187_200 },
-        ],
-      },
+      queryBinds("ORDER BY snapshot_date ASC, stablecoin_id ASC", [1_773_100_800, 1_773_273_600, "usdt-tether"], [
+        { stablecoin_id: "usdt-tether", snapshot_date: 1_773_100_800 },
+        { stablecoin_id: "usdt-tether", snapshot_date: 1_773_187_200 },
+      ]),
       {
         match: "SELECT MIN(snapshot_date) as min_day FROM stress_signal_history WHERE stablecoin_id = ?",
         matchBinds: ["usdt-tether"],
@@ -451,14 +438,10 @@ describe("handleBackfillDEWS", () => {
         rows: [],
         first: { cnt: 4 },
       },
-      {
-        match: "ORDER BY snapshot_date ASC, stablecoin_id ASC",
-        matchBinds: [1_773_014_400, 1_773_532_800],
-        rows: [
-          { stablecoin_id: "usdt-tether", snapshot_date: 1_773_014_400 },
-          { stablecoin_id: "usdc-circle", snapshot_date: 1_773_100_800 },
-        ],
-      },
+      queryBinds("ORDER BY snapshot_date ASC, stablecoin_id ASC", [1_773_014_400, 1_773_532_800], [
+        { stablecoin_id: "usdt-tether", snapshot_date: 1_773_014_400 },
+        { stablecoin_id: "usdc-circle", snapshot_date: 1_773_100_800 },
+      ]),
       {
         match: "SELECT MIN(snapshot_date) as min_day FROM stress_signal_history",
         matchBinds: [],
@@ -512,33 +495,29 @@ describe("handleBackfillDEWS", () => {
 
 describe("historical reconstruction evidence boundaries", () => {
   it("matches a mixed-basis benchmark onset against the stored row and quote clock", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = sqliteFixtures.open();
     const start = Date.parse("2026-11-14T12:00:00Z") / 1000;
-    try {
-      const insert = sqlite.prepare(`INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction,
-        peak_deviation_bps, started_at, ended_at, start_price, peg_reference, pending_reason, peer_basis_json)
-        VALUES ('eurc-circle','EURC','peggedEUR','below',-727,?,?,1.067,1.1,'low-confidence+peer-relative',?)`);
-      for (const [offset, priorQuote] of [[0, false], [3600, true]] as const) {
-        const at = start + offset;
-        const onset = { basis: "benchmark", observedAt: at, price: 1.067, pegReference: 1.1, bps: -300,
-          referenceAdmission: { status: "admitted", reason: "closed-session-traded-median", kind: "median", source: "peer-median",
-            cadence: "intraday", referenceObservedAtSec: at - 30, quoteObservedAtSec: at - Number(priorQuote),
-            decisionAtSec: at, budgetSec: 86400, sessionOpenedAtSec: null, generation: null, policyVersion: 1 } };
-        insert.run(at, at + 1200, JSON.stringify({ onset, latest: { basis: "peer-relative", observedAt: at + 900,
-          price: 1.02, pegReference: 1.1, bps: -727 } }));
-      }
-      const response = await backfill(db);
-      expect(await readJsonResponse(response, 200)).toMatchObject({
-        summary: { totalEvents: 1, excludedTargets: { onsetUnavailable: 1 } },
-        events: [{ stablecoinId: "eurc-circle", startedAt: start }],
-      });
-      sqlite.exec("ALTER TABLE depeg_events DROP COLUMN peer_basis_json");
-      const legacy = await backfill(db);
-      expect(await readJsonResponse(legacy, 200)).toMatchObject({ summary: { totalEvents: 0,
-        excludedTargets: { onsetUnavailable: 2 } } });
-    } finally {
-      sqlite.close();
+    const insert = sqlite.prepare(`INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction,
+      peak_deviation_bps, started_at, ended_at, start_price, peg_reference, pending_reason, peer_basis_json)
+      VALUES ('eurc-circle','EURC','peggedEUR','below',-727,?,?,1.067,1.1,'low-confidence+peer-relative',?)`);
+    for (const [offset, priorQuote] of [[0, false], [3600, true]] as const) {
+      const at = start + offset;
+      const onset = { basis: "benchmark", observedAt: at, price: 1.067, pegReference: 1.1, bps: -300,
+        referenceAdmission: { status: "admitted", reason: "closed-session-traded-median", kind: "median", source: "peer-median",
+          cadence: "intraday", referenceObservedAtSec: at - 30, quoteObservedAtSec: at - Number(priorQuote),
+          decisionAtSec: at, budgetSec: 86400, sessionOpenedAtSec: null, generation: null, policyVersion: 1 } };
+      insert.run(at, at + 1200, JSON.stringify({ onset, latest: { basis: "peer-relative", observedAt: at + 900,
+        price: 1.02, pegReference: 1.1, bps: -727 } }));
     }
+    const response = await backfill(db);
+    expect(await readJsonResponse(response, 200)).toMatchObject({
+      summary: { totalEvents: 1, excludedTargets: { onsetUnavailable: 1 } },
+      events: [{ stablecoinId: "eurc-circle", startedAt: start }],
+    });
+    sqlite.exec("ALTER TABLE depeg_events DROP COLUMN peer_basis_json");
+    const legacy = await backfill(db);
+    expect(await readJsonResponse(legacy, 200)).toMatchObject({ summary: { totalEvents: 0,
+      excludedTargets: { onsetUnavailable: 2 } } });
   });
 
   it("does not turn unread historical price evidence into maximum price stress", async () => {
@@ -546,7 +525,7 @@ describe("historical reconstruction evidence boundaries", () => {
       "../../lib/dews",
     );
     vi.mocked(computeHistoricalDEWS).mockImplementation(realComputeDEWS);
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = sqliteFixtures.open();
     const eventDay = 20_000 * 86_400;
     try {
       sqlite.prepare(
@@ -624,15 +603,11 @@ describe("refresh preview malformed-input diagnostics", () => {
     // A published stress-signals generation with one fresh row whose JSON cannot
     // be decoded is the realistic input hydration quarantines with degradesRun: true.
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: ["dews:published-generation"],
-        rows: [{
-          key: "dews:published-generation",
-          value: JSON.stringify({ updatedAt: computedAt, source: "compute-dews", publishStatus: "published" }),
-          updated_at: computedAt,
-        }],
-      },
+      queryBinds("FROM cache WHERE key = ?", ["dews:published-generation"], [{
+        key: "dews:published-generation",
+        value: JSON.stringify({ updatedAt: computedAt, source: "compute-dews", publishStatus: "published" }),
+        updated_at: computedAt,
+      }]),
       matchMarker("dews:previous-stress-latest", []),
       matchMarker("dews:previous-stress-legacy", [{
         stablecoin_id: "usdt-tether",
@@ -683,7 +658,7 @@ describe("DEWS history repair", () => {
     vi.useFakeTimers();
     vi.setSystemTime(Date.UTC(2026, 3, 9, 12, 0, 0));
 
-    const sqlite = createLatestSchemaSqlite().sqlite;
+    const sqlite = sqliteFixtures.open().sqlite;
 
     const signalsJson = JSON.stringify({
       supply: { value: 10, available: true },

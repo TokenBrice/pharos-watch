@@ -1,3 +1,4 @@
+import { expectHeaders, expectNoStore, jsonTextResponse } from "./p4-route-response.test-support";
 import * as perimeters from "@shared/lib/supply-perimeter-changes";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
@@ -7,6 +8,7 @@ import { projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summar
 import { StablecoinDetailResponseSchema } from "@shared/types/supply";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { DETAIL_HISTORY_FALLBACK_REASON } from "@shared/lib/api-freshness";
+
 
 const fetchWithRetryMock = vi.fn<(
   url: string,
@@ -107,12 +109,12 @@ describe("fetchCommodityTokens", () => {
     const day1 = 1_700_000_000;
     const day2 = 1_700_086_400;
     fetchWithRetryMock
-      .mockResolvedValueOnce(new Response(JSON.stringify({
+      .mockResolvedValueOnce(jsonTextResponse({
         coins: { "coingecko:tether-gold": { prices: [{ timestamp: day1, price: 2_000 }, { timestamp: day2, price: 2_500 }] } },
-      }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
+      }))
+      .mockResolvedValueOnce(jsonTextResponse({
         tvl: [{ date: day1, totalLiquidityUSD: null }, { date: day2, totalLiquidityUSD: 500_000 }],
-      }), { status: 200 }));
+      }));
 
     const tokens = await fetchCommodityTokens({ ...config });
 
@@ -125,19 +127,16 @@ describe("fetchCommodityTokens", () => {
 
   it("preserves day-specific CoinGecko caps despite substantial current supply growth", async () => {
     fetchWithRetryMock
-      .mockResolvedValueOnce(new Response(JSON.stringify({ coins: {} }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ tvl: [] }), { status: 200 }))
+      .mockResolvedValueOnce(jsonTextResponse({ coins: {} }))
+      .mockResolvedValueOnce(jsonTextResponse({ tvl: [] }))
       .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
+        jsonTextResponse({
             market_caps: [[1_700_000_000_000, 100], [1_700_086_400_000, 300]],
             prices: [[1_700_000_000_000, 2], [1_700_086_400_000, 3]],
           }),
-          { status: 200 },
-        ),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ market_data: { circulating_supply: 1_000 } }), { status: 200 }),
+        jsonTextResponse({ market_data: { circulating_supply: 1_000 } }),
       );
 
     const tokens = await fetchCommodityTokens({ ...config });
@@ -158,10 +157,10 @@ describe("fetchCommodityTokens", () => {
 
   it("returns an empty array when CoinGecko market chart fails in fallback", async () => {
     fetchWithRetryMock
-      .mockResolvedValueOnce(new Response(JSON.stringify({ coins: {} }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ tvl: [] }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "bad gateway" }), { status: 502 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ market_data: {} }), { status: 200 }));
+      .mockResolvedValueOnce(jsonTextResponse({ coins: {} }))
+      .mockResolvedValueOnce(jsonTextResponse({ tvl: [] }))
+      .mockResolvedValueOnce(jsonTextResponse({ error: "bad gateway" }, 502))
+      .mockResolvedValueOnce(jsonTextResponse({ market_data: {} }));
 
     const tokens = await fetchCommodityTokens({ ...config });
 
@@ -244,7 +243,7 @@ describe("fetchCommodityTokens", () => {
     } else if (mode === "stale") {
       expect(await response.json()).toEqual({ commodityHistoryVersion: 3, tokens: [{ date: 50 }] });
       expect(response.headers.get("Warning")).toContain("stale");
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expectNoStore(response);
     } else {
       expect(await response.json()).toEqual({ error: "Failed to fetch commodity token data" });
     }
@@ -277,7 +276,7 @@ describe("commodity detail missing upstream history", () => {
     expect(await response.json()).toEqual(JSON.parse(cachedBody));
     expect(response.headers.get("X-Data-Updated-At")).toBe(String(now - 3_600));
     expect(response.headers.get("Warning")).toContain("stale");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
   });
 
   it("returns an unavailable error instead of an empty 200 when no retained cache exists", async () => {
@@ -443,8 +442,10 @@ it.each(["history", "current-only", "empty", "read-failure", "expired"] as const
       expect(compactBody).toMatchObject({ supplyObservedAt: now - 45, circulating: { peggedGOLD: 440 } });
       for (const [served, payload] of [[response, body], [compact, compactBody]] as const) {
         expect(served.status).toBe(200);
-        expect(served.headers.get("X-Data-Updated-At")).toBe(String(observedAt));
-        expect(served.headers.get("X-Data-Freshness-Reason")).toBe(DETAIL_HISTORY_FALLBACK_REASON);
+        expectHeaders(served, {
+          "X-Data-Updated-At": String(observedAt),
+          "X-Data-Freshness-Reason": DETAIL_HISTORY_FALLBACK_REASON,
+        });
         expect(payload).toMatchObject({ _meta: {
           updatedAt: observedAt, freshBudgetSec: 3 * 86_400, degradedBudgetSec: 3 * 86_400,
         } });
@@ -457,7 +458,7 @@ it.each(["history", "current-only", "empty", "read-failure", "expired"] as const
     } else {
       for (const [served, payload] of [[response, body], [compact, compactBody]] as const) {
         expect(served.status).toBe(503);
-        expect(served.headers.get("Cache-Control")).toBe("no-store");
+        expectNoStore(served);
         expect(payload).toMatchObject({ reason: "wrapper-detail-unavailable" });
       }
     }

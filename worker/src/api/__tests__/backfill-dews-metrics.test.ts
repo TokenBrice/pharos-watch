@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeApiRequest, makeApiUrl, stubCryptoForAuth } from "../../test-helpers/__shared/auth";
 import { handleBackfillDEWS } from "../backfill-dews";
 import { BACKTEST_ANCHORS } from "../../lib/backtest-anchors";
-import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type { BacktestNegativeControl } from "../../lib/backtest-anchors";
 import type * as BacktestAnchors from "../../lib/backtest-anchors";
 import type { DatabaseSync } from "node:sqlite";
@@ -67,173 +67,160 @@ async function readMetrics(db: D1Database) {
 
 afterEach(() => { controls.length = 0; });
 
+const sqliteFixtures = createLatestSchemaFixtureTracker();
+afterEach(sqliteFixtures.closeAll);
+
 describe("GET /api/backfill-dews?mode=backtest-metrics", () => {
   it("keeps retained calibration scores immutable across the TVL-basis release", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = sqliteFixtures.open();
     const anchor = BACKTEST_ANCHORS[0];
     const snapshotDate = Math.floor(anchor.onsetAt / DAY) * DAY - 3 * DAY;
-    try {
-      seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt, snapshotDate);
-      const before = sqlite.prepare("SELECT * FROM stress_signal_history").all();
-      const body = await readMetrics(db);
-      expect(body.perAnchor.find((row) => row.onsetAt === anchor.onsetAt)).toMatchObject({
-        detected: true, leadTimeDays: (anchor.onsetAt - snapshotDate) / DAY,
-      });
-      expect(sqlite.prepare("SELECT * FROM stress_signal_history").all()).toEqual(before);
-    } finally {
-      sqlite.close();
-    }
+    seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt, snapshotDate);
+    const before = sqlite.prepare("SELECT * FROM stress_signal_history").all();
+    const body = await readMetrics(db);
+    expect(body.perAnchor.find((row) => row.onsetAt === anchor.onsetAt)).toMatchObject({
+      detected: true, leadTimeDays: (anchor.onsetAt - snapshotDate) / DAY,
+    });
+    expect(sqlite.prepare("SELECT * FROM stress_signal_history").all()).toEqual(before);
   });
   it("scores complete observed windows, excludes absent anchors, and does not fabricate no-control precision", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = sqliteFixtures.open();
     const [first, second] = BACKTEST_ANCHORS;
     const firstAlertDay = Math.floor(first.onsetAt / DAY) * DAY - 3 * DAY;
     const secondAlertDay = Math.floor(second.onsetAt / DAY) * DAY - 5 * DAY;
-    try {
-      seedWindow(sqlite, first.stablecoinId, first.onsetAt - 14 * DAY, first.onsetAt, firstAlertDay);
-      seedWindow(sqlite, second.stablecoinId, second.onsetAt - 14 * DAY, second.onsetAt, secondAlertDay);
-      const body = await readMetrics(db);
-      expect(body).toMatchObject({
-        detectionRate: 1, recall: 1, evaluableAnchors: 2, excludedAnchors: BACKTEST_ANCHORS.length - 2,
-        falseNegativeIncidents: 0, precision: null, falsePositiveDays: null,
-        precisionUnavailableReason: "no-observed-negative-control-exposure",
-        granularity: "daily", dataSource: "stress_signal_history",
-      });
-      const leadTimes = [(first.onsetAt - firstAlertDay) / DAY, (second.onsetAt - secondAlertDay) / DAY];
-      expect(body.leadTimeDaysP50).toBe(leadTimes[0]);
-      expect(body.leadTimeDaysP90).toBe(leadTimes[1]);
-      expect(body.alertChurn).toEqual({ averageAlertDaysPerAnchor: 1, bandTransitions: 0 });
-      expect(body.cohortMetrics.byPegType.peggedUSD).toMatchObject({ evaluableAnchors: 2, detected: 2, recall: 1 });
-      expect(body.perAnchor[0]).toMatchObject({
-        detected: true, leadTimeDays: leadTimes[0], firstAlertBand: "WARNING",
-        evaluation: { availability: "available", observedDays: 14, expectedDays: 13, reasons: [] },
-      });
-      expect(body.perAnchor).toHaveLength(BACKTEST_ANCHORS.length);
-    } finally { sqlite.close(); }
+    seedWindow(sqlite, first.stablecoinId, first.onsetAt - 14 * DAY, first.onsetAt, firstAlertDay);
+    seedWindow(sqlite, second.stablecoinId, second.onsetAt - 14 * DAY, second.onsetAt, secondAlertDay);
+    const body = await readMetrics(db);
+    expect(body).toMatchObject({
+      detectionRate: 1, recall: 1, evaluableAnchors: 2, excludedAnchors: BACKTEST_ANCHORS.length - 2,
+      falseNegativeIncidents: 0, precision: null, falsePositiveDays: null,
+      precisionUnavailableReason: "no-observed-negative-control-exposure",
+      granularity: "daily", dataSource: "stress_signal_history",
+    });
+    const leadTimes = [(first.onsetAt - firstAlertDay) / DAY, (second.onsetAt - secondAlertDay) / DAY];
+    expect(body.leadTimeDaysP50).toBe(leadTimes[0]);
+    expect(body.leadTimeDaysP90).toBe(leadTimes[1]);
+    expect(body.alertChurn).toEqual({ averageAlertDaysPerAnchor: 1, bandTransitions: 0 });
+    expect(body.cohortMetrics.byPegType.peggedUSD).toMatchObject({ evaluableAnchors: 2, detected: 2, recall: 1 });
+    expect(body.perAnchor[0]).toMatchObject({
+      detected: true, leadTimeDays: leadTimes[0], firstAlertBand: "WARNING",
+      evaluation: { availability: "available", observedDays: 14, expectedDays: 13, reasons: [] },
+    });
+    expect(body.perAnchor).toHaveLength(BACKTEST_ANCHORS.length);
   });
 
   it("uses recorded generation clocks for cutoff eligibility and lead time, leaving legacy clocks unknown", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = sqliteFixtures.open();
     const [anchor, second] = BACKTEST_ANCHORS;
     const alertDay = Math.floor(anchor.onsetAt / DAY) * DAY - 3 * DAY;
     const setRow = sqlite.prepare("UPDATE stress_signal_history SET observed_at = ?, band = ?, score = ? WHERE stablecoin_id = ? AND snapshot_date = ?");
-    try {
-      seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt, alertDay);
-      seedWindow(sqlite, second.stablecoinId, second.onsetAt - 14 * DAY, second.onsetAt);
-      setRow.run(alertDay + 7_200, "WARNING", 67, anchor.stablecoinId, alertDay);
-      // The onset day's row is resealed after the onset: it is neither scored nor a coverage gap.
-      setRow.run(anchor.onsetAt + 1, "DANGER", 90, anchor.stablecoinId, Math.floor(anchor.onsetAt / DAY) * DAY);
-      // A causal onset-day row is scored with its own lead time.
-      setRow.run(second.onsetAt - 3_600, "WARNING", 67, second.stablecoinId, Math.floor(second.onsetAt / DAY) * DAY);
-      const complete = (await readMetrics(db)).perAnchor;
-      expect(complete[0]).toMatchObject({
-        detected: true, leadTimeDays: (anchor.onsetAt - alertDay - 7_200) / DAY, alertDays: 1, firstAlertBand: "WARNING",
-        evaluation: { availability: "available", observedDays: 13, expectedDays: 13, reasons: [] },
-      });
-      expect(complete[1]).toMatchObject({
-        detected: true, leadTimeDays: 3_600 / DAY, alertDays: 1,
-        evaluation: { availability: "available", observedDays: 14, expectedDays: 13 },
-      });
-      // Prior full days still require causal clocks.
-      sqlite.prepare("UPDATE stress_signal_history SET observed_at = NULL WHERE snapshot_date = ?").run(alertDay);
-      setRow.run(anchor.onsetAt + 1, "CALM", 0, anchor.stablecoinId, alertDay - DAY);
-      expect((await readMetrics(db)).perAnchor[0]).toMatchObject({
-        detected: null, leadTimeDays: null, alertDays: 0,
-        evaluation: { availability: "partial", observedDays: 11, reasons: ["observation-clock-unavailable", "observed-after-cutoff"] },
-      });
-    } finally { sqlite.close(); }
+    seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt, alertDay);
+    seedWindow(sqlite, second.stablecoinId, second.onsetAt - 14 * DAY, second.onsetAt);
+    setRow.run(alertDay + 7_200, "WARNING", 67, anchor.stablecoinId, alertDay);
+    // The onset day's row is resealed after the onset: it is neither scored nor a coverage gap.
+    setRow.run(anchor.onsetAt + 1, "DANGER", 90, anchor.stablecoinId, Math.floor(anchor.onsetAt / DAY) * DAY);
+    // A causal onset-day row is scored with its own lead time.
+    setRow.run(second.onsetAt - 3_600, "WARNING", 67, second.stablecoinId, Math.floor(second.onsetAt / DAY) * DAY);
+    const complete = (await readMetrics(db)).perAnchor;
+    expect(complete[0]).toMatchObject({
+      detected: true, leadTimeDays: (anchor.onsetAt - alertDay - 7_200) / DAY, alertDays: 1, firstAlertBand: "WARNING",
+      evaluation: { availability: "available", observedDays: 13, expectedDays: 13, reasons: [] },
+    });
+    expect(complete[1]).toMatchObject({
+      detected: true, leadTimeDays: 3_600 / DAY, alertDays: 1,
+      evaluation: { availability: "available", observedDays: 14, expectedDays: 13 },
+    });
+    // Prior full days still require causal clocks.
+    sqlite.prepare("UPDATE stress_signal_history SET observed_at = NULL WHERE snapshot_date = ?").run(alertDay);
+    setRow.run(anchor.onsetAt + 1, "CALM", 0, anchor.stablecoinId, alertDay - DAY);
+    expect((await readMetrics(db)).perAnchor[0]).toMatchObject({
+      detected: null, leadTimeDays: null, alertDays: 0,
+      evaluation: { availability: "partial", observedDays: 11, reasons: ["observation-clock-unavailable", "observed-after-cutoff"] },
+    });
   });
 
   it("leaves empty history unavailable rather than counting missing anchors as false negatives", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const body = await readMetrics(db);
-      expect(body).toMatchObject({
-        detectionRate: null, recall: null, evaluableAnchors: 0, excludedAnchors: BACKTEST_ANCHORS.length,
-        falseNegativeIncidents: 0, precision: null, falsePositiveDays: null,
-        leadTimeDaysP50: null, leadTimeDaysP90: null,
-        alertChurn: { averageAlertDaysPerAnchor: null, bandTransitions: null },
+    const { db } = sqliteFixtures.open();
+    const body = await readMetrics(db);
+    expect(body).toMatchObject({
+      detectionRate: null, recall: null, evaluableAnchors: 0, excludedAnchors: BACKTEST_ANCHORS.length,
+      falseNegativeIncidents: 0, precision: null, falsePositiveDays: null,
+      leadTimeDaysP50: null, leadTimeDaysP90: null,
+      alertChurn: { averageAlertDaysPerAnchor: null, bandTransitions: null },
+    });
+    for (const row of body.perAnchor) {
+      expect(row).toMatchObject({
+        detected: null, leadTimeDays: null,
+        evaluation: { availability: "unavailable", observedDays: 0, reasons: ["history-unavailable"] },
       });
-      for (const row of body.perAnchor) {
-        expect(row).toMatchObject({
-          detected: null, leadTimeDays: null,
-          evaluation: { availability: "unavailable", observedDays: 0, reasons: ["history-unavailable"] },
-        });
-      }
-      expect(body.cohortMetrics.byPegType.peggedUSD.recall).toBeNull();
-    } finally { sqlite.close(); }
+    }
+    expect(body.cohortMetrics.byPegType.peggedUSD.recall).toBeNull();
   });
 
   it.each(["CALM", "ALERT"])("keeps a partial %s window unevaluable even when an alert was observed", async (band) => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = sqliteFixtures.open();
     const anchor = BACKTEST_ANCHORS[0];
-    try {
-      const day = Math.floor(anchor.onsetAt / DAY) * DAY;
-      sqlite.prepare("INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json, observed_at) VALUES (?, ?, 40, ?, '{}', ?)")
-        .run(anchor.stablecoinId, day, band, day);
-      const body = await readMetrics(db);
-      expect(body).toMatchObject({ recall: null, evaluableAnchors: 0, partialAnchors: 1, falseNegativeIncidents: 0 });
-      expect(body.perAnchor[0]).toMatchObject({
-        detected: null, leadTimeDays: null, alertDays: band === "ALERT" ? 1 : 0,
-        evaluation: { availability: "partial", observedDays: 1, expectedDays: 13, reasons: ["incomplete-daily-history"] },
-      });
-    } finally { sqlite.close(); }
+    const day = Math.floor(anchor.onsetAt / DAY) * DAY;
+    sqlite.prepare("INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json, observed_at) VALUES (?, ?, 40, ?, '{}', ?)")
+      .run(anchor.stablecoinId, day, band, day);
+    const body = await readMetrics(db);
+    expect(body).toMatchObject({ recall: null, evaluableAnchors: 0, partialAnchors: 1, falseNegativeIncidents: 0 });
+    expect(body.perAnchor[0]).toMatchObject({
+      detected: null, leadTimeDays: null, alertDays: band === "ALERT" ? 1 : 0,
+      evaluation: { availability: "partial", observedDays: 1, expectedDays: 13, reasons: ["incomplete-daily-history"] },
+    });
   });
 
   it("counts a fully observed calm window as a real false negative and rejects malformed observations", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = sqliteFixtures.open();
     const anchor = BACKTEST_ANCHORS[0];
-    try {
-      seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt);
-      expect(await readMetrics(db)).toMatchObject({
-        detectionRate: 0, recall: 0, evaluableAnchors: 1, falseNegativeIncidents: 1,
-        alertChurn: { averageAlertDaysPerAnchor: 0, bandTransitions: 0 },
-      });
-      const day = Math.floor(anchor.onsetAt / DAY) * DAY - DAY;
-      sqlite.prepare("UPDATE stress_signal_history SET band = 'unknown' WHERE stablecoin_id = ? AND snapshot_date = ?").run(anchor.stablecoinId, day);
-      const body = await readMetrics(db);
-      expect(body.perAnchor[0]).toMatchObject({ detected: null, evaluation: { availability: "partial", observedDays: 13 } });
-      expect(body.falseNegativeIncidents).toBe(0);
-    } finally { sqlite.close(); }
+    seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt);
+    expect(await readMetrics(db)).toMatchObject({
+      detectionRate: 0, recall: 0, evaluableAnchors: 1, falseNegativeIncidents: 1,
+      alertChurn: { averageAlertDaysPerAnchor: 0, bandTransitions: 0 },
+    });
+    const day = Math.floor(anchor.onsetAt / DAY) * DAY - DAY;
+    sqlite.prepare("UPDATE stress_signal_history SET band = 'unknown' WHERE stablecoin_id = ? AND snapshot_date = ?").run(anchor.stablecoinId, day);
+    const body = await readMetrics(db);
+    expect(body.perAnchor[0]).toMatchObject({ detected: null, evaluation: { availability: "partial", observedDays: 13 } });
+    expect(body.falseNegativeIncidents).toBe(0);
   });
 
   it("requires full control exposure, preserves observed zero, and counts observed false-positive days", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = sqliteFixtures.open();
     const anchor = BACKTEST_ANCHORS[0];
     const start = Math.floor(anchor.onsetAt / DAY) * DAY + 30 * DAY;
     // Synthetic controls exercise coverage semantics only; the production registry remains empty.
     controls.push({ stablecoinId: anchor.stablecoinId, windowStart: start, windowEnd: start + 2 * DAY,
       description: "Test-only control", verificationNote: "Synthetic fixture", sourceUrls: [] });
-    try {
-      // In-place band edits below stand in for same-clock rewrites; keep their recorded clocks.
-      sqlite.exec("DROP TRIGGER trg_stress_signal_history_observed_at_rollback_guard");
-      seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt, start - 31 * DAY);
-      for (const observed of [0, 1, 3]) {
-        if (observed === 1) seedWindow(sqlite, anchor.stablecoinId, start, start);
-        if (observed === 3) seedWindow(sqlite, anchor.stablecoinId, start + DAY, start + 2 * DAY);
-        const body = await readMetrics(db);
-        expect(body.falsePositiveDays).toBe(observed === 3 ? 0 : null);
-        expect(body.precision).toBe(observed === 3 ? 1 : null);
-        expect(body.negativeControls[0]).toMatchObject({
-          falsePositiveDays: observed === 3 ? 0 : null,
-          evaluation: { observedDays: observed, expectedDays: 2 },
-        });
-        expect(body.cohortMetrics.observedNegativeControlDays).toBe(observed === 3 ? 3 : 0);
-        if (observed === 1) {
-          sqlite.prepare("UPDATE stress_signal_history SET band = 'ALERT', score = 40 WHERE snapshot_date = ?").run(start);
-          expect(await readMetrics(db)).toMatchObject({ falsePositiveDays: null, precision: null });
-          sqlite.prepare("UPDATE stress_signal_history SET band = 'CALM', score = 0 WHERE snapshot_date = ?").run(start);
-        }
-      }
-      sqlite.prepare("UPDATE stress_signal_history SET band = 'ALERT', score = 40 WHERE snapshot_date = ?").run(start + DAY);
+    // In-place band edits below stand in for same-clock rewrites; keep their recorded clocks.
+    sqlite.exec("DROP TRIGGER trg_stress_signal_history_observed_at_rollback_guard");
+    seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt, start - 31 * DAY);
+    for (const observed of [0, 1, 3]) {
+      if (observed === 1) seedWindow(sqlite, anchor.stablecoinId, start, start);
+      if (observed === 3) seedWindow(sqlite, anchor.stablecoinId, start + DAY, start + 2 * DAY);
       const body = await readMetrics(db);
-      expect(body).toMatchObject({ falsePositiveDays: 1, precision: 0.5, precisionUnavailableReason: null });
-      expect(body.cohortMetrics.evaluableNegativeControlCount).toBe(1);
-      sqlite.prepare("UPDATE stress_signal_history SET band = 'CALM', score = 0").run();
-      expect(await readMetrics(db)).toMatchObject({
-        falsePositiveDays: 0, precision: null, precisionUnavailableReason: "no-positive-outcomes",
-        falseNegativeIncidents: 1,
+      expect(body.falsePositiveDays).toBe(observed === 3 ? 0 : null);
+      expect(body.precision).toBe(observed === 3 ? 1 : null);
+      expect(body.negativeControls[0]).toMatchObject({
+        falsePositiveDays: observed === 3 ? 0 : null,
+        evaluation: { observedDays: observed, expectedDays: 2 },
       });
-    } finally { sqlite.close(); }
+      expect(body.cohortMetrics.observedNegativeControlDays).toBe(observed === 3 ? 3 : 0);
+      if (observed === 1) {
+        sqlite.prepare("UPDATE stress_signal_history SET band = 'ALERT', score = 40 WHERE snapshot_date = ?").run(start);
+        expect(await readMetrics(db)).toMatchObject({ falsePositiveDays: null, precision: null });
+        sqlite.prepare("UPDATE stress_signal_history SET band = 'CALM', score = 0 WHERE snapshot_date = ?").run(start);
+      }
+    }
+    sqlite.prepare("UPDATE stress_signal_history SET band = 'ALERT', score = 40 WHERE snapshot_date = ?").run(start + DAY);
+    const body = await readMetrics(db);
+    expect(body).toMatchObject({ falsePositiveDays: 1, precision: 0.5, precisionUnavailableReason: null });
+    expect(body.cohortMetrics.evaluableNegativeControlCount).toBe(1);
+    sqlite.prepare("UPDATE stress_signal_history SET band = 'CALM', score = 0").run();
+    expect(await readMetrics(db)).toMatchObject({
+      falsePositiveDays: 0, precision: null, precisionUnavailableReason: "no-positive-outcomes",
+      falseNegativeIncidents: 1,
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { expectHeaders } from "./p4-route-response.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPublicApiAccess } from "@shared/lib/api-endpoints";
 import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
@@ -70,26 +71,34 @@ describe("handleSafetyGrades", () => {
     };
 
     const early = await at(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC - 600);
-    expect(early.headers.get("X-Safety-Score-Status")).toBe("current");
-    expect(early.headers.get("X-Safety-Score-Freshness-Budget")).toBe(String(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC));
-    expect(early.headers.get("X-Safety-Score-Generation")).toBe(snapshot.safetyScoreIdentity.publicationGenerationId);
+    expectHeaders(early, {
+      "X-Safety-Score-Status": "current",
+      "X-Safety-Score-Freshness-Budget": String(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC),
+      "X-Safety-Score-Generation": snapshot.safetyScoreIdentity.publicationGenerationId,
+    });
     // A cacheable current copy may not outlive the budget, SWR included.
     expect(early.headers.get("Cache-Control")).toBe("public, s-maxage=300, max-age=60");
     const nearBoundary = await at(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC - 100);
     expect(nearBoundary.headers.get("Cache-Control")).toBe("public, s-maxage=100, max-age=60");
 
     const boundary = await at(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC);
-    expect(boundary.headers.get("X-Safety-Score-Status")).toBe("current");
-    expect(boundary.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(boundary, {
+      "X-Safety-Score-Status": "current",
+      "Cache-Control": "no-store",
+    });
 
     const stale = await at(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC + 1);
     expect(stale.status).toBe(200);
-    expect(stale.headers.get("X-Safety-Score-Status")).toBe("stale");
-    expect(stale.headers.get("Cache-Control")).toBe("no-store");
-    expect(stale.headers.get("ETag")).toBeNull();
+    expectHeaders(stale, {
+      "X-Safety-Score-Status": "stale",
+      "Cache-Control": "no-store",
+      "ETag": null,
+    });
     expect(stale.headers.get("Warning")).toContain(`fresh budget ${SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC}s`);
-    expect(stale.headers.get("X-Data-Freshness")).toBe("stale");
-    expect(stale.headers.get("X-Data-Freshness-Reason")).toBe("safety-score-publication-age");
+    expectHeaders(stale, {
+      "X-Data-Freshness": "stale",
+      "X-Data-Freshness-Reason": "safety-score-publication-age",
+    });
     await expect(stale.json()).resolves.toMatchObject({ publicationStatus: "current", updatedAt: snapshot.updatedAt });
   });
 
@@ -101,12 +110,16 @@ describe("handleSafetyGrades", () => {
 
     const response = await handleSafetyGrades(mockD1([]));
 
-    expect(response.headers.get("X-Safety-Score-Status")).toBe("stale");
-    expect(response.headers.get("X-Data-Freshness")).toBe("stale");
-    expect(response.headers.get("X-Data-Freshness-Reason")).toBe("future-timestamp");
+    expectHeaders(response, {
+      "X-Safety-Score-Status": "stale",
+      "X-Data-Freshness": "stale",
+      "X-Data-Freshness-Reason": "future-timestamp",
+    });
     expect(response.headers.get("Warning")).toMatch(/^110 - .*future-dated/);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("ETag")).toBeNull();
+    expectHeaders(response, {
+      "Cache-Control": "no-store",
+      "ETag": null,
+    });
   });
 
   it("serves held publications uncached", async () => {
@@ -125,8 +138,10 @@ describe("handleSafetyGrades", () => {
     const response = await handleSafetyGrades(mockD1([]));
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("X-Safety-Score-Status")).toBe("held");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, {
+      "X-Safety-Score-Status": "held",
+      "Cache-Control": "no-store",
+    });
     await expect(response.json()).resolves.toMatchObject({ publicationStatus: "held" });
   });
 

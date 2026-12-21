@@ -1,4 +1,5 @@
-import type { MockTableConfig } from "@shared/test-utils/mock-d1";
+import { unixNowSec as nowSec } from "@shared/lib/time-constants";
+import { queryRows, queryFirst } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { BLACKLIST_PROOF_CATCHUP_WINDOW_SEC, STATUS_ONCHAIN_FRESH_WINDOW_SEC, getActiveAssetServiceBreadthThreshold } from "@shared/lib/status-thresholds";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +9,7 @@ import { computeRawStatus } from "../../lib/status-evaluation";
 import { assessPublicHealth, buildPublicHealthResponse } from "../../lib/public-health-assessment";
 import { getPublicProducerGraceBudget, PUBLIC_PRODUCER_INTERVAL_SEC } from "@shared/lib/public-health";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { StatusResponseSchema, type StatusResponse } from "@shared/types/status";
+import { StatusResponseSchema } from "@shared/types/status";
 import type { V9PublicationHealth } from "@shared/types/report-cards-v9";
 
 import {
@@ -17,6 +18,8 @@ import {
   makeCronRow,
   cleanupStatusTest,
   buildStatusD1Scenario,
+  USDT_CACHE_PAYLOAD,
+  getStatus,
   makeMinimalLiveStatusRows,
   fixtureMakeApiRequest,
   fixtureCRON_INTERVALS,
@@ -25,12 +28,7 @@ import {
   buildPriceCoverage,
 } from "./status.test-support";
 
-const USDT_CACHE_PAYLOAD = JSON.stringify({
-  peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1, circulating: { peggedUSD: 100_000_000 } }],
-});
 
-const nowSec = () => Math.floor(Date.now() / 1000);
-const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
 const staleOnchainRow = (now: number) => queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 });
 const allOkCrons = (age = 30, includeBackstops = true) => [
   ...Object.keys(fixtureCRON_INTERVALS).map((job) => makeCronRow(job, "ok", age)),
@@ -46,20 +44,15 @@ function fixtureMockD1(overrides: NonNullable<Parameters<typeof buildStatusD1Sce
     overrides, healthyLive,
     sectionOverrides: {
       derived: [
-        { match: "pharos:status-derived:mint-burn-24h", rows: [] },
-        { match: "pharos:status-derived:mint-burn-first-hour-seek", rows: [] },
+        queryRows("pharos:status-derived:mint-burn-24h"),
+        queryRows("pharos:status-derived:mint-burn-first-hour-seek"),
         queryFirst("/* blacklist-gap-metrics-cache-read */", null),
-        { match: "/* blacklist-gap-metrics-cache-write */", rows: [] },
+        queryRows("/* blacklist-gap-metrics-cache-write */"),
       ],
     },
   });
 }
 
-function adminStatus(db: Parameters<typeof handleStatus>[0]["db"], extra: Omit<Parameters<typeof handleStatus>[0], "db"> = {}) {
-  return handleStatus({ db, trustedAdmin: true, request: fixtureMakeApiRequest("/api/status", { adminKey: "secret-key" }), ...extra });
-}
-const getStatus = (db: Parameters<typeof handleStatus>[0]["db"], extra: Omit<Parameters<typeof handleStatus>[0], "db"> = {}) =>
-  adminStatus(db, extra).then((res) => readJsonResponse<StatusResponse>(res, 200));
 
 function stablecoinsCacheRow(value: string, now: number) {
   return { match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [], first: { value, updated_at: now - 60 } };
@@ -221,10 +214,10 @@ describe("handleStatus", () => {
       peggedAssets: [{ id: "kau-kinesis", symbol: "KAU", price: 3000, circulating: { peggedXAU: 90_000_000 }, circulatingNative: nativeSupply }],
     });
     const db = fixtureMockD1([
-      { match: "cache WHERE key IN", rows: [makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"), ...fxRatesCacheRows(now - 60)] },
+      queryRows("cache WHERE key IN", [makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"), ...fxRatesCacheRows(now - 60)]),
       queryFirst("dex_liquidity", { age: 60 }),
       queryFirst("yield_data", { age: 60 }),
-      { match: "cron_runs", rows: allOkCrons(30) },
+      queryRows("cron_runs", allOkCrons(30)),
       stablecoinsCacheRow(stablecoinsCache, now),
       queryFirst("blacklist_events", { total: 0, missing: 0 }),
       { match: "MAX(updated_at) as latest", matchBinds: [onchainActiveWindowStart], rows: [], first: { latest: now - 60, tracked: 2 } },
@@ -246,25 +239,22 @@ describe("handleStatus", () => {
   it("keeps availability degraded and emits FX fallback causes when usable FX sync is fresh but source data is old", async () => {
     const now = nowSec();
     const db = fixtureMockD1([
-      {
-        match: "cache WHERE key IN",
-        rows: [
-          makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"),
-          { key: "fx-rates", updated_at: now - 60, value: JSON.stringify({ peggedEUR: 1.08 }) },
-          {
-            key: "fx-rates-meta", updated_at: now - 60,
-            value: JSON.stringify({
-              usableSyncAt: now - 60, mode: "cached-fallback",
-              sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
-              sourceModeByPeg: { peggedEUR: "cached" }, sourceCadenceByPeg: { peggedEUR: "intraday" },
-              consecutiveFallbackRuns: 4,
-            }),
-          },
-        ],
-      },
+      queryRows("cache WHERE key IN", [
+        makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"),
+        { key: "fx-rates", updated_at: now - 60, value: JSON.stringify({ peggedEUR: 1.08 }) },
+        {
+          key: "fx-rates-meta", updated_at: now - 60,
+          value: JSON.stringify({
+            usableSyncAt: now - 60, mode: "cached-fallback",
+            sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
+            sourceModeByPeg: { peggedEUR: "cached" }, sourceCadenceByPeg: { peggedEUR: "intraday" },
+            consecutiveFallbackRuns: 4,
+          }),
+        },
+      ]),
       queryFirst("dex_liquidity", { age: 60 }),
       queryFirst("yield_data", { age: 60 }),
-      { match: "cron_runs", rows: allOkCrons(30) },
+      queryRows("cron_runs", allOkCrons(30)),
       stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
       staleOnchainRow(now),
     ]);
@@ -289,7 +279,7 @@ describe("handleStatus", () => {
       { match: "SELECT job, item_count, metadata", matchBinds: ["cron-sentinel", "mint-burn-growth-watchdog"], rows: [], first: { job: "mint-burn-growth-watchdog", item_count: 1234, metadata: null } },
       { match: "SELECT status", matchBinds: ["sync-mint-burn"], rows: [], first: { status: runStatus } },
       { match: "as started_at FROM cron_runs WHERE job = ?", matchBinds: ["sync-mint-burn"], rows: [], first: { started_at: successAgeSec == null ? null : now - successAgeSec } },
-      { match: "cron_runs", rows: cronRows },
+      queryRows("cron_runs", cronRows),
       stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
       staleOnchainRow(now),
     ], true);
@@ -308,8 +298,8 @@ describe("handleStatus", () => {
     const openCircuitValue = (openedAt: number) =>
       JSON.stringify({ state: "open", consecutiveFailures: 3, lastFailureAt: openedAt - 30, lastSuccessAt: null, openedAt });
     const db = fixtureMockD1([
-      { match: "cron_runs", rows: allOkCrons(60, false) },
-      { match: "key >= 'circuit:' AND key < 'circuit;'", rows: circuitKeys.map((key, i) => ({ key, value: openCircuitValue(now - 600 + i * 60) })) },
+      queryRows("cron_runs", allOkCrons(60, false)),
+      queryRows("key >= 'circuit:' AND key < 'circuit;'", circuitKeys.map((key, i) => ({ key, value: openCircuitValue(now - 600 + i * 60) }))),
       stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
       staleOnchainRow(now),
     ], true);
@@ -393,10 +383,10 @@ describe("handleStatus", () => {
   it("surfaces cache freshness query failures as availability causes", async () => {
     const now = nowSec();
     const db = fixtureMockD1([
-      { match: "cache WHERE key IN", rows: [makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"), ...fxRatesCacheRows(now - 300)] },
+      queryRows("cache WHERE key IN", [makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"), ...fxRatesCacheRows(now - 300)]),
       { match: "dex_liquidity", rows: [], throwError: new Error("dex freshness failed") },
       queryFirst("yield_data", { age: 60 }),
-      { match: "GROUP BY job", rows: [{ job: "sync-dex-liquidity", started_at: now - 300 }] },
+      queryRows("GROUP BY job", [{ job: "sync-dex-liquidity", started_at: now - 300 }]),
       { match: "UNION ALL", rows: [], throwError: new Error("cron history unavailable") },
       stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
       queryFirst("blacklist_events", { total: 0, missing: 0 }),
@@ -512,7 +502,7 @@ describe("handleStatus", () => {
         stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
         queryFirst("SELECT MAX(updated_at) as latest", { latest: now - 60, tracked: trackedCoins }),
         queryFirst("HAVING latest_update", { cnt: staleSupply }),
-        { match: "SUM(supply) as total_supply", rows: [] },
+        queryRows("SUM(supply) as total_supply"),
       ]);
     }
 

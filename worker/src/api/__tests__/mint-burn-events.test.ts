@@ -3,7 +3,7 @@ import Ajv from "ajv";
 import { afterEach, describe, it, expect } from "vitest";
 import { MintBurnEventsResponseSchema } from "@shared/types/mint-burn";
 import { buildOpenApiDocument } from "../../../../scripts/maintenance/generate-openapi-spec";
-import { mockD1 as createMockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { createMockD1Preset } from "@shared/test-utils/mock-d1";
 import { makeMintBurnRow } from "../../test-helpers/__shared/fixtures";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleMintBurnEvents } from "../mint-burn-events";
@@ -14,14 +14,12 @@ import { ACTIVE_MINT_BURN_CONFIGS } from "../../lib/mint-burn-pipeline/flow-aggr
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
 
-function mockD1(tables: MockTableConfig[] = []) {
-  return createMockD1([...tables,
-    { match: "FROM mint_burn_admission", rows: [] },
-    { match: "FROM mint_burn_publication_policy", rows: [] },
-    { match: "pharos:mint-burn-scan-coverage:read", rows: [] },
-    { match: "pharos:mint-burn-legacy-evidence", rows: [] },
-  ]);
-}
+const mockD1 = createMockD1Preset([
+  { match: "FROM mint_burn_admission", rows: [] },
+  { match: "FROM mint_burn_publication_policy", rows: [] },
+  { match: "pharos:mint-burn-scan-coverage:read", rows: [] },
+  { match: "pharos:mint-burn-legacy-evidence", rows: [] },
+]);
 
 function eventResponse(db: D1Database, query = "") {
   return handleMintBurnEvents(db, new URL(`https://x/api/mint-burn-events?stablecoin=usdt-tether${query}`));

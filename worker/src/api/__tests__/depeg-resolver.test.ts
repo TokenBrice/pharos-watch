@@ -1,3 +1,4 @@
+import { expectNoStore, queryRows } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handleDepegResolver } from "../depeg-resolver";
@@ -177,23 +178,20 @@ function snapshot(computedAt: number, expiresAt: number, rows: DdrResponse["rows
 }
 
 const EMPTY_SECONDARY_TABLES = [
-  { match: "FROM depeg_resolver_publication_snapshots", rows: [] },
-  { match: "FROM depeg_resolver_publication_snapshot_refs", rows: [] },
-  { match: "FROM depeg_resolver_prediction_errata", rows: [] },
-  { match: "FROM depeg_resolver_prediction_lock_state", rows: [] },
-  { match: "FROM depeg_events WHERE id IN", rows: [] },
+  queryRows("FROM depeg_resolver_publication_snapshots"),
+  queryRows("FROM depeg_resolver_publication_snapshot_refs"),
+  queryRows("FROM depeg_resolver_prediction_errata"),
+  queryRows("FROM depeg_resolver_prediction_lock_state"),
+  queryRows("FROM depeg_events WHERE id IN"),
 ];
 
 function cacheRows(payload: DdrResponse) {
   return [
-    {
-      match: "FROM cache WHERE key = ?",
-      rows: [{
-        key: "depeg-resolver:snapshot",
-        value: JSON.stringify({ generation: DDR_CACHE_ENVELOPE_GENERATION, methodologyVersion: DDR_METHODOLOGY_VERSION, payload }),
-        updated_at: payload._meta.computedAt,
-      }],
-    },
+    queryRows("FROM cache WHERE key = ?", [{
+      key: "depeg-resolver:snapshot",
+      value: JSON.stringify({ generation: DDR_CACHE_ENVELOPE_GENERATION, methodologyVersion: DDR_METHODOLOGY_VERSION, payload }),
+      updated_at: payload._meta.computedAt,
+    }]),
     ...EMPTY_SECONDARY_TABLES,
   ];
 }
@@ -245,7 +243,7 @@ describe("handleDepegResolver", () => {
     expect(body.rows[0].live.degradedReason).toBe(reason);
     expect(body.rows[0].kind).toBe("prediction");
     if (body.rows[0].kind === "prediction") expect(body.rows[0].frozen).toEqual(payload.rows[0].kind === "prediction" ? payload.rows[0].frozen : null);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(res);
   });
 
   it("keeps successful empty errata and deferral reads current", async () => {
@@ -268,7 +266,7 @@ describe("handleDepegResolver", () => {
     const { res, body } = await getResolver(mockD1(cacheRows(payload)));
     const parsed = DdrResponseSchema.parse(body);
 
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(res);
     expect(parsed._meta).toMatchObject({
       schemaVersion: 2, degraded: true, degradedReason: "stale-cache",
       degradedReasonDetail: "stablecoins-cache-unsafe", lastRefreshAttemptAt: 1_999_900, computedAt: 1_998_000,
@@ -295,7 +293,7 @@ describe("handleDepegResolver", () => {
   it("marks stale closed rows as awaiting DDRR handoff", async () => {
     atTime(2_000_000);
     const { body } = await getResolver(mockD1([
-      { match: "FROM depeg_events WHERE id IN", rows: [{ id: 1, ended_at: 1_999_500 }] },
+      queryRows("FROM depeg_events WHERE id IN", [{ id: 1, ended_at: 1_999_500 }]),
       ...cacheRows(snapshot(1_998_000, 1_999_000)),
     ]));
     expect(body.rows[0].live.eventState).toBe("closed_pending_review");
@@ -306,15 +304,12 @@ describe("handleDepegResolver", () => {
     atTime(2_000_000);
     const payload = snapshot(1_998_000, 2_001_000);
     const { body } = await getResolver(mockD1([
-      {
-        match: "FROM depeg_resolver_prediction_errata",
-        rows: [{
-          id: 11, public_prediction_id: 7, incident_key: INCIDENT_1, event_id: 1, assessment_id: 17,
-          reason: "input_corruption", operator_note: "source input corrected",
-          replacement_assessment_id: null, replacement_row_hash: null,
-          row_hash_before: payload.rows[0].prediction.rowHash, created_at: 1_999_500, created_by: "operator",
-        }],
-      },
+      queryRows("FROM depeg_resolver_prediction_errata", [{
+        id: 11, public_prediction_id: 7, incident_key: INCIDENT_1, event_id: 1, assessment_id: 17,
+        reason: "input_corruption", operator_note: "source input corrected",
+        replacement_assessment_id: null, replacement_row_hash: null,
+        row_hash_before: payload.rows[0].prediction.rowHash, created_at: 1_999_500, created_by: "operator",
+      }]),
       ...cacheRows(payload),
     ]));
     expect(body.rows[0].kind).toBe("invalidated_prediction");
@@ -337,14 +332,11 @@ describe("handleDepegResolver", () => {
       backstop: { version: "readiness-72h-v1", delaySec: 259200, backstopAt: 2_169_200, reached: false },
     }, { eventId: 2, incidentKey: INCIDENT_2, startedAt: 1_910_000, live: live(computedAt, { currentEventId: 2 }) });
     const { body } = await getResolver(mockD1([
-      {
-        match: "FROM depeg_resolver_prediction_lock_state",
-        rows: [lockStateRow({
-          prediction_policy_version: DDR_PREDICTION_POLICY_VERSION,
-          lock_trigger: "forecast_readiness", forecast_readiness_score: 0.82, forecast_readiness_version: "readiness-72h-v1",
-          readiness_threshold: 0.75, backstop_at: 2_169_200, backstop_delay_sec: 259200,
-        })],
-      },
+      queryRows("FROM depeg_resolver_prediction_lock_state", [lockStateRow({
+        prediction_policy_version: DDR_PREDICTION_POLICY_VERSION,
+        lock_trigger: "forecast_readiness", forecast_readiness_score: 0.82, forecast_readiness_version: "readiness-72h-v1",
+        readiness_threshold: 0.75, backstop_at: 2_169_200, backstop_delay_sec: 259200,
+      })]),
       ...cacheRows(snapshot(computedAt, 2_001_000, [pendingRow])),
     ]));
 
@@ -366,11 +358,11 @@ describe("handleDepegResolver", () => {
     latest.rows[0].prediction.publicationSnapshotToken = "ddrpub_002";
     latest._meta.basePayloadHash = computeDdrManifestBasePayloadHash(latest);
     const { res, body } = await getResolver(mockD1([
-      { match: "FROM depeg_resolver_publication_snapshots", rows: [manifestRow(latest, 2)] },
-      { match: "FROM depeg_resolver_publication_snapshot_refs", rows: [] },
+      queryRows("FROM depeg_resolver_publication_snapshots", [manifestRow(latest, 2)]),
+      queryRows("FROM depeg_resolver_publication_snapshot_refs"),
       ...cacheRows(cached),
     ]));
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(res);
     expect(body._meta).toMatchObject({
       snapshotToken: "ddrpub_002", degradedReason: "manifest-fallback:cache-manifest-token-behind",
       expiresAt: latest._meta.computedAt + API_FRESHNESS_MAX_AGE_SEC.depegResolver,
@@ -392,7 +384,7 @@ describe("handleDepegResolver", () => {
     const cached = snapshot(computedAt, computedAt + 900);
     cached._meta.basePayloadHash = "0".repeat(64);
     const { body } = await getResolver(mockD1([
-      { match: "FROM depeg_resolver_publication_snapshots", rows: [manifest] },
+      queryRows("FROM depeg_resolver_publication_snapshots", [manifest]),
       ...cacheRows(cached),
     ]));
     expect(body.rows[0].live).toMatchObject({
@@ -408,7 +400,7 @@ describe("handleDepegResolver", () => {
     const payload = snapshot(1_998_000, 1_999_000);
     payload._meta.basePayloadHash = "0".repeat(64);
     const { res, body } = await getResolver(mockD1(cacheRows(payload)));
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(res);
     expect(body._meta).toMatchObject({ degraded: true, degradedReason: "base-payload-hash-mismatch" });
     expect(body.rows).toEqual([]);
   });
@@ -416,14 +408,11 @@ describe("handleDepegResolver", () => {
   it("appends degraded lock-deferral rows when no usable cache exists", async () => {
     atTime(2_000_000);
     const { res, body } = await getResolver(mockD1([
-      {
-        match: "FROM depeg_resolver_prediction_lock_state",
-        rows: [lockStateRow({ eligible_at: 1_996_400, deferral_count: 2, last_attempted_at: 1_999_000, updated_at: 1_999_000 })],
-      },
+      queryRows("FROM depeg_resolver_prediction_lock_state", [lockStateRow({ eligible_at: 1_996_400, deferral_count: 2, last_attempted_at: 1_999_000, updated_at: 1_999_000 })]),
       { match: "FROM cache WHERE key = ?", rows: [], first: null },
       ...EMPTY_SECONDARY_TABLES,
     ]));
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(res);
     expect(body._meta.degraded).toBe(true);
     expect(body._meta.readOverlay.degradedLockDeferralIncidentKeys).toContain(INCIDENT_2);
     expect(body.rows[0].kind).toBe("pending");

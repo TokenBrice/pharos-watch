@@ -1,3 +1,5 @@
+import { unixNowSec } from "@shared/lib/time-constants";
+import { expectHeaders, expectNoStore, queryRows, queryFirst } from "./p4-route-response.test-support";
 const { logMalformedJsonPathMock } = vi.hoisted(() => ({
   logMalformedJsonPathMock: vi.fn(),
 }));
@@ -15,7 +17,7 @@ vi.mock(import("../../lib/yield-rankings-coin-cache"), async (original) => ({
 
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockD1 as baseMockD1 } from "@shared/test-utils/mock-d1";
+import { createMockD1Preset, findD1HistoryEntry } from "@shared/test-utils/mock-d1";
 import { makeYieldHistoryRow } from "../../test-helpers/__shared/fixtures";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleYieldHistory } from "../yield-history";
@@ -48,13 +50,10 @@ afterEach(() => {
   logMalformedJsonPathMock.mockClear();
 });
 
-function mockD1(tables: Parameters<typeof baseMockD1>[0] = [], options: Parameters<typeof baseMockD1>[1] = {}) {
-  return baseMockD1([
-    ...tables,
-    { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
-    { match: "as started_at FROM cron_runs WHERE job = ?", rows: [], first: null },
-  ], options);
-}
+const mockD1 = createMockD1Preset([
+  queryFirst("SELECT value, updated_at FROM cache WHERE key = ?", null),
+  queryFirst("as started_at FROM cron_runs WHERE job = ?", null),
+]);
 
 function generationMatchedDb(rankingEntry: Record<string, unknown>, sourceKey = "aave-v3:usdt") {
   const publishedAt = SOURCE_RISK_GOLDEN_UPDATED_AT;
@@ -69,7 +68,7 @@ function generationMatchedDb(rankingEntry: Record<string, unknown>, sourceKey = 
       provenance: { sourceKey },
       ...rankingEntry,
     }], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID)]),
-    { match: "yield_history", rows: [generatedRow] },
+    queryRows("yield_history", [generatedRow]),
   ]);
 }
 
@@ -98,6 +97,10 @@ const v748HistoryPayload = {
   },
 } satisfies YieldHistoryResponse;
 
+function historyDb(rows: Record<string, unknown>[] = []) {
+  return mockD1([{ match: "yield_history", rows }]);
+}
+
 describe("handleYieldHistory", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -106,7 +109,7 @@ describe("handleYieldHistory", () => {
   const row = makeYieldHistoryRow();
 
   it("keeps a held sBOLD point in history without presenting it as current", async () => {
-    const db = mockD1([{ match: "pharos:yield-history:best-window-tiered", rows: [{ ...row, source_key: "price-derived" }] }]);
+    const db = mockD1([queryRows("pharos:yield-history:best-window-tiered", [{ ...row, source_key: "price-derived" }])]);
     const body = await getYieldHistory(db, "stablecoin=sbold-k3-capital");
     expect(body.current).toBeNull();
     expect(body.history).toMatchObject([{ sourceKey: "price-derived", apy: row.apy }]);
@@ -115,7 +118,7 @@ describe("handleYieldHistory", () => {
 
   it("keeps a held linked sBOLD point in BOLD source history without presenting it as current", async () => {
     const sourceKey = "linked-variant:sbold-k3-capital:protocol-api:k3:ethereum:0x23346b04a7f55b8760e5860aa5a77383d63491cd";
-    const db = mockD1([{ match: "pharos:yield-history:source-window-tiered", rows: [{ ...row, source_key: sourceKey, apy: 8.3 }] }]);
+    const db = mockD1([queryRows("pharos:yield-history:source-window-tiered", [{ ...row, source_key: sourceKey, apy: 8.3 }])]);
     const body = await getYieldHistory(db, `stablecoin=bold-liquity&sourceKey=${encodeURIComponent(sourceKey)}`);
     expect(body.current).toBeNull();
     expect(body.history).toMatchObject([{ sourceKey, apy: 8.3 }]);
@@ -204,7 +207,7 @@ describe("handleYieldHistory", () => {
   });
 
   it("returns 200 with history envelope", async () => {
-    const body = await getYieldHistory(mockD1([{ match: "yield_history", rows: [row] }]));
+    const body = await getYieldHistory(historyDb([row]));
     expect(body.history).toHaveLength(1);
     expect(body.current).toEqual(body.history[0]);
     for (const k of ["date", "apy", "apyBase", "apyReward", "exchangeRate", "sourceTvlUsd", "sourceKey", "yieldSourceUrl", "dataSource", "isBest", "sourceSwitch"]) {
@@ -221,7 +224,7 @@ describe("handleYieldHistory", () => {
   it("parses a production-shaped v7.48 old history payload through the schema and handler", async () => {
     expect(YieldHistoryResponseSchema.parse(v748HistoryPayload).publication).toBeUndefined();
     expect(YieldHistoryResponseSchema.parse(v748HistoryPayload).history[0]?.sourceRisk).toBeUndefined();
-    const body = await getYieldHistory(mockD1([{ match: "yield_history", rows: [row] }]));
+    const body = await getYieldHistory(historyDb([row]));
     expect(() => YieldHistoryResponseSchema.parse(body)).not.toThrow();
     expect(body.publication).toBeUndefined();
   });
@@ -252,7 +255,7 @@ describe("handleYieldHistory", () => {
   });
 
   it("returns 200 with empty history when no data", async () => {
-    const body = await getYieldHistory(mockD1([{ match: "yield_history", rows: [] }]));
+    const body = await getYieldHistory(historyDb());
     expect(body.current).toBeNull();
     expect(body.history).toEqual([]);
   });
@@ -265,7 +268,7 @@ describe("handleYieldHistory", () => {
   });
 
   it("maps snake_case to camelCase", async () => {
-    const body = await getYieldHistory(mockD1([{ match: "yield_history", rows: [row] }]));
+    const body = await getYieldHistory(historyDb([row]));
     for (const k of ["recorded_at", "apy_base", "apy_reward", "exchange_rate", "source_tvl_usd"]) {
       expect(body.history[0]).not.toHaveProperty(k);
     }
@@ -273,10 +276,10 @@ describe("handleYieldHistory", () => {
 
   it.each(["best", "source"])("filters on-chain bootstrap seed rows from %s-mode history", async (mode) => {
     const base = { apy_base: null, data_source: "onchain", source_key: "onchain:usdt-tether", yield_type: "nav-appreciation" };
-    const db = mockD1([{ match: "yield_history", rows: [
+    const db = historyDb([
       makeYieldHistoryRow({ ...base, apy: 0, exchange_rate: 1.001, recorded_at: 1_771_000_000, yield_source: "On-chain seed" }),
       makeYieldHistoryRow({ ...base, apy: 4.2, exchange_rate: 1.005, recorded_at: 1_771_086_400, yield_source: "On-chain live" }),
-    ] }]);
+    ]);
     const body = await getYieldHistory(db, `stablecoin=usdt-tether${mode === "source" ? "&sourceKey=onchain%3Ausdt-tether" : ""}`);
     expect(body.history).toHaveLength(1);
     expect(body.history[0]?.apy).toBe(4.2);
@@ -284,10 +287,10 @@ describe("handleYieldHistory", () => {
   });
 
   it("marks the transition from legacy-best to a source-aware row as a source switch", async () => {
-    const db = mockD1([{ match: "yield_history", rows: [
+    const db = historyDb([
       makeYieldHistoryRow({ source_key: "legacy-best", recorded_at: 1_771_000_000, data_source: "price-derived", yield_source: null, yield_type: null }),
       makeYieldHistoryRow({ source_key: "rate-derived", recorded_at: 1_771_086_400, data_source: "rate-derived", yield_source: "T-bill proxy", yield_type: "nav-appreciation" }),
-    ] }]);
+    ]);
     const body = await getYieldHistory(db);
     expect(body.history[0]).toMatchObject({ sourceKey: "legacy-best", sourceSwitch: false });
     expect(body.history[1]).toMatchObject({ sourceKey: "rate-derived", sourceSwitch: true });
@@ -296,10 +299,7 @@ describe("handleYieldHistory", () => {
   it("marks both is_best boundaries in source mode as switches", async () => {
     // Source mode returns one key per series, so the canonical best-source switch is observable only as is_best changes.
     const sourceKey = "aave-v3:usdt";
-    const db = mockD1([{
-      match: "yield_history",
-      rows: [0, 1, 1, 0, 0].map((is_best, i) => makeYieldHistoryRow({ source_key: sourceKey, recorded_at: 1_771_000_000 + i * 86_400, is_best })),
-    }]);
+    const db = historyDb([0, 1, 1, 0, 0].map((is_best, i) => makeYieldHistoryRow({ source_key: sourceKey, recorded_at: 1_771_000_000 + i * 86_400, is_best })));
     const body = await getYieldHistory(db, `stablecoin=usdt-tether&sourceKey=${encodeURIComponent(sourceKey)}`);
     expect(body.history.map((point) => point.isBest)).toEqual([false, true, true, false, false]);
     expect(body.history.map((point) => point.sourceSwitch)).toEqual([false, true, false, true, false]);
@@ -307,10 +307,10 @@ describe("handleYieldHistory", () => {
 
   it("normalizes legacy LUSD deterministic keys in best-mode history without a synthetic switch", async () => {
     const base = { data_source: "onchain", yield_source: "B.Protocol Stability Pool (LQTY only)", yield_type: "lending-vault" };
-    const db = mockD1([{ match: "yield_history", rows: [
+    const db = historyDb([
       makeYieldHistoryRow({ ...base, source_key: "bprotocol-lqty-only", recorded_at: 1_773_960_283 }),
       makeYieldHistoryRow({ ...base, source_key: "onchain:lusd-liquity", recorded_at: 1_773_962_101 }),
-    ] }]);
+    ]);
     const body = await getYieldHistory(db, "stablecoin=lusd-liquity");
     expect(body.history[0]).toMatchObject({ sourceKey: "onchain:lusd-liquity", sourceSwitch: false });
     expect(body.history[1]).toMatchObject({ sourceKey: "onchain:lusd-liquity", sourceSwitch: false });
@@ -318,9 +318,9 @@ describe("handleYieldHistory", () => {
 
   it("filters misattributed parent wrapper history after tracked-child ownership handoff", async () => {
     const ethenaWrapperPool = "66985a81-9c51-46ca-9977-42b4fe7bc6df";
-    const db = mockD1([{ match: "yield_history", rows: [
+    const db = historyDb([
       makeYieldHistoryRow({ source_key: ethenaWrapperPool, data_source: "defillama", yield_source: "Ethena staking (sUSDe)", yield_type: "nav-appreciation" }),
-    ] }]);
+    ]);
     const body = await getYieldHistory(db, "stablecoin=usde-ethena");
     expect(body.current).toBeNull();
     expect(body.history).toEqual([]);
@@ -333,7 +333,7 @@ describe("handleYieldHistory", () => {
     expect(YIELD_HISTORY_OWNERSHIP_HANDOFFS["reusd-re-protocol"]).toEqual(["protocol-api:re-protocol-reusde"]);
     for (const [stablecoinId, sourceKeys] of Object.entries(YIELD_HISTORY_OWNERSHIP_HANDOFFS)) {
       for (const sourceKey of sourceKeys) {
-        const db = mockD1([{ match: "yield_history", rows: [makeYieldHistoryRow({ source_key: sourceKey, yield_source: `${stablecoinId}:${sourceKey}` })] }]);
+        const db = historyDb([makeYieldHistoryRow({ source_key: sourceKey, yield_source: `${stablecoinId}:${sourceKey}` })]);
         const res = await handleYieldHistory(db, new URL(`https://x/api/yield-history?stablecoin=${stablecoinId}&sourceKey=${encodeURIComponent(sourceKey)}`));
         expect(res.status, `${stablecoinId}:${sourceKey}`).toBe(200);
         const body = await res.json() as YieldHistoryResponse;
@@ -361,10 +361,10 @@ describe("handleYieldHistory", () => {
   ] as const)("aligns history body and HTTP freshness at age %s", async (age, status) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-28T12:00:00Z"));
-    const updatedAt = Math.floor(Date.now() / 1000) - age;
+    const updatedAt = unixNowSec() - age;
     const db = mockD1([
-      { match: "as started_at FROM cron_runs", rows: [], first: { started_at: updatedAt } },
-      { match: "yield_history", rows: [makeYieldHistoryRow({ recorded_at: updatedAt })] },
+      queryFirst("as started_at FROM cron_runs", { started_at: updatedAt }),
+      queryRows("yield_history", [makeYieldHistoryRow({ recorded_at: updatedAt })]),
     ]);
     const response = await usdtYieldHistory(db);
     const body = await readJsonResponse<YieldHistoryResponse>(response, 200);
@@ -372,13 +372,15 @@ describe("handleYieldHistory", () => {
       updatedAt, ageSeconds: age, status, freshBudgetSec: 21_600, degradedBudgetSec: 43_200,
       reason: status === "fresh" ? null : "yield-publication-age",
     });
-    expect(response.headers.get("X-Data-Age")).toBe(String(age));
-    expect(response.headers.get("X-Data-Freshness")).toBe(status);
-    expect(response.headers.get("X-Data-Freshness-Reason")).toBe(body._meta?.reason);
+    expectHeaders(response, {
+      "X-Data-Age": String(age),
+      "X-Data-Freshness": status,
+      "X-Data-Freshness-Reason": body._meta?.reason,
+    });
     if (status === "fresh") expect(response.headers.get("Warning")).toBeNull();
     else expect(response.headers.get("Warning")).toMatch(/^110 /);
     // The verdict is inclusive, but at its boundary no cache runway remains.
-    if (age >= 21600) expect(response.headers.get("Cache-Control")).toBe("no-store");
+    if (age >= 21600) expectNoStore(response);
     else if (age === 21599) expect(response.headers.get("Cache-Control")).toContain("s-maxage=1");
   });
 
@@ -386,12 +388,12 @@ describe("handleYieldHistory", () => {
     const publishedAt = SOURCE_RISK_GOLDEN_UPDATED_AT;
     const db = mockD1([
       rankingsCacheRows([publishedYieldCache(publishedAt, [], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID)]),
-      { match: "yield_history", rows: [{ ...makeYieldHistoryRow({ recorded_at: publishedAt }), publication_generation_id: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID }] },
+      queryRows("yield_history", [{ ...makeYieldHistoryRow({ recorded_at: publishedAt }), publication_generation_id: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID }]),
     ]);
     const body = await getYieldHistory(db);
     expect(body.publication).toMatchObject({ generationId: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID, status: "published" });
     expect(body.history[0]?.publicationGenerationId).toBe(SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID);
-    const historyQuery = db.getHistory().find((entry) => entry.sql.includes("FROM yield_history h"));
+    const historyQuery = findD1HistoryEntry(db, "FROM yield_history h");
     expect(historyQuery?.sql).toContain("publication_state = 'published'");
     expect(historyQuery?.binds).toContain(publishedAt);
   });
@@ -449,19 +451,21 @@ describe("handleYieldHistory", () => {
 
   it.each([{ status: "staged" }, { schemaVersion: 2 }, { generationId: "" }, { updatedAt: null }, {}])(
     "withholds unadmitted publication evidence %j", async (override) => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = unixNowSec();
       const cache = publishedYieldCache(Object.keys(override).length ? now : now - 172800);
       const payload = JSON.parse(cache.value);
       Object.assign(payload.publication, override);
       const res = await usdtYieldHistory(mockD1([
         rankingsCacheRows([{ ...cache, updated_at: now, value: JSON.stringify(payload) }]),
-        { match: "yield_history", rows: [row] },
+        queryRows("yield_history", [row]),
       ]));
       const body = await readJsonResponse<YieldHistoryResponse>(res, 200);
       expect(body.publication).toBeUndefined();
       expect(body._meta).toMatchObject({ status: "stale", reason: "publication-cutoff-unavailable" });
-      expect(res.headers.get("X-Data-Freshness")).toBe("stale");
-      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expectHeaders(res, {
+        "X-Data-Freshness": "stale",
+        "Cache-Control": "no-store",
+      });
     },
   );
 
@@ -469,12 +473,12 @@ describe("handleYieldHistory", () => {
     const publishedAt = 1_774_526_400;
     const db = mockD1([
       rankingsCacheRows([{ key: "yield-rankings", value: JSON.stringify({ updatedAt: publishedAt, rankings: [] }), updated_at: publishedAt }]),
-      { match: "yield_history", rows: [makeYieldHistoryRow({ recorded_at: publishedAt })] },
+      queryRows("yield_history", [makeYieldHistoryRow({ recorded_at: publishedAt })]),
     ]);
     const body = await getYieldHistory(db);
     expect(body.publication).toBeUndefined();
     expect(body.history).toHaveLength(1);
-    const historyQuery = db.getHistory().find((entry) => entry.sql.includes("FROM yield_history h"));
+    const historyQuery = findD1HistoryEntry(db, "FROM yield_history h");
     expect(historyQuery?.sql).toContain("publication_generation_id IS NULL OR publication_state = 'published'");
     expect(historyQuery?.binds).toContain(publishedAt);
   });
@@ -485,9 +489,9 @@ describe("handleYieldHistory", () => {
       benchmarkRate: 4.2, sourceRiskPenalty: 1.15, scalingFactor: 16, scoreQualification: "rated",
       benchmarkKey: "USD", evidenceClass: "direct-onchain",
     };
-    const db = mockD1([{ match: "yield_history", rows: [makeYieldHistoryRow({
+    const db = historyDb([makeYieldHistoryRow({
       pys_at_publish: 91, safety_at_publish: 81, variance_at_publish: 0.18, pys_inputs_at_publish: JSON.stringify(pysInputsAtPublish),
-    })] }]);
+    })]);
     const body = await getYieldHistory(db);
     expect(body.history[0]).toMatchObject({ pysAtPublish: 91, safetyAtPublish: 81, varianceAtPublish: 0.18, pysReproducibility: "exact" });
     expect(body.history[0]?.pysInputsAtPublish).toEqual(pysInputsAtPublish);
@@ -504,14 +508,14 @@ describe("handleYieldHistory", () => {
     ["snapshot without a published score as not-scored", null, { scoreQualification: "NR" }, "not-scored"],
   ] as const)("labels %s", async (_label, pysAtPublish, snapshotOverrides, expected) => {
     const snapshot = pysSnapshot(snapshotOverrides);
-    const db = mockD1([{ match: "yield_history", rows: [makeYieldHistoryRow({
+    const db = historyDb([makeYieldHistoryRow({
       pys_at_publish: pysAtPublish, safety_at_publish: 82, pys_inputs_at_publish: JSON.stringify(snapshot),
-    })] }]);
+    })]);
     expect((await getYieldHistory(db)).history[0]?.pysReproducibility).toBe(expected);
   });
 
   it("returns nullable snapshot fields when not yet populated", async () => {
-    const db = mockD1([{ match: "yield_history", rows: [makeYieldHistoryRow({ pys_at_publish: null, safety_at_publish: null, variance_at_publish: null })] }]);
+    const db = historyDb([makeYieldHistoryRow({ pys_at_publish: null, safety_at_publish: null, variance_at_publish: null })]);
     expect((await getYieldHistory(db)).history[0]).toMatchObject({
       pysAtPublish: null, safetyAtPublish: null, varianceAtPublish: null, pysInputsAtPublish: null, pysReproducibility: "legacy-partial",
     });
@@ -520,28 +524,30 @@ describe("handleYieldHistory", () => {
   it("serves history without the published cutoff cap when no cutoff resolves", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-28T12:00:00Z"));
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const db = mockD1([
       { match: "FROM cache WHERE key = ?", matchBinds: ["yield-rankings"], rows: [], first: null },
-      { match: "as started_at FROM cron_runs", rows: [], first: null },
-      { match: "yield_history", rows: [makeYieldHistoryRow({ recorded_at: nowSec - 120 })] },
+      queryFirst("as started_at FROM cron_runs", null),
+      queryRows("yield_history", [makeYieldHistoryRow({ recorded_at: nowSec - 120 })]),
     ]);
     const res = await usdtYieldHistory(db);
     const body = await readJsonResponse<YieldHistoryResponse>(res, 200);
     expect(body.warning).toContain("cutoff unavailable");
     expect(body.history).toHaveLength(1);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(res);
     expect(body._meta).toMatchObject({
       status: "stale", reason: "publication-cutoff-unavailable", assessedAt: nowSec,
       freshBudgetSec: 21600, degradedBudgetSec: 43200, updatedAt: null, ageSeconds: null,
     });
-    expect(res.headers.get("X-Data-Age")).toBe("unavailable");
-    expect(res.headers.get("X-Data-Updated-At")).toBe("unknown");
-    expect(res.headers.get("X-Data-Freshness")).toBe("stale");
-    expect(res.headers.get("X-Data-Freshness-Reason")).toBe("publication-cutoff-unavailable");
+    expectHeaders(res, {
+      "X-Data-Age": "unavailable",
+      "X-Data-Updated-At": "unknown",
+      "X-Data-Freshness": "stale",
+      "X-Data-Freshness-Reason": "publication-cutoff-unavailable",
+    });
     expect(res.headers.get("Warning") ?? "").not.toMatch(/\d+s old/);
     expect(() => YieldHistoryResponseSchema.parse(body)).not.toThrow();
-    expect(db.getHistory().find((entry) => entry.sql.includes("FROM yield_history h"))?.binds).toContain(Number.MAX_SAFE_INTEGER);
+    expect(findD1HistoryEntry(db, "FROM yield_history h")?.binds).toContain(Number.MAX_SAFE_INTEGER);
   });
 
   it("leaves the methodology as-of unestablished with no history and no cutoff", async () => {
@@ -549,8 +555,8 @@ describe("handleYieldHistory", () => {
     vi.setSystemTime(new Date("2026-03-28T12:00:00Z"));
     const db = mockD1([
       { match: "FROM cache WHERE key = ?", matchBinds: ["yield-rankings"], rows: [], first: null },
-      { match: "as started_at FROM cron_runs", rows: [], first: null },
-      { match: "yield_history", rows: [] },
+      queryFirst("as started_at FROM cron_runs", null),
+      queryRows("yield_history"),
     ]);
     const body = YieldHistoryResponseSchema.parse(await getYieldHistory(db));
     expect(body.history).toEqual([]);
@@ -560,35 +566,39 @@ describe("handleYieldHistory", () => {
   it.each(["confirmed", "missing", "failed"])("bounds history after a malformed cache read when cron output is %s", async (lookup) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-28T12:00:00Z"));
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const cron = lookup === "confirmed" ? { started_at: nowSec - 1800 } : null;
     const cutoff = cron?.started_at ?? nowSec - 60;
     const db = mockD1([
       { match: "FROM cache WHERE key = ?", matchBinds: ["yield-rankings"], rows: [], first: { value: "{bad-json", updated_at: nowSec - 60 } },
       { match: "as started_at FROM cron_runs", rows: [], first: cron, ...(lookup === "failed" ? { throwError: new Error("cron lookup failed") } : {}) },
-      { match: "yield_history", rows: [row] },
+      queryRows("yield_history", [row]),
     ]);
     const res = await usdtYieldHistory(db);
     const body = await readJsonResponse<YieldHistoryResponse>(res, 200);
     expect(logMalformedJsonPathMock).toHaveBeenCalledOnce();
     expect(db.getHistory().find(entry => entry.sql.includes("FROM yield_history h"))?.binds).toContain(cutoff);
     if (lookup === "failed") expect(body.warning).toContain("freshness lookup failed");
-    expect(res.headers.get("X-Data-Freshness")).toBe(body._meta?.status);
-    expect(res.headers.get("X-Data-Freshness-Reason")).toBe(body._meta?.reason);
+    expectHeaders(res, {
+      "X-Data-Freshness": body._meta?.status,
+      "X-Data-Freshness-Reason": body._meta?.reason,
+    });
     if (cron) {
       expect(body._meta).toMatchObject({ updatedAt: cutoff, status: "fresh", reason: null });
       expect(res.headers.get("Warning")).toBeNull();
       expect(res.headers.get("Cache-Control")).not.toBe("no-store");
     } else {
       expect(body._meta).toMatchObject({ updatedAt: cutoff, status: "stale", reason: "publication-cutoff-unavailable" });
-      expect(res.headers.get("Warning")).toBe('110 - "Yield publication stale (publication-cutoff-unavailable)"');
-      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expectHeaders(res, {
+        "Warning": '110 - "Yield publication stale (publication-cutoff-unavailable)"',
+        "Cache-Control": "no-store",
+      });
     }
   });
 
   it.each(["{broken", "{}", "null", ""])("marks present invalid PYS evidence invalid: %s", async (snapshot) => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const body = await getYieldHistory(mockD1([{ match: "yield_history", rows: [makeYieldHistoryRow({ pys_inputs_at_publish: snapshot, pys_at_publish: 12 })] }]));
+    const body = await getYieldHistory(historyDb([makeYieldHistoryRow({ pys_inputs_at_publish: snapshot, pys_at_publish: 12 })]));
     expect(body.history[0]?.pysReproducibility).toBe("invalid");
     expect(body.history[0]?.pysInputsAtPublish).toBeNull();
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("stablecoin=usdt-tether"));
@@ -596,21 +606,21 @@ describe("handleYieldHistory", () => {
   });
 
   it.each(["{bad", "{}", "null", "[1]"])("keeps history with unreadable warning evidence: %s", async (warnings) => {
-    const body = await getYieldHistory(mockD1([{ match: "yield_history", rows: [makeYieldHistoryRow({ warning_signals: warnings, apy: 4.25 })] }]));
+    const body = await getYieldHistory(historyDb([makeYieldHistoryRow({ warning_signals: warnings, apy: 4.25 })]));
     expect(body.history[0]).toMatchObject({ apy: 4.25, warningSignals: [], warningSignalsStatus: "unreadable" });
   });
 
   it("preserves valid warning arrays in history without an unreadable marker", async () => {
-    const body = await getYieldHistory(mockD1([{ match: "yield_history", rows: [makeYieldHistoryRow({ warning_signals: '["yield-spike","tvl-outflow"]' })] }]));
+    const body = await getYieldHistory(historyDb([makeYieldHistoryRow({ warning_signals: '["yield-spike","tvl-outflow"]' })]));
     expect(body.history[0]?.warningSignals).toEqual(["yield-spike", "tvl-outflow"]);
     expect(body.history[0]).not.toHaveProperty("warningSignalsStatus");
   });
 
   it.each([null, "", " \t\n", "[]"])("serves empty warnings without an unreadable marker and names fresh authority: %s", async (warnings) => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = unixNowSec();
     const db = mockD1([
-      { match: "as started_at FROM cron_runs", rows: [], first: { started_at: nowSec } },
-      { match: "yield_history", rows: [makeYieldHistoryRow({ warning_signals: warnings })] },
+      queryFirst("as started_at FROM cron_runs", { started_at: nowSec }),
+      queryRows("yield_history", [makeYieldHistoryRow({ warning_signals: warnings })]),
     ]);
     const res = await usdtYieldHistory(db);
     const body = await readJsonResponse<YieldHistoryResponse>(res, 200);
@@ -631,7 +641,7 @@ describe("handleYieldHistory", () => {
           publicationGenerationId: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID,
           provenance: { sourceKey: "aave-v3:usdt" },
         }], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID)]),
-        { match: "yield_history", rows: [makeYieldHistoryRow({ recorded_at: nowSec - 60 })] },
+        queryRows("yield_history", [makeYieldHistoryRow({ recorded_at: nowSec - 60 })]),
       ]);
       const res = await usdtYieldHistory(db);
       const body = await readJsonResponse<YieldHistoryResponse>(res, 200);
@@ -641,11 +651,13 @@ describe("handleYieldHistory", () => {
         ageSeconds: null,
         updatedAt: futureCutoff,
       });
-      expect(res.headers.get("X-Data-Age")).toBe("unavailable");
-      expect(res.headers.get("X-Data-Freshness")).toBe("degraded");
-      expect(res.headers.get("X-Data-Freshness-Reason")).toBe("future-timestamp");
-      expect(res.headers.get("Warning")).toBe('199 - "Response timestamp is 120s in the future"');
-      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expectHeaders(res, {
+        "X-Data-Age": "unavailable",
+        "X-Data-Freshness": "degraded",
+        "X-Data-Freshness-Reason": "future-timestamp",
+        "Warning": '199 - "Response timestamp is 120s in the future"',
+        "Cache-Control": "no-store",
+      });
       expect(() => YieldHistoryResponseSchema.parse(body)).not.toThrow();
     } finally {
       clock.mockRestore();

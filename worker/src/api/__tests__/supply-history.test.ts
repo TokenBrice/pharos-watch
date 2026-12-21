@@ -1,3 +1,4 @@
+import { expectHeaders } from "./p4-route-response.test-support";
 import * as perimeters from "@shared/lib/supply-perimeter-changes";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
@@ -23,6 +24,10 @@ function mockD1(
   );
 }
 
+function supplyHistoryUrl(query = "") {
+  return new URL(`https://x/api/supply-history${query}`);
+}
+
 describe("handleSupplyHistory", () => {
   const row = makeSupplyRow();
 
@@ -35,29 +40,31 @@ describe("handleSupplyHistory", () => {
     const now = 1_800_000_000;
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const db = mockD1([{ match: "supply_history", rows: [{ ...row, snapshot_date: now + 61 }] }]);
-    const response = await handleSupplyHistory(db, new URL("https://x/api/supply-history?stablecoin=usdt-tether"), null);
-    expect(response.headers.get("X-Data-Age")).toBe("unavailable");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("X-Data-Freshness-Reason")).toBe("future-timestamp");
+    const response = await handleSupplyHistory(db, supplyHistoryUrl("?stablecoin=usdt-tether"), null);
+    expectHeaders(response, {
+      "X-Data-Age": "unavailable",
+      "Cache-Control": "no-store",
+      "X-Data-Freshness-Reason": "future-timestamp",
+    });
   });
 
   it("rejects out-of-range day windows instead of clamping them", async () => {
     const db = mockD1([]);
-    const res = await handleSupplyHistory(db, new URL("https://x/api/supply-history?stablecoin=usdt-tether&days=9999"));
+    const res = await handleSupplyHistory(db, supplyHistoryUrl("?stablecoin=usdt-tether&days=9999"));
     expect(await readJsonResponse(res, 400)).toEqual({ error: "Invalid days: must be between 1 and 5000" });
     expect(db.getHistory()).toEqual([]);
   });
 
   it.each(["", "1y", "ALL"])("rejects invalid supply range=%s before reading D1", async (range) => {
     const db = mockD1([]);
-    const response = await handleSupplyHistory(db, new URL(`https://x/api/supply-history?stablecoin=usdt-tether&range=${range}`));
+    const response = await handleSupplyHistory(db, supplyHistoryUrl(`?stablecoin=usdt-tether&range=${range}`));
     expect(await readJsonResponse(response, 400)).toEqual({ error: "Invalid range: expected 'all'" });
     expect(db.getHistory()).toEqual([]);
   });
 
   it("rejects ambiguous all plus days instead of silently changing the requested window", async () => {
     const db = mockD1([]);
-    const response = await handleSupplyHistory(db, new URL("https://x/api/supply-history?stablecoin=usdt-tether&range=all&days=365"));
+    const response = await handleSupplyHistory(db, supplyHistoryUrl("?stablecoin=usdt-tether&range=all&days=365"));
     expect(await readJsonResponse(response, 400)).toEqual({ error: "Specify either range=all or days, not both" });
     expect(db.getHistory()).toEqual([]);
   });
@@ -67,7 +74,7 @@ describe("handleSupplyHistory", () => {
     ["&stablecoin=not-a-tracked-coin", 404, "Unknown stablecoin"],
   ] as const)("keeps stablecoin admission for range=all (%s)", async (stablecoin, status, error) => {
     const db = mockD1([]);
-    const response = await handleSupplyHistory(db, new URL(`https://x/api/supply-history?range=all${stablecoin}`));
+    const response = await handleSupplyHistory(db, supplyHistoryUrl(`?range=all${stablecoin}`));
     expect(await readJsonResponse(response, status)).toEqual({ error });
     expect(db.getHistory()).toEqual([]);
   });
@@ -88,15 +95,17 @@ describe("handleSupplyHistory", () => {
     }
     insert.run("usdc-circle", now - 6001 * day, 999, 1);
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)").run(JSON.stringify({ snapshotDate: now }), now - 300);
-    const response = await handleSupplyHistory(db, new URL(`https://x/api/supply-history?stablecoin=usdt-tether${query}`));
+    const response = await handleSupplyHistory(db, supplyHistoryUrl(`?stablecoin=usdt-tether${query}`));
     expect(await readJsonResponse(response, 200)).toEqual(offsets.map((offset) => ({
       date: now + offset * day,
       circulatingUsd: offset === -6000 ? 0 : 100,
       price: offset === -6000 ? null : 1,
       supplyProvenance: null,
     })));
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(now));
-    expect(response.headers.get("X-Data-Age")).toBe("0");
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(now),
+      "X-Data-Age": "0",
+    });
   });
 
   it("accepts long history windows for all-time market structure overlays", async () => {
@@ -118,7 +127,7 @@ describe("handleSupplyHistory", () => {
       ],
     );
 
-    const res = await handleSupplyHistory(db, new URL("https://x/api/supply-history?stablecoin=usdt-tether&days=5000"));
+    const res = await handleSupplyHistory(db, supplyHistoryUrl("?stablecoin=usdt-tether&days=5000"));
 
     expect(await readJsonResponse(res, 200)).toEqual([
       {
@@ -144,9 +153,11 @@ describe("handleSupplyHistory", () => {
       VALUES ('usdt-tether', ?, 0, 2, 0, 1, ?, ?)`).run(snapshotDate, observedAt, JSON.stringify(provenance));
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)")
       .run(JSON.stringify({ snapshotDate: now - 60 }), now - 60);
-    const response = await handleSupplyHistory(db, new URL("https://x/api/supply-history?stablecoin=usdt-tether"));
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(observedAt));
-    expect(response.headers.get("X-Data-Age")).toBe(String(now - observedAt));
+    const response = await handleSupplyHistory(db, supplyHistoryUrl("?stablecoin=usdt-tether"));
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(observedAt),
+      "X-Data-Age": String(now - observedAt),
+    });
     expect(await readJsonResponse(response, 200)).toEqual([{
       date: snapshotDate, circulatingUsd: 0, price: 2, circulatingNative: 0,
       valuationPriceUsd: 1, valuationObservedAtSec: observedAt, supplyProvenance: provenance,
@@ -160,7 +171,7 @@ describe("handleSupplyHistory", () => {
     const insert = sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price) VALUES ('usdt-tether', ?, ?, 1)");
     for (const offset of [-10, 1, 0]) insert.run(now + offset, 100 + offset);
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)").run(JSON.stringify({ snapshotDate: now }), now);
-    expect(await readJsonResponse(await handleSupplyHistory(db, new URL("https://x/api/supply-history?stablecoin=usdt-tether")), 200)).toEqual([
+    expect(await readJsonResponse(await handleSupplyHistory(db, supplyHistoryUrl("?stablecoin=usdt-tether")), 200)).toEqual([
       { date: now - 10, circulatingUsd: 90, price: 1, supplyProvenance: null },
       { date: now, circulatingUsd: 100, price: 1, supplyProvenance: null },
     ]);
@@ -176,7 +187,7 @@ describe("handleSupplyHistory", () => {
     insert.run(id, now - 2 * 86_400, 500_000_000, null, null);
     const provenance = { supplySource: "onchain-total-supply", supplyObservedAt: now - 100, supplyChainGuard: null };
     insert.run(id, now - 86_400, 220_000_000, 1_640_000, JSON.stringify(provenance));
-    const url = new URL(`https://x/api/supply-history?stablecoin=${id}`);
+    const url = supplyHistoryUrl(`?stablecoin=${id}`);
     const before = await handleSupplyHistory(db, url, null);
     expect(await readJsonResponse(before, 200)).toEqual([{ date: now - 2 * 86_400,
       circulatingUsd: 500_000_000, price: null, supplyProvenance: null }]);
@@ -206,7 +217,7 @@ describe("handleSupplyHistory", () => {
       .run(JSON.stringify({ snapshotDate: now - 86_400 }), now - 3_600);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const response = await handleSupplyHistory(db, new URL("https://x/api/supply-history?stablecoin=usdt-tether"));
+    const response = await handleSupplyHistory(db, supplyHistoryUrl("?stablecoin=usdt-tether"));
     expect(await readJsonResponse(response, 200)).toEqual([
       { date: now - 4 * 86_400, circulatingUsd: 100_000, price: 1, supplyProvenance: null },
       { date: now - 3 * 86_400, circulatingUsd: 97_000, price: 1, supplyProvenance: partial },
@@ -222,13 +233,15 @@ describe("handleSupplyHistory", () => {
     const now = 1_800_000_000;
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const { db, sqlite } = fixtures.open();
-    const url = new URL("https://x/api/supply-history?stablecoin=usdt-tether");
+    const url = supplyHistoryUrl("?stablecoin=usdt-tether");
     const empty = await handleSupplyHistory(db, url);
     expect(await readJsonResponse(empty, 200)).toEqual([]);
-    expect(empty.headers.get("X-Data-Age")).toBe("unavailable");
-    expect(empty.headers.get("X-Data-Updated-At")).toBe("unknown");
-    expect(empty.headers.get("Cache-Control")).toBe("no-store");
-    expect(empty.headers.get("X-Data-Freshness-Reason")).toBe("missing-timestamp");
+    expectHeaders(empty, {
+      "X-Data-Age": "unavailable",
+      "X-Data-Updated-At": "unknown",
+      "Cache-Control": "no-store",
+      "X-Data-Freshness-Reason": "missing-timestamp",
+    });
     sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price) VALUES ('usdt-tether', ?, 10, 1), ('usdt-tether', ?, 20, 1)").run(now - 30, now - 300);
     const populated = await handleSupplyHistory(db, url);
     expect(populated.headers.get("X-Data-Age")).toBe("30");

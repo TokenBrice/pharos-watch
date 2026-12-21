@@ -1,3 +1,7 @@
+import { readJsonResponse } from "../../test-helpers/__shared/auth";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
+import { createMockD1Preset, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { expect, it } from "vitest";
 import type { DexExitRouteObservation } from "@shared/types/exit-route";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { CURVE_NAV_SPOT_QUOTE_POLICY_ID } from "../../cron/dex-liquidity/types";
@@ -140,4 +144,36 @@ export function makeClockedCurveNavApiRows(
     },
     payload,
   };
+}
+
+export function expectNoStore(response: Response) {
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+}
+
+export function expectHeaders(response: Response, headers: Record<string, string | null | undefined>) {
+  for (const [name, value] of Object.entries(headers)) {
+    expect(response.headers.get(name), name).toBe(value);
+  }
+}
+
+export const queryRows = (match: string, rows: MockTableConfig["rows"] = []): MockTableConfig => ({ match, rows });
+export const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
+export const queryBinds = (match: string, matchBinds: unknown[], rows: MockTableConfig["rows"] = []): MockTableConfig => ({ match, matchBinds, rows });
+
+/** Match upstream mocks that serialize JSON into a default text Response. */
+export function jsonTextResponse(body: unknown, status = 200) {
+  return jsonResponse(body, status, { "Content-Type": "text/plain;charset=UTF-8" });
+}
+
+const emptyCacheDb = createMockD1Preset([queryRows("FROM cache WHERE key")]);
+
+export function registerEmptyCacheContract(handle: (db: D1Database) => Promise<Response>) {
+  it("returns 503 when cache is empty", async () => {
+    expect((await handle(emptyCacheDb())).status).toBe(503);
+  });
+}
+
+export async function expectUnavailableReason(response: Response, reason: string) {
+  expectNoStore(response);
+  expect(await readJsonResponse(response, 503)).toMatchObject({ reason });
 }

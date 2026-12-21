@@ -1,3 +1,4 @@
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
@@ -20,11 +21,25 @@ async function publishedFixture(age = 600) {
   return { ...fixture, date, updatedAt };
 }
 
+function requestNonUsdShare(db: D1Database, query = "") {
+  return handleNonUsdShare(db, new URL(`https://x/api/non-usd-share${query}`));
+}
+
+async function readPublishedPoint(db: D1Database, date: number) {
+  const response = await requestNonUsdShare(db, "?days=30");
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual([{
+    date, total: 100, commodity: 0, fiatNonUsd: 0, commodityShare: 0, fiatNonUsdShare: 0,
+    coverage: { basis: "interior-gap-prior-value", total: 1, commodity: 1, fiatNonUsd: 1 },
+  }]);
+  return response;
+}
+
 describe("handleNonUsdShare", () => {
   it("rejects invalid windows before reading any publication", async () => {
     for (const days of ["nope", "0", "29", "5001"]) {
       const db = mockD1([]);
-      const response = await handleNonUsdShare(db, new URL(`https://x/api/non-usd-share?days=${days}`));
+      const response = await requestNonUsdShare(db, `?days=${days}`);
       expect(response.status).toBe(400);
       expect(db.getHistory()).toEqual([]);
     }
@@ -34,14 +49,11 @@ describe("handleNonUsdShare", () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 9, 18, 12));
     const { db, updatedAt, date } = await publishedFixture();
     const prepare = vi.spyOn(db, "prepare");
-    const response = await handleNonUsdShare(db, new URL("https://x/api/non-usd-share?days=30"));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual([{
-      date, total: 100, commodity: 0, fiatNonUsd: 0, commodityShare: 0, fiatNonUsdShare: 0,
-      coverage: { basis: "interior-gap-prior-value", total: 1, commodity: 1, fiatNonUsd: 1 },
-    }]);
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(updatedAt));
-    expect(response.headers.get("X-Data-Age")).toBe("600");
+    const response = await readPublishedPoint(db, date);
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(updatedAt),
+      "X-Data-Age": "600",
+    });
     expect(prepare).toHaveBeenCalledTimes(1);
     expect(prepare.mock.calls[0]![0]).not.toContain("supply_history");
   });
@@ -50,12 +62,7 @@ describe("handleNonUsdShare", () => {
     const { db, sqlite, date, updatedAt } = await publishedFixture();
     sqlite.prepare("DELETE FROM cache WHERE key = ?").run(NON_USD_SHARE_HISTORY_KEY);
     const prepare = vi.spyOn(db, "prepare");
-    const response = await handleNonUsdShare(db, new URL("https://x/api/non-usd-share?days=30"));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual([{
-      date, total: 100, commodity: 0, fiatNonUsd: 0, commodityShare: 0, fiatNonUsdShare: 0,
-      coverage: { basis: "interior-gap-prior-value", total: 1, commodity: 1, fiatNonUsd: 1 },
-    }]);
+    const response = await readPublishedPoint(db, date);
     expect(response.headers.get("X-Data-Updated-At")).toBe(String(updatedAt));
     expect(prepare.mock.calls.some(([sql]) => sql.includes("FROM supply_history"))).toBe(true);
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(NON_USD_SHARE_HISTORY_KEY)).toBeUndefined();
@@ -66,17 +73,17 @@ describe("handleNonUsdShare", () => {
     const date = Math.floor(Date.now() / 1000) - 900 * DAY;
     sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('usdt-tether', ?, 100), ('usdt-tether', ?, 110)")
       .run(date, date + 7 * DAY);
-    const response = await handleNonUsdShare(db, new URL("https://x/api/non-usd-share"));
+    const response = await requestNonUsdShare(db);
     expect(response.status).toBe(200);
     expect((await response.json() as Array<{ date: number }>).map((point) => point.date)).toEqual([date]);
     expect(response.headers.get("X-Data-Updated-At")).toBe(String(date));
     expect(response.headers.get("Warning")).toContain("110");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
   });
 
   it("preserves the previous successful empty-history contract before bootstrap", async () => {
     const { db } = fixtures.open();
-    const response = await handleNonUsdShare(db, new URL("https://x/api/non-usd-share"));
+    const response = await requestNonUsdShare(db);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual([]);
     expect(response.headers.get("X-Data-Updated-At")).toBeNull();
@@ -92,12 +99,7 @@ describe("handleNonUsdShare", () => {
     sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(oldValue, NON_USD_SHARE_HISTORY_KEY);
 
     const prepare = vi.spyOn(db, "prepare");
-    const response = await handleNonUsdShare(db, new URL("https://x/api/non-usd-share?days=30"));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual([{
-      date, total: 100, commodity: 0, fiatNonUsd: 0, commodityShare: 0, fiatNonUsdShare: 0,
-      coverage: { basis: "interior-gap-prior-value", total: 1, commodity: 1, fiatNonUsd: 1 },
-    }]);
+    const response = await readPublishedPoint(db, date);
     expect(response.headers.get("X-Data-Updated-At")).toBe(String(updatedAt));
     expect(prepare.mock.calls.some(([sql]) => sql.includes("FROM supply_history"))).toBe(true);
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(NON_USD_SHARE_HISTORY_KEY)).toEqual({ value: oldValue });
@@ -115,18 +117,18 @@ describe("handleNonUsdShare", () => {
       sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(JSON.stringify(payload), NON_USD_SHARE_HISTORY_KEY);
     }
     const prepare = vi.spyOn(db, "prepare");
-    const response = await handleNonUsdShare(db, new URL("https://x/api/non-usd-share"));
+    const response = await requestNonUsdShare(db);
     expect(response.status).toBe(503);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     expect(await response.json()).toMatchObject({ reason: "non-usd-share-publication-unavailable" });
     expect(prepare.mock.calls.every(([sql]) => !sql.includes("supply_history"))).toBe(true);
   });
 
   it("does not refresh an old producer timestamp when serving a retained generation", async () => {
     const { db, updatedAt } = await publishedFixture(20 * DAY);
-    const response = await handleNonUsdShare(db, new URL("https://x/api/non-usd-share"));
+    const response = await requestNonUsdShare(db);
     expect(response.headers.get("X-Data-Updated-At")).toBe(String(updatedAt));
     expect(response.headers.get("Warning")).toContain("110");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
   });
 });
