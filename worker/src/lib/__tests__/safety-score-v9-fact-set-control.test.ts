@@ -15,9 +15,10 @@ import type { ControlOverlay } from "../safety-score-v9/extension-shared";
 import { MintAuthorityProfileSchema, BridgeRouteRiskProfileSchema } from "@shared/types/stablecoin-meta-control-schemas";
 import { makeCompiledVotingControl, makeOperationalIssuanceProcess } from "@shared/lib/__tests__/safety-score-v9-fixtures.test-support";
 import { buildSafetyScoreV9BaselineExtension as buildExtension } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromFixedInput as compileFacts, compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, computeSafetyScoreV9ReserveExposureKey as exposureKey, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, computeSafetyScoreV9ReserveExposureKey as exposureKey, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set";
 import { V9_EVALUATION_TEST_TIMEOUT_MS, makeV9Extension, v9Status,  makeV9FixedInput as exactFixedInput } from "../../test-helpers/v9-fixed-input";
 import {
+  compileSafetyScoreV9FactSet as compileFacts,
   accessOnlyMeta,
   alphaMeta,
   bridgeMeta,

@@ -723,7 +723,7 @@ export const SAFETY_SCORE_V9_CONTAGION_PROBE_SOURCE = `
           import { measurePublicationByteBudget } from "@shared/lib/safety-score-v9-resource-bytes";
           import { createSafetyScoreV9FullRegistryInput } from "./fixtures/safety-score-v9-full-registry-input.ts";
           import { buildSafetyScoreV9BaselineExtensionFromNormalizedInput } from "../safety-score-v9/extension.ts";
-          import { compileSafetyScoreV9FactSetFromNormalizedInput } from "../safety-score-v9/fact-set.ts";
+          import { compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set.ts";
           import { createV9ContagionScenarioEvaluator } from "@shared/lib/safety-score-v9/contagion";
           import { loadV9CandidateMethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
           import { createReportCardEvidenceJournalV1 } from "@shared/lib/report-card-evidence-journal";
@@ -779,7 +779,7 @@ export const SAFETY_SCORE_V9_CONTAGION_PROBE_SOURCE = `
           }
           let extension = buildSafetyScoreV9BaselineExtensionFromNormalizedInput(input, { allowRegistryMismatch: Boolean(capturePath) });
           if (process.env.CONTAGION_MATRIX === "1") {
-            const compiled = compileSafetyScoreV9FactSetFromNormalizedInput(input, extension);
+            const compiled = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(input, materializeSafetyScoreV9FactSetExtension(input, extension)).factSet;
             const { v9FactSetDigest, ...rawCompileInput } = compiled;
             extension = null;
             const policy = loadV9CandidateMethodologyPolicy(input.clockSec);

@@ -14,12 +14,10 @@ import { describe, expect, it } from "vitest";
 import { deepFreeze } from "@shared/types/safety-score-v9-immutable";
 import {
   makeWorkerSafetyScoreV9Publication,
-  serializeSafetyScoreV9PublicationWithEncoding,
 } from "../../test-helpers/report-cards-v9";
 import {
   admitAndSerializeSafetyScoreV9Publication,
   parseSafetyScoreV9Publication,
-  requireCurrentSafetyScoreV9Publication,
   publicationIdentityFromStorageEnvelope,
   SafetyScoreV9StorageMetadataSchema,
   serializeSafetyScoreV9Publication,
@@ -40,13 +38,13 @@ async function authenticatedPayload(
   return authenticatedBytes(envelope, Buffer.from(stableJsonStringifyV1(mutate(structuredClone(publication)))));
 }
 
+/** Re-signs a mutated canonical payload inside an authenticated dictionary envelope (empty entry table). */
 function authenticatedBytes(envelope: Record<string, unknown>, payload: Buffer) {
-  const compressed = gzipSync(payload);
-  const { packedBytes: _packedBytes, ...legacyEnvelope } = envelope;
+  const packed = Buffer.concat([Buffer.from("[]\n"), payload]);
+  const compressed = gzipSync(packed);
   return stableJsonStringifyV1({
-    ...legacyEnvelope, storageSchemaVersion: 1, encoding: "gzip-base64",
-    payloadSha256: createHash("sha256").update(payload).digest("hex"),
-    uncompressedBytes: payload.byteLength,
+    ...envelope, payloadSha256: createHash("sha256").update(payload).digest("hex"),
+    uncompressedBytes: payload.byteLength, packedBytes: packed.byteLength,
     compressedBytes: compressed.byteLength,
     payload: bytesToBase64(new Uint8Array(compressed)),
   });
@@ -77,7 +75,7 @@ describe("Safety Score V9 publication codec", () => {
       expect((await parseSafetyScoreV9Publication(stored)).cards[0]!.localAuthorityExposure).toEqual(exposure);
     }
   });
-  it("emits dictionary storage while retaining byte-identical legacy decoding", async () => {
+  it("emits dictionary storage and refuses the retired storage-v1 envelope", async () => {
     const first = makeWorkerSafetyScoreV9Publication().cards[0]!;
     first.sharedBookId = "Repeated long evidence identité \\u0000 \"quoted\" \u{10400}".repeat(4);
     const second = structuredClone(first);
@@ -85,14 +83,13 @@ describe("Safety Score V9 publication codec", () => {
     const publication = makeWorkerSafetyScoreV9Publication({ cards: [first, second] });
     publication.sourceGenerations.marker = "\u00000";
     const canonical = Buffer.from(stableJsonStringifyV1(publication));
-    const legacy = await serializeSafetyScoreV9PublicationWithEncoding(publication, "legacy");
-    const dictionary = await serializeSafetyScoreV9PublicationWithEncoding(publication, "dictionary");
+    const dictionary = await serializeSafetyScoreV9Publication(publication);
     expect(await serializeSafetyScoreV9Publication(publication)).toBe(dictionary);
-    const old = JSON.parse(legacy), packed = JSON.parse(dictionary);
+    const packed = JSON.parse(dictionary);
     expect(packed).toMatchObject({
       kind: "safety-score-v9-publication",
       storageSchemaVersion: 2, encoding: "gzip-json-dictionary-base64-v1",
-      payloadSha256: old.payloadSha256, uncompressedBytes: canonical.byteLength,
+      payloadSha256: createHash("sha256").update(canonical).digest("hex"), uncompressedBytes: canonical.byteLength,
     });
     expect(packed.packedBytes).toBeLessThan(canonical.byteLength);
     const { payload: _payload, ...metadata } = packed;
@@ -123,6 +120,15 @@ describe("Safety Score V9 publication codec", () => {
       packedBytes: noncanonical.length + 3, uncompressedBytes: noncanonical.length,
       payloadSha256: createHash("sha256").update(noncanonical).digest("hex"),
     }))).rejects.toThrow(/not canonical/);
+    // The pre-dictionary gzip envelope (storage schema 1) is refused, never coerced to the current shape.
+    const { packedBytes: _packedBytes, ...legacyEnvelope } = packed;
+    const legacyCompressed = gzipSync(canonical);
+    const legacyStored = stableJsonStringifyV1({
+      ...legacyEnvelope, storageSchemaVersion: 1, encoding: "gzip-base64", compressedBytes: legacyCompressed.byteLength,
+      payload: bytesToBase64(new Uint8Array(legacyCompressed)),
+    });
+    expect(SafetyScoreV9StorageMetadataSchema.safeParse(JSON.parse(legacyStored)).success).toBe(false);
+    await expect(parseSafetyScoreV9Publication(legacyStored)).rejects.toThrow(/storageSchemaVersion/);
   });
 
   it("restores a synthetic card set exactly, including escaped markers, keys and token boundaries", () => {
@@ -244,21 +250,22 @@ describe("Safety Score V9 publication codec", () => {
   });
 
   it("rejects independent compressed and inflated length corruption", async () => {
-    const envelope = JSON.parse(await serializeSafetyScoreV9PublicationWithEncoding(makeWorkerSafetyScoreV9Publication(), "legacy"));
+    const envelope = JSON.parse(await serializeSafetyScoreV9Publication(makeWorkerSafetyScoreV9Publication()));
     for (const [changes, error] of [
       [{ compressedBytes: envelope.compressedBytes + 1 }, /compressed byte length mismatch/],
-      [{ uncompressedBytes: envelope.uncompressedBytes + 1 }, /payload length mismatch/],
-      [{ uncompressedBytes: envelope.uncompressedBytes - 1 }, /exceeds its declared uncompressed byte length/],
+      [{ uncompressedBytes: envelope.uncompressedBytes + 1 }, /raw byte length mismatch/],
+      [{ uncompressedBytes: envelope.uncompressedBytes - 1 }, /exceeds declared raw byte length/],
+      [{ packedBytes: envelope.packedBytes + 1 }, /payload length mismatch/],
     ] as const) {
       await expect(parseSafetyScoreV9Publication(stableJsonStringifyV1({ ...envelope, ...changes }))).rejects.toThrow(error);
     }
   });
 
   it("enforces declared size limits at the exact boundary and one byte beyond", async () => {
-    const envelope = JSON.parse(await serializeSafetyScoreV9PublicationWithEncoding(makeWorkerSafetyScoreV9Publication(), "legacy"));
+    const envelope = JSON.parse(await serializeSafetyScoreV9Publication(makeWorkerSafetyScoreV9Publication()));
     for (const [field, limit, mismatch, exceeded] of [
       ["compressedBytes", SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES, /compressed byte length mismatch/, `exceeds ${SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES} compressed bytes`],
-      ["uncompressedBytes", SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES, /payload length mismatch/, `exceeds ${SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES} uncompressed bytes`],
+      ["uncompressedBytes", SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES, /raw byte length mismatch/, `exceeds ${SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES} uncompressed bytes`],
     ] as const) {
       await expect(parseSafetyScoreV9Publication(stableJsonStringifyV1({ ...envelope, [field]: limit }))).rejects.toThrow(mismatch);
       await expect(parseSafetyScoreV9Publication(stableJsonStringifyV1({ ...envelope, [field]: limit + 1 }))).rejects.toThrow(exceeded);
@@ -320,21 +327,19 @@ describe("Safety Score V9 publication codec", () => {
     );
   });
 
-  it.each(["legacy", "dictionary"] as const)("round-trips the raw byte ceiling and rejects one additional byte on write (%s)", async encoding => {
+  it("round-trips the raw byte ceiling and rejects one additional byte on write", async () => {
     const publication = makeWorkerSafetyScoreV9Publication();
     publication.sourceGenerations.byteBudgetFixture = "";
     const initialBytes = Buffer.byteLength(stableJsonStringifyV1(publication), "utf8");
     publication.sourceGenerations.byteBudgetFixture = "x".repeat(SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES - initialBytes);
-    const stored = await serializeSafetyScoreV9PublicationWithEncoding(publication, encoding);
+    const stored = await serializeSafetyScoreV9Publication(publication);
     expect(JSON.parse(stored).uncompressedBytes).toBe(SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES);
     await expect(parseSafetyScoreV9Publication(stored)).resolves.toEqual(publication);
     publication.sourceGenerations.byteBudgetFixture += "x";
-    await expect(serializeSafetyScoreV9PublicationWithEncoding(publication, encoding)).rejects.toThrow(`uncompressed byte limit; maximum is ${SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES}`);
+    await expect(serializeSafetyScoreV9Publication(publication)).rejects.toThrow(`uncompressed byte limit; maximum is ${SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES}`);
   });
 
-  it.each([
-    ["legacy", 0], ["legacy", 1], ["dictionary", 0], ["dictionary", 1],
-  ] as const)("checks authenticated bytes at the raw reader ceiling (%s, +%i byte)", async (encoding, extraBytes) => {
+  it.each([0, 1] as const)("checks authenticated bytes at the raw reader ceiling (+%i byte)", async (extraBytes) => {
     const publication = makeWorkerSafetyScoreV9Publication();
     const envelope = JSON.parse(await serializeSafetyScoreV9Publication(publication));
     publication.sourceGenerations.byteBudgetFixture = "";
@@ -342,14 +347,7 @@ describe("Safety Score V9 publication codec", () => {
       SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES + extraBytes - Buffer.byteLength(stableJsonStringifyV1(publication)));
     const raw = Buffer.from(stableJsonStringifyV1(publication));
     expect(raw.byteLength).toBe(SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES + extraBytes);
-    let stored = authenticatedBytes(envelope, raw);
-    if (encoding === "dictionary") {
-      const packed = Buffer.concat([Buffer.from("[]\n"), raw]);
-      const compressed = gzipSync(packed);
-      stored = stableJsonStringifyV1({ ...JSON.parse(stored), storageSchemaVersion: 2,
-        encoding: "gzip-json-dictionary-base64-v1", packedBytes: packed.byteLength,
-        compressedBytes: compressed.byteLength, payload: bytesToBase64(compressed) });
-    }
+    const stored = authenticatedBytes(envelope, raw);
     const { payload: _payload, ...metadata } = JSON.parse(stored);
     expect(SafetyScoreV9StorageMetadataSchema.safeParse(metadata).success).toBe(extraBytes === 0);
     if (extraBytes === 0) await expect(parseSafetyScoreV9Publication(stored)).resolves.toEqual(publication);
@@ -393,52 +391,16 @@ describe("Safety Score V9 publication codec", () => {
     await expect(parseSafetyScoreV9Publication(invalidEnvelope)).rejects.toThrow(/count|completeness/i);
   });
 
-  it("fails closed explicitly for authenticated schema 6 until typed-identity cutover", async () => {
+  it.each([4, 6, 7, 9])("refuses retired or unknown authenticated publication schema %s without coercing it", async (schemaVersion) => {
     const publication = makeWorkerSafetyScoreV9Publication();
-    const stored = await authenticatedPayload(publication, (payload) => ({ ...payload, schemaVersion: 6 }));
-    await expect(parseSafetyScoreV9Publication(stored)).rejects.toMatchObject({ code: "publication-schema-cutover-pending" });
-  });
-
-  it("holds publishing until the retained schema-7 generation is re-published in the new shape", async () => {
-    const publication = makeWorkerSafetyScoreV9Publication();
+    // Schema 7 is the retired pre-openEvidence envelope; schema 6 the older cutover-pending shape.
     const { openEvidence: _currentBlock, ...previous } = publication;
-    const stored = await authenticatedPayload(publication, () => ({ ...previous, schemaVersion: 7 }));
-    const admitted = await parseSafetyScoreV9Publication(stored);
-    expect(admitted.schemaVersion).toBe(7);
-    // The reader keeps serving the retained generation; the writer refuses to
-    // re-emit it, so the next publication is the one that completes the cutover.
-    await expect(serializeSafetyScoreV9Publication(
-      { ...previous, schemaVersion: 7 } as unknown as SafetyScoreV9CurrentResponse,
-    )).rejects.toThrow("must emit schema 8");
-    await expect(serializeSafetyScoreV9Publication(publication)).resolves.toContain("gzip");
-  });
-
-  it("admits the retained schema-7 generation without inventing an open-evidence block", async () => {
-    const publication = makeWorkerSafetyScoreV9Publication();
-    const { openEvidence: _currentBlock, ...previous } = publication;
-    const stored = await authenticatedPayload(publication, () => ({ ...previous, schemaVersion: 7 }));
-    const admitted = await parseSafetyScoreV9Publication(stored);
-    expect(admitted.schemaVersion).toBe(7);
-    expect(admitted).not.toHaveProperty("openEvidence");
-    expect(() => requireCurrentSafetyScoreV9Publication(admitted)).toThrow(/schema 7/);
-  });
-
-  it("rejects reserve admission diagnostics in retained schema-7 cards", async () => {
-    const stored = await authenticatedPayload(makeWorkerSafetyScoreV9Publication(), ({ openEvidence: _currentBlock, ...previous }) => {
-      previous.cards[0]!.reserveCompositionAdmission = { reasons: ["no-review"] };
-      return { ...previous, schemaVersion: 7 };
-    });
-    await expect(parseSafetyScoreV9Publication(stored)).rejects.toMatchObject({
-      issues: [{ code: "unrecognized_keys", keys: ["reserveCompositionAdmission"], path: ["cards", 0] }],
-    });
-  });
-
-  it.each([4, 9])("refuses unknown authenticated publication schema %s", async (schemaVersion) => {
-    const publication = makeWorkerSafetyScoreV9Publication();
-    const stored = await authenticatedPayload(publication, (payload) => ({ ...payload, schemaVersion }));
+    const retired = schemaVersion === 7 ? previous : publication;
+    const stored = await authenticatedPayload(publication, () => ({ ...retired, schemaVersion }));
     await expect(parseSafetyScoreV9Publication(stored)).rejects.toThrow(`Unsupported Safety Score publication schema ${schemaVersion}`);
+    await expect(serializeSafetyScoreV9Publication({ ...retired, schemaVersion } as unknown as SafetyScoreV9CurrentResponse))
+      .rejects.toThrow(`Unsupported Safety Score publication schema ${schemaVersion}`);
   });
-
 
 
   it("rejects post-9.4 serialization that omits an evidence responsibility owner", async () => {

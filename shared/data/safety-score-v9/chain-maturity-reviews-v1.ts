@@ -1147,12 +1147,3 @@ export function resolveChainMaturityAdmissionsAt(
     reviews,
   };
 }
-
-export const CHAIN_MATURITY_ADMITTED_CHAIN_SLUGS = resolveChainMaturityAdmissionsAt().admittedChainSlugs;
-
-export function chainMaturityReviewForSlug(
-  chainSlug: string,
-  evaluationClockSec = CHAIN_MATURITY_POLICY_DEFAULT_EVALUATION_CLOCK_SEC,
-): ResolvedChainMaturityReview | null {
-  return resolveChainMaturityReviewsAt(evaluationClockSec).find((review) => review.chainSlug === chainSlug) ?? null;
-}

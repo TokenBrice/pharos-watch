@@ -22,9 +22,10 @@ import {
   V9PublicRepresentationManifestSchema, V9_PUBLIC_READ_GRACE_SEC,
   V9_PUBLIC_FRAGMENT_MAX_BYTES, V9_PUBLIC_REPRESENTATION_MAX_BYTES, V9_SITE_MATERIALIZATIONS_MAX_BYTES,
 } from "@shared/types/report-cards-v9-materialization";
-import { makeReportCardsV9Response, makeWorkerSafetyScoreV9Publication, serializeSafetyScoreV9PublicationWithEncoding } from "../../test-helpers/report-cards-v9";
+import { makeReportCardsV9Response, makeWorkerSafetyScoreV9Publication } from "../../test-helpers/report-cards-v9";
 import { currentInput, persistAndMaterialize } from "../../lib/__tests__/safety-score-v9-publication-store.test-support";
 import { persistSafetyScoreV9Publication } from "../../lib/safety-score-v9/publication-store";
+import { serializeSafetyScoreV9Publication } from "../../lib/safety-score-v9/publication-codec";
 import { materializeV9AcceptedPublication, V9_PUBLIC_MATERIALIZATION_CACHE_KEY } from "../../lib/report-cards-v9-materialization";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "../../lib/safety-score-v9/publication-health";
 import { SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC } from "../../lib/safety-score-v9/consumer-freshness";
@@ -145,13 +146,13 @@ async function assertServedEquivalent(db: D1Database) {
 }
 
 describe("materialized V9 response", () => {
-  it.each(["legacy", "dictionary"] as const)("serves identical warm bytes from %s storage and leaves cold reads pending", async encoding => {
+  it("serves identical warm bytes from dictionary storage and leaves cold reads pending", async () => {
     const { sqlite, db, publication } = await seed();
     setClockSec(publication.publishedAtSec);
     const before = await handleReportCardsV9(db);
     const body = await before.text();
     const etag = before.headers.get("ETag");
-    const stored = await serializeSafetyScoreV9PublicationWithEncoding(publication, encoding);
+    const stored = await serializeSafetyScoreV9Publication(publication);
     sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(stored, SAFETY_SCORE_V9_CACHE_KEYS.publication);
     const decode = spyOnPublicationDecode();
     const warm = await handleReportCardsV9(db);

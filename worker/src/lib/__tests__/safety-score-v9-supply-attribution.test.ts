@@ -56,7 +56,7 @@ import type { SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID as PROVIDER_SOURCE } from "@shared/types/safety-score-v9";
 import { createSafetyScoreV9SupplyAttributionGeneration } from "../safety-score-v9/supply-attribution-generation";
-import { buildSafetyScoreV9SupplyReview } from "../safety-score-v9/extension-supply";
+import { buildSafetyScoreV9SupplyAdmission } from "../safety-score-v9/extension-supply";
 import {
   deriveXautRepresentationGroupSupplyAttribution,
   XAUT_SUPPLY_ATTRIBUTION_CARRY_FORWARD_MAX_AGE_SEC,
@@ -65,6 +65,7 @@ import {
 import { makeXautObservation } from "../../test-helpers/v9-fixed-input";
 import { createSupplyAttributionPerformance, emitSupplyAttributionDiagnostic } from "../safety-score-v9/supply-attribution-diagnostics";
 import { compactCronMetadataForPersistence } from "../cron-metadata-persistence";
+const supplyReview = (...args: Parameters<typeof buildSafetyScoreV9SupplyAdmission>) => buildSafetyScoreV9SupplyAdmission(...args).review;
 
 const supplyPolicy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
 const XAUT_USD = 2_480_000_000;
@@ -388,7 +389,7 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
     expectSingleJournal(res, {
       assetId: "wm-m0", admissionCode, fallbackCode: AGGREGATE_FALLBACK, rejectionCode, failedRouteId, contentSha256: null,
     });
-    expect(buildSafetyScoreV9SupplyReview(
+    expect(supplyReview(
       withCapture(fixedInput, res),
       "wm-m0",
       wmRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile,
@@ -437,7 +438,7 @@ describe("Safety Score V9 Centrifuge burn/mint supply attribution", () => {
     expect(res.journalRecords).toEqual([expect.objectContaining({ assetId, rejectionCode: "deployment-state-unavailable", fallbackCode: AGGREGATE_FALLBACK })]);
     expect(input).toEqual(before);
     expect(rpcMocks.centrifuge).toHaveBeenCalledOnce();
-    expect(buildSafetyScoreV9SupplyReview(
+    expect(supplyReview(
       withCapture(input, res),
       assetId,
       ACTIVE_META_BY_ID.get(assetId)!.bridgeRouteRisk,

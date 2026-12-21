@@ -4,7 +4,6 @@ import {
   classifyV9DocumentationGap,
   documentationGapIds,
   documentationOnlyLimitedPillars,
-  isV9DocumentationDatum,
   resolveV9DocumentationControl,
   type V9DocumentationAssetFacts,
   type V9DocumentationPillarWitness,
@@ -272,14 +271,14 @@ describe("Safety Score v9 documentation classifier", () => {
     expect(classifyV9DocumentationGap(POLICY, facts, dust)).toBeNull();
   });
 
-  it("classifies nothing when the policy block is absent and exposes the same result through both helpers", () => {
+  it("classifies nothing when the policy block is absent", () => {
     const withoutBlock = policyWithoutDocumentationClass();
     const custody = gap({ gapId: "alpha:gap:control:bridge-meta:fixture:keyCustody", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:fixture", factorKey: "keyCustody" });
     const facts = asset({ controls: [control({ controlKey: "bridge-meta:fixture", materialSupplyShare: 0.5 })], gaps: [custody] });
     expect(classifyV9DocumentationGap(withoutBlock, facts, custody)).toBeNull();
     expect(documentationGapIds(withoutBlock, facts).size).toBe(0);
     expect(documentationGapIds(POLICY, facts).get(custody.gapId)?.reason).toBe("no-scoring-path");
-    expect(isV9DocumentationDatum(POLICY, facts, custody)).toBe(true);
+    expect(classifyV9DocumentationGap(POLICY, facts, custody)).not.toBeNull();
   });
 });
 

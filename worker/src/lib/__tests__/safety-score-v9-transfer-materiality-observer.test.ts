@@ -14,7 +14,7 @@ import {
 } from "../safety-score-v9/transfer-materiality";
 import type { fetchMoveFungibleAssetSupply, MoveFungibleAssetSupplyObservation } from "../chain-observation";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
-import { buildSafetyScoreV9SupplyReview } from "../safety-score-v9/extension-supply";
+import { buildSafetyScoreV9SupplyAdmission, type SafetyScoreV9SupplyAdmission } from "../safety-score-v9/extension-supply";
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import { CENSUS_FIXTURE_META_BY_ID, CENSUS_FIXTURE_CLOCK_SEC } from "./safety-score-v9-transfer-census.test-support";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
@@ -26,13 +26,14 @@ import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import type { BridgeRouteRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
 import {
-  compileSafetyScoreV9FactSetFromFixedInput,
   compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
-  materializeSafetyScoreV9FactSetExtension,
+  materializeSafetyScoreV9FactSetExtension
 } from "../safety-score-v9/fact-set";
 import type { SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import type * as SupplyAttributionContract from "../safety-score-v9/supply-attribution-contract";
 import { safetyScoreV9TransferDeploymentKey } from "../safety-score-v9/extension-transfer";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
+const supplyReview = (...args: Parameters<typeof buildSafetyScoreV9SupplyAdmission>) => buildSafetyScoreV9SupplyAdmission(...args).review;
 
 // Vitest hoists mock factories before static imports; load their fixture helpers inside the factories.
 
@@ -327,7 +328,7 @@ describe("complete independent-liability censuses", () => {
         ] },
       });
     const meta = ACTIVE_META_BY_ID.get("sfrxusd-frax")!;
-    const review = buildSafetyScoreV9SupplyReview({
+    const review = supplyReview({
       clockSec: CLOCK, baseInputGenerationId: BASE_ID, registryFingerprint: FINGERPRINT,
       chainCirculatingById: {}, aggregateCirculatingById: { "sfrxusd-frax": { circulating: { peggedUSD: 1000 } } },
     } as unknown as ReportCardsFixedInput, "sfrxusd-frax", meta.bridgeRouteRisk, { meta, transferMaterialityGeneration: generation })!;
@@ -534,7 +535,7 @@ describe("transfer census admission and execution budgets", () => {
           ...makeV9FixedInput({ assetId, clockSec: CLOCK }),
           ...providerSupplyInput, activeAssetIds: [assetId], safetyScoreV9SupplyAttributionById: {},
         };
-        const review = buildSafetyScoreV9SupplyReview(fixedInput, assetId, meta.bridgeRouteRisk, {
+        const review = supplyReview(fixedInput, assetId, meta.bridgeRouteRisk, {
           meta, transferMaterialityGeneration: generation,
         });
         expect(review?.selectedBridgeRoutes).toHaveLength(5);
@@ -827,7 +828,7 @@ function review(
   profileOverride?: BridgeRouteRiskProfile,
 ) {
   const meta = ACTIVE_META_BY_ID.get(assetId)!;
-  return buildSafetyScoreV9SupplyReview(
+  return supplyReview(
     fixedInput(assetId),
     assetId,
     profileOverride ?? meta.bridgeRouteRisk,
@@ -842,7 +843,7 @@ function replayFixedInput(assetId: string, aggregateSupplyUsd = AGGREGATE_SUPPLY
 
 /** Every deployment-scoped bridge controller keeps exactly one materiality witness reason. */
 function expectOneMaterialityReasonPerGap(
-  asset: ReturnType<typeof compileSafetyScoreV9FactSetFromFixedInput>["assets"][number],
+  asset: ReturnType<typeof compileSafetyScoreV9FactSet>["assets"][number],
   reasons: ReturnType<typeof evaluateV9FactSet>["assets"][number]["scoreInput"]["pillars"]["control"]["reasons"],
 ) {
   const materialityGapIds = asset.controls
@@ -867,7 +868,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
 
   it("replaces an incomplete provider partition atomically, rather than appending supplies to its denominator", () => {
     const { assetId, meta, fixed } = sonicSubtotal();
-    const result = buildSafetyScoreV9SupplyReview(fixed, assetId, meta.bridgeRouteRisk, {
+    const result = supplyReview(fixed, assetId, meta.bridgeRouteRisk, {
       meta, transferMaterialityGeneration: generation(assetId),
     })!;
     expect(result.selectedBridgeRoutes).toHaveLength(6);
@@ -882,7 +883,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
       ? { ...row, rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null, status: "rejected" }
       : row);
     for (const packet of [null, generation(assetId, rows)]) {
-      expect(buildSafetyScoreV9SupplyReview(fixed, assetId, meta.bridgeRouteRisk, { meta, transferMaterialityGeneration: packet })).toBeNull();
+      expect(supplyReview(fixed, assetId, meta.bridgeRouteRisk, { meta, transferMaterialityGeneration: packet })).toBeNull();
     }
   });
 
@@ -893,7 +894,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     fixed.chainCirculatingById[assetId] = Object.fromEntries(meta.contracts!.map((contract, index) => [
       contract.chain, { current: index === 0 ? AGGREGATE_SUPPLY_USD : 0 },
     ])) as SafetyScoreV9CompilerInput["chainCirculatingById"][string];
-    const result = buildSafetyScoreV9SupplyReview(fixed, assetId, meta.bridgeRouteRisk, {
+    const result = supplyReview(fixed, assetId, meta.bridgeRouteRisk, {
       meta, transferMaterialityGeneration: generation(assetId),
     })!;
     expect(result.selectedBridgeRoutes.find(row => row.deploymentRouteKey.startsWith("sonic:"))?.supplyShare).toBe(1);
@@ -912,7 +913,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     const ext = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([[assetId, meta]]),
       transferMaterialityGeneration: packet, reviewedTransferFacts: new Map() });
     expect(ext.assets[0]!.supplyReview).toBeNull();
-    expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, ext).assets[0]!.supply).toMatchObject({
+    expect(compileSafetyScoreV9FactSet(fixed, ext).assets[0]!.supply).toMatchObject({
       circulatingUsd: AGGREGATE_SUPPLY_USD, status: { observationState: "known" },
     });
   });
@@ -939,8 +940,8 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     });
     const packet = generation(assetId, undefined, CLOCK_SEC - 60, fixed);
     const metaById = new Map([[assetId, meta]]);
-    const before = compileSafetyScoreV9FactSetFromFixedInput(fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById, reviewedTransferFacts: new Map() })).assets[0]!;
-    const after = compileSafetyScoreV9FactSetFromFixedInput(fixed, buildSafetyScoreV9BaselineExtension(fixed, {
+    const before = compileSafetyScoreV9FactSet(fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById, reviewedTransferFacts: new Map() })).assets[0]!;
+    const after = compileSafetyScoreV9FactSet(fixed, buildSafetyScoreV9BaselineExtension(fixed, {
       metaById, transferMaterialityGeneration: packet,
       reviewedTransferFacts: new Map(),
     })).assets[0]!;
@@ -981,8 +982,8 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
       reviewedTransferFacts: new Map(),
       transferMaterialityGeneration: exactGeneration,
     });
-    const beforeFactSet = compileSafetyScoreV9FactSetFromFixedInput(replayInput, beforeExtension);
-    const afterFactSet = compileSafetyScoreV9FactSetFromFixedInput(replayInput, afterExtension);
+    const beforeFactSet = compileSafetyScoreV9FactSet(replayInput, beforeExtension);
+    const afterFactSet = compileSafetyScoreV9FactSet(replayInput, afterExtension);
     const before = beforeFactSet.assets[0]!;
     const after = afterFactSet.assets[0]!;
     const beforeReasons = evaluateV9FactSet(beforeFactSet, V9_CANDIDATE_POLICY_V1)
@@ -1017,25 +1018,25 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
   it.each([
     [
       "route USD totals",
-      (supplyReview: NonNullable<ReturnType<typeof buildSafetyScoreV9SupplyReview>>) => {
+      (supplyReview: NonNullable<SafetyScoreV9SupplyAdmission["review"]>) => {
         supplyReview.selectedBridgeRoutes[0]!.supplyUsd += 1;
       },
     ],
     [
       "aggregate shares",
-      (supplyReview: NonNullable<ReturnType<typeof buildSafetyScoreV9SupplyReview>>) => {
+      (supplyReview: NonNullable<SafetyScoreV9SupplyAdmission["review"]>) => {
         supplyReview.selectedRouteSupplyShare = 0.9;
       },
     ],
     [
       "route shares",
-      (supplyReview: NonNullable<ReturnType<typeof buildSafetyScoreV9SupplyReview>>) => {
+      (supplyReview: NonNullable<SafetyScoreV9SupplyAdmission["review"]>) => {
         supplyReview.selectedBridgeRoutes[0]!.supplyShare *= 0.9;
       },
     ],
     [
       "route review categories",
-      (supplyReview: NonNullable<ReturnType<typeof buildSafetyScoreV9SupplyReview>>) => {
+      (supplyReview: NonNullable<SafetyScoreV9SupplyAdmission["review"]>) => {
         supplyReview.selectedBridgeRoutes[0]!.reviewState = "selected-unresolved";
         delete supplyReview.selectedBridgeRoutes[0]!.reviewedRouteKind;
       },
@@ -1059,8 +1060,8 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
       ...baseline,
       assets: [{ ...baseline.assets[0]!, supplyReview: structuredClone(baseline.assets[0]!.supplyReview) }],
     };
-    const supplyReview = extension.assets[0]!.supplyReview!;
-    corrupt(supplyReview);
+    const admittedReview = extension.assets[0]!.supplyReview!;
+    corrupt(admittedReview);
     const materialized = materializeSafetyScoreV9FactSetExtension(replayInput, extension);
     const result = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(replayInput, materialized);
 
@@ -1096,7 +1097,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
   it("fails closed when the generation belongs to another exact base input", () => {
     const assetId = "sfrxusd-frax";
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
-    const result = buildSafetyScoreV9SupplyReview(
+    const result = supplyReview(
       fixedInput(assetId, { baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}` }),
       assetId,
       meta.bridgeRouteRisk,
@@ -1160,7 +1161,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
       reviewedTransferFacts: new Map(),
       transferMaterialityGeneration: exactGeneration,
     });
-    const factSet = compileSafetyScoreV9FactSetFromFixedInput(replayInput, extension);
+    const factSet = compileSafetyScoreV9FactSet(replayInput, extension);
     const compiled = factSet.assets[0]!;
     const reasons = evaluateV9FactSet(factSet, V9_CANDIDATE_POLICY_V1)
       .assets[0]!.scoreInput.pillars.control.reasons;

@@ -207,12 +207,6 @@ export function normalizeFixedDexLiquidityMap(
   }));
 }
 
-export function projectFixedDexLiquidityMap(
-  record: Record<string, FixedDexLiquidityRow>,
-): Record<string, FixedDexLiquidityRow> {
-  return Object.fromEntries(Object.entries(record).map(([id, row]) => [id, FixedDexLiquidityRowSchema.parse(row)]));
-}
-
 export function normalizeFixedRedemptionBackstopMap(record: RedemptionBackstopMap): RedemptionBackstopMap {
   return sortedRecord(
     Object.fromEntries(
@@ -238,19 +232,6 @@ export function normalizeFixedRedemptionBackstopMap(record: RedemptionBackstopMa
 
 export function computeReportCardsRegistryFingerprint(): string {
   return REPORT_CARDS_REGISTRY_FINGERPRINT;
-}
-
-export function computeDexLiquidityPayloadFingerprint(
-  dexLiqMap: Record<string, FixedDexLiquidityRow>,
-  dexGenerationId: string,
-): string {
-  return sha256Hex(
-    stableJsonStringifyV1({
-      domain: "report-cards.fixed-input.dex-payload.v1",
-      dexGenerationId,
-      dexLiqMap: normalizeFixedDexLiquidityMap(projectFixedDexLiquidityMap(dexLiqMap)),
-    }),
-  );
 }
 
 export function computeRedemptionPayloadFingerprint(

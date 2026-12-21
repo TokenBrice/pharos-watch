@@ -25,13 +25,8 @@ import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension-share
 import { createAssetBuildContext } from "../safety-score-v9/fact-set-context";
 import { buildWrapperLocalFacts } from "../safety-score-v9/fact-set-wrapper";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
-import {
-  compileSafetyScoreV9FactSetFromFixedInput,
-  compileSafetyScoreV9FactSetFromNormalizedInput,
-} from "../safety-score-v9/fact-set";
-import { normalizeFixedInput } from "../report-cards-fixed-input";
 import { makeV9FixedInput, makeV9TwoAssetFixedInput, v9Status } from "../../test-helpers/v9-fixed-input";
-import { alphaMeta, metaMap, reviewedResearchMeta } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, alphaMeta, metaMap, reviewedResearchMeta } from "./safety-score-v9-fact-set.test-support";
 import { keccak256, toHex } from "viem/utils";
 import { sha256HexFromBytes } from "@shared/lib/sha256";
 import type { ChainRpcConfig } from "../chain-registry";
@@ -117,7 +112,7 @@ function compileFixture(metadata: V9ExtensionRegistryMeta, clockSec = CLOCK) {
   const extension = buildSafetyScoreV9BaselineExtension(fixed, {
     metaById: new Map([[metadata.id, metadata]]),
   });
-  const compiled = compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(fixed), extension);
+  const compiled = compileSafetyScoreV9FactSet(fixed, extension);
   return { extension, compiled };
 }
 
@@ -308,7 +303,7 @@ describe("reviewed bridge representation allocation identity", () => {
       metaById: metaMap(meta, alphaMeta({ id: "beta" })),
     });
     const wrapper = structuredClone(extension.assets.find((row) => row.assetId === "alpha")!);
-    const asset = structuredClone(compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets
+    const asset = structuredClone(compileSafetyScoreV9FactSet(fixed, extension).assets
       .find((row) => row.assetId === "alpha")!);
     asset.economicControlReview.mint.status = v9Status("missing", "v9.control.mint-review");
     asset.economicControlReview.mint.upgrade = { state: "immutable", controlKey: null };

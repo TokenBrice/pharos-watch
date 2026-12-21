@@ -7,14 +7,14 @@ import { assertSafetyScoreV9ExactExtensionAssets } from "../safety-score-v9/fact
 import { createSafetyScoreV9BaselineExtensionSource, type V9ExtensionRegistryMeta } from "../safety-score-v9/extension";
 import {
   compileSafetyScoreV9FactSetFromExtensionSource,
-  compileSafetyScoreV9FactSetFromFixedInput,
   compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
-  materializeSafetyScoreV9FactSetExtension,
+  materializeSafetyScoreV9FactSetExtension
 } from "../safety-score-v9/fact-set";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { buildV9EvidenceGapQueue } from "@shared/lib/safety-score-v9/evidence-gap-queue";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { V9AssetFactsV3Schema, V9EffectiveDependenciesV3Schema, type V9AssetFactsV3 } from "@shared/types/safety-score-v9-facts";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 
 describe("Safety Score V9 fact-set input primitives", () => {
   it("rejects surrounding whitespace instead of normalizing identity-bearing text", () => {
@@ -94,7 +94,7 @@ describe("Safety Score V9 fact-set input primitives", () => {
     supplyReview.selectedRouteSupplyShare = 0.1;
     supplyReview.unknownRouteSupplyShare = 0.9;
     const producer = SafetyScoreV9FactSetExtensionV2Schema.parse(extension);
-    const factSet = compileSafetyScoreV9FactSetFromFixedInput(fixed, producer);
+    const factSet = compileSafetyScoreV9FactSet(fixed, producer);
     expect(producer.assets[0]!.supplyReview!.selectedBridgeRoutes).toEqual([row]);
     expect(factSet.assets[0]!.supply.selectedBridgeRoutes).toEqual([row]);
     const invalid = structuredClone(extension);
@@ -133,7 +133,7 @@ describe("v10.01 cause compilation contract", () => {
     const fixed = makeV9FixedInput();
     const extension = makeV9Extension({ registryFingerprint: fixed.registryFingerprint });
     extension.sources.researchOverlays.observedAtSec = fixed.clockSec - 600;
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+    const asset = compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
     const gap = asset.gaps.find((row) => row.gapId === "alpha:gap:asset-compilation")!;
     expect(gap.causeProof).toMatchObject({ cause: "A", sourceGenerationId: fixed.baseInputGenerationId });
     const statuses = [
@@ -154,7 +154,7 @@ describe("v10.01 cause compilation contract", () => {
     const fixed = makeV9FixedInput();
     const extension = makeV9Extension({ registryFingerprint: fixed.registryFingerprint });
     extension.assets[0]!.routeReviews[0]!.holderAccess = "unknown";
-    const factSet = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
+    const factSet = compileSafetyScoreV9FactSet(fixed, extension);
     const asset = factSet.assets[0]!;
     const route = asset.exitRoutes[0]!;
     expect(route.status.observationState).toBe("known");
@@ -185,7 +185,7 @@ describe("v10.01 cause compilation contract", () => {
       rationale: "The primary holder terms omit an enforceable segregation claim.",
       sourceUrl: "https://example.com/holder-terms", searchedSurfaces: ["https://example.com/holder-terms"],
     }];
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+    const asset = compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
     const gap = asset.gaps.find((row) => row.causeScope?.componentKey === "mechanism-review:claimAndSegregation")!;
     expect(gap.causeProof.cause).toBe(cause);
     if (gap.causeProof.cause === "C") {
@@ -207,7 +207,7 @@ describe("v10.01 cause compilation contract", () => {
       rationale: "The scoped claim terms were not disclosed in the reviewed surfaces.",
       sourceUrl: "not-a-primary-url", searchedSurfaces: ["https://example.com/holder-terms"],
     }];
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+    const asset = compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
     const gap = asset.gaps.find((row) => row.causeScope?.componentKey === "mechanism-review:claimAndSegregation")!;
     expect(gap.causeProof.cause).toBe("U");
     expect(asset.causeResolutionDiagnostics).toEqual([expect.objectContaining({

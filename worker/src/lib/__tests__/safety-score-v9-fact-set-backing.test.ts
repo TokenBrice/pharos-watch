@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
 import { buildSafetyScoreV9BaselineExtension as buildBaseExt, type V9ExtensionRegistryMeta as RegMeta } from "../safety-score-v9/extension";
 import { computeSafetyScoreV9ReserveExposureKey as expKey } from "../safety-score-v9/fact-set-schema";
-import { compileSafetyScoreV9FactSetFromFixedInput as compileFacts, compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension as compileIso, materializeSafetyScoreV9FactSetExtension as matExt, type SafetyScoreV9FactSetExtensionV2 as ExtV2 } from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension as compileIso, materializeSafetyScoreV9FactSetExtension as matExt, type SafetyScoreV9FactSetExtensionV2 as ExtV2 } from "../safety-score-v9/fact-set";
 import { makeV9Extension as mkExt, makeV9FixedInput as mkFixed, makeV9TwoAssetFixedInput as mkTwo, v9Status } from "../../test-helpers/v9-fixed-input";
 import { CEILING_BOOKS as CBOOKS, compileCeilingCard as compCeil, eligibleReserveMeta as eligMeta, LIVE_RESERVES_CONFIG as LIVE_CFG, mintMeta, reviewDatedOn } from "./safety-score-v9-reserve-admission.test-support";
 import { buildSafetyScoreV9Candidate as buildCand } from "../safety-score-v9/candidate";
@@ -34,6 +34,7 @@ import { loadFreshIndependentLiveReserveMap as loadFreshMap } from "../live-rese
 import { reserveCompositionRow as compRow, reserveSyncRow as syncRow } from "./live-reserves-store.test-support";
 import type { ReserveCompositionRecord, ReserveSyncStateRecord } from "../live-reserves/store-shared";
 import { LiveReserveSnapshotMetadataSchema as MetaSchema } from "@shared/types/live-reserves";
+import { compileSafetyScoreV9FactSet as compileFacts } from "./safety-score-v9-fact-set.test-support";
 
 vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-v1.json", () => {
   const t = "1970-01-01T01:00:00Z";

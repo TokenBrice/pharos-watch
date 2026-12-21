@@ -11,8 +11,7 @@ import { buildRedemptionExitRouteObservation, deriveSupplyModelExitRouteObservat
 import { buildSafetyScoreV9RetainedRedemptionRoutes, buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { makeV9FixedInput, makeV9Extension } from "../../test-helpers/v9-fixed-input";
-import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSet, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
@@ -730,7 +729,7 @@ function compileV9Asset(row: RedemptionBackstopEntry, clockSec = rd2Now, genId =
   const extension = structuredClone(makeV9Extension({ assetId, clockSec, registryFingerprint: fixed.registryFingerprint }));
   extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, assetId);
   if (withRetained) extension.assets[0]!.retainedRoutes = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, assetId);
-  return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+  return compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
 }
 
 function assertConsumerGaps(row: RedemptionBackstopEntry, clockSec = rd2Now) {

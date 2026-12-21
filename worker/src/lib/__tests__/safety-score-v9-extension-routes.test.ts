@@ -13,9 +13,8 @@ import type { ReportCardsFixedInput as FixedIn } from "../report-cards-fixed-inp
 import type { SafetyScoreV9CompilerInput as CompIn } from "../safety-score-v9/native-input";
 import { createReportCardsFixedInput as mkFixedIn } from "../../test-helpers/report-cards-fixed-input";
 import { buildSafetyScoreV9BaselineExtensionFromNormalizedInput as buildBaseExt } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromFixedInput as compileFacts } from "../safety-score-v9/fact-set";
 import { makeV9FixedInput as mkFixed, makeV9Extension as mkExt, makeV9QueuedRedemptionFixedInput as mkQueued } from "../../test-helpers/v9-fixed-input";
-import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet as compileFacts, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { buildSafetyScoreV9RetainedRedemptionRoutes as retRed, buildSafetyScoreV9RetainedRoutes as retRoutes, buildSafetyScoreV9RouteReviews as routeRevs } from "../safety-score-v9/extension-routes";
 import { buildRedemptionExitRouteObservation as buildRedObs } from "../redemption-exit-route-observations";
 import { buildRedemptionBackstopEntry as buildRedEntry } from "../redemption-backstop/sources";

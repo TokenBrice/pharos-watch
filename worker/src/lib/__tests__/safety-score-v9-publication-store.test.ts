@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   makeWorkerSafetyScoreV9Publication,
   makeWorkerV9Card,
-  serializeSafetyScoreV9PublicationWithEncoding,
 } from "../../test-helpers/report-cards-v9";
 import {
   loadSafetyScoreV9Publication,
@@ -81,11 +80,11 @@ afterEach(() => {
 });
 
 describe("Safety Score V9 publication store", () => {
-  it.each(["legacy", "dictionary"] as const)("reads %s accepted rows through full, identity and prior-publication readers", async encoding => {
+  it("reads accepted dictionary rows through full, identity and prior-publication readers", async () => {
     const { sqlite, db } = database();
     const publication = makeWorkerSafetyScoreV9Publication();
     await persistSafetyScoreV9Publication(db, currentInput(publication));
-    const stored = await serializeSafetyScoreV9PublicationWithEncoding(publication, encoding);
+    const stored = await serializeSafetyScoreV9Publication(publication);
     sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(stored, SAFETY_SCORE_V9_CACHE_KEYS.publication);
     expect(await loadSafetyScoreV9Publication(db)).toEqual(publication);
     expect(await loadSafetyScoreV9PublicationIdentityEnvelope(db)).not.toBeNull();
@@ -541,13 +540,15 @@ describe("Safety Score V9 publication store", () => {
       const { sqlite, db } = database();
       const publication = makeWorkerSafetyScoreV9Publication({ publishedAtSec: 100 });
       await persistSafetyScoreV9Publication(db, currentInput(publication));
-      const legacyEnvelope = JSON.parse(await serializeSafetyScoreV9PublicationWithEncoding(publication, "legacy"));
+      const legacyEnvelope = JSON.parse(await serializeSafetyScoreV9Publication(publication));
       const payload = Buffer.from(stableJsonStringifyV1({ ...publication, schemaVersion: 6 }));
-      const compressed = gzipSync(payload);
+      const packed = Buffer.concat([Buffer.from("[]\n"), payload]);
+      const compressed = gzipSync(packed);
       const legacyPublication = stableJsonStringifyV1({
         ...legacyEnvelope,
         payloadSha256: createHash("sha256").update(payload).digest("hex"),
         uncompressedBytes: payload.byteLength,
+        packedBytes: packed.byteLength,
         compressedBytes: compressed.byteLength,
         payload: bytesToBase64(compressed),
       });
@@ -584,8 +585,8 @@ describe("Safety Score V9 publication store", () => {
       });
       expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?")
         .get(SAFETY_SCORE_V9_CACHE_KEYS.publication)?.value).toBe(legacyPublication);
-      // The compressed schema-6 body still rejects; HTTP no longer decodes it to repair artifacts.
-      await expect(loadSafetyScoreV9Publication(db)).rejects.toMatchObject({ code: "publication-schema-cutover-pending" });
+      // The compressed schema-6 body still refuses; HTTP no longer decodes it to repair artifacts.
+      await expect(loadSafetyScoreV9Publication(db)).rejects.toThrow("Unsupported Safety Score publication schema 6");
       const heldResponse = await handleReportCardsV9(db);
       expect(heldResponse.status).toBe(503);
       expect(heldResponse.headers.get("Cache-Control")).toBe("no-store");

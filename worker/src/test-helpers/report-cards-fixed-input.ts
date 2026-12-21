@@ -1,11 +1,9 @@
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import {
-  computeDexLiquidityPayloadFingerprint,
   computeRedemptionPayloadFingerprint,
   computeReportCardsRegistryFingerprint,
   normalizeFixedDexLiquidityMap,
   normalizeFixedRedemptionBackstopMap,
-  projectFixedDexLiquidityMap,
   projectReportCardsFixedInputMethodologyVersions,
 } from "@shared/lib/report-cards-fixed-input-identity";
 import {
@@ -17,6 +15,7 @@ import {
   normalizeFixedInput,
   type ReportCardsFixedInput,
 } from "../lib/report-cards-fixed-input";
+import { computeNativeDexLiquidityPayloadFingerprint } from "../lib/safety-score-v9/native-input";
 
 export type ReportCardsFixedInputDraft = Omit<
   ReportCardsFixedInput,
@@ -48,7 +47,7 @@ export type ReportCardsFixedInputDraft = Omit<
 /** Builds a retained v3 capture for replay and fixture tests. */
 export function createReportCardsFixedInput(draft: ReportCardsFixedInputDraft): ReportCardsFixedInput {
   const activeAssetIds = [...(draft.activeAssetIds ?? ACTIVE_STABLECOINS.map((coin) => coin.id))].sort();
-  const dexLiqMap = normalizeFixedDexLiquidityMap(projectFixedDexLiquidityMap(draft.dexLiqMap));
+  const dexLiqMap = normalizeFixedDexLiquidityMap(draft.dexLiqMap);
   const redemptionBackstopMap = normalizeFixedRedemptionBackstopMap(draft.redemptionBackstopMap);
   return normalizeFixedInput({
     ...draft,
@@ -57,7 +56,7 @@ export function createReportCardsFixedInput(draft: ReportCardsFixedInputDraft): 
     schemaVersion: 3,
     activeAssetIds,
     registryFingerprint: computeReportCardsRegistryFingerprint(),
-    dexPayloadFingerprint: computeDexLiquidityPayloadFingerprint(dexLiqMap, draft.dexGenerationId),
+    dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(dexLiqMap, draft.dexGenerationId),
     redemptionPayloadFingerprint: computeRedemptionPayloadFingerprint(
       redemptionBackstopMap,
       draft.redemptionGenerationId,

@@ -22,7 +22,7 @@ import {
   reviewedEconomicDeploymentAttributionValidationError, reviewedSupplyRouteKind,
   REVIEWED_PROVIDER_CHAIN_PARTITIONS, deriveReviewedProviderChainPartition, normalizeReviewedDeploymentAddress,
 } from "../safety-score-v9/supply-attribution-contract";
-import { buildSafetyScoreV9SupplyReview as buildReview } from "../safety-score-v9/extension-supply";
+import { buildSafetyScoreV9SupplyAdmission } from "../safety-score-v9/extension-supply";
 import {
   transferMaterialScopeFromEconomicDeploymentPartition,
   createSafetyScoreV9TransferMaterialityGeneration,
@@ -44,6 +44,7 @@ import { normalizeFixedInput } from "../report-cards-fixed-input";
 import { buildSupply } from "../safety-score-v9/fact-set-peg-supply";
 import { factBuilderContext } from "./safety-score-v9-fact-builders.test-support";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
+const buildReview = (...args: Parameters<typeof buildSafetyScoreV9SupplyAdmission>) => buildSafetyScoreV9SupplyAdmission(...args).review;
 
 const raw = (units: number, decimals: number) => (BigInt(units) * 10n ** BigInt(decimals)).toString();
 const digest = (v: unknown) => sha256Hex(stableJsonStringifyV1(v));

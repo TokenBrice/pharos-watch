@@ -25,10 +25,7 @@ import {
   V9WrapperLocalFactsSchema,
   type V9WrapperLocalFacts,
 } from "@shared/types/safety-score-v9-wrapper";
-import {
-  normalizeSafetyScoreV9CompilerInput,
-  type SafetyScoreV9CompilerInput,
-} from "./native-input";
+import type { SafetyScoreV9CompilerInput } from "./native-input";
 import { assertSafetyScoreV9ExactExtensionAssets } from "./fact-set-boundary";
 import { hydrateSafetyScoreV9ShockCoverageAsset } from "./extension-shock";
 import { safetyScoreV9ChainSupplySourcePayload } from "./supply-attribution";
@@ -544,42 +541,6 @@ function compileAssetOutcome(
     );
   }
   return { facts: parsed.data, quarantine: null };
-}
-
-/**
- * Compile policy-independent V9 facts directly from publication-exact base inputs.
- * ReportCard score outputs are intentionally not part of this adapter contract.
- */
-export function compileSafetyScoreV9FactSetFromFixedInput(
-  fixedInputValue: unknown,
-  extensionValue: unknown,
-): Readonly<CompiledV9FactSetV3> {
-  return compileSafetyScoreV9FactSetFromNormalizedInput(normalizeSafetyScoreV9CompilerInput(fixedInputValue), extensionValue);
-}
-
-/** Trusted runtime entrypoint for already validated publication inputs. */
-export function compileSafetyScoreV9FactSetFromNormalizedInput(
-  fixedInput: Readonly<SafetyScoreV9CompilerInput>,
-  extensionValue: unknown,
-): Readonly<CompiledV9FactSetV3> {
-  return compileSafetyScoreV9FactSetFromValidatedExtension(
-    fixedInput,
-    materializeSafetyScoreV9FactSetExtension(fixedInput, extensionValue),
-  );
-}
-
-/**
- * Trusted same-process path for an extension just returned by
- * materializeSafetyScoreV9FactSetExtension().
- */
-export function compileSafetyScoreV9FactSetFromValidatedExtension(
-  fixedInput: Readonly<SafetyScoreV9CompilerInput>,
-  extension: SafetyScoreV9FactSetExtensionV2,
-): Readonly<CompiledV9FactSetV3> {
-  return compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
-    fixedInput,
-    extension,
-  ).factSet;
 }
 
 export function compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(

@@ -22,7 +22,7 @@ import { computeSafetyScoreV9ReviewedTransferFactsDigest } from "../safety-score
 import { canonicalizeReviewedRegistryDigest, createReviewedAssetRegistry, createReviewedRegistryReferenceExpander, expandReviewedRegistryReferences, reviewedRegistryDigestKey } from "@shared/lib/safety-score-v9/reviewed-registry";
 import { buildIncidentRuntime } from "../../../../scripts/lib/safety-score-v9-incident-runtime";
 import { makeV9CohortFixedInput, V9_EVALUATION_TEST_TIMEOUT_MS, makeV9TwoAssetFixedInput, makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
-import { alphaMeta, cappedMinterMeta, metaMap } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, alphaMeta, cappedMinterMeta, metaMap } from "./safety-score-v9-fact-set.test-support";
 import { assessV9Publication } from "../safety-score-v9/publication-assessment";
 import supplyRegistry from "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
 import { FRAX_PROVIDER_ROW_EXCLUSION_FIXTURE } from "@shared/lib/__tests__/safety-score-v9-fixtures.test-support";
@@ -35,7 +35,6 @@ import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { MintAuthorityProfileSchema } from "@shared/types/stablecoin-meta-control-schemas";
 import { SCOPE_CONTROLLER } from "@shared/lib/__tests__/safety-score-v9-control-scope.test-support";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
 import candidatePolicyAsset from "@shared/data/safety-score-v9/methodology-policy-candidate-v1.json";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
@@ -441,7 +440,7 @@ function questionFixture(
 function compileWithQuestions(questions: Parameters<typeof questionFixture>[0]) {
   const { fixed, metadata } = questionFixture(questions);
   const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(metadata) });
-  const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
+  const compiled = compileSafetyScoreV9FactSet(fixed, extension);
   const asset = compiled.assets[0]!;
   const control = asset.controls.find((row) => row.authority?.authorityKey === SCOPE_CONTROLLER)!;
   return { evaluated: evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!, asset, control };
@@ -558,7 +557,7 @@ describe("Safety Score v9 durable custody lapse (documentation class)", { timeou
     try {
       // Import after replacing the policy envelope.
       const { buildSafetyScoreV9BaselineExtension: build } = await import("../safety-score-v9/extension");
-      const { compileSafetyScoreV9FactSetFromFixedInput: compile } = await import("../safety-score-v9/fact-set");
+      const { compileSafetyScoreV9FactSet: compile } = await import("./safety-score-v9-fact-set.test-support");
       const { fixed, metadata } = questionFixture([{ subject: "key-custody-independence", reviewedAt: LAPSED_REVIEWED_AT }]);
       const extension = build(fixed, { metaById: metaMap(metadata) });
       const asset = compile(fixed, extension).assets[0]!;

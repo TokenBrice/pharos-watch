@@ -1,5 +1,4 @@
 import { archiveObjectKey } from "../../src/lib/safety-score-v9/capture-archive-contract";
-import { serializeSafetyScoreV9PublicationWithEncoding } from "../../src/test-helpers/report-cards-v9";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
@@ -66,7 +65,7 @@ async function buildArchiveInputs() {
 
 let archiveInputs: ReturnType<typeof buildArchiveInputs> | undefined;
 
-async function archiveFixture(encoding?: "legacy" | "dictionary") {
+async function archiveFixture() {
   archiveInputs ??= buildArchiveInputs();
   const { base, publication, baseEntry, delta } = await archiveInputs;
   const object: SafetyScoreCaptureArchiveObject = {
@@ -75,7 +74,7 @@ async function archiveFixture(encoding?: "legacy" | "dictionary") {
     evaluationBuildDigest: publication.evaluationBuildDigest,
     base: { key: SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY, value: baseEntry.value, updatedAt: CLOCK },
     delta: { key: SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY, value: delta.value, updatedAt: CLOCK },
-    cards: { key: "report-cards:v9", value: encoding ? await serializeSafetyScoreV9PublicationWithEncoding(publication, encoding) : await serializeSafetyScoreV9Publication(publication), updatedAt: CLOCK },
+    cards: { key: "report-cards:v9", value: await serializeSafetyScoreV9Publication(publication), updatedAt: CLOCK },
   };
   const bytes = Buffer.from(JSON.stringify(object));
   const row = indexRow({ methodology_version: object.methodologyVersion, policy_digest: object.policyDigest,
@@ -98,8 +97,8 @@ async function listOctoberGaps(sqlite: { prepare(sql: string): { all(): unknown[
 }
 
 describe("Safety Score capture archive export", () => {
-  it.each(["legacy", "dictionary"] as const)("round-trips exact %s rows through the capture CLI parser and full envelope restoration, including offline export", async encoding => {
-    const fixture = await archiveFixture(encoding);
+  it("round-trips exact rows through the capture CLI parser and full envelope restoration, including offline export", async () => {
+    const fixture = await archiveFixture();
     const dir = mkdtempSync(resolve(tmpdir(), "pharos-archive-export-"));
     vi.spyOn(process.stdout, "write").mockReturnValue(true);
     try {
