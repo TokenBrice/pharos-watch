@@ -108,7 +108,7 @@ export async function fetchMintBurnLogs(endpoints: readonly RpcEndpoint[], contr
     // Reuse only this endpoint's own run-local head, never another provider's ceiling.
     // Every scan is capped to the run's initial head, so a later head read adds no coverage.
     const endpointHead = options?.endpointHeads?.get(endpoint.url)
-      ?? await getAlchemyBlockNumber(endpoint.url, budget, signal);
+      ?? await getAlchemyBlockNumber(endpoint.url, budget, signal, options?.deadlineMs);
     if (endpointHead == null || !Number.isSafeInteger(endpointHead) || endpointHead < 0) continue;
     options?.endpointHeads?.set(endpoint.url, endpointHead);
     const endpointTo = Math.min(toBlock, endpointHead);

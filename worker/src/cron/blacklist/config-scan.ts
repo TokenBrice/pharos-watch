@@ -249,6 +249,14 @@ async function scanBlacklistConfig(args: {
       ? Math.floor(args.config.startBlock)
       : 0;
   const fromBlock = args.lastBlock > 0 ? args.lastBlock + 1 : configuredStartBlock;
+  if (fromBlock === 0) {
+    return {
+      rows: [], latestCursor: args.lastBlock, nextCursor: null, scannedToCursor: null, safeHead: null,
+      apiError: false, incomplete: true, usedRpcLogs: false, coverageOutcome: "incomplete",
+      topicCount: args.config.events.length, coveredTopicCount: 0, providerCalls: 0, maxSplitDepth: 0,
+      failureSamples: ["missing-bootstrap-block"],
+    };
+  }
   let knownChainHead = args.chainHeadCache.get(evmChainId) ?? null;
   if (knownChainHead == null && args.etherscanCircuitAllowed && !shouldPreferRpcLogScan(args.config.chain.chainId)) {
     knownChainHead = await getEvmBlockNumber(
@@ -257,6 +265,7 @@ async function scanBlacklistConfig(args: {
       args.etherscanLimiter,
       args.runBudget.subrequestBudget,
       args.signal,
+      args.runBudget.deadlineMs,
     );
     if (knownChainHead != null) args.chainHeadCache.set(evmChainId, knownChainHead);
   }

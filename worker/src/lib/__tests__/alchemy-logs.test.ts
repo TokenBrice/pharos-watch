@@ -139,6 +139,7 @@ describe("getAlchemyBlockNumber", () => {
 
   it("returns null when budget exhausted", async () => {
     expect(await getAlchemyBlockNumber(url, createBudget(0))).toBeNull();
+    expect(await getAlchemyBlockNumber(url, createBudget(1), undefined, Date.now())).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -316,11 +317,19 @@ describe("getAlchemyTransactionContextBatchMany", () => {
       .mockResolvedValueOnce({ status: "transport-error", error: new Error("socket closed") });
     const receipt = { transactionHash: "0xaaa", to: null, logs: [] };
     fetchMock.mockResolvedValueOnce(Response.json([
-      { id: 0, error: { code: -32000, message: "batch not executed" } }, { id: 1, result: receipt },
+      { id: 0, error: { code: -32000, message: "batch was rejected" } }, { id: 1, result: receipt },
     ]));
     const result = await getAlchemyTransactionContextBatchMany("https://rpc.invalid", ["0xaaa"], createBudget(10));
     expect(result.get("0xaaa")).toEqual({ tx: null, receipt });
     expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("retains a healthy receipt beside a malformed error", async () => {
+    const receipt = { transactionHash: "0xaaa", to: null, logs: [] };
+    fetchMock.mockResolvedValueOnce(jsonResp([{ id: 0, error: { code: -32000, message: 2 } }, { id: 1, result: receipt }]));
+    expect((await getAlchemyTransactionContextBatchMany(url, ["0xaaa"], createBudget(10))).get("0xaaa"))
+      .toEqual({ tx: null, receipt });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("batches transaction and receipt lookups into one HTTP request", async () => {

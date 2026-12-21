@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { ALCHEMY_CHAINS, buildAlchemyRpcUrl, getRpcAuth, type RpcEndpoint } from "./chain-registry";
 import { recordDwellirCredits } from "./rpc-provider-budget";
 import { parseQuantityHex } from "./bigint";
@@ -11,6 +12,9 @@ import type { CacheRetentionPolicy } from "./db-cache";
 import { isD1ResourceWindowError, isRetriableD1OverloadError, runWithOverloadRetry } from "./d1-overload-retry";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
+
+const RpcErrorSchema = z.object({ code: z.number().int(), message: z.string() });
+const BATCH_NOT_EXECUTED = /\bbatch (?:did |was |has )?not (?:been )?execut|\bbatch (?:was )?(?:aborted|rejected)/i;
 
 const ALCHEMY_RPC_TIMEOUT_MS = 30_000;
 const TRANSACTION_CONTEXT_MAX_MEMBER_RETRIES = 8;
@@ -182,9 +186,10 @@ async function jsonRpcCall<T>(
   params: unknown[],
   signal?: AbortSignal,
   timeoutMs = ALCHEMY_RPC_TIMEOUT_MS,
+  deadlineMs?: number,
 ): Promise<JsonRpcCallResult<T>> {
   const fetched = await requestJsonRpcAtUrl(alchemyUrl, { jsonrpc: "2.0", id: 1, method, params }, {
-    signal, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, 1),
+    signal, deadlineMs, responseMode: "text", beforeRequest: meterAdmittedDwellirRequest(alchemyUrl, 1),
     timeoutMs: Math.max(1, Math.min(ALCHEMY_RPC_TIMEOUT_MS, timeoutMs)),
     maxResponseBytes: ALCHEMY_RPC_MAX_RESPONSE_BYTES,
   });
@@ -252,7 +257,10 @@ async function jsonRpcCall<T>(
   }
   const json = fetched.body as JsonRpcResponse<T> | null;
 
-  if (json?.error) {
+  if (json?.error != null) {
+    if (!RpcErrorSchema.safeParse(json.error).success) {
+      return { result: null, error: { code: -1, message: "malformed RPC error" }, status: res.status, transientHttpError };
+    }
     logWorkerEvent({
       scope: "lib",
       level: "warn",
@@ -298,11 +306,13 @@ export async function getAlchemyBlockNumber(
   alchemyUrl: string,
   budget: SubrequestBudget,
   signal?: AbortSignal,
+  deadlineMs?: number,
 ): Promise<number | null> {
-  if (budgetExhausted(budget)) return null;
+  const remainingMs = deadlineMs == null ? ALCHEMY_RPC_TIMEOUT_MS : deadlineMs - Date.now();
+  if (budgetExhausted(budget) || remainingMs <= 0) return null;
   budget.count++;
   try {
-    const rpc = await jsonRpcCall<string>(alchemyUrl, "eth_blockNumber", [], signal);
+    const rpc = await jsonRpcCall<string>(alchemyUrl, "eth_blockNumber", [], signal, remainingMs, deadlineMs);
     if (typeof rpc.result !== "string" || !/^0x[0-9a-fA-F]+$/.test(rpc.result)) return null;
     const block = Number(rpc.result);
     return Number.isSafeInteger(block) ? block : null;
@@ -410,7 +420,9 @@ export async function getAlchemyTransactionContextBatchMany(
   let memberRetries = 0;
   for (const item of parsed as Array<JsonRpcResponse<unknown>>) {
     if (!fetched.rows.has(item?.id)) continue;
-    if (item?.error?.code === -32000 && (item.error.message ?? "").toLowerCase().includes("batch not executed")
+    const error = item.error == null ? null : RpcErrorSchema.safeParse(item.error);
+    if (error && !error.success) continue;
+    if (error?.success && error.data.code !== 3 && !/\brevert/i.test(error.data.message) && BATCH_NOT_EXECUTED.test(error.data.message)
       && Number.isInteger(item.id) && item.id >= 0 && item.id < payload.length && !budgetExhausted(budget)
       && memberRetries < TRANSACTION_CONTEXT_MAX_MEMBER_RETRIES && (deadlineMs == null || Date.now() < deadlineMs)) {
       // Retry unexecuted members serially within the caller's abort, deadline,

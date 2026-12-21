@@ -3,7 +3,7 @@ import { ETHERSCAN_V2_BASE } from "./constants";
 import { decimalNumberFromBigInt, parseQuantityHex } from "./bigint";
 import { fetchJsonWithRetry } from "./fetch-retry";
 import { logWorkerEvent } from "./structured-log";
-import { throwIfAborted } from "./abort";
+import { FetchRequestNotStartedError, throwIfAborted } from "./abort";
 
 const MAX_RECURSION_DEPTH = 8;
 const ETHERSCAN_MAX_RESULTS = 1000;
@@ -26,6 +26,12 @@ export interface SubrequestBudget {
 
 export function createBudget(limit = 900): SubrequestBudget {
   return { count: 0, limit };
+}
+
+export function admitSubrequest(budget: SubrequestBudget): boolean {
+  if (budgetExhausted(budget)) return false;
+  budget.count++;
+  return true;
 }
 
 export function budgetExhausted(budget: SubrequestBudget): boolean {
@@ -105,6 +111,7 @@ export async function getEvmBlockNumber(
   rateLimit: RateLimitedFetch,
   budget: SubrequestBudget,
   signal?: AbortSignal,
+  deadlineMs?: number,
 ): Promise<number | null> {
   if (budgetExhausted(budget)) return null;
 
@@ -116,13 +123,12 @@ export async function getEvmBlockNumber(
   if (apiKey) params.set("apikey", apiKey);
 
   try {
-    budget.count++;
     const json = await rateLimit(async () => {
       const result = await fetchJsonWithRetry<unknown>(
         `${ETHERSCAN_V2_BASE}?${params}`,
         { signal },
         0,
-        { returnFinalResponse: true, maxResponseBytes: 256 * 1024 },
+        { deadlineMs, beforeRequest: () => admitSubrequest(budget), returnFinalResponse: true, maxResponseBytes: 256 * 1024 },
       );
       if (!result?.response.ok) return null;
       const envelope = EtherscanBlockNumberSchema.safeParse(result.body);
@@ -131,7 +137,7 @@ export async function getEvmBlockNumber(
     const parsed = parseQuantityHex(json?.result);
     if (parsed == null) return null;
     const parsedNumber = Number(parsed);
-    return Number.isFinite(parsedNumber) ? parsedNumber : null;
+    return Number.isSafeInteger(parsedNumber) ? parsedNumber : null;
   } catch {
     return null;
   }
@@ -254,13 +260,14 @@ export async function fetchEvmLogsForTopicWithCompleteness(
   }
 
   let calls = 0;
-  let timedOut = false;
+  let unavailableReason: string | null = null;
   const json = await rateLimit(async () => {
     throwIfAborted(signal);
     const remainingMs = deadlineMs == null ? timeoutMs : Math.min(timeoutMs, deadlineMs - Date.now());
-    if (budgetExhausted(budget) || remainingMs <= 0) return null;
-    budget.count++;
-    calls++;
+    if (budgetExhausted(budget) || remainingMs <= 0) {
+      unavailableReason = budgetExhausted(budget) ? "budget-exhausted" : "runtime-budget";
+      return null;
+    }
     const timeout = AbortSignal.timeout(remainingMs);
     let result: Awaited<ReturnType<typeof fetchJsonWithRetry<unknown>>>;
     try {
@@ -270,12 +277,20 @@ export async function fetchEvmLogsForTopicWithCompleteness(
           signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         },
         indexedTopic ? 0 : 1,
-        { deadlineMs },
+        { deadlineMs, beforeRequest: () => {
+          if (!admitSubrequest(budget)) return false;
+          calls++;
+          return true;
+        } },
       );
     } catch (error) {
       throwIfAborted(signal);
+      if (error instanceof FetchRequestNotStartedError) {
+        unavailableReason = error.reason === "deadline-exceeded" ? "runtime-budget" : "budget-exhausted";
+        return null;
+      }
       if (timeout.aborted) {
-        timedOut = true;
+        unavailableReason = "etherscan-timeout";
         logWorkerEvent({ scope: "lib", level: "warn", event: "etherscan_logs_timeout", message: "Etherscan log request timed out", provider: "etherscan", metadata: { chainId: evmChainId, timeoutMs: remainingMs } });
         return null;
       }
@@ -308,7 +323,7 @@ export async function fetchEvmLogsForTopicWithCompleteness(
       scannedToBlock: unscannedBlock,
       calls,
       maxDepth: depth,
-      failureReason: timedOut ? "etherscan-timeout" : (json?.message ?? "etherscan-api-error"),
+      failureReason: unavailableReason ?? json?.message ?? "etherscan-api-error",
     };
   }
 

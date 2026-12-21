@@ -209,6 +209,7 @@ describe("Tron freeze JSON-RPC scan", () => {
         failureSamples: [reason] });
     }
     expect(fetcher.mock.calls.some(([url]) => String(url).includes("/v1/contracts/"))).toBe(false);
+    expect(await scan(0)).toMatchObject({ incomplete: false, tronRpc: { source: "trongrid-events" } });
   });
 
   it("uses a fresh fallback solid head after rejecting a stale Dwellir head", async () => {

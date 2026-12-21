@@ -383,7 +383,7 @@ async function parseEvmLogsWithRetry(
 
 async function resolveRpcLogTarget(
   chainId: string,
-  runBudget: Pick<BlacklistRunBudget, "subrequestBudget">,
+  runBudget: Pick<BlacklistRunBudget, "subrequestBudget" | "deadlineMs">,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
   excludedUrls: ReadonlySet<string> = new Set(),
@@ -391,7 +391,7 @@ async function resolveRpcLogTarget(
   for (const target of getRpcLogCandidates(chainId, chainRpcs)) {
     throwIfAborted(signal);
     if (excludedUrls.has(target.url)) continue;
-    const chainHead = await getAlchemyBlockNumber(target.url, runBudget.subrequestBudget, signal);
+    const chainHead = await getAlchemyBlockNumber(target.url, runBudget.subrequestBudget, signal, runBudget.deadlineMs);
     if (chainHead != null) {
       const chainWindow = RPC_LOG_SCAN_WINDOWS[chainId];
       const scanWindowBlocks = target.endpoint.operator === "dwellir"
@@ -652,33 +652,10 @@ async function scanEvmEventRange(
         noRangeRequired = true;
         topicScannedToBlock = fromBlock - 1;
       } else {
-        const fetchedLogs = query.indexedTopic
-          ? await fetchEvmLogsForTopicWithCompleteness(
-              evmChainId,
-              config.contractAddress,
-              query.topicHash,
-              apiKey,
-              fromBlock,
-              scanToBlock,
-              0,
-              rateLimit,
-              runBudget.subrequestBudget,
-              signal,
-              undefined,
-              query.indexedTopic,
-            )
-          : await fetchEvmLogsForTopicWithCompleteness(
-              evmChainId,
-              config.contractAddress,
-              query.topicHash,
-              apiKey,
-              fromBlock,
-              scanToBlock,
-              0,
-              rateLimit,
-              runBudget.subrequestBudget,
-              signal,
-            );
+        const fetchedLogs = await fetchEvmLogsForTopicWithCompleteness(
+          evmChainId, config.contractAddress, query.topicHash, apiKey, fromBlock, scanToBlock,
+          0, rateLimit, runBudget.subrequestBudget, signal, undefined, query.indexedTopic, runBudget.deadlineMs,
+        );
         providerCalls += fetchedLogs.calls;
         maxSplitDepth = Math.max(maxSplitDepth, fetchedLogs.maxDepth);
         if (fetchedLogs.failureReason && failureSamples.length < 4) {

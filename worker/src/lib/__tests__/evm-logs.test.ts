@@ -154,8 +154,8 @@ describe("getEvmBlockNumber", () => {
 
   const noopLimiter = <T>(fn: () => Promise<T>) => fn();
 
-  it("returns null for malformed hex block numbers", async () => {
-    mockFetch([{ match: () => true, body: { result: "0x" } }]);
+  it.each(["0x", "0x20000000000001"])("rejects malformed or unsafe head %s", async (result) => {
+    mockFetch([{ match: () => true, body: { result } }]);
 
     const budget = createBudget(10);
     await expect(getEvmBlockNumber(1, null, noopLimiter, budget)).resolves.toBeNull();
