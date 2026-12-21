@@ -3,7 +3,7 @@ import { PSI_ELIGIBLE_STABLECOINS } from "@shared/lib/psi-eligible";
 import { jsonResponse } from "../../src/lib/api-response";
 import { serializeDepegPriceCoverage } from "../../src/lib/depeg-helpers";
 import { selectBackfillCoins } from "../../src/lib/backfill-query";
-import { buildAdminJobSummary, noAdminTargetsResponse } from "../../src/lib/admin-job";
+import { buildAdminJobSummary } from "../../src/lib/admin-job";
 import type { D1Database } from "@cloudflare/workers-types";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { buildBackfillDeleteStmt, buildReplayPreimageGuard, loadDdrBackfillReplayConflicts, loadIncompleteBackfillReplayWindow } from "./backfill-depegs-window";
@@ -164,10 +164,6 @@ async function executeBackfillDepegs(
     return selection.response;
   }
   const coins = selection.coins;
-
-  if (coins.length === 0) {
-    return noAdminTargetsResponse();
-  }
 
   const plan = await buildBackfillPlan({
     db,

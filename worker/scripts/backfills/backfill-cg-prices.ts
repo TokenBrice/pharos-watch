@@ -9,7 +9,7 @@ import { SUPPLY_HISTORY_MARKET_PRICE_SQL, SUPPLY_HISTORY_REPAIR_MARKET_QUOTE_SQL
 import { fetchJsonWithRetry } from "../../src/lib/fetch-retry";
 import { jsonResponse } from "../../src/lib/api-response";
 import { RATE_LIMITS } from "../../src/lib/rate-limit";
-import { noCoinsInBatchResponse, selectBackfillCoins } from "../../src/lib/backfill-query";
+import { selectBackfillCoins } from "../../src/lib/backfill-query";
 import { isCoinGeckoSupplyAuthority } from "./backfill-supply-history";
 import {
   fetchMarketBackfillPriceSeries,
@@ -43,10 +43,6 @@ async function executeBackfillCgPrices(db: D1Database, url: URL, cgApiKey?: stri
     return selection.response;
   }
   const coins = selection.coins;
-
-  if (coins.length === 0) {
-    return noCoinsInBatchResponse();
-  }
 
   const apiKey = cgApiKey ?? null;
   let totalPricesFilled = 0;

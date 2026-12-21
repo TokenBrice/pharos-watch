@@ -748,8 +748,6 @@ export function detectMonotonicityViolations(
   afterArtifact: unknown,
 ): { violations: MonotonicityViolation[]; checkedAssetCount: number; clockSec: number } {
   const { clockSec } = assertMatchingFixedInput(beforeArtifact, afterArtifact);
-  validateReplayCardProjection(beforeArtifact);
-  validateReplayCardProjection(afterArtifact);
 
   const beforeGrades = extractCardGrades(beforeArtifact);
   const afterGrades = extractCardGrades(afterArtifact);

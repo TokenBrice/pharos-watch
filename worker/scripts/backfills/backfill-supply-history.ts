@@ -35,7 +35,7 @@ import { encodeJsonCursor, parseIntParam, parseJsonCursorParam } from "../../src
 import { jsonResponse } from "../../src/lib/api-response";
 import { resolveMarketCap } from "../../src/lib/resolve-market-cap";
 import { selectBackfillCoins } from "../../src/lib/backfill-query";
-import { buildAdminJobSummary, noAdminTargetsResponse } from "../../src/lib/admin-job";
+import { buildAdminJobSummary } from "../../src/lib/admin-job";
 import { fetchJsonWithRetry } from "../../src/lib/fetch-retry";
 import { rethrowIfAborted, throwIfAborted } from "../../src/lib/abort";
 import {
@@ -470,11 +470,11 @@ function selectSupplyBackfillCoins(
   const selection = selectBackfillCoins(url, PSI_ELIGIBLE_STABLECOINS, {
     defaultBatchSize: DEFAULT_BATCH_SIZE,
   });
-  if ("response" in selection) return selection.response;
-  if (cursorCoinIds === null) return selection;
   const hasSelectionOverride = url.searchParams.has("stablecoin") ||
     url.searchParams.has("batch") || url.searchParams.has("batchSize");
-  if (hasSelectionOverride && !sameCoinScope(selection.coins, cursorCoinIds)) {
+  if ("response" in selection && !selection.emptyBatch) return selection.response;
+  if (cursorCoinIds === null) return "response" in selection ? selection.response : selection;
+  if (hasSelectionOverride && ("response" in selection || !sameCoinScope(selection.coins, cursorCoinIds))) {
     return jsonResponse({ error: "Invalid cursor: coin scope does not match the requested selection" }, { status: 400 });
   }
   const coins = cursorCoinIds.map((id) => PSI_ELIGIBLE_META_BY_ID.get(id));
@@ -1102,9 +1102,6 @@ async function executeBackfillSupplyHistory(
   }
   const coins = selection.coins;
 
-  if (coins.length === 0) {
-    return noAdminTargetsResponse();
-  }
   const continuationCursor = supplyBackfillWindow.continuation == null
     ? null
     : buildSupplyBackfillCursor({ ...supplyBackfillWindow.continuation, coinIds: coins.map(({ id }) => id) });
