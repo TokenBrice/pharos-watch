@@ -491,6 +491,7 @@ describe("runCronWithLease", () => {
   it("classifies an abandoned job with stopReason 'timeout' when the timeout abort fires", async () => {
     const captured = await abandonTimedOutJob(makeLeaseDb(), leaseOptions(30));
     expect(captured).toBeInstanceOf(CronJobAbandonedError);
+    if (!(captured instanceof CronJobAbandonedError)) throw new Error("Expected CronJobAbandonedError");
     expect(captured.metadata.stopReason).toBe("timeout");
   });
 

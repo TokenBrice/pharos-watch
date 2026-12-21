@@ -230,7 +230,7 @@ const compiledPosture = (result: { rows: V9AssetFactsV3["controls"]; asset: V9As
 /** Mint posture of the asset's unbounded mint control. */
 const assetPosture = (asset: V9AssetFactsV3) => reviewedMintPosture(
   asset.controls.find((row) => row.capSemantics.kind === "unbounded" && row.capabilities.includes("mint"))!, asset.issuanceFacts);
-const expectFactValidationFailed = (external: V9AssetFactsV3) => {
+const expectFactValidationFailed = (external: Parameters<typeof admitSafetyScoreV9ExtensionAsset>[0]) => {
   const rejected = admitSafetyScoreV9ExtensionAsset(external, CLOCK);
   expect(rejected.admissionQuarantine).toMatchObject({ code: "fact-validation-failed" });
   expect(rejected.issuanceFacts).toBeUndefined();
@@ -241,7 +241,11 @@ function compactClassFixture() {
   delete profile.controls![1]!.executionClassRef; certificates.members = [];
   return { profile, certificates, klass };
 }
-function admitCompactMember(certificates: ReturnType<typeof compactClassFixture>["certificates"], clone: string, codeRead: object) {
+function admitCompactMember(
+  certificates: ReturnType<typeof compactClassFixture>["certificates"],
+  clone: string,
+  codeRead: ReturnType<typeof compactClassFixture>["certificates"]["evidence"][number],
+) {
   certificates.evidence.push(codeRead);
   certificates.censuses[0]!.authoritativeMembers.push(clone);
   certificates.censuses[0]!.observations.push({ memberRef: clone, authorized: true, evidenceRefIds: ["clone-code"] });

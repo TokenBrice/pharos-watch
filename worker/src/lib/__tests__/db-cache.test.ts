@@ -45,7 +45,7 @@ interface FullPriceCacheRow {
   consensus_sources_json: string | null;
 }
 
-const USDC_FULL_ROW = {
+const USDC_FULL_ROW: FullPriceCacheRow = {
   asset_id: "usdc-circle", price: 0.9998, updated_at: 1800000000, source: "coingecko", confidence: "high",
   observed_at: 1799999900, observed_at_mode: "upstream", synced_at: 1800000010,
   agree_sources_json: JSON.stringify(["coingecko", "defillama"]), consensus_sources_json: JSON.stringify(["coingecko"]),

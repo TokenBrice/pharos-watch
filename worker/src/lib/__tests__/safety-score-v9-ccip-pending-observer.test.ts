@@ -86,6 +86,8 @@ function mixedDestinationReceipts(version: CcipVersion) {
 }
 
 /** Asserts a history-incomplete rejection without an amount and returns its checkpoint. */
+function expectHistoryIncomplete(rawFirst: Awaited<ReturnType<typeof observeCcipPending>>, withCheckpoint?: true): ReturnType<typeof mustIncomplete>;
+function expectHistoryIncomplete(rawFirst: Awaited<ReturnType<typeof observeCcipPending>>, withCheckpoint: false): undefined;
 function expectHistoryIncomplete(rawFirst: Awaited<ReturnType<typeof observeCcipPending>>, withCheckpoint = true) {
   expect(rawFirst).toMatchObject(pendingRejection("history-incomplete"));
   expect(rawFirst).not.toHaveProperty("amount");

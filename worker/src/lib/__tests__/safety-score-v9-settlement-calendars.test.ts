@@ -246,7 +246,7 @@ function compile(fixed: ReportCardsFixedInput) {
 }
 
 /** Compiles a draft through the candidate builder with no route reviews; the candidate must admit cleanly. */
-function compileCandidate(draft: Parameters<typeof rebuildFixed>) {
+function compileCandidate(draft: Parameters<typeof rebuildFixed>[0]) {
   const fixed = rebuildFixed(draft);
   const extension = makeV9Extension({ clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint });
   extension.assets[0]!.routeReviews = [];

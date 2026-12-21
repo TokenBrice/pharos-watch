@@ -1122,7 +1122,7 @@ const STALE_REJECTION = {
   rejectionCode: "safe-block-unavailable",
   sourceObservedAtSec: null,
   contentSha256: null,
-};
+} as const;
 const journalCount = (sqlite: DatabaseSync) =>
   sqlite.prepare("SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal").get();
 const synthesizeWithoutLeaf = (current: ReturnType<typeof record>) => {
