@@ -23,6 +23,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
   strict: Object.freeze([
     strict("scripts/build-data/build-safety-score-v9-sharded-registries.ts"),
     strict("scripts/build-data/build-stablecoin-detail-snapshots.ts"),
+    strict("scripts/build-data/generate-methodology-versions.ts"),
     strict("scripts/build-data/generate-safety-score-v9-incident-runtime.ts"),
     strict("scripts/build-data/generate-safety-score-v9-incident-review-key-migration.ts"),
     strict("scripts/build-data/generate-safety-score-v9-lane-emitter-descriptors.ts"),
@@ -213,7 +214,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
       "worker/scripts/lib/destructive-operation-guard.ts",
     ),
     strict("worker/scripts/reconcile-night-watch-blacklist.ts", "worker/scripts/lib/destructive-operation-guard.ts"),
-    strict("worker/scripts/record-depeg-input-corruption.ts"),
+    strict("worker/scripts/record-depeg-input-corruption.ts", "worker/scripts/lib/destructive-operation-guard.ts"),
     strict("worker/scripts/replay-blacklist-config-history.ts", "worker/scripts/lib/destructive-operation-guard.ts"),
     strict("worker/scripts/replay-safety-score-v9.ts"),
     strict("worker/scripts/report-live-reserve-config-changes.ts"),

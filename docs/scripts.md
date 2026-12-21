@@ -38,7 +38,7 @@ Archive sync validates both incoming data and stored projections before publicat
 
 [One-shot backfills](./runbooks/one-shot-backfills.md#transport-safety) use remote `stablecoin-db` by default. Select a supported preview explicitly. Writes require `--execute` and atomic imports also require `--allow-atomic-import`. Preserve receipts and reconcile interrupted imports before retrying.
 
-For sealed-event input corruption, preview `worker/scripts/record-depeg-input-corruption.ts` offline. Remote recording requires both `--apply` and `--remote`. Never bypass evidence admission. Mint/burn backfills select configuration, sync state and diagnostics with the same `mintBurnConfigKey`.
+For sealed-event input corruption, preview `worker/scripts/record-depeg-input-corruption.ts` offline. Remote recording requires `--apply`, `--remote`, and `--confirm record-depeg-input-corruption`. Never bypass evidence admission. Mint/burn backfills select configuration, sync state and diagnostics with the same `mintBurnConfigKey`.
 
 ### Offline validation CLIs
 

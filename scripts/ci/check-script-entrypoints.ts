@@ -53,6 +53,7 @@ const REVERSE_REFERENCE_EXTENSIONS = new Set([".md", ".mjs", ".js", ".ts", ".mts
 // entrypoint still fails the reverse check.
 const MANUAL_OPERATOR_WORKER_SCRIPTS = new Set([
   "worker/scripts/export-safety-score-capture-archive.ts",
+  "worker/scripts/rebuild-blacklist-current-balances.ts",
   "worker/scripts/reconcile-blacklist-current-balances-from-kyc-rip.ts",
   "worker/scripts/reconcile-blacklist-events-from-kyc-rip.ts",
   "worker/scripts/reconcile-night-watch-blacklist.ts",

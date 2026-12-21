@@ -150,6 +150,28 @@ function generatedArtifact(definition) {
 
 export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
+    id: "methodology-versions",
+    buildLifecycle: "compile-input",
+    checkCommand: "node --import tsx scripts/build-data/generate-methodology-versions.ts --check",
+    command: "node --import tsx scripts/build-data/generate-methodology-versions.ts",
+    bootstrap: true,
+    dependsOn: [],
+    outputPaths: [
+      "shared/lib/methodology-versions/constants.ts",
+      "shared/lib/methodology-versions/current-version.json",
+    ],
+    phase: 0,
+    script: "scripts/build-data/generate-methodology-versions.ts",
+    sourcePaths: [
+      "shared/data/methodology-changelogs/**",
+      "shared/lib/methodology-versions/metadata.mts",
+      "shared/lib/methodology-versions/base.ts",
+      "scripts/lib/cli-args.mjs",
+      "scripts/lib/generated-artifacts.ts",
+      "scripts/lib/smoke-runtime.mjs",
+    ],
+  }),
+  generatedArtifact({
     id: "stablecoin-catalog",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,

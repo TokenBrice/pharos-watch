@@ -78,7 +78,7 @@ retained; only its verdict, public JSON verdict, and update clock change.
 3. Before applying, retain a fresh D1 Time Travel bookmark and schedule the
    atomic-import maintenance window described in
    [one-shot backfills](./one-shot-backfills.md). Recheck evidence and identity,
-   then run the same command with **both** `--apply --remote`. No local apply
+   then run the same command with `--apply --remote --confirm record-depeg-input-corruption`. No local apply
    mode exists. It makes one unchunked atomic D1 import: guarded audit,
    erratum, erratum-linked `provenance_invalidation` authorization,
    consumption, disputed provenance, and final guard. Existing schema triggers

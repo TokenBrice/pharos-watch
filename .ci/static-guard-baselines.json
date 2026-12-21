@@ -406,16 +406,6 @@
           ]
         }
       },
-      "worker/scripts/reconcile-blacklist-events-from-kyc-rip.ts": {
-        "interpolation": {
-          "count": 1,
-          "kind": "debt",
-          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue escaping or validated integer bounds (no ? bind parameters in CLI).",
-          "fingerprints": [
-            "b6ec971b9973fa162569ad00"
-          ]
-        }
-      },
       "worker/scripts/reconcile-night-watch-blacklist.ts": {
         "interpolation": {
           "count": 5,
@@ -425,7 +415,7 @@
             "0a792c6d7c57e47d7f3c2b9f",
             "d09af506921108880ade1db9",
             "eb261fc8ed4132822467ebdd",
-            "ead4b8f59e3bd0381496789c",
+            "90d80e52b4223e37b7f2e251",
             "69f475e2943a23d0f0394a62"
           ]
         }
@@ -1320,10 +1310,9 @@
       },
       "worker/scripts/rebuild-blacklist-current-balances.ts": {
         "safety": {
-          "count": 4,
+          "count": 3,
           "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
           "fingerprints": [
-            "9ec6575a92cc347fce923983",
             "6a1e168f764c0b40bab56bc5",
             "cd93adbf4a3cf182dda60269",
             "9b590805275dcc6023b17b3f"
