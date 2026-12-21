@@ -395,8 +395,8 @@ const DefiLlamaCoinChartPointSchema = z.object({
 
 const DefiLlamaCoinChartSchema = z.object({
   coins: z.record(z.string(), z.object({
-    prices: z.array(z.unknown()).nullable().optional(),
-  }).nullable().optional()).nullable().optional(),
+    prices: z.array(z.unknown()),
+  })),
 });
 
 const DEFILLAMA_CHART_MAX_SPAN_DAYS = 800;
@@ -412,22 +412,31 @@ async function fetchDlPriceChart(
   signal?: AbortSignal,
 ): Promise<DlPriceChartPageResult> {
   const normalizedEnd = end ?? Math.floor(Date.now() / 1000);
+  const spanDays = Math.max(1, Math.min(DEFILLAMA_CHART_MAX_SPAN_DAYS, Math.ceil((normalizedEnd - start) / DAY_SECONDS) + 1));
+  const requestedEnd = Math.min(normalizedEnd, start + (spanDays - 1) * DAY_SECONDS);
+  let lastHttpStatus: number | null = null;
   try {
-    const spanDays = Math.max(1, Math.min(800, Math.ceil((normalizedEnd - start) / DAY_SECONDS) + 1));
     const result = await fetchJsonWithRetry<unknown>(
       `${DEFILLAMA_COINS}/chart/${coinId}?start=${start}&span=${spanDays}&period=1d`,
       { headers: { "User-Agent": USER_AGENT }, signal },
       1,
-      { timeoutMs: 20_000 },
+      {
+        timeoutMs: 20_000,
+        returnFinalResponse: true,
+        throwOnFinalNetworkError: true,
+        onResponse: (response) => {
+          lastHttpStatus = response.status;
+        },
+      },
     );
     if (!result?.response.ok) {
-      const status = result?.response.status;
+      const status = result?.response.status ?? lastHttpStatus;
       return {
         ok: false,
         failedRange: {
           source: "defillama",
           start,
-          end: normalizedEnd,
+          end: requestedEnd,
           reason: status != null ? `http-${status}` : "no-response",
         },
       };
@@ -440,20 +449,39 @@ async function fetchDlPriceChart(
         issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "invalid payload");
       return {
         ok: false,
-        failedRange: { source: "defillama", start, end: normalizedEnd, reason: "invalid-payload" },
+        failedRange: { source: "defillama", start, end: requestedEnd, reason: "invalid-payload" },
       };
     }
-    const validPrices = (payload.data.coins?.[coinId]?.prices ?? []).flatMap((point) => {
+    const coinEntry = payload.data.coins[coinId];
+    if (!coinEntry) {
+      return { ok: true, prices: [] };
+    }
+    const rawPrices = coinEntry.prices;
+    const validPrices = rawPrices.flatMap((point) => {
       const parsed = DefiLlamaCoinChartPointSchema.safeParse(point);
       return parsed.success ? [parsed.data] : [];
     });
+    if (rawPrices.length > 0 && validPrices.length === 0) {
+      logWorkerEventArgs("api", "warn",
+        `[backfill-pricing] DL fallback chart validation failed for ${coinId}:`,
+        `all ${rawPrices.length} price row(s) malformed`);
+      return {
+        ok: false,
+        failedRange: { source: "defillama", start, end: requestedEnd, reason: "invalid-payload" },
+      };
+    }
     return { ok: true, prices: dedupeAndSortPrices(validPrices) };
   } catch (err) {
     rethrowIfAborted(err, signal);
     logWorkerEventArgs("api", "error", `[backfill-pricing] DL fallback failed for ${coinId}:`, err);
+    const reason = lastHttpStatus != null && (lastHttpStatus < 200 || lastHttpStatus >= 300)
+      ? `http-${lastHttpStatus}`
+      : err instanceof SyntaxError
+        ? "invalid-payload"
+        : "fetch-error";
     return {
       ok: false,
-      failedRange: { source: "defillama", start, end: normalizedEnd, reason: "fetch-error" },
+      failedRange: { source: "defillama", start, end: requestedEnd, reason },
     };
   }
 }

@@ -37,6 +37,7 @@ export interface ReviewedChartBucketRebaseline {
    */
   intervalRangeUsd?: {
     fromDate: number;
+    throughDate: number;
     minUsd: number;
     maxUsd: number;
   };
@@ -53,6 +54,7 @@ export const REVIEWED_CHART_BUCKET_REBASELINES: readonly ReviewedChartBucketReba
     baselineUsd: 22_023_779.99,
     intervalRangeUsd: {
       fromDate: Date.UTC(2026, 11, 9) / 1000,
+      throughDate: Date.UTC(2026, 11, 12, 23, 59, 59) / 1000,
       minUsd: 20_363_646,
       maxUsd: 22_464_256,
     },
@@ -239,6 +241,8 @@ function withinReviewTolerance(value: number, reviewed: number): boolean {
     && value <= reviewed * (1 + REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE);
 }
 
+const QUARANTINE_INTERVAL_DAILY_STEP_SEC = 24 * 3600;
+
 function withinReviewedIntervalEvidence(
   date: number,
   value: number,
@@ -246,34 +250,42 @@ function withinReviewedIntervalEvidence(
 ): boolean {
   if (withinReviewTolerance(value, review.baselineUsd)) return true;
   const range = review.intervalRangeUsd;
-  return range != null && date >= range.fromDate && value >= range.minUsd && value <= range.maxUsd;
+  return range != null
+    && date >= range.fromDate
+    && date <= range.throughDate
+    && value >= range.minUsd
+    && value <= range.maxUsd;
 }
 
 /**
- * A review vouches only for its own step: the held interval must carry positive
- * observed evidence (including `throughDate`, with no missing/null samples in
- * `(baselineDate, throughDate]`) and every rejected observation must sit within
+ * A review vouches only for its own step: every daily slot across
+ * `(baselineDate, throughDate]` must be continuously observed (no missing or
+ * null interior/endpoint dates) and every rejected observation must sit within
  * the review's admitted tolerance (`REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE`)
  * or its explicitly reviewed historical ramp bounds (`intervalRangeUsd`).
- * An unrelated excursion or missing/null sample keeps the quarantine intact.
+ * An unrelated excursion or uncovered date keeps the quarantine intact.
  */
 function rejectedIntervalAtReviewedLevel(
   points: readonly StablecoinChartPoint[],
   held: ChartBucketQuarantine,
   review: ReviewedChartBucketRebaseline,
 ): boolean {
-  let sawThroughDate = false;
+  const intervalPoints = points
+    .filter((point) => point.date > held.baselineDate && point.date <= held.throughDate)
+    .sort((a, b) => a.date - b.date);
+  if (intervalPoints.length === 0) return false;
+  let previousCoveredDate = held.baselineDate;
   let verifiedRejectedPoint = false;
-  for (const point of points) {
-    if (point.date <= held.baselineDate || point.date > held.throughDate) continue;
+  for (const point of intervalPoints) {
+    if (point.date - previousCoveredDate > QUARANTINE_INTERVAL_DAILY_STEP_SEC) return false;
     const value = point.totalCirculatingUSD[held.bucket];
     if (value == null) return false;
-    if (point.date === held.throughDate) sawThroughDate = true;
+    previousCoveredDate = point.date;
     if (!outsideChartBand(value, held.previous)) continue;
     if (!withinReviewedIntervalEvidence(point.date, value, review)) return false;
     verifiedRejectedPoint = true;
   }
-  return sawThroughDate && verifiedRejectedPoint;
+  return previousCoveredDate === held.throughDate && verifiedRejectedPoint;
 }
 
 /**

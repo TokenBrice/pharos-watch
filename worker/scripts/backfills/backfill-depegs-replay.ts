@@ -158,15 +158,6 @@ export async function backfillCoin(opts: {
         : await loadMarketSeries("usd");
     prices = series.prices;
     marketDiagnostics = series.diagnostics;
-    if (!prices || prices.length === 0) {
-      return {
-        events: null,
-        sourceKind: "preserve-existing",
-        authoritativeSource: null,
-        marketDiagnostics,
-        degradedReason: "no-historical-prices",
-      };
-    }
     if (marketDiagnostics.failedRanges && marketDiagnostics.failedRanges.length > 0) {
       return {
         events: null,
@@ -174,6 +165,15 @@ export async function backfillCoin(opts: {
         authoritativeSource: null,
         marketDiagnostics,
         degradedReason: "incomplete-market-history",
+      };
+    }
+    if (!prices || prices.length === 0) {
+      return {
+        events: null,
+        sourceKind: "preserve-existing",
+        authoritativeSource: null,
+        marketDiagnostics,
+        degradedReason: "no-historical-prices",
       };
     }
     sourceKind = "market";
