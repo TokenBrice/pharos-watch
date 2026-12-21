@@ -309,21 +309,24 @@ describe("status evaluation policy", () => {
     expect(assessment.status).toBe(status);
   });
 
-  it("marks reserve status stale only when no fresh coverage remains", () => {
-    const assessment = evaluateReserveCompositionStatus(
-      makeReserveComposition({
-        freshCoins: 0,
-        staleCoins: 4,
-        missingCoins: 4,
-        errorCoins: 2,
-        independentFreshEligible: 0,
-        independentFreshUnverified: 0,
-        staticValidatedFresh: 0,
-        weakProbeFresh: 0,
-      }),
-    );
+  it("marks reserve status stale when no fresh coverage remains even with uncertain writes", () => {
+    for (const writeTimeoutUncertain of [0, 2]) {
+      const assessment = evaluateReserveCompositionStatus(
+        makeReserveComposition({
+          freshCoins: 0,
+          staleCoins: 4,
+          missingCoins: 4,
+          errorCoins: 2,
+          independentFreshEligible: 0,
+          independentFreshUnverified: 0,
+          staticValidatedFresh: 0,
+          weakProbeFresh: 0,
+          writeTimeoutUncertain,
+        }),
+      );
 
-    expect(assessment.status).toBe("stale");
+      expect(assessment.status).toBe("stale");
+    }
   });
 
   it("uses the D1 capacity floor for admin availability", () => {

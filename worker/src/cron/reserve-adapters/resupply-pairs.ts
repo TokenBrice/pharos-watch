@@ -1,11 +1,10 @@
-import { customObservation, executeEvmObservationPlan, pinnedBlockPlan } from "./evm-observation-plan";
+import { requireNonZeroAddressWord } from "./onchain";
+import { customObservation, executeEvmObservationPlan, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { decodeAbiParameters } from "viem/utils";
 import { throwIfAborted } from "../../lib/abort";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import { encodeAddressCallData, encodeUint256, DECIMALS_SELECTOR } from "../../lib/evm-selectors";
 import {
   buildRedemptionSnapshotMetadata,
@@ -16,8 +15,8 @@ import {
   reserveDegradedWarning,
   slicesFromValues,
 } from "./helpers";
-import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { normalizeEvmAddress } from "./evm";
+import { decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
+import { requireEvmAddress, normalizeEvmAddress } from "../../lib/reserve-observation/evm";
 import {
   ERC4626_ASSET_SELECTOR as ASSET_SELECTOR,
   ERC4626_CONVERT_TO_ASSETS_SELECTOR as CONVERT_TO_ASSETS_SELECTOR,
@@ -57,22 +56,6 @@ interface RedemptionGuardSnapshot {
 interface RedemptionTelemetryInput {
   redemptionHandlerAddress: `0x${string}`;
   guard: RedemptionGuardSnapshot;
-}
-
-function parseAddressResult(raw: string | null, context: string): `0x${string}` {
-  const address = decodeNonZeroAddressWord(raw);
-  if (!address) {
-    throw new Error(`resupply-pairs ${context} returned an invalid address`);
-  }
-  return address.toLowerCase() as `0x${string}`;
-}
-
-function parseConfiguredAddress(value: string, context: string): `0x${string}` {
-  const address = normalizeEvmAddress(value);
-  if (!address) {
-    throw new Error(`resupply-pairs ${context} is not a valid address`);
-  }
-  return address as `0x${string}`;
 }
 
 function buildUnderlyingMap(
@@ -248,17 +231,9 @@ export function adaptResupplyPairSnapshots(
   };
 }
 
-export async function fetchResupplyPairsReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchResupplyPairsReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "resupply-pairs");
   const params = parseLiveReserveAdapterParams("resupply-pairs", config.params);
-  if (!params.pairs || params.pairs.length === 0) {
-    throw new Error("resupply-pairs requires at least one configured pair");
-  }
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, ...params });
   ctx = plan.ctx;
   const callOptions = {
@@ -271,14 +246,14 @@ export async function fetchResupplyPairsReserves(
   };
 
   const redemptionHandlerAddress = params.redemptionHandlerAddress
-    ? parseConfiguredAddress(params.redemptionHandlerAddress, "redemption handler")
+    ? requireEvmAddress(params.redemptionHandlerAddress, "resupply-pairs redemption handler is not a valid address")
     : undefined;
   const pairs = params.pairs.map((pair, index) => {
     throwIfAborted(signal);
     return {
       ...pair,
       index,
-      pairAddress: parseConfiguredAddress(pair.address, `configured pair ${pair.key}`),
+      pairAddress: requireEvmAddress(pair.address, `resupply-pairs configured pair ${pair.key} is not a valid address`),
     };
   });
 
@@ -302,7 +277,7 @@ export async function fetchResupplyPairsReserves(
       ...pairs.flatMap(({ index, pairAddress }) => [
         customObservation({
           label: `pair:${index}:underlying`, contract: pairAddress, data: UNDERLYING_SELECTOR,
-          decode: (raw) => parseAddressResult(raw, `underlying() for ${pairAddress}`),
+          decode: (raw) => requireNonZeroAddressWord(raw, `resupply-pairs underlying() for ${pairAddress}`),
         }),
         customObservation({
           label: `pair:${index}:accounting`, contract: pairAddress, data: GET_PAIR_ACCOUNTING_SELECTOR,
@@ -310,7 +285,7 @@ export async function fetchResupplyPairsReserves(
         }),
         customObservation({
           label: `pair:${index}:collateral`, contract: pairAddress, data: COLLATERAL_SELECTOR,
-          decode: (raw) => parseAddressResult(raw, `collateral() for ${pairAddress}`),
+          decode: (raw) => requireNonZeroAddressWord(raw, `resupply-pairs collateral() for ${pairAddress}`),
         }),
         ...(redemptionHandlerAddress ? [customObservation({
           label: `pair:${index}:max-redeemable-debt`, contract: redemptionHandlerAddress,
@@ -342,7 +317,7 @@ export async function fetchResupplyPairsReserves(
       }),
       customObservation({
         label: `pair:${index}:vault-asset`, contract: collateralAddress, data: ASSET_SELECTOR,
-        decode: (raw) => parseAddressResult(raw, `asset() for ${collateralAddress}`),
+        decode: (raw) => requireNonZeroAddressWord(raw, `resupply-pairs asset() for ${collateralAddress}`),
       }),
       customObservation({
         label: `pair:${index}:underlying-decimals`, contract: underlyingAddress, data: DECIMALS_SELECTOR,
@@ -434,4 +409,4 @@ export async function fetchResupplyPairsReserves(
     ...(warnings.length > 0 ? { warnings: [...(result.warnings ?? []), ...warnings] } : {}),
     metadata: { ...result.metadata, observedBlock: plan.observedBlock },
   };
-}
+};

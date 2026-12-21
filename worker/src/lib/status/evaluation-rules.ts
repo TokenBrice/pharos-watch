@@ -70,18 +70,15 @@ export function evaluateReserveCompositionStatus(
   const hasPersistentlyStaleIndependentFeeds = (reserveComposition.unacknowledgedPersistentlyStaleIndependentCoins
     ?? reserveComposition.persistentlyStaleIndependentCoins).length > 0;
   const hasUncertainWrites = reserveComposition.writeTimeoutUncertain > 0;
-  const hasReserveCapacityPressure = hasUncertainWrites;
   const status: StatusResponse["reserveComposition"]["status"] =
-    hasReserveCapacityPressure
-      ? "degraded"
-      : bootstrap || configured === 0
-        ? "healthy"
-        : fresh === 0
+    bootstrap || configured === 0
+      ? hasUncertainWrites ? "degraded" : "healthy"
+      : fresh === 0
         ? "stale"
         : freshCoverageRatio < STATUS_RESERVE_COMPOSITION_THRESHOLDS.degradedFreshCoverageRatio
             || authoritativeFreshCoverageRatio < STATUS_RESERVE_COMPOSITION_THRESHOLDS.degradedAuthoritativeCoverageRatio
             || hasPersistentlyStaleIndependentFeeds
-            || hasReserveCapacityPressure
+            || hasUncertainWrites
           ? "degraded"
           : "healthy";
 

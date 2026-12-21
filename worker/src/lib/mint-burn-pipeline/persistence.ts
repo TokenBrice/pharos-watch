@@ -22,6 +22,7 @@ const MINT_BURN_DIRTY_HOUR_ENQUEUE_SQL = `INSERT OR IGNORE INTO mint_burn_dirty_
       WHERE NOT EXISTS (SELECT 1 FROM mint_burn_events WHERE id = json_extract(r.value, '$[3]'))`;
 
 export interface MintBurnPersistenceOptions {
+  returnAffectedHours?: boolean;
   signal?: AbortSignal;
   /** Only supplied for a complete, decoded and classified current-config scan. */
   knownCompleteConfigKey?: string;

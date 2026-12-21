@@ -263,6 +263,40 @@ describe("Cap pinned scenario evidence", () => {
   });
 });
 
+describe("PYUSD and USD1 bytecode fail-closed checks", () => {
+  const addr = "0x0000000000000000000000000000000000000001";
+  const addrWord = `0x${"0".repeat(24)}${"0".repeat(39)}1`;
+  const usd1Check = FAILURE_SCENARIO_CHECKS["usd1-world-liberty-financial"]!.checks.find((c) => c.id === "single-key-minter")!;
+  const pyusdCheck = FAILURE_SCENARIO_CHECKS["pyusd-paypal"]!.checks.find((c) => c.id === "upgrade-admin-codeless")!;
+
+  it.each([null, "", "0x1", "0xzz"])("rejects malformed or null bytecode (%s) instead of treating it as EOA", async (badCode) => {
+    const usd1Client = {
+      readContract: vi.fn(async ({ functionName }: { functionName: string }) => functionName === "owner" ? addr : [addr]),
+      getBytecode: vi.fn(async () => badCode),
+    } as unknown as ScenarioReadClient;
+    await expect(usd1Check.run({ record: records["usd1-world-liberty-financial"]!, chains: { 1: { client: usd1Client, blockNumber: 1n } }, memo: new Map() }))
+      .rejects.toThrow(/Malformed or missing bytecode/);
+
+    const pyusdClient = {
+      getStorageAt: vi.fn(async () => addrWord),
+      readContract: vi.fn(async () => addr),
+      getBytecode: vi.fn(async ({ address }: { address: string }) => address.toLowerCase() === addr ? badCode : "0x6000"),
+      call: vi.fn(async () => ({ data: "0x" })),
+    } as unknown as ScenarioReadClient;
+    await expect(pyusdCheck.run({ record: records["pyusd-paypal"]!, chains: { 1: { client: pyusdClient, blockNumber: 1n } }, memo: new Map() }))
+      .rejects.toThrow(/Malformed or missing bytecode/);
+  });
+
+  it.each([undefined, "0x"])("treats explicit empty bytecode (%s) as EOA in USD1 minter check", async (emptyCode) => {
+    const usd1Client = {
+      readContract: vi.fn(async ({ functionName }: { functionName: string }) => functionName === "owner" ? addr : [addr]),
+      getBytecode: vi.fn(async () => emptyCode),
+    } as unknown as ScenarioReadClient;
+    expect((await usd1Check.run({ record: records["usd1-world-liberty-financial"]!, chains: { 1: { client: usd1Client, blockNumber: 1n } }, memo: new Map() })).verdict)
+      .toBe("holds");
+  });
+});
+
 const reviewedBaselines = JSON.parse(readFileSync("shared/data/failure-scenario-documents.json", "utf8")) as ScenarioDocumentBaselines;
 const eurcWatches = Object.entries(reviewedBaselines["eurc-circle"]!);
 const hashOf = (label: string) => createHash("sha256").update(label).digest("hex");

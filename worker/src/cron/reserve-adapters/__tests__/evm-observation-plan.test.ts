@@ -24,7 +24,7 @@ import {
   pinnedBlockPlan,
   uint256Observation,
   type EvmObservationTransportCall,
-} from "../evm-observation-plan";
+} from "../../../lib/reserve-observation/evm-observation-plan";
 
 function word(value: bigint): `0x${string}` {
   return `0x${value.toString(16).padStart(64, "0")}`;

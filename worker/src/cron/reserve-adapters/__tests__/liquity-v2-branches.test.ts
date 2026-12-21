@@ -1078,7 +1078,10 @@ describe("USDaf on-chain rebinding", () => {
 
   it.each([false, true])("preserves receipt conversion but withholds unclassified fallback members (shutdown=%s)", async (shutdown) => {
     const batched = await runUsdaf({ ...network({ shutdown }), multicall: true });
-    const fallback = await runUsdaf({ ...network({ shutdown }), multicall: false });
+    const spec = network({ shutdown });
+    const fallback = await runUsdaf({
+      ...spec, multicall: false, rpc: { ...spec.rpc, [AGGREGATE3_SELECTOR]: null },
+    });
     expect(fallback.result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
     expect(fallback.result.metadata?.details).toMatchObject({
       knownReserveValueUsd: 400,

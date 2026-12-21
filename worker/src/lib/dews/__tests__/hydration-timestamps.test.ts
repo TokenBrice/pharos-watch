@@ -474,10 +474,12 @@ describe("DEWS hydration timestamp admission", () => {
     ["future", RUN_AT + 61, "future-timestamp"],
     ["invalid", Number.POSITIVE_INFINITY, "invalid-timestamp"],
     ["missing", null, "missing-sample"],
-  ] as const)("admits PSI %s with the original sample clock and budget", async (_label, storedAt, reason) => {
+    ["negative score", RUN_AT, "invalid-score", -1],
+    ["oversized score", RUN_AT, "invalid-score", 101],
+  ] as const)("admits PSI %s with the original sample clock and budget", async (_label, storedAt, reason, score?: number) => {
     const registerSourceFailure = vi.fn();
     const hydrated = await hydrateLatestPsiScore({
-      db: mockD1([{ match: "stability_index_samples", rows: [], first: storedAt == null ? null : { score: 0, stored_at: storedAt } }]),
+      db: mockD1([{ match: "stability_index_samples", rows: [], first: storedAt == null ? null : { score: score ?? 0, stored_at: storedAt } }]),
       ...hydrationDefaults(), registerSourceFailure,
     });
     expect(hydrated.latestPsiScore).toBe(reason == null ? 0 : null);

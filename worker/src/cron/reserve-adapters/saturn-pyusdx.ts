@@ -5,13 +5,13 @@ import { fetchEvmStorageAtBlock } from "../../lib/evm-rpc";
 import {
   DECIMALS_SELECTOR, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeAddressCallData, encodeBalanceOfCallData,
 } from "../../lib/evm-selectors";
-import { runAdapterIo } from "./concurrency";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import { ERC4626_TOTAL_ASSETS_SELECTOR } from "./erc4626";
 import {
   addressObservation, boolObservation, executeEvmObservationPlan, pinnedBlockPlan, uint256Observation,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import { fetchOnchainMulticall3, requireOnchainInput, verifiedFreshnessMetadata } from "./helpers";
-import { EIP1967_IMPLEMENTATION_SLOT } from "./onchain-identity";
+import { EIP1967_IMPLEMENTATION_SLOT } from "../../lib/reserve-observation/onchain-identity";
 import { buildRedemptionSnapshotMetadata } from "./redemption";
 import { compositionPctFromRaw } from "./slice-math";
 import type { AdapterFn } from "./types";

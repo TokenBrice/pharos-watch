@@ -37,7 +37,7 @@ describe("crawlTokenPools", () => {
   it("skips fallback Curve pools only when the native Curve API covers that chain", () => {
     expect(shouldSkipFallbackCurvePool("ethereum", "curve")).toBe(true);
     expect(shouldSkipFallbackCurvePool("base", "curve-stable-swap")).toBe(true);
-    expect(shouldSkipFallbackCurvePool("plasma", "curve-plasma")).toBe(false);
+    expect(shouldSkipFallbackCurvePool("plasma", "curve-plasma")).toBe(true);
     expect(shouldSkipFallbackCurvePool("plasma", "balancer-v3-plasma")).toBe(false);
   });
 
@@ -108,7 +108,7 @@ describe("crawlTokenPools", () => {
 
   it.each([
     ["keeps native-covered Curve pools out of secondary discovery", "ethereum", "usdc-circle", "curve", 100_000, 1, 10_000, "USDC / USD"],
-    ["accepts fallback Curve pools on chains without native Curve API coverage", "plasma", "yzusd-yuzu", "curve-plasma", 900_000, 0.9973, 20_000, "yzUSD / USDT0"],
+    ["accepts fallback Curve pools on chains without native Curve API coverage", "bsc", "yzusd-yuzu", "curve-bsc", 900_000, 0.9973, 20_000, "yzUSD / USDT0"],
   ] as const)("%s", async (_name, chain, stablecoinId, dexId, tvlUsd, price, volume24hUsd, name) => {
     const newPools = new Map<string, GtNewPool[]>();
     const priceObs = new Map();

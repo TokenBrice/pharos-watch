@@ -53,21 +53,17 @@ describe("blacklist execution evidence", () => {
     sqlite.close();
   });
 
-  it.each(["blacklist", "unblacklist"] as const)("keeps repeated Tron %s effects unambiguous in either provider order", (eventType) => {
+  it.each(["blacklist", "unblacklist"] as const)("quarantines multi-transaction Tron %s groups missing positions", (eventType) => {
     const rows = ["a", "b"].map((tx) => makeBlacklistRow({
       chain_id: "tron", tx_hash: tx, id: `tron-${tx}-0`, timestamp: 100, block_number: 10, event_type: eventType,
     }) as BlacklistRow);
     for (const permutation of [rows, [...rows].reverse()]) {
       const latest = buildLatestBlacklistRows(permutation);
-      expect(latest.map((row) => row.event_type)).toEqual([eventType]);
+      expect(latest).toEqual([]);
       const records = buildBlacklistActiveRecords(permutation.map((row) => mapBlacklistEventRow({
         ...row, methodology_version: row.methodology_version ?? null, suppression_reason: row.suppression_reason ?? null,
       })));
-      if (eventType === "unblacklist") expect(records).toEqual([]);
-      else {
-        expect(records).toMatchObject([{ destroyedAt: null }]);
-        expect(records[0].orderAmbiguityReason).toBeUndefined();
-      }
+      expect(records).toMatchObject([{ orderAmbiguityReason: "tron-cross-transaction-order" }]);
     }
   });
 

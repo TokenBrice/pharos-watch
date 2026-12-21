@@ -620,6 +620,7 @@ export async function loadStablecoinsIntake(
     freshFxFallbackRates,
     previousAssetsById,
     input.dwellirNative,
+    input.syncStartSec,
   );
   if (supplyGapReconciliation.gapFillRejections.length > 0) {
     logWorkerEvent({

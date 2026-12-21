@@ -549,15 +549,37 @@ describe("syncFxRates", () => {
     });
   });
 
-  it("keeps timestamp-less live fallback values non-fresh", async () => {
+  it("falls through to ExchangeRate-API when the secondary mirror is stale", async () => {
+    mockFetch(fxMirrors({
+      ...ALL_FX_DOWN,
+      cdn: { body: { date: "2025-06-12", usd: lowerUsd({ eur: 0.99 }) } },
+      exchangeRate: {
+        body: { result: "success", time_last_update_unix: epochSec("2025-06-15T00:02:31Z"), rates: FULL_USD_RATES },
+      },
+    }));
+    const db = makeFxRatesDb();
+    const result = await syncFxRates(db);
+    expect(result.status).toBeUndefined();
+    expect(parseMeta(result)).toMatchObject({
+      mode: "live", fallbackMode: "exchange-rate-api-live-fallback",
+      sources: { frankfurter: "error", fawazahmed0: "partial", exchangeRateApi: "ok" },
+    });
+    expect(readRates(db).peggedEUR).toBeCloseTo(1 / 0.925, 6);
+  });
+
+  it("keeps timestamp-less live fallback values non-fresh and fails closed on cold start", async () => {
     mockFetch(fxMirrors({
       ...ALL_FX_DOWN, datedCdn: "unavailable",
       exchangeRate: { body: { result: "success", rates: FULL_USD_RATES } },
     }));
-    const db = makeFxRatesDb();
+    await expect(syncFxRates(makeFxRatesDb())).rejects.toThrow("without complete fallback coverage");
+
+    const now = nowSec();
+    const prior = { peggedGOLD: 2900 };
+    const db = makePrevFxDb(prior, makeFxRatesMeta(prior, { usableSyncAt: now - 60, updatedAt: now - 60 }), now - 60);
     const result = await syncFxRates(db);
     expect(result.status).toBe("degraded");
-    expect(parseMeta(result)).toMatchObject({ reason: "incomplete-expected-fx-coverage", sources: { exchangeRateApi: "partial" } });
+    expect(parseMeta(result)).toMatchObject({ reason: "partial-live-fallback-coverage", sources: { exchangeRateApi: "partial" } });
     const state = hydratePublished(db);
     expect(state?.sourceModeByPeg.peggedEUR).toBe("live");
     expect(state?.sourceUpdatedAtByPeg.peggedEUR).toBeNull();
@@ -965,12 +987,12 @@ describe("syncFxRates", () => {
     expect(record.lastFailureAt).toBeGreaterThan(0);
   });
 
-  it.each(["sourceLastSuccessAtBySource", "sourceLastSuccessAt"])("fetches only Frankfurter when %s TTL metadata is fresh", async (field) => {
+  it("fetches only Frankfurter when sourceLastSuccessAtBySource TTL metadata is fresh", async () => {
     const now = nowSec();
     const prev = makeCompleteFxRates();
     const db = makePrevFxDb(prev, {
       ...makeFxRatesMeta(prev, { usableSyncAt: now - 60, updatedAt: now - 60 }),
-      [field]: freshSourceSuccess(now - 60),
+      sourceLastSuccessAtBySource: freshSourceSuccess(now - 60),
     }, now - 60);
     mockFetch(fxMirrors(NO_SECONDARY_OR_METALS));
     const fetchSpy = vi.spyOn(globalThis, "fetch");

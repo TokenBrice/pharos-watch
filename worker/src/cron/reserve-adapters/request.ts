@@ -17,7 +17,7 @@ import type { ResourcePressure } from "@shared/types/status/cron";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { requireHtmlInput, requireJsonInputFromConfig } from "./input-guards";
 import type { AdapterContext } from "./types";
-import { RESERVE_ADAPTER_MAX_PARALLEL_IO, runAdapterIo } from "./concurrency";
+import { RESERVE_ADAPTER_MAX_PARALLEL_IO, runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { redactProviderUrls } from "../../lib/safe-error-message";
 

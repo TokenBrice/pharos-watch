@@ -162,7 +162,6 @@ export function buildDewsScoringResult(options: BuildDewsScoringResultOptions): 
     const dexLiq = sourceState.dexLiquidity.dexLiqMap.get(meta.id);
     const dexPrice = sourceState.dexPrices.dexPriceMap.get(meta.id);
     const liqHist = sourceState.liquidityHistory.liqHist7dMap.get(meta.id);
-    if (liqHist?.date != null) liqHistCoverageCount++;
     const prevSnapshot = sourceState.previousSignals.prevSignals.get(meta.id);
     const prev = prevSnapshot?.signals;
     // An unreadable accepted-generation pointer leaves the previous reading
@@ -380,6 +379,7 @@ export function buildDewsScoringResult(options: BuildDewsScoringResultOptions): 
       insufficientDataCount++;
       continue;
     }
+    if (sourceState.liquidityHistory.liqHist7dMap.get(input.stablecoinId)?.date != null) liqHistCoverageCount++;
     results.push({
       stablecoinId: input.stablecoinId,
       score: finalResult.score,

@@ -245,10 +245,8 @@ function publicRegistryEndpoints(...urls: readonly (string | undefined)[]): RpcE
     .map((url) => registryEndpoint(url, "public"));
 }
 
-// `plasma` is here for the reviewed Curve StableSwap-NG factory capture in
-// `cron/dex-liquidity/curve-stableswap-factory.ts`: Curve's own getPools
-// endpoint does not serve Plasma, so the factory is the only pool census, and
-// it is read over this public RPC.
+// `plasma` retains public-only RPC capability for multichain on-chain reads
+// (Curve StableSwap-NG pools on Plasma are fetched via Curve API Core).
 // `plume`, `monad`, `mantle`, `morph-l2`, `abcore`, and `xlayer` are public-only
 // EVM chains required for usd1-bundle-oracle's multichain totalSupply() supply
 // aggregation.

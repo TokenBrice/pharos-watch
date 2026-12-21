@@ -71,9 +71,6 @@ if (ddrV2EffectiveAt == null) {
 /** Effective timestamp of the DDR v2 methodology landmark (sourced from the v2 changelog entry). */
 export const DDR_V2_EFFECTIVE_AT = ddrV2EffectiveAt;
 
-/** DDRv2 freezes public predictions after the 24h landmark. */
-export const DDR_PUBLIC_PREDICTION_DELAY_SEC = 24 * 3600;
-
 /** Normal quarter-hour cron cadence plus edge jitter for on-time lock labeling. */
 export const DDR_LOCK_ON_TIME_GRACE_SEC = 20 * 60;
 

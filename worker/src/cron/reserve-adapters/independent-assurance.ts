@@ -1,3 +1,4 @@
+import { decodedAnchorLabel, decodeUrlish } from "./html";
 import {
   getIndependentAssuranceManifest,
   independentAssuranceSourceTimestamp,
@@ -42,7 +43,7 @@ const PDF_MAGIC = "%PDF-";
 const formatDate = (year: number, month: number, day: number): string | null =>
   formatValidIsoDate(year, month, day, 2000);
 function audxReportDate(href: string, text: string): string | null {
-  const value = decodeURIComponent(`${href} ${text}`);
+  const value = decodedAnchorLabel(href, text);
   const iso = value.match(/\b((?:19|20)\d{2})-(\d{1,2})-(\d{1,2})\b/);
   if (iso) return formatDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
   const dayFirst = value.match(
@@ -69,7 +70,7 @@ export const AUDX_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
 };
 
 function europReportDate(href: string): string | null {
-  const fileName = decodeURIComponent(new URL(href).pathname.split("/").pop() ?? "");
+  const fileName = decodeUrlish(new URL(href).pathname.split("/").pop() ?? "");
   const yearFirst = fileName.match(/((?:19|20)\d{2})[._-](\d{1,2})[._-](\d{1,2})/);
   const dayFirst = fileName.match(/(\d{1,2})[._-](\d{1,2})[._-]((?:19|20)?\d{2})/);
   const quarter = fileName.match(/Q([1-4])[_-]((?:19|20)\d{2})/i);
@@ -81,7 +82,7 @@ function europReportDate(href: string): string | null {
 }
 
 export function isEuropReportCandidate(href: string): boolean {
-  return /(?:SALVUS.*Attestation.*(?:EUROP|Letter)|Attestation.*(?:number|nombre).*EUROP)/i.test(decodeURIComponent(href));
+  return /(?:SALVUS.*Attestation.*(?:EUROP|Letter)|Attestation.*(?:number|nombre).*EUROP)/i.test(decodeUrlish(href));
 }
 
 function verifyEuropMediaIndex(json: string, manifest: IndependentAssuranceManifest): NewerUnreviewedReport | null {
@@ -129,7 +130,7 @@ export const EUROP_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = 
   verifyIndex: verifyEuropMediaIndex,
 };
 function straitsxReportDate(href: string, text: string): string | null {
-  const fileName = decodeURIComponent(new URL(href).pathname.split("/").pop() ?? "");
+  const fileName = decodeUrlish(new URL(href).pathname.split("/").pop() ?? "");
   const fullDate = fileName.match(/(\d{1,2})[ _-](Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[ _-]((?:19|20)\d{2})/i);
   if (fullDate) return formatDate(Number(fullDate[3]), monthNumberFromLabel(fullDate[2])!, Number(fullDate[1]));
   const compactDate = fileName.match(/(?:xsgd|xusd)-(\d{2})(\d{2})(\d{2})(?:\D|$)/i);
@@ -162,7 +163,11 @@ export function straitsxIndependentAssuranceProfile(product: "XSGD" | "XUSD"): H
     ...STRAITSX_PROFILE_BASE,
     product,
     requiredAssetCodes: product === "XSGD" ? ["cash", "short-dated-government-or-repo"] : ["cash"],
-    isReportCandidate: (href, text) => ((decoded) => !/whitepaper/i.test(decoded) && decoded.toUpperCase().includes(product) && /(?:SCS[ _]Reserve[ _]Account[ _]Report|Attestation Report)/i.test(decoded))(decodeURIComponent(`${href} ${text}`)),
+    isReportCandidate: (href, text) => {
+      const label = decodedAnchorLabel(href, text);
+      return !/whitepaper/i.test(label) && label.toUpperCase().includes(product)
+        && /(?:SCS[ _]Reserve[ _]Account[ _]Report|Attestation Report)/i.test(label);
+    },
     reportDateFromCandidate: straitsxReportDate,
   };
 }
@@ -174,7 +179,7 @@ const BRLV_DECEMBER_2026_INTRA_MONTH_REPORT_URL =
   "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_12_2026_pt_e7e14df401.pdf";
 
 export function brlvReportDate(href: string): string | null {
-  const fileName = decodeURIComponent(new URL(href).pathname.split("/").pop() ?? "");
+  const fileName = decodeUrlish(new URL(href).pathname.split("/").pop() ?? "");
   const numbered = fileName.match(/report_brl[vy]_(\d{1,2})_(\d{4})_/i);
   if (numbered) {
     const month = Number(numbered[1]);
@@ -199,12 +204,12 @@ export const BRLV_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
     "treasury-bonds": { name: "Brazilian federal government bonds", risk: "low", assetClass: "government-security", issuerOrObligor: "Federative Republic of Brazil", riskFactors: ["credit", "duration", "liquidity", "custody", "concentration"], liquidityHorizon: "unknown" },
     "cash-equivalents": { name: "Cash and equivalents", risk: "medium", assetClass: "cash", issuerOrObligor: "Undisclosed reserve-account institution", riskFactors: ["credit", "custody", "counterparty"], liquidityHorizon: "unknown" },
   },
-  isReportCandidate: (href) => /report_/i.test(decodeURIComponent(href)),
+  isReportCandidate: (href) => /report_/i.test(decodeUrlish(href)),
   reportDateFromCandidate: brlvReportDate,
 };
 
 function audmReportDate(href: string, text: string): string | null {
-  const fileName = decodeURIComponent(new URL(href).pathname.split("/").pop() ?? "");
+  const fileName = decodeUrlish(new URL(href).pathname.split("/").pop() ?? "");
   const datedReport = fileName.match(/^reserve-verification-report-(\d{4})-(\d{2})-(\d{2})\.pdf$/i);
   const fileDate = datedReport
     ? formatDate(Number(datedReport[1]), Number(datedReport[2]), Number(datedReport[3]))
@@ -240,7 +245,7 @@ export const AUDM_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
   classifications: {
     cash: { name: "AUD cash held at Westpac Banking Corporation in the AUDM Trust Class A Reserve", risk: "very-low", assetClass: "bank-deposit", issuerOrObligor: "Westpac Banking Corporation", riskFactors: ["counterparty", "custody", "concentration"], liquidityHorizon: "immediate" },
   },
-  isReportCandidate: (href) => /Reserve[ -]Verification[ -]Report|Agreed-Upon Procedures Report/i.test(decodeURIComponent(href)),
+  isReportCandidate: (href) => /Reserve[ -]Verification[ -]Report|Agreed-Upon Procedures Report/i.test(decodeUrlish(href)),
   reportDateFromCandidate: audmReportDate,
 };
 

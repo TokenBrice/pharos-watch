@@ -83,7 +83,6 @@ export function collectPdfAnchors(html: string): PdfAnchor[] {
 
 export {
   isHttpJsonInput,
-  isHttpHtmlInput,
   requireHtmlInput,
   requireJsonInput,
   requireJsonInputFromConfig,
@@ -138,7 +137,6 @@ export {
   stripTags,
 } from "./html";
 export {
-  ADAPTER_USER_AGENT,
   fetchJsonAdapterInput,
   fetchJsonPostWithRetry,
   fetchJsonWithRetry,
@@ -154,12 +152,11 @@ export {
   fetchOnchainRawCall,
   fetchOnchainUint256,
   fetchTronErc20TotalSupply,
+  bindAdapterCalls,
   makeOnchainCallers,
   type OnchainCallers,
   type OnchainMulticall3Call,
-  type OnchainRawCaller,
   type OnchainRateProbe,
-  type OnchainUint256Caller,
 } from "./onchain";
 export { fetchMoveFungibleAssetSupply, fetchSolanaTokenSupply, probeOnchainTotalSupply, probeTrackedTokenSupply } from "./token-supply";
 export { fetchStarknetTotalSupply } from "./starknet";
@@ -167,10 +164,7 @@ export { fetchIcrcLedgerTotalSupply } from "./icp";
 export {
   aggregateMultichainErc20Supply,
   aggregateScopedLiabilitySupply,
-  chainHasRpc,
   evaluateLiabilityCoverage,
-  isEvmContract,
-  isTronContract,
   pinnedEvmTokenReader,
   unscopedOmissionWarnings,
   type MultichainSupplyAggregate,
@@ -183,10 +177,8 @@ export {
   requireRecord,
   strictAmountParser,
   sumBackingAssetAmounts,
-  type ParseFiniteNumberOptions,
-  type StrictAmountEntry,
 } from "./strict-amount";
-export { readImplementationSlotAddress, requireExpectedAddress } from "./onchain-identity";
+export { readImplementationSlotAddress, requireExpectedAddress } from "../../lib/reserve-observation/onchain-identity";
 export { buildRedemptionSnapshotMetadata, probeOptionalRedemptionRateBps } from "./redemption";
 export { getJsonPath } from "./json-path";
 export { catchAndWarn, reserveDegradedWarning, reserveFatalWarning, reserveInfoWarning } from "./warnings";

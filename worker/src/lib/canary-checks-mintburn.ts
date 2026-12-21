@@ -1,3 +1,4 @@
+import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { getCache, setCache } from "./db-cache";
 import { tryParseJson } from "./json-parse";
 import { readRecord as asRecord } from "@shared/lib/type-guards";
@@ -196,9 +197,10 @@ export async function checkMintBurnPublicationCoverage(
     const watermark = asRecord(window?.watermark);
     const watermarkAgeSec = asFiniteNumber(watermark?.ageSec);
     const watermarkTimestamp = asFiniteNumber(watermark?.timestamp);
-    const effectiveWatermarkAgeSec = watermarkAgeSec == null
-      ? watermarkTimestamp == null ? null : Math.max(0, observedAt - watermarkTimestamp)
-      : Math.max(watermarkAgeSec, watermarkTimestamp == null ? 0 : observedAt - watermarkTimestamp);
+    const clock = assessFreshnessTimestamp(observedAt, watermarkTimestamp);
+    const effectiveWatermarkAgeSec = clock.reason == null
+      ? Math.max(clock.ageSeconds, watermarkAgeSec ?? 0)
+      : null;
     metadata.watermarkAgeSec = effectiveWatermarkAgeSec;
     if (!watermark || effectiveWatermarkAgeSec == null) {
       warnings.push("published watermark is unavailable");

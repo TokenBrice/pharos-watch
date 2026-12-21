@@ -15,7 +15,7 @@ import {
 import { cancelResponseBodyQuietly, readResponseJsonWithinLimitWithSignal } from "../../lib/response-body";
 import { redactProviderUrls } from "../../lib/safe-error-message";
 import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
-import { runAdapterIo } from "./concurrency";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import { createRequestBodyObserver, fetchAdapterResponseWithRetry, getCachedRequest } from "./request";
 import { parseBoundedDecimals } from "./slice-math";
 import { parseDecimalNumber } from "./strict-amount";

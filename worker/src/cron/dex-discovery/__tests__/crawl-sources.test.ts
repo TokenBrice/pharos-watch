@@ -298,7 +298,7 @@ describe("crawlCoin DexScreener hardening", () => {
 
     expect(fetchDsTokenPairsWithStatus).toHaveBeenCalledTimes(1);
     expect(fetchDsTokenPoolsWithStatus).not.toHaveBeenCalled();
-    expect(shouldAttemptFetch).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(shouldAttemptFetch).mock.calls.filter(([, source]) => source === CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY)).toHaveLength(1);
     expect(classifyDexScreenerDiscoveryOutcome(runState)).toBe(outcome);
     expect(vi.mocked(recordOutcome).mock.calls).toEqual(outcome === "neutral" ? [] : [[db, CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY, false]]);
     expect(vi.mocked(settleHalfOpenNeutral).mock.calls).toEqual(outcome === "neutral" ? [[db, CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY]] : []);
@@ -397,7 +397,7 @@ describe("crawlCoin DexScreener hardening", () => {
       "https://api.curve.finance/v1/getPools/all/ethereum",
       expect.anything(),
       1,
-      { timeoutMs: 8_000, maxResponseBytes: 8 * 1024 * 1024 },
+      { timeoutMs: 8_000, maxResponseBytes: 8 * 1024 * 1024, returnFinalResponse: true },
     );
   });
 
@@ -691,7 +691,7 @@ describe("crawlCoin DexScreener hardening", () => {
       return { ok: true, pairs: [] };
     });
     vi.mocked(fetchJsonWithRetry).mockImplementation(async (url) => {
-      const isCurve = String(url).includes("api.curve.finance");
+      const isCurve = String(url).includes(".curve.finance/");
       events.push(isCurve ? "curve" : "tickers");
       return { response: new Response(null, { status: 200 }), body: isCurve ? { data: { poolData: [] } } : { tickers: [] } };
     });
@@ -792,7 +792,7 @@ describe("crawlCoin DexScreener hardening", () => {
     vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue(cgPools([]));
     vi.mocked(fetchDsTokenPairsWithStatus).mockResolvedValue({ ok: true, pairs: [] });
     vi.mocked(fetchJsonWithRetry).mockImplementation(async (url) => {
-      if (String(url).includes("api.curve.finance")) throw timeout;
+      if (String(url).includes(".curve.finance/")) throw timeout;
       return { response: new Response(null, { status: 200 }), body: { tickers: [] } };
     });
 

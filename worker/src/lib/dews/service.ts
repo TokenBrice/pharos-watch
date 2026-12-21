@@ -193,7 +193,6 @@ async function computeAndStoreDEWSWithDb(
     ...sourceFailures.map((failure) => failure.source),
     ...(degradedByMalformedInputs ? ["malformed-persisted-inputs"] : []),
   ];
-  const freshnessSentinelPublished = results.length > 0 && !degraded;
 
   await reportDewsProgress(reportProgress, "persistence", { rowsComputed: results.length, validationFailures });
   throwIfAborted(signal);
@@ -253,7 +252,7 @@ async function computeAndStoreDEWSWithDb(
         ? degradedSources.length > 0
           ? "dews-cohort-dependency-unavailable"
           : "dews-no-publishable-assets"
-        : "dews-generation-published",
+        : publicationPointerWritten ? "dews-generation-published" : "dews-generation-not-published",
       ...(quarantinedStablecoinIds.size > 0 ? {
         quality: { reason: "dews-asset-inputs-quarantined", reasons: ["dews-asset-inputs-quarantined"] },
       } : {}),
@@ -263,7 +262,7 @@ async function computeAndStoreDEWSWithDb(
       rowsSkippedInsufficientData: insufficientDataCount,
       rowsSkippedNoCurrentSupply: noCurrentSupplyIds.length, rowsRetiredCurrent,
       rowsDropped,
-      freshnessSentinelPublished,
+      freshnessSentinelPublished: publicationPointerWritten,
       publicationPointerWritten,
       degradedSources,
       publishedGeneration,

@@ -91,7 +91,7 @@ function pool(overrides: Partial<DlPool>): DlPool {
 
 async function resolvePools(
   dlPools: DlPool[],
-  onChainRates: Map<string, { rate: number; sourceTvlUsd?: number | null }> = new Map(),
+  onChainRates: Map<string, { rate: number; sourceObservedAt: number; sourceTvlUsd?: number | null }> = new Map(),
   previousRates: Array<{ stablecoin_id: string; exchange_rate: number; recorded_at: number }> = [],
 ): Promise<ResolvedYieldEntry[]> {
   const db = previousRates.length > 0
@@ -391,10 +391,10 @@ describe("Wave 3B custom Tier-1 readers and reviewed native pools", () => {
       apyBase: 8.07,
     });
     const rates = new Map([
-      ["fxsave-f-x-protocol", { rate: 1.135097512685157128, sourceTvlUsd: null }],
-      ["aa-falconx-mev-capital", { rate: 1.129614, sourceTvlUsd: null }],
-      ["asusdf-astherus", { rate: 1.07324500978628294 }],
-      ["susd1plus-lorenzo", { rate: 1.03559329 }],
+      ["fxsave-f-x-protocol", { sourceObservedAt: START_SEC, rate: 1.135097512685157128, sourceTvlUsd: null }],
+      ["aa-falconx-mev-capital", { sourceObservedAt: START_SEC, rate: 1.129614, sourceTvlUsd: null }],
+      ["asusdf-astherus", { sourceObservedAt: START_SEC, rate: 1.07324500978628294 }],
+      ["susd1plus-lorenzo", { sourceObservedAt: START_SEC, rate: 1.03559329 }],
     ]);
     const previousRates = [
       { stablecoin_id: "fxsave-f-x-protocol", exchange_rate: 1.1348705, recorded_at: START_SEC - 7 * DAY_SECONDS },

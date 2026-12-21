@@ -413,6 +413,7 @@ describe("handleDepegResolver", () => {
       ...EMPTY_SECONDARY_TABLES,
     ]));
     expectNoStore(res);
+    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
     expect(body._meta.degraded).toBe(true);
     expect(body._meta.readOverlay.degradedLockDeferralIncidentKeys).toContain(INCIDENT_2);
     expect(body.rows[0].kind).toBe("pending");

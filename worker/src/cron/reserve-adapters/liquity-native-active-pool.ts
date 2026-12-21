@@ -1,18 +1,17 @@
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { encodeUint256 } from "../../lib/evm-selectors";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
   fetchOnchainRateBps,
-  makeOnchainCallers,
+  bindAdapterCalls,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
   reserveDegradedWarning,
   valueUsdFromBigIntPrice,
 } from "./helpers";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 
 const ADAPTER_KEY = "liquity-native-active-pool";
 const DEFAULT_DEBT_DECIMALS = 18;
@@ -29,24 +28,13 @@ function ratio18(raw: bigint | null): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-export async function fetchLiquityNativeActivePoolReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchLiquityNativeActivePoolReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const timeoutMs = 12_000;
   const debtDecimals = params.debtDecimals ?? DEFAULT_DEBT_DECIMALS;
   const priceDecimals = params.priceDecimals ?? DEFAULT_PRICE_DECIMALS;
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-    timeoutMs,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx, timeoutMs);
 
   const [debtRaw, collateralRaw, priceRaw, mcrRaw, redemptionFeeBps] = await Promise.all([
     onchain.uint256(params.activePoolAddress, params.debtSelector),
@@ -153,4 +141,4 @@ export async function fetchLiquityNativeActivePoolReserves(
       },
     },
   };
-}
+};

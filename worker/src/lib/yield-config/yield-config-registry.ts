@@ -121,7 +121,6 @@ export interface YieldAdapterManifestEntry {
   strategies: YieldStrategyDescriptor[];
   variant?: YieldVariant;
   nativePoolId?: string;
-  weightedPoolGroupSourceKey?: string;
   onChainRate?: OnChainRateConfig;
   priceDerivedFallback?: boolean;
   rateDerived?: RateDerivedConfig;
@@ -134,7 +133,6 @@ export function buildYieldAdapterManifest(args: {
   navTokenIds: Set<string>;
   variantMap: Record<string, YieldVariant>;
   poolMap: Record<string, string>;
-  weightedPoolGroups: Record<string, { sourceKey: string }>;
   onChainRateConfigs: OnChainRateConfig[];
   directProtocolApiStrategies: Record<string, { label: string; sourceKey: string }>;
   priceDerivedFallbackIds: Set<string>;
@@ -153,7 +151,6 @@ export function buildYieldAdapterManifest(args: {
     .map((stablecoinId) => {
       const variant = args.variantMap[stablecoinId];
       const nativePoolId = args.poolMap[stablecoinId];
-      const weightedPoolGroupSourceKey = args.weightedPoolGroups[stablecoinId]?.sourceKey;
       const onChainRate = args.onChainRateConfigs.find((config) => config.stablecoinId === stablecoinId);
       const directProtocolApi = args.directProtocolApiStrategies[stablecoinId];
       const rateDerived = args.rateDerivedConfigs.find((config) => config.stablecoinId === stablecoinId);
@@ -178,14 +175,6 @@ export function buildYieldAdapterManifest(args: {
           sourceKey: null,
           sourceKeyPattern: "defillama:<runtime-pool-uuid>",
           priority: 20,
-        });
-      }
-      if (weightedPoolGroupSourceKey) {
-        strategies.push({
-          kind: "weighted-pool",
-          label: "TVL-weighted DeFiLlama pool group",
-          sourceKey: weightedPoolGroupSourceKey,
-          priority: 25,
         });
       }
       if (onChainRate) {
@@ -257,7 +246,6 @@ export function buildYieldAdapterManifest(args: {
         strategies: strategies.sort((a, b) => a.priority - b.priority),
         variant,
         nativePoolId,
-        weightedPoolGroupSourceKey,
         onChainRate,
         priceDerivedFallback: priceDerivedEligible || undefined,
         rateDerived,

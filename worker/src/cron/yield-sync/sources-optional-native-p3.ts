@@ -3,7 +3,7 @@ import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { USER_AGENT } from "../../lib/constants";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { fetchJsonWithSchema } from "../../lib/fetch-retry";
-import { MIN_LENDING_POOL_APY, MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
+import { MIN_LENDING_POOL_APY, meetsYieldSafetyFloor } from "../../lib/yield-config/policy";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { getComparisonAnchorStaleThresholdMs, STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
@@ -70,10 +70,6 @@ function requireFresh(observedAt: number, startSec: number, nowSec = Math.floor(
   }
 }
 
-function eligible(score: number | undefined): boolean {
-  return score != null && Number.isFinite(score) && score >= MIN_SAFETY_SCORE_FOR_YIELD && score <= 100;
-}
-
 const xprTime = z.string().datetime({ local: true, precision: 3 }).transform((s) => Date.parse(s.endsWith("Z") ? s : s + "Z"));
 const xprInfo = z.object({
   chain_id: z.literal("384da888112027f0321850a169f737c33e53b388aad48b5adace4bab97f437e0"),
@@ -132,7 +128,7 @@ async function xprRow<T extends z.ZodType>(
 export async function fetchMetalXSource(
   startSec: number, signal: AbortSignal, prices: YieldPriceMap | undefined, safetyScore: number | undefined,
 ): Promise<ResolvedYield | null> {
-  if (!eligible(safetyScore)) return null;
+  if (!meetsYieldSafetyFloor(safetyScore)) return null;
   const { data: info } = await readFirstHost(XPR_INFO_HOSTS, "/v1/chain/get_info", xprInfo, signal);
   requireFresh(Math.floor(info.last_irreversible_block_time / 1000), startSec);
   let hyperionHosts: readonly string[] = XPR_HYPERION_HOSTS;
@@ -194,7 +190,7 @@ const clarityUint = z.string().regex(/^0x0701[0-9a-f]{32}$/).transform((s) => Bi
 export async function fetchHermeticaStakingSource(
   startSec: number, signal: AbortSignal, prices: YieldPriceMap | undefined, safetyScore: number | undefined, db: D1Database,
 ): Promise<ResolvedYield | null> {
-  if (!eligible(safetyScore)) return null;
+  if (!meetsYieldSafetyFloor(safetyScore)) return null;
   const id = "usdh-hermetica";
   const variant = YIELD_VARIANT_MAP[id];
   if (variant?.variantSymbol !== "sUSDh" || variant.variantChain !== "stacks" || !variant.yieldSource) {
@@ -237,7 +233,7 @@ export async function fetchHermeticaStakingSource(
       !Number.isSafeInteger(anchor.source_observed_at) || anchor.source_observed_at < startSec - maxAge ||
       anchor.source_observed_at > cutoff)) throw new Error("hermetica:invalid-anchor");
   const { source } = deriveOnChainRateObservation({
-    id, symbol: "USDh", rate: Number(rate) / 1e8, startSec: observedAt, nativePoolId: null, sourceTvlUsd,
+    id, symbol: "USDh", rate: Number(rate) / 1e8, sourceObservedAt: observedAt, nativePoolId: null, sourceTvlUsd,
     previousRate: anchor ? { exchangeRate: anchor.exchange_rate, recordedAt: anchor.source_observed_at } : undefined,
   });
   if (!source) throw new Error("hermetica:invalid-return");

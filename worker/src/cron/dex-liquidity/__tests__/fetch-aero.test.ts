@@ -10,7 +10,7 @@ vi.mock("../../../lib/evm-rpc", () => ({
 
 import { fetchEvmBlockHeader, fetchEvmBlockNumber, fetchEvmMulticall3Aggregate3AtBlock } from "../../../lib/evm-rpc";
 import { AERO_CHAINS, aeroBaseFeeBps, fetchAeroBasicPools, fetchAeroSlipstreamPools } from "../fetch-aero";
-import { buildChainAddressKey } from "../token-resolution";
+import { buildChainAddressKey } from "../../../lib/dex-liquidity-token-resolution";
 
 const CL_FACTORY = "0x9cb220581b91b0c83223012fe69688b92ad07a76";
 const STABLE_FACTORY = "0x78589e876edcebdce72ee3436ab3c9ad3a7cef2d";

@@ -55,7 +55,6 @@ vi.mock("../../lib/yield-config/yield-config-variants", () => ({ YIELD_VARIANT_M
 vi.mock("../../lib/yield-config/yield-config-pools", () => ({
   YIELD_POOL_MAP: { "susde-ethena": "pool-susde-native" },
 }));
-vi.mock("../../lib/yield-config/yield-config-weighted-pools", () => ({ YIELD_WEIGHTED_POOL_GROUPS: {} }));
 vi.mock("../../lib/yield-config/yield-config-explicit-pools", () => ({ EXPLICIT_YIELD_SOURCE_POOL_MAP: {} }));
 vi.mock("../../lib/yield-config/yield-config-rate-sources", async (importOriginal) => ({
   ...await importOriginal<typeof YieldRateSourcesConfig>(),
@@ -101,6 +100,7 @@ vi.mock("../yield-sync/sources-optional", async (importOriginal) => {
 });
 
 vi.mock("../../lib/evm-rpc", () => ({
+  fetchEvmBlockHeaderAtTag: vi.fn().mockResolvedValue({ number: 42, timestamp: 1000 }),
   fetchEvmUint256AtBlock: vi.fn(),
   fetchEtherscanUint256AtBlock: vi.fn(),
   fetchEvmCallHexAtBlock: vi.fn(),
@@ -179,7 +179,7 @@ describe("on-chain measured TVL enrichment", () => {
       startSec: nowSec,
       sevenDaysAgoSec: nowSec - 7 * 86_400,
       dlPools: [makeDlPool({ pool: "pool-susde-native", tvlUsd: 3_500_000_000 })],
-      onChainRates: new Map([["susde-ethena", { rate: 1.001, sourceTvlUsd: 999 }]]),
+      onChainRates: new Map([["susde-ethena", { rate: 1.001, sourceObservedAt: nowSec - 60, sourceTvlUsd: 999 }]]),
       safetyScores: new Map(),
       riskFreeRates: {} as never,
     });
@@ -193,13 +193,9 @@ describe("on-chain measured TVL enrichment", () => {
       dataSource: "onchain",
     });
     expect(entry?.yield?.currentApy).toBeGreaterThan(0);
-    // B11/D8: a row without a finite observation stamp classifies
-    // `source-freshness-unknown`, is rejected, and the coin can never score. The
-    // on-chain lane stamps the run clock and the exchange-rate comparison anchor.
-    expect(Number.isFinite(entry?.yield?.sourceObservedAt)).toBe(true);
-    expect(entry?.yield?.sourceObservedAt).toBe(nowSec);
+    expect(entry?.yield?.sourceObservedAt).toBe(nowSec - 60);
     expect(Number.isFinite(entry?.yield?.comparisonAnchorObservedAt)).toBe(true);
-    expect(entry?.yield?.comparisonAnchorObservedAt).toBe((entry?.yield?.sourceObservedAt ?? 0) - 8 * 86_400);
+    expect(entry?.yield?.comparisonAnchorObservedAt).toBe(nowSec - 8 * 86_400);
   });
 
   it("keeps sourceTvlUsd null when the pinned pool is missing from the DL snapshot", async () => {
@@ -209,7 +205,7 @@ describe("on-chain measured TVL enrichment", () => {
       startSec: nowSec,
       sevenDaysAgoSec: nowSec - 7 * 86_400,
       dlPools: [makeDlPool({ pool: "unrelated-pool", tvlUsd: 99_000_000 })],
-      onChainRates: new Map([["susde-ethena", { rate: 1.001 }]]),
+      onChainRates: new Map([["susde-ethena", { rate: 1.001, sourceObservedAt: nowSec }]]),
       safetyScores: new Map(),
       riskFreeRates: {} as never,
     });
@@ -231,7 +227,7 @@ describe("on-chain measured TVL enrichment", () => {
       startSec: nowSec,
       sevenDaysAgoSec: nowSec - 7 * 86_400,
       dlPools: [],
-      onChainRates: new Map([["stusds-sky", { rate: 1.001, sourceTvlUsd: 88_000_000 }]]),
+      onChainRates: new Map([["stusds-sky", { rate: 1.001, sourceObservedAt: nowSec, sourceTvlUsd: 88_000_000 }]]),
       safetyScores: new Map(),
       riskFreeRates: {} as never,
     });
@@ -254,7 +250,7 @@ describe("on-chain measured TVL enrichment", () => {
     ];
     // A failed on-chain read this run must not flip the coin onto the collateral market either.
     for (const [onChainRates, expected] of [
-      [new Map([["stusds-sky", { rate: 1.001 }]]), ["onchain:stusds-sky"]],
+      [new Map([["stusds-sky", { rate: 1.001, sourceObservedAt: nowSec }]]), ["onchain:stusds-sky"]],
       [new Map(), []],
     ] as const) {
       const result = await resolveTrackedYieldSources({

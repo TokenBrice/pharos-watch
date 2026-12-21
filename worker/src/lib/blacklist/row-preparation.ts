@@ -1,4 +1,5 @@
-import { compareBlacklistEvents } from "@shared/lib/blacklist-event-order";
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
+import { ambiguousTronBlock, compareBlacklistEvents } from "@shared/lib/blacklist-event-order";
 import {
   buildBlacklistContractBalanceKey,
   getBlacklistPriceAssetId,
@@ -15,18 +16,14 @@ export function unambiguousRows(rows: readonly BlacklistRow[]): BlacklistRow[] {
     if (row.chain_id !== "tron") continue;
     const key = `${buildCurrentBalanceKey(row)}:${row.block_number}`;
     const group = effects.get(key) ?? [];
-    for (const previous of group) {
-      if (previous.event_type !== row.event_type
-        && (previous.event_type === "blacklist" || row.event_type === "blacklist")
-        && previous.tx_hash !== row.tx_hash
-        && (previous.transaction_index == null || row.transaction_index == null
-          || previous.transaction_index === row.transaction_index)) {
-        const identity = buildCurrentBalanceKey(row);
-        ambiguousBlocks.set(identity, Math.max(ambiguousBlocks.get(identity) ?? -1, row.block_number));
-      }
-    }
     group.push(row);
     effects.set(key, group);
+  }
+  for (const group of effects.values()) {
+    if (!ambiguousTronBlock(group)) continue;
+    const row = group[0];
+    const key = buildCurrentBalanceKey(row);
+    ambiguousBlocks.set(key, Math.max(ambiguousBlocks.get(key) ?? -1, row.block_number));
   }
   return rows.filter((row) => row.block_number > (ambiguousBlocks.get(buildCurrentBalanceKey(row)) ?? -1));
 }
@@ -116,8 +113,8 @@ export async function fetchBlacklistAssetPriceFromCache(
     return null;
   }
 
-  const ageSec = nowSec - row.updated_at;
-  if (ageSec >= BLACKLIST_PRICE_CACHE_TTL_SEC) {
+  const { ageSeconds } = assessFreshnessTimestamp(nowSec, row.updated_at);
+  if (ageSeconds == null || ageSeconds >= BLACKLIST_PRICE_CACHE_TTL_SEC) {
     return null;
   }
 

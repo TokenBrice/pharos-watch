@@ -6,6 +6,7 @@ import { encodeBalanceOfCallData } from "../evm-selectors";
 import {
   type SubrequestBudget,
   type RateLimitedFetch,
+  admitSubrequest,
   budgetExhausted,
 } from "../evm-logs";
 import { fetchEtherscanProxyHex, fetchEvmUint256AtBlock, fetchJsonRpcHexAtUrl, parseUint256Hex,
@@ -253,7 +254,9 @@ export async function fetchEvmTokenBalance(
 const TronAccountResponseSchema = z.object({
   data: z.array(z.object({ trc20: z.array(z.record(z.string(), z.unknown())).optional() })).optional(),
 });
-const TronJsonRpcResultSchema = z.object({ result: z.string().optional() });
+const TronJsonRpcResultSchema = z.object({
+  jsonrpc: z.literal("2.0"), id: z.literal(1), error: z.null().optional(), result: z.string().regex(/^0x[0-9a-f]{64}$/i),
+});
 
 async function fetchTronTokenCurrentBalanceViaJsonRpc(
   config: ContractEventConfig,
@@ -277,7 +280,6 @@ async function fetchTronTokenCurrentBalanceViaJsonRpc(
   const data = encodeBalanceOfCallData(accountHex);
 
   try {
-    budget.count++;
     const json = await rateLimit(async () => {
       const result = await fetchJsonWithRetry<unknown>(
         "https://api.trongrid.io/jsonrpc",
@@ -292,13 +294,14 @@ async function fetchTronTokenCurrentBalanceViaJsonRpc(
             params: [{ to: contractHex, data }, "latest"],
           }),
         },
+        undefined, { beforeRequest: () => admitSubrequest(budget) },
       );
       if (!result?.response.ok) return null;
       const envelope = TronJsonRpcResultSchema.safeParse(result.body);
       return envelope.success ? envelope.data : null;
     });
 
-    if (!json?.result || !json.result.startsWith("0x")) return null;
+    if (!json) return null;
     return decimalNumberFromBigInt(BigInt(json.result), config.decimals);
   } catch (error) {
     rethrowIfAborted(error, signal);
@@ -335,11 +338,11 @@ export async function fetchTronTokenCurrentBalance(
 
   try {
     if (budgetExhausted(budget)) return null;
-    budget.count++;
     const json = await rateLimit(async () => {
       const result = await fetchJsonWithRetry<unknown>(
         `https://api.trongrid.io/v1/accounts/${accountAddress}`,
         { headers, signal },
+        undefined, { beforeRequest: () => admitSubrequest(budget) },
       );
       if (!result?.response.ok) return null;
       const account = TronAccountResponseSchema.safeParse(result.body);
@@ -352,9 +355,9 @@ export async function fetchTronTokenCurrentBalance(
     const rawAmount = balances
       .map((entry) => entry[config.contractAddress])
       .find((value): value is string => typeof value === "string" && value.length > 0);
-    if (!rawAmount) return null;
-
-    return decimalNumberFromBigInt(BigInt(rawAmount), config.decimals);
+    if (!rawAmount || !/^[0-9]{1,78}$/.test(rawAmount)) return null;
+    const raw = BigInt(rawAmount);
+    return raw < (1n << 256n) ? decimalNumberFromBigInt(raw, config.decimals) : null;
   } catch (error) {
     rethrowIfAborted(error, signal);
     logWorkerEventArgs("lib", "warn", "[sync-blacklist] fetchTronTokenCurrentBalance failed:", error);

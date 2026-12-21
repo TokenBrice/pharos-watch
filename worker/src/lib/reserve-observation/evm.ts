@@ -1,5 +1,13 @@
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-export { normalizeEvmAddress } from "../evm-selectors";
+import { normalizeEvmAddress } from "../evm-selectors";
+export { normalizeEvmAddress };
+
+export function requireEvmAddress(value: string, errorMessage: string): `0x${string}` {
+  const address = normalizeEvmAddress(value);
+  if (!address) throw new Error(errorMessage);
+  return address;
+}
+
 /**
  * Resolve the coin's configured contract address on `chainId`. Returns `null`
  * when the coin declares no contract for that chain.

@@ -1,12 +1,10 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import {
   DECIMALS_SELECTOR,
   TOTAL_SUPPLY_SELECTOR,
 } from "../../lib/evm-selectors";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import { chainlinkFeedCalls, parseChainlinkFeed } from "./chainlink-feed";
 import {
   decimalStringFromBigInt,
@@ -101,12 +99,7 @@ export function adaptChainlinkNavResponse(data: ChainlinkNavData, params: Chainl
  * AdapterResult. Used by the `chainlink-nav` and `superstate-liquidity`
  * registry-bound adapters.
  */
-export async function fetchChainlinkNavCore(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchChainlinkNavCore: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "chainlink-nav");
   const params = parseLiveReserveAdapterParams("chainlink-nav", config.params);
   const warnings = [];
@@ -168,4 +161,4 @@ export async function fetchChainlinkNavCore(
     ));
   }
   return warnings.length > 0 ? { ...adapted, warnings: [...(adapted.warnings ?? []), ...warnings] } : adapted;
-}
+};

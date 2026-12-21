@@ -93,6 +93,7 @@ describe("fetchPancakeSwapPools", () => {
             poolHourDatas: [
               { periodStartUnix: currentHourStart - HOUR_SECONDS, volumeUSD: "15000", pool: { id: "0xpool" } },
               { periodStartUnix: currentHourStart - 13 * HOUR_SECONDS, volumeUSD: "25000", pool: { id: "0xpool" } },
+              { periodStartUnix: currentHourStart - HOUR_SECONDS, volumeUSD: "15000", pool: { id: "0xpool" } },
               { periodStartUnix: oldestIncludedHourStart, volumeUSD: "10000", pool: { id: "0xpool" } },
             ],
           },

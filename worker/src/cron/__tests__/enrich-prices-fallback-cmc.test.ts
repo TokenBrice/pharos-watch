@@ -1091,7 +1091,11 @@ async function solanaObservationResponse(
   blockTime: number | null = Math.floor(Date.now() / 1000) - 10,
 ) {
   const body = await request.json() as { method: string };
-  return Response.json(body.method === "getBlockTime" ? { result: blockTime } : solanaSlotResponse(currentSlot));
+  return Response.json(
+    body.method === "getBlockTime"
+      ? { jsonrpc: "2.0", id: 1, result: blockTime }
+      : solanaSlotResponse(currentSlot),
+  );
 }
 
 function jupQuote(blockId: number, overrides: Record<string, unknown> = {}) {
@@ -1155,7 +1159,7 @@ describe("enrichMissingPrices", () => {
         ])) } : { match: "api.jup.ag/price/v3", respond: () => ({ stall: true }) },
         { match: "api.mainnet-beta.solana.com", matchBody: '"getSlot"', body: solanaSlotResponse(head) },
         { match: "api.mainnet-beta.solana.com", matchJson: { jsonrpc: "2.0", id: 1, method: "getBlockTime", params: [head] },
-          body: { result: now - 10 } },
+          body: { jsonrpc: "2.0", id: 1, result: now - 10 } },
         { match: "api.mainnet-beta.solana.com", matchBody: '"getBlockTime"', respond: () => ({ stall: true }) },
       ]);
       const refresh = runShortLivedPriceRefresh({ assets, db });
@@ -1221,7 +1225,8 @@ describe("enrichMissingPrices", () => {
         ) },
       ] : jupiterRoutes(currentSlot, quote));
       const result = await runJupiter([asset]);
-      expect(result.resolved).toBe(accepted ? 1 : 0);
+      expect(primary ? result.augmented : result.resolved).toBe(accepted ? 1 : 0);
+      if (primary) expect(result.resolved).toBe(0);
       expect(result.diagnostics?.[0]?.rejectionReasonCounts?.["price-rejected"]).toBe(
         _label === "insufficient" || _label === "negative" ? 1 : undefined,
       );
@@ -1304,7 +1309,8 @@ describe("enrichMissingPrices", () => {
 
     const result = await runJupiter(assets);
 
-    expect(result.resolved).toBe(1);
+    expect(result.resolved).toBe(0);
+    expect(result.augmented).toBe(1);
     expect(result.diagnostics?.[0]).toMatchObject({
       source: "jupiter",
       stage: "primary",

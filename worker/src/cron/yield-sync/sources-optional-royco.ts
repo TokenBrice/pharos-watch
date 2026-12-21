@@ -89,7 +89,7 @@ const RoycoExploreMarketSchema = z.object({
 type RoycoExploreMarket = z.infer<typeof RoycoExploreMarketSchema>;
 const RoycoExploreResponseSchema = z.object({
   data: z.array(z.unknown()).nullable().optional(),
-  count: z.number().nullable().optional(),
+  count: z.number().int().nonnegative().nullable().optional(),
 });
 
 const ROYCO_DAWN_EXPLORE_URL = "https://dawn.royco.org/api/v1/ecosystem/explore";
@@ -140,6 +140,7 @@ export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<Royco
 
   try {
     let pageIndex = 1;
+    let expectedCount: number | null = null;
     while (!budget.budgetController.signal.aborted) {
       throwIfAborted(budget.budgetController.signal);
       const result = await fetchJsonWithRetry<unknown>(
@@ -164,7 +165,12 @@ export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<Royco
       const body = payload.data;
       if (!Array.isArray(body.data)) return { candidates: results, degraded: true };
       const markets = body.data;
-      if (markets.length === 0) break;
+      if (body.count != null && expectedCount != null && body.count !== expectedCount) return { candidates: results, degraded: true };
+      expectedCount ??= body.count ?? null;
+      const seen = (pageIndex - 1) * ROYCO_DAWN_PAGE_SIZE + markets.length;
+      const inconsistentCount = markets.length > ROYCO_DAWN_PAGE_SIZE || (expectedCount != null && (seen > expectedCount ||
+        (markets.length < ROYCO_DAWN_PAGE_SIZE && seen < expectedCount)));
+      if (markets.length === 0) return { candidates: results, degraded: inconsistentCount };
 
       const detailTargets: Array<{ discovery: RoycoExploreMarket; chain: string; marketId: string }> = [];
       for (const rawDiscovery of markets) {
@@ -228,10 +234,11 @@ export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<Royco
         }
       }
 
+      if (inconsistentCount) return { candidates: results, degraded: true };
       pageIndex += 1;
       if (
         markets.length < ROYCO_DAWN_PAGE_SIZE ||
-        (typeof body.count === "number" && (pageIndex - 1) * ROYCO_DAWN_PAGE_SIZE >= body.count)
+        (expectedCount != null && seen >= expectedCount)
       ) {
         break;
       }

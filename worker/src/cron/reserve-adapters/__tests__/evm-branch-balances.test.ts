@@ -101,7 +101,10 @@ function ethereumPrice(address: string, price: number) {
 interface BranchRpcOptions { balances?: Record<string, bigint | null>; decimals?: Record<string, bigint | null>; extra?: Record<string, AdapterRpcValue>; }
 function branchRpc(options: BranchRpcOptions = {}): Record<string, AdapterRpcValue> {
   const rpc: Record<string, AdapterRpcValue> = {};
-  for (const [token, balance] of Object.entries(options.balances ?? {})) rpc[`${token}:${BALANCE_OF_SELECTOR}`] = balance;
+  for (const [token, balance] of Object.entries(options.balances ?? {})) {
+    rpc[`${token}:${BALANCE_OF_SELECTOR}`] = balance;
+    rpc[`${token}:${DECIMALS_SELECTOR}`] = null;
+  }
   for (const [token, decimals] of Object.entries(options.decimals ?? {})) rpc[`${token}:${DECIMALS_SELECTOR}`] = decimals;
   return { ...rpc, ...options.extra };
 }
@@ -348,6 +351,10 @@ describe("fetchEvmBranchBalancesReserves", () => {
       makeBranchConfig([stableBranch("Non-ERC20 branch", 6)]),
       { rpc: singleTokenRpc(b1, 1_000_000n, null) },
     );
+    await expect(runBranches(
+      makeBranchConfig([stableBranch("Non-ERC20 branch", 6)]),
+      { rpc: { [`${b1}:${BALANCE_OF_SELECTOR}`]: 1_000_000n } },
+    )).rejects.toThrow(`ethereum:${b1}:${DECIMALS_SELECTOR}`);
     expect(result.slices).toEqual([ethSlice(b1, "Non-ERC20 branch", 100)]);
     expect(result.warnings).toEqual([expect.objectContaining({ code: "branch-token-decimals-unavailable", effect: "info" })]);
   });
@@ -1080,6 +1087,7 @@ describe("branch multichain and receipt observations", () => {
     let rate: bigint | null = 2n * 10n ** 26n;
     const network: AdapterNetworkSpec = {
       rpc: {
+        [`${token}:decimals()`]: null,
         [aggregateCall]: 10n * 10n ** 8n,
         [`${token}:0x70a08231`]: 10n * 10n ** 8n, [`${usdcToken}:decimals()`]: 6n,
         [`${usdcToken}:${BALANCE_OF_SELECTOR}`]: 100_000_000n, [`${token}:0x12345678`]: () => rate,
@@ -1164,7 +1172,8 @@ function networkFor(snapshot: Snapshot, options: {
     if (i !== options.missingPrice) coins[`ethereum:${t.address}`] = { price: t.price, timestamp: snapshot.timestamp, confidence: 0.99 };
   }
   return {
-    block: { number: snapshot.block, timestamp: snapshot.timestamp }, multicall: options.multicall, rpc,
+    block: { number: snapshot.block, timestamp: snapshot.timestamp }, multicall: options.multicall,
+    rpc: { "ethereum:0xca11bde05977b3631167028862be2a173976ca11:0x82ad56cb": null, ...rpc },
     json: { [`${PRICES_BASE}/${TOKENS.filter((_, i) => i !== options.missingBalance).map((t) => `ethereum:${t.address}`).sort().join(",")}`]: { coins } },
   };
 }

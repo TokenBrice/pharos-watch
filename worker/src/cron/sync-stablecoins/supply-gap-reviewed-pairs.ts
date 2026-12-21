@@ -51,7 +51,7 @@ const REVIEWED_SUPPLY_GAP_PAIRS: readonly ReviewedSupplyGapPair[] = [
 export function reviewedGapFillDecision(
   assetId: string,
   chainId: string,
-  nowSec = Date.now() / 1000,
+  nowSec = Math.floor(Date.now() / 1000),
 ): ReviewedSupplyGapPair["decision"] | undefined {
   const pair = REVIEWED_SUPPLY_GAP_PAIRS.find((entry) => entry.assetId === assetId && entry.chainId === chainId);
   return pair?.decision === "refused" && nowSec < pair.effectiveAt ? "eligible" : pair?.decision;

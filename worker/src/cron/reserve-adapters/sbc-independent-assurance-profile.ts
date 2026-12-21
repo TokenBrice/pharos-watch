@@ -1,3 +1,4 @@
+import { decodeUrlish } from "./html";
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 import { formatValidIsoDate, lastDayOfMonth } from "./report-date";
@@ -11,7 +12,7 @@ import { formatValidIsoDate, lastDayOfMonth } from "./report-date";
 // manifest engagement, not in this profile.
 
 function sbcReportDate(href: string): string | null {
-  const match = decodeURIComponent(href).match(/-(\d{2})-(\d{4})\.pdf$/i);
+  const match = decodeUrlish(href).match(/-(\d{2})-(\d{4})\.pdf$/i);
   if (!match) return null;
   const month = Number(match[1]);
   const year = Number(match[2]);

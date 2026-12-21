@@ -185,7 +185,7 @@ describe("runMintBurnGrowthWatchdog", () => {
   it("names the disabled-policy read as the unavailable input, not the activity baseline", async () => {
     const db = mockD1(
       [
-        rowCountTable(100_000),
+        rowCountTable(MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD),
         {
           match: "mint_burn_publication_policy",
           throwError: new Error("D1 unavailable"),
@@ -200,12 +200,13 @@ describe("runMintBurnGrowthWatchdog", () => {
     });
 
     expect(result.status).toBe("degraded");
-    expect(result.itemCount).toBe(100_000);
+    expect(result.itemCount).toBe(MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD);
     const metadata = JSON.parse(String(result.metadata));
     expect(metadata).toMatchObject({
       reason: "mint-burn-disabled-policy-unavailable",
-      rowCount: 100_000,
+      rowCount: MINT_BURN_EVENTS_ROW_ALERT_THRESHOLD,
       disabledPolicyUnavailable: true,
+      firedRuleIds: ["mint-burn-row-growth"],
     });
     expect(metadata).not.toHaveProperty("activityBaselineUnavailable");
     expect(db.getHistory().some(({ sql }) => sql.includes("pharos:mint-burn-activity-collapse")))

@@ -29,15 +29,10 @@ export interface ReserveAdapterAttemptChainError extends Error {
   attemptSummaries: ReserveAttemptFailureSummary[];
 }
 
-export type LiveReserveCursorTailState = "recording" | "incomplete" | "complete";
 
 export interface LiveReserveDeferredTailOutcome {
   nextCursorStablecoinId: string | null;
-  cursorTailState: LiveReserveCursorTailState | null;
   cursorRecordedAt: number | null;
-  cursorTailCompletedAt: number | null;
-  cursorTailFailedAt: number | null;
-  cursorTailError: string | null;
   runBudgetTruncationCount: number;
 }
 
@@ -62,6 +57,10 @@ export interface LiveReserveCohortGrading {
   persistenceFailed: number;
   circuitSkipped: number;
   attemptedCoins: number;
+}
+
+export function mergeBreakerOutcome(outcomes: Map<string, boolean>, key: string, outcome: boolean | undefined) {
+  if (outcome !== undefined && outcomes.get(key) !== false) outcomes.set(key, outcome);
 }
 
 export interface LiveReserveBreakerOutcome {

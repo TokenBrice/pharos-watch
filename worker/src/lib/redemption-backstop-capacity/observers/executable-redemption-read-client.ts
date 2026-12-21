@@ -4,7 +4,10 @@ import type {
   EvmRpcOptions,
   EvmBlockHeader,
 } from "../../evm-rpc";
-import type { ExecutableRedemptionObserverId } from "@shared/types/redemption";
+import type {
+  ExecutableRedemptionObserverDefinition,
+  ExecutableRedemptionObserverId,
+} from "@shared/types/redemption";
 import type { LiveReserveRedemptionTelemetryKnownFields } from "@shared/types/live-reserves";
 import type { ReserveObservationContext } from "../../reserve-observation/types";
 import { runAdapterIo } from "../../reserve-observation/concurrency";
@@ -58,15 +61,8 @@ export interface ExecutableRedemptionObservation extends ObserverWireFields {
   diagnostics: Record<string, unknown>;
 }
 
-export interface ExecutableRedemptionObserverDescriptor {
+export interface ExecutableRedemptionObserverDescriptor extends ExecutableRedemptionObserverDefinition {
   observerId: ExecutableRedemptionObserverId;
-  coinId: string;
-  chain: string;
-  inputContract: string;
-  outputAssetKeys: readonly string[];
-  capacityCapability: "diagnostic-only" | "measured";
-  /** Reserve adapters retain their own lane and must not trigger duplicate direct reads. */
-  sourceLane: "reserve-backed" | "direct";
   observe(
     blockNumber: number, blockTimestamp: number, rpcOptions: EvmRpcOptions,
     client: ExecutableRedemptionReadClient, ctx: ReserveObservationContext | undefined, signal: AbortSignal,

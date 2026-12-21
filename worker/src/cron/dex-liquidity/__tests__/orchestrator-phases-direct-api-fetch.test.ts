@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  makeDexApiFetchResult,
-  type DexApiPool,
-} from "../../../lib/dex-api-common";
+import type { DexApiPool } from "../../../lib/dex-api-types";
+import { makeDexApiFetchResult } from "../../../lib/dex-api-pool-shaping";
 import { recordOutcomeSafe } from "../../../lib/circuit-breaker";
 import type { DirectApiFetcher } from "../orchestrator-phases/direct-api";
 import {
@@ -12,7 +10,7 @@ import {
 } from "../orchestrator-phases/direct-api";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-phases/authoritative";
 import { DIRECT_API_PROVIDER_TIMEOUT_MS } from "../direct-api-policy";
-import { buildChainAddressKey } from "../token-resolution";
+import { buildChainAddressKey } from "../../../lib/dex-liquidity-token-resolution";
 
 const defaultLookups = {
   chainAddressToId: new Map([["ethereum:0xtracked", "usdc-circle"]]),

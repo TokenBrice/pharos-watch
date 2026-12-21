@@ -1,5 +1,5 @@
 import type { DexExecutionTargetFactoryInput, DexExecutionTargetFactoryOutput } from "./contract";
-import { suiClmmFamily, suiClmmPoolId, suiCoinType } from "../sui/identity";
+import { suiClmmFamily, suiClmmPoolId, suiCoinType } from "../../../lib/dex-liquidity-pool-identity/sui-identity";
 
 /** Native object/Move-type identities never enter the EVM-only V1 target schema.
  * The native shadow collector proves package, pool and currency identities on chain. */

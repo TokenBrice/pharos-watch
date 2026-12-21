@@ -4,8 +4,7 @@ import {
   isTezosDiscoveryDeployment,
 } from "@shared/lib/dex-deployment-coverage";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
-import { USER_AGENT } from "../../lib/constants";
-import { fetchJsonWithRetry } from "../../lib/fetch-retry";
+import { fetchDexDiscoveryJsonEndpoint } from "./fetch-json-endpoint";
 import { trackedSideBalanceRatio } from "../../lib/dex-cron-constants";
 import { DEX_LIQUIDITY_POOL_MIN_TVL_USD } from "../dex-liquidity/constants";
 import { buildStageSignal, toStagedPool, type CrawlStageContext } from "./staged-pool";
@@ -44,14 +43,6 @@ export interface TezosPoolsStageResult {
   providerChecks: DexDeploymentProviderCheck[];
   stoppedEarly?: boolean;
 }
-
-export interface TezosPoolsStageDependencies {
-  fetchJsonWithRetry: typeof fetchJsonWithRetry;
-}
-
-const defaultTezosPoolsStageDependencies: TezosPoolsStageDependencies = {
-  fetchJsonWithRetry,
-};
 
 interface TzktAccount {
   address: string;
@@ -279,21 +270,13 @@ function buildReserveUrl(addresses: readonly string[]): string {
 async function fetchJson(
   url: string,
   context: CrawlStageContext,
-  dependencies: TezosPoolsStageDependencies,
-): Promise<unknown | null> {
-  const result = await dependencies.fetchJsonWithRetry<unknown>(
-    url,
-    {
-      headers: { "User-Agent": USER_AGENT },
-      signal: buildStageSignal(context.signal, context.deadlineMs, TEZOS_REQUEST_TIMEOUT_MS),
-    },
-    0,
-    {
-      timeoutMs: TEZOS_REQUEST_TIMEOUT_MS,
-      maxResponseBytes: TEZOS_MAX_RESPONSE_BYTES,
-    },
-  );
-  return result?.body ?? null;
+) {
+  const result = await fetchDexDiscoveryJsonEndpoint({
+    url, signal: buildStageSignal(context.signal, context.deadlineMs, TEZOS_REQUEST_TIMEOUT_MS),
+    maxRetries: 0, timeoutMs: TEZOS_REQUEST_TIMEOUT_MS, maxResponseBytes: TEZOS_MAX_RESPONSE_BYTES,
+  });
+  context.signal?.throwIfAborted();
+  return result;
 }
 
 /**
@@ -308,9 +291,7 @@ async function fetchJson(
 export async function crawlTezosPoolsStage(input: {
   coinTargets: ContractDeployment[];
   context: CrawlStageContext;
-  dependencies?: TezosPoolsStageDependencies;
 }): Promise<TezosPoolsStageResult> {
-  const dependencies = input.dependencies ?? defaultTezosPoolsStageDependencies;
   const targets = input.coinTargets.filter(
     (target) => isTezosDiscoveryDeployment(target.chain, target.address),
   );
@@ -320,14 +301,14 @@ export async function crawlTezosPoolsStage(input: {
   const providerChecks: DexDeploymentProviderCheck[] = [];
   let holders: unknown[];
   try {
-    const holderBody = await fetchJson(buildHolderUrl(target), input.context, dependencies);
-    if (!Array.isArray(holderBody)) {
+    const holderBody = await fetchJson(buildHolderUrl(target), input.context);
+    if (holderBody.kind === "failure" || !Array.isArray(holderBody.body)) {
       providerChecks.push(makeDexDeploymentProviderCheck(target, TEZOS_PROVIDER, "failure", {
-        retryable: holderBody == null,
+        retryable: holderBody.kind === "failure" && holderBody.retryable,
       }));
       return { providerChecks };
     }
-    holders = holderBody;
+    holders = holderBody.body;
   } catch (error) {
     if (input.context.signal?.aborted) throw error;
     providerChecks.push(makeDexDeploymentProviderCheck(target, TEZOS_PROVIDER, "failure", { retryable: true }));
@@ -373,14 +354,14 @@ export async function crawlTezosPoolsStage(input: {
 
   let reserves: unknown[];
   try {
-    const reserveBody = await fetchJson(buildReserveUrl(reserveAddresses), input.context, dependencies);
-    if (!Array.isArray(reserveBody)) {
+    const reserveBody = await fetchJson(buildReserveUrl(reserveAddresses), input.context);
+    if (reserveBody.kind === "failure" || !Array.isArray(reserveBody.body)) {
       providerChecks.push(makeDexDeploymentProviderCheck(target, TEZOS_PROVIDER, "failure", {
-        retryable: reserveBody == null,
+        retryable: reserveBody.kind === "failure" && reserveBody.retryable,
       }));
       return { providerChecks };
     }
-    reserves = reserveBody;
+    reserves = reserveBody.body;
   } catch (error) {
     if (input.context.signal?.aborted) throw error;
     providerChecks.push(makeDexDeploymentProviderCheck(target, TEZOS_PROVIDER, "failure", { retryable: true }));

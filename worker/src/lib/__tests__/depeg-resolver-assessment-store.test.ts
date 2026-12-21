@@ -304,6 +304,9 @@ describe("loadPredictionErrata", () => {
         });
         identities.push({ publicPredictionIds: prediction.id, incidentKeys: incident!.incidentKey, eventIds: eventId });
       }
+      const combined = await loadPredictionErrata(db, { publicPredictionIds: [identities[0]!.publicPredictionIds],
+        incidentKeys: identities.map((item) => item.incidentKeys) });
+      expect(combined.map((item) => item.id)).toEqual([2, 1]);
       const identity = identities[0]![filter];
       const absent = filter === "incidentKeys" ? "missing" : 999;
       const rows = await loadPredictionErrata(db, { [filter]: [...Array.from({ length: 101 }, () => identity), absent] });

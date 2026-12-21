@@ -484,6 +484,7 @@ function buildSupplyGapCandidates(
   currentMarketCaps: Record<string, CoinGeckoCurrentMcapRow>,
   previousAssetsById: ReadonlyMap<string, PeggedAsset> | undefined,
   rejections: CoinGeckoGapFillRejection[],
+  nowSec: number,
 ): SupplyGapCandidate[] {
   const candidates: SupplyGapCandidate[] = [];
 
@@ -512,11 +513,12 @@ function buildSupplyGapCandidates(
         source: "coingecko",
         observedAt: currentMarketCap?.last_updated_at,
         observedAtMode: "upstream",
+        nowSec,
         requireObservedAt: true,
       });
       const cgMarketCap = toPositiveFiniteNumber(currentMarketCap?.usd_market_cap);
       if (!freshness.accepted || cgMarketCap == null) {
-        carryForwardSupplyGapFill(asset, previousAssetsById?.get(assetId));
+        carryForwardSupplyGapFill(asset, previousAssetsById?.get(assetId), nowSec);
         continue;
       }
 
@@ -538,7 +540,7 @@ function buildSupplyGapCandidates(
         continue;
       }
       // The reviewed list is the only authority: a fill, new or retained, needs an eligible pair.
-      const decision = reviewedGapFillDecision(assetId, missingChainIds[0]!);
+      const decision = reviewedGapFillDecision(assetId, missingChainIds[0]!, nowSec);
       if (decision !== "eligible") {
         rejections.push({ id: assetId, reason: decision === "refused" ? "missing-chain-refused" : "missing-chain-unreviewed", ratio });
         continue;
@@ -804,6 +806,7 @@ export async function reconcileTrackedSupplyGaps(
   /** Previous publication; its `coingecko-gap-fill` rows select the DEC-01 retain (hysteresis) band. */
   previousAssetsById?: ReadonlyMap<string, PeggedAsset>,
   dwellirNative?: DwellirNativeCapability,
+  nowSec = Math.floor(Date.now() / 1000),
 ): Promise<SupplyGapReconciliationResult> {
   const candidateGeckoIds = [...new Set(
     assets.flatMap((asset) => {
@@ -829,7 +832,7 @@ export async function reconcileTrackedSupplyGaps(
 
   const currentMarketCaps = await fetchCurrentCoinGeckoMarketCaps(candidateGeckoIds, signal, coingeckoApiKey);
   const gapFillRejections: CoinGeckoGapFillRejection[] = [];
-  const allCandidates = buildSupplyGapCandidates(assets, currentMarketCaps, previousAssetsById, gapFillRejections);
+  const allCandidates = buildSupplyGapCandidates(assets, currentMarketCaps, previousAssetsById, gapFillRejections, nowSec);
   if (allCandidates.length > MAX_SUPPLY_GAP_CANDIDATES) {
     logWorkerEvent({
       scope: "lib",
@@ -847,7 +850,7 @@ export async function reconcileTrackedSupplyGaps(
   const selectedIds = new Set(candidates.map((candidate) => candidate.asset.id));
   for (const candidate of allCandidates) {
     if (!selectedIds.has(candidate.asset.id)) {
-      carryForwardSupplyGapFill(candidate.asset, previousAssetsById?.get(candidate.asset.id));
+      carryForwardSupplyGapFill(candidate.asset, previousAssetsById?.get(candidate.asset.id), nowSec);
     }
   }
   if (candidates.length === 0) {
@@ -861,8 +864,7 @@ export async function reconcileTrackedSupplyGaps(
     };
   }
 
-  const nowMs = Date.now();
-  const nowSec = Math.floor(nowMs / 1000);
+  const nowMs = nowSec * 1000;
   const reconciledIds: string[] = [];
   const reconciledAssets: SupplyGapReconciliationAsset[] = [];
   const baselineMismatches: SupplyGapBaselineMismatch[] = [];
@@ -876,7 +878,7 @@ export async function reconcileTrackedSupplyGaps(
     if (marketCaps.length === 0 && candidate.kind !== "zero-supply-collapse") {
       // A carried prior packet is the documented no-decision outcome, not a
       // rejected contribution: the DefiLlama row was not kept.
-      if (!carryForwardSupplyGapFill(candidate.asset, previousAssetsById?.get(candidate.asset.id))) {
+      if (!carryForwardSupplyGapFill(candidate.asset, previousAssetsById?.get(candidate.asset.id), nowSec)) {
         gapFillRejections.push({ id: candidate.asset.id, reason: "history-incomplete", ratio: null });
       }
       continue;
@@ -923,7 +925,7 @@ export async function reconcileTrackedSupplyGaps(
     }
     if (candidate.kind === "missing-chain") {
       if (currentFromHistory == null) {
-        if (!carryForwardSupplyGapFill(candidate.asset, previousAssetsById?.get(candidate.asset.id))) {
+        if (!carryForwardSupplyGapFill(candidate.asset, previousAssetsById?.get(candidate.asset.id), nowSec)) {
           gapFillRejections.push({ id: candidate.asset.id, reason: "history-incomplete", ratio: null });
         }
         continue;
@@ -951,7 +953,7 @@ export async function reconcileTrackedSupplyGaps(
         // `history-incomplete` may republish one prior packet; when it does,
         // the asset is a carry, not a rejected contribution.
         const carried = application.rejection === "history-incomplete"
-          && carryForwardSupplyGapFill(candidate.asset, previousAssetsById?.get(candidate.asset.id));
+          && carryForwardSupplyGapFill(candidate.asset, previousAssetsById?.get(candidate.asset.id), nowSec);
         if (application.rejection && !carried) {
           const dlCurrent = getCirculatingRawOrNull(candidate.asset);
           gapFillRejections.push({

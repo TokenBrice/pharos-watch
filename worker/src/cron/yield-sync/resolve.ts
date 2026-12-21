@@ -1,3 +1,4 @@
+import type { OnChainRateValue } from "./sources-rpc";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { DlPool, ResolvedYieldCandidate, SafetyScoreSnapshot, YieldResolutionResult } from "./types";
 import { isBlockedYieldOpportunitySource } from "../yield-helpers";
@@ -14,7 +15,7 @@ interface ResolveYieldSourcesParams {
   startSec: number;
   sevenDaysAgoSec: number;
   dlPools: DlPool[];
-  onChainRates: Map<string, { rate: number; sourceTvlUsd?: number | null }>;
+  onChainRates: Map<string, OnChainRateValue>;
   safetyScores: Map<string, SafetyScoreSnapshot>;
   safetySnapshotAvailable: boolean;
   riskFreeRates: ParsedYieldBenchmarkRegistry;

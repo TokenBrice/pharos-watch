@@ -55,7 +55,8 @@ const rpcTransfer = (log: EtherscanLogEntry) => ({
 });
 
 function mockBracket(before: bigint, after: bigint, logs: EtherscanLogEntry[] = []) {
-  vi.mocked(fetchJsonWithRetry).mockImplementation(async (url) => {
+  vi.mocked(fetchJsonWithRetry).mockImplementation(async (url, _init, _retries, options) => {
+    if (options?.beforeRequest?.() === false) throw new Error("unexpected admission denial");
     const params = new URL(String(url)).searchParams;
     const result = params.get("action") === "eth_call"
       ? rawWord(params.get("tag") === "0x63" ? before : after)

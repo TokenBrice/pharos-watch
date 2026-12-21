@@ -389,6 +389,10 @@ describe("Circle USDC disclosure boundaries", () => {
 
   it("rejects duplicate authoritative nodes", () => {
     expect(() => adaptCircleTransparency(`${canvas}${CIRCLE_HTML}`, coinType)).toThrow("layout-changed");
+    const attribute = "data-usdc-months";
+    const withDecoy = canvas.replace(attribute, `old-${attribute}="999" ${attribute}`);
+    expect(adaptCircleTransparency(withDecoy, coinType).slices).toEqual(adaptCircleTransparency(canvas, coinType).slices);
+    expect(() => adaptCircleTransparency(canvas.replace(attribute, `${attribute}="bad" ${attribute}`), coinType)).toThrow("layout-changed");
   });
 
   it("rejects a missing authoritative node even with valid attributes elsewhere", () => {
@@ -803,7 +807,8 @@ describe("adaptQuantozTransparency", () => {
     expectWarningEffect(result, "published-percentages-rounded", "info");
   });
 
-  it("throws when the update timestamp is missing", () => {
+  it("throws when circulation is negative or the update timestamp is missing", () => {
+    expect(() => adaptQuantozTransparency(QUANTOZ_HTML.replace(/(Tokens in circulation<\/dt><dd>)[^<]*/, "$1-1"), "EURQ")).toThrow();
     expect(() => adaptQuantozTransparency(
       QUANTOZ_HTML.replace('<span>Published snapshot <time datetime="2026-04-20">20 April 2026</time></span>', ""),
       "EURQ",

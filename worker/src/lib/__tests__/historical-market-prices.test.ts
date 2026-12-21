@@ -5,7 +5,7 @@ import { USER_AGENT } from "../constants";
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), log: vi.fn() }));
 vi.mock("../fetch-retry", () => ({ fetchJsonWithRetry: mocks.fetch }));
-vi.mock("../structured-log", () => ({ logWorkerEventArgs: mocks.log }));
+vi.mock("../structured-log", () => ({ logWorkerEvent: vi.fn(), logWorkerEventArgs: mocks.log }));
 
 const DAY = 86_400;
 const EPOCH = 1_517_270_400; // 2018-01-30T00:00:00Z
@@ -281,6 +281,24 @@ describe("fetchMarketBackfillPriceSeries", () => {
     });
   });
 
+  it("drops overwritten CoinGecko from sourcesUsed and pages >800-day bounded DefiLlama fallbacks", async () => {
+    const start = 1_704_067_200;
+    const end = start + 900 * DAY;
+    fetchWithRetryMock
+      .mockResolvedValueOnce(jsonResult({ prices: [[start * 1000, 1]] }))
+      .mockResolvedValueOnce(jsonResult({ coins: { "coingecko:tether": { prices: [{ timestamp: start, price: 0.99 }] } } }))
+      .mockResolvedValueOnce(jsonResult({ coins: { "coingecko:tether": { prices: [{ timestamp: end, price: 1.01 }] } } }));
+    const result = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
+      granularity: "daily", range: { startSec: start, endSec: end },
+    });
+    expect(result.prices).toEqual([{ timestamp: start, price: 0.99 }, { timestamp: end, price: 1.01 }]);
+    expect(result.diagnostics.sourcesUsed).toEqual(["defillama"]);
+    expect(fetchWithRetryMock.mock.calls.slice(1).map(([url]) => url)).toEqual([
+      `https://coins.llama.fi/chart/coingecko:tether?start=${start}&span=800&period=1d`,
+      `https://coins.llama.fi/chart/coingecko:tether?start=${start + 799 * DAY}&span=102&period=1d`,
+    ]);
+  });
+
   it("excludes above-limit prices at both inclusive policy endpoints but retains the exact maximum", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_534_000_001_000);
@@ -458,6 +476,85 @@ describe("fetchMarketBackfillPriceSeries", () => {
     const result = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether",
       { granularity: "daily", range: { startSec: 1_700_000_000, endSec: 1_700_086_400 }, quote: { pegCurrency: "USD" } });
     expect(result.prices).toBeNull();
+    expect(result.diagnostics.failedRanges).toEqual([
+      { source: "defillama", start: 1_700_000_000, end: 1_700_086_400, reason: "invalid-payload" },
+    ]);
     expect(mocks.log).toHaveBeenCalledWith("api", "warn", "[backfill-pricing] DL fallback chart validation failed for coingecko:tether:", expect.any(String));
+  });
+
+  it("records failed DefiLlama page ranges for HTTP 400, error objects, malformed-only pages, and unbounded spans", async () => {
+    const startSec = 1_650_000_000;
+    const endSec = startSec + 900 * DAY;
+    const page2Start = startSec + 799 * DAY;
+    const realRetry = await vi.importActual<typeof import("../fetch-retry")>("../fetch-retry");
+
+    // 1. Real fetchJsonWithRetry preserves HTTP 400 and exhausted network errors via global fetch.
+    vi.useFakeTimers();
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ prices: [] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ coins: { "coingecko:tether": { prices: [{ timestamp: startSec, price: 1 }] } } }), { status: 200 }))
+      .mockImplementation(async () => new Response("bad request", { status: 400 }));
+    fetchWithRetryMock.mockImplementation((...args: Parameters<typeof realRetry.fetchJsonWithRetry>) =>
+      realRetry.fetchJsonWithRetry(...args));
+    try {
+      const http400 = await finish(fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
+        granularity: "daily", range: { startSec, endSec }, quote: { pegCurrency: "USD" },
+      }));
+      expect(http400.prices).toEqual([{ timestamp: startSec, price: 1 }]);
+      expect(http400.diagnostics.failedRanges).toEqual([
+        { source: "defillama", start: page2Start, end: endSec, reason: "http-400" },
+      ]);
+
+      fetchSpy.mockReset()
+        .mockResolvedValueOnce(new Response(JSON.stringify({ prices: [] }), { status: 200 }))
+        .mockResolvedValueOnce(new Response("busy", { status: 503 }))
+        .mockRejectedValue(new TypeError("network down"));
+      const retryNetErr = await finish(fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
+        granularity: "daily", range: { startSec, endSec: startSec + DAY }, quote: { pegCurrency: "USD" },
+      }));
+      expect(retryNetErr.prices).toBeNull();
+      expect(retryNetErr.diagnostics.failedRanges).toEqual([
+        { source: "defillama", start: startSec, end: startSec + DAY, reason: "fetch-error" },
+      ]);
+    } finally {
+      vi.useRealTimers();
+      fetchSpy.mockRestore();
+      fetchWithRetryMock.mockReset();
+    }
+
+    // 2. HTTP 200 error object, malformed-only rows, and zero-only rows all record invalid-payload.
+    for (const badBody of [
+      { error: "rate limited" },
+      { coins: { "coingecko:tether": { prices: [{ timestamp: "bad", price: null }] } } },
+      { coins: { "coingecko:tether": { prices: [{ timestamp: page2Start, price: 0 }] } } },
+    ]) {
+      fetchWithRetryMock
+        .mockResolvedValueOnce(jsonResult({ prices: [] }))
+        .mockResolvedValueOnce(jsonResult({ coins: { "coingecko:tether": { prices: [{ timestamp: startSec, price: 1 }] } } }))
+        .mockResolvedValueOnce(jsonResult(badBody));
+      const bad = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
+        granularity: "daily", range: { startSec, endSec }, quote: { pegCurrency: "USD" },
+      });
+      expect(bad.diagnostics.failedRanges).toEqual([
+        { source: "defillama", start: page2Start, end: endSec, reason: "invalid-payload" },
+      ]);
+    }
+
+    // 3. Unbounded fallback bounds failedRange.end to the actual 800-day wire span, not today.
+    vi.useFakeTimers();
+    const nowSec = 1_800_000_000;
+    vi.setSystemTime(nowSec * 1000);
+    const twoYearsAgo = nowSec - 2 * 365 * DAY;
+    const fourYearsAgo = twoYearsAgo - 2 * 365 * DAY;
+    fetchWithRetryMock
+      .mockResolvedValueOnce(jsonResult({ prices: [] }))
+      .mockResolvedValueOnce({ response: new Response("err", { status: 500 }), body: null })
+      .mockResolvedValueOnce(jsonResult({ coins: { "coingecko:tether": { prices: [{ timestamp: twoYearsAgo, price: 1 }] } } }));
+    const unbounded = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
+      granularity: "daily", quote: { pegCurrency: "USD" },
+    });
+    expect(unbounded.diagnostics.failedRanges).toEqual([
+      { source: "defillama", start: fourYearsAgo, end: fourYearsAgo + 799 * DAY, reason: "http-500" },
+    ]);
   });
 });

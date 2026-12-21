@@ -984,7 +984,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     expect(snapshot.summary.headline.terminalBeforePredictionCount).toBe(1);
   });
 
-  it("reuses cached tape terminal evidence when the tape token is unchanged", async () => {
+  it.each([true, false])("checks cached terminal evidence before reusing its token (valid=%s)", async (valid) => {
     const incident = incidentFor("tape-terminal-cache-hit", 96);
     const terminalTs = STARTED_AT + 3600;
     const token = { rowCount: 1, maxTs: terminalTs * 1000, maxId: 7 };
@@ -1003,12 +1003,12 @@ describe("buildDepegResolverReviewSnapshot", () => {
             token,
             checkedStablecoinIds: ["lusd-liquity"],
             evidenceByStablecoinId: {
-              "lusd-liquity": {
+              "lusd-liquity": valid ? {
                 terminalEvidenceAt: terminalTs,
                 terminalEvidenceInterval: null,
                 terminalEvidencePrecision: "unknown",
                 terminalEvidenceSourceDate: null,
-              },
+              } : {},
             },
           }),
         },
@@ -1017,7 +1017,6 @@ describe("buildDepegResolverReviewSnapshot", () => {
       {
       match: "SELECT coin_id, type, ts, payload_json",
       rows: [],
-      throwError: new Error("unexpected tape row query"),
     },
     ]);
     const stores = storesWithIncident(incident);
@@ -1025,13 +1024,11 @@ describe("buildDepegResolverReviewSnapshot", () => {
     const snapshot = await reviewAfterHour(db, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
-      kind: "coverage",
-      incidentKey: incident.incidentKey,
-      sourceEventState: "terminal",
-      predictionState: "terminal_before_prediction",
-      terminalEvidenceAt: terminalTs,
+      kind: "coverage", incidentKey: incident.incidentKey,
+      ...(valid ? { sourceEventState: "terminal", predictionState: "terminal_before_prediction", terminalEvidenceAt: terminalTs }
+        : { sourceEventState: "active", terminalEvidenceAt: null }),
     });
-    expect(db.getHistory().some((entry) => entry.sql.includes("SELECT coin_id, type, ts, payload_json"))).toBe(false);
+    expect(db.getHistory().some((entry) => entry.sql.includes("SELECT coin_id, type, ts, payload_json"))).toBe(!valid);
   });
 
   it("rejects YYYY-MM source date with year 0000 and falls back to tape timestamp (ddr-5 regression)", async () => {

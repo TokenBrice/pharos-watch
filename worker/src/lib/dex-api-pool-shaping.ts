@@ -78,10 +78,7 @@ export function isEligibleDirectApiPool(
 }
 
 function canUsePoolPrice(pool: DexApiPool): boolean {
-  return isEligibleDirectApiPool(pool, DIRECT_API_PRICE_MIN_TVL_USD) && !(
-    pool.executionCapabilityGate?.family === "balancer-amm" &&
-    pool.executionCapabilityGate.reason === "paused-or-swap-disabled"
-  );
+  return isEligibleDirectApiPool(pool, DIRECT_API_PRICE_MIN_TVL_USD);
 }
 
 export function isPreferredDirectApiPool(
@@ -120,7 +117,6 @@ export function normalizeDexApiPoolsForMerge(pools: DexApiPool[]): DexApiPoolNor
     }
 
     const reviewedExactCandidate =
-      pool.source === "balancer" ||
       (pool.source === "raydium" && pool.poolType === "raydium-amm");
     const tokens = pool.tokens
       .filter((token) => reviewedExactCandidate || (typeof token.address === "string" && token.address.trim().length > 0))
@@ -350,10 +346,6 @@ function applyRaydiumPoolImpliedReferences(
   return resolved;
 }
 
-function isCanonicalEvmAddress(value: string): boolean {
-  return /^0x[a-f0-9]{40}$/.test(value.trim().toLowerCase());
-}
-
 function buildAmmExecutionCapability(
   pool: DexApiPool,
   trackedTokenIndex: number,
@@ -362,16 +354,11 @@ function buildAmmExecutionCapability(
   validationReferences?: PriceValidationReferences,
   trackedStablecoinPrices?: Map<string, number>,
 ): AmmExecutionCapability {
-  const family: DexExecutionCapabilityGate["family"] | null =
-    pool.source === "balancer"
-      ? "balancer-amm"
-      : pool.source === "raydium" && pool.poolType === "raydium-amm"
-        ? "raydium-amm"
-        : null;
+  const family = "raydium-amm";
   if (pool.executionCapabilityGate) {
     return { executionModel: null, gate: pool.executionCapabilityGate };
   }
-  if (family == null) return { executionModel: null, gate: null };
+  if (pool.source !== "raydium" || pool.poolType !== family) return { executionModel: null, gate: null };
 
   if (
     trackedTokenIndex < 0 ||
@@ -391,40 +378,11 @@ function buildAmmExecutionCapability(
     return capabilityGate(family, "invalid-invariant-parameters");
   }
 
-  let invariant: DexAmmExecutionModel["invariant"];
-  if (pool.source === "raydium" && pool.poolType === "raydium-amm") {
-    if (pool.tokens.length !== 2) return capabilityGate(family, "unsupported-invariant");
-    invariant = "constant-product";
-  } else if (pool.source === "balancer" && pool.poolType === "balancer-weighted") {
-    invariant = "weighted-constant-mean";
-  } else if (pool.source === "balancer" && pool.poolType === "balancer-stable") {
-    if (pool.amp == null) return capabilityGate(family, "incomplete-exact-capture");
-    if (!Number.isFinite(pool.amp) || pool.amp <= 0) {
-      return capabilityGate(family, "invalid-invariant-parameters");
-    }
-    invariant = "stableswap";
-  } else {
-    return capabilityGate(family, "unsupported-invariant");
-  }
-
-  // Composable stable pools list the pool's own phantom BPT as a token; it is
-  // not a swappable counter-asset and must not enter the invariant.
-  const poolAddress = pool.poolAddress.trim().toLowerCase();
-  if (family === "balancer-amm" && !isCanonicalEvmAddress(poolAddress)) {
-    return capabilityGate(family, "incomplete-exact-capture");
-  }
-  const entries = pool.tokens.map((token, index) => ({ token, balance: pool.balances![index]!, index }));
-  const modelEntries =
-    invariant === "stableswap"
-      ? entries.filter(({ token }) => token.address.trim().toLowerCase() !== poolAddress)
-      : entries;
-  if (modelEntries.length < 2) return capabilityGate(family, "incomplete-exact-capture");
-  if (modelEntries.length > 8) return capabilityGate(family, "unsupported-invariant");
-  const modelTrackedIndex = modelEntries.findIndex(({ index }) => index === trackedTokenIndex);
-  if (modelTrackedIndex === -1) return capabilityGate(family, "tracked-input-unresolved");
+  if (pool.tokens.length !== 2) return capabilityGate(family, "unsupported-invariant");
+  const modelEntries = pool.tokens.map((token, index) => ({ token, balance: pool.balances![index]!, index }));
 
   if (modelEntries.some(({ token }) =>
-    (family === "balancer-amm" ? !isCanonicalEvmAddress(token.address) : !token.address.trim()) ||
+    !token.address.trim() ||
     !normalizeDexSymbol(token.symbol) ||
     !Number.isFinite(token.decimals) ||
     token.decimals < 0 ||
@@ -441,16 +399,6 @@ function buildAmmExecutionCapability(
     return capabilityGate(family, "ambiguous-token-identity");
   }
 
-  // Stable math runs on rate-scaled balances; every modeled token needs a measured rate.
-  const priceRates =
-    invariant === "stableswap" ? modelEntries.map(({ token }) => token.priceRate) : null;
-  if (priceRates != null && priceRates.some((rate) => rate == null)) {
-    return capabilityGate(family, "incomplete-exact-capture");
-  }
-  if (priceRates != null && priceRates.some((rate) => typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0)) {
-    return capabilityGate(family, "invalid-invariant-parameters");
-  }
-
   const tokens = modelEntries.map(({ token, balance }) =>
     resolveExecutionToken(
       pool,
@@ -462,51 +410,17 @@ function buildAmmExecutionCapability(
       trackedStablecoinPrices,
     ),
   );
-  const referencedTokens =
-    family === "raydium-amm"
-      ? applyRaydiumPoolImpliedReferences(pool, modelEntries, tokens, chainAddressToId, symbolToChainScopedIds)
-      : tokens;
+  const referencedTokens = applyRaydiumPoolImpliedReferences(pool, modelEntries, tokens, chainAddressToId, symbolToChainScopedIds);
   if (referencedTokens.some((token) => token == null)) {
     return capabilityGate(family, "incomplete-exact-capture");
   }
-  let exactTokens = referencedTokens as DexAmmExecutionToken[];
-
-  if (invariant === "weighted-constant-mean") {
-    const weights = exactTokens.map((token) => token.weight);
-    if (weights.some((weight) => weight == null)) {
-      return capabilityGate(family, "incomplete-exact-capture");
-    }
-    const weightSum = (weights as number[]).reduce((sum, weight) => sum + weight, 0);
-    if (!Number.isFinite(weightSum) || Math.abs(weightSum - 1) > 0.0001) {
-      return capabilityGate(family, "invalid-invariant-parameters");
-    }
-  }
-
-  let amplification: number | undefined;
-  if (invariant === "stableswap") {
-    const rates = priceRates as number[];
-    // Balancer StableMath operates on scaled balances (balance * priceRate).
-    // Scaling each balance and dividing its reference price by the same rate
-    // keeps every USD quantity unchanged while the invariant sees the
-    // on-chain scaled units.
-    exactTokens = exactTokens.map((token, index) => ({
-      ...token,
-      balance: token.balance * rates[index]!,
-      referencePriceUsd: token.referencePriceUsd / rates[index]!,
-    }));
-    // The API reports the contract amplification (Ann = amp * n); the model
-    // stores the plain paper convention (Ann = A * n^n), so convert by n^(n-1).
-    const n = exactTokens.length;
-    amplification = pool.amp! / n ** (n - 1);
-  }
-
+  const exactTokens = referencedTokens as DexAmmExecutionToken[];
   return {
     executionModel: {
-      source: invariant === "constant-product" ? "raydium" : "balancer",
-      invariant,
-      trackedTokenIndex: modelTrackedIndex,
+      source: "raydium",
+      invariant: "constant-product",
+      trackedTokenIndex,
       feeRate: pool.feeRate,
-      ...(amplification != null ? { amplification } : {}),
       tokens: exactTokens,
     },
     gate: null,
@@ -533,19 +447,7 @@ function derivePoolBalanceMetrics(
     return null;
   }
 
-  // A composable stable pool lists its own phantom BPT as a token. It is not a
-  // swap asset and its USD value is the pool's own NAV, so the balance evidence
-  // must describe the same notional scope as the contributing TVL.
-  const poolAddress = pool.poolAddress.trim().toLowerCase();
-  const poolOwnToken = (token: DexApiPool["tokens"][number]) =>
-    pool.source === "balancer" &&
-    pool.poolType === "balancer-stable" &&
-    poolAddress.length > 0 &&
-    token.address.trim().toLowerCase() === poolAddress;
-  const includedTokens = pool.tokens
-    .map((token, index) => ({ token, index }))
-    .filter(({ token }) => !poolOwnToken(token));
-  if (includedTokens.length < 2) return null;
+  const includedTokens = pool.tokens.map((token, index) => ({ token, index }));
 
   const usdBalances = includedTokens.map(({ token, index }) => {
     const balance = pool.balances?.[index];
@@ -670,7 +572,7 @@ export function convertToGtNewPools(
       const observation = deriveTokenUsdObservation(
         pool, i, stablecoinId, chainAddressToId, symbolToChainScopedIds, trackedStablecoinPrices, priceAssessedAtSec,
       );
-      const admittedPrice = observation?.counterpartyPrice && (
+      const admittedPrice = observation && (
         !canUsePoolPrice(pool) || !isPlausibleDexObservationPrice(stablecoinId, observation.price, validationReferences)
       ) ? null : observation;
       const executionCapability = buildAmmExecutionCapability(

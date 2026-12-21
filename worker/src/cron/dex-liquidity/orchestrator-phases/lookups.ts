@@ -7,7 +7,7 @@ import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-regi
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { configuredPrimaryUpstreamKeys, readDexPriceLineage } from "../price-lineage";
+import { configuredPrimaryUpstreamKeys, readDexPriceLineage } from "../../../lib/dex-liquidity-price-lineage";
 import type { DexAmmExecutionToken } from "@shared/types/dex-execution";
 import type { StablecoinData } from "@shared/types/supply";
 import { isEligibleDexMarketMarkSource, type DexMarketMark, type DexValuationPrices } from "../../../lib/dex-api-token-pricing";

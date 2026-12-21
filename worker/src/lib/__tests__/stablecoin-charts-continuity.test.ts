@@ -230,7 +230,17 @@ describe("stablecoin chart continuity", () => {
     const review = { ...REVIEWED_CHART_BUCKET_REBASELINES[0]!, reviewedAt: NOW - 4 * DAY, expiresAt: NOW - 2 * DAY };
     const held = { bucket: review.bucket, previous: review.previousUsd, baselineDate: NOW - 4 * DAY, throughDate: NOW - DAY };
     const publish = (other: Partial<typeof review>, value: number | null = review.baselineUsd * 1.1) => chartQuarantinesForPublication(
-      [held], [], points(1, NOW, { peggedUSD: 1, [review.bucket]: value }), held.throughDate, [{ ...review, ...other }]);
+      [held],
+      [],
+      [
+        { date: NOW - 3 * DAY, totalCirculatingUSD: { peggedUSD: 1, [review.bucket]: review.baselineUsd } },
+        { date: NOW - 2 * DAY, totalCirculatingUSD: { peggedUSD: 1, [review.bucket]: review.baselineUsd } },
+        { date: held.throughDate, totalCirculatingUSD: { peggedUSD: 1, [review.bucket]: review.baselineUsd } },
+        ...points(1, NOW, { peggedUSD: 1, [review.bucket]: value }),
+      ],
+      held.throughDate,
+      [{ ...review, ...other }],
+    );
     expect(publish({})).toEqual([]);
     for (const [unrelated, value] of [
       [{ reviewedAt: held.baselineDate - 1 }],
@@ -239,6 +249,50 @@ describe("stablecoin chart continuity", () => {
       [{}, review.previousUsd], // The provider reverted, so the rejected spike stays withheld.
     ] as const) expect(publish(unrelated, value)).toEqual([held]);
     expect(publish({}, null)).toEqual([{ ...held, throughDate: NOW }]);
+  });
+
+  it("keeps an unrelated, out-of-tolerance, null, or omitted rejected excursion withheld even inside the reviewed band", () => {
+    const review = REVIEWED_CHART_BUCKET_REBASELINES[0]!;
+    const baselineDate = review.reviewedAt - 3 * DAY;
+    const held = { bucket: review.bucket, previous: review.previousUsd, baselineDate, throughDate: baselineDate + DAY };
+    const at = (date: number, peggedCAD: number | null) => ({ date, totalCirculatingUSD: { peggedUSD: 1, peggedCAD } });
+    const recovery = at(held.throughDate + DAY, 12_000_000);
+    // $100M spike and $40M (within generic 0.5–2× of $22.02M but outside ±2% review tolerance) both stay withheld.
+    expect(chartQuarantinesForPublication([held], [], [at(held.throughDate, 100_000_000), recovery], held.throughDate, [review])).toEqual([held]);
+    expect(chartQuarantinesForPublication([held], [], [at(held.throughDate, 40_000_000), recovery], held.throughDate, [review])).toEqual([held]);
+    // Null or omitted held date retains the quarantine across runs so a later $100M replay cannot publish unreviewed.
+    expect(chartQuarantinesForPublication([held], [], [at(held.throughDate, null), recovery], held.throughDate, [review])).toEqual([held]);
+    expect(chartQuarantinesForPublication([held], [], [recovery], held.throughDate, [review])).toEqual([held]);
+    // An observation within the review's ±2% tolerance (or Dec 9–12 reviewed ramp bounds) positively proves the step.
+    expect(chartQuarantinesForPublication([held], [], [at(held.throughDate, review.baselineUsd * 0.99), recovery], held.throughDate, [review])).toEqual([]);
+    const dec11Date = Date.UTC(2026, 11, 11) / 1000;
+    const dec11Held = { bucket: review.bucket, previous: review.previousUsd, baselineDate: dec11Date - DAY, throughDate: dec11Date };
+    expect(chartQuarantinesForPublication([dec11Held], [], [at(dec11Date, 20_779_231), at(dec11Date + DAY, review.baselineUsd)], dec11Date, [review])).toEqual([]);
+    // The same $20.78M value before Dec 9 or after Dec 12 stays quarantined (both ramp bounds enforced).
+    const dec8Date = Date.UTC(2026, 11, 8) / 1000;
+    const dec8Held = { bucket: review.bucket, previous: review.previousUsd, baselineDate: dec8Date - DAY, throughDate: dec8Date };
+    expect(chartQuarantinesForPublication([dec8Held], [], [at(dec8Date, 20_779_231), recovery], dec8Date, [review])).toEqual([dec8Held]);
+    const dec14Date = Date.UTC(2026, 11, 14) / 1000;
+    const dec14Held = { bucket: review.bucket, previous: review.previousUsd, baselineDate: dec14Date - DAY, throughDate: dec14Date };
+    expect(chartQuarantinesForPublication([dec14Held], [], [at(dec14Date, 20_779_231), at(dec14Date + DAY, review.baselineUsd)], dec14Date, [review])).toEqual([dec14Held]);
+    // Omitted interior date (Dec 10 missing in a Dec 8–11 hold) keeps the hold so a subsequent $100M replay stays withheld.
+    const dec9Date = Date.UTC(2026, 11, 9) / 1000;
+    const dec10Date = Date.UTC(2026, 11, 10) / 1000;
+    const dec12Date = Date.UTC(2026, 11, 12) / 1000;
+    const multiHeld = { bucket: review.bucket, previous: review.previousUsd, baselineDate: dec8Date, throughDate: dec11Date };
+    const run1Quarantines = chartQuarantinesForPublication(
+      [multiHeld],
+      [],
+      [at(dec9Date, review.baselineUsd), at(dec11Date, review.baselineUsd), at(dec12Date, review.baselineUsd)],
+      dec11Date,
+      [review],
+    );
+    expect(run1Quarantines).toEqual([multiHeld]);
+    const run2Published = withholdQuarantinedChartBuckets(
+      [at(dec8Date, review.previousUsd), at(dec9Date, review.baselineUsd), at(dec10Date, 100_000_000), at(dec11Date, review.baselineUsd), at(dec12Date, review.baselineUsd)],
+      run1Quarantines,
+    );
+    expect(run2Published.find((p) => p.date === dec10Date)?.totalCirculatingUSD.peggedCAD).toBeNull();
   });
 
   it("includes the exact 2% bounds for both chart re-baseline totals", () => {

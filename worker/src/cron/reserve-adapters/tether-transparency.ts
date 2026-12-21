@@ -1,11 +1,10 @@
 import { z } from "zod";
 import { readRecord } from "@shared/lib/type-guards";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { getExpiredReviewedCompositionAgeSec } from "@shared/lib/live-reserve-freshness";
 import { LAGGED_QUARTERLY_ATTESTATION_VALIDATION } from "@shared/types/live-reserve-adapter-policy";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   calculateRawPercentageSumDeviation,
   fetchJsonAdapterInput,
@@ -263,12 +262,7 @@ export function adaptTetherTransparency(
   };
 }
 
-export async function fetchTetherTransparencyReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchTetherTransparencyReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const parsed = TetherTransparencyResponseSchema.safeParse(
     await fetchJsonAdapterInput<unknown>(config, ADAPTER_NAME, signal, 12_000, ctx),
   );
@@ -277,4 +271,4 @@ export async function fetchTetherTransparencyReserves(
     throw new Error(`${ADAPTER_NAME} payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
   }
   return adaptTetherTransparency(parsed.data, config.params, ctx?.nowSec);
-}
+};

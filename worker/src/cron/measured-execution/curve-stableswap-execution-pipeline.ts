@@ -17,7 +17,6 @@ import type { ChainRpcConfig } from "../../lib/chain-registry";
 import {
   fetchEvmMulticall3Aggregate3AtBlock,
   type EvmCodeAtBlockResult,
-  type EvmMulticall3Call,
   type EvmMulticall3Result,
   type EvmRpcOptions,
 } from "../../lib/evm-rpc";
@@ -27,6 +26,7 @@ import {
   makeCurveGetDyPlan,
   type CurveGetDyPlan,
 } from "./curve-get-dy-quote-engine";
+import type { EvmQuotePlanBatchInput } from "./evm-quote-plan";
 import { canonicalEvmAddress, canonicalEvmHash, decodeAddressResult as decodeEvmAddressResult } from "./evm-codecs";
 import { usdToRawAmount } from "./fixed-point";
 import {
@@ -40,11 +40,11 @@ const CURVE_STABLESWAP_POOL_ABI = parseAbi([
   "function coins(uint256) view returns (address)",
   "function get_dy(int128 i,int128 j,uint256 dx) view returns (uint256)",
 ]);
-const CURVE_FAMILY_LEGACY_REGISTRY_ABI = parseAbi([
+export const CURVE_FAMILY_LEGACY_REGISTRY_ABI = parseAbi([
   "function get_lp_token(address pool) view returns (address)",
   "function get_coins(address pool) view returns (address[8])",
 ]);
-const CURVE_FAMILY_NG_FACTORY_ABI = parseAbi([
+export const CURVE_FAMILY_NG_FACTORY_ABI = parseAbi([
   "function pool_list(uint256) view returns (address)",
   "function get_coins(address pool) view returns (address[])",
 ]);
@@ -58,18 +58,12 @@ const CURVE_STABLESWAP_MULTICALL_GAS = "0x1c9c380";
  * The one Multicall3 transport every Curve `get_dy` family uses: one retry,
  * budget deadline, budget-stop reporting and the family batch/gas limits.
  */
-export function executeCurveGetDyMulticall(input: {
-  chain: string;
-  calls: readonly EvmMulticall3Call[];
-  blockNumber: number;
-  blockHash: `0x${string}`;
-  chainRpcs: Map<string, ChainRpcConfig>;
-  signal?: AbortSignal;
-  rpcBudget?: DexMeasuredExecutionRpcBudget;
-  onBudgetStop?: (reason: DexMeasuredExecutionBudgetStopReason) => void;
-  /** Only adaptive callers that split a failed multi-call aggregate may opt in. */
-  splitOnExecutionBudgetError?: boolean;
-}): Promise<EvmMulticall3Result[] | null> {
+export function executeCurveGetDyMulticall(
+  input: EvmQuotePlanBatchInput & {
+    /** Only adaptive callers that split a failed multi-call aggregate may opt in. */
+    splitOnExecutionBudgetError?: boolean;
+  },
+): Promise<EvmMulticall3Result[] | null> {
   const { rpcBudget } = input;
   return fetchEvmMulticall3Aggregate3AtBlock(input.chain, input.calls, input.blockNumber, {
     chainRpcs: input.chainRpcs,
@@ -639,17 +633,40 @@ interface EncodedCurveStableSwapExecutionRequest<
   eligibility: Eligibility;
 }
 
+export function checkCurvePinnedBlockFreshness(
+  timestamp: number,
+  nowSec: number,
+): "future-pinned-block" | "stale-pinned-block" | null {
+  if (timestamp > nowSec + 60) return "future-pinned-block";
+  if (nowSec - timestamp > DEX_MEASURED_FRESHNESS_MAX_SEC) return "stale-pinned-block";
+  return null;
+}
+
+export function matchCurveStableSwapTargetPolicy<Policy extends CurveStableSwapExecutionPolicy>(
+  target: DexMeasuredExecutionTarget | DexMeasuredExecutionProfile,
+  adapterProfileId: string,
+  getPolicy: (chain: string, endpointAddress: string) => Policy | null,
+): Policy | null {
+  const endpointAddress =
+    "executionEndpoint" in target
+      ? target.executionEndpoint.address
+      : target.poolId.slice(target.poolId.lastIndexOf(":") + 1);
+  const policy = getPolicy(target.chain, endpointAddress);
+  if (
+    target.adapterProfileId !== adapterProfileId ||
+    target.protocol.trim().toLowerCase() !== "curve" ||
+    !policy ||
+    target.poolTokenAddresses == null ||
+    target.poolTokenAddresses.length !== policy.poolTokens.length ||
+    target.poolTokenAddresses.some((address, index) => address !== policy.poolTokens[index]!.address)
+  ) {
+    return null;
+  }
+  return policy;
+}
+
 export interface CurveGetDyQuoteDependencies {
-  executeMulticall(input: {
-    chain: string;
-    calls: readonly EvmMulticall3Call[];
-    blockNumber: number;
-    blockHash: `0x${string}`;
-    chainRpcs: Map<string, ChainRpcConfig>;
-    signal?: AbortSignal;
-    rpcBudget?: DexMeasuredExecutionRpcBudget;
-    onBudgetStop?: (reason: DexMeasuredExecutionBudgetStopReason) => void;
-  }): Promise<readonly EvmMulticall3Result[] | null>;
+  executeMulticall(input: EvmQuotePlanBatchInput): Promise<readonly EvmMulticall3Result[] | null>;
 }
 
 function hasCanonicalCurveStableSwapTargetId(target: DexMeasuredExecutionTarget): boolean {

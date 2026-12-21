@@ -11,7 +11,6 @@ import {
 } from "@shared/lib/dex-volume-availability";
 import {
   WORKER_ACTIVE_META_BY_ID,
-  WORKER_TRACKED_META_BY_ID,
 } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { encodeFunctionData, keccak256, parseAbi } from "viem/utils";
 
@@ -45,15 +44,15 @@ import {
 } from "./evm-capture-helpers";
 import { normalizeProtocol } from "./pool-helpers";
 import { retainedPoolVolumeSanityRejection } from "./pool-volume-sanity";
-import { readDexPriceLineage } from "./price-lineage";
+import { readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import {
   classifyPoolCurveNavIntegrityFailure,
   hasIndependentNavMarkLineage,
   hasScoreFacingMeasuredExecution,
   hasVerifiedClockedVenueProof,
   isCurveNavSpotQuoteCandidateShape,
+  isTrackedNavTokenId,
   isDeadPool,
-  isP4OnlyPausedBalancerPool,
   normalizeCurveNavScoringRejectionReason,
   projectRetainedPoolPrice,
   type CurveNavQuoteRejectionRecord,
@@ -1120,39 +1119,17 @@ function isActiveNavToken(stablecoinId: string): boolean {
   return meta?.navToken === true || meta?.flags.navToken === true;
 }
 
-function isTrackedNavToken(stablecoinId: string): boolean {
-  const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
-  return meta?.navToken === true || meta?.flags.navToken === true;
-}
-
 function admittedPoolVolume24hUsd(pool: PoolEntry, volumeClock: DexVolumeClock): number | null {
-  if (pool.volumeReading) {
-    const status = classifyDexPoolVolumeObservation(
-      { volumeUsd: pool.volumeReading.volume24hUsd, observedAtSec: pool.volumeReading.observedAtSec },
-      volumeClock,
-    );
-    return status === "measured" &&
-      typeof pool.volumeReading.volume24hUsd === "number" &&
-      Number.isFinite(pool.volumeReading.volume24hUsd) &&
-      pool.volumeReading.volume24hUsd >= 0
-      ? pool.volumeReading.volume24hUsd
-      : null;
-  }
-  if (
-    pool.volumeObservation?.status === "measured" &&
-    typeof pool.volumeUsd1d === "number" &&
-    Number.isFinite(pool.volumeUsd1d) &&
-    pool.volumeUsd1d >= 0
-  ) {
-    return pool.volumeUsd1d;
-  }
-  return null;
+  const volume = pool.volumeReading ? pool.volumeReading.volume24hUsd : pool.volumeUsd1d;
+  const status = pool.volumeReading
+    ? classifyDexPoolVolumeObservation({ volumeUsd: volume, observedAtSec: pool.volumeReading.observedAtSec }, volumeClock)
+    : pool.volumeObservation?.status;
+  return status === "measured" && typeof volume === "number" && Number.isFinite(volume) && volume >= 0 ? volume : null;
 }
 
 function isEligibleRetainedPoolForNavQuote(pool: PoolEntry, volume24hUsd: number | null): boolean {
   if (
     isBlockedDexId(pool.project) ||
-    isP4OnlyPausedBalancerPool(pool) ||
     !Number.isFinite(pool.tvlUsd) ||
     pool.tvlUsd <= 0 ||
     retainedPoolVolumeSanityRejection(pool.tvlUsd, volume24hUsd) != null ||
@@ -1172,7 +1149,7 @@ function resolveIndependentCounterMark(input: {
   | { ok: true; counterId: string; mark: DexMarketMark }
   | { ok: false; reason: "quote-mark-unavailable" | "quote-mark-future" | "quote-mark-stale" } {
   const { counterId, trackedStablecoinId, stablecoinPriceById, nowSec } = input;
-  if (!counterId || counterId === trackedStablecoinId || isTrackedNavToken(counterId)) {
+  if (!counterId || counterId === trackedStablecoinId || isTrackedNavTokenId(counterId)) {
     return { ok: false, reason: "quote-mark-unavailable" };
   }
   const closure = getClosedReferenceDexValuation(stablecoinPriceById, counterId, nowSec);

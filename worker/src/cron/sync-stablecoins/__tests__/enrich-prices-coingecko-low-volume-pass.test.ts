@@ -85,7 +85,8 @@ describe("runCoingeckoLowVolumePass", () => {
     })));
     const asset = makePeggedAsset({ id: "fusd-freedom-dollar", price: null });
     expect(await runCoingeckoLowVolumePass([asset], null, undefined)).toEqual({
-      resolved: accepted ? 1 : 0, failures: [],
+      resolved: accepted ? 1 : 0,
+      failures: offset === null ? ["coingecko-low-volume"] : [],
     });
     if (accepted) {
       expect(asset).toMatchObject({

@@ -370,7 +370,8 @@ describe("DEWS signal family curves", () => {
 
     expect(result.available).toBe(true);
     expect(result.burnSurge).toBe(5);
-    expect(result.burnToMintRatio).toBe(10);
+    expect(result.burnToMintRatio).toBeUndefined();
+    expect(result.burnToMintRatioUnavailableReason).toBe("zero-mint-volume");
     expect(result.value).toBe(85);
     expect(result.net24hUsd).toBe(-2_000_000);
     expect(result.baselineDays).toBe(14);

@@ -182,7 +182,7 @@ The five-minute lane is separate from quarter-hourly/daily work. [Operational no
 
 Each dispatch run loads:
 
-- Latest published DEWS rows from the generation-aware current-row loader (`stress_signals_latest` or exact `stress_signal_publication_rows`, with `stress_signals` as the legacy fallback)
+- Latest published DEWS rows from the generation-aware current-row loader (exact `stress_signal_publication_rows`, with `stress_signals` as the legacy fallback)
 - Active depegs from `depeg_events WHERE ended_at IS NULL`, projected like the public reads: one effective fragment per active incident (`EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL`) and no event whose incident family carries a reviewed dispute (`reviewedDepegDisputeSql`)
 - The persisted thin V9 alert-source envelope and publication-health record, assessed by `loadActiveAlertSafetySourceAssessment` without reading `safety_grade_history` or decoding the full public publication
 - Prior dispatch snapshots from cache keys:

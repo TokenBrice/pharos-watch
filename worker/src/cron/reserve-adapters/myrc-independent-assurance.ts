@@ -1,3 +1,4 @@
+import { decodeUrlish } from "./html";
 import type { IndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
 import type { AdapterFn } from "./types";
@@ -24,7 +25,7 @@ export async function verifyMyrcIndexJson(json: string, manifest: IndependentAss
       throw new Error("myrc-independent-assurance: malformed attestation record or wrong product");
     }
     const url = new URL(row.fileUrl);
-    const filename = decodeURIComponent(url.pathname).match(/\/Blox Attestation Report-(\d{4})-(\d{2})-([A-Za-z]+)\.pdf$/);
+    const filename = decodeUrlish(url.pathname).match(/\/Blox Attestation Report-(\d{4})-(\d{2})-([A-Za-z]+)\.pdf$/);
     if (url.protocol !== "https:" || url.hostname !== "cdn.blox.my" || url.username || url.password
       || !url.pathname.startsWith(`/attestations/${row.year}/`) || url.search || url.hash
       || !filename || Number(filename[1]) !== row.year || Number(filename[2]) !== row.month

@@ -10,7 +10,7 @@ import { dsRateLimit, fetchDsTokenPairsWithStatus, getDsTrackedTokenPriceUsd } f
 import { logWorkerEvent } from "../../lib/structured-log";
 import { getGtDexQuality } from "../dex-liquidity/pool-normalization";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import { isPlausibleDexObservationPrice } from "../dex-liquidity/price-sanity";
+import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import { DISCOVERY_STAGE_TIMEOUT_MS, type CrawlStageContext, toStagedPool } from "./staged-pool";
 import { makeDexDeploymentProviderCheck, type DexDeploymentProviderCheck } from "./types";
 
@@ -193,7 +193,8 @@ export async function crawlDexScreenerPoolsStage({
       }
       runState.successfulRequests++;
       let observedPoolCount = 0;
-      let unreadableLiquidityCount = 0;
+      let unreadablePairCount = 0;
+      let providerReturnedRows = 0;
 
       for (const pair of result.pairs) {
         // An absent liquidity reading is unreadable evidence, not a measured
@@ -201,9 +202,26 @@ export async function crawlDexScreenerPoolsStage({
         // census (deployment-outcomes exhaustive authority).
         const liquidityUsd = pair.liquidity?.usd;
         if (typeof liquidityUsd !== "number" || !Number.isFinite(liquidityUsd) || liquidityUsd < 0) {
-          unreadableLiquidityCount++;
+          unreadablePairCount++;
           continue;
         }
+        const poolAddress = canonicalExitRouteScopedId(chain, pair.pairAddress ?? "");
+        const dexId = pair.dexId;
+        const baseAddr = canonicalExitRouteScopedId(chain, pair.baseToken?.address ?? "");
+        const quoteAddr = canonicalExitRouteScopedId(chain, pair.quoteToken?.address ?? "");
+        if (!poolAddress || !dexId || !baseAddr || !quoteAddr) {
+          unreadablePairCount++;
+          logWorkerEventArgs("handler", "warn", `[dex-discovery] dexscreener malformed pair for ${chain}:${address}`, {
+            pairAddress: pair.pairAddress ?? null,
+            dexId: pair.dexId ?? null,
+            baseToken: pair.baseToken?.address ?? null,
+            quoteToken: pair.quoteToken?.address ?? null,
+          });
+          continue;
+        }
+        const { side, priceUsd } = getDsTrackedTokenPriceUsd(pair, address, chain);
+        if (!side) continue;
+        providerReturnedRows++;
         if (liquidityUsd < 1_000) continue;
 
         // DEC-19: an absent or invalid 24h volume is no reading (null, stored
@@ -213,24 +231,9 @@ export async function crawlDexScreenerPoolsStage({
         if (!(vol24h != null && vol24h > 0) && liquidityUsd < 10_000) continue;
         if (vol24h != null && liquidityUsd > 0 && vol24h / liquidityUsd > 50) continue;
 
-        const poolAddress = canonicalExitRouteScopedId(chain, pair.pairAddress ?? "");
-        const dexId = pair.dexId;
-        const baseAddr = canonicalExitRouteScopedId(chain, pair.baseToken?.address ?? "");
-        const quoteAddr = canonicalExitRouteScopedId(chain, pair.quoteToken?.address ?? "");
-        if (!poolAddress || !dexId || !baseAddr || !quoteAddr) {
-          logWorkerEventArgs("handler", "warn", `[dex-discovery] dexscreener malformed pair for ${chain}:${address}`, {
-            pairAddress: pair.pairAddress ?? null,
-            dexId: pair.dexId ?? null,
-            baseToken: pair.baseToken?.address ?? null,
-            quoteToken: pair.quoteToken?.address ?? null,
-          });
-          continue;
-        }
         if (isBlockedDexId(dexId)) continue;
 
         const poolId = canonicalExitRouteScopedKey(chain, poolAddress);
-        const { side, priceUsd } = getDsTrackedTokenPriceUsd(pair, address, chain);
-        if (!side) continue;
         observedPoolCount++;
         if (context.hasKnownPool(poolId)) continue;
 
@@ -271,12 +274,12 @@ export async function crawlDexScreenerPoolsStage({
           context.hasUsablePoolPrice = true;
         }
       }
-      const degraded = result.degraded === true || unreadableLiquidityCount > 0;
+      const degraded = result.degraded === true || unreadablePairCount > 0;
       providerChecks.push(makeDexDeploymentProviderCheck(
         { chain, address },
         "dexscreener",
         degraded ? "degraded" : "success",
-        { observedPoolCount, ...(degraded ? { retryable: true } : {}) },
+        { observedPoolCount, providerReturnedRows, ...(degraded ? { retryable: true } : {}) },
       ));
     } catch (err) {
       if (context.signal?.aborted) throw err;

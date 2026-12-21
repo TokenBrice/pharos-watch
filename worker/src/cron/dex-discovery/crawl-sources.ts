@@ -129,9 +129,9 @@ export async function crawlCoin(
       context,
       runState: dexScreenerRunState,
     }),
-    curve: () => crawlCurvePoolsStage({ coinTargets, context, censusCache: curveCensusCache }),
+    curve: () => crawlCurvePoolsStage({ db, coinTargets, context, censusCache: curveCensusCache }),
     horizon: async () => crawlHorizonPoolsStage({
-      coinTargets, context,
+      db, coinTargets, context,
       trackedStablecoinPrices: coinTargets.some((target) => target.chain === "stellar") ? await loadMarketPrices?.() : undefined,
     }),
     aquarius: () => crawlSorobanPoolsStage({ coinTargets, context }),

@@ -10,8 +10,8 @@ import {
   type EvmRpcOptions,
 } from "../../lib/evm-rpc";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
-import { buildChainAddressKey } from "./token-resolution";
-import { sqrtRatioToSpotPrice } from "./amm-math";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
+import { sqrtRatioToSpotPrice } from "../../lib/solana-whirlpool/amm-math";
 
 const STAGED_POOL_RECOVERY_MAX_POOLS = 12;
 const STAGED_POOL_RECOVERY_MAX_AGE_SEC = 4 * 60 * 60;

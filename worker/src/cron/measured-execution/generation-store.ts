@@ -289,7 +289,10 @@ export async function publishGenerationPointer(input: {
   const statements: D1PreparedStatement[] = [];
   const previousGuard =
     input.previousGenerationId == null
-      ? ""
+      ? ` AND NOT EXISTS (
+          SELECT 1 FROM surface_publication_generations
+          WHERE surface = ? AND state = 'published'
+        )`
       : ` AND EXISTS (
           SELECT 1 FROM surface_publication_generations
           WHERE surface = ? AND generation_id = ? AND state = 'published'
@@ -308,7 +311,9 @@ export async function publishGenerationPointer(input: {
         JSON.stringify(input.validationSummary),
         input.surface,
         input.generationId,
-        ...(input.previousGenerationId == null ? [] : [input.surface, input.previousGenerationId]),
+        ...(input.previousGenerationId == null
+          ? [input.surface]
+          : [input.surface, input.previousGenerationId]),
       ),
   );
   if (input.previousGenerationId != null) {

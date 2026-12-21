@@ -41,19 +41,8 @@ import {
 const DEX_MEASURED_HISTORY_LOOKBACK_MAX_SEC = DEX_MEASURED_FRESHNESS_MAX_SEC;
 /** Preserve the full window while keeping proof-heavy history rows below the scoring graph's heap peak. */
 const DEX_MEASURED_HISTORY_TARGET_BATCH_SIZE = 16;
-/** Bound raw target/profile JSON beside the assembled DEX pool graph. */
-export const DEX_MEASURED_CURRENT_EVIDENCE_PAGE_SIZE = 32;
 function getDexMeasuredHistoryFreshnessSec(): number {
   return getDexMeasuredExecutionFreshnessMaxSec();
-}
-
-interface QuoteRow {
-  generation_id: string;
-  target_generation_id: string;
-  target_id: string;
-  status: "measured" | "failed";
-  failure_reason: string | null;
-  quote_profile_json: string | null;
 }
 
 interface DexMeasuredQuoteEvidenceEntry {
@@ -128,21 +117,22 @@ export function materializeDexMeasuredQuoteProfile(
  * profile bound to the same target and quote generation, failed rows carry a reason.
  */
 function isCoherentHistoricalQuoteRow(
-  row: QuoteRow,
+  generationId: string,
+  record: PersistedMeasuredQuoteCohortRecord,
   target: DexMeasuredExecutionTarget,
   profile: DexMeasuredExecutionProfile | null,
 ): boolean {
-  if (target.targetId !== row.target_id) return false;
-  if (row.status === "measured") {
+  if (target.targetId !== record.targetId) return false;
+  if (record.status === "measured") {
     return (
       profile != null &&
-      row.failure_reason == null &&
-      profile.targetId === row.target_id &&
-      profile.targetGenerationId === row.target_generation_id &&
-      profile.quoteGenerationId === row.generation_id
+      record.failureReason == null &&
+      profile.targetId === record.targetId &&
+      profile.targetGenerationId === record.targetGenerationId &&
+      profile.quoteGenerationId === generationId
     );
   }
-  return profile == null && Boolean(row.failure_reason?.trim());
+  return profile == null && Boolean(record.failureReason?.trim());
 }
 
 interface CohortCoinMetadataRow {
@@ -186,20 +176,14 @@ function validateEvmMeasuredQuoteOutcome(input: {
   quoteGenerationId: string;
   targetGenerationId: string;
   deferProfiles?: boolean;
-}): {
-  entry: Pick<DexMeasuredQuoteEvidenceEntry, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson">;
-  omitted: boolean;
-} {
+}): Pick<DexMeasuredQuoteEvidenceEntry, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson"> {
   const { quotedTarget, record } = input;
   if (record == null) {
     return {
-      entry: {
-        quotedTarget,
-        status: "failed",
-        failureReason: "budget-deferred",
-        profile: null,
-      },
-      omitted: true,
+      quotedTarget,
+      status: "failed",
+      failureReason: "budget-deferred",
+      profile: null,
     };
   }
   if (record.targetId !== quotedTarget.targetId) {
@@ -223,14 +207,11 @@ function validateEvmMeasuredQuoteOutcome(input: {
   }
   const deferredProfileJson = input.deferProfiles && profile != null ? JSON.stringify(profile) : undefined;
   return {
-    entry: {
-      quotedTarget,
-      status: record.status,
-      failureReason: record.failureReason,
-      profile: input.deferProfiles ? null : profile,
-      ...(deferredProfileJson ? { deferredProfileJson } : {}),
-    },
-    omitted: false,
+    quotedTarget,
+    status: record.status,
+    failureReason: record.failureReason,
+    profile: input.deferProfiles ? null : profile,
+    ...(deferredProfileJson ? { deferredProfileJson } : {}),
   };
 }
 
@@ -423,32 +404,30 @@ async function loadCurrentEvmMeasuredQuoteEvidenceCohorts(input: {
           seenQuoteTargetIds.add(record.targetId);
           const target = neededTargetById.get(record.targetId);
           if (!target) continue;
-          const validated = validateEvmMeasuredQuoteOutcome({
+          persistedRowsSeen++;
+          rawByTargetId.set(target.targetId, validateEvmMeasuredQuoteOutcome({
             quotedTarget: target,
             record,
             label: input.label,
             quoteGenerationId: input.quoteGenerationId,
             targetGenerationId: input.targetGenerationId,
             deferProfiles: input.deferProfiles,
-          });
-          persistedRowsSeen++;
-          rawByTargetId.set(target.targetId, validated.entry);
+          }));
         }
       }
       quoteRows.length = 0;
     }
     for (const target of neededTargets) {
       if (rawByTargetId.has(target.targetId)) continue;
-      const validated = validateEvmMeasuredQuoteOutcome({
+      omittedRowsSeen++;
+      rawByTargetId.set(target.targetId, validateEvmMeasuredQuoteOutcome({
         quotedTarget: target,
         record: null,
         label: input.label,
         quoteGenerationId: input.quoteGenerationId,
         targetGenerationId: input.targetGenerationId,
         deferProfiles: input.deferProfiles,
-      });
-      omittedRowsSeen++;
-      rawByTargetId.set(target.targetId, validated.entry);
+      }));
     }
 
     batchTargets.length = 0;
@@ -738,7 +717,6 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
       quotePublishedAt: number;
       quotedTarget: DexMeasuredExecutionTarget | null;
       profile: DexMeasuredExecutionProfile | null;
-      deferredProfileJson?: string | null;
       coherent: boolean;
     },
     lkgBlockedTargetIds: Set<string>,
@@ -809,9 +787,7 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
     ) {
       return;
     }
-    const deferredProfileJson = options.deferProfiles
-      ? (obs.deferredProfileJson ?? JSON.stringify(admittedProfile))
-      : undefined;
+    const deferredProfileJson = options.deferProfiles ? JSON.stringify(admittedProfile) : undefined;
     byTargetId.set(obs.targetId, {
       quotedTarget,
       status: "measured",
@@ -866,20 +842,17 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
         ),
       ];
       const targetFormatByGenId = new Map<string, MeasuredExecutionStorageFormat>();
-      const checkedTargetGenIds = new Set<string>();
-      const loadHistoricalTargetFormats = async (genIds: readonly string[]) => {
-        const unchecked = genIds.filter((id) => !checkedTargetGenIds.has(id));
-        if (unchecked.length === 0) return;
-        for (const id of unchecked) checkedTargetGenIds.add(id);
+      if (distinctTargetGenIds.length > 0) {
         const targetGenRows = await runWithOverloadRetry(
           () =>
             db
               .prepare(
                 `SELECT generation_id, dependency_snapshot_json, validation_summary_json
                  FROM surface_publication_generations
-                 WHERE surface = ? AND generation_id IN (SELECT value FROM json_each(?))`,
+                 WHERE surface = ? AND state IN ('published', 'superseded')
+                   AND generation_id IN (SELECT value FROM json_each(?))`,
               )
-              .bind(DEX_MEASURED_TARGET_SURFACE, JSON.stringify(unchecked))
+              .bind(DEX_MEASURED_TARGET_SURFACE, JSON.stringify(distinctTargetGenIds))
               .all<Pick<SurfaceGenerationRow, "generation_id" | "dependency_snapshot_json" | "validation_summary_json">>(),
           3,
           signal,
@@ -894,8 +867,7 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
             // Unreadable format metadata will leave target lookups missing (fail closed).
           }
         }
-      };
-      await loadHistoricalTargetFormats(distinctTargetGenIds);
+      }
       // Cohort-json history lookback.
       // Never loads a whole generation's payload JSON at once: streams by
       // byte-bounded coin batches and byte-bounded generation sub-batches.
@@ -983,7 +955,6 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
         for (const gen of batchGenerations) {
           if (gen.targetGenerationId) neededTargetGenIds.add(gen.targetGenerationId);
         }
-        await loadHistoricalTargetFormats([...neededTargetGenIds]);
         const cohortTargetGenIds = [...neededTargetGenIds].filter(
           (id) => targetFormatByGenId.get(id) === "cohort-json",
         );
@@ -1213,18 +1184,7 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
                 const coherent =
                   !profileParseFailed &&
                   quotedTarget !== null &&
-                  isCoherentHistoricalQuoteRow(
-                    {
-                      generation_id: gen.generationId,
-                      target_generation_id: record.targetGenerationId,
-                      target_id: record.targetId,
-                      status: record.status,
-                      failure_reason: record.failureReason,
-                      quote_profile_json: record.profile != null ? "cohort-profile" : null,
-                    },
-                    quotedTarget,
-                    profile,
-                  );
+                  isCoherentHistoricalQuoteRow(gen.generationId, record, quotedTarget, profile);
                 applyHistoricalQuoteObservation({
                   generationId: gen.generationId,
                   targetGenerationId: record.targetGenerationId,

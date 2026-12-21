@@ -1,9 +1,9 @@
-import { ceilDiv, q64TokenDelta as delta } from "../amm-math";
+import { ceilDiv, q64TokenDelta as delta } from "../../../lib/solana-whirlpool/amm-math";
 import { fetchSolanaAccountBatch, solanaPublicKey, type SolanaAccount } from "../../../lib/chain-observation";
 import type { ChainObservationOptions as AdapterContext } from "../../../lib/chain-observation-context";
-import { programAddress, publicKeyBytes } from "./program-address";
+import { programAddress, publicKeyBytes } from "../../../lib/solana-whirlpool/program-address";
 import type { SolanaDexBankCaptureSink } from "@shared/types/solana-dex-bank";
-import { captureSolanaDexBank } from "./bank-capture";
+import { captureSolanaDexBank } from "../../../lib/solana-whirlpool/bank-capture";
 
 export const RAYDIUM_CLMM_PROGRAM_ID = "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK";
 const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";

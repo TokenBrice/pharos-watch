@@ -1,21 +1,19 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
 import { encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR, PAUSED_SELECTOR } from "../../lib/evm-selectors";
 import {
   decimalNumberFromBigInt,
-  makeOnchainCallers,
+  bindAdapterCalls,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
 } from "./helpers";
 import {
   readImplementationSlotAddress,
   requireExpectedAddress,
-} from "./onchain-identity";
-import type { AdapterContext, AdapterResult } from "./types";
+} from "../../lib/reserve-observation/onchain-identity";
+import type { AdapterFn } from "./types";
 import { reserveDegradedWarning } from "./warnings";
 import {
   addressObservation,
@@ -23,7 +21,7 @@ import {
   executeEvmObservationPlan,
   pinnedBlockPlan,
   uint256Observation,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 
 const ADAPTER_KEY = "usdai-hub";
 const PYUSD_DECIMALS = 6;
@@ -48,22 +46,12 @@ const SELECTORS = {
  * v1.6 pin, only the OUSDaiUtility blacklist exemption and version change;
  * the imported staking interface adds referral-deposit declarations.
  */
-export async function fetchUsdaiHubReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchUsdaiHubReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, ...params });
   ctx = plan.ctx;
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx);
 
   const [observation, implementation] = await Promise.all([
     executeEvmObservationPlan({
@@ -180,4 +168,4 @@ export async function fetchUsdaiHubReserves(
       },
     },
   };
-}
+};

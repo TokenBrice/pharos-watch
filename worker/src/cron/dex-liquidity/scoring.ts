@@ -25,7 +25,6 @@ import {
   classifyCurveNavCandidateIntegrityFailure,
   classifyPoolCurveNavIntegrityFailure,
   filterRetainedPools,
-  isP4OnlyPausedBalancerPool,
   normalizeCurveNavScoringRejectionReason,
   rebuildMetricsFromPools,
   summarizeRetainedPoolVolume,
@@ -243,7 +242,6 @@ export async function computeStablecoinScores(
   const fallbackCounters = initLiquidityFallbackCounters();
   const preparedRetainedPools = new Map<string, LiquidityMetrics["topPools"]>();
   const candidatePoolsByStablecoin = new Map<string, LiquidityMetrics["topPools"]>();
-  const p4OnlyRetainedPools = new Map<string, LiquidityMetrics["topPools"]>();
   const deadPoolExclusionsByStablecoin: Array<{ stablecoinId: string } & DeadPoolExclusionTally> = [];
   const curveStableswapPlainAdmissions: CurveStableswapPlainAdmissionDiagnostic[] = [];
   const curveNavRejectionsByStablecoin = new Map<string, CurveNavQuoteRejectionRecord[]>();
@@ -305,10 +303,9 @@ export async function computeStablecoinScores(
         }
       }
     }
-    p4OnlyRetainedPools.set(id, m.pools.filter(isP4OnlyPausedBalancerPool));
     const deadPoolTally: DeadPoolExclusionTally = { poolCount: 0, tvlUsd: 0 };
     m.pools = filterRetainedPools(
-      m.pools.filter((pool) => !isP4OnlyPausedBalancerPool(pool)),
+      m.pools,
       fallbackCounters,
       deadPoolTally,
     );
@@ -349,7 +346,7 @@ export async function computeStablecoinScores(
       for (const profile of measuredPoolProfileIds(pool)) {
         const group = getMeasuredTargetFunnelGroup(targetFunnelGroups, profile, pool.chain);
         if (retainedPoolSet.has(pool)) group.retained++;
-        else incrementReason(group.dropReasons, isP4OnlyPausedBalancerPool(pool) ? "paused-or-swap-disabled" : "retained-filter");
+        else incrementReason(group.dropReasons, "retained-filter");
       }
     }
     for (const pool of retainedPools) {
@@ -648,7 +645,7 @@ export async function computeStablecoinScores(
     const retainedPools = preparedRetainedPools.get(id) ?? [];
     const rebuilt = rebuildMetricsFromPools(retainedPools, fallbackCounters);
     const routeObservationPoolSelection = selectDexRouteObservationPoolSet(
-      [...retainedPools, ...(p4OnlyRetainedPools.get(id) ?? [])],
+      retainedPools,
       retainedMeasuredRoutePools.get(id) ?? [],
     );
     const pinnedCurveStableSwapPools = new Set<string>();
@@ -699,7 +696,6 @@ export async function computeStablecoinScores(
     // objects at the scoring peak.
     retainedPoolsByStablecoin.set(id, retainedPools);
     preparedRetainedPools.delete(id);
-    p4OnlyRetainedPools.delete(id);
 
     // Measured windows over the COMPLETE retained set, never the visible top 10;
     // coverage weighs each pool by its admitted raw TVL.

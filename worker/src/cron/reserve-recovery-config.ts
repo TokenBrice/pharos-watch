@@ -17,7 +17,7 @@ import { loadReserveSyncStateMap, type ReserveSyncStateRecord } from "../lib/liv
 import { logWorkerEvent } from "../lib/structured-log";
 import type { AdapterContext } from "./reserve-adapters/types";
 import { resolveLiveReserveSyncBudgetConfig } from "./sync-live-reserves-config";
-import { CONFIGURED_COINS, type ConfiguredCoin } from "./sync-live-reserves-shared";
+import { CONFIGURED_COINS, mergeBreakerOutcome, type ConfiguredCoin } from "./sync-live-reserves-shared";
 
 const RESERVE_CONFIG_RECOVERY_MAX_COINS = 6;
 const RESERVE_CONFIG_RECOVERY_BUDGET_MS = 2 * 60_000;
@@ -193,9 +193,7 @@ export async function recoverLiveReserveConfigChanges(
       attempted.push(coin.id);
       if (result.publishedAt != null) healed.push(coin.id);
       else failed.push(coin.id);
-      if (result.breakerOutcome === false || (result.breakerOutcome === true && breakerOutcomes.get(result.breakerKey) !== false)) {
-        breakerOutcomes.set(result.breakerKey, result.breakerOutcome);
-      }
+      mergeBreakerOutcome(breakerOutcomes, result.breakerKey, result.breakerOutcome);
     }
     for (const [key, success] of breakerOutcomes) {
       throwIfAborted(leaseSignal);

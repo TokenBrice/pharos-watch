@@ -904,6 +904,13 @@ describe("mint/burn publication coverage canary", () => {
     });
   });
 
+  it.each([undefined, MINT_BURN_NOW + 86400])("withholds watermark age for timestamp %s", async (timestamp) => {
+    const payload = mintBurnPayload();
+    const value = { ...payload, window: { ...payload.window, watermark: { ...payload.window.watermark, ageSec: 0, timestamp } } };
+    expect(await checkMintBurnPublicationCoverage(dbFor([{ key: aggregateFlowCacheKey(24), value }]), MINT_BURN_NOW))
+      .toMatchObject({ status: "degraded", metadata: { watermarkAgeSec: null } });
+  });
+
   it("errors when the common watermark exceeds its budget", async () => {
     const result = await checkMintBurnPublicationCoverage(
       dbFor([{ key: aggregateFlowCacheKey(24), value: mintBurnPayload({ watermarkAgeSec: MAX_AGE_SEC + 1 }) }]),

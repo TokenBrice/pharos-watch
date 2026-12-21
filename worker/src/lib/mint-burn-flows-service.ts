@@ -549,7 +549,7 @@ function parseMintBurnCronMetadata(
         }
 
         const chainHead = parsed.chainHead;
-        if (chainHead != null && (typeof chainHead !== "number" || !Number.isFinite(chainHead))) {
+        if (chainHead != null && (typeof chainHead !== "number" || !Number.isSafeInteger(chainHead) || chainHead < 0)) {
           return { ok: false, reason: "invalid-shape" };
         }
 
@@ -561,7 +561,7 @@ function parseMintBurnCronMetadata(
         const chainHeads: Record<string, number> = {};
         if (rawChainHeads) {
           for (const [chainId, head] of Object.entries(rawChainHeads)) {
-            if (typeof head !== "number" || !Number.isFinite(head)) {
+            if (typeof head !== "number" || !Number.isSafeInteger(head) || head < 0) {
               return { ok: false, reason: "invalid-shape" };
             }
             chainHeads[chainId] = head;
@@ -977,7 +977,7 @@ export function buildCoinCoverageMap(
     const measuredLags: Array<{ chainId: string; tier: MintBurnContractConfig["tier"]; lagBlocks: number }> = [];
     for (const [index, config] of configs.entries()) {
       const head = chainHeads.get(config.chain.chainId);
-      if (head == null) {
+      if (head == null || !Number.isSafeInteger(head) || head < 0) {
         hasUnknownChainHead = true;
         continue;
       }

@@ -567,6 +567,25 @@ describe("handleBackfillDepegs replay windows", () => {
       .toMatchObject({ events: [], summary: { totalEvents: 0, excludedTargets: { auditIneligible: 1 } } });
   });
 
+  it("preserves existing depeg events with incomplete-market-history whenever any DefiLlama page fails", async () => {
+    const clock = Date.parse("2025-06-16T10:00Z") / 1000;
+    const failedRanges = [{ source: "defillama" as const, start: clock, end: clock + 86_400, reason: "invalid-payload" }];
+    for (const prices of [[{ timestamp: clock, price: 0.9 }], null]) {
+      mockFetch([{ match: "/stablecoin/", body: { gecko_id: "tether",
+        tokens: [{ date: String(clock), circulating: { peggedUSD: 6_000_000 } }] } }]);
+      vi.mocked(fetchMarketBackfillPriceSeries).mockResolvedValueOnce({
+        prices,
+        diagnostics: { ...makeReplayDiagnostics(prices?.length ?? 0), failedRanges },
+      });
+      const { db } = fixtures.open();
+      const res = await handleBackfillDepegsTrusted({ db, url: makeApiUrl("/api/backfill-depegs?stablecoin=usdt-tether&dry-run=true") });
+      expect(await readJsonResponse(res, 200)).toMatchObject({
+        recomputedBackfillEvents: 0,
+        skipReasons: { "usdt-tether": "incomplete-market-history" },
+      });
+    }
+  });
+
   it("rejects delisted commodity assets before requesting median price history", async () => {
     vi.mocked(fetchHistoricalCommodityPeers).mockClear();
     const db = mockD1([

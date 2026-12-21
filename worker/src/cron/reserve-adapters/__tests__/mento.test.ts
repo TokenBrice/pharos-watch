@@ -58,6 +58,19 @@ function fixtureNetwork(
       return ok;
     };
   return {
+    rpc: {
+      "celo:0x462fe04b4fd719cbd04c0310365d421d02aaa19e:0x0902f1ac": null,
+      "celo:0x462fe04b4fd719cbd04c0310365d421d02aaa19e:0x0dfe1681": null,
+      "celo:0x462fe04b4fd719cbd04c0310365d421d02aaa19e:0x6391f7db": null,
+      "celo:0x462fe04b4fd719cbd04c0310365d421d02aaa19e:0x704ce43e": null,
+      "celo:0x462fe04b4fd719cbd04c0310365d421d02aaa19e:0xb0e21e8a": null,
+      "celo:0x462fe04b4fd719cbd04c0310365d421d02aaa19e:0xd21220a7": null,
+      "celo:0x462fe04b4fd719cbd04c0310365d421d02aaa19e:0xf140a35a": null,
+      "celo:0x765de816845861e75a25fca122bb6898b8b1282a:0x313ce567": null,
+      "celo:0x765de816845861e75a25fca122bb6898b8b1282a:0x70a08231": null,
+      "celo:0xceba9300f2b948710d2653dd7b07f33a8b32118c:0x313ce567": null,
+      "celo:0xceba9300f2b948710d2653dd7b07f33a8b32118c:0x70a08231": null,
+    },
     json: { [RESERVE_URL]: respond(RESERVE_URL, samplePayload()) },
     html: { [DASHBOARD_URL]: respond(DASHBOARD_URL, FRAGMENT_HTML) },
   };

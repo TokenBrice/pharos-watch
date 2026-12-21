@@ -12,7 +12,7 @@ import {
   type ConfiguredCoin,
   type LiveReserveConfig,
 } from "./sync-live-reserves-shared";
-import { createAdapterIoLimiter, RESERVE_ADAPTER_MAX_PARALLEL_IO } from "./reserve-adapters/concurrency";
+import { createAdapterIoLimiter, RESERVE_ADAPTER_MAX_PARALLEL_IO } from "../lib/reserve-observation/concurrency";
 
 /** Stamped by the fallback runner on a result read from `inputs.fallbacks` after the primary failed. */
 export const PRIMARY_FALLBACK_USED_WARNING_CODE = "primary-fallback-used";

@@ -3,12 +3,8 @@ import { passesRawTokenVolumeSourcePreflight } from "./pool-volume-sanity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import {
-  DIRECT_API_POOL_MIN_TVL_USD,
-  makeDexApiFetchResult,
-  type DexApiFetchResult,
-  type DexApiPool,
-} from "../../lib/dex-api-common";
+import type { DexApiFetchResult, DexApiPool } from "../../lib/dex-api-types";
+import { DIRECT_API_POOL_MIN_TVL_USD, makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { USER_AGENT } from "../../lib/constants";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
 import { buildChainRpcs, type ChainRpcConfig } from "../../lib/chain-registry";

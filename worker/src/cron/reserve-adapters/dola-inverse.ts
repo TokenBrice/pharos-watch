@@ -3,11 +3,10 @@ import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { hasUsableStablecoinsPayload, loadStablecoinsCache } from "../../lib/stablecoins-cache";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   decimalNumberFromBigInt,
   fetchJsonAdapterInput,
@@ -552,12 +551,7 @@ async function readFirmInventory(
   }
   return { payload: { ...payload, markets }, maskedMarkets, repairedMarkets };
 }
-export async function fetchDolaInverseReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchDolaInverseReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const primaryInput = requireJsonInputFromConfig(config, "dola-inverse");
   const [payload, psm, sellFeeBps] = await Promise.all([
     readFirmMarkets(config, primaryInput.url, signal, ctx),
@@ -664,4 +658,4 @@ export async function fetchDolaInverseReserves(
         : {}),
     },
   };
-}
+};

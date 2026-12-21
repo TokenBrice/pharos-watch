@@ -3,9 +3,10 @@ import { CURVE_LITE_DEPLOYMENTS, CURVE_NATIVE_DISCOVERY_CHAINS } from "@shared/l
 import { canonicalExitRouteScopedId } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { isRecord } from "@shared/lib/type-guards";
-import { USER_AGENT } from "../../lib/constants";
+import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { mapWithConcurrency } from "../../lib/concurrency";
-import { fetchJsonWithRetry } from "../../lib/fetch-retry";
+import { fetchDexDiscoveryJsonEndpoint } from "./fetch-json-endpoint";
+import { shouldAttemptFetch, recordOutcomeSafe } from "../../lib/circuit-breaker";
 import {
   curvePoolsApiUrl,
   DEX_LIQUIDITY_POOL_MIN_TVL_USD,
@@ -86,6 +87,7 @@ function indexCurveCensus(chain: string, poolData: readonly unknown[]): Map<stri
 }
 
 export async function crawlCurvePoolsStage(input: {
+  db?: D1Database;
   coinTargets: ContractDeployment[];
   context: CrawlStageContext;
   censusCache?: CurveCensusRunCache;
@@ -93,9 +95,6 @@ export async function crawlCurvePoolsStage(input: {
   const censusCache: CurveCensusRunCache = input.censusCache ?? new Map<string, ReadonlyMap<string, CurveTokenCensus>>();
   const targetsByChain = new Map<string, ContractDeployment[]>();
   for (const target of input.coinTargets) {
-    // Only chains where Curve is a registered discovery provider. This set is
-    // also the source of the liquidity stage's Curve fetch list, so a check
-    // produced here is always attributable to a named census provider.
     if (!CURVE_NATIVE_DISCOVERY_CHAINS.has(target.chain)) continue;
     const targets = targetsByChain.get(target.chain) ?? [];
     targets.push(target);
@@ -103,42 +102,33 @@ export async function crawlCurvePoolsStage(input: {
   }
   if (targetsByChain.size === 0 || input.context.timeExceeded()) return { providerChecks: [] };
 
-  const fetchCurveCensus = async (chain: string): Promise<Map<string, CurveTokenCensus> | null> => {
-    const result = await fetchJsonWithRetry<unknown>(
-      curvePoolsApiUrl(chain),
-      {
-        headers: { "User-Agent": USER_AGENT },
-        signal: buildStageSignal(input.context.signal, input.context.deadlineMs, DISCOVERY_STAGE_TIMEOUT_MS.curve),
-      },
-      1,
-      {
-        timeoutMs: DISCOVERY_STAGE_TIMEOUT_MS.curve,
-        maxResponseBytes: CURVE_DISCOVERY_MAX_RESPONSE_BYTES,
-      },
-    );
-    const payload = result ? CurveCensusPayloadSchema.safeParse(result.body) : null;
-    if (!payload?.success) return null;
-    const poolData = payload.data.data?.poolData;
-    return poolData ? indexCurveCensus(chain, poolData) : null;
-  };
-
   const checks = await mapWithConcurrency(
     [...targetsByChain],
     CURVE_DISCOVERY_FETCH_CONCURRENCY,
     async ([chain, targets]): Promise<DexDeploymentProviderCheck[]> => {
-      const failed = () => targets.map(({ address }): DexDeploymentProviderCheck => ({
-        chain,
-        address,
-        provider: "curve",
-        status: "failure",
-        retryable: true,
-      }));
+      const failed = (retryable: boolean) => targets.map((target) =>
+        makeDexDeploymentProviderCheck(target, "curve", "failure", { retryable }));
       try {
-        const census = censusCache.get(chain) ?? await fetchCurveCensus(chain);
-        if (!census) return failed();
-        censusCache.set(chain, census);
+        let census = censusCache.get(chain);
+        if (!census) {
+          if (input.db && !await shouldAttemptFetch(input.db, CIRCUIT_SOURCE.CURVE_LIQUIDITY_API)) return [];
+          const result = await fetchDexDiscoveryJsonEndpoint({
+            url: curvePoolsApiUrl(chain),
+            signal: buildStageSignal(input.context.signal, input.context.deadlineMs, DISCOVERY_STAGE_TIMEOUT_MS.curve),
+            maxRetries: 1, timeoutMs: DISCOVERY_STAGE_TIMEOUT_MS.curve, maxResponseBytes: CURVE_DISCOVERY_MAX_RESPONSE_BYTES,
+          });
+          input.context.signal?.throwIfAborted();
+          const payload = result.kind === "success" ? CurveCensusPayloadSchema.safeParse(result.body) : null;
+          const poolData = payload?.success ? payload.data.data?.poolData : null;
+          const indexed = poolData && indexCurveCensus(chain, poolData);
+          if (input.db) await recordOutcomeSafe(input.db, CIRCUIT_SOURCE.CURVE_LIQUIDITY_API, indexed != null);
+          if (!indexed) return failed(result.kind === "success" || result.retryable === true);
+          census = indexed;
+          censusCache.set(chain, census);
+        }
+        const index = census;
         return targets.map(({ address }) => {
-          const { observedPoolCount, incomplete } = census.get(canonicalExitRouteScopedId(chain, address)) ??
+          const { observedPoolCount, incomplete } = index.get(canonicalExitRouteScopedId(chain, address)) ??
             { observedPoolCount: 0, incomplete: false };
           return makeDexDeploymentProviderCheck({ chain, address }, "curve", incomplete ? "degraded" : "success", {
             observedPoolCount: incomplete && observedPoolCount === 0 ? undefined : observedPoolCount,
@@ -146,7 +136,7 @@ export async function crawlCurvePoolsStage(input: {
         });
       } catch (err) {
         if (input.context.signal?.aborted) throw err;
-        return failed();
+        return failed(true);
       }
     },
     { signal: input.context.signal },

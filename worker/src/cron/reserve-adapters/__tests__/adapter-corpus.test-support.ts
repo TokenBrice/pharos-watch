@@ -28,7 +28,7 @@ import { JPMORGAN_JLTXX_PUBLISHER_URL } from "../jpmorgan-nav";
 import { FRNT_LEDGERLENS_URL } from "../frnt-ledgerlens";
 import { AXIS_TRANSPARENCY_API_URL } from "../axis-issuer-classes";
 import { MEGAUSD_CUSTODY_DISCOVERY_URL } from "../megausd-custody-onchain";
-import { EIP1967_BEACON_SLOT } from "../onchain-identity";
+import { EIP1967_BEACON_SLOT } from "../../../lib/reserve-observation/onchain-identity";
 import { encodeAddressCallData, encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import COINBASE_ONED_CAPTURE from "./fixtures/coinbase-oned-por.json";
 import type { TetherTransparencyResponse } from "../tether-transparency";
@@ -317,6 +317,8 @@ const ETHENA_RPC = {
   "balanceOf(address)": 1_000_000_000n,
 };
 const SKY_RPC = {
+  "ethereum:0xf6e72db5454dd049d0788e411b06cfaf16853042:0x568d4b6f": null,
+  "ethereum:0xf6e72db5454dd049d0788e411b06cfaf16853042:0xfae036d5": null,
   "0x7bd2bea7": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
   "0xcccef9e2": "0x37305b1cd40574e4c5ce33f8e8306be057fd7341",
   "balanceOf(address)": 123_456_000000n,
@@ -429,6 +431,9 @@ export function makinaRouteRpc(
   overrides: Record<string, AdapterRpcValue> = {},
 ): Record<string, AdapterRpcValue> {
   return {
+    [`${MAKINA_MACHINE}:lastTotalAum()`]: null,
+    [`${MAKINA_MACHINE}:lastGlobalAccountingTime()`]: null,
+    [`${MAKINA_MACHINE}:hubCaliber()`]: null,
     [`${MAKINA_ASYNC_REDEEMER}:0x75c60225`]: MAKINA_MACHINE, // machine()
     [`${MAKINA_MACHINE}:0xda68cf8b`]: MAKINA_USDC, // accountingToken()
     [`${MAKINA_MACHINE}:0x6c9fa59e`]: MAKINA_DUSD, // shareToken()
@@ -488,6 +493,10 @@ const RESERVOIR_CAPTURE = {
   equity: "5",
 };
 const RESERVOIR_RPC: Record<string, AdapterRpcValue> = {
+  "ethereum:0x09d4214c03d01f49544c0448dbe3a27f768f2b34:0x313ce567": null,
+  "ethereum:0x4809010926aec940b550d34a46a52739f996d75d:0x33fdbbe5": null,
+  "ethereum:0x4809010926aec940b550d34a46a52739f996d75d:0xa5a4dcf7": null,
+  "ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x313ce567": null,
   "0x4809010926aec940b550d34a46a52739f996d75d:0x6f307dc3": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
   "0x4809010926aec940b550d34a46a52739f996d75d:0x59356c5c": 4_000000n,
   "0x4809010926aec940b550d34a46a52739f996d75d:0x5c975abb": false,

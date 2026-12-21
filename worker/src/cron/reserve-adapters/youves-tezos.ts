@@ -1,18 +1,17 @@
+import { tokenUnitsOrThrow } from "./slice-math";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import { toTokenUnits } from "@shared/lib/math";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import {
   fetchDefiLlamaPrices,
   notApplicableFreshnessMetadata,
   parseDigitString,
   requireJsonInput,
-  requireRecord as requireObject,
+  requireRecord,
   reserveDegradedWarning,
   reserveInfoWarning,
   slicesFromValues,
 } from "./helpers";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   fetchTzktBigmapKeys,
   fetchTzktBigmapValue,
@@ -92,18 +91,6 @@ function parseUnsignedIntegerString(value: unknown, label: string): bigint {
     value,
     `${ADAPTER_KEY}: ${label} is not a non-negative integer string: ${String(value).slice(0, 32)}`,
   );
-}
-
-function requireRecord(value: unknown, label: string): Record<string, unknown> {
-  return requireObject(value, `${ADAPTER_KEY}: ${label} is not an object`);
-}
-
-function toTokens(raw: bigint, decimals: number): number {
-  const tokens = raw === 0n ? 0 : toTokenUnits(raw, decimals);
-  if (tokens == null) {
-    throw new Error(`${ADAPTER_KEY}: token amount overflows the number range`);
-  }
-  return tokens;
 }
 
 export interface YouvesEngineCensusRow {
@@ -216,12 +203,7 @@ export function adaptYouvesTezosState(state: YouvesTezosState): AdapterResult {
  * assets or uUSD lacks a qualified quote, so an `independent` snapshot only
  * publishes when every material collateral has a supported valuation path.
  */
-export async function fetchYouvesTezosReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchYouvesTezosReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, ADAPTER_KEY);
   const baseUrl = new URL(input.url).origin;
 
@@ -231,11 +213,11 @@ export async function fetchYouvesTezosReserves(
   // uUSD supply: the token contract keeps a per-token-id total_supply bigmap.
   const tokenStorage = requireRecord(
     await fetchTzktContractStorage(baseUrl, UUSD_TOKEN, head.level, signal, ctx),
-    "uUSD token storage",
+    `${ADAPTER_KEY}: uUSD token storage is not an object`,
   );
   const supplyBigmapId = parseBigmapPointer(tokenStorage, "total_supply");
   const supplyRaw = await fetchTzktBigmapValue(baseUrl, supplyBigmapId, "0", head.level, signal, ctx);
-  const supplyTokens = toTokens(parseUnsignedIntegerString(supplyRaw, "uUSD total supply"), UUSD_DECIMALS);
+  const supplyTokens = tokenUnitsOrThrow(parseUnsignedIntegerString(supplyRaw, "uUSD total supply"), UUSD_DECIMALS, `${ADAPTER_KEY}: token amount overflows the number range`);
   if (!(supplyTokens > 0)) {
     throw new Error(`${ADAPTER_KEY}: uUSD total supply must be positive`);
   }
@@ -247,7 +229,7 @@ export async function fetchYouvesTezosReserves(
   for (const engine of UUSD_ENGINES) {
     const storage = requireRecord(
       await fetchTzktContractStorage(baseUrl, engine.address, head.level, signal, ctx),
-      `engine storage (${engine.address})`,
+      `${ADAPTER_KEY}: engine storage (${engine.address}) is not an object`,
     );
     if (storage.token_contract !== UUSD_TOKEN) {
       throw new Error(
@@ -272,7 +254,7 @@ export async function fetchYouvesTezosReserves(
     });
   }
 
-  const engineMintedTokens = toTokens(engineMintedRaw, UUSD_DECIMALS);
+  const engineMintedTokens = tokenUnitsOrThrow(engineMintedRaw, UUSD_DECIMALS, `${ADAPTER_KEY}: token amount overflows the number range`);
   if (supplyTokens < engineMintedTokens) {
     throw new Error(
       `${ADAPTER_KEY}: uUSD token supply (${supplyTokens}) is below the sum of engine total_supply (${engineMintedTokens})`,
@@ -283,7 +265,7 @@ export async function fetchYouvesTezosReserves(
   // reserve per SIRS token at the pinned level.
   const oracle = requireRecord(
     await fetchTzktContractStorage(baseUrl, SIRS_LP_ORACLE, head.level, signal, ctx),
-    "SIRS LP oracle storage",
+    `${ADAPTER_KEY}: SIRS LP oracle storage is not an object`,
   );
   if (oracle.lp_token_address !== SIRS_TOKEN || oracle.value_token_address !== TZBTC_TOKEN) {
     throw new Error(`${ADAPTER_KEY}: SIRS LP oracle token addresses do not match the reviewed SIRS/tzBTC pair`);
@@ -318,10 +300,10 @@ export async function fetchYouvesTezosReserves(
   };
 
   const collateralTokens = {
-    xtz: toTokens(collateralRaw.get("xtz") ?? 0n, 6),
-    tzbtc: toTokens(collateralRaw.get("tzbtc") ?? 0n, 8),
-    sirs: toTokens(collateralRaw.get("sirs") ?? 0n, 0),
-    usdt: toTokens(collateralRaw.get("usdt") ?? 0n, 6),
+    xtz: tokenUnitsOrThrow(collateralRaw.get("xtz") ?? 0n, 6, `${ADAPTER_KEY}: token amount overflows the number range`),
+    tzbtc: tokenUnitsOrThrow(collateralRaw.get("tzbtc") ?? 0n, 8, `${ADAPTER_KEY}: token amount overflows the number range`),
+    sirs: tokenUnitsOrThrow(collateralRaw.get("sirs") ?? 0n, 0, `${ADAPTER_KEY}: token amount overflows the number range`),
+    usdt: tokenUnitsOrThrow(collateralRaw.get("usdt") ?? 0n, 6, `${ADAPTER_KEY}: token amount overflows the number range`),
   };
 
   const result = adaptYouvesTezosState({
@@ -342,4 +324,4 @@ export async function fetchYouvesTezosReserves(
     ...result,
     ...(priceWarnings.length > 0 ? { warnings: [...(result.warnings ?? []), ...priceWarnings] } : {}),
   };
-}
+};

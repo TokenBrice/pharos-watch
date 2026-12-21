@@ -1164,6 +1164,12 @@ describe("pricing canaries", () => {
     });
   });
 
+  it("withholds pricing coverage from a future run", async () => {
+    expect(await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({ startedAt: NOW + 86400 }))).toMatchObject({
+      executionFailureReason: "sync-stablecoins-run-future-timestamp", metadata: { runAgeSec: null },
+    });
+  });
+
   it("does not treat an aged producer row as current priced coverage", async () => {
     expect(await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({ startedAt: NOW - 3_600 }))).toMatchObject({
       status: "error", executionStatus: "failed", executionFailureReason: "sync-stablecoins-run-stale",

@@ -156,22 +156,17 @@ export const buildReserveCompositionHistoryInsertStatement = (
 export const buildReserveSyncAttemptHistoryInsertStatement = (
   db: D1Database,
   record: ReserveSyncAttemptHistoryRecord,
-  mode: "attempt" | "success" | "deferred" = "attempt",
+  mode: "attempt" | "success" = "attempt",
 ) => buildHistoryInsertStatement(
   db,
   HISTORY_TARGETS.attempt,
   HISTORY_TARGETS.attempt.insertValues(record),
-  mode === "deferred"
-    // A scheduling deferral is recorded even when the state upsert preserves a healthy snapshot.
-    ? `SELECT 1 WHERE ? IS NULL AND ? = 'skipped'`
-    : mode === "success"
+  mode === "success"
     ? `SELECT 1 ${AUTHORITATIVE_SNAPSHOT_JOIN}`
     : `SELECT 1 FROM reserve_sync_state
         WHERE stablecoin_id = ? AND last_attempt_id IS ?
           AND pending_attempt_id IS NULL AND last_attempted_at = ? AND last_status = ?`,
-  mode === "deferred"
-    ? [record.attemptId ?? null, record.status]
-    : mode === "success"
+  mode === "success"
     ? [record.stablecoinId, record.attemptId ?? null]
     : [record.stablecoinId, record.attemptId ?? null, record.attemptedAt, record.status],
 );
@@ -360,14 +355,6 @@ export function buildReserveSyncFinalizeAttemptStatement(
     );
 }
 
-export interface ReserveSyncDeferredRecord {
-  stablecoinId: string;
-  adapterKey: string;
-  breakerKey: string;
-  attemptedAt: number;
-  reason: string;
-}
-
 /** Readback for an ambiguous failure-finalization acknowledgement. */
 export function buildReserveSyncAttemptFinalizationReadbackStatement(
   db: D1Database,
@@ -396,68 +383,5 @@ export function buildReserveSyncAttemptFinalizationReadbackStatement(
       record.lastAttemptId ?? null,
       record.lastAttemptedAt,
       record.lastStatus,
-    );
-}
-
-export function buildReserveSyncRecordDeferredStatement(
-  db: D1Database,
-  record: ReserveSyncDeferredRecord,
-): D1PreparedStatement {
-  const metadata = JSON.stringify({ failureCategory: record.reason });
-  return db
-    .prepare(
-      `INSERT INTO reserve_sync_state (
-         stablecoin_id,
-         adapter_key,
-         breaker_key,
-         last_attempted_at,
-         last_success_at,
-         last_status,
-         warning_count,
-         warnings,
-         last_error,
-         metadata,
-         last_attempt_id,
-         pending_attempt_id,
-         last_success_attempt_id
-       ) VALUES (?, ?, ?, ?, NULL, 'skipped', 0, NULL, ?, ?, NULL, NULL, NULL)
-       ON CONFLICT(stablecoin_id) DO UPDATE SET
-         adapter_key = excluded.adapter_key,
-         breaker_key = excluded.breaker_key,
-         last_attempted_at = excluded.last_attempted_at,
-         last_status = 'skipped',
-         warning_count = 0,
-         warnings = NULL,
-         last_error = excluded.last_error,
-         metadata = excluded.metadata,
-         last_attempt_id = NULL,
-         pending_attempt_id = NULL
-       WHERE NOT EXISTS (
-         SELECT 1
-           FROM reserve_composition c
-          WHERE c.stablecoin_id = reserve_sync_state.stablecoin_id
-            AND c.fetched_at = reserve_sync_state.last_success_at
-            AND reserve_sync_state.last_status IN ('ok', 'degraded')
-            AND reserve_sync_state.pending_attempt_id IS NULL
-            AND (
-              (
-                ${authoritativeSnapshotPredicate("reserve_sync_state")}
-              )
-              OR (
-                c.attempt_id IS NULL
-                AND reserve_sync_state.last_attempt_id IS NULL
-                AND reserve_sync_state.last_success_attempt_id IS NULL
-                AND reserve_sync_state.last_attempted_at = reserve_sync_state.last_success_at
-              )
-            )
-       )`,
-    )
-    .bind(
-      record.stablecoinId,
-      record.adapterKey,
-      record.breakerKey,
-      record.attemptedAt,
-      record.reason,
-      metadata,
     );
 }

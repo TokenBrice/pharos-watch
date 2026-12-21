@@ -1,21 +1,20 @@
 import { CANONICAL_ETH_RESERVE_RISK } from "@shared/lib/reserve-asset-risk";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
   fetchDefiLlamaPrices,
-  makeOnchainCallers,
+  bindAdapterCalls,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
   reserveInfoWarning,
 } from "./helpers";
 import { rethrowIfAborted } from "../../lib/abort";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 const ADAPTER_KEY = "yamato";
 const YAMATO_VALUE_DECIMALS = 18;
@@ -165,7 +164,7 @@ function decodeYamatoEthJpyPrice(raw: string): bigint {
  * capacity surface rather than guessing.
  */
 async function probeYamatoRedemption(
-  onchain: ReturnType<typeof makeOnchainCallers>,
+  onchain: ReturnType<typeof bindAdapterCalls>,
   yamatoAddress: string,
   signal: AbortSignal,
 ): Promise<YamatoRedemptionProbe | null> {
@@ -360,24 +359,13 @@ export function adaptYamatoStates(states: YamatoStates, options: YamatoAdaptOpti
   };
 }
 
-export async function fetchYamatoReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchYamatoReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams("yamato", config.params);
   const timeoutMs = 12_000;
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl, timeoutMs });
   ctx = plan.ctx;
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-    timeoutMs,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx, timeoutMs);
 
   const [statesRaw, priceFeedAddress] = await Promise.all([
     onchain.raw(params.yamatoAddress, YAMATO_GET_STATES_SELECTOR),
@@ -442,4 +430,4 @@ export async function fetchYamatoReserves(
     metadata: { ...result.metadata, observedBlock: plan.observedBlock },
     ...(warnings.length > 0 ? { warnings } : {}),
   };
-}
+};

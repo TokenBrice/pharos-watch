@@ -1,4 +1,4 @@
-import { formatUnits, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
+import { formatUnits, isHex, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
@@ -41,14 +41,26 @@ function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, rea
 async function storedAddress(context: ScenarioCheckContext, chainId: number, address: Address, slot: Hex, blockNumber: bigint): Promise<Address> {
   const { client } = requireScenarioChain(context, chainId);
   const value = await client.getStorageAt({ address, slot, blockNumber });
-  if (!value || value.length !== 66) throw new Error(`Unavailable address storage at ${address}, slot ${slot}`);
-  return `0x${value.slice(-40)}`;
+  if (!value || !/^0x0{24}[0-9a-fA-F]{40}$/.test(value)) {
+    throw new Error(`Unavailable address storage at ${address}, slot ${slot}`);
+  }
+  return `0x${value.slice(-40)}` as Address;
+}
+
+async function readBytecode(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<Hex | null> {
+  const { client } = requireScenarioChain(context, chainId);
+  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
+  const code = await client.getBytecode({ address, blockNumber });
+  if (code === undefined || code === "0x") return null;
+  if (typeof code !== "string" || !isHex(code, { even: true })) {
+    throw new Error(`Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
+  }
+  return code;
 }
 
 async function codeHash(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<string> {
-  const { client } = requireScenarioChain(context, chainId);
-  const code = await client.getBytecode({ address, blockNumber });
-  if (!code || code === "0x") throw new Error(`No contract code at ${address}, chain ${chainId}, block ${blockNumber}`);
+  const code = await readBytecode(context, chainId, address, blockNumber);
+  if (!code) throw new Error(`No contract code at ${address}, chain ${chainId}, block ${blockNumber}`);
   return keccak256(code);
 }
 
@@ -64,8 +76,7 @@ async function minters(context: ScenarioCheckContext, chainId: number, blockNumb
   const members = await roleMembers(context, chainId, governor, "MINTER_ROLE", blockNumber);
   const codeSizes: { address: string; codeBytes: number }[] = [];
   for (const address of members) {
-    const code = await client.getBytecode({ address, blockNumber });
-    // viem represents an eth_getCode result of 0x as undefined. RPC errors throw.
+    const code = await readBytecode(context, chainId, address, blockNumber);
     codeSizes.push({ address, codeBytes: code ? (code.length - 2) / 2 : 0 });
   }
   return { governor: governor.toLowerCase(), hasPlainEoa: codeSizes.some((entry) => entry.codeBytes === 0), minters: codeSizes };
@@ -94,7 +105,7 @@ async function safeState(context: ScenarioCheckContext, chainId: number, safe: A
   const threshold = await client.readContract({ address: safe, abi, functionName: "getThreshold", blockNumber });
   const owners = await client.readContract({ address: safe, abi, functionName: "getOwners", blockNumber });
   const guard = await client.getStorageAt({ address: safe, slot: guardSlot, blockNumber });
-  if (!guard || guard.length !== 66) throw new Error(`Safe guard storage unavailable at ${safe}`);
+  if (!guard || !/^0x[0-9a-fA-F]{64}$/.test(guard)) throw new Error(`Safe guard storage unavailable at ${safe}`);
   const modules: string[] = [];
   let cursor: Address = sentinel;
   const seen = new Set<string>();
@@ -108,8 +119,8 @@ async function safeState(context: ScenarioCheckContext, chainId: number, safe: A
   const singleton = await storedAddress(context, chainId, safe, singletonSlot, blockNumber);
   const ownerCodes: { address: string; codeHash: Hex | null }[] = [];
   for (const address of [...owners].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))) {
-    const code = await client.getBytecode({ address, blockNumber });
-    ownerCodes.push({ address: address.toLowerCase(), codeHash: code && code !== "0x" ? keccak256(code) : null });
+    const code = await readBytecode(context, chainId, address, blockNumber);
+    ownerCodes.push({ address: address.toLowerCase(), codeHash: code ? keccak256(code) : null });
   }
   return {
     threshold: threshold.toString(),
@@ -142,8 +153,8 @@ async function roleControls(context: ScenarioCheckContext, chainId: number, gove
     const members = await roleMembers(context, chainId, governor, role, blockNumber);
     const holders: ScenarioCheckValue[] = [];
     for (const address of members) {
-      const code = await client.getBytecode({ address, blockNumber });
-      if (!code || code === "0x") {
+      const code = await readBytecode(context, chainId, address, blockNumber);
+      if (!code) {
         holders.push({ address, codeBytes: 0 });
       } else if (address === adminSafe.toLowerCase()) {
         adminSafeState ??= await safeState(context, chainId, address, blockNumber);

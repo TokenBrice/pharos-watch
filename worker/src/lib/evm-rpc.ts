@@ -913,7 +913,11 @@ async function runEvmRpcBatch<Value>(
         });
         if (result.status === "control-error" || result.status === "transport-error") {
           if (result.error != null) throw result.error;
-          if (!bodyTooLarge) demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
+          // Same verdict rule as fetchJsonRpcOutcome: a local body/deadline
+          // failure after headers arrived is not a provider failure, so it must
+          // not ban the run's Dwellir origin (#2752).
+          const responseReceived = result.status === "transport-error" && result.responseReceived === true;
+          if (!responseReceived && !bodyTooLarge) demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
           continue endpoints;
         }
         if (result.status === "parse-error") throw result.error;
@@ -1433,7 +1437,10 @@ export async function resolveClosestBlockAtOrBeforeTimestamp(
     if (timestamp <= targetTimestamp && blockNumber > low) {
       low = blockNumber;
     }
-    if (timestamp >= targetTimestamp && blockNumber < high) {
+    // `high` must keep timestamp > target: on sub-second chains a cached
+    // earlier block can share the target timestamp, and letting it cap `high`
+    // returns that earlier block instead of the last one in the target second.
+    if (timestamp > targetTimestamp && blockNumber < high) {
       high = blockNumber;
     }
   }

@@ -46,7 +46,6 @@ import { holdSuppressedSafetyBaselines, planDewsAlerts, reseedSafetyBaseline } f
 
 type CachedValue = { value: string; updatedAt: number } | null;
 
-const TELEGRAM_DEWS_LATEST_FALLBACK_AGE_SEC = 2 * 3600;
 
 export interface TelegramPlanningOptions extends OverloadRetryOptions {
   signal?: AbortSignal;
@@ -99,9 +98,7 @@ export async function writePresetFailureCount(db: D1Database, value: number, opt
 }
 
 export async function loadDewsRows(db: D1Database, nowSec: number): Promise<DewsRow[]> {
-  return loadTelegramDewsCurrentRows(db, nowSec, {
-    staleAfterSec: TELEGRAM_DEWS_LATEST_FALLBACK_AGE_SEC,
-  });
+  return loadTelegramDewsCurrentRows(db, nowSec);
 }
 
 function parseSnapshotIds(cached: CachedValue): string[] | null {

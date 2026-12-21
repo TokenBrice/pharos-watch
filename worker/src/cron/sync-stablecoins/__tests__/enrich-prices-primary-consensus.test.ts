@@ -4,7 +4,7 @@ import { makePricePoolMap } from "../../dex-liquidity/__tests__/scoring-test-bui
 import { computeDexPrices } from "../../dex-liquidity/dex-price-publisher";
 import { aggregateProtocolSources, collapseDuplicateObservations } from "../../dex-liquidity/scoring-helpers";
 import type { DexPriceObs } from "../../dex-liquidity/types";
-import { forDexPriceCandidateCollection } from "../../dex-liquidity/price-sanity";
+import { forDexPriceCandidateCollection } from "../../../lib/dex-liquidity-price-sanity";
 import { extractPriceObservations } from "../../../lib/dex-api-pool-shaping";
 import type { DexApiPool } from "../../../lib/dex-api-types";
 import { loadDexPrices } from "../../../lib/depeg-helpers";

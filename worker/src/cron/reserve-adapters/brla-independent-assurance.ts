@@ -6,15 +6,13 @@ import {
 } from "@shared/lib/independent-assurance";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { computeUnknownExposurePct, normalizeSlices } from "./helpers";
 import {
   buildVerifiedIndependentAssuranceResult,
   verifyAssurancePdf,
 } from "./independent-assurance";
 import { fetchJsonPostWithRetry, fetchTextResponseWithRetry } from "./request";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext } from "./types";
 import type { IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
 import { reserveDegradedWarning } from "./warnings";
 
@@ -370,12 +368,7 @@ export function buildBrlaReserveSlices(manifest: IndependentAssuranceManifest): 
   };
 }
 
-export async function fetchBrlaIndependentAssuranceReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchBrlaIndependentAssuranceReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params) as
     LiveReserveAdapterParamsByKey["brla-independent-assurance"];
   if (params.product !== "BRLA" || params.profile !== "brla-v1") {
@@ -425,4 +418,4 @@ export async function fetchBrlaIndependentAssuranceReserves(
     adapterKey: ADAPTER_KEY,
     newerUnreviewedReport: discovery.newerUnreviewedReport,
   });
-}
+};

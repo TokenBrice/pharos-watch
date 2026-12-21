@@ -1,20 +1,18 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { decodeAbiParameters, decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   aggregateScopedLiabilitySupply,
   decimalNumberFromBigInt,
   evaluateLiabilityCoverage,
-  makeOnchainCallers,
+  bindAdapterCalls,
   pinnedEvmTokenReader,
   requireOnchainInput,
   verifiedFreshnessMetadata,
   type ScopedLiabilitySupply,
 } from "./helpers";
 import { buildDocumentedRedemptionTelemetry } from "./redemption";
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 const USD1_BUNDLE_ORACLE = "0x691b74146cdba162449012aa32d3cbf5df77d4c4";
 const USD1_RESERVE_LABEL = "U.S. Treasury Bills, Money Market Funds & Cash";
@@ -130,12 +128,7 @@ export function adaptUsd1BundleOracle(input: {
   };
 }
 
-export async function fetchUsd1BundleOracleReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchUsd1BundleOracleReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "usd1-bundle-oracle");
   if (input.chain !== "ethereum") {
     throw new Error(`usd1-bundle-oracle only supports ethereum, got "${input.chain}"`);
@@ -145,12 +138,7 @@ export async function fetchUsd1BundleOracleReserves(
   const baseCtx = ctx;
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl });
   ctx = plan.ctx;
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx);
   const [rawBundle, latestBundleTimestamp, rawBundleDecimals] = await Promise.all([
     onchain.raw(USD1_BUNDLE_ORACLE, LATEST_BUNDLE_SELECTOR),
     onchain.uint256(USD1_BUNDLE_ORACLE, LATEST_BUNDLE_TIMESTAMP_SELECTOR),
@@ -202,4 +190,4 @@ export async function fetchUsd1BundleOracleReserves(
     supply,
   });
   return { ...result, metadata: { ...result.metadata, observedBlock: plan.observedBlock } };
-}
+};

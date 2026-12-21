@@ -1,4 +1,4 @@
-import { compareBlacklistEvents } from "./blacklist-event-order";
+import { ambiguousTronBlock, compareBlacklistEvents } from "./blacklist-event-order";
 import {
   buildBlacklistAddressCountKey,
   buildBlacklistContractBalanceKey,
@@ -139,19 +139,13 @@ export function buildBlacklistActiveRecords(
     if (event.chainId !== "tron") continue;
     const groupKey = `${buildBlacklistRecordIdentityKey(event)}:${event.blockNumber}`;
     const group = tronGroups.get(groupKey) ?? [];
-    for (const previous of group) {
-      if (previous.eventType !== event.eventType
-        && (previous.eventType === "blacklist" || event.eventType === "blacklist")
-        && previous.txHash !== event.txHash
-        && (previous.transactionIndex == null || event.transactionIndex == null
-          || previous.transactionIndex === event.transactionIndex)) {
-        ambiguousGroups.add(groupKey);
-      }
-    }
     group.push(event);
     tronGroups.set(groupKey, group);
   }
 
+  for (const [key, group] of tronGroups) {
+    if (ambiguousTronBlock(group)) ambiguousGroups.add(key);
+  }
   for (const event of ordered) {
     const key = buildBlacklistRecordIdentityKey(event);
     if (event.chainId === "tron" && ambiguousGroups.has(`${key}:${event.blockNumber}`)) {

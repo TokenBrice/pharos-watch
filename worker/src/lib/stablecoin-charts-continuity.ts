@@ -30,6 +30,17 @@ export interface ReviewedChartBucketRebaseline {
   bucket: string;
   previousUsd: number;
   baselineUsd: number;
+  /**
+   * Optional reviewed bounds for historical dates in `(baselineDate, throughDate]`
+   * that preceded `reviewedAt` inside the same step (e.g. a multi-day ramp).
+   * When omitted, rejected historical observations must satisfy `withinReviewTolerance(value, baselineUsd)`.
+   */
+  intervalRangeUsd?: {
+    fromDate: number;
+    throughDate: number;
+    minUsd: number;
+    maxUsd: number;
+  };
   reviewedAt: number;
   expiresAt: number;
   evidenceUrls: readonly `https://${string}`[];
@@ -41,6 +52,12 @@ export const REVIEWED_CHART_BUCKET_REBASELINES: readonly ReviewedChartBucketReba
     bucket: "peggedCAD",
     previousUsd: 7_565_234,
     baselineUsd: 22_023_779.99,
+    intervalRangeUsd: {
+      fromDate: Date.UTC(2026, 11, 9) / 1000,
+      throughDate: Date.UTC(2026, 11, 12, 23, 59, 59) / 1000,
+      minUsd: 20_363_646,
+      maxUsd: 22_464_256,
+    },
     reviewedAt: Date.UTC(2026, 11, 12, 3, 2) / 1000,
     expiresAt: Date.UTC(2026, 11, 19, 3, 2) / 1000,
     evidenceUrls: [
@@ -224,11 +241,59 @@ function withinReviewTolerance(value: number, reviewed: number): boolean {
     && value <= reviewed * (1 + REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE);
 }
 
+const QUARANTINE_INTERVAL_DAILY_STEP_SEC = 24 * 3600;
+
+function withinReviewedIntervalEvidence(
+  date: number,
+  value: number,
+  review: ReviewedChartBucketRebaseline,
+): boolean {
+  if (withinReviewTolerance(value, review.baselineUsd)) return true;
+  const range = review.intervalRangeUsd;
+  return range != null
+    && date >= range.fromDate
+    && date <= range.throughDate
+    && value >= range.minUsd
+    && value <= range.maxUsd;
+}
+
+/**
+ * A review vouches only for its own step: every daily slot across
+ * `(baselineDate, throughDate]` must be continuously observed (no missing or
+ * null interior/endpoint dates) and every rejected observation must sit within
+ * the review's admitted tolerance (`REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE`)
+ * or its explicitly reviewed historical ramp bounds (`intervalRangeUsd`).
+ * An unrelated excursion or uncovered date keeps the quarantine intact.
+ */
+function rejectedIntervalAtReviewedLevel(
+  points: readonly StablecoinChartPoint[],
+  held: ChartBucketQuarantine,
+  review: ReviewedChartBucketRebaseline,
+): boolean {
+  const intervalPoints = points
+    .filter((point) => point.date > held.baselineDate && point.date <= held.throughDate)
+    .sort((a, b) => a.date - b.date);
+  if (intervalPoints.length === 0) return false;
+  let previousCoveredDate = held.baselineDate;
+  let verifiedRejectedPoint = false;
+  for (const point of intervalPoints) {
+    if (point.date - previousCoveredDate > QUARANTINE_INTERVAL_DAILY_STEP_SEC) return false;
+    const value = point.totalCirculatingUSD[held.bucket];
+    if (value == null) return false;
+    previousCoveredDate = point.date;
+    if (!outsideChartBand(value, held.previous)) continue;
+    if (!withinReviewedIntervalEvidence(point.date, value, review)) return false;
+    verifiedRejectedPoint = true;
+  }
+  return previousCoveredDate === held.throughDate && verifiedRejectedPoint;
+}
+
 /**
  * Keep active baselines and historical rejection intervals across sampling gaps.
  * A recovered interval whose accepted value a later review re-baselined from is
- * released while the bucket holds the reviewed level: the review vouches for the
- * step, so its dates publish provider values.
+ * released while the bucket holds the reviewed level and the interval's rejected
+ * observations are that reviewed step: the review vouches for the step, so its
+ * dates publish provider values.
  */
 export function chartQuarantinesForPublication(
   prior: readonly ChartBucketQuarantine[],
@@ -250,7 +315,8 @@ export function chartQuarantinesForPublication(
     const value = latest.totalCirculatingUSD[held.bucket];
     if (value != null && rebaselines.some((review) => review.bucket === held.bucket
       && review.reviewedAt >= held.baselineDate && withinReviewTolerance(held.previous, review.previousUsd)
-      && !outsideChartBand(value, review.baselineUsd))) continue;
+      && !outsideChartBand(value, review.baselineUsd)
+      && rejectedIntervalAtReviewedLevel(points, held, review))) continue;
     // Recovery admits the latest observation, even on a same-date revision.
     // An absent sample says nothing about the rest of the rejected interval.
     const throughDate = Math.min(held.throughDate, latest.date - 1);

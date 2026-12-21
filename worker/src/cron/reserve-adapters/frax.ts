@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
@@ -12,8 +12,8 @@ import { throwIfAborted } from "../../lib/abort";
 import { decodeNonZeroAddressWord } from "../../lib/evm-abi-codec";
 import { DECIMALS_SELECTOR, encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR } from "../../lib/evm-selectors";
 import { fetchEvmMulticall3Aggregate3AtBlock, fetchEvmUint256AtBlock, parseUint256Hex } from "../../lib/evm-rpc";
-import type { AdapterContext, AdapterResult } from "./types";
-import { runAdapterIo } from "./concurrency";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
+import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import {
   buildRedemptionSnapshotMetadata,
   buildUnknownExposureWarning,
@@ -1113,12 +1113,7 @@ function nonnegativeFinite(value: unknown): number | undefined {
  * Dedicated balance-sheet adapter entrypoint for coins using the Frax v2
  * balance-sheet API with independent evidence class (e.g. frxUSD).
  */
-export async function fetchFraxBalanceSheetReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchFraxBalanceSheetReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const rawPayload = await fetchJsonAdapterInput<unknown>(config, "frax-balance-sheet", signal, 12_000, ctx);
   const parsed = fraxBalanceSheetSchema.safeParse(rawPayload);
   if (!parsed.success) {
@@ -1138,4 +1133,4 @@ export async function fetchFraxBalanceSheetReserves(
     ...result,
     warnings: [...(result.warnings ?? []), ...recovery.warnings],
   };
-}
+};

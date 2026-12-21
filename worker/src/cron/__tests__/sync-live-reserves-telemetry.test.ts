@@ -25,7 +25,9 @@ import {
   recordOutcomeSafeMock,
   shouldAttemptFetchMock,
 } from "./live-reserves.test-support";
-import { syncLiveReserves } from "../sync-live-reserves";
+import { runReserveSyncFixture as syncLiveReserves } from "./live-reserves.test-support";
+
+vi.mock("../../lib/accepted-reserve-generation", () => ({ sealAcceptedReserveGeneration: vi.fn(async () => null) }));
 
 vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal) => {
   const registry = await importOriginal<typeof StablecoinRegistry>();

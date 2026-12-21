@@ -142,7 +142,6 @@ vi.mock("../yield-helpers", async (importOriginal) => {
 
 vi.mock("../../lib/yield-config/yield-config-variants", () => ({ YIELD_VARIANT_MAP: {} }));
 vi.mock("../../lib/yield-config/yield-config-pools", () => ({ YIELD_POOL_MAP: {}, YIELD_POOL_RESTRICTED_REWARD_IDS: new Set() }));
-vi.mock("../../lib/yield-config/yield-config-weighted-pools", () => ({ YIELD_WEIGHTED_POOL_GROUPS: {} }));
 vi.mock("../../lib/yield-config/yield-config-explicit-pools", () => ({ EXPLICIT_YIELD_SOURCE_POOL_MAP: {} }));
 vi.mock("../../lib/yield-config/yield-config-rate-sources", async (importOriginal) => ({
   ...await importOriginal<typeof YieldRateSourcesConfig>(),
@@ -184,7 +183,8 @@ vi.mock("../../lib/depeg-helpers", () => ({
   rowToDepegEvent: vi.fn((row: unknown) => row),
 }));
 
-vi.mock("../../lib/constants", () => ({
+vi.mock("../../lib/constants", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../lib/constants")>(),
   USER_AGENT: "test-agent",
   D1_BATCH_SIZE: 100,
   CIRCUIT_SOURCE: {
@@ -365,8 +365,14 @@ export function makeEthereumRpcHandler(
   return async (request) => {
     const body = JSON.parse(await request.clone().text()) as {
       id: number;
+      method: string;
       params?: Array<{ data?: string } | string>;
     };
+    if (body.method === "eth_getBlockByNumber") {
+      return Response.json({ jsonrpc: "2.0", id: body.id, result: {
+        number: "0x2a", timestamp: "0x" + (Math.floor(Date.now() / 1000) - 30).toString(16), hash: "0x" + "ab".repeat(32),
+      } });
+    }
     const callData = typeof body.params?.[0] === "object" ? body.params[0]?.data : null;
     const response = cases.find((candidate) => callData?.startsWith(candidate.selector));
     if (!response) {

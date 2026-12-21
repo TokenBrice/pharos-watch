@@ -150,6 +150,37 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
   { stablecoinId: "apxusd-apyx", dustThreshold: 10_000 },
 ];
 
+function usdtIssueRedeem(): MintBurnContractConfigSpec["events"] {
+  return [
+    {
+      signature: "Issue(uint256)",
+      topicHash: USDT_ISSUE_TOPIC,
+      direction: "mint",
+      amountEncoding: "first-data-uint256",
+      topicArity: 1,
+    },
+    {
+      signature: "Redeem(uint256)",
+      topicHash: USDT_REDEEM_TOPIC,
+      direction: "burn",
+      amountEncoding: "first-data-uint256",
+      topicArity: 1,
+    },
+  ];
+}
+
+function ethereumTransfer(stablecoinId: string, dustThreshold: number, startBlock: number): MintBurnContractConfigSpec {
+  return { chain: ETHEREUM, stablecoinId, dustThreshold, startBlock, events: transferMintBurn() };
+}
+
+function extendedTransfer(stablecoinId: string, dustThreshold: number, startBlock: number): MintBurnContractConfigSpec {
+  return { ...ethereumTransfer(stablecoinId, dustThreshold, startBlock), tier: "extended" };
+}
+
+function defaultFloorTransfer(stablecoinId: string): MintBurnContractConfigSpec {
+  return { ...extendedTransfer(stablecoinId, 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK), isDefaultStartBlock: true };
+}
+
 export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
   {
     chain: ETHEREUM,
@@ -158,22 +189,7 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
     // Ethereum USDT issue()/redeem() emit only Issue/Redeem, not Transfer.
     // No zero-address Transfer events are produced.
-    events: [
-      {
-        signature: "Issue(uint256)",
-        topicHash: USDT_ISSUE_TOPIC,
-        direction: "mint" as const,
-        amountEncoding: "first-data-uint256" as const,
-        topicArity: 1,
-      },
-      {
-        signature: "Redeem(uint256)",
-        topicHash: USDT_REDEEM_TOPIC,
-        direction: "burn" as const,
-        amountEncoding: "first-data-uint256" as const,
-        topicArity: 1,
-      },
-    ],
+    events: usdtIssueRedeem(),
   },
   {
     chain: TRON,
@@ -184,22 +200,7 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     startBlockConfidence: "high",
     // Issue/Redeem also emit paired zero-address Transfers on Tron. Consume
     // the custom events alone so each supply change is counted exactly once.
-    events: [
-      {
-        signature: "Issue(uint256)",
-        topicHash: USDT_ISSUE_TOPIC,
-        direction: "mint" as const,
-        amountEncoding: "first-data-uint256" as const,
-        topicArity: 1,
-      },
-      {
-        signature: "Redeem(uint256)",
-        topicHash: USDT_REDEEM_TOPIC,
-        direction: "burn" as const,
-        amountEncoding: "first-data-uint256" as const,
-        topicArity: 1,
-      },
-    ],
+    events: usdtIssueRedeem(),
   },
   {
     chain: ETHEREUM,
@@ -222,24 +223,8 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     startBlockConfidence: "high",
     events: transferMintBurn(),
   },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "fdusd-first-digital",
-    dustThreshold: 10_000,
-    startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
-    tier: "extended",
-    isDefaultStartBlock: true,
-    events: transferMintBurn(),
-  },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "pyusd-paypal",
-    dustThreshold: 10_000,
-    startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
-    tier: "extended",
-    isDefaultStartBlock: true,
-    events: transferMintBurn(),
-  },
+  defaultFloorTransfer("fdusd-first-digital"),
+  defaultFloorTransfer("pyusd-paypal"),
 
   {
     // 3Jane USD3 TransparentUpgradeableProxy, verified Blockscout deployment tx
@@ -253,50 +238,12 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     startBlockConfidence: "high",
     events: transferMintBurn(),
   },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "dai-makerdao",
-    dustThreshold: 10_000,
-    startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
-    events: transferMintBurn(),
-  },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "gho-aave",
-    dustThreshold: 10_000,
-    startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
-    events: transferMintBurn(),
-  },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "usde-ethena",
-    dustThreshold: 10_000,
-    startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
-    tier: "extended",
-    isDefaultStartBlock: true,
-    events: transferMintBurn(),
-  },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "usds-sky",
-    dustThreshold: 10_000,
-    startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
-    events: transferMintBurn(),
-  },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "frxusd-frax",
-    dustThreshold: 10_000,
-    startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
-    events: transferMintBurn(),
-  },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "bold-liquity",
-    dustThreshold: 10_000,
-    startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
-    events: transferMintBurn(),
-  },
+  ethereumTransfer("dai-makerdao", 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK),
+  ethereumTransfer("gho-aave", 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK),
+  defaultFloorTransfer("usde-ethena"),
+  ethereumTransfer("usds-sky", 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK),
+  ethereumTransfer("frxusd-frax", 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK),
+  ethereumTransfer("bold-liquity", 10_000, ETHEREUM_COVERAGE_FLOOR_BLOCK),
   {
     // SwanDAO swanUSD: Monolith V2 Factory deployment index 2. The Coin is a
     // plain Solmate ERC20 whose only minter is its Lender, so every supply
@@ -315,30 +262,9 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     startBlockConfidence: "high",
     events: transferMintBurn(),
   },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "fxusd-f-x-protocol",
-    dustThreshold: 10_000,
-    startBlock: 19_287_523,
-    tier: "extended",
-    events: transferMintBurn(),
-  },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "crvusd-curve",
-    dustThreshold: 10_000,
-    startBlock: 17_257_952,
-    tier: "extended",
-    events: transferMintBurn(),
-  },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "ausd-agora",
-    dustThreshold: 10_000,
-    startBlock: 20_257_620,
-    tier: "extended",
-    events: transferMintBurn(),
-  },
+  extendedTransfer("fxusd-f-x-protocol", 10_000, 19_287_523),
+  extendedTransfer("crvusd-curve", 10_000, 17_257_952),
+  extendedTransfer("ausd-agora", 10_000, 20_257_620),
   {
     chain: ETHEREUM,
     stablecoinId: "zchf-frankencoin",
@@ -361,33 +287,12 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
       "0xfd78ee919681417d192449715b2594ab58f5d002",
     ], "eurc-circle"),
   },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "paxg-paxos",
-    dustThreshold: 10,
-    startBlock: 8_426_430,
-    tier: "extended",
-    events: transferMintBurn(),
-  },
-  {
-    // The verified implementation emits canonical zero-address Transfer rows
-    // from _mint/_burn alongside its custom Mint/Redeem events. Track only the
-    // canonical pair so each issuer action is counted once.
-    chain: ETHEREUM,
-    stablecoinId: "xaut-tether",
-    dustThreshold: 10,
-    startBlock: 13_524_498,
-    tier: "extended",
-    events: transferMintBurn(),
-  },
-  {
-    chain: ETHEREUM,
-    stablecoinId: "usdg-paxos",
-    dustThreshold: 10_000,
-    startBlock: 20_915_336,
-    tier: "extended",
-    events: transferMintBurn(),
-  },
+  extendedTransfer("paxg-paxos", 10, 8_426_430),
+  // The verified implementation emits canonical zero-address Transfer rows
+  // from _mint/_burn alongside its custom Mint/Redeem events. Track only the
+  // canonical pair so each issuer action is counted once.
+  extendedTransfer("xaut-tether", 10, 13_524_498),
+  extendedTransfer("usdg-paxos", 10_000, 20_915_336),
   {
     chain: ETHEREUM,
     stablecoinId: "usd1-world-liberty-financial",
@@ -404,46 +309,17 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
   },
 
   // --- Top-50 supported expansion (Ethereum only) ---
-  {
-    // Saturn USDat — proxy 0x23238f20b894f29041f48d88ee91131c395aaa71, deployed 2026-03-10
-    chain: ETHEREUM,
-    stablecoinId: "usdat-saturn",
-    dustThreshold: 10_000,
-    startBlock: 24_629_431,
-    tier: "extended",
-    events: transferMintBurn(),
-  },
-  {
-    // Tangent USD (USG) — verified ERC-20 deployed by tangent-finance.eth in tx
-    // 0xeae86c6a45b049ab20cb3d7e13b6dcd39e2a5b4b47ac05d79a35cf7c2018a1ed.
-    chain: ETHEREUM,
-    stablecoinId: "usg-tangent",
-    dustThreshold: 10_000,
-    startBlock: 24_442_033,
-    tier: "extended",
-    events: transferMintBurn(),
-  },
-  {
-    // Wrapped M (wM) — WrappedMToken proxy 0x437cc33344a0b27a429f795ff6b469c72698b291, deployed ~Aug 2024
-    // startBlock bisected via eth_getCode: contract absent at 20_527_909, present at 20_527_947
-    chain: ETHEREUM,
-    stablecoinId: "wm-m0",
-    dustThreshold: 10_000,
-    startBlock: 20_527_947,
-    tier: "extended",
-    events: transferMintBurn(),
-  },
-  {
-    // Nerona USD (USDnr) — proxy 0xd48e565561416de59da1050ed70b8d75e8ef28f9
-    // Default start block (deploy block unresolved without Etherscan API key); ~$50M supply
-    chain: ETHEREUM,
-    stablecoinId: "usdnr-nerona",
-    dustThreshold: 10_000,
-    startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
-    tier: "extended",
-    isDefaultStartBlock: true,
-    events: transferMintBurn(),
-  },
+  // Saturn USDat — proxy 0x23238f20b894f29041f48d88ee91131c395aaa71, deployed 2026-03-10
+  extendedTransfer("usdat-saturn", 10_000, 24_629_431),
+  // Tangent USD (USG) — verified ERC-20 deployed by tangent-finance.eth in tx
+  // 0xeae86c6a45b049ab20cb3d7e13b6dcd39e2a5b4b47ac05d79a35cf7c2018a1ed.
+  extendedTransfer("usg-tangent", 10_000, 24_442_033),
+  // Wrapped M (wM) — WrappedMToken proxy 0x437cc33344a0b27a429f795ff6b469c72698b291, deployed ~Aug 2024
+  // startBlock bisected via eth_getCode: contract absent at 20_527_909, present at 20_527_947
+  extendedTransfer("wm-m0", 10_000, 20_527_947),
+  // Nerona USD (USDnr) — proxy 0xd48e565561416de59da1050ed70b8d75e8ef28f9
+  // Default start block (deploy block unresolved without Etherscan API key); ~$50M supply
+  defaultFloorTransfer("usdnr-nerona"),
 
   // --- Top-50/100/150 supported expansion (Ethereum only) ---
   // Mechanical default-block entries live in EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS.
@@ -630,12 +506,5 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
   // Track the reUSD token's canonical zero-address Transfers. The vault
   // Deposited event reports deposited collateral units, so USDC/USDT mints
   // are not valid 18-decimal reUSD issuance amounts.
-  {
-    chain: ETHEREUM,
-    stablecoinId: "reusd-re-protocol",
-    dustThreshold: 10_000,
-    startBlock: 21_675_000,
-    tier: "extended",
-    events: transferMintBurn(),
-  },
+  extendedTransfer("reusd-re-protocol", 10_000, 21_675_000),
 ];

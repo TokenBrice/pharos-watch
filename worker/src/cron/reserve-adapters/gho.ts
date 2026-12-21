@@ -1,15 +1,14 @@
-import { pinnedBlockPlan } from "./evm-observation-plan";
+import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { TOTAL_SUPPLY_SELECTOR, encodeAddress, encodeUint256 } from "../../lib/evm-selectors";
 import { mapWithConcurrency } from "../../lib/concurrency";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
-  makeOnchainCallers,
+  bindAdapterCalls,
   notApplicableFreshnessMetadata,
   type OnchainCallers,
   reserveDegradedWarning,
@@ -528,12 +527,7 @@ export function adaptGhoFacilitators(data: GhoFacilitatorData): AdapterResult {
   };
 }
 
-export async function fetchGhoReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchGhoReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "gho");
   if (input.chain !== "ethereum") {
     throw new Error(`gho adapter only supports ethereum, got "${input.chain}"`);
@@ -543,12 +537,7 @@ export async function fetchGhoReserves(
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, ...params });
   ctx = plan.ctx;
   const ghoToken = params.ghoTokenAddress ?? GHO_TOKEN;
-  const onchain = makeOnchainCallers(input, {
-    signal,
-    ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-  });
+  const onchain = bindAdapterCalls(input, params, signal, ctx);
 
   // GHO originates on Ethereum: CCIP locks canonical GHO here and mints remote
   // representations. This is the canonical issuance denominator, not additive
@@ -583,4 +572,4 @@ export async function fetchGhoReserves(
   return warnings.length > 0
     ? { ...adapted, warnings: [...(adapted.warnings ?? []), ...warnings] }
     : adapted;
-}
+};

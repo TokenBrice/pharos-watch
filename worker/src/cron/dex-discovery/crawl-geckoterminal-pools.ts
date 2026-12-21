@@ -8,7 +8,7 @@ import { fetchGtTokenPools, getGtPoolType, parseGtPool } from "../dex-liquidity/
 import type { GtNewPool, DexPriceObs } from "../dex-liquidity/types";
 import { getGtDexQuality } from "../dex-liquidity/pool-normalization";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import { buildChainAddressKey } from "../dex-liquidity/token-resolution";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { DISCOVERY_STAGE_TIMEOUT_MS, buildStageSignal, type CrawlStageContext, toStagedPool } from "./staged-pool";
 import type { DexDeploymentProviderCheck } from "./types";
 
@@ -110,7 +110,7 @@ export async function crawlGeckoTerminalPoolsStage({
         provider: "geckoterminal",
         status,
         ...(status === "failure" ? { retryable: true as const } : {}),
-        ...(pagination ? { paginationComplete: pagination.complete } : {}),
+        ...(pagination ? { paginationComplete: pagination.complete, providerReturnedRows: pagination.providerReturnedRows } : {}),
       });
     },
     parsePool: parseGtPool,

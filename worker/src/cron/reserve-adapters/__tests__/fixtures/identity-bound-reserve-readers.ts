@@ -1,7 +1,7 @@
 import { URL } from "node:url";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import type { AdapterNetworkSpec } from "../reserve-adapter.test-support";
-import { EIP1967_IMPLEMENTATION_SLOT } from "../../onchain-identity";
+import { EIP1967_IMPLEMENTATION_SLOT } from "../../../../lib/reserve-observation/onchain-identity";
 
 type ObserverCall = { label: string; target: string; callData: string; returnData: string };
 export interface ForestRoadObserverCapture {

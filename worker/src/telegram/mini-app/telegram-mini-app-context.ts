@@ -188,7 +188,7 @@ async function loadScopedDews(
   }
   const placeholders = stablecoinIds.map(() => "?").join(", ");
   const hasExactCoverage = pointer.expectedRowCount != null && pointer.stablecoinIdsDigest != null;
-  const table = hasExactCoverage ? "stress_signal_publication_rows" : "stress_signals_latest";
+  const table = hasExactCoverage ? "stress_signal_publication_rows" : "stress_signals";
   const rowsById = new Map<string, Pick<ScopedDewsRow, "band" | "score" | "computed_at">>();
   try {
     // SAFETY: table is a closed internal literal union and placeholders match bounded 1..20 validated stablecoinIds; values use D1 binds.

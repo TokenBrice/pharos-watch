@@ -1,4 +1,4 @@
-import { forDexPriceCandidateCollection } from "../price-sanity";
+import { forDexPriceCandidateCollection } from "../../../lib/dex-liquidity-price-sanity";
 import { logWorkerEventArgs } from "../../../lib/structured-log";
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
@@ -12,16 +12,8 @@ import {
   type CircuitState,
 } from "../../../lib/circuit-breaker";
 import { abortError, throwIfAborted } from "../../../lib/abort";
-import {
-  DIRECT_API_POOL_MIN_TVL_USD,
-  convertToGtNewPools,
-  extractPriceObservations,
-  hydrateDirectApiPoolMetadata,
-  isEligibleDirectApiPool,
-  makeDexApiFetchResult,
-  normalizeDexApiPoolsForMerge,
-  type DexApiPool,
-} from "../../../lib/dex-api-common";
+import type { DexApiPool } from "../../../lib/dex-api-types";
+import { DIRECT_API_POOL_MIN_TVL_USD, convertToGtNewPools, extractPriceObservations, hydrateDirectApiPoolMetadata, isEligibleDirectApiPool, makeDexApiFetchResult, normalizeDexApiPoolsForMerge } from "../../../lib/dex-api-pool-shaping";
 import { resolveStablecoinIdForDexApiToken } from "../../../lib/dex-api-token-pricing";
 import { fetchFluidPools } from "../fetch-fluid";
 import { fetchRaydiumPools } from "../fetch-raydium";
@@ -40,7 +32,7 @@ import {
   registerKnownPoolExactStablecoin,
   registerKnownPoolIdentity,
   type KnownPoolIdentityIndex,
-} from "../pool-identity";
+} from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import type { DexPriceObs, GtNewPool, LiquidityFallbackCounters, SourcePoolGraph, PoolEntry, SymbolLookups } from "../types";
 import { mergeDexPriceObservationMap } from "../subgraph-helpers";
 import { DIRECT_API_FETCH_PHASE_CONCURRENCY, DIRECT_API_PROVIDER_TIMEOUT_MS } from "../direct-api-policy";

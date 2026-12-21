@@ -149,6 +149,7 @@ describe("handleDepegResolverReview", () => {
     const body = await readJsonResponse<DdrrResponse>(res, 200);
 
     expectNoStore(res);
+    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
     expect(body._meta.degraded).toBe(true);
     expect(["invalid-payload", "reviewer-version-mismatch"]).toContain(body._meta.degradedReason);
     expect(body._meta.reviewerVersion).toBe(DDRR_REVIEWER_VERSION);
@@ -166,6 +167,7 @@ describe("handleDepegResolverReview", () => {
     const body = await readJsonResponse<DdrrResponse>(res, 200);
 
     expectNoStore(res);
+    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
     expect(body._meta.degraded).toBe(true);
     expect(body._meta.degradedReason).toBe("missing-cache");
     expect(body.summary).not.toHaveProperty("byStablecoin");
@@ -186,6 +188,7 @@ describe("handleDepegResolverReview", () => {
     const body = await readJsonResponse<DdrrResponse>(res, 200);
 
     expectNoStore(res);
+    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
     expect(body._meta.degraded).toBe(true);
     // The rejected cache clock is named with the shared freshness vocabulary
     // (future- vs invalid-timestamp), never collapsed into "missing-cache".

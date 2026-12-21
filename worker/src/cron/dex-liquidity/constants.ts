@@ -14,10 +14,8 @@ import { DEX_SUBGRAPH_FETCH_CONCURRENCY } from "@shared/lib/cron-jobs";
 
 export const DEFILLAMA_YIELDS_URL = "https://yields.llama.fi/pools";
 export const DEFILLAMA_PROTOCOLS_URL = "https://api.llama.fi/protocols";
-// The shared census-provider set is the source of truth for Curve's fetch
-// list. Preserve its insertion order because payloads are index-aligned with
-// this array in fetch-primary and its persisted joins.
-export const CURVE_CHAINS = [...CURVE_NATIVE_DISCOVERY_CHAINS] as const;
+// Preserve census order for index-aligned payloads. Plasma is fetched as supplemental Curve evidence.
+export const CURVE_CHAINS = [...new Set([...CURVE_NATIVE_DISCOVERY_CHAINS, "plasma"])] as const;
 /**
  * Curve addresses Gnosis by its legacy `xdai` network name (verified
  * 2026-07-29: `/all/xdai` returns pool data, `/all/gnosis` returns an error).
@@ -26,8 +24,8 @@ export const CURVE_CHAINS = [...CURVE_NATIVE_DISCOVERY_CHAINS] as const;
  */
 export const CURVE_API_CHAIN_PATHS: Record<string, string> = { gnosis: "xdai" };
 export function curvePoolsApiUrl(chain: string): string {
-  // Taiko's pool endpoint is on API Core independently of the reviewed Lite factory registry.
-  const origin = chain === "taiko" || CURVE_LITE_DEPLOYMENTS.has(chain)
+  // Taiko and Plasma are served by API Core alongside the reviewed Lite deployments.
+  const origin = chain === "taiko" || chain === "plasma" || CURVE_LITE_DEPLOYMENTS.has(chain)
     ? "https://api-core.curve.finance"
     : "https://api.curve.finance";
   return `${origin}/v1/getPools/all/${CURVE_API_CHAIN_PATHS[chain] ?? chain}`;

@@ -14,7 +14,7 @@ import {
 } from "../scoring-helpers";
 import { DEX_DEAD_POOL_TVL_MIN_USD, DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import { computeLiquidityScore, initLiquidityFallbackCounters } from "../pool-helpers";
-import { isPlausibleDexObservationPrice } from "../price-sanity";
+import { isPlausibleDexObservationPrice } from "../../../lib/dex-liquidity-price-sanity";
 import type { LiquiditySourceMixByFamily } from "../types";
 import { makeObs, makePool, scorePoolGraph, withCompleteVolume } from "./scoring-test-builders";
 import { captureObservedPoolPrices, measurePriceRefreshDemand, priceRefreshDeadlines, refreshPoolPrices } from "../price-refresh";
@@ -283,11 +283,10 @@ describe("source-stage exact-pool price refresh", () => {
     expect(p).toEqual(before);
   });
 
-  it.each(["ratio", "large", "dead", "paused", "quarantine", "inactive", "primary-missing"])("plans only publisher-retained contributors: %s", async (gate) => {
+  it.each(["ratio", "large", "dead", "quarantine", "inactive", "primary-missing"])("plans only publisher-retained contributors: %s", async (gate) => {
     const bad = pool(0, gate === "large" ? { tvlUsd: 1e9, volumeReading: undefined }
       : gate === "dead" ? { tvlUsd: DEX_DEAD_POOL_TVL_MIN_USD, volumeReading: { volume24hUsd: 0, volume7dUsd: null, observedAtSec: now, deadPoolSignature: true } }
         : gate === "ratio" ? { volumeReading: { volume24hUsd: 1e9, volume7dUsd: null, observedAtSec: now } }
-          : gate === "paused" ? { extra: { executionCapabilityGate: { family: "balancer-amm", reason: "paused-or-swap-disabled" } } }
             : gate === "quarantine" ? { source: "cg_onchain" } : {});
     const metrics = graph([...(gate === "inactive" || gate === "primary-missing" ? [] : [bad]), pool(1)]);
     if (gate === "inactive") metrics.set("retired", { stablecoinId: "retired", symbol: "OLD", pools: [bad] });

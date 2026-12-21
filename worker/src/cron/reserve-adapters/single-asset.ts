@@ -6,7 +6,7 @@ import {
   parseLiveReserveAdapterParams,
   type LiveReserveAdapterParamsByKey,
 } from "@shared/lib/live-reserve-adapters";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import {
   buildCoverageShortfallWarnings,
   fetchJsonWithRetry,
@@ -123,12 +123,7 @@ function nativeProbeMetadata(
   };
 }
 
-export async function fetchSingleAssetReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchSingleAssetReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const params = readParams(config);
   const primary = config.inputs.primary;
   const slices: ReserveSlice[] = [{
@@ -248,4 +243,4 @@ export async function fetchSingleAssetReserves(
       },
     },
   };
-}
+};

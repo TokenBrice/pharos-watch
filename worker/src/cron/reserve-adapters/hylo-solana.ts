@@ -1,8 +1,6 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn } from "./types";
 import { fetchSolanaAccounts } from "./solana";
 import { solanaPublicKey, type SolanaAccount } from "../../lib/solana-observation";
 import { fetchDefiLlamaPrices, notApplicableFreshnessMetadata, reserveDegradedWarning, slicesFromValues } from "./helpers";
@@ -60,7 +58,7 @@ function balance(accounts: Map<string, SolanaAccount | null>, vault: string, min
   return Number(view(data).getBigUint64(64, true)) / 10 ** mintDecimals(accounts, mint);
 }
 
-export async function fetchHyloSolanaReserves(_coin: ReserveAdapterCoin, config: LiveReservesConfig, signal: AbortSignal, ctx?: AdapterContext): Promise<AdapterResult> {
+export const fetchHyloSolanaReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   if (config.inputs.primary.kind !== "onchain-solana") throw new Error("hylo-solana requires onchain-solana input");
   const p = parseLiveReserveAdapterParams("hylo-solana", config.params);
   const discovery = await fetchSolanaAccounts([p.registry], signal, ctx);
@@ -126,4 +124,4 @@ export async function fetchHyloSolanaReserves(_coin: ReserveAdapterCoin, config:
     ...notApplicableFreshnessMetadata({ proofKind: "hylo-solana-atomic-account-census", lstBreakdown, poolLiabilities: liabilities, hyusdSupply: supply, liabilityReconciliationDelta: liabilities - supply, usdcDustExcludedUsd: slices.some((slice) => slice.sourceKey === "hylo-solana:usdc-pool") ? 0 : usdcValue, exoInventoryScope: "SDK reviewed cbBTC/HYPE/ZEC/ONYC plus two inactive candidates; activation of a configured unreviewed SDK candidate fails closed" }),
     observedBlock: census.observedBlock, totalCollateralUsd: total, ...(supply > 0 ? { collateralizationRatio: total / supply } : {}),
   } };
-}
+};

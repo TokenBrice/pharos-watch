@@ -1,7 +1,7 @@
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData, encodeUint256 } from "../../lib/evm-selectors";
-import { resolveCoinContractAddress } from "./evm";
+import { resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import {
   ERC4626_ASSET_SELECTOR,
   ERC4626_CONVERT_TO_ASSETS_SELECTOR,
@@ -13,7 +13,7 @@ import {
   pinnedBlockPlan,
   uint256Observation,
   type AnyEvmObservationField,
-} from "./evm-observation-plan";
+} from "../../lib/reserve-observation/evm-observation-plan";
 import {
   decimalNumberFromBigInt,
   decimalStringFromBigInt,

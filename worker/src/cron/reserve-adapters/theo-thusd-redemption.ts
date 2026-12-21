@@ -1,11 +1,9 @@
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { FullReserveCompositionSchema } from "@shared/types/reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { parseAbi, encodeFunctionData } from "viem/utils";
 import { encodeAddressCallData, encodeBalanceOfCallData, DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
-import type { AdapterContext, AdapterResult } from "./types";
-import { addressObservation, boolObservation, executeEvmObservationPlan, pinnedBlockPlan, uint256Observation } from "./evm-observation-plan";
+import type { AdapterFn } from "./types";
+import { addressObservation, boolObservation, executeEvmObservationPlan, pinnedBlockPlan, uint256Observation } from "../../lib/reserve-observation/evm-observation-plan";
 import { buildRedemptionSnapshotMetadata, decimalNumberFromBigInt, fetchOnchainMulticall3, requireOnchainInput, reserveDegradedWarning } from "./helpers";
 
 // Verified minter source and state reviewed 2026-09-30 at Ethereum block 26088429.
@@ -32,12 +30,7 @@ const call = (functionName: "thusd" | "redeemDestination" | "paused" | "maxRedee
   encodeFunctionData({ abi: ABI, functionName });
 const sixDecimals = (value: bigint) => value === 6n ? null : "reviewed six-decimal units drifted";
 
-export async function fetchTheoThusdRedemptionReserves(
-  coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchTheoThusdRedemptionReserves: AdapterFn = async (coin, config, signal, ctx) => {
   parseLiveReserveAdapterParams("theo-thusd-redemption", config.params);
   const input = requireOnchainInput(config.inputs.primary, "theo-thusd-redemption");
   if (coin.id !== "thusd-theo" || input.chain !== "ethereum") {
@@ -128,4 +121,4 @@ export async function fetchTheoThusdRedemptionReserves(
       },
     },
   };
-}
+};

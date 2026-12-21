@@ -27,7 +27,6 @@ import {
   YIELD_ADAPTER_LIFECYCLE,
 } from "../../lib/yield-config/yield-config-rate-sources";
 import { STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY } from "../yield-sync/sources-optional";
-import { YIELD_WEIGHTED_POOL_GROUPS } from "../../lib/yield-config/yield-config-weighted-pools";
 import { isPriceDerivedYieldEligible, NON_HOLDER_YIELD_SOURCES } from "../../lib/yield-config/yield-config-registry";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 
@@ -330,7 +329,6 @@ describe("yield config registry", () => {
     };
     for (const [id, pool] of Object.entries(YIELD_POOL_MAP)) assertStrategy(id, "native-pool", pool);
     for (const [id, variant] of Object.entries(YIELD_VARIANT_MAP)) assertStrategy(id, "variant-pool", null, variant.variantSymbol);
-    for (const [id, group] of Object.entries(YIELD_WEIGHTED_POOL_GROUPS)) assertStrategy(id, "weighted-pool", group.sourceKey);
     for (const id of PRICE_DERIVED_FALLBACK_IDS) assertStrategy(id, "price-derived", "price-derived");
     for (const config of ON_CHAIN_RATE_CONFIGS) {
       assertStrategy(config.stablecoinId, "deterministic-onchain", buildOnChainSourceKey(config.stablecoinId));

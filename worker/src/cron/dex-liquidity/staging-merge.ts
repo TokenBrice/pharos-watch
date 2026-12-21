@@ -21,8 +21,8 @@ import type { PriceValidationReferences } from "../../lib/price-validation";
 import { mergeCgPools, mergeGtPools } from "./fetch-crawlers";
 import { buildCgTickerPriceObservations } from "./coingecko-tickers-shared";
 import type { AuthoritativeStagedPoolConfirmationIndex } from "./orchestrator-phases/authoritative";
-import { getGtDexQuality, normalizeProtocol, parsePoolSymbols, resolveCensusProtocol } from "./pool-helpers";
-import { isPlausibleDexObservationPrice } from "./price-sanity";
+import { getGtDexQuality, normalizeProtocol, parsePoolSymbols } from "./pool-helpers";
+import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import type {
   CgNewPool,
   DexPoolVolumeReading,
@@ -45,7 +45,7 @@ import {
   registerKnownPoolIdentity,
   type ConcentratedFeeTierIndex,
   type KnownPoolIdentityIndex,
-} from "./pool-identity";
+} from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { attachEvmV2CandidateToRetainedPool, buildEvmV2ExecutionCandidate } from "./constant-product-v2";
 import { resolveRegistryPools, type RegistryPoolView } from "./registry-resolver";
 import {
@@ -53,7 +53,7 @@ import {
 } from "./registry-writeback-evidence";
 import { DEX_VOLUME_TRADE_VERIFIED_ZERO_SOURCES } from "./constants";
 import { isDeadPool } from "./scoring-helpers";
-import { buildChainAddressKey } from "./token-resolution";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC, classifyDexPoolVolumeObservation } from "@shared/lib/dex-volume-availability";
 import { buildStagedPoolWriteback, type StagedPoolWriteback } from "./staged-pool-writeback";
 import { captureObservedPoolPrices } from "./price-refresh";
@@ -788,10 +788,6 @@ export async function mergeStagedPools(
     const priceObservedAt = view.priceObservedAt;
     let priceEligible = priceObservedAt != null;
     const normalizedProtocol = normalizeProtocol(stagedPool.protocol || dexId);
-    // A fallback DEX id that only fronts another protocol still has to be
-    // confirmed by that protocol's census (Beets → Balancer): its own reserve
-    // reading is an indexer value, so an empty pool can still report TVL.
-    const censusProtocol = resolveCensusProtocol(normalizedProtocol);
     // Preserve the full suffix after the first colon. Orderbook ids and any colon-bearing
     // native ids stay intact. EVM/base58 addresses are colon-free so this is safe.
     const firstColonIndex = stagedPool.poolId.indexOf(":");
@@ -841,14 +837,14 @@ export async function mergeStagedPools(
     if (
       requiresAuthoritativeProtocolConfirmation(
         authoritativeConfirmation,
-        censusProtocol,
+        normalizedProtocol,
         stagedPool.chain,
         poolType,
         dexId,
         stagedPool.tvlUsd,
       )
     ) {
-      const confirmedExactKeys = authoritativeConfirmation?.confirmedExactKeysByProtocol.get(censusProtocol);
+      const confirmedExactKeys = authoritativeConfirmation?.confirmedExactKeysByProtocol.get(normalizedProtocol);
       if (!identity.exactPoolKey || !confirmedExactKeys?.has(identity.exactPoolKey)) {
         skippedCount++;
         authoritativeProtocolSkipped++;

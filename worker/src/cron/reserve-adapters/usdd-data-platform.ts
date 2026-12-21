@@ -1,10 +1,9 @@
 import { z } from "zod";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import type { ReserveRisk, ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import type { AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   buildRedemptionSnapshotMetadata,
   buildUnknownExposureWarning,
@@ -604,12 +603,7 @@ function isTronCollateralFeed(url: string): boolean {
   }
 }
 
-export async function fetchUsddDataPlatformReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchUsddDataPlatformReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInputFromConfig(config, "usdd-data-platform");
   const params = parseLiveReserveAdapterParams("usdd-data-platform", config.params);
   const timeout = 12_000;
@@ -666,4 +660,4 @@ export async function fetchUsddDataPlatformReserves(
       }),
     },
   };
-}
+};

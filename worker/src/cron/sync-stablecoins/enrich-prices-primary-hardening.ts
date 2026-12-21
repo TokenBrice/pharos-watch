@@ -15,7 +15,7 @@ import {
 } from "../../lib/price-validation";
 import { POOL_CHALLENGE_HIGH_TVL_USD, POOL_CHALLENGE_MIN_TVL, corroboratingProtocolGroupsOutvote, divergingProtocolGroupsOutvote } from "../../lib/price-depeg-voting-policy";
 import { getDepegThresholdBps } from "../../lib/depeg-threshold-policy";
-import { readDexPriceLineage, selectIndependentChallengerPools, type DexPriceLineage } from "../dex-liquidity/price-lineage";
+import { readDexPriceLineage, selectIndependentChallengerPools, type DexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import { loadDexPoolChallengers } from "../../lib/depeg-helpers";
 import { aggregateProtocolPrices, computeWeightedMedianPrice, type AggregatedProtocolPrice } from "../../lib/dex-price-estimators";

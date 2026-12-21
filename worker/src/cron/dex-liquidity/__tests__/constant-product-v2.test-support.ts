@@ -136,7 +136,7 @@ export async function runV2PriceLegScenario({
       fetchBlockNumber: vi.fn(async () => 21_000_000),
       fetchBlockHeader: vi.fn(async (_chain: string, blockNumber: number | "finalized") =>
         blockHeader(blockNumber as number)),
-      fetchCodeAtBlock: vi.fn(async () => "0x6000" as const),
+      fetchCodeAtBlock: vi.fn(async () => ({ status: "available", code: "0x6000" } as const)),
       fetchMulticall: vi.fn(async (_chain: string, calls: readonly { label: string }[]) =>
         calls.map((call) => ({
           label: call.label,
@@ -212,7 +212,7 @@ export async function runReplay(
   const { chainAddressToId, contractMetaByChainAddress } = replayTokenLookups(replay);
   const pinnedBlock = options.blockNumber ?? EVM_V2_REPLAY_BLOCK;
   const fetchBlockNumber = vi.fn(async () => pinnedBlock);
-  const fetchCodeAtBlock = vi.fn(async () => "0x6000" as const);
+  const fetchCodeAtBlock = vi.fn(async () => ({ status: "available", code: "0x6000" } as const));
   const fetchMulticall = vi.fn(
     async (
       _chain: string,

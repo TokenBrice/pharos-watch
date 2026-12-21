@@ -24,7 +24,7 @@ import { dexPoolIndependentGroupKey, dexProtocolGroupKey, readDexPriceLineage } 
 import { isFreshDexPoolObservation, resolveDepegSourceFamily } from "../../lib/depeg-trust-policy";
 import { divergingProtocolGroupsOutvote, POOL_CHALLENGE_HIGH_TVL_USD } from "../../lib/price-depeg-voting-policy";
 import { median } from "@shared/lib/stats";
-import { selectIndependentChallengerPools } from "../dex-liquidity/price-lineage";
+import { selectIndependentChallengerPools } from "../../lib/dex-liquidity-price-lineage";
 import type { DepegPricingAsset, DexPoolChallenger } from "./types";
 
 type ReferenceGroup = { peers: PeerRelativeQuote[]; contributors: ReferenceContributor[]; prices: number[] };

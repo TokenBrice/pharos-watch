@@ -10,7 +10,7 @@ import { decodeSuiClmmSnapshot, suiObject, type SuiClmmCapture, type SuiRpc } fr
 import { quoteSuiClmmExactIn } from "../sui/clmm-quote";
 import { createSuiTransactionCheckpointResolver } from "../sui/archival-checkpoints";
 import { decodeSuiClmmInspectResults } from "../sui/independent-quote";
-import { buildPoolIdentity } from "../pool-identity";
+import { buildPoolIdentity } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { normalizeProtocol } from "../../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { buildSuiClmmRegisteredExecutionTarget } from "../execution-targets/sui-clmm";
 import { collectSuiClmmShadowQuotes, selectSuiShadowPools, observeSuiClmmShadowPool } from "../sui/shadow";

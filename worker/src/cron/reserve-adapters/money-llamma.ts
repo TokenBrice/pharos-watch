@@ -1,14 +1,13 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
 import type { ReserveSlice } from "@shared/types/reserves";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
-import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { getPublicRpcUrl, getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
 import { throwIfAborted } from "../../lib/abort";
-import { createAdapterIoLimiter } from "./concurrency";
-import { executeEvmObservationPlan, pinnedBlockPlan, rawObservation } from "./evm-observation-plan";
-import type { AdapterContext, AdapterResult } from "./types";
+import { createAdapterIoLimiter } from "../../lib/reserve-observation/concurrency";
+import { executeEvmObservationPlan, pinnedBlockPlan, rawObservation } from "../../lib/reserve-observation/evm-observation-plan";
+import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   fetchDefiLlamaPrices,
   fetchOnchainMulticall3,
@@ -20,7 +19,7 @@ import {
   valueUsdFromBigIntPrice,
 } from "./helpers";
 import type { OnchainMulticall3Call } from "./helpers";
-import { validateDecimals, worseRisk } from "./slice-math";
+import { safeInt256ToNumber, validateDecimals, worseRisk } from "./slice-math";
 
 const ADAPTER_KEY = "money-llamma";
 
@@ -149,14 +148,6 @@ function normalizeAddress(address: string): string {
   return address.toLowerCase();
 }
 
-function safeInt256ToNumber(value: bigint, label: string): number {
-  const asNumber = Number(value);
-  if (!Number.isSafeInteger(asNumber)) {
-    throw new Error(`${ADAPTER_KEY}: ${label} out of safe integer range: ${value.toString()}`);
-  }
-  return asNumber;
-}
-
 async function fetchChainMulticall(
   chain: (typeof CHAIN_LEGS)[number],
   calls: readonly OnchainMulticall3Call[],
@@ -221,7 +212,7 @@ async function fetchChainCensus(
     functionName: "get_market_count",
     data: requireResult(head, "market_count", "head"),
   }) as bigint;
-  const marketCount = safeInt256ToNumber(marketCountRaw, "get_market_count");
+  const marketCount = safeInt256ToNumber(marketCountRaw, `${ADAPTER_KEY}: get_market_count`);
   if (marketCount < 0 || marketCount > MONEY_MAX_MARKETS_PER_CHAIN) {
     throw new Error(`${ADAPTER_KEY}: ${chain} market count invalid: ${marketCountRaw}`);
   }
@@ -323,7 +314,7 @@ async function fetchChainCensus(
         functionName: "min_band",
         data: requireResult(metadataResults, `${market.marketId}:min_band`, "metadata"),
       }) as bigint,
-      `market ${market.marketId} min_band`,
+      `${ADAPTER_KEY}: market ${market.marketId} min_band`,
     );
     market.maxBand = safeInt256ToNumber(
       decodeFunctionResult({
@@ -331,7 +322,7 @@ async function fetchChainCensus(
         functionName: "max_band",
         data: requireResult(metadataResults, `${market.marketId}:max_band`, "metadata"),
       }) as bigint,
-      `market ${market.marketId} max_band`,
+      `${ADAPTER_KEY}: market ${market.marketId} max_band`,
     );
     market.activeBand = safeInt256ToNumber(
       decodeFunctionResult({
@@ -339,7 +330,7 @@ async function fetchChainCensus(
         functionName: "active_band",
         data: requireResult(metadataResults, `${market.marketId}:active_band`, "metadata"),
       }) as bigint,
-      `market ${market.marketId} active_band`,
+      `${ADAPTER_KEY}: market ${market.marketId} active_band`,
     );
     const bandCount = market.maxBand - market.minBand + 1;
     if (bandCount < 1 || bandCount > MONEY_MAX_BANDS_PER_MARKET) {
@@ -533,12 +524,7 @@ function adaptMoneyCensuses(
   };
 }
 
-export async function fetchMoneyReserves(
-  _coin: ReserveAdapterCoin,
-  config: LiveReservesConfig,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<AdapterResult> {
+export const fetchMoneyReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   // Callers outside the cron runner (scripts, probes) get the same two-request
   // I/O budget as production instead of unthrottled fan-out.
@@ -628,4 +614,4 @@ export async function fetchMoneyReserves(
       allChainBlocks: chainBlocks,
     },
   };
-}
+};
