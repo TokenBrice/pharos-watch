@@ -11,6 +11,7 @@ import {
   DIGEST_STYLE_GATE_MODE_CACHE_KEYS,
   resolveDigestStyleGateMode,
 } from "../digest-style-gate";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 
 const NOW_SEC = 1_777_000_000;
 const DATE = "2026-04-25";
@@ -57,7 +58,7 @@ describe("digest Safety Score map resolution", () => {
     const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/safety-scores/map.json")) {
-        return new Response(JSON.stringify(manifest()), { status: 200 });
+        return jsonResponse(manifest());
       }
       expect(init?.method).toBe("HEAD");
       return new Response(null, { status: 200, headers: { "Content-Type": "image/png" } });
@@ -82,7 +83,7 @@ describe("digest Safety Score map resolution", () => {
     const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/safety-scores/map.json")) {
-        return new Response(JSON.stringify(manifest({ date: manifestDate })), { status: 200 });
+        return jsonResponse(manifest({ date: manifestDate }));
       }
       expect(url).toBe(`https://pharos.watch/safety-scores/map.png?date=${manifestDate}`);
       expect(init?.method).toBe("HEAD");
@@ -102,7 +103,7 @@ describe("digest Safety Score map resolution", () => {
   });
 
   it("rejects a manifest beyond the carry-forward window without probing its image", async () => {
-    const fetchSpy = vi.fn(async () => new Response(JSON.stringify(manifest({ date: "2026-04-22" })), { status: 200 }));
+    const fetchSpy = vi.fn(async () => jsonResponse(manifest({ date: "2026-04-22" })));
     vi.stubGlobal("fetch", fetchSpy);
 
     await expect(resolveDigestSafetyMap(DATE, NOW_SEC)).resolves.toEqual({
@@ -113,7 +114,7 @@ describe("digest Safety Score map resolution", () => {
   });
 
   it("rejects a future-dated manifest rather than carrying it backward", async () => {
-    const fetchSpy = vi.fn(async () => new Response(JSON.stringify(manifest({ date: "2026-04-26" })), { status: 200 }));
+    const fetchSpy = vi.fn(async () => jsonResponse(manifest({ date: "2026-04-26" })));
     vi.stubGlobal("fetch", fetchSpy);
 
     await expect(resolveDigestSafetyMap(DATE, NOW_SEC)).resolves.toEqual({
@@ -125,9 +126,9 @@ describe("digest Safety Score map resolution", () => {
 
   it("keeps the image available without prose when mapSummary is malformed", async () => {
     const fetchSpy = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify(manifest({
+      .mockResolvedValueOnce(jsonResponse(manifest({
         mapSummary: mapSummary({ tiers: [{ tier: "A", count: "13" }] }),
-      })), { status: 200 }))
+      })))
       .mockResolvedValueOnce(new Response(null, { status: 200, headers: { "Content-Type": "image/png" } }));
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -142,7 +143,7 @@ describe("digest Safety Score map resolution", () => {
 
   it("builds computed channel captions from a valid mapSummary", async () => {
     const fetchSpy = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify(manifest({ mapSummary: mapSummary() })), { status: 200 }))
+      .mockResolvedValueOnce(jsonResponse(manifest({ mapSummary: mapSummary() })))
       .mockResolvedValueOnce(new Response(null, { status: 200, headers: { "Content-Type": "image/png" } }));
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -184,7 +185,7 @@ describe("digest Safety Score map resolution", () => {
     [manifest({ edition: "monthly" }), "manifest-invalid"],
   ])("omits a map that violates the publication contract", async (body, reason) => {
     const fetchSpy = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify(body), { status: 200 }))
+      .mockResolvedValueOnce(jsonResponse(body))
       .mockResolvedValueOnce(new Response(null, { status: 200, headers: { "Content-Type": "image/png" } }));
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -194,7 +195,7 @@ describe("digest Safety Score map resolution", () => {
 
   it("omits a map when the dated image is absent", async () => {
     const fetchSpy = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify(manifest()), { status: 200 }))
+      .mockResolvedValueOnce(jsonResponse(manifest()))
       .mockResolvedValueOnce(new Response(null, { status: 404 }));
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -210,7 +211,7 @@ describe("digest Safety Score map resolution", () => {
     const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       phaseSignals.push(init?.signal as AbortSignal);
       if (String(input).endsWith("/safety-scores/map.json")) {
-        return new Response(JSON.stringify(manifest()), { status: 200 });
+        return jsonResponse(manifest());
       }
       return new Response(null, { status: 200, headers: { "Content-Type": "image/png" } });
     });

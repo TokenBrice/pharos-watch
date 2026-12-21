@@ -6,10 +6,7 @@ vi.mock("next/font/local", () => ({
   default: () => ({ className: "mock-local-font", variable: "--mock-local-font" }),
 }));
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 import MethodologyPage, { metadata } from "@/app/methodology/page";
 import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";

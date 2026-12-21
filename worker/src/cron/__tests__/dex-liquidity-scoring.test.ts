@@ -16,12 +16,15 @@ import {
 } from "../dex-liquidity/__tests__/scoring-test-support";
 import { buildDexPriceObservationsFromRetainedPools } from "../dex-liquidity/scoring-helpers";
 import type { FluidSwapStatus } from "@shared/types/dex-liquidity";
-import { initSourcePoolGraph } from "../dex-liquidity/pool-helpers";
 import {
   makePool,
   makeObservationMap,
   makePricePoolMap,
   initMetrics,
+  graphFor,
+  poolEntry,
+  SCORING_CLOCK_SEC,
+  withReadings,
 } from "../dex-liquidity/__tests__/scoring-test-builders";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC, summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import {
@@ -33,25 +36,12 @@ import {
   DEX_PRICE_STAGE_RETENTION_GENERATIONS_PER_RUN,
   pruneExpiredDexPriceStages,
 } from "../dex-liquidity/scoring";
-import type { PoolEntry, SourcePoolGraph, DexPriceObs } from "../dex-liquidity/types";
+import type { PoolEntry, DexPriceObs } from "../dex-liquidity/types";
 import type { DatabaseSync } from "node:sqlite";
 import { ACTIVE_IDS, ACTIVE_STABLECOINS, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { isTrustedDexPriceRow } from "../../lib/depeg-trust-policy";
 import { persistScores } from "../dex-liquidity/persistence";
 import { makeCompleteVolumeAvailability, makeFullScoreResult } from "./dex-liquidity-persistence.test-support";
-
-const SCORING_CLOCK_SEC = 1_800_000_000;
-
-function withReadings<T extends PoolEntry>(pools: T[], ageSec = 60): T[] {
-  for (const pool of pools) {
-    pool.volumeReading = {
-      volume24hUsd: pool.volumeUsd1d,
-      volume7dUsd: pool.volumeUsd7d ?? null,
-      observedAtSec: SCORING_CLOCK_SEC - ageSec,
-    };
-  }
-  return pools;
-}
 
 const fixtures = createLatestSchemaFixtureTracker();
 
@@ -63,20 +53,6 @@ function makeQueryDb(overrides: MockTableConfig[] = []): D1Database {
     ...db,
     prepare: (sql) => (overrides.some(({ match }) => sql.includes(match)) ? reads : db).prepare(sql),
   };
-}
-
-function poolEntry(overrides: Partial<PoolEntry> = {}): PoolEntry {
-  return {
-    poolId: "ethereum:0xabc", project: "curve", chain: "Ethereum", tvlUsd: 100_000,
-    symbol: "USDC-USDT", volumeUsd1d: 20_000, poolType: "curve-stableswap", source: "dl",
-    ...overrides,
-  };
-}
-
-function graphFor(id: string, symbol: string, pools: PoolEntry[]): [string, SourcePoolGraph] {
-  const graph = initSourcePoolGraph(id, symbol);
-  graph.pools = pools;
-  return [id, graph];
 }
 
 function scoreOne(

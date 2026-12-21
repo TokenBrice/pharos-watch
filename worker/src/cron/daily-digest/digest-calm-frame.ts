@@ -1,13 +1,12 @@
 import type { DigestCalmNarrativeFrame, DigestInputData } from "@shared/types/digest";
-import type { DigestEvidence } from "./digest-evidence";
 import { signedCurrency } from "./digest-intelligence-utils";
 import { classifyRegime } from "./prompt/regime";
 
 export function buildCalmNarrativeFrame(
   data: DigestInputData,
-  evidence?: DigestEvidence,
+  regime = classifyRegime(data),
 ): DigestCalmNarrativeFrame | undefined {
-  if (classifyRegime(data, evidence) !== "CALM") return undefined;
+  if (regime !== "CALM") return undefined;
 
   const chronic = (data.editorialCandidates ?? []).find((candidate) => candidate.suppressReason && candidate.novelty === "chronic");
   const supplyMover = data.biggestSupplyChange;
@@ -22,7 +21,7 @@ export function buildCalmNarrativeFrame(
   if (dewsChange) {
     return {
       label: "Quiet DEWS divergence",
-      detail: `${dewsChange.symbol} moved ${dewsChange.from} to ${dewsChange.to} while PSI's headline band held.`,
+      detail: `${dewsChange.symbol} moved ${dewsChange.from} to ${dewsChange.to}.`,
     };
   }
 

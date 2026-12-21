@@ -129,11 +129,7 @@ describe("buildMechanismReview", () => {
       const meta = {
         ...ATTESTED_META,
         mechanismArchetype: archetype,
-        mechanismArchetypeReview: {
-          disposition: "resolved" as const,
-          ...reviewPin("2026-07-19", [reviewSource("Exact token claim", "https://example.com/exact-token")]),
-          rationale: "Exact deployed token holder claim established by pinned primary evidence.",
-        },
+        mechanismArchetypeReview: RESOLVED_ARCHETYPE_REVIEW,
       };
       const review = buildMechanismReview(fixedInputStub({ alpha: [{ pct: 100 }] }), meta, archetype);
       expect(review).not.toBeNull();
@@ -857,10 +853,7 @@ describe("v10.01 mechanism research expiry history", () => {
       clockSec: Date.parse("2027-08-10T00:00:00Z") / 1000 });
     const extension = makeV9Extension({ assetId: "a7a5-old-vector", clockSec: fixed.clockSec,
       registryFingerprint: fixed.registryFingerprint });
-    const review = extension.assets[0]!.mechanismRiskReview!;
-    if (review.archetype !== "fiat-cash") throw new Error("Expected fiat review");
-    review.claimAndSegregation.status = v9Status("missing");
-    review.claimAndSegregation.quality = null;
+    fiatReviewWithMissingClaim(extension);
     extension.assets[0]!.mechanismReviewedUnavailable = reviewedUnavailableComponents(
       "a7a5-old-vector", "fiat-cash", fixed.clockSec,
     );
@@ -923,14 +916,25 @@ function mechanismScope(componentKey: string): V9EvidenceCauseScope {
   return { pillar: "backing", componentKey: full, factorKey: null, routeKey: null, exposureId: null, requiredDatum: full };
 }
 
+const RESOLVED_ARCHETYPE_REVIEW = {
+  disposition: "resolved" as const,
+  ...reviewPin("2026-07-19", [reviewSource("Exact token claim", "https://example.com/exact-token")]),
+  rationale: "Exact deployed token holder claim established by pinned primary evidence.",
+};
+/** The extension's fiat review with its segregation claim marked as a typed missing component. */
+function fiatReviewWithMissingClaim(extension: ReturnType<typeof makeV9Extension>) {
+  const review = extension.assets[0]!.mechanismRiskReview!;
+  if (review.archetype !== "fiat-cash") throw new Error("Expected fiat review");
+  review.claimAndSegregation.status = v9Status("missing");
+  review.claimAndSegregation.quality = null;
+  return review;
+}
+
 describe("typed mechanism reviews", () => {
   it("diagnoses the failing field of a reviewed-but-unpublished row instead of a silent U", () => {
     const fixed = makeV9FixedInput({ assetId: "usdc-circle", clockSec: Date.parse("2026-07-13T00:00:00Z") / 1000 });
     const extension = makeV9Extension({ assetId: "usdc-circle", clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint });
-    const review = extension.assets[0]!.mechanismRiskReview!;
-    if (review.archetype !== "fiat-cash") throw new Error("Expected fiat review");
-    review.claimAndSegregation.status = v9Status("missing");
-    review.claimAndSegregation.quality = null;
+    fiatReviewWithMissingClaim(extension);
     extension.assets[0]!.mechanismReviewedUnavailable = [{
       // The typed-review schema admits a calendar date only; a curated UTC
       // instant is exactly the shape that used to revert this scope to U.
@@ -990,11 +994,7 @@ describe("resolved archetype review evidence without a current curated overlay",
     (archetype) => {
       const meta = mintMeta("alpha", {
         mechanismArchetype: archetype,
-        mechanismArchetypeReview: {
-          disposition: "resolved" as const,
-          ...reviewPin("2026-07-19", [reviewSource("Exact token claim", "https://example.com/exact-token")]),
-          rationale: "Exact deployed token holder claim established by pinned primary evidence.",
-        },
+        mechanismArchetypeReview: RESOLVED_ARCHETYPE_REVIEW,
         proofOfReserves: ATTESTED_META.proofOfReserves,
       });
       const fixed = makeV9FixedInput({ assetId: "alpha", clockSec: STUB_CLOCK_SEC });

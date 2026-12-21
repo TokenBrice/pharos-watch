@@ -19,9 +19,7 @@ import {
 describe("resolveCapacityConfidence", () => {
   it("returns the explicit confidence when set", () => {
     expect(resolveCapacityConfidence({ kind: "supply-full", confidence: "documented-bound" })).toBe("documented-bound");
-    expect(resolveCapacityConfidence({ kind: "reserve-sync-metadata", confidence: "documented-bound" })).toBe(
-      "documented-bound",
-    );
+    expect(resolveCapacityConfidence({ kind: "reserve-sync-metadata", confidence: "documented-bound" })).toBe("documented-bound");
   });
 
   it.each([
@@ -35,9 +33,7 @@ describe("resolveCapacityConfidence", () => {
   });
 
   it("preserves semantics when capacity evidence is explicitly configured", () => {
-    expect(resolveCapacitySemantics({
-      kind: "supply-full", confidence: "documented-bound", basis: "full-system-eventual",
-    })).toBe("eventual-only");
+    expect(resolveCapacitySemantics({ kind: "supply-full", confidence: "documented-bound", basis: "full-system-eventual" })).toBe("eventual-only");
     expect(resolveCapacitySemantics({ kind: "reserve-sync-metadata", fallbackRatio: 0.2 })).toBe("immediate-bounded");
   });
 });
@@ -57,9 +53,7 @@ describe("resolveFeeConfidence", () => {
 
   it("defaults dynamic-or-unclear to undisclosed-reviewed when confidence is unset", () => {
     expect(resolveFeeConfidence({ kind: "dynamic-or-unclear" })).toBe("undisclosed-reviewed");
-    expect(resolveFeeConfidence({ kind: "dynamic-or-unclear", feeDescription: "base + variable" })).toBe(
-      "undisclosed-reviewed",
-    );
+    expect(resolveFeeConfidence({ kind: "dynamic-or-unclear", feeDescription: "base + variable" })).toBe("undisclosed-reviewed");
   });
 });
 
@@ -70,20 +64,8 @@ describe("resolveFeeModelKind", () => {
   });
 
   it("returns the explicit feeModelKind for dynamic-or-unclear when set", () => {
-    expect(
-      resolveFeeModelKind({
-        kind: "dynamic-or-unclear",
-        feeModelKind: "documented-variable",
-        feeDescription: "desc",
-      }),
-    ).toBe("documented-variable");
-    expect(
-      resolveFeeModelKind({
-        kind: "dynamic-or-unclear",
-        feeModelKind: "formula",
-        confidence: "formula",
-      }),
-    ).toBe("formula");
+    expect(resolveFeeModelKind({ kind: "dynamic-or-unclear", feeModelKind: "documented-variable", feeDescription: "desc" })).toBe("documented-variable");
+    expect(resolveFeeModelKind({ kind: "dynamic-or-unclear", feeModelKind: "formula", confidence: "formula" })).toBe("formula");
   });
 
   it("returns formula for dynamic-or-unclear when confidence is formula and no explicit kind", () => {
@@ -91,16 +73,12 @@ describe("resolveFeeModelKind", () => {
   });
 
   it("returns documented-variable for dynamic-or-unclear with feeDescription only", () => {
-    expect(resolveFeeModelKind({ kind: "dynamic-or-unclear", feeDescription: "min 50 bps + base" })).toBe(
-      "documented-variable",
-    );
+    expect(resolveFeeModelKind({ kind: "dynamic-or-unclear", feeDescription: "min 50 bps + base" })).toBe("documented-variable");
   });
 
   it("returns undisclosed-reviewed for dynamic-or-unclear with no description and no formula confidence", () => {
     expect(resolveFeeModelKind({ kind: "dynamic-or-unclear" })).toBe("undisclosed-reviewed");
-    expect(resolveFeeModelKind({ kind: "dynamic-or-unclear", confidence: "undisclosed-reviewed" })).toBe(
-      "undisclosed-reviewed",
-    );
+    expect(resolveFeeModelKind({ kind: "dynamic-or-unclear", confidence: "undisclosed-reviewed" })).toBe("undisclosed-reviewed");
   });
 });
 
@@ -120,27 +98,20 @@ describe("deriveModelConfidence", () => {
   const resultFor = (overrides: Partial<ConfidenceArgs> = {}) =>
     deriveModelConfidenceWithDetails({ ...baseResolvedArgs, ...overrides });
   const detailsFor = (overrides: Partial<ConfidenceArgs> = {}) => resultFor(overrides).confidenceDetails;
+  const confidenceFor = (overrides: Partial<ConfidenceArgs> = {}) => resultFor(overrides).modelConfidence;
+  const UNRESOLVED = ["failed", "missing-capacity", "missing-cache", "impaired"] as const;
 
   it("returns low for each unresolved wrapper state with omitted detail inputs", () => {
-    for (const resolutionState of ["failed", "missing-capacity", "missing-cache", "impaired"] as const) {
-      expect(deriveModelConfidence({
-        resolutionState, capacityConfidence: "live-direct", feeConfidence: "fixed",
-      })).toBe("low");
+    for (const resolutionState of UNRESOLVED) {
+      expect(deriveModelConfidence({ resolutionState, capacityConfidence: "live-direct", feeConfidence: "fixed" })).toBe("low");
     }
   });
 
   it("returns low with intact public detail scores for unresolved high-quality evidence", () => {
-    for (const resolutionState of ["failed", "missing-capacity", "missing-cache", "impaired"] as const) {
+    for (const resolutionState of UNRESOLVED) {
       expect(resultFor({ resolutionState })).toMatchObject({
         modelConfidence: "low",
-        confidenceDetails: {
-          capacityEvidenceQuality: 100,
-          feeEvidenceQuality: 100,
-          routeStatusFreshness: 100,
-          holderCohortBreadth: 100,
-          sourceQuality: 100,
-          reviewedDocAgeDays: null,
-        },
+        confidenceDetails: { capacityEvidenceQuality: 100, feeEvidenceQuality: 100, routeStatusFreshness: 100, holderCohortBreadth: 100, sourceQuality: 100, reviewedDocAgeDays: null },
       });
     }
   });
@@ -161,17 +132,11 @@ describe("deriveModelConfidence", () => {
   });
 
   it("expires static documentation only after 365 complete days", () => {
-    const reviewedAt = "2024-01-01";
     const reviewedSec = Date.UTC(2024, 0, 1) / 1_000;
-    for (const [elapsed, age, expected] of [
-      [365 * 86_400, 365, "medium"],
-      [366 * 86_400 - 1, 365, "medium"],
-      [366 * 86_400, 366, "low"],
-    ] as const) {
+    for (const [elapsed, age, expected] of [[365 * 86_400, 365, "medium"], [366 * 86_400 - 1, 365, "medium"], [366 * 86_400, 366, "low"]] as const) {
       const result = resultFor({
-        capacityConfidence: "documented-bound", feeConfidence: "formula",
-        routeStatusSource: "static-config", sourceMode: "static", freshnessKind: undefined,
-        reviewedAt, now: reviewedSec + elapsed,
+        capacityConfidence: "documented-bound", feeConfidence: "formula", routeStatusSource: "static-config", sourceMode: "static",
+        freshnessKind: undefined, reviewedAt: "2024-01-01", now: reviewedSec + elapsed,
       });
       expect(result.modelConfidence).toBe(expected);
       expect(result.confidenceDetails.reviewedDocAgeDays).toBe(age);
@@ -181,9 +146,8 @@ describe("deriveModelConfidence", () => {
   it("retains stale documented confidence for every current route-status evidence source", () => {
     for (const routeStatusSource of ["operator-notice", "protocol-api", "onchain", "market-implied"] as const) {
       const result = resultFor({
-        capacityConfidence: "documented-bound", feeConfidence: "formula",
-        routeStatusSource, sourceMode: "static", freshnessKind: undefined,
-        reviewedAt: "2024-01-01", now: Date.UTC(2025, 0, 1) / 1_000,
+        capacityConfidence: "documented-bound", feeConfidence: "formula", routeStatusSource, sourceMode: "static",
+        freshnessKind: undefined, reviewedAt: "2024-01-01", now: Date.UTC(2025, 0, 1) / 1_000,
       });
       expect(result.modelConfidence, routeStatusSource).toBe("medium");
       expect(result.confidenceDetails.reviewedDocAgeDays).toBe(366);
@@ -191,37 +155,28 @@ describe("deriveModelConfidence", () => {
   });
 
   it("keeps live-proxy with undisclosed fees below direct high confidence", () => {
-    expect(resultFor({
-      capacityConfidence: "live-proxy", feeConfidence: "undisclosed-reviewed",
-      routeStatusSource: "protocol-api", freshnessKind: "same-run-api",
-    }).modelConfidence).toBe("medium");
+    expect(confidenceFor({
+      capacityConfidence: "live-proxy", feeConfidence: "undisclosed-reviewed", routeStatusSource: "protocol-api", freshnessKind: "same-run-api",
+    })).toBe("medium");
   });
 
   it("rolls up the unknown-route-status capacity-confidence matrix conservatively", () => {
-    for (const [capacityConfidence, expected] of [
-      ["live-direct", "high"],
-      ["live-proxy", "low"],
-      ["documented-bound", "medium"],
-      ["heuristic", "low"],
-      ["dynamic", "low"],
-    ] as const) {
-      expect(resultFor({
-        capacityConfidence, routeStatus: "unknown", routeStatusSource: "static-config",
-      }).modelConfidence, capacityConfidence).toBe(expected);
+    for (const [capacityConfidence, expected] of [["live-direct", "high"], ["live-proxy", "low"], ["documented-bound", "medium"], ["heuristic", "low"], ["dynamic", "low"]] as const) {
+      expect(confidenceFor({ capacityConfidence, routeStatus: "unknown", routeStatusSource: "static-config" }), capacityConfidence).toBe(expected);
     }
   });
 
   it("downgrades issuer-discretionary and unknown holder cohorts to low confidence", () => {
     for (const holderEligibility of ["issuer-discretionary", "unknown"] as const) {
-      expect(resultFor({ holderEligibility }).modelConfidence).toBe("low");
+      expect(confidenceFor({ holderEligibility })).toBe("low");
     }
   });
 
   it("does not discount future or invalid reviewedAt values as stale documentation", () => {
     for (const [reviewedAt, age] of [["2027-01-01", 0], ["not-a-date", null]] as const) {
       const result = resultFor({
-        capacityConfidence: "documented-bound", routeStatusSource: "static-config",
-        sourceMode: "static", freshnessKind: undefined, reviewedAt, now: 1_780_000_000,
+        capacityConfidence: "documented-bound", routeStatusSource: "static-config", sourceMode: "static",
+        freshnessKind: undefined, reviewedAt, now: 1_780_000_000,
       });
       expect(result.modelConfidence).toBe("medium");
       expect(result.confidenceDetails.reviewedDocAgeDays).toBe(age);
@@ -230,10 +185,7 @@ describe("deriveModelConfidence", () => {
 
   it("records source-quality detail scores for live freshness and static fallback evidence", () => {
     expect(detailsFor({ routeStatusSource: "protocol-api", freshnessKind: "same-run-api" }).sourceQuality).toBe(90);
-    expect(detailsFor({
-      capacityConfidence: "documented-bound", routeStatusSource: "static-config",
-      sourceMode: "static", freshnessKind: undefined,
-    }).sourceQuality).toBe(40);
+    expect(detailsFor({ capacityConfidence: "documented-bound", routeStatusSource: "static-config", sourceMode: "static", freshnessKind: undefined }).sourceQuality).toBe(40);
   });
 
   it("keeps reviewed-static and unverified freshness on source-mode/default quality fallbacks", () => {
@@ -242,32 +194,14 @@ describe("deriveModelConfidence", () => {
   });
 
   it("pins capacity evidence detail scores", () => {
-    const cases = [
-      ["live-direct", 100],
-      ["live-proxy", 80],
-      ["dynamic", 65],
-      ["documented-bound", 60],
-      ["heuristic", 25],
-    ] as const;
-
+    const cases = [["live-direct", 100], ["live-proxy", 80], ["dynamic", 65], ["documented-bound", 60], ["heuristic", 25]] as const;
     for (const [capacityConfidence, expected] of cases) {
-      expect(
-        detailsFor({
-          capacityConfidence,
-          routeStatus: capacityConfidence === "heuristic" ? "open" : "unknown",
-        }).capacityEvidenceQuality,
-        capacityConfidence,
-      ).toBe(expected);
+      expect(detailsFor({ capacityConfidence, routeStatus: capacityConfidence === "heuristic" ? "open" : "unknown" }).capacityEvidenceQuality, capacityConfidence).toBe(expected);
     }
   });
 
   it("pins fee evidence detail scores", () => {
-    const cases = [
-      ["fixed", 100],
-      ["formula", 80],
-      ["undisclosed-reviewed", 45],
-    ] as const;
-
+    const cases = [["fixed", 100], ["formula", 80], ["undisclosed-reviewed", 45]] as const;
     for (const [feeConfidence, expected] of cases) {
       expect(detailsFor({ feeConfidence }).feeEvidenceQuality, feeConfidence).toBe(expected);
     }
@@ -282,11 +216,9 @@ describe("deriveModelConfidence", () => {
       [{ routeStatus: "unknown", routeStatusSource: "static-config", capacityUsd: 1_000_000 }, 30],
       [{ routeStatus: "paused", routeStatusSource: "onchain", capacityUsd: 0 }, 20],
     ] as const;
-
     for (const [overrides, expected] of cases) {
       expect(detailsFor(overrides).routeStatusFreshness, JSON.stringify(overrides)).toBe(expected);
     }
-
     const withoutRouteStatus: ConfidenceArgs = { ...baseResolvedArgs };
     delete withoutRouteStatus.routeStatus;
     delete withoutRouteStatus.routeStatusSource;
@@ -295,15 +227,9 @@ describe("deriveModelConfidence", () => {
 
   it("pins holder cohort breadth detail scores", () => {
     const cases = [
-      ["any-holder", 100],
-      ["verified-customer", 75],
-      ["whitelisted-primary", 55],
-      ["pre-incident-holder", 55],
-      ["issuer-discretionary", 25],
-      ["unknown", 30],
-      [undefined, 60],
+      ["any-holder", 100], ["verified-customer", 75], ["whitelisted-primary", 55], ["pre-incident-holder", 55],
+      ["issuer-discretionary", 25], ["unknown", 30], [undefined, 60],
     ] as const;
-
     for (const [holderEligibility, expected] of cases) {
       expect(detailsFor({ holderEligibility }).holderCohortBreadth, holderEligibility ?? "default").toBe(expected);
     }
@@ -324,13 +250,7 @@ describe("inferStoredFeeConfidence", () => {
 describe("inferStoredFeeModelKind", () => {
   it("returns fixed-bps when feeBps is a number, regardless of other fields", () => {
     expect(inferStoredFeeModelKind({ feeBps: 0, feeConfidence: "fixed" })).toBe("fixed-bps");
-    expect(
-      inferStoredFeeModelKind({
-        feeBps: 25,
-        feeConfidence: "formula",
-        feeDescription: "formula + base",
-      }),
-    ).toBe("fixed-bps");
+    expect(inferStoredFeeModelKind({ feeBps: 25, feeConfidence: "formula", feeDescription: "formula + base" })).toBe("fixed-bps");
   });
 
   it("returns formula for null feeBps with formula confidence", () => {
@@ -338,49 +258,20 @@ describe("inferStoredFeeModelKind", () => {
   });
 
   it("returns documented-variable for null feeBps without formula confidence but with feeDescription", () => {
-    expect(
-      inferStoredFeeModelKind({
-        feeBps: null,
-        feeConfidence: "undisclosed-reviewed",
-        feeDescription: "reviewed per PR",
-      }),
-    ).toBe("documented-variable");
+    expect(inferStoredFeeModelKind({ feeBps: null, feeConfidence: "undisclosed-reviewed", feeDescription: "reviewed per PR" })).toBe("documented-variable");
   });
 
   it("returns undisclosed-reviewed when nothing identifies the fee", () => {
-    expect(inferStoredFeeModelKind({ feeBps: null, feeConfidence: "undisclosed-reviewed" })).toBe(
-      "undisclosed-reviewed",
-    );
+    expect(inferStoredFeeModelKind({ feeBps: null, feeConfidence: "undisclosed-reviewed" })).toBe("undisclosed-reviewed");
   });
 });
 
 describe("redemption backstop provider definitions", () => {
-
   it("preserves legacy readback confidence inference by provider/source mode", () => {
-    expect(
-      inferProviderCapacityConfidence({
-        provider: "reserve-sync-metadata",
-        sourceMode: "dynamic",
-      }),
-    ).toBe("dynamic");
-    expect(
-      inferProviderCapacityConfidence({
-        provider: "reserve-sync-metadata",
-        sourceMode: "estimated",
-      }),
-    ).toBe("heuristic");
-    expect(
-      inferProviderCapacityConfidence({
-        provider: "supply-full-model",
-        sourceMode: "dynamic",
-      }),
-    ).toBe("heuristic");
-    expect(
-      inferProviderCapacityConfidence({
-        provider: "unknown-provider",
-        sourceMode: "dynamic",
-      }),
-    ).toBe("heuristic");
+    expect(inferProviderCapacityConfidence({ provider: "reserve-sync-metadata", sourceMode: "dynamic" })).toBe("dynamic");
+    expect(inferProviderCapacityConfidence({ provider: "reserve-sync-metadata", sourceMode: "estimated" })).toBe("heuristic");
+    expect(inferProviderCapacityConfidence({ provider: "supply-full-model", sourceMode: "dynamic" })).toBe("heuristic");
+    expect(inferProviderCapacityConfidence({ provider: "unknown-provider", sourceMode: "dynamic" })).toBe("heuristic");
   });
 
   it("defaults unknown providers to eventual-only capacity semantics", () => {

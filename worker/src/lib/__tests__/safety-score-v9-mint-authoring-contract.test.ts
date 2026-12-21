@@ -7,7 +7,7 @@ import type { MintAuthorityProfile } from "@shared/types/stablecoin-meta-control
 import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension-shared";
 import { describe, expect, it, vi, beforeAll } from "vitest";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
-import { createReportCardsFixedInput } from "../../test-helpers/report-cards-fixed-input";
+import { createReportCardsFixedInput, type ReportCardsFixedInputDraft } from "../../test-helpers/report-cards-fixed-input";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
 import { compileSafetyScoreV9FactSetFromNormalizedInput } from "../safety-score-v9/fact-set";
 import { v9TestClockSec } from "../../test-helpers/v9-fixed-input";
@@ -119,18 +119,23 @@ export const AUTHORING_CONTRACT_MINT_AUTHORITY_EXAMPLE: MintAuthorityProfile = {
   },
 };
 
-function fixedInput(
-  activeAssetIds: readonly string[] = [ASSET_ID],
-  supplyUsdById: Readonly<Record<string, number>> = {},
-  options: { clockSec?: number; capturedAt?: string; omitLiveReserveIds?: readonly string[] } = {},
-) {
-  const clockSec = options.clockSec ?? AS_OF_SEC;
+function buildCapture({
+  activeAssetIds, clockSec, capturedAt, sourceGeneration, identity, reserves, supply,
+}: {
+  activeAssetIds: readonly string[];
+  clockSec: number;
+  capturedAt: string;
+  sourceGeneration: string;
+  identity: (assetId: string) => Parameters<typeof makePublicationPegRow>[0];
+  reserves: (assetId: string) => ReportCardsFixedInputDraft["liveReserveMap"][string] | undefined;
+  supply: (assetId: string) => number;
+}) {
   const observedAtSec = clockSec - 100;
   return createReportCardsFixedInput({
     captureKind: "exact-publication-inputs",
     activeAssetIds: [...activeAssetIds],
-    capturedAt: options.capturedAt ?? "2026-07-13T00:00:00.000Z",
-    sourceGeneration: `report-cards:fixture:${ASSET_ID}`,
+    capturedAt,
+    sourceGeneration,
     dexGenerationId: `dex-liquidity-${observedAtSec}`,
     redemptionGenerationId: "redemption-backstops-unavailable",
     registryRevision: "registry:fixture",
@@ -146,11 +151,7 @@ function fixedInput(
     pegDataById: Object.fromEntries(
       activeAssetIds.map((assetId) => [
         assetId,
-        makePublicationPegRow({
-          id: assetId,
-          symbol: "EXMPL",
-          name: "Authoring Example",
-        }, observedAtSec),
+        makePublicationPegRow(identity(assetId), observedAtSec),
       ]),
     ),
     activeDepegPeakBpsById: {},
@@ -163,23 +164,10 @@ function fixedInput(
     redemptionBackstopMap: {},
     bluechipMap: {},
     resolvedBlacklistStatuses: Object.fromEntries(activeAssetIds.map((assetId) => [assetId, false])),
-    liveReserveMap: Object.fromEntries(
-      activeAssetIds.filter((assetId) => !options.omitLiveReserveIds?.includes(assetId)).map((assetId) => [
-        assetId,
-        [
-          {
-            name: "Custodied cash",
-            pct: 100,
-            risk: "very-low",
-            assetClass: "cash",
-            issuerOrObligor: "issuer:example",
-            riskFactors: ["custody", "counterparty"],
-            liquidityHorizon: "immediate",
-            maturityDaysMax: 0,
-          },
-        ],
-      ]),
-    ),
+    liveReserveMap: Object.fromEntries(activeAssetIds.flatMap((assetId) => {
+      const slices = reserves(assetId);
+      return slices === undefined ? [] : [[assetId, slices]];
+    })),
     liveReserveProvenanceMap: Object.fromEntries(
       activeAssetIds.map((assetId) => [
         assetId,
@@ -187,21 +175,58 @@ function fixedInput(
       ]),
     ),
     chainCirculatingById: Object.fromEntries(
-      activeAssetIds.map((assetId) => [
-        assetId,
-        {
-          ethereum: {
-            current: supplyUsdById[assetId] ?? 10_000_000,
-            circulatingPrevDay: supplyUsdById[assetId] ?? 10_000_000,
-            circulatingPrevWeek: supplyUsdById[assetId] ?? 10_000_000,
-            circulatingPrevMonth: supplyUsdById[assetId] ?? 10_000_000,
-          },
-        },
-      ]),
+      activeAssetIds.map((assetId) => {
+        const amount = supply(assetId);
+        return [assetId, { ethereum: {
+          current: amount, circulatingPrevDay: amount, circulatingPrevWeek: amount, circulatingPrevMonth: amount,
+        } }];
+      }),
     ),
     dexDeploymentSupplyCoverageById: {},
     collateralDriftCoins: [],
     liveToFallbackCoins: [],
+  });
+}
+
+function registryMetaById(activeAssetIds: readonly string[]) {
+  return new Map(activeAssetIds.map((id) => {
+    const meta = ACTIVE_META_BY_ID.get(id);
+    if (!meta) throw new Error(`expected registry metadata for ${id}`);
+    return [id, meta] as const;
+  }));
+}
+
+function reviewedControls(extension: ReturnType<typeof buildSafetyScoreV9BaselineExtension>, assetId: string) {
+  const asset = extension.assets.find((candidate) => candidate.assetId === assetId)!;
+  const controlReview = asset.controlReview;
+  if (!controlReview || !("controls" in controlReview)) throw new Error(`expected reviewed controls for ${assetId}`);
+  return { asset, controlReview };
+}
+
+function fixedInput(
+  activeAssetIds: readonly string[] = [ASSET_ID],
+  supplyUsdById: Readonly<Record<string, number>> = {},
+  options: { clockSec?: number; capturedAt?: string; omitLiveReserveIds?: readonly string[] } = {},
+) {
+  return buildCapture({
+    activeAssetIds,
+    clockSec: options.clockSec ?? AS_OF_SEC,
+    capturedAt: options.capturedAt ?? "2026-07-13T00:00:00.000Z",
+    sourceGeneration: `report-cards:fixture:${ASSET_ID}`,
+    identity: (id) => ({ id, symbol: "EXMPL", name: "Authoring Example" }),
+    supply: (id) => supplyUsdById[id] ?? 10_000_000,
+    reserves: (id) => options.omitLiveReserveIds?.includes(id) ? undefined : [
+      {
+        name: "Custodied cash",
+        pct: 100,
+        risk: "very-low",
+        assetClass: "cash",
+        issuerOrObligor: "issuer:example",
+        riskFactors: ["custody", "counterparty"],
+        liquidityHorizon: "immediate",
+        maturityDaysMax: 0,
+      },
+    ],
   });
 }
 
@@ -437,13 +462,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
   it("compiles DUSD's resolved control review with the recovery module as a bypass surface, not a mint path", () => {
     const assetId = "dusd-dialectic";
     const activeAssetIds = [assetId, "usdc-circle"];
-    const metaById = new Map(
-      activeAssetIds.map((id) => {
-        const meta = ACTIVE_META_BY_ID.get(id);
-        if (!meta) throw new Error(`expected registry metadata for ${id}`);
-        return [id, meta] as const;
-      }),
-    );
+    const metaById = registryMetaById(activeAssetIds);
     const profile = metaById.get(assetId)!.mintAuthority!;
     // Clock kept ahead of the usdc-circle parent's 2026-08-08 mint-authority
     // review, which the scoring-clock guard would otherwise reject as future.
@@ -452,11 +471,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       capturedAt: REGISTRY_FIXTURE_CAPTURED_AT,
     });
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
-    const asset = extension.assets.find((candidate) => candidate.assetId === assetId)!;
-    const controlReview = asset.controlReview;
-    if (!controlReview || !("controls" in controlReview)) {
-      throw new Error("expected DUSD's reviewed controls");
-    }
+    const { asset, controlReview } = reviewedControls(extension, assetId);
     const mintControls = controlReview.controls.filter((control) =>
       control.controlKey.startsWith(`mint-meta:${assetId}:`),
     );
@@ -697,13 +712,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
   it("keeps syzUSD supply local while attributing one serial claim to yzUSD", () => {
     const { assetId, parentId } = UNRESOLVED_INHERITED_WRAPPER;
     const activeAssetIds = [assetId, parentId];
-    const metaById = new Map(
-      activeAssetIds.map((id) => {
-        const meta = ACTIVE_META_BY_ID.get(id);
-        if (!meta) throw new Error(`expected registry metadata for ${id}`);
-        return [id, meta] as const;
-      }),
-    );
+    const metaById = registryMetaById(activeAssetIds);
     const localSupplyUsd = 48_488_933;
     const parentSupplyUsd = 45_340_688.25;
     const input = fixedInput(
@@ -764,13 +773,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
   it("does not substitute share accounting for an explicit unresolved inherited mint path", () => {
     const { assetId, parentId } = UNRESOLVED_INHERITED_WRAPPER;
     const activeAssetIds = [assetId, parentId];
-    const metaById = new Map(
-      activeAssetIds.map((id) => {
-        const meta = ACTIVE_META_BY_ID.get(id);
-        if (!meta) throw new Error(`expected registry metadata for ${id}`);
-        return [id, meta] as const;
-      }),
-    );
+    const metaById = registryMetaById(activeAssetIds);
     // The wrapper's real variant graph and share-accounting control stay
     // registry-derived; only the inherited mint path is authored, appended after
     // the curated controls so no existing control key shifts index.
@@ -785,11 +788,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       omitLiveReserveIds: [assetId],
     });
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
-    const asset = extension.assets.find((candidate) => candidate.assetId === assetId)!;
-    const controlReview = asset.controlReview;
-    if (!controlReview || !("controls" in controlReview)) {
-      throw new Error(`expected reviewed controls for ${assetId}`);
-    }
+    const { asset, controlReview } = reviewedControls(extension, assetId);
     const shareControl = controlReview.controls.find(
       (control) => control.controlKind === "mint" && control.capabilities.length === 0,
     )!;
@@ -819,7 +818,6 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
 // Evaluate after the newest registry review so the D14 control refresh is
 // admitted alongside the reviewed custody/mechanism evidence.
 const DUSD_AS_OF_SEC = v9TestClockSec();
-const OBSERVED_AT_SEC = DUSD_AS_OF_SEC - 100;
 const DUSD_ASSET_ID = "dusd-dialectic";
 const PARENT_ID = "usdc-circle";
 const ACTIVE_ASSET_IDS = [DUSD_ASSET_ID, PARENT_ID] as const;
@@ -831,68 +829,18 @@ function requireMeta(assetId: string) {
 }
 
 function dusdFixedInput() {
-  return createReportCardsFixedInput({
-    captureKind: "exact-publication-inputs",
-    activeAssetIds: [...ACTIVE_ASSET_IDS],
+  return buildCapture({
+    activeAssetIds: ACTIVE_ASSET_IDS,
+    clockSec: DUSD_AS_OF_SEC,
     capturedAt: new Date(DUSD_AS_OF_SEC * 1_000).toISOString(),
     sourceGeneration: "report-cards:fixture:dusd-team-answers",
-    dexGenerationId: `dex-liquidity-${OBSERVED_AT_SEC}`,
-    redemptionGenerationId: "redemption-backstops-unavailable",
-    registryRevision: "registry:fixture",
-    methodologyVersion: SAFETY_SCORE_METHODOLOGY_VERSION,
-    clockSec: DUSD_AS_OF_SEC,
-    updatedAt: DUSD_AS_OF_SEC,
-    liquidityStale: false,
-    redemptionStale: true,
-    inputFreshness: {
-      dexLiquidity: { updatedAt: OBSERVED_AT_SEC, ageSeconds: 100, stale: false },
-      redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true },
-    },
-    pegDataById: Object.fromEntries(
-      ACTIVE_ASSET_IDS.map((assetId) => [
-        assetId,
-        makePublicationPegRow({
-          id: assetId,
-          symbol: assetId === DUSD_ASSET_ID ? "DUSD" : "USDC",
-          name: assetId === DUSD_ASSET_ID ? "Dialectic USD" : "USDC",
-        }, OBSERVED_AT_SEC),
-      ]),
-    ),
-    activeDepegPeakBpsById: {},
-    dexLiqMap: Object.fromEntries(
-      ACTIVE_ASSET_IDS.map((assetId) => [
-        assetId,
-        makePublicationDexRow(OBSERVED_AT_SEC),
-      ]),
-    ),
-    redemptionBackstopMap: {},
-    bluechipMap: {},
-    resolvedBlacklistStatuses: Object.fromEntries(ACTIVE_ASSET_IDS.map((assetId) => [assetId, false])),
-    liveReserveMap: Object.fromEntries(
-      ACTIVE_ASSET_IDS.map((assetId) => [assetId, requireMeta(assetId).reserves ?? []]),
-    ),
-    liveReserveProvenanceMap: Object.fromEntries(
-      ACTIVE_ASSET_IDS.map((assetId) => [
-        assetId,
-        { source: "fixture-reserve-api", fetchedAt: OBSERVED_AT_SEC },
-      ]),
-    ),
-    chainCirculatingById: Object.fromEntries(
-      ACTIVE_ASSET_IDS.map((assetId) => [
-        assetId,
-        {
-          ethereum: {
-            current: 10_000_000,
-            circulatingPrevDay: 10_000_000,
-            circulatingPrevWeek: 10_000_000,
-            circulatingPrevMonth: 10_000_000,
-          },
-        },
-      ]),
-    ),
-    dexDeploymentSupplyCoverageById: {},
-    collateralDriftCoins: [],
-    liveToFallbackCoins: [],
+    identity: (id) => ({
+      id,
+      symbol: id === DUSD_ASSET_ID ? "DUSD" : "USDC",
+      name: id === DUSD_ASSET_ID ? "Dialectic USD" : "USDC",
+    }),
+    reserves: (id) => requireMeta(id).reserves ?? [],
+    supply: () => 10_000_000,
   });
 }
 

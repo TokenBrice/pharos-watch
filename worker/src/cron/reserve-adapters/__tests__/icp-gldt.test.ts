@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeCandidReply, icpLabelId, icpLebEncode, icpPrincipalBytes, icpPrincipalText, queryIcpCanister } from "../icp";
 import { jsonResponse, mockFetch } from "@shared/test-utils/mock-fetch";
 import { decodeIcpQueryFixture, icpReplyFixtureResponse } from "./icp-gldt.test-support";
-import { expectValidAdapterOutput, resolveAdapterCoin } from "./reserve-adapter.test-support";
+import { expectedSlice, expectValidAdapterOutput, resolveAdapterCoin } from "./reserve-adapter.test-support";
 import {
   adaptIcpGldtState,
   encodeIcpGldtBalanceOfArg,
@@ -231,7 +231,7 @@ describe("adaptIcpGldtState", () => {
     const result = adaptIcpGldtState(state(), PARAMS);
 
     expect(result.slices).toEqual([
-      { sourceKey: "icp-gldt:locked-gld-nft", name: PARAMS.label, pct: 100, risk: "low" },
+      expectedSlice("icp-gldt:locked-gld-nft", PARAMS.label, 100, "low"),
     ]);
     expect(result.metadata?.freshnessMode).toBe("not-applicable");
     expect(result.metadata?.totalReserveQuantity).toBeCloseTo(5945, 6);

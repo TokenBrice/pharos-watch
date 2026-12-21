@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { QUICK_NAV_ITEMS } from "@/lib/nav-config";
@@ -10,10 +9,7 @@ import { OPEN_NAV_DRAWER_EVENT, setNavDrawerOpen } from "@/lib/nav-drawer";
 const { pathnameMock, snapshotMock } = vi.hoisted(() => ({ pathnameMock: vi.fn(), snapshotMock: vi.fn(() => ({ data: undefined as unknown })) }));
 vi.mock("@/hooks/use-shell-queries", () => ({ useHomepageSnapshot: snapshotMock }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathnameMock() }));
-vi.mock("next/link", async () => {
-  const { forwardRef } = await import("react");
-  return { default: forwardRef<HTMLAnchorElement, ComponentProps<"a"> & { prefetch?: boolean }>(function MockLink({ prefetch: _p, ...props }, ref) { return <a ref={ref} {...props} />; }) };
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 const routeItems = QUICK_NAV_ITEMS.filter((i) => !["/stability-index/", "/freezewatch/"].includes(i.href));
 afterEach(() => { act(() => setNavDrawerOpen(false)); vi.clearAllMocks(); });

@@ -871,8 +871,8 @@ async function runScheduledSlotLifecycle(
     // an idempotent CAS on owner/generation/state with a monotonic timestamp,
     // so overlapping attempts are safe even if an older queued write commits
     // after a replacement heartbeat.
-    if (heartbeatLatestStartedAtMs > 0 && Date.now() - heartbeatLatestStartedAtMs < heartbeatSec * 1000) return;
-    if (heartbeatLatestStartedAtMs > 0) {
+    if (heartbeatAttempts.size > 0) {
+      if (Date.now() - heartbeatLatestStartedAtMs < heartbeatSec * 1000) return;
       logWorkerEventArgs("lib", "warn", `[cron-slot] Slot ${slotKey}@${opts.slotStartedAt} heartbeat still in flight after ${heartbeatSec}s; starting a replacement attempt`);
     }
     heartbeatLatestStartedAtMs = Date.now();

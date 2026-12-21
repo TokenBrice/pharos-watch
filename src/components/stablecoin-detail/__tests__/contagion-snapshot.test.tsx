@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
@@ -146,8 +147,8 @@ describe("ContagionSnapshot", () => {
 
   it("leads with the ranked dependent list and keeps the graph folded until asked", () => {
     render(<ContagionSnapshot stablecoinId="usdc-circle" />);
-    expect(screen.getByRole("heading", { name: "Used by 1" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^USDe, Collateral, 80% of backing, \$4\.00B known exposure/ })).toBeTruthy();
+    expectRole("heading", { name: "Used by 1" });
+    expectRole("link", { name: /^USDe, Collateral, 80% of backing, \$4\.00B known exposure/ });
     // Deferred mount, and never inline on phones where pan/zoom fights scroll.
     expect(screen.queryByTestId("contagion-graph")).toBeNull();
     const fold = screen.getByText("Dependency graph").closest("details")!;
@@ -173,10 +174,10 @@ describe("ContagionSnapshot", () => {
     });
     mockReportCards(data);
     const { rerender } = render(<ContagionSnapshot stablecoinId="usds-sky" />);
-    expect(screen.getByRole("link", { name: /^spUSDC, Mechanism,/ })).toBeTruthy();
-    expect(screen.queryByText("100%")).toBeNull();
+    expectRole("link", { name: /^spUSDC, Mechanism,/ });
+    expectNoText("100%");
     rerender(<ContagionSnapshot stablecoinId="usdc-circle" />);
-    expect(screen.getByRole("link", { name: /^spUSDC, Wrapper,/ })).toBeTruthy();
+    expectRole("link", { name: /^spUSDC, Wrapper,/ });
   });
 
   it("lists each token once: a variant ranked in Used by leaves the variants card", () => {
@@ -196,13 +197,13 @@ describe("ContagionSnapshot", () => {
       <ContagionSnapshot stablecoinId="usdc-circle" variantRelationshipCard={<ParentVariantsCard variants={[spark, keyrock]} />} />,
     );
     // The ranked row carries the variant kind the variants card would have shown.
-    expect(screen.getByRole("link", { name: /^spUSDC, Wrapper, Savings,/ })).toBeTruthy();
+    expectRole("link", { name: /^spUSDC, Wrapper, Savings,/ });
     expect(screen.getAllByText("spUSDC")).toHaveLength(1);
-    expect(screen.getByRole("heading", { name: "Other variants 1" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^Keyrock Prime USDC \(krUSDC\)/ })).toBeTruthy();
+    expectRole("heading", { name: "Other variants 1" });
+    expectRole("link", { name: /^Keyrock Prime USDC \(krUSDC\)/ });
 
     rerender(<ContagionSnapshot stablecoinId="usdc-circle" variantRelationshipCard={<ParentVariantsCard variants={[spark]} />} />);
-    expect(screen.queryByRole("heading", { name: /variants/i })).toBeNull();
+    expectNoRole("heading", { name: /variants/i });
     // The emptied side column collapses, so Used by takes the whole row.
     const usedBy = screen.getByRole("heading", { name: "Used by 1" }).closest("section")!;
     expect(usedBy.parentElement!.nextElementSibling?.className).toContain("empty:hidden");
@@ -221,7 +222,7 @@ describe("ContagionSnapshot", () => {
     });
     mockReportCards(data);
     render(<ContagionSnapshot stablecoinId="usdc-circle" />);
-    expect(screen.getByRole("link", { name: /^PUSD, Wrapper,/ })).toBeTruthy();
+    expectRole("link", { name: /^PUSD, Wrapper,/ });
   });
 
   it.each([
@@ -240,7 +241,7 @@ describe("ContagionSnapshot", () => {
     });
     mockReportCards(data);
     render(<ContagionSnapshot stablecoinId="usdc-circle" />);
-    expect(screen.getByRole("link", { name: (name) => name.startsWith(`${symbol}, ${label},`) })).toBeTruthy();
+    expectRole("link", { name: (name) => name.startsWith(`${symbol}, ${label},`) });
   });
 
   it.each([
@@ -265,10 +266,10 @@ describe("ContagionSnapshot", () => {
     });
     mockReportCards(data);
     render(<ContagionSnapshot stablecoinId={upstream} />);
-    expect(screen.getByRole("link", { name: (name) => name.startsWith(`${symbol}, Collateral, ${weight * 100}% of backing`) })).toBeTruthy();
-    expect(screen.queryByText("100%")).toBeNull();
-    expect(screen.queryByText("ebUSD")).toBeNull();
-    expect(screen.getByRole("heading", { name: "Used by 1" })).toBeTruthy();
+    expectRole("link", { name: (name) => name.startsWith(`${symbol}, Collateral, ${weight * 100}% of backing`) });
+    expectNoText("100%");
+    expectNoText("ebUSD");
+    expectRole("heading", { name: "Used by 1" });
     expect(screen.getByRole("region", { name: "Dependency summary" }).textContent).toContain("1 as collateral");
   });
   it("ignores edges whose counterparty is not a published V9 card", () => {
@@ -295,7 +296,7 @@ describe("ContagionSnapshot", () => {
 
     render(<ContagionSnapshot stablecoinId="usde-ethena" />);
     expect(screen.queryByTestId("contagion-graph")).toBeNull();
-    expect(screen.queryByRole("link", { name: "untracked-coin" })).toBeNull();
+    expectNoRole("link", { name: "untracked-coin" });
   });
 
   it("shows a coverage-only context without a drawn neighborhood", () => {
@@ -314,13 +315,13 @@ describe("ContagionSnapshot", () => {
     const coverage = screen.getByRole("region", { name: "Known but not scored" });
     expect(coverage.textContent).toContain("Evidence is out of date");
     expect(coverage.textContent).not.toContain("stale-evidence");
-    expect(screen.queryByRole("region", { name: "USDe depends on" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Scored dependency roles" })).toBeNull();
+    expectNoRole("region", { name: "USDe depends on" });
+    expectNoRole("region", { name: "Scored dependency roles" });
     // Both empty directions collapse to one muted sentence, not display-size "None" cells.
     const summary = screen.getByRole("region", { name: "Dependency summary" });
     expect(summary.querySelector("dl")).toBeNull();
     expect(summary.textContent).toBe("No tracked stablecoin depends on USDe, and its backing has no scored links to other stablecoins.");
-    expect(screen.queryByText("Dependency graph")).toBeNull();
+    expectNoText("Dependency graph");
   });
 
   it("renders an unavailable notice instead of falling back to V8", () => {
@@ -364,8 +365,8 @@ describe("ContagionSnapshot", () => {
 
     render(<ContagionSnapshot stablecoinId="usde-ethena" />);
 
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("status");
+    expectNoRole("alert");
     expect(openGraph().getAttribute("data-edges")).toBe("usdc-circle>usde-ethena");
   });
 
@@ -380,8 +381,8 @@ describe("ContagionSnapshot", () => {
     render(<ContagionSnapshot stablecoinId="usde-ethena" />);
 
     expect(openGraph().getAttribute("data-edges")).toBe("usdc-circle>usde-ethena");
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("alert");
+    expectNoRole("status");
   });
 
   it("keeps the drawn graph when only the supply read fails", () => {
@@ -395,7 +396,7 @@ describe("ContagionSnapshot", () => {
     render(<ContagionSnapshot stablecoinId="usde-ethena" />);
 
     expect(openGraph().getAttribute("data-edges")).toBe("usdc-circle>usde-ethena");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
   });
 
   it("restarts both sources on retry and drops the notice once they recover", () => {
@@ -430,7 +431,7 @@ describe("ContagionSnapshot", () => {
     });
     rerender(<ContagionSnapshot stablecoinId="usde-ethena" />);
 
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
     expect(openGraph().getAttribute("data-edges")).toBe("usdc-circle>usde-ethena");
   });
   it("counts a null-supply dependent but excludes it from direct USD exposure", () => {
@@ -451,7 +452,7 @@ describe("ContagionSnapshot", () => {
     expect(summary.textContent).toContain("2 as collateral");
     expect(summary.textContent).toContain("Known direct exposure$4.00B");
     expect(summary.textContent).toContain("1 dependent without a market cap is left out of the exposure total.");
-    expect(screen.getByRole("heading", { name: "Used by 2" })).toBeTruthy();
+    expectRole("heading", { name: "Used by 2" });
     // The unknown-supply dependent ranks last with an unavailable figure, never $0.
     const rows = screen.getAllByRole("link", { name: /Collateral, 80% of backing/ });
     expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([

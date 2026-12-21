@@ -25,22 +25,19 @@ import { CORE_AGGREGATE_ACTIVE_STABLECOINS } from "../stablecoins/aggregate-regi
 import { WORKER_CORE_AGGREGATE_ACTIVE_IDS } from "../stablecoins/worker-aggregate-registry";
 
 describe("Worker runtime stablecoin registry", () => {
-  it("preserves HTTP identity, peg, lifecycle and core-aggregate field contracts", () => {
-    for (const coin of TRACKED_STABLECOINS) {
-      const projected = WORKER_TRACKED_META_BY_ID.get(coin.id)!;
-      for (const field of ["id", "name", "symbol", "geckoId", "status", "commodityOunces"] as const) {
-        expect(projected[field], `${coin.id}.${field}`).toEqual(coin[field]);
-      }
-    }
+  it("preserves core-aggregate active membership", () => {
     expect(WORKER_CORE_AGGREGATE_ACTIVE_IDS)
       .toEqual(new Set(CORE_AGGREGATE_ACTIVE_STABLECOINS.map((coin) => coin.id)));
   });
 
-  it("preserves complete reserve, classification and public-Worker inputs", () => {
+  it("preserves HTTP identity, peg, lifecycle, reserve, classification and public-Worker inputs", () => {
     for (const coin of TRACKED_STABLECOINS) {
       const projected = WORKER_TRACKED_META_BY_ID.get(coin.id);
       expect(projected, coin.id).toBeDefined();
-      for (const field of ["liveReservesConfig", "flags", "reserves", "obituary", "variantKind", "yieldConfig", "llamaId", "cmcSlug"] as const) {
+      for (const field of [
+        "id", "name", "symbol", "geckoId", "status", "commodityOunces",
+        "liveReservesConfig", "flags", "reserves", "obituary", "variantKind", "yieldConfig", "llamaId", "cmcSlug",
+      ] as const) {
         expect(projected?.[field], `${coin.id}.${field}`).toEqual(coin[field]);
       }
       if (coin.liveReservesConfig) expect(projected?.reserveReview, coin.id).toEqual(coin.reserveReview);
@@ -60,7 +57,7 @@ describe("Worker runtime stablecoin registry", () => {
     expect([...WORKER_TRACKED_META_BY_ID.keys()]).toEqual(TRACKED_STABLECOINS.map((coin) => coin.id));
     for (const coin of TRACKED_STABLECOINS) {
       const projected = WORKER_TRACKED_META_BY_ID.get(coin.id)!;
-      for (const field of ["id", "name", "symbol", "geckoId", "variantOf", "pegReferenceId", "protocolSlug", "launchDate"] as const) {
+      for (const field of ["variantOf", "pegReferenceId", "protocolSlug", "launchDate"] as const) {
         expect(projected[field], `${coin.id}.${field}`).toEqual(coin[field]);
       }
       expect(projected.pegScoreCoverage?.startDate, coin.id).toEqual(coin.pegScoreCoverage?.startDate);

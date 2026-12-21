@@ -6,6 +6,7 @@ import {
   type SkyGroupResult,
 } from "../sky-makercore";
 import {
+  adapterFixture,
   evaluateAdapterSnapshotAdmission,
   expectWarningEffect,
   installAdapterNetwork,
@@ -50,6 +51,14 @@ function skyNetwork(groups: SkyGroupResult[], options: SkyNetworkOptions = {}): 
   };
 }
 
+function skyGroup(group: string, name: string, debt: string, collateral = debt, datetime = "2026-04-05T17:33:24"): SkyGroupResult {
+  return { group, group_name: name, debt, collateral, datetime };
+}
+
+function litePsmGroups(): SkyGroupResult[] {
+  return [skyGroup("stablecoins", "Stablecoins", "4000000000"), skyGroup("spark", "Spark", "3000000000")];
+}
+
 function runSky(
   groups: SkyGroupResult[],
   networkOptions: SkyNetworkOptions = {},
@@ -63,63 +72,23 @@ function runSky(
 }
 
 const SAMPLE_GROUPS: SkyGroupResult[] = [
-  {
-    group: "stablecoins",
-    group_name: "Stablecoins",
-    debt: "4848053264.74",
-    collateral: "4848920495.92",
-    datetime: "2026-04-05T17:33:24.053849",
-  },
-  {
-    group: "spark",
-    group_name: "Spark",
-    debt: "3604127984.82",
-    collateral: "3604127984.82",
-    datetime: "2026-04-05T17:33:24.053849",
-  },
-  {
-    group: "grove",
-    group_name: "Grove",
-    debt: "2942299611.45",
-    collateral: "2942299611.45",
-    datetime: "2026-04-05T17:33:24.053849",
-  },
-  {
-    group: "obex",
-    group_name: "Obex",
-    debt: "605813016.00",
-    collateral: "605813016.00",
-    datetime: "2026-04-05T17:33:24.053849",
-  },
-  {
-    group: "core",
-    group_name: "Core",
-    debt: "524177048.08",
-    collateral: "1744997221.98",
-    datetime: "2026-04-05T17:33:24.053849",
-  },
-  {
-    group: "staked",
-    group_name: "Staking Engine",
-    debt: "153348644.44",
-    collateral: "1213000185.95",
-    datetime: "2026-04-05T17:33:24.053849",
-  },
-  {
-    group: "legacy-rwa",
-    group_name: "Legacy RWA",
-    debt: "104787191.81",
-    collateral: "104787191.81",
-    datetime: "2026-04-05T17:33:24.053849",
-  },
+  skyGroup("stablecoins", "Stablecoins", "4848053264.74", "4848920495.92", "2026-04-05T17:33:24.053849"),
+  skyGroup("spark", "Spark", "3604127984.82", "3604127984.82", "2026-04-05T17:33:24.053849"),
+  skyGroup("grove", "Grove", "2942299611.45", "2942299611.45", "2026-04-05T17:33:24.053849"),
+  skyGroup("obex", "Obex", "605813016.00", "605813016.00", "2026-04-05T17:33:24.053849"),
+  skyGroup("core", "Core", "524177048.08", "1744997221.98", "2026-04-05T17:33:24.053849"),
+  skyGroup("staked", "Staking Engine", "153348644.44", "1213000185.95", "2026-04-05T17:33:24.053849"),
+  skyGroup("legacy-rwa", "Legacy RWA", "104787191.81", "104787191.81", "2026-04-05T17:33:24.053849"),
 ];
+
+const runSkyBook = adapterFixture("sky-makercore", "usds-sky", SKY_NOW);
 
 describe("adaptSkyModules", () => {
   it.each([undefined, null, "7", -1, 1.5, 0, 6, 8])(
     "rejects an invalid or incomplete publisher census count %s before RPC attribution",
     async (count) => {
       const network = installAdapterNetwork({ json: { [SKY_URL]: { count, results: SAMPLE_GROUPS } } });
-      await expect(runAdapter("sky-makercore", "usds-sky", { network, nowSec: SKY_NOW }))
+      await expect(runSkyBook(network))
         .rejects.toThrow("incomplete-groups-census");
       expect(network.rpcCalls).toEqual([]);
       expect(network.requests).toHaveLength(1);
@@ -134,7 +103,7 @@ describe("adaptSkyModules", () => {
     const network = installAdapterNetwork({ json: {
       [SKY_URL]: { count: SAMPLE_GROUPS.length, results: SAMPLE_GROUPS, ...pagination },
     } });
-    await expect(runAdapter("sky-makercore", "usds-sky", { network, nowSec: SKY_NOW }))
+    await expect(runSkyBook(network))
       .rejects.toThrow("incomplete-groups-census");
     expect(network.rpcCalls).toEqual([]);
   });
@@ -147,9 +116,7 @@ describe("adaptSkyModules", () => {
   it("accepts a complete single-page publisher census without changing its shared book", async () => {
     const spec = skyNetwork(SAMPLE_GROUPS);
     spec.json = { [SKY_URL]: { count: 7, next: null, previous: null, results: SAMPLE_GROUPS } };
-    const { result } = await runAdapter("sky-makercore", "usds-sky", {
-      network: installAdapterNetwork(spec), nowSec: SKY_NOW,
-    });
+    const { result } = await runSkyBook(installAdapterNetwork(spec));
     expect(result.metadata).toMatchObject({
       tokenCount: 7,
       totalLiabilitiesUsd: 12_782_606_761,
@@ -190,14 +157,8 @@ describe("adaptSkyModules", () => {
 
   it("omits modules with zero debt", () => {
     const withZero: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "5000000000",
-        collateral: "5000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      { group: "legacy-rwa", group_name: "Legacy RWA", debt: "0", collateral: "0", datetime: "2026-04-05T17:33:24" },
+      skyGroup("stablecoins", "Stablecoins", "5000000000"),
+      skyGroup("legacy-rwa", "Legacy RWA", "0"),
     ];
     const slices = adaptSkyModules(withZero);
     expect(slices).toHaveLength(1);
@@ -206,27 +167,15 @@ describe("adaptSkyModules", () => {
 
   it("returns empty when all debts are zero", () => {
     const allZero: SkyGroupResult[] = [
-      { group: "stablecoins", group_name: "Stablecoins", debt: "0", collateral: "0", datetime: "2026-04-05T17:33:24" },
+      skyGroup("stablecoins", "Stablecoins", "0"),
     ];
     expect(adaptSkyModules(allZero)).toEqual([]);
   });
 
   it("buckets unknown groups into Other modules with high risk", () => {
     const withUnknown: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "9000000000",
-        collateral: "9000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "new-module",
-        group_name: "New Module",
-        debt: "1000000000",
-        collateral: "1000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
+      skyGroup("stablecoins", "Stablecoins", "9000000000"),
+      skyGroup("new-module", "New Module", "1000000000"),
     ];
     const slices = adaptSkyModules(withUnknown);
     const otherSlice = slices.find((s) => s.name === "Other modules");
@@ -240,27 +189,9 @@ describe("adaptSkyModules", () => {
 
   it("maps the osero and keel allocators to medium risk without a guessed coinId", () => {
     const withAllocators: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "9000000000",
-        collateral: "9000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "osero",
-        group_name: "Osero",
-        debt: "25000000",
-        collateral: "25000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "keel",
-        group_name: "Keel",
-        debt: "5000000",
-        collateral: "5000000",
-        datetime: "2026-04-05T17:33:24",
-      },
+      skyGroup("stablecoins", "Stablecoins", "9000000000"),
+      skyGroup("osero", "Osero", "25000000"),
+      skyGroup("keel", "Keel", "5000000"),
     ];
     const slices = adaptSkyModules(withAllocators);
     const byName = Object.fromEntries(slices.map((s) => [s.name, s]));
@@ -276,13 +207,7 @@ describe("adaptSkyModules", () => {
 describe("resolveSkyImmediateRedeemableUsd", () => {
   it("returns null when no stablecoins module exists", () => {
     const noStable: SkyGroupResult[] = [
-      {
-        group: "core",
-        group_name: "Core",
-        debt: "500000000",
-        collateral: "1500000000",
-        datetime: "2026-04-05T17:33:24",
-      },
+      skyGroup("core", "Core", "500000000", "1500000000"),
     ];
     expect(resolveSkyImmediateRedeemableUsd(noStable)).toBeNull();
   });
@@ -306,8 +231,8 @@ describe("resolveSkyTimestampSummary", () => {
 
   it.each(["", "2026-02-30T17:33:24"])("counts all invalid material clocks without borrowing a zero-debt clock (%s)", (datetime) => {
     const summary = resolveSkyTimestampSummary([
-      { group: "spark", group_name: "Spark", debt: "100", collateral: "100", datetime },
-      { group: "legacy-rwa", group_name: "Legacy", debt: "0", collateral: "0", datetime: "2026-04-05T17:33:24" },
+      skyGroup("spark", "Spark", "100", "100", datetime),
+      skyGroup("legacy-rwa", "Legacy", "0"),
     ]);
     expect(summary).toEqual({
       sourceTimestamp: null,
@@ -323,13 +248,10 @@ describe("resolveSkyTimestampSummary", () => {
     [600, 0, true], [601, 0, true], [601, 0, false],
   ] as const)("checks +%ss on 99 percent of collateral (debt %s, dated remainder %s)", async (offset, debt, dated) => {
     const latest = SKY_NOW + offset;
-    const run = await runAdapter("sky-makercore", "usds-sky", {
-      network: skyNetwork([
+    const run = await runSkyBook(skyNetwork([
         { group: "stablecoins", debt: 100 - debt, collateral: "1", datetime: dated ? String(SKY_NOW) : null },
         { group: "spark", debt, collateral: "99", datetime: String(latest) },
-      ], { capacity: false }),
-      nowSec: SKY_NOW, validate: false,
-    });
+      ], { capacity: false }), { validate: false });
     expect(run.report.valid).toBe(offset === 600);
     if (offset > 600) expectWarningEffect(run.report, "future-source-timestamp", "fatal");
     expect(evaluateAdapterSnapshotAdmission(run, SKY_NOW).eligible).toBe(dated && offset === 600);
@@ -365,7 +287,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
       return block === "0x64" ? HALTED_SWAP_FEE : 0n;
     };
     spec.rpc!["ethereum:0x70a08231"] = ({ block }) => block === "0x64" ? 123_456_000000n : 0n;
-    const { result, network } = await runAdapter("sky-makercore", "usds-sky", { network: spec, nowSec: SKY_NOW });
+    const { result, network } = await runSkyBook(spec);
     expect(head).toBeGreaterThan(100);
     expect(result.metadata).toMatchObject({
       observedBlock: { chain: "ethereum", number: 100, timestamp: SKY_NOW },
@@ -379,7 +301,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
   it("retains the unlinked API book without live capacity when the Ethereum pin is unavailable", async () => {
     const spec = skyNetwork(SAMPLE_GROUPS);
     spec.rpc!["eth_getBlockByNumber:latest"] = null;
-    const { result, network } = await runAdapter("sky-makercore", "usds-sky", { network: spec, nowSec: SKY_NOW });
+    const { result, network } = await runSkyBook(spec);
     expect(result.slices.some((slice) => slice.coinId === "usdc-circle")).toBe(false);
     expect(result.metadata?.redemption).toBeUndefined();
     expect(result.metadata?.observedBlock).toBeUndefined();
@@ -417,8 +339,8 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
     [40_250_001n, false],
   ] as const)("applies the absolute 0.25 percentage-point reconciliation boundary (%s)", async (balance, admitted) => {
     const { result } = await runSky([
-      { group: "stablecoins", group_name: "Stablecoins", debt: "40", collateral: "40", datetime: "2026-04-05T17:33:24" },
-      { group: "spark", group_name: "Spark", debt: "60", collateral: "60", datetime: "2026-04-05T17:33:24" },
+      skyGroup("stablecoins", "Stablecoins", "40"),
+      skyGroup("spark", "Spark", "60"),
     ], { balance });
     expect(result.slices.some((slice) => slice.coinId === "usdc-circle")).toBe(admitted);
     if (admitted) {
@@ -474,22 +396,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
   });
 
   it("attributes only measured canonical USDC and leaves the remainder unlinked", async () => {
-    const groups: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "4000000000",
-        collateral: "4000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "spark",
-        group_name: "Spark",
-        debt: "3000000000",
-        collateral: "3000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-    ];
+    const groups = litePsmGroups();
     const { result, network } = await runSky(groups);
     const usdc = result.slices.find((slice) => slice.coinId === "usdc-circle");
     const residual = result.slices.find((slice) => slice.sourceKey === "sky-makercore:module:stablecoins-residual");
@@ -542,22 +449,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
   });
 
   it("falls back without redemption metadata when LitePSM capacity is unavailable", async () => {
-    const groups: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "4000000000",
-        collateral: "4000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "spark",
-        group_name: "Spark",
-        debt: "3000000000",
-        collateral: "3000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-    ];
+    const groups = litePsmGroups();
     const { result } = await runSky(groups, { capacity: false });
 
     expect(result.metadata?.redemption).toBeUndefined();
@@ -575,20 +467,8 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
     "lets the shared materiality policy classify %s unknown debt",
     async (_label, unknownDebt, emitsDiscovery, degraded) => {
       const groups: SkyGroupResult[] = [
-        {
-          group: "stablecoins",
-          group_name: "Stablecoins",
-          debt: "9000000000",
-          collateral: "9000000000",
-          datetime: "2026-04-05T17:33:24",
-        },
-        {
-          group: "new-module",
-          group_name: "New Module",
-          debt: unknownDebt,
-          collateral: unknownDebt,
-          datetime: "2026-04-05T17:33:24",
-        },
+        skyGroup("stablecoins", "Stablecoins", "9000000000"),
+        skyGroup("new-module", "New Module", unknownDebt),
       ];
       const { result, report } = await runSky(groups);
       expect(
@@ -604,49 +484,25 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
 
   it("rejects the shared book when an unknown module has malformed debt", async () => {
     const groups: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "9000000000",
-        collateral: "9000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "new-module",
-        group_name: "New Module",
-        debt: "1,000,000,000",
-        collateral: "1000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
+      skyGroup("stablecoins", "Stablecoins", "9000000000"),
+      skyGroup("new-module", "New Module", "1,000,000,000", "1000000000"),
     ];
     await expect(runSky(groups)).rejects.toThrow(/new-module\.debt/);
   });
 
   it("rejects the shared book when a known module has malformed debt", async () => {
     const groups: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "9,000,000,000",
-        collateral: "9000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "spark",
-        group_name: "Spark",
-        debt: "1000000000",
-        collateral: "1000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
+      skyGroup("stablecoins", "Stablecoins", "9,000,000,000", "9000000000"),
+      skyGroup("spark", "Spark", "1000000000"),
     ];
     await expect(runSky(groups)).rejects.toThrow(/stablecoins\.debt/);
   });
 
   it.each(["", "-1", "NaN", "0x10"])("rejects unreadable group debt before normalizing the mix (%s)", async (debt) => {
     const groups: SkyGroupResult[] = [
-      { group: "stablecoins", group_name: "Stablecoins", debt: "1000", collateral: "1000", datetime: "2026-04-05T17:33:24" },
-      { group: "spark", group_name: "Spark", debt: "900", collateral: "900", datetime: "2026-04-05T17:33:24" },
-      { group: "new-module", group_name: "New Module", debt, collateral: "1000", datetime: "2026-04-05T17:33:24" },
+      skyGroup("stablecoins", "Stablecoins", "1000"),
+      skyGroup("spark", "Spark", "900"),
+      skyGroup("new-module", "New Module", debt, "1000"),
     ];
     expect(() => adaptSkyModules(groups)).toThrow(/new-module\.debt/);
     await expect(runSky(groups)).rejects.toThrow(/new-module\.debt/);
@@ -654,17 +510,17 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
 
   it("rejects a census that drops the required stablecoins module", async () => {
     await expect(runSky([
-      { group: "spark", group_name: "Spark", debt: "900", collateral: "1000", datetime: "2026-04-05T17:33:24" },
-      { group: "legacy-rwa", group_name: "Legacy RWA", debt: "100", collateral: "100", datetime: "2026-04-05T17:33:24" },
+      skyGroup("spark", "Spark", "900", "1000"),
+      skyGroup("legacy-rwa", "Legacy RWA", "100"),
     ], { capacity: false })).rejects.toThrow(/incomplete-groups-census: missing required group\(s\) stablecoins/);
   });
 
   it("publishes complete shared-book statistics for genuine zero and positive debt", async () => {
     const { result } = await runSky([
-      { group: "stablecoins", group_name: "Stablecoins", debt: "0", collateral: "0", datetime: "" },
-      { group: "spark", group_name: "Spark", debt: "900", collateral: "1000", datetime: "2026-04-05T17:33:24" },
-      { group: "new-module", group_name: "New Module", debt: "100", collateral: "100", datetime: "2026-04-05T17:33:24" },
-      { group: "legacy-rwa", group_name: "Legacy RWA", debt: "0", collateral: "0", datetime: "" },
+      skyGroup("stablecoins", "Stablecoins", "0", "0", ""),
+      skyGroup("spark", "Spark", "900", "1000"),
+      skyGroup("new-module", "New Module", "100"),
+      skyGroup("legacy-rwa", "Legacy RWA", "0", "0", ""),
     ], { capacity: false });
 
     expect(result.metadata).toMatchObject({
@@ -679,22 +535,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
   });
 
   it("propagates an aborted signal before publishing a snapshot", async () => {
-    const groups: SkyGroupResult[] = [
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "4000000000",
-        collateral: "4000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-      {
-        group: "spark",
-        group_name: "Spark",
-        debt: "3000000000",
-        collateral: "3000000000",
-        datetime: "2026-04-05T17:33:24",
-      },
-    ];
+    const groups = litePsmGroups();
     const controller = new AbortController();
     const reason = new Error("cron timed out");
     controller.abort(reason);

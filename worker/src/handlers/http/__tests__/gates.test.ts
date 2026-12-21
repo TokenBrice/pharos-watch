@@ -543,89 +543,31 @@ describe("evaluateAccessGate", () => {
     }
   });
 
-  it("denies site-api admin paths after a valid site-proxy credential", async () => {
-    const request = new Request("https://site-api.pharos.watch/api/api-keys?limit=1", {
-      headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" },
-    });
-
-    const result = await gate(request);
-
-    expect(result.response?.status).toBe(404);
+  it.each([
+    ["denies site-api admin paths after a valid site-proxy credential",
+      "site-api.pharos.watch/api/api-keys?limit=1", "GET", true, 404],
+    ["keeps site-api path rejection ahead of method rejection",
+      "site-api.pharos.watch/api/feedback", "POST", true, 404],
+    ["returns 405 for non-GET requests to allowed site-api paths",
+      "site-api.pharos.watch/api/stablecoins", "POST", true, 405],
+    ["no longer admits the retired Telegram adoption mutation on the site-api lane",
+      "site-api.pharos.watch/api/telegram-adoption", "POST", true, 404],
+    ["rejects site-api requests without the site-proxy credential",
+      "site-api.pharos.watch/api/stablecoins", "GET", false, 401],
+    ["grants the site-api lane to allowed site-api GETs with the site-proxy secret",
+      "site-api.pharos.watch/api/stablecoins", "GET", true, null],
+    ["grants the site-api lane to allowed preview (*.workers.dev) GETs with the site-proxy secret",
+      "pharos-watch-preview.workers.dev/api/stablecoins", "GET", true, null],
+  ] as const)("%s", async (_title, hostAndPath, method, credential, status) => {
+    const result = await gate(new Request(`https://${hostAndPath}`, {
+      method,
+      headers: credential ? { "X-Pharos-Site-Proxy-Secret": "site-secret" } : undefined,
+    }));
+    if (status === null) expect(result.response).toBeNull();
+    else expect(result.response?.status).toBe(status);
+    if (status === 405) expect(result.response?.headers.get("Allow")).toBe("GET");
     expect(result.requestLane).toBe("site-api");
-    expect(result.isSiteProxy).toBe(false);
-  });
-
-  it("keeps site-api path rejection ahead of method rejection", async () => {
-    const request = new Request("https://site-api.pharos.watch/api/feedback", {
-      method: "POST",
-      headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" },
-    });
-
-    const result = await gate(request);
-
-    expect(result.response?.status).toBe(404);
-    expect(result.requestLane).toBe("site-api");
-    expect(result.isSiteProxy).toBe(false);
-  });
-
-  it("returns 405 for non-GET requests to allowed site-api paths", async () => {
-    const request = new Request("https://site-api.pharos.watch/api/stablecoins", {
-      method: "POST",
-      headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" },
-    });
-
-    const result = await gate(request);
-
-    expect(result.response?.status).toBe(405);
-    expect(result.response?.headers.get("Allow")).toBe("GET");
-    expect(result.requestLane).toBe("site-api");
-    expect(result.isSiteProxy).toBe(false);
-  });
-
-  it("no longer admits the retired Telegram adoption mutation on the site-api lane", async () => {
-    const request = new Request("https://site-api.pharos.watch/api/telegram-adoption", {
-      method: "POST",
-      headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" },
-    });
-
-    const result = await gate(request);
-
-    expect(result.response?.status).toBe(404);
-    expect(result.isSiteProxy).toBe(false);
-  });
-
-  it("rejects site-api requests without the site-proxy credential", async () => {
-    const request = new Request("https://site-api.pharos.watch/api/stablecoins");
-
-    const result = await gate(request);
-
-    expect(result.response?.status).toBe(401);
-    expect(result.requestLane).toBe("site-api");
-    expect(result.isSiteProxy).toBe(false);
-  });
-
-  it("grants the site-api lane to allowed site-api GETs with the site-proxy secret", async () => {
-    const request = new Request("https://site-api.pharos.watch/api/stablecoins", {
-      headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" },
-    });
-
-    const result = await gate(request);
-
-    expect(result.response).toBeNull();
-    expect(result.isSiteProxy).toBe(true);
-    expect(result.requestLane).toBe("site-api");
-  });
-
-  it("grants the site-api lane to allowed preview (*.workers.dev) GETs with the site-proxy secret", async () => {
-    const request = new Request("https://pharos-watch-preview.workers.dev/api/stablecoins", {
-      headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" },
-    });
-
-    const result = await gate(request);
-
-    expect(result.isSiteProxy).toBe(true);
-    expect(result.requestLane).toBe("site-api");
-    expect(result.response).toBeNull();
+    expect(result.isSiteProxy).toBe(status === null);
   });
 
   it("authenticates protected public API requests and records usage", async () => {

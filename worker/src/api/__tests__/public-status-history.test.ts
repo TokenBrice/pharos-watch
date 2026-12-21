@@ -1,3 +1,4 @@
+import { unixNowSec as nowSec } from "@shared/lib/time-constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import type { StatusCause } from "@shared/types/status";
@@ -17,7 +18,6 @@ vi.mock("../../lib/public-health-assessment", async (importOriginal) => ({
 
 const { handlePublicStatusHistory } = await import("../public-status-history");
 const fixtures = createLatestSchemaFixtureTracker();
-const nowSec = () => Math.floor(Date.now() / 1000);
 
 function recovery(id: number, created_at: number, cause: Pick<StatusCause, "code" | "message"> = {
   code: "onchain_monitor_low_sample", message: "On-chain monitor has a structurally low sample.",
@@ -70,7 +70,7 @@ describe("handlePublicStatusHistory", () => {
   });
 
   it("exposes the actual Safety Scores monitoring start separately from older components", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const starts = { "risk-signals": now - 40 * 86_400, "safety-scores": now - 86_400 };
     const db = mockD1([
       {
@@ -109,7 +109,7 @@ describe("handlePublicStatusHistory", () => {
   });
 
   it.each(["valid", "malformed"] as const)("admits only a complete latest persisted boundary (%s)", async (scenario) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const from = now - 86_400;
     const { sqlite, db } = fixtures.open();
     const insert = sqlite.prepare(`INSERT INTO status_transitions
@@ -142,7 +142,7 @@ describe("handlePublicStatusHistory", () => {
   });
 
   it("serves the persisted seed for a quiet window independently of a new live incident", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const at = now - 2 * 86_400;
     const { sqlite, db } = fixtures.open();
     sqlite.prepare(`INSERT INTO status_transitions
@@ -162,7 +162,7 @@ describe("handlePublicStatusHistory", () => {
   });
 
   it("does not use current persisted state or legacy rows as a missing public boundary", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const { sqlite, db } = fixtures.open();
     sqlite.prepare(`INSERT INTO status_state
       (scope, current_status, raw_status, last_evaluated_at, last_changed_at, causes_json, updated_at)
@@ -182,7 +182,7 @@ describe("handlePublicStatusHistory", () => {
   });
 
   it("filters transitions to the requested time window", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const db = mockD1([
       {
         match: "FROM status_state",
@@ -221,23 +221,18 @@ describe("handlePublicStatusHistory", () => {
     }));
   });
 
-  it("rejects unknown windows", async () => {
+  it.each([
+    ["rejects unknown windows", "window=90d", "Invalid window parameter"],
+    ["rejects oversized limits instead of silently clamping them", "limit=999", "Invalid limit: must be between 1 and 200"],
+  ] as const)("%s", async (_name, query, error) => {
     const db = mockD1([]);
-    const request = new Request("https://pharos.watch/api/public-status-history?window=90d");
+    const request = new Request(`https://pharos.watch/api/public-status-history?${query}`);
     const res = await handlePublicStatusHistory(db, request);
 
     expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toEqual({ error: "Invalid window parameter" });
+    await expect(res.json()).resolves.toEqual({ error });
   });
 
-  it("rejects oversized limits instead of silently clamping them", async () => {
-    const db = mockD1([]);
-    const request = new Request("https://pharos.watch/api/public-status-history?limit=999");
-    const res = await handlePublicStatusHistory(db, request);
-
-    expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toEqual({ error: "Invalid limit: must be between 1 and 200" });
-  });
 
   // 2026-04-13 status-stability hardening: public-impact filtering.
   //

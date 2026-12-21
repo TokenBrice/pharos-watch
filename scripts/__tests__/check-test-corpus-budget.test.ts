@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MAX_NEW_TEST_FILES,
@@ -17,26 +16,22 @@ import {
 } from "../ci/check-test-corpus-budget";
 import { checkTestTier, collectTestTierViolations } from "../ci/check-test-tier";
 import { collectNightlyTestFiles, NIGHTLY_TEST_TAG } from "../lib/nightly-test-tier.mts";
-import { withTempRepo } from "./helpers/test-state";
+import { createTempRepoTracker, withTempRepo } from "./helpers/test-state";
 import { assertionDurations, mergeTestTimings } from "../maintenance/build-test-timings.ts";
 import FileTimingsReporter from "../test/vitest-file-timings-reporter.mts";
 
-const roots: string[] = [];
 const testFile = (name: string) => `shared/lib/__tests__/${name}.test.ts`;
+const gitRepos = createTempRepoTracker("pharos-test-corpus");
 
 function createRepo() {
-  const root = mkdtempSync(join(tmpdir(), "pharos-test-corpus-"));
-  roots.push(root);
+  const root = gitRepos.makeRoot();
   const git = (...args: string[]) => {
     execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" });
   };
   git("init", "-q", "-b", "main");
   git("config", "user.name", "Fixture");
   git("config", "user.email", "fixture@example.test");
-  const write = (path: string, content: string) => {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), content);
-  };
+  const write = (path: string, content: string) => gitRepos.writeText(root, path, content);
   const commit = (message: string) => {
     git("add", "-A");
     git("commit", "-qm", message);
@@ -180,9 +175,7 @@ describe("test corpus budget", () => {
 });
 
 describe("test corpus budget CLI", () => {
-  afterEach(() => {
-    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-  });
+  afterEach(gitRepos.cleanup);
 
   it("seeds with per-metric slack, ignores untracked copies and never raises a ceiling", () => {
     const { root, write, commit } = createRepo();
@@ -393,9 +386,7 @@ function readBudget(root: string) {
 }
 
 function seedBudget(root: string, metrics: TestCorpusMetrics): void {
-  const path = join(root, TEST_CORPUS_BUDGET_PATH);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify({ version: 2, note: "fixture budget", metrics }, null, 2)}\n`);
+  gitRepos.writeJson(root, TEST_CORPUS_BUDGET_PATH, { version: 2, note: "fixture budget", metrics });
 }
 
 const OWNER = "scripts/__tests__/owner.test.ts";
@@ -469,15 +460,12 @@ describe("nightly test tier guard", () => {
   });
 });
 
-const temporary: string[] = [];
+const timingReports = createTempRepoTracker("pharos-test-timings");
 
 function reports(files: Record<string, unknown>): string {
-  const directory = mkdtempSync(join(tmpdir(), "pharos-test-timings-"));
-  temporary.push(directory);
+  const directory = timingReports.makeRoot();
   for (const [name, contents] of Object.entries(files)) {
-    const path = join(directory, name);
-    mkdirSync(join(path, ".."), { recursive: true });
-    writeFileSync(path, typeof contents === "string" ? contents : JSON.stringify(contents));
+    timingReports.writeText(directory, name, typeof contents === "string" ? contents : JSON.stringify(contents));
   }
   return directory;
 }
@@ -496,7 +484,7 @@ function vitestReport(entries: readonly (readonly [string, readonly number[]])[]
 describe("nightly test timing extraction", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
-    for (const directory of temporary.splice(0)) rmSync(directory, { recursive: true, force: true });
+    timingReports.cleanup();
   });
 
   it("sums assertion durations per file and rounds to 100 ms", () => {
@@ -541,11 +529,11 @@ describe("nightly test timing extraction", () => {
     reporter.onTestModuleEnd(fakeModule(join(process.cwd(), "src/a.test.ts"), { prepareDuration: 40, environmentSetupDuration: 10, setupDuration: 50, collectDuration: 2_400, duration: 330 }));
     reporter.onTestModuleEnd(fakeModule(join(process.cwd(), "src/b.test.ts"), { collectDuration: 60 }));
     reporter.onTestRunEnd();
-    writeFileSync(join(directory, "vitest-file-timings-2.json"), JSON.stringify({
+    timingReports.writeText(directory, "vitest-file-timings-2.json", JSON.stringify({
       kind: "pharos-vitest-file-timings",
       files: { "src/a.test.ts": 900, "src/c.test.ts": 1_250, "src/bad.test.ts": -1, "src/nan.test.ts": "slow" },
     }));
-    writeFileSync(join(directory, "shard-1.json"), JSON.stringify(vitestReport([["src/a.test.ts", [300]]])));
+    timingReports.writeText(directory, "shard-1.json", JSON.stringify(vitestReport([["src/a.test.ts", [300]]])));
     const { timings, skipped } = mergeTestTimings(
       ["nested/vitest-file-timings-1.json", "vitest-file-timings-2.json", "shard-1.json"].map((name) => join(directory, name)),
     );

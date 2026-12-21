@@ -16,8 +16,6 @@ import { YieldRiskBudgetSlider } from "@/components/yield/yield-risk-budget-slid
 import { YIELD_RISK_BUDGET_SPECS, type YieldRiskBudgetKey } from "@/lib/yield-view-config";
 
 describe("YieldApiWarnings", () => {
-  afterEach(cleanup);
-
   it("keeps safety-hydration fallbacks operator-only and shows other API warnings", () => {
     const { container, rerender } = render(<YieldApiWarnings warnings={[
       { code: "yield-safety-hydration-stale", message: "Serving the last coherent published safety snapshot." },
@@ -31,8 +29,6 @@ describe("YieldApiWarnings", () => {
 });
 
 describe("YieldAccessStructure", () => {
-  afterEach(cleanup);
-
   it.each([
     [undefined, "Unknown"],
     [null, "Unknown"],
@@ -136,7 +132,6 @@ function buildPoints(
     pysAtPublish: valueFn(i),
   }));
 }
-
 
 describe("PysHistorySparkline", () => {
   it("renders the collecting placeholder when fewer than 7 non-null points exist", () => {

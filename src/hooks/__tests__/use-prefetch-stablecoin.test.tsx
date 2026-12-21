@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
+import { queryWrapper } from "@/test-utils/frontend";
 import type { ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -42,7 +43,7 @@ describe("usePrefetchStablecoin", () => {
       return new Promise<Response>(() => {});
     }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const wrapper = queryWrapper(client);
     const prefetch = renderHook(() => usePrefetchStablecoin(), { wrapper });
     act(() => prefetch.result.current("usdt-tether"));
     const firstPaintKey = ["supply-history", "usdt-tether", STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS];

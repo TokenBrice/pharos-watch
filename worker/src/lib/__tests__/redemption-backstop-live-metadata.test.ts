@@ -5,6 +5,19 @@ import { parseReserveCompositionRow } from "../live-reserves/store-row-decoding"
 import { dusdOpenQueueMetadata, liveSnapshot } from "./redemption-backstop-sources.test-support";
 
 const now = 1_780_000_000;
+const LEGACY_REDEMPTION_FIELDS = { freshnessMode: "not-applicable", immediateRedeemableUsd: 500_000, redemptionFeeBps: 50 };
+/** Malformed decoded telemetry is ignored without leaking the diagnostic marker into the published row. */
+function expectMalformedDecodedTelemetry(decodedMetadata: Record<string, unknown>, metadata: ReturnType<typeof readMetadata>) {
+  expect(metadata.immediateRedeemableUsd).toBeNull();
+  expect(metadata.redemptionFeeBps).toBeNull();
+  expect(metadata.canUseCapacity).toBe(false);
+  expect(metadata.canUseFee).toBe(false);
+  expect(metadata.capacityNotes).toContain("Live redemption telemetry is malformed and was ignored");
+  expect(JSON.stringify(decodedMetadata)).not.toContain("malformedRedemptionTelemetry");
+  expect(Object.keys((decodedMetadata.redemption ?? {}) as Record<string, unknown>)).not.toContain(
+    "__malformedRedemptionTelemetry",
+  );
+}
 
 const readMetadata = (
   stablecoinId: string,
@@ -294,9 +307,7 @@ describe("readRedemptionBackstopLiveMetadata", () => {
     ["array", []],
   ])("fails closed on malformed %s nested redemption telemetry instead of falling back to legacy fields", (_label, redemption) => {
     const metadata = readMetadata("lusd-liquity", {
-      freshnessMode: "not-applicable",
-      immediateRedeemableUsd: 500_000,
-      redemptionFeeBps: 50,
+      ...LEGACY_REDEMPTION_FIELDS,
       redemption,
     });
 
@@ -315,52 +326,28 @@ describe("readRedemptionBackstopLiveMetadata", () => {
     ["object-shaped null numeric fields", { capacityUsd: null, feeBps: null }],
   ])("fails closed on malformed %s nested redemption telemetry after D1 row decoding", (_label, redemption) => {
     const decodedMetadata = decodedRowMetadata({
-      freshnessMode: "not-applicable",
-      immediateRedeemableUsd: 500_000,
-      redemptionFeeBps: 50,
+      ...LEGACY_REDEMPTION_FIELDS,
       redemption,
     });
     const metadata = readMetadata("lusd-liquity", decodedMetadata);
-
-    expect(metadata.immediateRedeemableUsd).toBeNull();
-    expect(metadata.redemptionFeeBps).toBeNull();
-    expect(metadata.canUseCapacity).toBe(false);
-    expect(metadata.canUseFee).toBe(false);
-    expect(metadata.capacityNotes).toContain("Live redemption telemetry is malformed and was ignored");
-    expect(JSON.stringify(decodedMetadata)).not.toContain("malformedRedemptionTelemetry");
-    expect(Object.keys((decodedMetadata.redemption ?? {}) as Record<string, unknown>)).not.toContain(
-      "__malformedRedemptionTelemetry",
-    );
+    expectMalformedDecodedTelemetry(decodedMetadata, metadata);
   });
 
   it("preserves malformed decoded redemption telemetry through legacy snapshot recovery", () => {
     const decodedMetadata = decodedLegacyRecoveredRowMetadata({
-      freshnessMode: "not-applicable",
-      immediateRedeemableUsd: 500_000,
-      redemptionFeeBps: 50,
+      ...LEGACY_REDEMPTION_FIELDS,
       redemption: {
         capacityUsd: "500000",
         feeBps: null,
       },
     });
     const metadata = readMetadata("lusd-liquity", decodedMetadata);
-
-    expect(metadata.immediateRedeemableUsd).toBeNull();
-    expect(metadata.redemptionFeeBps).toBeNull();
-    expect(metadata.canUseCapacity).toBe(false);
-    expect(metadata.canUseFee).toBe(false);
-    expect(metadata.capacityNotes).toContain("Live redemption telemetry is malformed and was ignored");
-    expect(JSON.stringify(decodedMetadata)).not.toContain("malformedRedemptionTelemetry");
-    expect(Object.keys((decodedMetadata.redemption ?? {}) as Record<string, unknown>)).not.toContain(
-      "__malformedRedemptionTelemetry",
-    );
+    expectMalformedDecodedTelemetry(decodedMetadata, metadata);
   });
 
   it("keeps decoded missing nested redemption telemetry legacy-compatible", () => {
     const decodedMetadata = decodedRowMetadata({
-      freshnessMode: "not-applicable",
-      immediateRedeemableUsd: 500_000,
-      redemptionFeeBps: 50,
+      ...LEGACY_REDEMPTION_FIELDS,
     });
     const metadata = readMetadata("lusd-liquity", decodedMetadata);
 

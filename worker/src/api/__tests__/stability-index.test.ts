@@ -1,3 +1,4 @@
+import { queryRows, queryFirst } from "./p4-route-response.test-support";
 import { snapshotPsiDaily } from "../../cron/snapshot-psi";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
@@ -8,7 +9,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { StabilityIndexResponseSchema, type StabilityIndexResponse } from "@shared/types/stability";
 import { getDisplayedPsi, getPsiBandStreak } from "@shared/lib/psi-view-model";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
-import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { DAY_SECONDS, unixNowSec } from "@shared/lib/time-constants";
 import { getRouteMatch } from "../../routes/registry";
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -21,7 +22,7 @@ const getStabilityIndex = (db: D1Database, query = "") =>
   handleStabilityIndex(db, new URL(`https://x/api/stability-index${query}`));
 
 describe("handleStabilityIndex contract tests", () => {
-  const nowSec = Math.floor(Date.now() / 1000);
+  const nowSec = unixNowSec();
   const yesterdayMidnight = nowSec - 86400 - (nowSec % 86400);
 
   const sampleRow = {
@@ -47,8 +48,8 @@ describe("handleStabilityIndex contract tests", () => {
   function sampleDb(sample: Record<string, unknown>, day: Record<string, unknown> = historyRow) {
     return mockD1([
       { match: "stability_index_samples", rows: [sample], first: sample },
-      { match: "stability_index", rows: [day] },
-      { match: "FROM cache", rows: [] },
+      queryRows("stability_index", [day]),
+      queryRows("FROM cache"),
     ]);
   }
   const db = sampleDb(sampleRow);
@@ -88,13 +89,13 @@ describe("handleStabilityIndex contract tests", () => {
       contributors: [{ stablecoinId: "usdc-circle", contribution: 3.2 }],
     };
     const db = mockD1([
-      { match: "stability_index_samples", rows: [], first: null },
+      queryFirst("stability_index_samples", null),
       {
         match: "SELECT input_snapshot FROM stability_index ORDER BY computed_at DESC LIMIT 1",
         rows: [{ input_snapshot: JSON.stringify(fallbackSnapshot) }],
         first: { input_snapshot: JSON.stringify(fallbackSnapshot) },
       },
-      { match: "stability_index ORDER BY computed_at DESC", rows: [historyRow] },
+      queryRows("stability_index ORDER BY computed_at DESC", [historyRow]),
     ]);
 
     const res = await getStabilityIndex(db);
@@ -159,35 +160,24 @@ describe("handleStabilityIndex contract tests", () => {
   it("replaces an existing today row with the synthetic today average instead of duplicating it", async () => {
     const todayMidnight = nowSec - (nowSec % 86400);
     const db = mockD1([
-      {
-        match: "WHERE s.stored_at >= ?",
-        rows: [],
-        first: { avg: 80.6 },
-      },
-      {
-        match: "WHERE s.stored_at > ?",
-        rows: [],
-        first: { avg: 79.8 },
-      },
+      queryFirst("WHERE s.stored_at >= ?", { avg: 80.6 }),
+      queryFirst("WHERE s.stored_at > ?", { avg: 79.8 }),
       {
         match: "stability_index_samples",
         rows: [sampleRow],
         first: sampleRow,
       },
-      {
-        match: "stability_index ORDER BY computed_at DESC",
-        rows: [
-          {
-            computed_at: todayMidnight,
-            score: 78.1,
-            band: "STEADY",
-            components: JSON.stringify({ severity: 10, breadth: 8, stressBreadth: 2, trend: 0.1 }),
-            input_snapshot: null,
-            methodology_version: "3.0",
-          },
-          historyRow,
-        ],
-      },
+      queryRows("stability_index ORDER BY computed_at DESC", [
+        {
+          computed_at: todayMidnight,
+          score: 78.1,
+          band: "STEADY",
+          components: JSON.stringify({ severity: 10, breadth: 8, stressBreadth: 2, trend: 0.1 }),
+          input_snapshot: null,
+          methodology_version: "3.0",
+        },
+        historyRow,
+      ]),
     ]);
 
     const res = await getStabilityIndex(db);
@@ -230,8 +220,8 @@ describe("handleStabilityIndex contract tests", () => {
 
   it("returns an empty history and null current when neither source exists", async () => {
     const db = mockD1([
-      { match: "stability_index_samples", rows: [], first: null },
-      { match: "stability_index", rows: [] },
+      queryFirst("stability_index_samples", null),
+      queryRows("stability_index"),
     ]);
     const response = await getStabilityIndex(db);
     expect(await readJsonResponse(response, 200)).toMatchObject({ current: null, history: [] });

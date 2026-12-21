@@ -63,6 +63,14 @@ function extensionFor(fixed: ReturnType<typeof exactFixedInput>, ...metadata: Pa
   return buildExtension(fixed, { metaById: metaMap(...metadata) });
 }
 
+/** Compiles the capped-minter fixture after re-parsing its authored mint profile with the given scoped questions. */
+function compileScopedMinter(metadata: ReturnType<typeof cappedMinterMeta>) {
+  metadata.mintAuthority = MintAuthorityProfileSchema.parse(metadata.mintAuthority);
+  const fixed = exactFixedInput();
+  const asset = compileFacts(fixed, extensionFor(fixed, metadata)).assets[0]!;
+  return { fixed, asset, control: asset.controls.find((row) => row.authority?.authorityKey === SCOPE_CONTROLLER)! };
+}
+
 const controlsOf = (asset: { controlReview: unknown }) => {
   const review = asset.controlReview;
   return review && typeof review === "object" && "controls" in review && Array.isArray(review.controls) ? review.controls : [];
@@ -637,7 +645,6 @@ describe("v10.08 weighted topology and reviewer-scoped control questions", () =>
   it.each(["mpc", "hsm"] as const)(
     "retains reviewed native %s custody under an open independence question without granting independence credit",
     (kind) => {
-      const fixed = exactFixedInput();
       const metadata = cappedMinterMeta();
       const authored = metadata.mintAuthority!.controls![0]!;
       authored.authorityType = "eoa";
@@ -649,10 +656,7 @@ describe("v10.08 weighted topology and reviewer-scoped control questions", () =>
         question: "The exact key uses reviewed technical custody; which humans approve its signing policy?",
         reviewedAt: "1970-01-01", reviewer: "Fixture reviewer",
       }];
-      metadata.mintAuthority = MintAuthorityProfileSchema.parse(metadata.mintAuthority);
-      const extension = extensionFor(fixed, metadata);
-      const asset = compileFacts(fixed, extension).assets[0]!;
-      const control = asset.controls.find((row) => row.authority?.authorityKey === SCOPE_CONTROLLER)!;
+      const { asset, control } = compileScopedMinter(metadata);
       expect(control.keyCustody).toBe(kind);
       expect(control.status.observationState).toBe("known");
       expect(control.authority).toMatchObject({ model: "eoa", threshold: null });
@@ -692,16 +696,12 @@ describe("v10.08 weighted topology and reviewer-scoped control questions", () =>
   it.each([undefined, "authority-semantics", "execution-scope", "key-custody-independence"] as const)(
     "admits authored %s question subjects without letting custody-only uncertainty gate native economics",
     (subject) => {
-      const fixed = exactFixedInput();
       const metadata = cappedMinterMeta();
       metadata.mintAuthority!.review.scopedQuestions = [{
         controlRef: SCOPE_CONTROLLER, subject, question: "Which entity protects this exact signer key?",
         reviewedAt: "1970-01-01", reviewer: "Fixture reviewer",
       }];
-      metadata.mintAuthority = MintAuthorityProfileSchema.parse(metadata.mintAuthority);
-      const extension = extensionFor(fixed, metadata);
-      const asset = compileFacts(fixed, extension).assets[0]!;
-      const control = asset.controls.find((row) => row.authority?.authorityKey === SCOPE_CONTROLLER)!;
+      const { asset, control } = compileScopedMinter(metadata);
       expect(control.status.observationState).toBe(subject === "key-custody-independence" ? "known" : "bounded-unknown");
       if (subject === "key-custody-independence") {
         expect(control.keyCustody).toBe("unknown");

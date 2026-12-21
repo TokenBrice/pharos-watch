@@ -27,7 +27,6 @@ export const CRITICAL_CONTRACT_TEST_FILES: string[] = [
   "worker/src/api/__tests__/yield-history.test.ts",
   "worker/src/api/__tests__/stress-signals.test.ts",
   "worker/src/api/__tests__/mint-burn-flows.test.ts",
-  "worker/src/api/__tests__/mint-burn-flows-endpoint-contract.test.ts",
   "worker/src/api/__tests__/stablecoin-reserves.test.ts",
   "worker/src/api/__tests__/depeg-events.test.ts",
   "worker/src/api/__tests__/events.test.ts",

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 
@@ -67,7 +68,7 @@ describe("HomeAltDdrOverview", () => {
       ] } },
     });
     render(<HomeAltDdrOverview />);
-    expect(screen.getByText("1 forecasts")).toBeTruthy();
+    expectText("1 forecasts");
     expect(screen.getByText("WITHDRAWN").closest("a")?.textContent).toContain("invalidated");
     expect(screen.getByText("PENDING").closest("a")?.textContent).toContain("Forecast not locked yet");
     expect(screen.getByText("NO-CALL").closest("a")?.textContent).toContain("no call");
@@ -83,8 +84,8 @@ describe("HomeAltDdrOverview", () => {
       resolver: { error: null, data: { _meta: { degraded: false }, rows: [{ ...forecast, frozen: { ...forecast.frozen, resolution: { tier: "at_risk", factors: [] }, duration: { suppressed: true, medianSec: null } } }] } },
     });
     render(<HomeAltDdrOverview />);
-    expect(screen.getByText("-45 bps")).toBeTruthy();
-    expect(screen.queryByText("-300 bps")).toBeNull();
+    expectText("-45 bps");
+    expectNoText("-300 bps");
   });
 
   it("orders rows missing a current deviation by their live event peak, not the frozen lock peak", () => {
@@ -100,60 +101,60 @@ describe("HomeAltDdrOverview", () => {
 
   it("shows the promoted accuracy with its call fraction and no sub-text under the figure", () => {
     setSources(); render(<HomeAltDdrOverview />);
-    expect(screen.getByText("80.0%")).toBeTruthy();
-    expect(screen.getByText("Recovery calls correct: 8/10")).toBeTruthy();
-    expect(screen.queryByText(/Always-recover baseline/)).toBeNull();
-    expect(screen.queryByText(/Graded calls/)).toBeNull();
-    expect(screen.queryByText(/recovery-call accuracy/)).toBeNull();
+    expectText("80.0%");
+    expectText("Recovery calls correct: 8/10");
+    expectNoText(/Always-recover baseline/);
+    expectNoText(/Graded calls/);
+    expectNoText(/recovery-call accuracy/);
   });
 
   it("renders stale-cache generations with a neutral as-of stamp and no warning", () => {
     setSources({ stale: true });
     const view = render(<HomeAltDdrOverview />);
-    expect(screen.getByText(/^Resolver · as of/)).toBeTruthy();
-    expect(screen.getByText(/^Reviewer · as of/)).toBeTruthy();
+    expectText(/^Resolver · as of/);
+    expectText(/^Reviewer · as of/);
     expect(view.container.textContent).not.toMatch(/Retained|stale-cache|Unavailable/);
-    expect(screen.getByText("TUSD")).toBeTruthy();
-    expect(screen.queryByText(/live forecasts|1 live/i)).toBeNull();
+    expectText("TUSD");
+    expectNoText(/live forecasts|1 live/i);
   });
 
   it("scopes empty forecast copy to its fresh snapshot", () => {
     setSources({ rows: [] }); render(<HomeAltDdrOverview />);
-    expect(screen.getByText(/No published active forecasts/)).toBeTruthy();
-    expect(screen.queryByText(/all clear|every monitored coin is on peg/i)).toBeNull();
+    expectText(/No published active forecasts/);
+    expectNoText(/all clear|every monitored coin is on peg/i);
   });
 
   it("withholds empty stale-cache snapshots independently for the resolver and reviewer", () => {
     setSources({ rows: [], stale: true });
     const view = render(<HomeAltDdrOverview />);
-    expect(screen.getByText("Resolver · Updating")).toBeTruthy();
-    expect(screen.queryByText(/No published active forecasts/)).toBeNull();
-    expect(screen.getByText("80.0%")).toBeTruthy();
+    expectText("Resolver · Updating");
+    expectNoText(/No published active forecasts/);
+    expectText("80.0%");
     setSources({ reviewRows: [], stale: true });
     view.rerender(<HomeAltDdrOverview />);
-    expect(screen.getByText("TUSD")).toBeTruthy();
-    expect(screen.getByText("Reviewer · Updating")).toBeTruthy();
-    expect(screen.queryByText("80.0%")).toBeNull();
+    expectText("TUSD");
+    expectText("Reviewer · Updating");
+    expectNoText("80.0%");
   });
 
   it("keeps retained values after refetch errors without failure notices or retry actions", () => {
     setSources({ resolverError: new Error("resolver refresh failed"), reviewerError: new Error("reviewer refresh failed") });
     render(<HomeAltDdrOverview />);
-    expect(screen.getByText("TUSD")).toBeTruthy();
-    expect(screen.getByText("80.0%")).toBeTruthy();
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    expectText("TUSD");
+    expectText("80.0%");
+    expectNoRole("status");
+    expectNoRole("alert");
+    expectNoRole("button", { name: /retry/i });
   });
 
   it("shows neutral placeholders when initial reads fail", () => {
     setSources({ unavailable: true, resolverError: new Error("resolver failed"), reviewerError: new Error("reviewer failed") });
     const view = render(<HomeAltDdrOverview />);
-    expect(screen.getByText("Resolver · Updating")).toBeTruthy();
-    expect(screen.getByText("Reviewer · Updating")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    expectText("Resolver · Updating");
+    expectText("Reviewer · Updating");
+    expectNoRole("button", { name: /retry/i });
     expect(view.container.textContent).not.toMatch(/Unavailable|failed/);
-    expect(screen.queryByText(/No published active forecasts/)).toBeNull();
+    expectNoText(/No published active forecasts/);
   });
 
   it("labels each forecast in the vocabulary it was locked under and splits a mixed book", () => {
@@ -181,7 +182,7 @@ describe("HomeAltDdrOverview", () => {
     setSources({ rows: aged.rows as unknown as typeof forecast[] });
     view.rerender(<HomeAltDdrOverview />);
     expect(screen.getByText("overdue ~1d").getAttribute("title")).toContain("median deadline passed");
-    expect(screen.queryByText("locked ~1d")).toBeNull();
+    expectNoText("locked ~1d");
     expect(aged.rows[0]!.frozen).toBe(payload.rows[0]!.frozen);
     expect(payload.rows[0]!.live.stale).toBe(false);
   });

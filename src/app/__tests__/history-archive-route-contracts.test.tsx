@@ -14,11 +14,7 @@ import { CHANGELOG_MONTH_ARCHIVES, RECENT_CHANGELOGS } from "@/lib/changelog-his
 import { PUBLIC_ROUTE_PATHS } from "@/lib/public-route-inventory";
 
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_FOUND"); } }));
-vi.mock("next/link", async () => {
-  // Vitest hoists mock factories, so load the real shared mock helper inside the factory.
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 vi.mock("@/components/longform-scrollspy-nav", () => ({ LongformScrollspyNav: () => null }));
 
 import MethodologyPage from "@/app/methodology/[slug]/page";

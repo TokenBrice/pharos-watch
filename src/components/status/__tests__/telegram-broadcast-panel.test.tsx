@@ -215,4 +215,31 @@ describe("TelegramBroadcastPanel", () => {
     fireEvent.change(screen.getByLabelText("Canary chat ID (private chat)"), { target: { value: "123456789" } });
     expect(button("Send live broadcast").disabled).toBe(false);
   });
+
+  it("clears preview confirmation after a live broadcast succeeds so sequential clicks cannot double-send", async () => {
+    adminMutationMock.mockResolvedValue(okResult({ targetChatCount: 12, chunkCount: 1 }));
+    render(<TelegramBroadcastPanel />);
+
+    typeMessage("<b>Maintenance</b>");
+    fireEvent.change(screen.getByLabelText("Canary chat ID (private chat)"), { target: { value: "123456789" } });
+    fireEvent.click(button("Preview (dry run)"));
+    await waitFor(() => expect(button("Send live broadcast").disabled).toBe(false));
+
+    adminMutationMock.mockResolvedValue(okResult({ enqueued: 12 }));
+    fireEvent.click(button("Send live broadcast"));
+    await screen.findByText(
+      "Broadcast accepted. The canary was delivered and the fleet fan-out is queued for the dispatch cron.",
+    );
+
+    expect(adminMutationMock).toHaveBeenCalledTimes(2);
+    expect(button("Send live broadcast").disabled).toBe(true);
+    fireEvent.click(button("Send live broadcast"));
+    expect(adminMutationMock).toHaveBeenCalledTimes(2);
+
+    // Re-previewing the draft re-certifies a fresh live send.
+    adminMutationMock.mockResolvedValue(okResult({ targetChatCount: 12, chunkCount: 1 }));
+    fireEvent.click(button("Preview (dry run)"));
+    await waitFor(() => expect(button("Send live broadcast").disabled).toBe(false));
+    expect(adminMutationMock).toHaveBeenCalledTimes(3);
+  });
 });

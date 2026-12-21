@@ -1,7 +1,4 @@
 import { executeAtomicBatch } from "../../lib/db";
-import { classifyTelegramLogError, logTelegramEvent } from "../common/log";
-import type { TelegramDeliveryState, TelegramJobRow } from "./jobs";
-import type { TelegramJobKindHandler } from "./job-handler";
 
 /** Jobs closed per sweep. */
 const CLOSE_JOBS_LIMIT = 50;
@@ -26,17 +23,16 @@ export interface TelegramSweepResult {
 }
 
 /**
- * Three bounded statements plus job closing:
+ * Sweep delivery states and close completed jobs:
  * - `sending` past its claim window -> `unknown` (never auto-replayed);
  * - `pending`/`retry` past TTL -> `expired`;
- * - `ready` jobs with no open rows -> `onDone` then `done`.
+ * - `ready` jobs with no open rows -> `done`.
  */
 export async function sweepTelegramJobs(
   db: D1Database,
   nowSec: number,
-  resolveHandler: (kind: TelegramJobRow["kind"]) => TelegramJobKindHandler | undefined,
 ): Promise<TelegramSweepResult> {
-  const [unknown, expired] = await executeAtomicBatch(db, [
+  const [unknown, expired, closed] = await executeAtomicBatch(db, [
     db.prepare(
       `UPDATE telegram_deliveries
           SET state = 'unknown', done_at = ?, body = NULL, reason = 'claim_expired',
@@ -48,54 +44,24 @@ export async function sweepTelegramJobs(
           SET state = 'expired', done_at = ?, body = NULL, reason = COALESCE(reason, 'ttl')
         WHERE state IN ('pending', 'retry') AND expires_at <= ?`,
     ).bind(nowSec, nowSec),
+    db.prepare(
+      `UPDATE telegram_jobs SET state = 'done', completed_at = ?, payload_json = ${CLEAR_JOB_MESSAGE_TEXT_SQL}
+        WHERE job_id IN (
+          SELECT j.job_id FROM telegram_jobs j
+           WHERE j.state IN ('planning', 'ready') AND j.state = 'ready'
+             AND NOT EXISTS (
+               SELECT 1 FROM telegram_deliveries d
+                WHERE d.job_id = j.job_id AND d.state IN ('pending', 'retry', 'sending')
+             )
+           ORDER BY j.created_at ASC
+           LIMIT ${CLOSE_JOBS_LIMIT}
+        )`,
+    ).bind(nowSec),
   ], { returnResults: true });
 
-  const ready = await db.prepare(
-    `SELECT job_id, kind, payload_json, state, cursor, planned_count, created_at, expires_at, completed_at, error
-       FROM telegram_jobs j
-      WHERE state = 'ready'
-        AND NOT EXISTS (
-          SELECT 1 FROM telegram_deliveries d
-           WHERE d.job_id = j.job_id AND d.state IN ('pending', 'retry', 'sending')
-        )
-      ORDER BY created_at ASC
-      LIMIT ${CLOSE_JOBS_LIMIT}`,
-  ).all<TelegramJobRow>();
-  let jobsDone = 0;
-  for (const job of ready.results ?? []) {
-    const handler = resolveHandler(job.kind);
-    if (handler?.onDone) {
-      const counts = await db.prepare(
-        "SELECT state, COUNT(*) AS n FROM telegram_deliveries WHERE job_id = ? GROUP BY state",
-      ).bind(job.job_id).all<{ state: TelegramDeliveryState; n: number }>();
-      try {
-        await handler.onDone({
-          db,
-          job,
-          payload: JSON.parse(job.payload_json) as unknown,
-          counts: Object.fromEntries((counts.results ?? []).map((row) => [row.state, Number(row.n)])),
-        });
-      } catch (error) {
-        logTelegramEvent({
-          level: "warn",
-          message: "telegram job completion hook failed; retried next sweep",
-          action: "telegram-job-done",
-          module: "telegram-job-runner",
-          sourceType: job.kind,
-          errorClass: classifyTelegramLogError(error),
-        });
-        continue;
-      }
-    }
-    const closed = await db.prepare(
-      `UPDATE telegram_jobs SET state = 'done', completed_at = ?, payload_json = ${CLEAR_JOB_MESSAGE_TEXT_SQL}
-        WHERE job_id = ? AND state = 'ready'`,
-    ).bind(nowSec, job.job_id).run();
-    jobsDone += Number(closed.meta?.changes ?? 0);
-  }
   return {
     sendingToUnknown: Number(unknown?.meta?.changes ?? 0),
     expired: Number(expired?.meta?.changes ?? 0),
-    jobsDone,
+    jobsDone: Number(closed?.meta?.changes ?? 0),
   };
 }

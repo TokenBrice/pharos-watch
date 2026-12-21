@@ -247,100 +247,35 @@ describe("fx-rate-state cadence-aware freshness", () => {
     expect(state?.sourceLastSuccessAtBySource).toEqual({});
   });
   it.each([
-    ["keeps business-daily references fresh before the next publish window", {
-      clock: "2026-03-11T08:00:00Z",
-      hoursSinceObservation: 16,
-      observationDate: "2026-03-10",
-    }],
-    ["keeps Friday business-daily references fresh through the weekend", {
-      clock: "2026-03-15T12:00:00Z",
-      hoursSinceObservation: 44,
-      observationDate: "2026-03-13",
-    }],
-  ])("%s", (_title, { clock, hoursSinceObservation, observationDate }) => {
+    ["keeps business-daily references fresh before the next publish window",
+      "peggedEUR", 1.08, "2026-03-11T08:00:00Z", 16 * 3600, "2026-03-10", "fresh", "fresh"],
+    ["keeps Friday business-daily references fresh through the weekend",
+      "peggedEUR", 1.08, "2026-03-15T12:00:00Z", 44 * 3600, "2026-03-13", "fresh", "fresh"],
+    // Good Friday and Easter Monday are TARGET closing days, so the April 2 observation is current.
+    ["keeps business-daily references fresh through TARGET closing days",
+      "peggedAUD", 0.64, "2026-04-06T19:00:00Z", 48 * 3600, "2026-04-02", "fresh", "fresh"],
+    ["flags 1 missed business-daily publish as degraded",
+      "peggedAUD", 0.64, "2026-04-07T18:00:00Z", 5 * DAY_SECONDS, "2026-04-02", "degraded", null],
+    ["flags 2 missed business-daily publishes as stale",
+      "peggedAUD", 0.64, "2026-04-08T18:00:00Z", 6 * DAY_SECONDS, "2026-04-02", "stale", "stale"],
+  ] as const)("%s", (_title, peg, rate, clock, ageSec, observationDate, health, reference) => {
     vi.setSystemTime(new Date(clock));
     const nowSec = Math.floor(Date.now() / 1000);
-    const state = buildState(
-      {
-        usableSyncAt: nowSec - 60,
-        mode: "live",
-        sourceUpdatedAtByPeg: { peggedEUR: nowSec - (hoursSinceObservation * 3600) },
-        sourceModeByPeg: { peggedEUR: "live" },
-        sourceCadenceByPeg: { peggedEUR: "business-daily" },
-        sourceDateByPeg: { peggedEUR: observationDate },
-        consecutiveFallbackRuns: 0,
-      },
-      { peggedEUR: 1.08 },
-    );
+    const state = buildState({
+      usableSyncAt: nowSec - 60,
+      mode: "live",
+      sourceUpdatedAtByPeg: { [peg]: nowSec - ageSec },
+      sourceModeByPeg: { [peg]: "live" },
+      sourceCadenceByPeg: { [peg]: "business-daily" },
+      sourceDateByPeg: { [peg]: observationDate },
+      consecutiveFallbackRuns: 0,
+    }, { [peg]: rate });
 
     expect(state).not.toBeNull();
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, nowSec)).toBe("fresh");
-    expect(buildFxCacheStatus(state, 1800, nowSec).cacheStatus.sourceStatus).toBe("fresh");
-  });
-
-  it("keeps business-daily references fresh through TARGET closing days", () => {
-    // The ECB page still shows 2026-04-02 on Easter Monday because both
-    // 2026-04-03 (Good Friday) and 2026-04-06 (Easter Monday) are TARGET
-    // closing days and therefore not publish days.
-    vi.setSystemTime(new Date("2026-04-06T19:00:00Z"));
-    const nowSec = Math.floor(Date.now() / 1000);
-    const state = buildState(
-      {
-        usableSyncAt: nowSec - 60,
-        mode: "live",
-        sourceUpdatedAtByPeg: { peggedAUD: nowSec - (48 * 3600) },
-        sourceModeByPeg: { peggedAUD: "live" },
-        sourceCadenceByPeg: { peggedAUD: "business-daily" },
-        sourceDateByPeg: { peggedAUD: "2026-04-02" },
-        consecutiveFallbackRuns: 0,
-      },
-      { peggedAUD: 0.64 },
-    );
-
-    expect(state).not.toBeNull();
-    expect(getFxReferenceTypeFromState(state, "peggedAUD", 6 * 3600, nowSec)).toBe("fresh");
-    expect(buildFxCacheStatus(state, 1800, nowSec).cacheStatus.sourceStatus).toBe("fresh");
-  });
-
-  it("flags 1 missed business-daily publish as degraded", () => {
-    vi.setSystemTime(new Date("2026-04-07T18:00:00Z"));
-    const nowSec = Math.floor(Date.now() / 1000);
-    const state = buildState(
-      {
-        usableSyncAt: nowSec - 60,
-        mode: "live",
-        sourceUpdatedAtByPeg: { peggedAUD: nowSec - (5 * DAY_SECONDS) },
-        sourceModeByPeg: { peggedAUD: "live" },
-        sourceCadenceByPeg: { peggedAUD: "business-daily" },
-        sourceDateByPeg: { peggedAUD: "2026-04-02" },
-        consecutiveFallbackRuns: 0,
-      },
-      { peggedAUD: 0.64 },
-    );
-
-    expect(state).not.toBeNull();
-    expect(buildFxCacheStatus(state, 1800, nowSec).cacheStatus.sourceStatus).toBe("degraded");
-  });
-
-  it("flags 2 missed business-daily publishes as stale", () => {
-    vi.setSystemTime(new Date("2026-04-08T18:00:00Z"));
-    const nowSec = Math.floor(Date.now() / 1000);
-    const state = buildState(
-      {
-        usableSyncAt: nowSec - 60,
-        mode: "live",
-        sourceUpdatedAtByPeg: { peggedAUD: nowSec - (6 * DAY_SECONDS) },
-        sourceModeByPeg: { peggedAUD: "live" },
-        sourceCadenceByPeg: { peggedAUD: "business-daily" },
-        sourceDateByPeg: { peggedAUD: "2026-04-02" },
-        consecutiveFallbackRuns: 0,
-      },
-      { peggedAUD: 0.64 },
-    );
-
-    expect(state).not.toBeNull();
-    expect(getFxReferenceTypeFromState(state, "peggedAUD", 6 * 3600, nowSec)).toBe("stale");
-    expect(buildFxCacheStatus(state, 1800, nowSec).cacheStatus.sourceStatus).toBe("stale");
+    if (reference !== null) {
+      expect(getFxReferenceTypeFromState(state, peg, 6 * 3600, nowSec)).toBe(reference);
+    }
+    expect(buildFxCacheStatus(state, 1800, nowSec).cacheStatus.sourceStatus).toBe(health);
   });
 
   it("keeps intraday degradation visible in health while treating it as stale for strict reference checks", () => {

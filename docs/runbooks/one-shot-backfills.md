@@ -177,7 +177,7 @@ The replay supply window includes the full 21-day lookback needed by target/prio
 
 ## backfill-cg-prices
 
-Backfills market prices for the PSI-eligible universe, including off-catalog historical assets such as `ust-terra`. It fills missing market quotes and counts committed writes. For protected quantities it fills the quote and observation clock in provenance. It inserts missing daily supply rows only when upstream market-cap history exists and CoinGecko is that coin's admitted supply provider (not `detailProvider: "defillama"`); for DefiLlama-authority coins it fills prices only, leaving supply to `backfill-supply-history`. Isolated daily price excursions outside 2x their neighbouring-week median are withheld from price filling as well.
+Backfills market prices for the PSI-eligible universe, including off-catalog historical assets such as `ust-terra`. It fills missing market quotes and counts committed writes. For protected quantities it fills the quote and observation clock in provenance. It inserts missing daily supply rows only when upstream market-cap history exists and CoinGecko is that coin's reviewed supply authority (`detailProvider: "coingecko"` or `"commodity"` without a reviewed on-chain/native supply preference, native workflow, historical on-chain replay, excluded-balance plan, active supply hold, or ambiguous perimeter day); for DefiLlama-authority and on-chain/native-authority coins it fills prices only, leaving supply to `backfill-supply-history`. Isolated daily price excursions outside 2x their neighbouring-week median are withheld from price filling as well.
 
 **Query parameters**
 

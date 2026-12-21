@@ -76,6 +76,24 @@ const EXECUTION_16 = keccak256(toHex("ExecutionStateChanged(uint64,uint64,bytes3
 const SEND_20 = keccak256(toHex("CCIPMessageSent(uint64,address,bytes32,address,uint256,bytes,(address,uint32,uint32,uint256,bytes)[],bytes[])"));
 const EXECUTION_20 = keccak256(toHex("ExecutionStateChanged(uint64,uint64,bytes32,uint8,bytes)"));
 type CcipVersion = "1.5" | "1.6" | "2.0.0";
+/** An own-lane send and a same-transaction foreign-destination send sharing one receipt. */
+function mixedDestinationReceipts(version: CcipVersion) {
+  const own = version === "1.6" ? send(1) : send20(1);
+  const foreign = version === "1.6" ? send(1, 90n, 100, version, "0x", 3n) : send20(1, 90n, 100, 30, 31, "0x", 3n);
+  foreign.transactionHash = own.transactionHash;
+  sent = [own]; indexed = [version === "1.6" ? word(1001) : own.topics[3]!];
+  return { own, foreign };
+}
+
+/** Asserts a history-incomplete rejection without an amount and returns its checkpoint. */
+function expectHistoryIncomplete(rawFirst: Awaited<ReturnType<typeof observeCcipPending>>, withCheckpoint?: true): ReturnType<typeof mustIncomplete>;
+function expectHistoryIncomplete(rawFirst: Awaited<ReturnType<typeof observeCcipPending>>, withCheckpoint: false): undefined;
+function expectHistoryIncomplete(rawFirst: Awaited<ReturnType<typeof observeCcipPending>>, withCheckpoint = true) {
+  expect(rawFirst).toMatchObject(pendingRejection("history-incomplete"));
+  expect(rawFirst).not.toHaveProperty("amount");
+  return withCheckpoint ? mustIncomplete(rawFirst) : undefined;
+}
+
 function source(version: CcipVersion = "1.6"): CcipPendingRead {
   const side = (chainId: string, selector: string, token: number, pool: number) => ({ chainId, chainSelector: selector, tokenAddress: addr(token), tokenPoolAddress: addr(pool), tokenPoolRuntimeCodeSha256: sha256Hex(CODE), decimals: 6 });
   return { kind: "evm-ccip-pending", sourceId: "ccip-test", chainId: "ethereum", finality: "finalized", amountDecimals: 6,
@@ -479,10 +497,7 @@ describe("authenticated CCIP pending quantities", () => {
     expect(await observe(read)).toEqual(pendingRejection("indexer-send-unproved"));
   });
   it.each(["1.6", "2.0.0"] as const)("routes mixed-destination %s receipts independently of log order", async version => {
-    const own = version === "1.6" ? send(1) : send20(1);
-    const foreign = version === "1.6" ? send(1, 90n, 100, version, "0x", 3n) : send20(1, 90n, 100, 30, 31, "0x", 3n);
-    foreign.transactionHash = own.transactionHash;
-    sent = [own]; indexed = [version === "1.6" ? word(1001) : own.topics[3]!];
+    const { own, foreign } = mixedDestinationReceipts(version);
     const control = await observe(source(version));
     expect(control).toMatchObject({ status: "accepted", amount: "10", proof: { lanes: [{ pendingCount: 1, lastSequence: "1", amount: "10" }] } });
     for (const foreignFirst of [true, false]) {
@@ -493,10 +508,7 @@ describe("authenticated CCIP pending quantities", () => {
     }
   });
   it.each(["1.6", "2.0.0"] as const)("rejects malformed matching-lane %s receipt evidence after routing", async version => {
-    const own = version === "1.6" ? send(1) : send20(1);
-    const foreign = version === "1.6" ? send(1, 90n, 100, version, "0x", 3n) : send20(1, 90n, 100, 30, 31, "0x", 3n);
-    foreign.transactionHash = own.transactionHash;
-    sent = [own]; indexed = [version === "1.6" ? word(1001) : own.topics[3]!];
+    const { own, foreign } = mixedDestinationReceipts(version);
     for (const fault of ["data", "removed", "topics", "transaction", "block", "hash", "oversized"] as const) {
       const malformed = { ...own, topics: [...own.topics] };
       if (fault === "data") malformed.data = "0x";
@@ -630,9 +642,7 @@ describe("authenticated CCIP pending quantities", () => {
   it("keeps dense history incomplete within eight pages and rejects a forged deferred block", async () => {
     pinNumber = 399; sent = Array.from({ length: 300 }, (_, i) => send(i + 1, 10n, 100 + i)); expectedNext = 301;
     const rawFirst = await observe();
-    expect(rawFirst).toMatchObject(pendingRejection("history-incomplete"));
-    expect(rawFirst).not.toHaveProperty("amount");
-    const first = mustIncomplete(rawFirst);
+    const first = expectHistoryIncomplete(rawFirst);
     expect(first.checkpoint.lanes[0]!.sent.nextBlock).toBe(356);
     expect(logRanges).toHaveLength(8);
     sent[256] = { ...sent[256]!, blockHash: word(9999) };
@@ -653,9 +663,7 @@ describe("authenticated CCIP pending quantities", () => {
     sent = read.lanes.map((lane, i) => ({ ...send(1), address: lane.onRampAddress, transactionHash: word(3000 + i), logIndex: `0x${i.toString(16)}` }));
     pinNumber = 16105; finalized = 100000;
     const rawFirst = await observe(read);
-    expect(rawFirst).toMatchObject(pendingRejection("history-incomplete"));
-    expect(rawFirst).not.toHaveProperty("amount");
-    const first = mustIncomplete(rawFirst);
+    const first = expectHistoryIncomplete(rawFirst);
     expect(first.checkpoint.lanes).toHaveLength(laneCount);
     expect(first.checkpoint.lanes.every(lane => lane.sent.nextBlock === 16100)).toBe(true);
     expect(logRanges).toHaveLength(8);

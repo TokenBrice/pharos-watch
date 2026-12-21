@@ -40,6 +40,38 @@ import {
   type ValidationResult,
 } from "../validate";
 
+/** Minimal coin inputs used by adapters that only inspect selected catalog fields. */
+export function makeAdapterCoin(fields: Pick<StablecoinMeta, "id"> & Record<string, unknown>): StablecoinMeta {
+  return fields as unknown as StablecoinMeta;
+}
+
+export function encodeLatestRoundData({
+  answer, updatedAt, roundId = 1n, startedAt = updatedAt, answeredInRound = roundId,
+}: {
+  answer: bigint;
+  updatedAt: bigint | number;
+  roundId?: bigint;
+  startedAt?: bigint | number;
+  answeredInRound?: bigint;
+}): `0x${string}` {
+  return encodeAbiParameters(parseAbiParameters("uint80,int256,uint256,uint256,uint80"), [
+    roundId, answer, BigInt(startedAt), BigInt(updatedAt), answeredInRound,
+  ]);
+}
+
+export function expectedSlice(
+  sourceKey: string, name: string, pct: unknown, risk: string,
+  ...dependency: [] | [coinId: string, depType: string]
+) {
+  return { sourceKey, name, pct, risk, ...(dependency.length ? { coinId: dependency[0], depType: dependency[1] } : {}) };
+}
+
+export function expectAdapterWarning(
+  result: { warnings?: readonly LiveReserveWarning[] }, code: string, effect?: LiveReserveWarning["effect"],
+) {
+  expect(result.warnings).toContainEqual(expect.objectContaining(effect === undefined ? { code } : { code, effect }));
+}
+
 export function mockedReserveHelper<T extends (...args: never[]) => unknown>(helper: T) {
   return vi.mocked(helper);
 }
@@ -618,6 +650,14 @@ export interface RunAdapterOptions {
   validate?: false;
   /** Permit requests the network table does not answer. */
   allowUnmatched?: boolean;
+}
+
+/** Bind a catalog coin and observation clock while giving every run its own network. */
+export function adapterFixture(
+  adapter: LiveReserveAdapterKey, coin: string | StablecoinMeta | (() => StablecoinMeta), nowSec?: number,
+) {
+  return (network: NonNullable<RunAdapterOptions["network"]>, options: Omit<RunAdapterOptions, "network"> = {}) =>
+    runAdapter(adapter, typeof coin === "function" ? coin() : coin, { nowSec, ...options, network });
 }
 
 export interface AdapterRun {

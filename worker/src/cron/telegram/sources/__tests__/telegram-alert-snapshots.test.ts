@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { mockD1 as createMockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { createMockD1Preset } from "@shared/test-utils/mock-d1";
 import {
   buildDepegSnapshot,
   filterAlertableBands,
@@ -15,13 +15,9 @@ import {
 } from "../telegram-alert-snapshots";
 import { makeAlertSafetySourceRow } from "./dispatch-telegram-events.test-support";
 
-const DEFAULT_TELEGRAM_SNAPSHOT_D1_TABLES: MockTableConfig[] = [
+const mockD1 = createMockD1Preset([
   { match: "INSERT INTO cache", rows: [] },
-];
-
-function mockD1(tables: MockTableConfig[] = []) {
-  return createMockD1([...tables, ...DEFAULT_TELEGRAM_SNAPSHOT_D1_TABLES]);
-}
+]);
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => {
@@ -35,20 +31,13 @@ describe("parseSnapshotMap", () => {
     expect(parseSnapshotMap(cached)).toEqual({ "usdc-circle": "ALERT" });
   });
 
-  it("returns null for null input", () => {
-    expect(parseSnapshotMap(null)).toBeNull();
-  });
-
-  it("returns null for invalid JSON", () => {
-    expect(parseSnapshotMap({ value: "not json{", updatedAt: 1000 })).toBeNull();
-  });
-
-  it("returns null for array JSON", () => {
-    expect(parseSnapshotMap({ value: "[]", updatedAt: 1000 })).toBeNull();
-  });
-
-  it("returns null for primitive JSON", () => {
-    expect(parseSnapshotMap({ value: '"string"', updatedAt: 1000 })).toBeNull();
+  it.each([
+    ["null input", null],
+    ["invalid JSON", { value: "not json{", updatedAt: 1000 }],
+    ["array JSON", { value: "[]", updatedAt: 1000 }],
+    ["primitive JSON", { value: '"string"', updatedAt: 1000 }],
+  ] as const)("returns null for %s", (_scenario, cached) => {
+    expect(parseSnapshotMap(cached)).toBeNull();
   });
 });
 

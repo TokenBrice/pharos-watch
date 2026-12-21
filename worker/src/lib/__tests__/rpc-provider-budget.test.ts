@@ -197,17 +197,14 @@ describe("recordDwellirCredits and flushDwellirCredits", () => {
   });
 
   it("attributes a cross-midnight flush to the observed usage month", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      recordDwellirCredits(100);
-      recordDwellirCredits(7, OCTOBER_NOW_SEC);
-      expect(await flushDwellirCredits(db, OCTOBER_NOW_SEC)).toEqual({ flushedCredits: 107, ok: true });
-      expect(readLedgerValue(sqlite, SEPTEMBER_LEDGER_KEY)).toEqual({ window: "2026-09", usedCredits: 100 });
-      expect(readLedgerValue(sqlite, OCTOBER_LEDGER_KEY)).toEqual({ window: "2026-10", usedCredits: 7 });
-      expect(await flushDwellirCredits(db, OCTOBER_NOW_SEC)).toEqual({ flushedCredits: 0, ok: true });
-    } finally {
-      sqlite.close();
-    }
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    recordDwellirCredits(100);
+    recordDwellirCredits(7, OCTOBER_NOW_SEC);
+    expect(await flushDwellirCredits(db, OCTOBER_NOW_SEC)).toEqual({ flushedCredits: 107, ok: true });
+    expect(readLedgerValue(sqlite, SEPTEMBER_LEDGER_KEY)).toEqual({ window: "2026-09", usedCredits: 100 });
+    expect(readLedgerValue(sqlite, OCTOBER_LEDGER_KEY)).toEqual({ window: "2026-10", usedCredits: 7 });
+    expect(await flushDwellirCredits(db, OCTOBER_NOW_SEC)).toEqual({ flushedCredits: 0, ok: true });
   });
 
   it.each(["write-failure", "cas-loss"] as const)("restores September buckets across October and concurrent usage after %s", async (failure) => {
@@ -256,26 +253,23 @@ describe("recordDwellirCredits and flushDwellirCredits", () => {
   });
 
   it("accumulates credits across flushes in one month and starts fresh in the next", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      recordDwellirCredits(3);
-      await expect(flushDwellirCredits(db, SEPTEMBER_NOW_SEC)).resolves.toEqual({ flushedCredits: 3, ok: true });
-      recordDwellirCredits(4);
-      await expect(flushDwellirCredits(db, SEPTEMBER_NOW_SEC + 3_600)).resolves.toEqual({
-        flushedCredits: 4,
-        ok: true,
-      });
-      recordDwellirCredits(5, OCTOBER_NOW_SEC);
-      await expect(flushDwellirCredits(db, OCTOBER_NOW_SEC)).resolves.toEqual({ flushedCredits: 5, ok: true });
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    recordDwellirCredits(3);
+    await expect(flushDwellirCredits(db, SEPTEMBER_NOW_SEC)).resolves.toEqual({ flushedCredits: 3, ok: true });
+    recordDwellirCredits(4);
+    await expect(flushDwellirCredits(db, SEPTEMBER_NOW_SEC + 3_600)).resolves.toEqual({
+      flushedCredits: 4,
+      ok: true,
+    });
+    recordDwellirCredits(5, OCTOBER_NOW_SEC);
+    await expect(flushDwellirCredits(db, OCTOBER_NOW_SEC)).resolves.toEqual({ flushedCredits: 5, ok: true });
 
-      expect(readLedgerValue(sqlite, SEPTEMBER_LEDGER_KEY)).toEqual({ window: "2026-09", usedCredits: 7 });
-      expect(readLedgerValue(sqlite, OCTOBER_LEDGER_KEY)).toEqual({ window: "2026-10", usedCredits: 5 });
-      await expect(
-        loadDwellirBudgetState(db, { DWELLIR_API_KEY: API_KEY }, OCTOBER_NOW_SEC),
-      ).resolves.toMatchObject({ usedCredits: 5, usable: true });
-    } finally {
-      sqlite.close();
-    }
+    expect(readLedgerValue(sqlite, SEPTEMBER_LEDGER_KEY)).toEqual({ window: "2026-09", usedCredits: 7 });
+    expect(readLedgerValue(sqlite, OCTOBER_LEDGER_KEY)).toEqual({ window: "2026-10", usedCredits: 5 });
+    await expect(
+      loadDwellirBudgetState(db, { DWELLIR_API_KEY: API_KEY }, OCTOBER_NOW_SEC),
+    ).resolves.toMatchObject({ usedCredits: 5, usable: true });
   });
 
 

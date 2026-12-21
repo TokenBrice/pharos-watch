@@ -835,6 +835,27 @@ function review(
   );
 }
 
+/** A no-live-reserve replay input for a single production-shaped asset. */
+function replayFixedInput(assetId: string, aggregateSupplyUsd = AGGREGATE_SUPPLY_USD) {
+  return makeV9FixedInput({ assetId, clockSec: CLOCK_SEC, chainSupplyByChain: {}, aggregateCirculating: { peggedUSD: aggregateSupplyUsd }, omitLiveReserve: true });
+}
+
+/** Every deployment-scoped bridge controller keeps exactly one materiality witness reason. */
+function expectOneMaterialityReasonPerGap(
+  asset: ReturnType<typeof compileSafetyScoreV9FactSetFromFixedInput>["assets"][number],
+  reasons: ReturnType<typeof evaluateV9FactSet>["assets"][number]["scoreInput"]["pillars"]["control"]["reasons"],
+) {
+  const materialityGapIds = asset.controls
+    .filter((control) => control.controlKind === "bridge" && control.scope === "deployment")
+    .flatMap((control) => control.factorStatuses?.materialSupplyShare?.gapIds ?? []);
+  const materialityReasons = reasons.filter((reason) => reason.code === "runtime-bridge-materiality-unavailable");
+  expect(new Set(materialityReasons.map((reason) => reason.sourceGapId))).toEqual(new Set(materialityGapIds));
+  for (const gapId of materialityGapIds) {
+    expect(materialityReasons.filter((reason) => reason.sourceGapId === gapId)).toHaveLength(1);
+  }
+  return materialityGapIds;
+}
+
 describe("Safety Score V9 transfer-materiality supply partition", () => {
   function sonicSubtotal() {
     const assetId = "ussd-sonic-labs";
@@ -951,13 +972,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
   it("clears reviewed-route materiality reasons but retains independent incident gaps on a production-shaped sfrxUSD replay", () => {
     const assetId = "sfrxusd-frax";
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
-    const replayInput = makeV9FixedInput({
-      assetId,
-      clockSec: CLOCK_SEC,
-      chainSupplyByChain: {},
-      aggregateCirculating: { peggedUSD: AGGREGATE_SUPPLY_USD },
-      omitLiveReserve: true,
-    });
+    const replayInput = replayFixedInput(assetId);
     const exactGeneration = generation(assetId, observationsFor(assetId), replayInput.clockSec - 60, replayInput);
     const metaById = new Map([[assetId, meta]]);
     const beforeExtension = buildSafetyScoreV9BaselineExtension(replayInput, { metaById, reviewedTransferFacts: new Map() });
@@ -980,17 +995,8 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     ).length;
     // Exact materiality factors remain visible once per controller. Unknown
     // incidents prevent the evaluator's formerly duplicated aggregate tier view.
-    const materialityGapIds = before.controls
-      .filter((control) => control.controlKind === "bridge" && control.scope === "deployment")
-      .flatMap((control) => control.factorStatuses?.materialSupplyShare?.gapIds ?? []);
+    const materialityGapIds = expectOneMaterialityReasonPerGap(before, beforeReasons);
     expect(materialityGapIds).toHaveLength(reviewedControllerCount);
-    const materialityReasons = beforeReasons.filter(
-      (reason) => reason.code === "runtime-bridge-materiality-unavailable",
-    );
-    expect(new Set(materialityReasons.map((reason) => reason.sourceGapId))).toEqual(new Set(materialityGapIds));
-    for (const gapId of materialityGapIds) {
-      expect(materialityReasons.filter((reason) => reason.sourceGapId === gapId)).toHaveLength(1);
-    }
     expect(afterReasons.filter((reason) => reason.code === "runtime-bridge-materiality-unavailable")).toHaveLength(0);
     expect(before.economicControlReview.bridge.status.gapIds).toContain(`${assetId}:gap:economic-control:bridge`);
     expect(after.economicControlReview.bridge.status.gapIds).toEqual([]);
@@ -1142,13 +1148,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
   it("retains wsrUSD controller materiality witnesses and its bridge gap without a complete supply packet", () => {
     const assetId = "wsrusd-reservoir";
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
-    const replayInput = makeV9FixedInput({
-      assetId,
-      clockSec: CLOCK_SEC,
-      chainSupplyByChain: {},
-      aggregateCirculating: { peggedUSD: 55_109_491.490999065 },
-      omitLiveReserve: true,
-    });
+    const replayInput = replayFixedInput(assetId, 55_109_491.490999065);
     const rows = observationsFor(assetId, (row) =>
       row.deploymentKey.startsWith("solana:")
         ? { ...row, rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null, status: "rejected" }
@@ -1170,17 +1170,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     expect(compiled.controls.filter(control => control.controlKind === "bridge")).toHaveLength(20);
     // Every exact controller witness remains despite the unresolved incident
     // disposition preventing the aggregate's formerly duplicated tier view.
-    const materialityGapIds = compiled.controls
-      .filter((control) => control.controlKind === "bridge" && control.scope === "deployment")
-      .flatMap((control) => control.factorStatuses?.materialSupplyShare?.gapIds ?? []);
-    expect(materialityGapIds).toHaveLength(20);
-    const materialityReasons = reasons.filter(
-      (reason) => reason.code === "runtime-bridge-materiality-unavailable",
-    );
-    expect(new Set(materialityReasons.map((reason) => reason.sourceGapId))).toEqual(new Set(materialityGapIds));
-    for (const gapId of materialityGapIds) {
-      expect(materialityReasons.filter((reason) => reason.sourceGapId === gapId)).toHaveLength(1);
-    }
+    expect(expectOneMaterialityReasonPerGap(compiled, reasons)).toHaveLength(20);
     expect(compiled.economicControlReview.bridge.status.gapIds).toContain(`${assetId}:gap:economic-control:bridge`);
     expect(compiled.gaps.filter((gap) => gap.reasonCode === "missing-bridge-routes")).toHaveLength(1);
     expect(compiled.supply.selectedBridgeRoutes).toEqual([]);

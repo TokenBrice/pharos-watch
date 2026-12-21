@@ -32,7 +32,6 @@ vi.mock("@/hooks/use-chart-shell", () => ({
   }),
 }));
 
-
 describe("HomeAltHeroChart", () => {
   const rows = [
     {
@@ -163,7 +162,6 @@ describe("HomeAltHeroChart", () => {
 });
 
 describe("dated hero history preview", () => {
-  afterEach(cleanup);
   const now = Date.parse("2026-10-18T12:00:00Z");
   function history(updatedAt: number | null): HomepageHistory {
     const assessment = { source: "stablecoin-charts", assessedAt: now / 1000, freshBudgetSec: 3600, degradedBudgetSec: 7200, reason: "dated-build-fallback", warning: null };

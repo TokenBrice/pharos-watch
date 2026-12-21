@@ -2,7 +2,7 @@ import type { DigestInputData, DigestRedemptionBackstopContext } from "@shared/t
 import { formatCurrency } from "@shared/lib/format";
 import { round1 } from "@shared/lib/math";
 import { selectMomentumCandidates } from "../editorial-candidates";
-import { classifyRegime } from "./regime";
+import type { classifyRegime } from "./regime";
 
 export function formatDigestUsdPrice(value: number | null | undefined): string | null {
   if (value == null || !Number.isFinite(value)) return null;
@@ -124,7 +124,7 @@ export function pushMomentumLines(lines: string[], data: DigestInputData): void 
   }
 }
 
-export function pushDigestIntelligenceLines(lines: string[], data: DigestInputData): void {
+export function pushDigestIntelligenceLines(lines: string[], data: DigestInputData, regime: ReturnType<typeof classifyRegime>): void {
   if (data.riskTape && data.riskTape.length > 0) {
     lines.push("", "Risk Tape (compact reader-facing state):");
     for (const item of data.riskTape) {
@@ -166,7 +166,7 @@ export function pushDigestIntelligenceLines(lines: string[], data: DigestInputDa
     }
   }
 
-  if (data.calmNarrativeFrame && classifyRegime(data) === "CALM") {
+  if (data.calmNarrativeFrame && regime === "CALM") {
     lines.push("", `Calm Narrative Frame: ${data.calmNarrativeFrame.label} | ${data.calmNarrativeFrame.detail}`);
   }
 }

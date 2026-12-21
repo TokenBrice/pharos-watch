@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContagionGraphCard } from "@/lib/contagion-layout";
@@ -254,7 +255,7 @@ describe("ContagionGraph", () => {
     expect(screen.getAllByLabelText("Dependency inspection announcements")).toHaveLength(1);
     expect(screen.getAllByLabelText("Graph filter announcements")).toHaveLength(1);
     expect(document.querySelectorAll("#clip-n-usdc-circle")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Close dependency map" })).toBeTruthy();
+    expectRole("button", { name: "Close dependency map" });
     expect(trackEvent).toHaveBeenCalledWith("dependency_map_action", { action: "fullscreen_open", value: "graph" });
     fireEvent.click(screen.getByRole("button", { name: "Close dependency map" }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Fullscreen graph" })));
@@ -265,7 +266,7 @@ describe("ContagionGraph", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fullscreen graph" }));
     desktop = true;
     act(() => mediaListener?.());
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expectNoRole("dialog"));
     expect(document.querySelectorAll('[role="figure"]')).toHaveLength(1);
   });
 
@@ -286,8 +287,8 @@ describe("ContagionGraph", () => {
     render(<ContagionGraph cards={cards} dependencyEdges={[{ ...DEPENDENCY_EDGES[1], from: "dusd-alto", to: "dusd-dialectic" }]} mcapMap={new Map()} />);
     expect(within(getTraceCoinPicker()).getByRole("option", { name: "DUSD (Alto DUSD)" })).toBeTruthy();
     expect(within(getTraceCoinPicker()).getByRole("option", { name: "DUSD (Dialectic USD)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /DUSD \(Alto DUSD\), Grade B/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /DUSD \(Dialectic USD\), Grade B/ })).toBeTruthy();
+    expectRole("button", { name: /DUSD \(Alto DUSD\), Grade B/ });
+    expectRole("button", { name: /DUSD \(Dialectic USD\), Grade B/ });
   });
 
   it("retains a tracked edge-free focus and offers an honest empty neighborhood", () => {
@@ -296,11 +297,11 @@ describe("ContagionGraph", () => {
     expect(getTraceCoinPicker().value).toBe("ousd-open-standard");
     expect(new URLSearchParams(window.location.search).get("focus")).toBe("ousd-open-standard");
     expect(screen.getAllByText("Open USD has no published dependency links in this publication.")).toHaveLength(2);
-    expect(screen.getByText("Showing 0 of 4 dependency-linked stablecoins with 0 visible edges.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /USDC, Grade/ })).toBeNull();
+    expectText("Showing 0 of 4 dependency-linked stablecoins with 0 visible edges.");
+    expectNoRole("button", { name: /USDC, Grade/ });
     fireEvent.change(getTraceCoinPicker(), { target: { value: "usde-ethena" } });
-    expect(screen.queryByText("Open USD has no published dependency links in this publication.")).toBeNull();
-    expect(screen.getByRole("button", { name: /USDC, Grade/ })).toBeTruthy();
+    expectNoText("Open USD has no published dependency links in this publication.");
+    expectRole("button", { name: /USDC, Grade/ });
   });
 
   it("shows publication memberships for an edge-free focus even when the whole graph has no edges", () => {
@@ -309,10 +310,10 @@ describe("ContagionGraph", () => {
       { id: "mint-control:bridge", kind: "mint-control", key: "bridge", memberAssetIds: ["ousd-open-standard", "pathusd-bridge"] },
       { id: "mint-control:other", kind: "mint-control", key: "unrelated", memberAssetIds: ["usdc-circle", "dai-makerdao"] },
     ]} />);
-    expect(screen.getByText("Published shared failure-domain memberships:")).toBeTruthy();
-    expect(screen.getByText(/: bridge$/)).toBeTruthy();
-    expect(screen.queryByText(/: unrelated$/)).toBeNull();
-    expect(screen.queryByText("Shared failure-domain memberships were not published for this generation.")).toBeNull();
+    expectText("Published shared failure-domain memberships:");
+    expectText(/: bridge$/);
+    expectNoText(/: unrelated$/);
+    expectNoText("Shared failure-domain memberships were not published for this generation.");
     expect(new URLSearchParams(window.location.search).get("focus")).toBe("ousd-open-standard");
   });
 
@@ -393,7 +394,7 @@ describe("ContagionGraph", () => {
     fireEvent.change(nodePicker, { target: { value: "usdc-circle" } });
 
     expect(nodePicker.value).toBe("usdc-circle");
-    expect(screen.getByText(/Showing 3 of 4 dependency-linked stablecoins with 2 visible edges\./)).toBeTruthy();
+    expectText(/Showing 3 of 4 dependency-linked stablecoins with 2 visible edges\./);
   });
 
   it("filters visible edges by relationship", () => {
@@ -401,7 +402,7 @@ describe("ContagionGraph", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Wrapper" }));
 
-    expect(screen.getByText(/Showing 4 of 4 dependency-linked stablecoins with 1 visible edges\./)).toBeTruthy();
+    expectText(/Showing 4 of 4 dependency-linked stablecoins with 1 visible edges\./);
   });
 
   it("double-clicking a pinned node unpins it", () => {

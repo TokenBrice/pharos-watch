@@ -149,7 +149,7 @@ export async function generateDailyDigest(
   });
   const styleGateMode = await resolveDigestStyleGateMode(db, "daily", signal);
   const llmProfile = await resolveDigestLlmProfile(db, "daily", signal);
-  const userPromptContent = buildUserPrompt(inputData, recentMeta, { leadRequirements, recentLeadSignalIds });
+  const userPromptContent = buildUserPrompt(inputData, recentMeta, { leadRequirements, recentLeadSignalIds, regime: digestInput.regime });
   await reportCronProgress(reportProgress, {
     stage: "input-collected",
     message: "Collected daily digest context",

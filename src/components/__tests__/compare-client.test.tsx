@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -35,7 +36,7 @@ describe("CompareClient and coin selector", () => {
   it("discloses each hourly series scope", () => {
     render(<FlowComparisonChart series={[{ id: "usdt", label: "USDT", color: "red", data: [{ ts: 1, netFlowUsd: 100 }],
       unavailableHours: 0, unknownCoverageHours: 0, hourlyScopeLabel: "Tron-only" }]} hours={24} onHoursChange={vi.fn()} />);
-    expect(screen.getByText("Hourly scope: USDT: Tron-only.")).toBeTruthy();
+    expectText("Hourly scope: USDT: Tron-only.");
   });
   it.each(["ArrowDown", "ArrowUp"])("keeps active references valid for empty and replaced results (%s)", (key) => {
     const props = { coins: compareOptions, selected: null, onSelect: vi.fn(), onRemove: vi.fn() };
@@ -70,7 +71,7 @@ describe("CompareClient and coin selector", () => {
     else if (action === "toggle") fireEvent.click(button);
     else if (action === "click") fireEvent.click(options[1]);
     else fireEvent.keyDown(input, { key: action });
-    expect(screen.queryByRole("combobox")).toBeNull();
+    expectNoRole("combobox");
     if (action === "Escape") expect(document.activeElement).toBe(button);
     expect(onSelect.mock.calls).toEqual(action === "click" || action === "Enter" ? [[compareOptions[1]]] : []);
     fireEvent.click(button);
@@ -85,12 +86,12 @@ describe("CompareClient and coin selector", () => {
       radarCards: [], supplySeries: [],
     });
     const { container } = render(<CompareClient />);
-    expect(screen.getByRole("heading", { name: "Live Flow Signals" })).toBeTruthy();
+    expectRole("heading", { name: "Live Flow Signals" });
     if (flowCoverageCount === null) {
-      expect(screen.getByText("Issuance-flow tracking coverage is unavailable.")).toBeTruthy();
+      expectText("Issuance-flow tracking coverage is unavailable.");
       expect(container.textContent).not.toContain("0 of 2 selected coins have tracked issuance flows");
     } else {
-      expect(screen.getByText(`${flowCoverageCount} of 2 selected coins have tracked issuance flows.`)).toBeTruthy();
+      expectText(`${flowCoverageCount} of 2 selected coins have tracked issuance flows.`);
       expect(container.textContent).not.toContain("tracking coverage is unavailable");
     }
   });
@@ -108,13 +109,13 @@ describe("CompareClient and coin selector", () => {
     try {
       useCompareDataModelMock.mockReturnValue(model(nowSec - 3_660));
       const { unmount } = render(<CompareClient />);
-      expect(screen.getByText("Updated 61 min ago · Admitted totals: Configured issuance chains")).toBeTruthy();
+      expectText("Updated 61 min ago · Admitted totals: Configured issuance chains");
       unmount();
 
       // A reader clock behind the producer has no computable age: no fresh claim.
       useCompareDataModelMock.mockReturnValue(model(nowSec + 7_200));
       render(<CompareClient />);
-      expect(screen.queryByText(/min ago/)).toBeNull();
+      expectNoText(/min ago/);
     } finally {
       vi.useRealTimers();
     }
@@ -137,9 +138,9 @@ describe("CompareClient and coin selector", () => {
     expect(screen.getByRole("link", { name: "Model in Portfolio" }).getAttribute("href")).toMatch(
       /^\/portfolio\/?\?coins=usdc-circle%2Cusdt-tether$/,
     );
-    expect(screen.getByRole("button", { name: "Copy comparison link" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Share comparison image" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Clear all selected coins" })).toBeTruthy();
+    expectRole("button", { name: "Copy comparison link" });
+    expectRole("button", { name: "Share comparison image" });
+    expectRole("button", { name: "Clear all selected coins" });
   });
 
   it("allows click-to-swap on a filled CompareCoinSlot without removing first", () => {
@@ -165,15 +166,15 @@ describe("CompareClient and coin selector", () => {
   it("hides the My Watchlist preset until at least two comparable coins are starred", () => {
     window.localStorage.removeItem(WATCHLIST_STORAGE_KEY);
     const { unmount } = render(<CompareEmptyState presets={COMPARISON_PRESETS} onApplyPreset={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Apply My Watchlist preset" })).toBeNull();
-    expect(screen.getByText(`${COMPARISON_PRESETS.length - 1} packs`)).toBeTruthy();
+    expectNoRole("button", { name: "Apply My Watchlist preset" });
+    expectText(`${COMPARISON_PRESETS.length - 1} packs`);
     unmount();
 
     window.localStorage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify(["usdc-circle", "usdt-tether"]));
     try {
       render(<CompareEmptyState presets={COMPARISON_PRESETS} onApplyPreset={vi.fn()} />);
-      expect(screen.getByRole("button", { name: "Apply My Watchlist preset" })).toBeTruthy();
-      expect(screen.getByText(`${COMPARISON_PRESETS.length} packs`)).toBeTruthy();
+      expectRole("button", { name: "Apply My Watchlist preset" });
+      expectText(`${COMPARISON_PRESETS.length} packs`);
     } finally {
       window.localStorage.removeItem(WATCHLIST_STORAGE_KEY);
     }

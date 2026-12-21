@@ -3,29 +3,13 @@ import { StressSignalsAllResponseSchema } from "@shared/types/stress";
 import { MintBurnFlowsResponseSchema } from "@shared/types/mint-burn";
 import { YieldRankingsResponseSchema } from "@shared/types/yield";
 import { mergeDepegSeconds } from "@shared/lib/peg-utils";
+import { makePegEvent } from "@shared/test-utils/peg-fixtures";
 import type { DepegEvent } from "@shared/types/peg";
 
 function makeDepegEvent(
   overrides: Partial<DepegEvent> & Pick<DepegEvent, "startedAt" | "peakDeviationBps">,
 ): DepegEvent {
-  return {
-    id: 1,
-    stablecoinId: "usdt-tether",
-    symbol: "USDT",
-    pegType: "USD",
-    direction: overrides.peakDeviationBps < 0 ? "below" : "above",
-    startPrice: 1,
-    peakPrice: null,
-    recoveryPrice: null,
-    pegReference: 1,
-    source: "live",
-    endedAt: null,
-    confirmationSources: null,
-    pendingReason: null,
-    closeReason: null,
-    provenance: null,
-    ...overrides,
-  };
+  return makePegEvent({ stablecoinId: "usdt-tether", symbol: "USDT", pegType: "USD", ...overrides });
 }
 
 describe("critical invariants", () => {

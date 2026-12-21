@@ -206,6 +206,12 @@ describe("weekly recap canonical candidate aggregation", () => {
     expect(buildWeeklyPrompt(weekly!)).not.toContain("Infinity");
   });
 
+  it("withholds a dominant PSI band from both weekly comparisons with only two observations", () => {
+    const rows = Array.from({ length: 5 }, (_, index) => row(index, index < 2 ? {} : { stabilityIndex: null }));
+    const weekly = buildWeeklyInputData(rows, rows)!;
+    expect(weekly.weekOverWeekDeltas?.psiDominantBand).toEqual({ current: null, prior: null });
+  });
+
   it("computes prior-week deltas from independent daily values", () => {
     const current = Array.from({ length: 5 }, (_, index) => row(index, { totalMcapUsd: 200_000_000 }));
     const prior = Array.from({ length: 5 }, (_, index) => row(index - 7, {
@@ -407,6 +413,20 @@ describe("weekly recap canonical candidate aggregation", () => {
     ]);
   });
 
+  it("keeps a fresh critical in the leaderboard when seven older criticals have greater impact", () => {
+    const rows = Array.from({ length: 5 }, (_, index) => row(index));
+    const carried = Array.from({ length: 7 }, (_, index) => ({
+      stablecoinId: String(index), symbol: "OLD", bps: -2500, mcapUsd: 1e9,
+      startedAt: START_SEC - 86400, ...currentDepegQuote(-2500, 2),
+    }));
+    rows[2] = row(2, { topDepegs: [...carried, {
+      ...carried[0], stablecoinId: "fresh", symbol: "NEW", mcapUsd: 60e6, startedAt: START_SEC + 86400,
+    }] });
+    expect(buildWeeklyInputData(rows)?.weeklySignals.riskLeaderboard[0]).toMatchObject({
+      symbols: ["NEW"], critical: true, artifactRisk: "low",
+    });
+  });
+
   it("deduplicates repeated observations by stable depeg event identity", () => {
     const chronicStartedAt = START_SEC - 86_400;
     const rows = Array.from({ length: 7 }, (_, index) => row(index, {
@@ -446,7 +466,8 @@ describe("weekly recap canonical candidate aggregation", () => {
   it("uses persisted daily candidate impact units for weekly yield and liquidity ranking", () => {
     const rows = Array.from({ length: 5 }, (_, index) => row(index, {
       editorialCandidates: [
-        candidate("yield:coin", "yield", 321, "YLD"),
+        index === 0 ? { ...candidate("yield:coin", "yield", 900, "YLD"), suppressReason: "artifact" }
+          : candidate("yield:coin", "yield", 321, "YLD"),
         candidate("liquidity:coin", "liquidity", 654, "LIQ"),
       ],
     }));
@@ -1116,8 +1137,17 @@ describe("weekly recap empty risk leaderboard", () => {
       digest_text: "Bad row",
       input_data: JSON.stringify({ ...digestInput(), editorialCandidates: [{ id: "x", kind: "yield" }] }),
     };
+    const badNested = [
+      { standingConditions: {} },
+      { mintBurnFlows: { topContributors: [null] } },
+      { mintBurnFlows: { topPressure: [{ symbol: "USDM" }] } },
+      { topDepegs: [{ symbol: "USDM", bps: 100, mcapUsd: 1e8, currentPriceUsd: "1" }] },
+    ].map((fields, index) => ({ ...row(-index - 1), input_data: JSON.stringify({ ...digestInput(), ...fields }) }));
     const sixValidRows = [row(3), row(4), row(5), row(6), row(7), row(8)];
-    const weekly = buildWeeklyInputData([malformedContainer, malformedElement, malformedCandidate, ...sixValidRows])!;
+    const weekly = buildWeeklyInputData([...badNested, malformedContainer, malformedElement, malformedCandidate, ...sixValidRows])!;
     expect(weekly.dailyDigests).toHaveLength(6);
+    for (const bad of badNested) expect(weekly.degradedSources).toContain(
+      `weekly-daily-row-malformed:${new Date(bad.generated_at * 1000).toISOString().slice(0, 10)}`,
+    );
   });
 });

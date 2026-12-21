@@ -217,7 +217,7 @@ export async function detectDepegEvents(
   // or skipped by detection logic due to missing price/low supply).
   throwIfAborted(signal);
   const orphanRows = await loadOpenEventPages<OrphanDepegRow>(db.prepare(
-    "SELECT id, stablecoin_id, started_at FROM depeg_events WHERE ended_at IS NULL AND id > ? ORDER BY id LIMIT ?",
+    "SELECT id, stablecoin_id, started_at FROM depeg_events WHERE ended_at IS NULL AND +id > ? ORDER BY +id LIMIT ?",
   ), signal);
 
   const orphanRepair = buildOrphanCloseRepair({

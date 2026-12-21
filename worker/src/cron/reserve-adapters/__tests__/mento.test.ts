@@ -24,6 +24,7 @@ import {
 import type { AdapterContext } from "../types";
 import { MentoFxMarketClosedError } from "../mento-redemption";
 import {
+  adapterFixture,
   brokerGuardFixture,
   brokerInventoryCalls,
   BROKER,
@@ -462,12 +463,10 @@ describe("mento adapter", () => {
     expect(result.slices.some((slice) => slice.pct === 0.01)).toBe(true);
   });
 
+  const runCusd = adapterFixture("mento", "cusd-celo");
+
   it("fetches the catalog-bound reserve composition and dashboard clock through the harness", async () => {
-    const { result } = await runAdapter("mento", "cusd-celo", {
-      params: { redemption: undefined },
-      network: mentoNetwork(),
-      nowSec: CAPTURE_NOW,
-    });
+    const { result } = await runCusd(mentoNetwork(), { params: { redemption: undefined }, nowSec: CAPTURE_NOW });
 
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",
@@ -489,10 +488,7 @@ describe("mento adapter", () => {
     ];
     const identities: Array<{ url: string; identity: string; referer: string | null }> = [];
 
-    const { result } = await runAdapter("mento", "cusd-celo", {
-      network: fixtureNetwork(rejectedIdentities, identities),
-      nowSec: FRAGMENT_TS + 120,
-    });
+    const { result } = await runCusd(fixtureNetwork(rejectedIdentities, identities), { nowSec: FRAGMENT_TS + 120 });
 
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",
@@ -509,10 +505,7 @@ describe("mento adapter", () => {
   it("retains both failed HTTP causes for reserve JSON", async () => {
     const rejectedIdentities = [`${RESERVE_URL}:browser`, `${RESERVE_URL}:neutral`];
 
-    const caught = await runAdapter("mento", "cusd-celo", {
-      network: fixtureNetwork(rejectedIdentities),
-      nowSec: FRAGMENT_TS + 120,
-    }).catch((error: unknown) => error);
+    const caught = await runCusd(fixtureNetwork(rejectedIdentities), { nowSec: FRAGMENT_TS + 120 }).catch((error: unknown) => error);
 
     expect(caught).toBeInstanceOf(Error);
     for (const cause of ["HTTP 401", "HTTP 403", RESERVE_URL]) {
@@ -523,11 +516,7 @@ describe("mento adapter", () => {
   it("degrades freshness when both dashboard identities fail", async () => {
     const rejectedIdentities = [`${DASHBOARD_URL}:browser`, `${DASHBOARD_URL}:neutral`];
 
-    const { result } = await runAdapter("mento", "cusd-celo", {
-      params: { redemption: undefined },
-      network: fixtureNetwork(rejectedIdentities),
-      nowSec: FRAGMENT_TS + 120,
-    });
+    const { result } = await runCusd(fixtureNetwork(rejectedIdentities), { params: { redemption: undefined }, nowSec: FRAGMENT_TS + 120 });
 
     expect(result.metadata?.freshnessMode).toBe("unverified");
     expect(result.metadata).toMatchObject({ details: { freshnessSource: "mento-analytics-api" } });

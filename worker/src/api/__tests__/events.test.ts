@@ -1,6 +1,7 @@
+import { queryRows, queryFirst } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { mockD1, findD1HistoryEntry } from "@shared/test-utils/mock-d1";
 
 const { logWorkerEventMock } = vi.hoisted(() => ({
   logWorkerEventMock: vi.fn(),
@@ -10,6 +11,8 @@ vi.mock("../../lib/structured-log", () => ({
   logWorkerEvent: logWorkerEventMock,
 }));
 
+import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
+import { MAX_TAPE_FILTER_VALUES } from "../../lib/tape-event-store";
 import { handleEvents } from "../events";
 import {
   SafetyScoreTapeProvenanceSchema,
@@ -60,6 +63,14 @@ function makeRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function eventsUrl(query = "") {
+  return new URL(`https://x/api/events${query}`);
+}
+
+async function readEventPage(response: Response | Promise<Response>) {
+  return TapeEventsResponseSchema.parse(await readJsonResponse(await response, 200));
+}
+
 describe("handleEvents", () => {
   it("excludes retracted freeze claims from lists, search and counts, returning an explicit permalink 404", async () => {
     const db = eventDb([
@@ -77,26 +88,22 @@ describe("handleEvents", () => {
       makeRow({ id: 4, event_id: "no-reason", source_row_id: "no-reason", title: "needle none", suppressed_at: SEC }),
     ]);
     for (const suffix of ["?includeTotal=true", "?q=needle&includeTotal=true"]) {
-      const body = TapeEventsResponseSchema.parse(await readJsonResponse(
-        await handleEvents(db, new URL(`https://x/api/events${suffix}`)), 200,
-      ));
+      const body = await readEventPage(handleEvents(db, eventsUrl(suffix)));
       expect(body.events.map((event) => event.id)).toEqual(["valid"]);
       expect(body.total).toBe(1);
       expect(body.droppedRows).toBe(0);
     }
-    const response = await handleEvents(db, new URL("https://x/api/events?event=retracted"));
+    const response = await handleEvents(db, eventsUrl("?event=retracted"));
     expect(response.status).toBe(404);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({ error: "Event not found", reason: "freeze-claim-retracted" });
-    expect(await readJsonResponse(await handleEvents(db, new URL("https://x/api/events?event=flow-retracted")), 404))
+    expect(await readJsonResponse(await handleEvents(db, eventsUrl("?event=flow-retracted")), 404))
       .toEqual({ error: "Event not found", reason: "flow-claim-retracted" });
-    expect(await readJsonResponse(await handleEvents(db, new URL("https://x/api/events?event=no-reason")), 404))
+    expect(await readJsonResponse(await handleEvents(db, eventsUrl("?event=no-reason")), 404))
       .toEqual({ error: "Event not found", reason: "event-not-found" });
-    expect(await readJsonResponse(await handleEvents(db, new URL("https://x/api/events?event=absent")), 404))
+    expect(await readJsonResponse(await handleEvents(db, eventsUrl("?event=absent")), 404))
       .toEqual({ error: "Event not found", reason: "event-not-found" });
-    const exact = TapeEventsResponseSchema.parse(await readJsonResponse(
-      await handleEvents(db, new URL("https://x/api/events?event=valid&type=freeze.blocked&q=absent&since=1800000000000")), 200,
-    ));
+    const exact = await readEventPage(handleEvents(db, eventsUrl("?event=valid&type=freeze.blocked&q=absent&since=1800000000000")));
     expect(exact.events.map((event) => event.id)).toEqual(["valid"]);
     expect(exact.total).toBe(1);
     expect(exact.nextCursor).toBeNull();
@@ -107,15 +114,15 @@ describe("handleEvents", () => {
     try {
       const db = mockD1([
         { match: "FROM tape_events", rows: [makeRow()], delayMs: 1000 },
-        { match: "cron_runs", rows: [], first: { started_at: SEC } },
+        queryFirst("cron_runs", { started_at: SEC }),
       ]);
-      const pending = handleEvents(db, new URL("https://x/api/events?coin=usdt-tether&limit=5"));
+      const pending = handleEvents(db, eventsUrl("?coin=usdt-tether&limit=5"));
       await Promise.resolve();
       expect(db.getHistory().map(({ sql }) => sql).some((sql) => sql.includes("cron_runs"))).toBe(true);
       await vi.advanceTimersByTimeAsync(1000);
       const response = await pending;
       expect(response.status).toBe(200);
-      expect(db.getHistory().find(({ sql }) => sql.includes("FROM tape_events"))?.binds).toEqual(["usdt-tether", 6]);
+      expect(findD1HistoryEntry(db, "FROM tape_events")?.binds).toEqual(["usdt-tether", 6]);
     } finally {
       vi.useRealTimers();
     }
@@ -141,48 +148,42 @@ describe("handleEvents", () => {
       },
     };
     const db = mockD1([
-      {
-        match: "FROM tape_events",
-        rows: [
-          makeRow({
-            type: "score.upgraded",
-            payload_json: JSON.stringify(payload),
-            source_table: "safety_score_history_v2",
-          }),
-        ],
-      },
-      { match: "cron_runs", rows: [], first: { started_at: SEC } },
+      queryRows("FROM tape_events", [
+        makeRow({
+          type: "score.upgraded",
+          payload_json: JSON.stringify(payload),
+          source_table: "safety_score_history_v2",
+        }),
+      ]),
+      queryFirst("cron_runs", { started_at: SEC }),
     ]);
 
-    const res = await handleEvents(db, new URL("https://x/api/events"));
+    const res = await handleEvents(db, eventsUrl());
 
-    const body = TapeEventsResponseSchema.parse(await readJsonResponse(res, 200));
+    const body = await readEventPage(res);
     expect(ScoreTapeEventPayloadSchema.parse(body.events[0]!.payload).safetyScore).toEqual(payload.safetyScore);
   });
 
   it("normalizes provenance-free legacy safety score events", async () => {
     const db = mockD1([
-      {
-        match: "FROM tape_events",
-        rows: [
-          makeRow({
-            type: "score.downgraded",
-            payload_json: JSON.stringify({
-              prevGrade: "A",
-              newGrade: "B",
-              prevScore: 90,
-              newScore: 75,
-            }),
-            source_table: "safety_grade_history",
+      queryRows("FROM tape_events", [
+        makeRow({
+          type: "score.downgraded",
+          payload_json: JSON.stringify({
+            prevGrade: "A",
+            newGrade: "B",
+            prevScore: 90,
+            newScore: 75,
           }),
-        ],
-      },
-      { match: "cron_runs", rows: [], first: { started_at: SEC } },
+          source_table: "safety_grade_history",
+        }),
+      ]),
+      queryFirst("cron_runs", { started_at: SEC }),
     ]);
 
-    const res = await handleEvents(db, new URL("https://x/api/events"));
+    const res = await handleEvents(db, eventsUrl());
 
-    const body = TapeEventsResponseSchema.parse(await readJsonResponse(res, 200));
+    const body = await readEventPage(res);
     expect(ScoreTapeEventPayloadSchema.parse(body.events[0]!.payload).safetyScore).toEqual({
       identityStatus: "legacy-v8-unidentified",
       identity: null,
@@ -191,26 +192,23 @@ describe("handleEvents", () => {
 
   it("drops malformed score rows and reports the dropped count", async () => {
     const db = mockD1([
-      {
-        match: "FROM tape_events",
-        rows: [
-          makeRow({
-            type: "score.upgraded",
-            payload_json: JSON.stringify({
-              prevGrade: "B",
-              newGrade: "A",
-              prevScore: 75,
-              newScore: 90,
-              safetyScore: {
-                identityStatus: "legacy-v8-unidentified",
-                identity: null,
-              },
-            }),
-            source_table: "safety_score_history_v2",
+      queryRows("FROM tape_events", [
+        makeRow({
+          type: "score.upgraded",
+          payload_json: JSON.stringify({
+            prevGrade: "B",
+            newGrade: "A",
+            prevScore: 75,
+            newScore: 90,
+            safetyScore: {
+              identityStatus: "legacy-v8-unidentified",
+              identity: null,
+            },
           }),
-        ],
-      },
-      { match: "cron_runs", rows: [], first: { started_at: SEC } },
+          source_table: "safety_score_history_v2",
+        }),
+      ]),
+      queryFirst("cron_runs", { started_at: SEC }),
     ]);
 
     expect(
@@ -219,9 +217,7 @@ describe("handleEvents", () => {
         identity: null,
       }).success,
     ).toBe(false);
-    const body = TapeEventsResponseSchema.parse(
-      await readJsonResponse(await handleEvents(db, new URL("https://x/api/events")), 200),
-    );
+    const body = await readEventPage(handleEvents(db, eventsUrl()));
     expect(body.events).toHaveLength(0);
     expect(body.droppedRows).toBe(1);
     expect(logWorkerEventMock).toHaveBeenCalledWith(expect.objectContaining({
@@ -243,8 +239,8 @@ describe("handleEvents", () => {
       makeRow({ id: 1, event_id: "bad-timestamp", source_row_id: "1", ts: "not-a-number" }),
     ]);
 
-    const res = await handleEvents(db, new URL("https://x/api/events"));
-    const body = TapeEventsResponseSchema.parse(await readJsonResponse(res, 200));
+    const res = await handleEvents(db, eventsUrl());
+    const body = await readEventPage(res);
 
     expect(res.status).toBe(200);
     expect(body.events.map((event) => event.id)).toEqual(["kept"]);
@@ -277,11 +273,11 @@ describe("handleEvents", () => {
 
   it("returns 200 with mapped events and freshness meta", async () => {
     const db = mockD1([
-      { match: "FROM tape_events", rows: [makeRow()] },
-      { match: "cron_runs", rows: [], first: { started_at: SEC } },
+      queryRows("FROM tape_events", [makeRow()]),
+      queryFirst("cron_runs", { started_at: SEC }),
     ]);
-    const res = await handleEvents(db, new URL("https://x/api/events"));
-    const body = TapeEventsResponseSchema.parse(await readJsonResponse(res, 200));
+    const res = await handleEvents(db, eventsUrl());
+    const body = await readEventPage(res);
     expect(body.events).toHaveLength(1);
     expect(body.events[0]!.type).toBe("depeg.opened");
     expect(body.events[0]!.severity).toBe("warning");
@@ -295,9 +291,9 @@ describe("handleEvents", () => {
     let cursor: string | null = null;
     const ids: string[] = [];
     for (let page = 0; page < 3; page++) {
-      const url = new URL("https://x/api/events?limit=1");
+      const url = eventsUrl("?limit=1");
       if (cursor) url.searchParams.set("cursor", cursor);
-      const body = TapeEventsResponseSchema.parse(await readJsonResponse(await handleEvents(db, url), 200));
+      const body = await readEventPage(handleEvents(db, url));
       ids.push(...body.events.map((event) => event.id));
       cursor = body.nextCursor;
       expect(cursor === null).toBe(page === 2);
@@ -307,22 +303,21 @@ describe("handleEvents", () => {
 
   it("rejects a malformed cursor with 400", async () => {
     const db = mockD1([]);
-    const res = await handleEvents(db, new URL("https://x/api/events?cursor=!!!notbase64!!!"));
+    const res = await handleEvents(db, eventsUrl("?cursor=!!!notbase64!!!"));
     expect(res.status).toBe(400);
   });
 
   it("applies severity floor to both selected rows and exact total", async () => {
     const db = eventDb(["info", "warning", "severe", "critical"].map((severity, index) =>
       makeRow({ id: index + 1, event_id: `severity-${index}`, source_row_id: String(index), severity })));
-    const body = TapeEventsResponseSchema.parse(await readJsonResponse(
-      await handleEvents(db, new URL("https://x/api/events?severityFloor=warning&includeTotal=true")), 200));
+    const body = await readEventPage(handleEvents(db, eventsUrl("?severityFloor=warning&includeTotal=true")));
     expect(body.events.map((event) => event.id)).toEqual(["severity-3", "severity-2", "severity-1"]);
     expect(body.total).toBe(3);
   });
 
   it("rejects invalid severity floor with 400", async () => {
     const db = mockD1([]);
-    const res = await handleEvents(db, new URL("https://x/api/events?severityFloor=panic"));
+    const res = await handleEvents(db, eventsUrl("?severityFloor=panic"));
     expect(res.status).toBe(400);
   });
 
@@ -333,8 +328,7 @@ describe("handleEvents", () => {
   ])("selects type/class alternatives for %s", async (query, expected) => {
     const db = eventDb(["depeg.opened", "yield.warning", "depeg.peak_worsened", "freeze.blacklisted", "methodology.updated"]
       .map((type, index) => makeRow({ id: index + 1, event_id: `type-${index}`, source_row_id: String(index), type })));
-    const body = TapeEventsResponseSchema.parse(await readJsonResponse(
-      await handleEvents(db, new URL(`https://x/api/events?${query}&includeTotal=true`)), 200));
+    const body = await readEventPage(handleEvents(db, eventsUrl(`?${query}&includeTotal=true`)));
     expect(body.events.map((event) => event.id)).toEqual(expected);
     expect(body.total).toBe(expected.length);
   });
@@ -348,9 +342,9 @@ describe("handleEvents", () => {
       ].map((type, index) => makeRow({
         id: index + 1, event_id: `prefix-${index}`, source_row_id: String(index), type,
       })));
-      const url = new URL("https://x/api/events?includeTotal=true");
+      const url = eventsUrl("?includeTotal=true");
       url.searchParams.set(param, param === "type" ? `${prefix}.*` : prefix);
-      const body = TapeEventsResponseSchema.parse(await readJsonResponse(await handleEvents(db, url), 200));
+      const body = await readEventPage(handleEvents(db, url));
       expect(body.events.map((event) => event.id)).toEqual(["prefix-1", "prefix-0"]);
       expect(body.total).toBe(2);
       expect(body.droppedRows).toBe(0);
@@ -360,8 +354,7 @@ describe("handleEvents", () => {
   it("includes both timestamp bounds and excludes neighboring rows", async () => {
     const db = eventDb([999, 1000, 2000, 2001].map((ts, index) =>
       makeRow({ id: index + 1, event_id: `time-${ts}`, source_row_id: String(index), ts })));
-    const body = TapeEventsResponseSchema.parse(await readJsonResponse(
-      await handleEvents(db, new URL("https://x/api/events?since=1000&until=2000")), 200));
+    const body = await readEventPage(handleEvents(db, eventsUrl("?since=1000&until=2000")));
     expect(body.events.map((event) => event.id)).toEqual(["time-2000", "time-1000"]);
   });
 
@@ -376,34 +369,53 @@ describe("handleEvents", () => {
       "until=9007199254740993",
       "until=4102444800001",
     ]) {
-      const res = await handleEvents(mockD1([]), new URL(`https://x/api/events?${query}`));
+      const res = await handleEvents(mockD1([]), eventsUrl(`?${query}`));
       expect(res.status, query).toBe(400);
     }
   });
 
   it("includes total only when includeTotal=true", async () => {
     const dbWith = mockD1([
-      { match: "COUNT(*)", rows: [{ total: 42 }] },
-      { match: "FROM tape_events", rows: [makeRow()] },
-      { match: "cron_runs", rows: [], first: { started_at: SEC } },
+      queryRows("COUNT(*)", [{ total: 42 }]),
+      queryRows("FROM tape_events", [makeRow()]),
+      queryFirst("cron_runs", { started_at: SEC }),
     ]);
-    const resWith = await handleEvents(dbWith, new URL("https://x/api/events?includeTotal=true"));
+    const resWith = await handleEvents(dbWith, eventsUrl("?includeTotal=true"));
     const bodyWith = TapeEventsResponseSchema.parse(await resWith.json());
     expect(bodyWith.total).toBe(42);
     expect(bodyWith.totalExact).toBe(true);
 
     const dbWithout = mockD1([
-      { match: "FROM tape_events", rows: [makeRow()] },
-      { match: "cron_runs", rows: [], first: { started_at: SEC } },
+      queryRows("FROM tape_events", [makeRow()]),
+      queryFirst("cron_runs", { started_at: SEC }),
     ]);
-    const resWithout = await handleEvents(dbWithout, new URL("https://x/api/events"));
+    const resWithout = await handleEvents(dbWithout, eventsUrl());
     const bodyWithout = TapeEventsResponseSchema.parse(await resWithout.json());
     expect(bodyWithout.total).toBeNull();
     expect(bodyWithout.totalExact).toBe(false);
   });
 
+  it("counts distinct normalized event filters before preparing a D1 query", async () => {
+    const coinIds = [...PSI_ELIGIBLE_META_BY_ID.keys()];
+    for (const param of ["type", "class", "coin"]) {
+      const url = eventsUrl();
+      for (let i = 0; i <= MAX_TAPE_FILTER_VALUES; i++) {
+        url.searchParams.append(param, param === "coin" ? coinIds[i]! : `kind${i}`);
+      }
+      const db = mockD1([]);
+      expect((await handleEvents(db, url)).status).toBe(400);
+      expect(db.getHistory()).toHaveLength(0);
+    }
+    const db = mockD1([queryRows("FROM tape_events"), queryRows("cron_runs")]);
+    const url = eventsUrl("?type=depeg.*&class=depeg&coin=usdt-tether&coin=usdt-tether");
+    for (let i = 0; i < 110; i++) url.searchParams.append("type", "depeg.opened");
+    expect((await handleEvents(db, url)).status).toBe(200);
+    expect(findD1HistoryEntry(db, "FROM tape_events")?.binds)
+      .toEqual(["depeg.opened", "depeg.", "usdt-tether", 51]);
+  });
+
   it("rejects oversized limits with 400", async () => {
-    const res = await handleEvents(mockD1([]), new URL("https://x/api/events?limit=501"));
+    const res = await handleEvents(mockD1([]), eventsUrl("?limit=501"));
     expect(res.status).toBe(400);
   });
 
@@ -423,10 +435,7 @@ describe("handleEvents", () => {
       makeRow({ id: 5, event_id: "depeg-brl-alias", source_row_id: "depeg-brl-alias", coin_id: "brla-brla-digital", peg_currency: "peggedREAL" }),
       makeRow({ id: 6, event_id: "lifecycle-brl", source_row_id: "lifecycle-brl", type: "lifecycle.tracked.frozen", peg_currency: "BRL" }),
     ]);
-    const body = TapeEventsResponseSchema.parse(await readJsonResponse(
-      await handleEvents(db, new URL(`https://x/api/events?pegCurrency=${currency}&includeTotal=true`)),
-      200,
-    ));
+    const body = await readEventPage(handleEvents(db, eventsUrl(`?pegCurrency=${currency}&includeTotal=true`)));
     expect(body.events.map((event) => event.id).sort()).toEqual(expectedIds);
     expect(body.total).toBe(expectedIds.length);
   });
@@ -437,7 +446,7 @@ describe("handleEvents", () => {
       "pegCurrency=NOPE",
       "chain=not-a-chain",
     ]) {
-      const res = await handleEvents(mockD1([]), new URL(`https://x/api/events?${query}`));
+      const res = await handleEvents(mockD1([]), eventsUrl(`?${query}`));
       expect(res.status, query).toBeGreaterThanOrEqual(400);
       expect(res.status, query).toBeLessThan(500);
     }
@@ -453,23 +462,23 @@ describe("handleEvents", () => {
       ].map((overrides, index) => makeRow({
         id: index + 1, event_id: `literal-${index}`, source_row_id: String(index), ...overrides,
       })));
-      const url = new URL("https://x/api/events?includeTotal=true");
+      const url = eventsUrl("?includeTotal=true");
       url.searchParams.set("q", ` ${q.toUpperCase()} `);
-      const body = TapeEventsResponseSchema.parse(await readJsonResponse(await handleEvents(db, url), 200));
+      const body = await readEventPage(handleEvents(db, url));
       expect(body.events.map((event) => event.id)).toEqual(["literal-2", "literal-1", "literal-0"]);
       expect(body.total).toBe(3);
       expect(body.totalExact).toBe(true);
       expect(body.droppedRows).toBe(0);
 
       url.searchParams.set("q", `${q.slice(0, -1)}!`);
-      const missing = TapeEventsResponseSchema.parse(await readJsonResponse(await handleEvents(db, url), 200));
+      const missing = await readEventPage(handleEvents(db, url));
       expect(missing.events).toEqual([]);
       expect(missing.total).toBe(0);
     },
   );
 
   it("rejects overlong q filters with 400", async () => {
-    const res = await handleEvents(mockD1([]), new URL(`https://x/api/events?q=${"a".repeat(201)}`));
+    const res = await handleEvents(mockD1([]), eventsUrl(`?q=${"a".repeat(201)}`));
     expect(res.status).toBe(400);
   });
 

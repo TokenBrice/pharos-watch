@@ -200,13 +200,8 @@ const TELEGRAM_WEBHOOK_HARNESS_FALLBACKS: MockTableConfig[] = [
   { match: "INSERT INTO cache", rows: [] },
   { match: "UPDATE cache", rows: [] },
   { match: "DELETE FROM cache", rows: [] },
-  { match: "INSERT INTO telegram_processed_updates", rows: [] },
-  { match: "UPDATE telegram_processed_updates", rows: [], runMeta: { changes: 1 } },
-  { match: "DELETE FROM telegram_processed_updates", rows: [], runMeta: { changes: 1 } },
-  { match: "INSERT INTO telegram_chat_delivery_diagnostics", rows: [] },
   // Store enable batches include the idempotent first-follow claim.
   { match: "INSERT OR IGNORE INTO telegram_subscribers", rows: [] },
-  { match: "preference_generation = preference_generation + 1", rows: [] },
 ];
 
 

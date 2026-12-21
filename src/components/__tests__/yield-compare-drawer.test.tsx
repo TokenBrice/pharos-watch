@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { installNoopResizeObserver } from "@/test-utils/frontend";
 
 import { YieldCompareDrawer } from "@/components/yield/yield-compare-drawer";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -63,16 +64,10 @@ const usdt = makeRow({
   yieldSource: "Morpho",
 });
 
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 beforeEach(() => {
   vi.mocked(copyText).mockReset();
   window.history.replaceState(null, "", "/yield/");
-  vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+  installNoopResizeObserver();
 });
 
 afterEach(() => {

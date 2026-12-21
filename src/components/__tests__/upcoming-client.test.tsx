@@ -7,10 +7,7 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { UpcomingLaunchPhase } from "@shared/types/stablecoin-lifecycle";
 import type { UpcomingCoin } from "../upcoming/upcoming-client";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("next/image", () => ({
   default: ({ alt }: { alt: string }) => <img alt={alt} />,

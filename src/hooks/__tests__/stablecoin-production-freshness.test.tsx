@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
+import { queryWrapper } from "@/test-utils/frontend";
 import { URL as NodeURL } from "node:url";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { useStablecoinDetailViewModel } from "../use-stablecoin-detail-view-model";
@@ -74,7 +74,7 @@ describe("production stablecoin freshness", () => {
       throw new Error(`Unexpected production replay request: ${url}`);
     }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const wrapper = queryWrapper(client);
     const coin = TRACKED_META_BY_ID.get("usdt-tether")!;
     const { result, unmount } = renderHook(() => useStablecoinDetailViewModel({
       id: coin.id, coin, summary: null, supplementalQueryControls: DISABLED_DETAIL_QUERY_CONTROLS,

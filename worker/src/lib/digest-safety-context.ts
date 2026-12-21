@@ -41,21 +41,39 @@ export interface DigestCopyFields {
   extended?: string | null;
 }
 
+const TRACKED_SYMBOLS = [...new Set([...WORKER_TRACKED_META_BY_ID.values()].flatMap(({ symbol }) => [symbol, symbol.toUpperCase()]))];
+const SYMBOL_PREFIX_BOUNDARY_RE = /[\p{L}\p{N}_-]$/u;
+const SYMBOL_GRADE_VERB_RE =
+  /\s+(?:is|was|remains?|holds?|held|sits?|moved|fell|rose|slipped|climbed|dropped|declined)\s+/gu;
+const SYMBOL_GRADE_PREPOSITION_RE = /^(?:at|an?|to|from)\s+/;
+const SYMBOL_GRADE_VALUE_RE = /^(?:A[+-]?|B[+-]?|C[+-]?|D[+-]?|F|NR)(?![A-Za-z0-9])/;
+
+function hasTrackedSymbolGradeClaim(value: string): boolean {
+  for (const match of value.matchAll(SYMBOL_GRADE_VERB_RE)) {
+    const start = match.index ?? 0;
+    const afterVerb = value.slice(start + match[0].length);
+    const gradeCandidate = afterVerb.replace(SYMBOL_GRADE_PREPOSITION_RE, "");
+    if (!SYMBOL_GRADE_VALUE_RE.test(gradeCandidate)) continue;
+    const prefix = value.slice(0, start);
+    for (const symbol of TRACKED_SYMBOLS) {
+      if (!prefix.endsWith(symbol)) continue;
+      const before = prefix.slice(0, prefix.length - symbol.length);
+      if (before.length === 0 || !SYMBOL_PREFIX_BOUNDARY_RE.test(before)) return true;
+    }
+  }
+  return false;
+}
+
 const DIGEST_SAFETY_CLAIM_PATTERNS: readonly {
   marker: string;
-  pattern: RegExp;
+  matches: (value: string) => boolean;
 }[] = [
-  { marker: "safety-score", pattern: /\bsafety[\s-]+(?:score|grade|rating)s?\b/i },
-  { marker: "report-card", pattern: /\breport[\s-]+cards?\b/i },
-  { marker: "grade-language", pattern: /\b(?:grade(?:d|s)?|ratings?|rated|upgraded|downgraded)\b/i },
-  { marker: "v9-pillar", pattern: /\b(?:backing|exit|control)\s+(?:pillar|score)\b/i },
-  { marker: "binding-cap", pattern: /\bbinding\s+cap\b/i },
-  {
-    marker: "symbol-grade",
-    pattern:
-      // eslint-disable-next-line security/detect-unsafe-regex -- Bounded symbol width and disjoint token branches make this expression linear.
-      /\b[A-Z][A-Z0-9-]{1,14}\s+(?:is|was|remains?|holds?|held|sits?|moved|fell|rose|slipped|climbed|dropped|declined)\s+(?:at\s+|an?\s+|to\s+|from\s+)?(?:A[+-]?|B[+-]?|C[+-]?|D[+-]?|F|NR)(?![A-Za-z0-9])/,
-  },
+  { marker: "safety-score", matches: (value) => /\bsafety[\s-]+(?:score|grade|rating)s?\b/i.test(value) },
+  { marker: "report-card", matches: (value) => /\breport[\s-]+cards?\b/i.test(value) },
+  { marker: "grade-language", matches: (value) => /\b(?:grade(?:d|s)?|ratings?|rated|upgraded|downgraded)\b/i.test(value) },
+  { marker: "v9-pillar", matches: (value) => /\b(?:backing|exit|control)\s+(?:pillar|score)\b/i.test(value) },
+  { marker: "binding-cap", matches: (value) => /\bbinding\s+cap\b/i.test(value) },
+  { marker: "symbol-grade", matches: hasTrackedSymbolGradeClaim },
 ];
 
 export function findDigestSafetyClaimMarkers(copy: DigestCopyFields): string[] {
@@ -64,7 +82,7 @@ export function findDigestSafetyClaimMarkers(copy: DigestCopyFields): string[] {
     .join("\n");
   if (!value) return [];
   return DIGEST_SAFETY_CLAIM_PATTERNS
-    .filter(({ pattern }) => pattern.test(value))
+    .filter(({ matches }) => matches(value))
     .map(({ marker }) => marker);
 }
 
@@ -273,7 +291,8 @@ export async function checkDigestSafetyContextForDelivery(
     // Legacy rows may name multiple issuers by one symbol. A new generation
     // must be unambiguous about the rating of every possible match.
     const unchanged = matches.filter((card) => card.grade === coin.grade
-      && card.ratingStatus === (coin.ratingStatus ?? "rated"));
+      && (coin.ratingStatus ? card.ratingStatus === coin.ratingStatus
+        : coin.grade === "NR" ? card.ratingStatus !== "rated" : card.ratingStatus === "rated"));
     if (!unchanged.length || (!exact && unchanged.length !== matches.length)) return stale;
   }
   return { kind: "ok" };

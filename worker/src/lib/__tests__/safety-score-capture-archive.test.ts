@@ -66,6 +66,18 @@ function backgroundContext() {
 const archiveRowCount = (sqlite: { prepare(sql: string): { get(): { n?: unknown } | undefined } }) => sqlite.prepare("SELECT count(*) AS n FROM safety_score_capture_archive").get()?.n;
 
 describe("accepted Safety capture archive", () => {
+  /** A background-continuation archive whose R2 PUT never settles on its own. */
+  function pendingArchive(deadlineMs?: number) {
+    vi.useFakeTimers();
+    const { sqlite, db } = fixtures.open();
+    const upload = deferredUpload();
+    const { ctx, waits } = backgroundContext();
+    const logger = vi.spyOn(structuredLog, "logWorkerEvent");
+    const result = archiveSafetyScoreCapture({ db, bucket: upload.bucket, ctx, ...(deadlineMs === undefined ? {} : { deadlineMs }),
+      publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() });
+    return { sqlite, upload, waits, logger, result };
+  }
+
   it("stores exact committed strings/clocks and indexes the exact R2 SHA/bytes after upload", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-08T12:00:00Z"));
@@ -208,14 +220,7 @@ describe("accepted Safety capture archive", () => {
   });
 
   it("times out within the remaining publication budget and indexes a late upload independently", async () => {
-    vi.useFakeTimers();
-    const { sqlite, db } = fixtures.open();
-    const upload = deferredUpload();
-    const { ctx, waits } = backgroundContext();
-    const logger = vi.spyOn(structuredLog, "logWorkerEvent");
-    const result = archiveSafetyScoreCapture({ db, bucket: upload.bucket, ctx,
-      deadlineMs: Date.now() + 3_000,
-      publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() });
+    const { sqlite, upload, waits, logger, result } = pendingArchive(Date.now() + 3_000);
     await upload.uploadStarted;
     await vi.advanceTimersByTimeAsync(999);
     expect(waits).toHaveLength(0);
@@ -232,13 +237,7 @@ describe("accepted Safety capture archive", () => {
   });
 
   it("handles late R2 failure without indexing or rejecting the owned continuation", async () => {
-    vi.useFakeTimers();
-    const { sqlite, db } = fixtures.open();
-    const upload = deferredUpload();
-    const { ctx, waits } = backgroundContext();
-    const logger = vi.spyOn(structuredLog, "logWorkerEvent");
-    const result = archiveSafetyScoreCapture({ db, bucket: upload.bucket, ctx,
-      publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() });
+    const { sqlite, upload, waits, logger, result } = pendingArchive();
     await upload.uploadStarted;
     await vi.advanceTimersByTimeAsync(SAFETY_SCORE_CAPTURE_ARCHIVE_WAIT_MS);
     await expect(result).resolves.toMatchObject({ reason: "capture-upload-timeout" });
@@ -253,13 +252,7 @@ describe("accepted Safety capture archive", () => {
   });
 
   it("bounds the continuation and records outcome unknown if R2 never settles", async () => {
-    vi.useFakeTimers();
-    const { sqlite, db } = fixtures.open();
-    const upload = deferredUpload();
-    const { ctx, waits } = backgroundContext();
-    const logger = vi.spyOn(structuredLog, "logWorkerEvent");
-    const result = archiveSafetyScoreCapture({ db, bucket: upload.bucket, ctx,
-      publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() });
+    const { sqlite, upload, waits, logger, result } = pendingArchive();
     await upload.uploadStarted;
     await vi.advanceTimersByTimeAsync(SAFETY_SCORE_CAPTURE_ARCHIVE_WAIT_MS);
     await result;

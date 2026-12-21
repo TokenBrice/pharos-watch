@@ -6,6 +6,8 @@ import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-f
 import { readRedemptionBackstopLiveMetadata } from "../../../lib/redemption-backstop/live-metadata";
 import { liveSnapshot } from "../../../lib/__tests__/redemption-backstop-sources.test-support";
 import {
+  expectAdapterWarning,
+  expectedSlice,
   runAdapter,
   type AdapterNetworkSpec,
   type AdapterRpcValue,
@@ -15,6 +17,10 @@ import {
   COLLATERAL_POSITION_PRICES,
   COLLATERAL_POSITIONS_BY_ASSET,
 } from "./reserve-adapter-payloads.test-support";
+
+function positionAsset<P>(address: string, name: string, symbol: string, decimals: number, positions: P[]) {
+  return { address, name, symbol, decimals, positions };
+}
 
 describe("adaptCollateralPositions", () => {
   it("uses the oldest active per-asset timestamp and refuses partial freshness coverage", () => {
@@ -50,8 +56,8 @@ describe("adaptCollateralPositions", () => {
     );
 
     expect(result.slices).toEqual([
-      { sourceKey: "collateral-positions-api:wbtc", name: "WBTC (Wrapped BTC)", pct: expect.closeTo(55.5432126194179, 8), risk: "medium" },
-      { sourceKey: "collateral-positions-api:weth", name: "WETH (Wrapped Ether)", pct: expect.closeTo(44.434570095534326, 8), risk: "very-low" },
+      expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", expect.closeTo(55.5432126194179, 8), "medium"),
+      expectedSlice("collateral-positions-api:weth", "WETH (Wrapped Ether)", expect.closeTo(44.434570095534326, 8), "very-low"),
       // The folded sub-threshold tail keeps its true positive share instead of rounding away.
       expect.objectContaining({ name: "Other collateral", pct: expect.closeTo(0.02221728504776716, 8) }),
     ]);
@@ -67,13 +73,7 @@ describe("adaptCollateralPositions", () => {
   it("emits a warning for symbols not in canonical or protocol-specific risk maps", () => {
     const result = adaptCollateralPositions(
       {
-        "0xabc": {
-          address: "0xabc",
-          name: "Unknown Token",
-          symbol: "XYZZY",
-          decimals: 18,
-          positions: [{ collateralBalance: "1000000000000000000" }],
-        },
+        "0xabc": positionAsset("0xabc", "Unknown Token", "XYZZY", 18, [{ collateralBalance: "1000000000000000000" }]),
       },
       {
         "0xabc": { price: { usd: 100 } },
@@ -92,20 +92,8 @@ describe("adaptCollateralPositions", () => {
           ...COLLATERAL_POSITIONS_BY_ASSET["0xbtc"],
           positions: [{ collateralBalance: "90000000" }],
         },
-        "0xunk": {
-          address: "0xunk",
-          name: "Mystery",
-          symbol: "MYST",
-          decimals: 18,
-          positions: [{ collateralBalance: "500000000000000000" }],
-        },
-        "0xtiny": {
-          address: "0xtiny",
-          name: "Tiny Known",
-          symbol: "WETH",
-          decimals: 18,
-          positions: [{ collateralBalance: "10000000000000000" }],
-        },
+        "0xunk": positionAsset("0xunk", "Mystery", "MYST", 18, [{ collateralBalance: "500000000000000000" }]),
+        "0xtiny": positionAsset("0xtiny", "Tiny Known", "WETH", 18, [{ collateralBalance: "10000000000000000" }]),
       },
       {
         "0xbtc": { price: { usd: 100_000 } },
@@ -129,27 +117,9 @@ describe("adaptCollateralPositions", () => {
   it("does not warn for protocol-specific known assets like FPS or tokenized stocks", () => {
     const result = adaptCollateralPositions(
       {
-        "0xfps": {
-          address: "0xfps",
-          name: "Frankencoin Pool Shares",
-          symbol: "FPS",
-          decimals: 18,
-          positions: [{ collateralBalance: "1000000000000000000", minted: "0", zchfDecimals: 18 }],
-        },
-        "0xaapl": {
-          address: "0xaapl",
-          name: "Apple Tokenized",
-          symbol: "AAPLx",
-          decimals: 18,
-          positions: [{ collateralBalance: "1000000000000000000", minted: "0", zchfDecimals: 18 }],
-        },
-        "0xysybold": {
-          address: "0xysybold",
-          name: "Staked yBOLD",
-          symbol: "ysyBOLD",
-          decimals: 18,
-          positions: [{ collateralBalance: "1000000000000000000", minted: "0", zchfDecimals: 18 }],
-        },
+        "0xfps": positionAsset("0xfps", "Frankencoin Pool Shares", "FPS", 18, [{ collateralBalance: "1000000000000000000", minted: "0", zchfDecimals: 18 }]),
+        "0xaapl": positionAsset("0xaapl", "Apple Tokenized", "AAPLx", 18, [{ collateralBalance: "1000000000000000000", minted: "0", zchfDecimals: 18 }]),
+        "0xysybold": positionAsset("0xysybold", "Staked yBOLD", "ysyBOLD", 18, [{ collateralBalance: "1000000000000000000", minted: "0", zchfDecimals: 18 }]),
       },
       {
         "0xfps": { price: { usd: 500 } },
@@ -160,14 +130,7 @@ describe("adaptCollateralPositions", () => {
       0,
     );
     expect(result.warnings?.map((warning) => warning.code) ?? []).not.toContain("unknown-asset");
-    expect(result.slices).toContainEqual({
-      sourceKey: "collateral-positions-api:ysybold",
-      name: "ysyBOLD (Staked yBOLD)",
-      pct: expect.closeTo(0.14977533699450823, 8),
-      risk: "medium",
-      coinId: "ybold-yearn",
-      depType: "collateral",
-    });
+    expect(result.slices).toContainEqual(expectedSlice("collateral-positions-api:ysybold", "ysyBOLD (Staked yBOLD)", expect.closeTo(0.14977533699450823, 8), "medium", "ybold-yearn", "collateral"));
   });
 
   // SGG: issuer-linked contract; wXAUH holds its whole supply in XAUH; SPCXx is Backed's verified xStocks proxy.
@@ -178,31 +141,17 @@ describe("adaptCollateralPositions", () => {
   ] as const)("identifies %s (%s) at the high tier without a tracked dependency", (symbol, name, decimals, collateralBalance) => {
     const address = `0x${symbol.toLowerCase()}`;
     const result = adaptCollateralPositions({
-      [address]: { address, name, symbol, decimals, positions: [{ collateralBalance, minted: "0", zchfDecimals: 18 }] },
+      [address]: positionAsset(address, name, symbol, decimals, [{ collateralBalance, minted: "0", zchfDecimals: 18 }]),
     }, { [address]: { price: { usd: 100 } } }, 0);
-    expect(result.slices).toContainEqual({
-      sourceKey: `collateral-positions-api:${symbol.toLowerCase()}`, name: `${symbol} (${name})`, pct: 100, risk: "high",
-    });
+    expect(result.slices).toContainEqual(expectedSlice(`collateral-positions-api:${symbol.toLowerCase()}`, `${symbol} (${name})`, 100, "high"));
     expect(result.warnings?.some((warning) => warning.code === "unknown-asset")).not.toBe(true);
   });
 
   it("maps tracked gold collateral to active dependency targets", () => {
     const result = adaptCollateralPositions(
       {
-        "0xpaxg": {
-          address: "0xPAXG",
-          name: "Paxos Gold",
-          symbol: "PAXG",
-          decimals: 18,
-          positions: [{ collateralBalance: "60000000000000000000" }],
-        },
-        "0xxaut": {
-          address: "0xXAUT",
-          name: "Tether Gold",
-          symbol: "XAUt",
-          decimals: 18,
-          positions: [{ collateralBalance: "40000000000000000000" }],
-        },
+        "0xpaxg": positionAsset("0xPAXG", "Paxos Gold", "PAXG", 18, [{ collateralBalance: "60000000000000000000" }]),
+        "0xxaut": positionAsset("0xXAUT", "Tether Gold", "XAUt", 18, [{ collateralBalance: "40000000000000000000" }]),
       },
       {
         "0xpaxg": { price: { usd: 1 } },
@@ -212,21 +161,15 @@ describe("adaptCollateralPositions", () => {
     );
 
     expect(result.slices).toEqual([
-      { sourceKey: "collateral-positions-api:paxg", name: "PAXG (Paxos Gold)", pct: 60, risk: "medium", coinId: "paxg-paxos", depType: "collateral" },
-      { sourceKey: "collateral-positions-api:xaut", name: "XAUt (Tether Gold)", pct: 40, risk: "medium", coinId: "xaut-tether", depType: "collateral" },
+      expectedSlice("collateral-positions-api:paxg", "PAXG (Paxos Gold)", 60, "medium", "paxg-paxos", "collateral"),
+      expectedSlice("collateral-positions-api:xaut", "XAUt (Tether Gold)", 40, "medium", "xaut-tether", "collateral"),
     ]);
   });
 
   it("recognizes CHFAU as a low-risk protocol stablecoin when it appears in collateral positions", () => {
     const result = adaptCollateralPositions(
       {
-        "0xchfau": {
-          address: "0xCHFAU",
-          name: "AllUnity CHF",
-          symbol: "CHFAU",
-          decimals: 6,
-          positions: [{ collateralBalance: "250000000000", minted: "0", zchfDecimals: 18 }],
-        },
+        "0xchfau": positionAsset("0xCHFAU", "AllUnity CHF", "CHFAU", 6, [{ collateralBalance: "250000000000", minted: "0", zchfDecimals: 18 }]),
       },
       {
         "0xchfau": { price: { usd: 1.25 } },
@@ -236,7 +179,7 @@ describe("adaptCollateralPositions", () => {
 
     expect(result.warnings?.map((warning) => warning.code) ?? []).not.toContain("unknown-asset");
     expect(result.slices).toEqual([
-      { sourceKey: "collateral-positions-api:chfau", name: "CHFAU (AllUnity CHF)", pct: 100, risk: "low", coinId: "chfau-allunity", depType: "collateral" },
+      expectedSlice("collateral-positions-api:chfau", "CHFAU (AllUnity CHF)", 100, "low", "chfau-allunity", "collateral"),
     ]);
   });
 
@@ -293,7 +236,7 @@ describe("adaptCollateralPositions", () => {
 
     expect(result.metadata).toMatchObject({ totalReserveUsd: 100_000, mintedCoverageComplete: false });
     expect(result.metadata?.totalLiabilitiesUsd).toBeUndefined();
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "unparseable-minted-balance", effect: "degraded" }));
+    expectAdapterWarning(result, "unparseable-minted-balance", "degraded");
   });
 
   it.each([0, 395_346.145491])("keeps route status unknown for capacity %s", (capacityUsd) => {
@@ -309,24 +252,12 @@ describe("adaptCollateralPositions", () => {
   it("parses large raw collateral balances through bigint decimal conversion", () => {
     const result = adaptCollateralPositions(
       {
-        "0xusdc": {
-          address: "0xUSDC",
-          name: "USD Coin",
-          symbol: "USDC",
-          decimals: 18,
-          positions: [
+        "0xusdc": positionAsset("0xUSDC", "USD Coin", "USDC", 18, [
             { collateralBalance: "100000000000000000000000123456" },
-          ],
-        },
-        "0xdai": {
-          address: "0xDAI",
-          name: "Dai Stablecoin",
-          symbol: "DAI",
-          decimals: 18,
-          positions: [
+          ]),
+        "0xdai": positionAsset("0xDAI", "Dai Stablecoin", "DAI", 18, [
             { collateralBalance: "100000000000000000000000123456" },
-          ],
-        },
+          ]),
       },
       {
         "0xusdc": { price: { usd: 1 } },
@@ -340,28 +271,16 @@ describe("adaptCollateralPositions", () => {
       activePositionCount: 2,
     });
     expect(result.slices).toEqual([
-      { sourceKey: "collateral-positions-api:usdc", name: "USDC (USD Coin)", pct: 50, risk: "low", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: "collateral-positions-api:dai", name: "DAI (Dai Stablecoin)", pct: 50, risk: "low", coinId: "dai-makerdao", depType: "collateral" },
+      expectedSlice("collateral-positions-api:usdc", "USDC (USD Coin)", 50, "low", "usdc-circle", "collateral"),
+      expectedSlice("collateral-positions-api:dai", "DAI (Dai Stablecoin)", 50, "low", "dai-makerdao", "collateral"),
     ]);
   });
 
   it("rejects provider positions with unsafe decimal scales", () => {
     expect(() => adaptCollateralPositions(
       {
-        "0xusdc": {
-          address: "0xUSDC",
-          name: "USD Coin",
-          symbol: "USDC",
-          decimals: 6,
-          positions: [{ collateralBalance: "1000000" }],
-        },
-        "0xunsafe": {
-          address: "0xUNSAFE",
-          name: "Unsafe Scale",
-          symbol: "DAI",
-          decimals: 1_000_000_000,
-          positions: [{ collateralBalance: "1" }],
-        },
+        "0xusdc": positionAsset("0xUSDC", "USD Coin", "USDC", 6, [{ collateralBalance: "1000000" }]),
+        "0xunsafe": positionAsset("0xUNSAFE", "Unsafe Scale", "DAI", 1_000_000_000, [{ collateralBalance: "1" }]),
       },
       {
         "0xusdc": { price: { usd: 1 } },
@@ -401,13 +320,7 @@ const BRIDGE_INVENTORY: Array<{
 ];
 
 const POSITIONS_PAYLOAD = {
-  wbtc: {
-    address: WBTC_ADDRESS,
-    name: "Wrapped BTC",
-    symbol: "WBTC",
-    decimals: 8,
-    positions: [{ collateralBalance: "100000000", principal: "0", interest: "0", deuroDecimals: 18 }],
-  },
+  wbtc: positionAsset(WBTC_ADDRESS, "Wrapped BTC", "WBTC", 8, [{ collateralBalance: "100000000", principal: "0", interest: "0", deuroDecimals: 18 }]),
 };
 
 const BRIDGE_NOW = 1_780_000_000;
@@ -488,7 +401,7 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
     expect(network.rpcCalls).toHaveLength(BRIDGE_INVENTORY.length * 5);
 
     expect(result.slices).toEqual([
-      { sourceKey: "collateral-positions-api:wbtc", name: "WBTC (Wrapped BTC)", pct: 100, risk: "medium" },
+      expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", 100, "medium"),
     ]);
     expect(result.metadata).toMatchObject({
       redemption: {
@@ -660,16 +573,10 @@ describe("collateral positions liability admission through fetch and validation"
     const network = bridgeBasketNetwork();
     network.json = {
       [POSITIONS_URL]: {
-        collateral: {
-          address: WBTC_ADDRESS,
-          name: "Wrapped BTC",
-          symbol: "WBTC",
-          decimals: collateralDecimals,
-          positions: [
+        collateral: positionAsset(WBTC_ADDRESS, "Wrapped BTC", "WBTC", collateralDecimals, [
             { ...debtPosition, collateralBalance: (10n ** BigInt(collateralDecimals)).toString() },
             { ...position, collateralBalance: (10n ** BigInt(collateralDecimals)).toString() },
-          ],
-        },
+          ]),
       },
       [PRICES_URL]: {
         [WBTC_ADDRESS]: { price: { usd: 1.2 }, timestamp: now },
@@ -696,8 +603,8 @@ describe("collateral positions liability admission through fetch and validation"
     expect(result.metadata).toMatchObject({ totalReserveUsd: 2.4, mintedCoverageComplete: false, sourceTimestamp: now });
     expect(result.metadata?.totalLiabilitiesUsd).toBeUndefined();
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
-    expect(result.slices).toEqual([{ sourceKey: "collateral-positions-api:wbtc", name: "WBTC (Wrapped BTC)", pct: 100, risk: "medium" }]);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "liability-coverage-incomplete", effect: "degraded" }));
+    expect(result.slices).toEqual([expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", 100, "medium")]);
+    expectAdapterWarning(result, "liability-coverage-incomplete", "degraded");
     const unparseableWarning = expect.objectContaining({ code: "unparseable-minted-balance", effect: "degraded" });
     if (unparseable) {
       expect(result.warnings).toContainEqual(unparseableWarning);
@@ -740,14 +647,14 @@ describe("collateral positions liability admission through fetch and validation"
       sourceTimestamp: now,
       freshnessMode: "verified",
     });
-    expect(result.slices).toEqual([{ sourceKey: "collateral-positions-api:wbtc", name: "WBTC (Wrapped BTC)", pct: 100, risk: "medium" }]);
+    expect(result.slices).toEqual([expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", 100, "medium")]);
     if (eligible) {
       expect(result.metadata).toMatchObject({ totalLiabilitiesUsd: 2.4, collateralizationRatio: 1 });
       expect(result.warnings ?? []).not.toContainEqual(expect.objectContaining({ code: "liability-price-freshness" }));
     } else {
       expect(result.metadata?.totalLiabilitiesUsd).toBeUndefined();
       expect(result.metadata?.collateralizationRatio).toBeUndefined();
-      expect(result.warnings).toContainEqual(expect.objectContaining({ code: "liability-price-freshness", effect: "degraded" }));
+      expectAdapterWarning(result, "liability-price-freshness", "degraded");
     }
   });
 
@@ -774,7 +681,7 @@ describe("collateral book completeness", () => {
       [POSITIONS_URL]: {
         ...POSITIONS_PAYLOAD,
         wbtc: { ...POSITIONS_PAYLOAD.wbtc, decimals, positions: [{ collateralBalance: balance }] },
-        usdc: { address: "0xusdc", name: "USD Coin", symbol: "USDC", decimals: 6, positions: [{ collateralBalance: "100000000" }] },
+        usdc: positionAsset("0xusdc", "USD Coin", "USDC", 6, [{ collateralBalance: "100000000" }]),
       },
       [PRICES_URL]: { ...BASE_PRICES, [WBTC_ADDRESS]: { price: { usd }, timestamp: BRIDGE_NOW }, "0xusdc": { price: { usd: 1 }, timestamp: BRIDGE_NOW } },
     };
@@ -784,13 +691,10 @@ describe("collateral book completeness", () => {
   it.each(["zero", "closed", "denied"] as const)("keeps an explicitly %s constituent out of the active book", (state) => {
     const details = {
       ...POSITIONS_PAYLOAD,
-      ignored: {
-        address: "0xignored", name: "Ignored", symbol: "DAI", decimals: 18,
-        positions: [{ collateralBalance: state === "zero" ? "0" : "unreadable", ...(state !== "zero" ? { [state]: true } : {}) }],
-      },
+      ignored: positionAsset("0xignored", "Ignored", "DAI", 18, [{ collateralBalance: state === "zero" ? "0" : "unreadable", ...(state !== "zero" ? { [state]: true } : {}) }]),
     };
     const result = adaptCollateralPositions(details, BASE_PRICES, 0, null, {}, BRIDGE_NOW);
     expect(result.metadata?.totalReserveUsd).toBe(100_000);
-    expect(result.slices).toEqual([{ sourceKey: "collateral-positions-api:wbtc", name: "WBTC (Wrapped BTC)", pct: 100, risk: "medium" }]);
+    expect(result.slices).toEqual([expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", 100, "medium")]);
   });
 });

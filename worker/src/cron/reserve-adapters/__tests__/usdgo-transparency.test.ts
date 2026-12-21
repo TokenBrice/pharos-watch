@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach, vi } from "vitest";
 import type * as IndependentAssurance from "../independent-assurance";
 import { fetchIndependentAssuranceReserves } from "../independent-assurance";
 import { USDGO_INDEPENDENT_ASSURANCE_PROFILE } from "../usdgo-transparency";
-import { runAdapter, type AdapterNetworkSpec } from "./reserve-adapter.test-support";
+import { adapterFixture, type AdapterNetworkSpec } from "./reserve-adapter.test-support";
 
 const REPORT_TIMESTAMP = 1_793_491_199;
 const ISSUER_URL = "https://www.usdgo.com/api/lark-bitable";
@@ -47,9 +47,11 @@ beforeEach(() => {
 });
 
 describe("usdgo-transparency", () => {
+  const runUsdgo = adapterFixture("usdgo-transparency", "usdgo-osl", REPORT_TIMESTAMP + 3_600);
+
   it("uses Deloitte composition, links JLTXX, and cross-checks later issuer data", async () => {
     expect(USDGO_INDEPENDENT_ASSURANCE_PROFILE.classifications.jltxx).toMatchObject({ coinId: "jltxx-jpmorgan", depType: "collateral" });
-    const { result } = await runAdapter("usdgo-transparency", "usdgo-osl", { network: issuerNetwork(), nowSec: REPORT_TIMESTAMP + 3_600 });
+    const { result } = await runUsdgo(issuerNetwork());
 
     expect(result.slices).toHaveLength(4);
     expect(result.metadata).not.toHaveProperty("buidlOnchain");
@@ -65,21 +67,16 @@ describe("usdgo-transparency", () => {
 
   it("fails closed when independent report verification fails", async () => {
     vi.mocked(fetchIndependentAssuranceReserves).mockRejectedValue(new Error("report hash drift"));
-    await expect(runAdapter("usdgo-transparency", "usdgo-osl", {
-      network: issuerNetwork(), nowSec: REPORT_TIMESTAMP + 3_600, validate: false,
-    })).rejects.toThrow("report hash drift");
+    await expect(runUsdgo(issuerNetwork(), { validate: false })).rejects.toThrow("report hash drift");
   });
 
   it("rejects same-period issuer disagreement", async () => {
-    await expect(runAdapter("usdgo-transparency", "usdgo-osl", {
-      network: issuerNetwork({ lastUpdated: "Oct 31, 2026" }),
-      nowSec: REPORT_TIMESTAMP + 3_600, validate: false,
-    })).rejects.toThrow("issuer cross-check disagrees");
+    await expect(runUsdgo(issuerNetwork({ lastUpdated: "Oct 31, 2026" }), { validate: false })).rejects.toThrow("issuer cross-check disagrees");
   });
 
   it("fails the issuer cross-check closed on malformed assets[]", async () => {
     for (const assets of [[...ISSUER_ASSETS.slice(1), { fieldKey: "jpm_reserves", amountM: "-1" }], [...ISSUER_ASSETS, { fieldKey: "x", amountM: "1" }]]) {
-      const { result } = await runAdapter("usdgo-transparency", "usdgo-osl", { network: issuerNetwork({ assets }), nowSec: REPORT_TIMESTAMP + 3_600 });
+      const { result } = await runUsdgo(issuerNetwork({ assets }));
       expect(result.metadata).not.toHaveProperty("issuerCrossCheck");
       expect(result.warnings).toEqual([expect.objectContaining({ code: "usdgo-issuer-cross-check-unavailable", severity: "info" })]);
     }

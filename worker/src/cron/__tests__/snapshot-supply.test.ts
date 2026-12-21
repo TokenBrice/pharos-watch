@@ -46,7 +46,7 @@ const wroteLastWrite = (db: { getHistory(): Array<{ sql: string; binds: unknown[
   db.getHistory().some((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === LAST_WRITE);
 const meta = (result: { metadata?: string | null }) => JSON.parse(String(result.metadata));
 const smallPair = () => [
-  makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", circulating: { peggedUSD: 100 } }),
+  makeSnapshotAsset(),
   makeSnapshotAsset({ id: "usdc-circle", symbol: "USDC", circulating: { peggedUSD: 50 } }),
 ];
 
@@ -60,7 +60,7 @@ const DEFAULT_OPTS = { requiredActiveIds: DEFAULT_REQUIRED_IDS, snapshotEligible
 function twoAssetCache(usdcPrice: number) {
   return {
     peggedAssets: [
-      makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", price: 1, circulating: { peggedUSD: 100_000_000 } }),
+      makeSnapshotAsset({ circulating: { peggedUSD: 100_000_000 } }),
       makeSnapshotAsset({ id: "usdc-circle", symbol: "USDC", price: usdcPrice, circulating: { peggedUSD: 50_000_000 } }),
     ],
   };
@@ -101,7 +101,7 @@ describe("snapshotSupply", () => {
     const nowSec = nowS();
     const db = mockD1({ stablecoins: {
       assets: { peggedAssets: [
-        makeSnapshotAsset({ id: "usdt-tether" }),
+        makeSnapshotAsset(),
         makeSnapshotAsset({ id: "usdc-circle", symbol: "USDC" }),
       ] },
       updatedAt: nowSec,
@@ -130,7 +130,7 @@ describe("snapshotSupply", () => {
   it("skips the snapshot once the cache is older than two producer intervals (>1800s)", async () => {
     const staleUpdatedAt = nowS() - 1801;
     const cacheValue = JSON.stringify({
-      peggedAssets: [makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } })],
+      peggedAssets: [makeSnapshotAsset({ circulating: { peggedUSD: 100_000_000 } })],
     });
     const db = mockD1({ stablecoins: { assets: cacheValue, updatedAt: staleUpdatedAt } });
     const result = await snapshotSupply(db);
@@ -143,7 +143,7 @@ describe("snapshotSupply", () => {
   it("rejects a cache generation clock ahead of the snapshot clock instead of sealing the day", async () => {
     const nowSec = nowS();
     const cacheValue = JSON.stringify({
-      peggedAssets: [makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } })],
+      peggedAssets: [makeSnapshotAsset({ circulating: { peggedUSD: 100_000_000 } })],
     });
     // A clock step or restored row can stamp the cache ahead of the preflight
     // clock; a signed age would otherwise admit it and seal today from it.
@@ -238,7 +238,7 @@ describe("snapshotSupply", () => {
     vi.setSystemTime(new Date(slotStartedAt * 1000));
     const db = mockD1({
       stablecoins: {
-        assets: { peggedAssets: [makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", circulating: { peggedUSD: 100 } })] },
+        assets: { peggedAssets: [makeSnapshotAsset()] },
         updatedAt: slotStartedAt - 15 * 60,
         first: false,
       },
@@ -260,9 +260,9 @@ describe("snapshotSupply", () => {
     const freshUpdatedAt = nowS() - 60;
     const cacheValue = JSON.stringify({
       peggedAssets: [
-        makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } }),
+        makeSnapshotAsset({ circulating: { peggedUSD: 100_000_000 } }),
         makeSnapshotAsset({ id: "usdc-circle", symbol: "USDC", price: 0.999, circulating: { peggedUSD: 50_000_000 } }),
-        makeSnapshotAsset({ id: "cash-stabl-fi", symbol: "CASH", price: 1.0, circulating: { peggedUSD: 10_000 } }), // not tracked
+        makeSnapshotAsset({ id: "cash-stabl-fi", symbol: "CASH", circulating: { peggedUSD: 10_000 } }), // not tracked
       ],
     });
     const db = mockD1({ stablecoins: { assets: cacheValue, updatedAt: freshUpdatedAt } });
@@ -311,7 +311,7 @@ describe("snapshotSupply", () => {
     const freshUpdatedAt = nowS() - 60;
     const cacheValue = JSON.stringify({
       peggedAssets: [
-        makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", supplyRestored: true, price: 1.0, circulating: { peggedUSD: 100 } }),
+        makeSnapshotAsset({ supplyRestored: true }),
         makeSnapshotAsset({ id: "usdc-circle", symbol: "USDC", price: 0.999, circulating: { peggedUSD: 50 } }),
       ],
     });
@@ -335,7 +335,7 @@ describe("snapshotSupply", () => {
       const nowSec = nowS();
       sqlite.prepare(INSERT_CACHE).run(
         "stablecoins", JSON.stringify({ peggedAssets: [
-          makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", price: 1, circulating }),
+          makeSnapshotAsset({ circulating }),
         ] }), nowSec,
       );
       const result = await snapshotSupply(createSqliteD1(sqlite), undefined, {
@@ -473,7 +473,7 @@ describe("snapshotSupply", () => {
       sqlite.prepare(INSERT_CACHE).run(
         "stablecoins",
         JSON.stringify({ peggedAssets: [
-          makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", price: 1.001, circulating: { peggedUSD: 100 } }),
+          makeSnapshotAsset({ price: 1.001 }),
           makeSnapshotAsset({ id: "usdc-circle", symbol: "USDC", price: 0.999, circulating: { peggedUSD: 50 } }),
           makeSnapshotAsset({ id: "eurt-test", symbol: "EURT", price: 0.99, supplyRestored: true, circulating: { peggedEUR: 25 } }),
         ] }),
@@ -513,7 +513,7 @@ describe("snapshotSupply", () => {
       const nowSec = nowS();
       const snapshotDate = TODAY;
       const payload = { peggedAssets: [
-        makeSnapshotAsset({ id: "usdt-tether", circulating: { peggedUSD: 100 }, price: 1 }),
+        makeSnapshotAsset(),
         makeSnapshotAsset({ id: "usdc-circle", circulating: { peggedUSD: 50 }, supplyRestored: true }),
       ] };
       const putCache = sqlite.prepare(UPSERT_CACHE);
@@ -664,7 +664,7 @@ describe("snapshotSupply", () => {
       )) as { ownedRowIds: string[]; unavailableActiveIds: string[] };
 
       putCache.run("stablecoins", JSON.stringify({ peggedAssets: [
-        makeSnapshotAsset({ id: "coin-0", circulating: { peggedUSD: 100 } }),
+        makeSnapshotAsset({ id: "coin-0" }),
         makeSnapshotAsset({ id: "coin-1", circulating: { peggedUSD: 50 } }),
         ...requiredIds.slice(2).map((id) => makeSnapshotAsset({
           id, circulating: { peggedUSD: 1 }, supplyRestored: true,
@@ -705,14 +705,22 @@ describe("snapshotSupply", () => {
       const nowSec = nowS();
       const payload = { peggedAssets: [
         makeSnapshotAsset({
-          id: "usdt-tether", price: 1.0002, priceSource: "binance",
-          priceObservedAt: nowSec - 300, priceObservedAtMode: "upstream",
-          circulatingNative: 100, supplyObservedAt: nowSec - 300, valuationPriceUsd: 1, valuationObservedAtSec: nowSec - 600,
+          price: 1.0002,
+          priceSource: "binance",
+          priceObservedAt: nowSec - 300,
+          priceObservedAtMode: "upstream",
+          circulatingNative: 100,
+          supplyObservedAt: nowSec - 300,
+          valuationPriceUsd: 1,
+          valuationObservedAtSec: nowSec - 600,
         }),
         // A nominal par reference is not a price observation.
         makeSnapshotAsset({
-          id: "usdc-circle", circulating: { peggedUSD: 50 }, price: 1, priceSource: "protocol-par",
-          priceObservedAt: nowSec - 60, priceObservedAtMode: "nominal_reference",
+          id: "usdc-circle",
+          circulating: { peggedUSD: 50 },
+          priceSource: "protocol-par",
+          priceObservedAt: nowSec - 60,
+          priceObservedAtMode: "nominal_reference",
         }),
       ] };
       sqlite.prepare(INSERT_CACHE)
@@ -824,8 +832,10 @@ describe("snapshotSupply", () => {
       };
       const payload = { peggedAssets: [
         makeSnapshotAsset({
-          id: "usdt-tether", circulating: { peggedUSD: 97_000 }, price: 1,
-          supplySource: "defillama", supplyObservedAt: nowSec - 120, supplyChainGuard: partialGuard,
+          circulating: { peggedUSD: 97_000 },
+          supplySource: "defillama",
+          supplyObservedAt: nowSec - 120,
+          supplyChainGuard: partialGuard,
         }),
         makeSnapshotAsset({ id: "usdc-circle", circulating: { peggedUSD: 0 }, price: null }),
       ] };
@@ -871,7 +881,7 @@ describe("snapshotSupply", () => {
     const { sqlite, db } = createLatestSchemaSqlite();
     try {
       const nowSec = nowS();
-      const asset = makeSnapshotAsset({ id: "usdt-tether", circulating: { peggedUSD: 100 } });
+      const asset = makeSnapshotAsset();
       sqlite.prepare(INSERT_CACHE).run("stablecoins", JSON.stringify({
         peggedAssets: [asset, makeSnapshotAsset({ id: "usdc-circle", circulating: { peggedUSD: 50 } })],
       }), nowSec);
@@ -901,7 +911,7 @@ describe("snapshotSupply", () => {
     for (const currentWaiver of variants) {
       const db = mockD1({
         stablecoins: {
-          assets: { peggedAssets: [makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", circulating: { peggedUSD: 100 } })] },
+          assets: { peggedAssets: [makeSnapshotAsset()] },
           updatedAt: freshUpdatedAt,
           first: false,
         },
@@ -941,7 +951,7 @@ describe("snapshotSupply", () => {
     };
     const db = mockD1({
       stablecoins: {
-        assets: { peggedAssets: [makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", circulating: { peggedUSD: 100 } })] },
+        assets: { peggedAssets: [makeSnapshotAsset()] },
         updatedAt: nowSec - 60,
         first: false,
       },
@@ -1023,7 +1033,7 @@ describe("snapshotSupply", () => {
     const freshUpdatedAt = nowS() - 30;
     const cacheValue = JSON.stringify({
       peggedAssets: [
-        makeSnapshotAsset({ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } }),
+        makeSnapshotAsset({ circulating: { peggedUSD: 100_000_000 } }),
       ],
     });
     const db = mockD1({ stablecoins: { assets: cacheValue, updatedAt: freshUpdatedAt } });
@@ -1173,9 +1183,7 @@ describe("snapshotSupply", () => {
       const payload = {
         // A nominal par reference is not a price observation: the sealed row keeps price NULL.
         peggedAssets: [
-          makeSnapshotAsset({
-            id: "usdt-tether", price: 1, priceSource: "protocol-par", priceObservedAtMode: "nominal_reference",
-          }),
+          makeSnapshotAsset({ priceSource: "protocol-par", priceObservedAtMode: "nominal_reference" }),
           makeSnapshotAsset({ id: "usdc-circle", price: 0.999 }),
         ],
       };
@@ -1190,8 +1198,10 @@ describe("snapshotSupply", () => {
 
       // At 08:00 the same coin has a real observed price, so only the price repair is permitted.
       payload.peggedAssets[0] = makeSnapshotAsset({
-        id: "usdt-tether", price: 1.0003, priceSource: "binance",
-        priceObservedAt: repairAt - 60, priceObservedAtMode: "upstream",
+        price: 1.0003,
+        priceSource: "binance",
+        priceObservedAt: repairAt - 60,
+        priceObservedAtMode: "upstream",
       });
       putCache.run("stablecoins", JSON.stringify(payload), repairAt - 300);
 

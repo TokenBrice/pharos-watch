@@ -5,7 +5,7 @@ import {
   evaluateExclusions,
   hasRequiredSignals,
 } from "../exclusions";
-import type { MergedRow } from "../types";
+import type { MergedRow, SelectorInput } from "../types";
 import { makeInput, makeMergedRowWithIdentity } from "./fixture";
 
 function makeRow(overrides: Partial<MergedRow> = {}): MergedRow {
@@ -29,76 +29,63 @@ function makeRow(overrides: Partial<MergedRow> = {}): MergedRow {
   });
 }
 
+/** `evaluateExclusions` over a made row, so each case reads as row → verdict. */
+const exclude = (row: Partial<MergedRow>, input = makeInput()) => evaluateExclusions(makeRow(row), input);
+const reason = (expected: string, severity?: string) =>
+  expect.objectContaining(severity === undefined ? { reason: expected } : { reason: expected, severity });
+/** Row custody × allowed custody → verdict, shared by every custody-rail case. */
+const custody = (custodyModel: MergedRow["custodyModel"], custodyOk: SelectorInput["custodyOk"]) =>
+  applyInputDrivenExclusions(makeRow({ custodyModel }), makeInput({ custodyOk }));
+
 describe("universal exclusions", () => {
   it("below-supply-floor: $4.5M excluded, $5.5M passes", () => {
-    expect(evaluateExclusions(makeRow({ supplyUsd: 4_500_000 }), makeInput())).toEqual(
-      expect.objectContaining({ reason: "below-supply-floor" }),
-    );
-    expect(evaluateExclusions(makeRow({ supplyUsd: 5_500_000 }), makeInput())).toBeNull();
+    expect(exclude({ supplyUsd: 4_500_000 })).toEqual(reason("below-supply-floor"));
+    expect(exclude({ supplyUsd: 5_500_000 })).toBeNull();
   });
 
   it("supply-unavailable: an unread supply is not the supply floor", () => {
-    expect(evaluateExclusions(makeRow({ supplyUsd: null }), makeInput())).toEqual(
-      expect.objectContaining({ reason: "supply-unavailable", severity: "hard" }),
-    );
-    expect(evaluateExclusions(makeRow({ supplyUsd: 0 }), makeInput())).toEqual(
-      expect.objectContaining({ reason: "below-supply-floor" }),
-    );
+    expect(exclude({ supplyUsd: null })).toEqual(reason("supply-unavailable", "hard"));
+    expect(exclude({ supplyUsd: 0 })).toEqual(reason("below-supply-floor"));
   });
 
-  it.each([["zero", 50], ["tight", 100], ["moderate", 200]] as const)(
-    "active-depeg boundary for %s",
-    (depegTolerance, threshold) => {
-      const input = makeInput({ depegTolerance });
-      expect(evaluateExclusions(makeRow({ activeDepeg: true, currentDeviationBps: threshold }), input)).toBeNull();
-      expect(evaluateExclusions(makeRow({ activeDepeg: true, currentDeviationBps: threshold + 1 }), input))
-        .toEqual(expect.objectContaining({ reason: "active-depeg" }));
-    },
-  );
+  it.each([["zero", 50], ["tight", 100], ["moderate", 200]] as const)("active-depeg boundary for %s", (depegTolerance, threshold) => {
+    const input = makeInput({ depegTolerance });
+    expect(exclude({ activeDepeg: true, currentDeviationBps: threshold }, input)).toBeNull();
+    expect(exclude({ activeDepeg: true, currentDeviationBps: threshold + 1 }, input)).toEqual(reason("active-depeg"));
+  });
 
   it("active-depeg uses absolute current deviation", () => {
-    const offPegBelow = makeRow({ activeDepeg: true, currentDeviationBps: -60 });
-    expect(evaluateExclusions(offPegBelow, makeInput({ depegTolerance: "zero" }))).toEqual(
-      expect.objectContaining({ reason: "active-depeg" }),
-    );
+    expect(exclude({ activeDepeg: true, currentDeviationBps: -60 }, makeInput({ depegTolerance: "zero" }))).toEqual(reason("active-depeg"));
   });
 
   it("fails closed when an active depeg has no readable current deviation", () => {
     // R2: an unread observation may not imply the deviation is within the
     // ceiling. The event flag alone is sufficient to exclude.
-    expect(evaluateExclusions(
-      makeRow({ activeDepeg: true, currentDeviationBps: null, pegScore: 95 }),
-      makeInput({ depegTolerance: "zero" }),
-    )).toEqual(expect.objectContaining({ reason: "active-depeg", severity: "hard" }));
+    expect(exclude({ activeDepeg: true, currentDeviationBps: null, pegScore: 95 }, makeInput({ depegTolerance: "zero" })))
+      .toEqual(reason("active-depeg", "hard"));
   });
-
 
   it("gates every profile on critical and paused notices", () => {
     const critical = { kind: "critical", title: "Chain halted" } as const;
     const paused = { kind: "paused", title: "Redemptions paused" } as const;
     for (const profile of ["treasury", "yield", "trading"] as const) {
-      expect(evaluateExclusions(makeRow({ holderNotice: critical }), makeInput({ profile })))
+      expect(exclude({ holderNotice: critical }, makeInput({ profile })))
         .toEqual({ id: "test-coin", reason: "critical-notice", severity: "hard", detail: "Chain halted" });
-      expect(evaluateExclusions(makeRow({ holderNotice: paused }), makeInput({ profile })))
-        .toEqual(expect.objectContaining({ reason: "paused-notice", severity: "hard" }));
+      expect(exclude({ holderNotice: paused }, makeInput({ profile }))).toEqual(reason("paused-notice", "hard"));
     }
     const depeg = { activeDepeg: true, currentDeviationBps: 900 };
-    expect(evaluateExclusions(makeRow({ ...depeg, holderNotice: critical }), makeInput())?.reason).toBe("critical-notice");
-    expect(evaluateExclusions(makeRow({ ...depeg, holderNotice: paused }), makeInput())?.reason).toBe("active-depeg");
+    expect(exclude({ ...depeg, holderNotice: critical })?.reason).toBe("critical-notice");
+    expect(exclude({ ...depeg, holderNotice: paused })?.reason).toBe("active-depeg");
   });
 
   it("F grade always excluded", () => {
-    expect(evaluateExclusions(makeRow({ safetyGrade: "F" }), makeInput())).toEqual(
-      expect.objectContaining({ reason: "safety-grade-floor" }),
-    );
+    expect(exclude({ safetyGrade: "F" })).toEqual(reason("safety-grade-floor"));
   });
 
   it("howey-uncertain pre-exclusion list", () => {
     expect(HOWEY_UNCERTAIN_ASSETS.has("susde-ethena")).toBe(true);
     expect(HOWEY_UNCERTAIN_ASSETS.has("usdc-circle")).toBe(false);
-    expect(
-      evaluateExclusions(makeRow({ id: "susde-ethena" }), makeInput()),
-    ).toEqual(expect.objectContaining({ reason: "howey-uncertain" }));
+    expect(exclude({ id: "susde-ethena" })).toEqual(reason("howey-uncertain"));
   });
 });
 
@@ -106,90 +93,42 @@ describe("treasury exclusions", () => {
   const input = makeInput({ profile: "treasury" });
 
   it("safety-grade-floor: C excluded, C+ passes", () => {
-    expect(evaluateExclusions(makeRow({ safetyGrade: "C" }), input)).toEqual(
-      expect.objectContaining({ reason: "safety-grade-floor" }),
-    );
-    expect(evaluateExclusions(makeRow({ safetyGrade: "C+" }), input)).toBeNull();
+    expect(exclude({ safetyGrade: "C" }, input)).toEqual(reason("safety-grade-floor"));
+    expect(exclude({ safetyGrade: "C+" }, input)).toBeNull();
   });
 
   it("safety-resilience-floor: 49 excluded, 51 passes", () => {
-    expect(
-      evaluateExclusions(makeRow({ safetyResilienceScore: 49 }), input),
-    ).toEqual(expect.objectContaining({ reason: "safety-resilience-floor" }));
-    expect(
-      evaluateExclusions(makeRow({ safetyResilienceScore: 51 }), input),
-    ).toBeNull();
+    expect(exclude({ safetyResilienceScore: 49 }, input)).toEqual(reason("safety-resilience-floor"));
+    expect(exclude({ safetyResilienceScore: 51 }, input)).toBeNull();
   });
 
   it("dews-ceiling: 65 excluded, 55 passes", () => {
-    expect(evaluateExclusions(makeRow({ dewsScore: 65 }), input)).toEqual(
-      expect.objectContaining({ reason: "dews-ceiling" }),
-    );
-    expect(evaluateExclusions(makeRow({ dewsScore: 55 }), input)).toBeNull();
+    expect(exclude({ dewsScore: 65 }, input)).toEqual(reason("dews-ceiling"));
+    expect(exclude({ dewsScore: 55 }, input)).toBeNull();
   });
 
   it("historical depeg count does not exclude DeFi rows when PegScore passes", () => {
-    expect(
-      evaluateExclusions(
-        makeRow({
-          id: "bold-liquity-like",
-          symbol: "BOLD",
-          governance: "decentralized",
-          custodyModel: "onchain",
-          canBeBlacklisted: false,
-          depegEventCount: 4,
-          pegScore: 93,
-          safetyDecentralizationScore: 88,
-        }),
-        makeInput({ profile: "treasury", depegTolerance: "zero" }),
-      ),
-    ).toBeNull();
-    expect(
-      evaluateExclusions(
-        makeRow({
-          id: "lusd-liquity-like",
-          symbol: "LUSD",
-          governance: "decentralized",
-          custodyModel: "onchain",
-          canBeBlacklisted: false,
-          depegEventCount: 565,
-          pegScore: 76,
-          safetyDecentralizationScore: 90,
-        }),
-        makeInput({ profile: "treasury", depegTolerance: "tight" }),
-      ),
-    ).toBeNull();
+    const defi = { governance: "decentralized", custodyModel: "onchain", canBeBlacklisted: false } as const;
+    expect(exclude(
+      { ...defi, id: "bold-liquity-like", symbol: "BOLD", depegEventCount: 4, pegScore: 93, safetyDecentralizationScore: 88 },
+      makeInput({ profile: "treasury", depegTolerance: "zero" }),
+    )).toBeNull();
+    expect(exclude(
+      { ...defi, id: "lusd-liquity-like", symbol: "LUSD", depegEventCount: 565, pegScore: 76, safetyDecentralizationScore: 90 },
+      makeInput({ profile: "treasury", depegTolerance: "tight" }),
+    )).toBeNull();
   });
 
   it("historical depeg count is not a hard Treasury gate when peg data is missing", () => {
-    expect(evaluateExclusions(makeRow({ depegEventCount: 2, pegScore: null }), input)).toBeNull();
+    expect(exclude({ depegEventCount: 2, pegScore: null }, input)).toBeNull();
   });
 
   it("weak PegScore fails Treasury by tolerance", () => {
-    expect(
-      evaluateExclusions(
-        makeRow({ pegScore: 95, depegEventCount: 2 }),
-        input,
-      ),
-    ).toBeNull();
-    expect(
-      evaluateExclusions(
-        makeRow({ pegScore: 69, depegEventCount: 2 }),
-        input,
-      ),
-    ).toEqual(expect.objectContaining({ reason: "peg-score-floor" }));
-    expect(
-      evaluateExclusions(
-        makeRow({ pegScore: 59 }),
-        makeInput({ profile: "treasury", depegTolerance: "moderate" }),
-      ),
-    ).toEqual(expect.objectContaining({ reason: "peg-score-floor" }));
-    expect(
-      evaluateExclusions(
-        makeRow({ pegScore: 60 }),
-        makeInput({ profile: "treasury", depegTolerance: "moderate" }),
-      ),
-    ).toBeNull();
+    const moderate = makeInput({ profile: "treasury", depegTolerance: "moderate" });
+    expect(exclude({ pegScore: 95, depegEventCount: 2 }, input)).toBeNull();
+    expect(exclude({ pegScore: 69, depegEventCount: 2 }, input)).toEqual(reason("peg-score-floor"));
+    expect(exclude({ pegScore: 59 }, moderate)).toEqual(reason("peg-score-floor"));
+    expect(exclude({ pegScore: 60 }, moderate)).toBeNull();
   });
 });
 
@@ -197,117 +136,69 @@ describe("yield exclusions", () => {
   const input = makeInput({ profile: "yield" });
 
   it("yield grade floor: D excluded, C- passes", () => {
-    expect(evaluateExclusions(makeRow({ safetyGrade: "D" }), input)).toEqual(
-      expect.objectContaining({ reason: "safety-grade-floor" }),
-    );
-    expect(evaluateExclusions(makeRow({ safetyGrade: "C-" }), input)).toBeNull();
+    expect(exclude({ safetyGrade: "D" }, input)).toEqual(reason("safety-grade-floor"));
+    expect(exclude({ safetyGrade: "C-" }, input)).toBeNull();
   });
 
   it("pys-null excluded", () => {
-    expect(
-      evaluateExclusions(makeRow({ pharosYieldScore: null }), input),
-    ).toEqual(expect.objectContaining({ reason: "pys-null" }));
+    expect(exclude({ pharosYieldScore: null }, input)).toEqual(reason("pys-null"));
   });
 
   it("apy-below-floor: benchmark*0.75 floor", () => {
     // benchmark 4.5 → floor = 3.375
-    expect(
-      evaluateExclusions(makeRow({ apy30d: 3.0, benchmarkRate: 4.5 }), input),
-    ).toEqual(expect.objectContaining({ reason: "apy-below-floor" }));
-    expect(
-      evaluateExclusions(makeRow({ apy30d: 4.0, benchmarkRate: 4.5 }), input),
-    ).toBeNull();
+    expect(exclude({ apy30d: 3.0, benchmarkRate: 4.5 }, input)).toEqual(reason("apy-below-floor"));
+    expect(exclude({ apy30d: 4.0, benchmarkRate: 4.5 }, input)).toBeNull();
   });
 
   it("yield-warning-unstable", () => {
-    expect(
-      evaluateExclusions(makeRow({ warningSignals: ["unstable-apy"] }), input),
-    ).toEqual(expect.objectContaining({ reason: "yield-warning-unstable" }));
+    expect(exclude({ warningSignals: ["unstable-apy"] }, input)).toEqual(reason("yield-warning-unstable"));
   });
 
   it("yield-warning-thin-tvl", () => {
-    expect(
-      evaluateExclusions(makeRow({ warningSignals: ["thin-tvl"] }), input),
-    ).toEqual(expect.objectContaining({ reason: "yield-warning-thin-tvl" }));
+    expect(exclude({ warningSignals: ["thin-tvl"] }, input)).toEqual(reason("yield-warning-thin-tvl"));
   });
 
   it("high-venue-on-c-tier: high venue + C- excluded; high + B passes", () => {
-    expect(
-      evaluateExclusions(
-        makeRow({ venueRiskTier: "high", safetyGrade: "C" }),
-        input,
-      ),
-    ).toEqual(expect.objectContaining({ reason: "high-venue-on-c-tier" }));
-    expect(
-      evaluateExclusions(
-        makeRow({ venueRiskTier: "high", safetyGrade: "B" }),
-        input,
-      ),
-    ).toBeNull();
+    expect(exclude({ venueRiskTier: "high", safetyGrade: "C" }, input)).toEqual(reason("high-venue-on-c-tier"));
+    expect(exclude({ venueRiskTier: "high", safetyGrade: "B" }, input)).toBeNull();
   });
 
   it("Yield depeg tolerance uses PegScore, not depeg event count", () => {
     const tight = makeInput({ profile: "yield", depegTolerance: "tight" });
-    expect(
-      evaluateExclusions(makeRow({ depegEventCount: 6, pegScore: 100 }), tight),
-    ).toBeNull();
-    expect(evaluateExclusions(makeRow({ pegScore: 54 }), tight)).toEqual(
-      expect.objectContaining({ reason: "peg-score-floor" }),
-    );
+    expect(exclude({ depegEventCount: 6, pegScore: 100 }, tight)).toBeNull();
+    expect(exclude({ pegScore: 54 }, tight)).toEqual(reason("peg-score-floor"));
   });
 
-  it.each([["zero", 65], ["tight", 55], ["moderate", 45]] as const)(
-    "peg-score-floor boundary for %s",
-    (depegTolerance, floor) => {
-      const input = makeInput({ profile: "yield", depegTolerance });
-      expect(evaluateExclusions(makeRow({ pegScore: floor }), input)).toBeNull();
-      expect(evaluateExclusions(makeRow({ pegScore: floor - 1 }), input))
-        .toEqual(expect.objectContaining({ reason: "peg-score-floor" }));
-    },
-  );
+  it.each([["zero", 65], ["tight", 55], ["moderate", 45]] as const)("peg-score-floor boundary for %s", (depegTolerance, floor) => {
+    const input = makeInput({ profile: "yield", depegTolerance });
+    expect(exclude({ pegScore: floor }, input)).toBeNull();
+    expect(exclude({ pegScore: floor - 1 }, input)).toEqual(reason("peg-score-floor"));
+  });
 });
 
 describe("trading exclusions", () => {
   const input = makeInput({ profile: "trading", exitSpeed: "any" });
 
   it("liquidity-floor: 45 excluded, 55 passes", () => {
-    expect(evaluateExclusions(makeRow({ liquidityScore: 45 }), input)).toEqual(
-      expect.objectContaining({ reason: "liquidity-floor" }),
-    );
-    expect(evaluateExclusions(makeRow({ liquidityScore: 55 }), input)).toBeNull();
+    expect(exclude({ liquidityScore: 45 }, input)).toEqual(reason("liquidity-floor"));
+    expect(exclude({ liquidityScore: 55 }, input)).toBeNull();
   });
 
   it("Trading depeg tolerance uses PegScore", () => {
-    expect(evaluateExclusions(makeRow({ pegScore: 79 }), input)).toEqual(
-      expect.objectContaining({ reason: "peg-score-floor" }),
-    );
-    expect(evaluateExclusions(makeRow({ pegScore: 80 }), input)).toBeNull();
+    expect(exclude({ pegScore: 79 }, input)).toEqual(reason("peg-score-floor"));
+    expect(exclude({ pegScore: 80 }, input)).toBeNull();
   });
 
-  it.each([["1h", 35], ["24h", 45], ["any", 55]] as const)(
-    "dews-ceiling boundary for %s",
-    (exitSpeed, ceiling) => {
-      const input = makeInput({ profile: "trading", exitSpeed });
-      expect(evaluateExclusions(makeRow({ dewsScore: ceiling, liquidityScore: 70 }), input)).toBeNull();
-      expect(evaluateExclusions(makeRow({ dewsScore: ceiling + 1, liquidityScore: 70 }), input))
-        .toEqual(expect.objectContaining({ reason: "dews-ceiling" }));
-    },
-  );
+  it.each([["1h", 35], ["24h", 45], ["any", 55]] as const)("dews-ceiling boundary for %s", (exitSpeed, ceiling) => {
+    const input = makeInput({ profile: "trading", exitSpeed });
+    expect(exclude({ dewsScore: ceiling, liquidityScore: 70 }, input)).toBeNull();
+    expect(exclude({ dewsScore: ceiling + 1, liquidityScore: 70 }, input)).toEqual(reason("dews-ceiling"));
+  });
 
   it.each([null, 20_000_000])("requires $25M of observed depth for one-hour exits (%s)", (effectiveTvlUsd) => {
     const fast = makeInput({ profile: "trading", exitSpeed: "1h" });
-    expect(
-      evaluateExclusions(
-        makeRow({ effectiveTvlUsd, liquidityScore: 70 }),
-        fast,
-      ),
-    ).toEqual(expect.objectContaining({ reason: "supply-tvl-floor-1h" }));
-    expect(
-      evaluateExclusions(
-        makeRow({ effectiveTvlUsd: 30_000_000, liquidityScore: 70 }),
-        fast,
-      ),
-    ).toBeNull();
+    expect(exclude({ effectiveTvlUsd, liquidityScore: 70 }, fast)).toEqual(reason("supply-tvl-floor-1h"));
+    expect(exclude({ effectiveTvlUsd: 30_000_000, liquidityScore: 70 }, fast)).toBeNull();
   });
 
   // Since `selector-v2.1` the floor reads the published V9 Exit pillar
@@ -315,12 +206,8 @@ describe("trading exclusions", () => {
   // field that carried a character-identical copy of it is gone.
   it("effective-exit-floor under 24h: 45 excluded, 55 passes", () => {
     const day = makeInput({ profile: "trading", exitSpeed: "24h" });
-    expect(
-      evaluateExclusions(makeRow({ safetyLiquidityScore: 45 }), day),
-    ).toEqual(expect.objectContaining({ reason: "effective-exit-floor" }));
-    expect(
-      evaluateExclusions(makeRow({ safetyLiquidityScore: 55 }), day),
-    ).toBeNull();
+    expect(exclude({ safetyLiquidityScore: 45 }, day)).toEqual(reason("effective-exit-floor"));
+    expect(exclude({ safetyLiquidityScore: 55 }, day)).toBeNull();
   });
 });
 
@@ -346,54 +233,19 @@ describe("input-driven exclusions", () => {
   });
 
   it("custody=onchain-only + institutional-top excluded", () => {
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ custodyModel: "institutional-top" }),
-        makeInput({ custodyOk: "onchain-only" }),
-      ),
-    ).toEqual(expect.objectContaining({ reason: "custody-onchain-only-violation" }));
+    expect(custody("institutional-top", "onchain-only")).toEqual(reason("custody-onchain-only-violation"));
   });
 
   it("custody=onchain-only requires known on-chain custody", () => {
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ custodyModel: "onchain" }),
-        makeInput({ custodyOk: "onchain-only" }),
-      ),
-    ).toBeNull();
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ custodyModel: null }),
-        makeInput({ custodyOk: "onchain-only" }),
-      ),
-    ).toEqual(expect.objectContaining({ reason: "custody-onchain-only-violation" }));
+    expect(custody("onchain", "onchain-only")).toBeNull();
+    expect(custody(null, "onchain-only")).toEqual(reason("custody-onchain-only-violation"));
   });
 
   it("custody=regulated-only allows regulated custody and excludes on-chain custody", () => {
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ custodyModel: "institutional-regulated" }),
-        makeInput({ custodyOk: "regulated-only" }),
-      ),
-    ).toBeNull();
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ custodyModel: "institutional-top" }),
-        makeInput({ custodyOk: "regulated-only" }),
-      ),
-    ).toBeNull();
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ custodyModel: "onchain" }),
-        makeInput({ custodyOk: "regulated-only" }),
-      ),
-    ).toEqual(expect.objectContaining({ reason: "custody-regulated-only-violation" }));
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ custodyModel: null }),
-        makeInput({ custodyOk: "regulated-only" }),
-      ),
-    ).toEqual(expect.objectContaining({ reason: "custody-regulated-only-violation" }));
+    expect(custody("institutional-regulated", "regulated-only")).toBeNull();
+    expect(custody("institutional-top", "regulated-only")).toBeNull();
+    expect(custody("onchain", "regulated-only")).toEqual(reason("custody-regulated-only-violation"));
+    expect(custody(null, "regulated-only")).toEqual(reason("custody-regulated-only-violation"));
   });
 
   // `selector-v2.1`. Before the row read curated custody, the only two custody
@@ -404,44 +256,21 @@ describe("input-driven exclusions", () => {
   // `institutional-regulated` and cleared the "regulated only" rail. Both rails
   // now see the reviewed value, so `cex` fails each of them.
   it("cex custody fails both custody rails", () => {
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ custodyModel: "cex" }),
-        makeInput({ custodyOk: "onchain-only" }),
-      ),
-    ).toEqual(expect.objectContaining({ reason: "custody-onchain-only-violation" }));
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ custodyModel: "cex" }),
-        makeInput({ custodyOk: "regulated-only" }),
-      ),
-    ).toEqual(expect.objectContaining({ reason: "custody-regulated-only-violation" }));
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ custodyModel: "cex" }),
-        makeInput({ custodyOk: "any" }),
-      ),
-    ).toBeNull();
+    expect(custody("cex", "onchain-only")).toEqual(reason("custody-onchain-only-violation"));
+    expect(custody("cex", "regulated-only")).toEqual(reason("custody-regulated-only-violation"));
+    expect(custody("cex", "any")).toBeNull();
   });
 
   it("unregulated and sanctioned institutional custody fail the regulated rail", () => {
     for (const custodyModel of ["institutional-unregulated", "institutional-sanctioned"] as const) {
-      expect(
-        applyInputDrivenExclusions(
-          makeRow({ custodyModel }),
-          makeInput({ custodyOk: "regulated-only" }),
-        ),
-      ).toEqual(expect.objectContaining({ reason: "custody-regulated-only-violation" }));
+      expect(custody(custodyModel, "regulated-only")).toEqual(reason("custody-regulated-only-violation"));
     }
   });
 
   it("yieldNativeOnly + lending deployment excluded", () => {
-    expect(
-      applyInputDrivenExclusions(
-        makeRow({ deploymentPlace: "lending" }),
-        makeInput({ profile: "yield", yieldNativeOnly: true }),
-      ),
-    ).toEqual(expect.objectContaining({ reason: "yield-native-only-violation" }));
+    expect(applyInputDrivenExclusions(
+      makeRow({ deploymentPlace: "lending" }), makeInput({ profile: "yield", yieldNativeOnly: true }),
+    )).toEqual(reason("yield-native-only-violation"));
   });
 });
 
@@ -471,19 +300,11 @@ describe("hasRequiredSignals", () => {
   });
 
   it("treats V9 NR as a coverage skip and preserves the public reason", () => {
-    const row = makeRow({
-      safetyGrade: "NR",
-      safetyScore: null,
-      safetyNrReasons: ["Critical V9 evidence remains unresolved."],
-    });
-
+    const row = makeRow({ safetyGrade: "NR", safetyScore: null, safetyNrReasons: ["Critical V9 evidence remains unresolved."] });
     for (const profile of ["treasury", "yield", "trading"] as const) {
       expect(hasRequiredSignals(row, profile)).toEqual(expect.objectContaining({
         ok: false,
-        missing: expect.arrayContaining([
-          "safetyScore",
-          "safety-nr: Critical V9 evidence remains unresolved.",
-        ]),
+        missing: expect.arrayContaining(["safetyScore", "safety-nr: Critical V9 evidence remains unresolved."]),
       }));
     }
   });

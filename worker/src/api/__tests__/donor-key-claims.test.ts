@@ -1,3 +1,4 @@
+import { expectNoStore } from "./p4-route-response.test-support";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import { buildDonorClaimSiweMessage } from "@shared/lib/donor-key-claim";
 import { DonorKeyClaimResponseSchema } from "@pharos/contracts/api-keys";
@@ -178,7 +179,7 @@ describe("POST /api/donor-key-claims", () => {
   ] as const)("distinguishes unavailable grades from insufficient donations for %s", async (account, status, reason) => {
     gradeCards([]);
     const response = await claim(claimMessage(account), { signer: account });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     if (status === 503) expect(response.headers.get("Retry-After")).toBe("60");
     await expectRefusal(response, status, reason);
   });
@@ -194,7 +195,7 @@ describe("POST /api/donor-key-claims", () => {
     const response = await claim();
 
     expect(response.status).toBe(201);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     const payload = await issuedKey(response);
     expect(payload.key.rateLimitPerMinute).toBe(10);
     expect(payload.key.expiresAt).toBeNull();
@@ -243,7 +244,7 @@ describe("POST /api/donor-key-claims", () => {
     const before = changes();
     for (const signer of [thresholdAccount, donorAccount]) {
       const response = await claim(claimMessage(signer), { signer });
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expectNoStore(response);
       await expectRefusal(response, 503, "safety_scores_unavailable", 1);
       expect(changes()).toEqual(before);
     }

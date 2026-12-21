@@ -3,6 +3,9 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { adaptChainlinkPorResponse, type ChainlinkPorParams } from "../chainlink-por";
 import {
+  adapterFixture,
+  expectedSlice,
+  encodeLatestRoundData,
   expectWarnings,
   expectWarningEffect,
   makePorCoin,
@@ -23,11 +26,6 @@ const TRON_SUPPLY_ENDPOINT = "https://api.trongrid.io/wallet/triggerconstantcont
 
 afterEach(() => vi.restoreAllMocks());
 
-function encodeLatestRoundData(answer: bigint, updatedAt: number): `0x${string}` {
-  const word = (value: bigint) => value.toString(16).padStart(64, "0");
-  return `0x${word(42n)}${word(answer)}${word(0n)}${word(BigInt(updatedAt))}${word(42n)}`;
-}
-
 interface PorNetworkOptions {
   feedAddress?: string;
   feedDecimals?: AdapterRpcValue;
@@ -46,7 +44,7 @@ function porNetwork(options: PorNetworkOptions): AdapterNetworkSpec {
   );
   const rpc: Record<string, AdapterRpcValue> = {
     [`${feed}:0x313ce567`]: options.feedDecimals ?? 8n,
-    [`${feed}:0xfeaf968c`]: encodeLatestRoundData(options.reserves ?? 1_010_00000000n, options.updatedAt),
+    [`${feed}:0xfeaf968c`]: encodeLatestRoundData({ answer: options.reserves ?? 1_010_00000000n, updatedAt: options.updatedAt, roundId: 42n, startedAt: 0n }),
     ...Object.fromEntries(
       Object.entries(options.tokenDecimals ?? {}).map(([address, value]) => [`${address}:0x313ce567`, value]),
     ),
@@ -96,12 +94,7 @@ describe("adaptChainlinkPorResponse", () => {
       params,
     );
     expect(result.slices).toHaveLength(1);
-    expect(result.slices[0]).toEqual({
-      sourceKey: "chainlink-por:feed:0xbe456fd14720c3accc30a2013bffd782c9cb75d5",
-      name: "USD Cash Reserves",
-      pct: 100,
-      risk: "very-low",
-    });
+    expect(result.slices[0]).toEqual(expectedSlice("chainlink-por:feed:0xbe456fd14720c3accc30a2013bffd782c9cb75d5", "USD Cash Reserves", 100, "very-low"));
   });
 
   it("includes metadata with reserves and feed info", () => {
@@ -313,6 +306,16 @@ describe("adaptChainlinkPorResponse", () => {
 });
 
 describe("fetchChainlinkPorReserves", () => {
+  const now = 1_700_000_000;
+  const addresses = {
+    ethereum: "0x0000000000085d4780b73119b644ae5ecd22b376",
+    tron: "TUpMhErZL2fhh4sVNULAbNKLokS4GjC1F4",
+    avalanche: "0x1c20e891bab6b1727d14da358fae2984ed9b59eb",
+    bsc: "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9",
+    solana: "5Wb2QwGNH5MQdBjrpqSCJk8QgKzhkjaEqE9BUmQqYuTM",
+  };
+  const porContract = (chain: keyof typeof addresses) => ({ chain, address: addresses[chain], decimals: chain === "solana" ? 6 : 18 });
+
   const baseParams = {
     porFeedAddress: "0xBE456fd14720C3aCCc30A2013Bffd782c9Cb75D5",
     assetLabel: "USD Cash Reserves",
@@ -329,8 +332,7 @@ describe("fetchChainlinkPorReserves", () => {
     params: baseParams,
   };
 
-  it.each([37n, encodeLatestRoundData(8n, 1)])("rejects out-of-range or multiword feed decimals", async (feedDecimals) => {
-    const now = 1_700_000_000;
+  it.each([37n, encodeLatestRoundData({ answer: 8n, updatedAt: 1, roundId: 42n, startedAt: 0n })])("rejects out-of-range or multiword feed decimals", async (feedDecimals) => {
     await expect(runPor(makePorCoin({ contracts: [] }), config, porNetwork({ updatedAt: now, feedDecimals }), now))
       .rejects.toThrow(/decimals/);
   });
@@ -338,21 +340,20 @@ describe("fetchChainlinkPorReserves", () => {
   it("withholds the ratio when an unscoped roster has an unreadable non-EVM deployment", async () => {
     const coin = makePorCoin({
       contracts: [
-        { chain: "ethereum", address: "0x0000000000085d4780b73119b644ae5ecd22b376", decimals: 18 },
-        { chain: "tron", address: "TUpMhErZL2fhh4sVNULAbNKLokS4GjC1F4", decimals: 18 },
-        { chain: "avalanche", address: "0x1c20e891bab6b1727d14da358fae2984ed9b59eb", decimals: 18 },
-        { chain: "bsc", address: "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9", decimals: 18 },
-        { chain: "solana", address: "5Wb2QwGNH5MQdBjrpqSCJk8QgKzhkjaEqE9BUmQqYuTM", decimals: 6 },
+        porContract("ethereum"),
+        porContract("tron"),
+        porContract("avalanche"),
+        porContract("bsc"),
+        porContract("solana"),
       ],
     });
-    const now = 1_700_000_000;
     const { result, network } = await runPor(coin, config, porNetwork({
       updatedAt: now - 60,
       reserves: 1010_00000000n,
       evmSupply: {
-        "0x0000000000085d4780b73119b644ae5ecd22b376": 200_000000000000000000n,
-        "0x1c20e891bab6b1727d14da358fae2984ed9b59eb": 200_000000000000000000n,
-        "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9": 200_000000000000000000n,
+        [addresses.ethereum]: 200_000000000000000000n,
+        [addresses.avalanche]: 200_000000000000000000n,
+        [addresses.bsc]: 200_000000000000000000n,
       },
       tronSupply: 400_000000000000000000n,
     }), now);
@@ -377,20 +378,19 @@ describe("fetchChainlinkPorReserves", () => {
   it("degrades and withholds coverage when the Tron totalSupply() read fails", async () => {
     const coin = makePorCoin({
       contracts: [
-        { chain: "ethereum", address: "0x0000000000085d4780b73119b644ae5ecd22b376", decimals: 18 },
-        { chain: "tron", address: "TUpMhErZL2fhh4sVNULAbNKLokS4GjC1F4", decimals: 18 },
-        { chain: "avalanche", address: "0x1c20e891bab6b1727d14da358fae2984ed9b59eb", decimals: 18 },
-        { chain: "bsc", address: "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9", decimals: 18 },
+        porContract("ethereum"),
+        porContract("tron"),
+        porContract("avalanche"),
+        porContract("bsc"),
       ],
     });
-    const now = 1_700_000_000;
     const { result, network } = await runPor(coin, config, porNetwork({
       updatedAt: now - 60,
       reserves: 1010_00000000n,
       evmSupply: {
-        "0x0000000000085d4780b73119b644ae5ecd22b376": 200_000000000000000000n,
-        "0x1c20e891bab6b1727d14da358fae2984ed9b59eb": 200_000000000000000000n,
-        "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9": 200_000000000000000000n,
+        [addresses.ethereum]: 200_000000000000000000n,
+        [addresses.avalanche]: 200_000000000000000000n,
+        [addresses.bsc]: 200_000000000000000000n,
       },
       tronSupply: null,
     }), now);
@@ -411,17 +411,16 @@ describe("fetchChainlinkPorReserves", () => {
       name: "BIB01 Test",
       symbol: "BIB01T",
       contracts: [
-        { chain: "ethereum", address: "0x0000000000085d4780b73119b644ae5ecd22b376", decimals: 18 },
-        { chain: "base", address: "0x1c20e891bab6b1727d14da358fae2984ed9b59eb", decimals: 18 },
+        porContract("ethereum"),
+        { chain: "base", address: addresses.avalanche, decimals: 18 },
       ],
     });
-    const now = 1_700_000_000;
     const { result, network } = await runPor(coin, config, porNetwork({
       updatedAt: now - 60,
       reserves: 300_00000000n,
       evmSupply: {
-        "0x0000000000085d4780b73119b644ae5ecd22b376": 150_000000000000000000n,
-        "0x1c20e891bab6b1727d14da358fae2984ed9b59eb": 150_000000000000000000n,
+        [addresses.ethereum]: 150_000000000000000000n,
+        [addresses.avalanche]: 150_000000000000000000n,
       },
     }), now);
 
@@ -434,20 +433,19 @@ describe("fetchChainlinkPorReserves", () => {
   it("skips a contract supply probe when catalog decimals are missing", async () => {
     const coin = makePorCoin({
       contracts: [
-        { chain: "ethereum", address: "0x0000000000085d4780b73119b644ae5ecd22b376" } as unknown as NonNullable<StablecoinMeta["contracts"]>[number],
-        { chain: "base", address: "0x1c20e891bab6b1727d14da358fae2984ed9b59eb", decimals: 18 },
+        { chain: "ethereum", address: addresses.ethereum } as unknown as NonNullable<StablecoinMeta["contracts"]>[number],
+        { chain: "base", address: addresses.avalanche, decimals: 18 },
       ],
     });
-    const now = 1_700_000_000;
     const { result, network } = await runPor(coin, config, porNetwork({
       updatedAt: now - 60,
       reserves: 300_00000000n,
-      evmSupply: { "0x1c20e891bab6b1727d14da358fae2984ed9b59eb": 150_000000000000000000n },
+      evmSupply: { [addresses.avalanche]: 150_000000000000000000n },
     }), now);
 
     expect(network.rpcCalls.filter((call) => call.selector === "0x18160ddd")).toHaveLength(1);
     expect(network.rpcCalls.find((call) => call.selector === "0x18160ddd")?.contract).toBe(
-      "0x1c20e891bab6b1727d14da358fae2984ed9b59eb",
+      addresses.avalanche,
     );
     expect(result.metadata?.supplyUsd).toBe(150);
     expect(result.warnings?.find((warning) => warning.code === "partial-supply-read-failure")?.message).toContain("ethereum");
@@ -456,17 +454,16 @@ describe("fetchChainlinkPorReserves", () => {
   it("throws when all EVM chain supply reads return null", async () => {
     const coin = makePorCoin({
       contracts: [
-        { chain: "ethereum", address: "0x0000000000085d4780b73119b644ae5ecd22b376", decimals: 18 },
-        { chain: "avalanche", address: "0x1c20e891bab6b1727d14da358fae2984ed9b59eb", decimals: 18 },
+        porContract("ethereum"),
+        porContract("avalanche"),
       ],
     });
-    const now = 1_700_000_000;
     await expect(runPor(coin, config, porNetwork({
       updatedAt: now - 60,
       reserves: 100_00000000n,
       evmSupply: {
-        "0x0000000000085d4780b73119b644ae5ecd22b376": null,
-        "0x1c20e891bab6b1727d14da358fae2984ed9b59eb": null,
+        [addresses.ethereum]: null,
+        [addresses.avalanche]: null,
       },
     }), now)).rejects.toThrow(/chainlink-por/);
   });
@@ -485,7 +482,6 @@ describe("fetchChainlinkPorReserves", () => {
         navToken: false,
       },
     } as StablecoinMeta;
-    const now = 1_700_000_000;
     const { result, network } = await runPor(coin, {
       ...config,
       params: {
@@ -524,7 +520,6 @@ describe("fetchChainlinkPorReserves", () => {
       },
       contracts: [{ chain: "ethereum", address: tokenAddress, decimals: 18 }],
     } as StablecoinMeta;
-    const now = 1_700_000_000;
     const { result, network } = await runPor(coin, {
       ...config,
       params: {
@@ -556,7 +551,6 @@ describe("fetchChainlinkPorReserves", () => {
     // Cayman fine-gold balance (2,567,133.466 g), while the only readable
     // deployment is the Ethereum representation wrapper (1,640,000 totalSupply).
     const tokenAddress = "0x14dab79fd7b7b3f748d434812fd6a9aac460ea52";
-    const now = 1_700_000_000;
     const { result, network } = await runAdapter("chainlink-por", "kau-kinesis", {
       nowSec: now,
       network: porNetwork({
@@ -585,15 +579,14 @@ describe("fetchChainlinkPorReserves", () => {
   it("omits registry-typed non-EVM chains like NEAR instead of firing EVM reads at them", async () => {
     const coin = makePorCoin({
       contracts: [
-        { chain: "ethereum", address: "0x0000000000085d4780b73119b644ae5ecd22b376", decimals: 18 },
+        porContract("ethereum"),
         { chain: "near", address: "tusd.near", decimals: 18 },
       ],
     });
-    const now = 1_700_000_000;
     const { result, network } = await runPor(coin, config, porNetwork({
       updatedAt: now - 60,
       reserves: 150_00000000n,
-      evmSupply: { "0x0000000000085d4780b73119b644ae5ecd22b376": 150_000000000000000000n },
+      evmSupply: { [addresses.ethereum]: 150_000000000000000000n },
     }), now);
 
     expect(network.rpcCalls.filter((call) => call.selector === "0x18160ddd")).toHaveLength(1);
@@ -612,17 +605,16 @@ describe("fetchChainlinkPorReserves", () => {
       name: "BIB01 Test",
       symbol: "BIB01T",
       contracts: [
-        { chain: "ethereum", address: "0x0000000000085d4780b73119b644ae5ecd22b376", decimals: 18 },
-        { chain: "bsc", address: "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9", decimals: 18 },
+        porContract("ethereum"),
+        porContract("bsc"),
       ],
     });
-    const now = 1_700_000_000;
     const { result, network } = await runPor(coin, config, porNetwork({
       updatedAt: now - 60,
       reserves: 150_00000000n,
       evmSupply: {
-        "0x0000000000085d4780b73119b644ae5ecd22b376": 150_000000000000000000n,
-        "0x40af3827f39d0eacbf4a168f8d4ee67c121d11c9": 0n,
+        [addresses.ethereum]: 150_000000000000000000n,
+        [addresses.bsc]: 0n,
       },
     }), now);
 
@@ -848,12 +840,10 @@ describe("adaptUsd1BundleOracle", () => {
     const result = adapt(scopedSupply());
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: "usd1-bundle-oracle:0x691b74146cdba162449012aa32d3cbf5df77d4c4",
-        name: "U.S. Treasury Bills, Money Market Funds & Cash",
-        pct: 100,
-        risk: "very-low",
-      },
+      expectedSlice(
+        "usd1-bundle-oracle:0x691b74146cdba162449012aa32d3cbf5df77d4c4", "U.S. Treasury Bills, Money Market Funds & Cash",
+        100, "very-low",
+      ),
     ]);
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(EXPECTED_RESERVES, 2);
     // Solana and Aptos 6-decimal supplies are scaled by their own decimals.
@@ -1031,11 +1021,10 @@ describe("fetchUsd1BundleOracleReserves", () => {
     expect(network.rpcCalls.some((call) => call.contract === BRIDGE_TOKEN)).toBe(false);
   });
 
+  const runUsd1 = adapterFixture("usd1-bundle-oracle", "usd1-world-liberty-financial");
+
   it("withholds the ratio when supply is read 51 hours after the bundle", async () => {
-    const { result } = await runAdapter("usd1-bundle-oracle", "usd1-world-liberty-financial", {
-      network: usd1Network({ readAt: LATE_SUPPLY_READ_AT }),
-      nowSec: LATE_SUPPLY_READ_AT,
-    });
+    const { result } = await runUsd1(usd1Network({ readAt: LATE_SUPPLY_READ_AT }), { nowSec: LATE_SUPPLY_READ_AT });
 
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata?.supplyUsd).toBeCloseTo(EXPECTED_SUPPLY, 2);
@@ -1049,10 +1038,7 @@ describe("fetchUsd1BundleOracleReserves", () => {
     ["solana", "SPL mint account read failed"],
     ["aptos", "fungible-asset ledger read failed"],
   ] as const)("withholds the ratio, never counting %s as zero, when its native read fails", async (chain, reason) => {
-    const { result } = await runAdapter("usd1-bundle-oracle", "usd1-world-liberty-financial", {
-      network: usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT, [chain]: "fail" }),
-      nowSec: IN_BOUND_SUPPLY_READ_AT,
-    });
+    const { result } = await runUsd1(usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT, [chain]: "fail" }), { nowSec: IN_BOUND_SUPPLY_READ_AT });
 
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata).toMatchObject({
@@ -1068,10 +1054,7 @@ describe("fetchUsd1BundleOracleReserves", () => {
   it.each(["tron", "solana"] as const)("withholds the ratio when the %s state clock is unavailable or six hours out of bound", async (chain) => {
     const staleClock = BUNDLE_TIMESTAMP - 6 * 3_600;
     for (const clock of [null, staleClock]) {
-      const { result } = await runAdapter("usd1-bundle-oracle", "usd1-world-liberty-financial", {
-        network: usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT, [`${chain}Clock`]: clock }),
-        nowSec: IN_BOUND_SUPPLY_READ_AT,
-      });
+      const { result } = await runUsd1(usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT, [`${chain}Clock`]: clock }), { nowSec: IN_BOUND_SUPPLY_READ_AT });
       expect(result.metadata?.collateralizationRatio).toBeUndefined();
       const contributions = result.metadata?.supplyContributions as Array<{ chain: string; observedAt: number }>;
       if (clock === null) {
@@ -1085,24 +1068,17 @@ describe("fetchUsd1BundleOracleReserves", () => {
   });
 
   it("withholds the ratio when a Tron simulation reverts despite an RPC success flag", async () => {
-    const { result } = await runAdapter("usd1-bundle-oracle", "usd1-world-liberty-financial", {
-      network: usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT, tronRevert: true }),
-      nowSec: IN_BOUND_SUPPLY_READ_AT,
-    });
+    const { result } = await runUsd1(usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT, tronRevert: true }), { nowSec: IN_BOUND_SUPPLY_READ_AT });
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata?.ratioUnavailableReason).toBe("included-supply-read-failed");
   });
 
   it("fails the Tempo read closed when catalog decimals disagree with the chain", async () => {
     const { coin: catalogCoin } = resolveAdapterCoin("usd1-bundle-oracle", "usd1-world-liberty-financial");
-    const { result } = await runAdapter("usd1-bundle-oracle", "usd1-world-liberty-financial", {
-      coin: {
+    const { result } = await runUsd1(usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT }), { coin: {
         contracts: (catalogCoin.contracts ?? []).map((contract) =>
           contract.chain === "tempo" ? { ...contract, decimals: 18 } : contract),
-      },
-      network: usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT }),
-      nowSec: IN_BOUND_SUPPLY_READ_AT,
-    });
+      }, nowSec: IN_BOUND_SUPPLY_READ_AT });
 
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata?.liabilityScope).toMatchObject({
@@ -1112,20 +1088,10 @@ describe("fetchUsd1BundleOracleReserves", () => {
   });
 
   it("fails closed when the oracle bundle payload drops a required word", async () => {
-    await expect(runAdapter("usd1-bundle-oracle", "usd1-world-liberty-financial", {
-      network: usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT, bundle: "0x1234" }),
-      nowSec: IN_BOUND_SUPPLY_READ_AT,
-      validate: false,
-      allowUnmatched: true,
-    })).rejects.toThrow();
+    await expect(runUsd1(usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT, bundle: "0x1234" }), { nowSec: IN_BOUND_SUPPLY_READ_AT, validate: false, allowUnmatched: true })).rejects.toThrow();
   });
 
   it("fails when no included supply read succeeds", async () => {
-    await expect(runAdapter("usd1-bundle-oracle", "usd1-world-liberty-financial", {
-      coin: { contracts: [{ chain: "ethereum", address: USD1_TOKEN, decimals: 18 }] },
-      network: usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT, ethereumSupply: null }),
-      nowSec: IN_BOUND_SUPPLY_READ_AT,
-      validate: false,
-    })).rejects.toThrow(/usd1-bundle-oracle/);
+    await expect(runUsd1(usd1Network({ readAt: IN_BOUND_SUPPLY_READ_AT, ethereumSupply: null }), { coin: { contracts: [{ chain: "ethereum", address: USD1_TOKEN, decimals: 18 }] }, nowSec: IN_BOUND_SUPPLY_READ_AT, validate: false })).rejects.toThrow(/usd1-bundle-oracle/);
   });
 });

@@ -20,7 +20,13 @@ import {
   fetchAttestationPdfIndexReserves,
   type AttestationPdfIndexParams,
 } from "../attestation-pdf-index";
-import { expectValidAdapterOutput, installAdapterNetwork, expectWarnings, runAdapter } from "./reserve-adapter.test-support";
+import {
+  expectAdapterWarning,
+  expectValidAdapterOutput,
+  installAdapterNetwork,
+  expectWarnings,
+  runAdapter,
+} from "./reserve-adapter.test-support";
 import ripioJune from "./fixtures/ripio-wfiat-june-2026.json";
 import { adaptOnReSchedule, parseOnReSchedule } from "../onre-holdings-csv";
 import capturedSchedule from "./fixtures/onre-holdings-2026-09-30.json";
@@ -85,7 +91,7 @@ describe("adaptAttestationPdfIndex", () => {
     );
     expect(newer.metadata?.sourceTimestamp).toBeUndefined();
     expect(newer.metadata?.freshnessMode).toBe("unverified");
-    expect(newer.warnings).toContainEqual(expect.objectContaining({ code: "attestation-report-basis-unreviewed", effect: "degraded" }));
+    expectAdapterWarning(newer, "attestation-report-basis-unreviewed", "degraded");
     expect(() => parseLiveReserveAdapterParams("attestation-pdf-index", {
       ...params, reviewedReport: { url, balanceDate: "2026-02-30" },
     })).toThrow();
@@ -359,7 +365,7 @@ describe("adaptAttestationPdfIndex", () => {
     const inCycle = expectValidAdapterOutput("attestation-pdf-index", result, { now: Date.UTC(2026, 11, 20) / 1000, maxSourceAgeSec });
     expect(inCycle.warnings.some((warning) => warning.code === "stale-source-data")).toBe(false);
     const validation = expectValidAdapterOutput("attestation-pdf-index", result, { now: Date.UTC(2027, 0, 10) / 1000, maxSourceAgeSec });
-    expect(validation.warnings).toContainEqual(expect.objectContaining({ code: "stale-source-data", effect: "degraded" }));
+    expectAdapterWarning(validation, "stale-source-data", "degraded");
     expect(validation.warnings.some((warning) => warning.code === "stale-redemption-source-timestamp")).toBe(false);
   });
 
@@ -684,7 +690,7 @@ describe("adaptOnReSchedule", () => {
     expect(usdv.pct).toBeCloseTo(1000849.82 / 292040550.05 * 100, 10);
     expect(result.slices.some((slice) => slice.coinId === "usdv-solomon")).toBe(false);
     expect(result.slices.some((slice) => slice.sourceKey === "onre-holdings-csv:unmapped-schedule-rows")).toBe(false);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "schedule-below-nav", effect: "degraded" }));
+    expectAdapterWarning(result, "schedule-below-nav", "degraded");
     expect(result.metadata?.details).toMatchObject({ totalVsAumUsd: expect.closeTo(-1007314.51, 4) });
   });
 

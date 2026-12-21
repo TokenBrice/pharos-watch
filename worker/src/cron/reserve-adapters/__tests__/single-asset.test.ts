@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  expectAdapterWarning,
+  expectedSlice,
   installAdapterNetwork,
   runAdapter,
   evaluateAdapterSnapshotAdmission,
@@ -451,14 +453,7 @@ describe("fetchAstherusEarnWrapperReserves", () => {
     const result = await runTracked();
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: "astherus-earn-wrapper:usdf",
-        name: "USDF staking wrapper shares",
-        pct: 100,
-        risk: "medium",
-        coinId: "usdf-astherus",
-        depType: "wrapper",
-      },
+      expectedSlice("astherus-earn-wrapper:usdf", "USDF staking wrapper shares", 100, "medium", "usdf-astherus", "wrapper"),
     ]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
@@ -503,9 +498,7 @@ describe("fetchAstherusEarnWrapperReserves", () => {
     const unavailable = await runTracked();
     expect(unavailable.metadata?.redemption?.routeStatus).toBe("unknown");
     expect(unavailable.metadata?.redemption?.routeStatusSource).toBeUndefined();
-    expect(unavailable.warnings).toContainEqual(expect.objectContaining({
-      code: "astherus-earn-wrapper-pause-unavailable",
-    }));
+    expectAdapterWarning(unavailable, "astherus-earn-wrapper-pause-unavailable");
   });
 
   it("keeps malformed optional pause data unavailable without changing net backing", async () => {
@@ -713,14 +706,10 @@ describe("fetchInitiaWrapperVaultReserves", () => {
     const { result } = await runInitia(singleProvider());
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: "initia-wrapper-vault:usdc-inj",
-        name: "Circle USDC bridged from Injective via IBC (USDC.inj)",
-        pct: 100,
-        risk: "low",
-        coinId: "usdc-circle",
-        depType: "wrapper",
-      },
+      expectedSlice(
+        "initia-wrapper-vault:usdc-inj", "Circle USDC bridged from Injective via IBC (USDC.inj)",
+        100, "low", "usdc-circle", "wrapper",
+      ),
     ]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
@@ -1017,7 +1006,7 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
     expect(network.rpcCalls).toHaveLength(5);
     expect(network.rpcCalls.every(c => c.viaMulticall && c.block !== "latest")).toBe(true);
     expect(result.slices).toEqual([
-      { sourceKey: "m0-wrapper-underlying:m", name: "M token held by wrapper", pct: 100, risk: "very-low", coinId: "m-m0", depType: "wrapper" },
+      expectedSlice("m0-wrapper-underlying:m", "M token held by wrapper", 100, "very-low", "m-m0", "wrapper"),
     ]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",

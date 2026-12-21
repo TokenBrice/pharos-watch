@@ -406,7 +406,6 @@ function healthyD1(
     missingTables ? missingTable("canary-dex-current-summary", "dex_liquidity_publication_generations") : {
       match: "canary-dex-current-summary",
       first: {
-        row_count: latestPublishedRows,
         unpublished_rows: unpublishedRows,
         generation_count: generationCount,
         latest_updated_at: NOW - 30,
@@ -946,7 +945,11 @@ describe("worker data invariant canaries", () => {
         metadata: expect.objectContaining({ rowCount: 368, latestPublishedRows: 368, latestGenerationPublishedRows: 367 }) }, false],
   ] as const)("DEX publication check: %s", async (_label, fixtureOpts, expected, worstOk) => {
     useCanaryClock();
-    const summary = await runNow(healthyD1(fixtureOpts));
+    const db = healthyD1(fixtureOpts);
+    const summary = await runNow(db);
+    const query = db.getHistory().find(({ sql }) => sql.includes("canary-dex-current-summary"));
+    expect(query?.sql).toBeDefined();
+    expect(query?.sql).not.toContain("current_row_count");
     expect(findCheck(summary, "dex-liquidity-current-publication")).toMatchObject(expected);
     if (worstOk) expect(summary.worstStatus).toBe("ok");
   });

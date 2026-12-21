@@ -14,7 +14,13 @@ import {
   type TetherTransparencyParams,
   type TetherTransparencyResponse,
 } from "../tether-transparency";
-import { expectValidAdapterOutput, runAdapter, expectWarnings, installAdapterNetwork } from "./reserve-adapter.test-support";
+import {
+  expectAdapterWarning,
+  expectValidAdapterOutput,
+  runAdapter,
+  expectWarnings,
+  installAdapterNetwork,
+} from "./reserve-adapter.test-support";
 import { ReserveSliceSchema } from "@shared/types/reserves";
 import { buildReviewedReserveClassifications } from "../../../lib/safety-score-v9/extension-reserves";
 import {
@@ -1163,8 +1169,8 @@ describe("fetchSolsticeAttestationReserves", () => {
       },
       reserves: { timeline: [point()], total_reserves: {}, total_supply: {} },
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "solstice-evidence-basis-partial" }));
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "solstice-attested-total-unavailable" }));
+    expectAdapterWarning(result, "solstice-evidence-basis-partial");
+    expectAdapterWarning(result, "solstice-attested-total-unavailable");
   });
 });
 

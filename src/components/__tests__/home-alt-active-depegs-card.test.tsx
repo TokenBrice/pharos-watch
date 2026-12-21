@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { StrictMode } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -47,44 +48,44 @@ describe("ActiveDepegsCard", () => {
     setEvents([makeEvent({ id: 1, stablecoinId: "usdc-circle", symbol: "USDC", peakDeviationBps: -9025 }), makeEvent({ id: 2, stablecoinId: "pmusd-piedmont", symbol: "PMUSD", peakDeviationBps: -5600 }), makeEvent({ id: 3, stablecoinId: "eur-stasis", symbol: "EURS", direction: "above", peakDeviationBps: 777 })]);
     setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -120 }, { id: "pmusd-piedmont", symbol: "PMUSD", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -5568 }, { id: "eur-stasis", symbol: "EURS", pegCurrency: "EUR", activeDepeg: true, currentDeviationBps: 42 }] });
     render(<ActiveDepegsCard />);
-    expect(screen.getByText("Active depegs")).toBeTruthy(); expect(screen.getByText("USDC")).toBeTruthy(); expect(screen.getByText("EURS")).toBeTruthy();
-    expect(screen.getByText(/120 bps/)).toBeTruthy(); expect(screen.queryByText(/9025/)).toBeNull(); expect(screen.queryByText("PMUSD")).toBeNull();
-    expect(screen.queryByText(/Recovery unconfirmed|Near par/)).toBeNull();
+    expectText("Active depegs"); expectText("USDC"); expectText("EURS");
+    expectText(/120 bps/); expectNoText(/9025/); expectNoText("PMUSD");
+    expectNoText(/Recovery unconfirmed|Near par/);
     expect(screen.getByRole("link", { name: /USDC/ }).getAttribute("title")).toBeNull();
-    expect(screen.queryByRole("link", { name: /USDC.*Recovery unconfirmed/ })).toBeNull();
+    expectNoRole("link", { name: /USDC.*Recovery unconfirmed/ });
   });
 
   it("publishes the filtered active count as the headline, not the render cap", () => {
     const { events, coins } = makeActiveFixtures(19);
     setEvents(events); setPeg({ coins }); render(<ActiveDepegsCard />);
-    expect(screen.getByText("19")).toBeTruthy(); expect(screen.queryByText("4")).toBeNull();
-    expect(screen.getByText("coins with open confirmed incidents")).toBeTruthy();
+    expectText("19"); expectNoText("4");
+    expectText("coins with open confirmed incidents");
     const list = screen.getByRole("list", { name: "Top 4 of 19 active depegs by materiality, then deviation" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(4);
     screen.getByText("Top 4 of 19 by materiality, then deviation");
-    expect(screen.getByText("C19")).toBeTruthy(); expect(screen.getByText("C16")).toBeTruthy(); expect(screen.queryByText("C15")).toBeNull();
+    expectText("C19"); expectText("C16"); expectNoText("C15");
   });
 
   it.each([["Observation unavailable", { currentDeviationBps: null }], ["Reference not yet updated", { priceObservedAt: FX_REOPEN_QUOTE_AT, ...makeFxCurrentPeg("stale-reference", null) }]] as const)("counts an open incident whose current reading is %s", (note, observation) => {
     setEvents([makeEvent({ stablecoinId: "eur-stasis", symbol: "EURS" })]);
     setPeg({ coins: [{ id: "eur-stasis", symbol: "EURS", pegCurrency: "EUR", activeDepeg: true, ...observation }] });
     render(<ActiveDepegsCard />);
-    expect(screen.getByText("1")).toBeTruthy(); expect(screen.getByText(note)).toBeTruthy();
-    expect(screen.getByText("coin with an open confirmed incident")).toBeTruthy(); expect(screen.queryByText("No open confirmed incidents")).toBeNull();
+    expectText("1"); expectText(note);
+    expectText("coin with an open confirmed incident"); expectNoText("No open confirmed incidents");
   });
 
   it("counts the complete summary beyond the first 100 event details", () => {
     const { events, coins } = makeActiveFixtures(120);
     setEvents(events.slice(0, 100)); setPeg({ coins }); render(<ActiveDepegsCard />);
-    expect(screen.getByText("120")).toBeTruthy();
+    expectText("120");
     const list = screen.getByRole("list", { name: "Top 4 of 120 active depegs by materiality, then deviation" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(4); expect(screen.getByText("C120")).toBeTruthy();
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4); expectText("C120");
     expect(within(list).getAllByText("Age unavailable")).toHaveLength(4);
   });
 
   it("says no open confirmed incidents at zero, not that every peg holds", () => {
     setEvents([]); setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", activeDepeg: false, currentDeviationBps: 0 }] });
-    render(<ActiveDepegsCard />); expect(screen.getByText("No open confirmed incidents")).toBeTruthy();
+    render(<ActiveDepegsCard />); expectText("No open confirmed incidents");
   });
 
   it("names each row's recovery evidence on the viewer's minute clock, not query receipt time", () => {
@@ -93,11 +94,11 @@ describe("ActiveDepegsCard", () => {
     setEvents([{ ...makeEvent(), priceCoverage: atPar }]);
     setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -3 }], openIncidents: { "usdc-circle": { eventId: 1, startedAt: 1_700_000_000, escalatedAt: null, coverage: atPar } } }, { dataUpdatedAt: 1 });
     render(<ActiveDepegsCard />);
-    expect(screen.getByText("Near par · Recovery unconfirmed")).toBeTruthy(); expect(screen.getByText("Age unavailable")).toBeTruthy();
+    expectText("Near par · Recovery unconfirmed"); expectText("Age unavailable");
     act(() => { vi.advanceTimersByTime(0); });
-    expect(screen.getByText("Inside recovery band, awaiting confirmation")).toBeTruthy();
+    expectText("Inside recovery band, awaiting confirmation");
     expect(screen.getByRole("link", { name: /USDC.*Inside recovery band, awaiting confirmation/ }).getAttribute("title")).toBe("Inside recovery band, awaiting confirmation");
-    expect(screen.getByText("1h")).toBeTruthy();
+    expectText("1h");
     act(() => { vi.advanceTimersByTime(60_000); });
     expect(screen.getByRole("link", { name: /USDC.*Recovery unconfirmed/ }).getAttribute("title")).toBe("Recovery unconfirmed");
   });
@@ -116,7 +117,7 @@ describe("ActiveDepegsCard", () => {
     setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -120 }], openIncidents });
     render(<ActiveDepegsCard />);
     act(() => { vi.advanceTimersByTime(0); });
-    expect(screen.getByText(expected)).toBeTruthy();
+    expectText(expected);
     expect(screen.getByRole("link", { name: linkName }).getAttribute("title")).toBe(expected);
   });
 
@@ -142,7 +143,7 @@ describe("ActiveDepegsCard", () => {
     const { coins } = makeActiveFixtures(1);
     useActiveDepegEventsMock.mockReturnValue({ error: new Error("event details failed"), isLoading: false });
     setPeg({ coins }); render(<ActiveDepegsCard />);
-    expect(screen.getByText("1")).toBeTruthy(); expect(screen.getByText("C01")).toBeTruthy(); expect(screen.getByText("Age unavailable")).toBeTruthy();
+    expectText("1"); expectText("C01"); expectText("Age unavailable");
   });
 
   it("enforces -50.4 bps materiality, eventId DDR join, and recent/>30d split", async () => {
@@ -154,7 +155,7 @@ describe("ActiveDepegsCard", () => {
     usePegSummaryMock.mockReturnValue({ isLoading: false, data: { coins: [c("usdc-circle", "USDC", -10), c("fixture-coin-03", "EDGE", -50.4), c("eur-stasis", "OLD", -900, "EUR")], openIncidents: { "usdc-circle": s(103, 2), "fixture-coin-03": s(102, 45, 2), "eur-stasis": s(104, 60) }, openIncidentsAsOfSec: now } });
     useResolverMock.mockReturnValue({ resolver: { data: { _meta: { degraded: false }, rows: [ddr(101, "recovery_unlikely")] } } } as never);
     const v = render(<ActiveDepegsCard />);
-    expect(screen.getByText("2 recent · 1 >30d")).toBeTruthy();
+    expectText("2 recent · 1 >30d");
     const rows = within(screen.getByRole("list", { name: "Recent active depegs by materiality, then holder exposure" })).getAllByRole("listitem");
     expect(rows.map((r) => r.textContent?.match(/EDGE|USDC/)?.[0])).toEqual(["EDGE", "USDC"]);
     expect(rows[0]!.textContent).toMatch(/Escalating.*50 bps/);
@@ -164,12 +165,12 @@ describe("ActiveDepegsCard", () => {
     v.rerender(<ActiveDepegsCard />);
     expect(screen.getAllByRole("listitem")[0]!.textContent).toMatch(/Recovery unconfirmed.*Outlook · No break signals/);
     fireEvent.click(screen.getByRole("button", { name: ">30d (1)" }));
-    expect(screen.getByText("OLD")).toBeTruthy();
+    expectText("OLD");
     usePegSummaryMock.mockReturnValue({ isLoading: false, data: { coins: [c("eur-stasis", "OLD", -900, "EUR")], openIncidents: { "eur-stasis": s(104, 60) }, openIncidentsAsOfSec: now } });
     v.rerender(<ActiveDepegsCard />);
-    expect(screen.getByText("No recent open incidents · 1 >30d by materiality, then deviation")).toBeTruthy();
+    expectText("No recent open incidents · 1 >30d by materiality, then deviation");
     fireEvent.click(screen.getByRole("button", { name: "Recent (0)" }));
-    expect(screen.getByText("No open incidents started in the last 30d or re-escalated in the last 7d")).toBeTruthy();
+    expectText("No open incidents started in the last 30d or re-escalated in the last 7d");
     v.unmount();
 
     // Unclicked auto-fallback returns to Recent when recentCount > 0; expired FX admission withholds bps ("Reference not yet updated", never "Near par"); boundary crossing triggers refetch.
@@ -187,14 +188,14 @@ describe("ActiveDepegsCard", () => {
     v2.rerender(<ActiveDepegsCard />);
     act(() => { vi.advanceTimersByTime(0); });
     expect(screen.getByRole("button", { name: "Recent (1)" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText("Reference not yet updated")).toBeTruthy();
-    expect(screen.queryByText("Near par")).toBeNull();
+    expectText("Reference not yet updated");
+    expectNoText("Near par");
     // Crossing 502's 7d escalation window triggers refetch, holds pre-boundary state while in flight, fails closed when refetch settles with pre-boundary asOfSec (even under StrictMode), and restores split on post-boundary refresh.
     act(() => { vi.advanceTimersByTime(60_000); });
     expect(refetch).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "Recent (1)" })).toBeTruthy();
+    expectRole("button", { name: "Recent (1)" });
     await act(async () => { resolveRefetch(); });
-    expect(screen.queryByRole("button", { name: />30d/ })).toBeNull();
+    expectNoRole("button", { name: />30d/ });
     v2.unmount();
 
     const strictRefetch = vi.fn(() => Promise.resolve());
@@ -202,7 +203,7 @@ describe("ActiveDepegsCard", () => {
     const v3 = render(<StrictMode><ActiveDepegsCard /></StrictMode>);
     await act(async () => { vi.advanceTimersByTime(0); await Promise.resolve(); });
     expect(strictRefetch).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("button", { name: /Recent/ })).toBeNull();
+    expectNoRole("button", { name: /Recent/ });
     v3.unmount();
   });
 });

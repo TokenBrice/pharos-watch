@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  expectedSlice,
+  expectAdapterWarning,
   installAdapterNetwork,
   runAdapter,
   type AdapterNetwork,
@@ -302,7 +304,7 @@ describe("xdai-bridge adapter", () => {
     const output = await fetchFixture(network);
 
     expect(output.metadata?.collateralizationRatio).toBeLessThan(1);
-    expect(output.warnings).toContainEqual(expect.objectContaining({ code: "xdai-reserve-undercollateralized", effect: "degraded" }));
+    expectAdapterWarning(output, "xdai-reserve-undercollateralized", "degraded");
   });
 
   it("rejects excessive cross-chain timestamp skew", async () => {
@@ -442,11 +444,7 @@ describe("fetchEscrowBalanceReserves", () => {
   it("emits the escrowed slice and same-run direct capacity from one pinned view call", async () => {
     const { result, network } = await runEscrow(coin, escrowConfig);
     expect(network.rpcCalls[0]).toMatchObject({ chain: "ethereum", contract: XRESERVE.toLowerCase(), data: escrowCall });
-    expect(result.slices).toEqual([{
-      sourceKey: `escrow-balance:${XRESERVE.toLowerCase()}`,
-      name: "USDC held as Circle xReserve native collateral for the Movement domain",
-      pct: 100, risk: "very-low", coinId: "usdc-circle", depType: "wrapper",
-    }]);
+    expect(result.slices).toEqual([expectedSlice(`escrow-balance:${XRESERVE.toLowerCase()}`, "USDC held as Circle xReserve native collateral for the Movement domain", 100, "very-low", "usdc-circle", "wrapper")]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable", chain: "ethereum", contractAddress: XRESERVE,
       escrowBalanceRaw: "1791066499458", escrowBalanceUsd: 1_791_066.499458,
@@ -473,14 +471,14 @@ describe("fetchEscrowBalanceReserves", () => {
     const { result, network } = await runEscrow(coin, escrowConfig, { balance: 0n });
     expect(result.slices).toMatchObject([{ coinId: "usdc-circle", depType: "wrapper", pct: 100 }]);
     expect(result.metadata).toMatchObject({ escrowBalanceRaw: "0", escrowBalanceUsd: 0, redemption: { capacityUsd: 0, routeStatus: "open", routeStatusSource: "onchain" } });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "escrow-balance-zero", effect: "degraded" }));
+    expectAdapterWarning(result, "escrow-balance-zero", "degraded");
     expect(network.rpcCalls.map((c) => c.data)).toContain(pauseCall);
   });
 
   it("uses the same observed-zero accounting for bounded multi-read capacity", async () => {
     const { result } = await runEscrow(coin, multiReadConfig, { selectorBalance: `0x${"0".repeat(128)}`, tokenBalance: 0n });
     expect(result.metadata).toMatchObject({ escrowBalancesRaw: ["0", "0"], redemption: { capacityUsd: 0 } });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "escrow-balance-zero", effect: "degraded" }));
+    expectAdapterWarning(result, "escrow-balance-zero", "degraded");
   });
 
   it.each([0n, 100_000_000n])("keeps zero escrow ratios defined only for positive liabilities (%s)", async (supply) => {
@@ -520,7 +518,7 @@ describe("fetchEscrowBalanceReserves", () => {
     for (const badFee of [null, 10n ** 18n]) {
       const { result } = await runEscrow(coin, feeConfig, { redeemFee: badFee });
       expect(result.metadata?.redemption?.feeBps).toBeUndefined();
-      expect(result.warnings).toContainEqual(expect.objectContaining({ code: "escrow-redemption-fee-unavailable", effect: "info" }));
+      expectAdapterWarning(result, "escrow-redemption-fee-unavailable", "info");
     }
   });
 
@@ -645,22 +643,14 @@ describe("MegaUSD on-chain custody roster", () => {
     const { result } = await run();
 
     expect(result.slices).toEqual([
-      {
-        sourceKey: "megausd-custody:usdc",
-        name: "USDC cash-equivalent reserves",
-        pct: expect.closeTo((USDC_TOTAL / TOTAL) * 100, 10),
-        risk: "low",
-        coinId: "usdc-circle",
-        depType: "collateral",
-      },
-      {
-        sourceKey: "megausd-custody:usdtb",
-        name: "USDtb cash-equivalent reserves",
-        pct: expect.closeTo((USDTB_TOTAL / TOTAL) * 100, 10),
-        risk: "low",
-        coinId: "usdtb-ethena",
-        depType: "collateral",
-      },
+      expectedSlice(
+        "megausd-custody:usdc", "USDC cash-equivalent reserves",
+        expect.closeTo((USDC_TOTAL / TOTAL) * 100, 10), "low", "usdc-circle", "collateral",
+      ),
+      expectedSlice(
+        "megausd-custody:usdtb", "USDtb cash-equivalent reserves",
+        expect.closeTo((USDTB_TOTAL / TOTAL) * 100, 10), "low", "usdtb-ethena", "collateral",
+      ),
     ]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
@@ -822,9 +812,18 @@ describe("fetchParallelizerBalancesReserves", () => {
   it("enumerates balances, aggregates reviewed names, and quantifies unlinked residuals", async () => {
     const { result, network } = await runParallel(parallelizerNetwork());
     expect(result.slices).toEqual([
-      { sourceKey: `parallelizer-balances:${SUSDE}`, name: "sUSDe (Ethereum + HyperEVM branches)", pct: expect.closeTo(200 / 3, 8), risk: "medium", coinId: "susde-ethena", depType: "collateral" },
-      { sourceKey: `parallelizer-balances:${PARALLELIZER_FRXUSD}`, name: "frxUSD (Ethereum branch)", pct: expect.closeTo(200 / 9, 8), risk: "low", coinId: "frxusd-frax", depType: "collateral" },
-      { sourceKey: `parallelizer-balances:${UNKNOWN}`, name: `Untracked Parallelizer collateral ${UNKNOWN.toLowerCase()}`, pct: expect.closeTo(100 / 9, 8), risk: "high" },
+      expectedSlice(
+        `parallelizer-balances:${SUSDE}`, "sUSDe (Ethereum + HyperEVM branches)",
+        expect.closeTo(200 / 3, 8), "medium", "susde-ethena", "collateral",
+      ),
+      expectedSlice(
+        `parallelizer-balances:${PARALLELIZER_FRXUSD}`, "frxUSD (Ethereum branch)",
+        expect.closeTo(200 / 9, 8), "low", "frxusd-frax", "collateral",
+      ),
+      expectedSlice(
+        `parallelizer-balances:${UNKNOWN}`, `Untracked Parallelizer collateral ${UNKNOWN.toLowerCase()}`,
+        expect.closeTo(100 / 9, 8), "high",
+      ),
     ]);
     expectWarnings(result, ["parallelizer-unlinked-collateral"]);
     expect(result.metadata).toMatchObject({

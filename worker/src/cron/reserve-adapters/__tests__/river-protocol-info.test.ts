@@ -5,6 +5,8 @@ import { validateAdapterOutput } from "../validate";
 import { getReserveAdapter } from "../index";
 import type { AdapterContext } from "../types";
 import {
+  expectedSlice,
+  expectAdapterWarning,
   expectValidAdapterOutput,
   runAdapter,
   type AdapterNetworkSpec,
@@ -305,7 +307,7 @@ describe("fetchRiverProtocolInfoReserves branch redemption telemetry", () => {
     const { result, network } = await runRiver(spec);
     expect(result.metadata?.redemption?.capacityUsd).toBe(100_000);
     expect(result.metadata?.details).toMatchObject({ redeemRoute: { droppedChains: ["base"] } });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "river-redemption-partial-chain-coverage" }));
+    expectAdapterWarning(result, "river-redemption-partial-chain-coverage");
     expect(network.rpcCalls.every((call) => call.chain === "ethereum")).toBe(true);
     expect(result.metadata?.observedBlocks).toEqual([
       { chain: "ethereum", number: 23_000_000, timestamp: 1_757_000_000 },
@@ -532,12 +534,7 @@ describe("adaptBtcfi", () => {
       ],
     );
 
-    expect(result.slices).toEqual([{
-      sourceKey: "btcfi:unknown",
-      name: "Unmapped BTC variants",
-      pct: 100,
-      risk: "high",
-    }]);
+    expect(result.slices).toEqual([expectedSlice("btcfi:unknown", "Unmapped BTC variants", 100, "high")]);
     expect(result.metadata).toMatchObject({
       handlerCount: 1,
       unknownExposurePct: 100,
@@ -562,9 +559,9 @@ describe("adaptBtcfi", () => {
       ],
     );
     expect(result.slices).toEqual([
-      { sourceKey: "btcfi:wbtc", name: "WBTC", pct: 60, risk: "medium" },
-      { sourceKey: "btcfi:tbtc", name: "TBTC", pct: 30, risk: "medium" },
-      { sourceKey: "btcfi:unknown", name: "Unmapped BTC variants", pct: 10, risk: "high" },
+      expectedSlice("btcfi:wbtc", "WBTC", 60, "medium"),
+      expectedSlice("btcfi:tbtc", "TBTC", 30, "medium"),
+      expectedSlice("btcfi:unknown", "Unmapped BTC variants", 10, "high"),
     ]);
     expect(result.metadata?.unknownExposurePct).toBe(10);
   });
@@ -580,8 +577,8 @@ describe("adaptBtcfi", () => {
       handlers,
     );
     expect(result.slices).toEqual([
-      { sourceKey: "btcfi:wbtc", name: "WBTC", pct: 80, risk: "medium" },
-      { sourceKey: "btcfi:unknown", name: "Unmapped BTC variants", pct: 20, risk: "high" },
+      expectedSlice("btcfi:wbtc", "WBTC", 80, "medium"),
+      expectedSlice("btcfi:unknown", "Unmapped BTC variants", 20, "high"),
     ]);
     expect(result.metadata?.unknownExposurePct).toBe(20);
     expectWarningEffect(result, "unknown-handler", "degraded");
@@ -596,7 +593,7 @@ describe("adaptBtcfi", () => {
       { token_handler_id: 5, deposit_value: "20" },
     ], handlers);
     expect(result.slices).toEqual([
-      { sourceKey: "btcfi:wbtc", name: "WBTC", pct: 80, risk: "medium" },
+      expectedSlice("btcfi:wbtc", "WBTC", 80, "medium"),
       { sourceKey: "btcfi:jpyc", name: "Unified JPYC (Bifrost JPYC representation)", pct: 20,
         risk: "high", coinId: "jpyc-jpyc", depType: "collateral", assetClass: "stablecoin" },
     ]);
@@ -616,8 +613,8 @@ describe("adaptBtcfi", () => {
     );
 
     expect(result.slices).toEqual([
-      { sourceKey: "btcfi:wbtc", name: "WBTC", pct: 98, risk: "medium" },
-      { sourceKey: "btcfi:unknown", name: "Unmapped BTC variants", pct: 2, risk: "high" },
+      expectedSlice("btcfi:wbtc", "WBTC", 98, "medium"),
+      expectedSlice("btcfi:unknown", "Unmapped BTC variants", 2, "high"),
     ]);
     expect(result.metadata?.unknownExposurePct).toBe(2);
     expectWarningEffect(result, "unknown-handler", "info");
@@ -661,7 +658,7 @@ describe("adaptBtcfi", () => {
         await expect(result).rejects.toThrow();
       } else {
         const output = await result;
-        expect(output.slices).toEqual([{ sourceKey: "btcfi:wbtc", name: "WBTC", pct: 100, risk: "medium" }]);
+        expect(output.slices).toEqual([expectedSlice("btcfi:wbtc", "WBTC", 100, "medium")]);
         expectValidAdapterOutput("btcfi", output);
       }
     }

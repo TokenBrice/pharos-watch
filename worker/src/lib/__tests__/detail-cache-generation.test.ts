@@ -23,23 +23,20 @@ describe("detail cache generation fencing", () => {
   });
 
   it("reports a committed cache write even when the generation bookkeeping update fails", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite({
+    const { sqlite: handle, db } = createLatestSchemaSqlite({
       onRun: (sql) => {
         if (sql.startsWith("UPDATE detail_cache_write_generations")) {
           throw new Error("post-write bookkeeping failed");
         }
       },
     });
-    try {
-      const claim = await claimDetailCacheGeneration(db, "coin-a", { owner: "owner", claimedAtMs: 1_000_100 });
-      await expect(publishDetailCacheGeneration(db, "detail:coin-a", "body", claim)).resolves.toMatchObject({
-        written: true,
-        skippedBecauseStale: false,
-      });
-      const cached = sqlite.prepare("SELECT value FROM cache WHERE key = 'detail:coin-a'").get() as { value: string };
-      expect(cached.value).toBe("body");
-    } finally {
-      sqlite.close();
-    }
+    using sqlite = handle;
+    const claim = await claimDetailCacheGeneration(db, "coin-a", { owner: "owner", claimedAtMs: 1_000_100 });
+    await expect(publishDetailCacheGeneration(db, "detail:coin-a", "body", claim)).resolves.toMatchObject({
+      written: true,
+      skippedBecauseStale: false,
+    });
+    const cached = sqlite.prepare("SELECT value FROM cache WHERE key = 'detail:coin-a'").get() as { value: string };
+    expect(cached.value).toBe("body");
   });
 });

@@ -1,3 +1,4 @@
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import type { DexExitRouteObservation } from "@shared/types/exit-route";
 import { afterEach, describe, onTestFinished, expect, it, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
@@ -39,9 +40,11 @@ const redemptionCoin = (db: D1Database, id = "cusd-cap") => handleRedemptionBack
 const yieldCoin = (db: D1Database) => handleYieldRankingsCoin(db, coinUrl("yield-rankings-coin", "usdc-circle"));
 
 function expectFreshHeaders(response: Response) {
-  expect(response.headers.get("X-Data-Updated-At")).toBe(String(now));
-  expect(response.headers.get("X-Data-Age")).toBe("0");
-  expect(response.headers.get("Warning")).toBeNull();
+  expectHeaders(response, {
+    "X-Data-Updated-At": String(now),
+    "X-Data-Age": "0",
+    "Warning": null,
+  });
   expect(response.headers.get("Cache-Control")).not.toBe("no-store");
 }
 
@@ -92,8 +95,10 @@ describe("site-only coin projections", () => {
     expect(body.coins["usdt-tether"]).toEqual(fullBody["usdt-tether"]);
     expect(body.projection).toMatchObject({ totalCount: 2, updatedAt: now - 100_000,
       unavailableReason: invalidCoverage ? "invalid-coverage-evidence" : null });
-    expect(projected.headers.get("X-Data-Updated-At")).toBe(full.headers.get("X-Data-Updated-At"));
-    expect(projected.headers.get("Warning")).toBe(full.headers.get("Warning"));
+    expectHeaders(projected, {
+      "X-Data-Updated-At": full.headers.get("X-Data-Updated-At"),
+      "Warning": full.headers.get("Warning"),
+    });
     const table = DexLiquidityTableMapSchema.parse(await (await handleDexLiquidityTable(db)).json());
     for (const [id, row] of Object.entries(fullBody)) expect(table[id]).toEqual(DexLiquidityTableRowSchema.parse(row));
     expect(table["usdt-tether"]).not.toHaveProperty("topPools");
@@ -186,9 +191,11 @@ describe("site-only coin projections", () => {
     expect(switched).toBe(true);
     expect(body.projection).toMatchObject({ generationId: legacy ? null : "G1", updatedAt: now - staleAge, totalCount: 2 });
     expect(body.coins["usdt-tether"].updatedAt).toBe(now - staleAge);
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(now - staleAge));
-    expect(response.headers.get("X-Data-Age")).toBe(String(staleAge));
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(now - staleAge),
+      "X-Data-Age": String(staleAge),
+      "Cache-Control": "no-store",
+    });
   });
 
   it.each([false, true])("uses the DEX publication clock without hiding ancient row evidence (table=%s)", async (table) => {
@@ -229,8 +236,10 @@ describe("site-only coin projections", () => {
     expect(coin.projection.updatedAt).toBe(ancientUpdatedAt);
     expect(coinResponse.headers.get("X-Data-Updated-At")).toBe(String(ancientUpdatedAt));
     expect(coinResponse.headers.get("Warning")).toContain("110");
-    expect(coinResponse.headers.get("Cache-Control")).toBe("no-store");
-    expect(coinResponse.headers.get("ETag")).toBeNull();
+    expectHeaders(coinResponse, {
+      "Cache-Control": "no-store",
+      "ETag": null,
+    });
     expect(conditionalGetResponse(request, coinResponse).status).toBe(200);
   });
 
@@ -293,7 +302,7 @@ describe("site-only coin projections", () => {
     seedYield(sqlite, now, now - 1, { rankings: [makeYieldRanking()] });
     const response = await yieldCoin(db);
     expect(response.status).toBe(503);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     expect(await response.json()).toMatchObject({ reason: "yield-rankings-malformed" });
   });
 

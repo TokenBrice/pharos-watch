@@ -35,7 +35,14 @@ import "../zephyr-scanner";
 import "../m0-solana-wrapper";
 import "../alchemix-myt";
 import "../theo-thusd-redemption";
-import { installAdapterNetwork, runAdapter, type AdapterNetworkRequest, type AdapterRpcValue } from "./reserve-adapter.test-support";
+import {
+  adapterFixture,
+  expectAdapterWarning,
+  installAdapterNetwork,
+  runAdapter,
+  type AdapterNetworkRequest,
+  type AdapterRpcValue,
+} from "./reserve-adapter.test-support";
 
 interface NumericAdapterCorpusCase extends NumericCorpusFixture {
   expected?: {
@@ -521,8 +528,10 @@ describe("alchemix-myt invariants", () => {
   const arbVault = "0xeba62b842081cef5a8184318dc5c4e4aaca9f651";
   const unreviewed = "0x000000000000000000000000000000000000d00d";
 
+  const runAlusd = adapterFixture("alchemix-myt", "alusd-alchemix", nowSec);
+
   it("pins every eth_call to its chain blockHash and short-circuits serially on failure", async () => {
-    const clean = await runAdapter("alchemix-myt", "alusd-alchemix", { network: alchemixMytNetwork(), nowSec });
+    const clean = await runAlusd(alchemixMytNetwork());
     const calls = clean.network.fetchSpy.getHistory().flatMap(({ url, body }) => {
       if (body == null) return [];
       const p = JSON.parse(body) as { method?: string; params?: unknown[] };
@@ -538,7 +547,7 @@ describe("alchemix-myt invariants", () => {
       [`ethereum:${ethVault}:asset()`]: "0x000000000000000000000000000000000000dead",
     }));
     try {
-      await expect(runAdapter("alchemix-myt", "alusd-alchemix", { network: failedNet, nowSec, validate: false }))
+      await expect(runAlusd(failedNet, { validate: false }))
         .rejects.toThrow(/asset\(\) does not match/);
       expect(failedNet.rpcCalls.some((c) => c.chain !== "ethereum")).toBe(false);
     } finally {
@@ -556,55 +565,37 @@ describe("alchemix-myt invariants", () => {
       [`optimism:${opVault}:totalAssets()`]: 0x8eecb844ebn + 100_000_000_000n,
       [`optimism:${opVault}:_totalAssets()`]: 0x8eecb844ebn + 100_000_000_000n,
     });
-    const unrevRun = await runAdapter("alchemix-myt", "alusd-alchemix", { network: opUnreviewed, nowSec });
+    const unrevRun = await runAlusd(opUnreviewed);
     expect(unrevRun.result.slices.find((s) => s.sourceKey === `alchemix-myt:optimism:${unreviewed}`)).toMatchObject({ risk: "high" });
     expect(unrevRun.result.warnings?.some((w) => w.code === "unknown-vault-asset" && w.effect === "degraded")).toBe(true);
     expect(unrevRun.result.metadata?.unknownExposurePct).toBeGreaterThan(1);
-    const emptyMytRun = await runAdapter("alchemix-myt", "alusd-alchemix", {
-      network: alchemixMytNetwork({ ...opUnreviewed.rpc, [`optimism:${unreviewed}:MYT()`]: "0x" }),
-      nowSec,
-    });
+    const emptyMytRun = await runAlusd(alchemixMytNetwork({ ...opUnreviewed.rpc, [`optimism:${unreviewed}:MYT()`]: "0x" }));
     expect(emptyMytRun.result.warnings?.some((w) => w.code === "unknown-vault-asset")).toBe(true);
-    await expect(runAdapter("alchemix-myt", "alusd-alchemix", {
-      network: alchemixMytNetwork({ ...opUnreviewed.rpc, [`optimism:${unreviewed}:MYT()`]: ethVault }),
-      nowSec, validate: false,
-    })).rejects.toThrow(/MYT\(\) does not point at the reviewed vault/);
+    await expect(runAlusd(alchemixMytNetwork({ ...opUnreviewed.rpc, [`optimism:${unreviewed}:MYT()`]: ethVault }), { validate: false })).rejects.toThrow(/MYT\(\) does not point at the reviewed vault/);
 
     const capTotal = 0x8ee7ec1b72n + (0x8ee7ec1b72n * BigInt(1796240977 - 0x6b0f0893) * 0xbd014d7en) / (10n ** 18n);
-    const capRun = await runAdapter("alchemix-myt", "alusd-alchemix", {
-      network: alchemixMytNetwork({
+    const capRun = await runAlusd(alchemixMytNetwork({
         "optimism:0xffb328c128f344badf75e9cd8c3e8420a6448482:realAssets()": capTotal + capTotal / 20n,
         [`optimism:${opVault}:totalAssets()`]: capTotal,
-      }),
-      nowSec,
-    });
+      }));
     expect(capRun.result.warnings?.some((w) => w.code === "rate-cap-undistributed-buffer" && w.effect === "degraded")).toBe(true);
-    const zeroCapRun = await runAdapter("alchemix-myt", "alusd-alchemix", {
-      network: alchemixMytNetwork({ [`optimism:${opVault}:totalAssets()`]: 0n, [`optimism:${opVault}:_totalAssets()`]: 0n }),
-      nowSec,
-    });
+    const zeroCapRun = await runAlusd(alchemixMytNetwork({ [`optimism:${opVault}:totalAssets()`]: 0n, [`optimism:${opVault}:_totalAssets()`]: 0n }));
     expect(zeroCapRun.result.warnings?.find((w) => w.code === "rate-cap-undistributed-buffer")?.message)
       .toContain("raw undistributed real assets above zero rate-capped totalAssets()");
-    await expect(runAdapter("alchemix-myt", "alusd-alchemix", {
-      network: alchemixMytNetwork({ [`optimism:${opVault}:totalAssets()`]: 0x8eecb844ebn + 1n }),
-      nowSec, validate: false,
-    })).rejects.toThrow(/does not reconcile/);
+    await expect(runAlusd(alchemixMytNetwork({ [`optimism:${opVault}:totalAssets()`]: 0x8eecb844ebn + 1n }), { validate: false })).rejects.toThrow(/does not reconcile/);
 
     const arbEmptyBase = {
       [`arbitrum:${arbVault}:adaptersLength()`]: 0n,
       [`arbitrum:${arbVault}:totalAssets()`]: 0n,
       [`arbitrum:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0x70a08231000000000000000000000000${arbVault.slice(2)}`]: 0n,
     };
-    const drainedArb = await runAdapter("alchemix-myt", "alusd-alchemix", { network: alchemixMytNetwork(arbEmptyBase), nowSec });
+    const drainedArb = await runAlusd(alchemixMytNetwork(arbEmptyBase));
     expect(drainedArb.result.warnings?.some((w) => w.code === "alchemix-myt-empty-deployment" && w.effect === "degraded")).toBe(true);
-    const retiredArb = await runAdapter("alchemix-myt", "alusd-alchemix", {
-      network: alchemixMytNetwork({
+    const retiredArb = await runAlusd(alchemixMytNetwork({
         ...arbEmptyBase,
         [`arbitrum:${arbVault}:totalSupply()`]: 0n,
         "arbitrum:0x930750a3510e703535e943e826aba3c364ffc1de:totalSyntheticsIssued()": 0n,
-      }),
-      nowSec,
-    });
+      }));
     expect(retiredArb.result.slices.some((s) => s.sourceKey?.startsWith("alchemix-myt:arbitrum:"))).toBe(false);
     expect(retiredArb.result.warnings?.some((w) => w.code === "alchemix-myt-empty-deployment" && w.effect === "info")).toBe(true);
 
@@ -613,7 +604,7 @@ describe("alchemix-myt invariants", () => {
       [{ [`optimism:${opVault}:adaptersLength()`]: 2n, [`optimism:${opVault}:${slot1}`]: "0xffb328c128f344badf75e9cd8c3e8420a6448482" }, /zero or duplicate/],
       [{ [`optimism:${opVault}:adaptersLength()`]: 2n, [`optimism:${opVault}:${slot1}`]: "0x0000000000000000000000000000000000000000" }, /zero or duplicate/],
     ] as const) {
-      await expect(runAdapter("alchemix-myt", "alusd-alchemix", { network: alchemixMytNetwork(override), nowSec, validate: false }))
+      await expect(runAlusd(alchemixMytNetwork(override), { validate: false }))
         .rejects.toThrow(msg);
     }
   });
@@ -714,7 +705,7 @@ describe("theo-thusd-redemption invariants", () => {
       : { [theoSupportedAssetsRoute("USDC")]: false, [theoSupportedAssetsRoute("USDT")]: false };
     const { result } = await run(overrides);
     expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused", routeStatusSource: "onchain" });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "theo-redemption-rail-closed", effect: "degraded" }));
+    expectAdapterWarning(result, "theo-redemption-rail-closed", "degraded");
   });
   it("reports empty allowances as adverse measured zero rather than missing capacity", async () => {
     const { result } = await run({
@@ -722,7 +713,7 @@ describe("theo-thusd-redemption invariants", () => {
       [assetRead("USDT", "allowance(address,address)")]: 0n,
     });
     expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "degraded" });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "theo-redemption-buffer-empty", effect: "degraded" }));
+    expectAdapterWarning(result, "theo-redemption-buffer-empty", "degraded");
   });
   // Short hex is right-aligned by the harness, so the malformed-balance case
   // supplies a 33-byte payload to reach and fail the uint256 decoder directly.

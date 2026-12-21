@@ -36,7 +36,7 @@ import { buildDdrBlock, buildLiquidityBlock } from "../risk-check-assembly";
 import { summarizeRiskCheckFreshness } from "../risk-check-dependencies";
 import { resolveRoute } from "../../router";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
-import { makeClockedCurveNavPayload } from "./p4-route-response.test-support";
+import { makeClockedCurveNavPayload, queryRows } from "./p4-route-response.test-support";
 
 function toolCall(id: number, params: Record<string, unknown>) {
   return { jsonrpc: "2.0", id, method: "tools/call", params };
@@ -297,25 +297,22 @@ function buildRiskCheckMockDb(nowSec: number, options?: {
 
   const executedSqls: string[] = [];
   const db = mockD1([
-    { match: "SELECT key, value, updated_at FROM cache WHERE key IN", rows: cacheRows },
+    queryRows("SELECT key, value, updated_at FROM cache WHERE key IN", cacheRows),
     { match: "i.value AS score_index", first: safetyRow, rows: [safetyRow] },
-    { match: "FROM depeg_events_with_provenance", rows: options?.activeDepegRows ?? [] },
+    queryRows("FROM depeg_events_with_provenance", options?.activeDepegRows ?? []),
     { match: "FROM cron_runs WHERE job = ?1", first: { started_at: freshAt }, rows: [{ started_at: freshAt }] },
-    { match: "pharos:depeg-event-projection:active-incidents", rows: [] },
-    { match: "FROM dex_liquidity d", rows: dexRows },
-    { match: "FROM redemption_backstop_runs", rows: redemptionRuns },
-    { match: "FROM stress_signal_publication_rows", rows: [{ stablecoin_id: "usdc-circle", score: 8, band: "CALM", computed_at: dewsAt }, { stablecoin_id: "usdt-tether", score: 11, band: "CALM", computed_at: dewsAt }] },
+    queryRows("pharos:depeg-event-projection:active-incidents"),
+    queryRows("FROM dex_liquidity d", dexRows),
+    queryRows("FROM redemption_backstop_runs", redemptionRuns),
+    queryRows("FROM stress_signal_publication_rows", [{ stablecoin_id: "usdc-circle", score: 8, band: "CALM", computed_at: dewsAt }, { stablecoin_id: "usdt-tether", score: 11, band: "CALM", computed_at: dewsAt }]),
     { match: "FROM redemption_backstop_run_rows", matchBinds: ["run-0", "", 50], rows: previousRedemptionRows },
-    { match: "FROM redemption_backstop_run_rows", rows: redemptionRows },
-    { match: "FROM depeg_resolver_prediction_lock_state ls", rows: [] },
+    queryRows("FROM redemption_backstop_run_rows", redemptionRows),
+    queryRows("FROM depeg_resolver_prediction_lock_state ls"),
     { match: "FROM depeg_resolver_publication_snapshots", first: null, rows: [] },
     { match: "FROM depeg_resolver_publication_snapshot_refs", first: null, rows: [] },
-    {
-      match: "SELECT *\n         FROM depeg_resolver_prediction_errata",
-      rows: options?.ddrErratum
+    queryRows("SELECT *\n         FROM depeg_resolver_prediction_errata", options?.ddrErratum
         ? [{ id: 1, public_prediction_id: 42, incident_key: "inc-777", event_id: 777, assessment_id: 10, reason: "upstream_data_error", operator_note: "test erratum", replacement_assessment_id: null, replacement_row_hash: null, row_hash_before: "b".repeat(64), created_at: freshAt, created_by: "test" }]
-        : [],
-    },
+        : []),
   ]);
 
   const origPrepare = db.prepare.bind(db);

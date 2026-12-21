@@ -9,6 +9,7 @@ import { fetchJsonWithRetry } from "../../src/lib/fetch-retry";
 import { jsonResponse } from "../../src/lib/api-response";
 import { RATE_LIMITS } from "../../src/lib/rate-limit";
 import { noCoinsInBatchResponse, selectBackfillCoins } from "../../src/lib/backfill-query";
+import { isCoinGeckoSupplyAuthority } from "./backfill-supply-history";
 import {
   fetchMarketBackfillPriceSeries,
   screenDailyPriceOutliers,
@@ -127,12 +128,10 @@ async function executeBackfillCgPrices(db: D1Database, url: URL, cgApiKey?: stri
       const existingDates = new Map((existing.results ?? []).map((row) => [row.snapshot_date, row.price]));
 
       // A CoinGecko market cap is only the coin's supply when CoinGecko is
-      // that coin's admitted supply provider. For a DefiLlama-authority coin
-      // it is another provider's circulating snapshot (feUSD's frozen 75.0M
-      // cap), so inserting it would publish a second authority beside the
-      // DefiLlama detail history owned by backfill-supply-history.
-      const cgIsSupplyAuthority = meta.detailProvider !== "defillama";
-
+      // that coin's reviewed supply authority (ADR-8). DefiLlama-authority
+      // coins, coins with reviewed on-chain/native supply plans or holds, and
+      // cutover/ambiguous perimeter days stay price-only so supply_history
+      // remains owned by backfill-supply-history.
       const priceRepairs: D1PreparedStatement[] = [];
       const supplyInserts: D1PreparedStatement[] = [];
       let supplyRowsSkipped = 0;
@@ -147,9 +146,9 @@ async function executeBackfillCgPrices(db: D1Database, url: URL, cgApiKey?: stri
           }
           // Existing row with price -> skip (preserve DL data)
         } else {
-          // No existing row -> insert with market cap only for a CoinGecko-authority coin
+          // No existing row -> insert with market cap only for an admitted CoinGecko-supply coin/day
           const mcap = mcapByDate.get(date);
-          if (mcap && mcap > 0 && !cgIsSupplyAuthority) {
+          if (mcap && mcap > 0 && !isCoinGeckoSupplyAuthority(meta, date)) {
             supplyRowsSkipped++;
           } else if (mcap && mcap > 0) {
             supplyInserts.push(

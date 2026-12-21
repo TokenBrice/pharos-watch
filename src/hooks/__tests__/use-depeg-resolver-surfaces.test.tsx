@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { queryWrapper } from "@/test-utils/frontend";
+import { QueryClient } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { summarizeDdrrRows } from "@shared/lib/depeg-resolver-review";
@@ -90,9 +90,7 @@ function renderSurfaces() {
     { requireMatch: true },
   );
   const queryClient = new QueryClient();
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
+  const wrapper = queryWrapper(queryClient);
   return { fetchSpy, ...renderHook(() => useDepegResolverSurfaces(), { wrapper }) };
 }
 
@@ -110,9 +108,7 @@ describe("useDepegResolverSurfaces", () => {
     flags.resolverEnabled.mockReturnValue(true);
     flags.reviewerEnabled.mockReturnValue(true);
     const queryClient = new QueryClient();
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
+    const wrapper = queryWrapper(queryClient);
     const fetchSpy = mockFetch([
       { match: (request: Request) => new URL(request.url).pathname === RESOLVER_PATH, respond: () => ({ body: RESOLVER_PAYLOAD }) },
       { match: (request: Request) => new URL(request.url).pathname === REVIEW_PATH, respond: () => ({ body: REVIEW_PAYLOAD }) },

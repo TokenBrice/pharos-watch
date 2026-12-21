@@ -1,6 +1,5 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import {
@@ -13,23 +12,17 @@ import {
   type SafetyMapKvAdapter,
   type SafetyMapPublishState,
 } from "../maintenance/publish-safety-score-map";
+import { createTempRepoTracker } from "./helpers/test-state";
 
 vi.mock("node:fs", async (importOriginal) => {
   const fs = await importOriginal<typeof import("node:fs")>();
   return { ...fs, writeFileSync: vi.fn(fs.writeFileSync) };
 });
 
-const temporaryDirectories: string[] = [];
+const tempRepo = createTempRepoTracker("pharos-safety-map-publish");
+const temporaryDirectory = tempRepo.makeRoot;
 
-afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true });
-});
-
-function temporaryDirectory(): string {
-  const directory = mkdtempSync(join(tmpdir(), "pharos-safety-map-publish-"));
-  temporaryDirectories.push(directory);
-  return directory;
-}
+afterEach(tempRepo.cleanup);
 
 function createIo(): PublicationIo & { output: string[]; text: string[] } {
   const text: string[] = [];

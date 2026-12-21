@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DigestAtAGlanceStrip, DigestSnapshot } from "@/components/digest/digest-snapshot";
@@ -58,7 +59,7 @@ describe("DigestSnapshot", () => {
 
     render(<DigestSnapshot date="2026-09-01" />);
 
-    expect(screen.getByText(`${majorLabel} distribution: A 1, B 2`)).toBeTruthy();
+    expectText(`${majorLabel} distribution: A 1, B 2`);
   });
 
   it.each([
@@ -99,11 +100,11 @@ describe("DigestSnapshot", () => {
       ],
     );
     render(<DigestSnapshot date="2026-09-01" />);
-    expect(screen.getByText(/active depeg at publication/)).toBeTruthy();
-    expect(screen.getByText("1")).toBeTruthy();
-    expect(screen.getByText(/USDX/)).toBeTruthy();
-    expect(screen.getByText("Episodes active at any point this day")).toBeTruthy();
-    expect(screen.getByText(/USDY/)).toBeTruthy();
+    expectText(/active depeg at publication/);
+    expectText("1");
+    expectText(/USDX/);
+    expectText("Episodes active at any point this day");
+    expectText(/USDY/);
   });
 
   it("renders captured current severity separately from a deep historical peak and links stablecoinId", () => {
@@ -120,7 +121,7 @@ describe("DigestSnapshot", () => {
     expect(row.textContent).toContain("-100 bps below peg");
     expect(row.textContent).toContain("historical peak -5000 bps");
     expect(row.textContent).not.toContain("-5000 bps below peg");
-    expect(screen.getByText("Partial band-stable coverage")).toBeTruthy();
+    expectText("Partial band-stable coverage");
   });
 
   it("labels a peak fallback and legacy capture as historical with current unavailable", () => {
@@ -162,9 +163,9 @@ describe("DigestSnapshot", () => {
       blacklistSummary: { totalEvents: 1, knownAmountUsd: 100, valuedEvents: 1, unavailableAmountEvents: 0 },
     });
     render(<><DigestAtAGlanceStrip date="2026-10-05-weekly" /><DigestSnapshot date="2026-10-05-weekly" hideAtAGlance /></>);
-    expect(screen.getByText(/Weekly Blacklist Coverage/)).toBeTruthy();
-    expect(screen.getByText(/events across the week/)).toBeTruthy();
-    expect(screen.queryByText(/on this day/)).toBeNull();
+    expectText(/Weekly Blacklist Coverage/);
+    expectText(/events across the week/);
+    expectNoText(/on this day/);
   });
 
   it("lists only investment warnings in archived yield anomalies", () => {
@@ -176,9 +177,9 @@ describe("DigestSnapshot", () => {
       ],
     });
     render(<DigestSnapshot date="2026-09-01" />);
-    expect(screen.queryByText("AGED")).toBeNull();
-    expect(screen.getByText("MIXD")).toBeTruthy();
-    expect(screen.queryByText(/Aging observation|Data stale/)).toBeNull();
+    expectNoText("AGED");
+    expectText("MIXD");
+    expectNoText(/Aging observation|Data stale/);
   });
 
   it("marks absent market fields as uncaptured instead of publishing zero readings", () => {
@@ -186,10 +187,10 @@ describe("DigestSnapshot", () => {
 
     render(<DigestSnapshot date="2026-09-01" />);
 
-    expect(screen.queryByText("Not captured for this edition")).toBeNull();
+    expectNoText("Not captured for this edition");
     expect(screen.getByText(/7d matched-cohort change:/).closest("p")!.textContent).toBe("7d matched-cohort change: —");
-    expect(screen.queryByText(/\$0/)).toBeNull();
-    expect(screen.queryByText(/\+0\.00%/)).toBeNull();
+    expectNoText(/\$0/);
+    expectNoText(/\+0\.00%/);
   });
 
   it.each([
@@ -271,10 +272,10 @@ describe("DigestSnapshot", () => {
       depegSignalKeys: { active: null, resolved: null }, degradedSources: ["active-depegs-query"], topDepegs: [],
     }, [{ stablecoinId: "usdc-circle", symbol: "USDC", direction: "below", peakDeviationBps: -200, startedAt: 1, endedAt: null }]);
     render(<DigestSnapshot date="2026-10-10" />);
-    expect(screen.getByText("Active depeg count unavailable for this edition")).toBeTruthy();
-    expect(screen.getByText("Episodes active at any point this day")).toBeTruthy();
-    expect(screen.queryByText("No active depegs at publication")).toBeNull();
-    expect(screen.queryByText(/active depegs? at publication/)).toBeNull();
+    expectText("Active depeg count unavailable for this edition");
+    expectText("Episodes active at any point this day");
+    expectNoText("No active depegs at publication");
+    expectNoText(/active depegs? at publication/);
   });
 
   it("publishes full daily count and qualified subtotal rather than capped sample statistics", () => {
@@ -286,8 +287,8 @@ describe("DigestSnapshot", () => {
     expect(screen.getByText(/events on this day/).textContent).toContain("52");
     expect(screen.getByText(/known subtotal/).textContent).toContain("$500");
     expect(screen.getByText(/known subtotal/).textContent).toContain("2 unvalued");
-    expect(screen.getByText("Showing latest 5 of 52 events")).toBeTruthy();
-    expect(screen.queryByText(/totaling/)).toBeNull();
+    expectText("Showing latest 5 of 52 events");
+    expectNoText(/totaling/);
   });
 });
 
@@ -306,15 +307,15 @@ describe("DigestSnapshot safety map", () => {
     expect(mapRegion.textContent).toContain("A tier: 2 coins · 70.0%");
     expect(mapRegion.textContent).toContain("C/D/F tiers: 6 coins · 15.0%");
     fireEvent.error(image);
-    expect(screen.getByText("The map is not available right now")).toBeTruthy();
-    expect(screen.queryByText(/Graded supply:/)).toBeNull();
+    expectText("The map is not available right now");
+    expectNoText(/Graded supply:/);
   });
 
   it("fails closed when the stored map is incomplete", () => {
     seedMap({ ...completeSafetyMap, imageUrl: "https://pharos.watch/safety-scores/map.png" });
     render(<DigestSnapshot date="2026-08-30" />);
-    expect(screen.queryByText("The dated market census behind this edition")).toBeNull();
-    expect(screen.queryByText(/Graded supply:/)).toBeNull();
+    expectNoText("The dated market census behind this edition");
+    expectNoText(/Graded supply:/);
   });
 });
 
@@ -329,11 +330,11 @@ describe("DigestSnapshot retention", () => {
     expect(before).toContain("2/2 coins observed");
     useDigestSnapshotMock.mockReturnValue({ data: retained, isLoading: false, isError: true });
     rerender(<DigestSnapshot date="2026-09-01" />);
-    expect(screen.queryByText("Digest context is unavailable for this archive entry.")).toBeNull();
+    expectNoText("Digest context is unavailable for this archive entry.");
     expect(screen.getByText("Market Snapshot").closest("h3")!.parentElement!.textContent).toBe(before);
     useDigestSnapshotMock.mockReturnValue({ data: undefined, isLoading: false, isError: true });
     rerender(<DigestSnapshot date="2026-09-01" />);
-    expect(screen.getByText("Digest context is unavailable for this archive entry.")).toBeTruthy();
-    expect(screen.queryByText("Market Snapshot")).toBeNull();
+    expectText("Digest context is unavailable for this archive entry.");
+    expectNoText("Market Snapshot");
   });
 });

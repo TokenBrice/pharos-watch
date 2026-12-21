@@ -8,7 +8,7 @@ import {
 import { errorResponse, jsonFreshResponse, jsonResponse } from "../lib/api-response";
 import { getLatestSuccessfulCronTimestampResult, buildCronFreshnessMeta, buildCronFreshnessHeaders } from "../lib/api-freshness";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
-import { queryTapeEvents, type TapeEventQueryFilters } from "../lib/tape-event-store";
+import { MAX_TAPE_FILTER_VALUES, queryTapeEvents, type TapeEventQueryFilters } from "../lib/tape-event-store";
 import { mapTapeEventRow } from "../lib/tape-event-helpers";
 import { logWorkerEvent } from "../lib/structured-log";
 import type { TapeEventRow } from "../lib/tape-event-types";
@@ -75,15 +75,15 @@ function parseCursor(value: string | null): CursorPayload | null | Response {
 }
 
 function expandTypeFilters(searchParams: URLSearchParams): { exact: string[]; prefixes: string[] } | Response {
-  const exact: string[] = [];
-  const prefixes: string[] = [];
+  const exact = new Set<string>();
+  const prefixes = new Set<string>();
 
   for (const raw of searchParams.getAll("type")) {
     const value = raw.trim();
     if (!value) continue;
     if (!isValidSlug(value)) return errorResponse(400, `Invalid type: ${raw}`);
-    if (isPrefixWildcard(value)) prefixes.push(value.slice(0, -2));
-    else exact.push(value);
+    if (isPrefixWildcard(value)) prefixes.add(value.slice(0, -2));
+    else exact.add(value);
   }
 
   for (const raw of searchParams.getAll("class")) {
@@ -91,10 +91,13 @@ function expandTypeFilters(searchParams: URLSearchParams): { exact: string[]; pr
     if (!value) continue;
     if (!isValidSlug(value)) return errorResponse(400, `Invalid class: ${raw}`);
     // `class` is a shortcut for `type=<class>.*`.
-    prefixes.push(value);
+    prefixes.add(value);
   }
 
-  return { exact, prefixes };
+  if (exact.size + prefixes.size > MAX_TAPE_FILTER_VALUES) {
+    return errorResponse(400, `At most ${MAX_TAPE_FILTER_VALUES} distinct type and class filters are allowed`);
+  }
+  return { exact: [...exact], prefixes: [...prefixes] };
 }
 
 function expandSeverityFloor(value: string | null): string[] | Response {
@@ -157,13 +160,16 @@ export const handleEvents = async (db: D1Database, url: URL): Promise<Response> 
   const cursor = parseCursor(params.get("cursor"));
   if (cursor instanceof Response) return cursor;
 
-  const coinIds: string[] = [];
+  const coinIds = new Set<string>();
   for (const rawCoin of params.getAll("coin")) {
     const coin = rawCoin.trim();
     if (!coin) continue;
     const resolved = resolveOrReject(coin);
     if (resolved instanceof Response) return resolved;
-    coinIds.push(resolved.canonicalId);
+    coinIds.add(resolved.canonicalId);
+    if (coinIds.size > MAX_TAPE_FILTER_VALUES) {
+      return errorResponse(400, `At most ${MAX_TAPE_FILTER_VALUES} distinct coin filters are allowed`);
+    }
   }
 
   const pegCurrencyRaw = params.get("pegCurrency")?.trim() ?? "";
@@ -186,7 +192,7 @@ export const handleEvents = async (db: D1Database, url: URL): Promise<Response> 
   const filters: TapeEventQueryFilters = {
     typeExact: typeFilters.exact,
     typePrefixes: typeFilters.prefixes,
-    coinIds,
+    coinIds: [...coinIds],
     pegCurrency: pegCurrency || null,
     chain,
     severitiesAllowed,

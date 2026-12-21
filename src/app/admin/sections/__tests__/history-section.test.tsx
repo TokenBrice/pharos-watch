@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { StatusTransition } from "@shared/types/status/core";
@@ -85,28 +86,28 @@ describe("HistorySection", () => {
     const pageHeading = screen.getByRole("heading", { level: 1, name: "History" });
     expect(pageHeading).toBeTruthy();
     expect(pageHeading.className).not.toContain("pharos-display");
-    expect(screen.getByRole("heading", { name: "Pages deployment" })).toBeTruthy();
-    expect(screen.getByText(/First degradation after release/i)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Worker deployments" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Public Worker" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Heavy Worker" })).toBeTruthy();
-    expect(screen.getByText("stablecoin-api")).toBeTruthy();
-    expect(screen.getByText("stablecoin-heavy")).toBeTruthy();
-    expect(screen.getByText("public-v2")).toBeTruthy();
-    expect(screen.getByText("heavy-v3")).toBeTruthy();
+    expectRole("heading", { name: "Pages deployment" });
+    expectText(/First degradation after release/i);
+    expectRole("heading", { name: "Worker deployments" });
+    expectRole("heading", { name: "Public Worker" });
+    expectRole("heading", { name: "Heavy Worker" });
+    expectText("stablecoin-api");
+    expectText("stablecoin-heavy");
+    expectText("public-v2");
+    expectText("heavy-v3");
     expect(screen.getAllByText("Activated at")).toHaveLength(2);
-    expect(screen.getByText(/Activation does not attribute a transition/i)).toBeTruthy();
+    expectText(/Activation does not attribute a transition/i);
     // Flapping is stated once, by the timeline banner, not repeated as a header chip.
-    expect(screen.queryByText("Stability")).toBeNull();
+    expectNoText("Stability");
     expect(screen.getAllByText("4").length).toBeGreaterThan(0);
   });
 
   it.each(["public", "heavy"] as const)("keeps missing %s evidence unavailable without hiding the other role", (role) => {
     const props = baseProps();
     render(<HistorySection {...props} workerVersions={{ ...props.workerVersions, [role]: null }} />);
-    expect(screen.getByText(/Verified activation unavailable/i)).toBeTruthy();
-    expect(screen.getByText(role === "public" ? "heavy-v3" : "public-v2")).toBeTruthy();
-    expect(screen.queryByText(role === "public" ? "public-v2" : "heavy-v3")).toBeNull();
+    expectText(/Verified activation unavailable/i);
+    expectText(role === "public" ? "heavy-v3" : "public-v2");
+    expectNoText(role === "public" ? "public-v2" : "heavy-v3");
   });
 
   it("keeps Pages correlation Unknown when its release timestamp is unavailable", () => {
@@ -121,7 +122,7 @@ describe("HistorySection", () => {
       />,
     );
 
-    expect(screen.getByText(/Pages transition correlation is Unknown/i)).toBeTruthy();
+    expectText(/Pages transition correlation is Unknown/i);
   });
 
   it("ends retained history durations at the retained response clock and marks the newest row last known", () => {
@@ -140,11 +141,11 @@ describe("HistorySection", () => {
       />,
     );
 
-    expect(screen.getByText("Retained history evidence")).toBeTruthy();
-    expect(screen.getByText(/Last known state: 1h/)).toBeTruthy();
-    expect(screen.queryByText(/Current state/)).toBeNull();
-    expect(screen.getByText(/Held for 1h/)).toBeTruthy();
-    expect(screen.queryByText(/Held for 2h 30m/)).toBeNull();
+    expectText("Retained history evidence");
+    expectText(/Last known state: 1h/);
+    expectNoText(/Current state/);
+    expectText(/Held for 1h/);
+    expectNoText(/Held for 2h 30m/);
     // Only durations end at the retained clock; "ago" labels stay relative to
     // the live clock so a stale read does not re-base reader-facing times.
     expect(screen.getAllByText(/2h 30m ago/).length).toBeGreaterThan(0);
@@ -155,8 +156,8 @@ describe("HistorySection", () => {
     const props = baseProps();
     render(<HistorySection {...props} nowSeconds={transition.at + 3_600} />);
 
-    expect(screen.getByText(/Current state: 1h/)).toBeTruthy();
-    expect(screen.queryByText(/Last known state/)).toBeNull();
+    expectText(/Current state: 1h/);
+    expectNoText(/Last known state/);
   });
 
   it("labels a failed history query as partial fallback and avoids negative deployment conclusions", () => {
@@ -177,13 +178,13 @@ describe("HistorySection", () => {
 
     const alerts = screen.getAllByRole("alert").map((alert) => alert.textContent ?? "");
     expect(alerts.some((text) => text.includes("History query failed"))).toBe(true);
-    expect(screen.getByText("Recent fallback")).toBeTruthy();
+    expectText("Recent fallback");
     // B3/R2: a failed read never reads as "nothing happened".
-    expect(screen.getByText("Status transitions could not be loaded for this window.")).toBeTruthy();
-    expect(screen.queryByText(/No status transitions recorded/i)).toBeNull();
-    expect(screen.getByText("Unavailable")).toBeTruthy();
-    expect(screen.getByText(/correlation is Unknown because only recent status fallback/i)).toBeTruthy();
-    expect(screen.queryByText(/No degradation transition appears/i)).toBeNull();
+    expectText("Status transitions could not be loaded for this window.");
+    expectNoText(/No status transitions recorded/i);
+    expectText("Unavailable");
+    expectText(/correlation is Unknown because only recent status fallback/i);
+    expectNoText(/No degradation transition appears/i);
   });
 
   it("does not name the selected window for a fallback recurrence summary", () => {
@@ -206,8 +207,8 @@ describe("HistorySection", () => {
       />,
     );
 
-    expect(screen.queryByText(/Recurring causes in the loaded 6h window/)).toBeNull();
-    expect(screen.getByText(/Recurring causes in the recent status fallback/)).toBeTruthy();
+    expectNoText(/Recurring causes in the loaded 6h window/);
+    expectText(/Recurring causes in the recent status fallback/);
   });
 
   it("labels row-limited history as bounded and keeps negative deployment correlation unknown", () => {
@@ -233,10 +234,10 @@ describe("HistorySection", () => {
       />,
     );
 
-    expect(screen.getByText("Bounded history")).toBeTruthy();
+    expectText("Bounded history");
     expect(screen.getByRole("status").textContent).toContain("row limit");
-    expect(screen.getByText(/correlation is Unknown because the history result reached its row limit/i)).toBeTruthy();
-    expect(screen.queryByText(/No degradation transition appears/i)).toBeNull();
+    expectText(/correlation is Unknown because the history result reached its row limit/i);
+    expectNoText(/No degradation transition appears/i);
   });
 
   it("does not infer complete coverage when the API cannot determine hasMore", () => {
@@ -255,8 +256,8 @@ describe("HistorySection", () => {
       />,
     );
 
-    expect(screen.getByText("Coverage unknown")).toBeTruthy();
-    expect(screen.getByText(/complete coverage of the selected history window is unproven/i)).toBeTruthy();
-    expect(screen.queryByText(/No degradation transition appears/i)).toBeNull();
+    expectText("Coverage unknown");
+    expectText(/complete coverage of the selected history window is unproven/i);
+    expectNoText(/No degradation transition appears/i);
   });
 });

@@ -12,6 +12,7 @@ import {
   resolveHistoricalMintPrice,
   type HistoricalMintPriceSourceLoader,
 } from "../mint-burn-historical-price-repair";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 
 const DAY = 86_400;
 const fixtures = createLatestSchemaFixtureTracker();
@@ -198,10 +199,7 @@ describe("historical mint/burn price repair", () => {
       const requestUrl = input instanceof Request ? input.url : String(input);
       const url = new URL(requestUrl);
       if (url.pathname.includes("/coins/tether/market_chart/range")) {
-        return new Response(JSON.stringify({ prices: [] }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
+        return jsonResponse({ prices: [] }, 200, { "Content-Type": "application/json" });
       }
       const chartMarker = "/chart/";
       const chartIndex = url.pathname.indexOf(chartMarker);
@@ -216,10 +214,7 @@ describe("historical mint/burn price repair", () => {
           && latePriceTimestamp < windowEnd
           ? [{ timestamp: latePriceTimestamp, price: 0.999 }]
           : [];
-        return new Response(JSON.stringify({ coins: { [coinId]: { prices } } }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
+        return jsonResponse({ coins: { [coinId]: { prices } } }, 200, { "Content-Type": "application/json" });
       }
       throw new Error(`Unexpected historical repair URL: ${requestUrl}`);
     });

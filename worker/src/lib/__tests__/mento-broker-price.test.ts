@@ -59,6 +59,43 @@ function fixture(overrides: Record<string, `0x${string}`> = {}, spread = 0n, id 
   multicall.mockImplementation(async (_chain, calls) => calls.map(({ label }: { label: string }) => ({ label, success: true, returnData: values[label] })));
   return values;
 }
+/** Routes a Mento read past stalled dRPC/Forno endpoints to PublicNode and asserts the request order. */
+async function throughPublicNode(
+  values: Record<string, `0x${string}`>,
+  run: (ctx: ReturnType<typeof context> & { chainRpcs: ReturnType<typeof buildChainRpcs> }, signal: AbortSignal) => PromiseLike<unknown>,
+  publicNodeRequests: number,
+  withStorage = false,
+) {
+  const rpc = await vi.importActual<typeof import("../evm-rpc")>("../evm-rpc");
+  const chainRpcs = buildChainRpcs(undefined, "test-key");
+  const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
+  const block = head();
+  const header = { number: `0x${block.number.toString(16)}`, timestamp: `0x${block.timestamp.toString(16)}`, hash: block.hash };
+  let aggregate: `0x${string}`;
+  latestHeader.mockImplementationOnce(rpc.fetchEvmBlockHeaderAtTag);
+  blockHeader.mockImplementationOnce(rpc.fetchEvmBlockHeader);
+  if (withStorage) storage.mockImplementationOnce(rpc.fetchEvmStorageAtBlock);
+  multicall.mockImplementationOnce((chain, calls: Parameters<typeof rpc.fetchEvmMulticall3Aggregate3AtBlock>[1], height, options) => {
+    aggregate = encode("(bool,bytes)[]", [calls.map(({ label }) => [true, values[label]])]);
+    return rpc.fetchEvmMulticall3Aggregate3AtBlock(chain, calls, height, options);
+  });
+  const transport = mockFetch([
+    { match: drpc, respond: () => ({ stall: true }) },
+    { match: forno, respond: () => ({ stall: true }) },
+    { match: publicNode, matchBody: "eth_getBlockByNumber", body: { id: 1, result: header } },
+    ...(withStorage ? [{ match: publicNode, matchBody: "eth_getStorageAt", body: { id: 1, result: "0x0000000000000000000000008cb0518a0510ab62450f79f3cd9ee0cbddb77f30" } }] : []),
+    { match: publicNode, respond: () => ({ body: { id: 1, result: aggregate } }) },
+  ]);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const deadline = new AbortController();
+  setTimeout(() => deadline.abort(), 6_000);
+  const result = run({ ...context(), chainRpcs }, deadline.signal);
+  await vi.advanceTimersByTimeAsync(6_000);
+  await result;
+  expect(transport.getHistory().map(({ url }) => new URL(url).hostname))
+    .toEqual([drpc, forno, ...Array(publicNodeRequests).fill(publicNode)].map((url) => new URL(url).hostname));
+}
+
 describe("Mento V2 Broker guarded prices", () => {
   afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
   beforeEach(() => { vi.clearAllMocks(); vi.spyOn(Date, "now").mockReturnValue(1_789_480_000_000); latestHeader.mockReset().mockResolvedValue(head()); blockHeader.mockReset().mockResolvedValue(head()); fixture(); });
@@ -104,34 +141,8 @@ describe("Mento V2 Broker guarded prices", () => {
     expect(multicall).toHaveBeenLastCalledWith("celo", expect.any(Array), 100, expect.objectContaining({ stateBlockHash: head().hash }));
   });
   it("completes the Broker candidate through PublicNode when dRPC and Forno stall", async () => {
-    const rpc = await vi.importActual<typeof import("../evm-rpc")>("../evm-rpc");
-    const chainRpcs = buildChainRpcs(undefined, "test-key");
-    const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
-    const values = fixture();
-    const block = head();
-    const header = { number: `0x${block.number.toString(16)}`, timestamp: `0x${block.timestamp.toString(16)}`, hash: block.hash };
-    let aggregate: `0x${string}`;
-    latestHeader.mockImplementationOnce(rpc.fetchEvmBlockHeaderAtTag);
-    blockHeader.mockImplementationOnce(rpc.fetchEvmBlockHeader);
-    multicall.mockImplementationOnce((chain, calls: Parameters<typeof rpc.fetchEvmMulticall3Aggregate3AtBlock>[1], height, options) => {
-      aggregate = encode("(bool,bytes)[]", [calls.map(({ label }) => [true, values[label]])]);
-      return rpc.fetchEvmMulticall3Aggregate3AtBlock(chain, calls, height, options);
-    });
-    const transport = mockFetch([
-      { match: drpc, respond: () => ({ stall: true }) },
-      { match: forno, respond: () => ({ stall: true }) },
-      { match: publicNode, matchBody: "eth_getBlockByNumber", body: { id: 1, result: header } },
-      { match: publicNode, respond: () => ({ body: { id: 1, result: aggregate } }) },
-    ]);
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const deadline = new AbortController();
-    setTimeout(() => deadline.abort(), 6_000);
-    const result = expect(fetchPrice("cadm-mento", { ...context(), chainRpcs }, deadline.signal))
-      .resolves.toMatchObject({ source: "mento-broker", price: 0.7272 });
-    await vi.advanceTimersByTimeAsync(6_000);
-    await result;
-    expect(transport.getHistory().map(({ url }) => new URL(url).hostname))
-      .toEqual([drpc, forno, publicNode, publicNode, publicNode].map((url) => new URL(url).hostname));
+    await throughPublicNode(fixture(), (ctx, signal) =>
+      expect(fetchPrice("cadm-mento", ctx, signal)).resolves.toMatchObject({ source: "mento-broker", price: 0.7272 }), 3);
   });
   it("rechecks parent and cancellation", async () => {
     const shared = context();
@@ -337,36 +348,8 @@ describe("CHFm guarded FPMM price", () => {
     expect(multicall.mock.calls[0][1]).toHaveLength(17);
   });
   it("completes the FPMM candidate through PublicNode when dRPC and Forno stall", async () => {
-    const rpc = await vi.importActual<typeof import("../evm-rpc")>("../evm-rpc");
-    const chainRpcs = buildChainRpcs(undefined, "test-key");
-    const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
-    const values: Record<string, `0x${string}`> = pool();
-    const block = head();
-    const header = { number: `0x${block.number.toString(16)}`, timestamp: `0x${block.timestamp.toString(16)}`, hash: block.hash };
-    let aggregate: `0x${string}`;
-    latestHeader.mockImplementationOnce(rpc.fetchEvmBlockHeaderAtTag);
-    blockHeader.mockImplementationOnce(rpc.fetchEvmBlockHeader);
-    storage.mockImplementationOnce(rpc.fetchEvmStorageAtBlock);
-    multicall.mockImplementationOnce((chain, calls: Parameters<typeof rpc.fetchEvmMulticall3Aggregate3AtBlock>[1], height, options) => {
-      aggregate = encode("(bool,bytes)[]", [calls.map(({ label }) => [true, values[label]])]);
-      return rpc.fetchEvmMulticall3Aggregate3AtBlock(chain, calls, height, options);
-    });
-    const transport = mockFetch([
-      { match: drpc, respond: () => ({ stall: true }) },
-      { match: forno, respond: () => ({ stall: true }) },
-      { match: publicNode, matchBody: "eth_getBlockByNumber", body: { id: 1, result: header } },
-      { match: publicNode, matchBody: "eth_getStorageAt", body: { id: 1, result: "0x0000000000000000000000008cb0518a0510ab62450f79f3cd9ee0cbddb77f30" } },
-      { match: publicNode, respond: () => ({ body: { id: 1, result: aggregate } }) },
-    ]);
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const deadline = new AbortController();
-    setTimeout(() => deadline.abort(), 6_000);
-    const result = expect(fetchMentoFpmmPrice("chfm-mento", { ...context(), chainRpcs }, deadline.signal))
-      .resolves.toMatchObject({ source: "mento-fpmm", price: 1.208364 });
-    await vi.advanceTimersByTimeAsync(6_000);
-    await result;
-    expect(transport.getHistory().map(({ url }) => new URL(url).hostname))
-      .toEqual([drpc, forno, publicNode, publicNode, publicNode, publicNode].map((url) => new URL(url).hostname));
+    await throughPublicNode(pool(), (ctx, signal) =>
+      expect(fetchMentoFpmmPrice("chfm-mento", ctx, signal)).resolves.toMatchObject({ source: "mento-fpmm", price: 1.208364 }), 4, true);
   });
   it("survives shared publication validation near the CHF reference, while severe downside remains guarded", async () => {
     const override = await fetchMentoFpmmPrice("chfm-mento", context());

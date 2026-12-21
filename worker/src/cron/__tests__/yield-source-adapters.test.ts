@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { jsonResponse, mockFetch } from "@shared/test-utils/mock-fetch";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
 import { mockFetchRetry } from "../../test-helpers/cron";
@@ -391,10 +391,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
           result: resolveCall(params?.to?.toLowerCase(), params?.data),
         };
       });
-      return new Response(JSON.stringify(envelopes), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return jsonResponse(envelopes);
     }));
   }
 
@@ -917,16 +914,10 @@ describe("fetchCurveScrvusdCurrentRateSource", () => {
         const callData = typeof body.params?.[0] === "object" ? body.params[0]?.data : null;
         const result = callData ? values[callData] : null;
         if (result == null) {
-          return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: "0x" }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          });
+          return jsonResponse({ jsonrpc: "2.0", id: body.id, result: "0x" });
         }
 
-        return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: uint256Hex(result) }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
+        return jsonResponse({ jsonrpc: "2.0", id: body.id, result: uint256Hex(result) });
       },
     }], { requireMatch: true });
   }

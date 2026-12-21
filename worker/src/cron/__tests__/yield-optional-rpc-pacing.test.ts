@@ -1,3 +1,4 @@
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 /**
  * B-lane pacing regression coverage: a hot or stalled endpoint must fail over to
  * the alternate URL before any endpoint is retried, and a stalled target may
@@ -69,10 +70,7 @@ function installRpcFetchStub(params: {
     }
     const body = JSON.parse(String(init?.body ?? "{}")) as { params?: Array<{ data?: string }> };
     const callData = body.params?.[0]?.data ?? "";
-    return new Response(
-      JSON.stringify({ jsonrpc: "2.0", id: 1, result: params.resolveResult(callData) }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    );
+    return jsonResponse({ jsonrpc: "2.0", id: 1, result: params.resolveResult(callData) });
   });
   return { calls, callsByUrl };
 }

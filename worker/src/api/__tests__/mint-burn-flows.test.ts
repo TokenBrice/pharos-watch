@@ -1,5 +1,7 @@
+import { unixNowSec } from "@shared/lib/time-constants";
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import * as activeSafetyScoreSource from "../../lib/safety-score-index";
 import * as flightToQualityClassification from "../../lib/flight-to-quality-classification";
 import {
@@ -12,8 +14,20 @@ import { handleMintBurnFlows } from "../mint-burn-flows";
 import { createEdgeCacheContext, readEdgeCache } from "../../handlers/http/edge-cache";
 import { conditionalGetResponse, finalizeProducerClockResponse, scopeResponseEtag } from "../../lib/api-response";
 import { MINT_BURN_WATERMARK_MAX_AGE_SEC } from "../../lib/mint-burn-flows-service";
-import { refreshAggregateMintBurnFlowCache } from "../../lib/mint-burn-pipeline/flow-aggregate";
-import { MintBurnFlowsResponseSchema, type MintBurnValuationCompleteness } from "@shared/types/mint-burn";
+import { refreshAggregateMintBurnFlowCache, ACTIVE_MINT_BURN_CONFIGS } from "../../lib/mint-burn-pipeline/flow-aggregate";
+import { MintBurnFlowsResponseSchema, type MintBurnValuationCompleteness, MintBurnPerCoinResponseSchema } from "@shared/types/mint-burn";
+import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
+import { aggregateFlowCacheKey, perCoinFlowCacheKey } from "../../lib/mint-burn-flow-cache-keys";
+import { MINT_BURN_RECEIPT_CLASSIFICATION_VERSION } from "../../lib/mint-burn-published-gauge";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { getMintBurnConfigsForStablecoin } from "../../lib/mint-burn-contracts";
+import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
+import { upsertMintBurnSyncState } from "../../lib/mint-burn-pipeline/sync-state";
+import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
+import { isGrandfatheredMintBurnConfig, syncMintBurnPublicationPolicy } from "../../lib/mint-burn-publication";
+import { detectFlightToQualityFromValuedNets } from "../../lib/mint-burn-scoring";
+import { handleMintBurnEvents } from "../mint-burn-events";
+import type { MockD1Database } from "@shared/test-utils/mock-d1";
 
 function flowHour(now: number, overrides: Partial<ReturnType<typeof makeFlowHourlyRow>> & Record<string, unknown> = {}) {
   return { ...makeFlowHourlyRow(now), mint_count: 1, burn_count: 0,
@@ -47,6 +61,14 @@ function mockFtqPublication(updatedAt: number) {
   return snapshot;
 }
 
+function mintBurnFlowsUrl(query = "") {
+  return new URL(`https://x/api/mint-burn-flows${query}`);
+}
+
+async function readAggregateFlows(response: Response | Promise<Response>) {
+  return MintBurnFlowsResponseSchema.parse(await readJsonResponse(await response, 200));
+}
+
 describe("handleMintBurnFlows contract tests", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -54,7 +76,7 @@ describe("handleMintBurnFlows contract tests", () => {
     vi.unstubAllGlobals();
   });
 
-  const nowSec = Math.floor(Date.now() / 1000);
+  const nowSec = unixNowSec();
 
   const hourlyRow = makeFlowHourlyRow(nowSec);
 
@@ -63,19 +85,19 @@ describe("handleMintBurnFlows contract tests", () => {
   });
 
   it("excludes historical rows for quarantined mint/burn configs from the public aggregate", () => withoutActiveMintBurn("tbill-openeden", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const inactiveDb = mintBurnScenario({
       nowSec: now,
       rows: { hourly: [flowHour(now, { stablecoin_id: "tbill-openeden", mint_volume_usd: 5_000_000, burn_volume_usd: 0, net_flow_usd: 5_000_000 })] },
       stablecoinsCache: { value: JSON.stringify({ peggedAssets: [{ id: "tbill-openeden", symbol: "TBILL", circulating: { peggedUSD: 100_000_000 } }] }), updatedAt: now },
     });
-    const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(await flowResponse(inactiveDb), 200));
+    const body = await readAggregateFlows(flowResponse(inactiveDb));
     expect(body.coins.some((coin) => coin.stablecoinId === "tbill-openeden")).toBe(false);
     expect(body.hourly.some((row) => row.netFlowUsd === 5_000_000)).toBe(false);
   }));
 
   it("publishes the per-chain 24h net breakdown sorted by absolute net flow", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const tenDaysAgoHour = Math.floor((now - 10 * 86400) / 3600) * 3600;
     const tenDaysAgoDay = Math.floor(tenDaysAgoHour / 86400) * 86400;
     const cacheValue = JSON.stringify({
@@ -107,7 +129,7 @@ describe("handleMintBurnFlows contract tests", () => {
 
     const res = await flowResponse(db);
 
-    const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(res, 200));
+    const body = await readAggregateFlows(res);
     // Single source for the digest's top-chains block: same tracked-pair
     // universe as `coins`, ordered by absolute 24h net flow. Legacy buckets
     // without recorded coverage read as unknown and keep their net.
@@ -119,7 +141,7 @@ describe("handleMintBurnFlows contract tests", () => {
   });
 
   it("excludes tracked coins without observed supply from the gauge mcap and counts them", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const cacheValue = JSON.stringify({
       peggedAssets: [
         { id: "usdt-tether", symbol: "USDT", circulating: { peggedUSD: 100_000_000_000 }, chainCirculating: { Ethereum: { current: 100_000_000_000 } } },
@@ -128,7 +150,7 @@ describe("handleMintBurnFlows contract tests", () => {
       ],
     });
     const db = mintBurnScenario({ nowSec: now, rows: {}, stablecoinsCache: { value: cacheValue, updatedAt: now } });
-    const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(await flowResponse(db), 200));
+    const body = await readAggregateFlows(flowResponse(db));
     expect(body.gauge.trackedMcapUsd).toBe(100_000_000_000);
     expect(body.gauge.mcapUnavailableCoins).toBe(body.gauge.trackedCoins - 2);
     expect(body.coins.some((coin) => coin.stablecoinId === "usdc-circle")).toBe(true);
@@ -138,7 +160,7 @@ describe("handleMintBurnFlows contract tests", () => {
     "keeps fixed 24h coin fields and indexed reads at hours=%s", async (hours, olderHour, multiplier) => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-03-10T12:00:00Z"));
-      const now = Math.floor(Date.now() / 1000);
+      const now = unixNowSec();
       const oneHourStart = now - 3600;
       const tenDaysAgoHour = now - 10 * 86400;
       const hourly = (age: number, scale: number) => ({ ...makeFlowHourlyRow(now), hour_ts: now - age * 3600,
@@ -151,8 +173,7 @@ describe("handleMintBurnFlows contract tests", () => {
           daily_net: 0, daily_abs: 20_000_000 }],
         firstSeen: [{ stablecoin_id: "usdt-tether", chain_id: "ethereum", first_hour_ts: tenDaysAgoHour }],
       } });
-      const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(
-        await flowResponse(db, `?hours=${hours}`), 200));
+      const body = await readAggregateFlows(flowResponse(db, `?hours=${hours}`));
       const usdt = body.coins.find((coin) => coin.stablecoinId === "usdt-tether");
       expect(body.windowHours).toBe(hours);
       expect(body.hourly).toHaveLength(hours);
@@ -175,7 +196,7 @@ describe("handleMintBurnFlows contract tests", () => {
   );
 
   it("disables FTQ in a legacy cached aggregate before running live aggregate queries", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const cachedBody = {
       gauge: { score: 0, band: "NEUTRAL", intensitySemantics: "signed-v2", flightToQuality: false, flightIntensity: 0, trackedCoins: 1, trackedMcapUsd: 0 },
       coins: [], hourly: [], updatedAt: now - 60, sync: { lastSuccessfulSyncAt: now - 120 },
@@ -206,7 +227,7 @@ describe("handleMintBurnFlows contract tests", () => {
     ["serves a fresh aggregate with FTQ unavailable when the report-card cache read fails", false],
     ["keeps cached aggregate flow data while disabling FTQ when report-card validation throws", true],
   ] as const)("%s", async (_name, cached) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex")
       .mockRejectedValueOnce(new Error("canonical V9 read failed"));
     const db = cached ? mintBurnScenario({ nowSec: now, flowCache: {
@@ -215,14 +236,14 @@ describe("handleMintBurnFlows contract tests", () => {
       stablecoinsCache: { value: stablecoinsCache, updatedAt: now },
     });
     const res = await flowResponse(db);
-    const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(res, 200));
+    const body = await readAggregateFlows(res);
     expect(body.gauge).toMatchObject({ flightToQuality: null, flightIntensity: null,
       classificationSource: "unavailable", safetyScoreIdentity: null });
     expect(body.sync?.classificationWarning).toContain("cache-read-failed");
   });
 
   it.each([24, 168])("recovers an explicitly unavailable cached FTQ state at %sh without renewing flow evidence", async (hours) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const snapshot = mockFtqPublication(now);
     const cachedBody = makeValidCachedAggregateFixture(now, null);
     cachedBody.gauge.classificationSource = "unavailable";
@@ -231,7 +252,7 @@ describe("handleMintBurnFlows contract tests", () => {
     const value = JSON.stringify({ ...cachedBody, sync: { ...cachedBody.sync, classificationWarning: "Old classification unavailable (source-stale)" } });
     const db = mintBurnScenario({ nowSec: now, flowCache: { key: `mint-burn-flows:v8:aggregate:${hours}`, value, updatedAt: now } });
     const res = await flowResponse(db, `?hours=${hours}`);
-    const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(res, 200));
+    const body = await readAggregateFlows(res);
     expect(body.gauge).toMatchObject({
       flightToQuality: null, flightIntensity: null, flightToQualityReason: "cohort-member-unpublished",
       flightToQualityExcludedIds: [], classificationSource: "safety-score-v9-publication",
@@ -257,7 +278,7 @@ describe("handleMintBurnFlows contract tests", () => {
     { safeNet: null, invalid: false, gatedNet: true, legacy: false, sourceUnavailable: false, stale: false, hours: 24, expectedIntensity: null },
     { safeNet: 200_000_000, invalid: false, gatedNet: false, legacy: true, sourceUnavailable: false, stale: false, hours: 24, expectedIntensity: null },
   ])("reconciles a newer FTQ publication using cached flows: %j", async ({ safeNet, invalid, gatedNet, legacy, sourceUnavailable, stale, hours, expectedIntensity }) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     vi.useFakeTimers();
     vi.setSystemTime(now * 1000);
     const activeGenerationId = `report-cards:v9:${now}`;
@@ -315,7 +336,7 @@ describe("handleMintBurnFlows contract tests", () => {
       expect(body.sync).toEqual(cachedBody.sync);
       if (stale) {
         expect(res.headers.get("Warning")).toContain('110 - "Response is stale');
-        expect(res.headers.get("Cache-Control")).toBe("no-store");
+        expectNoStore(res);
       } else {
         expect(res.headers.get("Warning")).toBeNull();
       }
@@ -329,7 +350,7 @@ describe("handleMintBurnFlows contract tests", () => {
   });
 
   it("serves cached aggregate fallback when live query fails after a cache miss", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const cachedBody = makeValidCachedAggregateFixture(now, null);
     const { db: failingDb, state } = makeFlowFallbackScenario(now, JSON.stringify(cachedBody), 720);
 
@@ -349,7 +370,7 @@ describe("handleMintBurnFlows contract tests", () => {
   });
 
   it("strips FTQ when a held publication becomes unavailable during fallback revalidation", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const identity = safetyIdentity(now);
     const heldSnapshot = makeWorkerReportCardsV9Response({ updatedAt: now, safetyScoreIdentity: identity, cards: [makeWorkerV9Card({ id: "usdc-circle", score: 80, grade: "A" })] });
     vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex")
@@ -360,7 +381,7 @@ describe("handleMintBurnFlows contract tests", () => {
     });
     const { db, state } = makeFlowFallbackScenario(now, JSON.stringify(makeValidCachedAggregateFixture(now, identity)));
     const res = await flowResponse(db);
-    const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(res, 200));
+    const body = await readAggregateFlows(res);
     expect(state.cacheReads).toBe(2);
     expect(state.hourlyFailed).toBe(true);
     expect(body.gauge).toMatchObject({ flightToQuality: null, flightIntensity: null, classificationSource: "unavailable", safetyScoreIdentity: null });
@@ -369,7 +390,7 @@ describe("handleMintBurnFlows contract tests", () => {
   });
 
   it("returns 503 when the aggregate fallback cache is malformed", async () => {
-    const { db: failingDb, state } = makeFlowFallbackScenario(Math.floor(Date.now() / 1000), "{bad json", 720);
+    const { db: failingDb, state } = makeFlowFallbackScenario(unixNowSec(), "{bad json", 720);
     const res = await flowResponse(failingDb, "?hours=720");
     expect(state.hourlyFailed).toBe(true);
     expect(res.status).toBe(503);
@@ -382,19 +403,21 @@ describe("handleMintBurnFlows contract tests", () => {
   ])("%s", async (_name, minutes) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-11T12:00:00Z"));
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     mockFtqPublication(now);
     const db = mintBurnScenario({ nowSec: now, rows: { hourly: [flowHour(now)], latestSuccessfulSync: [{ started_at: now - minutes * 60 }] }, stablecoinsCache: { value: stablecoinsCache, updatedAt: now } });
     const res = await flowResponse(db);
     expect(res.status).toBe(200);
-    expect(res.headers.get("Warning")).toBeNull();
-    expect(res.headers.get("X-Data-Age")).toBe(String(minutes * 60));
+    expectHeaders(res, {
+      "Warning": null,
+      "X-Data-Age": String(minutes * 60),
+    });
   });
 
   it("preserves unavailable freshness when producer lookup fails instead of borrowing an attempt clock", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-11T12:00:00Z"));
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const db = mintBurnScenario({
       nowSec: now,
       rows: { hourly: [flowHour(now)], cronSnapshot: [{ started_at: now - 75 * 60, status: "ok", metadata: JSON.stringify({ chainHead: 22_345_999 }) }] },
@@ -402,28 +425,32 @@ describe("handleMintBurnFlows contract tests", () => {
       overrides: [{ match: "as started_at FROM cron_runs WHERE job = ?", rows: [], throwError: new Error("cron lookup failed") }],
     });
     const res = await flowResponse(db);
-    const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(res, 200));
+    const body = await readAggregateFlows(res);
     expect(body.sync?.warning).toContain("freshness lookup failed");
-    expect(res.headers.get("X-Data-Age")).toBe("unavailable");
-    expect(res.headers.get("X-Data-Freshness")).toBe("unknown");
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(res.headers.get("X-Data-Freshness-Reason")).toBe("freshness-lookup-failed");
+    expectHeaders(res, {
+      "X-Data-Age": "unavailable",
+      "X-Data-Freshness": "unknown",
+      "Cache-Control": "no-store",
+      "X-Data-Freshness-Reason": "freshness-lookup-failed",
+    });
     expect(body.sync?.lastSuccessfulSyncAt).toBeNull();
   });
 
   it.each(["aggregate", "per-coin"] as const)("does not use an errored attempt as %s producer freshness", async (scope) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const db = mintBurnScenario({
       nowSec: now,
       rows: { hourly: [makeFlowHourlyRow(now)], cronSnapshot: [{ started_at: now, status: "error", metadata: "{}" }], latestSuccessfulSync: [{ started_at: null }] },
     });
-    const url = new URL("https://x/api/mint-burn-flows");
+    const url = mintBurnFlowsUrl();
     if (scope === "per-coin") url.searchParams.set("stablecoin", "usdt-tether");
     const response = await handleMintBurnFlows(db, url);
     expect(response.status).toBe(200);
-    expect(response.headers.get("X-Data-Age")).toBe("unavailable");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("X-Data-Freshness-Reason")).toBe("producer-history-missing");
+    expectHeaders(response, {
+      "X-Data-Age": "unavailable",
+      "Cache-Control": "no-store",
+      "X-Data-Freshness-Reason": "producer-history-missing",
+    });
     expect(await response.json()).toMatchObject({ sync: { lastSuccessfulSyncAt: null }, _meta: { updatedAt: null } });
   });
 
@@ -432,7 +459,7 @@ describe("handleMintBurnFlows contract tests", () => {
     async (reason) => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-10-19T23:00:00Z"));
-      const now = Math.floor(Date.now() / 1000);
+      const now = unixNowSec();
       const snapshot = mockFtqPublication(reason === "source-stale" ? now - 7201 : now);
       if (reason === "publication-held") {
         vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex").mockResolvedValue({ kind: "held", reason: "v9-publication-held", detail: "held for test", snapshot });
@@ -445,7 +472,7 @@ describe("handleMintBurnFlows contract tests", () => {
       const materialized = MintBurnFlowsResponseSchema.parse(rawMaterialized);
       const cachedDb = mintBurnScenario({ nowSec: now, flowCache: { key: "mint-burn-flows:v8:aggregate:24", value: JSON.stringify(rawMaterialized), updatedAt: now } });
       const cached = await flowResponse(cachedDb);
-      const reread = MintBurnFlowsResponseSchema.parse(await readJsonResponse(cached, 200));
+      const reread = await readAggregateFlows(cached);
       for (const body of [materialized, reread]) {
         expect(body.gauge).toMatchObject({ classificationSource: "unavailable", classificationReason: reason, flightToQuality: null, flightIntensity: null, safetyScoreIdentity: null });
         expect(body._meta).toMatchObject({
@@ -471,7 +498,7 @@ describe("handleMintBurnFlows contract tests", () => {
   it("revalidates the same accepted identity at the inclusive Safety Score budget boundary", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-19T23:00:00Z"));
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const snapshot = mockFtqPublication(now - 7199);
     const live = await refreshAggregateMintBurnFlowCache(mintBurnScenario({
       nowSec: now, rows: { hourly: [makeFlowHourlyRow(now)], latestSuccessfulSync: [{ started_at: now - 120 }] },
@@ -483,14 +510,14 @@ describe("handleMintBurnFlows contract tests", () => {
     expect((await flowResponse(db)).headers.get("Cache-Control")).toBe(policy);
     vi.setSystemTime((now + 1) * 1000);
     const boundary = await flowResponse(db);
-    expect(boundary.headers.get("Cache-Control")).toBe("no-store");
-    const admitted = MintBurnFlowsResponseSchema.parse(await readJsonResponse(boundary, 200));
+    expectNoStore(boundary);
+    const admitted = await readAggregateFlows(boundary);
     expect(admitted.gauge.classificationSource).toBe("safety-score-v9-publication");
     expect(admitted.gauge.classificationReason).toBeNull();
     vi.setSystemTime((now + 2) * 1000);
     const expired = await flowResponse(db);
-    expect(expired.headers.get("Cache-Control")).toBe("no-store");
-    const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(expired, 200));
+    expectNoStore(expired);
+    const body = await readAggregateFlows(expired);
     expect(body.gauge).toMatchObject({ classificationSource: "unavailable", classificationReason: "source-stale", flightToQuality: null, flightIntensity: null });
     expect(body._meta?.dependencies?.flightToQuality).toMatchObject({ updatedAt: snapshot.updatedAt, ageSeconds: 7201, freshBudgetSec: 7200, generationId: snapshot.safetyScoreIdentity.publicationGenerationId });
     expect(body._meta?.updatedAt).toBe(cachedBody.sync.lastSuccessfulSyncAt);
@@ -506,7 +533,7 @@ describe("handleMintBurnFlows contract tests", () => {
       window: { watermark: { timestamp } },
     });
     const db = mintBurnScenario({ nowSec: now, flowCache: { key: "mint-burn-flows:v8:aggregate:24", value, updatedAt: now } });
-    const url = new URL("https://x/api/mint-burn-flows");
+    const url = mintBurnFlowsUrl();
     const cold = async () => scopeResponseEtag(finalizeProducerClockResponse(await flowResponse(db)), url.href, true);
     const fill = await cold();
     const request = new Request(url, { headers: { "If-None-Match": fill.headers.get("ETag")! } });
@@ -519,7 +546,7 @@ describe("handleMintBurnFlows contract tests", () => {
     vi.setSystemTime((now + 1) * 1000);
     const boundary = await conditional();
     expect(boundary.status).toBe(200);
-    expect(boundary.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(boundary);
     expect(boundary.headers.has("ETag")).toBe(false);
     vi.setSystemTime((now + 2) * 1000);
     for (const read of [cold, conditional]) {
@@ -528,15 +555,17 @@ describe("handleMintBurnFlows contract tests", () => {
   });
 
   it("keeps fresh per-coin flow evidence independent of a stale Safety Score publication", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     mockFtqPublication(now - 7201);
     const db = mintBurnScenario({ nowSec: now, rows: { hourly: [makeFlowHourlyRow(now)], latestSuccessfulSync: [{ started_at: now - 120 }] } });
     const response = await flowResponse(db, "?stablecoin=usdt-tether");
     const body = await readJsonResponse<{ _meta: { status: string; dependencies?: Record<string, unknown> } }>(response, 200);
     expect(body._meta.status).toBe("fresh");
     expect(body._meta.dependencies?.flightToQuality).toBeUndefined();
-    expect(response.headers.get("Cache-Control")).toBe("public, s-maxage=300, max-age=60");
-    expect(response.headers.get("Warning")).toBeNull();
+    expectHeaders(response, {
+      "Cache-Control": "public, s-maxage=300, max-age=60",
+      "Warning": null,
+    });
     expect(activeSafetyScoreSource.loadActiveSafetyScoreIndex).not.toHaveBeenCalled();
   });
 
@@ -544,14 +573,14 @@ describe("handleMintBurnFlows contract tests", () => {
     { failedRead: false, reason: "v9-snapshot-unavailable" },
     { failedRead: true, reason: "safety-score-index-read-failed" },
   ])("distinguishes absent accepted publication from failed index reads: $reason", async ({ failedRead, reason }) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const cachedBody = makeValidCachedAggregateFixture(now, null);
     const db = mintBurnScenario({
       nowSec: now, flowCache: { key: "mint-burn-flows:v8:aggregate:24", value: JSON.stringify(cachedBody), updatedAt: now },
       overrides: failedRead ? [{ match: "i.value AS score_index", rows: [], throwError: new Error("canonical index D1 read failed") }] : [],
     });
     const response = await flowResponse(db);
-    const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(response, 200));
+    const body = await readAggregateFlows(response);
     expect(body.gauge).toMatchObject({ flightToQuality: null, flightIntensity: null, classificationSource: "unavailable", classificationReason: reason });
     expect(body._meta?.dependencies?.flightToQuality).toMatchObject({ status: "unavailable", updatedAt: null, generationId: null, reason });
     expect(body._meta?.updatedAt).toBe(cachedBody.sync.lastSuccessfulSyncAt);
@@ -563,7 +592,7 @@ describe("handleMintBurnFlows contract tests", () => {
       const db = mintBurnScenario({ rows: { scanCoverage: [] }, flowCache: {
         key: `mint-burn-flows:v4:${suffix}`, value: JSON.stringify({ oldExactZero: true }),
       } });
-      const url = new URL(`https://x/api/mint-burn-flows${suffix.startsWith("coin:") ? "?stablecoin=usdt-tether" : ""}`);
+      const url = mintBurnFlowsUrl(`${suffix.startsWith("coin:") ? "?stablecoin=usdt-tether" : ""}`);
       const body = await readJsonResponse(await handleMintBurnFlows(db, url), 200) as Record<string, unknown>;
       expect(body).not.toHaveProperty("oldExactZero");
       if (suffix.startsWith("coin:")) expect(body.netFlowUsd).toBeNull();
@@ -572,7 +601,7 @@ describe("handleMintBurnFlows contract tests", () => {
   });
 
   it("keeps per-coin observed gross flow while withholding unproved chain, hourly and total signed nets", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const row = { ...makeFlowHourlyRow(now), hour_ts: Math.floor(now / 3600) * 3600 - 3600,
       mint_unpriced_event_count: 0, burn_unpriced_event_count: 0 };
     const db = mintBurnScenario({ nowSec: now, rows: { hourly: [row], scanCoverage: [] } });
@@ -586,10 +615,286 @@ describe("handleMintBurnFlows contract tests", () => {
       window: { watermark: { unavailableReason: "scan-watermark-unavailable" } } });
     expect(body.chains.every((chain) => chain.netFlowUsd === null)).toBe(true);
     expect(body.hourly.every((hour) => hour.netFlowUsd === null)).toBe(true);
-    const aggregate = MintBurnFlowsResponseSchema.parse(await readJsonResponse(
-      await flowResponse(mintBurnScenario({ rows: { hourly: [row], scanCoverage: [] } })), 200));
+    const aggregate = await readAggregateFlows(flowResponse(mintBurnScenario({ rows: { hourly: [row], scanCoverage: [] } })));
     expect(aggregate.gauge).toMatchObject({ score: null, band: null,
       scanCoverage: { complete: false, unavailableReason: "scan-coverage-incomplete" } });
     expect(aggregate.window?.watermark?.unavailableReason).toBe("scan-watermark-unavailable");
+  });
+});
+
+const fixtures = createLatestSchemaFixtureTracker();
+
+describe("handleMintBurnFlows contract tests", () => {
+  afterEach(() => {
+    fixtures.closeAll();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const nowSec = unixNowSec();
+
+  let db: D1Database;
+  beforeEach(() => {
+    db = mintBurnScenario({ nowSec, rows: { hourly: [makeFlowHourlyRow(nowSec)] } });
+  });
+
+  it("aggregate mode returns shape matching MintBurnFlowsResponseSchema", async () => {
+    const url = mintBurnFlowsUrl();
+    const res = await handleMintBurnFlows(db, url);
+
+    const body = (await readJsonResponse(res, 200)) as Record<string, unknown>;
+
+    // Cross-validate against the same Zod schema the frontend uses
+    const parsed = MintBurnFlowsResponseSchema.safeParse(body);
+    expect(parsed.success).toBe(true);
+
+    expect(body).toHaveProperty("gauge");
+    expect(body).toHaveProperty("coins");
+    expect(body).toHaveProperty("hourly");
+    expect(Array.isArray(body.coins)).toBe(true);
+    expect(body).not.toHaveProperty("stablecoinId");
+    expect(parsed.data?.publication).toMatchObject({ legsScope: "non-admitted", admittedCount: 118, pendingAdmissionCount: 11 });
+    for (const stablecoinId of ["stt-silvertimes", "sofid-sofi", "usdx-axis", "pyusdx-moonpay"]) {
+      const legs = parsed.data?.publication?.legs.filter((leg) => leg.stablecoinId === stablecoinId && leg.status === "pending-admission");
+      expect(legs?.map((leg) => leg.chainId).sort()).toEqual(stablecoinId === "pyusdx-moonpay" ? ["arbitrum", "base", "ethereum"] : ["ethereum"]);
+      expect(parsed.data?.coins.some((coin) => coin.stablecoinId === stablecoinId)).toBe(false);
+    }
+    for (const stablecoinId of ["meusd-mezo", "xauh-herculis"]) {
+      expect(parsed.data?.publication?.legs).toContainEqual(expect.objectContaining({
+        stablecoinId, chainId: "ethereum", status: "disabled", reason: "operator-disabled",
+      }));
+      expect(parsed.data?.coins.some((coin) => coin.stablecoinId === stablecoinId)).toBe(false);
+    }
+    expect(parsed.data?.publication?.legs.every((leg) => leg.status !== "admitted")).toBe(true);
+    const cached = (db as MockD1Database).getHistory().find((entry) => entry.sql.includes("INSERT INTO cache")
+      && entry.binds[0] === aggregateFlowCacheKey(24));
+    expect(JSON.parse(String(cached?.binds[1]))).toMatchObject({
+      publication: body.publication, receiptClassificationVersion: MINT_BURN_RECEIPT_CLASSIFICATION_VERSION,
+    });
+  });
+
+  it("per-coin mode returns shape matching MintBurnPerCoinResponseSchema", async () => {
+    const url = mintBurnFlowsUrl("?stablecoin=usdt-tether");
+    const res = await handleMintBurnFlows(db, url);
+
+    const body = await readJsonResponse(res, 200);
+
+    // Cross-validate against per-coin schema
+    const parsed = MintBurnPerCoinResponseSchema.safeParse(body);
+    expect(parsed.success).toBe(true);
+
+    expect(body).toHaveProperty("stablecoinId");
+    expect(body).toHaveProperty("chains");
+    expect(body).not.toHaveProperty("coins");
+    expect(body).not.toHaveProperty("gauge");
+  });
+
+  it.each(["tbill-openeden"])("retains quarantined %s history after the cron policy write", (id) => withoutActiveMintBurn(id, async () => {
+    const { db, sqlite } = fixtures.open();
+    const config = getMintBurnConfigsForStablecoin(id)[0];
+    const hour = Math.floor(nowSec / 3600) * 3600 - 3600;
+    sqlite.prepare(`INSERT INTO mint_burn_hourly (stablecoin_id, chain_id, hour_ts, mint_count, burn_count,
+      mint_unpriced_event_count, burn_unpriced_event_count, mint_volume_usd, burn_volume_usd, net_flow_usd)
+      VALUES (?, 'ethereum', ?, 1, 0, 0, 0, 1000000, 0, 1000000)`).run(id, hour);
+    sqlite.prepare(`INSERT INTO mint_burn_events
+      (id, stablecoin_id, symbol, chain_id, direction, amount, amount_usd, timestamp,
+       flow_type, tx_hash, block_number, explorer_tx_url)
+      VALUES ('historical', ?, ?, 'ethereum', 'mint', 1000000, 1000000, ?,
+        'standard', '0xtest', 1, 'https://example.com')`).run(id, config.symbol, hour);
+    await syncMintBurnPublicationPolicy(db, [], nowSec, ACTIVE_MINT_BURN_CONFIGS.map(mintBurnConfigKey));
+    expect(JSON.parse(String((sqlite.prepare("SELECT paused_keys FROM mint_burn_publication_policy WHERE id = 1")
+      .get() as { paused_keys: string }).paused_keys))).toContain(mintBurnConfigKey(config));
+    const response = await flowResponse(db, `?stablecoin=${id}`);
+    const body = MintBurnPerCoinResponseSchema.parse(await readJsonResponse(response, 200));
+    expect(body.stablecoinId).toBe(id);
+    expect(body.chains.map((chain) => chain.chainId)).toEqual(["ethereum"]);
+    expect(body.mintCount).toBe(1);
+    expect(body.publication).toMatchObject({ admittedCount: 1, legs: [] });
+    const events = await readJsonResponse(await handleMintBurnEvents(db,
+      new URL(`https://x/api/mint-burn-events?stablecoin=${id}`)), 200);
+    expect(events).toMatchObject({ total: 1, events: [expect.objectContaining({ id: "historical" })] });
+  }));
+
+  it.each(["tbill-openeden", "xauh-herculis"])("keeps disabled %s detail available without exposing stored hourly values", (id) => withoutActiveMintBurn(id, async () => {
+    const { sqlite, db } = fixtures.open();
+    const configs = getMintBurnConfigsForStablecoin(id);
+    sqlite.prepare(`INSERT INTO mint_burn_hourly (stablecoin_id, chain_id, hour_ts, mint_count, burn_count,
+      mint_unpriced_event_count, burn_unpriced_event_count, mint_volume_usd, burn_volume_usd, net_flow_usd)
+      VALUES (?, ?, ?, 1, 0, 0, 0, 1000000, 0, 1000000)`)
+      .run(id, configs[0].chain.chainId, Math.floor(nowSec / 3600) * 3600 - 3600);
+    sqlite.prepare("INSERT INTO mint_burn_publication_policy (id, disabled_keys, updated_at) VALUES (1, ?, ?)")
+      .run(JSON.stringify(configs.map(mintBurnConfigKey)), nowSec);
+    const response = await flowResponse(db, `?stablecoin=${id}`);
+    const body = MintBurnPerCoinResponseSchema.parse(await readJsonResponse(response, 200));
+    expect(body).toMatchObject({ stablecoinId: id, netFlowUsd: null, mintVolumeUsd: 0, chains: [],
+      scanCoverage: { complete: false } });
+    expect(body.hourly).toHaveLength(24);
+    expect(body.hourly.every((hour) => hour.netFlowUsd === null && !hour.scanCoverage?.complete)).toBe(true);
+    expect(body.publication?.legs.every((leg) => leg.status === "disabled")).toBe(true);
+  }));
+
+  it("serves the last valid per-coin cache when the initial admission context read fails", async () => {
+    const url = mintBurnFlowsUrl("?stablecoin=usdt-tether");
+    const value = await (await handleMintBurnFlows(db, url)).text();
+    const fallbackDb = mintBurnScenario({ nowSec,
+      flowCache: { key: perCoinFlowCacheKey("usdt-tether", 24), value, updatedAt: nowSec },
+      overrides: [{ match: "pharos:mint-burn-scan-coverage:read", rows: [], throwError: new Error("D1 overloaded") }],
+    });
+    expect(MintBurnPerCoinResponseSchema.parse(await readJsonResponse(await handleMintBurnFlows(fallbackDb, url), 200)).stablecoinId).toBe("usdt-tether");
+  });
+
+  it("retains the producer's declared unavailable reason through the authoritative shared DTO", async () => {
+    const body = await readAggregateFlows(flowResponse(mintBurnScenario({ rows: { scanCoverage: [] } })));
+    expect(body.coins.length).toBeGreaterThan(0);
+    for (const coin of body.coins) {
+      expect(coin.coverage?.unavailableReason).toBe("scan-coverage-incomplete");
+      for (const window of Object.values(coin.coverage?.windows ?? {})) {
+        expect(window).toEqual({ complete: false, unavailableReason: "scan-coverage-incomplete" });
+      }
+      expect(coin.has24hActivity).toBeNull();
+      expect(coin.totalsSemantics).toBe("observed-subtotals");
+    }
+  });
+
+  registerStablecoinParameterContract({ name: "mint/burn flows", path: "/api/mint-burn-flows", invoke: handleMintBurnFlows, cases: [{ kind: "unknown", stablecoin: "99999" }] });
+
+  it("returns 404 for a valid stablecoin that is not tracked for mint/burn flows", async () => {
+    const res = await handleMintBurnFlows(db, mintBurnFlowsUrl("?stablecoin=susdai-usd-ai"));
+    expect(res.status).toBe(404);
+    await expect(res.json()).resolves.toEqual({ error: 'Stablecoin "susdai-usd-ai" is not tracked for mint/burn flows' });
+  });
+
+  it("rejects out-of-range hours instead of clamping them", async () => {
+    const res = await flowResponse(db, "?hours=9999");
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toEqual({ error: "Invalid hours: must be between 1 and 720" });
+  });
+
+  it("returns 503 when stablecoins cache is unavailable and no flow fallback cache exists", async () => {
+    const res = await flowResponse(mintBurnScenario({ stablecoinsCache: null }));
+    expect(res.status).toBe(503);
+    await expect(res.json()).resolves.toEqual({ error: "Stablecoins data not yet available" });
+  });
+
+  it("publishes tracked-chain windowStartSupplyUsd from chainCirculating in aggregate responses", async () => {
+    const scenarioDb = mintBurnScenario({
+      nowSec,
+      rows: { hourly: [makeFlowHourlyRow(nowSec)] },
+      stablecoinsCache: JSON.stringify({
+        peggedAssets: [{
+          id: "usds-sky", symbol: "USDS", circulating: { peggedUSD: 3_225_687_137 },
+          chainCirculating: {
+            Ethereum: { current: 3_217_038_523, circulatingPrevDay: 3_098_830_292, circulatingPrevWeek: 5_347_528_879, circulatingPrevMonth: 6_729_591_624 },
+            Base: { current: 4_023_973, circulatingPrevDay: 4_023_973, circulatingPrevWeek: 3_923_965, circulatingPrevMonth: 3_396_663 },
+          },
+        }],
+      }),
+    });
+    const body = await readAggregateFlows(handleMintBurnFlows(scenarioDb, mintBurnFlowsUrl()));
+    const usds = body.coins.find((coin) => coin.stablecoinId === "usds-sky");
+    expect(usds?.gaugeWeightUsd).toBe(3_217_038_523);
+    expect(usds?.windowStartSupplyUsd).toEqual({ window24h: 3_098_830_292, window7d: 5_347_528_879, window30d: 6_729_591_624, window90d: null });
+    const usdc = body.coins.find((coin) => coin.stablecoinId === "usdc-circle");
+    expect(usdc?.windowStartSupplyUsd).toEqual({ window24h: null, window7d: null, window30d: null, window90d: null });
+  });
+});
+
+const ftqRoster = [...ACTIVE_MINT_BURN_CONFIGS];
+const ftqSafeConfig = ftqRoster.find((config) => config.stablecoinId === "usdc-circle" && config.chain.chainId === "ethereum")!;
+const ftqRiskyConfig = ftqRoster.find((config) => config.stablecoinId === "dai-makerdao" && config.chain.chainId === "ethereum")!;
+// swanUSD's only configured leg is reviewed but has no durable 90-day baseline, so it
+// publishes as `pending-admission` and never enters `data.configs`.
+const ftqUnadmittedConfig = ftqRoster.find((config) => config.stablecoinId === "swanusd-swan")!;
+
+describe("aggregate flight-to-quality cohorts", () => {
+  const HOUR = 3_600;
+  const DAY = 86_400;
+  const end = Date.parse("2027-02-01T12:00:00Z") / 1000;
+
+  beforeEach(() => {
+    ACTIVE_MINT_BURN_CONFIGS.splice(0, ACTIVE_MINT_BURN_CONFIGS.length, ftqSafeConfig, ftqRiskyConfig, ftqUnadmittedConfig);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime((end + 60) * 1000);
+  });
+
+  afterEach(() => {
+    ACTIVE_MINT_BURN_CONFIGS.splice(0, ACTIVE_MINT_BURN_CONFIGS.length, ...ftqRoster);
+    fixtures.closeAll();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("publishes the observed verdict and discloses a pending-admission graded coin", async () => {
+    expect(isGrandfatheredMintBurnConfig(ftqSafeConfig)).toBe(true);
+    expect(isGrandfatheredMintBurnConfig(ftqRiskyConfig)).toBe(true);
+    expect(isGrandfatheredMintBurnConfig(ftqUnadmittedConfig)).toBe(false);
+
+    const { sqlite, db } = fixtures.open();
+    for (const [config, historyDays] of [[ftqSafeConfig, 90], [ftqRiskyConfig, 90], [ftqUnadmittedConfig, 31]] as const) {
+      const toBlock = config.startBlock + 3_000_000;
+      await upsertMintBurnSyncState(db, mintBurnConfigKey(config), toBlock, "monotonic-max", {
+        configKey: mintBurnConfigKey(config), configFingerprint: mintBurnScanFingerprint(config),
+        chainId: config.chain.chainId, fromBlock: config.startBlock, toBlock,
+        fromTimestamp: end - historyDays * DAY, toTimestamp: end, finalizedBlock: toBlock, acceptedAt: end,
+      });
+    }
+    const hourly = sqlite.prepare(`INSERT INTO mint_burn_hourly
+      (stablecoin_id, chain_id, hour_ts, mint_count, burn_count, mint_volume_usd, burn_volume_usd, net_flow_usd,
+       mint_unpriced_event_count, burn_unpriced_event_count, mint_unresolved_event_count, burn_unresolved_event_count)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0)`);
+    // Observed safe inflow is already past the +$100M activation threshold.
+    hourly.run("usdc-circle", "ethereum", end - HOUR, 1, 0, 150_000_000, 0, 150_000_000);
+    // The observed risky outflow is short of -$100M; the omitted risky coin is unbounded.
+    hourly.run("dai-makerdao", "ethereum", end - HOUR, 0, 1, 0, 20_000_000, -20_000_000);
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("stablecoins", JSON.stringify({
+      peggedAssets: [
+        { id: "usdc-circle", symbol: "USDC", circulating: { peggedUSD: 60_000_000_000 }, chainCirculating: { Ethereum: { current: 60_000_000_000 } } },
+        { id: "dai-makerdao", symbol: "DAI", circulating: { peggedUSD: 4_000_000_000 }, chainCirculating: { Ethereum: { current: 4_000_000_000 } } },
+      ],
+    }), end);
+
+    const snapshot = makeWorkerReportCardsV9Response({
+      updatedAt: end + 60,
+      cards: [
+        makeWorkerV9Card({ id: "usdc-circle", score: 82, grade: "A" }),
+        makeWorkerV9Card({ id: "dai-makerdao", score: 30, grade: "D" }),
+        // Rated risky, so it belongs in the risky cohort with an unknown net.
+        makeWorkerV9Card({ id: "swanusd-swan", score: 28, grade: "D" }),
+      ],
+    });
+    vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex").mockResolvedValue({ kind: "v9", snapshot });
+
+    const response = await flowResponse(db);
+    const body = MintBurnFlowsResponseSchema.parse(await response.json());
+
+    // Reachability: the risky coin's only leg is published as pending admission.
+    expect(body.publication).toMatchObject({ pendingAdmissionCount: 1 });
+    expect(body.publication?.legs).toContainEqual(expect.objectContaining({
+      stablecoinId: "swanusd-swan", chainId: "ethereum", status: "pending-admission",
+    }));
+    expect(body.coins.map((coin) => coin.stablecoinId).sort()).toEqual(["dai-makerdao", "usdc-circle"]);
+
+    const usdc = body.coins.find((coin) => coin.stablecoinId === "usdc-circle")!;
+    const dai = body.coins.find((coin) => coin.stablecoinId === "dai-makerdao")!;
+    expect(usdc.valuation?.window24h.completeness).toBe("complete");
+    expect(dai.valuation?.window24h.completeness).toBe("complete");
+    expect(usdc.netFlow24hUsd).toBe(150_000_000);
+    expect(dai.netFlow24hUsd).toBe(-20_000_000);
+
+    // Ground truth: carrying the pending-admission coin as an unbounded cohort
+    // member would withhold the verdict the observed nets already decide.
+    expect(detectFlightToQualityFromValuedNets({
+      safe: [{ knownNetUsd: 150_000_000, valuation: { mintCompleteness: "complete", burnCompleteness: "complete" } }],
+      risky: [
+        { knownNetUsd: -20_000_000, valuation: { mintCompleteness: "complete", burnCompleteness: "complete" } },
+        { knownNetUsd: null, valuation: { mintCompleteness: "unknown", burnCompleteness: "unknown" } },
+      ],
+    })).toBeNull();
+
+    // The pending-admission coin is outside the published flow scope: excluded from
+    // the cohorts, disclosed by id, and the observed flows publish the verdict.
+    expect(body.gauge.flightToQuality).toBe(false);
+    expect(body.gauge.flightToQualityReason).toBeNull();
+    expect(body.gauge.flightToQualityExcludedIds).toEqual(["swanusd-swan"]);
   });
 });

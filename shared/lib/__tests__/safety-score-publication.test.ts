@@ -45,75 +45,34 @@ function v9Identity(
 }
 
 describe("Safety Score publication identity comparisons", () => {
+  const matches = (a: SafetyScorePublicationIdentityContract, overrides: Record<string, unknown>) =>
+    expect(safetyScorePublicationIdentitiesMatch(a, { ...a, ...overrides } as SafetyScorePublicationIdentityContract));
+  const comparable = (a: SafetyScorePublicationIdentityContract, overrides: Record<string, unknown>) =>
+    expect(safetyScorePublicationIdentitiesAreComparable(a, { ...a, ...overrides } as SafetyScorePublicationIdentityContract));
+
   it("requires an exact V8 publication identity match", () => {
     const identity = v8Identity() satisfies SafetyScorePublicationIdentityContract;
 
     expect(safetyScorePublicationIdentitiesMatch(identity, { ...identity })).toBe(true);
-    expect(
-      safetyScorePublicationIdentitiesMatch(
-        identity,
-        v8Identity({ baseInputGenerationId: `report-cards-input:v1:${digest("f")}` }),
-      ),
-    ).toBe(false);
-    expect(
-      safetyScorePublicationIdentitiesMatch(
-        identity,
-        v8Identity({ publicationGenerationId: "report-cards:8.17:101" }),
-      ),
-    ).toBe(false);
+    matches(identity, { baseInputGenerationId: `report-cards-input:v1:${digest("f")}` }).toBe(false);
+    matches(identity, { publicationGenerationId: "report-cards:8.17:101" }).toBe(false);
   });
 
   it("allows organic V8 generations only within the same evaluator series", () => {
     const identity = v8Identity();
 
-    expect(
-      safetyScorePublicationIdentitiesAreComparable(
-        identity,
-        v8Identity({
-          baseInputGenerationId: `report-cards-input:v1:${digest("f")}`,
-          publicationGenerationId: "report-cards:8.17:101",
-        }),
-      ),
-    ).toBe(true);
-    expect(
-      safetyScorePublicationIdentitiesAreComparable(
-        identity,
-        v8Identity({ evaluationBuildDigest: digest("f") }),
-      ),
-    ).toBe(false);
+    comparable(identity, { baseInputGenerationId: `report-cards-input:v1:${digest("f")}`, publicationGenerationId: "report-cards:8.17:101" }).toBe(true);
+    comparable(identity, { evaluationBuildDigest: digest("f") }).toBe(false);
   });
 
   it("binds V9 matches and organic comparisons to the policy identity", () => {
     const identity = v9Identity() satisfies SafetyScorePublicationIdentityContract;
 
     expect(safetyScorePublicationIdentitiesMatch(identity, { ...identity })).toBe(true);
-    expect(
-      safetyScorePublicationIdentitiesMatch(
-        identity,
-        v9Identity({ publicationGenerationId: "report-cards:v9:101" }),
-      ),
-    ).toBe(false);
-    expect(
-      safetyScorePublicationIdentitiesMatch(
-        identity,
-        v9Identity({ policyDigest: digest("f") }),
-      ),
-    ).toBe(false);
-    expect(
-      safetyScorePublicationIdentitiesAreComparable(
-        identity,
-        v9Identity({
-          baseInputGenerationId: `report-cards-input:v1:${digest("f")}`,
-          publicationGenerationId: "report-cards:v9:101",
-        }),
-      ),
-    ).toBe(true);
-    expect(
-      safetyScorePublicationIdentitiesAreComparable(
-        identity,
-        v9Identity({ policyId: "safety-score-v9-other-policy" }),
-      ),
-    ).toBe(false);
+    matches(identity, { publicationGenerationId: "report-cards:v9:101" }).toBe(false);
+    matches(identity, { policyDigest: digest("f") }).toBe(false);
+    comparable(identity, { baseInputGenerationId: `report-cards-input:v1:${digest("f")}`, publicationGenerationId: "report-cards:v9:101" }).toBe(true);
+    comparable(identity, { policyId: "safety-score-v9-other-policy" }).toBe(false);
   });
 
   it("shares a scoring contract across evaluator-build rotations but not policy or methodology changes", () => {

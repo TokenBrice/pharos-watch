@@ -2,7 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters } from "viem/utils";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { HALTED_CHAIN_LIABILITIES, reconcileUsdzLiability } from "../anzen-usdz";
-import { expectValidAdapterOutput, installAdapterNetwork, runAdapter, type AdapterRpcCall, type AdapterRpcValue, type AdapterRpcWord } from "./reserve-adapter.test-support";
+import {
+  expectAdapterWarning,
+  expectValidAdapterOutput,
+  installAdapterNetwork,
+  runAdapter,
+  type AdapterRpcCall,
+  type AdapterRpcValue,
+  type AdapterRpcWord,
+} from "./reserve-adapter.test-support";
 
 const EXPECTED_HASHES: Record<string, string> = {
   "0x6000": "0x362165471d41a934b39e4b4ae9f54b35faa8835087f182881c2ba79756183ebd",
@@ -241,7 +249,7 @@ describe("fetchAnzenUsdzReserves", () => {
         haltedChains: { blast: { status: "frozen", rawSupply: supplies[3].toString(), haltedAt: "2026-11-04" } },
       },
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "halted-chain-frozen-liability", effect: "info" }));
+    expectAdapterWarning(result, "halted-chain-frozen-liability", "info");
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(Number(pooled) / 1e18, 7);
     expect(result.metadata?.supplyUsd).toBeCloseTo(Number(liability) / 1e18, 7);
     expect(network.rpcCalls.some((call) => call.chain === "ethereum" && call.viaMulticall)).toBe(true);
@@ -280,7 +288,7 @@ describe("fetchAnzenUsdzReserves", () => {
     const { result } = await runAnzen({ overrides });
     expect(result.slices[0].pct).toBe(100);
     expect(result.metadata?.collateralizationRatio).toBeLessThan(1);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
+    expectAdapterWarning(result, "reserve-undercollateralized", "degraded");
     expectValidAdapterOutput("anzen-usdz", result);
   });
 
@@ -341,7 +349,7 @@ describe("fetchAnzenUsdzReserves", () => {
   it.each([{ 8: word(true) }, { 15: word(true) }, { 18: word(false) }, { 10: word(1n) }, { 21: word(WAD - 1n) }])("publishes blocked redemption routes as paused", async (overrides) => {
     const { result } = await runAnzen({ overrides });
     expect(result.metadata?.redemption?.routeStatus).toBe("paused");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "route-paused", effect: "degraded" }));
+    expectAdapterWarning(result, "route-paused", "degraded");
   });
 
   it("rejects malformed pause evidence", async () => {

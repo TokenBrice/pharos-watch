@@ -59,7 +59,7 @@ export function comparableDepegs(current: Depeg, previous: Depeg, data: DigestIn
 }
 
 /** Never fall back to a colliding symbol when an ID is available. */
-export function findTriggerTarget<T extends { stablecoinId?: string; symbol: string }>(rows: readonly T[], trigger: DigestNextTrigger): T | undefined {
+export function findTriggerTarget<T extends { stablecoinId?: string; symbol: string }>(rows: readonly T[], trigger: Pick<DigestNextTrigger, "symbol" | "stablecoinId">): T | undefined {
   if (trigger.stablecoinId) return rows.find((row) => row.stablecoinId === trigger.stablecoinId);
   const matches = rows.filter((row) => row.symbol.toUpperCase() === trigger.symbol?.toUpperCase());
   return matches.length === 1 ? matches[0] : undefined;

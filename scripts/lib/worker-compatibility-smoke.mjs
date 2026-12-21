@@ -20,7 +20,16 @@ export function isolatedSmokeConfig(source, sourcePath, entryPath, date) {
   const heavy = basename(sourcePath) === "wrangler.heavy.toml";
   return {
     ...(heavy ? { r2_buckets: [{ binding: "SAFETY_CAPTURE_ARCHIVE", bucket_name: "local-catalog" }] } : {}),
-    ...(!heavy ? { vars: { CORS_ORIGIN: "http://localhost" } } : {}),
+    ...(!heavy ? {
+      vars: {
+        CORS_ORIGIN: "http://localhost",
+        // Request attribution flushes sampled `api_request_source_samples`
+        // writes via waitUntil (1/64 per GET /api/health), which violates the
+        // zero-business-write isolated public runtime smoke contract.
+        REQUEST_SOURCE_ATTRIBUTION_DISABLED: "true",
+        API_KEY_REQUEST_ATTRIBUTION_DISABLED: "true",
+      },
+    } : {}),
     name: "pharos-isolated-runtime-smoke", main: entryPath,
     compatibility_date: date || unquote(values.compatibility_date),
     compatibility_flags: JSON.parse(values.compatibility_flags),

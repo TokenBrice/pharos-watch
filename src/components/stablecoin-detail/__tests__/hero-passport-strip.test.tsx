@@ -7,10 +7,7 @@ import { buildHeroPassportItems } from "@/lib/stablecoin-detail-passport";
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 import { HeroPassportStrip } from "../hero-passport-strip";
 

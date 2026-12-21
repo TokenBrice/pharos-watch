@@ -47,7 +47,7 @@ import {
   NON_BLOCKED_DIGEST_SQL_FILTER,
   NON_INTERNAL_DIGEST_SQL_FILTER,
 } from "../../lib/digest-sql-filters";
-import { dailyTwitterMarkerKey, readRetryableTwitterKeys, weeklyTwitterMarkerKey } from "../../lib/twitter-digest-ledger";
+import { dailyTwitterMarkerKey, reconcileAbandonedTwitterClaims, readRetryableTwitterKeys, weeklyTwitterMarkerKey } from "../../lib/twitter-digest-ledger";
 import { runWeeklyRecapForRuntime } from "./weekly-recap-invocation";
 import { SCHEDULED_SLOT_PLANS } from "@shared/lib/scheduled-runner-registry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
@@ -464,8 +464,9 @@ async function runWeeklyResumeIfDue(
 /** The ledger owns the send fence. Never generate copy or retry an ambiguous send here. */
 async function drainTwitterRetries(runtime: ScheduledRuntimeContext, signal?: AbortSignal) {
   const twitterCreds = buildTwitterCreds(runtime.env);
-  if (!twitterCreds) return [];
   const now = Math.floor(Date.now() / 1000);
+  await reconcileAbandonedTwitterClaims(runtime.db, now, signal);
+  if (!twitterCreds) return [];
   const today = bucketUnixSecondsToUtcDay(now);
   const monday = today - ((new Date(today * 1000).getUTCDay() + 6) % 7) * DAY_SECONDS;
   const dailyKey = dailyTwitterMarkerKey(formatIsoDate(today));
@@ -600,17 +601,18 @@ export async function runDigestTriggerPollSlot(runtime: ScheduledRuntimeContext)
       attempts: payload.attempts,
     });
   }
-  if (payload.kind === "weekly"
-    && (new Date(payload.requestedAt * 1_000).getUTCDay() !== 1
-      || bucketUnixSecondsToUtcDay(payload.requestedAt) !== bucketUnixSecondsToUtcDay(now)
-      || bucketUnixSecondsToUtcDay(payload.requestedAt) !== bucketUnixSecondsToUtcDay(runtime.slotStartedAt))) {
+  const requestedDay = bucketUnixSecondsToUtcDay(payload.requestedAt);
+  if ((payload.kind === "weekly" && new Date(payload.requestedAt * 1_000).getUTCDay() !== 1)
+      || requestedDay !== bucketUnixSecondsToUtcDay(now)
+      || requestedDay !== bucketUnixSecondsToUtcDay(runtime.slotStartedAt)) {
+    const reason = payload.kind === "weekly" ? "weekly-edition-expired" : "daily-edition-expired";
     await replaceForceRunRequest(runtime.db, pending.value, {
       ...payload,
       state: "dead_letter",
       nextAttemptAt: now,
-      lastError: "weekly-edition-expired",
+      lastError: reason,
     }, now);
-    return finishSkippedDigestTriggerPoll(runtime, startedMs, "weekly-edition-expired", {
+    return finishSkippedDigestTriggerPoll(runtime, startedMs, reason, {
       pending: true,
       requestId: payload.requestId,
       kind: payload.kind,

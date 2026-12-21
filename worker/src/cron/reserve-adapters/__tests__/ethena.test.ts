@@ -12,6 +12,9 @@ import {
 import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
 import {
+  expectAdapterWarning,
+  expectedSlice,
+  makeAdapterCoin,
   evaluateAdapterSnapshotAdmission,
   installAdapterNetwork,
   runAdapter,
@@ -26,7 +29,6 @@ import {
   type EthenaWhitelabelPayload,
 } from "../ethena-whitelabel";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { adaptJupUsdData } from "../jupusd";
 
 function expectWarning(result: ReturnType<typeof adaptEthenaCollateral>, code: string, effect: string) {
@@ -47,9 +49,7 @@ describe("adaptEthenaCollateral", () => {
   it("keeps reviewed equity basis collateral separate from crypto and cash", () => {
     const payload = binanceBook(["Liquid Cash", 80], ["Equity RWA", 15], ["UNKNOWN", 5]);
     const result = adaptEthenaCollateral(payload);
-    expect(result.slices).toContainEqual({
-      sourceKey: "ethena:equity", name: "Equity RWA basis collateral", pct: 15, risk: "high",
-    });
+    expect(result.slices).toContainEqual(expectedSlice("ethena:equity", "Equity RWA basis collateral", 15, "high"));
     expect(result.metadata?.unknownExposurePct).toBe(5);
     expect(listUnexpectedEthenaAssets(payload)).toEqual(["UNKNOWN"]);
   });
@@ -66,10 +66,10 @@ describe("adaptEthenaCollateral", () => {
     const result = adaptEthenaCollateral(payload);
 
     expect(result.slices).toEqual([
-      { sourceKey: "ethena:stable", name: "Liquid Cash strategy basket", pct: 35, risk: "medium" },
-      { sourceKey: "ethena:eth", name: "ETH / liquid staking collateral", pct: 30, risk: "medium" },
-      { sourceKey: "ethena:btc", name: "BTC collateral", pct: 20, risk: "medium" },
-      { sourceKey: "ethena:other", name: "Other crypto collateral", pct: 15, risk: "high" },
+      expectedSlice("ethena:stable", "Liquid Cash strategy basket", 35, "medium"),
+      expectedSlice("ethena:eth", "ETH / liquid staking collateral", 30, "medium"),
+      expectedSlice("ethena:btc", "BTC collateral", 20, "medium"),
+      expectedSlice("ethena:other", "Other crypto collateral", 15, "high"),
     ]);
     expect(result.metadata).toMatchObject({
       assetCount: 5,
@@ -185,7 +185,7 @@ describe("fetchEthenaReserves backing total reconciliation", () => {
     expect(result.metadata?.details?.backingTotalReconciliation).toBe("unavailable");
     expectWarning(result, "source-total-reconciliation-unavailable", "degraded");
     if (timestamp == null) {
-      expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-total-reconciliation-fetch-failed" }));
+      expectAdapterWarning(result, "source-total-reconciliation-fetch-failed");
     }
   });
 
@@ -987,7 +987,7 @@ describe("adaptJupUsdData", () => {
     });
 
     expect(result.slices).toEqual([
-      { sourceKey: "jupusd:usdtb", name: "USDtb", pct: 90, risk: "low", coinId: "usdtb-ethena", depType: "collateral" },
+      expectedSlice("jupusd:usdtb", "USDtb", 90, "low", "usdtb-ethena", "collateral"),
       usdcSlice(10),
     ]);
     expect(result.metadata).toMatchObject({
@@ -1033,7 +1033,7 @@ describe("adaptJupUsdData", () => {
 
     expect(result.slices).toEqual([
       usdcSlice(99),
-      { sourceKey: "jupusd:unknown", name: "Unmapped JupUSD reserve holdings", pct: 1, risk: "high" },
+      expectedSlice("jupusd:unknown", "Unmapped JupUSD reserve holdings", 1, "high"),
     ]);
     expect(result.warnings?.[0]).toMatchObject({
       code: "unknown-holding",
@@ -1151,9 +1151,7 @@ describe("fetchJupUsdReserves", () => {
     };
   }
 
-  function makeCoin(): StablecoinMeta {
-    return { id: "jupusd", liveReservesConfig: makeConfig() } as unknown as StablecoinMeta;
-  }
+  const jupCoin = () => makeAdapterCoin({ id: "jupusd", liveReservesConfig: makeConfig() });
 
   function network(
     options: {
@@ -1172,7 +1170,7 @@ describe("fetchJupUsdReserves", () => {
   }
 
   function runJup(input: Parameters<typeof network>[0], options: { validate?: false; signal?: AbortSignal } = {}) {
-    return runAdapter("jupusd", makeCoin(), { network: network(input), nowSec: 1_776_003_600, ...options });
+    return runAdapter("jupusd", jupCoin(), { network: network(input), nowSec: 1_776_003_600, ...options });
   }
 
   function expectOracleUnavailable(result: ReturnType<typeof adaptJupUsdData>) {
@@ -1256,7 +1254,7 @@ describe("fetchJupUsdReserves", () => {
       signal.addEventListener("abort", () => { cancelled++; reject(signal.reason); });
     });
     installAdapterNetwork(network({ data: { status: 404 }, oracle: stall, snapshots: stall }));
-    await expect(getReserveAdapter("jupusd")!.fetch(makeCoin(), makeConfig(), new AbortController().signal))
+    await expect(getReserveAdapter("jupusd")!.fetch(jupCoin(), makeConfig(), new AbortController().signal))
       .rejects.toThrow("transparency data fetch failed");
     expect(cancelled).toBe(2);
   });

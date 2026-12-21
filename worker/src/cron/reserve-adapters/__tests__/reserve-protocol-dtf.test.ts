@@ -5,7 +5,13 @@ import { encodeAbiParameters } from "viem/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as BackstopConfigs from "@shared/lib/redemption-backstop-configs";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeAddress, encodeUint256 } from "../../../lib/evm-selectors";
-import { installAdapterNetwork, runAdapter, type AdapterNetwork } from "./reserve-adapter.test-support";
+import {
+  expectAdapterWarning,
+  expectedSlice,
+  installAdapterNetwork,
+  runAdapter,
+  type AdapterNetwork,
+} from "./reserve-adapter.test-support";
 import eusd from "@shared/data/stablecoins/coins/eusd-electronic-usd.json";
 
 const coin = {
@@ -305,8 +311,14 @@ describe("reserve-protocol-dtf adapter", () => {
     const result = await fetchReserveProtocolDtfReserves(coin as never, config, signal);
 
     expect(result.slices).toEqual([
-      { sourceKey: "reserve-protocol-dtf:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", name: "Savings USDS", pct: 50, risk: "low", coinId: "susds-sky", depType: "collateral" },
-      { sourceKey: "reserve-protocol-dtf:0x27f2f159fe990ba83d57f39fd69661764bebf37a", name: "Wrapped Compound USDCv3", pct: 50, risk: "medium", coinId: "usdc-circle", depType: "collateral" },
+      expectedSlice(
+        "reserve-protocol-dtf:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", "Savings USDS",
+        50, "low", "susds-sky", "collateral",
+      ),
+      expectedSlice(
+        "reserve-protocol-dtf:0x27f2f159fe990ba83d57f39fd69661764bebf37a", "Wrapped Compound USDCv3",
+        50, "medium", "usdc-circle", "collateral",
+      ),
     ]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({
@@ -513,9 +525,18 @@ describe("reserve-protocol-dtf adapter", () => {
     const result = await fetchReserveProtocolDtfReserves(eusdCoin as never, config, signal, { nowSec: observedAt });
 
     expect(result.slices).toEqual([
-      { sourceKey: `reserve-protocol-dtf:${STATIC_AAVE_USDC.toLowerCase()}`, name: "Static Aave Ethereum USDC", pct: expect.closeTo(34, 8), risk: "low", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: `reserve-protocol-dtf:${WCUSDCV3.toLowerCase()}`, name: "Wrapped Compound USDCv3", pct: expect.closeTo(33, 8), risk: "low", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: `reserve-protocol-dtf:${WCUSDT_V3.toLowerCase()}`, name: "Wrapped Compound USDTv3", pct: expect.closeTo(33, 8), risk: "low", coinId: "usdt-tether", depType: "collateral" },
+      expectedSlice(
+        `reserve-protocol-dtf:${STATIC_AAVE_USDC.toLowerCase()}`, "Static Aave Ethereum USDC",
+        expect.closeTo(34, 8), "low", "usdc-circle", "collateral",
+      ),
+      expectedSlice(
+        `reserve-protocol-dtf:${WCUSDCV3.toLowerCase()}`, "Wrapped Compound USDCv3",
+        expect.closeTo(33, 8), "low", "usdc-circle", "collateral",
+      ),
+      expectedSlice(
+        `reserve-protocol-dtf:${WCUSDT_V3.toLowerCase()}`, "Wrapped Compound USDTv3",
+        expect.closeTo(33, 8), "low", "usdt-tether", "collateral",
+      ),
     ]);
     expect(result.metadata).toMatchObject({
       componentCount: 3,
@@ -596,10 +617,7 @@ describe("reserve-protocol-dtf adapter", () => {
     mockReserveProtocolOnchain({ unavailableStatus });
     const result = await fetchReserveProtocolDtfReserves(coin as never, createOnchainConfig(), signal);
     expect(result.slices).toHaveLength(4);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "reserve-protocol-dtf-collateral-status-unavailable",
-      effect: "degraded",
-    }));
+    expectAdapterWarning(result, "reserve-protocol-dtf-collateral-status-unavailable", "degraded");
     const now = 1776154391;
     const config = createOnchainConfig();
     const admission = evaluateLiveReserveAdmission({
@@ -623,10 +641,19 @@ describe("reserve-protocol-dtf adapter", () => {
     const result = await fetchReserveProtocolDtfReserves(coin as never, createOnchainConfig(), signal);
 
     expect(result.slices).toEqual([
-      { sourceKey: `reserve-protocol-dtf:${SUSDS.toLowerCase()}`, name: "Savings USDS", pct: 25, risk: "low", coinId: "susds-sky", depType: "collateral" },
-      { sourceKey: `reserve-protocol-dtf:${STATIC_AAVE_USDC.toLowerCase()}`, name: "Static Aave Ethereum USDC", pct: 25, risk: "medium", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: `reserve-protocol-dtf:${WCUSDCV3.toLowerCase()}`, name: "Wrapped Compound USDCv3", pct: 25, risk: "medium", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: `reserve-protocol-dtf:${STEAK_USDC.toLowerCase()}`, name: "Steakhouse USDC strategy", pct: 25, risk: "medium", coinId: "steakusdc-steakhouse", depType: "collateral" },
+      expectedSlice(`reserve-protocol-dtf:${SUSDS.toLowerCase()}`, "Savings USDS", 25, "low", "susds-sky", "collateral"),
+      expectedSlice(
+        `reserve-protocol-dtf:${STATIC_AAVE_USDC.toLowerCase()}`, "Static Aave Ethereum USDC",
+        25, "medium", "usdc-circle", "collateral",
+      ),
+      expectedSlice(
+        `reserve-protocol-dtf:${WCUSDCV3.toLowerCase()}`, "Wrapped Compound USDCv3",
+        25, "medium", "usdc-circle", "collateral",
+      ),
+      expectedSlice(
+        `reserve-protocol-dtf:${STEAK_USDC.toLowerCase()}`, "Steakhouse USDC strategy",
+        25, "medium", "steakusdc-steakhouse", "collateral",
+      ),
     ]);
     expect(result.warnings).toContainEqual(
       expect.objectContaining({

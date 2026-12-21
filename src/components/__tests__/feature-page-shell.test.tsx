@@ -4,10 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 describe("FeaturePageShell instrument header", () => {
   it("renders one deck, the methodology meta row with actions, and folds extra lead paragraphs", () => {

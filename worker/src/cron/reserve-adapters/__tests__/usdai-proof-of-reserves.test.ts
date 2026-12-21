@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import {
+  adapterFixture,
+  expectAdapterWarning,
+  expectedSlice,
   evaluateAdapterSnapshotAdmission,
   expectWarningEffect,
   expectWarnings,
@@ -31,17 +34,20 @@ function twoWords(first: bigint, second = 0n): string {
 /** The fixture's two-slice composition: ~94.4% PYUSD collateral and ~5.6% GPU-backed loans. */
 function expectPyusdAndGpuLoanSlices(result: { slices: unknown }): void {
   expect(result.slices).toEqual([
-    { sourceKey: "usdai-proof-of-reserves:pyusd", name: "PYUSD (PayPal USD)", pct: expect.closeTo(94.4, 10), risk: "low", coinId: "pyusd-paypal", depType: "collateral" },
-    { sourceKey: "usdai-proof-of-reserves:deal", name: "GPU-backed infrastructure loans (NVIDIA hardware)", pct: expect.closeTo(5.6, 10), risk: "high" },
+    expectedSlice(
+      "usdai-proof-of-reserves:pyusd", "PYUSD (PayPal USD)",
+      expect.closeTo(94.4, 10), "low", "pyusd-paypal", "collateral",
+    ),
+    expectedSlice(
+      "usdai-proof-of-reserves:deal", "GPU-backed infrastructure loans (NVIDIA hardware)",
+      expect.closeTo(5.6, 10), "high",
+    ),
   ]);
 }
 
 describe("USD.AI captured full-book boundary", () => {
   it("does not promote an undated share book or add its six auxiliary amount-only entries", async () => {
-    const { result, report } = await runAdapter("usdai-proof-of-reserves", NO_ANCHOR_COIN, {
-      network: { json: { [NO_ANCHOR_CONFIG.inputs.primary.url]: OCTOBER_RAW_PAYLOAD } },
-      nowSec: Date.parse("2026-10-07T20:47:43Z") / 1000,
-    });
+    const { result, report } = await runWithoutAnchor(reservePayload(OCTOBER_RAW_PAYLOAD), { nowSec: Date.parse("2026-10-07T20:47:43Z") / 1000 });
     expect(result.metadata).toMatchObject({ freshnessMode: "unverified", ignoredMissingShareEntryCount: 6 });
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
@@ -140,6 +146,8 @@ const NO_ANCHOR_COIN = {
   symbol: "sUSDai",
   liveReservesConfig: NO_ANCHOR_CONFIG,
 } as unknown as StablecoinMeta;
+const runWithoutAnchor = adapterFixture("usdai-proof-of-reserves", NO_ANCHOR_COIN);
+const reservePayload = (payload: unknown) => ({ json: { [NO_ANCHOR_CONFIG.inputs.primary.url]: payload } });
 const ARBSYS_ADDRESS = "0x0000000000000000000000000000000000000064";
 const MULTICALL3 = "0xca11bde05977b3631167028862be2a173976ca11";
 const PROOF_ENDPOINT = ANCHORED_CONFIG.inputs.primary.url;
@@ -257,7 +265,7 @@ describe("usdai-proof-of-reserves adapter", () => {
     expect(atLimit.metadata?.freshnessMode).toBe("unverified");
     const overLimit = await fetchAnchored({ "balance-0": 953_536n * 10n ** 6n });
     expect(overLimit.metadata?.freshnessMode).toBe("unverified");
-    expect(overLimit.warnings).toContainEqual(expect.objectContaining({ code: "usdai-anchor-mismatch" }));
+    expectAdapterWarning(overLimit, "usdai-anchor-mismatch");
   });
 
   it("does not multiply system-scope share weights by the vault NAV denominator", async () => {
@@ -284,20 +292,20 @@ describe("usdai-proof-of-reserves adapter", () => {
     ]);
     expect(result.slices[0].pct).toBe(100);
     expect(result.metadata?.freshnessMode).toBe("unverified");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "usdai-anchor-mismatch" }));
+    expectAdapterWarning(result, "usdai-anchor-mismatch");
   });
 
   it("withholds freshness when token decimals drift even if the old scale would reconcile", async () => {
     const result = await fetchAnchored({ "decimals-0": 18n });
     expect(result.metadata?.freshnessMode).toBe("unverified");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "usdai-anchor-mismatch" }));
+    expectAdapterWarning(result, "usdai-anchor-mismatch");
   });
 
   it("degrades a balance mismatch without discarding the observed composition", async () => {
     const result = await fetchAnchored({ "balance-0": 900_000n * 10n ** 6n });
     expect(result.slices.map(({ pct }) => pct)).toEqual([expect.closeTo(94.4, 10), expect.closeTo(5.6, 10)]);
     expect(result.metadata?.freshnessMode).toBe("unverified");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "usdai-anchor-mismatch", effect: "degraded" }));
+    expectAdapterWarning(result, "usdai-anchor-mismatch", "degraded");
   });
 
   it("degrades unavailable anchor reads without turning readable reserves into an error", async () => {
@@ -312,10 +320,7 @@ describe("usdai-proof-of-reserves adapter", () => {
   });
 
   it("does not certify document-update clocks when no on-chain anchor is configured", async () => {
-    const { result } = await runAdapter("usdai-proof-of-reserves", NO_ANCHOR_COIN, {
-      network: { json: { [NO_ANCHOR_CONFIG.inputs.primary.url]: SAMPLE_RAW_PAYLOAD } },
-      nowSec: ANCHOR_TIMESTAMP,
-    });
+    const { result } = await runWithoutAnchor(reservePayload(SAMPLE_RAW_PAYLOAD), { nowSec: ANCHOR_TIMESTAMP });
     expect(result.metadata?.freshnessMode).toBe("unverified");
     expectWarnings(result, ["usdai-anchor-unavailable"]);
     expectWarningEffect(result, "usdai-anchor-unavailable", "degraded");
@@ -326,11 +331,7 @@ describe("usdai-proof-of-reserves adapter", () => {
       { type: "TBILL", name: "PYUSD", chain: 42161 },
       { type: "DEAL", name: "NVIDIA B200 [8]", chain: 42161, share: "1000000000000000000" },
     ]);
-    await expect(runAdapter("usdai-proof-of-reserves", NO_ANCHOR_COIN, {
-      network: { json: { [NO_ANCHOR_CONFIG.inputs.primary.url]: drifted } },
-      nowSec: ANCHOR_TIMESTAMP,
-      validate: false,
-    })).rejects.toThrow(/missing a valid share/);
+    await expect(runWithoutAnchor(reservePayload(drifted), { nowSec: ANCHOR_TIMESTAMP, validate: false })).rejects.toThrow(/missing a valid share/);
   });
 
   it("preserves large numeric share and amount fields from the live API payload", () => {
@@ -346,8 +347,14 @@ describe("usdai-proof-of-reserves adapter", () => {
 
     const result = adaptUsdAiProofOfReserves(parsed);
     expect(result.slices).toEqual([
-      { sourceKey: "usdai-proof-of-reserves:pyusd", name: "PYUSD (PayPal USD)", pct: expect.closeTo(80.64893497018299, 8), risk: "low", coinId: "pyusd-paypal", depType: "collateral" },
-      { sourceKey: "usdai-proof-of-reserves:deal", name: "GPU-backed infrastructure loans (NVIDIA hardware)", pct: expect.closeTo(19.351065029816983, 8), risk: "high" },
+      expectedSlice(
+        "usdai-proof-of-reserves:pyusd", "PYUSD (PayPal USD)",
+        expect.closeTo(80.64893497018299, 8), "low", "pyusd-paypal", "collateral",
+      ),
+      expectedSlice(
+        "usdai-proof-of-reserves:deal", "GPU-backed infrastructure loans (NVIDIA hardware)",
+        expect.closeTo(19.351065029816983, 8), "high",
+      ),
     ]);
     expect(result.metadata).toMatchObject({
       weightingBasis: "share",
@@ -393,10 +400,7 @@ describe("usdai-proof-of-reserves adapter", () => {
       expect.objectContaining({ name: "PYUSD (PayPal USD)", pct: 1.3, risk: "low", coinId: "pyusd-paypal", depType: "collateral" }),
       expect.objectContaining({ name: "Undisclosed USD.AI reserve buckets", pct: expect.closeTo(98.7, 10), risk: "high" }),
     ]));
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "usdai-share-coverage-gap",
-      effect: "degraded",
-    }));
+    expectAdapterWarning(result, "usdai-share-coverage-gap", "degraded");
     expect(result.metadata).toMatchObject({
       weightingBasis: "share",
       unknownExposurePct: expect.closeTo(98.7, 10),
@@ -470,12 +474,7 @@ describe("usdai-proof-of-reserves adapter", () => {
     ]);
 
     expectPyusdAndGpuLoanSlices(result);
-    expect(result.warnings).toContainEqual(
-      expect.objectContaining({
-        code: "usdai-share-coverage-gap",
-        effect: "degraded",
-      }),
-    );
+    expectAdapterWarning(result, "usdai-share-coverage-gap", "degraded");
     expect(result.metadata).toMatchObject({
       apiEntryCount: 2,
       weightingBasis: "amount",
@@ -490,12 +489,16 @@ describe("usdai-proof-of-reserves adapter", () => {
     ]);
 
     expect(result.slices).toEqual([
-      { sourceKey: "usdai-proof-of-reserves:pyusd", name: "PYUSD (PayPal USD)", pct: expect.closeTo(9440 / 9840 * 100, 10), risk: "low", coinId: "pyusd-paypal", depType: "collateral" },
-      { sourceKey: "usdai-proof-of-reserves:deal", name: "GPU-backed infrastructure loans (NVIDIA hardware)", pct: expect.closeTo(400 / 9840 * 100, 10), risk: "high" },
+      expectedSlice(
+        "usdai-proof-of-reserves:pyusd", "PYUSD (PayPal USD)",
+        expect.closeTo(9440 / 9840 * 100, 10), "low", "pyusd-paypal", "collateral",
+      ),
+      expectedSlice(
+        "usdai-proof-of-reserves:deal", "GPU-backed infrastructure loans (NVIDIA hardware)",
+        expect.closeTo(400 / 9840 * 100, 10), "high",
+      ),
     ]);
-    expect(result.warnings).toContainEqual(
-      expect.objectContaining({ code: "usdai-amount-weight-rows-excluded", effect: "degraded" }),
-    );
+    expectAdapterWarning(result, "usdai-amount-weight-rows-excluded", "degraded");
     expect(result.metadata).toMatchObject({
       weightingBasis: "amount",
       dealCount: 1,
@@ -511,9 +514,12 @@ describe("usdai-proof-of-reserves adapter", () => {
     ]);
 
     expect(result.slices).toEqual([
-      { sourceKey: "usdai-proof-of-reserves:pyusd", name: "PYUSD (PayPal USD)", pct: expect.closeTo(91, 10), risk: "low", coinId: "pyusd-paypal", depType: "collateral" },
-      { sourceKey: "usdai-proof-of-reserves:deal", name: "GPU-backed infrastructure loans (NVIDIA hardware)", pct: 5, risk: "high" },
-      { sourceKey: "usdai-proof-of-reserves:unknown", name: "Unmapped USD.AI reserve buckets", pct: 4, risk: "high" },
+      expectedSlice(
+        "usdai-proof-of-reserves:pyusd", "PYUSD (PayPal USD)",
+        expect.closeTo(91, 10), "low", "pyusd-paypal", "collateral",
+      ),
+      expectedSlice("usdai-proof-of-reserves:deal", "GPU-backed infrastructure loans (NVIDIA hardware)", 5, "high"),
+      expectedSlice("usdai-proof-of-reserves:unknown", "Unmapped USD.AI reserve buckets", 4, "high"),
     ]);
     expect(result.warnings).toEqual([
       {
@@ -531,19 +537,10 @@ describe("usdai-proof-of-reserves adapter", () => {
   });
 
   it("fetches the raw API payload through the shared text boundary and adapts it", async () => {
-    const { result, network } = await runAdapter("usdai-proof-of-reserves", NO_ANCHOR_COIN, {
-      network: { json: { [NO_ANCHOR_CONFIG.inputs.primary.url]: SAMPLE_RAW_PAYLOAD } },
-      nowSec: ANCHOR_TIMESTAMP,
-    });
+    const { result, network } = await runWithoutAnchor(reservePayload(SAMPLE_RAW_PAYLOAD), { nowSec: ANCHOR_TIMESTAMP });
 
     expect(network.requests.map(({ url }) => url)).toEqual([NO_ANCHOR_CONFIG.inputs.primary.url]);
-    expect(result.slices[0]).toEqual({
-      sourceKey: "usdai-proof-of-reserves:pyusd",
-      name: "PYUSD (PayPal USD)",
-      pct: expect.closeTo(94.4, 10),
-      risk: "low",
-      coinId: "pyusd-paypal", depType: "collateral",
-    });
+    expect(result.slices[0]).toEqual(expectedSlice("usdai-proof-of-reserves:pyusd", "PYUSD (PayPal USD)", expect.closeTo(94.4, 10), "low", "pyusd-paypal", "collateral"));
     expect(result.metadata?.freshnessMode).toBe("unverified");
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
   });
@@ -599,9 +596,18 @@ describe("USD.AI on-chain composition corroboration", () => {
     // 0x1e710cc0…6438 totalDeposits, whose USDai sits with the escrow admin.
     const run = await runCorroboration();
     expect(run.result.slices).toEqual([
-      { sourceKey: "usdai-proof-of-reserves:vault-usdai", name: "USDai (idle in sUSDai vault)", pct: expect.closeTo(43.81320759582653, 8), risk: "low", coinId: "usdai-usd-ai", depType: "collateral" },
-      { sourceKey: "usdai-proof-of-reserves:deal", name: "GPU-backed infrastructure loans (NVIDIA hardware)", pct: expect.closeTo(32.88027127762343, 8), risk: "high" },
-      { sourceKey: "usdai-proof-of-reserves:escrow-receivable", name: "Escrowed USDai receivable (pending deals)", pct: expect.closeTo(23.306521126550034, 8), risk: "high" },
+      expectedSlice(
+        "usdai-proof-of-reserves:vault-usdai", "USDai (idle in sUSDai vault)",
+        expect.closeTo(43.81320759582653, 8), "low", "usdai-usd-ai", "collateral",
+      ),
+      expectedSlice(
+        "usdai-proof-of-reserves:deal", "GPU-backed infrastructure loans (NVIDIA hardware)",
+        expect.closeTo(32.88027127762343, 8), "high",
+      ),
+      expectedSlice(
+        "usdai-proof-of-reserves:escrow-receivable", "Escrowed USDai receivable (pending deals)",
+        expect.closeTo(23.306521126550034, 8), "high",
+      ),
     ]);
     expect(run.result.warnings?.map(({ code }) => code)).toEqual(["missing-share-rows-ignored", "usdai-composition-unverified"]);
     expectWarningEffect(run.result, "usdai-composition-unverified", "degraded");

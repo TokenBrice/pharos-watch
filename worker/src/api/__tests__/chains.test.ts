@@ -1,3 +1,4 @@
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import { describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
@@ -212,7 +213,7 @@ describe("handleChains", () => {
       first: typeof value === "string" ? { value, updated_at: 100 } : null,
     }]));
     expect(response.status).toBe(503);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     expect(await response.json()).toEqual({ error, reason });
   });
 
@@ -258,8 +259,10 @@ describe("handleChains", () => {
       expect(await hit!.clone().json()).toMatchObject({ chains: [{ healthFactors: { quality: 90 } }] });
       const validated = conditionalGetResponse(request, hit!);
       expect(validated.status).toBe(304);
-      expect(validated.headers.get("Cache-Control")).toBe(policy);
-      expect(validated.headers.get("Age")).toBe("0");
+      expectHeaders(validated, {
+        "Cache-Control": policy,
+        "Age": "0",
+      });
       fill.headers.set("Age", "1");
       expect(await readEdgeCache(context)).toBeNull();
       fill.headers.delete("Age");
@@ -270,9 +273,11 @@ describe("handleChains", () => {
       expect(conditionalGetResponse(request, fill).status).toBe(200);
       const expired = conditionalGetResponse(request, await cold());
       expect(expired.headers.has("ETag")).toBe(false);
-      expect(expired.headers.get("X-Data-Freshness")).toBe("degraded");
-      expect(expired.headers.get("X-Data-Freshness-Reason")).toBe("stale-cache");
-      expect(expired.headers.get("Cache-Control")).toBe("no-store");
+      expectHeaders(expired, {
+        "X-Data-Freshness": "degraded",
+        "X-Data-Freshness-Reason": "stale-cache",
+        "Cache-Control": "no-store",
+      });
       expect(await expired.json()).toMatchObject({ chains: [{ healthFactors: { quality: null } }],
         _meta: { dependencies: { reportCards: { status: "stale", ageSeconds: 7201 } } } });
     } finally {
@@ -403,7 +408,7 @@ describe("handleChains", () => {
         },
       },
     });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
   });
 
   it.each([
@@ -433,7 +438,7 @@ describe("handleChains", () => {
       freshBudgetSec: 7_200,
       generationId: "report-cards:v9:1",
     });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
   });
 
   it("withholds health from a future-dated V9 publication at any skew", async () => {
@@ -458,7 +463,7 @@ describe("handleChains", () => {
         generationId: "report-cards:v9:1",
       });
       expect(body._meta?.status).not.toBe("fresh");
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expectNoStore(response);
     } finally {
       clock.mockRestore();
     }
@@ -479,7 +484,7 @@ describe("handleChains", () => {
       expect(body._meta?.freshBudgetSec).toBe(1_800);
       expect(body._meta?.degradedBudgetSec).toBe(3_600);
       if (age >= 1_800) {
-        expect(response.headers.get("Cache-Control")).toBe("no-store");
+        expectNoStore(response);
       } else {
         expect(response.headers.get("Cache-Control")).toContain("s-maxage=10");
       }
@@ -498,7 +503,7 @@ describe("handleChains", () => {
       expect(body._meta?.status).toBe("degraded");
       expect(warning).toContain('110 - "Response is degraded (2500s old, max 1800s)"');
       expect(warning).toContain("safety-score dependency publication held");
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expectNoStore(response);
     } finally {
       clock.mockRestore();
     }
@@ -516,11 +521,13 @@ describe("handleChains", () => {
       expect(body._meta?.warning).toContain("safety-score dependency publication held");
       expect(body._meta?.warning).not.toContain("null");
       expect(body._meta?.warning).not.toContain("110 -");
-      expect(response.headers.get("Warning")).toBe('199 - "Response timestamp is 120s in the future"');
-      expect(response.headers.get("X-Data-Age")).toBe("unavailable");
-      expect(response.headers.get("X-Data-Freshness")).toBe("degraded");
-      expect(response.headers.get("X-Data-Freshness-Reason")).toBe("future-timestamp");
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expectHeaders(response, {
+        "Warning": '199 - "Response timestamp is 120s in the future"',
+        "X-Data-Age": "unavailable",
+        "X-Data-Freshness": "degraded",
+        "X-Data-Freshness-Reason": "future-timestamp",
+        "Cache-Control": "no-store",
+      });
     } finally {
       clock.mockRestore();
     }

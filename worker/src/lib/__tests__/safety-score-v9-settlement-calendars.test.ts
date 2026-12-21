@@ -245,6 +245,16 @@ function compile(fixed: ReportCardsFixedInput) {
   return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!.exitRoutes.find((route) => route.lane === "redemption")!;
 }
 
+/** Compiles a draft through the candidate builder with no route reviews; the candidate must admit cleanly. */
+function compileCandidate(draft: Parameters<typeof rebuildFixed>[0]) {
+  const fixed = rebuildFixed(draft);
+  const extension = makeV9Extension({ clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint });
+  extension.assets[0]!.routeReviews = [];
+  const result = buildSafetyScoreV9Candidate({ fixedInput: fixed, extension, publishedAtSec: fixed.clockSec });
+  expect(result.quarantines).toEqual([]);
+  return { asset: result.compiledFacts.assets[0]!, card: result.candidate.cards[0]! };
+}
+
 describe("published exit terms reach consumer factor statuses", () => {
   it("clears a superseded unknown fee without promoting an above-budget bound into capacity", () => {
     withRedemptionBackstopConfig(assetId, {
@@ -337,13 +347,7 @@ describe("exhaustive DEX exit census admission", () => {
         observedSupplyUsd: 0, observedSupplyRatio: 0, providerInaccessibleSupplyUsd: 0,
         providerInaccessibleSupplyRatio: 0, unknownSupplyUsd: 0, unknownSupplyRatio: 0, unknownChains: [],
       };
-      const fixed = rebuildFixed(draft);
-      const extension = makeV9Extension({ clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint });
-      extension.assets[0]!.routeReviews = [];
-      const result = buildSafetyScoreV9Candidate({ fixedInput: fixed, extension, publishedAtSec: fixed.clockSec });
-      expect(result.quarantines).toEqual([]);
-      const asset = result.compiledFacts.assets[0]!;
-      const card = result.candidate.cards[0]!;
+      const { asset, card } = compileCandidate(draft);
       expect(asset.exitStatus.observationState).toBe(complete ? "known" : scenario === "stale-empty" ? "stale" : "bounded-unknown");
       if (complete) {
         expect(card.pillars.exit.score).toBe(0);
@@ -395,13 +399,7 @@ describe("exhaustive DEX exit census admission", () => {
         draft.inputFreshness.dexLiquidity = { ...draft.inputFreshness.dexLiquidity,
           updatedAt: draft.clockSec - 5_000, ageSeconds: 5_000 };
       }
-      const fixed = rebuildFixed(draft);
-      const extension = makeV9Extension({ clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint });
-      extension.assets[0]!.routeReviews = [];
-      const result = buildSafetyScoreV9Candidate({ fixedInput: fixed, extension, publishedAtSec: fixed.clockSec });
-      expect(result.quarantines).toEqual([]);
-      const asset = result.compiledFacts.assets[0]!;
-      const card = result.candidate.cards[0]!;
+      const { asset, card } = compileCandidate(draft);
       if (scenario === "stale") {
         expect(asset.exitCoverage).toBeUndefined();
         expect(card.pillars.exit.score).toBe(50);

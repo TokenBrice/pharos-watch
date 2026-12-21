@@ -7,10 +7,7 @@ import { baseRecommendation, mockSelectorOutput } from "@/app/screener/picker/pi
 import { SELECTOR_STATE_DEFAULTS } from "@/lib/selector-state";
 import { ResultPane } from "@/components/selector/result-pane";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 vi.mock("@/hooks/api-hooks", () => ({ useYieldRankings: () => ({ data: undefined }) }));
 vi.mock("@/hooks/use-stablecoins", () => ({

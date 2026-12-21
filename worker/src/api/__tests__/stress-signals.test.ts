@@ -1,9 +1,10 @@
+import { unixNowSec } from "@shared/lib/time-constants";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleStressSignals } from "../stress-signals";
-import { StressSignalsAllResponseSchema, StressSignalDetailResponseSchema } from "@shared/types/stress";
+import { type StressSignalDetailResponse, type StressSignalsAllResponse, StressSignalsAllResponseSchema, StressSignalDetailResponseSchema } from "@shared/types/stress";
 import { ACTIVE_IDS, ACTIVE_META_BY_ID, PRE_LAUNCH_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { API_FRESHNESS_MAX_AGE_SEC, STRESS_SIGNALS_DEGRADED_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -12,7 +13,7 @@ import { computeDEWS } from "../../lib/dews";
 import { makeDewsInput } from "../../lib/__tests__/dews.test-support";
 
 afterEach(() => vi.restoreAllMocks());
-const nowSec = Math.floor(Date.now() / 1000);
+const nowSec = unixNowSec();
 const completedDewsAt = nowSec - 60;
 const dewsScoreableActiveIds = [...ACTIVE_IDS].filter((stablecoinId) => ACTIVE_META_BY_ID.get(stablecoinId)?.flags.navToken !== true);
 const preLaunchStablecoinId = PRE_LAUNCH_STABLECOINS[0]?.id;
@@ -25,6 +26,9 @@ const signalsJson = JSON.stringify({ supply: { value: 10, available: true }, pri
 const getStressSignals = (db: D1Database) => handleStressSignals(db, new URL("https://x/api/stress-signals"));
 const getUsdtSignal = (db: D1Database) => handleStressSignals(db, new URL("https://x/api/stress-signals?stablecoin=usdt-tether&days=7"));
 const read = <T>(res: Response) => readJsonResponse<T>(res, 200);
+
+const readAggregate = async (db: D1Database) => read<StressSignalsAllResponse>(await getStressSignals(db));
+const readDetail = async (db: D1Database) => read<StressSignalDetailResponse>(await getUsdtSignal(db));
 
 type Row = Record<string, unknown>;
 /** Aggregate current row (`stress_signals` / `stress_signals_latest`). */
@@ -146,7 +150,7 @@ describe("handleStressSignals contract tests", () => {
 
   it("aggregate mode falls back to legacy stress_signals when latest materialization is unavailable", async () => {
     const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM")]);
-    const body = await read<{ computedCount: number; signals: Record<string, unknown> }>(await getStressSignals(db));
+    const body = await readAggregate(db);
     expect(body.computedCount).toBe(1);
     expect(body.signals).toHaveProperty("usdt-tether");
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
@@ -157,7 +161,7 @@ describe("handleStressSignals contract tests", () => {
       [aggRow("usdt-tether", 15, "CALM")],
       [aggRow("usdt-tether", 12, "CALM", nowSec - 60), aggRow("usdc-circle", 33, "WATCH")],
     );
-    const body = await read<{ computedCount: number; signals: Record<string, { score: number }> }>(await getStressSignals(db));
+    const body = await readAggregate(db);
     expect(body.computedCount).toBe(2);
     expect(body.signals["usdt-tether"]?.score).toBe(15);
     expect(body.signals["usdc-circle"]?.score).toBe(33);
@@ -166,7 +170,7 @@ describe("handleStressSignals contract tests", () => {
 
   it("aggregate mode ignores newer rows that have not advanced the published DEWS generation", async () => {
     const db = makeStrictLatestAggregateDb([], [aggRow("usdt-tether", 12, "CALM", completedDewsAt)], completedDewsAt);
-    const body = await read<{ computedCount: number; signals: Record<string, { score: number; computedAt: number }> }>(await getStressSignals(db));
+    const body = await readAggregate(db);
     expect(body.computedCount).toBe(1);
     expect(body.signals["usdt-tether"]).toMatchObject({ score: 12, computedAt: completedDewsAt });
     const history = db.getHistory();
@@ -241,7 +245,7 @@ describe("handleStressSignals contract tests", () => {
 
   it("single-coin mode ignores materialized rows newer than the published DEWS generation", async () => {
     const db = makeStrictSingleCoinDb(coinRow(21, "CALM", completedDewsAt), [], completedDewsAt);
-    const body = await read<{ current: { score: number; computedAt: number } | null; currentStatus: string }>(await getUsdtSignal(db));
+    const body = await readDetail(db);
     expect(body.current).toMatchObject({ score: 21, computedAt: completedDewsAt });
     expect(body.currentStatus).toBe("ok");
     expect(db.getHistory().some((entry) =>
@@ -253,7 +257,7 @@ describe("handleStressSignals contract tests", () => {
 
   it("single-coin mode serves fresh materialized latest rows before legacy fallback", async () => {
     const db = makeStrictMaterializedSingleCoinDb(coinRow(27, "WATCH"));
-    const body = await read<{ current: { score: number; computedAt: number } | null; currentStatus: string }>(await getUsdtSignal(db));
+    const body = await readDetail(db);
     expect(body.current?.score).toBe(27);
     expect(body.current?.computedAt).toBe(nowSec);
     expect(body.currentStatus).toBe("ok");
@@ -272,7 +276,7 @@ describe("handleStressSignals contract tests", () => {
 
   it("skips malformed rows instead of failing the whole response", async () => {
     const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM"), aggRow("usdc-circle", 40, "WATCH", nowSec, "{invalid-json")]);
-    const body = await read<{ signals: Record<string, unknown>; malformedRows: number }>(await getStressSignals(db));
+    const body = await readAggregate(db);
     expect(body.signals).toHaveProperty("usdt-tether");
     expect(body.signals).not.toHaveProperty("usdc-circle");
     expect(body.malformedRows).toBe(1);
@@ -284,7 +288,7 @@ describe("handleStressSignals contract tests", () => {
 
   it("filters out untracked IDs from aggregate responses", async () => {
     const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM"), aggRow("999999999", 65, "ALERT")]);
-    const body = await read<{ signals: Record<string, unknown> }>(await getStressSignals(db));
+    const body = await readAggregate(db);
     expect(body.signals).toHaveProperty("usdt-tether");
     expect(body.signals).not.toHaveProperty("999999999");
   });
@@ -293,7 +297,7 @@ describe("handleStressSignals contract tests", () => {
     const db = makeStrictAggregateDb([
       aggRow("usdt-tether", 12, "CALM"), aggRow("jusd-jusd-stable-token", 25, "WATCH"), aggRow("bfusd-binance", 65, "ALERT"),
     ]);
-    const body = await read<{ signals: Record<string, unknown>; eligibleCount: number; computedCount: number }>(await getStressSignals(db));
+    const body = await readAggregate(db);
     expect(body.signals).toHaveProperty("usdt-tether");
     expect(body.signals).not.toHaveProperty("jusd-jusd-stable-token");
     expect(body.signals).not.toHaveProperty("bfusd-binance");
@@ -305,7 +309,7 @@ describe("handleStressSignals contract tests", () => {
     expect(dewsScoreableActiveIds.length).toBeGreaterThan(0);
     expect(dewsScoreableActiveIds.length).toBeLessThan(ACTIVE_IDS.size);
     const db = makeStrictLatestAggregateDb(dewsScoreableActiveIds.map((stablecoinId) => aggRow(stablecoinId, 12, "CALM")));
-    const body = await read<Record<string, unknown>>(await getStressSignals(db));
+    const body = await readAggregate(db);
     expect(body.eligibleCount).toBe(dewsScoreableActiveIds.length);
     expect(body.computedCount).toBe(dewsScoreableActiveIds.length);
     expect(body.missingCount).toBe(0);
@@ -319,9 +323,7 @@ describe("handleStressSignals contract tests", () => {
     const wrappedSignals = { supply: { value: 10, available: true }, pool: { value: 20, available: true } };
     const wrappedJson = JSON.stringify({ signals: wrappedSignals, amplifiers: { psi: 1.08, contagion: 1.15 } });
     const db = makeStrictAggregateDb([aggRow("usdt-tether", 42, "ALERT", nowSec, wrappedJson)]);
-    const body = await read<{ signals: Record<string, { signals: Record<string, unknown>; amplifiers: { psi: number; contagion: number } }> }>(
-      await getStressSignals(db),
-    );
+    const body = await readAggregate(db);
     const entry = body.signals["usdt-tether"];
     expect(entry.amplifiers).toEqual({ psi: 1.08, contagion: 1.15 });
     expect(entry.signals).toEqual({ supply: { value: 10, available: true }, pool: { value: 20, available: true } });
@@ -330,7 +332,7 @@ describe("handleStressSignals contract tests", () => {
   it("defaults amplifiers to {psi:1,contagion:1} for legacy flat-shape rows", async () => {
     const legacyJson = JSON.stringify({ supply: { value: 10, available: true } });
     const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM", nowSec, legacyJson)]);
-    const body = await read<{ signals: Record<string, { amplifiers: { psi: number; contagion: number } }> }>(await getStressSignals(db));
+    const body = await readAggregate(db);
     expect(body.signals["usdt-tether"].amplifiers).toEqual({ psi: 1, contagion: 1 });
   });
 
@@ -340,8 +342,7 @@ describe("handleStressSignals contract tests", () => {
     const db = makeStrictSingleCoinDb(coinRow(25, "WATCH", nowSec, wrappedJson), [
       historyRow(nowSec - 86400, 20, legacyJson), historyRow(nowSec - 172800, 22, wrappedJson),
     ]);
-    type Entry = { amplifiers: { psi: number; contagion: number }; signals: Record<string, unknown> };
-    const body = await read<{ current: Entry | null; history: Entry[] }>(await getUsdtSignal(db));
+    const body = await readDetail(db);
     expect(body.current?.amplifiers).toEqual({ psi: 1.05, contagion: 1.2 });
     expect(body.current?.signals).toEqual({ supply: { value: 5, available: true } });
     // history[0] legacy flat row defaults to {1,1}
@@ -350,12 +351,12 @@ describe("handleStressSignals contract tests", () => {
   });
 
   it("uses the newest aggregate row for freshness headers while exposing oldest row diagnostics", async () => {
-    const requestNowSec = Math.floor(Date.now() / 1000);
+    const requestNowSec = unixNowSec();
     const freshComputedAt = requestNowSec - 60;
     const staleComputedAt = requestNowSec - 15_000;
     const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM", freshComputedAt), aggRow("usdc-circle", 40, "WATCH", staleComputedAt)]);
     const res = await getStressSignals(db);
-    const body = await read<{ updatedAt: number; oldestComputedAt?: number; signals: Record<string, { ageClassification?: string }> }>(res);
+    const body = await read<StressSignalsAllResponse>(res);
     expect(body.updatedAt).toBe(freshComputedAt);
     expect(body.oldestComputedAt).toBe(staleComputedAt);
     expect(Number(res.headers.get("X-Data-Age"))).toBeLessThan(120);
@@ -370,9 +371,9 @@ describe("handleStressSignals contract tests", () => {
   });
 
   it("does not warn on DEWS aggregate data that is inside the 30-minute cadence runway", async () => {
-    const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM", Math.floor(Date.now() / 1000) - 7_400)]);
+    const db = makeStrictAggregateDb([aggRow("usdt-tether", 12, "CALM", unixNowSec() - 7_400)]);
     const res = await getStressSignals(db);
-    const body = await read<{ signals: Record<string, { ageClassification?: string }> }>(res);
+    const body = await read<StressSignalsAllResponse>(res);
     expect(Number(res.headers.get("X-Data-Age"))).toBeGreaterThanOrEqual(7_400);
     // The header verdict uses the same endpoint budget as the body's `lagging` class.
     expect(res.headers.get("Warning")).toMatch(/^110 - /);
@@ -384,7 +385,7 @@ describe("handleStressSignals contract tests", () => {
 
   it("marks an empty aggregate as unavailable without synthesizing a fresh data-age header", async () => {
     const res = await getStressSignals(makeStrictAggregateDb([]));
-    const body = await read<{ computedCount: number; coverageStatus: string; coverageReasons: string[]; updatedAt: number }>(res);
+    const body = await read<StressSignalsAllResponse>(res);
     expect(body.updatedAt).toBe(0);
     expect(body.computedCount).toBe(0);
     expect(body.coverageStatus).toBe("unavailable");
@@ -397,7 +398,7 @@ describe("handleStressSignals contract tests", () => {
   it("marks the aggregate unavailable when the publication pointer is invalid", async () => {
     const db = mockD1([publicationPointerMatch(completedDewsAt, "draft")], { strict: true });
     const res = await getStressSignals(db);
-    const body = await read<{ updatedAt: number; computedCount: number; coverageStatus: string; coverageReasons: string[] }>(res);
+    const body = await read<StressSignalsAllResponse>(res);
     expect(body.updatedAt).toBe(0);
     expect(body.computedCount).toBe(0);
     expect(body.coverageStatus).toBe("unavailable");
@@ -409,9 +410,9 @@ describe("handleStressSignals contract tests", () => {
 
   it("names an unreadable publication pointer instead of reporting no current rows", async () => {
     const db = mockD1([unreadablePointerMatch()], { strict: true });
-    const body = await read<{ coverageStatus: string; coverageReasons: string[] }>(await getStressSignals(db));
+    const body = await readAggregate(db);
     expect(body.coverageStatus).toBe("unavailable");
-    expect(body.coverageReasons[0]).toBe("publication-pointer-unavailable");
+    expect(body.coverageReasons![0]).toBe("publication-pointer-unavailable");
     expect(body.coverageReasons).not.toContain("no-current-rows");
     expect(db.getHistory()).toHaveLength(1);
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
@@ -419,9 +420,9 @@ describe("handleStressSignals contract tests", () => {
 
   it("names an unreadable publication pointer in single-coin mode", async () => {
     const db = mockD1([unreadablePointerMatch(), { match: STRESS_SIGNAL_HISTORY_SQL, rows: [] }], { strict: true });
-    const body = await read<{ currentStatus: string; currentReasons: string[] }>(await getUsdtSignal(db));
+    const body = await readDetail(db);
     expect(body.currentStatus).toBe("unavailable");
-    expect(body.currentReasons[0]).toBe("publication-pointer-unavailable");
+    expect(body.currentReasons![0]).toBe("publication-pointer-unavailable");
     expect(body.currentReasons).not.toContain("single-coin-current-row-missing");
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
   });
@@ -431,7 +432,7 @@ describe("handleStressSignals contract tests", () => {
       aggRow("usdt-tether", 12, "CALM", nowSec, "{invalid-json"), aggRow("usdc-circle", 40, "WATCH", nowSec, "{also-invalid-json"),
     ]);
     const res = await getStressSignals(db);
-    const body = await read<{ signals: Record<string, unknown>; computedCount: number; malformedRows: number; coverageStatus: string; coverageReasons: string[] }>(res);
+    const body = await read<StressSignalsAllResponse>(res);
     expect(body.signals).toEqual({});
     expect(body.computedCount).toBe(0);
     expect(body.malformedRows).toBe(2);
@@ -445,7 +446,7 @@ describe("handleStressSignals contract tests", () => {
   it("marks a readable single coin with no current row unavailable without synthetic freshness", async () => {
     const db = makeStrictSingleCoinDb(null);
     const res = await getUsdtSignal(db);
-    const body = await read<{ current: unknown; currentStatus: string; currentReasons: string[]; malformedRows: number }>(res);
+    const body = await read<StressSignalDetailResponse>(res);
     expect(body.current).toBeNull();
     expect(body.currentStatus).toBe("unavailable");
     expect(body.currentReasons).toContain("single-coin-current-row-missing");
@@ -457,15 +458,15 @@ describe("handleStressSignals contract tests", () => {
   });
 
   it("classifies stale single-coin current rows by wall-clock age", async () => {
-    const res = await getUsdtSignal(makeStrictSingleCoinDb(coinRow(25, "WATCH", Math.floor(Date.now() / 1000) - 20_000)));
-    const body = await read<{ current: { ageClassification?: string } | null }>(res);
+    const res = await getUsdtSignal(makeStrictSingleCoinDb(coinRow(25, "WATCH", unixNowSec() - 20_000)));
+    const body = await read<StressSignalDetailResponse>(res);
     expect(body.current?.ageClassification).toBe("stale");
     expect(res.headers.get("Warning")).toContain("Response is stale");
   });
 
   it("reports malformed single-coin current and history rows", async () => {
     const db = makeStrictSingleCoinDb(coinRow(25, "WATCH", nowSec, "{bad-json"), [historyRow(nowSec - 86400, 20, "{bad-history-json")]);
-    const body = await read<{ current: unknown; currentReasons: string[]; history: unknown[]; malformedRows: number }>(await getUsdtSignal(db));
+    const body = await readDetail(db);
     expect(body.current).toBeNull();
     expect(body.currentReasons).toContain("current-row-malformed");
     expect(body.currentReasons).toContain("computed-count-zero");
@@ -499,7 +500,7 @@ describe("handleStressSignals contract tests", () => {
 
   it("marks aggregate rows unavailable when none are readable", async () => {
     const db = makeStrictAggregateDb([aggRow(preLaunchStablecoinId, 12, "CALM")]);
-    const body = await read<{ signals: Record<string, unknown>; coverageStatus: string; coverageReasons: string[] }>(await getStressSignals(db));
+    const body = await readAggregate(db);
     expect(body.signals).toEqual({});
     expect(body.coverageStatus).toBe("unavailable");
     expect(body.coverageReasons).toContain("no-readable-current-rows");

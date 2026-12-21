@@ -1,3 +1,4 @@
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -127,9 +128,11 @@ describe("handleDigestPromo", () => {
     const response = await handleDigestPromo(db);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ latest: null, previousEditions: [] });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("X-Data-Age")).toBe("unavailable");
-    expect(response.headers.get("X-Data-Updated-At")).toBe("unknown");
+    expectHeaders(response, {
+      "Cache-Control": "no-store",
+      "X-Data-Age": "unavailable",
+      "X-Data-Updated-At": "unknown",
+    });
   });
 
   it("returns a reasoned uncached failure instead of an empty success on failed reads", async () => {
@@ -137,7 +140,7 @@ describe("handleDigestPromo", () => {
     const db = mockD1([{ match: "FROM daily_digest", rows: [], throwError: new Error("read failed") }]);
     const response = await handleDigestPromo(db);
     expect(response.status).toBe(503);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     expect(await response.json()).toEqual({ error: "Digest promo unavailable", reason: "digest-promo-unavailable" });
   });
 
@@ -148,7 +151,7 @@ describe("handleDigestPromo", () => {
     }] }]);
     const response = await handleDigestPromo(db);
     expect(response.status).toBe(503);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     expect(await response.json()).toMatchObject({ reason: "digest-promo-unavailable" });
   });
 

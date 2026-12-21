@@ -45,12 +45,6 @@ function completePayload() {
   return {
     peggedAssets: [
       makeSnapshotAsset({
-        id: "usdt-tether",
-        symbol: "USDT",
-        name: "Tether",
-        price: 1.0,
-        pegType: "peggedUSD",
-        circulating: { peggedUSD: 100 },
         chainCirculating: {
           Ethereum: makeChainLeg(60, 60, 60, 60),
           BSC: makeChainLeg(40, 40, 40, 40),
@@ -62,11 +56,8 @@ function completePayload() {
         id: "usdc-circle",
         symbol: "USDC",
         name: "USD Coin",
-        price: 1.0,
-        pegType: "peggedUSD",
         circulating: { peggedUSD: 50 },
         chainCirculating: {},
-        chains: [],
       }),
     ],
   };
@@ -407,25 +398,13 @@ describe("snapshotChainSupply", () => {
   it("returns degraded when the stablecoins cache produces no valid chain rows", async () => {
     const payload = {
       peggedAssets: [
-        makeSnapshotAsset({
-          id: "usdt-tether",
-          symbol: "USDT",
-          name: "Tether",
-          price: 1.0,
-          pegType: "peggedUSD",
-          circulating: { peggedUSD: 100 },
-          chainCirculating: {},
-          chains: [],
-        }),
+        makeSnapshotAsset({ chainCirculating: {} }),
         makeSnapshotAsset({
           id: "usdc-circle",
           symbol: "USDC",
           name: "USD Coin",
-          price: 1.0,
-          pegType: "peggedUSD",
           circulating: { peggedUSD: 50 },
           chainCirculating: {},
-          chains: [],
         }),
       ],
     };
@@ -621,7 +600,6 @@ describe("snapshotChainSupply", () => {
       id: "eurt-test",
       symbol: "EURT",
       name: "Euro Test",
-      price: 1,
       pegType: "peggedEUR",
       circulating: { peggedUSD: 25 },
       chainCirculating: {
@@ -660,11 +638,9 @@ describe("snapshotChainSupply", () => {
       id: "eurt-test",
       symbol: "EURT",
       name: "Euro Test",
-      price: 1,
       pegType: "peggedEUR",
       circulating: { peggedUSD: 25 },
       chainCirculating: {},
-      chains: [],
     }));
     const previousIds = [...DEFAULT_REQUIRED_IDS, "eurt-test"];
     const db = mockD1({

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { FlowGaugeHero } from "@/components/mint-burn/flow-gauge-hero";
@@ -53,17 +54,17 @@ describe("FlowGaugeHero", () => {
     const cutoff = screen.getByRole("button", { name: "Data through 16:00 UTC" });
     expect(cutoff.querySelector("time")?.dateTime).toBe("2026-01-18T16:00:00.000Z");
     fireEvent.click(cutoff);
-    expect(screen.getByText(/Common closed-hour cutoff: 18 Jan, 16:00 UTC/)).toBeTruthy();
-    expect(screen.getByText(/Evidence budget: 8h · watermark 2h old/)).toBeTruthy();
+    expectText(/Common closed-hour cutoff: 18 Jan, 16:00 UTC/);
+    expectText(/Evidence budget: 8h · watermark 2h old/);
   });
 
   it.each([undefined, { start: 0, end: 86400, semantics: "closed-utc-hours" as const }])(
     "preserves the old hero when watermark metadata is absent",
     (window) => {
       render(<FlowGaugeHero {...heroProps} window={window} />);
-      expect(screen.queryByRole("button", { name: /Data through|Data time unavailable/ })).toBeNull();
-      expect(screen.getByRole("button", { name: /Universe: Active, 2 of 3 flow-tracked scored/ })).toBeTruthy();
-      expect(screen.queryByRole("button", { name: /^Partial$/ })).toBeNull();
+      expectNoRole("button", { name: /Data through|Data time unavailable/ });
+      expectRole("button", { name: /Universe: Active, 2 of 3 flow-tracked scored/ });
+      expectNoRole("button", { name: /^Partial$/ });
     },
   );
 
@@ -73,20 +74,20 @@ describe("FlowGaugeHero", () => {
       scanCoverage: { complete: false, unavailableReason: "scan-coverage-incomplete",
         admittedCoins: 128, excludedCoins: 5, excludedMcapUsd: 12_000_000 },
     })} window={evidenceWindow()} />);
-    expect(screen.getByRole("button", { name: /2 of 133 flow-tracked scored · 5 excluded \(\$12\.0M mcap\)/ })).toBeTruthy();
+    expectRole("button", { name: /2 of 133 flow-tracked scored · 5 excluded \(\$12\.0M mcap\)/ });
     const partial = screen.getByRole("button", { name: "Partial" });
     expect(partial.getAttribute("data-reason-codes")).toBe("scan-coverage-incomplete");
     fireEvent.click(partial);
-    expect(screen.getByText(/128 of 133 flow-tracked coins have admitted 24h scan coverage/)).toBeTruthy();
-    expect(screen.getByText(/Excluded supply weight: \$12\.0M/)).toBeTruthy();
-    expect(screen.getByText(/not the full tracked set/)).toBeTruthy();
+    expectText(/128 of 133 flow-tracked coins have admitted 24h scan coverage/);
+    expectText(/Excluded supply weight: \$12\.0M/);
+    expectText(/not the full tracked set/);
   });
 
   it("does not claim a partial gauge when no scan members are excluded", () => {
     render(<FlowGaugeHero {...heroProps} gauge={gauge({ scanCoverage: {
       complete: true, unavailableReason: null, admittedCoins: 3, excludedCoins: 0, excludedMcapUsd: 0,
     } })} />);
-    expect(screen.queryByRole("button", { name: "Partial" })).toBeNull();
+    expectNoRole("button", { name: "Partial" });
     expect(screen.getByRole("button", { name: /Universe: Active, 2 of 3 flow-tracked scored/ }).textContent).not.toContain("excluded");
   });
 
@@ -94,30 +95,30 @@ describe("FlowGaugeHero", () => {
     render(<FlowGaugeHero {...heroProps} gauge={gauge({ scanCoverage: {
       complete: false, unavailableReason: "scan-coverage-incomplete", excludedCoins: 1, excludedMcapUsd: null,
     } })} />);
-    expect(screen.getByRole("button", { name: /1 excluded \(mcap unavailable\)/ })).toBeTruthy();
+    expectRole("button", { name: /1 excluded \(mcap unavailable\)/ });
     fireEvent.click(screen.getByRole("button", { name: "Partial" }));
-    expect(screen.getByText("Excluded supply weight: unavailable.")).toBeTruthy();
+    expectText("Excluded supply weight: unavailable.");
   });
 
   it("marks stale watermark evidence even when the sync itself is fresh", () => {
     render(<FlowGaugeHero {...heroProps}
       sync={{ lastSuccessfulSyncAt: Date.UTC(2026, 0, 19, 2) / 1000, freshnessStatus: "fresh", warning: null, criticalLaneHealthy: true }}
       window={evidenceWindow({ ageSec: 36000, unavailableReason: "scan-watermark-stale" })} />);
-    expect(screen.getByRole("button", { name: "Data through 16:00 UTC" })).toBeTruthy();
+    expectRole("button", { name: "Data through 16:00 UTC" });
     const delayed = screen.getByRole("button", { name: "Data delayed" });
     expect(delayed.getAttribute("data-reason-codes")).toBe("scan-watermark-stale");
     fireEvent.click(delayed);
-    expect(screen.getByText(/Evidence budget: 8h · watermark 10h old/)).toBeTruthy();
+    expectText(/Evidence budget: 8h · watermark 10h old/);
   });
 
   it("does not substitute a sync timestamp for an unavailable watermark", () => {
     const { container } = render(<FlowGaugeHero {...heroProps}
       window={evidenceWindow({ timestamp: null, ageSec: null, unavailableReason: "scan-watermark-unavailable" })} />);
-    expect(screen.queryByRole("button", { name: /Data through/ })).toBeNull();
+    expectNoRole("button", { name: /Data through/ });
     const unavailable = container.querySelector('[data-reason-codes="scan-watermark-unavailable"]');
     expect(unavailable?.textContent).toBe("Data time unavailable");
     fireEvent.click(unavailable!);
-    expect(screen.getByText(/No common closed-hour scan watermark is available/)).toBeTruthy();
+    expectText(/No common closed-hour scan watermark is available/);
   });
 
   it("leads with the gauge and its band chip, never a degraded headline", () => {
@@ -126,14 +127,14 @@ describe("FlowGaugeHero", () => {
 
     expect(hero.querySelector("p.pharos-hero-kpi")?.textContent).toBe("−48Stress");
     expect(container.textContent).not.toMatch(/Net direction unavailable|Pressure stable|Minting Pressure/i);
-    expect(screen.getByText(/Weighted redemption pressure is heavy against the 30-day norm\. USDC pulls it down most/)).toBeTruthy();
-    expect(screen.getByText("Minted 24h")).toBeTruthy();
-    expect(screen.getByText("Burned 24h")).toBeTruthy();
+    expectText(/Weighted redemption pressure is heavy against the 30-day norm\. USDC pulls it down most/);
+    expectText("Minted 24h");
+    expectText("Burned 24h");
     expect(screen.getByText("Flight to quality").parentElement?.textContent).toContain("Inactive");
-    expect(screen.getByRole("img", { name: /Run line: 2 coins in the Bank Run Gauge/ })).toBeTruthy();
-    expect(screen.getByRole("table")).toBeTruthy();
+    expectRole("img", { name: /Run line: 2 coins in the Bank Run Gauge/ });
+    expectRole("table");
     expect(screen.getAllByRole("row")).toHaveLength(4);
-    expect(screen.getByText("Withheld: incomplete valuation")).toBeTruthy();
+    expectText("Withheld: incomplete valuation");
   });
 
   it("labels a re-weighted beam on the label and as a reason-coded chip", () => {
@@ -143,7 +144,7 @@ describe("FlowGaugeHero", () => {
       />,
     );
 
-    expect(screen.getByText(/partial: 1 weighted coin withheld/)).toBeTruthy();
+    expectText(/partial: 1 weighted coin withheld/);
     expect(container.querySelector('[data-reason-codes="partial-valuation-inputs"]')?.textContent).toContain(
       "Incomplete flow inputs",
     );
@@ -164,7 +165,7 @@ describe("FlowGaugeHero", () => {
 
     expect(container.textContent).not.toMatch(/not rated this window|history and fully valued/i);
     expect(container.querySelector("p.pharos-hero-kpi")?.textContent).toBe("—Not rated");
-    expect(screen.getByText("Minted 24h")).toBeTruthy();
+    expectText("Minted 24h");
     rerender(<FlowGaugeHero gauge={null} sync={null} coins={[
       makeMintBurnFlowCoin({ gaugeWeightUsd: 90, netFlow24hUsd: 100, valuation: undefined }),
       makeMintBurnFlowCoin({ gaugeWeightUsd: 10, netFlow24hUsd: null,
@@ -222,7 +223,7 @@ describe("FlowGaugeHero", () => {
     expect(chip?.textContent).toContain("Band unsettled");
     expect(chip?.getAttribute("data-reason-codes")).toContain("partial-valuation-inputs");
     expect(container.textContent).not.toMatch(/Weighted redemption pressure is heavy/);
-    expect(screen.getByText("USDC pulls it down most; USDG lifts it most.")).toBeTruthy();
+    expectText("USDC pulls it down most; USDG lifts it most.");
   });
 
   it("keeps a degraded read off the hero and names a stale one as a reason-coded chip", () => {
@@ -266,13 +267,13 @@ describe("FlowGaugeHero", () => {
     expect(container.querySelector('[data-reason-codes="valuation-incomplete"]')).toBeNull();
     expect(container.querySelector(`[data-reason-codes="classification-unavailable ${reason}"]`)).toBeTruthy();
     // "Active" also labels the independent tracked-universe chip, not an FTQ verdict.
-    expect(screen.getByRole("button", { name: /^Universe: Active,/ })).toBeTruthy();
+    expectRole("button", { name: /^Universe: Active,/ });
     const ftqRow = screen.getByText("Flight to quality").parentElement!;
     expect(ftqRow.textContent).toContain("Unavailable");
     expect(ftqRow.textContent).not.toContain("Active");
     fireEvent.click(screen.getByRole("button", { name: /FTQ unavailable/ }));
-    expect(screen.getByText(/Flight-to-quality classification unavailable: Safety Score source/)).toBeTruthy();
-    expect(screen.getByText(/Safety Score dependency budget: 1h/)).toBeTruthy();
+    expectText(/Flight-to-quality classification unavailable: Safety Score source/);
+    expectText(/Safety Score dependency budget: 1h/);
     expect(document.body.textContent).not.toContain("199 -");
     expect(document.body.textContent).not.toContain("Missing valuation could change");
   });
@@ -311,8 +312,8 @@ describe("FlowGaugeHero", () => {
     expect(chip.getAttribute("data-reason-codes")).toContain("valuation-incomplete");
     expect(chip.getAttribute("data-reason-codes")).toContain("scan-coverage-incomplete");
     fireEvent.click(chip);
-    expect(screen.getByText(/Weight withheld for incomplete flow inputs/)).toBeTruthy();
-    expect(screen.getByText(/Missing valuation could change the flight-to-quality verdict/)).toBeTruthy();
+    expectText(/Weight withheld for incomplete flow inputs/);
+    expectText(/Missing valuation could change the flight-to-quality verdict/);
   });
 
   it("retains the valuation-specific FTQ reason when classification is admitted", () => {
@@ -324,8 +325,8 @@ describe("FlowGaugeHero", () => {
     );
     expect(container.querySelector('[data-reason-codes="valuation-incomplete"]')).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /FTQ unavailable/ }));
-    expect(screen.getByText("Missing valuation could change the flight-to-quality verdict, so none is published.")).toBeTruthy();
-    expect(screen.queryByText(/Safety Score dependency budget/)).toBeNull();
+    expectText("Missing valuation could change the flight-to-quality verdict, so none is published.");
+    expectNoText(/Safety Score dependency budget/);
   });
 
   it.each([
@@ -343,7 +344,7 @@ describe("FlowGaugeHero", () => {
     expect(container.querySelector(`[data-reason-codes="${reason}"]`)).toBeTruthy();
     expect(container.querySelector('[data-reason-codes="valuation-incomplete"]')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /FTQ unavailable/ }));
-    expect(screen.getByText(explanation)).toBeTruthy();
-    expect(screen.queryByText(/Missing valuation could change/)).toBeNull();
+    expectText(explanation);
+    expectNoText(/Missing valuation could change/);
   });
 });

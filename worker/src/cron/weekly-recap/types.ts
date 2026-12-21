@@ -14,6 +14,7 @@ export interface WeeklyDepegSignal {
   id: string;
   /** Stable identity shared by active and resolved observations of one event. */
   eventIdentity: string;
+  artifactRisk?: DigestEditorialCandidateArtifactRisk;
   symbol: string;
   label: string;
   impactScore: number;

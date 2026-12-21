@@ -71,8 +71,9 @@ export function classifyRegime(data: DigestInputData, evidence?: DigestEvidence)
     // CRISIS/TENSION unreachable: drop it instead of comparing against NaN.
     const impact = Number.isFinite(rawImpact) ? rawImpact : 0;
     const suppressedAndBelowOverride = Boolean(depeg.suppressReason) && impact < 5_000;
-    const isWorsened = (depeg.stablecoinId != null && worsenedDepegs.ids.has(depeg.stablecoinId))
-      || worsenedDepegs.symbols.has(depeg.symbol.toUpperCase());
+    const isWorsened = depeg.stablecoinId != null ? worsenedDepegs.ids.has(depeg.stablecoinId)
+      : worsenedDepegs.symbols.has(depeg.symbol.toUpperCase())
+        && activeDepegs.filter((row) => row.symbol.toUpperCase() === depeg.symbol.toUpperCase()).length === 1;
     const chronicUnchanged = (depeg.ageHours ?? 0) >= 168 && !isWorsened;
     if (!suppressedAndBelowOverride && !chronicUnchanged) {
       activeDepegImpact += impact;

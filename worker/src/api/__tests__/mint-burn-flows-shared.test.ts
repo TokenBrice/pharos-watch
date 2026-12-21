@@ -1,3 +1,4 @@
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import {
@@ -14,7 +15,7 @@ import {
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { perCoinFlowCacheKey } from "../../lib/mint-burn-flow-cache-keys";
 import { MINT_BURN_RECEIPT_CLASSIFICATION_VERSION } from "../../lib/mint-burn-published-gauge";
-import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { DAY_SECONDS, unixNowSec } from "@shared/lib/time-constants";
 import { makeMintBurnScanSegments } from "../../test-helpers/__shared/mint-burn";
 
 function proofMap(end: number, days: number, config: typeof MINT_BURN_CONFIGS[number]) {
@@ -34,7 +35,7 @@ describe("cachedFlowFallbackResponse", () => {
   });
 
   it("derives freshness headers from embedded sync metadata when present", async () => {
-    const syncTs = Math.floor(Date.now() / 1000) - 90;
+    const syncTs = unixNowSec() - 90;
     const response = cachedFlowFallbackResponse({
       updatedAt: syncTs - 300,
       value: JSON.stringify({
@@ -44,26 +45,30 @@ describe("cachedFlowFallbackResponse", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("X-Data-Age")).toBe("90");
-    expect(response.headers.get("Warning")).toBeNull();
+    expectHeaders(response, {
+      "X-Data-Age": "90",
+      "Warning": null,
+    });
   });
 
   it.each([null, undefined])("does not replace an absent cached sync timestamp (%s) with response generation time", async (lastSuccessfulSyncAt) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const body = {
       updatedAt: now,
       sync: { lastSuccessfulSyncAt, warning: "Mint/burn sync unavailable" },
     };
     const response = cachedFlowFallbackResponse({ updatedAt: now, value: JSON.stringify(body) });
 
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("X-Data-Age")).toBe("unavailable");
+    expectHeaders(response, {
+      "Cache-Control": "no-store",
+      "X-Data-Age": "unavailable",
+    });
     expect(response.headers.get("Warning")).toMatch(/^199 /);
     await expect(response.json()).resolves.toMatchObject({ sync: { warning: body.sync.warning } });
   });
 
   it("marks a fresh response with no sync timestamp unavailable while preserving its sync warning", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const body = { sync: { lastSuccessfulSyncAt: null, warning: "Mint/burn sync unavailable" } };
     const response = await finalizeMintBurnFlowResponse(
       mockD1([{ match: "INSERT INTO cache (key, value, updated_at)", rows: [], runMeta: { changes: 1 } }]),
@@ -73,29 +78,33 @@ describe("cachedFlowFallbackResponse", () => {
       { timestamp: null, status: "missing" },
     );
 
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("X-Data-Age")).toBe("unavailable");
+    expectHeaders(response, {
+      "Cache-Control": "no-store",
+      "X-Data-Age": "unavailable",
+    });
     expect(response.headers.get("Warning")).toMatch(/^199 /);
     await expect(response.json()).resolves.toMatchObject({ ...body, _meta: { updatedAt: null, ageSeconds: null, reason: "producer-history-missing" } });
   });
 
   it("preserves a failed producer lookup through cache fallback headers and body", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const db = mockD1([{ match: "INSERT INTO cache (key, value, updated_at)", rows: [], runMeta: { changes: 1 } }]);
     const response = await finalizeMintBurnFlowResponse(db, "flows", now, {
       sync: { lastSuccessfulSyncAt: null },
     }, { timestamp: null, status: "lookup_failed" });
     const body = await response.text();
     const cached = cachedFlowFallbackResponse({ value: body, updatedAt: now });
-    expect(cached.headers.get("X-Data-Freshness")).toBe("unknown");
-    expect(cached.headers.get("X-Data-Freshness-Reason")).toBe("freshness-lookup-failed");
-    expect(cached.headers.get("X-Data-Age")).toBe("unavailable");
-    expect(cached.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(cached, {
+      "X-Data-Freshness": "unknown",
+      "X-Data-Freshness-Reason": "freshness-lookup-failed",
+      "X-Data-Age": "unavailable",
+      "Cache-Control": "no-store",
+    });
     expect(await cached.json()).toMatchObject({ _meta: { status: "unknown", reason: "freshness-lookup-failed" } });
   });
 
   it.each(["usdz-anzen", "ousd-origin-protocol"])("only serves and stores revised %s details after explicit proof filtering", async (stablecoinId) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = unixNowSec();
     const key = perCoinFlowCacheKey(stablecoinId, 24);
     const db = mockD1([
       { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
@@ -105,7 +114,7 @@ describe("cachedFlowFallbackResponse", () => {
     const freshness = { timestamp: now, status: "ok" as const };
     const blocked = await finalizeMintBurnFlowResponse(db, key, now, body, freshness);
     expect(blocked.status).toBe(503);
-    expect(blocked.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(blocked);
     await expect(blocked.json()).resolves.toMatchObject({ reason: "publication-scope-changed" });
     expect(db.getHistory()).toEqual([]);
     const stale = cachedFlowFallbackResponse({ value: JSON.stringify({ ...body, receiptClassificationVersion: 1 }), updatedAt: now });

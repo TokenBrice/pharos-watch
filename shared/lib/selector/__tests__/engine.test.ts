@@ -8,46 +8,41 @@ import { makeYieldRailRow } from "./engine.test-support";
 
 afterEach(() => vi.restoreAllMocks());
 
-type RouteVenue = readonly ["custody" | "some" | "active"] | readonly ["lend" | "dex" | "wrap" | "all"] | readonly ["cex" | "perps" | "spot" | "all"];
-
 const ROUTE_HORIZONS = ["lt24h", "1to7d", "1to4w", "1to6m", "6mplus"] as const;
 const ROUTE_DEPEGS = ["zero", "tight", "moderate"] as const;
 const ROUTE_EXITS = ["1h", "24h", "any"] as const;
-const ROUTE_VENUES: Record<SelectorProfile, readonly RouteVenue[]> = {
-  treasury: [["custody"], ["some"], ["active"]],
-  yield: [["lend"], ["dex"], ["wrap"], ["all"]],
-  trading: [["cex"], ["perps"], ["spot"], ["all"]],
-};
-const REP_VENUES: Record<SelectorProfile, readonly RouteVenue[]> = { treasury: [["some"]], yield: [["dex"]], trading: [["perps"]] };
 const PROFILES = ["treasury", "yield", "trading"] as const;
-
-function routeComposability(profile: SelectorProfile, venue: RouteVenue): SelectorInput["composability"] {
-  if (venue.includes("all" as never)) return "high";
-  if (profile === "treasury") return venue.includes("custody" as never) ? "none" : venue.includes("active" as never) ? "high" : "moderate";
-  return venue.length >= 2 ? "high" : "moderate";
-}
+type Composability = SelectorInput["composability"];
+const ROUTE_COMPOSABILITY: Record<SelectorProfile, readonly Composability[]> = {
+  treasury: ["none", "moderate", "high"],
+  yield: ["moderate", "high"],
+  trading: ["moderate", "high"],
+};
+const REP_COMPOSABILITY: Record<SelectorProfile, readonly Composability[]> = {
+  treasury: ["moderate"], yield: ["moderate"], trading: ["moderate"],
+};
 
 function routeInputs(scope: "representative" | "full" = "representative"): SelectorInput[] {
   const horizons = scope === "full" ? ROUTE_HORIZONS : (["1to7d"] as const);
   const depegs = scope === "full" ? ROUTE_DEPEGS : (["tight"] as const);
-  const venuesByProfile = scope === "full" ? ROUTE_VENUES : REP_VENUES;
+  const composabilityByProfile = scope === "full" ? ROUTE_COMPOSABILITY : REP_COMPOSABILITY;
   const exitsAll = scope === "full" ? ROUTE_EXITS : (["24h"] as const);
   const out: SelectorInput[] = [];
   for (const pegCurrency of SELECTOR_ELIGIBLE_PEG_CURRENCIES) {
     for (const profile of PROFILES) {
       for (const horizon of horizons) {
         for (const depegTolerance of depegs) {
-          for (const venue of venuesByProfile[profile]) {
+          for (const composability of composabilityByProfile[profile]) {
             const exits = profile === "treasury" && horizon === "6mplus" && depegTolerance === "zero" ? (["any"] as const) : exitsAll;
             for (const exitSpeed of exits) {
-              out.push(makeInput({ profile, pegCurrency, horizon, depegTolerance, composability: routeComposability(profile, venue), exitSpeed }));
+              out.push(makeInput({ profile, pegCurrency, horizon, depegTolerance, composability, exitSpeed }));
             }
           }
         }
       }
     }
   }
-  return [...new Map(out.map((i) => [JSON.stringify(i), i])).values()];
+  return out;
 }
 
 const runSingleRow = (input: Parameters<typeof runSelector>[0], row: MergedRow) =>

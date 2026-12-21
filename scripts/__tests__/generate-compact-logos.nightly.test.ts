@@ -181,26 +181,18 @@ describe("checkCompactLogos", () => {
     expect(result.problems[0].message).toContain("beta.webp");
   });
 
-  it("fails on a compact output whose bytes no longer match its source", async () => {
+  it.each([
+    ["a compact output whose bytes no longer match its source", "alpha.webp", "stale-output"],
+    ["an orphaned compact asset", "orphan.webp", "orphan-output"],
+  ] as const)("fails on %s", async (_title, file, kind) => {
     const { paths } = await makeGeneratedLogoFixture();
 
-    writeFileSync(join(paths.compactDir, "alpha.webp"), Buffer.from([1, 2, 3]));
+    writeFileSync(join(paths.compactDir, file), Buffer.from([1, 2, 3]));
 
     const result = await checkCompactLogos(paths);
     expect(result.ok).toBe(false);
-    expect(result.problems.map((problem) => problem.kind)).toEqual(["stale-output"]);
-    expect(result.problems[0].message).toContain("alpha.webp");
-  });
-
-  it("fails on an orphaned compact asset", async () => {
-    const { paths } = await makeGeneratedLogoFixture();
-
-    writeFileSync(join(paths.compactDir, "orphan.webp"), Buffer.from([1, 2, 3]));
-
-    const result = await checkCompactLogos(paths);
-    expect(result.ok).toBe(false);
-    expect(result.problems.map((problem) => problem.kind)).toEqual(["orphan-output"]);
-    expect(result.problems[0].message).toContain("orphan.webp");
+    expect(result.problems.map((problem) => problem.kind)).toEqual([kind]);
+    expect(result.problems[0].message).toContain(file);
   });
 
   it("fails on basename collisions as well", async () => {

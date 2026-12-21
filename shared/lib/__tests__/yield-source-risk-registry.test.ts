@@ -55,23 +55,13 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
   });
 
   it("resolves every variant child identity to a reviewed lending venue", () => {
-    // Venues whose review has not landed yet publish their issuing protocol and
-    // stay `unknown` (PYS-neutral) until the coverage queue clears them. The
-    // 2026-12-06 Y4a review cleared `frax` (sfrxUSD), so the set is empty.
-    const UNREVIEWED_VENUES = new Set<string>();
     const children = Object.entries(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS);
     expect(children.length).toBeGreaterThan(0);
     for (const [childId, venue] of children) {
       expect(venue, childId).not.toBe("");
       const config = resolveReviewedYieldRiskConfig(venue);
-      if (UNREVIEWED_VENUES.has(venue)) {
-        // No reviewed config yet: the row publishes its issuing protocol, and the
-        // venue tier stays PYS-neutral instead of borrowing a curated score.
-        expect(config, childId).toBeNull();
-      } else {
-        expect(config, `${childId} -> ${venue}`).not.toBeNull();
-        expect(venueRiskTierOf(config!), childId).not.toBe("unknown");
-      }
+      expect(config, `${childId} -> ${venue}`).not.toBeNull();
+      expect(venueRiskTierOf(config!), childId).not.toBe("unknown");
     }
     // October wave anchors: the curator/brand is not the lending venue.
     expect(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["senpyusdmain-sentora"]).toBe("morpho-blue");
@@ -100,12 +90,7 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
       "susde-ethena",
       "wsrusd-reservoir",
     ]) {
-      const venue = YIELD_VARIANT_CHILD_VENUE_PROTOCOLS[childId];
-      expect(venue, childId).toBeTruthy();
-      const reviewed = resolveReviewedYieldRiskConfig(venue);
-      // A reviewed venue must derive a real tier; an unreviewed one stays unknown
-      // (never backfilled) but still publishes a venue instead of null.
-      if (reviewed) expect(venueRiskTierOf(reviewed), childId).not.toBe("unknown");
+      expect(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS[childId], childId).toBeTruthy();
     }
     expect(resolveReviewedYieldRiskConfig(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["susds-sky"]))
       .toBe(YIELD_RISK_CONFIG["spark-savings"]);

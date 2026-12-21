@@ -81,7 +81,6 @@ export interface CanaryRunSummary {
 }
 
 interface DexCurrentSummaryRow {
-  row_count: number | null;
   unpublished_rows: number | null;
   generation_count: number | null;
   latest_updated_at: number | null;
@@ -289,13 +288,6 @@ async function loadDexCurrentSummary(db: D1Database): Promise<DexCurrentSummaryR
     db
       .prepare(
         `SELECT /* canary-dex-current-summary */
-           COALESCE((
-             SELECT current_row_count
-               FROM dex_liquidity_publication_generations
-              WHERE state = 'published'
-              ORDER BY COALESCE(published_at, started_at) DESC, started_at DESC
-              LIMIT 1
-           ), 0) AS row_count,
            (SELECT COUNT(*) FROM dex_liquidity
              WHERE publication_generation_id IS NOT NULL
                AND (publication_state IS NULL OR publication_state != 'published')) AS unpublished_rows,

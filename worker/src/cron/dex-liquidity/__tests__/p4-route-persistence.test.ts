@@ -26,11 +26,12 @@ import {
   publishStablecoinScoreTargets,
   selectDexRouteObservations,
 } from "../scoring";
-import type { PoolEntry, SourcePoolGraph } from "../types";
+import type { PoolEntry } from "../types";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { CURVE_R3_METAPOOL_POLICIES, CURVE_USD1_METAPOOL_POLICY } from "@shared/lib/curve-composite-policies";
 import { buildCurveCompositeMeasuredExecutionTarget } from "../../measured-execution/curve-composite";
-import { buildPoolFingerprint, initSourcePoolGraph } from "../pool-helpers";
+import { buildPoolFingerprint } from "../pool-helpers";
+import { graphFor, poolEntry, SCORING_CLOCK_SEC, withReadings } from "./scoring-test-builders";
 
 function encodeCurrentRouteSet(detail: object): string {
   return JSON.stringify({ exitRouteAdmissionPolicyVersion: 1, ...detail });
@@ -671,8 +672,6 @@ describe("dex-liquidity route evidence selection", () => {
     fixtures.closeAll();
   });
 
-  const SCORING_CLOCK_SEC = 1_800_000_000;
-
   interface RouteScoreView {
     exitRouteObservations?: ExitRouteObservation[];
     exitRouteObservationCoverage?: ExitRouteObservationCoverage;
@@ -709,31 +708,6 @@ describe("dex-liquidity route evidence selection", () => {
         ammToken("0x0000000000000000000000000000000000000012", output.symbol, output.decimals, 50_000, output.id),
       ],
     };
-  }
-
-  function withReadings<T extends PoolEntry>(pools: T[], ageSec = 60): T[] {
-    for (const pool of pools) {
-      pool.volumeReading = {
-        volume24hUsd: pool.volumeUsd1d,
-        volume7dUsd: pool.volumeUsd7d ?? null,
-        observedAtSec: SCORING_CLOCK_SEC - ageSec,
-      };
-    }
-    return pools;
-  }
-
-  function poolEntry(overrides: Partial<PoolEntry> = {}): PoolEntry {
-    return {
-      poolId: "ethereum:0xabc", project: "curve", chain: "Ethereum", tvlUsd: 100_000,
-      symbol: "USDC-USDT", volumeUsd1d: 20_000, poolType: "curve-stableswap", source: "dl",
-      ...overrides,
-    };
-  }
-
-  function graphFor(id: string, symbol: string, pools: PoolEntry[]): [string, SourcePoolGraph] {
-    const graph = initSourcePoolGraph(id, symbol);
-    graph.pools = pools;
-    return [id, graph];
   }
 
   function scoreOne(

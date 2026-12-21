@@ -74,8 +74,6 @@ import { PipelineSection } from "../pipeline-section";
 import { ReliabilitySection } from "../reliability-section";
 
 describe("ActionsSection cron evidence", () => {
-  afterEach(cleanup);
-
   it.each([null, 0])("renders unavailable separately from observed zero (%s)", (count) => {
     const data = makeHealthyStatusResponse();
     data.summary.cronErrors = count;

@@ -189,6 +189,9 @@ export async function filterUnprojectedTapeEvents(
   return unprojected;
 }
 
+// Two groups (type/class and coin) leave ample D1 binds for the fixed filters and cursor.
+export const MAX_TAPE_FILTER_VALUES = 24;
+
 export interface TapeEventQueryFilters {
   typeExact?: string[];
   typePrefixes?: string[];        // each entry already stripped of trailing ".*"

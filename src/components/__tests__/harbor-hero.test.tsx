@@ -2,15 +2,13 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installMatchMediaMock } from "@/test-utils/frontend";
 import type { HarborSceneInput } from "@shared/lib/harbor-scene";
 import { HARBOR_LIVE } from "@shared/lib/__tests__/harbor-scene.test-support";
 import { HarborHero } from "../harbor/harbor-hero";
 import { HarborSelectionProvider } from "../harbor/harbor-selection-context";
 
-vi.mock("next/link", async () => {
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 const LIVE = HARBOR_LIVE;
 let phone = false;
@@ -18,15 +16,8 @@ let phone = false;
 beforeEach(() => {
   phone = false;
   window.history.replaceState(null, "", "/chains/");
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => ({
-      matches: query.includes("max-width: 760px") ? phone : query.includes("min-width: 1280px") ? !phone : false,
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    })),
-  );
+  installMatchMediaMock((query) =>
+    query.includes("max-width: 760px") ? phone : query.includes("min-width: 1280px") && !phone);
 });
 
 afterEach(() => {

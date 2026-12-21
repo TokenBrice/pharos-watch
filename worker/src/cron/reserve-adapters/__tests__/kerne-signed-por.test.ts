@@ -5,7 +5,16 @@ import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { hexToBytes, keccak256 } from "viem/utils";
 import { privateKeyToAccount } from "viem/accounts";
 import { adaptKerneSignedPor } from "../kerne-signed-por";
-import { expectValidAdapterOutput, runAdapter, expectWarningEffect, expectWarnings } from "./reserve-adapter.test-support";
+import {
+  adapterFixture,
+  expectedSlice,
+  expectAdapterWarning,
+  makeAdapterCoin,
+  expectValidAdapterOutput,
+  runAdapter,
+  expectWarningEffect,
+  expectWarnings,
+} from "./reserve-adapter.test-support";
 import {
   adaptKrwqCustodian,
   type KrwqCustodianPayload,
@@ -67,9 +76,7 @@ function makeParams() {
   return { signerAddress: SIGNER, psmAddresses: PSMS };
 }
 
-function makeCoin(): StablecoinMeta {
-  return { id: "kusd-kerne", symbol: "kUSD", liveReservesConfig: makeConfig() } as unknown as StablecoinMeta;
-}
+const kerneCoin = () => makeAdapterCoin({ id: "kusd-kerne", symbol: "kUSD", liveReservesConfig: makeConfig() });
 
 function makeConfig(): LiveReservesConfig {
   return {
@@ -183,12 +190,11 @@ describe("fetchKerneSignedPorReserves", () => {
     };
   }
 
+  const runKerne = adapterFixture("kerne-signed-por", kerneCoin, TIMESTAMP + 60);
+
   it("verifies the signature, cross-checks the PSM balance, and adapts through the shared network harness", async () => {
     const network = await kerneNetwork();
-    const { result, network: installed } = await runAdapter("kerne-signed-por", makeCoin(), {
-      network,
-      nowSec: TIMESTAMP + 60,
-    });
+    const { result, network: installed } = await runKerne(network);
 
     expect(installed.requests.map((request) => request.url)).toContain(KERNE_URL);
     expect(installed.rpcCalls).toEqual(expect.arrayContaining([
@@ -204,41 +210,29 @@ describe("fetchKerneSignedPorReserves", () => {
     const stranger = privateKeyToAccount("0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80");
     const signature = await stranger.sign({ hash: eip191DigestHash(attestationHash) });
 
-    await expect(runAdapter("kerne-signed-por", makeCoin(), {
-      network: await kerneNetwork({
+    await expect(runKerne(await kerneNetwork({
         signer: stranger.address,
         signature,
         attestation_hash: attestationHash,
         signed_payload_canonical: canonical,
-      }),
-      nowSec: TIMESTAMP + 60,
-      validate: false,
-    })).rejects.toThrow("does not recover the pinned signer");
+      }), { validate: false })).rejects.toThrow("does not recover the pinned signer");
   });
 
   it("fails closed when the canonical bytes do not rehash to attestation_hash", async () => {
     const { canonical, signature } = await makeSignedPayload();
 
-    await expect(runAdapter("kerne-signed-por", makeCoin(), {
-      network: await kerneNetwork({
+    await expect(runKerne(await kerneNetwork({
         signature,
         attestation_hash: "0x0000000000000000000000000000000000000000000000000000000000000000",
         signed_payload_canonical: canonical,
-      }),
-      nowSec: TIMESTAMP + 60,
-      validate: false,
-    })).rejects.toThrow("do not rehash to attestation_hash");
+      }), { validate: false })).rejects.toThrow("do not rehash to attestation_hash");
   });
 
   it("propagates an endpoint failure", async () => {
-    await expect(runAdapter("kerne-signed-por", makeCoin(), {
-      network: {
+    await expect(runKerne({
         json: { [KERNE_URL]: { status: 500, body: "upstream unavailable" } },
         rpc: { [`base:${USDC_BASE}:balanceOf(address)`]: 0n },
-      },
-      nowSec: TIMESTAMP + 60,
-      validate: false,
-    })).rejects.toThrow(/500/);
+      }, { validate: false })).rejects.toThrow(/500/);
   });
 });
 
@@ -426,21 +420,21 @@ describe("fetchKrwqCustodianReserves", () => {
     const network = krwqNetwork();
     network.rpc[`ethereum:${PAYLOAD.usdc!.custodianAddress}:${getter}` as keyof typeof network.rpc] = 1n;
     const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), { network });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "krwq-holder-unverified", effect: "degraded" }));
+    expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
   });
 
   it("fails closed on nonzero ABI address padding even when the low address matches", async () => {
     const network = krwqNetwork();
     network.rpc["KRWT_TOKEN()"] |= 1n << 160n;
     const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), { network });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "krwq-holder-unverified", effect: "degraded" }));
+    expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
   });
 
   it("fails closed when an immutable getter is unreadable", async () => {
     const network = krwqNetwork();
     const { ["KRWT_TOKEN()"]: _missing, ...rpc } = network.rpc;
     const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), { network: { ...network, rpc } });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "krwq-holder-unverified", effect: "degraded" }));
+    expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
   });
 
   it("propagates an endpoint failure", async () => {
@@ -479,12 +473,12 @@ it.each(["usdc", "frxusd", "treasury"] as const)("rejects changed %s holder even
   const field = key === "treasury" ? "treasuryAddress" : "custodianAddress";
   const payload = { ...PAYLOAD, [key]: { ...PAYLOAD[key], [field]: "0x0000000000000000000000000000000000000001" } };
   const result = adaptKrwqCustodian(payload, ONCHAIN_MATCH, SUPPLY, VERIFIED_BINDINGS);
-  expect(result.warnings).toContainEqual(expect.objectContaining({ code: "krwq-holder-unverified", effect: "degraded" }));
+  expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
 });
 
 it("withholds holder verification if live getter reads are missing", () => {
   const result = adaptKrwqCustodian(PAYLOAD, ONCHAIN_MATCH, SUPPLY);
-  expect(result.warnings).toContainEqual(expect.objectContaining({ code: "krwq-holder-unverified", effect: "degraded" }));
+  expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
 });
 
 const USDC_TOTAL = 1618402.389424 + 15319532.925638 + 440 + 1000.109;
@@ -497,8 +491,14 @@ describe("custody inventory MegaUSD profile", () => {
     const result = adaptCustodyInventory("megausd-custody", MEGAUSD_BACKING);
 
     expect(result.slices).toEqual([
-      { sourceKey: "megausd-custody:usdc", name: "USDC cash-equivalent reserves", pct: expect.closeTo(99.87667757992814, 8), risk: "low", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: "megausd-custody:usdtb", name: "USDtb cash-equivalent reserves", pct: expect.closeTo(0.12332242007185923, 8), risk: "low", coinId: "usdtb-ethena", depType: "collateral" },
+      expectedSlice(
+        "megausd-custody:usdc", "USDC cash-equivalent reserves",
+        expect.closeTo(99.87667757992814, 8), "low", "usdc-circle", "collateral",
+      ),
+      expectedSlice(
+        "megausd-custody:usdtb", "USDtb cash-equivalent reserves",
+        expect.closeTo(0.12332242007185923, 8), "low", "usdtb-ethena", "collateral",
+      ),
     ]);
     expect(result.warnings).toBeUndefined();
 
@@ -794,7 +794,7 @@ describe("replacement USDv selected reserve account probe", () => {
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata?.redemption).toBeUndefined();
     expect(result.metadata?.details).toMatchObject({ scope: "selected-reserve-authority-accounts", financialAssurance: false });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "selected-reserve-scope", effect: "info" }));
+    expectAdapterWarning(result, "selected-reserve-scope", "info");
   });
 
   it.each(["legacy-mint", "duplicate", "changed-vault", "unavailable", "stale-serving-clock", "negative", "raw-mismatch", "unreconciled-total"])("rejects %s instead of silently publishing a favorable composition", (failure) => {

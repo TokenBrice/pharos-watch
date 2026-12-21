@@ -8,15 +8,15 @@ import { DEPEG_LEDGER_MANIFEST_KEY } from "@shared/types/depeg-event-projection"
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { sha256Hex } from "../../lib/hash";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
-import { DepegEventsResponseSchema } from "@shared/types/peg";
+import { DepegEventsResponseSchema, type DepegEventsResponse } from "@shared/types/peg";
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
+import { mockD1, type MockD1Database, type MockTableConfig, findD1HistoryEntry } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { makeDepegRow } from "../../test-helpers/__shared/fixtures";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleDepegEvents } from "../depeg-events";
-import { makeClockedCurveNavPayload } from "./p4-route-response.test-support";
+import { makeClockedCurveNavPayload, expectNoStore, queryRows } from "./p4-route-response.test-support";
 import { DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_EXTENDED_EXPIRY_SEC, DEPEG_PENDING_SEVERE_EXPIRY_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -25,10 +25,25 @@ afterEach(() => {
   fixtures.closeAll();
 });
 
+function depegEventsUrl(query = "") {
+  return new URL(`https://x/api/depeg-events${query}`);
+}
+
+async function expectProjectionUnavailable(response: Response, reason: string) {
+  expect(await readJsonResponse(response, 503)).toEqual({ error: "Canonical incident history unavailable", reason });
+  expectNoStore(response);
+}
+
+async function readDepegPage(response: Response | Promise<Response>) {
+  return DepegEventsResponseSchema.parse(await readJsonResponse(await response, 200));
+}
+
 describe("handleDepegEvents", () => {
   const row = makeDepegRow();
   const call = (db: D1Database, q = "", lane?: "public-api" | "site-api" | null) =>
-    handleDepegEvents(db, new URL(`https://x/api/depeg-events${q}`), lane);
+    handleDepegEvents(db, depegEventsUrl(q), lane);
+  const readPage = async (db: D1Database, query = "") =>
+    readJsonResponse<DepegEventsResponse>(await call(db, query), 200);
   const LINK_SQL = "INSERT INTO depeg_resolver_incident_event_links (incident_key, event_id, relation, linked_at) VALUES (?, ?, 'observed', ?)";
   const ALIAS_INC_SQL = `INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id,
     first_started_at, current_started_at, first_observed_peak_bucket_bps, incident_state, superseded_by_incident_key, source_fingerprint, created_at, updated_at)
@@ -36,8 +51,8 @@ describe("handleDepegEvents", () => {
 
   function mockEvents(rows: Record<string, unknown>[], total: number | null, extra: MockTableConfig[] = []) {
     return mockD1([
-      { match: "pharos:depeg-event-projection:active-incidents", rows: [] },
-      ...(total === null ? [] : [{ match: "pharos:depeg-events:count", rows: [{ total }] }]),
+      queryRows("pharos:depeg-event-projection:active-incidents"),
+      ...(total === null ? [] : [queryRows("pharos:depeg-events:count", [{ total }])]),
       { match: "depeg_events", rows },
       ...extra,
     ]);
@@ -46,12 +61,11 @@ describe("handleDepegEvents", () => {
   it("returns dependency unavailability rather than raw history when incident projection fails", async () => {
     const db = mockD1([
       { match: "pharos:depeg-event-projection:active-incidents", rows: [], throwError: new Error("projection read timed out") },
-      { match: "pharos:depeg-events:count", rows: [{ total: 2 }] },
-      { match: "depeg_events", rows: [row, { ...row, id: 2 }] },
+      queryRows("pharos:depeg-events:count", [{ total: 2 }]),
+      queryRows("depeg_events", [row, { ...row, id: 2 }]),
     ]);
     const res = await call(db);
-    expect(await readJsonResponse(res, 503)).toEqual({ error: "Canonical incident history unavailable", reason: "incident-projection-read-failed" });
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    await expectProjectionUnavailable(res, "incident-projection-read-failed");
   });
 
   it.each([
@@ -62,17 +76,16 @@ describe("handleDepegEvents", () => {
     first_peg_reference: 1, constituent_event_count: 2, incident_peak_json: null, ...invalid,
   })))("withholds raw history when an incident projection row is malformed: %j", async (projection) => {
     const db = mockD1([
-      { match: "pharos:depeg-event-projection:active-incidents", rows: [{ references_valid: 1, ...projection }] },
-      { match: "pharos:depeg-events:count", rows: [{ total: 0 }] },
-      { match: "pharos:depeg-events:page", rows: [] },
+      queryRows("pharos:depeg-event-projection:active-incidents", [{ references_valid: 1, ...projection }]),
+      queryRows("pharos:depeg-events:count", [{ total: 0 }]),
+      queryRows("pharos:depeg-events:page"),
     ]);
     const res = await call(db);
-    expect(await readJsonResponse(res, 503)).toEqual({ error: "Canonical incident history unavailable", reason: "incident-projection-invalid" });
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    await expectProjectionUnavailable(res, "incident-projection-invalid");
   });
 
   it("keeps a successful empty incident projection readable", async () => {
-    const body = await readJsonResponse(await call(mockEvents([row], 1)), 200) as { events: unknown[]; total: number };
+    const body = await readPage(mockEvents([row], 1));
     expect(body.total).toBe(1);
     expect(body.events).toHaveLength(1);
   });
@@ -82,7 +95,7 @@ describe("handleDepegEvents", () => {
       makeDepegRow({ id: 1, stablecoin_id: "bean-beanstalk", symbol: "BEAN" }),
       makeDepegRow({ id: 2, stablecoin_id: "usdt-tether", symbol: "USDT" }),
     ], 2);
-    const body = DepegEventsResponseSchema.parse(await readJsonResponse(await call(db), 200));
+    const body = await readDepegPage(call(db));
     const byId = new Map(body.events.map((event) => [event.id, event]));
     expect(byId.get(1)?.retired).toBe(true);
     expect(byId.get(2)).not.toHaveProperty("retired");
@@ -113,7 +126,7 @@ describe("handleDepegEvents", () => {
     update.run(JSON.stringify([last]), 102);
     sqlite.exec("UPDATE depeg_events SET peak_deviation_bps = CASE id WHEN 101 THEN -960 ELSE -437 END");
     sqlite.prepare("UPDATE depeg_events SET ended_at = ?, recovery_price = 1 WHERE id = 102").run(start + 1200);
-    const readEvent = async () => (await readJsonResponse(await call(db), 200) as { events: Record<string, unknown>[] }).events[0];
+    const readEvent = async () => (await readPage(db)).events[0];
     expect(await readEvent()).toMatchObject({ id: 102, startedAt: start, endedAt: start + 1200, peakDeviationBps: -960, analyticRecoveryAt: null, admittedCoverage: [first, last] });
     sqlite.prepare("UPDATE depeg_events SET admitted_coverage_json = '[]', disposition = 'repaired' WHERE id = 101").run();
     expect(await readEvent()).toMatchObject({ id: 102, endedAt: start + 1200, peakDeviationBps: -437, admittedCoverage: [], provenance: { pegScoreEligible: false } });
@@ -131,7 +144,7 @@ describe("handleDepegEvents", () => {
       first_started_at, current_started_at, first_observed_peak_bucket_bps, source_fingerprint, created_at, updated_at)
       VALUES (?, 'audd-novatti', 'AUD', 'below', 101, 104, ?, ?, 293, ?, 1780000000, 1780000100)`).run(key, start, start + 300, "f".repeat(64));
     sqlite.exec("UPDATE depeg_events SET peak_price = 0.60568, peak_peg_reference = 0.67, peak_quote_domain = 'usd' WHERE id = 103");
-    const readEvent = async () => DepegEventsResponseSchema.parse(await readJsonResponse(await call(db, "?stablecoin=audd-novatti&active=true"), 200)).events[0]!;
+    const readEvent = async () => (await readDepegPage(call(db, "?stablecoin=audd-novatti&active=true"))).events[0]!;
     const markDisputed = sqlite.prepare("INSERT INTO depeg_event_provenance (event_id, source_kind, audit_verdict, created_at, updated_at) VALUES (?, 'live', 'disputed', 1780000200, 1780000200)");
     markDisputed.run(101);
     expect(await readEvent()).toMatchObject({
@@ -158,7 +171,7 @@ describe("handleDepegEvents", () => {
         started_at: sample.observedAt, start_price: price, peg_reference: reference, peak_deviation_bps: 2000, peak_price: price }),
       peak_peg_reference: reference, peak_quote_domain: "usd", peer_basis_json: JSON.stringify({ onset: sample, peak: sample }),
     }], 1));
-    const event = (await readJsonResponse(response, 200) as { events: Record<string, unknown>[] }).events[0];
+    const event = (await readJsonResponse(response, 200) as DepegEventsResponse).events[0];
     expect(event).toMatchObject({ peakPrice: price, onsetBasis: "peer-relative", peakBasis: "peer-relative", peakPeerMedianUsd: reference, peakReview: "unverified" });
     expect(event).not.toHaveProperty("peakPegReference");
   });
@@ -168,7 +181,7 @@ describe("handleDepegEvents", () => {
     sqlite.exec(`WITH RECURSIVE ids(n) AS (VALUES(1) UNION ALL SELECT n + 1 FROM ids WHERE n < 1001)
       INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference)
       SELECT n, 'usdt-tether', 'USDT', 'peggedUSD', 'below', -200, 1700000000 + n, 0.98, 1 FROM ids`);
-    const url = new URL("https://x/api/depeg-events?limit=1000");
+    const url = depegEventsUrl("?limit=1000");
     type Page = { events: unknown[]; total: number; nextCursor: string | null };
     const first = (await (await handleDepegEvents(db, url)).json()) as Page;
     url.searchParams.set("ledgerGeneration", "latest");
@@ -209,14 +222,13 @@ describe("handleDepegEvents", () => {
     const { db } = seedIncident(first, current, events, links);
     for (const query of ["?active=true", "?active=true&stablecoin=usdt-tether"]) {
       const res = await call(db, query);
-      expect(await readJsonResponse(res, 503)).toEqual({ error: "Canonical incident history unavailable", reason: "incident-projection-dangling-reference" });
-      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      await expectProjectionUnavailable(res, "incident-projection-dangling-reference");
     }
   });
 
   it.each([101, 102])("publishes valid canonical cohorts with current event %s in migrated SQLite", async (current) => {
     const { db } = seedIncident(101, current, current === 101 ? [101] : [101, 102]);
-    const body = await readJsonResponse(await call(db, "?active=true&stablecoin=usdt-tether"), 200) as { events: Array<Record<string, unknown>>; total: number };
+    const body = await readPage(db, "?active=true&stablecoin=usdt-tether");
     expect(body.total).toBe(1);
     expect(body.events).toEqual([expect.objectContaining({ id: current, startedAt: 1_700_000_000, startPrice: 0.97, constituentEventCount: current === 101 ? 1 : 2 })]);
   });
@@ -236,7 +248,7 @@ describe("handleDepegEvents", () => {
     sqlite.prepare(`INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id,
       first_started_at, current_started_at, first_observed_peak_bucket_bps, source_fingerprint, created_at, updated_at)
       VALUES (?, 'pht-pht', 'PHP', 'below', 101, 102, 1700000000, 1700001000, 400, ?, 1700000000, 1700001000)`).run(key, "d".repeat(64));
-    const body = await readJsonResponse(await call(db, "?active=true&stablecoin=pht-pht"), 200) as { events: Array<Record<string, unknown>>; total: number };
+    const body = await readPage(db, "?active=true&stablecoin=pht-pht");
     expect(body.total).toBe(1);
     expect(body.events).toEqual([expect.objectContaining({
       id: 102, startedAt: 1_700_000_000, startPrice: 0.9844, pegReference: 1, peakDeviationBps: -400,
@@ -250,7 +262,7 @@ describe("handleDepegEvents", () => {
       sqlite.prepare(`INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference, recovery_price, close_reason, source)
         VALUES (?, 'usdt-tether', 'USDT', 'peggedUSD', 'below', 300, ?, 1699991000, .97, 1, ?, ?, 'live')`).run(id, 1_699_990_000 + id, reason === "recovered-primary" ? 1 : null, reason);
     }
-    const body = DepegEventsResponseSchema.parse(await readJsonResponse(await call(db, "?active=true&includeTotal=false&limit=1"), 200));
+    const body = await readDepegPage(call(db, "?active=true&includeTotal=false&limit=1"));
     expect(body.events.map(({ id }) => id)).toEqual([102]);
     expect(body.events[0]).toMatchObject({ startedAt: 1_700_000_000, constituentEventCount: 2, endedAt: null });
     expect(body.events[0]).not.toHaveProperty("constituentEventIds");
@@ -271,7 +283,7 @@ describe("handleDepegEvents", () => {
       let cursor: string | null = null;
       const ids: number[] = [];
       for (const [id, onset] of [[103, 1_700_000_500], [104, 1_700_000_000], [102, 1_700_000_000], [105, 1_699_999_000]]) {
-        const body = DepegEventsResponseSchema.parse(await readJsonResponse(await call(db, `?limit=1&includeTotal=${includeTotal}${filter}${cursor ? `&cursor=${cursor}` : ""}`), 200));
+        const body = await readDepegPage(call(db, `?limit=1&includeTotal=${includeTotal}${filter}${cursor ? `&cursor=${cursor}` : ""}`));
         expect(body.events.map((event) => event.id)).toEqual([id]);
         expect(body.events[0]?.startedAt).toBe(onset);
         expect(body.methodology?.asOf).toBe(onset);
@@ -284,7 +296,7 @@ describe("handleDepegEvents", () => {
         expect(cursor === null).toBe(id === 105);
       }
       expect(ids).toEqual([103, 104, 102, 105]);
-      const offsetBody = DepegEventsResponseSchema.parse(await readJsonResponse(await call(db, `?limit=1&offset=2&includeTotal=${includeTotal}${filter}`), 200));
+      const offsetBody = await readDepegPage(call(db, `?limit=1&offset=2&includeTotal=${includeTotal}${filter}`));
       expect(offsetBody.events[0]?.id).toBe(102);
       expect(offsetBody.total).toBe(4);
     }
@@ -317,10 +329,9 @@ describe("handleDepegEvents", () => {
     ]);
     expect(advanced).toBe(true);
     if (nextId === 999) {
-      expect(await readJsonResponse(res, 503)).toEqual({ error: "Canonical incident history unavailable", reason: "incident-projection-dangling-reference" });
-      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      await expectProjectionUnavailable(res, "incident-projection-dangling-reference");
     } else {
-      const body = DepegEventsResponseSchema.parse(await readJsonResponse(res, 200));
+      const body = await readDepegPage(res);
       expect(body.events).toEqual([expect.objectContaining({ id: 103, startedAt: 1_700_000_000, startPrice: .97, constituentEventCount: 3 })]);
       expect(body.total).toBe(1);
       expect(body.methodology?.asOf).toBe(1_700_000_000);
@@ -337,13 +348,13 @@ describe("handleDepegEvents", () => {
       { ...row, provenance_json: JSON.stringify({ sourceKind: "market", replayRunId: "run-1", confidenceTier: "medium", auditVerdict: "confirmed" }) },
       { ...row, id: 2 },
     ], 2);
-    const body = (await (await call(db)).json()) as { events: Array<Record<string, unknown>> };
+    const body = (await (await call(db)).json()) as DepegEventsResponse;
     expect(body.events[0]?.provenance).toMatchObject({ sourceKind: "market", replayRunId: "run-1", confidenceTier: "medium", auditVerdict: "confirmed" });
     expect(body.events[1]?.provenance).toBeNull();
   });
 
   it("returns 200 with empty results when no data", async () => {
-    const body = (await readJsonResponse(await call(mockEvents([], 0)), 200)) as { events: unknown[]; total: number };
+    const body = await readPage(mockEvents([], 0));
     expect(body.events).toHaveLength(0);
     expect(body.total).toBe(0);
   });
@@ -352,10 +363,10 @@ describe("handleDepegEvents", () => {
 
   it("filters active events", async () => {
     const db = mockEvents([makeDepegRow({ ended_at: null })], 1);
-    const body = (await readJsonResponse(await call(db, "?active=true"), 200)) as { events: unknown[]; total: number };
+    const body = await readPage(db, "?active=true");
     expect(body.events).toHaveLength(1);
     expect(body.total).toBe(1);
-    expect(db.getHistory().find((entry) => entry.sql.includes("pharos:depeg-events:page"))?.sql).toContain("ended_at IS NULL");
+    expect(findD1HistoryEntry(db, "pharos:depeg-events:page")?.sql).toContain("ended_at IS NULL");
   });
 
   it("rejects malformed active booleans instead of silently treating them as false", async () => {
@@ -375,7 +386,7 @@ describe("handleDepegEvents", () => {
     const insertIncident = sqlite.prepare(ALIAS_INC_SQL);
     insertIncident.run(canonicalKey, "apxusd-apyx", "USD", "below", 90089, 90089, 1_780_671_044, 1_780_671_044, 635, "active", null, "a".repeat(64), 1781632160, 1781632160);
     insertIncident.run(aliasKey, "apxusd-apyx", "USD", "below", 90203, 90203, 1_781_632_159, 1_781_632_159, 635, "superseded", canonicalKey, "b".repeat(64), 1781632160, 1781632160);
-    const body = await readJsonResponse(await call(db, "?stablecoin=apxusd-apyx&includeTotal=false"), 200) as { events: Array<Record<string, unknown>> };
+    const body = await readPage(db, "?stablecoin=apxusd-apyx&includeTotal=false");
     expect(body.events).toEqual([expect.objectContaining({ id: 90203, startedAt: 1_780_671_044, constituentEventCount: 2 })]);
   });
 
@@ -392,7 +403,7 @@ describe("handleDepegEvents", () => {
     const insertIncident = sqlite.prepare(ALIAS_INC_SQL);
     insertIncident.run(canonicalKey, "apxusd-apyx", "USD", "below", 91001, 91002, 1_780_671_044, 1_781_000_001, 635, "active", null, "a".repeat(64), 1782600000, 1782600000);
     insertIncident.run(aliasKey, "apxusd-apyx", "USD", "below", 91003, 91004, 1_782_000_000, 1_782_500_001, 540, "superseded", canonicalKey, "b".repeat(64), 1782600000, 1782600000);
-    const body = await readJsonResponse(await call(db, "?stablecoin=apxusd-apyx"), 200) as { total: number; events: Array<{ id: number; startedAt: number; constituentEventCount: number }> };
+    const body = await readPage(db, "?stablecoin=apxusd-apyx");
     expect({ total: body.total, events: body.events.map(({ id, startedAt, constituentEventCount }) => ({ id, startedAt, constituentEventCount })) })
       .toEqual({ total: 1, events: [{ id: 91004, startedAt: 1_780_671_044, constituentEventCount: 4 }] });
   });
@@ -412,7 +423,7 @@ describe("handleDepegEvents", () => {
     insertIncident.run(canonicalKey, "apxusd-apyx", "USD", "below", 101, 102, 1_780_671_044, 1_781_000_001, 635, "active", null, "a".repeat(64), 1782600000, 1782600000);
     insertIncident.run(aliasKeys[0], "apxusd-apyx", "USD", "below", 201, 201, 1_782_000_000, 1_782_000_000, 635, "superseded", canonicalKey, "b".repeat(64), 1782600000, 1782600000);
     insertIncident.run(aliasKeys[1], "apxusd-apyx", "USD", "below", 301, 301, 1_782_600_000, 1_782_600_000, 635, "superseded", canonicalKey, "c".repeat(64), 1782600000, 1782600000);
-    const body = await readJsonResponse(await call(db, "?stablecoin=apxusd-apyx"), 200) as { total: number; events: Array<{ id: number; startedAt: number; constituentEventCount: number }> };
+    const body = await readPage(db, "?stablecoin=apxusd-apyx");
     expect({ total: body.total, events: body.events.map(({ id, startedAt, constituentEventCount }) => ({ id, startedAt, constituentEventCount })) })
       .toEqual({ total: 1, events: [{ id: 301, startedAt: 1_780_671_044, constituentEventCount: 4 }] });
   });
@@ -432,7 +443,7 @@ describe("handleDepegEvents", () => {
     insertIncident.run(canonicalKey, "audd-novatti", "AUD", direction, 101, 104, 1_780_671_044, 1_783_000_000, 400, "active", null, "a".repeat(64), 1783000000, 1783000000);
     insertIncident.run(aliasKey, "audd-novatti", "AUD", direction, 103, 103, 1_782_000_000, 1_782_000_000, 400, "superseded", canonicalKey, "b".repeat(64), 1783000000, 1783000000);
     sqlite.prepare("UPDATE depeg_events SET peak_price = ?, peg_reference = 0, peak_peg_reference = 0.67, peak_quote_domain = 'usd' WHERE id = 103").run(peakPrice);
-    const body = DepegEventsResponseSchema.parse(await readJsonResponse(await call(db, "?stablecoin=audd-novatti&active=true"), 200));
+    const body = await readDepegPage(call(db, "?stablecoin=audd-novatti&active=true"));
     expect({ total: body.total, events: body.events }).toEqual({ total: 1, events: [expect.objectContaining({
       id: 104, startedAt: 1_780_671_044, endedAt: null, constituentEventCount: 3, peakDeviationBps: peak,
       peakPrice, peakPegReference: 0.67, peakQuoteDomain: "usd", onsetFragmentPeakBps: onsetPeak, currentFragmentPeakBps: currentPeak,
@@ -440,7 +451,7 @@ describe("handleDepegEvents", () => {
     sqlite.exec(`UPDATE depeg_events SET peak_price = -1, peak_peg_reference = 1, peak_quote_domain = 'usd' WHERE id = 103;
       INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference)
       VALUES (105, 'usdt-tether', 'USDT', 'peggedUSD', 'below', -300, 1783000000, 0.97, 1)`);
-    const readLedger = async () => DepegEventsResponseSchema.parse(await readJsonResponse(await call(db), 200));
+    const readLedger = async () => await readDepegPage(call(db));
     const invalidQuote = await readLedger();
     expect(invalidQuote.events.map(({ id }) => id)).toEqual([105, 104]);
     expect(invalidQuote.events[1]).toMatchObject({ peakDeviationBps: peak, peakPrice: null });
@@ -554,9 +565,7 @@ describe("handleDepegEvents", () => {
       INSERT INTO depeg_event_provenance (event_id, source_kind, quote_mode, public_json, created_at, updated_at)
         VALUES (101, 'live', NULL, '{"quoteMode":"usd"}', 1700000000, 1700000000),
                (102, 'live', NULL, NULL, 1700001000, 1700001000)`);
-    const readOpening = async () => DepegEventsResponseSchema.parse(await readJsonResponse(
-      await handleDepegEvents(db, new URL("https://x/api/depeg-events?stablecoin=audd-novatti")), 200,
-    )).events[0];
+    const readOpening = async () => (await readDepegPage(call(db, "?stablecoin=audd-novatti"))).events[0];
     const open = await readOpening();
     expect(open).toMatchObject({ startPrice: 0.9563, pegReference: 1, onsetQuoteFromLaterFragment: true });
     sqlite.exec(`UPDATE depeg_event_provenance SET quote_mode = 'native-peg', public_json = '{"quoteMode":"usd"}' WHERE event_id = 102`);
@@ -609,9 +618,7 @@ describe("handleDepegEvents", () => {
     sqlite.prepare(`UPDATE depeg_events SET start_price = 1.03, peg_reference = 1.08, pending_reason = 'peer-relative',
       peak_deviation_bps = -963, peak_price = ?, peak_peg_reference = 1.08, peak_quote_domain = 'usd', peer_basis_json = ?
       WHERE id = 102`).run(peak.price, JSON.stringify({ peak }));
-    const { events: [event] } = DepegEventsResponseSchema.parse(await readJsonResponse(
-      await handleDepegEvents(db, new URL("https://x/api/depeg-events?stablecoin=eurc-circle")), 200,
-    ));
+    const { events: [event] } = await readDepegPage(call(db, "?stablecoin=eurc-circle"));
     expect(event).toMatchObject({ startedAt: 1_700_000_000, onsetBasis: "peer-relative", onsetQuoteFromLaterFragment: true,
       peakBasis: "peer-relative", peakDeviationBps: -963 });
     // Pass the API row to a Pages-side process across the JSON boundary.
@@ -634,10 +641,10 @@ describe("handleDepegEvents", () => {
         current_event_id: 90089, first_started_at: 1_780_437_028, first_start_price: startPrice,
         first_peg_reference: 1, constituent_event_count: 4, references_valid: 1, incident_peak_json: null,
       }] },
-      { match: "pharos:depeg-events:count", rows: [{ total: 1 }] },
-      { match: "FROM depeg_events_with_provenance", rows: [currentRow] },
+      queryRows("pharos:depeg-events:count", [{ total: 1 }]),
+      queryRows("FROM depeg_events_with_provenance", [currentRow]),
     ]) as MockD1Database;
-    const body = (await readJsonResponse(await handleDepegEvents(db, new URL("https://x/api/depeg-events?stablecoin=apxusd-apyx")), 200)) as { events: Array<Record<string, unknown>> };
+    const body = await readPage(db, "?stablecoin=apxusd-apyx");
     expect(body.events[0]).toMatchObject({ id: 90089, startedAt: 1_780_437_028, startPrice, pegReference: 1, constituentEventCount: 4 });
   });
 
@@ -646,38 +653,38 @@ describe("handleDepegEvents", () => {
     vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
     const now = Math.floor(Date.now() / 1000);
     const db = mockEvents([makeDepegRow({ started_at: now - 7 * 86400 })], 1, [{ match: "cron_runs", rows: [], first: { started_at: now - 45 } }]);
-    const res = await handleDepegEvents(db, new URL("https://x/api/depeg-events"));
+    const res = await call(db);
     expect(res.headers.get("X-Data-Age")).toBe("45");
   });
 
   it("rejects oversized limits instead of coercing them and allows limit=5000 only on direct site-api", async () => {
     const direct = (db: D1Database, q: string) => {
-      const url = new URL(`https://x/api/depeg-events?${q}`);
+      const url = depegEventsUrl(`?${q}`);
       return handleDepegEvents(db, url, "site-api", new Request(url));
     };
     for (const lane of [undefined, "public-api"] as const) {
-      const db = mockD1([{ match: "pharos:depeg-event-projection:active-incidents", rows: [] }]);
-      const res = await handleDepegEvents(db, new URL("https://x/api/depeg-events?limit=1001"), lane);
+      const db = mockD1([queryRows("pharos:depeg-event-projection:active-incidents")]);
+      const res = await call(db, "?limit=1001", lane);
       expect(res.status).toBe(400);
       await expect(res.json()).resolves.toEqual({ error: "Invalid limit: must be between 1 and 1000" });
       expect(db.getHistory()).toEqual([]);
     }
     const okDb = mockEvents([row], 1);
     expect((await direct(okDb, "limit=5000")).status).toBe(200);
-    const badSiteDb = mockD1([{ match: "pharos:depeg-event-projection:active-incidents", rows: [] }]);
+    const badSiteDb = mockD1([queryRows("pharos:depeg-event-projection:active-incidents")]);
     const over = await direct(badSiteDb, "limit=5001");
     expect(over.status).toBe(400);
     await expect(over.json()).resolves.toEqual({ error: "Invalid limit: must be between 1 and 5000" });
     expect((await direct(badSiteDb, "limit=5000&ledgerGeneration=latest")).status).toBe(400);
     // A site-api call without its request cannot prove it is direct: fail closed to the public cap.
-    const missingRequest = await handleDepegEvents(badSiteDb, new URL("https://x/api/depeg-events?limit=5000"), "site-api");
+    const missingRequest = await call(badSiteDb, "?limit=5000", "site-api");
     await expect(missingRequest.json()).resolves.toEqual({ error: "Invalid limit: must be between 1 and 1000" });
     expect(badSiteDb.getHistory()).toEqual([]);
   });
 
   it("rejects offsets above the endpoint cap", async () => {
-    const db = mockD1([{ match: "pharos:depeg-event-projection:active-incidents", rows: [] }]);
-    const res = await handleDepegEvents(db, new URL("https://x/api/depeg-events?offset=50001"));
+    const db = mockD1([queryRows("pharos:depeg-event-projection:active-incidents")]);
+    const res = await call(db, "?offset=50001");
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toEqual({ error: "Invalid offset: must be between 0 and 50000" });
     expect(db.getHistory()).toEqual([]);
@@ -689,13 +696,13 @@ describe("handleDepegEvents", () => {
     `cursor=${btoa(JSON.stringify({ v: 2, values: [1_700_000_000, 1] }))}&offset=1`,
   ])("rejects invalid query %s before reading an unavailable incident projection", async (query) => {
     const db = mockD1([{ match: "pharos:depeg-event-projection:active-incidents", rows: [], throwError: new Error("projection read timed out") }]);
-    expect((await handleDepegEvents(db, new URL(`https://x/api/depeg-events?${query}`))).status).toBe(400);
+    expect((await call(db, `?${query}`)).status).toBe(400);
     expect(db.getHistory()).toEqual([]);
   });
 
   it("can skip the exact total count for cursor-style callers", async () => {
     const db = mockEvents([row], null);
-    const body = (await readJsonResponse(await handleDepegEvents(db, new URL("https://x/api/depeg-events?includeTotal=false")), 200)) as { events: unknown[]; total: number; totalExact: boolean };
+    const body = await readPage(db, "?includeTotal=false");
     expect(body.events).toHaveLength(1);
     expect(body.total).toBe(1);
     expect(body.totalExact).toBe(false);
@@ -704,7 +711,7 @@ describe("handleDepegEvents", () => {
 
   it("does not query or emit derived incident counts", async () => {
     const db = mockEvents([row], null);
-    const body = (await readJsonResponse(await handleDepegEvents(db, new URL("https://x/api/depeg-events?stablecoin=usdt-tether&includeTotal=false")), 200)) as Record<string, unknown>;
+    const body = (await readJsonResponse(await call(db, "?stablecoin=usdt-tether&includeTotal=false"), 200)) as Record<string, unknown>;
     expect(body).not.toHaveProperty("counts");
     expect(db.getHistory().some((entry) => entry.sql.includes("threshold-crossing-count"))).toBe(false);
   });
@@ -726,23 +733,22 @@ describe("handleDepegEvents", () => {
       const nowSec = 1_800_000_000, reason = extreme ? "extreme-move" : "large-cap+low-confidence";
       vi.useFakeTimers();
       vi.setSystemTime(nowSec * 1000);
-      const db = mockEvents([], null, [{ match: "FROM depeg_pending", rows: [{
+      const db = mockEvents([], null, [queryRows("FROM depeg_pending", [{
           id: 10, stablecoin_id: "usdt-tether", symbol: "USDT", peg_type: "peggedUSD", direction: "below",
           first_seen_bps: -180, first_seen_at: nowSec - 600, first_price: 0.982,
           last_seen_bps: -240, last_seen_at: nowSec - 120, last_price: 0.976,
           peak_seen_bps: -310, peak_price: 0.969, peg_reference: 1,
           reason, updated_at: nowSec - 120,
-        }] }, { match: "FROM dex_prices", rows: [{
+        }]), queryRows("FROM dex_prices", [{
           stablecoin_id: "usdt-tether", source_pool_count: count, source_total_tvl: tvl, updated_at: nowSec - 60,
           price_sources_json: JSON.stringify({ aggregateObservedAt: age == null ? null : nowSec - age, sources: [] }),
-        }] }, { match: "FROM dex_price_challenger_snapshots", rows: [{
+        }]), queryRows("FROM dex_price_challenger_snapshots", [{
           stablecoin_id: "usdt-tether", snapshot_at: nowSec - 60, has_rows: pool ? 1 : 0,
-        }] }]);
+        }])]);
       for (const filter of ["", "&stablecoin=usdt-tether"]) {
-        const res = await handleDepegEvents(db,
-          new URL(`https://x/api/depeg-events?includeTotal=false&includePending=true${filter}`));
-        const body = DepegEventsResponseSchema.parse(await readJsonResponse(res, 200));
-        expect(db.getHistory().find(({ sql }) => sql.includes("pharos:depeg-events:dex-availability"))).toMatchObject({
+        const res = await call(db, `?includeTotal=false&includePending=true${filter}`);
+        const body = await readDepegPage(res);
+        expect(findD1HistoryEntry(db, "pharos:depeg-events:dex-availability")).toMatchObject({
           sql: expect.stringContaining("price_sources_json FROM dex_prices\n         WHERE stablecoin_id IN (SELECT value FROM json_each(?))"),
           binds: [JSON.stringify(["usdt-tether"])],
         });
@@ -769,27 +775,21 @@ describe("handleDepegEvents", () => {
         quotePublishedAtSec: nowSec - 60,
       });
       const db = mockEvents([], null, [
-        {
-          match: "FROM depeg_pending",
-          rows: [{
-            id: 11, stablecoin_id: "usdt-tether", symbol: "USDT", peg_type: "peggedUSD", direction: "below",
-            first_seen_bps: -180, first_seen_at: nowSec - 600, first_price: 0.982,
-            last_seen_bps: -240, last_seen_at: nowSec - 120, last_price: 0.976,
-            peak_seen_bps: -310, peak_price: 0.969, peg_reference: 1,
-            reason: "large-cap+low-confidence", updated_at: nowSec - 120,
-          }],
-        },
-        {
-          match: "FROM dex_prices",
-          rows: [{
-            stablecoin_id: "usdt-tether", source_pool_count: 1, source_total_tvl: 2_500_000, updated_at: nowSec - 60,
-            price_sources_json: JSON.stringify(staleNavPayload),
-          }],
-        },
-        { match: "FROM dex_price_challenger_snapshots", rows: [] },
+        queryRows("FROM depeg_pending", [{
+          id: 11, stablecoin_id: "usdt-tether", symbol: "USDT", peg_type: "peggedUSD", direction: "below",
+          first_seen_bps: -180, first_seen_at: nowSec - 600, first_price: 0.982,
+          last_seen_bps: -240, last_seen_at: nowSec - 120, last_price: 0.976,
+          peak_seen_bps: -310, peak_price: 0.969, peg_reference: 1,
+          reason: "large-cap+low-confidence", updated_at: nowSec - 120,
+        }]),
+        queryRows("FROM dex_prices", [{
+          stablecoin_id: "usdt-tether", source_pool_count: 1, source_total_tvl: 2_500_000, updated_at: nowSec - 60,
+          price_sources_json: JSON.stringify(staleNavPayload),
+        }]),
+        queryRows("FROM dex_price_challenger_snapshots"),
       ]);
-      const res = await handleDepegEvents(db, new URL("https://x/api/depeg-events?includeTotal=false&includePending=true&stablecoin=usdt-tether"));
-      const body = DepegEventsResponseSchema.parse(await readJsonResponse(res, 200));
+      const res = await call(db, "?includeTotal=false&includePending=true&stablecoin=usdt-tether");
+      const body = await readDepegPage(res);
       expect(body.pending?.[0]?.availableConfirmationCategories).toEqual(["offchain"]);
       expect(body.pending?.[0]?.missingConfirmationCategories).toEqual(["dex", "pool"]);
     });
@@ -808,9 +808,8 @@ describe("handleDepegEvents", () => {
       VALUES ('usdt-tether', ?, ?, 1, 1)`).run(nowSec - 60, nowSec - 60);
     const assertAvailability = async (available: boolean) => {
       for (const filter of ["", "&stablecoin=usdt-tether"]) {
-        const res = await handleDepegEvents(db,
-          new URL(`https://x/api/depeg-events?includeTotal=false&includePending=true${filter}`));
-        const pending = DepegEventsResponseSchema.parse(await readJsonResponse(res, 200)).pending?.[0];
+        const res = await call(db, `?includeTotal=false&includePending=true${filter}`);
+        const pending = (await readDepegPage(res)).pending?.[0];
         expect(pending?.availableConfirmationCategories.includes("pool")).toBe(available);
         expect(pending?.missingConfirmationCategories.includes("pool")).toBe(!available);
       }
@@ -861,16 +860,16 @@ describe("handleDepegEvents", () => {
           updated_at: 1_800_000_000,
         },
       ],
-    }, { match: "pharos:depeg-events:dex-availability", rows: [] }, { match: "pharos:depeg-events:pool-availability", rows: [] }]);
+    }, queryRows("pharos:depeg-events:dex-availability"), queryRows("pharos:depeg-events:pool-availability")]);
 
     const res = await handleDepegEvents(
       db,
-      new URL("https://x/api/depeg-events?stablecoin=usdc-circle&includePending=true"),
+      depegEventsUrl("?stablecoin=usdc-circle&includePending=true"),
     );
 
-    const body = DepegEventsResponseSchema.parse(await readJsonResponse(res, 200));
+    const body = await readDepegPage(res);
     expect(body.pending?.map((pending) => pending.stablecoinId)).toEqual(["usdc-circle"]);
-    const pendingQuery = db.getHistory().find((entry) => entry.sql.includes("FROM depeg_pending"));
+    const pendingQuery = findD1HistoryEntry(db, "FROM depeg_pending");
     expect(pendingQuery?.binds).toEqual(["usdc-circle"]);
   });
 
@@ -888,8 +887,8 @@ describe("handleDepegEvents", () => {
       const url = new URL(`https://site-api.pharos.watch/api/depeg-events?limit=${limit}`);
       expect((await handleDepegEvents(freshDb, url, "site-api", new Request(url))).headers.get("Cache-Control")).toMatch(cacheControl);
     }
-    const missingDb = mockEvents([], 0, [{ match: "FROM cache WHERE key = ?", rows: [] }]);
-    const missingRes = await handleDepegEvents(missingDb, new URL("https://x/api/depeg-events?limit=1000&includeTotal=true&ledgerGeneration=latest"));
+    const missingDb = mockEvents([], 0, [queryRows("FROM cache WHERE key = ?")]);
+    const missingRes = await call(missingDb, "?limit=1000&includeTotal=true&ledgerGeneration=latest");
     expect(await readJsonResponse(missingRes, 503)).toMatchObject({ reason: "ledger-manifest-unavailable" });
     expect(missingDb.getHistory().some((entry) => entry.sql.includes("depeg_events_public"))).toBe(false);
   });

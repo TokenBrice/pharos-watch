@@ -6,6 +6,7 @@ import { SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS } from "../safety-score-
 import { fetchEvmMulticall3Aggregate3AtBlock } from "../evm-rpc";
 import { sleepWithSignal } from "../abort";
 import type * as TransferMaterialityModule from "../safety-score-v9/transfer-materiality";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 
 // Exercise capacity without enrolling fabricated assets in any production registry.
 vi.mock("../safety-score-v9/transfer-materiality", async importOriginal => {
@@ -53,7 +54,7 @@ describe("expanded transfer census capacity", () => {
         // calldata is aggregate3((address,bool,bytes)[]). Read the array length.
         const data = body.params[0].data as string;
         const count = Number(BigInt(`0x${data.slice(74, 138)}`));
-        return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: aggregateReturn(count) }));
+        return jsonResponse({ jsonrpc: "2.0", id: body.id, result: aggregateReturn(count) });
       } finally { active--; }
     }));
     const operation = observeSafetyScoreV9TransferMaterialityGeneration(input(cohort), {
@@ -94,15 +95,15 @@ describe("expanded transfer census capacity", () => {
       peak = Math.max(peak, ++active);
       try {
         await sleepWithSignal(100, init.signal ?? undefined);
-        if (body.method === "eth_getCode") return new Response(JSON.stringify({ id: body.id, result: "0x" }));
-        if (body.method === "eth_getBlockByNumber") return new Response(JSON.stringify({ id: body.id, result: {
+        if (body.method === "eth_getCode") return jsonResponse({ id: body.id, result: "0x" });
+        if (body.method === "eth_getBlockByNumber") return jsonResponse({ id: body.id, result: {
           number: "0x64", timestamp: `0x${(CLOCK - 10).toString(16)}`, hash: `0x${"1".repeat(64)}`,
-        } }));
+        } });
         if (body.params[0].data.startsWith("0x82ad56cb")) {
-          return new Response(JSON.stringify({ id: body.id, error: { code: -32000, message: "fixture aggregate unavailable" } }));
+          return jsonResponse({ id: body.id, error: { code: -32000, message: "fixture aggregate unavailable" } });
         }
         const value = body.params[0].data === "0x313ce567" ? 18 : 100;
-        return new Response(JSON.stringify({ id: body.id, result: `0x${value.toString(16).padStart(64, "0")}` }));
+        return jsonResponse({ id: body.id, result: `0x${value.toString(16).padStart(64, "0")}` });
       } finally { active--; }
     }));
     const operation = observeSafetyScoreV9TransferMaterialityGeneration({ ...input(cohort), chainRpcs }, {

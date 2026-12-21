@@ -6,7 +6,14 @@ import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters
 import { buildReviewedReserveClassifications, dependencyReserveSlices } from "../../../lib/safety-score-v9/extension-reserves";
 import { fetchDefiLlamaPrices } from "../defillama";
 import { classifyFailure } from "../../sync-live-reserves-shared";
-import { runAdapter, runAdapterWithFakeTimers, installAdapterNetwork, evaluateAdapterSnapshotAdmission, type AdapterNetworkSpec } from "./reserve-adapter.test-support";
+import {
+  expectAdapterWarning,
+  runAdapter,
+  runAdapterWithFakeTimers,
+  installAdapterNetwork,
+  evaluateAdapterSnapshotAdmission,
+  type AdapterNetworkSpec,
+} from "./reserve-adapter.test-support";
 
 interface HyloCensusCapture {
   request: { params: [string[], { encoding: string }] };
@@ -172,7 +179,7 @@ describe("hylo-solana", () => {
     edit(p.state, data => { data[offset] = 1; });
     const { result } = await run();
     expect(result.metadata?.collateralizationRatio).toBeGreaterThan(1);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "route-paused", effect: "degraded" }));
+    expectAdapterWarning(result, "route-paused", "degraded");
   });
 
   it.each([

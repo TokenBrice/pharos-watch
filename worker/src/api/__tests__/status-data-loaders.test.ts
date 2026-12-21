@@ -1,3 +1,5 @@
+import { unixNowSec as nowSec } from "@shared/lib/time-constants";
+import { queryRows, queryFirst } from "./p4-route-response.test-support";
 import type { StatusResponse } from "@shared/types/status";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it } from "vitest";
@@ -15,7 +17,6 @@ import {
   fixtureCRON_INTERVALS,
 } from "./status.test-support";
 
-const nowSec = () => Math.floor(Date.now() / 1000);
 
 function statusLoadersD1(overrides: NonNullable<Parameters<typeof buildStatusD1Scenario>[0]>["overrides"] = []) {
   return buildStatusD1Scenario({ sections: ["sentinel", "live", "publication", "derived", "reserves"], overrides });
@@ -180,27 +181,24 @@ describe("handleStatus", () => {
   it("emits cache warnings alongside degraded FX-source warnings", async () => {
     const now = nowSec();
     const db = statusLoadersD1([
-      {
-        match: "cache WHERE key IN",
-        rows: [
-          { key: "fx-rates", updated_at: now - 300, value: JSON.stringify({ peggedEUR: 1.08 }) },
-          {
-            key: "fx-rates-meta", updated_at: now - 300,
-            value: JSON.stringify({
-              usableSyncAt: now - 300, mode: "live",
-              sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
-              sourceModeByPeg: { peggedEUR: "live" },
-              sourceCadenceByPeg: { peggedEUR: "intraday" },
-              sourceDateByPeg: { peggedEUR: null },
-            }),
-          },
-          { key: "stablecoins", updated_at: now - 4_000, value: JSON.stringify({ peggedAssets: singleUsdt(1) }) },
-        ],
-      },
-      { match: "cron_runs", rows: [makeCronRow("sync-stablecoins")] },
-      { match: "cron_run_progress", rows: [] },
+      queryRows("cache WHERE key IN", [
+        { key: "fx-rates", updated_at: now - 300, value: JSON.stringify({ peggedEUR: 1.08 }) },
+        {
+          key: "fx-rates-meta", updated_at: now - 300,
+          value: JSON.stringify({
+            usableSyncAt: now - 300, mode: "live",
+            sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
+            sourceModeByPeg: { peggedEUR: "live" },
+            sourceCadenceByPeg: { peggedEUR: "intraday" },
+            sourceDateByPeg: { peggedEUR: null },
+          }),
+        },
+        { key: "stablecoins", updated_at: now - 4_000, value: JSON.stringify({ peggedAssets: singleUsdt(1) }) },
+      ]),
+      queryRows("cron_runs", [makeCronRow("sync-stablecoins")]),
+      queryRows("cron_run_progress"),
       stablecoinsCache(singleUsdt(), now),
-      { match: "blacklist_events", rows: [], first: { total: 10, missing: 0, missing_recent: 0 } },
+      queryFirst("blacklist_events", { total: 10, missing: 0, missing_recent: 0 }),
     ]);
     const body = await getStatus(db);
     const codes = body.causes.availability.map((cause) => cause.code);
@@ -211,14 +209,11 @@ describe("handleStatus", () => {
   it("surfaces status persistence failures as a section error", async () => {
     const now = nowSec();
     const db = statusLoadersD1([
-      {
-        match: "cache WHERE key IN",
-        rows: [makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"), ...fxRatesCacheRows(now - 300)],
-      },
-      { match: "cron_runs", rows: [makeCronRow("sync-stablecoins")] },
-      { match: "cron_run_progress", rows: [] },
+      queryRows("cache WHERE key IN", [makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"), ...fxRatesCacheRows(now - 300)]),
+      queryRows("cron_runs", [makeCronRow("sync-stablecoins")]),
+      queryRows("cron_run_progress"),
       stablecoinsCache(singleUsdt(), now),
-      { match: "blacklist_events", rows: [], first: { total: 10, missing: 0, missing_recent: 0 } },
+      queryFirst("blacklist_events", { total: 10, missing: 0, missing_recent: 0 }),
       ...([
         ["FROM status_state", "status_state"],
         ["FROM status_probe_runs", "status_probe_runs"],
@@ -241,16 +236,13 @@ describe("handleStatus", () => {
       sections: ["sentinel", "live", "publication", "derived", "reserves", "statusState", "cronState"],
       healthyLive: true,
       overrides: [
-        {
-          match: "FROM status_state", rows: [],
-          first: {
-            scope: "global", current_status: "stale", raw_status: "stale",
-            last_evaluated_at: now + 3_600, last_changed_at: now - 90,
-            consecutive_healthy: 0, consecutive_degraded: 0, consecutive_stale: 7,
-            confidence: 0.5, causes_json: "[]",
-          },
-        },
-        { match: "FROM status_transitions", rows: [] },
+        queryFirst("FROM status_state", {
+          scope: "global", current_status: "stale", raw_status: "stale",
+          last_evaluated_at: now + 3_600, last_changed_at: now - 90,
+          consecutive_healthy: 0, consecutive_degraded: 0, consecutive_stale: 7,
+          confidence: 0.5, causes_json: "[]",
+        }),
+        queryRows("FROM status_transitions"),
       ],
     });
     const body = await getStatus(db);
@@ -279,30 +271,24 @@ describe("handleStatus", () => {
     const mintBurnWriterAt = now - 8 * 60;
     const depegWriterAt = now - 12 * 60;
     const db = statusLoadersD1([
-      {
-        match: "UNION ALL",
-        rows: [
-          makeCronRow("sync-stablecoins", "ok", 12 * 60),
-          makeCronRow("sync-blacklist", "ok", 15 * 60),
-          makeCronRow("sync-mint-burn", "ok", 8 * 60),
-          makeCronRow("sync-mint-burn-extended", "ok", 18 * 60),
-        ],
-      },
+      queryRows("UNION ALL", [
+        makeCronRow("sync-stablecoins", "ok", 12 * 60),
+        makeCronRow("sync-blacklist", "ok", 15 * 60),
+        makeCronRow("sync-mint-burn", "ok", 8 * 60),
+        makeCronRow("sync-mint-burn-extended", "ok", 18 * 60),
+      ]),
       { match: "SELECT MAX(CASE", matchBinds: ["sync-blacklist"], rows: [], first: { latest: blacklistWriterAt } },
       { match: "SELECT MAX(CASE", matchBinds: ["sync-mint-burn", "sync-mint-burn-extended"], rows: [], first: { latest: mintBurnWriterAt } },
-      {
-        match: "pharos:depeg-census-runs",
-        rows: [{
-          started_at: depegWriterAt,
-          census_json: JSON.stringify({
-            scope: "psi-non-nav-before-supply-floor", evaluatedAt: depegWriterAt,
-            eligibleCount: 10, observedCount: 10, unavailableCount: 0, belowFloorCount: 0, reasonCounts: {},
-          }),
-          pipeline_succeeded: 1, unavailable_reason: null,
-        }],
-      },
+      queryRows("pharos:depeg-census-runs", [{
+        started_at: depegWriterAt,
+        census_json: JSON.stringify({
+          scope: "psi-non-nav-before-supply-floor", evaluatedAt: depegWriterAt,
+          eligibleCount: 10, observedCount: 10, unavailableCount: 0, belowFloorCount: 0, reasonCounts: {},
+        }),
+        pipeline_succeeded: 1, unavailable_reason: null,
+      }]),
       stablecoinsCache(singleUsdt(), now),
-      { match: "blacklist_events", rows: [], first: { total: 10_000, missing: 0, missing_recent: 0 } },
+      queryFirst("blacklist_events", { total: 10_000, missing: 0, missing_recent: 0 }),
     ]);
     const body = await getStatus(db);
     expect(body.datasetFreshness).toMatchObject({ blacklist: blacklistWriterAt, mintBurn: mintBurnWriterAt, depegs: depegWriterAt });
@@ -323,7 +309,7 @@ describe("handleStatus", () => {
   it("marks data quality stale when the stablecoins cache is malformed", async () => {
     const db = statusLoadersD1([
       stablecoinsCacheRow("{bad-json", nowSec()),
-      { match: "blacklist_events", rows: [], first: { total: 0, missing: 0 } },
+      queryFirst("blacklist_events", { total: 0, missing: 0 }),
     ]);
     const body = await getStatus(db);
     expect(body.dataQualityStatus).toBe("stale");
@@ -351,11 +337,11 @@ describe("handleStatus", () => {
     const now = nowSec();
     const cronRows = Object.keys(fixtureCRON_INTERVALS).map((job) => makeCronRow(job, "ok", 30));
     const db = statusLoadersD1([
-      { match: "dex_liquidity", rows: [], first: { age: 60 } },
-      { match: "yield_data", rows: [], first: { age: 60 } },
-      { match: "cron_runs", rows: cronRows },
+      queryFirst("dex_liquidity", { age: 60 }),
+      queryFirst("yield_data", { age: 60 }),
+      queryRows("cron_runs", cronRows),
       stablecoinsCache(singleUsdt(), now),
-      { match: "MAX(updated_at) as latest", rows: [], first: { latest: now - 60, tracked: 12 } },
+      queryFirst("MAX(updated_at) as latest", { latest: now - 60, tracked: 12 }),
       { match: "FROM reserve_sync_state", rows: [], throwError: "reserve sync unavailable" },
     ]);
     const body = await getStatus(db);

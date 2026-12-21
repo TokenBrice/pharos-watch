@@ -243,6 +243,7 @@ async function handlePruneHistoryRepair(
   dryRun: boolean,
 ): Promise<Response> {
   const stablecoinParam = url.searchParams.get("stablecoin");
+  if (stablecoinParam !== null && !stablecoinParam.trim()) return errorResponse(400, "stablecoin must not be blank");
   const resolvedStablecoin = stablecoinParam
     ? resolvePsiInclusiveStablecoinId(stablecoinParam)
     : null;

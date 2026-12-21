@@ -998,6 +998,8 @@ describe("generateWeeklyRecap", () => {
       for (const row of buildDailyRows()) {
         insert.run(row.generated_at, row.digest_title, row.digest_text, row.input_data, null);
       }
+      // A newer hidden daily row must not displace the public edition before ranking.
+      insert.run(buildDailyRows()[0].generated_at + 1, "Hidden daily", "placeholder", "{}", JSON.stringify({ internal: true }));
       // The documented operational sentinel artifact: a hidden weekly row on
       // the scheduled edition day.
       insert.run(

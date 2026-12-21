@@ -45,34 +45,20 @@ describe("reserve sync status admission", () => {
 });
 
 describe("baseLiveReserveConfigSchema", () => {
+  const base = { version: 1, semantics: "collateral-mix" };
+  const admits = (overrides: Record<string, unknown>) => baseLiveReserveConfigSchema.safeParse({ ...base, ...overrides }).success;
+
   it("accepts an operator suspension with ISO dates and rejects malformed ones", () => {
-    const base = { version: 1, semantics: "collateral-mix" };
-    expect(
-      baseLiveReserveConfigSchema.safeParse({
-        ...base,
-        suspended: { reason: "upstream moved to keyed access", since: "2026-08-19", reviewBy: "2026-09-19" },
-      }).success,
-    ).toBe(true);
-    expect(
-      baseLiveReserveConfigSchema.safeParse({
-        ...base,
-        suspended: { reason: "", since: "2026-08-19" },
-      }).success,
-    ).toBe(false);
-    expect(
-      baseLiveReserveConfigSchema.safeParse({
-        ...base,
-        suspended: { reason: "x", since: "next week" },
-      }).success,
-    ).toBe(false);
+    expect(admits({ suspended: { reason: "upstream moved to keyed access", since: "2026-08-19", reviewBy: "2026-09-19" } })).toBe(true);
+    expect(admits({ suspended: { reason: "", since: "2026-08-19" } })).toBe(false);
+    expect(admits({ suspended: { reason: "x", since: "next week" } })).toBe(false);
   });
 
   it("preserves legacy format-only suspension dates and strict nested fields", () => {
-    const base = { version: 1, semantics: "collateral-mix" };
     const suspended = { reason: "legacy suspension", since: "2026-02-30", reviewBy: "2026-13-01" };
     expect(baseLiveReserveConfigSchema.parse({ ...base, suspended })).toEqual({ ...base, suspended });
-    expect(baseLiveReserveConfigSchema.safeParse({ ...base, suspended: { ...suspended, extra: true } }).success).toBe(false);
-    expect(baseLiveReserveConfigSchema.safeParse({ ...base, display: { url: "/relative" } }).success).toBe(false);
+    expect(admits({ suspended: { ...suspended, extra: true } })).toBe(false);
+    expect(admits({ display: { url: "/relative" } })).toBe(false);
   });
 });
 
@@ -137,29 +123,14 @@ describe("LiveReservesConfigSchema URL validation", () => {
   });
 
   it("rejects non-absolute URL params", () => {
-    expect(() =>
-      parseLiveReserveAdapterParams("btcfi", {
-        handlersUrl: "/api/reserve-handlers",
-      }),
-    ).toThrow(/Invalid URL/);
+    expect(() => parseLiveReserveAdapterParams("btcfi", { handlersUrl: "/api/reserve-handlers" })).toThrow(/Invalid URL/);
   });
 
   it("accepts deliberate Mento CDP stablecoin params without widening to arbitrary strings", () => {
-    expect(
-      parseLiveReserveAdapterParams("mento", {
-        cdpStablecoin: "GBPm",
-      }),
-    ).toEqual({ cdpStablecoin: "GBPm" });
-    expect(() =>
-      parseLiveReserveAdapterParams("mento", {
-        cdpStablecoin: "XOFm",
-      }),
-    ).toThrow(/Invalid option/);
-    expect(() =>
-      parseLiveReserveAdapterParams("mento", {
-        cdpStablecoin: "NOTm",
-      }),
-    ).toThrow(/Invalid option/);
+    const mento = (cdpStablecoin: string) => parseLiveReserveAdapterParams("mento", { cdpStablecoin });
+    expect(mento("GBPm")).toEqual({ cdpStablecoin: "GBPm" });
+    expect(() => mento("XOFm")).toThrow(/Invalid option/);
+    expect(() => mento("NOTm")).toThrow(/Invalid option/);
   });
 
   const strategy = {
@@ -195,31 +166,12 @@ describe("LiveReservesConfigSchema URL validation", () => {
   });
 
   it("accepts m0-wrapper-underlying additionalDeployments and rejects malformed entries", () => {
-    const baseParams = {
-      mode: "m-extension" as const,
-      slice: { name: "M token", risk: "very-low" as const },
-    };
-
-    expect(
-      parseLiveReserveAdapterParams("m0-wrapper-underlying", {
-        ...baseParams,
-        additionalDeployments: [{ chain: "fluent" }],
-      }),
-    ).toMatchObject({ additionalDeployments: [{ chain: "fluent" }] });
-
-    expect(() =>
-      parseLiveReserveAdapterParams("m0-wrapper-underlying", {
-        ...baseParams,
-        additionalDeployments: [],
-      }),
-    ).toThrow();
-
-    expect(() =>
-      parseLiveReserveAdapterParams("m0-wrapper-underlying", {
-        ...baseParams,
-        additionalDeployments: [{ chain: "fluent", rpcUrl: "/not-absolute" }],
-      }),
-    ).toThrow(/Invalid/);
+    const parseM0 = (additionalDeployments: unknown[]) => parseLiveReserveAdapterParams("m0-wrapper-underlying", {
+      mode: "m-extension" as const, slice: { name: "M token", risk: "very-low" as const }, additionalDeployments,
+    });
+    expect(parseM0([{ chain: "fluent" }])).toMatchObject({ additionalDeployments: [{ chain: "fluent" }] });
+    expect(() => parseM0([])).toThrow();
+    expect(() => parseM0([{ chain: "fluent", rpcUrl: "/not-absolute" }])).toThrow(/Invalid/);
   });
 });
 

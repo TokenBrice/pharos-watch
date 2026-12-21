@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -86,23 +87,23 @@ describe("TapeForCoinTeaser", () => {
 
     const links = screen.getAllByRole("link").filter((link) => /^\/timeline\/?\?event=/.test(link.getAttribute("href") ?? ""));
     expect(links.map((link) => link.getAttribute("href")?.split("event=")[1])).toEqual(["m1"]);
-    expect(screen.getByText("Also 5 routine early-warning changes between Calm and Watch in the latest 6 events.")).toBeTruthy();
-    expect(screen.queryByText(/CALM|WATCH/)).toBeNull();
-    expect(screen.getByText("Large mint")).toBeTruthy();
+    expectText("Also 5 routine early-warning changes between Calm and Watch in the latest 6 events.");
+    expectNoText(/CALM|WATCH/);
+    expectText("Large mint");
   });
 
   it("collapses a page of only routine flips to one muted line", () => {
     mockEvents([lowBand("r1", false, NOW - 60_000)]);
     render(<TapeForCoinTeaser coinId="usde-ethena" />);
-    expect(screen.getByText("No notable activity in the latest 1 event.")).toBeTruthy();
-    expect(screen.getByText("1 routine early-warning change between Calm and Watch in the latest 1 event.")).toBeTruthy();
+    expectText("No notable activity in the latest 1 event.");
+    expectText("1 routine early-warning change between Calm and Watch in the latest 1 event.");
   });
 
   it("caps at four logical entries", () => {
     mockEvents(Array.from({ length: 8 }, (_, i) => other(`m${i}`, NOW - i * 86_400_000)));
     render(<TapeForCoinTeaser coinId="usde-ethena" />);
     expect(screen.getAllByText("Large mint")).toHaveLength(4);
-    expect(screen.getByRole("heading", { name: "Recent activity" })).toBeTruthy();
+    expectRole("heading", { name: "Recent activity" });
   });
 
   it("groups same-day mints and burns with totals and keeps routine flows informational", () => {
@@ -120,12 +121,12 @@ describe("TapeForCoinTeaser", () => {
       flow("f4", "mint", 10_000_000, day - 86_400_000),
     ]);
     const { container } = render(<TapeForCoinTeaser coinId="usdc-circle" supplyUsd={75_000_000_000} />);
-    expect(screen.getByText("Large mints & burns")).toBeTruthy();
-    expect(screen.getByText("1 mint · $20.0M · 2 burns · $30.0M")).toBeTruthy();
-    expect(screen.getByText("Net \u2212$10.0M")).toBeTruthy();
+    expectText("Large mints & burns");
+    expectText("1 mint · $20.0M · 2 burns · $30.0M");
+    expectText("Net \u2212$10.0M");
     expect(container.querySelectorAll('[data-activity-kind="flows"]')).toHaveLength(2);
-    expect(screen.queryByText("Warning")).toBeNull();
-    expect(screen.queryByText("Notice")).toBeNull();
+    expectNoText("Warning");
+    expectNoText("Notice");
   });
 
   it("reads the oldest group on a full page as a floor", () => {
@@ -135,7 +136,7 @@ describe("TapeForCoinTeaser", () => {
     }));
     mockEvents(flows);
     render(<TapeForCoinTeaser coinId="usdc-circle" />);
-    expect(screen.getByText("≥100 burns · ≥$100.0M")).toBeTruthy();
+    expectText("≥100 burns · ≥$100.0M");
   });
 
   it("marks a flow material at 1% of supply, or $100M when supply is unknown", () => {
@@ -145,10 +146,10 @@ describe("TapeForCoinTeaser", () => {
     });
     mockEvents([big]);
     const { unmount } = render(<TapeForCoinTeaser coinId="usdc-circle" />);
-    expect(screen.getByText("Notice")).toBeTruthy();
+    expectText("Notice");
     unmount();
     render(<TapeForCoinTeaser coinId="usdc-circle" supplyUsd={75_000_000_000} />);
-    expect(screen.queryByText("Notice")).toBeNull();
+    expectNoText("Notice");
   });
 
   it("pairs a depeg's open and resolution into one neutral history entry; an open one warns", () => {
@@ -166,10 +167,10 @@ describe("TapeForCoinTeaser", () => {
     ]);
     const { container } = render(<TapeForCoinTeaser coinId="xaut-tether" />);
     expect(container.querySelectorAll('[data-activity-kind="depeg"]')).toHaveLength(2);
-    expect(screen.getByText("Depeg open")).toBeTruthy();
-    expect(screen.getByText("Warning")).toBeTruthy();
-    expect(screen.getByText("Depeg resolved")).toBeTruthy();
-    expect(screen.getByText("Below peg for 11h 15m, now back within range.")).toBeTruthy();
+    expectText("Depeg open");
+    expectText("Warning");
+    expectText("Depeg resolved");
+    expectText("Below peg for 11h 15m, now back within range.");
     const peak = screen.getByText("Peak \u2212241 bps");
     expect(peak.className).toContain("text-muted-foreground");
   });
@@ -189,8 +190,8 @@ describe("TapeForCoinTeaser", () => {
     render(<TapeForCoinTeaser coinId="zchf-frankencoin" />);
     // The 10-day-old drop starts its own entry; a run never stands for more than a week.
     expect(screen.getAllByText("Yield score dropped")).toHaveLength(2);
-    expect(screen.getByText("Warning")).toBeTruthy();
-    expect(screen.getByText("2 events · latest 53 → 43 · -10")).toBeTruthy();
+    expectText("Warning");
+    expectText("2 events · latest 53 → 43 · -10");
   });
 
   it.each([
@@ -203,8 +204,8 @@ describe("TapeForCoinTeaser", () => {
 
     render(<TapeForCoinTeaser coinId="usde-ethena" />);
 
-    expect(screen.getByText("Yesterday")).toBeTruthy();
-    expect(screen.queryByText("Today")).toBeNull();
+    expectText("Yesterday");
+    expectNoText("Today");
   });
 
   it("falls back to the absolute UTC date before the visitor clock is available", () => {
@@ -220,8 +221,8 @@ describe("TapeForCoinTeaser", () => {
     mockEvents([], { data: undefined, isLoading: true });
     const { unmount } = render(<TapeForCoinTeaser coinId="usde-ethena" />);
     // A skeleton, not a sentence; the status keeps it announced.
-    expect(screen.getByRole("status", { name: "Loading recent events" })).toBeTruthy();
-    expect(screen.queryByText("Loading recent events…")).toBeNull();
+    expectRole("status", { name: "Loading recent events" });
+    expectNoText("Loading recent events…");
     unmount();
 
     mockEvents([]);

@@ -1,3 +1,5 @@
+import { expectHeaders, expectNoStore, expectUnavailableReason } from "./p4-route-response.test-support";
+import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { DatabaseSync } from "node:sqlite";
 import { Buffer } from "node:buffer";
 import { setTimeout as delay } from "node:timers/promises";
@@ -159,9 +161,7 @@ describe("materialized V9 response", () => {
     expect(decode).not.toHaveBeenCalled();
     sqlite.exec("DELETE FROM safety_score_public_manifests; DELETE FROM safety_score_public_fragments;");
     const pending = await handleReportCardsV9(db);
-    expect(pending.status).toBe(503);
-    expect(pending.headers.get("Cache-Control")).toBe("no-store");
-    expect(await pending.json()).toMatchObject({ reason: "v9-public-materialization-pending" });
+    await expectUnavailableReason(pending, "v9-public-materialization-pending");
     expect(decode).not.toHaveBeenCalled();
     expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_public_manifests").get()!.n).toBe(0);
   });
@@ -346,10 +346,8 @@ describe("materialized V9 response", () => {
       sqlite.prepare("UPDATE safety_score_public_fragments SET ordinal = 127 WHERE ordinal = ?").run(last);
     }
     const response = await handleReportCardsV9(db);
-    expect(response.status).toBe(503);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(await response.json()).toMatchObject({ reason: mode === "body-hash" ? "v9-public-body-integrity-invalid"
-      : mode === "wrong-hash" ? "v9-public-fragment-integrity-invalid" : "v9-public-fragments-missing" });
+    await expectUnavailableReason(response, mode === "body-hash" ? "v9-public-body-integrity-invalid"
+      : mode === "wrong-hash" ? "v9-public-fragment-integrity-invalid" : "v9-public-fragments-missing");
   });
 
   it("preserves rated, NR, technical pipeline gaps and partial-pillar evidence across the full cohort", async () => {
@@ -401,8 +399,10 @@ describe("materialized V9 response", () => {
       attemptedAtSec: 130, heldSinceSec: 120, reasons: [{ code: "dex-stale" }] };
     updateHealth(sqlite, health);
     const held = await handleReportCardsV9(db);
-    expect(held.headers.get("X-Safety-Score-Status")).toBe("held");
-    expect(held.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(held, {
+      "X-Safety-Score-Status": "held",
+      "Cache-Control": "no-store",
+    });
     expect(await held.json()).toMatchObject({ updatedAt: publication.publishedAtSec, publicationHealth: health });
     health.attemptedAtSec++;
     health.reasons = [{ code: "assessment-failed", detail: "Latest assessment could not complete." }];
@@ -421,9 +421,7 @@ describe("materialized V9 response", () => {
       sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?").run(value, health.attemptedAtSec + (mode === "clock" ? 1 : 0), SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth);
     }
     const response = await handleReportCardsV9(db);
-    expect(response.status).toBe(503);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(await response.json()).toMatchObject({ reason: mode === "legacy" ? "publication-schema-cutover-pending" : mode === "missing" ? "v9-public-health-unavailable" : "v9-public-health-invalid" });
+    await expectUnavailableReason(response, mode === "legacy" ? "publication-schema-cutover-pending" : mode === "missing" ? "v9-public-health-unavailable" : "v9-public-health-invalid");
   });
 
   it.each(["generation", "accepted-clock"])("serves valid %s health mismatch as held, not an index-style error", async mode => {
@@ -450,10 +448,12 @@ describe("materialized V9 response", () => {
       const body = await response.json();
       expect(body).toMatchObject({ updatedAt: publication.publishedAtSec, asOfSec: publication.asOfSec, source: { sourceGenerations: publication.sourceGenerations } });
       expect(response.headers.get("Age")).toBeNull();
-      if (age >= budget || age < 0) expect(response.headers.get("Cache-Control")).toBe("no-store");
-      expect(response.headers.get("X-Safety-Score-Status")).toBe(age > budget || age < 0 ? "stale" : "current");
-      expect(response.headers.get("X-Safety-Score-Freshness-Budget")).toBe(String(budget));
-      expect(response.headers.get("X-Safety-Score-Generation")).toBe(publication.publicationGenerationId);
+      if (age >= budget || age < 0) expectNoStore(response);
+      expectHeaders(response, {
+        "X-Safety-Score-Status": age > budget || age < 0 ? "stale" : "current",
+        "X-Safety-Score-Freshness-Budget": String(budget),
+        "X-Safety-Score-Generation": publication.publicationGenerationId,
+      });
     }
 
   });
@@ -551,7 +551,7 @@ describe("materialized V9 response", () => {
     if (mode === "extra") sqlite.exec("INSERT INTO safety_score_public_fragments SELECT generation_id, projection_version, payload_sha256, 127, 'x' FROM safety_score_public_fragments WHERE ordinal = 0");
     const response = await handleReportCardsV9(db);
     expect(response.status).toBe(503);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
   });
 
   it.each(["version", "policy", "build", "clock", "body-hash", "malformed"])("refuses %s manifest identity or integrity corruption", async mode => {
@@ -606,13 +606,17 @@ describe("materialized V9 response", () => {
       const withinLagBudget = age <= CRON_SCHEDULE_CADENCES.v9PublicationOffset.intervalSec;
       const lagging = await handleReportCardsV9(db);
       expect(lagging.status).toBe(200);
-      expect(lagging.headers.get("X-Safety-Score-Status")).toBe(withinLagBudget ? "current" : "held");
-      expect(lagging.headers.get("X-Safety-Score-Generation")).toBe(publication.publicationGenerationId);
-      expect(lagging.headers.get("X-Safety-Score-Freshness-Budget")).toBe(String(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC));
-      expect(lagging.headers.get("X-Data-Updated-At")).toBe(String(publication.publishedAtSec));
+      expectHeaders(lagging, {
+        "X-Safety-Score-Status": withinLagBudget ? "current" : "held",
+        "X-Safety-Score-Generation": publication.publicationGenerationId,
+        "X-Safety-Score-Freshness-Budget": String(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC),
+        "X-Data-Updated-At": String(publication.publishedAtSec),
+      });
       if (!withinLagBudget) {
-        expect(lagging.headers.get("Cache-Control")).toBe("no-store");
-        expect(lagging.headers.get("ETag")).toBeNull();
+        expectHeaders(lagging, {
+          "Cache-Control": "no-store",
+          "ETag": null,
+        });
       }
       expect(await lagging.json()).toEqual({ ...expected, publicationHealth: {
         ...currentInput(next).publicationHealth,
@@ -733,9 +737,7 @@ describe("materialized V9 response", () => {
       handleReportCardsV9(db), handleReportCardsV9(otherIsolate), handleReportCardsV9Table(otherIsolate),
       handleReportCardsV9Detail(otherIsolate, new URL("https://example.com/api/report-cards/v9-detail?stablecoin=usdc-circle")),
     ])) {
-      expect(response.status).toBe(503);
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
-      expect(await response.json()).toMatchObject({ reason: "v9-public-materialization-pending" });
+      await expectUnavailableReason(response, "v9-public-materialization-pending");
     }
     expect(decode).not.toHaveBeenCalled();
     expect(sqlite.prepare("SELECT * FROM cache ORDER BY key").all()).toEqual(rows);
@@ -830,8 +832,10 @@ describe("generation-bound compact Safety Scores", () => {
       held.reasons = [...reasons];
       updateHealth(sqlite, held);
       for (const response of await siteResponses(db)) {
-        expect(response.headers.get("Cache-Control")).toBe("no-store");
-        expect(response.headers.get("X-Safety-Score-Status")).toBe("held");
+        expectHeaders(response, {
+          "Cache-Control": "no-store",
+          "X-Safety-Score-Status": "held",
+        });
         expect(await response.json()).toMatchObject({ updatedAt: publication.publishedAtSec, publicationHealth: held });
       }
     }
@@ -884,9 +888,7 @@ describe("generation-bound compact Safety Scores", () => {
     const before = sqlite.prepare("SELECT * FROM safety_score_site_manifests").all();
     const decode = spyOnPublicationDecode();
     const pending = await handleReportCardsV9Detail(db, detailUrl("lusd-liquity"));
-    expect(pending.status).toBe(503);
-    expect(pending.headers.get("Cache-Control")).toBe("no-store");
-    expect(await pending.json()).toMatchObject({ reason: "v9-public-materialization-pending" });
+    await expectUnavailableReason(pending, "v9-public-materialization-pending");
     expect(decode).not.toHaveBeenCalled();
     expect(sqlite.prepare("SELECT * FROM safety_score_site_manifests").all()).toEqual(before);
     await materializeV9AcceptedPublication(db, persisted.acceptedMaterialization!);
@@ -903,9 +905,7 @@ describe("generation-bound compact Safety Scores", () => {
     const before = sqlite.prepare("SELECT * FROM safety_score_site_manifests").all();
     for (let attempt = 0; attempt < 2; attempt++) {
       const response = await handleReportCardsV9Detail(db, detailUrl(id));
-      expect(response.status).toBe(503);
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
-      expect(await response.json()).toMatchObject({ reason: "v9-coin-not-in-accepted-publication" });
+      await expectUnavailableReason(response, "v9-coin-not-in-accepted-publication");
     }
     expect(parse).not.toHaveBeenCalled();
     expect(sqlite.prepare("SELECT * FROM safety_score_site_manifests").all()).toEqual(before);
@@ -917,7 +917,9 @@ describe("generation-bound compact Safety Scores", () => {
     sqlite.exec("DELETE FROM safety_score_site_manifests");
     sqlite.prepare("DELETE FROM cache WHERE key = ?").run(SAFETY_SCORE_V9_CACHE_KEYS.scoreIndex);
     const parse = spyOnPublicationDecode();
-    expect(await (await handleReportCardsV9Detail(db, detailUrl())).json()).toMatchObject({ reason: "safety-score-index-missing" });
+    const res = await handleReportCardsV9Detail(db, detailUrl());
+    expectNoStore(res);
+    expect(await readJsonResponse(res, 503)).toMatchObject({ reason: "safety-score-index-missing" });
     expect(parse).not.toHaveBeenCalled();
   });
 
@@ -927,8 +929,9 @@ describe("generation-bound compact Safety Scores", () => {
     row.safetyScoreIdentity.publicationGenerationId = "report-cards:v9:another";
     sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(stableJsonStringifyV1(row), SAFETY_SCORE_V9_CACHE_KEYS.scoreIndex);
     const parse = spyOnPublicationDecode();
-    expect(await (await handleReportCardsV9Detail(db, detailUrl("usr-resolv"))).json())
-      .toMatchObject({ reason: "safety-score-index-publication-mismatch" });
+    const res = await handleReportCardsV9Detail(db, detailUrl("usr-resolv"));
+    expectNoStore(res);
+    expect(await readJsonResponse(res, 503)).toMatchObject({ reason: "safety-score-index-publication-mismatch" });
     expect(parse).not.toHaveBeenCalled();
     expect(sqlite.prepare("SELECT count(*) AS n FROM cron_leases").get()!.n).toBe(0);
   });
@@ -961,10 +964,12 @@ describe("generation-bound compact Safety Scores", () => {
       };
       const responses = await siteResponses(db);
       for (const [index, response] of responses.entries()) {
-        expect(response.headers.get("X-Safety-Score-Status")).toBe(withinLagBudget ? "current" : "held");
-        expect(response.headers.get("X-Safety-Score-Generation")).toBe(publication.publicationGenerationId);
-        expect(response.headers.get("X-Safety-Score-Freshness-Budget")).toBe(String(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC));
-        if (!withinLagBudget) expect(response.headers.get("Cache-Control")).toBe("no-store");
+        expectHeaders(response, {
+          "X-Safety-Score-Status": withinLagBudget ? "current" : "held",
+          "X-Safety-Score-Generation": publication.publicationGenerationId,
+          "X-Safety-Score-Freshness-Budget": String(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC),
+        });
+        if (!withinLagBudget) expectNoStore(response);
         expect(await response.json()).toEqual({ ...(index === 0 ? table : detail), publicationHealth: lagHealth });
       }
     }
@@ -983,9 +988,11 @@ describe("generation-bound compact Safety Scores", () => {
     const body = await response.json() as { publicationHealth: unknown };
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("X-Safety-Score-Status")).toBe("held");
-    expect(response.headers.get("X-Safety-Score-Generation")).toBe(publication.publicationGenerationId);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, {
+      "X-Safety-Score-Status": "held",
+      "X-Safety-Score-Generation": publication.publicationGenerationId,
+      "Cache-Control": "no-store",
+    });
     expect(body.publicationHealth).toEqual({
       ...currentInput(next).publicationHealth,
       acceptedPublicationGenerationId: publication.publicationGenerationId,

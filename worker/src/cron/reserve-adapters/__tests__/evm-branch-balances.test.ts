@@ -8,7 +8,17 @@ import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import babelFish from "@shared/data/stablecoins/coins/xusd-babelfish.json";
 import usual from "@shared/data/stablecoins/coins/usd0-usual.json";
-import { runAdapter, expectWarnings, installAdapterNetwork, type AdapterNetwork, type AdapterNetworkSpec, type AdapterRpcCall, type AdapterRpcValue } from "./reserve-adapter.test-support";
+import {
+  expectedSlice,
+  expectAdapterWarning,
+  runAdapter,
+  expectWarnings,
+  installAdapterNetwork,
+  type AdapterNetwork,
+  type AdapterNetworkSpec,
+  type AdapterRpcCall,
+  type AdapterRpcValue,
+} from "./reserve-adapter.test-support";
 import { hasFatalWarnings } from "../validate";
 import { adaptBranchBalanceReserves, readBranchBalanceParams } from "../branch-balances";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -154,7 +164,7 @@ function expectNoShortfall(result: BranchResult) {
 }
 
 function expectPartialBook(result: BranchResult) {
-  expect(result.warnings).toContainEqual(expect.objectContaining({ code: "branch-reserve-book-partial", effect: "degraded" }));
+  expectAdapterWarning(result, "branch-reserve-book-partial", "degraded");
 }
 
 describe("branch valuation provenance", () => {
@@ -241,7 +251,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
 
   it("emits HoneyFactory live direct capacity without changing reserve slices", async () => {
     const { result } = await runHoneyVault();
-    expect(result.slices).toEqual([{ sourceKey: `evm-branch-balances:berachain:${HONEY_ASSET}`, name: "USDC.e", pct: 100, risk: "low" }]);
+    expect(result.slices).toEqual([expectedSlice(`evm-branch-balances:berachain:${HONEY_ASSET}`, "USDC.e", 100, "low")]);
     expect(result.metadata?.redemption).toEqual(expect.objectContaining({
       capacityUsd: 8, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
       routeStatus: "open", routeStatusSource: "onchain", feeBps: 5,
@@ -328,7 +338,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
       { rpc: singleTokenRpc(b1, 50_000_000n, 6n) },
       { validate: false },
     );
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "branch-token-decimals-mismatch", effect: "fatal" }));
+    expectAdapterWarning(result, "branch-token-decimals-mismatch", "fatal");
     expect(hasFatalWarnings(result.warnings)).toBe(true);
   });
 
@@ -356,7 +366,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
       factoryShares: 184_630_645_591_044_543n, collectedFees: 155_489_553_000_000_000n, convertToAssets: 29_141n,
       assetBalanceByHolder: (holder) => (holder === HONEY_VAULT.toLowerCase() ? 0n : 274_114n),
     });
-    expect(result.slices).toEqual([{ sourceKey: `evm-branch-balances:berachain:${HONEY_ASSET}`, name: "USDC.e", pct: 100, risk: "low" }]);
+    expect(result.slices).toEqual([expectedSlice(`evm-branch-balances:berachain:${HONEY_ASSET}`, "USDC.e", 100, "low")]);
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({ branchCount: 1, redemption: { capacityUsd: 0.029141, routeStatus: "open" } });
   });
@@ -430,8 +440,14 @@ describe("fetchEvmBranchBalancesReserves", () => {
       rpc: branchRpc({ balances: { [ADDR_B]: 1_000_000n, [ADDR_C]: secondBalance }, decimals: { [ADDR_B]: 0n, [ADDR_C]: 0n } }),
     });
     expect(result.slices).toEqual([
-      { sourceKey: `evm-branch-balances:rootstock:${ADDR_B}`, name: "Sovryn Zero ZUSD", pct: expect.closeTo((1_000_000 / total) * 100, 10), risk: "medium" },
-      { sourceKey: `evm-branch-balances:rootstock:${ADDR_C}`, name: "Dollar on Chain DOC", pct: expect.closeTo((Number(secondBalance) / total) * 100, 10), risk: "medium", coinId: "doc-money-on-chain", depType: "collateral" },
+      expectedSlice(
+        `evm-branch-balances:rootstock:${ADDR_B}`, "Sovryn Zero ZUSD",
+        expect.closeTo((1_000_000 / total) * 100, 10), "medium",
+      ),
+      expectedSlice(
+        `evm-branch-balances:rootstock:${ADDR_C}`, "Dollar on Chain DOC",
+        expect.closeTo((Number(secondBalance) / total) * 100, 10), "medium", "doc-money-on-chain", "collateral",
+      ),
     ]);
   });
 
@@ -446,7 +462,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
       json: priceJson({ [assetKey("berachain", priceToken)]: 75_000 }),
       rpc: singleTokenRpc(receiptToken, WAD, 18n),
     });
-    expect(result.slices).toEqual([{ sourceKey: `evm-branch-balances:berachain:${receiptToken}`, name: "Receipt token", pct: 100, risk: "high" }]);
+    expect(result.slices).toEqual([expectedSlice(`evm-branch-balances:berachain:${receiptToken}`, "Receipt token", 100, "high")]);
   });
 
   it("includes live redemption fee metadata when a probe is configured", async () => {
@@ -561,9 +577,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
       rpc: singleTokenRpc(ADDR_B, 50n * WAD, 18n),
     });
     expect(result.warnings).toBeUndefined();
-    expect(result.slices).toEqual([{
-      sourceKey: `evm-branch-balances:ethereum:${ADDR_B}`, name: "sUSDe branch", pct: 100, risk: "medium", coinId: "usde-ethena", depType: "wrapper",
-    }]);
+    expect(result.slices).toEqual([expectedSlice(`evm-branch-balances:ethereum:${ADDR_B}`, "sUSDe branch", 100, "medium", "usde-ethena", "wrapper")]);
   });
 
   it.each([[1.02, "none"], [0.9, "warn"], [0.4, "throw"]] as const)("handles a USD-pegged wrapper price of %s (%s)", async (price, outcome) => {
@@ -643,7 +657,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
         rpc: singleTokenRpc(wstEth, 729_665_660_446_827_366_025n, 18n, { [`${usdn}:totalSupply()`]: 1_256_625_428_863_930_548_011_778n }),
       },
     );
-    expect(result.slices).toEqual([{ sourceKey: `evm-branch-balances:ethereum:${wstEth}`, name: "wstETH-backed USDN vault", pct: 100, risk: "medium" }]);
+    expect(result.slices).toEqual([expectedSlice(`evm-branch-balances:ethereum:${wstEth}`, "wstETH-backed USDN vault", 100, "medium")]);
     expect(result.metadata?.totalDebtUsd).toBeCloseTo(1_256_625.43, 2);
     expect(result.metadata?.collateralizationRatio).toBeGreaterThan(1);
     expectNoShortfall(result);
@@ -760,7 +774,7 @@ describe("branch reserve census and unavailable residual", () => {
     expect(details.branchObservations.find((e) => e.priceObservation.sourceKind === "market-api")?.priceObservation)
       .toMatchObject({ sourceLookup: "rootstock:0xe700691da7b9851f2f35f8b8182c69c53ccad9db", quoteTimestamp: null, quoteConfidence: null });
     expectNoShortfall(result);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "defillama-quote-quality", effect: "degraded" }));
+    expectAdapterWarning(result, "defillama-quote-quality", "degraded");
   });
 
   it("replays the pinned USD0 registry and positive circular claims without normalizing external legs", async () => {
@@ -1038,7 +1052,7 @@ describe("branch multichain and receipt observations", () => {
 
     const rejected = await runOpt([receipt, optimismUsdc()], makeNetwork(18n), { validate: false });
     expect(hasFatalWarnings(rejected.result.warnings)).toBe(true);
-    expect(rejected.result.warnings).toContainEqual(expect.objectContaining({ code: "branch-token-decimals-mismatch" }));
+    expectAdapterWarning(rejected.result, "branch-token-decimals-mismatch");
   });
 
   it("keeps aggregate decimals checks on individual fallback and rejects receipt identity drift", async () => {

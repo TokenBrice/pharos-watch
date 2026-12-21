@@ -96,18 +96,13 @@ describe("computePegStability", () => {
     expect(result!.pegPct).toBeCloseTo(90, 0);
   });
 
-  it("marks limited=true when tracking span is under 7 days", () => {
-    const earliestDate = NOW - 3 * DAY_SECONDS;
-    const result = computeStability([], earliestDate);
+  it.each([
+    [true, "under 7 days", 3],
+    [false, "7+ days", 10],
+  ] as const)("marks limited=%s when tracking span is %s", (limited, _span, days) => {
+    const result = computeStability([], NOW - days * DAY_SECONDS);
     expect(result).not.toBeNull();
-    expect(result!.limited).toBe(true);
-  });
-
-  it("marks limited=false when tracking span is 7+ days", () => {
-    const earliestDate = NOW - 10 * DAY_SECONDS;
-    const result = computeStability([], earliestDate);
-    expect(result).not.toBeNull();
-    expect(result!.limited).toBe(false);
+    expect(result!.limited).toBe(limited);
   });
 
   it("detects depeggedNow when there is an ongoing event", () => {
@@ -211,30 +206,17 @@ describe("computePegStability", () => {
     }
   });
 
-  it("ignores a disputed terminal boundary when deriving the recorded recovery", () => {
+  it.each([
+    ["ignores a disputed terminal boundary", null, null, "disputed"],
+    ["does not let a disputed recovery row reset the recorded recovery age", "recovered-primary", 1, "false_positive"],
+  ] as const)("%s when deriving the recorded recovery", (_title, closeReason, recoveryPrice, auditVerdict) => {
     const recovery = makeEvent({
       startedAt: NOW - 310 * DAY_SECONDS, endedAt: NOW - 300 * DAY_SECONDS,
       peakDeviationBps: -300, closeReason: "recovered-primary",
     });
     const disputed = makeEvent({
       startedAt: NOW - 20 * DAY_SECONDS, endedAt: NOW - 10 * DAY_SECONDS,
-      peakDeviationBps: -200, closeReason: null, recoveryPrice: null,
-      provenance: { auditVerdict: "disputed" },
-    });
-    expect(computeStability([recovery, disputed], NOW - 365 * DAY_SECONDS)).toMatchObject({
-      latestClosure: "recovered", currentStreakDays: 300, depeggedNow: false,
-    });
-  });
-
-  it("does not let a disputed recovery row reset the recorded recovery age", () => {
-    const recovery = makeEvent({
-      startedAt: NOW - 310 * DAY_SECONDS, endedAt: NOW - 300 * DAY_SECONDS,
-      peakDeviationBps: -300, closeReason: "recovered-primary",
-    });
-    const disputed = makeEvent({
-      startedAt: NOW - 20 * DAY_SECONDS, endedAt: NOW - 10 * DAY_SECONDS,
-      peakDeviationBps: -200, closeReason: "recovered-primary", recoveryPrice: 1,
-      provenance: { auditVerdict: "false_positive" },
+      peakDeviationBps: -200, closeReason, recoveryPrice, provenance: { auditVerdict },
     });
     expect(computeStability([recovery, disputed], NOW - 365 * DAY_SECONDS)).toMatchObject({
       latestClosure: "recovered", currentStreakDays: 300, depeggedNow: false,

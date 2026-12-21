@@ -11,95 +11,39 @@ import {
   type PegClass,
 } from "../peg-price-bounds";
 
-type BoundsCase = {
-  label: string;
-  hardcodedKey: string;
-  hardcodedBounds: [number, number];
-  hardcodedWidth: number;
-  fxKey?: string;
-  fxBounds?: [number, number];
-  fxWidth?: number;
-};
+type BoundsRow = readonly [
+  label: string,
+  hardcodedKey: string,
+  hardcodedBounds: readonly [number, number],
+  hardcodedWidth: number,
+  fx: readonly [key: string, bounds: readonly [number, number], width: number] | undefined,
+];
 
 describe("peg price bounds", () => {
-  const boundsCases: BoundsCase[] = [
-    {
-      label: "USD",
-      hardcodedKey: "USD",
-      hardcodedBounds: [0.01, 1.19],
-      hardcodedWidth: 1.18,
-    },
-    {
-      label: "EUR fiat FX",
-      hardcodedKey: "EUR",
-      hardcodedBounds: [0.01, 2],
-      hardcodedWidth: 1.99,
-      fxKey: "peggedEUR",
-      fxBounds: [0.5, 2.5],
-      fxWidth: 2,
-    },
-    {
-      label: "CHF fiat FX",
-      hardcodedKey: "CHF",
-      hardcodedBounds: [0.01, 2],
-      hardcodedWidth: 1.99,
-      fxKey: "peggedCHF",
-      fxBounds: [0.4, 2.5],
-      fxWidth: 2.1,
-    },
-    {
-      label: "JPY small-unit fiat FX",
-      hardcodedKey: "JPY",
-      hardcodedBounds: [0.001, 0.05],
-      hardcodedWidth: 0.049,
-      fxKey: "peggedJPY",
-      fxBounds: [0.003, 0.03],
-      fxWidth: 0.027,
-    },
-    {
-      label: "NZD fiat FX",
-      hardcodedKey: "NZD",
-      hardcodedBounds: [0.4, 0.85],
-      hardcodedWidth: 0.45,
-      fxKey: "peggedNZD",
-      fxBounds: [0.45, 0.8],
-      fxWidth: 0.35,
-    },
-    {
-      label: "GOLD commodity",
-      hardcodedKey: "GOLD",
-      hardcodedBounds: [100, 100_000],
-      hardcodedWidth: 99_900,
-      fxKey: "peggedGOLD",
-      fxBounds: [500, 10_000],
-      fxWidth: 9_500,
-    },
-    {
-      label: "SILVER commodity",
-      hardcodedKey: "SILVER",
-      hardcodedBounds: [5, 500],
-      hardcodedWidth: 495,
-      fxKey: "peggedSILVER",
-      fxBounds: [5, 500],
-      fxWidth: 495,
-    },
+  const boundsRows: readonly BoundsRow[] = [
+    ["USD", "USD", [0.01, 1.19], 1.18, undefined],
+    ["EUR fiat FX", "EUR", [0.01, 2], 1.99, ["peggedEUR", [0.5, 2.5], 2]],
+    ["CHF fiat FX", "CHF", [0.01, 2], 1.99, ["peggedCHF", [0.4, 2.5], 2.1]],
+    ["JPY small-unit fiat FX", "JPY", [0.001, 0.05], 0.049, ["peggedJPY", [0.003, 0.03], 0.027]],
+    ["NZD fiat FX", "NZD", [0.4, 0.85], 0.45, ["peggedNZD", [0.45, 0.8], 0.35]],
+    ["GOLD commodity", "GOLD", [100, 100_000], 99_900, ["peggedGOLD", [500, 10_000], 9_500]],
+    ["SILVER commodity", "SILVER", [5, 500], 495, ["peggedSILVER", [5, 500], 495]],
   ];
 
-  for (const entry of boundsCases) {
-    it(`pins ${entry.label} absolute price bounds`, () => {
-      const hardcodedBounds = PEG_HARDCODED_PRICE_BOUNDS[entry.hardcodedKey];
+  it.each(boundsRows)("pins %s absolute price bounds", (_label, hardcodedKey, hardcodedBounds, hardcodedWidth, fx) => {
+    const bounds = PEG_HARDCODED_PRICE_BOUNDS[hardcodedKey];
 
-      expect(hardcodedBounds).toEqual(entry.hardcodedBounds);
-      expect(hardcodedBounds![1] - hardcodedBounds![0]).toBeCloseTo(entry.hardcodedWidth, 12);
+    expect(bounds).toEqual(hardcodedBounds);
+    expect(bounds![1] - bounds![0]).toBeCloseTo(hardcodedWidth, 12);
 
-      if (entry.fxKey) {
-        const fxBounds = FX_RATE_BOUNDS[entry.fxKey];
+    if (fx) {
+      const [fxKey, expectedFxBounds, fxWidth] = fx;
+      const fxBounds = FX_RATE_BOUNDS[fxKey];
 
-        expect(fxBounds).toEqual(entry.fxBounds);
-        expect(fxBounds![1] - fxBounds![0]).toBeCloseTo(entry.fxWidth!, 12);
-      }
-    });
-  }
+      expect(fxBounds).toEqual(expectedFxBounds);
+      expect(fxBounds![1] - fxBounds![0]).toBeCloseTo(fxWidth, 12);
+    }
+  });
 
   const classCases: Array<{
     label: string;

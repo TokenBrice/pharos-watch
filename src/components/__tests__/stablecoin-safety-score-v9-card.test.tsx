@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SafetyScoreV9CurrentCardSchema } from "@shared/types/safety-score-v9-public";
@@ -18,12 +19,12 @@ describe("StablecoinSafetyScoreV9Card", () => {
     const view = (card: ReturnType<typeof makeV9Card>) => <StablecoinSafetyScoreV9Card card={card} identity={identity} updatedAtMs={null} />;
     const { rerender } = render(view(makeV9Card({ id: "qcad-stablecorp", grade: "C-", score: 53, provisional: true, unknownPricedWeightShare: 0.75 })));
     expect(screen.getByText("Provisional").parentElement?.parentElement?.textContent).toMatch(/C-53 \/ 100.*75% of scoring weight is priced as unknown/);
-    expect(screen.queryByText("Grade held")).toBeNull();
+    expectNoText("Grade held");
     rerender(view(makeV9Card({ score: 62, grade: "B", gradeHold: { rawGrade: "C+", heldFromGenerationId: "generation-1" } })));
     expect(screen.getByText("Grade held").parentElement?.textContent).toContain("Published letter retained. The raw band is C+");
-    expect(screen.queryByText("Provisional")).toBeNull();
+    expectNoText("Provisional");
     rerender(view(makeV9Card()));
-    expect(screen.queryByText("Grade held")).toBeNull();
+    expectNoText("Grade held");
   });
 
   it.each([
@@ -95,21 +96,21 @@ describe("StablecoinSafetyScoreV9Card", () => {
 
     expect(screen.getAllByText("A").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/84/).length).toBeGreaterThan(0);
-    expect(screen.queryByText("Pre-cap 86.9")).toBeNull();
-    expect(screen.getByLabelText("How this score is built")).toBeTruthy();
-    expect(screen.getByText("Backing")).toBeTruthy();
-    expect(screen.getByText("Exit")).toBeTruthy();
-    expect(screen.getByText("Economic Control")).toBeTruthy();
-    expect(screen.getByText("Binding cap")).toBeTruthy();
+    expectNoText("Pre-cap 86.9");
+    expectLabel("How this score is built");
+    expectText("Backing");
+    expectText("Exit");
+    expectText("Economic Control");
+    expectText("Binding cap");
     const trigger = screen.getByRole("button", { name: /Explain score adjustments.*Peg history.*Shared exposure.*Capped at 84/ });
     fireEvent.click(trigger);
     const dialog = screen.getByRole("dialog", { name: "Score adjustments" });
     expect(dialog.textContent).toMatch(/Measured peg history.*share a chain or bridge.*Less than two years/);
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(trigger));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByText("Resilience")).toBeNull();
-    expect(screen.queryByText("Decentralization")).toBeNull();
+    expectNoRole("dialog");
+    expectNoText("Resilience");
+    expectNoText("Decentralization");
 
     fireEvent.click(screen.getByRole("button", { name: /Backing/ }));
     expect(screen.getAllByText("Backing components").length).toBeGreaterThan(0);
@@ -172,19 +173,19 @@ describe("StablecoinSafetyScoreV9Card", () => {
     // Pillars start folded on every viewport; open Exit to inspect its route
     // breakdown before asserting the selected-route details.
     fireEvent.click(screen.getByRole("button", { name: /Exit/ }));
-    expect(screen.getByText("Primary route components — Direct redemption")).toBeTruthy();
+    expectText("Primary route components — Direct redemption");
 
     fireEvent.click(screen.getByRole("button", { name: /Backing/ }));
-    expect(screen.getByText("Backing components")).toBeTruthy();
-    expect(screen.getByText("Evaluator to published")).toBeTruthy();
+    expectText("Backing components");
+    expectText("Evaluator to published");
 
     fireEvent.click(screen.getByRole("button", { name: /Economic Control/ }));
-    expect(screen.getByText("Control inputs")).toBeTruthy();
+    expectText("Control inputs");
     // Roles use the shared Control role grammar, never local "Binding" copy.
-    expect(screen.getByText("Limiting")).toBeTruthy();
-    expect(screen.getByText("Diagnostic")).toBeTruthy();
-    expect(screen.queryByText("Binding")).toBeNull();
-    expect(screen.queryByText("Scored inputs")).toBeNull();
+    expectText("Limiting");
+    expectText("Diagnostic");
+    expectNoText("Binding");
+    expectNoText("Scored inputs");
   });
 
   it("shows a positive sub-one component score instead of rounding it to zero", () => {
@@ -205,9 +206,9 @@ describe("StablecoinSafetyScoreV9Card", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Exit/ }));
-    expect(screen.getByRole("img", {
+    expectRole("img", {
       name: /Capacity score.*<1 out of 100/,
-    })).toBeTruthy();
+    });
   });
 
   it("shows no held-publication chip; held state belongs to /status", () => {
@@ -233,7 +234,7 @@ describe("StablecoinSafetyScoreV9Card", () => {
       />,
     );
 
-    expect(screen.queryByRole("button", { name: /Ratings held/ })).toBeNull();
+    expectNoRole("button", { name: /Ratings held/ });
     expect(document.body.textContent).not.toContain("dex-stale");
   });
 
@@ -248,7 +249,7 @@ describe("StablecoinSafetyScoreV9Card", () => {
       <StablecoinSafetyScoreV9Card card={card} identity={response.safetyScoreIdentity} updatedAtMs={response.updatedAt * 1000} />,
     );
 
-    expect(screen.queryByRole("button", { name: /Partial evidence/ })).toBeNull();
+    expectNoRole("button", { name: /Partial evidence/ });
   });
 
   it("renders an NR result without manufacturing score stages", () => {
@@ -275,9 +276,9 @@ describe("StablecoinSafetyScoreV9Card", () => {
       />,
     );
 
-    expect(screen.getByText("Not rated")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Explain score adjustments/ })).toBeNull();
-    expect(screen.getByText("Required pillar evidence is missing.")).toBeTruthy();
-    expect(screen.queryByText(/Pre-cap/)).toBeNull();
+    expectText("Not rated");
+    expectNoRole("button", { name: /Explain score adjustments/ });
+    expectText("Required pillar evidence is missing.");
+    expectNoText(/Pre-cap/);
   });
 });

@@ -20,6 +20,7 @@ import { toTokenUnits } from "@shared/lib/math";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { SupplyObservationProvenance } from "@shared/types/supply";
 import {
+  getOnchainSupplyHoldReason,
   isKinesisWrapperSupplyId,
   isProviderBackfillFencedByNativeCutover,
   onchainSupplyProbeFamily,
@@ -67,6 +68,38 @@ const HISTORICAL_ONCHAIN_TOTAL_SUPPLY_IDS = new Set([
   "idrt-rupiah-token",
   "mxnb-juno",
 ]);
+
+/** Shared per-day perimeter/cutover fence for CoinGecko supply-history writes. */
+function isCoinGeckoSupplyDayBlocked(stablecoinId: string, snapshotDate: number): boolean {
+  if (isAmbiguousSupplyPerimeterDay(stablecoinId, snapshotDate)) return true;
+  if (isKinesisWrapperSupplyId(stablecoinId)) {
+    return isKinesisWrapperSupplyCutoverActive(stablecoinId, snapshotDate);
+  }
+  return isProviderBackfillFencedByNativeCutover(stablecoinId, snapshotDate);
+}
+
+/**
+ * Single reviewed admission gate for CoinGecko `market_cap` as a supply-history
+ * authority (ADR-8). Excludes DefiLlama-authority assets, assets with reviewed
+ * on-chain/native supply plans (`preferMcap` except pre-cutover Kinesis program
+ * caps, `nativeWorkflow`, excluded-balance plans, or historical on-chain
+ * totalSupply replay), assets under an active supply hold, and cutover-fenced
+ * or ambiguous perimeter days.
+ */
+export function isCoinGeckoSupplyAuthority(
+  meta: Pick<(typeof PSI_ELIGIBLE_STABLECOINS)[number], "id" | "detailProvider">,
+  snapshotDate?: number,
+): boolean {
+  if (HISTORICAL_ONCHAIN_TOTAL_SUPPLY_IDS.has(meta.id)) return false;
+  if (getOnChainSupplyExclusionConfig(meta.id) != null) return false;
+  if (getOnchainSupplyHoldReason(meta.id) != null) return false;
+  const kinesis = isKinesisWrapperSupplyId(meta.id);
+  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
+  if ((!kinesis && plan?.preferMcap === true) || plan?.nativeWorkflow != null) return false;
+  if (meta.detailProvider !== "coingecko" && meta.detailProvider !== "commodity") return false;
+  if (snapshotDate !== undefined && isCoinGeckoSupplyDayBlocked(meta.id, snapshotDate)) return false;
+  return true;
+}
 // Base Dollar documents direct $1 redemption, so its native supply may use the
 // explicit par policy when no replay-safe historical market price exists.
 const PAR_REDEEMABLE_USD_ASSET_IDS = new Set(["bd-basedollar"]);
@@ -813,11 +846,12 @@ async function backfillCommodity(
       const snapshotDate = bucketUnixMillisecondsToUtcDay(ts) / 1000;
       if (seenSnapshotDates.has(snapshotDate)) continue;
       if (!isWithinBackfillWindow(snapshotDate, config.window)) continue;
-      if (kinesis && (isAmbiguousSupplyPerimeterDay(id, snapshotDate) || isKinesisWrapperSupplyCutoverActive(id, snapshotDate))) continue;
-      if (!kinesis && isProviderBackfillFencedByNativeCutover(id, snapshotDate)) {
-        seenSnapshotDates.add(snapshotDate);
-        missingMarketCapDates.delete(snapshotDate);
-        fencedNativeCutoverDays += 1;
+      if (isCoinGeckoSupplyDayBlocked(id, snapshotDate)) {
+        if (!kinesis && isProviderBackfillFencedByNativeCutover(id, snapshotDate)) {
+          seenSnapshotDates.add(snapshotDate);
+          missingMarketCapDates.delete(snapshotDate);
+          fencedNativeCutoverDays += 1;
+        }
         continue;
       }
       const cgMcap = cgMcapByTimestamp.get(ts);

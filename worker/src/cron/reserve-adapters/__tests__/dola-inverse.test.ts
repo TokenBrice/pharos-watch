@@ -12,7 +12,14 @@ import {
   listUnexpectedDolaAssets,
   type FirmMarket,
 } from "../dola-inverse";
-import { expectValidAdapterOutput, installAdapterNetwork, runAdapter, runAdapterWithFakeTimers } from "./reserve-adapter.test-support";
+import {
+  expectAdapterWarning,
+  expectedSlice,
+  expectValidAdapterOutput,
+  installAdapterNetwork,
+  runAdapter,
+  runAdapterWithFakeTimers,
+} from "./reserve-adapter.test-support";
 
 type FirmMarketsCapture = Parameters<typeof adaptFirmMarkets>[0];
 type FirmLedgerCapture = Omit<FirmMarketsCapture, "markets"> & {
@@ -162,15 +169,9 @@ describe("adaptFirmMarkets", () => {
     );
     const result = adaptFirmMarkets(payload, 100);
     expect(result.slices).toEqual([
-      expect.objectContaining({
-        sourceKey: "dola-inverse:pt-usde-28feb27", name: "PT-USDe-28FEB27 collateral (Pendle principal token)", pct: 60,
-        risk: "high", coinId: "usde-ethena", depType: "collateral",
-      }),
-      expect.objectContaining({
-        sourceKey: "dola-inverse:pt-susde-31dec26", name: "PT-sUSDe-31DEC26 collateral (Pendle principal token)", pct: 20,
-        risk: "high", coinId: "susde-ethena", depType: "collateral",
-      }),
-      expect.objectContaining({ sourceKey: "dola-inverse:other", name: "Other collateral", pct: 20, risk: "high" }),
+      expect.objectContaining(expectedSlice("dola-inverse:pt-usde-28feb27", "PT-USDe-28FEB27 collateral (Pendle principal token)", 60, "high", "usde-ethena", "collateral")),
+      expect.objectContaining(expectedSlice("dola-inverse:pt-susde-31dec26", "PT-sUSDe-31DEC26 collateral (Pendle principal token)", 20, "high", "susde-ethena", "collateral")),
+      expect.objectContaining(expectedSlice("dola-inverse:other", "Other collateral", 20, "high")),
     ]);
     expect(result.slices.find((row) => row.name === "Other stablecoin collateral")).toBeUndefined();
     expect(result.metadata?.unknownExposurePct).toBe(20);
@@ -180,14 +181,8 @@ describe("adaptFirmMarkets", () => {
   it("maps identified staking-vault collateral while preserving unknown collateral", () => {
     const payload = { markets: [makeMarket("ysyBOLD", 40), makeMarket("sSwanUSD", 40), makeMarket("UNKNOWN", 20)], timestamp: 1_776_330_494 };
     const result = adaptFirmMarkets(payload, 100);
-    expect(result.slices).toContainEqual({
-      sourceKey: "dola-inverse:ysybold", name: "ysyBOLD collateral", pct: 40,
-      risk: "medium", coinId: "ybold-yearn", depType: "collateral",
-    });
-    expect(result.slices).toContainEqual({
-      sourceKey: "dola-inverse:sswanusd", name: "sSwanUSD collateral", pct: 40,
-      risk: "high", coinId: "swanusd-swan", depType: "collateral",
-    });
+    expect(result.slices).toContainEqual(expectedSlice("dola-inverse:ysybold", "ysyBOLD collateral", 40, "medium", "ybold-yearn", "collateral"));
+    expect(result.slices).toContainEqual(expectedSlice("dola-inverse:sswanusd", "sSwanUSD collateral", 40, "high", "swanusd-swan", "collateral"));
     expect(result.metadata?.unknownExposurePct).toBe(20);
     expect(listUnexpectedDolaAssets(payload)).toEqual(["UNKNOWN"]);
   });
@@ -195,9 +190,7 @@ describe("adaptFirmMarkets", () => {
   it("recognizes sinvUSD without treating its governance backing as generic stable collateral", () => {
     const payload = { markets: [makeMarket("sinvUSD", 80), makeMarket("UNKNOWN", 20)], timestamp: 1_776_330_494 };
     const result = adaptFirmMarkets(payload, 100);
-    expect(result.slices).toContainEqual({
-      sourceKey: "dola-inverse:sinvusd", name: "sinvUSD collateral (sINV-backed stablecoin vault)", pct: 80, risk: "high",
-    });
+    expect(result.slices).toContainEqual(expectedSlice("dola-inverse:sinvusd", "sinvUSD collateral (sINV-backed stablecoin vault)", 80, "high"));
     expect(result.metadata?.unknownExposurePct).toBe(20);
     expect(listUnexpectedDolaAssets(payload)).toEqual(["UNKNOWN"]);
   });
@@ -377,7 +370,7 @@ describe("adaptFirmMarkets", () => {
 
     expect(result.slices).toEqual(expect.arrayContaining([
       expect.objectContaining({ sourceKey: "dola-inverse:susde", name: "sUSDe collateral", pct: 50, risk: "high", coinId: "susde-ethena" }),
-      expect.objectContaining({ sourceKey: "dola-inverse:other", name: "Other collateral", pct: 50, risk: "high" }),
+      expect.objectContaining(expectedSlice("dola-inverse:other", "Other collateral", 50, "high")),
     ]));
     expect(result.slices.find((slice) => slice.name === "toString collateral")).toBeUndefined();
     expectValidDola(result);
@@ -400,7 +393,7 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
     const { result } = await runDola({}, dolaCacheDb(1_500_000, null));
     expect(result.metadata?.grossClaimsDola).toBeNull();
     expect(result.metadata?.nettedOwnDola).toBe(0);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "dola-price-unavailable", effect: "degraded" }));
+    expectAdapterWarning(result, "dola-price-unavailable", "degraded");
   });
 
   const address = "0xc0086ff652c67f43f00f0f9c69ef6c33640c8ccf";
@@ -426,7 +419,7 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
       marketRpc: { [`${address}:0xfc7b9c18`]: null, [`${DOLA_ADDRESS}:${balanceData}`]: 0n },
     }, dolaCacheDb(1_500_000));
     expect(result.metadata).toMatchObject({ repairedFeedMarkets: 0, inventoryComplete: false, nettedOwnDola: 0 });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "dola-inventory-unreconciled", effect: "degraded" }));
+    expectAdapterWarning(result, "dola-inventory-unreconciled", "degraded");
   });
 
   it.each([
@@ -516,7 +509,7 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
     expect(bySource(result, "frontier-bad-debt")).toBeUndefined();
     expect(result.metadata?.unknownExposurePct).toBeCloseTo(100 / 3);
     expect(bySource(result, "unattributed")?.pct).toBeCloseTo(33.3, 1);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "dola-frontier-bad-debt-unavailable" }));
+    expectAdapterWarning(result, "dola-frontier-bad-debt-unavailable");
   });
 
   it("withholds the whole redemption block when supply() cannot be read", async () => {

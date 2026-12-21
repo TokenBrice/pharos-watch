@@ -1,6 +1,7 @@
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RedemptionBackstopsResponseSchema } from "@shared/types/redemption";
+import { type RedemptionBackstopsResponse, RedemptionBackstopsResponseSchema } from "@shared/types/redemption";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { assertAllD1MatchesUsed, mockD1Strict } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -18,6 +19,14 @@ async function expectUnavailable(db: ReturnType<typeof mockD1Strict>, error: str
   expect(response.status).toBe(503);
   await expect(response.json()).resolves.toEqual({ error });
   assertAllD1MatchesUsed(db);
+}
+
+async function readValidatedBackstops(db: D1Database) {
+  const body = await readJsonResponse<RedemptionBackstopsResponse>(await handleRedemptionBackstops(db), 200);
+  const parsed = RedemptionBackstopsResponseSchema.safeParse(body);
+  expect(parsed.success).toBe(true);
+  if (!parsed.success) throw parsed.error;
+  return { body, data: parsed.data };
 }
 
 function withPriorRun(latest: ReturnType<typeof completedRun>) {
@@ -192,28 +201,7 @@ describe("handleRedemptionBackstops", () => {
       "run-current": [makeRedemptionRow({ snapshot_run_id: "run-current", updated_at: updatedAt })],
     });
 
-    const response = await handleRedemptionBackstops(db);
-
-    const rawBody = await readJsonResponse(response, 200);
-    const parsed = RedemptionBackstopsResponseSchema.safeParse(rawBody);
-    expect(parsed.success).toBe(true);
-    const body = rawBody as {
-      coins: Record<
-        string,
-        {
-          score: number;
-          effectiveExitScore: number;
-          feeDescription?: string;
-          resolutionState: string;
-          outputDependencyResolution?: { stablecoinId: string; resolutionState: string };
-          modelConfidence: string;
-          capacityKind?: string;
-        }
-      >;
-      methodology: { version: string; routeFamilyCaps: Record<string, number> };
-      updatedAt: number;
-      snapshotSource?: string;
-    };
+    const { body } = await readValidatedBackstops(db);
 
     expect(body.updatedAt).toBe(updatedAt);
     expect(body.methodology.version).toBe("1.1");
@@ -280,7 +268,7 @@ describe("handleRedemptionBackstops", () => {
     expect(body.methodology.version).toBe("3.997");
     expect(response.headers.get("X-Data-Age")).toBe(String(newerTimestamp + 60 - olderTimestamp));
     expect(response.headers.get("Warning")).not.toBeNull();
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     assertAllD1MatchesUsed(db);
   });
   it.each(["not-json", null, '{"resolutionState":"resolved","reserveInput":{}}'])(
@@ -310,7 +298,7 @@ describe("handleRedemptionBackstops", () => {
           } });
           expect(response.headers.get("X-Data-Age")).toBe(String(newer + 60 - older));
           expect(response.headers.get("Warning")).not.toBeNull();
-          expect(response.headers.get("Cache-Control")).toBe("no-store");
+          expectNoStore(response);
         }
       } finally { sqlite.close(); }
     },
@@ -328,26 +316,18 @@ describe("handleRedemptionBackstops", () => {
       })],
     });
 
-    const response = await handleRedemptionBackstops(db);
-
-    const rawBody = await readJsonResponse(response, 200);
-    const parsed = RedemptionBackstopsResponseSchema.safeParse(rawBody);
-    expect(parsed.success).toBe(true);
-    expect(parsed.success ? parsed.data.methodology.version : null).toBe("4.04");
-    expect(parsed.success ? parsed.data.coins["cusd-cap"]?.methodologyVersion : null).toBe("4.03");
+    const { data } = await readValidatedBackstops(db);
+    expect(data.methodology.version).toBe("4.04");
+    expect(data.coins["cusd-cap"]?.methodologyVersion).toBe("4.03");
     assertAllD1MatchesUsed(db);
   });
 
   it("serves an earlier valid completed run when the newest completed run is invalid", async () => {
     const db = withPriorRun(completedRun("run-new-bad", { expected_count: 2 }));
 
-    const response = await handleRedemptionBackstops(db);
-    const rawBody = await readJsonResponse(response, 200);
-    const parsed = RedemptionBackstopsResponseSchema.safeParse(rawBody);
-
-    expect(parsed.success).toBe(true);
-    expect(parsed.success ? parsed.data.updatedAt : null).toBe(1_699_999_990);
-    expect(parsed.success ? parsed.data.coins["cusd-cap"]?.updatedAt : null).toBe(1_699_999_990);
+    const { data } = await readValidatedBackstops(db);
+    expect(data.updatedAt).toBe(1_699_999_990);
+    expect(data.coins["cusd-cap"]?.updatedAt).toBe(1_699_999_990);
     assertAllD1MatchesUsed(db);
   });
 
@@ -362,9 +342,11 @@ describe("handleRedemptionBackstops", () => {
     const response = await handleRedemptionBackstops(db);
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe("public, s-maxage=300, max-age=60");
-    expect(response.headers.get("X-Data-Age")).toBe("60");
-    expect(response.headers.get("Warning")).toBeNull();
+    expectHeaders(response, {
+      "Cache-Control": "public, s-maxage=300, max-age=60",
+      "X-Data-Age": "60",
+      "Warning": null,
+    });
     assertAllD1MatchesUsed(db);
   });
 
@@ -381,19 +363,15 @@ describe("handleRedemptionBackstops", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("X-Data-Age")).toBe("300000");
     expect(response.headers.get("Warning")).toContain("Response is stale (300000s old");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     assertAllD1MatchesUsed(db);
   });
 
   it("falls back to an earlier valid run when the newest completed run has no max timestamp", async () => {
     const db = withPriorRun(completedRun("run-missing-max", { max_updated_at: null }));
 
-    const response = await handleRedemptionBackstops(db);
-    const rawBody = await readJsonResponse(response, 200);
-    const parsed = RedemptionBackstopsResponseSchema.safeParse(rawBody);
-
-    expect(parsed.success).toBe(true);
-    expect(parsed.success ? parsed.data.updatedAt : null).toBe(1_699_999_990);
+    const { data } = await readValidatedBackstops(db);
+    expect(data.updatedAt).toBe(1_699_999_990);
     assertAllD1MatchesUsed(db);
   });
 

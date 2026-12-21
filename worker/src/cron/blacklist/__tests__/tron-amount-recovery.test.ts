@@ -1,3 +1,4 @@
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -579,10 +580,10 @@ describe("backfillTronBlacklistAmounts", () => {
         url.searchParams.set("fingerprint", "foreign-empty-terminal");
         next = url.toString();
       }
-      return new Response(JSON.stringify({
+      return jsonResponse({
         success: true, data,
         meta: { at: SETTLE_HEAD_MS + 60_000, ...(next ? { links: { next } } : {}) },
-      }), { headers: { "content-type": "application/json" } });
+      });
     }));
     const admitted = shape === "short";
     expect(await recoverDefaultRow())

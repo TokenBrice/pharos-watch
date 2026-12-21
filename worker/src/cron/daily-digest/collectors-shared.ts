@@ -157,10 +157,12 @@ export function rollupDigestInputs(
   const mcapEnd = latestInput?.supplyCoverage?.complete === true && Number.isFinite(latestInput.totalMcapUsd)
     ? latestInput.totalMcapUsd
     : null;
-  const psiBands = inputs.map((d) => d.stabilityIndex?.band).filter((b): b is string => b != null);
+  const psiBands = inputs.flatMap(({ stabilityIndex }) =>
+    stabilityIndex?.band && Number.isFinite(stabilityIndex.score) ? [stabilityIndex.band] : []);
   const bandFreq = new Map<string, number>();
   for (const b of psiBands) bandFreq.set(b, (bandFreq.get(b) ?? 0) + 1);
-  const psiDominantBand = [...bandFreq.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const psiDominantBand = psiBands.length >= 3
+    ? [...bandFreq.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null : null;
   const gauges = aggregateInputs.map((d) => d.mintBurnFlows?.gaugeScore).filter((g): g is number => g != null);
   const depegKeys = new Set<string>();
   for (const input of aggregateInputs) {

@@ -29,41 +29,37 @@ function unavailableDeliverySli(): TelegramDeliverySliStatus {
 
 describe("Telegram delivery telemetry SQL", () => {
   it("counts execution-unknown delivery rows and uses the oldest ambiguity", async () => {
-    const sqlite = createLatestSchemaSqlite().sqlite;
-    try {
-      sqlite.exec(`
+    using sqlite = createLatestSchemaSqlite().sqlite;
+    sqlite.exec(`
         INSERT INTO telegram_deliveries
           (job_id, kind, chat_id, body_hash, state, next_attempt_at, expires_at, created_at, sending_at, done_at)
         VALUES ('alert:x', 'alert', 'v2-chat', 'h', 'unknown', 200, 10000, 200, 200, 4900),
                ('alert:x', 'alert', 'v2-due', 'h', 'pending', 200, 10000, 200, NULL, NULL);
       `);
-      const snapshot = await loadTelegramPendingCapacity(createSqliteD1(sqlite), 5_001);
-      expect(snapshot).toMatchObject({
-        pendingExecutionUnknown: 1,
-        freshExecutionUnknown: 0,
-        executionUnknown: 1,
-        oldestExecutionUnknownAgeSec: 4_801,
-        due: 1,
-        active: 1,
-      });
-      const insert = sqlite.prepare(`INSERT INTO telegram_deliveries
+    const snapshot = await loadTelegramPendingCapacity(createSqliteD1(sqlite), 5_001);
+    expect(snapshot).toMatchObject({
+      pendingExecutionUnknown: 1,
+      freshExecutionUnknown: 0,
+      executionUnknown: 1,
+      oldestExecutionUnknownAgeSec: 4_801,
+      due: 1,
+      active: 1,
+    });
+    const insert = sqlite.prepare(`INSERT INTO telegram_deliveries
         (job_id, kind, chat_id, body_hash, state, error_class, next_attempt_at, expires_at, created_at)
         VALUES ('alert:x', 'alert', ?, 'h', ?, ?, 200, 10000, 200)`);
-      for (const [i, [state, error]] of [
-        ["retry", "rate"], ["retry", "rate"], ["retry", "server"], ["sent", "rate"], ["retry", ""], ["retry", null],
-      ].entries()) insert.run(String(i), state, error);
-      const plans: string[] = [];
-      const db = createSqliteD1(sqlite, { onAll: (sql) => {
-        if (sql.includes("GROUP BY error_class")) {
-          plans.push(...sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((row) => String(row.detail)));
-        }
-      } });
-      expect(Object.entries((await getTelegramBotStats(db, 5001)).retryErrorClassCounts ?? {}))
-        .toEqual([["rate", 2], ["server", 1]]);
-      expect(plans.join("\n")).toContain("idx_telegram_deliveries_retry_error");
-    } finally {
-      sqlite.close();
-    }
+    for (const [i, [state, error]] of [
+      ["retry", "rate"], ["retry", "rate"], ["retry", "server"], ["sent", "rate"], ["retry", ""], ["retry", null],
+    ].entries()) insert.run(String(i), state, error);
+    const plans: string[] = [];
+    const db = createSqliteD1(sqlite, { onAll: (sql) => {
+      if (sql.includes("GROUP BY error_class")) {
+        plans.push(...sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((row) => String(row.detail)));
+      }
+    } });
+    expect(Object.entries((await getTelegramBotStats(db, 5001)).retryErrorClassCounts ?? {}))
+      .toEqual([["rate", 2], ["server", 1]]);
+    expect(plans.join("\n")).toContain("idx_telegram_deliveries_retry_error");
   });
 });
 
@@ -379,33 +375,27 @@ describe("getTelegramBotStats inactive cleanup", () => {
   });
 
   it("publishes null when every cleanup attempt in the window failed", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      for (let day = 1; day <= 6; day += 1) {
-        insertCleanupRun(sqlite, NOW - day * ONE_DAY_SEC, "error", null);
-      }
-
-      expectUnavailable(await getTelegramBotStats(db, NOW));
-    } finally {
-      sqlite.close();
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    for (let day = 1; day <= 6; day += 1) {
+      insertCleanupRun(sqlite, NOW - day * ONE_DAY_SEC, "error", null);
     }
+
+    expectUnavailable(await getTelegramBotStats(db, NOW));
   });
 
   it("still sums successful runs in the window, excluding failed attempts", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      insertCleanupRun(sqlite, NOW - 3 * ONE_DAY_SEC, "ok", 4);
-      insertCleanupRun(sqlite, NOW - 2 * ONE_DAY_SEC, "ok", 0);
-      insertCleanupRun(sqlite, NOW - ONE_DAY_SEC, "error", null);
-      insertCleanupRun(sqlite, NOW - 30 * ONE_DAY_SEC, "ok", 9);
+    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    using sqlite = handle;
+    insertCleanupRun(sqlite, NOW - 3 * ONE_DAY_SEC, "ok", 4);
+    insertCleanupRun(sqlite, NOW - 2 * ONE_DAY_SEC, "ok", 0);
+    insertCleanupRun(sqlite, NOW - ONE_DAY_SEC, "error", null);
+    insertCleanupRun(sqlite, NOW - 30 * ONE_DAY_SEC, "ok", 9);
 
-      const stats = await getTelegramBotStats(db, NOW);
+    const stats = await getTelegramBotStats(db, NOW);
 
-      expect(stats.inactiveSubscribersCleanedThisWeek).toBe(4);
-      expect(stats.quality?.unavailableFields ?? []).not.toContain("inactiveSubscribersCleanedThisWeek");
-    } finally {
-      sqlite.close();
-    }
+    expect(stats.inactiveSubscribersCleanedThisWeek).toBe(4);
+    expect(stats.quality?.unavailableFields ?? []).not.toContain("inactiveSubscribersCleanedThisWeek");
   });
 });
 

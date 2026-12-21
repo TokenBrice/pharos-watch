@@ -1,6 +1,34 @@
 import type { DexPriceObs, GtNewPool, LiquidityMetrics, SourcePoolGraph, PoolEntry } from "../types";
 import { rebuildMetricsFromPools, summarizeRetainedPoolVolume } from "../scoring-helpers";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
+import { initSourcePoolGraph } from "../pool-helpers";
+
+export const SCORING_CLOCK_SEC = 1_800_000_000;
+
+export function withReadings<T extends PoolEntry>(pools: T[], ageSec = 60): T[] {
+  for (const pool of pools) {
+    pool.volumeReading = {
+      volume24hUsd: pool.volumeUsd1d,
+      volume7dUsd: pool.volumeUsd7d ?? null,
+      observedAtSec: SCORING_CLOCK_SEC - ageSec,
+    };
+  }
+  return pools;
+}
+
+export function poolEntry(overrides: Partial<PoolEntry> = {}): PoolEntry {
+  return {
+    poolId: "ethereum:0xabc", project: "curve", chain: "Ethereum", tvlUsd: 100_000,
+    symbol: "USDC-USDT", volumeUsd1d: 20_000, poolType: "curve-stableswap", source: "dl",
+    ...overrides,
+  };
+}
+
+export function graphFor(id: string, symbol: string, pools: PoolEntry[]): [string, SourcePoolGraph] {
+  const graph = initSourcePoolGraph(id, symbol);
+  graph.pools = pools;
+  return [id, graph];
+}
 
 /** Scored fixtures are separate from source intake graphs. */
 export function initMetrics(id: string, symbol: string): LiquidityMetrics {

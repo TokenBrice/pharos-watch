@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -207,7 +208,7 @@ describe("CronsSection", () => {
     const row = screen.getByTestId("cron-row-compute-safety-score-v9");
     expect(within(row).getByText("Watch")).toBeTruthy();
     expect(within(row).getByText("Skipped: no work required", { exact: false })).toBeTruthy();
-    expect(screen.getByText("1 job · 1 watch")).toBeTruthy();
+    expectText("1 job · 1 watch");
   });
 
   it("leads the detail panel with the reason, budget, and operator actions", () => {
@@ -291,12 +292,12 @@ describe("CronsSection", () => {
     expect(useStatusCronDetail).toHaveBeenCalledWith("sync-stablecoins", { enabled: true });
 
     expect(screen.getAllByText("Stale heartbeat").length).toBeGreaterThan(0);
-    expect(screen.getByText("lease-owner-a")).toBeTruthy();
-    expect(screen.getByText("Stale lease and progress evidence")).toBeTruthy();
-    expect(screen.getByText("Expired lease")).toBeTruthy();
-    expect(screen.getByText("Orphaned progress")).toBeTruthy();
-    expect(screen.getByText("reserve-fetch")).toBeTruthy();
-    expect(screen.getByText("Full progress metadata")).toBeTruthy();
+    expectText("lease-owner-a");
+    expectText("Stale lease and progress evidence");
+    expectText("Expired lease");
+    expectText("Orphaned progress");
+    expectText("reserve-fetch");
+    expectText("Full progress metadata");
     expect(screen.getAllByText("Scheduled slot")).toHaveLength(2);
     const current = screen.getByRole("region", { name: "Current progress resource evidence" });
     const terminal = screen.getByRole("region", { name: "Last terminal resource evidence" });
@@ -337,8 +338,8 @@ describe("CronsSection", () => {
   it("states Unknown explicitly when tracked and budget-only telemetry are both empty", () => {
     renderCrons({ groups: [], data: makeData({ crons: {}, budgetOnlySurfaces: [] }) });
 
-    expect(screen.getByText("No cron job telemetry was reported. State is unknown.")).toBeTruthy();
-    expect(screen.getByText("No budget-only surface telemetry was reported. State is unknown.")).toBeTruthy();
+    expectText("No cron job telemetry was reported. State is unknown.");
+    expectText("No budget-only surface telemetry was reported. State is unknown.");
   });
 
   it.each(["loading", "error"] as const)("keeps summary evidence visible while detail is %s", (detailState) => {
@@ -370,9 +371,9 @@ describe("CronsSection", () => {
     } as UseQueryResult<StatusCronDetailResponse, Error>);
     const row = buildCronWorkbenchModel([makeGroup([["sync-stablecoins", cron]])]).allRows[0]!;
     render(<CronDetailPanel row={row} nowSeconds={1_700_000_000} detailEnabled={false} />);
-    expect(screen.getByText(/resource evidence not requested/i)).toBeTruthy();
-    expect(screen.queryByText(/not.measured/i)).toBeNull();
-    expect(screen.queryByRole("region", { name: /resource evidence/ })).toBeNull();
+    expectText(/resource evidence not requested/i);
+    expectNoText(/not.measured/i);
+    expectNoRole("region", { name: /resource evidence/ });
   });
 
   it.each([undefined, { phase: "invalid" }])("marks a successfully read %j resource block unavailable for its attempt", (resourcePressure) => {
@@ -386,7 +387,7 @@ describe("CronsSection", () => {
     const terminal = screen.getByRole("region", { name: "Last terminal resource evidence" });
     expect(terminal.textContent).toMatch(/unavailable for terminal attempt started/i);
     expect(within(terminal).queryByText("Guard")).toBeNull();
-    expect(screen.queryByText(/not.measured/i)).toBeNull();
+    expectNoText(/not.measured/i);
   });
 
   it.each(["progress", "leases", "history"] as const)("keeps independent resource evidence when %s admission fails", (failure) => {
@@ -413,7 +414,7 @@ describe("CronsSection", () => {
     expect(unavailable.textContent).toContain(reason);
     expect(within(unavailable).queryByText("Guard")).toBeNull();
     expect(within(available).getByText(currentFailed ? "123 bytes · actual-stream" : "0 bytes · actual-stream")).toBeTruthy();
-    expect(screen.queryByText(/not.measured/i)).toBeNull();
+    expectNoText(/not.measured/i);
   });
 
   it("retains valid measured evidence after a failed detail refresh with the named failure", () => {
@@ -424,7 +425,7 @@ describe("CronsSection", () => {
     });
     expect(screen.getByRole("alert").textContent).toContain("Access denied");
     expect(within(screen.getByRole("region", { name: "Last terminal resource evidence" })).getByText("0 bytes · actual-stream")).toBeTruthy();
-    expect(screen.queryByText(/not.measured/i)).toBeNull();
+    expectNoText(/not.measured/i);
   });
 
   it("shows not-measured only from a validated resource block for the terminal attempt", () => {
@@ -439,7 +440,7 @@ describe("CronsSection", () => {
     const terminal = screen.getByRole("region", { name: "Last terminal resource evidence" });
     expect(within(terminal).getByText("not-measured")).toBeTruthy();
     expect(within(terminal).getAllByText("Unavailable · unavailable").length).toBeGreaterThan(0);
-    expect(screen.queryByText(/not measured on this runtime/i)).toBeNull();
+    expectNoText(/not measured on this runtime/i);
   });
 
 });
@@ -491,8 +492,8 @@ describe("cron detail request gating", () => {
   it("fetches nothing before selection and requests each selected job only once", async () => {
     const fetchSpy = renderWorkbench();
     // The disabled detail state now explicitly includes resource evidence.
-    expect(screen.getByText("Select this job to load run history, metadata and resource evidence. Resource evidence not requested.")).toBeTruthy();
-    expect(screen.queryByText(/Loading run history and metadata/)).toBeNull();
+    expectText("Select this job to load run history, metadata and resource evidence. Resource evidence not requested.");
+    expectNoText(/Loading run history and metadata/);
     // Allow mounted query effects and another event-loop tick to run before asserting network silence.
     await act(async () => {
       const tick = Promise.withResolvers<void>();
@@ -518,8 +519,8 @@ describe("cron detail request gating", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
 
     await act(async () => { window.history.replaceState(null, "", "/"); });
-    await waitFor(() => expect(screen.getByText("Select this job to load run history, metadata and resource evidence. Resource evidence not requested.")).toBeTruthy());
-    expect(screen.queryByText(`Full detail for ${JOBS[0]}`)).toBeNull();
+    await waitFor(() => expectText("Select this job to load run history, metadata and resource evidence. Resource evidence not requested."));
+    expectNoText(`Full detail for ${JOBS[0]}`);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 

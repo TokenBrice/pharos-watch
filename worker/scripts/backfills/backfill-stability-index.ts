@@ -82,7 +82,7 @@ export async function handleBackfillStabilityIndex({
       rejectInvertedRange: false,
     });
     if (window instanceof Response) return window;
-    const { startDay, endDay, hasExplicitWindow } = window;
+    const { startDay, endDay } = window;
 
     if (startDay == null || endDay == null || startDay > endDay) {
       return jsonResponse({
@@ -304,33 +304,21 @@ export async function handleBackfillStabilityIndex({
       }
 
       // D1 in Workers rejects manual SQL transaction statements.
-      // Use a single batch so the final swap stays atomic for either the full table or the requested range.
-      if (hasExplicitWindow) {
-        await db.batch([
-          invalidatePsiHistory(db),
-          db.prepare("DELETE FROM stability_index WHERE computed_at >= ? AND computed_at <= ?").bind(startDay, endDay),
-          db
-            .prepare(
-              `INSERT INTO stability_index (computed_at, score, band, components, input_snapshot, methodology_version)
-               SELECT computed_at, score, band, components, input_snapshot, methodology_version
-               FROM stability_index_rebuild
-               WHERE computed_at >= ? AND computed_at <= ?
-               ORDER BY computed_at`,
-            )
-            .bind(startDay, endDay),
-        ]);
-      } else {
-        await db.batch([
-          invalidatePsiHistory(db),
-          db.prepare("DELETE FROM stability_index"),
-          db.prepare(
+      // Always use a single bounded batch derived from the resolved window so
+      // rows outside [startDay, endDay] are never deleted on default runs.
+      await db.batch([
+        invalidatePsiHistory(db),
+        db.prepare("DELETE FROM stability_index WHERE computed_at >= ? AND computed_at <= ?").bind(startDay, endDay),
+        db
+          .prepare(
             `INSERT INTO stability_index (computed_at, score, band, components, input_snapshot, methodology_version)
              SELECT computed_at, score, band, components, input_snapshot, methodology_version
              FROM stability_index_rebuild
+             WHERE computed_at >= ? AND computed_at <= ?
              ORDER BY computed_at`,
-          ),
-        ]);
-      }
+          )
+          .bind(startDay, endDay),
+      ]);
 
       return jsonResponse({
         ok: true,

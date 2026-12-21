@@ -87,6 +87,10 @@ function makeCtx() {
   return makeExecutionContext().ctx as ExecutionContext & { waitUntil: ReturnType<typeof vi.fn> };
 }
 
+function dispatchGet(url: string) {
+  return handleHttpRequestImpl(new Request(url), makeEnv(), makeCtx());
+}
+
 describe("handleHttpRequestImpl", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -240,11 +244,7 @@ describe("handleHttpRequestImpl", () => {
     });
     mocks.handleMaintenanceMode.mockReturnValue(maintenanceResponse);
 
-    const response = await handleHttpRequestImpl(
-      new Request("https://api.pharos.watch/api/stablecoins"),
-      makeEnv(),
-      makeCtx(),
-    );
+    const response = await dispatchGet("https://api.pharos.watch/api/stablecoins");
 
     expect(response).toBe(maintenanceResponse);
     expect(mocks.addCorsHeaders).toHaveBeenCalledWith(maintenanceResponse, "https://pharos.watch");
@@ -331,11 +331,7 @@ describe("handleHttpRequestImpl", () => {
       response: gateResponse,
     });
 
-    const response = await handleHttpRequestImpl(
-      new Request("https://api.pharos.watch/api/stablecoins"),
-      makeEnv(),
-      makeCtx(),
-    );
+    const response = await dispatchGet("https://api.pharos.watch/api/stablecoins");
 
     if (throttled) {
       // The dispatcher attaches the key's own limit to its rejected 429/403 responses.
@@ -358,11 +354,7 @@ describe("handleHttpRequestImpl", () => {
     });
     mocks.readEdgeCache.mockResolvedValue(cachedResponse);
 
-    const response = await handleHttpRequestImpl(
-      new Request("https://api.pharos.watch/api/stablecoins"),
-      makeEnv(),
-      makeCtx(),
-    );
+    const response = await dispatchGet("https://api.pharos.watch/api/stablecoins");
 
     expect(response).toBe(cachedResponse);
     expect(mocks.recordRequestSource).toHaveBeenCalledOnce();
@@ -450,11 +442,7 @@ describe("handleHttpRequestImpl", () => {
   it("returns 404 when no route dependencies are registered for the path", async () => {
     mocks.resolveRoute.mockReturnValue(null);
 
-    const response = await handleHttpRequestImpl(
-      new Request("https://api.pharos.watch/api/not-real"),
-      makeEnv(),
-      makeCtx(),
-    );
+    const response = await dispatchGet("https://api.pharos.watch/api/not-real");
 
     expect(response.status).toBe(404);
     expect(mocks.recordRequestSource).toHaveBeenCalledOnce();
@@ -509,11 +497,7 @@ describe("handleHttpRequestImpl", () => {
       return response;
     });
 
-    const response = await handleHttpRequestImpl(
-      new Request("https://api.pharos.watch/api/report-cards"),
-      makeEnv(),
-      makeCtx(),
-    );
+    const response = await dispatchGet("https://api.pharos.watch/api/report-cards");
 
     expect(response.status).toBe(410);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -538,11 +522,7 @@ describe("handleHttpRequestImpl", () => {
       isAdmin: false, isSiteProxy: false, apiKey: null, requestLane: "public-api", response: gateResponse,
     });
 
-    const response = await handleHttpRequestImpl(
-      new Request("https://api.pharos.watch/api/report-cards"),
-      makeEnv(),
-      makeCtx(),
-    );
+    const response = await dispatchGet("https://api.pharos.watch/api/report-cards");
 
     expect(response).toBe(gateResponse);
     expect(mocks.resolveRoute).not.toHaveBeenCalled();
@@ -618,11 +598,7 @@ describe("handleHttpRequestImpl", () => {
     });
     mocks.readEdgeCache.mockResolvedValueOnce(cachedBadge);
 
-    const response = await handleHttpRequestImpl(
-      new Request("https://api.pharos.watch/api/badge/usdc-circle.svg"),
-      makeEnv(),
-      makeCtx(),
-    );
+    const response = await dispatchGet("https://api.pharos.watch/api/badge/usdc-circle.svg");
 
     expect(response.status).toBe(200);
     expect(mocks.evaluateAccessGate).not.toHaveBeenCalled();

@@ -23,17 +23,25 @@ const PRODUCTION_FLOAT_STEP = 0.000137481;
 /** Production distribution: 113 alternates over 156 rows (77 rows carry at least one). */
 const ALT_SOURCES_PER_ROW_ROTATION = [1, 0, 2, 0] as const;
 
+/** The ranking-level and provenance-level benchmark blocks are the same reviewed USD 3M T-Bill row. */
+const BENCHMARK = {
+  benchmarkKey: "USD", benchmarkLabel: "USD 3M T-Bill", benchmarkCurrency: "USD", benchmarkRate: 3.95,
+  benchmarkRecordDate: "2026-09-09", benchmarkIsFallback: false, benchmarkFallbackMode: null,
+  benchmarkSelectionMode: "native", benchmarkIsProxy: false,
+} as const;
+
 function makeDetailedRanking(index: number): YieldRanking {
   const token = deterministicToken(index, 18);
   const sourceKey = `protocol-api:${token}`;
+  const step = PRODUCTION_FLOAT_STEP;
   return {
     id: `${token.slice(0, 14)}`,
     symbol: `Y${index}`,
     name: `${token.slice(0, 12)} USD`,
-    currentApy: 4.168984149295762 + index * PRODUCTION_FLOAT_STEP,
-    apy7d: 4.890465987734879 + index * PRODUCTION_FLOAT_STEP,
-    apy30d: 4.727776364047721 + index * PRODUCTION_FLOAT_STEP,
-    apyBase: 4.168984149295762 + index * PRODUCTION_FLOAT_STEP,
+    currentApy: 4.168984149295762 + index * step,
+    apy7d: 4.890465987734879 + index * step,
+    apy30d: 4.727776364047721 + index * step,
+    apyBase: 4.168984149295762 + index * step,
     apyReward: 0.25,
     yieldSource: `Compound V3 (${token.slice(0, 8)})`,
     yieldSourceUrl: `https://app.example/${token.slice(0, 10)}`,
@@ -47,15 +55,7 @@ function makeDetailedRanking(index: number): YieldRanking {
     safetyReason: null,
     yieldToRisk: 0.42979785127706555,
     excessYield: 0.7777763640477211,
-    benchmarkKey: "USD",
-    benchmarkLabel: "USD 3M T-Bill",
-    benchmarkCurrency: "USD",
-    benchmarkRate: 3.95,
-    benchmarkRecordDate: "2026-09-09",
-    benchmarkIsFallback: false,
-    benchmarkFallbackMode: null,
-    benchmarkSelectionMode: "native",
-    benchmarkIsProxy: false,
+    ...BENCHMARK,
     yieldStability: 0.68,
     apyVariance30d: 1.5340915153243797,
     apyMin30d: 3.201113476304074 + index * 0.000113,
@@ -68,8 +68,8 @@ function makeDetailedRanking(index: number): YieldRanking {
         yieldSource: `Maple Finance lending ${alternate}`,
         yieldSourceUrl: `https://app.example/${token.slice(0, 10)}`,
         yieldType: "lending-opportunity" as const,
-        currentApy: 4.968675194175987 + (index + alternate) * PRODUCTION_FLOAT_STEP,
-        apy30d: 4.922591783613561 + (index + alternate) * PRODUCTION_FLOAT_STEP,
+        currentApy: 4.968675194175987 + (index + alternate) * step,
+        apy30d: 4.922591783613561 + (index + alternate) * step,
         sourceTvlUsd: 2_654_149_397 + alternate * 1_918_273,
         dataSource: alternate === 0 ? "defillama-auto" : alternate === 1 ? "linked-variant" : "onchain",
         sourceRisk: {
@@ -114,15 +114,7 @@ function makeDetailedRanking(index: number): YieldRanking {
       usedDefaultSafety: false,
       safetyProvenance: "live-report-card",
       safetyReason: null,
-      benchmarkKey: "USD",
-      benchmarkLabel: "USD 3M T-Bill",
-      benchmarkCurrency: "USD",
-      benchmarkRate: 3.95,
-      benchmarkRecordDate: "2026-09-09",
-      benchmarkIsFallback: false,
-      benchmarkFallbackMode: null,
-      benchmarkSelectionMode: "native",
-      benchmarkIsProxy: false,
+      ...BENCHMARK,
       sourceFreshness: "fresh",
       benchmarkFreshness: "healthy",
       scoreQualified: true,
@@ -132,58 +124,27 @@ function makeDetailedRanking(index: number): YieldRanking {
     publishedRank: index + 1,
     liveRank: index + 1,
     sourceRisk: {
-      sourceRiskScore: 18 + (index % 20),
-      sourceRiskPenalty: 1.08,
-      sourceDepthRatio: 0.0356230390115429,
-      rewardShare: 0.08443698234377667,
-      sourceAgeSeconds: 1_800 + index,
-      observationCount30d: 620 + index,
-      sourceSwitchCount30d: index % 3,
-      deploymentPlace: "lending-market",
-      venueProtocol: `Detailed venue ${token}`,
-      venueChain: "Ethereum",
-      venueRiskTier: "medium",
-      venueRiskWeighted: 2.7499999999999996,
-      venueRiskConfidence: "verified",
-      dependencyConcentration: index % 19 === 0
-        ? {
-          ecosystem: `Dependency ${token}`,
-          severity: "medium",
-          note: `Detail-only dependency evidence ${token}`,
-          reviewedAt: "2026-07-01",
-        }
-        : null,
-      withdrawalDelaySeconds: 86_400,
-      kycRequired: false,
-      accessRestricted: false,
-      investabilityFlags: [`detail-only-access-${token}`],
+      sourceRiskScore: 18 + (index % 20), sourceRiskPenalty: 1.08, sourceDepthRatio: 0.0356230390115429,
+      rewardShare: 0.08443698234377667, sourceAgeSeconds: 1_800 + index, observationCount30d: 620 + index,
+      sourceSwitchCount30d: index % 3, deploymentPlace: "lending-market", venueProtocol: `Detailed venue ${token}`,
+      venueChain: "Ethereum", venueRiskTier: "medium", venueRiskWeighted: 2.7499999999999996, venueRiskConfidence: "verified",
+      dependencyConcentration: index % 19 === 0 ? {
+        ecosystem: `Dependency ${token}`, severity: "medium", note: `Detail-only dependency evidence ${token}`, reviewedAt: "2026-07-01",
+      } : null,
+      withdrawalDelaySeconds: 86_400, kycRequired: false, accessRestricted: false, investabilityFlags: [`detail-only-access-${token}`],
     },
     sourceRole: "external-opportunity",
     rankChangeAttribution: {
-      previousRank: index + 2,
-      rankDelta: 1,
-      previousPys: 69.5,
-      pysDelta: 0.5,
-      primaryDriver: "apy",
+      previousRank: index + 2, rankDelta: 1, previousPys: 69.5, pysDelta: 0.5, primaryDriver: "apy",
       driverContributions: { apy: 0.5, sourceRisk: -0.1 },
     },
     decisionLedger: {
-      selectedReasonCode: "curated-over-discovered",
-      previousBestSourceKey: sourceKey,
-      sourceSwitch: false,
-      apy30dDeltaFromPrevious: 0.12,
-      rejectedCount: 3,
-      alternatives: [
-        {
-          sourceKey: `rejected:${token}`,
-          yieldSource: `Rejected source ${token}`,
-          apy30dDelta: -0.3,
-          rejectionReasonCode: "lower-confidence",
-          confidenceTier: "discovered",
-          sourceRole: "audit-alternate",
-          selectionRank: 2,
-        },
-      ],
+      selectedReasonCode: "curated-over-discovered", previousBestSourceKey: sourceKey, sourceSwitch: false,
+      apy30dDeltaFromPrevious: 0.12, rejectedCount: 3,
+      alternatives: [{
+        sourceKey: `rejected:${token}`, yieldSource: `Rejected source ${token}`, apy30dDelta: -0.3,
+        rejectionReasonCode: "lower-confidence", confidenceTier: "discovered", sourceRole: "audit-alternate", selectionRank: 2,
+      }],
     },
   };
 }
@@ -194,47 +155,26 @@ function makeDetailedResponse(count: number): YieldRankingsResponse {
     riskFreeRate: 4.13,
     benchmarks: {
       USD: {
-        key: "USD",
-        label: "USD 3M T-Bill",
-        currency: "USD",
-        rate: 4.13,
-        recordDate: "2026-07-09",
-        fetchedAt: 1_783_632_600,
-        ageSeconds: 1_800,
-        source: "fred-dgs3mo",
-        isFallback: false,
-        fallbackMode: null,
-        isProxy: false,
+        key: "USD", label: "USD 3M T-Bill", currency: "USD", rate: 4.13, recordDate: "2026-07-09",
+        fetchedAt: 1_783_632_600, ageSeconds: 1_800, source: "fred-dgs3mo", isFallback: false, fallbackMode: null, isProxy: false,
       },
     },
     scalingFactor: 8,
     medianApy: 4.9,
     updatedAt: 1_783_632_600,
-    publication: {
-      generationId: "yield-generation-current",
-      updatedAt: 1_783_632_600,
-      cutoffAt: 1_783_632_600,
-      schemaVersion: 1,
-      status: "published",
-    },
+    publication: { generationId: "yield-generation-current", updatedAt: 1_783_632_600, cutoffAt: 1_783_632_600, schemaVersion: 1, status: "published" },
   };
 }
-
-
 
 describe("projectYieldRankingsSummary", () => {
   it.each([null, 0, 0.91])("preserves unavailable versus measured Safety coverage through both wire schemas: %s", (coverageRatio) => {
     const detailed = makeDetailedResponse(1);
     const snapshot = {
-      kind: "degraded" as const,
-      coverageRatio,
+      kind: "degraded" as const, coverageRatio,
       coveredCount: coverageRatio == null || coverageRatio === 0 ? 0 : 91,
       trackedCount: coverageRatio == null ? null : 100,
       reason: coverageRatio == null ? "safety-score-publication-missing" : "safety-snapshot-held",
-      source: "safety-score-v9-publication" as const,
-      publicationGenerationId: null,
-      methodologyVersion: null,
-      publishedAt: null,
+      source: "safety-score-v9-publication" as const, publicationGenerationId: null, methodologyVersion: null, publishedAt: null,
     };
     detailed.provenance = {
       selectionMethod: "confidence-weighted",
@@ -293,18 +233,16 @@ describe("projectYieldRankingsSummary", () => {
       },
     });
     // `Y1` (index 1) carries exactly one alternate in the fixture.
-    expect(summary.rankings[0].altSources).toEqual([
-      {
-        sourceKey: detailed.rankings[0].altSources[0].sourceKey,
-        dataSource: "defillama-auto",
-        confidenceTier: "discovered",
-        currentApy: detailed.rankings[0].altSources[0].currentApy,
-        sourceTvlUsd: 2_654_149_397,
-        yieldType: detailed.rankings[0].altSources[0].yieldType,
-        yieldSource: detailed.rankings[0].altSources[0].yieldSource,
-        apy30d: detailed.rankings[0].altSources[0].apy30d,
-      },
-    ]);
+    expect(summary.rankings[0].altSources).toEqual([{
+      sourceKey: detailed.rankings[0].altSources[0].sourceKey,
+      dataSource: "defillama-auto",
+      confidenceTier: "discovered",
+      currentApy: detailed.rankings[0].altSources[0].currentApy,
+      sourceTvlUsd: 2_654_149_397,
+      yieldType: detailed.rankings[0].altSources[0].yieldType,
+      yieldSource: detailed.rankings[0].altSources[0].yieldSource,
+      apy30d: detailed.rankings[0].altSources[0].apy30d,
+    }]);
     expect(summary.rankings[0]).not.toHaveProperty("alternateSummary");
     expect(summary.rankings[0]).not.toHaveProperty("decisionLedger");
     expect(summary.rankings[0]).not.toHaveProperty("rankChangeAttribution");

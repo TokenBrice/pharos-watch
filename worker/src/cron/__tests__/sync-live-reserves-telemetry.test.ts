@@ -43,6 +43,31 @@ function metadataOf(result: { metadata?: string }): {
   return JSON.parse(result.metadata ?? "{}");
 }
 
+function installTelemetryAdapter(exercise: (ctx: AdapterContext) => Promise<void>) {
+  getReserveAdapterMock.mockImplementation((adapterKey: keyof typeof LIVE_RESERVE_ADAPTER_DEFINITIONS) => {
+    const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[adapterKey];
+    return {
+      key: adapterKey,
+      sourceModel: definition.sourceModel,
+      evidenceClass: definition.evidenceClass,
+      sharedSourceMode: definition.sharedSourceMode,
+      validation: "validation" in definition ? definition.validation : undefined,
+      fetch: async (
+        _coin: unknown,
+        _config: unknown,
+        _signal: AbortSignal,
+        ctx?: AdapterContext,
+      ) => {
+        await exercise(ctx!);
+        return {
+          slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }],
+          metadata: { freshnessMode: "not-applicable" as const },
+        };
+      },
+    };
+  });
+}
+
 describe("syncLiveReserves adapter latency telemetry", () => {
   it("preserves setup D1 exceptions without synthesizing a successful result", async () => {
     const failure = new Error("original reserve setup failure");
@@ -180,42 +205,23 @@ describe("syncLiveReserves adapter latency telemetry", () => {
         setupReported = true;
       }
     };
-    getReserveAdapterMock.mockImplementation((adapterKey: keyof typeof LIVE_RESERVE_ADAPTER_DEFINITIONS) => {
-      const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[adapterKey];
-      return {
-        key: adapterKey,
-        sourceModel: definition.sourceModel,
-        evidenceClass: definition.evidenceClass,
-        sharedSourceMode: definition.sharedSourceMode,
-        validation: "validation" in definition ? definition.validation : undefined,
-        fetch: async (
-          _coin: unknown,
-          _config: unknown,
-          _signal: AbortSignal,
-          ctx?: AdapterContext,
-        ) => {
-          expect(setupReported).toBe(true);
-          adapterFetches += 1;
-          const requestKey = `telemetry-request-${adapterFetches}`;
-          await getCachedRequest(requestKey, async () => {
-            createRequestBodyObserver(ctx, 1024).onBodyRead({
-              intakeBytes: 64, declaredBytes: 64, limitBytes: 1024, outcome: "accepted",
-            });
-            await Promise.all([
-              ctx!.ioLimiter!.run("first", async () => undefined),
-              ctx!.ioLimiter!.run("second", async () => undefined),
-            ]);
-            return { value: true, cacheBytes: 128, basis: "declared-estimate" };
-          }, ctx);
-          await getCachedRequest(requestKey, async () => ({
-            value: false, cacheBytes: 128, basis: "declared-estimate",
-          }), ctx);
-          return {
-            slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }],
-            metadata: { freshnessMode: "not-applicable" as const },
-          };
-        },
-      };
+    installTelemetryAdapter(async (ctx) => {
+      expect(setupReported).toBe(true);
+      adapterFetches += 1;
+      const requestKey = `telemetry-request-${adapterFetches}`;
+      await getCachedRequest(requestKey, async () => {
+        createRequestBodyObserver(ctx, 1024).onBodyRead({
+          intakeBytes: 64, declaredBytes: 64, limitBytes: 1024, outcome: "accepted",
+        });
+        await Promise.all([
+          ctx.ioLimiter!.run("first", async () => undefined),
+          ctx.ioLimiter!.run("second", async () => undefined),
+        ]);
+        return { value: true, cacheBytes: 128, basis: "declared-estimate" };
+      }, ctx);
+      await getCachedRequest(requestKey, async () => ({
+        value: false, cacheBytes: 128, basis: "declared-estimate",
+      }), ctx);
     });
 
     const db = mockLiveReserveD1();
@@ -282,40 +288,21 @@ describe("syncLiveReserves adapter latency telemetry", () => {
   it("releases limiter capacity after resolved, rejected, and synchronously thrown I/O", async () => {
     let exercised = false;
     const observedErrors: string[] = [];
-    getReserveAdapterMock.mockImplementation((adapterKey: keyof typeof LIVE_RESERVE_ADAPTER_DEFINITIONS) => {
-      const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[adapterKey];
-      return {
-        key: adapterKey,
-        sourceModel: definition.sourceModel,
-        evidenceClass: definition.evidenceClass,
-        sharedSourceMode: definition.sharedSourceMode,
-        validation: "validation" in definition ? definition.validation : undefined,
-        fetch: async (
-          _coin: unknown,
-          _config: unknown,
-          _signal: AbortSignal,
-          ctx?: AdapterContext,
-        ) => {
-          if (!exercised) {
-            exercised = true;
-            await ctx!.ioLimiter!.run("resolved", async () => undefined);
-            for (const [label, factory] of [
-              ["rejected", async () => { throw new Error("async I/O failed"); }],
-              ["thrown", () => { throw new Error("sync I/O failed"); }],
-            ] as const) {
-              try {
-                await ctx!.ioLimiter!.run(label, factory);
-              } catch (error) {
-                observedErrors.push((error as Error).message);
-              }
-            }
+    installTelemetryAdapter(async (ctx) => {
+      if (!exercised) {
+        exercised = true;
+        await ctx.ioLimiter!.run("resolved", async () => undefined);
+        for (const [label, factory] of [
+          ["rejected", async () => { throw new Error("async I/O failed"); }],
+          ["thrown", () => { throw new Error("sync I/O failed"); }],
+        ] as const) {
+          try {
+            await ctx.ioLimiter!.run(label, factory);
+          } catch (error) {
+            observedErrors.push((error as Error).message);
           }
-          return {
-            slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }],
-            metadata: { freshnessMode: "not-applicable" as const },
-          };
-        },
-      };
+        }
+      }
     });
 
     const result = await syncLiveReserves(mockLiveReserveD1(), new AbortController().signal, {});
@@ -332,48 +319,29 @@ describe("syncLiveReserves adapter latency telemetry", () => {
     const backing = new Map<string, Promise<unknown>>([["preloaded", Promise.resolve(true)]]);
     const onRequestCache = vi.fn();
     let exerciseCache = true;
-    getReserveAdapterMock.mockImplementation((adapterKey: keyof typeof LIVE_RESERVE_ADAPTER_DEFINITIONS) => {
-      const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[adapterKey];
-      return {
-        key: adapterKey,
-        sourceModel: definition.sourceModel,
-        evidenceClass: definition.evidenceClass,
-        sharedSourceMode: definition.sharedSourceMode,
-        validation: "validation" in definition ? definition.validation : undefined,
-        fetch: async (
-          _coin: unknown,
-          _config: unknown,
-          _signal: AbortSignal,
-          ctx?: AdapterContext,
-        ) => {
-          if (exerciseCache) {
-            exerciseCache = false;
-            expect(ctx!.requestCache).toBe(backing);
-            await getCachedRequest("preloaded", async () => { throw new Error("preloaded request must not refetch"); }, ctx);
-            let resolveSuccess!: (value: true) => void;
-            const success = new Promise<true>((resolve) => { resolveSuccess = resolve; });
-            const pending = getCachedRequest("success", async () => ({
-              value: await success, cacheBytes: 128, basis: "declared-estimate",
-            }), ctx);
-            const duplicate = getCachedRequest("success", async () => { throw new Error("pending request must not refetch"); }, ctx);
-            expect(duplicate).toBe(pending);
-            resolveSuccess(true);
-            await pending;
-            await getCachedRequest("success", async () => { throw new Error("retained request must not refetch"); }, ctx);
+    installTelemetryAdapter(async (ctx) => {
+      if (exerciseCache) {
+        exerciseCache = false;
+        expect(ctx.requestCache).toBe(backing);
+        await getCachedRequest("preloaded", async () => { throw new Error("preloaded request must not refetch"); }, ctx);
+        let resolveSuccess!: (value: true) => void;
+        const success = new Promise<true>((resolve) => { resolveSuccess = resolve; });
+        const pending = getCachedRequest("success", async () => ({
+          value: await success, cacheBytes: 128, basis: "declared-estimate",
+        }), ctx);
+        const duplicate = getCachedRequest("success", async () => { throw new Error("pending request must not refetch"); }, ctx);
+        expect(duplicate).toBe(pending);
+        resolveSuccess(true);
+        await pending;
+        await getCachedRequest("success", async () => { throw new Error("retained request must not refetch"); }, ctx);
 
-            await expect(getCachedRequest("failure", async () => { throw new Error("expected request failure"); }, ctx))
-              .rejects.toThrow("expected request failure");
-            await getCachedRequest("failure", async () => ({
-              value: true, cacheBytes: 128, basis: "declared-estimate",
-            }), ctx);
-            backing.clear();
-          }
-          return {
-            slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }],
-            metadata: { freshnessMode: "not-applicable" as const },
-          };
-        },
-      };
+        await expect(getCachedRequest("failure", async () => { throw new Error("expected request failure"); }, ctx))
+          .rejects.toThrow("expected request failure");
+        await getCachedRequest("failure", async () => ({
+          value: true, cacheBytes: 128, basis: "declared-estimate",
+        }), ctx);
+        backing.clear();
+      }
     });
 
     const result = await syncLiveReserves(

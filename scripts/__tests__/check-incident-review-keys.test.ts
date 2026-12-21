@@ -1,6 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { existsSync, writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkIncidentReviewKeys,
@@ -10,6 +8,7 @@ import {
 
 import { compileRegistry, emptyShard, loadShards } from "../build-data/build-safety-score-v9-sharded-registries";
 import { planEvidenceUpsert } from "../maintenance/v9-evidence-upsert";
+import { createTempRepoTracker } from "./helpers/test-state";
 
 const ASSET = "alpha-fixture";
 const ROUTE = "ethereum:0x1111111111111111111111111111111111111111";
@@ -23,18 +22,13 @@ interface FixtureOptions {
   mint?: unknown;
 }
 
-const cleanups: string[] = [];
+const tempRepo = createTempRepoTracker("incident-review-keys");
+const writeJson = tempRepo.writeJson;
 
 afterEach(() => {
-  for (const dir of cleanups.splice(0)) rmSync(dir, { recursive: true, force: true });
+  tempRepo.cleanup();
   vi.restoreAllMocks();
 });
-
-function writeJson(dir: string, path: string, value: unknown): void {
-  const absolute = join(dir, path);
-  mkdirSync(dirname(absolute), { recursive: true });
-  writeFileSync(absolute, `${JSON.stringify(value, null, 2)}\n`);
-}
 
 const makeReview = (reviewId: string, scope: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
   reviewId, assetId: ASSET, scope, reviewedAt: "2026-10-22", windowEndSec: 1000, ...extra,
@@ -62,8 +56,7 @@ function migrationRow(reviewId: string, overrides: Record<string, unknown> = {})
 }
 
 function fixtureRoot(options: FixtureOptions = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), "incident-review-keys-"));
-  cleanups.push(dir);
+  const dir = tempRepo.makeRoot();
   const reviews = options.reviews ?? [laneReview(), aggregateReview(), singleReview(), deploymentMintReview(), mintReview(), deploymentReview(), retiredReview()];
   const rows = options.rows ?? [
     migrationRow("review-lane"),

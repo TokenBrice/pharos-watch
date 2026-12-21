@@ -1,6 +1,8 @@
+import type { BlacklistResponse } from "@shared/types/blacklist";
+import { queryRows } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { mockD1, findD1HistoryEntry } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { makeBlacklistRow } from "../../test-helpers/__shared/fixtures";
 import { handleBlacklist } from "../blacklist";
@@ -17,15 +19,21 @@ afterEach(() => {
   fixtures.closeAll();
 });
 
+function blacklistUrl(query = "") {
+  return new URL(`https://x/api/blacklist${query}`);
+}
+
+function blacklistDb(rows: Record<string, unknown>[] = []) {
+  return mockD1([{ match: "blacklist_events", rows }]);
+}
+
 describe("handleBlacklist", () => {
   const row = makeBlacklistRow();
 
   it("returns an inexact lower-bound total by default without running COUNT(*)", async () => {
-    const db = mockD1([
-      { match: "blacklist_events", rows: [row] },
-    ]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist"));
-    const body = (await readJsonResponse(res, 200)) as { events: unknown[]; total: number; totalExact: boolean };
+    const db = blacklistDb([row]);
+    const res = await handleBlacklist(db, blacklistUrl());
+    const body = (await readJsonResponse(res, 200)) as BlacklistResponse;
     expect(body.events).toHaveLength(1);
     expect(body.total).toBe(1);
     expect(body.totalExact).toBe(false);
@@ -34,22 +42,20 @@ describe("handleBlacklist", () => {
 
   it("runs the exact count only when includeTotal=true", async () => {
     const db = mockD1([
-      { match: "COUNT", rows: [{ total: 42 }] },
-      { match: "blacklist_events", rows: [row] },
+      queryRows("COUNT", [{ total: 42 }]),
+      queryRows("blacklist_events", [row]),
     ]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?includeTotal=true"));
-    const body = (await res.json()) as { total: number; totalExact: boolean };
+    const res = await handleBlacklist(db, blacklistUrl("?includeTotal=true"));
+    const body = (await res.json()) as BlacklistResponse;
     expect(body.total).toBe(42);
     expect(body.totalExact).toBe(true);
     expect(db.getHistory().some((entry) => entry.sql.includes("GROUP BY"))).toBe(true);
   });
 
   it("includes methodology version metadata", async () => {
-    const db = mockD1([
-      { match: "blacklist_events", rows: [row] },
-    ]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist"));
-    const body = (await res.json()) as { methodology: Record<string, unknown> };
+    const db = blacklistDb([row]);
+    const res = await handleBlacklist(db, blacklistUrl());
+    const body = (await res.json()) as BlacklistResponse;
     expect(body.methodology).toHaveProperty("version");
     expect(body.methodology).toHaveProperty("versionLabel");
     expect(body.methodology).toHaveProperty("changelogPath");
@@ -66,140 +72,81 @@ describe("handleBlacklist", () => {
       timestamp: 1772000000,
       methodology_version: "3.0",
     });
-    const db = mockD1([
-      { match: "blacklist_events", rows: [historicalRow, newerRow] },
-    ]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?sortBy=stablecoin&sortDirection=asc"));
-    const body = (await res.json()) as { methodology: { version: string; isCurrent: boolean } };
-    expect(body.methodology.version).toBe("3.0");
-    expect(body.methodology.isCurrent).toBe(false);
+    const db = blacklistDb([historicalRow, newerRow]);
+    const res = await handleBlacklist(db, blacklistUrl("?sortBy=stablecoin&sortDirection=asc"));
+    const body = (await res.json()) as BlacklistResponse;
+    expect(body.methodology!.version).toBe("3.0");
+    expect(body.methodology!.isCurrent).toBe(false);
   });
 
   it("maps snake_case DB columns to camelCase", async () => {
-    const db = mockD1([
-      { match: "blacklist_events", rows: [row] },
-    ]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist"));
-    const body = (await res.json()) as { events: Array<Record<string, unknown>> };
+    const db = blacklistDb([row]);
+    const res = await handleBlacklist(db, blacklistUrl());
+    const body = (await res.json()) as BlacklistResponse;
     const event = body.events[0];
-    expect(event).toHaveProperty("chainId");
-    expect(event).toHaveProperty("chainName");
-    expect(event).toHaveProperty("eventType");
-    expect(event).toHaveProperty("txHash");
-    expect(event).toHaveProperty("blockNumber");
-    expect(event).toHaveProperty("amountNative");
-    expect(event).toHaveProperty("amountUsdAtEvent");
-    expect(event).toHaveProperty("amountSource");
-    expect(event).toHaveProperty("amountStatus");
-    expect(event).toHaveProperty("contractAddress");
-    expect(event).toHaveProperty("configKey");
-    expect(event).toHaveProperty("explorerTxUrl");
-    expect(event).toHaveProperty("explorerAddressUrl");
-    expect(event).toHaveProperty("methodologyVersion");
-    expect(event).not.toHaveProperty("chain_id");
-    expect(event).not.toHaveProperty("event_type");
-    expect(event).not.toHaveProperty("methodology_version");
+    for (const field of [
+      "chainId", "chainName", "eventType", "txHash", "blockNumber",
+      "amountNative", "amountUsdAtEvent", "amountSource", "amountStatus", "contractAddress",
+      "configKey", "explorerTxUrl", "explorerAddressUrl", "methodologyVersion",
+    ]) expect(event).toHaveProperty(field);
+    for (const field of ["chain_id", "event_type", "methodology_version"]) expect(event).not.toHaveProperty(field);
   });
 
   it("returns 200 with empty results when no data", async () => {
-    const emptyDb = mockD1([
-      { match: "blacklist_events", rows: [] },
-    ]);
-    const res = await handleBlacklist(emptyDb, new URL("https://x/api/blacklist"));
-    const body = (await readJsonResponse(res, 200)) as { events: unknown[]; total: number };
+    const emptyDb = blacklistDb();
+    const res = await handleBlacklist(emptyDb, blacklistUrl());
+    const body = (await readJsonResponse(res, 200)) as BlacklistResponse;
     expect(body.events).toHaveLength(0);
     expect(body.total).toBe(0);
   });
 
   it("rejects oversized address searches before reading D1", async () => {
-    expect((await handleBlacklist(mockD1([]), new URL(`https://x/api/blacklist?q=${"a".repeat(129)}`))).status).toBe(400);
+    expect((await handleBlacklist(mockD1([]), blacklistUrl(`?q=${"a".repeat(129)}`))).status).toBe(400);
   });
 
-  it("rejects invalid stablecoin ID with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?stablecoin=<script>"));
+  it.each([
+    ["rejects invalid stablecoin ID with 400", "stablecoin=<script>"],
+    ["rejects invalid chain parameter with 400", "chain=InvalidChain"],
+    ["rejects invalid chainId parameter with 400", "chainId=unknown-chain"],
+    ["rejects known chainIds outside blacklist tracker coverage", "chainId=fantom"],
+    ["rejects mismatched chain and chainId parameters", "chain=Tron&chainId=ethereum"],
+    ["rejects invalid eventType with 400", "eventType=hack"],
+    ["rejects invalid sortBy with 400", "sortBy=amount"],
+    ["rejects invalid sortDirection with 400", "sortDirection=sideways"],
+  ])("%s", async (_title, query) => {
+    const res = await handleBlacklist(mockD1([]), blacklistUrl(`?${query}`));
     expect(res.status).toBe(400);
   });
 
   it("accepts first-wave stablecoin symbol filters", async () => {
     for (const symbol of ["usdg", "rlusd", "u", "usdtb", "a7a5", "fdusd", "brz", "ausd", "euri", "usdq", "usdo", "usdx", "aid", "tgbp", "eurc", "buidl"]) {
-      const db = mockD1([
-        { match: "blacklist_events", rows: [] },
-      ]);
-      const res = await handleBlacklist(db, new URL(`https://x/api/blacklist?stablecoin=${symbol}`));
+      const db = blacklistDb();
+      const res = await handleBlacklist(db, blacklistUrl(`?stablecoin=${symbol}`));
       expect(res.status, symbol).toBe(200);
     }
   });
 
-  it("normalizes stablecoin filters before binding", async () => {
-    const db = mockD1([{ match: "blacklist_events", rows: [] }]);
+  it.each([
+    ["normalizes stablecoin filters before binding", "?stablecoin=usdt", "USDT", "usdt"],
+    ["accepts chainId filters and normalizes them before binding", "?chainId=Ethereum", "ethereum", "Ethereum"],
+  ] as const)("%s", async (_name, query, bound, raw) => {
+    const db = blacklistDb();
 
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?stablecoin=usdt"));
-    const dataBinds = db.getHistory().find((entry) => entry.sql.includes("FROM blacklist_events"))?.binds ?? [];
+    const res = await handleBlacklist(db, blacklistUrl(query));
+    const dataBinds = findD1HistoryEntry(db, "FROM blacklist_events")?.binds ?? [];
     expect(res.status).toBe(200);
-    expect(dataBinds).toContain("USDT");
-    expect(dataBinds).not.toContain("usdt");
+    expect(dataBinds).toContain(bound);
+    expect(dataBinds).not.toContain(raw);
   });
 
-  it("rejects invalid chain parameter with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?chain=InvalidChain"));
-    expect(res.status).toBe(400);
-  });
-
-  it("accepts chainId filters and normalizes them before binding", async () => {
-    const db = mockD1([{ match: "blacklist_events", rows: [] }]);
-
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?chainId=Ethereum"));
-    const dataBinds = db.getHistory().find((entry) => entry.sql.includes("FROM blacklist_events"))?.binds ?? [];
-    expect(res.status).toBe(200);
-    expect(dataBinds).toContain("ethereum");
-    expect(dataBinds).not.toContain("Ethereum");
-  });
-
-  it("rejects invalid chainId parameter with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?chainId=unknown-chain"));
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects known chainIds outside blacklist tracker coverage", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?chainId=fantom"));
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects mismatched chain and chainId parameters", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?chain=Tron&chainId=ethereum"));
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects invalid eventType with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?eventType=hack"));
-    expect(res.status).toBe(400);
-  });
 
   it("accepts valid eventType filters before pagination", async () => {
-    const db = mockD1([{ match: "blacklist_events", rows: [] }]);
+    const db = blacklistDb();
 
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?eventType=destroy"));
-    const dataBinds = db.getHistory().find((entry) => entry.sql.includes("FROM blacklist_events"))?.binds ?? [];
+    const res = await handleBlacklist(db, blacklistUrl("?eventType=destroy"));
+    const dataBinds = findD1HistoryEntry(db, "FROM blacklist_events")?.binds ?? [];
     expect(res.status).toBe(200);
     expect(dataBinds).toContain("destroy");
-  });
-
-  it("rejects invalid sortBy with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?sortBy=amount"));
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects invalid sortDirection with 400", async () => {
-    const db = mockD1([]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?sortDirection=sideways"));
-    expect(res.status).toBe(400);
   });
 
   it.each(["a".repeat(48), "a".repeat(49), "a".repeat(128), "%", "_", "\\", "\u8cc7\u7523"])(
@@ -210,9 +157,9 @@ describe("handleBlacklist", () => {
           id: `literal-${index}`, address, tx_hash: `tx-${index}`, timestamp: 1_700_000_000 + index,
         }));
       for (const row of rows) insertEvent(sqlite, row);
-      const url = new URL("https://x/api/blacklist?includeTotal=true");
+      const url = blacklistUrl("?includeTotal=true");
       url.searchParams.set("q", ` ${q.toUpperCase()} `);
-      const body = await readJsonResponse<{ events: { id: string }[]; total: number; totalExact: boolean }>(
+      const body = await readJsonResponse<BlacklistResponse>(
         await handleBlacklist(db, url), 200,
       );
       expect(body.events.map((event) => event.id)).toEqual(["literal-1", "literal-0"]);
@@ -220,7 +167,7 @@ describe("handleBlacklist", () => {
       expect(body.totalExact).toBe(true);
 
       url.searchParams.set("q", `${q.slice(0, -1)}!`);
-      const missing = await readJsonResponse<{ events: unknown[]; total: number }>(await handleBlacklist(db, url), 200);
+      const missing = await readJsonResponse<BlacklistResponse>(await handleBlacklist(db, url), 200);
       expect(missing.events).toEqual([]);
       expect(missing.total).toBe(0);
     },
@@ -230,7 +177,7 @@ describe("handleBlacklist", () => {
     const { sqlite, db } = fixtures.open();
     const address = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
     insertEvent(sqlite, makeBlacklistRow({ address, chain_id: "tron" }));
-    const url = new URL(`https://x/api/blacklist?includeTotal=true&q=${address}`);
+    const url = blacklistUrl(`?includeTotal=true&q=${address}`);
     expect(await readJsonResponse(await handleBlacklist(db, url), 200)).toMatchObject({ total: 1 });
     url.searchParams.set("q", address.replace("Hq", "HQ"));
     expect((await handleBlacklist(db, url)).status).toBe(400);
@@ -242,14 +189,14 @@ describe("handleBlacklist", () => {
     const now = Math.floor(Date.now() / 1000);
     const eventTs = now - 14 * 86400;
     const db = mockD1([
-      { match: "blacklist_events", rows: [makeBlacklistRow({ timestamp: eventTs })] },
+      queryRows("blacklist_events", [makeBlacklistRow({ timestamp: eventTs })]),
       { match: "cron_runs", rows: [], first: { started_at: now - 30 } },
     ]);
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist"));
+    const res = await handleBlacklist(db, blacklistUrl());
     const age = res.headers.get("X-Data-Age");
-    const body = await res.json() as { methodology: { asOf: number } };
+    const body = await res.json() as BlacklistResponse;
     expect(age).toBe("30");
-    expect(body.methodology.asOf).toBe(eventTs);
+    expect(body.methodology!.asOf).toBe(eventTs);
   });
 
   it("dates an empty page's methodology envelope from the confirmed producer output, never the request clock", async () => {
@@ -265,12 +212,9 @@ describe("handleBlacklist", () => {
 
     const res = await handleBlacklist(
       db,
-      new URL("https://x/api/blacklist?stablecoin=AID&eventType=destroy"),
+      blacklistUrl("?stablecoin=AID&eventType=destroy"),
     );
-    const body = await res.json() as {
-      events: unknown[];
-      methodology?: { asOf: number; isCurrent: boolean };
-    };
+    const body = await res.json() as BlacklistResponse;
 
     expect(body.events).toEqual([]);
     expect(res.headers.get("X-Data-Updated-At")).toBe(String(producerTs));
@@ -281,31 +225,31 @@ describe("handleBlacklist", () => {
 
 
   it("rejects oversized limit values instead of silently clamping them", async () => {
-    const res = await handleBlacklist(mockD1([]), new URL("https://x/api/blacklist?limit=999999"));
+    const res = await handleBlacklist(mockD1([]), blacklistUrl("?limit=999999"));
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toEqual({ error: "Invalid limit: must be between 0 and 1000" });
   });
 
   it("maps limit=0 to default limit 1000", async () => {
-    const db = mockD1([{ match: "blacklist_events", rows: [] }]);
+    const db = blacklistDb();
 
-    const res = await handleBlacklist(db, new URL("https://x/api/blacklist?limit=0"));
-    const dataBinds = db.getHistory().find((entry) => entry.sql.includes("FROM blacklist_events"))?.binds ?? [];
+    const res = await handleBlacklist(db, blacklistUrl("?limit=0"));
+    const dataBinds = findD1HistoryEntry(db, "FROM blacklist_events")?.binds ?? [];
     expect(res.status).toBe(200);
     // Cursor-capable feeds request one look-ahead row to decide nextCursor.
     expect(dataBinds).toContain(1001);
   });
 
   it("caps legacy offset pagination and accepts the maximum supported offset", async () => {
-    const rejected = await handleBlacklist(mockD1([]), new URL("https://x/api/blacklist?offset=25001"));
+    const rejected = await handleBlacklist(mockD1([]), blacklistUrl("?offset=25001"));
     expect(rejected.status).toBe(400);
 
-    const acceptedDb = mockD1([{ match: "blacklist_events", rows: [] }]);
+    const acceptedDb = blacklistDb();
     const accepted = await handleBlacklist(
       acceptedDb,
-      new URL("https://x/api/blacklist?offset=25000"),
+      blacklistUrl("?offset=25000"),
     );
-    const dataBinds = acceptedDb.getHistory().find((entry) => entry.sql.includes("FROM blacklist_events"))?.binds ?? [];
+    const dataBinds = findD1HistoryEntry(acceptedDb, "FROM blacklist_events")?.binds ?? [];
     expect(accepted.status).toBe(200);
     expect(dataBinds).toContain(25_000);
   });
@@ -317,10 +261,10 @@ describe("handleBlacklist", () => {
     ] as const) {
       insertEvent(sqlite, makeBlacklistRow({ id, stablecoin, timestamp, tx_hash: id }));
     }
-    const url = new URL("https://x/api/blacklist?limit=1&sortBy=stablecoin&sortDirection=asc");
+    const url = blacklistUrl("?limit=1&sortBy=stablecoin&sortDirection=asc");
     const ids: string[] = [];
     for (let page = 0; page < 4; page++) {
-      const body = await readJsonResponse<{ events: { id: string }[]; nextCursor: string | null }>(await handleBlacklist(db, url), 200);
+      const body = await readJsonResponse<BlacklistResponse>(await handleBlacklist(db, url), 200);
       expect(body.events).toHaveLength(1);
       ids.push(body.events[0]!.id);
       if (page < 3) expect(body.nextCursor).toEqual(expect.any(String));
@@ -335,9 +279,9 @@ describe("handleBlacklist", () => {
     for (const [id, timestamp] of [["b", 200], ["a", 200], ["older", 100]] as const) {
       insertEvent(sqlite, makeBlacklistRow({ id, timestamp, tx_hash: id }));
     }
-    const url = new URL("https://x/api/blacklist?limit=1");
+    const url = blacklistUrl("?limit=1");
     for (const [page, id] of ["b", "a", "older"].entries()) {
-      const body = await readJsonResponse<{ events: { id: string }[]; nextCursor: string | null }>(await handleBlacklist(db, url), 200);
+      const body = await readJsonResponse<BlacklistResponse>(await handleBlacklist(db, url), 200);
       expect(body.events.map((event) => event.id)).toEqual([id]);
       if (page < 2) expect(body.nextCursor).toEqual(expect.any(String));
       else expect(body.nextCursor).toBeNull();

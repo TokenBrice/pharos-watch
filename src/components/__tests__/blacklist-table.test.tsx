@@ -21,11 +21,7 @@ vi.mock("@/hooks/use-blacklist-events", () => ({
   useBlacklistEventsPage: useBlacklistEventsPageMock,
 }));
 
-vi.mock("next/link", async () => {
-  // vi.mock factories are hoisted above static imports, so the shared mock must load here.
-  const { createNextLinkMock } = await import("@/test-utils/frontend");
-  return createNextLinkMock();
-});
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 afterEach(() => {
   downloadMock.mockReset();

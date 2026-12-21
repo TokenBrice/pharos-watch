@@ -12,17 +12,15 @@ async function approved(html: string, offsets = [html.indexOf("<script") + 7]) {
   return { [manifest]: JSON.stringify({ [await htmlDigest(html)]: offsets }) };
 }
 
+const htmlResponse = (body: string, status = 200, headers: Record<string, string> = {}) =>
+  new Response(body, { status, headers: { "Content-Type": "text/html", ...headers } });
+
 function makeAssetsFetch(files: Record<string, string>) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = typeof input === "string" || input instanceof URL ? input.toString() : input.url;
     const path = new URL(url).pathname;
     const body = files[path];
-    if (body === undefined) {
-      return new Response("Not Found", {
-        status: 404,
-        headers: { "Content-Type": "text/html" },
-      });
-    }
+    if (body === undefined) return new Response("Not Found", { status: 404, headers: { "Content-Type": "text/html" } });
     const type = path.endsWith(".md") ? "text/markdown" : "text/html";
     return new Response(body, { status: 200, headers: { "Content-Type": type } });
   });
@@ -40,19 +38,12 @@ function ctx(request: Request, assetsFiles: Record<string, string>) {
   return { request, env, next };
 }
 
-function scriptSrc(csp: string | null): string {
-  return csp
-    ?.split(";")
-    .map((directive) => directive.trim())
-    .find((directive) => directive.startsWith("script-src ")) ?? "";
+/** The CSP directive named `name` (for example `script-src`), or an empty string when absent. */
+function directive(csp: string | null, name: "script-src" | "img-src"): string {
+  return csp?.split(";").map((d) => d.trim()).find((d) => d.startsWith(`${name} `)) ?? "";
 }
-
-function imgSrc(csp: string | null): string {
-  return csp
-    ?.split(";")
-    .map((directive) => directive.trim())
-    .find((directive) => directive.startsWith("img-src ")) ?? "";
-}
+const scriptSrc = (csp: string | null) => directive(csp, "script-src");
+const imgSrc = (csp: string | null) => directive(csp, "img-src");
 
 describe("alias host redirect", () => {
   it.each([
@@ -120,9 +111,7 @@ it.each(["/404", "/404/", "/_not-found", "/_not-found/"])("serves %s as a nonce-
       if (!(assetRequest instanceof Request)) throw new Error("Expected an error document request");
       expect(new URL(assetRequest.url).pathname).toBe("/404");
       expect(assetRequest.headers.has("If-None-Match")).toBe(false);
-      return new Response("<script>1</script>", {
-        headers: { "Content-Type": "text/html", "Cache-Control": "public, max-age=600", ETag: '"error"' },
-      });
+      return new Response("<script>1</script>", { headers: { "Content-Type": "text/html", "Cache-Control": "public, max-age=600", ETag: '"error"' } });
     });
     const env = { ASSETS: { fetch: makeAssetsFetch(await approved("<script>1</script>")) } };
     const response = await onRequest({ request, env, next });
@@ -139,12 +128,12 @@ describe("pages middleware markdown negotiation", () => {
     "/stablecoin/usdt-tether/index.html": "<html>USDT HTML</html>",
     "/stablecoin/usdt-tether/index.md": "# USDT Markdown",
   };
+  /** Markdown-negotiated GET/HEAD against the USDT twin docs. */
+  const mdRequest = (path = "/stablecoin/usdt-tether/", init: RequestInit = { headers: { Accept: "text/markdown" } }) =>
+    new Request(`https://pharos.watch${path}`, init);
 
   it("serves the GFM variant when requested", async () => {
-    const req = new Request("https://pharos.watch/stablecoin/usdt-tether/", {
-      headers: { Accept: "text/markdown; variant=GFM" },
-    });
-    const res = await onRequest(ctx(req, files));
+    const res = await onRequest(ctx(mdRequest(undefined, { headers: { Accept: "text/markdown; variant=GFM" } }), files));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8; variant=GFM");
     expect(res.headers.get("X-Robots-Tag")).toBeNull();
@@ -156,16 +145,12 @@ describe("pages middleware markdown negotiation", () => {
 
   it("echoes twin robots front matter", async () => {
     const md = '---\nrobots: "noindex, follow"\n---\n';
-    const res = await onRequest(ctx(new Request("https://pharos.watch/chains/astar/", { headers: { Accept: "text/markdown" } }), { "/chains/astar/index.md": md }));
+    const res = await onRequest(ctx(mdRequest("/chains/astar/"), { "/chains/astar/index.md": md }));
     expect([res.headers.get("X-Robots-Tag"), await res.text()]).toEqual(["noindex, follow", md]);
   });
 
   it("serves markdown headers for HEAD without a body", async () => {
-    const req = new Request("https://pharos.watch/stablecoin/usdt-tether/", {
-      method: "HEAD",
-      headers: { Accept: "text/markdown" },
-    });
-    const res = await onRequest(ctx(req, files));
+    const res = await onRequest(ctx(mdRequest(undefined, { method: "HEAD", headers: { Accept: "text/markdown" } }), files));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toMatch(/text\/markdown/);
     expect(res.headers.get("Vary")).toContain("Accept");
@@ -173,8 +158,7 @@ describe("pages middleware markdown negotiation", () => {
   });
 
   it("falls through to HTML when Accept header is missing", async () => {
-    const req = new Request("https://pharos.watch/stablecoin/usdt-tether/");
-    const res = await onRequest(ctx(req, files));
+    const res = await onRequest(ctx(mdRequest(undefined, {}), files));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toMatch(/text\/html/);
     expect(res.headers.get("Vary")).toContain("Accept");
@@ -182,26 +166,14 @@ describe("pages middleware markdown negotiation", () => {
   });
 
   it("preserves Vary: Accept-Encoding while adding a distinct Accept token", async () => {
-    const req = new Request("https://pharos.watch/stablecoin/usdt-tether/");
-    const next = vi.fn(async () =>
-      new Response("<html>USDT HTML</html>", {
-        status: 200,
-        headers: { "Content-Type": "text/html", Vary: "Accept-Encoding" },
-      }),
-    );
-    const res = await onRequest({
-      request: req,
-      env: { ASSETS: { fetch: makeAssetsFetch(files) } },
-      next,
-    });
+    const req = mdRequest(undefined, {});
+    const next = vi.fn(async () => htmlResponse("<html>USDT HTML</html>", 200, { Vary: "Accept-Encoding" }));
+    const res = await onRequest({ request: req, env: { ASSETS: { fetch: makeAssetsFetch(files) } }, next });
     expect(res.headers.get("Vary")).toBe("Accept-Encoding, Accept");
   });
 
   it("does not rewrite to markdown for unsupported route prefixes", async () => {
-    const req = new Request("https://pharos.watch/about/", {
-      headers: { Accept: "text/markdown" },
-    });
-    const res = await onRequest(ctx(req, { "/about/index.html": "<html>About</html>" }));
+    const res = await onRequest(ctx(mdRequest("/about/"), { "/about/index.html": "<html>About</html>" }));
     expect(res.headers.get("Content-Type")).toMatch(/text\/html/);
     expect(res.headers.get("Vary")).toBe("Accept-Encoding");
     expect(res.headers.get("Content-Security-Policy")).not.toContain("nonce-");
@@ -209,14 +181,9 @@ describe("pages middleware markdown negotiation", () => {
   });
 
   it.each([200, 404])("preserves API JSON body, status %i and headers without markdown negotiation", async (status) => {
-    const request = new Request("https://pharos.watch/api/stablecoins", {
-      headers: { Accept: "text/markdown" },
-    });
+    const request = mdRequest("/api/stablecoins");
     const body = '{"sentinel":"api response"}';
-    const next = vi.fn(async () => new Response(body, {
-      status,
-      headers: { "Content-Type": "application/json", "X-Sentinel": "preserved" },
-    }));
+    const next = vi.fn(async () => new Response(body, { status, headers: { "Content-Type": "application/json", "X-Sentinel": "preserved" } }));
     const response = await onRequest({ request, env: ctx(request, {}).env, next });
     expect(response.status).toBe(status);
     expect(response.headers.get("Content-Type")).toBe("application/json");
@@ -227,10 +194,7 @@ describe("pages middleware markdown negotiation", () => {
   it.each(["/_site-data/stablecoins", "/_next/static/app.html"])("passes %s HTML through without transformation", async (path) => {
     const request = new Request(`https://pharos.watch${path}`);
     const body = "<html><script>window.sentinel = true;</script></html>";
-    const next = vi.fn(async () => new Response(body, {
-      status: 202,
-      headers: { "Content-Type": "text/html", "Content-Security-Policy": "sentinel-policy" },
-    }));
+    const next = vi.fn(async () => htmlResponse(body, 202, { "Content-Security-Policy": "sentinel-policy" }));
     const response = await onRequest({ request, env: ctx(request, {}).env, next });
     expect(response.status).toBe(202);
     expect(response.headers.get("Content-Security-Policy")).toBe("sentinel-policy");
@@ -238,28 +202,16 @@ describe("pages middleware markdown negotiation", () => {
   });
 
   it("passes through non-negotiable methods before markdown negotiation", async () => {
-    const req = new Request("https://pharos.watch/stablecoin/usdt-tether/", {
-      method: "POST",
-      headers: { Accept: "text/markdown" },
-    });
+    const req = mdRequest(undefined, { method: "POST", headers: { Accept: "text/markdown" } });
     const next = vi.fn(async () => new Response("POST passthrough", { status: 200 }));
-
-    const response = await onRequest({
-      request: req,
-      env: { ASSETS: { fetch: makeAssetsFetch(files) } },
-      next,
-    });
-
+    const response = await onRequest({ request: req, env: { ASSETS: { fetch: makeAssetsFetch(files) } }, next });
     expect(next).toHaveBeenCalledOnce();
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("POST passthrough");
   });
 
   it("falls through gracefully when the .md variant is missing", async () => {
-    const req = new Request("https://pharos.watch/stablecoin/not-found/", {
-      headers: { Accept: "text/markdown" },
-    });
-    const res = await onRequest(ctx(req, { "/stablecoin/not-found/index.html": "<html>HTML</html>" }));
+    const res = await onRequest(ctx(mdRequest("/stablecoin/not-found/"), { "/stablecoin/not-found/index.html": "<html>HTML</html>" }));
     expect(res.headers.get("Content-Type")).toMatch(/text\/html/);
   });
 
@@ -270,9 +222,7 @@ describe("pages middleware markdown negotiation", () => {
     ["/digest/2026-05-12/index.md", "/digest/2026-05-12/"],
     ["/docs/report-cards/index.md", "/docs/report-cards/"],
   ])("marks direct generated markdown asset %s as noindex with canonical link", async (path, canonicalPath) => {
-    const req = new Request(`https://preview.stablecoin-dashboard.pages.dev${path}`);
-    const res = await onRequest(ctx(req, { [path]: "# Markdown export" }));
-
+    const res = await onRequest(ctx(new Request(`https://preview.stablecoin-dashboard.pages.dev${path}`), { [path]: "# Markdown export" }));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toMatch(/text\/markdown/);
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex, follow");
@@ -286,9 +236,9 @@ describe("pages middleware markdown negotiation", () => {
     const oversized = `{${entry},"${await htmlDigest("other")}":[${Array.from({ length: 300_000 }, (_, i) => 10 * (i + 1))}]}`;
     const invalid = ["{", `{ ${entry}}`, `{${entry},${entry}}`, `{${entry},"bad":[]}`, oversized];
     const offsets = [[7, 7], [7, 100], [8]].map((list) => approved(html, list));
-    for (const files of [{}, ...invalid.map((body) => ({ [manifest]: body })), ...await Promise.all(offsets), await approved(html + "!")]) {
+    for (const inventories of [{}, ...invalid.map((body) => ({ [manifest]: body })), ...await Promise.all(offsets), await approved(html + "!")]) {
       resetCspInventoryCacheForTests();
-      const res = await onRequest(ctx(new Request("https://pharos.watch/"), { ...files, "/": html }));
+      const res = await onRequest(ctx(new Request("https://pharos.watch/"), { ...inventories, "/": html }));
       expect(await res.text()).toBe(html);
       expect(res.headers.get("Content-Security-Policy")).not.toContain("nonce-");
     }
@@ -326,41 +276,29 @@ describe("pages middleware markdown negotiation", () => {
   it.each(["gzip, deflate, br", "identity"])(
     "serves decoded HTML with the injected nonce when the client sends Accept-Encoding: %s",
     async (acceptEncoding) => {
-      const req = new Request("https://pharos.watch/", {
-        headers: { "Accept-Encoding": acceptEncoding },
-      });
+      const req = new Request("https://pharos.watch/", { headers: { "Accept-Encoding": acceptEncoding } });
       const html = "<html><head><script>window.__INLINE__ = true;</script></head></html>";
       const res = await onRequest(ctx(req, { "/index.html": html, ...await approved(html) }));
-
       expect(res.headers.get("Content-Encoding")).toBeNull();
       expect(res.headers.get("Vary")).toContain("Accept-Encoding");
       expect(res.headers.get("Content-Security-Policy")).toContain("script-src 'self' 'nonce-");
-
       const body = await res.text();
       expect(body).toMatch(/<script nonce="[^"]+">window\.__INLINE__ = true;<\/script>/);
     },
   );
 
   it("keeps HEAD responses unencoded even when the client accepts gzip", async () => {
-    const req = new Request("https://pharos.watch/", {
-      method: "HEAD",
-      headers: { "Accept-Encoding": "gzip" },
-    });
-    const res = await onRequest(ctx(req, { "/index.html": "<html><script>1</script></html>" }));
-
+    const res = await onRequest(ctx(new Request("https://pharos.watch/", { method: "HEAD", headers: { "Accept-Encoding": "gzip" } }), { "/index.html": "<html><script>1</script></html>" }));
     expect(res.headers.get("Content-Encoding")).toBeNull();
     expect(res.headers.get("Content-Security-Policy")).toContain("script-src 'self' 'nonce-");
     expect(await res.text()).toBe("");
   });
 
   it("strips a stale upstream Content-Encoding and serves decoded HTML", async () => {
-    const req = new Request("https://pharos.watch/", {
-      headers: { "Accept-Encoding": "gzip" },
-    });
+    const req = new Request("https://pharos.watch/", { headers: { "Accept-Encoding": "gzip" } });
     const html = "<html><script>1</script></html>";
     const next = async () => new Response(html, { headers: { "Content-Type": "text/html", "Content-Encoding": "gzip" } });
     const res = await onRequest({ ...ctx(req, await approved(html)), next });
-
     expect(res.headers.get("Content-Encoding")).toBeNull();
     const body = await res.text();
     expect(body).toMatch(/<script nonce="[^"]+">1<\/script>/);
@@ -373,7 +311,6 @@ describe("pages middleware markdown negotiation", () => {
       env: { ASSETS: { fetch: makeAssetsFetch({}) } },
       next,
     });
-
     expect(res.status).toBe(304);
     expect(res.headers.get("ETag")).toBe('"page"');
     expect(res.headers.get("Content-Security-Policy")).toBeNull();
@@ -393,19 +330,9 @@ describe("pages middleware markdown negotiation", () => {
 
   it("allows Telegram bridge script and framing only on the Mini App route", async () => {
     const req = new Request("https://pharos.watch/pharoswatchbot/app/");
-    const next = vi.fn(async () =>
-      new Response("<html><script>1</script></html>", {
-        status: 200,
-        headers: { "Content-Type": "text/html", "X-Frame-Options": "DENY" },
-      }),
-    );
-    const res = await onRequest({
-      request: req,
-      env: { ASSETS: { fetch: makeAssetsFetch({}) } },
-      next,
-    });
+    const next = vi.fn(async () => htmlResponse("<html><script>1</script></html>", 200, { "X-Frame-Options": "DENY" }));
+    const res = await onRequest({ request: req, env: { ASSETS: { fetch: makeAssetsFetch({}) } }, next });
     const csp = res.headers.get("Content-Security-Policy") ?? "";
-
     expect(scriptSrc(csp)).toContain("https://telegram.org");
     expect(csp).toContain("frame-ancestors https://telegram.org https://*.telegram.org");
     expect(res.headers.get("X-Frame-Options")).toBeNull();

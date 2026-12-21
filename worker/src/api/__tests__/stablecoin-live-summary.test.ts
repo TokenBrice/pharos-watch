@@ -1,3 +1,4 @@
+import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_PATHS, getPublicApiAccess, getSiteDataAccess } from "@shared/lib/api-endpoints";
 import { projectStablecoinLiveSummary as project } from "@shared/lib/stablecoin-live-summary";
@@ -106,9 +107,11 @@ describe("site-only stablecoin live summary", () => {
     expect(new TextEncoder().encode(text).length).toBeLessThan(2_048);
     expect(_meta).toMatchObject({ updatedAt: NOW - 60, ageSeconds: 60, status: "fresh",
       freshBudgetSec: 4_800, degradedBudgetSec: 7_200 });
-    expect(response.headers.get("X-Data-Updated-At")).toBe(String(NOW - 60));
-    expect(response.headers.get("Cache-Control")).toBe("public, max-age=10, s-maxage=240");
-    expect(response.headers.get("Content-Length")).toBeNull();
+    expectHeaders(response, {
+      "X-Data-Updated-At": String(NOW - 60),
+      "Cache-Control": "public, max-age=10, s-maxage=240",
+      "Content-Length": null,
+    });
     expect(resolveStablecoinDetail).toHaveBeenCalledExactlyOnceWith(db, id, ctx, "provider-key");
   });
 
@@ -260,9 +263,11 @@ describe("site-only stablecoin live summary", () => {
       ...(warning && { "Cache-Control": "no-store", Warning: warning }),
     }));
     const response = await live();
-    expect(response.headers.get("X-Data-Freshness")).toBe(status);
-    expect(response.headers.get("X-Data-Freshness-Reason")).toBe(reason);
-    if (warning) expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, {
+      "X-Data-Freshness": status,
+      "X-Data-Freshness-Reason": reason,
+    });
+    if (warning) expectNoStore(response);
     expect(await response.json()).toMatchObject({ _meta: { updatedAt, status,
       freshBudgetSec: 4_800, degradedBudgetSec: 7_200, ...(warning && { warning }) } });
   });
@@ -275,7 +280,7 @@ describe("site-only stablecoin live summary", () => {
     const response = await live();
     expect(await response.json()).toMatchObject({ _meta: { updatedAt: null, ageSeconds: null, status: "unknown",
       reason: "producer-timestamp-unavailable" } });
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
   });
 
   it("retains body producer provenance ahead of newer HTTP clocks", async () => {
@@ -296,7 +301,7 @@ describe("site-only stablecoin live summary", () => {
     resolveDetail.mockResolvedValue(resolved(detail));
     const response = await live();
     expect(response.status).toBe(502);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectNoStore(response);
     expect(await response.json()).toEqual({ error: `Invalid stablecoin detail ${kind}` });
   });
 

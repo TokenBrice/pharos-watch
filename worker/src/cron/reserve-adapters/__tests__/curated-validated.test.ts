@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import { installAdapterNetwork, type AdapterNetwork } from "./reserve-adapter.test-support";
+import { makeAdapterCoin, installAdapterNetwork, type AdapterNetwork } from "./reserve-adapter.test-support";
 
 vi.mock("@shared/lib/redemption-backstop-configs", () => ({
   REDEMPTION_BACKSTOP_CONFIGS: {
@@ -19,12 +19,12 @@ const EVM_CONTRACT = "0x1111111111111111111111111111111111111111";
 const SOLANA_RPC = "https://solana-rpc.example";
 const SOLANA_MINT = "Mint1111111111111111111111111111111111";
 
-function makeCoin(
+function curatedCoin(
   reserves?: ReserveSlice[],
   contracts?: Array<{ chain: string; address: string }>,
   id = "test-coin",
 ): StablecoinMeta {
-  return { id, name: "Test", ticker: "TST", reserves, contracts } as unknown as StablecoinMeta;
+  return makeAdapterCoin({ id, name: "Test", ticker: "TST", reserves, contracts });
 }
 
 const BASE_CONFIG: LiveReservesConfig = {
@@ -77,7 +77,7 @@ describe("fetchCuratedValidatedReserves", () => {
     const network = installSupplyNetwork(1000000n);
 
     const result = await fetchCuratedValidatedReserves(
-      makeCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }]),
+      curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }]),
       BASE_CONFIG,
       signal,
       scheduledCtx(network),
@@ -92,7 +92,7 @@ describe("fetchCuratedValidatedReserves", () => {
     installSupplyNetwork(1000000n);
     await expect(
       fetchCuratedValidatedReserves(
-        makeCoin([], [{ chain: "ethereum", address: EVM_CONTRACT }]),
+        curatedCoin([], [{ chain: "ethereum", address: EVM_CONTRACT }]),
         BASE_CONFIG,
         signal,
       ),
@@ -102,7 +102,7 @@ describe("fetchCuratedValidatedReserves", () => {
     installSupplyNetwork(1000000n);
     await expect(
       fetchCuratedValidatedReserves(
-        makeCoin(undefined, [{ chain: "ethereum", address: EVM_CONTRACT }]),
+        curatedCoin(undefined, [{ chain: "ethereum", address: EVM_CONTRACT }]),
         BASE_CONFIG,
         signal,
       ),
@@ -114,7 +114,7 @@ describe("fetchCuratedValidatedReserves", () => {
 
     await expect(
       fetchCuratedValidatedReserves(
-        makeCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }]),
+        curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }]),
         BASE_CONFIG,
         signal,
         scheduledCtx(network),
@@ -127,7 +127,7 @@ describe("fetchCuratedValidatedReserves", () => {
 
     await expect(
       fetchCuratedValidatedReserves(
-        makeCoin(MULTI_SLICE_RESERVES, [{ chain: "arbitrum", address: EVM_CONTRACT }]),
+        curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "arbitrum", address: EVM_CONTRACT }]),
         BASE_CONFIG,
         signal,
       ),
@@ -138,7 +138,7 @@ describe("fetchCuratedValidatedReserves", () => {
     const network = installSupplyNetwork(42n);
 
     const result = await fetchCuratedValidatedReserves(
-      makeCoin(MULTI_SLICE_RESERVES, [{ chain: "solana", address: SOLANA_MINT }]),
+      curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "solana", address: SOLANA_MINT }]),
       {
         ...BASE_CONFIG,
         inputs: {
@@ -156,7 +156,7 @@ describe("fetchCuratedValidatedReserves", () => {
   it("derives routeStatus 'open' from the coin's redemption-backstop config", async () => {
     const network = installSupplyNetwork(1n);
     const result = await fetchCuratedValidatedReserves(
-      makeCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }], "coin-with-open-route"),
+      curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }], "coin-with-open-route"),
       BASE_CONFIG,
       signal,
       scheduledCtx(network),
@@ -169,7 +169,7 @@ describe("fetchCuratedValidatedReserves", () => {
   it("falls back to routeStatus 'unknown' when the coin has no backstop config", async () => {
     const network = installSupplyNetwork(1n);
     const result = await fetchCuratedValidatedReserves(
-      makeCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }], "coin-unmapped"),
+      curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }], "coin-unmapped"),
       BASE_CONFIG,
       signal,
       scheduledCtx(network),
@@ -181,7 +181,7 @@ describe("fetchCuratedValidatedReserves", () => {
   it("never opens an on-chain call for a coin without redemptionCapacity params", async () => {
     const network = installSupplyNetwork(1n);
     const result = await fetchCuratedValidatedReserves(
-      makeCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }], "coin-with-open-route"),
+      curatedCoin(MULTI_SLICE_RESERVES, [{ chain: "ethereum", address: EVM_CONTRACT }], "coin-with-open-route"),
       BASE_CONFIG,
       signal,
       scheduledCtx(network),
