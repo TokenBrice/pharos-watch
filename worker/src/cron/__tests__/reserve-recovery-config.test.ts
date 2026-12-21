@@ -27,7 +27,7 @@ import { CONFIGURED_COINS } from "../sync-live-reserves-shared";
 import { syncReserveCoin } from "../sync-live-reserves-core";
 import { runReserveSyncFixture as syncLiveReserves } from "./live-reserves.test-support";
 import { recoverLiveReserveConfigChanges } from "../reserve-recovery-config";
-import { WORKER_TRACKED_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { loadFreshIndependentLiveReserveMap } from "../../lib/live-reserves/store";
 import type { ConfiguredCoin, LiveReserveConfig } from "../sync-live-reserves-shared";
 import type { AdapterContext } from "../reserve-adapters/index";

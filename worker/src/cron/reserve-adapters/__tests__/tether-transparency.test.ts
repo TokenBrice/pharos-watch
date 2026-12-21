@@ -33,7 +33,6 @@ import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-s
 import { adaptSolsticeAttestation } from "../solstice-attestation";
 import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
-import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 
 // Captured 2026-07-09 from GET https://app.tether.to/transparency.json
 const TETHER_TRANSPARENCY_FIXTURE = readGzipJsonFixture<TetherTransparencyResponse>(new URL("./fixtures/tether-transparency.json.gz", import.meta.url));
