@@ -376,7 +376,6 @@ sBOLD requires readable collateral-health limits before live open attribution; u
 | Re Protocol | Complete-or-withheld identity/known-value/off-chain-capital census; no invented residual for unreadable positions. Capacity completeness is independent, observed zero not missing. Pooled token balances do not establish attributable off-chain/tranche backing, so links remain withheld. |
 | f(x) / sdUSD | Debt proxy is not live openness; base-token units/prices matter. Reviewed incident-router/strategy pins fail on drift. |
 | Solstice / River | Permanent weak aggregate totals/protocol TVL, not measured whole category book or satUSD coverage. Proof strings/Merkle/ZKP/enclave IDs are unverified; artifact clocks do not date reserves. River requires all in-count manager branches; speculative extra slots may revert. |
-| FRNT | Supplemental non-assured FBO dashboard. Unallocated payables withhold net-holder category attribution; source labels are not bank/chain verification. Actual signed same-book examination remains unadmitted. Eligibility maxima do not prove maturity/stressed liquidity; named custody chain does not prove deposit obligor/allocation. |
 
 ### Independent assurance reports
 

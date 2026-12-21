@@ -12,7 +12,6 @@ const ADAPTER_KEYS = [
   "accountable",
   "agora-independent-assurance",
   "axis-issuer-classes",
-  "anzen-usdz",
   "moc-doc",
   "moc-v3-buckets",
   "astherus-earn-wrapper",
@@ -114,7 +113,6 @@ const ADAPTER_KEYS = [
   "icp-gldt",
   "onre-holdings-csv",
   "avant-reserves-api",
-  "frnt-ledgerlens",
   "coinbase-oned-por",
 ] as const;
 

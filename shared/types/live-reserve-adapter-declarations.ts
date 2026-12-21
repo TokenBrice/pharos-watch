@@ -2434,9 +2434,6 @@ const ADAPTER_DECLARATIONS = {
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
     validation: DASHBOARD_VERIFIED_VALIDATION,
   }),
-  "anzen-usdz": declareAdapter(noParamsSchema, ONCHAIN_SINGLE_ASSET_V2, {
-    sourceOriginClass: "onchain-observation",
-  }),
   "moc-doc": declareAdapter(mocDocParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {
     sourceOriginClass: "onchain-observation",
     redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
@@ -3362,24 +3359,6 @@ const ADAPTER_DECLARATIONS = {
       // for one missed period; the yield-refresh clock is not reserve freshness.
       maxSourceAgeSec: 10 * 86_400,
       allowedFreshnessModes: VERIFIED_OR_UNVERIFIED_FRESHNESS,
-    },
-  },
-  "frnt-ledgerlens": {
-    primaryInputKinds: ["http-json"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "weak-live-probe",
-    sourceOriginClass: "issuer-attested",
-    preferredFreshnessMode: "verified",
-    displayBadgeKind: "proof",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V2,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-    // SFTP FBO custody balances refresh on US banking days; 5d absorbs 3-day holiday weekends.
-    validation: BUSINESS_DAY_VERIFIED_VALIDATION,
-    provenance: {
-      status: "active",
-      rationale: "FRNT LedgerLens supplemental dashboard JSON measures gross FBO composition and reconciled net reserve coverage. Unallocated administrative payable prevents net backing composition attribution; no AT-C 205 report verification or redemption capacity is claimed. Reviewed 2026-10-03.",
     },
   },
   "coinbase-oned-por": declareAdapter(noParamsSchema, HTTP_PROTOCOL_V1, {

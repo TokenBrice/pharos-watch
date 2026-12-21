@@ -15,7 +15,6 @@ import {
 import mxnt from "../../data/stablecoins/coins/mxnt-tether.json";
 import usdfc from "../../data/stablecoins/coins/usdfc-secured-finance.json";
 import meusd from "../../data/stablecoins/coins/meusd-mezo.json";
-import frnt from "../../data/stablecoins/coins/frnt-wyoming.json";
 import hchf from "../../data/stablecoins/coins/hchf-hedera-swiss-franc.json";
 import { ReserveSyncStatusSchema, ReserveSyncStateViewSchema, type LiveReservesConfig } from "../../types/live-reserves";
 import { AcceptedReserveGenerationSchema } from "../../types/accepted-reserve-generation";
@@ -316,7 +315,7 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
     },
   );
 
-  it.each([usdfc, meusd, frnt, hchf])("invalidates retained pre-correction snapshots for $id", (coin) => {
+  it.each([usdfc, meusd, hchf])("invalidates retained pre-correction snapshots for $id", (coin) => {
     const config = LiveReservesConfigSchema.parse(coin.liveReservesConfig);
     expect(config.version).toBe(2);
     const previous = { ...config, version: 1 };
