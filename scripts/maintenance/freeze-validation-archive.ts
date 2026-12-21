@@ -608,10 +608,17 @@ export function collectRollingManifestBindingIssues(manifest: RollingDayManifest
         }
       }
     } else if (obj.role === "markets") {
-      if (rollPrefix !== null && manifest.observedDate !== null) {
-        const expectedKey = `${rollPrefix}markets/${manifest.observedDate}.${obj.sha256.slice(0, 8)}.json.gz`;
-        if (obj.r2Key !== expectedKey) {
-          issues.push(`object markets r2Key ${obj.r2Key} does not match expected ${expectedKey}`);
+      if (manifest.observedDate === null) {
+        issues.push("object markets requires non-null manifest observedDate");
+      } else {
+        if (obj.observedDate !== manifest.observedDate) {
+          issues.push(`object markets missing matching observedDate ${manifest.observedDate}`);
+        }
+        if (rollPrefix !== null) {
+          const expectedKey = `${rollPrefix}markets/${manifest.observedDate}.${obj.sha256.slice(0, 8)}.json.gz`;
+          if (obj.r2Key !== expectedKey) {
+            issues.push(`object markets r2Key ${obj.r2Key} does not match expected ${expectedKey}`);
+          }
         }
       }
     } else if (obj.role.startsWith("regional-eligibility:")) {
@@ -619,10 +626,17 @@ export function collectRollingManifestBindingIssues(manifest: RollingDayManifest
       const source = REGIONAL_ELIGIBILITY_SOURCES.find((spec) => spec.sourceId === sourceId);
       if (!source) {
         issues.push(`object ${obj.role} references unknown regional-eligibility source ${sourceId}`);
-      } else if (rollPrefix !== null && manifest.observedDate !== null) {
-        const expectedKey = `${rollPrefix}eligibility/${manifest.observedDate}/${sourceId}.${obj.sha256.slice(0, 8)}.${source.ext}.gz`;
-        if (obj.r2Key !== expectedKey) {
-          issues.push(`object ${obj.role} r2Key ${obj.r2Key} does not match expected ${expectedKey}`);
+      } else if (manifest.observedDate === null) {
+        issues.push(`object ${obj.role} requires non-null manifest observedDate`);
+      } else {
+        if (obj.observedDate !== manifest.observedDate) {
+          issues.push(`object ${obj.role} missing matching observedDate ${manifest.observedDate}`);
+        }
+        if (rollPrefix !== null) {
+          const expectedKey = `${rollPrefix}eligibility/${manifest.observedDate}/${sourceId}.${obj.sha256.slice(0, 8)}.${source.ext}.gz`;
+          if (obj.r2Key !== expectedKey) {
+            issues.push(`object ${obj.role} r2Key ${obj.r2Key} does not match expected ${expectedKey}`);
+          }
         }
       }
     }

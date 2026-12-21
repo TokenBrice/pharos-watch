@@ -197,4 +197,22 @@ it("enforces 30d retention, canonical partial guards, post-midnight recovery, an
   })));
   expect([await env.verify(mKey), env.rawOut()])
     .toEqual([1, expect.stringContaining("markets payload exportDay 2027-01-06 does not match manifest day 2027-01-07")]);
+  // Historical manifest (observedDate: null) passes without live objects, but fails if an eligibility object is attached.
+  const eligObj = doc.objects.find((obj) => obj.role.startsWith("regional-eligibility:"))!;
+  const histBase = {
+    ...doc,
+    observedDate: null,
+    objects: doc.objects.filter((obj) => obj.role !== "markets" && !obj.role.startsWith("regional-eligibility:")),
+    skippedFamilies: [{ role: "markets", reason: "historical-day-no-live-orderbook" }],
+  };
+  env.store.set(mKey, Buffer.from(JSON.stringify(histBase)));
+  expect(await env.verify(mKey)).toBe(0);
+  const unboundEligKey = `${PREFIX}rolling/eligibility/unbound.gz`;
+  env.store.set(unboundEligKey, env.store.get(eligObj.r2Key)!);
+  env.store.set(mKey, Buffer.from(JSON.stringify({
+    ...histBase,
+    objects: [...histBase.objects, { role: eligObj.role, sha256: eligObj.sha256, bytes: eligObj.bytes, r2Key: unboundEligKey }],
+  })));
+  expect([await env.verify(mKey), env.rawOut()])
+    .toEqual([1, expect.stringContaining(`object ${eligObj.role} requires non-null manifest observedDate`)]);
 });
