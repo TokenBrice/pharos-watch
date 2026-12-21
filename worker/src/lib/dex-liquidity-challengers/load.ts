@@ -78,7 +78,7 @@ function isChallengerObservationFresh(row: DexPriceChallengerLoadRow, nowSec: nu
   if (row.legacyAggregateObservedAt !== undefined) {
     const observedAt = row.legacyAggregateObservedAt;
     return observedAt != null && Number.isSafeInteger(observedAt) && observedAt > 0 &&
-      observedAt <= nowSec && nowSec - observedAt < DEX_FRESHNESS_SEC;
+      observedAt <= nowSec && nowSec - observedAt <= DEX_FRESHNESS_SEC;
   }
   return (row.priceObservedAt == null && row.upstreamKeys === undefined) ||
     isFreshDexPoolObservation(row.priceObservedAt, nowSec);

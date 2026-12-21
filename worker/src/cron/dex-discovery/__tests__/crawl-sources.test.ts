@@ -722,7 +722,6 @@ describe("crawlCoin DexScreener hardening", () => {
       "ds:ethereum",
       "tickers",
       "curve",
-      "curve",
       "aquarius",
       "tezos",
       "icon-balanced",
