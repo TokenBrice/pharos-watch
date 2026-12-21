@@ -1,3 +1,4 @@
+import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { isRecord } from "@shared/lib/type-guards";
 import { readDexPriceLineage, type DexPriceLineage } from "../dex-liquidity-price-lineage";
@@ -73,6 +74,11 @@ function isChallengerObservationFresh(row: DexPriceChallengerLoadRow, nowSec: nu
       publicationUpdatedAt: row.snapshotAt,
       aggregateObservedAt: row.priceObservedAt,
     }).reason == null;
+  }
+  if (row.legacyAggregateObservedAt !== undefined) {
+    const observedAt = row.legacyAggregateObservedAt;
+    return observedAt != null && Number.isSafeInteger(observedAt) && observedAt > 0 &&
+      observedAt <= nowSec && nowSec - observedAt < DEX_FRESHNESS_SEC;
   }
   return (row.priceObservedAt == null && row.upstreamKeys === undefined) ||
     isFreshDexPoolObservation(row.priceObservedAt, nowSec);

@@ -1,9 +1,11 @@
+import { throwIfAborted } from "../../lib/abort";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { canonicalExitRouteScopedId } from "@shared/types/exit-route-identity";
 import { DEX_MEASURED_FRESHNESS_MAX_SEC } from "@shared/types/measured-execution";
 import { decodeAbiParameters } from "viem/utils";
 
 import {
+  type fetchEvmCodeStatusAtBlock,
   fetchEvmBlockHeader,
   fetchEvmBlockNumber,
   type EvmBlockHeader,
@@ -26,6 +28,29 @@ export type PinnedCaptureCheck<TFailure> = { ok: true } | { ok: false; reason?: 
 export type PinnedCaptureResult<TResult, TFailure> =
   | { ok: true; value: TResult }
   | { ok: false; reason?: TFailure };
+
+export function* captureBatches<T>(
+  rows: readonly T[], size: number, deadlineMs: number, signal: AbortSignal | undefined, onDeadline: (row: T) => void,
+): Generator<{ batch: T[]; offset: number }> {
+  for (let offset = 0; offset < rows.length; offset += size) {
+    throwIfAborted(signal);
+    if (Date.now() >= deadlineMs) {
+      for (const row of rows.slice(offset)) onDeadline(row);
+      return;
+    }
+    yield { batch: rows.slice(offset, offset + size), offset };
+  }
+}
+
+export function evmCodeHashFailure(
+  result: Awaited<ReturnType<typeof fetchEvmCodeStatusAtBlock>>,
+  expected: string,
+  hashCode: (code: `0x${string}`) => string,
+): "deployment-code-mismatch" | "transport-unavailable" | null {
+  if (result.status === "unavailable") return "transport-unavailable";
+  return result.status === "available" && hashCode(result.code).toLowerCase() === expected.toLowerCase()
+    ? null : "deployment-code-mismatch";
+}
 
 interface PinnedBlockCaptureContext {
   blockNumber: number;

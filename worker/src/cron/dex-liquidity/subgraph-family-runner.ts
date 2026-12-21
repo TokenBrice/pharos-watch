@@ -1,7 +1,7 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { SUBGRAPH_FAMILY_MAX_CONCURRENCY, SUBGRAPH_PER_CHAIN_TIMEOUT_MS } from "./constants";
-import {
+import { subgraphGatewayUrl,
   fetchSubgraphEntities,
   type FetchSubgraphEntitiesConfig,
   type FetchSubgraphEntitiesResult,
@@ -67,7 +67,8 @@ export async function runSubgraphFamily<TEntity, TLookups extends object>(
   const failedChainReasons: Record<string, SubgraphFailureReason> = {};
   const chainFailures: SubgraphChainFailure[] = [];
 
-  if (!params.graphApiKey) {
+  const { graphApiKey } = params;
+  if (!graphApiKey) {
     if (params.missingApiKeyMessage) {
       logWorkerEventArgs("handler", "info", params.missingApiKeyMessage);
     }
@@ -84,7 +85,7 @@ export async function runSubgraphFamily<TEntity, TLookups extends object>(
         const combinedSignal = params.signal
           ? AbortSignal.any([params.signal, perChainTimeout])
           : perChainTimeout;
-        const subgraphUrl = `https://gateway.thegraph.com/api/${params.graphApiKey}/subgraphs/id/${subgraphId}`;
+        const subgraphUrl = subgraphGatewayUrl(graphApiKey, subgraphId);
         const result = await fetchSubgraphEntities<TEntity>(
           params.buildConfig(chain, subgraphUrl, combinedSignal, lookups),
         );

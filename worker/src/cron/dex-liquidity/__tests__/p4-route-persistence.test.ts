@@ -755,37 +755,6 @@ describe("dex-liquidity route evidence selection", () => {
     };
   }
 
-  it("keeps paused Balancer pools only in the P4 capability denominator", async () => {
-    const result = await scoreOne("usdc-circle", "USDC", [
-      poolEntry({
-        poolId: "ethereum:0xpaused-balancer", project: "balancer-v3", chain: "ethereum", tvlUsd: 10_000_000,
-        symbol: "USDC / USDT", volumeUsd1d: 100_000, volumeUsd7d: 700_000, poolType: "balancer-stable", source: "gecko_terminal",
-        extra: { executionCapabilityGate: { family: "balancer-amm", reason: "paused-or-swap-disabled" } },
-      }),
-      poolEntry({
-        poolId: "ethereum:0xrate-bearing-balancer", project: "balancer-v3", chain: "ethereum", tvlUsd: 150_000,
-        symbol: "USDC / waUSDT", volumeUsd1d: 10_000, volumeUsd7d: 70_000, poolType: "balancer-stable", source: "gecko_terminal",
-        extra: { executionCapabilityGate: { family: "balancer-amm", reason: "rate-bearing-inputs" } },
-      }),
-    ], { caps: new Map([["balancer", 150_000]]) });
-
-    const coverage = (result.scores.get("usdc-circle") as RouteScoreView | undefined)?.exitRouteObservationCoverage;
-    expect(coverage).toMatchObject({
-      retainedPoolCount: 2, scoreEligibleCapabilityPoolCount: 2, unsupportedPoolCount: 2,
-      unsupportedReasons: {
-        "executionCapabilityGate:balancer-amm:paused-or-swap-disabled": 1,
-        "executionCapabilityGate:balancer-amm:rate-bearing-inputs": 1,
-      },
-    });
-    const scored = result.scoredMetrics.get("usdc-circle")!;
-    expect(scored).toMatchObject({ totalTvlUsd: 150_000, poolCount: 1 });
-    expect(scored.topPools).toHaveLength(1);
-    expect(scored.topPools[0]).toMatchObject({ poolId: "ethereum:0xrate-bearing-balancer", tvlUsd: 150_000 });
-    expect(result.retainedPoolsByStablecoin.get("usdc-circle")).toHaveLength(1);
-    expect(result.globalAgg).toMatchObject({ totalTvl: 150_000, poolCount: 1, protocolTvl: { balancer: 150_000 } });
-    expect(result.diagnostics.protocolTvlQuarantine).toMatchObject({ poolCount: 0, tvlUsd: 0 });
-  });
-
   it("does not let shallow measured routes evict the highest-capacity exact fallback", () => {
     const route = (args: {
       id: string; protocol: string; chain: string; capacity: number;

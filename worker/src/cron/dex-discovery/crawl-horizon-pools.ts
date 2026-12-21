@@ -5,7 +5,8 @@ import {
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
-import { sleepWithSignal } from "../../lib/abort";
+import { shouldAttemptFetch, recordOutcomeSafe } from "../../lib/circuit-breaker";
+import { paceDiscoveryRequest } from "./fetch-json-endpoint";
 import { CIRCUIT_SOURCE, STELLAR_HORIZON_API, USER_AGENT } from "../../lib/constants";
 import { getAdmittedDexMarketMark, type DexMarketMark, type DexValuationPrices } from "../../lib/dex-api-token-pricing";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
@@ -15,7 +16,7 @@ import {
   getReferencePriceForContext,
 } from "../../lib/price-validation";
 import { RATE_LIMITS } from "../../lib/rate-limit";
-import { isPlausibleDexObservationPrice } from "../dex-liquidity/price-sanity";
+import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import {
   DISCOVERY_STAGE_TIMEOUT_MS,
   buildStageSignal,
@@ -175,12 +176,8 @@ function priceHorizonPool(
   };
 }
 
-async function paceHorizonRequest(signal?: AbortSignal): Promise<void> {
-  const elapsedMs = Date.now() - horizonRequestState.state.lastStartedAtMs;
-  if (horizonRequestState.state.lastStartedAtMs > 0 && elapsedMs < RATE_LIMITS.HORIZON_MS) {
-    await sleepWithSignal(RATE_LIMITS.HORIZON_MS - elapsedMs, signal);
-  }
-  horizonRequestState.state.lastStartedAtMs = Date.now();
+function paceHorizonRequest(signal?: AbortSignal): Promise<void> {
+  return paceDiscoveryRequest(horizonRequestState.state, RATE_LIMITS.HORIZON_MS, signal);
 }
 
 function horizonNextPageUrl(body: unknown): string | null {
@@ -322,6 +319,7 @@ async function crawlHorizonAssetPages(
 }
 
 export async function crawlHorizonPoolsStage(input: {
+  db?: D1Database;
   coinTargets: ContractDeployment[];
   context: CrawlStageContext;
   trackedStablecoinPrices?: DexValuationPrices;
@@ -345,7 +343,10 @@ export async function crawlHorizonPoolsStage(input: {
 
     await paceHorizonRequest(input.context.signal);
     if (input.context.timeExceeded()) return { providerChecks, stoppedEarly: true };
-    providerChecks.push(await crawlHorizonAssetPages(target, horizonAsset, input.context, input.trackedStablecoinPrices));
+    if (input.db && !await shouldAttemptFetch(input.db, CIRCUIT_SOURCE.HORIZON_DISCOVERY)) break;
+    const check = await crawlHorizonAssetPages(target, horizonAsset, input.context, input.trackedStablecoinPrices);
+    providerChecks.push(check);
+    if (input.db) await recordOutcomeSafe(input.db, CIRCUIT_SOURCE.HORIZON_DISCOVERY, check.status !== "failure");
   }
 
   return { providerChecks };

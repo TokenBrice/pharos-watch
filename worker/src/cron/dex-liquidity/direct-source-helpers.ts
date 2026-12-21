@@ -1,6 +1,6 @@
-import { buildPoolIdentity, type PoolIdentity } from "./pool-identity";
-import { buildChainAddressKey } from "./token-resolution";
-import type { DexApiPool } from "../../lib/dex-api-common";
+import { buildPoolIdentity, type PoolIdentity } from "../../lib/dex-liquidity-pool-identity/pool-identity";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
+import type { DexApiPool } from "../../lib/dex-api-types";
 
 /**
  * Bucket published when a concentrated-liquidity source cannot decode its own

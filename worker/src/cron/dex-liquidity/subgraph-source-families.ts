@@ -4,8 +4,8 @@ import { logWorkerEvent } from "../../lib/structured-log";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { isUsdReferenceSymbol, normalizeDexSymbol } from "../../lib/dex-cron-constants";
-import { isPlausibleDexObservationPrice } from "./price-sanity";
-import { fetchSubgraphEntities, mergeDexPriceObservationMap, type SubgraphPriceObservation } from "./subgraph-helpers";
+import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
+import { subgraphGatewayUrl, fetchSubgraphEntities, mergeDexPriceObservationMap, type SubgraphPriceObservation } from "./subgraph-helpers";
 import type {
   DexPriceObs,
   UniswapV4Lookups,
@@ -30,8 +30,8 @@ import {
   buildUniV3MessariPoolQuery,
   buildUniV3PoolQuery,
 } from "./constants";
-import { buildDexPriceObservationIdentity, buildPoolIdentity } from "./pool-identity";
-import { resolveTrackedStablecoinId } from "./token-resolution";
+import { buildDexPriceObservationIdentity, buildPoolIdentity } from "../../lib/dex-liquidity-pool-identity/pool-identity";
+import { resolveTrackedStablecoinId } from "../../lib/dex-liquidity-token-resolution";
 import { runSubgraphFamily, type SubgraphFamilyResult } from "./subgraph-family-runner";
 import {
   buildUniswapV4ExecutionCandidateKey,
@@ -437,7 +437,7 @@ export async function fetchUniswapV4Data(
       const batchIds = new Set(batch);
       let timedOut = false;
       const fetched = await fetchSubgraphEntities<UniswapV4SubgraphPool>({
-        subgraphUrl: `https://gateway.thegraph.com/api/${graphApiKey}/subgraphs/id/${subgraphId}`,
+        subgraphUrl: subgraphGatewayUrl(graphApiKey, subgraphId),
         sourceLabel: "Uniswap V4 exact subgraph",
         chain,
         signal: combinedSignal,

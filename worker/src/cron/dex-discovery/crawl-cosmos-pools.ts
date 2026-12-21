@@ -5,7 +5,7 @@ import {
   isOsmosisSqsDiscoveryDeployment,
 } from "@shared/lib/dex-deployment-coverage";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
-import { sleepWithSignal } from "../../lib/abort";
+import { paceDiscoveryRequest } from "./fetch-json-endpoint";
 import { IsolateLocalState } from "../../lib/isolate-local-state";
 import { DEX_LIQUIDITY_POOL_MIN_TVL_USD } from "../dex-liquidity/constants";
 import { type CrawlStageContext, toStagedPool } from "./staged-pool";
@@ -67,12 +67,8 @@ function parseDenom(value: unknown): string | null {
   return denom;
 }
 
-async function paceCosmosRequest(signal?: AbortSignal): Promise<void> {
-  const elapsedMs = Date.now() - cosmosRequestState.state.lastStartedAtMs;
-  if (cosmosRequestState.state.lastStartedAtMs > 0 && elapsedMs < COSMOS_REQUEST_PACING_MS) {
-    await sleepWithSignal(COSMOS_REQUEST_PACING_MS - elapsedMs, signal);
-  }
-  cosmosRequestState.state.lastStartedAtMs = Date.now();
+function paceCosmosRequest(signal?: AbortSignal): Promise<void> {
+  return paceDiscoveryRequest(cosmosRequestState.state, COSMOS_REQUEST_PACING_MS, signal);
 }
 
 async function fetchCosmosEndpoint(

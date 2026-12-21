@@ -1,12 +1,13 @@
-import { sqrtRatioToSpotPrice } from "./amm-math";
+import { sqrtRatioToSpotPrice } from "../../lib/solana-whirlpool/amm-math";
 import { SLIPSTREAM_COLLECTION_DEPLOYMENTS as SLIPSTREAM_CONFIG } from "@shared/lib/dex-slipstream-deployments";
 import { logWorkerEventArgs, logWorkerEvent } from "../../lib/structured-log";
 import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
-import { makeDexApiFetchResult, type DexApiFetchResult, type DexApiPool } from "../../lib/dex-api-common";
+import type { DexApiFetchResult, DexApiPool } from "../../lib/dex-api-types";
+import { makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { throwIfAborted } from "../../lib/abort";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { buildChainAddressKey, resolveTrackedStablecoinId } from "./token-resolution";
+import { buildChainAddressKey, resolveTrackedStablecoinId } from "../../lib/dex-liquidity-token-resolution";
 import { classifyClPoolType, normalizeFeeRateFromBps } from "./direct-source-helpers";
 import { DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
 import {
@@ -66,7 +67,8 @@ async function recoverSlipstreamPoolsFromStaging(input: {
       dexId: input.protocol,
       withFeeTier: true,
     });
-  } catch {
+  } catch (error) {
+    if (input.signal?.aborted) throw error;
     return [];
   }
 
@@ -438,6 +440,7 @@ export async function fetchSlipstreamPools(
     }
 
   } catch (error) {
+    if (signal?.aborted) throw error;
     const message = toErrorMessage(error);
     errors.push(message);
     logWorkerEventArgs("handler", "warn", "[fetch-slipstream]", protocol, message);

@@ -1,4 +1,5 @@
 import { logWorkerEventArgs } from "./structured-log";
+import { parseProviderSet } from "./dex-deployment-census-coverage";
 import { safeJsonParse } from "./api-cache-read";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { STAGED_POOL_PRICE_MAX_AGE_HOURS } from "./dex-cron-constants";
@@ -27,6 +28,7 @@ import {
   type DexEffectiveDepth,
   DexPoolVolumeObservationSchema,
   LiquidityScoreUnavailableReasonSchema,
+  LiquidityPoolSourceFamilySchema,
   type LiquidityPoolSourceFamily,
   type LiquidityScoreUnavailableReason,
 } from "@shared/types/dex-liquidity";
@@ -37,7 +39,6 @@ import { CHAIN_META } from "@shared/types/chain-identity";
 import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
-  DEX_DISCOVERY_PROVIDER_REGISTRY,
   DEX_UNSUPPORTED_CHAIN_WAIVER_REASON,
   getDexDiscoveryProviders,
 } from "@shared/lib/dex-deployment-coverage";
@@ -240,24 +241,6 @@ export function normalizeDexScoreDetails(
   };
 }
 
-const DEX_DISCOVERY_PROVIDER_IDS = new Set<string>(
-  DEX_DISCOVERY_PROVIDER_REGISTRY.map((provider) => provider.providerId),
-);
-
-/**
- * Read a persisted provider scope with the same admission as the census
- * reader. Unreadable or invalid evidence returns null instead of an
- * affirmative empty provider list.
- */
-function parsePersistedProviderSet(json: string, context: string): string[] | null {
-  const parsed = safeJsonParse<unknown>(json, null, context);
-  return Array.isArray(parsed)
-    && new Set(parsed).size === parsed.length
-    && parsed.every((provider) => typeof provider === "string" && DEX_DISCOVERY_PROVIDER_IDS.has(provider))
-    ? parsed as string[]
-    : null;
-}
-
 export function buildDexDeploymentCoverage(rows: readonly DexDeploymentOutcomeRow[], nowSec: number) {
   const byStablecoin = new Map<
     string,
@@ -275,10 +258,7 @@ export function buildDexDeploymentCoverage(rows: readonly DexDeploymentOutcomeRo
     if (!CURRENT_DEPLOYMENT_KEYS.has(deploymentKey(row.stablecoin_id, row.chain, row.contract_address))) {
       continue;
     }
-    const providers = parsePersistedProviderSet(
-      row.provider_set_json,
-      `dex-liquidity:${row.stablecoin_id}:${row.chain}:providers`,
-    );
+    const providers = parseProviderSet(row.provider_set_json);
     // The census classifies the same unreadable row invalid and excludes it;
     // publishing a deployment with an invented provider scope would disagree.
     if (providers == null) continue;
@@ -322,26 +302,8 @@ type DexLiquidityPoolResponse = {
 } & Record<string, unknown>;
 
 function normalizePoolSource(source: unknown): LiquidityPoolSourceFamily | undefined {
-  if (typeof source !== "string" || source.length === 0) return undefined;
-  if (
-    source === "dl" ||
-    source === "cg_onchain" ||
-    source === "gecko_terminal" ||
-    source === "dexscreener" ||
-    source === "cg_tickers" ||
-    source === "horizon" ||
-    source === "aquarius" ||
-    source === "tezos" ||
-    source === "icon-balanced" ||
-    source === "kava-swap" ||
-    source === "osmosis-sqs" ||
-    source === "noble-swap" ||
-    source === "sundaeswap" ||
-    source === "direct_api"
-  ) {
-    return source;
-  }
-  return undefined;
+  const parsed = LiquidityPoolSourceFamilySchema.safeParse(source);
+  return parsed.success ? parsed.data : undefined;
 }
 
 function pickAllowedKeys(obj: Record<string, unknown>, allowed: Set<string>): Record<string, unknown> {

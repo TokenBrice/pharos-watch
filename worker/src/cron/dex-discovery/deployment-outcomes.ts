@@ -21,7 +21,7 @@ import { STAGED_POOL_FRESH_HOURS, type DexDeploymentProviderCheck, type StagedPo
 import {
   resolveDexCensusAttempt,
   type DexCensusAttemptSignals,
-} from "./census-state-machine";
+} from "../../lib/dex-census-state-machine";
 
 export interface DexDeploymentOutcomeWrite {
   stablecoinId: string;

@@ -1,6 +1,7 @@
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { makeDexApiFetchResult, type DexApiFetchResult, type DexApiPool } from "../../lib/dex-api-common";
+import type { DexApiFetchResult, DexApiPool } from "../../lib/dex-api-types";
+import { makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import type { EvmRpcOptions } from "../../lib/evm-rpc";
 import { getDexMeasuredExecutionDeployment, isTickSpacingQuoterV2Profile } from "../measured-execution/registry";
 import { createDexMeasuredExecutionRpcBudget, type DexMeasuredExecutionRpcBudget } from "../measured-execution/profiles";

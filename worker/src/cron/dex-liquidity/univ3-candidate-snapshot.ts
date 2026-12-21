@@ -104,7 +104,9 @@ export function createExecutionCandidateSnapshotStore<
     invalid: "retain",
     decode: (value) => {
       const parsed = payloadSchema.safeParse(JSON.parse(value));
-      return parsed.success && parsed.data.chain === chain ? parsed.data : null;
+      return parsed.success && parsed.data.chain === chain && parsed.data.candidates.every((row) => row.chain === chain)
+        ? parsed.data
+        : null;
     },
     encode: (value) => JSON.stringify(value),
   });
@@ -166,6 +168,10 @@ export function createExecutionCandidateSnapshotStore<
       }
       // A snapshot whose own clock is future-skewed cannot be dated; never carry it as age 0.
       const snapshotAgeSec = assessFreshnessTimestamp(input.nowSec, read.value.fetchedAt).ageSeconds;
+      if (snapshotAgeSec != null && snapshotAgeSec > spec.ttlSec) {
+        telemetry.push({ chain, outcome: "unavailable", reason: "stale" });
+        continue;
+      }
       if (snapshotAgeSec == null) {
         telemetry.push({ chain, outcome: "unavailable", reason: "invalid" });
         continue;

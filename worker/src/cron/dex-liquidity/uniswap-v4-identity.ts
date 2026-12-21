@@ -13,7 +13,7 @@ import { computeUniswapV4PoolId, getUniswapV4Deployment, UNISWAP_V4_ADAPTER_PROF
 import { createDexMeasuredExecutionRpcBudget } from "../measured-execution/profiles";
 import type { UniswapV4ExecutionCandidate } from "../measured-execution/candidate-types";
 import { normalizeProtocol } from "./pool-helpers";
-import { sqrtRatioToSpotPrice } from "./amm-math";
+import { sqrtRatioToSpotPrice } from "../../lib/solana-whirlpool/amm-math";
 import type { SourcePoolGraph, PoolEntry, SymbolLookups } from "./types";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { incrementReason, type TargetEnrichmentTelemetry } from "./route-telemetry";
@@ -335,6 +335,8 @@ export function attachSubgraphUniswapV4ExecutionTargets(input: {
 export async function enrichUniswapV4ExecutionTargets(input: {
   metrics: Map<string, SourcePoolGraph>;
   chainAddressToId: SymbolLookups["chainAddressToId"];
+  symbolToChainScopedIds?: SymbolLookups["symbolToChainScopedIds"];
+  validationReferences?: PriceValidationReferences;
   stablecoinPriceById: Map<string, number>;
   chainRpcs?: Map<string, ChainRpcConfig>;
   db?: D1Database;
@@ -494,6 +496,8 @@ export async function enrichUniswapV4ExecutionTargets(input: {
         for (const { stablecoinId, pool } of probe.references) {
           const target = candidate && buildUniswapV4MeasuredExecutionTarget({
             candidate, stablecoinId, chainAddressToId: input.chainAddressToId,
+            validationReferences: input.validationReferences,
+            symbolToChainScopedIds: input.symbolToChainScopedIds,
             stablecoinPriceById: input.stablecoinPriceById,
             retainedTvlUsd: pool.tvlUsd, identityMatch: "exact-pool-id", capturedAt: header.timestamp,
           });

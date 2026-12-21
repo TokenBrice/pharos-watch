@@ -13,7 +13,7 @@ import {
   isDexExecutionProfileAdmittedForScoring,
 } from "@shared/lib/p4-exit-route-capability-policy";
 import { buildPoolFingerprint, initSourcePoolGraph } from "../pool-helpers";
-import { getDexGroupLineage } from "../price-lineage";
+import { getDexGroupLineage } from "../../../lib/dex-liquidity-price-lineage";
 import { projectRetainedPoolPrice } from "../scoring-helpers";
 import {
   EVM_V2_EXECUTION_DEPLOYMENTS,
@@ -65,7 +65,7 @@ function captureDependencies(fetchMulticall: unknown, codeHash: `0x${string}`, b
   return {
     fetchBlockNumber: vi.fn(async () => block),
     fetchBlockHeader: vi.fn(async (_chain: string, number: number | "finalized") => blockHeader(number as number)),
-    fetchCodeAtBlock: vi.fn(async () => "0x6000" as const),
+    fetchCodeAtBlock: vi.fn(async () => ({ status: "available", code: "0x6000" } as const)),
     fetchMulticall: fetchMulticall as never,
     hashCode: vi.fn(() => codeHash),
   };
@@ -238,7 +238,7 @@ describe("constant-product V2 execution", () => {
       _address: string,
       _blockNumber?: number | "latest",
       _options?: EvmRpcOptions,
-    ) => "0x6000" as const);
+    ) => ({ status: "available", code: "0x6000" } as const));
     const fetchMulticall = makeV2Multicall(() => PAIR, U, WBNB, 1_000_000n * 10n ** 18n, 2_000n * 10n ** 18n, 18n);
 
     await enrichEvmV2ExecutionModels({
@@ -795,7 +795,7 @@ function makeEnrichment(options: {
           options.fetchBlockNumber != null ? options.fetchBlockNumber() : EVM_V2_REPLAY_BLOCK),
         fetchBlockHeader: vi.fn(async (_chain: string, blockNumber: number | "finalized") =>
           blockHeader(blockNumber as number)),
-        fetchCodeAtBlock: vi.fn(async () => "0x6000" as const),
+        fetchCodeAtBlock: vi.fn(async () => ({ status: "available", code: "0x6000" } as const)),
         fetchMulticall: fetchMulticall as never,
         hashCode: vi.fn(() => deployment.expectedFactoryCodeHash),
       },

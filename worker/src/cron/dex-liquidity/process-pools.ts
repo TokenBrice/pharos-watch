@@ -4,7 +4,7 @@ import {
   registerConcentratedFeeTier,
   samePrimaryPoolObservation,
   type ConcentratedFeeTierIndex,
-} from "./pool-identity";
+} from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { resolveLlamaPoolStablecoinMatches } from "./pool-match-resolution";

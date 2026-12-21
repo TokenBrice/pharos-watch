@@ -1,11 +1,7 @@
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { isMissingTableError } from "../../lib/db";
 import { logWorkerEvent } from "../../lib/structured-log";
-import type {
-  DexApiFetchResult,
-  DexPaginationPersistenceErrorClass,
-  DexPaginationPersistenceSummary,
-} from "../../lib/dex-api-common";
+import type { DexApiFetchResult, DexPaginationPersistenceErrorClass, DexPaginationPersistenceSummary } from "../../lib/dex-api-types";
 
 export interface DexSourcePaginationState {
   cursor: string | null;

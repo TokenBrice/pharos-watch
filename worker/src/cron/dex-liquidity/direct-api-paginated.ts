@@ -28,7 +28,7 @@ export type PaginatedFetchOptions<TRow> = PaginatedRequestSource & {
   /** Hard per-page body cap; defaults to `DIRECT_API_DEFAULT_MAX_RESPONSE_BYTES`. */
   maxResponseBytes?: number;
   signal?: AbortSignal;
-  parsePage: (body: unknown, page: number) => unknown[] | { rows: unknown[] } | { error: string } | null;
+  parsePage: (body: unknown, page: number) => unknown[] | { rows: unknown[]; hasMore?: boolean } | { error: string } | null;
   mapRow: (raw: unknown, context: { page: number }) => TRow | null;
   afterPage?: (context: {
     errors: string[];
@@ -38,11 +38,6 @@ export type PaginatedFetchOptions<TRow> = PaginatedRequestSource & {
     rawRows: unknown[];
     successfulPages: number;
   }) => "stop" | void;
-  extraHeaders?: Record<string, string>;
-  pageContext?: (page: number) => string;
-  formatRequestError?: (page: number, message: string) => string;
-  formatResponseError?: (page: number, status: number) => string;
-  formatPaginationCapError?: (page: number, nextPage: number) => string;
 };
 
 export interface PaginatedFetchResult<TRow> {
@@ -70,12 +65,6 @@ export async function runPaginatedDirectApiFetch<TRow>(
     parsePage,
     mapRow,
     afterPage,
-    extraHeaders,
-    pageContext = (page) => `${source} page ${page}`,
-    formatRequestError = (page, message) => `${source} page ${page} request failed: ${message}`,
-    formatResponseError = (page, status) => `${source} page ${page} returned ${status}`,
-    formatPaginationCapError = (page, next) =>
-      `${source} pagination cap reached at page ${page}; resumeFromPage=${next}`,
   } = opts;
 
   const rows: TRow[] = [];
@@ -94,23 +83,23 @@ export async function runPaginatedDirectApiFetch<TRow>(
     try {
       res = await fetch(request.url, {
         ...request.init,
-        headers: { "User-Agent": USER_AGENT, ...extraHeaders, ...request.init?.headers },
+        headers: { "User-Agent": USER_AGENT, ...request.init?.headers },
         signal: buildDirectApiRequestSignal(signal, timeoutMs),
       });
     } catch (err) {
       rethrowIfAborted(err, signal);
       const message = toErrorMessage(err);
-      errors.push(formatRequestError(page, message));
+      errors.push(`${source} page ${page} request failed: ${message}`);
       break;
     }
 
     if (!res.ok) {
       await cancelUnsuccessfulResponseBodyQuietly(res);
-      errors.push(formatResponseError(page, res.status));
+      errors.push(`${source} page ${page} returned ${res.status}`);
       break;
     }
 
-    const parsed = await readDexApiJson(res, pageContext(page), maxResponseBytes);
+    const parsed = await readDexApiJson(res, `${source} page ${page}`, maxResponseBytes);
     if (!parsed.ok) {
       errors.push(parsed.error);
       break;
@@ -127,8 +116,9 @@ export async function runPaginatedDirectApiFetch<TRow>(
     }
     const pageRows = Array.isArray(parsedPage) ? parsedPage : parsedPage.rows;
 
+    const hasMore = !Array.isArray(parsedPage) && parsedPage.hasMore === true;
     successfulPages++;
-    if (pageRows.length === 0) {
+    if (!hasMore && pageRows.length === 0) {
       completed = true;
       nextPage = null;
       break;
@@ -156,7 +146,7 @@ export async function runPaginatedDirectApiFetch<TRow>(
       break;
     }
 
-    if (pageRows.length < pageSize) {
+    if (!hasMore && pageRows.length < pageSize) {
       completed = true;
       nextPage = null;
       break;
@@ -164,7 +154,7 @@ export async function runPaginatedDirectApiFetch<TRow>(
 
     if (page === lastPage) {
       nextPage = page + 1;
-      errors.push(formatPaginationCapError(page, nextPage));
+      errors.push(`${source} pagination cap reached at page ${page}; resumeFromPage=${nextPage}`);
       break;
     }
 

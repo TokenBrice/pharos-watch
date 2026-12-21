@@ -1,7 +1,7 @@
 import { bytesToBase64 } from "@shared/lib/base64";
 import { isRecord } from "@shared/lib/type-guards";
 import { suiClmmDirectionalPriceLimit } from "./clmm-quote";
-import { SUI_CLMM_DEPLOYMENTS, suiObjectId } from "./identity";
+import { SUI_CLMM_DEPLOYMENTS, suiObjectId } from "../../../lib/dex-liquidity-pool-identity/sui-identity";
 import { suiObject, suiUint, type SuiClmmSnapshot, type SuiRpc } from "./state-reader";
 
 export interface SuiClmmInspectRequest { aToB: boolean; amountIn: bigint }

@@ -5,7 +5,7 @@ import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-avail
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { relativeBps } from "@shared/lib/depeg-signals";
 import { mergeStagedPools, type StagedPoolRow } from "../staging-merge";
-import { createKnownPoolIdentityIndex } from "../pool-identity";
+import { createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { computeStablecoinScores } from "../scoring";
 import { createDexMeasuredValuationAdmission } from "../../measured-execution/valuation-admission";
 import type { DexMeasuredExecutionObservationHistory } from "@shared/types/measured-execution";

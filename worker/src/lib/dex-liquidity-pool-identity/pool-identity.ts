@@ -286,7 +286,7 @@ export function registerKnownPoolIdentity(known: KnownPoolIdentityIndex, identit
   if (!identity.derivedMatchKey) return;
   const previousDerivedCount = known.derivedKeyCounts.get(identity.derivedMatchKey) ?? 0;
   known.derivedKeyCounts.set(identity.derivedMatchKey, previousDerivedCount + 1);
-  updateConcreteFeeVariantIndex(known, identity.derivedMatchKey, previousDerivedCount);
+  updateConcreteFeeVariantIndex(known, identity.derivedMatchKey);
   if (identity.exactPoolKey) {
     const existing = known.derivedToExactKeys.get(identity.derivedMatchKey) ?? new Set<string>();
     existing.add(identity.exactPoolKey);
@@ -324,23 +324,13 @@ function buildConcreteFeeVariantKey(derivedKey: string): string | null {
 function updateConcreteFeeVariantIndex(
   known: KnownPoolIdentityIndex,
   derivedKey: string,
-  previousDerivedCount: number,
 ): void {
   const variantKey = buildConcreteFeeVariantKey(derivedKey);
   if (!variantKey) return;
 
   const existing = known.concreteFeeVariantKeys.get(variantKey) ?? new Set<string>();
-  if (previousDerivedCount === 0) {
-    existing.add(derivedKey);
-  } else if (previousDerivedCount === 1) {
-    existing.delete(derivedKey);
-  }
-
-  if (existing.size === 0) {
-    known.concreteFeeVariantKeys.delete(variantKey);
-  } else {
-    known.concreteFeeVariantKeys.set(variantKey, existing);
-  }
+  existing.add(derivedKey);
+  known.concreteFeeVariantKeys.set(variantKey, existing);
 }
 
 export function countPoolIdentityKeys(identities: PoolIdentity[]): PoolIdentityKeyCounts {
@@ -401,7 +391,7 @@ export function getIdentityDedupReason(
       const candidateKeys = known.concreteFeeVariantKeys?.get(variantKey);
       if (candidateKeys?.size === 1) {
         const matchKey = candidateKeys.values().next().value;
-        if (!matchKey) return null;
+        if (!matchKey || known.derivedKeyCounts.get(matchKey) !== 1) return null;
         const knownExactCount = known.derivedToExactKeys.get(matchKey)?.size ?? 0;
         if (!(identity.exactPoolKey && knownExactCount > 0)) {
           return "derived_unique";

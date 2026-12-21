@@ -21,11 +21,10 @@ import {
 } from "../../lib/dex-cron-constants";
 import type { LiquidityFallbackCounters, LiquidityMetrics, SourcePoolGraph, ScoreComponents, SymbolLookups } from "./types";
 import { VOLATILE_PAIR_QUALITY, SYMBOL_GOVERNANCE } from "./constants";
-import { buildChainAddressKey } from "./token-resolution";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 export {
   buildPoolFingerprint,
   getGtDexQuality,
-  resolveCensusProtocol,
 } from "./pool-normalization";
 export { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 

@@ -222,7 +222,6 @@ async function recoverDexLiquidityScoringStageOutput(
           error: toErrorMessage(error),
         }));
       }
-      assertSourceHeadroom();
     }
     assertSourceHeadroom();
     const staged = await loadDexLiquidityScoringStage(

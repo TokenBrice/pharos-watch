@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeDexApiFetchResult, type DexApiPool } from "../../../lib/dex-api-common";
+import type { DexApiPool } from "../../../lib/dex-api-types";
+import { makeDexApiFetchResult } from "../../../lib/dex-api-pool-shaping";
 import {
   buildDexDirectApiFetchers,
   integrateDirectApiLiquidityPhase,
@@ -7,10 +8,10 @@ import {
 } from "../orchestrator-phases/direct-api";
 import { fetchDirectApiFixture } from "../../__tests__/dex-liquidity-direct-api.test-support";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-phases/authoritative";
-import { createKnownPoolIdentityIndex } from "../pool-identity";
+import { createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { buildKnownPoolAddresses } from "../fetch-primary";
 import { initSourcePoolGraph } from "../pool-helpers";
-import { buildChainAddressKey } from "../token-resolution";
+import { buildChainAddressKey } from "../../../lib/dex-liquidity-token-resolution";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { computeDexPrices } from "../dex-price-publisher";
 import { filterRetainedPools, projectRetainedPoolPrice } from "../scoring-helpers";

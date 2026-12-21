@@ -21,7 +21,7 @@ import {
   STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC,
 } from "./staged-pool-writeback";
 import { buildSymbolLookups, classifyPoolType, initLiquidityFallbackCounters, normalizeProtocol } from "./pool-helpers";
-import { buildChainAddressKey } from "./token-resolution";
+import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import {
   fetchDataSources,
   buildCurveLookups,
@@ -45,7 +45,8 @@ import {
 } from "./scoring";
 import { buildDexLiquidityPublicationGenerationId, persistScores, writeHistoricalSnapshots } from "./persistence";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { isPreferredDirectApiPool, type DexApiPool } from "../../lib/dex-api-common";
+import type { DexApiPool } from "../../lib/dex-api-types";
+import { isPreferredDirectApiPool } from "../../lib/dex-api-pool-shaping";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { buildFxReferenceClosureMarks, getClosedReferenceDexValuation } from "../../lib/dex-api-token-pricing";
 import { CURVE_CHAINS, CURVE_IDENTITY_OUTAGE_HOLD_MAX_AGE_SEC } from "./constants";
@@ -74,7 +75,7 @@ import {
   partitionByKnownIdentity,
   registerKnownPoolIdentity,
   type PoolIdentity,
-} from "./pool-identity";
+} from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { analyzeDexLiquidityPostScoring } from "./orchestrator-analysis";
 import {
   boundDexLiquidityPriceRefreshMetadata,
@@ -90,7 +91,6 @@ import {
 import { enrichEvmV2ExecutionModels, refreshUsdaV2Price } from "./constant-product-v2";
 import { refreshTempoPathUsdPrice } from "./tempo-price";
 import { enrichQuoterV2ExecutionTargets } from "./enrich-quoter-v2-targets";
-import { enrichCurveStableswapFactoryExecutionModels } from "./curve-stableswap-factory";
 import {
   enrichCurveStableswapRateInputExecutionModels,
   refreshCurveStableswapNgNavPrices,
@@ -676,30 +676,17 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     },
   });
 
-  const pancakeMeasuredExecutionTargets = buildPancakeMeasuredExecutionTargets({
+  const directTargetInput = {
     pools: directApiPhase.measuredExecutionPools,
     chainAddressToId: lookups.chainAddressToId,
     symbolToChainScopedIds: lookups.symbolToChainScopedIds,
     validationReferences,
     stablecoinPriceById,
     capturedAt: ctx.syncStartSec,
-  });
-  const slipstreamMeasuredExecutionTargets = buildSlipstreamMeasuredExecutionTargets({
-    pools: directApiPhase.measuredExecutionPools,
-    chainAddressToId: lookups.chainAddressToId,
-    symbolToChainScopedIds: lookups.symbolToChainScopedIds,
-    validationReferences,
-    stablecoinPriceById,
-    capturedAt: ctx.syncStartSec,
-  });
-  const uniswapV3BscShadowTargets = buildUniV3DirectMeasuredExecutionTargets({
-    pools: directApiPhase.measuredExecutionPools,
-    chainAddressToId: lookups.chainAddressToId,
-    symbolToChainScopedIds: lookups.symbolToChainScopedIds,
-    validationReferences,
-    stablecoinPriceById,
-    capturedAt: ctx.syncStartSec,
-  });
+  };
+  const pancakeMeasuredExecutionTargets = buildPancakeMeasuredExecutionTargets(directTargetInput);
+  const slipstreamMeasuredExecutionTargets = buildSlipstreamMeasuredExecutionTargets(directTargetInput);
+  const uniswapV3BscShadowTargets = buildUniV3DirectMeasuredExecutionTargets(directTargetInput);
   // The scoring-stage contract predates direct Uniswap targets and names this
   // generic EVM target accumulator after its first direct CL source. Target
   // adapter identity remains explicit, and the registry routes BSC Uniswap V3
@@ -1042,7 +1029,6 @@ async function buildDexLiquidityPoolState(
     includeShadowDeployments: includeShadowMeasuredDeployments,
   });
   sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates = new Map();
-  sourceState.lookups.symbolToChainScopedIds = new Map();
   // Best-effort memory only: publication depends on the merge above, so a D1
   // failure here costs durability, not this run's output.
   let registryWriteback: "durable" | "failed" = "durable";
@@ -1063,7 +1049,6 @@ async function buildDexLiquidityPoolState(
   }
   // Disjoint V3/Slipstream and V4 pool families each issue serial RPCs. Their
   // bounded pair peaks at two, below the four-connection reservation.
-  // Keep Curve rate -> factory ordering and direct provider intake unchanged.
   const [quoterResult, v4Result] = await Promise.allSettled([
     enrichQuoterV2ExecutionTargets({
       metrics,
@@ -1080,6 +1065,8 @@ async function buildDexLiquidityPoolState(
     }),
     enrichUniswapV4ExecutionTargets({
       metrics,
+      symbolToChainScopedIds: sourceState.lookups.symbolToChainScopedIds,
+      validationReferences: sourceState.validationReferences,
       chainAddressToId: sourceState.lookups.chainAddressToId,
       stablecoinPriceById: sourceState.stablecoinPriceById,
       chainRpcs: ctx.chainRpcs,
@@ -1089,6 +1076,7 @@ async function buildDexLiquidityPoolState(
       includeShadowDeployments: includeShadowMeasuredDeployments,
     }),
   ]);
+  sourceState.lookups.symbolToChainScopedIds = new Map();
   staged.untrackedCounterpartyPoolKeys?.clear();
   // Settle both before releasing the source lease, including unexpected failures.
   if (quoterResult.status === "rejected") throw quoterResult.reason;
@@ -1113,18 +1101,6 @@ async function buildDexLiquidityPoolState(
     chainAddressToId: sourceState.lookups.chainAddressToId,
     chainRpcs: ctx.chainRpcs,
     signal: ctx.signal,
-    sourceGenerationId: `dex-liquidity-scoring-stage:${ctx.sourceSlotStartedAt ?? ctx.syncStartSec}`,
-  });
-  // Last of the three on-chain capture stages: it only touches Curve rows the
-  // source-only join could not resolve at all, so it never competes with the
-  // rate-bearing capture above for the same pool.
-  await enrichCurveStableswapFactoryExecutionModels({
-    metrics,
-    chainAddressToId: sourceState.lookups.chainAddressToId,
-    stablecoinPriceById: sourceState.stablecoinPriceById,
-    chainRpcs: ctx.chainRpcs,
-    signal: ctx.signal,
-    nowSec: Math.floor(Date.now() / 1000),
     sourceGenerationId: `dex-liquidity-scoring-stage:${ctx.sourceSlotStartedAt ?? ctx.syncStartSec}`,
   });
   attachPinnedReviewedExecutionTargets({

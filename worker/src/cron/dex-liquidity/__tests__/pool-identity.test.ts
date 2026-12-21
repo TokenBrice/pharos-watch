@@ -15,7 +15,7 @@ import {
   registerConcentratedFeeTier,
   registerKnownPoolExactStablecoin,
   registerKnownPoolIdentity,
-} from "../pool-identity";
+} from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { QUOTER_V2_REVIEWED_SHADOW_POOLS } from "@shared/lib/measured-execution-deployment-policies";
 import type { LlamaPool, SymbolLookups } from "../types";
 import { buildChainAddressKey, resolveStablecoinToken } from "../../../lib/dex-liquidity-token-resolution";
@@ -295,10 +295,11 @@ describe("pool identity dedup", () => {
       expectedReason: "derived_unique",
     },
     {
-      label: "does not use optional wildcard dedup when the wildcard bucket is ambiguous",
+      label: "does not dedupe a fee-less pool against an ambiguous fee tier and a unique tier",
       knownPools: [
         { chain: "solana", protocol: "orca", poolAddressOrId: ORCA_POOL_1, tokenAddresses: [SOL_MINT_A, SOL_MINT_B], poolType: "orca-whirlpool", feeTierBps: 1, isStable: true },
-        { chain: "solana", protocol: "orca", poolAddressOrId: ORCA_POOL_2, tokenAddresses: [SOL_MINT_A, SOL_MINT_B], poolType: "orca-whirlpool", feeTierBps: 5, isStable: true },
+        { chain: "solana", protocol: "orca", poolAddressOrId: ORCA_POOL_2, tokenAddresses: [SOL_MINT_A, SOL_MINT_B], poolType: "orca-whirlpool", feeTierBps: 1, isStable: true },
+        { chain: "solana", protocol: "orca", tokenAddresses: [SOL_MINT_A, SOL_MINT_B], poolType: "orca-whirlpool", feeTierBps: 5, isStable: true },
       ],
       incomingPools: [{
         chain: "Solana", protocol: "orca-dex", poolAddressOrId: "4f44c5d5-b1c2-4b1c-a111-123456789abc",

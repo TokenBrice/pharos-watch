@@ -20,7 +20,7 @@ import {
 import {
   classifyStoredDexCensusState,
   isCurrentDexCensusStateComplete,
-} from "./census-state-machine";
+} from "../../lib/dex-census-state-machine";
 import { crawlCoin } from "./crawl-sources";
 import type { CurveCensusRunCache } from "./crawl-curve-pools";
 import { createSundaeSwapAdaUsdLoader } from "./crawl-sundaeswap-pools";
@@ -48,7 +48,7 @@ import {
   discoveryTargetCursorKey,
   selectDiscoveryTargetWindow,
   estimateDiscoverySweepWindowCount,
-} from "./target-window";
+} from "../../lib/dex-deployment-census-coverage";
 import {
   buildFailedCrawlDeploymentOutcomes,
   buildStaticInaccessibleDeploymentOutcomes,
