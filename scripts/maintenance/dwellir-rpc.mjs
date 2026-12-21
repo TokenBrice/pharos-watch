@@ -326,9 +326,23 @@ async function evmRead(transport, method, params, requested, record, maxLogBlock
     record.rangeStartBlock = await readEvmHeader(transport.rpc, { number: from });
     const MAX_LOG_CHUNKS = 500;
     const MAX_SPLIT_DEPTH = 32;
-    const RATE_LIMIT_RE = /rate[ -]?limit|too many requests|quota|throttl|requests? per (?:second|minute)|compute units?|\bbatch (?:did |was |has )?not (?:been )?execut/i;
-    const RESULT_CAP_RE = /exceeds? max(?:imum)? (?:results?|logs?|events?)|too many (?:logs|results|events)|(?:log|result|response|payload)s? (?:set |size |count )*(?:is )?(?:too large|too big|exceed|limit)/i;
-    const RANGE_CAP_RE = /block range|blocks? (?:range|span)|range (?:of \d+ blocks?|(?:is )?too (?:large|wide|big)|exceed|limit)|\d+[- ]blocks? (?:limit|range|max)|max(?:imum)? (?:block )?(?:range|span)|(?:limit|maximum|more than).*?[\d,]+ blocks/i;
+    const RATE_LIMIT_PATTERNS = [
+      /rate[ -]?limit|too many requests|quota|throttl|requests? per (?:second|minute)|compute units?/i,
+      /\bbatch (?:did |was |has )?not (?:been )?execut/i,
+      /\b(?:connection|connect|upstream|gateway|proxy|dial|socket|tls|network|handshake)\b.*\btimed? ?out\b/i,
+    ];
+    const RESULT_CAP_PATTERNS = [
+      /exceeds? max(?:imum)? (?:results?|logs?|events?)/i,
+      /too many (?:logs|results|events)/i,
+      /(?:log|result|response|payload)s? (?:set |size |count )?(?:is )?(?:too large|too big|exceed|limit)/i,
+    ];
+    const RANGE_CAP_PATTERNS = [
+      /blocks? (?:range|span) (?:is )?(?:too (?:large|wide|big)|exceed|limit|over|above)/i,
+      /(?:max(?:imum)?|exceeds?|over|above) (?:allowed )?blocks? (?:range|span)/i,
+      /range (?:of \d+ blocks?|(?:is )?too (?:large|wide|big)|exceed|limit)/i,
+      /\d+[- ]blocks? (?:limit|range|max)/i,
+      /(?:limit|maximum|more than) [\d,]+ blocks/i,
+    ];
     async function readChunk(start, end, depth = 0) {
       if (record.chunks.length >= MAX_LOG_CHUNKS || depth > MAX_SPLIT_DEPTH) {
         throw new EvidenceError("log-split-limit", "Exceeded bounded log chunk split limit; result withheld");
@@ -342,9 +356,9 @@ async function evmRead(transport, method, params, requested, record, maxLogBlock
         const { httpStatus, rpcCode, rpcMessage } = error.details ?? {};
         if (httpStatus != null && (httpStatus === 408 || httpStatus === 429 || httpStatus >= 500)) throw error;
         const msg = String(rpcMessage ?? "");
-        if (RATE_LIMIT_RE.test(msg)) throw error;
-        const resultCap = (rpcCode === -32602 || rpcCode === -32005 || rpcCode === -32000) && RESULT_CAP_RE.test(msg);
-        const rangeCap = (rpcCode === -32005 || rpcCode === -32602 || rpcCode === -32000) && RANGE_CAP_RE.test(msg);
+        if (RATE_LIMIT_PATTERNS.some((pattern) => pattern.test(msg))) throw error;
+        const resultCap = (rpcCode === -32602 || rpcCode === -32005 || rpcCode === -32000) && RESULT_CAP_PATTERNS.some((pattern) => pattern.test(msg));
+        const rangeCap = (rpcCode === -32005 || rpcCode === -32602 || rpcCode === -32000) && RANGE_CAP_PATTERNS.some((pattern) => pattern.test(msg));
         if (!resultCap && !rangeCap) throw error;
         const reason = rangeCap ? "range-cap" : "result-cap";
         if (start === end) {

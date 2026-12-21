@@ -322,11 +322,13 @@ describe("pinned supplemental research RPC", () => {
     const ranges = mockCappedLogs(() => "eth_getLogs range of 10001 blocks exceeds the 10000-block limit", () => [], -32005);
     expect((await logsThrough("1003")).chunks[0].reason).toBe("range-cap");
     expect(ranges).toEqual([[PIN, "1003"], [PIN, "1001"], ["1002", "1003"]]);
-    stdout = []; fetchMock.mockClear();
-    onRpc(async ({ id, method, params }) => method === "eth_getLogs"
-      ? rpcError(id, -32005, "eth_getLogs range of 10001 blocks exceeds the 10000-block limit", 429) : rpcResponse(id, header(params[0])));
-    expectRpcError(await logsThrough("1003"), "rpc-error", { error: { httpStatus: 429 } });
-    expect(requestedMethods().filter((m) => m === "eth_getLogs")).toHaveLength(1);
+    for (const [status, msg] of [[429, "eth_getLogs range of 10001 blocks exceeds the 10000-block limit"],
+      [200, "upstream connection timed out fetching block range"], [200, "invalid block range"], [200, "pruned block range unavailable"]] as const) {
+      stdout = []; fetchMock.mockClear();
+      onRpc(async ({ id, method, params }) => method === "eth_getLogs" ? rpcError(id, -32000, msg, status) : rpcResponse(id, header(params[0])));
+      expectRpcError(await logsThrough("1003"), "rpc-error");
+      expect(requestedMethods().filter((m) => m === "eth_getLogs")).toHaveLength(1);
+    }
     fetchMock.mockClear();
     for (const chain of ["monad", "arc", "tron"]) {
       stdout = [];
