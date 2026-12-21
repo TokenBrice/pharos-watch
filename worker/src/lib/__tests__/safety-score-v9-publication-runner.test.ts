@@ -21,6 +21,7 @@ import type * as AcceptedProjectionReaders from "../safety-score-v9/accepted-pro
 import { buildSafetyScoreV9AcceptedBaselineProjection } from "../safety-score-v9/accepted-projections";
 import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
 import { runSafetyScoreV9Publication, getSafetyScoreV9PublicationBudgetMs } from "../safety-score-v9/publication-runner";
+import { heldPublicationHealth, observationCoverageFloors, publicationAttempt } from "../safety-score-v9/publication-lifecycle-helpers";
 import { retryPendingSafetyScoreV9PublicMaterialization, recoverSafetyScoreV9PublicMaterialization } from "../safety-score-v9/publication-materialization";
 import { safeFailure, SafetyScoreV9AcceptedBaselineProjectionError } from "../safety-score-v9/publication-failure";
 import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY } from "@shared/types/report-cards-v9-materialization";
@@ -1087,5 +1088,27 @@ describe("Safety Score V9 publication runner", () => {
       status: "failed", stage: "publication-write", abortCause: { source: "caller" },
     });
     expect(mocks.persistAttempt).toHaveBeenCalledOnce();
+  });
+
+  it("builds coverage floors, held health, and canonical sorted publication attempts via lifecycle helpers", () => {
+    expect(observationCoverageFloors(400, 400, 400).every((floor) => floor.status === "pass")).toBe(true);
+    expect(observationCoverageFloors(1, 100, 1).every((floor) => floor.status === "fail")).toBe(true);
+    expect(heldPublicationHealth({
+      attemptedAtSec: 2_000,
+      reasons: [{ code: "dex-stale" }],
+      acceptedPublication: null,
+      previousHealth: { schemaVersion: 2, status: "held", acceptedPublicationGenerationId: null, acceptedAtSec: null, attemptedAtSec: 1_500, heldSinceSec: 1_000, reasons: [] },
+    })).toMatchObject({ status: "held", heldSinceSec: 1_000, attemptedAtSec: 2_000 });
+    expect(publicationAttempt({
+      attemptedAtSec: 2_000, outcome: "failed", publicationGenerationId: null,
+      quarantines: [{ assetId: "a-coin", code: "evaluation-failed", message: "m" }],
+      affectedAssetIds: ["a-coin"],
+      failure: { stage: "compile", code: "err", message: "boom" },
+    })).toMatchObject({
+      schemaVersion: 1,
+      outcome: "failed",
+      quarantines: [{ assetId: "a-coin" }],
+      affectedAssetIds: ["a-coin"],
+    });
   });
 });

@@ -4,6 +4,7 @@ import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { CcipPendingReadSchema, type CcipPendingCheckpoint, type CcipPendingRead, type EconomicSupplyObservation } from "@shared/types/safety-score-v9-supply-attribution";
 import { observeCcipPending } from "../safety-score-v9/ccip-pending-observer";
+import { assertNoEvmPinReorg, authenticateEvmFinalizedPin, canonicalPinnedReadKey } from "../safety-score-v9/pending-observer-primitives";
 import { authenticateCcipPendingObservation } from "../safety-score-v9/supply-attribution-ccip-proof";
 import { fetchEvmBlockHeader, fetchEvmRpcBatch } from "../evm-rpc";
 import type * as EvmRpcModule from "../evm-rpc";
@@ -991,5 +992,26 @@ describe("authenticated CCIP pending quantities", () => {
       expect(await observe(s ? staged : active)).toEqual({ status: "rejected", reason });
     }
     expect(buildChainRpcs().get("xlayer")!.endpoints.every(ep => ep.maxLogBlockSpan === 100)).toBe(true);
+  });
+
+  it("enforces pending-observer primitive pin authentication, reorg checks, and canonical read keys", async () => {
+    expect(canonicalPinnedReadKey("ethereum", "eth_call", [{ to: "0x1" }, { blockHash: word(1), requireCanonical: true }]))
+      .toMatch(/^ethereum:/);
+    expect(canonicalPinnedReadKey("ethereum", "eth_call", [{ to: "0x1" }, "latest"])).toBeNull();
+
+    const pin = { number: 100, hash: word(100), timestamp: 1_700_000_000 };
+    headerMock.mockResolvedValueOnce({ number: 100, hash: word(101), timestamp: 1_700_000_000 });
+    await expect(assertNoEvmPinReorg(
+      [{ chainId: "ethereum", pin }],
+      { chainRpcs: buildChainRpcs() },
+      (reason) => { throw new Error(reason); },
+    )).rejects.toThrow("pin-reorg");
+
+    headerMock.mockResolvedValueOnce({ number: 99, hash: word(99), timestamp: 1_700_000_000 });
+    await expect(authenticateEvmFinalizedPin({
+      chainId: "ethereum", pin, clockSec: 1_700_000_010, requireCanonicalHeader: false,
+      options: { chainRpcs: buildChainRpcs() },
+      fail: (reason) => { throw new Error(reason); },
+    })).rejects.toThrow("pin-not-finalized");
   });
 });
