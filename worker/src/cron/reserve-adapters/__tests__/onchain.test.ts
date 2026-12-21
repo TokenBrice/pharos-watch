@@ -167,11 +167,15 @@ describe("reserve log span bounds", () => {
       { address: options.contract, topics: [], fromBlock: "0x2711", toBlock: "0x4651" },
     ]);
   });
-  it("retries unexecuted members within the existing sequential split budget", async () => {
+  it.each([
+    [-32005, "eth_getLogs range of 10001 blocks exceeds the 10000-block limit", { complete: true, calls: 3 }],
+    [-32005, "Rate limit exceeded", { complete: false, calls: 1, failureReason: "provider-error" }],
+    [-32000, "batch not executed: member 1 (eth_getLogs) violated the log range policy", { complete: false, calls: 1, failureReason: "provider-error" }],
+  ])("splits only explicit range rejections (%s %s)", async (code, message, expected) => {
     evmRpcMocks.fetchEvmRpcBatchDetailed
-      .mockResolvedValueOnce({ results: [null], errors: [{ index: 0, code: -32000, message: "batch not executed: member 1 (eth_getLogs) violated the log range policy" }] })
+      .mockResolvedValueOnce({ results: [null], errors: [{ index: 0, code, message }] })
       .mockResolvedValue({ results: [[]], errors: [] });
-    expect(await fetchOnchainLogs({ ...options, toBlock: 2000 })).toMatchObject({ complete: true, calls: 3 });
+    expect(await fetchOnchainLogs({ ...options, toBlock: 2000 })).toMatchObject(expected);
   });
   it.each(["alchemy", "dwellir"] as const)("withholds all logs when %s pages exhaust the call budget", async (provider) => {
     evmRpcMocks.fetchEvmRpcBatchDetailed.mockResolvedValue({ results: [[{

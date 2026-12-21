@@ -684,10 +684,39 @@ describe("Dwellir raw log transport", () => {
     expect(new Headers(fetcher.mock.calls[0][1].headers).get("X-Api-Key")).toBe("test-key");
   });
 
-  it.each([-32005, -32000])("splits HTTP-200 %s range failures sequentially", async (code) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(rpcErr(code, "block range limit exceeded"))
+  it.each([
+    [-32005, "block range limit exceeded"], [-32000, "block range limit exceeded"],
+    [-32005, "eth_getLogs range of 10001 blocks exceeds the 10000-block limit"],
+  ])("splits HTTP-200 %s range failures sequentially (%s)", async (code, message) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(rpcErr(code, message))
       .mockResolvedValueOnce(rpcRes([])).mockResolvedValueOnce(rpcRes([])));
     expect(await dwellirLogs(1, 100)).toMatchObject({ complete: true, scannedToBlock: 100, calls: 3 });
+  });
+
+  it.each([
+    ["HTTP 429", () => new Response("Too Many Requests", { status: 429 })],
+    ["HTTP 503", () => rpcErr(-32000, "upstream unavailable", 503)],
+    ["-32005 rate limit", () => rpcErr(-32005, "Rate limit exceeded")],
+  ])("fails over on %s with one request instead of splitting", async (_label, respond) => {
+    const fetcher = vi.fn().mockImplementation(async () => respond());
+    vi.stubGlobal("fetch", fetcher);
+    expect(await dwellirLogs(1, 100)).toMatchObject({ complete: false, scannedToBlock: 0, calls: 1, failureReason: "provider-error" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("charges no credit for an observer-denied request and labels Dwellir diagnostics", async () => {
+    const meter = vi.spyOn(rpcCredits, "recordDwellirCredits");
+    const fetcher = vi.fn().mockResolvedValue(rpcErr(-32602, "invalid filter"));
+    vi.stubGlobal("fetch", fetcher);
+    await withRpcRequestObserver({ beforeRequest: () => false, onOutcome: vi.fn() }, () => dwellirLogs(1, 100));
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(meter).not.toHaveBeenCalled();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await dwellirLogs(1, 100);
+    expect(meter.mock.calls).toEqual([[1]]);
+    expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({
+      event: "alchemy_json_rpc_error", provider: "dwellir", message: "Dwellir JSON-RPC returned an error",
+    });
   });
 
   it("does not advance the proven frontier over a failed page", async () => {

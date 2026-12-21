@@ -607,6 +607,26 @@ describe("evm-rpc helpers", () => {
     });
   });
 
+  it("fails over Dwellir's whole-batch log-range rejection without pinning affinity, but keeps all-revert batches", async () => {
+    const getLogs = { method: "eth_getLogs", params: [{ fromBlock: "0x1", toBlock: "0x2711" }] };
+    const call = { method: "eth_call", params: ["sibling"] };
+    queueRpcResponses(rpcResponse([
+      { jsonrpc: "2.0", id: 1, error: { code: -32005, message: "eth_getLogs range of 10001 blocks exceeds the 10000-block limit" } },
+      { jsonrpc: "2.0", id: 2, error: { code: -32000, message: "batch did not execute" } },
+    ]), rpcResponse([rpcReply(1, []), rpcReply(2, "0x2a")]));
+    const chainRpcs = chainRpcsWith("rootstock", [dwellirEndpoint("https://batch.dwellir.example"), registryEndpoint("https://rpc.example")]);
+    const rpcAffinity: { url?: string } = {};
+    expect(await fetchEvmRpcBatchDetailed("rootstock", [getLogs, call], { chainRpcs, rpcAffinity, maxRetries: 0 }))
+      .toEqual({ results: [[], "0x2a"], errors: [] });
+    expect(fetchWithRetryMock.mock.calls.map(([url]) => url)).toEqual(["https://batch.dwellir.example", "https://rpc.example"]);
+    expect(rpcAffinity.url).toBe("https://rpc.example");
+
+    const revert = { code: 3, message: "execution reverted" };
+    queueRpcResponses(rpcResponse([{ jsonrpc: "2.0", id: 1, error: revert }, { jsonrpc: "2.0", id: 2, error: revert }]));
+    expect(await fetchEvmRpcBatchDetailed("rootstock", [call, call], { chainRpcs, rpcAffinity, maxRetries: 0 }))
+      .toEqual({ results: [undefined, undefined], errors: [{ index: 0, ...revert }, { index: 1, ...revert }] });
+  });
+
   it.each([
     ["null entry", [null, rpcReply(2, "second")]],
     ["duplicate identity", [rpcReply(1, "first"), rpcReply(1, "duplicate")]],
