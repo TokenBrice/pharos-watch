@@ -131,12 +131,7 @@ const SYNTHETIC_DEX_CONTEXT: Readonly<Record<string, LockedDexContext>> = {
   "ddrr-66": { tvlChange7d: -7.3013, tvlChange30d: -8.7959, volumeChange30d: -100 },
   "ddrr-48": { tvlChange7d: -0.0228, tvlChange30d: -16.6083, volumeChange30d: -100 },
   "ddrr-30": { tvlChange7d: 15.3012, tvlChange30d: -87.0387, volumeChange30d: -99.9989 },
-  "ddrr-29": {
-    tvlChange7d: 0.0015,
-    tvlChange30d: -0.0572,
-    volumeChange30d: 790,
-    totalVolume24hUsd: 89,
-  },
+  "ddrr-29": { tvlChange7d: 0.0015, tvlChange30d: -0.0572, volumeChange30d: 790, totalVolume24hUsd: 89 },
   "ddrr-24": { tvlChange7d: 24.9452, tvlChange30d: 37.3423, volumeChange30d: 306.8819 },
   "ddrr-22": { tvlChange7d: 13.8109, tvlChange30d: 35.9855, volumeChange30d: 68.9466 },
   "ddrr-18": { tvlChange7d: -0.4497, tvlChange30d: -7.2195, volumeChange30d: 4.2618 },
@@ -167,17 +162,13 @@ const shallowBreakNoKill = (rowId: string): ExpectedDelta => ({
 
 // Rubric tasks append only intentional verdict changes here. Any other replay
 // delta remains a failure.
+const delta = (taskId: string, rowId: string, from: DdrResolutionTier, to: DdrResolutionTier, reason: string): ExpectedDelta =>
+  ({ taskId, rowId, from, to, reason });
 const EXPECTED_DELTAS: ExpectedDelta[] = [
   shallowBreakNoKill("ddrr-73"),
   shallowBreakNoKill("ddrr-72"),
   shallowBreakNoKill("ddrr-68"),
-  {
-    taskId: "DDRv5",
-    rowId: "ddrr-66",
-    from: "recovery_unlikely",
-    to: "at_risk",
-    reason: "DDRv5: PHT's two elevated static kills sit on a shallow (-152 bps) break, so they are stress signals rather than terminal evidence.",
-  },
+  delta("DDRv5", "ddrr-66", "recovery_unlikely", "at_risk", "DDRv5: PHT's two elevated static kills sit on a shallow (-152 bps) break, so they are stress signals rather than terminal evidence."),
   shallowBreakNoKill("ddrr-65"),
   shallowBreakNoKill("ddrr-64"),
   shallowBreakNoKill("ddrr-62"),
@@ -185,13 +176,7 @@ const EXPECTED_DELTAS: ExpectedDelta[] = [
   shallowBreakNoKill("ddrr-52"),
   shallowBreakNoKill("ddrr-51"),
   shallowBreakNoKill("ddrr-49"),
-  {
-    taskId: "DDRv5",
-    rowId: "ddrr-48",
-    from: "recovery_unlikely",
-    to: "at_risk",
-    reason: "DDRv5: PHT's two elevated static kills sit on a shallow (-153 bps) break, so they are stress signals rather than terminal evidence.",
-  },
+  delta("DDRv5", "ddrr-48", "recovery_unlikely", "at_risk", "DDRv5: PHT's two elevated static kills sit on a shallow (-153 bps) break, so they are stress signals rather than terminal evidence."),
   shallowBreakNoKill("ddrr-47"),
   shallowBreakNoKill("ddrr-44"),
   shallowBreakNoKill("ddrr-42"),
@@ -199,50 +184,14 @@ const EXPECTED_DELTAS: ExpectedDelta[] = [
   shallowBreakNoKill("ddrr-40"),
   shallowBreakNoKill("ddrr-39"),
   shallowBreakNoKill("ddrr-34"),
-  {
-    taskId: "T2.1",
-    rowId: "ddrr-30",
-    from: "at_risk",
-    to: "recovery_unlikely",
-    reason: "USDR's issuer-announced wind-down predates the prediction lock.",
-  },
-  {
-    taskId: "T2.1",
-    rowId: "ddrr-29",
-    from: "at_risk",
-    to: "recovery_unlikely",
-    reason: "GYEN's issuer-announced wind-down predates the prediction lock.",
-  },
+  delta("T2.1", "ddrr-30", "at_risk", "recovery_unlikely", "USDR's issuer-announced wind-down predates the prediction lock."),
+  delta("T2.1", "ddrr-29", "at_risk", "recovery_unlikely", "GYEN's issuer-announced wind-down predates the prediction lock."),
   shallowBreakNoKill("ddrr-26"),
-  {
-    taskId: "DDRv5",
-    rowId: "ddrr-24",
-    from: "recovery_unlikely",
-    to: "recovery_likely",
-    reason: "USDXL's CDP mechanism exempts static reserve concentration from K2; with no kill signal on a shallow break DDRv5 reads no break signals.",
-  },
+  delta("DDRv5", "ddrr-24", "recovery_unlikely", "recovery_likely", "USDXL's CDP mechanism exempts static reserve concentration from K2; with no kill signal on a shallow break DDRv5 reads no break signals."),
   shallowBreakNoKill("ddrr-20"),
-  {
-    taskId: "DDRv5",
-    rowId: "ddrr-17",
-    from: "recovery_unlikely",
-    to: "recovery_likely",
-    reason: "USDXL's CDP mechanism exempts static reserve concentration from K2; with no kill signal on a shallow break DDRv5 reads no break signals.",
-  },
-  {
-    taskId: "T2.1",
-    rowId: "ddrr-12",
-    from: "at_risk",
-    to: "recovery_unlikely",
-    reason: "EURR's issuer-announced wind-down predates the prediction lock.",
-  },
-  {
-    taskId: "T2.4",
-    rowId: "ddrr-3",
-    from: "recovery_unlikely",
-    to: "at_risk",
-    reason: "Mechanism-gated K2 removes the reflexive-collateral CDP kill; the catastrophic below-peg break itself keeps DDRv5 at stress signals.",
-  },
+  delta("DDRv5", "ddrr-17", "recovery_unlikely", "recovery_likely", "USDXL's CDP mechanism exempts static reserve concentration from K2; with no kill signal on a shallow break DDRv5 reads no break signals."),
+  delta("T2.1", "ddrr-12", "at_risk", "recovery_unlikely", "EURR's issuer-announced wind-down predates the prediction lock."),
+  delta("T2.4", "ddrr-3", "recovery_unlikely", "at_risk", "Mechanism-gated K2 removes the reflexive-collateral CDP kill; the catastrophic below-peg break itself keeps DDRv5 at stress signals."),
 ];
 
 const EXPECTED_FACTOR_ONLY_DELTAS: ExpectedFactorOnlyDelta[] = [
@@ -260,35 +209,14 @@ const EXPECTED_FACTOR_ONLY_DELTAS: ExpectedFactorOnlyDelta[] = [
   },
 ];
 
-const STATIC_K2_REGISTRY_ROWS = new Set([
-  "ddrr-48",
-  "ddrr-27",
-  "ddrr-24",
-  "ddrr-22",
-  "ddrr-17",
-  "ddrr-13",
-  "ddrr-3",
-]);
+const STATIC_K2_REGISTRY_ROWS = new Set(["ddrr-48", "ddrr-27", "ddrr-24", "ddrr-22", "ddrr-17", "ddrr-13", "ddrr-3"]);
 
-const R2_REGISTRY_REPLAY_OVERRIDES: Readonly<
-  Record<string, Partial<DdrResolveInput["coin"]>>
-> = {
-  "ddrr-67": {
-    mechanismArchetype: "fiat-cash",
-    collateralQuality: "alt-lst-bridged-or-mixed",
-  },
-  "ddrr-2": {
-    mechanismArchetype: "fiat-cash",
-    collateralQuality: "exotic",
-    custodyModel: "onchain",
-    canBeBlacklisted: "possible",
-  },
+const R2_REGISTRY_REPLAY_OVERRIDES: Readonly<Record<string, Partial<DdrResolveInput["coin"]>>> = {
+  "ddrr-67": { mechanismArchetype: "fiat-cash", collateralQuality: "alt-lst-bridged-or-mixed" },
+  "ddrr-2": { mechanismArchetype: "fiat-cash", collateralQuality: "exotic", custodyModel: "onchain", canBeBlacklisted: "possible" },
 };
 
-function sourceFactor(
-  row: LockedVerdictRow,
-  code: DdrFactorCode,
-): LockedFactorAttribution | undefined {
+function sourceFactor(row: LockedVerdictRow, code: DdrFactorCode): LockedFactorAttribution | undefined {
   return row.sourceFactors.find((factor) => factor.code === code);
 }
 
@@ -300,17 +228,13 @@ function tierFromAttributions(
   const anchors = factors.filter((factor) => factor.kind === "anchor");
 
   if (direction === "above") {
-    return kills.some((factor) => factor.code === "K5_exit_collapse")
-      ? "at_risk"
-      : "recovery_likely";
+    return kills.some((factor) => factor.code === "K5_exit_collapse") ? "at_risk" : "recovery_likely";
   }
 
   const severeKills = kills.filter((factor) => factor.severity === "severe").length;
   const strongAnchors = anchors.filter((factor) => factor.severity === "strong");
   const hasStrongStructuralAnchor = strongAnchors.some(
-    (factor) =>
-      factor.code === "R1_noninflatable_supply" ||
-      factor.code === "R2_hard_collateral_redemption",
+    (factor) => factor.code === "R1_noninflatable_supply" || factor.code === "R2_hard_collateral_redemption",
   );
 
   if (severeKills >= 1 || (kills.length >= 2 && !hasStrongStructuralAnchor)) {
@@ -333,29 +257,16 @@ function reconstructResolutionInput(row: LockedVerdictRow): DdrResolveInput {
   const r4 = sourceFactor(row, "R4_no_freeze_point");
   const evidence = row.lockTime;
   const dex = SYNTHETIC_DEX_CONTEXT[row.rowId];
-  const safetyContext: DdrSafetyContextProvenance | undefined =
-    evidence.safetyContextStatus == null
-      ? undefined
-      : {
-          status: SAFETY_CONTEXT_STATUS_BY_RECORD[evidence.safetyContextStatus] ?? "unsupported-model",
-          reason: null,
-          identity: null,
-        };
+  const safetyContext: DdrSafetyContextProvenance | undefined = evidence.safetyContextStatus == null
+    ? undefined
+    : { status: SAFETY_CONTEXT_STATUS_BY_RECORD[evidence.safetyContextStatus] ?? "unsupported-model", reason: null, identity: null };
   const supply: DdrResolveInput["supply"] = {
-    covered: evidence.supplyChange7dPct != null,
-    change7dPct: evidence.supplyChange7dPct,
-    change30dPct: evidence.supplyChange30dPct,
-    mintSurge: evidence.mintSurge,
+    covered: evidence.supplyChange7dPct != null, change7dPct: evidence.supplyChange7dPct,
+    change30dPct: evidence.supplyChange30dPct, mintSurge: evidence.mintSurge,
   };
   const coin: DdrResolveInput["coin"] = {
-    id: row.stablecoinId,
-    symbol: row.symbol,
-    name: row.symbol,
-    pegCurrency: row.pegCurrency,
-    governance: row.governance,
-    status: evidence.registryStatus,
-    authorityPosture: "reviewed-non-risky",
-    dependencyImpaired: false,
+    id: row.stablecoinId, symbol: row.symbol, name: row.symbol, pegCurrency: row.pegCurrency, governance: row.governance,
+    status: evidence.registryStatus, authorityPosture: "reviewed-non-risky", dependencyImpaired: false,
     windDownAnnouncedAt: WIND_DOWN_ANNOUNCEMENTS[row.stablecoinId],
   };
   const live: DdrResolveInput["live"] & DdrWindDownFingerprintContext = {
@@ -435,22 +346,11 @@ function reconstructResolutionInput(row: LockedVerdictRow): DdrResolveInput {
 
   return {
     active: {
-      id: row.eventId,
-      stablecoinId: row.stablecoinId,
-      symbol: row.symbol,
-      pegType: `pegged${row.pegCurrency}`,
-      direction: row.direction,
-      peakDeviationBps: evidence.peakDeviationBps,
-      startedAt: row.startedAt,
-      pegReference: 1,
-      currentDeviationBps: evidence.currentDeviationBps,
+      id: row.eventId, stablecoinId: row.stablecoinId, symbol: row.symbol, pegType: `pegged${row.pegCurrency}`,
+      direction: row.direction, peakDeviationBps: evidence.peakDeviationBps, startedAt: row.startedAt,
+      pegReference: 1, currentDeviationBps: evidence.currentDeviationBps,
     },
-    coin,
-    supply,
-    live,
-    nowSec: row.lockedAt,
-    incidents: [],
-    quarantined: new Set(),
+    coin, supply, live, nowSec: row.lockedAt, incidents: [], quarantined: new Set(),
   };
 }
 
@@ -462,17 +362,9 @@ describe("locked DDR verdicts: recorded lock-time evidence plus synthetic regist
 
     const abovePegControls = fixture.rows.filter((row) => row.abovePegControl);
     expect(abovePegControls).toHaveLength(13);
-    expect(
-      abovePegControls.every(
-        (row) => row.direction === "above" && row.verdictReview === "correct_recoverable",
-      ),
-    ).toBe(true);
+    expect(abovePegControls.every((row) => row.direction === "above" && row.verdictReview === "correct_recoverable")).toBe(true);
 
-    expect(
-      fixture.rows
-        .filter((row) => row.knownMiss != null)
-        .map((row) => `${row.rowId}:${row.stablecoinId}:${row.knownMiss}`),
-    ).toEqual([
+    expect(fixture.rows.filter((row) => row.knownMiss != null).map((row) => `${row.rowId}:${row.stablecoinId}:${row.knownMiss}`)).toEqual([
       "ddrr-48:pht-pht:false_terminal",
       "ddrr-30:usdr-stablr:risk_noted_terminal",
       "ddrr-29:gyen-gyen:risk_noted_terminal",
@@ -486,45 +378,22 @@ describe("locked DDR verdicts: recorded lock-time evidence plus synthetic regist
     // Both independent records — the sealed payload's own `sourceRow.status` and
     // the incident policy-membership registry snapshot — hold JSON null at lock
     // time, so no row may be reconstructed as a frozen/terminal coin.
-    expect(
-      fixture.rows.filter((row) => row.lockTime.registryStatus !== null).map((row) => row.rowId),
-    ).toEqual([]);
-    expect(
-      fixture.rows
-        .map((row) => row.lockTime.safetyContextStatus)
-        .filter((status) => status != null && !(status in SAFETY_CONTEXT_STATUS_BY_RECORD)),
-    ).toEqual([]);
+    expect(fixture.rows.filter((row) => row.lockTime.registryStatus !== null).map((row) => row.rowId)).toEqual([]);
+    expect(fixture.rows.map((row) => row.lockTime.safetyContextStatus)
+      .filter((status) => status != null && !(status in SAFETY_CONTEXT_STATUS_BY_RECORD))).toEqual([]);
   });
 
   it("suppresses the recorded duration exactly on the recorded terminal verdicts", () => {
     const terminalRows = fixture.rows.filter((row) => row.expectedTier === "recovery_unlikely");
-    expect(terminalRows.map((row) => row.rowId)).toEqual([
-      "ddrr-66",
-      "ddrr-48",
-      "ddrr-28",
-      "ddrr-27",
-      "ddrr-24",
-      "ddrr-17",
-      "ddrr-8",
-      "ddrr-3",
-    ]);
-    expect(
-      terminalRows.filter(
-        (row) => !row.recordedDuration.suppressed || row.recordedDuration.medianSec != null,
-      ),
-    ).toEqual([]);
-    expect(
-      fixture.rows
-        .filter((row) => row.recordedDuration.suppressedReason === "verdict_terminal")
-        .map((row) => row.rowId),
-    ).toEqual(terminalRows.map((row) => row.rowId));
+    expect(terminalRows.map((row) => row.rowId)).toEqual(["ddrr-66", "ddrr-48", "ddrr-28", "ddrr-27", "ddrr-24", "ddrr-17", "ddrr-8", "ddrr-3"]);
+    expect(terminalRows.filter((row) => !row.recordedDuration.suppressed || row.recordedDuration.medianSec != null)).toEqual([]);
+    expect(fixture.rows.filter((row) => row.recordedDuration.suppressedReason === "verdict_terminal").map((row) => row.rowId))
+      .toEqual(terminalRows.map((row) => row.rowId));
   });
 
   it("derives every recorded tier from its recorded attributions with no frozen-status escape", () => {
     for (const row of fixture.rows) {
-      expect(tierFromAttributions(row.direction, row.sourceFactors), row.rowId).toBe(
-        row.expectedTier,
-      );
+      expect(tierFromAttributions(row.direction, row.sourceFactors), row.rowId).toBe(row.expectedTier);
     }
   });
 
@@ -534,70 +403,44 @@ describe("locked DDR verdicts: recorded lock-time evidence plus synthetic regist
 
     for (const row of fixture.rows) {
       const input = reconstructResolutionInput(row);
-      const outlook = resolveOutlook(
-        input.active,
-        input.coin,
-        input.supply,
-        input.live,
-        input.nowSec,
-      );
+      const outlook = resolveOutlook(input.active, input.coin, input.supply, input.live, input.nowSec);
       const resolved = resolveDepeg(input);
 
-      expect(resolved.resolution.tier, `${row.rowId}: resolveDepeg/resolveOutlook drift`).toBe(
-        outlook.tier,
-      );
+      expect(resolved.resolution.tier, `${row.rowId}: resolveDepeg/resolveOutlook drift`).toBe(outlook.tier);
       if (resolved.resolution.tier !== row.expectedTier) {
-        observedDeltas.push({
-          rowId: row.rowId,
-          from: row.expectedTier,
-          to: resolved.resolution.tier,
-        });
+        observedDeltas.push({ rowId: row.rowId, from: row.expectedTier, to: resolved.resolution.tier });
       }
-      const fingerprintOnly = resolveDepeg({
-        ...input,
-        coin: { ...input.coin, windDownAnnouncedAt: undefined },
-      });
-      const fingerprintFactor = fingerprintOnly.resolution.factors.find(
-        (factor) => factor.code === "K6_wind_down",
-      );
+      const fingerprintOnly = resolveDepeg({ ...input, coin: { ...input.coin, windDownAnnouncedAt: undefined } });
+      const fingerprintFactor = fingerprintOnly.resolution.factors.find((factor) => factor.code === "K6_wind_down");
       if (fingerprintFactor) {
         expect(fingerprintFactor).toMatchObject({ kind: "kill", severity: "elevated" });
         expect(fingerprintOnly.resolution.tier).toBe("at_risk");
         expect(resolved.resolution.factors.find((factor) => factor.code === "K6_wind_down"))
           .toMatchObject({ kind: "kill", severity: "severe" });
         expect(resolved.resolution.tier).toBe("recovery_unlikely");
-        fingerprintFactorRows.push({
-          rowId: row.rowId,
-          code: fingerprintFactor.code,
-        });
+        fingerprintFactorRows.push({ rowId: row.rowId, code: fingerprintFactor.code });
       }
     }
 
-    expect(new Set(EXPECTED_DELTAS.map((delta) => delta.rowId)).size).toBe(
-      EXPECTED_DELTAS.length,
-    );
-    for (const delta of EXPECTED_DELTAS) {
-      const sourceRow = fixture.rows.find((row) => row.rowId === delta.rowId);
-      expect(sourceRow, `unknown expected-delta row ${delta.rowId}`).toBeDefined();
-      expect(delta.taskId.length).toBeGreaterThan(0);
-      expect(delta.reason.length).toBeGreaterThan(0);
-      expect(delta.from).toBe(sourceRow?.expectedTier);
+    expect(new Set(EXPECTED_DELTAS.map((d) => d.rowId)).size).toBe(EXPECTED_DELTAS.length);
+    for (const d of EXPECTED_DELTAS) {
+      const sourceRow = fixture.rows.find((row) => row.rowId === d.rowId);
+      expect(sourceRow, `unknown expected-delta row ${d.rowId}`).toBeDefined();
+      expect(d.taskId.length).toBeGreaterThan(0);
+      expect(d.reason.length).toBeGreaterThan(0);
+      expect(d.from).toBe(sourceRow?.expectedTier);
     }
 
-    expect(observedDeltas).toEqual(
-      EXPECTED_DELTAS.map(({ rowId, from, to }) => ({ rowId, from, to })),
-    );
-    for (const delta of EXPECTED_FACTOR_ONLY_DELTAS) {
-      expect(fixture.rows.some((row) => row.rowId === delta.rowId)).toBe(true);
-      expect(["T2.2", "T2.3"]).toContain(delta.taskId);
-      expect(delta.reason.length).toBeGreaterThan(0);
+    expect(observedDeltas).toEqual(EXPECTED_DELTAS.map(({ rowId, from, to }) => ({ rowId, from, to })));
+    for (const d of EXPECTED_FACTOR_ONLY_DELTAS) {
+      expect(fixture.rows.some((row) => row.rowId === d.rowId)).toBe(true);
+      expect(["T2.2", "T2.3"]).toContain(d.taskId);
+      expect(d.reason.length).toBeGreaterThan(0);
     }
     // EURR (`ddrr-12`) previously carried a T2.2 fingerprint expectation resting
     // on a -51% 30d supply value; the sealed record shows +18.7% at lock, so the
     // wind-down supply fingerprint legitimately no longer fires for it.
-    expect(fingerprintFactorRows).toEqual(
-      EXPECTED_FACTOR_ONLY_DELTAS.map(({ rowId, code }) => ({ rowId, code })),
-    );
+    expect(fingerprintFactorRows).toEqual(EXPECTED_FACTOR_ONLY_DELTAS.map(({ rowId, code }) => ({ rowId, code })));
     expect(fingerprintFactorRows.map((row) => row.rowId)).not.toContain("ddrr-12");
     expect(fingerprintFactorRows.map((row) => row.rowId)).not.toContain("ddrr-18");
     expect(fingerprintFactorRows.map((row) => row.rowId)).not.toContain("ddrr-7");

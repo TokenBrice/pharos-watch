@@ -6,12 +6,7 @@ describe("mint-burn-signals", () => {
     expect(getNetFlowDirection24h({ netFlow24hUsd: 200_000, has24hActivity: true })).toBe("minting");
     expect(getNetFlowDirection24h({ netFlow24hUsd: -200_000, has24hActivity: true })).toBe("burning");
     expect(getNetFlowDirection24h({ netFlow24hUsd: 0, has24hActivity: true })).toBe("flat");
-    expect(
-      getNetFlowDirection24h({
-        netFlow24hUsd: 0,
-        has24hActivity: false,
-      }),
-    ).toBe("inactive");
+    expect(getNetFlowDirection24h({ netFlow24hUsd: 0, has24hActivity: false })).toBe("inactive");
   });
 
   it("returns nr pressure state for null scores", () => {
@@ -43,30 +38,13 @@ describe("mint-burn-signals", () => {
 
   it("withholds literal minting pressure when either side is not fully valued (v6.27)", () => {
     // Lower-bound subtotals must never publish "balanced" (or any) reading.
-    expect(
-      getLiteralMintingPressureReading({
-        mintVolume24hUsd: 100,
-        burnVolume24hUsd: 100,
-        mintCompleteness: "complete",
-        burnCompleteness: "partial",
-      }),
-    ).toEqual({ score: null, unavailableReason: "valuation-partial" });
-    expect(
-      getLiteralMintingPressureReading({
-        mintVolume24hUsd: 0,
-        burnVolume24hUsd: 0,
-        mintCompleteness: "partial",
-        burnCompleteness: "complete",
-      }),
-    ).toEqual({ score: null, unavailableReason: "valuation-partial" });
-    expect(
-      getLiteralMintingPressureReading({
-        mintVolume24hUsd: 100,
-        burnVolume24hUsd: 0,
-        mintCompleteness: "unknown",
-        burnCompleteness: "complete",
-      }),
-    ).toEqual({ score: null, unavailableReason: "valuation-unknown" });
+    const withheld = (mintVolume24hUsd: number, burnVolume24hUsd: number, mintCompleteness: string, burnCompleteness: string, unavailableReason: string) =>
+      expect(getLiteralMintingPressureReading({
+        mintVolume24hUsd, burnVolume24hUsd, mintCompleteness, burnCompleteness,
+      } as Parameters<typeof getLiteralMintingPressureReading>[0])).toEqual({ score: null, unavailableReason });
+    withheld(100, 100, "complete", "partial", "valuation-partial");
+    withheld(0, 0, "partial", "complete", "valuation-partial");
+    withheld(100, 0, "unknown", "complete", "valuation-unknown");
   });
 
   it("gives inactivity precedence over nonzero flow", () => {

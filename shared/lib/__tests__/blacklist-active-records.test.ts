@@ -11,28 +11,11 @@ import type { BlacklistEvent } from "../../types/blacklist";
 
 function makeEvent(overrides: Partial<BlacklistEvent> = {}): BlacklistEvent {
   return {
-    id: "bl-1",
-    stablecoin: "USDT",
-    chainId: "ethereum",
-    chainName: "Ethereum",
-    eventType: "blacklist",
-    address: "0xabc",
-    amountNative: 1000,
-    amountUsdAtEvent: 1000,
-    amountSource: "event",
-    amountStatus: "resolved",
-    txHash: "0xtx",
-    blockNumber: 19000000,
-    timestamp: 1_770_000_000,
-    methodologyVersion: "3.3",
-    contractAddress: "0xcontract",
-    configKey: "ethereum-primary",
-    eventSignature: "Blacklisted(address)",
-    eventTopic0: "0xtopic",
-    suppressionReason: null,
-    explorerTxUrl: "https://etherscan.io/tx/0xtx",
-    explorerAddressUrl: "https://etherscan.io/address/0xabc",
-    ...overrides,
+    id: "bl-1", stablecoin: "USDT", chainId: "ethereum", chainName: "Ethereum", eventType: "blacklist", address: "0xabc",
+    amountNative: 1000, amountUsdAtEvent: 1000, amountSource: "event", amountStatus: "resolved", txHash: "0xtx",
+    blockNumber: 19000000, timestamp: 1_770_000_000, methodologyVersion: "3.3", contractAddress: "0xcontract",
+    configKey: "ethereum-primary", eventSignature: "Blacklisted(address)", eventTopic0: "0xtopic", suppressionReason: null,
+    explorerTxUrl: "https://etherscan.io/tx/0xtx", explorerAddressUrl: "https://etherscan.io/address/0xabc", ...overrides,
   };
 }
 
@@ -52,26 +35,30 @@ function makeActiveRecord(overrides: Partial<BlacklistActiveRecord> = {}): Black
 }
 
 describe("buildBlacklistActiveRecords", () => {
+  /** Balance map keyed by the record identity, the shape every hydration case feeds in. */
+  const balancesFor = (event: BlacklistEvent, snapshot: BlacklistCurrentBalanceSnapshot) =>
+    new Map([[buildBlacklistRecordIdentityKey(event), snapshot]]);
+  const failedDestroyBalance = (overrides: Partial<BlacklistCurrentBalanceSnapshot> = {}) => makeSnapshot({
+    amountNative: 100, amountUsd: 100, status: "provider_failed", source: "destroy_event",
+    observedAt: 20, lastSuccessfulObservedAt: 20, lastAttemptedAt: 30, ...overrides,
+  });
+
   it.each(["ethereum", "tron"])("retains successful %s ledger amounts after refresh failure", (chainId) => {
     const event = makeEvent({ chainId, address: "0xabc", amountUsdAtEvent: 999 });
+    const frozenFor = (snapshot: BlacklistCurrentBalanceSnapshot) =>
+      buildBlacklistActiveRecords([event], balancesFor(event, snapshot))[0]?.frozenAmountUsd;
     for (const amount of [250, 0]) {
       const snapshot = makeSnapshot({
-        chainId, address: event.address, amountNative: amount, amountUsd: amount,
-        status: "provider_failed", observedAt: 20, lastSuccessfulObservedAt: 20,
-        lastAttemptedAt: 30, lastErrorClass: "provider_timeout",
+        chainId, address: event.address, amountNative: amount, amountUsd: amount, status: "provider_failed", observedAt: 20,
+        lastSuccessfulObservedAt: 20, lastAttemptedAt: 30, lastErrorClass: "provider_timeout",
       });
-      const records = buildBlacklistActiveRecords([event], new Map([[buildBlacklistRecordIdentityKey(event), snapshot]]));
+      const records = buildBlacklistActiveRecords([event], balancesFor(event, snapshot));
       expect(records[0]?.frozenAmountUsd).toBe(amount);
       expect(computeBlacklistActiveSummaryStats(records)).toMatchObject({ activeFrozenTotal: amount, activeAmountGapCount: 0 });
       expect(snapshot).toMatchObject({ status: "provider_failed", observedAt: 20, lastAttemptedAt: 30 });
-      const legacySnapshot = { ...snapshot, lastSuccessfulObservedAt: null };
-      expect(buildBlacklistActiveRecords([event], new Map([[buildBlacklistRecordIdentityKey(event), legacySnapshot]]))[0]?.frozenAmountUsd)
-        .toBe(amount);
+      expect(frozenFor({ ...snapshot, lastSuccessfulObservedAt: null })).toBe(amount);
     }
-    const failedFirstRead = makeSnapshot({
-      chainId, amountNative: null, amountUsd: null, status: "provider_failed", lastSuccessfulObservedAt: null,
-    });
-    expect(buildBlacklistActiveRecords([event], new Map([[buildBlacklistRecordIdentityKey(event), failedFirstRead]]))[0]?.frozenAmountUsd)
+    expect(frozenFor(makeSnapshot({ chainId, amountNative: null, amountUsd: null, status: "provider_failed", lastSuccessfulObservedAt: null })))
       .toBe(chainId === "tron" ? null : 999);
   });
 
@@ -111,12 +98,7 @@ describe("buildBlacklistActiveRecords", () => {
     const refreeze = makeEvent({ id: "3", txHash: "0xrefreeze", blockNumber: 19_001_000, timestamp: 30, amountNative: null, amountUsdAtEvent: null });
     // The retained ledger row is the destroy snapshot; a failed capture for the
     // later freeze keeps its amount and source.
-    const balances = new Map([[buildBlacklistRecordIdentityKey(refreeze), makeSnapshot({
-      amountNative: 100, amountUsd: 100, status: "provider_failed", source: "destroy_event",
-      observedAt: 20, lastSuccessfulObservedAt: 20, lastAttemptedAt: 30,
-    })]]);
-
-    const records = buildBlacklistActiveRecords([blacklist, destroy, refreeze], balances);
+    const records = buildBlacklistActiveRecords([blacklist, destroy, refreeze], balancesFor(refreeze, failedDestroyBalance()));
 
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({ blacklistedAt: 30, destroyedAt: null });
@@ -133,12 +115,7 @@ describe("buildBlacklistActiveRecords", () => {
       makeEvent({ id: "3", eventType: "unblacklist", txHash: "0xrelease", blockNumber: 19_000_200, timestamp: 25 }),
       makeEvent({ id: "4", txHash: "0xrefreeze", blockNumber: 19_001_000, timestamp: 30, amountNative: null, amountUsdAtEvent: null }),
     ];
-    const balances = new Map([[buildBlacklistRecordIdentityKey(events[3]), makeSnapshot({
-      amountNative: 100, amountUsd: 100, status: "provider_failed", source: "destroy_event",
-      observedAt: 20, lastSuccessfulObservedAt: 20, lastAttemptedAt: 30,
-    })]]);
-
-    const records = buildBlacklistActiveRecords(events, balances);
+    const records = buildBlacklistActiveRecords(events, balancesFor(events[3]!, failedDestroyBalance()));
 
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({ blacklistedAt: 30, destroyedAt: null });
@@ -154,105 +131,51 @@ describe("buildBlacklistActiveRecords", () => {
     const records = buildBlacklistActiveRecords([legacy, scoped, other, destroy]);
 
     expect(computeBlacklistActiveSummaryStats(records).activeFrozenTotal).toBe(250);
-    expect(records.filter((record) => record.destroyedAt == null)).toEqual([
-      expect.objectContaining({ key: buildBlacklistRecordIdentityKey(other) }),
-    ]);
+    expect(records.filter((record) => record.destroyedAt == null)).toEqual([expect.objectContaining({ key: buildBlacklistRecordIdentityKey(other) })]);
   });
 
   it("uses current balance snapshots for active Tron blacklist records", () => {
-    const events = [
-      makeEvent({
-        id: "1",
-        stablecoin: "USDT",
-        chainId: "tron",
-        chainName: "Tron",
-        address: "0x1234",
-        amountNative: null,
-        amountUsdAtEvent: null,
-        amountSource: "unavailable",
-        amountStatus: "permanently_unavailable",
-        timestamp: 10,
-      }),
-    ];
-
+    const event = makeEvent({
+      id: "1", stablecoin: "USDT", chainId: "tron", chainName: "Tron", address: "0x1234", amountNative: null, amountUsdAtEvent: null,
+      amountSource: "unavailable", amountStatus: "permanently_unavailable", timestamp: 10,
+    });
     const balances = new Map<string, BlacklistCurrentBalanceSnapshot>([
-      [
-        "USDT:tron:0x1234",
-        makeSnapshot({ chainId: "tron", address: "0x1234", amountNative: 500, amountUsd: 500 }),
-      ],
+      ["USDT:tron:0x1234", makeSnapshot({ chainId: "tron", address: "0x1234", amountNative: 500, amountUsd: 500 })],
     ]);
-
-    const records = buildBlacklistActiveRecords(events, balances);
+    const records = buildBlacklistActiveRecords([event], balances);
     expect(records).toHaveLength(1);
     expect(records[0]?.frozenAmountUsd).toBe(500);
   });
 
   it("reports an unavailable amount when a Tron blacklist has no current snapshot", () => {
-    const records = buildBlacklistActiveRecords([makeEvent({
-      chainId: "tron",
-      chainName: "Tron",
-      amountNative: 1_000,
-      amountUsdAtEvent: 1_000,
-    })]);
-
+    const records = buildBlacklistActiveRecords([makeEvent({ chainId: "tron", chainName: "Tron", amountNative: 1_000, amountUsdAtEvent: 1_000 })]);
     expect(records[0]?.frozenAmountUsd).toBeNull();
   });
 
   it("prefers resolved current balance snapshots for active EVM blacklist records", () => {
-    const events = [
-      makeEvent({
-        id: "1",
-        stablecoin: "USDT",
-        chainId: "ethereum",
-        chainName: "Ethereum",
-        address: "0x9999",
-        amountNative: 100,
-        amountUsdAtEvent: 100,
-        amountSource: "historical_balance",
-        amountStatus: "resolved",
-        timestamp: 10,
-      }),
-    ];
-
+    const event = makeEvent({
+      id: "1", stablecoin: "USDT", chainId: "ethereum", chainName: "Ethereum", address: "0x9999", amountNative: 100, amountUsdAtEvent: 100,
+      amountSource: "historical_balance", amountStatus: "resolved", timestamp: 10,
+    });
     const balances = new Map<string, BlacklistCurrentBalanceSnapshot>([
-      [
-        "USDT:ethereum:0x9999",
-        makeSnapshot({ address: "0x9999", amountNative: 250, amountUsd: 250 }),
-      ],
+      ["USDT:ethereum:0x9999", makeSnapshot({ address: "0x9999", amountNative: 250, amountUsd: 250 })],
     ]);
-
-    const records = buildBlacklistActiveRecords(events, balances);
+    const records = buildBlacklistActiveRecords([event], balances);
     expect(records).toHaveLength(1);
     expect(records[0]?.frozenAmountUsd).toBe(250);
   });
 
   it("prefers contract-scoped current balance snapshots over legacy address rows", () => {
     const event = makeEvent({
-      id: "1",
-      stablecoin: "USDT",
-      chainId: "optimism",
-      chainName: "Optimism",
-      address: "0x8888",
-      configKey: "optimism-new",
-      contractAddress: "0xnew",
-      timestamp: 10,
+      id: "1", stablecoin: "USDT", chainId: "optimism", chainName: "Optimism", address: "0x8888", configKey: "optimism-new",
+      contractAddress: "0xnew", timestamp: 10,
     });
-    const scopedKey = buildBlacklistRecordIdentityKey(event);
-
     const balances = new Map<string, BlacklistCurrentBalanceSnapshot>([
-      [
-        "USDT:optimism:0x8888",
-        makeSnapshot({ chainId: "optimism", address: "0x8888", amountNative: 100, amountUsd: 100 }),
-      ],
-      [
-        scopedKey,
-        makeSnapshot({
-          chainId: "optimism", address: "0x8888", configKey: "optimism-new",
-          contractAddress: "0xnew", amountNative: 250, amountUsd: 250, observedAt: 21,
-        }),
-      ],
+      ["USDT:optimism:0x8888", makeSnapshot({ chainId: "optimism", address: "0x8888", amountNative: 100, amountUsd: 100 })],
+      [buildBlacklistRecordIdentityKey(event), makeSnapshot({
+        chainId: "optimism", address: "0x8888", configKey: "optimism-new", contractAddress: "0xnew", amountNative: 250, amountUsd: 250, observedAt: 21,
+      })],
     ]);
-
     const records = buildBlacklistActiveRecords([event], balances);
     expect(records).toHaveLength(1);
     expect(records[0]?.frozenAmountUsd).toBe(250);
@@ -260,52 +183,19 @@ describe("buildBlacklistActiveRecords", () => {
 
   it("does not collapse same-symbol same-chain records with different contract scope", () => {
     const legacy = makeEvent({
-      id: "1",
-      chainId: "optimism",
-      chainName: "Optimism",
-      address: "0xshared",
-      configKey: "optimism-old",
-      contractAddress: "0xlegacy",
-      timestamp: 10,
+      id: "1", chainId: "optimism", chainName: "Optimism", address: "0xshared", configKey: "optimism-old", contractAddress: "0xlegacy", timestamp: 10,
     });
     const upgraded = makeEvent({
-      id: "2",
-      chainId: "optimism",
-      chainName: "Optimism",
-      address: "0xshared",
-      configKey: "optimism-v2",
-      contractAddress: "0xupgraded",
-      timestamp: 11,
+      id: "2", chainId: "optimism", chainName: "Optimism", address: "0xshared", configKey: "optimism-v2", contractAddress: "0xupgraded", timestamp: 11,
     });
-
-    const records = buildBlacklistActiveRecords([legacy, upgraded]);
-    expect(records).toHaveLength(2);
+    expect(buildBlacklistActiveRecords([legacy, upgraded])).toHaveLength(2);
   });
 
   it("dedupes repeated blacklist events for the same scoped identity to the latest record", () => {
-    const older = makeEvent({
-      id: "1",
-      chainId: "optimism",
-      chainName: "Optimism",
-      address: "0xshared",
-      configKey: "optimism-primary",
-      contractAddress: "0xcontract",
-      timestamp: 10,
-      txHash: "0xolder",
-    });
-    const newer = makeEvent({
-      id: "2",
-      chainId: "optimism",
-      chainName: "Optimism",
-      address: "0xshared",
-      configKey: "optimism-primary",
-      contractAddress: "0xcontract",
-      timestamp: 11,
-      txHash: "0xnewer",
-    });
-
+    const scoped = { chainId: "optimism", chainName: "Optimism", address: "0xshared", configKey: "optimism-primary", contractAddress: "0xcontract" };
+    const older = makeEvent({ ...scoped, id: "1", timestamp: 10, txHash: "0xolder" });
+    const newer = makeEvent({ ...scoped, id: "2", timestamp: 11, txHash: "0xnewer" });
     const records = buildBlacklistActiveRecords([newer, older]);
-
     expect(records).toHaveLength(1);
     expect(records[0]?.blacklistedAt).toBe(11);
   });
@@ -316,9 +206,7 @@ describe("buildBlacklistActiveRecords", () => {
     const other = makeEvent({ id: "other", configKey: "ethereum-other", contractAddress: "0xother", timestamp: 3 });
     const events = [legacy, scoped, other];
     expect(buildBlacklistActiveRecords(events).map((record) => record.key)).toEqual([
-      buildBlacklistRecordIdentityKey(other),
-      buildBlacklistRecordIdentityKey(scoped),
-      buildBlacklistRecordIdentityKey(legacy),
+      buildBlacklistRecordIdentityKey(other), buildBlacklistRecordIdentityKey(scoped), buildBlacklistRecordIdentityKey(legacy),
     ]);
     const removal = makeEvent({ id: "remove", eventType: "unblacklist", timestamp: 4 });
     expect(buildBlacklistActiveRecords([...events, removal]))
@@ -330,37 +218,19 @@ describe("buildBlacklistActiveRecords", () => {
     const destroy = makeEvent({ id: "2", eventType: "destroy", timestamp: 2, txHash: "0xdestroy" });
     const remove = makeEvent({ id: "3", eventType: "unblacklist", timestamp: 3 });
     const renewed = makeEvent({ id: "4", timestamp: 4, txHash: "0xrenewed", amountNative: 25, amountUsdAtEvent: 25 });
-    expect(buildBlacklistActiveRecords([renewed, destroy, blacklist, remove])).toEqual([
-      expect.objectContaining({
-        blacklistedAt: 4, destroyedAt: null, frozenAmountUsd: 25,
-      }),
-    ]);
+    expect(buildBlacklistActiveRecords([renewed, destroy, blacklist, remove]))
+      .toEqual([expect.objectContaining({ blacklistedAt: 4, destroyedAt: null, frozenAmountUsd: 25 })]);
   });
 
   it("falls back to event-time EVM amounts when current balance refresh fails", () => {
-    const events = [
-      makeEvent({
-        id: "1",
-        stablecoin: "USDT",
-        chainId: "ethereum",
-        chainName: "Ethereum",
-        address: "0x8888",
-        amountNative: 100,
-        amountUsdAtEvent: 100,
-        amountSource: "historical_balance",
-        amountStatus: "resolved",
-        timestamp: 10,
-      }),
-    ];
-
+    const event = makeEvent({
+      id: "1", stablecoin: "USDT", chainId: "ethereum", chainName: "Ethereum", address: "0x8888", amountNative: 100, amountUsdAtEvent: 100,
+      amountSource: "historical_balance", amountStatus: "resolved", timestamp: 10,
+    });
     const balances = new Map<string, BlacklistCurrentBalanceSnapshot>([
-      [
-        "USDT:ethereum:0x8888",
-        makeSnapshot({ address: "0x8888", amountNative: null, amountUsd: null, status: "provider_failed" }),
-      ],
+      ["USDT:ethereum:0x8888", makeSnapshot({ address: "0x8888", amountNative: null, amountUsd: null, status: "provider_failed" })],
     ]);
-
-    const records = buildBlacklistActiveRecords(events, balances);
+    const records = buildBlacklistActiveRecords([event], balances);
     expect(records).toHaveLength(1);
     expect(records[0]?.frozenAmountUsd).toBe(100);
   });
@@ -380,12 +250,8 @@ describe("computeBlacklistActiveSummaryStats", () => {
   it("excludes destroyed records from activeFrozenTotal", () => {
     const records = [
       makeActiveRecord({ frozenAmountUsd: 100 }),
-      makeActiveRecord({
-        key: "2", address: "0x2", blacklistedAt: 11,
-        destroyedAt: 12, frozenAmountUsd: 500,
-      }),
+      makeActiveRecord({ key: "2", address: "0x2", blacklistedAt: 11, destroyedAt: 12, frozenAmountUsd: 500 }),
     ];
-
     const stats = computeBlacklistActiveSummaryStats(records);
     // Only the non-destroyed record contributes to frozen total
     expect(stats.activeFrozenTotal).toBe(100);
@@ -396,17 +262,10 @@ describe("computeBlacklistActiveSummaryStats", () => {
   it("sums frozen totals and counts gaps", () => {
     const records = [
       makeActiveRecord({ frozenAmountUsd: 100 }),
-      makeActiveRecord({
-        key: "2", chainId: "tron", address: "0x2",
-        blacklistedAt: 11, frozenAmountUsd: null,
-      }),
+      makeActiveRecord({ key: "2", chainId: "tron", address: "0x2", blacklistedAt: 11, frozenAmountUsd: null }),
     ];
-
     expect(computeBlacklistActiveSummaryStats(records)).toEqual({
-      activeAddressCount: 2,
-      activeFrozenTotal: 100,
-      activeAmountGapCount: 1,
-      ambiguousOrderCount: 0,
+      activeAddressCount: 2, activeFrozenTotal: 100, activeAmountGapCount: 1, ambiguousOrderCount: 0,
     });
   });
 });
@@ -414,45 +273,22 @@ describe("computeBlacklistActiveSummaryStats", () => {
 describe("computeBlacklistTrackedSummaryStats", () => {
   it("sums snapshot totals and counts unresolved rows", () => {
     const balances = new Map<string, BlacklistCurrentBalanceSnapshot>([
-      [
-        "USDT:ethereum:0x1",
-        makeSnapshot({ amountNative: 100, amountUsd: 100, source: "kyc_rip_bootstrap", observedAt: 10 }),
-      ],
-      [
-        "USDT:tron:0x2",
-        makeSnapshot({
-          chainId: "tron", address: "0x2", amountNative: null, amountUsd: null,
-          status: "provider_failed", observedAt: 11,
-        }),
-      ],
+      ["USDT:ethereum:0x1", makeSnapshot({ amountNative: 100, amountUsd: 100, source: "kyc_rip_bootstrap", observedAt: 10 })],
+      ["USDT:tron:0x2", makeSnapshot({
+        chainId: "tron", address: "0x2", amountNative: null, amountUsd: null, status: "provider_failed", observedAt: 11,
+      })],
     ]);
-
-    expect(computeBlacklistTrackedSummaryStats(balances)).toEqual({
-      trackedAddressCount: 2,
-      trackedFrozenTotal: 100,
-      trackedAmountGapCount: 1,
-    });
+    expect(computeBlacklistTrackedSummaryStats(balances)).toEqual({ trackedAddressCount: 2, trackedFrozenTotal: 100, trackedAmountGapCount: 1 });
   });
 
   it("dedupes scoped and legacy snapshots that share a current-balance row id", () => {
     const balances = new Map<string, BlacklistCurrentBalanceSnapshot>([
-      [
-        "USDT:optimism:0x1",
-        makeSnapshot({ id: "snapshot-1", chainId: "optimism", amountNative: 100, amountUsd: 100, observedAt: 10 }),
-      ],
-      [
-        "USDT:optimism:optimism-primary:0xcontract:0x1",
-        makeSnapshot({
-          id: "snapshot-1", chainId: "optimism", configKey: "optimism-primary",
-          contractAddress: "0xcontract", amountNative: 100, amountUsd: 100, observedAt: 11,
-        }),
-      ],
+      ["USDT:optimism:0x1", makeSnapshot({ id: "snapshot-1", chainId: "optimism", amountNative: 100, amountUsd: 100, observedAt: 10 })],
+      ["USDT:optimism:optimism-primary:0xcontract:0x1", makeSnapshot({
+        id: "snapshot-1", chainId: "optimism", configKey: "optimism-primary", contractAddress: "0xcontract",
+        amountNative: 100, amountUsd: 100, observedAt: 11,
+      })],
     ]);
-
-    expect(computeBlacklistTrackedSummaryStats(balances)).toEqual({
-      trackedAddressCount: 1,
-      trackedFrozenTotal: 100,
-      trackedAmountGapCount: 0,
-    });
+    expect(computeBlacklistTrackedSummaryStats(balances)).toEqual({ trackedAddressCount: 1, trackedFrozenTotal: 100, trackedAmountGapCount: 0 });
   });
 });
