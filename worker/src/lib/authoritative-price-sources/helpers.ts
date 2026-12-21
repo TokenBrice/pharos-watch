@@ -486,6 +486,63 @@ export async function fetchGuardedCurvePoolPrice(
   };
 }
 
+export interface GuardedCurvePoolProviderConfig
+  extends Omit<
+    GuardedCurvePoolConfig,
+    "source" | "chain" | "coinsSelector" | "balancesSelector" | "maxQuoteImpactRatio" | "maxBlockAgeSec"
+  > {
+  liveCircuitSource: string;
+  source?: string;
+  chain?: string;
+  coinsSelector?: string;
+  balancesSelector?: string;
+  maxQuoteImpactRatio?: number;
+  maxBlockAgeSec?: number;
+}
+
+export function defineGuardedCurvePoolProvider(config: GuardedCurvePoolProviderConfig): {
+  fetchPrice: (context: LivePriceContext, signal?: AbortSignal) => Promise<CurrentPriceOverride | null>;
+  provider: PriceSourceProvider;
+} {
+  const source = config.source ?? "curve-thin-onchain";
+  const resolved: GuardedCurvePoolConfig = {
+    source,
+    chain: config.chain ?? ETHEREUM_CHAIN,
+    coinsSelector: config.coinsSelector ?? "0xc6610657",
+    balancesSelector: config.balancesSelector ?? "0x4903b0d1",
+    maxQuoteImpactRatio: config.maxQuoteImpactRatio ?? 0.05,
+    maxBlockAgeSec: config.maxBlockAgeSec ?? 5 * 60,
+    assetId: config.assetId,
+    pool: config.pool,
+    tokens: config.tokens,
+    quoteSelector: config.quoteSelector,
+    quoteInputIndex: config.quoteInputIndex,
+    quoteOutputIndex: config.quoteOutputIndex,
+    quoteInputDecimals: config.quoteInputDecimals,
+    smallQuoteTokens: config.smallQuoteTokens,
+    impactQuoteTokens: config.impactQuoteTokens,
+  };
+  const fetchPrice = (context: LivePriceContext, signal?: AbortSignal): Promise<CurrentPriceOverride | null> =>
+    fetchGuardedCurvePoolPrice(resolved, context, signal);
+  const provider: PriceSourceProvider = {
+    source,
+    liveMissingOnly: true,
+    liveCircuitSource: config.liveCircuitSource,
+    livePriority: 1,
+    liveTimeoutMs: 6_000,
+    liveParentByAssetId: { [config.assetId]: USDC_CIRCLE_ID },
+    matches: (stablecoinId: string) => stablecoinId === config.assetId,
+    async fetchLivePrice(
+      asset: PeggedAsset,
+      context: LivePriceContext,
+      signal?: AbortSignal,
+    ): Promise<CurrentPriceOverride | null> {
+      return hasPublishableCurrentPrice(asset) ? null : fetchPrice(context, signal);
+    },
+  };
+  return { fetchPrice, provider };
+}
+
 export function decodeUint256WordBigInt(result: `0x${string}`, wordIndex = 0): bigint | null {
   const start = 2 + wordIndex * 64;
   const end = start + 64;
