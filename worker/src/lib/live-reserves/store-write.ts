@@ -9,7 +9,7 @@ import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { lenderBookAdmissionReason } from "@shared/lib/safety-score-v9/lender-book-registry";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { LenderBookObservationSchema } from "@shared/types/safety-score-v9-lender-book";
-import { deleteScopedRows, executeAtomicBatch } from "../db";
+import { executeAtomicBatch, runChunkedInFilter } from "../db";
 import { runWithOverloadRetry } from "../d1-overload-retry";
 import { throwIfAborted } from "../abort";
 import { sha256Hex } from "../hash";
@@ -304,20 +304,33 @@ export async function cleanupStaleLiveReserveArtifacts(
   const staleCompositionIds = existingCompositionIds.filter((stablecoinId) => !retainedCoinIdSet.has(stablecoinId));
   const staleBreakerCacheKeys = existingBreakerCacheKeys.filter((cacheKey) => !activeCacheKeySet.has(cacheKey));
 
-  const syncStateDeleted = await deleteScopedRows(
-    db,
-    (clause) => `DELETE FROM reserve_sync_state WHERE stablecoin_id IN (${clause})`,
+  const runDelete = async (sql: string, binds: unknown[]): Promise<number> => {
+    const result = await runWithOverloadRetry(() => db.prepare(sql).bind(...binds).run(), 3);
+    return Number(result.meta?.changes ?? 0);
+  };
+  let syncStateDeleted = 0;
+  await runChunkedInFilter(
     staleSyncStateIds,
+    (clause) => `DELETE FROM reserve_sync_state WHERE stablecoin_id IN (${clause})`,
+    async (sql, binds) => {
+      syncStateDeleted += await runDelete(sql, binds);
+    },
   );
-  const compositionDeleted = await deleteScopedRows(
-    db,
-    (clause) => `DELETE FROM reserve_composition WHERE stablecoin_id IN (${clause})`,
+  let compositionDeleted = 0;
+  await runChunkedInFilter(
     staleCompositionIds,
+    (clause) => `DELETE FROM reserve_composition WHERE stablecoin_id IN (${clause})`,
+    async (sql, binds) => {
+      compositionDeleted += await runDelete(sql, binds);
+    },
   );
-  const breakerCacheDeleted = await deleteScopedRows(
-    db,
-    (clause) => `DELETE FROM cache WHERE key IN (${clause})`,
+  let breakerCacheDeleted = 0;
+  await runChunkedInFilter(
     staleBreakerCacheKeys,
+    (clause) => `DELETE FROM cache WHERE key IN (${clause})`,
+    async (sql, binds) => {
+      breakerCacheDeleted += await runDelete(sql, binds);
+    },
   );
 
   return {

@@ -15,7 +15,7 @@ import { createCronResult } from "../lib/cron-result";
 import { fetchTextWithRetry } from "../lib/fetch-retry";
 import { DEFILLAMA_BASE } from "../lib/constants";
 import { getFxReferenceTypeFromState, loadFxRateState } from "../lib/fx-rate-state";
-import { runChunkedInRead } from "../lib/db";
+import { runChunkedInFilter } from "../lib/db";
 import {
   normalizeStablecoinChartBuckets,
   normalizeStablecoinChartDateSeconds,
@@ -258,7 +258,8 @@ async function runStablecoinChartsPublication(
   let supplementalHistoryMaxBindCount = 0;
   if (STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.length > 0) {
     const supplementalIds = STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS.map((config) => config.id);
-    const overlayRows = await runChunkedInRead(
+    const overlayRows: SupplyHistoryChartRow[] = [];
+    await runChunkedInFilter(
       supplementalIds,
       (clause) => `SELECT stablecoin_id, snapshot_date, circulating_usd
            FROM supply_history
@@ -269,7 +270,7 @@ async function runStablecoinChartsPublication(
         supplementalHistoryChunks++;
         supplementalHistoryMaxBindCount = Math.max(supplementalHistoryMaxBindCount, binds.length);
         const result = await db.prepare(sql).bind(...binds).all<SupplyHistoryChartRow>();
-        return result.results ?? [];
+        overlayRows.push(...(result.results ?? []));
       },
     );
     normalizedRaw = mergeStructuralSupplementalHistoryIntoCharts(normalizedRaw.map((point) => ({

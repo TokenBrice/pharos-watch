@@ -267,6 +267,12 @@ describe("handleDigestSnapshot", () => {
     expect((await readJsonResponse<{ blacklistSummary?: unknown }>(closed, 200)).blacklistSummary)
       .toEqual({ totalEvents: 1, knownAmountUsd: 1e6, valuedEvents: 1, unavailableAmountEvents: 0 });
     expect(closed.headers.get("Cache-Control")).toBe(API_CACHE_PROFILES.archive);
+
+    const weeklyInsert = sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, digest_title, digest_meta, input_data) VALUES (?, '', 'W', ?, ?)");
+    weeklyInsert.run(day + 30_000, JSON.stringify({ type: "weekly" }), JSON.stringify({ dailyDigests: [] }));
+    weeklyInsert.run(day - 86400 + 30_000, JSON.stringify({ type: "weekly" }), JSON.stringify({ dailyDigests: [] }));
+    expect((await snapshot(db, "2026-10-01-weekly")).headers.get("Cache-Control")).toBe(API_CACHE_PROFILES.standard);
+    expect((await snapshot(db, "2026-09-30-weekly")).headers.get("Cache-Control")).toBe(API_CACHE_PROFILES.archive);
   });
 
   it("preserves unknown legacy weekly blacklist completeness, PSI observation count, and undated risk signals", async () => {

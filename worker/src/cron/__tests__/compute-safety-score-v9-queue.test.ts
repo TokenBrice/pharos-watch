@@ -12,7 +12,7 @@ vi.mock("@shared/types/safety-score-v9-coverage", () => ({
 
 import { computeSafetyScoreV9 } from "../compute-safety-score-v9";
 import { createNativeSafetyScoreV9CohortInput, FULL_REGISTRY_CLOCK_SEC } from "../../lib/__tests__/fixtures/safety-score-v9-full-registry-input";
-import { resumeActiveChunkedV9Evaluation, runChunkedV9EvalStep, seedChunkedV9Evaluation } from "../../lib/safety-score-v9/chunked-eval-pipeline";
+import { resumeActiveChunkedV9Evaluation, runChunkedV9CommitStep, runChunkedV9EvalStep, seedChunkedV9Evaluation } from "../../lib/safety-score-v9/chunked-eval-pipeline";
 import { partitionV9DependencyChunks } from "../../lib/safety-score-v9/chunked-eval-plan";
 import {
   cleanupAbandonedV9EvalRunsOnOffMode, encodeV9EvalChunkParts, loadV9EvalRun,
@@ -26,6 +26,7 @@ import { createSafetyScoreV9BaselineExtensionSource } from "../../lib/safety-sco
 import { withNormalizedV9JournalProjections } from "../../lib/safety-score-v9/native-input";
 import { recoverSafetyScoreV9PublicMaterialization } from "../../lib/safety-score-v9/publication-materialization";
 import * as materialization from "../../lib/report-cards-v9-materialization";
+import { loadSafetyScoreV9FailedPublicationAttempt } from "../../lib/safety-score-v9/publication-attempts";
 import { loadSafetyScoreV9PublicationHealth } from "../../lib/safety-score-v9/publication-health";
 import { loadSafetyScoreV9Publication } from "../../lib/safety-score-v9/publication-store";
 import * as supplyAttrGen from "../../lib/safety-score-v9/supply-attribution-generation";
@@ -527,5 +528,75 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect((await sweepStaleV9EvalRuns(f.db, nowSec, nowSec * 1_000)).sweptRunIds).toEqual(["stale-run-1"]);
     expect((await loadV9EvalRun(f.db, "stale-run-1"))?.failure_reason).toBe("stale-run-swept");
     expect(await countRows(f.db, "SELECT COUNT(*) AS c FROM v9_eval_chunks WHERE run_id = 'stale-run-1'")).toBe(0);
+  }, 45_000);
+
+  it("persists failed publication attempt on scheduled-window timeout during queue seed and rejects incomplete chunk summaries", async () => {
+    const f = fixtures.open();
+    await seedDb(f.db);
+    const ac = new AbortController();
+    vi.spyOn(supplyAttrGen, "applySafetyScoreV9SupplyAttributionGeneration").mockImplementationOnce(() => {
+      const err = new DOMException("Publication window expired", "TimeoutError");
+      ac.abort(err);
+      throw err;
+    });
+    await expect(computeSafetyScoreV9(f.db, ac.signal, undefined, {
+      queueMode: "on",
+      maxChunkAssets: 4,
+      slotStartedAt: Math.floor(Date.now() / 1_000),
+      sourceInvocationId: "test:seed-timeout",
+      workerMetadata: V9_QUEUE_TEST_WORKER_META,
+      executionWindow: { deadlineMs: Date.now() + 5_000, minimumRemainingMs: 1_000, slotStartedAtSec: Math.floor(Date.now() / 1_000) },
+    })).rejects.toThrow(/Publication window expired/);
+    const failedAttempt = await loadSafetyScoreV9FailedPublicationAttempt(f.db);
+    expect(failedAttempt).toMatchObject({
+      outcome: "failed",
+      failure: {
+        stage: "v9-enrichment",
+        abortCause: { source: "publication-deadline", name: "TimeoutError" },
+      },
+    });
+
+    const fBad = fixtures.open();
+    const commitMsg = await readyCommit(fBad.db);
+    const run = (await loadV9EvalRun(fBad.db, commitMsg.runId))!;
+    const badSummary = {
+      chunkIndex: 0,
+      documentationCards: [],
+      openEvidenceInputs: [],
+      assetDigests: [],
+      commonModeResults: [],
+      internalLenderBackingScores: [],
+      internalVerifiedEmptyExitState: [],
+      internalExitRoutes: [],
+      dexObservedAtSec: [],
+      foreignCauseGaps: [],
+      projectionFailures: [],
+    };
+    await writeV9EvalChunk(fBad.db, {
+      runId: run.run_id,
+      chunkKind: "chunk_summary",
+      chunkIndex: 0,
+      quarantineEpoch: run.quarantine_epoch,
+      value: badSummary,
+      createdAt: COHORT_INPUT.clockSec,
+      fence: { executionGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch },
+    });
+    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-summary", {
+      workerVersion: V9_QUEUE_TEST_WORKER_VERSION,
+      deadlineMs: Date.now() + 60_000,
+    })).rejects.toThrow(/expected array openEvidenceAssets/);
+    await writeV9EvalChunk(fBad.db, {
+      runId: run.run_id,
+      chunkKind: "chunk_summary",
+      chunkIndex: 0,
+      quarantineEpoch: run.quarantine_epoch,
+      value: { ...badSummary, openEvidenceAssets: [], commonModeResults: "not-an-array" },
+      createdAt: COHORT_INPUT.clockSec,
+      fence: { executionGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch },
+    });
+    await expect(runChunkedV9CommitStep(fBad.db, run, "test:bad-summary-2", {
+      workerVersion: V9_QUEUE_TEST_WORKER_VERSION,
+      deadlineMs: Date.now() + 60_000,
+    })).rejects.toThrow(/expected array commonModeResults/);
   }, 45_000);
 });

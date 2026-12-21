@@ -327,8 +327,8 @@ function classifyAttempt(
   row: ClaimedTelegramDelivery,
   result: BatchResult,
   nowSec: number,
-  /** Job of the chat's failed head this run; tails of other jobs are independent messages. */
-  failedHeadJob?: string,
+  /** Failed head of the chat this run; tails of other jobs are independent messages. */
+  failedHead?: { jobId: string; state: TelegramDeliveryState },
 ): Settlement {
   const base = {
     row,
@@ -345,10 +345,14 @@ function classifyAttempt(
     if (predecessor && result.blocked) {
       return { ...base, state: "cancelled", reason: "predecessor_failed" };
     }
-    if (predecessor && failedHeadJob === row.job_id && result.permanentFailure && result.errorClass !== "chat_migrated") {
+    if (
+      predecessor &&
+      failedHead?.jobId === row.job_id &&
+      (failedHead.state === "failed" || (result.permanentFailure && result.errorClass !== "chat_migrated"))
+    ) {
       return { ...base, state: "cancelled", reason: "predecessor_failed" };
     }
-    if (predecessor && failedHeadJob === row.job_id && UNKNOWN_ERROR_CLASSES.has(result.errorClass ?? "")) {
+    if (predecessor && failedHead?.jobId === row.job_id && UNKNOWN_ERROR_CLASSES.has(result.errorClass ?? "")) {
       return { ...base, state: "cancelled", reason: "predecessor_unknown" };
     }
     const delaySec = result.retryAfterSec ?? 0;
@@ -518,9 +522,14 @@ export async function drainTelegramDeliveries(
       const freezeVerdicts = new Map<string, FreezeClaimVerdict>();
       // An unattempted row whose message failed freeze revalidation settles
       // by that verdict, before any transport classification.
-      const settle = (row: ClaimedTelegramDelivery, batch: BatchResult, settleNow: number, failedHeadJob?: string): Settlement => {
+      const settle = (
+        row: ClaimedTelegramDelivery,
+        batch: BatchResult,
+        settleNow: number,
+        failedHead?: { jobId: string; state: TelegramDeliveryState },
+      ): Settlement => {
         const verdict = batch.attempted === false ? freezeVerdicts.get(`${row.job_id}\0${row.chat_id}`) : undefined;
-        if (!verdict) return classifyAttempt(row, batch, settleNow, failedHeadJob);
+        if (!verdict) return classifyAttempt(row, batch, settleNow, failedHead);
         return {
           row,
           attempted: false,
@@ -556,7 +565,7 @@ export async function drainTelegramDeliveries(
         }
         await persistSettlements(db, preSettled, claimNow, owner);
 
-        const failedHeadJobByChat = new Map<string, string>();
+        const failedHeadByChat = new Map<string, { jobId: string; state: TelegramDeliveryState }>();
         const settledIds = new Set<number>();
         const items = sendable.map((row) => ({ chatId: row.chat_id, row }));
         const scheduled: BatchResult[] = await schedulePerChatBatches(
@@ -605,19 +614,21 @@ export async function drainTelegramDeliveries(
             afterSendBatch: async (entries, waveResults) => {
               const settleNow = now();
               const settlements = entries.map((entry, index) =>
-                settle(entry.item.row, waveResults[index]!, settleNow, failedHeadJobByChat.get(entry.item.row.chat_id)));
+                settle(entry.item.row, waveResults[index]!, settleNow, failedHeadByChat.get(entry.item.row.chat_id)));
               for (const settlement of settlements) {
                 if (settlement.attempted && settlement.state !== "sent") {
-                  failedHeadJobByChat.set(settlement.row.chat_id, settlement.row.job_id);
+                  failedHeadByChat.set(settlement.row.chat_id, { jobId: settlement.row.job_id, state: settlement.state });
                 }
               }
               const remaining: Settlement[] = [];
+              const migratedTargetByIndex = new Map<number, string>();
               for (const [index, settlement] of settlements.entries()) {
                 const target = waveResults[index]?.migrateToChatId;
                 if (target && settlement.attempted && settlement.errorClass === "chat_migrated" && target !== settlement.row.chat_id) {
                   await migrateTelegramChatId(db, settlement.row.chat_id, target, {
                     operationStatements: [settleStatement(db, settlement, settleNow, owner)],
                   });
+                  migratedTargetByIndex.set(index, target);
                 } else {
                   remaining.push(settlement);
                 }
@@ -630,7 +641,7 @@ export async function drainTelegramDeliveries(
               settlements.forEach((settlement, index) => {
                 if (!settlement.attempted) return;
                 deliveryOutcomes.push({
-                  chatId: settlement.row.chat_id,
+                  chatId: migratedTargetByIndex.get(index) ?? settlement.row.chat_id,
                   ok: settlement.state === "sent",
                   errorClass: waveResults[index]!.errorClass,
                   nowSec: settleNow,
@@ -710,7 +721,7 @@ export async function drainTelegramDeliveries(
         const tails = items.flatMap((item, index) =>
           settledIds.has(item.row.id)
             ? []
-            : [settle(item.row, scheduled[index]!, tailNow, failedHeadJobByChat.get(item.row.chat_id))]);
+            : [settle(item.row, scheduled[index]!, tailNow, failedHeadByChat.get(item.row.chat_id))]);
         await persistSettlements(db, tails, tailNow, owner);
         await cancelFreezeMessageSiblings(db, freezeVerdicts, tailNow);
         for (const settlement of tails) {

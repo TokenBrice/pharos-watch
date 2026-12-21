@@ -340,7 +340,7 @@ export const handleDigestSnapshot = async (
   const nowSec = Math.floor(Date.now() / 1000);
   // A day still in progress has not produced its full cohort yet; a day-to-date
   // read is not the day's total and must not be frozen by the archive profile.
-  const dayOpen = !isWeekly && dayEnd > nowSec;
+  const dayOpen = dayEnd > nowSec;
 
   const targetFilter = isWeekly
     ? `${DIGEST_META_TYPE_SQL} = 'weekly'`

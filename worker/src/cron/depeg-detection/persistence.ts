@@ -1,4 +1,4 @@
-import { executeAtomicBatch, runChunkedInRead } from "../../lib/db";
+import { executeAtomicBatch, runChunkedInFilter } from "../../lib/db";
 import { buildUpsertPendingDepegStmt } from "../../lib/depeg-pending";
 import { serializeDepegPriceCoverage } from "../../lib/depeg-helpers";
 import type { DepegPersistenceCommand } from "./types";
@@ -61,9 +61,14 @@ async function loadEventAssetIds(
   const eventIds = [...new Set(commands.flatMap((command) =>
     command.type === "upsert-pending" ? [] : [command.id]
   ))];
-  const rows = await runChunkedInRead(eventIds,
+  const rows: Array<{ id: number; stablecoin_id: string }> = [];
+  await runChunkedInFilter(
+    eventIds,
     (placeholders) => `SELECT id, stablecoin_id FROM depeg_events WHERE id IN (${placeholders})`,
-    async (sql, binds) => (await db.prepare(sql).bind(...binds).all<{ id: number; stablecoin_id: string }>()).results,
+    async (sql, binds) => {
+      const result = await db.prepare(sql).bind(...binds).all<{ id: number; stablecoin_id: string }>();
+      rows.push(...(result.results ?? []));
+    },
   );
   return new Map(rows.map((row) => [row.id, row.stablecoin_id]));
 }

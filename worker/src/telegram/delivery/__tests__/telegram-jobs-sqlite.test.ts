@@ -15,6 +15,7 @@ import { sweepTelegramJobs } from "../job-sweep";
 import { forgetSubscriber } from "../../store/subscriber-lifecycle";
 import { handleBlockedChat } from "../../store/blocked-subscribers";
 import { BLOCK_STRIKE_WINDOW_SEC } from "../../common/constants";
+import { PENDING_MAX_ATTEMPTS } from "@shared/lib/telegram-delivery-policy";
 
 const NOW = 1_800_000_000;
 const open: DatabaseSync[] = [];
@@ -525,7 +526,30 @@ describe("telegram drain pre-send failures", () => {
     const [delivery] = rows(sqlite);
     expect(delivery).toMatchObject({ chat_id: "-100123", state: "retry", attempts: 1 });
     expect(sqlite.prepare("SELECT chat_id FROM telegram_subscribers").all()).toEqual([{ chat_id: "-100123" }]);
+    expect(qAll(sqlite, "SELECT chat_id, recent_failure_class FROM telegram_chat_delivery_diagnostics")).toEqual([
+      { chat_id: "-100123", recent_failure_class: "chat_migrated" },
+    ]);
     expect((await drain(db, { now: Number(delivery.next_attempt_at) })).sent).toBe(1);
+  });
+
+  it("cancels tail chunks and keeps diagnostics on the migrated target when chat_migrated exhausts max attempts", async () => {
+    const { sqlite, db } = setup();
+    addSubscriber(sqlite, "-123");
+    await enqueueTelegramJob(db, job("broadcast:move-max", [
+      notice("-123", "head", { seq: 0 }),
+      notice("-123", "tail", { seq: 1 }),
+    ]));
+    sqlite.prepare("UPDATE telegram_deliveries SET attempts = ? WHERE seq = 0").run(PENDING_MAX_ATTEMPTS - 1);
+    const sendMessage = vi.fn(async () => ({ ...permanentFailure("chat_migrated"), migrateToChatId: "-100123" }));
+    const res = await drain(db, { sendMessage });
+    expect(res).toMatchObject({ failed: 1, cancelled: 1, retried: 0 });
+    expect(rows(sqlite).map((r) => [r.chat_id, r.seq, r.state, r.reason])).toEqual([
+      ["-100123", 0, "failed", "chat_migrated"],
+      ["-100123", 1, "cancelled", "predecessor_failed"],
+    ]);
+    expect(qAll(sqlite, "SELECT chat_id, recent_failure_class FROM telegram_chat_delivery_diagnostics")).toEqual([
+      { chat_id: "-100123", recent_failure_class: "chat_migrated" },
+    ]);
   });
 
   it("releases a skipped tail when tail settlement fails, keeping the attempted head", async () => {

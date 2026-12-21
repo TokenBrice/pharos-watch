@@ -2,6 +2,7 @@ import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versio
 import { buildSafetyScoreV9InputIdentity, safetyScoreV9InputIdentitiesMatch } from "@shared/lib/safety-score-v9-input-identity";
 import { SafetyScoreV9InputIdentitySchema } from "@shared/types/safety-score-publication";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { isRecord } from "@shared/lib/type-guards";
 import { SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST } from "@shared/data/safety-score-v9/evaluation-build-manifest-v1";
 import { computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
 import { applySafetyScoreV9GradeHysteresis } from "@shared/lib/safety-score-v9/grade-hysteresis";
@@ -209,53 +210,166 @@ function deserializeExpiredRoutes(serialized: SerializedExpiredMeasuredExitRoute
   };
 }
 
+interface StagedBlobFieldContract<T extends object> {
+  schemaVersion?: number;
+  chunkIndex?: number;
+  strings?: readonly (keyof T)[];
+  numbers?: readonly (keyof T)[];
+  booleans?: readonly (keyof T)[];
+  arrays?: readonly (keyof T)[];
+  objects?: readonly (keyof T)[];
+  nullableObjects?: readonly (keyof T)[];
+  optionalObjects?: readonly (keyof T)[];
+}
+
 function parseStagedEvalBlob<T extends object>(
   value: unknown,
   label: string,
-  opts: { schemaVersion?: number; chunkIndex?: number; requiredKeys: readonly (keyof T)[] },
+  opts: StagedBlobFieldContract<T>,
 ): T {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+  if (!isRecord(value)) {
     throw new Error(`Malformed V9 staged ${label} blob: expected object`);
   }
-  const record = value as Record<string, unknown>;
+  const record = value;
   if (opts.schemaVersion !== undefined && record.schemaVersion !== opts.schemaVersion) {
     throw new Error(`Unsupported V9 staged ${label} schemaVersion: ${String(record.schemaVersion)}`);
   }
   if (opts.chunkIndex !== undefined && record.chunkIndex !== opts.chunkIndex) {
     throw new Error(`Mismatched V9 staged ${label} chunkIndex: expected ${opts.chunkIndex}, got ${String(record.chunkIndex)}`);
   }
-  for (const key of opts.requiredKeys) {
-    if (!(key in record)) throw new Error(`Malformed V9 staged ${label} blob: missing ${String(key)}`);
+  for (const key of opts.strings ?? []) {
+    if (typeof record[String(key)] !== "string") {
+      throw new Error(`Malformed V9 staged ${label} blob: expected string ${String(key)}`);
+    }
+  }
+  for (const key of opts.numbers ?? []) {
+    const field = record[String(key)];
+    if (typeof field !== "number" || !Number.isFinite(field)) {
+      throw new Error(`Malformed V9 staged ${label} blob: expected finite number ${String(key)}`);
+    }
+  }
+  for (const key of opts.booleans ?? []) {
+    if (typeof record[String(key)] !== "boolean") {
+      throw new Error(`Malformed V9 staged ${label} blob: expected boolean ${String(key)}`);
+    }
+  }
+  for (const key of opts.arrays ?? []) {
+    if (!Array.isArray(record[String(key)])) {
+      throw new Error(`Malformed V9 staged ${label} blob: expected array ${String(key)}`);
+    }
+  }
+  for (const key of opts.objects ?? []) {
+    if (!isRecord(record[String(key)])) {
+      throw new Error(`Malformed V9 staged ${label} blob: expected object ${String(key)}`);
+    }
+  }
+  for (const key of opts.nullableObjects ?? []) {
+    const field = record[String(key)];
+    if (field !== null && !isRecord(field)) {
+      throw new Error(`Malformed V9 staged ${label} blob: expected nullable object ${String(key)}`);
+    }
+  }
+  for (const key of opts.optionalObjects ?? []) {
+    const field = record[String(key)];
+    if (field !== undefined && !isRecord(field)) {
+      throw new Error(`Malformed V9 staged ${label} blob: expected optional object ${String(key)}`);
+    }
   }
   return value as T;
 }
 
 const parseRunContextHeader = (v: unknown) => parseStagedEvalBlob<V9EvalRunContextHeader>(
-  v, "run_context[0]", { schemaVersion: 1, requiredKeys: ["runId", "clockSec", "chunkAssetIds", "sortedGlobalAssetIds"] },
+  v, "run_context[0]", {
+    schemaVersion: 1,
+    strings: [
+      "runId", "policyVersion", "factSetDigest", "baseInputGenerationId",
+      "evaluationBuildDigest", "compilerFactSchemaDigest", "producerCapabilityDigest",
+    ],
+    numbers: ["quarantineEpoch", "clockSec", "dexExitRouteMaxAgeSec", "maxChunkAssets"],
+    booleans: ["deferPublicMaterialization", "hasFixedInputCacheValue"],
+    objects: ["sourceGenerations", "dependencyPlan", "factSetHeader", "marketRanks", "commonModeSignals"],
+    arrays: [
+      "chunkAssetIds", "exportedUpstreamsByChunk", "requiredPriorChunksByChunk",
+      "sortedGlobalAssetIds", "evaluationFailures", "expiryWitnesses",
+      "quarantines", "quarantineAffectedAssetIds",
+    ],
+  },
 );
-const parsePinnedInputBlob = (v: unknown) => parseStagedEvalBlob<V9EvalPinnedInputBlob>(
-  v, "run_context[1]", { schemaVersion: 1, requiredKeys: ["fixedInput"] },
-);
-const parseCommitContextBlob = (v: unknown) => parseStagedEvalBlob<V9EvalCommitContextBlob>(
-  v, "run_context[2]", { schemaVersion: 1, requiredKeys: ["expiredRoutes", "inputHealth", "baseInputGenerationId"] },
-);
+const parsePinnedInputBlob = (v: unknown) => {
+  const parsed = parseStagedEvalBlob<V9EvalPinnedInputBlob>(
+    v, "run_context[1]", { schemaVersion: 1, objects: ["fixedInput"] },
+  );
+  if (!Array.isArray(parsed.fixedInput.activeAssetIds)) {
+    throw new Error("Malformed V9 staged run_context[1] blob: expected array fixedInput.activeAssetIds");
+  }
+  return parsed;
+};
+const parseCommitContextBlob = (v: unknown) => {
+  const parsed = parseStagedEvalBlob<V9EvalCommitContextBlob>(
+    v, "run_context[2]", {
+      schemaVersion: 1,
+      strings: [
+        "sourceGeneration", "baseInputGenerationId", "dexGenerationId",
+        "redemptionGenerationId", "registryFingerprint",
+      ],
+      numbers: ["activeAssetCount", "updatedAt"],
+      objects: ["expiredRoutes", "inputHealth", "inputFreshness"],
+      nullableObjects: ["previousHealth", "transferMaterialityGeneration"],
+      optionalObjects: ["verifiedEmptyExitByAssetId"],
+      arrays: [
+        "laneIncidentCertificates", "laneEmitterDescriptors",
+        "laneCertificateWarnings", "bridgeJoinDiagnostics",
+      ],
+    },
+  );
+  if (
+    !Array.isArray(parsed.expiredRoutes.windowsByAssetId) ||
+    !Array.isArray(parsed.expiredRoutes.byAssetId)
+  ) {
+    throw new Error("Malformed V9 staged run_context[2] blob: expected array fields in expiredRoutes");
+  }
+  return parsed;
+};
 const parseCumulativeDocGapsBlob = (v: unknown) => parseStagedEvalBlob<V9EvalCumulativeDocGapsBlob>(
-  v, "run_context[3]", { schemaVersion: 1, requiredKeys: ["completedThroughChunkIndex", "entries"] },
+  v, "run_context[3]", {
+    schemaVersion: 1,
+    numbers: ["completedThroughChunkIndex"],
+    arrays: ["entries"],
+  },
 );
 const parseReplayInputBlob = (v: unknown) => parseStagedEvalBlob<V9EvalReplayInputBlob>(
-  v, "run_context[4]", { schemaVersion: 1, requiredKeys: ["replayInput", "fixedInputCacheValue"] },
+  v, "run_context[4]", {
+    schemaVersion: 1,
+    objects: ["replayInput"],
+    strings: ["fixedInputCacheValue"],
+  },
 );
 const parseUpstreamStatePayload = (expectedChunkIndex: number) => (v: unknown) =>
   parseStagedEvalBlob<V9EvalUpstreamStatePayload>(
-    v, `upstream_state[${expectedChunkIndex}]`, { chunkIndex: expectedChunkIndex, requiredKeys: ["upstreams"] },
+    v, `upstream_state[${expectedChunkIndex}]`, { chunkIndex: expectedChunkIndex, arrays: ["upstreams"] },
   );
 const parseChunkSummaryPayload = (expectedChunkIndex: number) => (v: unknown) =>
   parseStagedEvalBlob<V9EvalChunkSummaryPayload>(
-    v, `chunk_summary[${expectedChunkIndex}]`, { chunkIndex: expectedChunkIndex, requiredKeys: ["documentationCards", "assetDigests", "projectionFailures"] },
+    v, `chunk_summary[${expectedChunkIndex}]`, {
+      chunkIndex: expectedChunkIndex,
+      arrays: [
+        "documentationCards",
+        "openEvidenceInputs",
+        "openEvidenceAssets",
+        "assetDigests",
+        "commonModeResults",
+        "internalLenderBackingScores",
+        "internalVerifiedEmptyExitState",
+        "internalExitRoutes",
+        "dexObservedAtSec",
+        "foreignCauseGaps",
+        "projectionFailures",
+      ],
+    },
   );
 const parseCardShardPayload = (expectedChunkIndex: number) => (v: unknown) =>
   parseStagedEvalBlob<V9EvalCardShardPayload>(
-    v, `card_shard[${expectedChunkIndex}]`, { chunkIndex: expectedChunkIndex, requiredKeys: ["drafts"] },
+    v, `card_shard[${expectedChunkIndex}]`, { chunkIndex: expectedChunkIndex, arrays: ["drafts"] },
   );
 
 export function currentV9PolicyDigestForClock(clockSec: number): string {

@@ -479,6 +479,10 @@ export async function simulateScenarioCall(
   }
 }
 
+export class ScenarioReadUnavailableError extends Error {
+  override name = "ScenarioReadUnavailableError";
+}
+
 export async function requireScenarioStorageWord(
   context: ScenarioCheckContext,
   chainId: number,
@@ -489,7 +493,9 @@ export async function requireScenarioStorageWord(
   const { client } = requireScenarioChain(context, chainId);
   const raw = await client.getStorageAt({ address, slot, blockNumber });
   if (typeof raw !== "string" || !/^0x[0-9a-f]{64}$/i.test(raw)) {
-    throw new Error(`Storage slot ${slot} on ${address} (chain ${chainId}) unavailable or malformed`);
+    throw new ScenarioReadUnavailableError(
+      `Storage word unavailable at ${address} slot ${slot} (chain ${chainId}): expected 32-byte hex`,
+    );
   }
   return raw.toLowerCase() as `0x${string}`;
 }
@@ -504,7 +510,9 @@ export async function readScenarioStoredAddress(
 ): Promise<`0x${string}`> {
   const raw = await requireScenarioStorageWord(context, chainId, address, slot, blockNumber);
   if (!/^0x0{24}[0-9a-f]{40}$/.test(raw)) {
-    throw new Error(`Storage slot ${slot} on ${address} (chain ${chainId}) is not a zero-padded address`);
+    throw new ScenarioReadUnavailableError(
+      `Storage slot ${slot} on ${address} (chain ${chainId}) is not a zero-padded address`,
+    );
   }
   return `0x${raw.slice(-40)}` as `0x${string}`;
 }
@@ -520,7 +528,9 @@ export async function readScenarioCodeBytes(
   const code = await client.getBytecode({ address, blockNumber });
   if (code === undefined || code === "0x") return 0;
   if (typeof code !== "string" || code.length % 2 !== 0 || !/^0x[0-9a-f]+$/i.test(code)) {
-    throw new Error(`Bytecode at ${address} on chain ${chainId} at block ${blockNumber} is unavailable or malformed`);
+    throw new ScenarioReadUnavailableError(
+      `Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`,
+    );
   }
   return (code.length - 2) / 2;
 }
@@ -553,10 +563,14 @@ export async function readScenarioCodeHash(
   const code = await client.getBytecode({ address, blockNumber });
   if (code === undefined || code === "0x") {
     if (options?.allowEmpty) return null;
-    throw new Error(`No contract code at ${address} on chain ${chainId} at block ${blockNumber}`);
+    throw new ScenarioReadUnavailableError(
+      `No contract code at ${address} on chain ${chainId} at block ${blockNumber}`,
+    );
   }
   if (typeof code !== "string" || code.length % 2 !== 0 || !/^0x[0-9a-f]+$/i.test(code)) {
-    throw new Error(`Bytecode at ${address} on chain ${chainId} at block ${blockNumber} is unavailable or malformed`);
+    throw new ScenarioReadUnavailableError(
+      `Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`,
+    );
   }
   return hashHex(code as `0x${string}`);
 }
@@ -710,7 +724,30 @@ export function createSkyGovernanceHelpers(config: SkyGovernanceConfig, tools: S
   };
 
   const groupLabels = Object.keys(config.bookDebtGroups);
-  const groupPattern = /([\d.]+)% ([A-Za-z][A-Za-z0-9_-]*)/g;
+  const parsePublishedGroupShares = (published: string): Map<string, number> => {
+    const shares = new Map<string, number>();
+    for (const label of groupLabels) {
+      let offset = 0;
+      while (offset < published.length) {
+        const idx = published.indexOf(label, offset);
+        if (idx === -1) break;
+        const afterChar = published[idx + label.length];
+        if (afterChar && /[A-Za-z0-9_-]/.test(afterChar)) {
+          offset = idx + label.length;
+          continue;
+        }
+        const prefixMatch = published.slice(0, idx).match(/(?:^|[^0-9.])([\d.]+)% $/);
+        if (prefixMatch) {
+          if (shares.has(label)) {
+            throw new Error(`Shared collateral book contains duplicate recorded debt share for ${label}`);
+          }
+          shares.set(label, Number(prefixMatch[1]));
+        }
+        offset = idx + label.length;
+      }
+    }
+    return shares;
+  };
 
   const sharedChecks: Record<
     | "litepsmHaltAuthority"
@@ -897,14 +934,12 @@ export function createSkyGovernanceHelpers(config: SkyGovernanceConfig, tools: S
           debtCeilingRad: entry.lineRad.toString(),
           sharePercent: Number((entry.debtRad * 1_000n + total / 2n) / total) / 10,
         }));
-        const publishedShares = [...published.matchAll(groupPattern)].filter((match) =>
-          Object.prototype.hasOwnProperty.call(config.bookDebtGroups, match[2]!),
-        );
-        if (publishedShares.length !== groupLabels.length) {
+        const publishedShares = parsePublishedGroupShares(published);
+        if (publishedShares.size !== groupLabels.length) {
           throw new Error(`Shared collateral book does not contain ${config.bookDebtGroupCountWord} parseable recorded debt shares`);
         }
-        const sharesMatch = publishedShares.every(
-          (match) => weights.find((entry) => entry.ilk === config.bookDebtGroups[match[2]!])?.sharePercent === Number(match[1]),
+        const sharesMatch = [...publishedShares.entries()].every(
+          ([label, sharePercent]) => weights.find((entry) => entry.ilk === config.bookDebtGroups[label])?.sharePercent === sharePercent,
         );
         const count = published.match(/([\d,]+) ilks/);
         const publishedTotal = published.match(/carried \$([\d,.]+)bn of Vat debt/);

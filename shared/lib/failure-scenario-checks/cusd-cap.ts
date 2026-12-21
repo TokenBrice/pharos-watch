@@ -7,6 +7,7 @@ import {
   requireScenarioChain,
   requireScenarioStorageWord,
   scenarioDocumentWatch,
+  ScenarioReadUnavailableError,
 } from "./context";
 
 const implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
@@ -70,10 +71,6 @@ function verdict(
   return holds
     ? { verdict: "holds" as const, observed, recorded, reason }
     : { verdict: "changed" as const, observed, recorded, reason };
-}
-
-class ScenarioReadUnavailableError extends Error {
-  override name = "ScenarioReadUnavailableError";
 }
 
 async function storageAddress(

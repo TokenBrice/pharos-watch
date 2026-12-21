@@ -1,3 +1,4 @@
+import { toErrorMessage } from "@shared/lib/error-utils";
 import {
   buildSafetyScoreV9InputIdentity,
   diagnoseSafetyScoreV9InputIdentityMismatch,
@@ -24,6 +25,7 @@ import {
   type SafetyScoreV9PegProvenanceSeed,
 } from "../lib/safety-score-v9/peg-provenance";
 import { runSafetyScoreV9Publication } from "../lib/safety-score-v9/publication-runner";
+import type { V9PublicationAbortCause } from "../lib/safety-score-v9/publication-attempts";
 import { safeFailure } from "../lib/safety-score-v9/publication-failure";
 import { persistFailedPublicationAttemptBestEffort } from "../lib/safety-score-v9/publication-lifecycle-helpers";
 import { loadSafetyScoreV9PublicationHealth, SAFETY_SCORE_V9_CACHE_KEYS } from "../lib/safety-score-v9/publication-health";
@@ -636,14 +638,41 @@ export async function computeSafetyScoreV9(
         signal: seedSignal,
       });
     } catch (error) {
-      if (!seedSignal.aborted) {
-        const failure = safeFailure(error, stage);
-        await persistFailedPublicationAttemptBestEffort({
-          db,
-          attemptedAtSec: Math.max(seedBaseInput.clockSec, Math.floor(Date.now() / 1_000)),
-          failure: { stage, ...failure },
-        });
-      }
+      const failure = safeFailure(error, stage);
+      const deadlineExhausted =
+        options.executionWindow?.deadlineMs != null &&
+        Date.now() >= options.executionWindow.deadlineMs;
+      const isTimeoutError =
+        (seedSignal.aborted && seedSignal.reason instanceof Error && seedSignal.reason.name === "TimeoutError") ||
+        (error instanceof Error && error.name === "TimeoutError");
+      const abortSource = seedSignal.aborted
+        ? (deadlineExhausted || isTimeoutError ? "publication-deadline" : "caller")
+        : deadlineExhausted
+          ? "publication-deadline"
+          : null;
+      const abortReason = seedSignal.aborted ? seedSignal.reason : error;
+      const abortCause: V9PublicationAbortCause | null = abortSource === null
+        ? null
+        : {
+            source: abortSource,
+            name: (
+              abortReason instanceof Error
+                ? abortReason.name
+                : abortSource === "caller"
+                  ? "AbortError"
+                  : "TimeoutError"
+            ).slice(0, 80),
+            message: (
+              abortReason === undefined
+                ? "Publication deadline exhausted"
+                : toErrorMessage(abortReason)
+            ).slice(0, 500),
+          };
+      await persistFailedPublicationAttemptBestEffort({
+        db,
+        attemptedAtSec: Math.max(seedBaseInput.clockSec, Math.floor(Date.now() / 1_000)),
+        failure: { stage, abortCause, ...failure },
+      });
       throw error;
     }
     options.onContinuation?.(seeded.nextMessage);
