@@ -384,12 +384,11 @@
       },
       "worker/scripts/backfills/backfill-stability-index.ts": {
         "d1-heavy-table-scan": {
-          "count": 2,
+          "count": 1,
           "kind": "d1-heavy-table-scan",
           "reason": "Existing D1 query pending a bounded or indexed replacement.",
           "fingerprints": [
-            "1d857d77ecc535d44ec6dcb5",
-            "6360e72c42f22f7c8b149a11"
+            "1d857d77ecc535d44ec6dcb5"
           ]
         }
       },
@@ -974,12 +973,11 @@
       },
       "scripts/maintenance/offload-public-snapshots.ts": {
         "safety": {
-          "count": 6,
+          "count": 5,
           "kind": "safety",
           "reason": "Legacy SQL reviews retained only for the listed statements.",
           "fingerprints": [
             "e51a72773c54388f5e0ad075",
-            "519d0da981af3ad478bfa64f",
             "e714ec41ee441bba46fb1e60",
             "f481a849c28f741443b2acf2",
             "63e912803ec5837cdd329750",
@@ -1787,16 +1785,6 @@
           "fingerprints": [
             "53b87e0260492d13660389a6",
             "f28b0fae0f8bcb71401833d7"
-          ]
-        }
-      },
-      "worker/src/lib/digest-safety-context.ts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "Bounded symbol width and disjoint token branches make this expression linear.",
-          "fingerprints": [
-            "65d8ec9a222660116252ec10"
           ]
         }
       },

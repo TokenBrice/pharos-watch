@@ -1,4 +1,3 @@
-import { escapeRegExp } from "@shared/lib/escape-regexp";
 import { z } from "zod";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -42,26 +41,33 @@ export interface DigestCopyFields {
   extended?: string | null;
 }
 
-const trackedSymbols = new Set([...WORKER_TRACKED_META_BY_ID.values()].flatMap(({ symbol }) => [symbol, symbol.toUpperCase()]));
-const symbolAlternatives = [...trackedSymbols].map(escapeRegExp).join("|");
+const TRACKED_SYMBOLS = [...new Set([...WORKER_TRACKED_META_BY_ID.values()].flatMap(({ symbol }) => [symbol, symbol.toUpperCase()]))];
+const SYMBOL_PREFIX_BOUNDARY_RE = /[\p{L}\p{N}_-]$/u;
+const SYMBOL_GRADE_CLAUSE_RE =
+  /\s+(?:is|was|remains?|holds?|held|sits?|moved|fell|rose|slipped|climbed|dropped|declined)\s+(?:at\s+|an?\s+|to\s+|from\s+)?(?:A[+-]?|B[+-]?|C[+-]?|D[+-]?|F|NR)(?![A-Za-z0-9])/gu;
+
+function hasTrackedSymbolGradeClaim(value: string): boolean {
+  for (const match of value.matchAll(SYMBOL_GRADE_CLAUSE_RE)) {
+    const prefix = value.slice(0, match.index ?? 0);
+    for (const symbol of TRACKED_SYMBOLS) {
+      if (!prefix.endsWith(symbol)) continue;
+      const before = prefix.slice(0, prefix.length - symbol.length);
+      if (before.length === 0 || !SYMBOL_PREFIX_BOUNDARY_RE.test(before)) return true;
+    }
+  }
+  return false;
+}
 
 const DIGEST_SAFETY_CLAIM_PATTERNS: readonly {
   marker: string;
-  pattern: RegExp;
+  matches: (value: string) => boolean;
 }[] = [
-  { marker: "safety-score", pattern: /\bsafety[\s-]+(?:score|grade|rating)s?\b/i },
-  { marker: "report-card", pattern: /\breport[\s-]+cards?\b/i },
-  { marker: "grade-language", pattern: /\b(?:grade(?:d|s)?|ratings?|rated|upgraded|downgraded)\b/i },
-  { marker: "v9-pillar", pattern: /\b(?:backing|exit|control)\s+(?:pillar|score)\b/i },
-  { marker: "binding-cap", pattern: /\bbinding\s+cap\b/i },
-  {
-    marker: "symbol-grade",
-    // eslint-disable-next-line security/detect-non-literal-regexp -- Only escaped symbols from the tracked registry enter this expression.
-    pattern: new RegExp(
-      String.raw`(?<![\p{L}\p{N}_-])(?:${symbolAlternatives})`
-        + String.raw`\s+(?:is|was|remains?|holds?|held|sits?|moved|fell|rose|slipped|climbed|dropped|declined)\s+(?:at\s+|an?\s+|to\s+|from\s+)?(?:A[+-]?|B[+-]?|C[+-]?|D[+-]?|F|NR)(?![A-Za-z0-9])`, "u",
-    ),
-  },
+  { marker: "safety-score", matches: (value) => /\bsafety[\s-]+(?:score|grade|rating)s?\b/i.test(value) },
+  { marker: "report-card", matches: (value) => /\breport[\s-]+cards?\b/i.test(value) },
+  { marker: "grade-language", matches: (value) => /\b(?:grade(?:d|s)?|ratings?|rated|upgraded|downgraded)\b/i.test(value) },
+  { marker: "v9-pillar", matches: (value) => /\b(?:backing|exit|control)\s+(?:pillar|score)\b/i.test(value) },
+  { marker: "binding-cap", matches: (value) => /\bbinding\s+cap\b/i.test(value) },
+  { marker: "symbol-grade", matches: hasTrackedSymbolGradeClaim },
 ];
 
 export function findDigestSafetyClaimMarkers(copy: DigestCopyFields): string[] {
@@ -70,7 +76,7 @@ export function findDigestSafetyClaimMarkers(copy: DigestCopyFields): string[] {
     .join("\n");
   if (!value) return [];
   return DIGEST_SAFETY_CLAIM_PATTERNS
-    .filter(({ pattern }) => pattern.test(value))
+    .filter(({ matches }) => matches(value))
     .map(({ marker }) => marker);
 }
 

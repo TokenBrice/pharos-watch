@@ -304,10 +304,10 @@ function listInlineCandidates(
 }
 
 function fetchInlineSnapshot(d1: Pick<D1Client, "queryRaw">, date: string): InlineSnapshotRow | null {
-  // SAFETY: date is a validated calendar date escaped by sqlString; table/column names are constants.
+  const dateFilter = sqlString(parseStrictDate(date));
   const metadata = selectRows<InlineSnapshotRow>(d1, `SELECT snapshot_date, methodology_versions, content_hash,
       byte_size, created_at, length(payload_gz) AS inline_compressed_byte_size
-    FROM public_snapshots WHERE snapshot_date = ${sqlString(date)} LIMIT 1`)[0];
+    FROM public_snapshots WHERE snapshot_date IN (${dateFilter}) LIMIT 1`)[0];
   if (!metadata) return null;
   const byteSize = metadata.inline_compressed_byte_size;
   if (typeof byteSize !== "number" || !Number.isSafeInteger(byteSize) || byteSize <= 0 || byteSize > PUBLIC_SNAPSHOT_ARCHIVE_MAX_COMPRESSED_BYTES) {
@@ -315,9 +315,8 @@ function fetchInlineSnapshot(d1: Pick<D1Client, "queryRaw">, date: string): Inli
   }
   let payloadGzHex = "";
   for (let offset = 1; offset <= byteSize; offset += INLINE_PAYLOAD_CHUNK_BYTES) {
-    // SAFETY: offset and INLINE_PAYLOAD_CHUNK_BYTES are bounded integers; date is escaped by sqlString.
     const chunk = selectRows<{ payload_gz_hex: unknown }>(d1, `SELECT hex(substr(payload_gz, ${offset}, ${INLINE_PAYLOAD_CHUNK_BYTES})) AS payload_gz_hex
-      FROM public_snapshots WHERE snapshot_date = ${sqlString(date)} LIMIT 1`)[0];
+      FROM public_snapshots WHERE snapshot_date IN (${dateFilter}) LIMIT 1`)[0];
     if (!chunk || typeof chunk.payload_gz_hex !== "string") throw new Error(`inline-payload-chunk-missing:${date}:${offset}`);
     payloadGzHex += chunk.payload_gz_hex;
   }
