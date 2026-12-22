@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "KGST's reviewed native BSC deployment is a TransparentUpgradeableProxy. The token owner and the owner of ProxyAdmin 0xcb628ce396f8f6ffbfae48721fe02a668a9a718b are both the same immediate 2-of-5 Safe at 0xb94f9247bd181fc9aca4d8694fb3774ed99be5d5. Stablecoin.mint(uint256) has no supply cap and mints to the owner caller. The Safe has no modules, guard, module guard, or timelock. These controls apply only to BSC; the verified TRON deployment's native issuance and mint/admin observations are recorded in bridgeRouteRisk.",
+    "summary": "KGST's reviewed native BSC deployment is a TransparentUpgradeableProxy. The token owner and the owner of ProxyAdmin 0xcb628ce396f8f6ffbfae48721fe02a668a9a718b are both the same immediate 2-of-5 Safe at 0xb94f9247bd181fc9aca4d8694fb3774ed99be5d5. Stablecoin.mint(uint256) has no supply cap and mints to the owner caller. The Safe has no modules, guard, module guard, or timelock. The TRON deployment is issued natively and has its own controller: account TV1qH8m835v1tPyKiZCMVGcWZduMKW33D8, a 2-of-5 TRON native multisig, owns the token and its ProxyAdmin and can mint without a supply cap or timelock.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -91,6 +91,39 @@
           }
         ],
         "evidence": "At BSC block 109812367, token owner() and ProxyAdmin.owner() both returned 0xb94f9247bd181fc9aca4d8694fb3774ed99be5d5; token pendingOwner() was zero. The Safe returned five owners, threshold 2, VERSION 1.4.1, no enabled modules, zero guard and module-guard slots, standard fallback handler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99, and singleton 0x29fcb43b46531bca003ddc8fcb67ffe91900c762."
+      },
+      {
+        "chain": "tron",
+        "address": "TV1qH8m835v1tPyKiZCMVGcWZduMKW33D8",
+        "deploymentRefs": [
+          "tron:TN3cfcFhLrdNZhMdHZVZ4z2XFWb7uB9CXg"
+        ],
+        "label": "KGST Tron token owner native multisig (2-of-5)",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 5,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "mint(address,uint256) has no supply ceiling. autoMintMaxLimit() is zero and does not limit manual mint.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 89102667,
+        "failureDomainKeys": [
+          "tron:TV1qH8m835v1tPyKiZCMVGcWZduMKW33D8"
+        ],
+        "evidence": "Latest-state reads near Tron block 89102667, not a pinned state: token owner(), autoOwner() and the owner() of ProxyAdmin TYhmr8dZMVAesxwpPyw3hyyJpmENSj96Hu, the address in the proxy admin slot, all returned TV1qH8m835v1tPyKiZCMVGcWZduMKW33D8. That account needs weight 2 from five weight-1 owner keys: TV1qH8m835v1tPyKiZCMVGcWZduMKW33D8, TWFr1M4h576AYEBaZa9WbpFY8fRJgKarf5, TQWex8js6kB6AQx5Zwamz471v6VqoqrTvb, TQiB9qTh67jUnKFA9aGsATK3p31TTU7iQa and TMPCFstfBEXg16dG1DZwQmg3eDM7tmbCTi. Its active permission does not allow smart-contract calls. The same two signatures can mint without a cap, freeze, pause and replace the implementation, with no timelock. Signer independence is not established.",
+        "sources": [
+          {
+            "label": "KGST Tron owner account",
+            "url": "https://tronscan.org/#/address/TV1qH8m835v1tPyKiZCMVGcWZduMKW33D8"
+          },
+          {
+            "label": "TronScan verified Stablecoin implementation ABI",
+            "url": "https://apilist.tronscanapi.com/api/contracts/code?contract=TR9KpxsZ2F94ZnbwHR148d7U5mrFneKMtt"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
