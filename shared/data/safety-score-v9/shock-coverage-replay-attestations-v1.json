@@ -6,7 +6,7 @@
     "version": "1",
     "mode": "offline-byte-identical"
   },
-  "attestedAt": "2026-12-21",
+  "attestedAt": "2026-12-22",
   "attestations": [
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-08-21-block-50259336-shock-coverage.json",
@@ -1368,6 +1368,15 @@
       "codePinsConsumed": 56
     },
     {
+      "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-22-block-26685352-shock-coverage.json",
+      "journalSha256": "9b9ae68b15576f47a587bd5fcacd978a9ee3414482f0adafdc8050320ffc45cb",
+      "summaryDigest": "a082de55eaebb04c47b93bd049685b73584c660dcd964b627f6d6dea5d3fe050",
+      "attestedAt": "2026-12-22",
+      "exactReplayPassed": true,
+      "callsConsumed": 635,
+      "codePinsConsumed": 56
+    },
+    {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2021-05-19-block-12464949-shock-coverage.json",
       "journalSha256": "57c4df5ebea77928fabce5ce262ce8a1097e7562e0b70490a823793311328089",
       "summaryDigest": "1aba5783c243a82419817a22574c0ef6b84ea4d0ad1604582deeb04413685404",
@@ -2263,6 +2272,15 @@
       "journalSha256": "dda12f6d0756b5788bd16a433653641a7a862ad4953ad7db785c7663134eadf8",
       "summaryDigest": "4e4ab5f66f947ca3b51d2fb6a2fe97b0c4d27106abe43a93b1f6dd698311dadd",
       "attestedAt": "2026-12-21",
+      "exactReplayPassed": true,
+      "callsConsumed": 217,
+      "codePinsConsumed": 14
+    },
+    {
+      "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-22-block-26685352-shock-coverage.json",
+      "journalSha256": "2cbb252aef3ca6a8c2db8fa5c74f7280a5ab292947ae75768fe2e53e2a87c2a2",
+      "summaryDigest": "25080d3dc970b6b21e4c0d5ceabc33265a0a138cd5787021b661e2016bcd2ed6",
+      "attestedAt": "2026-12-22",
       "exactReplayPassed": true,
       "callsConsumed": 217,
       "codePinsConsumed": 14
