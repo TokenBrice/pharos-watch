@@ -30,7 +30,7 @@
   },
   "oracleRisk": {
     "tier": "single-source-or-laggy",
-    "summary": "Both active Sigma Long Pools now price collateral through the shared replacement BNB/USD oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 (source not verified on Sourcify). At BSC block 139719167 (2026-12-16T17:12:23Z) and block 139740997 (2026-12-16T19:56:08Z), both pools' priceOracle() returned this address, and its getPrice(), getLiquidatePrice() and getRedeemPrice() returned live BNB/USD matching contemporaneous Chainlink BNB/USD reads (419.25794386 at block 139719167; 425.66915346 at block 139740997). The bypassed original per-pool BNBPriceOracle contracts (0xfd1de9bfda269c68a9bc332ccfaa55c55d0c2746 and 0x45dcdfce8c0d163708eaa47ab5e72280af3efa3e, 810,000s heartbeat) still revert expired because Binance Oracle BNB/USD (0xc5a35fc58efdc4b88ddca51acacd2e8f593504be) has not updated since 2026-10-14T07:46:07Z (741.09894137), so the stale Binance leg no longer blocks pool oracle reads. However, at finalized BSC blocks 139740962–139741062 (2026-12-16T19:55:52Z–19:56:37Z), PoolManager (0x0a43ca87954ed1799b7b072f6e9d51d88cca600e, implementation 0xa9cab826b5b471bdcae7186cfe988327fe873929, paused()=false) gates liquidate() and rebalance() behind onlyRole(SP_ROLE), BnbUSDBasePool (fxBASE 0x2b9C1F069Ddcd873275B3363986081bDA94A3aA3, implementation 0x66264e58b00e29dede4d58230e8d5d4a5a591279) does not hold SP_ROLE (hasRole=false), and simulated BnbUSDBasePool.liquidate() reverts AccessControlUnauthorizedAccount on both pools, so liquidationState remains uncallable and tier remains single-source-or-laggy.",
+    "summary": "Both active Sigma Long Pools now price collateral through the shared replacement BNB/USD oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 (source verified on BscScan as BNBPriceOracle). At BSC block 139719167 (2026-12-16T17:12:23Z) and block 139740997 (2026-12-16T19:56:08Z), both pools' priceOracle() returned this address, and its getPrice(), getLiquidatePrice() and getRedeemPrice() returned live BNB/USD matching contemporaneous Chainlink BNB/USD reads (419.25794386 at block 139719167; 425.66915346 at block 139740997). The bypassed original per-pool BNBPriceOracle contracts (0xfd1de9bfda269c68a9bc332ccfaa55c55d0c2746 and 0x45dcdfce8c0d163708eaa47ab5e72280af3efa3e, 810,000s heartbeat) still revert expired because Binance Oracle BNB/USD (0xc5a35fc58efdc4b88ddca51acacd2e8f593504be) has not updated since 2026-10-14T07:46:07Z (741.09894137), so the stale Binance leg no longer blocks pool oracle reads. However, at finalized BSC blocks 139740962–139741062 (2026-12-16T19:55:52Z–19:56:37Z), PoolManager (0x0a43ca87954ed1799b7b072f6e9d51d88cca600e, implementation 0xa9cab826b5b471bdcae7186cfe988327fe873929, paused()=false) gates liquidate() and rebalance() behind onlyRole(SP_ROLE), BnbUSDBasePool (fxBASE 0x2b9C1F069Ddcd873275B3363986081bDA94A3aA3, implementation 0x66264e58b00e29dede4d58230e8d5d4a5a591279) does not hold SP_ROLE (hasRole=false), and simulated BnbUSDBasePool.liquidate() reverts AccessControlUnauthorizedAccount on both pools, so liquidationState remains uncallable and tier remains single-source-or-laggy.",
     "role": "collateral-pricing",
     "branchModel": "multi-branch",
     "branchApplicability": {
@@ -52,7 +52,7 @@
           "url": "https://sourcify.dev/server/v2/contract/56/0x45dcdfce8c0d163708eaa47ab5e72280af3efa3e?fields=sources"
         },
         {
-          "label": "Replacement pool oracle on BscScan (source not verified on Sourcify)",
+          "label": "Replacement pool oracle on BscScan (verified BNBPriceOracle source)",
           "url": "https://bscscan.com/address/0x98d381b4eebc6394274a1f8edbc70a710d9072b7"
         }
       ]
@@ -82,7 +82,7 @@
         "url": "https://sourcify.dev/server/v2/contract/56/0x45dcdfce8c0d163708eaa47ab5e72280af3efa3e?fields=sources"
       },
       {
-        "label": "Replacement pool oracle on BscScan (source not verified on Sourcify)",
+        "label": "Replacement pool oracle on BscScan (verified BNBPriceOracle source)",
         "url": "https://bscscan.com/address/0x98d381b4eebc6394274a1f8edbc70a710d9072b7"
       },
       {
@@ -123,7 +123,7 @@
         "id": "wbnb-long-pool",
         "label": "WBNB long-pool collateral branch",
         "tier": "single-source-or-laggy",
-        "summary": "The WBNB long pool (0x31c464cfe506d44ceaa86c05cdbb94b5c94f70fb, 89.03% of reviewed pool debt) now prices WBNB through shared replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 (source not verified on Sourcify). At BSC block 139719167 (2026-12-16T17:12:23Z), its getPrice(), getLiquidatePrice() and getRedeemPrice() all returned 419.25794386 (matching a contemporaneous Chainlink BNB/USD 0x0567f2323251f0aab15c8dfb1967e4e8a7d42aee read of 419.25794386 updated at 2026-12-16T17:12:18Z). The bypassed original BNBPriceOracle (0xfd1de9bfda269c68a9bc332ccfaa55c55d0c2746, 810,000s heartbeat) still reverts expired because Binance Oracle BNB/USD (0xc5a35fc58efdc4b88ddca51acacd2e8f593504be) stopped updating on 2026-10-14T07:46:07Z (741.09894137), but the pool no longer reads that contract.",
+        "summary": "The WBNB long pool (0x31c464cfe506d44ceaa86c05cdbb94b5c94f70fb, 89.03% of reviewed pool debt) now prices WBNB through shared replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 (source verified on BscScan as BNBPriceOracle). At BSC block 139719167 (2026-12-16T17:12:23Z), its getPrice(), getLiquidatePrice() and getRedeemPrice() all returned 419.25794386 (matching a contemporaneous Chainlink BNB/USD 0x0567f2323251f0aab15c8dfb1967e4e8a7d42aee read of 419.25794386 updated at 2026-12-16T17:12:18Z). The bypassed original BNBPriceOracle (0xfd1de9bfda269c68a9bc332ccfaa55c55d0c2746, 810,000s heartbeat) still reverts expired because Binance Oracle BNB/USD (0xc5a35fc58efdc4b88ddca51acacd2e8f593504be) stopped updating on 2026-10-14T07:46:07Z (741.09894137), but the pool no longer reads that contract.",
         "collateralAssets": [
           "WBNB"
         ],
@@ -132,8 +132,8 @@
         ],
         "feeds": [
           {
-            "provider": "Sigma replacement pool oracle (unverified source)",
-            "path": "Shared pool price oracle returning 419.25794386 for anchor, min and max at BSC block 139719167 (2026-12-16T17:12:23Z; matched contemporaneous Chainlink BNB/USD 419.25794386 updated at 2026-12-16T17:12:18Z); source code, underlying feed dependencies, failover and staleness enforcement are not verified on Sourcify",
+            "provider": "Sigma replacement pool oracle (BNBPriceOracle)",
+            "path": "Shared pool price oracle returning 419.25794386 for anchor, min and max at BSC block 139719167 (2026-12-16T17:12:23Z; matched contemporaneous Chainlink BNB/USD 419.25794386 updated at 2026-12-16T17:12:18Z); its source, verified on BscScan, reads the same Chainlink BNB/USD feed for both price inputs, reverts when that feed is older than 3,600 seconds and has no failover feed",
             "address": "0x98d381b4eebc6394274a1f8edbc70a710d9072b7",
             "chain": "bsc",
             "observedAt": "2026-12-16",
@@ -144,7 +144,7 @@
             ]
           }
         ],
-        "fallbackBehavior": "The pool now reads shared replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7; its source code, underlying feed wiring, failover behavior and staleness enforcement are not verified on Sourcify, and its observed output matched the live Chainlink BNB/USD feed (0x0567f2323251f0aab15c8dfb1967e4e8a7d42aee) at BSC block 139719167. Historical comparison: the bypassed original BNBPriceOracle (0xfd1de9bfda269c68a9bc332ccfaa55c55d0c2746) required Chainlink and Binance Oracle (0xc5a35fc58efdc4b88ddca51acacd2e8f593504be) in strict conjunction with an 810,000-second heartbeat and still reverts expired at block 139719167 because Binance Oracle has not updated since 2026-10-14T07:46:07Z.",
+        "fallbackBehavior": "The pool now reads shared replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7; its source, verified on BscScan, reads the same Chainlink BNB/USD feed for both price inputs, reverts when that feed is older than 3,600 seconds and has no failover feed, and its observed output matched the live Chainlink BNB/USD feed (0x0567f2323251f0aab15c8dfb1967e4e8a7d42aee) at BSC block 139719167. Historical comparison: the bypassed original BNBPriceOracle (0xfd1de9bfda269c68a9bc332ccfaa55c55d0c2746) required Chainlink and Binance Oracle (0xc5a35fc58efdc4b88ddca51acacd2e8f593504be) in strict conjunction with an 810,000-second heartbeat and still reverts expired at block 139719167 because Binance Oracle has not updated since 2026-10-14T07:46:07Z.",
         "observedAt": "2026-12-16",
         "observedBlock": 139719167,
         "collateralParameters": [
@@ -177,7 +177,7 @@
             "url": "https://sourcify.dev/server/v2/contract/56/0xa2559504975deea4fc73ba255d28b20349c3c017?fields=sources"
           },
           {
-            "label": "Replacement pool oracle on BscScan (source not verified on Sourcify)",
+            "label": "Replacement pool oracle on BscScan (verified BNBPriceOracle source)",
             "url": "https://bscscan.com/address/0x98d381b4eebc6394274a1f8edbc70a710d9072b7"
           },
           {
@@ -206,7 +206,7 @@
         "id": "sy-clisbnb-long-pool",
         "label": "SY-clisBNB / slisBNB long-pool collateral branch",
         "tier": "single-source-or-laggy",
-        "summary": "The SY-clisBNB long pool (0xe8a16f808412c4341f692b49c81d64c374187b7d, 10.97% of reviewed pool debt) converts SY-clisBNB to BNB via Lista StakeManager (SigmaClisBNBSYBNBRateProvider) and now prices BNB through shared replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 (source not verified on Sourcify). At BSC block 139719167 (2026-12-16T17:12:23Z), its getPrice(), getLiquidatePrice() and getRedeemPrice() all returned 419.25794386 (matching a contemporaneous Chainlink BNB/USD 0x0567f2323251f0aab15c8dfb1967e4e8a7d42aee read of 419.25794386 updated at 2026-12-16T17:12:18Z). The bypassed original BNBPriceOracle (0x45dcdfce8c0d163708eaa47ab5e72280af3efa3e, owned by the 6-of-9 Safe, 810,000s heartbeat) still reverts expired because Binance Oracle BNB/USD (0xc5a35fc58efdc4b88ddca51acacd2e8f593504be) stopped updating on 2026-10-14T07:46:07Z (741.09894137), but the pool no longer reads that contract.",
+        "summary": "The SY-clisBNB long pool (0xe8a16f808412c4341f692b49c81d64c374187b7d, 10.97% of reviewed pool debt) converts SY-clisBNB to BNB via Lista StakeManager (SigmaClisBNBSYBNBRateProvider) and now prices BNB through shared replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 (source verified on BscScan as BNBPriceOracle). At BSC block 139719167 (2026-12-16T17:12:23Z), its getPrice(), getLiquidatePrice() and getRedeemPrice() all returned 419.25794386 (matching a contemporaneous Chainlink BNB/USD 0x0567f2323251f0aab15c8dfb1967e4e8a7d42aee read of 419.25794386 updated at 2026-12-16T17:12:18Z). The bypassed original BNBPriceOracle (0x45dcdfce8c0d163708eaa47ab5e72280af3efa3e, owned by the 6-of-9 Safe, 810,000s heartbeat) still reverts expired because Binance Oracle BNB/USD (0xc5a35fc58efdc4b88ddca51acacd2e8f593504be) stopped updating on 2026-10-14T07:46:07Z (741.09894137), but the pool no longer reads that contract.",
         "collateralAssets": [
           "SY-clisBNB"
         ],
@@ -215,8 +215,8 @@
         ],
         "feeds": [
           {
-            "provider": "Sigma replacement pool oracle (unverified source)",
-            "path": "Shared pool price oracle returning 419.25794386 for anchor, min and max at BSC block 139719167 (2026-12-16T17:12:23Z; matched contemporaneous Chainlink BNB/USD 419.25794386 updated at 2026-12-16T17:12:18Z); source code, underlying feed dependencies, failover and staleness enforcement are not verified on Sourcify",
+            "provider": "Sigma replacement pool oracle (BNBPriceOracle)",
+            "path": "Shared pool price oracle returning 419.25794386 for anchor, min and max at BSC block 139719167 (2026-12-16T17:12:23Z; matched contemporaneous Chainlink BNB/USD 419.25794386 updated at 2026-12-16T17:12:18Z); its source, verified on BscScan, reads the same Chainlink BNB/USD feed for both price inputs, reverts when that feed is older than 3,600 seconds and has no failover feed",
             "address": "0x98d381b4eebc6394274a1f8edbc70a710d9072b7",
             "chain": "bsc",
             "observedAt": "2026-12-16",
@@ -240,7 +240,7 @@
             ]
           }
         ],
-        "fallbackBehavior": "The pool now reads shared replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7; its source code, underlying feed wiring, failover behavior and staleness enforcement are not verified on Sourcify, and its observed output matched the live Chainlink BNB/USD feed (0x0567f2323251f0aab15c8dfb1967e4e8a7d42aee) at BSC block 139719167. The Lista StakeManager rate leg carries no independent market-price check against slisBNB secondary discounts. Historical comparison: the bypassed original BNBPriceOracle (0x45dcdfce8c0d163708eaa47ab5e72280af3efa3e) required Chainlink and Binance Oracle (0xc5a35fc58efdc4b88ddca51acacd2e8f593504be) in strict conjunction with an 810,000-second heartbeat and still reverts expired at block 139719167 because Binance Oracle has not updated since 2026-10-14T07:46:07Z.",
+        "fallbackBehavior": "The pool now reads shared replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7; its source, verified on BscScan, reads the same Chainlink BNB/USD feed for both price inputs, reverts when that feed is older than 3,600 seconds and has no failover feed, and its observed output matched the live Chainlink BNB/USD feed (0x0567f2323251f0aab15c8dfb1967e4e8a7d42aee) at BSC block 139719167. The Lista StakeManager rate leg carries no independent market-price check against slisBNB secondary discounts. Historical comparison: the bypassed original BNBPriceOracle (0x45dcdfce8c0d163708eaa47ab5e72280af3efa3e) required Chainlink and Binance Oracle (0xc5a35fc58efdc4b88ddca51acacd2e8f593504be) in strict conjunction with an 810,000-second heartbeat and still reverts expired at block 139719167 because Binance Oracle has not updated since 2026-10-14T07:46:07Z.",
         "observedAt": "2026-12-16",
         "observedBlock": 139719167,
         "collateralParameters": [
@@ -278,7 +278,7 @@
             "url": "https://sourcify.dev/server/v2/contract/56/0x1cf9bf3506cba6ec27cc0ccc0b04ec0fdca92095?fields=sources"
           },
           {
-            "label": "Replacement pool oracle on BscScan (source not verified on Sourcify)",
+            "label": "Replacement pool oracle on BscScan (verified BNBPriceOracle source)",
             "url": "https://bscscan.com/address/0x98d381b4eebc6394274a1f8edbc70a710d9072b7"
           },
           {

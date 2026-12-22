@@ -415,7 +415,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
     }),
     "usdq-quill": defineLiveCollateralConfig({
       reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-      outputAssets: ["asset:weth", "asset:wsteth", "asset:weeth", "asset:scr"],
+      outputAssets: ["asset:weth", "asset:wsteth", "asset:weeth"],
       outputAssetType: "mixed-collateral",
       costModel: documentedVariableFee(LIQUITY_STYLE_REDEMPTION_FEE, "formula"),
     }),
@@ -686,6 +686,20 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
     }),
     "usbd-bima": defineReviewedCollateralConfig("2026-10-09", {
+      capacityModel: { kind: "unquantified" },
+      routeStatus: "suspended",
+      routeSuspension: {
+        routeId: "redemption:usbd-bima:collateral-redeem",
+        channel: "Bima TroveManager collateral redemption",
+        suspendedAt: "2026-12-22",
+        reviewedAt: "2026-12-22",
+        reviewer: "Pharos Bima redemption review",
+        reason: "Collateral redemption cannot execute on any chain with vault debt. The Ethereum vaults are empty. On Hemi and GOAT the total collateral ratio check that redeemCollateral requires reverts because Bima's price feed is frozen, and the Hemi esBTC branch sets its redemption fee at 100%. This is an on-chain observation as of the date shown, not an issuer announcement or an inferred onset. Peg Stability Modules are separate.",
+        sources: [{
+          url: "https://etherscan.io/address/0x8Ed4f24F71fFbfBA5109be1eD13c83b7cC657938#code",
+          quote: "Cannot redeem when TCR < MCR",
+        }],
+      },
       outputAssets: ["asset:btc"],
       outputAssetType: "mixed-collateral",
       costModel: documentedVariableFee(
@@ -717,7 +731,8 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
       notes: [
         "The published mainnet implementation permits branch-specific redemptionFeeFloor, maxRedemptionFee and minuteDecayFactor parameters. redeemCollateral updates baseRate using this redemption's drawn collateral and starting debt supply before calculating the fee, so getRedemptionRateWithDecay alone is not a same-notional execution quote.",
-        "Docs also describe a PSM against USDC, USDP, and GUSD, but the primary modeled exit is direct redemption into BTC-derivative vault collateral",
+        "BimaPSM contracts on Ethereum swap USBD against USDC, USDT, USDe and PYUSD, but their redeem-side balances totalled only a few hundred dollars on 2026-12-22. This route models only direct redemption into BTC-wrapper vault collateral.",
+        "As of 2026-12-22 no collateral redemption can execute: all three Ethereum TroveManagers hold zero collateral and zero debt, and Hemi BorrowerOperations.getTCR(), which redeemCollateral calls first, reverts with PriceFeed__FeedFrozenError. The Hemi esBTC branch, which holds almost all remaining collateral, also has redemptionFeeFloor = maxRedemptionFee = 100%, and the source rejects a fee equal to the collateral drawn. Capacity is unquantified, not a measured zero.",
       ],
     }),
     "deuro-deuro": defineLiveCollateralConfig({
@@ -1020,7 +1035,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       capacityModel: { kind: "unquantified" },
       routeStatus: "unknown",
       outputAssetType: "mixed-collateral",
-      outputAssets: ["asset:bnb", "asset:slisbnb"],
+      outputAssets: ["asset:slisbnb"],
       costModel: fixedFee(
         50,
         "Sigma Money PoolManager.getRedeemFeeRatio() reads 5,000,000 on a 1e9 scale (50 bps / 0.5%), matching published Risk Parameters; gas and SY-clisBNB unwrapping to slisBNB are separate.",
@@ -1035,8 +1050,8 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         sourceRef("Sigma Money Fee Structure", "https://docs.sigma.money/sigma-money-mechanism/fee-structure", ["fees"]),
       ],
       notes: [
-        "Modeled 2026-11-27 as Sigma Money's PoolManager.redeem(pool, debts, minColls) rail on BSC, which burns caller bnbUSD and pays WBNB (0xbb4cdb...) from the WBNB long pool or SY-clisBNB (0x8b9856..., unwrappable to slisBNB) from the SY-clisBNB long pool at the oracle max/anchor price minus a 50 bps fee, capped at 20% of each tick per call (maxRedeemRatioPerTick = 200,000,000 / 1e9).",
-        "Redemption is conditionally gated by PoolConfiguration.isRedeemAllowed() (below-peg threshold 0.998, which read false at BSC block 136026125 when Curve price was 1.0002). At BSC block 139719167 (2026-12-16T17:12:23Z) both pools' priceOracle() pointed to replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, whose getPrice(), getLiquidatePrice() and getRedeemPrice() returned the Chainlink BNB/USD value 419.25794386; the original BNBPriceOracle contracts still revert expired because Binance Oracle BNB/USD has not updated since 2026-10-14T07:46:07Z, but the pools no longer read them. The replacement oracle's source is not verified on Sourcify, and executable same-notional telemetry has not been observed, so route status remains unknown and capacity unquantified.",
+        "Sigma Money PoolManager.redeem(pool, debts, minColls) on BSC burns caller bnbUSD (minimum 100 bnbUSD) and pays pool collateral at the oracle redeem price minus a 50 bps fee, capped at 20% of each tick per call (maxRedeemRatioPerTick = 200,000,000 / 1e9). A pool whose debt is at least its collateral value rejects redemption: the under-collateralized WBNB long pool (0x31c464cfe506d44ceaa86c05cdbb94b5c94f70fb) reverts ErrorPoolUnderCollateral. Only SY-clisBNB (0x8b98563d66b74e5a644bff78fc72c86bba847a29, unwrappable to slisBNB) from the SY-clisBNB long pool (0xe8a16f808412c4341f692b49c81d64c374187b7d, 4,356.29 bnbUSD of debt at BSC block 140904630, 2026-12-22) can be paid out, and only while the below-peg gate described in the next note is open.",
+        "Redemption is conditionally gated by PoolConfiguration.isRedeemAllowed() (below-peg threshold 0.998, which read false at BSC block 136026125 when Curve price was 1.0002). At BSC block 139719167 (2026-12-16T17:12:23Z) both pools' priceOracle() pointed to replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, whose getPrice(), getLiquidatePrice() and getRedeemPrice() returned the Chainlink BNB/USD value 419.25794386; the original BNBPriceOracle contracts still revert expired because Binance Oracle BNB/USD has not updated since 2026-10-14T07:46:07Z, but the pools no longer read them. The replacement oracle reads the same Chainlink BNB/USD feed for both of its price inputs, and executable same-notional telemetry has not been observed, so route status remains unknown and capacity unquantified.",
       ],
     }),
   }),

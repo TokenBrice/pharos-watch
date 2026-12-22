@@ -9,7 +9,7 @@
     "governance": "centralized-dependent"
   },
   "collateral": "Current reserves are split across Smart Allocator stablecoin deployments, TRX and sTRX CDP vault collateral, and USDT held in PSM/direct vaults; Bitcoin was removed from reserves in August 2024",
-  "pegMechanism": "Governed CDP collateral ratios vary by vault type; the Tron TRX-A, TRX-B, and TRX-C minimum ratios are 1.20, 1.17, and 1.30 respectively; Peg Stability Module enables 1:1 minting/redemption against USDT and USDC",
+  "pegMechanism": "Governed CDP collateral ratios vary by vault type; the Tron TRX-A, TRX-B, and TRX-C minimum ratios are 1.20, 1.17, and 1.30 respectively; Peg Stability Modules on Tron, Ethereum, and BNB Chain enable fee-free 1:1 minting/redemption against USDT, while a small Ethereum USDC module charges 0.2% on minting and holds almost no USDC to redeem",
   "mechanismArchetype": "cdp",
   "llamaId": "14",
   "detailProvider": "defillama",

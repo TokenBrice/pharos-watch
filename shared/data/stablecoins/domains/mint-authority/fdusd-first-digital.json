@@ -21,6 +21,7 @@
         "EQD0Evpk4timFOHmy4Sv3l_KEUXlM-dN1_KhroTCfB2wkO89"
       ],
       "implementationAddresses": [
+        "0x7378124a4977a16ecd0fba4631ad0feb7a1926b9",
         "0xa6b2c3d2910246fb0adb02e5f6b39e29026e6d50",
         "TON-code-hash:18d5b6e780ff0bb451254c2c760d09d6e485638cd1407abb97078752c3c1c9ee"
       ],
@@ -33,10 +34,14 @@
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "FDUSD deployment-wide immediate upgrade authorities",
-      "observedAt": "2026-07-13",
+      "observedAt": "2026-12-22",
       "sources": [
         {
-          "label": "Ethereum StablecoinV2 implementation",
+          "label": "Ethereum and BSC StablecoinV3 implementation",
+          "url": "https://eth.blockscout.com/address/0x7378124a4977a16ecd0fba4631ad0feb7a1926b9"
+        },
+        {
+          "label": "Arbitrum StablecoinV2 implementation (Ethereum-verified source)",
           "url": "https://eth.blockscout.com/address/0xa6b2C3D2910246FB0ADB02e5f6B39e29026e6D50"
         },
         {
@@ -67,11 +72,11 @@
         "threshold": 4,
         "signerCount": 6,
         "canRaiseCap": true,
-        "capDescription": "StablecoinV2 exposes owner-only mint functions with no numeric cap; the same Safe owns the Ethereum ProxyAdmin and can replace mint logic immediately.",
+        "capDescription": "StablecoinV3 exposes owner-only mint functions with no numeric cap; the same Safe owns the Ethereum ProxyAdmin and can replace mint logic immediately. The Safe can also move a frozen account's balance to itself with recoverFrozenFunds.",
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-07-13",
-        "observedBlock": 25526129,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "failureDomainKeys": [
           "issuer:fd121-bvi-limited",
           "fdusd:evm:shared-4-of-6-safe-signer-set"
@@ -91,8 +96,8 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xf48f2B2d2a534e402487b3ee7C18c33Aec0Fe5e4",
           "masterCopy": "0xd9db270c1b5e3bd161e8c8503c55ceabee709552",
-          "observedAt": "2026-07-13",
-          "observedBlock": 25526129,
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688430,
           "source": "onchain"
         },
         "sources": [
@@ -105,11 +110,11 @@
             "url": "https://api.safe.global/tx-service/eth/api/v1/safes/0xfa771871d3d5c85e156D3d379E2FF7699C4d6a66/"
           },
           {
-            "label": "StablecoinV2 implementation",
-            "url": "https://eth.blockscout.com/address/0xa6b2C3D2910246FB0ADB02e5f6b39e29026e6D50"
+            "label": "StablecoinV3 implementation",
+            "url": "https://eth.blockscout.com/address/0x7378124a4977a16ecd0fba4631ad0feb7a1926b9"
           }
         ],
-        "evidence": "At Ethereum block 25526129 (hash 0xd2eca668433c517ab710c73c244a2545203f12b35a83e4fb521595be762bdc3f), token owner() and ProxyAdmin owner() both returned this 4-of-6 Safe; pendingOwner() was zero. The Safe had nonce 2156, no enabled modules, zero guard, and the recorded fallback handler. The EIP-1967 implementation was StablecoinV2 0xa6b2..., whose owner-only mint functions have no numeric cap."
+        "evidence": "At Ethereum block 25526129 (hash 0xd2eca668433c517ab710c73c244a2545203f12b35a83e4fb521595be762bdc3f), token owner() and ProxyAdmin owner() both returned this 4-of-6 Safe; pendingOwner() was zero. The Safe had nonce 2156, no enabled modules, zero guard, and the recorded fallback handler. The EIP-1967 implementation was StablecoinV2 0xa6b2..., whose owner-only mint functions have no numeric cap. On 2026-12-17 (block 26649004) the proxy was upgraded to StablecoinV3 0x7378124a4977a16ecd0fba4631ad0feb7a1926b9, which keeps the uncapped owner-only mint functions. At block 26688430 the same 4-of-6 Safe still owned the token and the ProxyAdmin, with no enabled modules and a zero guard."
       },
       {
         "chain": "bsc",
@@ -124,11 +129,11 @@
         "threshold": 4,
         "signerCount": 6,
         "canRaiseCap": true,
-        "capDescription": "The Safe can call the uncapped token mint functions directly; an enabled SafeMint module separately permits whitelisted operator mints up to 2,000,000 FDUSD per call.",
+        "capDescription": "The Safe can call the uncapped token mint functions directly; an enabled SafeMint module separately permits whitelisted operator mints up to 2,000,000 FDUSD per call. The Safe can also move a frozen account's balance to itself with recoverFrozenFunds.",
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "present",
-        "observedAt": "2026-07-13",
-        "observedBlock": 109812367,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140899642,
         "failureDomainKeys": [
           "issuer:fd121-bvi-limited",
           "fdusd:evm:shared-4-of-6-safe-signer-set"
@@ -154,8 +159,8 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xf48f2B2d2a534e402487b3ee7C18c33Aec0Fe5e4",
           "masterCopy": "0xd9db270c1b5e3bd161e8c8503c55ceabee709552",
-          "observedAt": "2026-07-13",
-          "observedBlock": 109812367,
+          "observedAt": "2026-12-22",
+          "observedBlock": 140899642,
           "source": "onchain"
         },
         "sources": [
@@ -172,7 +177,7 @@
             "url": "https://bscscan.com/address/0x75C08fffa8C4A5977d48D2a10eBFE04F9a7a50D0#code"
           }
         ],
-        "evidence": "At BSC block 109812367 (hash 0x958afa5b82a24f0ee89387646d589882bf448dbb5fac8dce521b4911ae834202), token owner() and ProxyAdmin owner() both returned this 4-of-6 Safe; pendingOwner() was zero. The Safe had nonce 1149, zero guard, and one enabled module, 0x75C08.... The token used the same uncapped StablecoinV2 implementation as Ethereum."
+        "evidence": "At BSC block 109812367 (hash 0x958afa5b82a24f0ee89387646d589882bf448dbb5fac8dce521b4911ae834202), token owner() and ProxyAdmin owner() both returned this 4-of-6 Safe; pendingOwner() was zero. The Safe had nonce 1149, zero guard, and one enabled module, 0x75C08.... The token used the same uncapped StablecoinV2 implementation as Ethereum. On 2026-12-17 (block 139844373) the proxy was upgraded to StablecoinV3 0x7378124a4977a16ecd0fba4631ad0feb7a1926b9, which keeps the uncapped owner-only mint functions. At block 140899642 the same 4-of-6 Safe still owned the token and the ProxyAdmin, with the same single enabled module and a zero guard."
       },
       {
         "chain": "bsc",
@@ -418,8 +423,8 @@
         ],
         "sources": [
           {
-            "label": "Ethereum StablecoinV2 implementation",
-            "url": "https://eth.blockscout.com/address/0xa6b2C3D2910246FB0ADB02e5f6b39e29026e6D50"
+            "label": "Ethereum StablecoinV3 implementation",
+            "url": "https://eth.blockscout.com/address/0x7378124a4977a16ecd0fba4631ad0feb7a1926b9"
           },
           {
             "label": "Sui FDUSD UpgradeCap",

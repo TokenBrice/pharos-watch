@@ -80,7 +80,7 @@
     "compositionAsOf": "2026-12-05",
     "compositionSource": "live-adapter",
     "scope": "full-composition",
-    "knownUnknownExposure": "All three measured backing assets are identified on-chain with zero unclassified residual. The composition describes measured backing, which covered 81.27% of bnbUSD supply at the pin: the WBNB long pool's 56,961 bnbUSD of debt is backed by about 221 USD of collateral. Open items: the bnbUSD token, PoolManager and SigmaClisBNBSY are upgradeable under ProxyAdmin 0x2f0927654de5856bfada529c800eba78cc032c11 owned by a 6-of-9 Safe with no timelock; the replacement pool oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 has no verified source; and no independent reserve attestation exists.",
+    "knownUnknownExposure": "All three measured backing assets are identified on-chain with zero unclassified residual. The composition describes measured backing, which covered 81.27% of bnbUSD supply at the pin: the WBNB long pool's 56,961 bnbUSD of debt is backed by about 221 USD of collateral. Open items: the bnbUSD token, PoolManager and SigmaClisBNBSY are upgradeable under ProxyAdmin 0x2f0927654de5856bfada529c800eba78cc032c11 owned by a 6-of-9 Safe with no timelock; the replacement pool oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 reads the Chainlink BNB/USD feed for both of its price inputs, so it has no independent second source; and no independent reserve attestation exists.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": []
   },

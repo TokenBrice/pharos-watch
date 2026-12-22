@@ -2,7 +2,7 @@
   "id": "usd0-usual",
   "name": "Usual USD",
   "symbol": "USD0",
-  "oneLiner": "USD0 is Usual's RWA-backed dollar, collateralized by tokenized U.S. T-bills and cash-equivalent products such as USYC, M by M0, USDtb by Ethena, and USDC.",
+  "oneLiner": "USD0 is Usual's dollar token, issued against tokenized T-bill products, with most of its treasury in lending-vault positions that are claims on USD0 itself.",
   "mechanismArchetype": "tbill",
   "mechanismArchetypeReview": {
     "disposition": "resolved",
@@ -26,7 +26,7 @@
     "rwa": true
   },
   "collateral": "Issuer documentation identifies USYC, M by M0 and Spiko USTBL as eligible direct RWA collateral and USDC as an indirect minting route; technical documentation also describes the UsualUSDtb wrapper. Eligibility and wrapper availability do not establish current holdings or allocation.",
-  "pegMechanism": "1:1 minting by depositing approved RWA tokens (e.g. USYC) directly, or depositing USDC via a gateway; direct redemption returns underlying RWA assets via DaoCollateral with a governance-set redemption fee (redeemFee() was 5 bps at Ethereum block 26114898 on 2026-10-03); arbitrageurs enforce the peg",
+  "pegMechanism": "1:1 minting by depositing approved RWA tokens (e.g. USYC) directly, or depositing USDC via a gateway; direct redemption via DaoCollateral pays out collateral tokens the treasury has approved for withdrawal (USYC and USTBL to allowlisted addresses, M as the UsualM wrapper) less a governance-set redemption fee (redeemFee() was 5 bps at Ethereum block 26688500 on 2026-12-22); arbitrageurs enforce the peg",
   "llamaId": "195",
   "detailProvider": "defillama",
   "geckoId": "usual-usd",

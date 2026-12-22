@@ -311,10 +311,10 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
   "usdd-tron-dao-reserve": {
     ...psmSwapBase,
     outputAssets: ["usdt-tether"],
-    capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.16, confidence: "documented-bound" },
+    capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.05, confidence: "documented-bound" },
     costModel: fixedFee(
       0,
-      "USDD docs describe 1:1 PSM conversions between USDD and USDT/USDC/TUSD, and the deployed Tron PSM's `tout()` reads 0 bps on-chain",
+      "USDD docs describe 1:1 PSM conversions between USDD and USDT/USDC, and the deployed Tron USDT PSM's `tout()` reads 0 bps on-chain",
     ),
     reviewedAt: REVIEWED_EXIT_CREDIT_AT,
     docs: [
@@ -323,7 +323,8 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "Fresh live telemetry reads the Tron PSM GemJoin's current USDT balance as the direct redeemable bound, after confirming the module's identity wiring and that buying is enabled",
-      "The reviewed 16% bound is retained only as the fallback when that live read is unavailable; it matches the tracked USDT PSM reserve share and does not claim the full collateralized USDD system is instantly redeemable through the PSM",
+      "The reviewed 5% bound is retained only as the fallback when that live read is unavailable; it matches the Tron USDT PSM balance as a share of supply at the 2026-12-22 read and does not claim the full collateralized USDD system is instantly redeemable through the PSM",
+      "Capacity counts only the Tron PSM; separate zero-fee USDT PSMs on Ethereum and BNB Chain are not included.",
     ],
   },
   "hollar-hydrated": {

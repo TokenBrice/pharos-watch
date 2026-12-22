@@ -221,7 +221,7 @@ describe("redemption backstop config consistency", () => {
     ["honey-berachain", "basket-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
     ["eusd-electronic-usd", "basket-redeem", "reserve-sync-metadata", "fee-bps"],
     ["usde-ethena", "stablecoin-redeem", "reserve-sync-metadata", "fee-bps"],
-    ["ousd-origin-protocol", "stablecoin-redeem", "reserve-sync-metadata", "fee-bps"],
+    ["ousd-origin-protocol", "stablecoin-redeem", "supply-full", "fee-bps"],
     ["frxusd-frax", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
     ["nusd-nexus", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],
     // RD-2b (2026-12-07): the erc4626-instant execution certificates are consumed

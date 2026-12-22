@@ -696,7 +696,7 @@ describe("derived supply-model route observations", () => {
     });
   });
 
-  it.each(["xdai-gnosis", "weusd-picwe", "fusd-freedom-dollar", "hchf-hedera-swiss-franc", "usbd-bima"])(
+  it.each(["xdai-gnosis", "weusd-picwe", "fusd-freedom-dollar", "hchf-hedera-swiss-franc"])(
     "does not project eventual %s supply into an atomic fill", async (id) => {
       const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!,
         100_000_000, null, Date.UTC(2026, 11, 18) / 1000, { reserveSnapshotMetadata: null, exitExecutionReviews: [] });
@@ -1048,7 +1048,8 @@ describe("reserve-sync observations with tiny live capacity", () => {
 
     const observation = build({
       stablecoinId: "ousd-origin-protocol",
-      config: originConfig!,
+      // The reviewed OUSD route is queued; this pins the near-zero payout rule for an atomic one.
+      config: { ...originConfig!, settlementModel: "atomic", v9RouteReviewTerms: undefined },
       capacityProfile: {
         scoringUsd: 0.006695,
         scoringHorizon: "immediate",

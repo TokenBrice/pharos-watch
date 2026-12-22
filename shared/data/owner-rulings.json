@@ -66,6 +66,17 @@
         "docs/stablecoin-detail-page.md"
       ],
       "origin": "#1647"
+    },
+    {
+      "id": "DEC-20261222-1",
+      "date": "2026-12-22",
+      "domain": "data-accuracy",
+      "question": "What may the 2026-12-22 chain verification run correct and release without a separate approval for each fact?",
+      "decision": "Release corrections whose fact was read on two providers and reproduced by an independent challenger: factual text without restyling, Safety Score and grade moves in either direction that follow from the corrected fact, and published supply changes when the issuer lists the deployment and the full roster reads cleanly. Pull requests may merge to main once hosted CI, focused checks and the challenge pass. Scoring rules, judgement labels, listings, lifecycle, new readers and facts that only an off-chain document can settle stay with the owner.",
+      "bindsTo": [
+        "docs/process/pinned-onchain-evidence.md"
+      ],
+      "origin": "Data-accuracy run instruction, 2026-12-22"
     }
   ]
 }

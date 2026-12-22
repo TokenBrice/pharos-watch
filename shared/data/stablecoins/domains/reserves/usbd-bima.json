@@ -43,10 +43,10 @@
         "url": "https://explorer.hemi.xyz/address/0x4b248f3646755f5b71a66bae8c55c568809cbff2"
       }
     ],
-    "rationale": "At Ethereum block 26644035 all three configured BIMA TroveManagers were drained (1 wei WBTC dust, zero system collateral and debt), so the branch-balance feed has returned zero reserve slices since 2026-12-06. At Hemi block 5964270 the only positive Troves were TroveManager 5 (100.0042 esBTC against 5,527,850 USBD debt) and TroveManager 3 (0.0173 bw-hemiBTC against 795 USBD debt). Bima's Hemi PriceFeed reverts with FeedFrozenError for both collateral tokens (last esBTC price 2026-06-05), no independent esBTC or bw-hemiBTC quote was found, and the risk review classifies Hemi USBD as a LayerZero bridge representation whose local Trove debt does not reconcile to bridged supply. Bima's public site and docs now market USDC Collar and Choice loans. No priced, liability-reconciled composition is admitted; the unclassified residual records unresolved backing, not measured zero backing. The expired 2026-07-15 WBTC review is withdrawn and retained below only for its score ceiling.",
+    "rationale": "At Ethereum block 26644035 all three configured BIMA TroveManagers were drained (1 wei WBTC dust, zero system collateral and debt), so the branch-balance feed has returned zero reserve slices since 2026-12-06. At Hemi block 5964270 the only positive Troves were TroveManager 5 (100.0042 esBTC against 5,527,850 USBD debt) and TroveManager 3 (0.0173 bw-hemiBTC against 795 USBD debt). Bima's Hemi PriceFeed reverts with FeedFrozenError for both collateral tokens (last esBTC price 2026-06-05), no independent esBTC or bw-hemiBTC quote was found, and a 2026-12-22 check found that Hemi supply matches Hemi Trove debt less net LayerZero outflow to within about 13 USBD, while about 2,000,000 USBD on Ethereum was owner-minted through authorizedMint with no Trove collateral. Bima's public site and docs now market USDC Collar and Choice loans. No priced, liability-reconciled composition is admitted; the unclassified residual records unresolved backing, not measured zero backing. The expired 2026-07-15 WBTC review is withdrawn and retained below only for its score ceiling.",
     "compositionBasis": "Classification-only unclassified residual: no priced reserve census reconciled to circulating USBD is admitted",
     "scope": "classification-only",
-    "knownUnknownExposure": "All USBD backing remains unresolved: Ethereum Troves hold dust, Hemi Trove collateral has no working price feed, and its coverage of LayerZero-bridged USBD is unreconciled.",
+    "knownUnknownExposure": "All USBD backing remains unresolved: Ethereum Troves are empty, about 2,000,000 USBD on Ethereum was owner-minted without Trove collateral, and the Hemi Trove collateral behind the Hemi supply has no working price feed.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
@@ -54,7 +54,7 @@
         "reserveName": "Unclassified current USBD backing (Hemi Trove collateral unpriced)",
         "pct": 100,
         "disposition": "insufficient-evidence",
-        "rationale": "Hemi esBTC and bw-hemiBTC Trove balances are observed but unpriced and not reconciled to the full USBD liability, so no allocation is admitted."
+        "rationale": "Hemi esBTC and bw-hemiBTC Trove balances are observed but unpriced and do not cover the owner-minted USBD on Ethereum, so no allocation is admitted."
       }
     ],
     "withdrawnComposition": {

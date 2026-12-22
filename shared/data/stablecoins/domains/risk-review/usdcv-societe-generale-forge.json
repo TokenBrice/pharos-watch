@@ -4,8 +4,12 @@
     "reviewedStatus": true,
     "sources": [
       {
-        "label": "Verified shared SmartCoin implementation",
+        "label": "Verified shared SmartCoin implementation (until 2026-11-18)",
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b"
+      },
+      {
+        "label": "Verified shared SmartCoin implementation (current)",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xdd97c532fe49726111d0db1a34982128cd24a200?fields=sources"
       },
       {
         "label": "Ethereum USDCV proxy",
@@ -17,7 +21,7 @@
       }
     ],
     "sourceFreeRationale": "Resolved from Pharos stablecoin metadata by the blacklistability resolver; no separate manual override source is attached.",
-    "evidence": "USDCV has active direct holder controls on both material deployments. At Ethereum block26224667 (2026-10-19T05:55:35Z), token0x5422374b27757da72d5265cc745ea906e0446634 resolved through the EIP1967 implementation slot to verified SmartCoin0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b. getOperators() returned registrar0x7de0bbdfcd4a6a956f149befcca30d6b5bc5da69; its onlyRegistrar freeze(address[])/unfreeze(address[]) block holder operations and wipeFrozenAddress(address) burns a frozen holder balance. Solana mint8smindLdDuySY6i2bStQX9o8DVhALCXCMbNxD98unx35 at finalized slot458730933 (2026-10-19T06:18:52Z) has nonnull freezeAuthority and permanentDelegate5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt. Observed Ethereum supply8936826 and Solana1989380 imply81.7926%/18.2074%, confirming both material census deployments. No parent or reserve-majority inference is needed for Yes; bank reserves do not replace the direct control basis.",
+    "evidence": "USDCV has active direct holder controls on both material deployments. At Ethereum block26224667 (2026-10-19T05:55:35Z), token0x5422374b27757da72d5265cc745ea906e0446634 resolved through the EIP1967 implementation slot to verified SmartCoin0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b. getOperators() returned registrar0x7de0bbdfcd4a6a956f149befcca30d6b5bc5da69; its onlyRegistrar freeze(address[])/unfreeze(address[]) block holder operations and wipeFrozenAddress(address) burns a frozen holder balance. Solana mint8smindLdDuySY6i2bStQX9o8DVhALCXCMbNxD98unx35 at finalized slot458730933 (2026-10-19T06:18:52Z) has nonnull freezeAuthority and permanentDelegate5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt. Observed Ethereum supply8936826 and Solana1989380 imply81.7926%/18.2074%, confirming both material census deployments. No parent or reserve-majority inference is needed for Yes; bank reserves do not replace the direct control basis. On 2026-11-18 SG-FORGE replaced these keys. At Ethereum block 26688430 the proxy runs 0xdd97c532fe49726111d0db1a34982128cd24a200, whose verified source is identical, with registrar 0x988405ca90b79493c6a89f50bc0c4f75625b8073; at Solana slot 484742997 the freeze authority and permanent delegate are A6r1Nrim3kH3aGaJ9BVVW2FMJcCaCW7NH9W6PNoXyUYF.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -78,9 +82,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Issuer-native deployment: USDCV launched natively on Solana as an SPL Token-2022 mint whose mint/freeze/permanent-delegate/update authorities are the SG-FORGE key 5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt (metadata self-describes as an official SG-FORGE institutional stablecoin, read 2026-07-19). No bridge in the route.",
+        "reviewNote": "Issuer-native deployment: USDCV launched natively on Solana as an SPL Token-2022 mint whose mint/freeze/permanent-delegate/update authorities are the SG-FORGE key A6r1Nrim3kH3aGaJ9BVVW2FMJcCaCW7NH9W6PNoXyUYF (rotated from 5tg4qRdiXJ7XxYd6KK4UnnNvxgHJqfBUygPqZLwSnhnt on 2026-11-18, read 2026-12-22; metadata self-describes as an official SG-FORGE institutional stablecoin, read 2026-07-19). No bridge in the route.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "SG-FORGE USDCV Solana metadata",

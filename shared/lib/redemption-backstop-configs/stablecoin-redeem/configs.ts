@@ -376,14 +376,27 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
   }),
   "ousd-origin-protocol": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
     outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "reserve-sync-metadata" },
-    costModel: fixedFee(25, "Origin docs list a 0.25% exit fee on OUSD redemptions"),
+    capacityModel: { kind: "supply-full", confidence: "documented-bound" },
+    settlementModel: "queued",
+    v9RouteReviewTerms: {
+      settlementModel: "queued",
+      settlementDelaySec: 86400,
+      reviewedAt: "2026-12-22",
+      docs: [
+        sourceRef(
+          "Origin Dollar (OUSD): redemptions",
+          "https://docs.originprotocol.com/yield-bearing-tokens/origin-dollar-ousd",
+          ["route", "settlement"],
+        ),
+      ],
+    },
+    costModel: fixedFee(0, "OUSD Vault withdrawals pay USDC 1:1; the verified Vault charges no redemption fee"),
     docs: [
       sourceRefRouteCapacity("Origin Dollar (OUSD)", "https://docs.originprotocol.com/yield-bearing-tokens/origin-dollar-ousd"),
       sourceRef(
-        "Origin March 2023 token holder update",
-        "https://www.originprotocol.com/blog/march-2023-token-holder-update?lang=en",
-        ["route", "fees"],
+        "Verified OUSD Vault implementation",
+        "https://etherscan.io/address/0x82948060c4b72684bededec342350ab344975145#code",
+        ["route", "fees", "settlement"],
       ),
       sourceRefRouteCapacity(
         "Origin pricing and peg management",
@@ -391,8 +404,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ),
     ],
     notes: [
-      "Origin docs still describe pro-rata basket redemption semantics; current OUSD collateral is USDC only",
-      "Fresh Origin vault telemetry reads the vault's idle stablecoin balances as current direct redemption capacity; if the live snapshot is unavailable, the route is left unrated instead of using the prior full-supply model.",
+      "Vault redemption is a two-step queue: requestWithdrawal burns OUSD, and claimWithdrawal pays USDC after at least 10 minutes and only once the queue is funded. Origin documents up to 24 hours when liquidity must be pulled from strategies; the contract does not enforce that upper bound.",
+      "Capacity is eventual, not immediate. Requests are funded by withdrawing USDC from the Vault's strategies, and at Ethereum block 26688696 (2026-12-22) the Vault held only 14.11 idle USDC, all owed to earlier requests, with a vaultBuffer() of zero. The Vault's idle balance is reserve evidence, not capacity for a new request.",
     ],
   }),
   "ustb-superstate": defineStablecoinRedeemConfig({
@@ -788,6 +801,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
   }),
   "usd0-usual": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
+    capacityModel: { kind: "supply-ratio", ratio: 0.054, confidence: "documented-bound" },
     outputAssets: ["asset:usyc", "asset:m", "asset:ustbl"],
     outputAssetType: "mixed-collateral",
     costModel: fixedFee(
@@ -815,6 +829,10 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
         "https://eth.blockscout.com/address/0xde6e1F680C4816446C8D515989E2358636A38b04?tab=contract",
         ["fees"],
       ),
+    ],
+    notes: [
+      "DaoCollateral can only pay out collateral that the 8-of-15 treasury Safe holds and has approved for it. At Ethereum block 26688560 (2026-12-22) that was about $28.9M of UsualM open to any holder, 5.4% of the $535.0M supply, plus about $13.0M of USYC and USTBL payable only to allowlisted addresses and about $7.1M of eUSD0-4 shares that are a claim on USD0 itself. The U0R position had zero allowance.",
+      "USYC and USTBL can only be received by addresses their issuers have allowlisted. The M leg pays the UsualM wrapper, which only role holders can unwrap into M. eUSD0-4 vault shares, a claim on USD0, are also a registered output.",
     ],
   }),
   "usdai-usd-ai": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
