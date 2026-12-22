@@ -62,11 +62,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
-      "sha256": "803bf1e4b05cd73a2bd02525a25875a83a00f16661623c230b98a5a785e4dcc0"
+      "sha256": "a64c532e8076bed8f608a729c170bfe73031e60719853098df25e1692197a6ef"
     },
     {
       "path": "shared/data/safety-score-v9/shock-coverage-runtime.generated.json",
-      "sha256": "eb472ada5b5844dd3c99043d064d06d5c3be3bfbe74888d91d7058be3cb858e2"
+      "sha256": "98e034c13de776f7b7d25944797631acee915b9257f57f6ef4f3ccdf11c19123"
     },
     {
       "path": "shared/data/safety-score-v9/supply-attribution-reviews-v1.json",
@@ -1419,15 +1419,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/bd-basedollar/2026-11-24-block-61690667-shock-coverage.json.gz"
     },
     {
-      "sha256": "c8492c1aab81d272b79913ed7daff7edf111c49e83fcf9057c69a9619f4d514f",
-      "r2Key": "captures/bold-liquity/2026-12-21-block-26678299-shock-coverage.json.gz"
+      "sha256": "9b9ae68b15576f47a587bd5fcacd978a9ee3414482f0adafdc8050320ffc45cb",
+      "r2Key": "captures/bold-liquity/2026-12-22-block-26685352-shock-coverage.json.gz"
     },
     {
-      "sha256": "dda12f6d0756b5788bd16a433653641a7a862ad4953ad7db785c7663134eadf8",
-      "r2Key": "captures/lusd-liquity/2026-12-21-block-26678299-shock-coverage.json.gz"
+      "sha256": "2cbb252aef3ca6a8c2db8fa5c74f7280a5ab292947ae75768fe2e53e2a87c2a2",
+      "r2Key": "captures/lusd-liquity/2026-12-22-block-26685352-shock-coverage.json.gz"
     }
   ],
-  "digest": "148d092dcdfdfb36b78c00a76620276680754379e1a33b694b162bffd79726b7"
+  "digest": "d27925e8e98f6dc115c4dcc68065c783e3c473270f9689916c4441cd6c899700"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
