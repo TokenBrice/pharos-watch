@@ -635,15 +635,4 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
     })).rejects.toThrow(/expected string dexGenerationId/);
   }, 45_000);
-
-  it("matches monolithic cards byte-for-byte on a multi-hop wrapper chain across chunk boundaries", async () => {
-    const p = await prepareV9SeedPayload(makePublishableV9Input(createNativeSafetyScoreV9CohortInput(["dai-makerdao", "xdai-gnosis", "sdai-gnosis", "bread-bread-coop"], FULL_REGISTRY_CLOCK_SEC + 960)));
-    const [m, c] = [fixtures.open(), fixtures.open()];
-    await Promise.all([seedPreparedV9Db(m.db, p), seedPreparedV9Db(c.db, p)]);
-    await computeSafetyScoreV9(m.db, undefined, undefined, { queueMode: "off", deferPublicMaterialization: true, workerMetadata: V9_QUEUE_TEST_WORKER_META });
-    const { first } = await seedRun(c.db, 1, "test:seed:wrap"), commit = await advanceToCommit(c.db, first);
-    await confirmSelection(c.db, (await deliverV9Continuation(c.db, commit)).sent[0]!);
-    const [mp, cp] = await Promise.all([loadSafetyScoreV9Publication(m.db), loadSafetyScoreV9Publication(c.db)]);
-    expect(cp).toEqual(mp);
-  }, 45_000);
 });

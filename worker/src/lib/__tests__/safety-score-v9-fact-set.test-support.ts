@@ -15,6 +15,15 @@ import {
   type SafetyScoreV9FactSetExtensionV2,
 } from "../safety-score-v9/fact-set";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
+import { v9PolicyVersion } from "../safety-score-v9/candidate";
+import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST } from "@shared/data/safety-score-v9/evaluation-build-manifest-v1";
+import type { V9DocumentationClassification } from "@shared/lib/safety-score-v9/documentation";
+import {
+  assembleV9ChunkedCandidate, compileV9ChunkAssets, evaluateV9Chunk, planV9ChunkedEvaluation,
+  type V9ChunkUpstreamSnapshot, type V9EvalCardShardPayload, type V9EvalChunkSummaryPayload,
+} from "../safety-score-v9/chunked-eval-plan";
+import type { SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import type { CompiledV9FactSetV3 } from "@shared/types/safety-score-v9-facts";
 import { createReportCardsFixedInput } from "../../test-helpers/report-cards-fixed-input";
 import {
@@ -775,6 +784,47 @@ export function reviewedDependencyMeta(): V9ExtensionRegistryMeta {
       rationale: "The live Beta reserve row is linked by a reviewed one-to-one identity.", compositionBasis: "Fixture composition", compositionAsOf: "1970-01-01", scope: "full-composition", knownUnknownExposure: "No unknown exposure.", knownUnknownExposurePct: 0,
     },
   });
+}
+
+export async function runV9ChunkedCandidateInMemory(fixedInput: Readonly<SafetyScoreV9CompilerInput>, maxChunkAssets = 1) {
+  const plan = planV9ChunkedEvaluation({
+    fixedInput, extensionOptions: {}, evaluationFailures: new Map(), policy: V9_CANDIDATE_POLICY_V1, maxChunkAssets,
+  });
+  const identity = {
+    factSetDigest: plan.factSetDigest, baseInputGenerationId: fixedInput.baseInputGenerationId,
+    evaluationBuildDigest: SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST, asOfSec: fixedInput.clockSec, sourceGenerations: plan.sourceGenerations,
+  };
+  const sortedGlobalAssetIndexById = new Map(plan.factSetHeader.activeAssetIds.map((id, i) => [id, i]));
+  const exportedByChunk = new Map<number, readonly V9ChunkUpstreamSnapshot[]>();
+  const chunkSummaries: V9EvalChunkSummaryPayload[] = [];
+  const cardShards: V9EvalCardShardPayload[] = [];
+  let priorDocumentationGapEntries: [string, V9DocumentationClassification][] = [];
+  for (let chunkIndex = 0; chunkIndex < plan.partition.chunks.length; chunkIndex++) {
+    const priorUpstreams = plan.partition.requiredPriorChunksByChunk[chunkIndex]!.flatMap((idx) => exportedByChunk.get(idx) ?? []);
+    const outcome = evaluateV9Chunk({
+      chunkIndex, dependencyPlan: plan.dependencyPlan, envelope: V9_CANDIDATE_POLICY_V1, identity,
+      clockSec: fixedInput.clockSec, dexExitRouteMaxAgeSec: plan.dexExitRouteMaxAgeSec,
+      assets: compileV9ChunkAssets({
+        fixedInput, extensionOptions: {}, evaluationFailures: new Map(), factSetHeader: plan.factSetHeader,
+        assetIds: plan.partition.chunks[chunkIndex]!, marketRanks: plan.marketRanks, commonModeSignals: plan.commonModeSignals,
+      }),
+      priorUpstreams, priorDocumentationGapEntries,
+      exportedUpstreamIds: new Set(plan.partition.exportedUpstreamsByChunk[chunkIndex]!),
+      sortedGlobalAssetIndexById,
+    });
+    if (outcome.status !== "ok") throw new Error(`Chunk ${chunkIndex} failed: ${JSON.stringify(outcome.failures)}`);
+    exportedByChunk.set(chunkIndex, outcome.upstreamState.upstreams);
+    priorDocumentationGapEntries = outcome.cumulativeDocumentationGapEntries;
+    chunkSummaries.push(outcome.chunkSummary);
+    cardShards.push(outcome.cardShard);
+  }
+  const assembled = await assembleV9ChunkedCandidate({
+    envelope: V9_CANDIDATE_POLICY_V1, policyVersion: v9PolicyVersion(V9_CANDIDATE_POLICY_V1), publishedAtSec: fixedInput.clockSec, ...identity,
+    dependencyPlan: plan.dependencyPlan, compilerFactSchemaDigest: plan.compilerFactSchemaDigest,
+    producerCapabilityDigest: plan.producerCapabilityDigest, dexExitRouteMaxAgeSec: plan.dexExitRouteMaxAgeSec,
+    chunkSummaries, cardShards: (async function* () { yield* cardShards; })(),
+  });
+  return { chunkCount: plan.partition.chunks.length, assembled };
 }
 
 export { deriveReportCardsBaseInputGenerationId };
