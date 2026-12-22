@@ -27,12 +27,19 @@ export interface MintBurnSupplyRangeProof {
 export interface MintBurnSupplyBurnProof {
   range?: MintBurnSupplyRangeProof;
   receiptEvent?: {
+    /** External reviewed emitter address; defaults to the configured token address. */
+    emitter?: string;
     signature: string;
     topicHash: string;
     topicArity: number;
     dataWords: number;
     accountTopic: number;
-    amountSlot: number;
+    /** Raw-amount 32-byte word index in `log.data` (mutually exclusive with `amountTopic`). */
+    amountSlot?: number;
+    /** Raw-amount indexed topic slot (mutually exclusive with `amountSlot`). */
+    amountTopic?: number;
+    /** Require the proof event at the immediate next receipt log in `logIndex` order. */
+    adjacency?: "next-log";
   };
   directCalls?: Array<{
     signature: string;

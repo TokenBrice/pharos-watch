@@ -1,5 +1,19 @@
 [
   {
+    "version": "6.54",
+    "title": "DAI DaiJoin receipt proof and complementary false zero-transfer exclusion",
+    "date": "2026-12-22",
+    "effectiveAt": 1797926400,
+    "summary": "Ethereum DAI proves internal MakerDAO/Sky burns from adjacent immutable DaiJoin LogNote receipts, and source-only range-proof contracts can mathematically isolate proven non-supply-destroying zero-address transfers so dust address poisoning cannot suppress valid burns or withhold net flows.",
+    "impact": [
+      "DAI burn receipts now admit reviewed adjacent DaiJoin join(address,uint256) LogNote emissions alongside direct burn(address,uint256) calls, without changing DAI's scan or conservation-config fingerprint.",
+      "When a source-only paired-supply-zero-transfers-v1 range hits a negative false-zero residual and receipt-proven burns satisfy exact integer conservation M - Z_proven - Δ = 0, the remaining unproven zero-address transfers in that range are certified by an accepted proof as range-proven-false-zero-transfer: excluded from counted burns, unresolved classification counts, retention pinning and daily suppression alerts while staying auditable in the raw ledger and daily reconciliation law term.",
+      "Retained supply-proof repair restarts from the earliest unresolved retained block under a capability-versioned repair cursor, caps unresolved replay spans to 1,500 blocks, holds cursor advancement on supply-proof receipt shortfalls, and keeps caught-up repair cursors in lockstep with clean live scans."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.53",
     "title": "Keep audit-only contracts outside measured issuance",
     "date": "2026-12-19",

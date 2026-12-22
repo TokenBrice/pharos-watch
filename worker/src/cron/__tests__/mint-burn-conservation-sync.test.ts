@@ -107,26 +107,12 @@ describe("conservation producer publication and cursor fences", () => {
     expectBefore(vi.mocked(verifyPersistedMintBurnConservation), vi.mocked(persistMintBurnConservation));
   });
   it.each([true, false])("audits a conservation-only emitter without adding public rows (available=%s)", async (available) => {
-    const conservationLog = {
-      address: conservationEventDef.emitter!,
-      topics: [conservationEventDef.topicHash],
-      data: `0x${"0".repeat(64)}${(2_000_000n).toString(16).padStart(64, "0")}`,
-      blockNumber: "0x65",
-      transactionHash: `0x${"c".repeat(64)}`,
-      transactionIndex: "0x0",
-      blockHash: `0x${"d".repeat(64)}`,
-      logIndex: "0x1",
-      removed: false,
-    };
+    const conservationLog = { ...mintLog(), address: conservationEventDef.emitter!, topics: [conservationEventDef.topicHash],
+      data: `0x${"0".repeat(64)}${(2_000_000n).toString(16).padStart(64, "0")}`, blockNumber: "0x65", logIndex: "0x1" };
     vi.mocked(conservationOnlyEventDefsFor).mockReturnValue([conservationEventDef]);
-    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(available ? {
-      logs: [conservationLog], complete: true, scannedToBlock: 102, calls: 1, maxDepth: 0,
-    } : null);
-    if (!available) vi.mocked(completeMintBurnConservationAudit).mockReturnValue({
-      ...audit, status: "unavailable", reason: "incomplete-log-range" });
-
+    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(available ? { logs: [conservationLog], complete: true, scannedToBlock: 102, calls: 1, maxDepth: 0 } : null);
+    if (!available) vi.mocked(completeMintBurnConservationAudit).mockReturnValue({ ...audit, status: "unavailable", reason: "incomplete-log-range" });
     const result = await run();
-
     expect(fetchAlchemyLogs).toHaveBeenCalledWith("https://rpc.example", conservationEventDef.emitter,
       [{ index: 0, value: conservationEventDef.topicHash }], 101, 102, expect.anything(), undefined, undefined);
     expect(completeMintBurnConservationAudit).toHaveBeenCalledWith(expect.objectContaining({
@@ -135,50 +121,29 @@ describe("conservation producer publication and cursor fences", () => {
     expect(parseMintBurnLogs).toHaveBeenCalledTimes(1);
     expect(persistMintBurnRows).toHaveBeenCalledWith(expect.anything(), [row], expect.anything(), expect.anything());
     expect(resolveBlockTimestamps).toHaveBeenCalledWith("https://rpc.example", [102], expect.anything(), expect.anything());
-    expect(result.summary.conservationFailure).toBe(false);
-    expect(result.summary.conservationStatus).toBe(available ? "ok" : "unavailable");
-    expect(result.apiErrors + result.summary.errors).toBe(0);
-    expect(result.summary.failedEventDefs).toEqual(available ? [] : [`conservation:${conservationEventDef.signature}:fetch-failed`]);
-    expect(result.summary.rowsRead).toBe(1);
-    expect(result.summary.rowsParsed).toBe(1);
-    expect(result.summary.eventCoverage).toEqual(config.events.map((eventDef, index) => ({
-      eventDef: `${eventDef.signature}:${eventDef.direction}`, status: "ok", complete: true,
-      scannedToBlock: 102, rowsRead: index === 0 ? 1 : 0,
-    })));
-    expect(result.newLastBlock).toBe(102);
+    expect(result.summary).toMatchObject({
+      conservationFailure: false, conservationStatus: available ? "ok" : "unavailable", errors: 0, rowsRead: 1, rowsParsed: 1,
+      failedEventDefs: available ? [] : [`conservation:${conservationEventDef.signature}:fetch-failed`],
+      eventCoverage: config.events.map((e, i) => ({ eventDef: `${e.signature}:${e.direction}`, status: "ok", complete: true, scannedToBlock: 102, rowsRead: i === 0 ? 1 : 0 })),
+    });
+    expect([result.apiErrors, result.newLastBlock]).toEqual([0, 102]);
   });
   it("withholds the conservation verdict when a decode quarantine removes a raw log", async () => {
-    const quarantined = {
-      ...mintLog(), data: "0x1234", transactionHash: `0x${"e".repeat(64)}`, logIndex: "0x1",
-    };
+    const quarantined = { ...mintLog(), data: "0x1234", transactionHash: `0x${"e".repeat(64)}`, logIndex: "0x1" };
     const db = mockD1([
-      { match: "SELECT value FROM cache", rows: [{
-        value: JSON.stringify({ attempts: 2, quarantined: false, reason: "amount-decode-retry" }),
-      }] },
+      { match: "SELECT value FROM cache", rows: [{ value: JSON.stringify({ attempts: 2, quarantined: false, reason: "amount-decode-retry" }) }] },
       { match: "INSERT INTO cache", rows: [] },
     ]);
     vi.mocked(fetchAlchemyLogs).mockReset()
-      .mockResolvedValueOnce({
-        logs: [mintLog(), quarantined],
-        complete: true, scannedToBlock: 102, calls: 1, maxDepth: 0,
-      } as never)
+      .mockResolvedValueOnce({ logs: [mintLog(), quarantined], complete: true, scannedToBlock: 102, calls: 1, maxDepth: 0 } as never)
       .mockResolvedValueOnce({ logs: [], complete: true, scannedToBlock: 102, calls: 1, maxDepth: 0 } as never);
-    // The third observation quarantines the truncated log and splices it out of
-    // the audited set. Its supply movement still sits in the boundary delta, so
-    // the audit must not turn the reduced evidence into an arithmetic mismatch.
     vi.mocked(completeMintBurnConservationAudit).mockImplementation((input) => ({
-      ...audit,
-      status: input.complete ? "mismatch" : "unavailable",
-      reason: input.complete ? "raw-transfer-supply-mismatch" : "incomplete-log-range",
+      ...audit, status: input.complete ? "mismatch" : "unavailable", reason: input.complete ? "raw-transfer-supply-mismatch" : "incomplete-log-range",
     }));
-
     const result = await run(db);
-
-    expect(result.summary.rowsQuarantinedDecode).toBe(1);
+    expect(result.summary).toMatchObject({ rowsQuarantinedDecode: 1, conservationStatus: "unavailable" });
     expect(completeMintBurnConservationAudit).toHaveBeenCalledWith(expect.objectContaining({ complete: false }));
-    expect(persistMintBurnConservation).toHaveBeenCalledWith(expect.anything(),
-      expect.objectContaining({ status: "unavailable", reason: "incomplete-log-range" }), undefined);
-    expect(result.summary.conservationStatus).toBe("unavailable");
+    expect(persistMintBurnConservation).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: "unavailable", reason: "incomplete-log-range" }), undefined);
   });
   it.each(["write", "read"])("invalidates a prior pass after event %s failure", async (stage) => {
     const error = new Error("storage failed");
@@ -190,8 +155,7 @@ describe("conservation producer publication and cursor fences", () => {
   });
   it.each(["timestamps", "deferred"])("does not publish pass with missing %s", async (kind) => {
     if (kind === "timestamps") vi.mocked(resolveBlockTimestamps).mockResolvedValue(new Map());
-    else vi.mocked(classifyBridgeBurnRows).mockResolvedValue({ effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0,
-      txContextShortfalls: 1, deferredTxHashes: ["tx"] });
+    else vi.mocked(classifyBridgeBurnRows).mockResolvedValue({ effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, txContextShortfalls: 1, deferredTxHashes: ["tx"] });
     await run();
     expect(persistMintBurnConservation).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: "unavailable" }), undefined);
   });
@@ -203,23 +167,15 @@ describe("conservation producer publication and cursor fences", () => {
     const result = await run();
     expect(result.newLastBlock).toBeNull();
     expect(result.summary.errors).toBeGreaterThan(0);
-    // The pre-write fence is also a write barrier: only the post-write persisted
-    // readback failure ("persisted") had legitimately written rows to suppress.
-    expect(persistMintBurnRows).toHaveBeenCalledWith(expect.anything(),
-      kind === "persisted" ? [row] : [], expect.anything(), expect.anything());
+    expect(persistMintBurnRows).toHaveBeenCalledWith(expect.anything(), kind === "persisted" ? [row] : [], expect.anything(), expect.anything());
   });
   it.each(["audit-rpc-unavailable", "invalid-boundary-header"])("preserves ingestion through diagnostic %s", async (reason) => {
     vi.mocked(completeMintBurnConservationAudit).mockReturnValue({ ...audit, status: "unavailable", reason });
     const result = await run();
-    expect(result.newLastBlock).toBe(102);
-    expect(result.summary.errors).toBe(0);
-    expect(result.apiErrors).toBe(0);
-    expect(result.summary.conservationStatus).toBe("unavailable");
-    expect(result.summary.conservationFailure).toBe(false);
-    expect(result.summary.conservationReason).toBe(reason);
+    expect([result.newLastBlock, result.apiErrors]).toEqual([102, 0]);
+    expect(result.summary).toMatchObject({ errors: 0, conservationStatus: "unavailable", conservationFailure: false, conservationReason: reason });
     expect(persistMintBurnRows).toHaveBeenCalledWith(expect.anything(), [row], expect.anything(), expect.anything());
-    expect(persistMintBurnConservation).toHaveBeenCalledWith(expect.anything(),
-      expect.objectContaining({ status: "unavailable", reason }), undefined);
+    expect(persistMintBurnConservation).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: "unavailable", reason }), undefined);
   });
   it("persists a discrepancy before a row-write failure and fences invalid raw evidence", async () => {
     vi.mocked(completeMintBurnConservationAudit).mockReturnValue({ ...audit, status: "mismatch" });
@@ -248,10 +204,10 @@ describe("conservation producer publication and cursor fences", () => {
 });
 
 describe("conditional supply proof ordering and acceptance fences", () => {
-  function enable(status: MintBurnSupplyProofEvidence["status"] = "proven", reason?: string) {
+  function enable(status: MintBurnSupplyProofEvidence["status"] = "proven", reason?: string, patch?: Partial<MintBurnSupplyProofEvidence>) {
     vi.mocked(requiresReviewedSupplyBurnProof).mockReturnValue(true);
     const proof = { proofId: "supply-proof", status, reason, mintEvidence: "source-only",
-      members: [{ id: row.id, direction: row.direction, amountRaw: "10000", blockNumber: row.block_number }] } as MintBurnSupplyProofEvidence;
+      members: [{ id: row.id, direction: row.direction, amountRaw: "10000", blockNumber: row.block_number }], ...patch } as MintBurnSupplyProofEvidence;
     vi.mocked(completeMintBurnRangeSupplyProof).mockReturnValue(proof);
     vi.mocked(persistMintBurnSupplyProof).mockResolvedValue();
     vi.mocked(acceptMintBurnSupplyProof).mockResolvedValue(true);
@@ -279,6 +235,20 @@ describe("conditional supply proof ordering and acceptance fences", () => {
     expect(acceptMintBurnSupplyProof).not.toHaveBeenCalled();
     expect(reconcileAtomicRoundtripGroups).not.toHaveBeenCalled();
     expect(vi.mocked(persistMintBurnRows).mock.calls[0][1][0].supply_proof_id).toBeUndefined();
+  });
+  it.each([true, false])("handles complementary false-zero proof (ok=%s)", async (ok) => {
+    const rs: MintBurnRow[] = (["r", "f"] as const).map((id, i) => ({ ...row, id, direction: "burn", amount_raw: i ? "10000" : "20000", flow_type: "standard", burn_type: "review_required", burn_review_reason: "unproven-supply-destruction" }));
+    vi.mocked(parseMintBurnLogs).mockReturnValueOnce({ rows: rs, dropped: 0, droppedMalformed: 0, droppedDecode: 0, earliestDecodeFailureBlock: null });
+    enable("residual", "false-zero-transfer-residual", { mintRaw: "0", zeroRaw: "30000", deltaRaw: ok ? "-20000" : "-15000", residualRaw: ok ? "-10000" : "-15000",
+      members: rs.map((r) => ({ id: r.id, direction: "burn", amountRaw: r.amount_raw!, blockNumber: r.block_number, blockHash: "0x1" })) });
+    vi.mocked(classifyBridgeBurnRows).mockImplementationOnce(async (xs) => {
+      xs[0]!.burn_type = "effective_burn"; xs[0]!.burn_review_reason = "reviewed-supply-destruction";
+      return { effectiveBurns: 1, bridgeBurns: 0, reviewBurns: 1, txContextShortfalls: 0, deferredTxHashes: [] };
+    });
+    const res = await run();
+    expect(res.newLastBlock).toBe(ok ? 102 : null);
+    expect(res.summary).toMatchObject(ok ? { supplyProofStatus: "residual", supplyProofReason: "complementary-false-zero-proof" } : { conservationFailure: true, supplyProofReason: "range-supply-assumptions-inconsistent" });
+    expect(vi.mocked(persistMintBurnRows).mock.calls[0][1]).toMatchObject(ok ? [{ id: "r" }, { id: "f", burn_review_reason: "range-proven-false-zero-transfer" }] : []);
   });
   it.each(["range-supply-assumptions-inconsistent", "ambiguous-zero-transfer", "removed-log-reorg"])("hard fences %s before canonical writes", async (reason) => {
     enable("unavailable", reason);

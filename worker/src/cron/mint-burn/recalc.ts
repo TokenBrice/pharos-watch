@@ -11,7 +11,10 @@ import { mintBurnConfigKey as configKey } from "../../lib/mint-burn-contract-ide
 import { isD1ResourceWindowError, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { loadMintBurnDecodeQuarantineReceipts } from "../../lib/mint-burn-pipeline/scan-policy";
 import { idleMintBurnRepairD1 } from "./repair-coverage";
-import { commitMintBurnSupplyProofRepair } from "./repair-supply-proofs";
+import {
+  advanceMintBurnSupplyProofRepairCursorIfContiguous,
+  commitMintBurnSupplyProofRepair,
+} from "./repair-supply-proofs";
 import type { runMintBurnConfigPhase, MintBurnRunConfigPhaseResult } from "./run-configs";
 
 async function recalcMintBurnAffectedHours(
@@ -109,13 +112,17 @@ export async function publishMintBurnScan(
         && !receiptHours.has(`${hour.stablecoinId}:${hour.chainId}:${hour.hourTs}`))
       .map((hour) => hour.hourTs) },
   });
+  const configByKey = new Map(input.configs.map((config) => [configKey(config), config]));
   const commitProofs = async (includesKey: (key: string) => boolean) => {
     for (const [key, nextLastBlock] of input.pendingCursorUpdates) {
       if (!includesKey(key)) continue;
       throwIfAborted(input.signal);
       const proof = input.pendingScanCoverage.get(key);
       if (proof?.toBlock === nextLastBlock) {
-        await upsertMintBurnSyncState(db, key, nextLastBlock, "monotonic-max", withMaterialization(proof));
+        const materialized = withMaterialization(proof);
+        await upsertMintBurnSyncState(db, key, nextLastBlock, "monotonic-max", materialized);
+        const config = configByKey.get(key);
+        if (config) await advanceMintBurnSupplyProofRepairCursorIfContiguous(db, config, materialized);
       } else if (input.pendingDecodeQuarantineAdvances?.has(key)) {
         // Cursor only: no scan coverage and no writer-epoch hours for the receipted range.
         await upsertMintBurnSyncState(db, key, nextLastBlock, "monotonic-max", undefined);

@@ -22,6 +22,7 @@ import * as cache from "../../lib/db-cache";
 import { abiWord, reviewedBurnFixture } from "../../lib/__tests__/mint-burn-supply-proof.test-support";
 import {
   COVERAGE_REPAIR_MAX_BLOCKS,
+  advanceMintBurnSupplyProofRepairCursorIfContiguous as advanceSupplyRepairIfContiguous,
   commitMintBurnSupplyProofRepair as commitSupplyRepair, loadMintBurnSupplyProofRepairRanges as loadSupplyRepairs,
   mintBurnSupplyProofRepairCursorKey as repairCursorKey, loadMintBurnSupplyProofRepairCursor as loadRepairCursor,
 } from "../mint-burn/repair-supply-proofs";
@@ -43,7 +44,6 @@ const key = mintBurnConfigKey(config);
 const supplyConfig = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "dai-makerdao")!;
 const supplyKey = mintBurnConfigKey(supplyConfig);
 const supplyCursorKey = repairCursorKey(supplyKey);
-const supplyFingerprint = mintBurnConservationFingerprint(supplyConfig);
 const empty = { apiErrors: 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0, newLastBlock: null };
 const overload = new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
 function proof(fromBlock: number, toBlock: number, overrides: Partial<MintBurnScanCoverage> = {}): MintBurnScanCoverage {
@@ -296,12 +296,26 @@ describe("bounded scanner coverage repair", () => {
       .run(supplyConfig.chain.chainId, first, retainedHour, now);
     const load = () => loadSupplyRepairs(db, [supplyConfig], new Map([[supplyKey, live]]), now);
     expect(await load()).toEqual([{ config: supplyConfig, fromBlock: first, toBlock: first + COVERAGE_REPAIR_MAX_BLOCKS - 1 }]);
-    const cursor = (fingerprint: string, lastBlock: number) => sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-      .run(supplyCursorKey, JSON.stringify({ fingerprint, lastBlock }), now);
-    cursor(supplyFingerprint, first + 99);
+    await commitSupplyRepair(db, supplyConfig, proof(first, first + 99, { configKey: supplyKey, finalizedBlock: live }));
+    const supplyFingerprint = (JSON.parse((sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(supplyCursorKey) as { value: string }).value) as { fingerprint: string }).fingerprint;
     expect((await load())[0]?.fromBlock).toBe(first + 100);
-    cursor("old-law", live);
-    expect((await load())[0]?.fromBlock).toBe(first);
+    const cursor = (fingerprint: string, lastBlock: number) => sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(supplyCursorKey, JSON.stringify({ fingerprint, lastBlock }), now);
+    cursor("old-law", live); expect((await load())[0]?.fromBlock).toBe(first);
+    const ub = first + 40_000, sp = (a: number, b: number) => proof(a, b, { configKey: supplyKey });
+    sqlite.prepare("INSERT INTO mint_burn_events (id,stablecoin_id,symbol,chain_id,direction,amount,amount_raw,burn_type,burn_review_reason,tx_hash,block_number,timestamp,explorer_tx_url,flow_type) VALUES ('u1',?,'DAI','ethereum','burn',100,'100','review_required','unproven-supply-destruction','0x1',?,?,'u','standard')").run(supplyConfig.stablecoinId, ub, now - 3600);
+    cursor(mintBurnConservationFingerprint(supplyConfig), live);
+    expect(await load()).toEqual([{ config: supplyConfig, fromBlock: ub, toBlock: ub + 1_500 - 1 }]);
+    cursor(supplyFingerprint, ub - 1);
+    for (const [sql, end] of [["", ub - 1], ["UPDATE mint_burn_events SET burn_type='effective_burn'", ub + 10]] as const) {
+      if (sql) sqlite.exec(sql);
+      await advanceSupplyRepairIfContiguous(db, supplyConfig, sp(ub, ub + 10));
+      expect((await loadRepairCursor(db, supplyConfig)).lastBlock).toBe(end);
+    }
+    sqlite.exec("DELETE FROM mint_burn_events");
+    sync.mockResolvedValueOnce({ summary: { ...configSummary(supplyConfig, supplyKey, "critical"), supplyProofContextShortfalls: 5, supplyProofContextRequestsNotStarted: 5 }, ...empty, newLastBlock: ub + 100, scanCoverage: sp(ub + 11, ub + 100) });
+    const held: MintBurnScanCoverage[] = [], req = input(db); req.chainContexts.get("ethereum")!.chainHead = live;
+    expect((await repairMintBurnCoverage(req, [{ config: supplyConfig, fromBlock: ub + 11, toBlock: ub + 100 }], held, new Map(), { supplyProofRepair: true }))[0]?.repairReason).toBe("scan-coverage-unproven");
+    expect([held.length, (await loadRepairCursor(db, supplyConfig)).maxBlocks]).toEqual([0, 45]);
     sqlite.prepare("DELETE FROM mint_burn_scan_coverage WHERE config_key = ?").run(supplyKey);
     for (const [fromBlock, toBlock] of [[first, first + 99], [first + 200, first + 299]]) {
       await commit(db, proof(fromBlock!, toBlock!, { configKey: supplyKey, configFingerprint: "old",

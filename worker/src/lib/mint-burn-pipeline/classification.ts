@@ -231,7 +231,9 @@ function applyReviewedSupplyBurnAdmission(
       && log.topics[2].toLowerCase() === ZERO_WORD && /^0x[0-9a-f]{64}$/i.test(log.data));
     const observed = burns.filter((log) => Number(log.logIndex) === Number(row.id.slice(row.id.lastIndexOf("-") + 1))
       && decodeAddress(log.topics[1]) === row.counterparty?.toLowerCase()
-      && decodeUint256AtSlotOrNull(log.data, 0, config.decimals) === row.amount);
+      && (row.amount_raw != null && /^\d+$/.test(row.amount_raw)
+        ? BigInt(log.data) === BigInt(row.amount_raw)
+        : decodeUint256AtSlotOrNull(log.data, 0, config.decimals) === row.amount));
     let proven = false;
     if (validReceipt && observed.length === 1 && proof) {
       const burn = observed[0];
@@ -239,16 +241,33 @@ function applyReviewedSupplyBurnAdmission(
       const amount = burn.data.toLowerCase();
       const event = proof.receiptEvent;
       if (event) {
-        const sameBurns = burns.filter((log) => log.topics[1].toLowerCase() === account && log.data.toLowerCase() === amount);
-        const matched = logs.filter((log) => log.address.toLowerCase() === token
-          && log.topics.length === event.topicArity && log.topics[0].toLowerCase() === event.topicHash
-          && log.topics.every((topic) => /^0x[0-9a-f]{64}$/i.test(topic))
-          && log.topics[event.accountTopic]?.toLowerCase() === account
-          && log.data.length === 2 + event.dataWords * 64 && /^0x[0-9a-f]*$/i.test(log.data)
-          && readDataWord(log.data, event.amountSlot)?.toLowerCase() === amount);
-        // A proof cannot also certify an unrelated same-amount Transfer. Compare
-        // the complete receipt, not just above-cutoff rows or transaction-wide topics.
-        proven = matched.length > 0 && matched.length === sameBurns.length;
+        const emitter = (event.emitter ?? token).toLowerCase();
+        const matchesEvent = (log: NonNullable<MintBurnTxContext["receiptLogs"]>[number]): boolean => {
+          if (log.address.toLowerCase() !== emitter
+            || log.topics.length !== event.topicArity
+            || log.topics[0].toLowerCase() !== event.topicHash.toLowerCase()
+            || !log.topics.every((topic) => /^0x[0-9a-f]{64}$/i.test(topic))
+            || log.topics[event.accountTopic]?.toLowerCase() !== account
+            || log.data.length !== 2 + event.dataWords * 64
+            || !/^0x[0-9a-f]*$/i.test(log.data)) return false;
+          const eventAmount = event.amountTopic != null
+            ? log.topics[event.amountTopic]?.toLowerCase()
+            : event.amountSlot != null
+              ? readDataWord(log.data, event.amountSlot)?.toLowerCase()
+              : undefined;
+          return eventAmount === amount;
+        };
+        if (event.adjacency === "next-log") {
+          const expectedNextIndex = Number(burn.logIndex) + 1;
+          const nextLog = logs.find((log) => Number(log.logIndex) === expectedNextIndex);
+          proven = nextLog != null && matchesEvent(nextLog);
+        } else {
+          const sameBurns = burns.filter((log) => log.topics[1].toLowerCase() === account && log.data.toLowerCase() === amount);
+          const matched = logs.filter(matchesEvent);
+          // A proof cannot also certify an unrelated same-amount Transfer. Compare
+          // the complete receipt, not just above-cutoff rows or transaction-wide topics.
+          proven = matched.length > 0 && matched.length === sameBurns.length;
+        }
       }
       if (!proven && burns.length === 1 && context?.to?.toLowerCase() === token) {
         proven = (proof.directCalls ?? []).some((call) => {
@@ -311,11 +330,14 @@ export async function classifyBridgeBurnRows(
     chunkTxHashes(txHashes),
     TX_CONTEXT_BATCH_CONCURRENCY,
     (txHashBatch) => resolveTxContextBatch(rpcEndpoints, txHashBatch, budget, txContextCache, signal,
-      rebaseVault || usycReceipt ? { ...options, requireCanonicalReceipt: true } : options),
+      rebaseVault || usycReceipt || requiresSupplyProof ? { ...options, requireCanonicalReceipt: true } : options),
   );
   const txContextByHash = new Map<string, MintBurnTxContext | null>();
   let txContextShortfalls = 0;
   let txContextRequestsNotStarted = 0;
+  let supplyProofContextShortfalls = 0;
+  let supplyProofContextRequestsNotStarted = 0;
+  const supplyProofShortfallHashes = new Set<string>();
   const deferredTxHashes: string[] = [];
   const resolutions = new Map<string, TxContextResolution>();
   for (const batchResult of batchResults) {
@@ -330,12 +352,26 @@ export async function classifyBridgeBurnRows(
       txContextShortfalls++;
       if (resolution.unavailableReason === "rpc-request-not-started") txContextRequestsNotStarted++;
       deferredTxHashes.push(txHash);
+    } else if (resolution.shortfall && requiresSupplyProof) {
+      supplyProofShortfallHashes.add(txHash);
+      supplyProofContextShortfalls++;
+      if (resolution.unavailableReason === "rpc-request-not-started") supplyProofContextRequestsNotStarted++;
     }
   }
 
   classifyBridgeAwareBurnRows(rows, config.bridgeDetection, txContextByHash);
   if (rebaseVault) classifyOriginDollarFeeMints(rows, config.contractAddress, rebaseVault, txContextByHash);
-  if (requiresSupplyProof) applyReviewedSupplyBurnAdmission(rows, config, txContextByHash);
+  if (requiresSupplyProof) {
+    applyReviewedSupplyBurnAdmission(rows, config, txContextByHash);
+    for (const row of burnRows) {
+      if (row.burn_review_reason === "supply-proof-context-unavailable"
+        && !receiptRequiredHashes.has(row.tx_hash)
+        && !supplyProofShortfallHashes.has(row.tx_hash)) {
+        supplyProofShortfallHashes.add(row.tx_hash);
+        supplyProofContextShortfalls++;
+      }
+    }
+  }
   if (usycReceipt) classifyUsycEthereumReceiptRows(rows, txContextByHash);
 
   let effectiveBurns = 0;
@@ -355,7 +391,9 @@ export async function classifyBridgeBurnRows(
   }
 
   return { effectiveBurns, bridgeBurns, reviewBurns, txContextShortfalls, deferredTxHashes,
-    ...(txContextRequestsNotStarted > 0 ? { txContextRequestsNotStarted } : {}) };
+    ...(txContextRequestsNotStarted > 0 ? { txContextRequestsNotStarted } : {}),
+    ...(supplyProofContextShortfalls > 0 ? { supplyProofContextShortfalls } : {}),
+    ...(supplyProofContextRequestsNotStarted > 0 ? { supplyProofContextRequestsNotStarted } : {}) };
 }
 
 /** Bounded retained-ledger cutover; never rewrites hours whose raw events have expired. */
@@ -391,7 +429,9 @@ export async function reconcileReviewedSupplyBurns(
     WHERE stablecoin_id = ? AND chain_id = ? AND direction = 'burn'
       AND timestamp >= ?
       AND NOT EXISTS (SELECT 1 FROM mint_burn_supply_proofs proof
-        WHERE proof.proof_id = mint_burn_events.supply_proof_id AND proof.status = 'proven' AND proof.lifecycle = 'accepted')
+        WHERE proof.proof_id = mint_burn_events.supply_proof_id
+          AND (proof.status = 'proven' OR (proof.status = 'residual' AND proof.reason = 'complementary-false-zero-proof'))
+          AND proof.lifecycle = 'accepted')
       AND (burn_review_reason IS NULL OR burn_review_reason NOT IN
         ('reviewed-supply-destruction', 'unproven-supply-destruction'))
       ${cursor ? "AND (timestamp, id) > (?, ?)" : ""}

@@ -1,6 +1,6 @@
 import type { MintBurnConservationRecord } from "@shared/types/status";
-import { applyMintBurnRangeSupplyProof, completeMintBurnRangeSupplyProof, mintBurnConservationFingerprint, completeMintBurnConservationAudit, conservationOnlyEventDefsFor, getMintBurnConservationEligibility, persistMintBurnConservation, readMintBurnConservationRecords, validateMintBurnParsedConservation, verifyPersistedMintBurnConservation, type ConservationBoundaryEvidence, type ConservationLogBatch } from "../../lib/mint-burn-conservation";
-import { acceptMintBurnSupplyProof, invalidateConflictingMintBurnSupplyProofs, invalidateMintBurnSupplyProofs, invalidateMintBurnSupplyProofRange, persistMintBurnSupplyProof } from "../../lib/mint-burn-supply-proofs";
+import { applyMintBurnRangeSupplyProof, completeMintBurnComplementaryFalseZeroProof, completeMintBurnRangeSupplyProof, mintBurnConservationFingerprint, completeMintBurnConservationAudit, conservationOnlyEventDefsFor, getMintBurnConservationEligibility, persistMintBurnConservation, readMintBurnConservationRecords, validateMintBurnParsedConservation, verifyPersistedMintBurnConservation, type ConservationBoundaryEvidence, type ConservationLogBatch } from "../../lib/mint-burn-conservation";
+import { acceptMintBurnSupplyProof, invalidateConflictingMintBurnSupplyProofs, invalidateMintBurnSupplyProofs, invalidateMintBurnSupplyProofRange, isComplementaryFalseZeroProof, isPersistableMintBurnSupplyProof, persistMintBurnSupplyProof } from "../../lib/mint-burn-supply-proofs";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { withRpcRequestOperation } from "../../lib/rpc-request-observer";
 import type { AlchemyLogEntry, AlchemyTopicFilter } from "../../lib/alchemy-logs";
@@ -89,6 +89,8 @@ export interface MintBurnConfigSummary {
   missingTimestampCount: number;
   earliestMissingTimestampBlock: number | null;
   txContextShortfalls: number;
+  supplyProofContextShortfalls?: number;
+  supplyProofContextRequestsNotStarted?: number;
   bridgeClassificationDeferredRows: number;
   requestBudgetLimit: number;
   requestBudgetUsed: number;
@@ -491,7 +493,7 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     try { validateMintBurnParsedConservation({ ...config, dustThreshold: 0 }, allConfigLogs, fromBlock, scanTo, allParsedRows); }
     catch { rangeParsedMismatch = true; }
   }
-  const rangeSupplyProof = requiresSupplyProof ? completeMintBurnRangeSupplyProof({
+  let rangeSupplyProof = requiresSupplyProof ? completeMintBurnRangeSupplyProof({
     config, logs: allConfigLogs, conservationLogs, fromBlock, toBlock: scanTo, checkedAt: runTimestamp,
     complete: fullEventCoverage && conservationCoverageComplete && summary.rowsDroppedDecode === 0
       && summary.missingTimestampCount === 0 && !rangeParsedMismatch,
@@ -531,6 +533,42 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
       logs.filter((log) => typeof log.blockHash === "string")
         .map((log) => [log.transactionHash, log.blockHash.toLowerCase()] as const))) : undefined },
   ), (result) => result.txContextShortfalls > (result.txContextRequestsNotStarted ?? 0));
+  if (burnCounts.supplyProofContextShortfalls) {
+    summary.supplyProofContextShortfalls = burnCounts.supplyProofContextShortfalls;
+  }
+  if (burnCounts.supplyProofContextRequestsNotStarted) {
+    summary.supplyProofContextRequestsNotStarted = burnCounts.supplyProofContextRequestsNotStarted;
+  }
+  if (
+    rangeSupplyProof?.status === "residual"
+    && rangeSupplyProof.reason === "false-zero-transfer-residual"
+    && !conservationFence
+    && burnCounts.txContextShortfalls === 0
+    && (burnCounts.supplyProofContextShortfalls ?? 0) === 0
+  ) {
+    const complementary = completeMintBurnComplementaryFalseZeroProof(rangeSupplyProof, allParsedRows);
+    if (complementary !== rangeSupplyProof) {
+      rangeSupplyProof = complementary;
+      summary.supplyProofStatus = rangeSupplyProof.status;
+      summary.supplyProofReason = rangeSupplyProof.reason;
+      if (rangeSupplyProof.reason === "range-supply-assumptions-inconsistent") {
+        conservationFence = true;
+        summary.errors++;
+        summary.failedEventDefs.push(`range-proof:${rangeSupplyProof.reason}`);
+      } else if (isComplementaryFalseZeroProof(rangeSupplyProof)) {
+        const conflicts = await invalidateConflictingMintBurnSupplyProofs(db, rangeSupplyProof, { signal });
+        if (conflicts.reason != null) {
+          conservationFence = true;
+          summary.supplyProofStatus = "unavailable";
+          summary.supplyProofReason = conflicts.reason;
+          summary.errors++;
+          summary.failedEventDefs.push(`range-proof:${conflicts.reason}`);
+        } else {
+          await persistMintBurnSupplyProof(db, rangeSupplyProof, { signal });
+        }
+      }
+    }
+  }
   if (rangeSupplyProof) applyMintBurnRangeSupplyProof(allParsedRows, rangeSupplyProof);
   summary.txContextShortfalls = burnCounts.txContextShortfalls;
   const deferredTxHashSet = new Set(burnCounts.deferredTxHashes);
@@ -617,7 +655,7 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     }
     throw error;
   }
-  if (rangeSupplyProof?.status === "proven" && !conservationFence) {
+  if (rangeSupplyProof && isPersistableMintBurnSupplyProof(rangeSupplyProof) && !conservationFence) {
     const correspondence = await verifyPersistedMintBurnConservation(db, persistableRows, signal, deadlineMs);
     const accepted = correspondence === "ok" && await acceptMintBurnSupplyProof(db, rangeSupplyProof, persistableRows, { signal });
     if (!accepted) {
