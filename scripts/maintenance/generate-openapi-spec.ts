@@ -193,6 +193,7 @@ function buildOperation(endpoint: PublicApiArtifactEndpoint) {
     summary: endpoint.summary,
     description: endpoint.description,
     operationId: endpoint.operationId,
+    ...(endpoint.deprecated ? { deprecated: true } : {}),
     ...(endpoint.security === "none" ? { security: [] } : {}),
     parameters: [
       ...buildParameters(endpoint),
@@ -354,6 +355,16 @@ export function buildOpenApiResponseSchemas(
     Object.entries(schemas)
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([name, schema]) => {
+        if (name === "HealthResponse") {
+          const mintBurn = schema.properties?.mintBurn;
+          const properties = typeof mintBurn === "object" ? mintBurn.properties : undefined;
+          for (const field of ["latestEventTs", "latestHourlyTs", "freshnessAgeSec", "majorStaleCount", "staleMajorSymbols"]) {
+            const property = properties?.[field];
+            if (typeof property !== "object") throw new Error(`Missing schema for HealthResponse.mintBurn.${field}`);
+            property.deprecated = true;
+            property.description = "Deprecated (30-day notice started 2026-12-22; scheduled for removal 2027-01-22). Always empty/default; use mintBurn.sync and mintBurn.totalEvents instead.";
+          }
+        }
         const { $schema: _dialect, $id: _id, ...schemaWithoutDialect } = schema;
         const openApiSchema = normalizeComponentRefs(schemaWithoutDialect, sharedSchemaNames) as Record<string, unknown>;
         if (name === "__shared") {

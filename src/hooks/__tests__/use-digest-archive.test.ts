@@ -5,7 +5,10 @@ vi.mock("@/lib/api", () => ({
   apiFetchWithMeta: (...args: unknown[]) => apiFetchWithMetaMock(...args),
 }));
 
-import { fetchCompleteDigestArchive } from "@/hooks/api-hooks";
+import { useQuery } from "@tanstack/react-query";
+vi.mock("@tanstack/react-query", async (orig) => ({ ...await orig<typeof import("@tanstack/react-query")>(), useQuery: vi.fn(() => ({})) }));
+
+import { fetchCompleteDigestArchive, useDigestArchive } from "@/hooks/api-hooks";
 
 describe("fetchCompleteDigestArchive", () => {
   it("follows the archive cursor to completion and keeps the first generation's meta", async () => {
@@ -62,4 +65,13 @@ describe("fetchCompleteDigestArchive", () => {
 
     await expect(fetchCompleteDigestArchive()).rejects.toThrow("pagination cursor repeated");
   });
+});
+
+it("uses the shared capped retry delay and honors a caller override", () => {
+  useDigestArchive();
+  const delay = vi.mocked(useQuery).mock.lastCall?.[0].retryDelay;
+  expect(typeof delay === "function" && [0, 1, 6].map((n) => delay(n, new Error()))).toEqual([1000, 2000, 10000]);
+  const retryDelay = () => 500;
+  useDigestArchive({ retryDelay });
+  expect(vi.mocked(useQuery).mock.lastCall?.[0].retryDelay).toBe(retryDelay);
 });

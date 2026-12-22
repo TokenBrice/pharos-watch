@@ -5,9 +5,9 @@ import {
   DEFAULT_QUIET_START_HOUR,
   TELEGRAM_MINI_APP_CONTRACT_VERSION,
   type TelegramMiniAppBulkApplyResult,
+  type TelegramMiniAppBulkWatchlistUndo,
   type TelegramMiniAppOperation,
   type TelegramMiniAppBulkWatchlistOperation,
-  type TelegramMiniAppBulkWatchlistResponse,
 } from "@shared/lib/telegram-mini-app-contract";
 import { TELEGRAM_ALERT_PERSISTENCE } from "@shared/lib/telegram-alert-families";
 import { PAUSE_SENTINEL_TS } from "@shared/lib/telegram-delivery-policy";
@@ -370,7 +370,7 @@ async function setCoin(db: D1Database, chatId: string, username: string | null, 
 
 export interface BulkWatchlistApplyExecution {
   bulkResult: TelegramMiniAppBulkApplyResult;
-  undo: TelegramMiniAppBulkWatchlistResponse["result"]["undo"];
+  undo: TelegramMiniAppBulkWatchlistUndo;
 }
 
 /**
@@ -542,7 +542,7 @@ export async function applyTelegramMiniAppMutation(
   auth: TelegramMiniAppAuthContext,
   operation: TelegramMiniAppOperation,
   options: ApplyTelegramMiniAppMutationOptions = {},
-): Promise<TelegramMiniAppBulkWatchlistResponse["result"]["undo"] | void> {
+): Promise<TelegramMiniAppBulkWatchlistUndo | void> {
   const chatId = privateChatId(auth);
   const username = auth.username;
   switch (operation.kind) {
