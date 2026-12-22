@@ -59,7 +59,7 @@ export default function FundingPage() {
           founderTransfers={founderTransfers}
           lastReviewedAt={costs.last_reviewed_at}
         />
-        <SupportCtas items={costs.items} />
+        <SupportCtas items={costs.items} nowSec={BUILD_TIMESTAMP_SEC} />
         <DonorList donations={donations.donations} lastUpdatedAt={donations.last_updated_at} />
         <FundingFaq />
       </div>

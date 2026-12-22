@@ -37,6 +37,8 @@ const PHAROS_FUNDING_WALLET_DISPLAY = "0x5d698362EDb8AEa1C2b2483096BDeE3265D860D
 const PHAROS_FUNDING_ENS = "pharos-watch.eth";
 const PHAROS_FUNDING_QR_SRC = "/media/funding-wallet-qr.svg";
 const GIVETH_URL = "https://giveth.io/project/pharos-watch:-transparent-stablecoins-analytics";
+const GIVETH_WINTER_URL = "https://www.giveth.io/project/pharos-watch:-transparent-stablecoins-analytics?roundId=239";
+const GIVETH_WINTER_CLOSE_AT = "2027-01-11T09:59:00Z";
 const GITHUB_URL = "https://github.com/TokenBrice/pharos-watch";
 const DWELLIR_POST_HREF = "/blog/dwellir-in-kind-sponsorship/";
 const TWITTER_URL = "https://x.com/PharosWatch";
@@ -413,6 +415,7 @@ export function DonorList({ donations, lastUpdatedAt, limit = 10 }: DonorListPro
 }
 
 export interface SupportCtasProps {
+  nowSec: number;
   /** Recurring cost lines used to derive concrete "what a donation covers" anchors. */
   items?: readonly CostLineItem[];
 }
@@ -447,13 +450,14 @@ function SupportAnchorsStrip({ items }: { items: readonly CostLineItem[] }) {
   );
 }
 
-export function SupportCtas({ items }: SupportCtasProps = {}) {
+export function SupportCtas({ items, nowSec }: SupportCtasProps) {
   return (
     <section id="how-to-support" className="scroll-mt-20">
       <Card variant="shell">
         <CardHeader kicker="Get involved" heading="How to support" />
         <CardContent className="space-y-6">
           {items ? <SupportAnchorsStrip items={items} /> : null}
+          {nowSec * 1000 < Date.parse(GIVETH_WINTER_CLOSE_AT) ? <WinterRoundTile /> : null}
           <div className="grid gap-4 lg:grid-cols-2">
             <PrimaryGivethTile />
             <WalletTile />
@@ -557,6 +561,33 @@ function SupporterKeyNote() {
             : "Claims are paused. Eligibility will use Safety Score grades at claim time."}
         </p>
       </div>
+    </div>
+  );
+}
+
+// Temporary campaign: remove after the round closes on 2027-01-11 at 09:59 UTC.
+function WinterRoundTile() {
+  return (
+    <div className="flex flex-col gap-4 pharos-inset p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 space-y-2">
+        <p className="pharos-label text-muted-foreground">Matching round</p>
+        <p className="text-base font-semibold text-foreground">Giveth Winter Round</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Donations of $1 or more via Giveth on eligible networks can qualify for quadratic funding.
+          Use Giveth&apos;s Check Eligibility before{" "}
+          <time dateTime={GIVETH_WINTER_CLOSE_AT}>January 11, 2027 at 09:59 UTC</time>.
+          Direct wallet transfers do not count toward matching.
+        </p>
+      </div>
+      <Button
+        asChild
+        className="min-h-10 w-full shrink-0 justify-between bg-foreground text-background hover:bg-foreground/90 sm:w-auto"
+      >
+        <a href={GIVETH_WINTER_URL} target="_blank" rel="noopener noreferrer">
+          Donate in the Winter Round
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+      </Button>
     </div>
   );
 }

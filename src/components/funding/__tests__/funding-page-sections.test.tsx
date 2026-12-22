@@ -129,13 +129,23 @@ describe("DonorList", () => {
 
 describe("SupportCtas and FundingFaq", () => {
   it("exposes #direct-wallet with QR, ledger cost anchors, and A/B-grade eligibility", () => {
-    render(<SupportCtas items={[{ label: "CoinGecko API", category: "infra", usd_per_month: 129 }]} />);
+    const closes = Date.parse("2027-01-11T09:59:00Z") / 1000;
+    const { rerender } = render(<SupportCtas nowSec={closes - 1} items={[{ label: "CoinGecko API", category: "infra", usd_per_month: 129 }]} />);
     const walletCard = document.getElementById("direct-wallet");
     expect(walletCard).not.toBeNull();
     expect(walletCard!.textContent).toMatch(/A- or B-grade stablecoin/i);
     expect(walletCard!.textContent).toMatch(/not Giveth or ETH/i);
     expect(screen.getByAltText(/QR code for pharos-watch\.eth/)).toBeTruthy();
     expectText("1 month of CoinGecko API");
+    expect(screen.getByRole("link", { name: "Donate in the Winter Round" }).getAttribute("href"))
+      .toBe("https://www.giveth.io/project/pharos-watch:-transparent-stablecoins-analytics?roundId=239");
+    expect(screen.getByText("January 11, 2027 at 09:59 UTC").getAttribute("datetime")).toBe("2027-01-11T09:59:00Z");
+    expectText(/Direct wallet transfers do not count toward matching/);
+    expect(screen.getByRole("link", { name: "Set up Giveth support" }).getAttribute("href")).not.toContain("roundId");
+    rerender(<SupportCtas nowSec={closes} />);
+    expectNoRole("link", { name: "Donate in the Winter Round" });
+    expectRole("link", { name: "Set up Giveth support" });
+    expect(document.getElementById("direct-wallet")).not.toBeNull();
   });
 
   it("renders FundingFaq via the shared FaqSection disclosures with inline API links", () => {
