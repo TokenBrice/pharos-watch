@@ -760,6 +760,23 @@ export function detectMonotonicityViolations(
 
   const assetIds = [...afterEvalById.keys()].sort();
   const violationsById = new Map<string, MonotonicityViolation>();
+  const parentPillarRiseWitnessesById = new Map<string, Record<MonotonicityPillar, MonotonicityWitness[]>>();
+  const risingPillarsById = new Map<string, Set<MonotonicityPillar>>();
+  const upstreamIdsById = new Map<string, string[]>();
+  const effectivePillarScore = (
+    evalRow: Record<string, unknown>,
+    pillar: MonotonicityPillar,
+  ): number | null => {
+    const pillarRow = readRecord(readRecord(readRecord(evalRow.scoreInput)?.pillars)?.[pillar]);
+    const direct = asNumber(pillarRow?.score);
+    if (direct !== null) return direct;
+    const trace = readRecord(evalRow.trace);
+    const aggregation = readRecord(trace?.aggregation);
+    const entry = asArray(aggregation?.pricedUnknownPillars)
+      .map(readRecord)
+      .find((item) => asString(item?.pillar) === pillar);
+    return asNumber(entry?.score);
+  };
   const risingAssets = new Map<
     string,
     {
@@ -787,6 +804,8 @@ export function detectMonotonicityViolations(
     const scoreAfter = afterCard?.score ?? asNumber(afterTrace?.finalScore);
     const preCapBefore = asNumber(beforeTrace?.preCapScore);
     const preCapAfter = asNumber(afterTrace?.preCapScore);
+    const inheritableBefore = asNumber(beforeTrace?.inheritableScore);
+    const inheritableAfter = asNumber(afterTrace?.inheritableScore);
     const ratingStatusBefore =
       beforeCard?.ratingStatus ??
       (beforeTrace?.ratingStatus === "pipeline-gap"
@@ -801,11 +820,48 @@ export function detectMonotonicityViolations(
         : afterTrace?.ratingStatus === "not-rated"
           ? "not-rated"
           : "rated");
+    const upstreamIds = [...new Set([...extractUpstreamIds(beforeEval), ...extractUpstreamIds(afterEval)])].sort();
+    upstreamIdsById.set(assetId, upstreamIds);
+
+    const pillarWitnesses: Record<MonotonicityPillar, MonotonicityWitness[]> = {
+      backing: collectPillarWeakeningWitnesses("backing", beforeEval, afterEval, beforeFact, afterFact),
+      exit: collectPillarWeakeningWitnesses("exit", beforeEval, afterEval, beforeFact, afterFact),
+      control: collectPillarWeakeningWitnesses("control", beforeEval, afterEval, beforeFact, afterFact),
+    };
+    const localPillarRiseWitnesses: MonotonicityWitness[] = [];
+    const localByPillar: Record<MonotonicityPillar, MonotonicityWitness[]> = { backing: [], exit: [], control: [] };
+    const risingPillars = new Set<MonotonicityPillar>();
+    for (const pillar of MONOTONICITY_PILLARS) {
+      const bp = effectivePillarScore(beforeEval, pillar);
+      const ap = effectivePillarScore(afterEval, pillar);
+      const pillarRose =
+        (bp !== null && ap !== null && ap > bp + MONOTONICITY_EPSILON) ||
+        (bp === null && ap !== null);
+      if (pillarRose) risingPillars.add(pillar);
+      if (pillarRose && pillarWitnesses[pillar].length > 0) {
+        for (const witness of pillarWitnesses[pillar]) {
+          if (!localByPillar[pillar].some((w) => w.code === witness.code && w.scope === witness.scope && w.detail === witness.detail)) {
+            localByPillar[pillar].push(witness);
+          }
+          if (!localPillarRiseWitnesses.some((w) => w.code === witness.code && w.scope === witness.scope && w.detail === witness.detail)) {
+            localPillarRiseWitnesses.push(witness);
+          }
+        }
+      }
+    }
+    risingPillarsById.set(assetId, risingPillars);
+    if (localPillarRiseWitnesses.length > 0) {
+      parentPillarRiseWitnessesById.set(assetId, localByPillar);
+    }
 
     const scoreRose = scoreBefore !== null && scoreAfter !== null && scoreAfter > scoreBefore + MONOTONICITY_EPSILON;
     const preCapRose = preCapBefore !== null && preCapAfter !== null && preCapAfter > preCapBefore + MONOTONICITY_EPSILON;
+    const inheritableRose =
+      inheritableBefore !== null &&
+      inheritableAfter !== null &&
+      inheritableAfter > inheritableBefore + MONOTONICITY_EPSILON;
     const ratingElevated = ratingStatusRank(ratingStatusAfter) > ratingStatusRank(ratingStatusBefore);
-    if (!scoreRose && !preCapRose && !ratingElevated) continue;
+    if (!scoreRose && !preCapRose && !inheritableRose && !ratingElevated) continue;
 
     risingAssets.set(assetId, {
       scoreBefore,
@@ -814,14 +870,8 @@ export function detectMonotonicityViolations(
       preCapAfter,
       ratingStatusBefore,
       ratingStatusAfter,
-      upstreamIds: [...new Set([...extractUpstreamIds(beforeEval), ...extractUpstreamIds(afterEval)])].sort(),
+      upstreamIds,
     });
-
-    const pillarWitnesses: Record<MonotonicityPillar, MonotonicityWitness[]> = {
-      backing: collectPillarWeakeningWitnesses("backing", beforeEval, afterEval, beforeFact, afterFact),
-      exit: collectPillarWeakeningWitnesses("exit", beforeEval, afterEval, beforeFact, afterFact),
-      control: collectPillarWeakeningWitnesses("control", beforeEval, afterEval, beforeFact, afterFact),
-    };
 
     const channels = new Set<MonotonicityRiseChannel>();
     const witnesses: MonotonicityWitness[] = [];
@@ -832,22 +882,15 @@ export function detectMonotonicityViolations(
     };
 
     // Channel 1: Scoped pillar rise (only witnesses on the rising pillar count)
-    for (const pillar of MONOTONICITY_PILLARS) {
-      const bp = asNumber(readRecord(readRecord(readRecord(beforeEval.scoreInput)?.pillars)?.[pillar])?.score);
-      const ap = asNumber(readRecord(readRecord(readRecord(afterEval.scoreInput)?.pillars)?.[pillar])?.score);
-      const pillarRose =
-        (bp !== null && ap !== null && ap > bp + MONOTONICITY_EPSILON) ||
-        (bp === null && ap !== null);
-      if (pillarRose && pillarWitnesses[pillar].length > 0) {
-        channels.add("pillar-rise");
-        for (const witness of pillarWitnesses[pillar]) addWitness(witness);
-      }
+    if (localPillarRiseWitnesses.length > 0) {
+      channels.add("pillar-rise");
+      for (const witness of localPillarRiseWitnesses) addWitness(witness);
     }
 
     // Channel 2: Deployment adjustment drop coupled to weakening
     const adjBefore = sumAdjustmentPoints(beforeTrace);
     const adjAfter = sumAdjustmentPoints(afterTrace);
-    if ((preCapRose || scoreRose) && adjAfter < adjBefore - MONOTONICITY_EPSILON) {
+    if ((preCapRose || scoreRose || inheritableRose) && adjAfter < adjBefore - MONOTONICITY_EPSILON) {
       const beforeFailures = asArray(readRecord(beforeEval.control)?.structuralFailures).length;
       const afterFailures = asArray(readRecord(afterEval.control)?.structuralFailures).length;
       const beforeAdjCount = asArray(beforeTrace?.deploymentAdjustments).length + asArray(beforeTrace?.scoreAdjustments).length;
@@ -864,7 +907,7 @@ export function detectMonotonicityViolations(
     }
 
     // Channel 3: Binding cap removal or loosening coupled to weakening
-    if (scoreRose) {
+    if (scoreRose || inheritableRose) {
       const beforeBindingCaps = asArray(beforeTrace?.caps)
         .map(readRecord)
         .filter((cap): cap is Record<string, unknown> => cap !== null && cap.binding === true);
@@ -946,21 +989,62 @@ export function detectMonotonicityViolations(
     }
   }
 
-  // Channel 5: Parent-propagated rise (fixed-point propagation across dependency DAG)
+  // Channel 5: Parent-propagated rise (fixed-point propagation across dependency DAG,
+  // including parent pillar-level weakening rises even when another parent pillar fell).
   let changed = true;
   let guard = 0;
   while (changed && guard < 16) {
     changed = false;
     guard += 1;
+    // Propagate pillar-level weakening rises per pillar through intermediate parents
+    // whose headline score stayed flat/fell while that exact dominated pillar rose.
+    for (const assetId of assetIds) {
+      const assetRisingPillars = risingPillarsById.get(assetId);
+      if (!assetRisingPillars || assetRisingPillars.size === 0) continue;
+      for (const parentId of upstreamIdsById.get(assetId) ?? []) {
+        const parentByPillar = parentPillarRiseWitnessesById.get(parentId);
+        if (!parentByPillar) continue;
+        const current = parentPillarRiseWitnessesById.get(assetId) ?? { backing: [], exit: [], control: [] };
+        let appended = false;
+        for (const pillar of assetRisingPillars) {
+          for (const witness of parentByPillar[pillar]) {
+            const propagated: MonotonicityWitness = {
+              code: witness.code,
+              scope: "parent",
+              detail: `propagated from ${parentId}: ${witness.detail}`,
+            };
+            if (!current[pillar].some((w) => w.code === propagated.code && w.scope === propagated.scope && w.detail === propagated.detail)) {
+              current[pillar].push(propagated);
+              appended = true;
+            }
+          }
+        }
+        if (appended) {
+          parentPillarRiseWitnessesById.set(assetId, current);
+          changed = true;
+        }
+      }
+    }
     for (const [assetId, info] of risingAssets) {
+      const assetRisingPillars = risingPillarsById.get(assetId) ?? new Set<MonotonicityPillar>();
       const parentEntries: Array<{ parentAssetId: string; witnesses: MonotonicityWitness[] }> = [];
       for (const parentId of info.upstreamIds) {
         const parentViolation = violationsById.get(parentId);
-        if (!parentViolation) continue;
-        const propagatedWitnesses =
-          parentViolation.witnesses.length > 0
+        const violationWitnesses = parentViolation
+          ? (parentViolation.witnesses.length > 0
             ? parentViolation.witnesses
-            : parentViolation.parentWitnesses.flatMap((entry) => entry.witnesses);
+            : parentViolation.parentWitnesses.flatMap((entry) => entry.witnesses))
+          : [];
+        const parentByPillar = parentPillarRiseWitnessesById.get(parentId);
+        const pillarRiseWitnesses = parentByPillar
+          ? [...assetRisingPillars].flatMap((pillar) => parentByPillar[pillar])
+          : [];
+        const propagatedWitnesses: MonotonicityWitness[] = [];
+        for (const witness of [...violationWitnesses, ...pillarRiseWitnesses]) {
+          if (!propagatedWitnesses.some((w) => w.code === witness.code && w.scope === witness.scope && w.detail === witness.detail)) {
+            propagatedWitnesses.push(witness);
+          }
+        }
         if (propagatedWitnesses.length > 0) {
           parentEntries.push({ parentAssetId: parentId, witnesses: propagatedWitnesses });
         }

@@ -57,7 +57,14 @@ export interface V9PillarEvaluation {
   structuralSignals: readonly V9StructuralSignal[];
   deploymentAuthorities?: readonly V9DeploymentAuthority[];
   adverseAttribution?: readonly V9PillarAdverseAttribution[];
-  /** v10.50: bounded ceiling on priced-unknown substitution when Exit is unavailable/excluded. */
+  /** v10.70: wrapper parent dominance applied to this included pillar. */
+  dependencyLimit?: {
+    scoreBefore: number;
+    scoreAfter: number;
+    delta: number;
+    controllingParentAssetId: string;
+  };
+  /** v10.50/v10.70: bounded ceiling on priced-unknown substitution when a pillar is unavailable/excluded. */
   pricedUnknownScoreCeiling?: number;
   /** v10.57: additive downward-only deployment ceilings for lapsed/retired bridge reviews. */
   lapsedBridgeDeploymentCeilings?: readonly V9ScopedRiskSignal[];
@@ -528,6 +535,11 @@ export function scoreV9EvaluatedAsset(
       unresolved: normalizedScoreBearingReasons,
     },
   );
+  const pricedUnknownCeilings: Partial<Record<V9QualityPillar, number>> = {};
+  for (const pillar of PILLAR_KEYS) {
+    const ceiling = input.pillars[pillar].pricedUnknownScoreCeiling;
+    if (ceiling !== undefined) pricedUnknownCeilings[pillar] = ceiling;
+  }
   const trace = scoreV9Input(
     scoringInput,
     envelope,
@@ -543,6 +555,7 @@ export function scoreV9EvaluatedAsset(
       authoritySignalIndices: new Set(authorities.flatMap((authority) =>
         (authority.sourceSignalIndices ?? []).map((index) => index +
           input.pillars.backing.structuralSignals.length + input.pillars.exit.structuralSignals.length))),
+      ...(Object.keys(pricedUnknownCeilings).length === 0 ? {} : { pricedUnknownCeilings }),
       ...(input.pillars.exit.pricedUnknownScoreCeiling === undefined
         ? {}
         : { exitPricedUnknownCeiling: input.pillars.exit.pricedUnknownScoreCeiling }),

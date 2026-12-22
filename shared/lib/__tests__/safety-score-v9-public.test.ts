@@ -704,6 +704,25 @@ describe("Safety Score v9 public projection", () => {
     i.dependencyTypes = new Map([["serial:mechanism", "mechanism"], ["serial:wrapper", "wrapper"]]);
     i.trace.wrapperParentLimit = pureWrapperLimit();
     expect(pc(i).dependencies.serial).toMatchObject([{ upstreamAssetId: "mechanism", dependencyType: "mechanism", wrapperForm: null }, { upstreamAssetId: "wrapper", dependencyType: "wrapper", wrapperForm: "pure" }]);
+    const m = parentBoundFixture("mc", "Collateral.", { serial: [{ upstreamAssetId: "w", score: 80, blocked: false }], basket: [{ upstreamAssetId: "c", weight: 0.99, score: 95, boundedUnknown: false }] });
+    m.dependencyTypes = new Map([["serial:w", "wrapper"]]); m.wrapperForm = "strategy-vault";
+    m.trace.wrapperParentLimit = pureWrapperLimit({ parentKind: "concentrated-collateral", parentAssetId: "c" });
+    expect(pc(m).dependencies.serial[0]!.wrapperForm).toBe("strategy-vault");
+  });
+
+  it("emits dependency-limit adjustments and preserves Provisional share on capped U50 Exit", () => {
+    const mk = (on: boolean) => {
+      const i = rfx("dep"), dl = (b: number, a: number) => on ? { dependencyLimit: { scoreBefore: b, scoreAfter: a, delta: a - b, controllingParentAssetId: "p" } } : {};
+      i.backing = { ...i.backing!, contributions: i.backing!.contributions.map((c) => ({ ...c, factors: [{ componentKey: "u", score: 50, normalizedWeight: 0.5, effectiveScoringWeight: 0.5, ...unk("U", "g:b") }, { componentKey: "k", score: 92, normalizedWeight: 0.5, ...KNOWN, effectiveScoringWeight: 0.5 }] })) };
+      i.exit = { ...i.exit!, score: 50, primaryRouteKey: null, diversificationRouteKey: null, diversificationBonus: 0, routes: [] };
+      setScored(i, mkScoreIn({ assetId: "dep", pillars: { backing: mkPillar(on ? 70 : 92, dl(92, 70)), exit: mkPillar(on ? 30 : 50, { limitedEvidenceCauses: ["U"], ...dl(50, 30) }), control: mkPillar(on ? 65 : 94, dl(94, 65)) } }));
+      return pc(i);
+    };
+    const base = mk(false), c = mk(true);
+    expect(ok(c)).toBe(true); expect(c.provisional).toBe(true); expect(c.unknownPricedWeightShare).toBeCloseTo(base.unknownPricedWeightShare!);
+    expect(c.breakdowns!.backing.adjustments).toEqual([{ kind: "dependency-limit", scoreBefore: 92, scoreAfter: 70, delta: -22 }]);
+    expect(c.breakdowns!.control.adjustments).toEqual([{ kind: "dependency-limit", scoreBefore: 94, scoreAfter: 65, delta: -29 }]);
+    expect(c.breakdowns!.exit).toMatchObject({ evaluatedScore: 50, publishedScore: 30, adjustments: [{ kind: "dependency-limit", scoreBefore: 50, scoreAfter: 30, delta: -20 }] });
   });
 
   it("reconciles concentrated collateral separately without relaxing serial-parent validation", () => {
@@ -770,17 +789,15 @@ describe("Safety Score v9 public projection", () => {
     expect(topDrv(c)?.reason).toBe("Privileged internal pricing limits Economic Control to 45/100.");
   });
 
-  it("reports parent dependency-limit and parent-exit-ceiling headlines on the weakest pillar", () => {
-    for (const [pillar, label] of [["control", "Economic Control"], ["backing", "Backing"], ["exit", "Exit"]] as const) {
-      const c = resolveW(pc(rfx(`dep-limit-${pillar}`)));
-      c.weakestPillar = { pillar, score: 65 };
-      c.breakdowns![pillar].adjustments = [{ kind: "dependency-limit", scoreBefore: 80, scoreAfter: 65, delta: -15 }];
-      expect(topDrv(c)?.reason).toBe(`Parent asset limits ${label} to 65/100.`);
+  it("reports parent dependency-limit and parent-exit-ceiling headlines", () => {
+    for (const [p, l] of [["control", "Economic Control"], ["backing", "Backing"], ["exit", "Exit"]] as const) {
+      const c = resolveW(pc(rfx(`dl-${p}`))); c.weakestPillar = { pillar: p, score: 65 };
+      c.breakdowns![p].adjustments = [{ kind: "dependency-limit", scoreBefore: 80, scoreAfter: 65, delta: -15 }];
+      expect(topDrv(c)?.reason).toBe(`Parent asset limits ${l} to 65/100.`);
     }
-    const exitCapped = resolveW(pc(rfx("exit-parent-cap")));
-    exitCapped.weakestPillar = { pillar: "exit", score: 58 };
-    exitCapped.breakdowns!.exit.primaryRoute!.capsApplied = ["parent-exit-ceiling"];
-    expect(topDrv(exitCapped)?.reason).toBe("Parent asset exit limits Exit to 58/100.");
+    const ec = resolveW(pc(rfx("ec"))); ec.weakestPillar = { pillar: "exit", score: 58 };
+    ec.breakdowns!.exit.primaryRoute!.capsApplied = ["parent-exit-ceiling"];
+    expect(topDrv(ec)?.reason).toBe("Parent asset exit limits Exit to 58/100.");
   });
 
   it("rounds a fallback headline without rounding the scoring operands", () => {

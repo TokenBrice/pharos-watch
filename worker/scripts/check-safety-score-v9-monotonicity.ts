@@ -21,7 +21,10 @@
  *      Duplicating or reordering the same evidence must be score-neutral.
  *   6. Expire oracle profiles and their applicability reviews independently.
  *      Neither may raise Control, even when a binding cap hides the change.
- *   7. Negative self-test: verifies `detectMonotonicityViolations` catches a
+ *   7. Wrapper pillar dominance & immutable-vault perturbations: child
+ *      Exit/Control/Backing evidence loss under a low-Exit parent, parent-paying
+ *      Exit route degradation, and immutable-vault mint-review expiry.
+ *   8. Negative self-test: verifies `detectMonotonicityViolations` catches a
  *      counterfactual removed-evidence rise and rejects mismatched `fixedInput`
  *      / missing `evaluatedSet.assets` with `CliUsageError` (exit 2).
  *   8. Extended only (`--extended`, advisory): strip live-reserve rows with a
@@ -1171,6 +1174,257 @@ async function runSweeps(
       if (prior != null && next != null && next > prior) result.scoreRises.push(`${asset.assetId}:Control ${prior}->${next}`);
     }
     sweeps.push(result);
+  }
+
+  // Sweep 7: Focused wrapper monotonicity perturbations (child Exit/Control/Backing
+  // evidence loss under a low-Exit parent, parent-paying Exit route degradation,
+  // and immutable-vault mint-review expiry).
+  const wrapperPair = captureInput.fixedInput.activeAssetIds.includes("bold-liquity") &&
+    captureInput.fixedInput.activeAssetIds.includes("ybold-yearn")
+    ? { parentId: "bold-liquity", childId: "ybold-yearn" }
+    : null;
+  if (wrapperPair !== null) {
+    const pairSlice = sliceFixedInput(
+      captureInput.fixedInput,
+      new Set([wrapperPair.parentId, wrapperPair.childId]),
+    );
+    const pairClockSec = pairSlice.clockSec;
+    const pairObservedAt = pairClockSec - 100;
+    const makePairDexRow = (
+      assetId: string,
+      output: { kind: "fiat"; currency: "USD"; assetKeys: string[] } | { kind: "tracked-stablecoin"; assetKeys: string[] },
+      completionRatio: number,
+      options: { confidence?: "high" | "medium" | "low"; executionCostBps?: number } = {},
+    ): NativeDexLiquidityRow => ({
+      updatedAt: pairObservedAt,
+      exitRouteObservations: [
+        {
+          routeId: `dex:wrapper-sweep:${assetId}`,
+          routeFamily: "dex-amm",
+          scope: {
+            kind: "chain-contract",
+            chain: "ethereum",
+            contractOrPoolId: `${assetId}:wrapper-sweep-pool`,
+            protocol: "sweep-fixture",
+          },
+          requestedNotionalUsd: 100_000,
+          settlementHorizonSec: 300,
+          maxCostBps: 200,
+          executableUsd: 100_000 * completionRatio,
+          completionRatio,
+          ...(options.executionCostBps === undefined ? {} : { executionCostBps: options.executionCostBps }),
+          output,
+          evidenceKind: "reserve-based-amm-simulation",
+          confidence: options.confidence ?? "high",
+          scoreEligible: true,
+          observedAt: pairObservedAt,
+          freshnessSeconds: pairClockSec - pairObservedAt,
+          commonModeKeys: ["chain:ethereum", "protocol:sweep-fixture"],
+          capacityCurve: [100_000, 1_000_000, 10_000_000, 100_000_000].map((notional) => ({
+            requestedNotionalUsd: notional,
+            maxCostBps: 200,
+            executableUsd: notional * completionRatio,
+            completionRatio,
+            ...(options.executionCostBps === undefined ? {} : { executionCostBps: options.executionCostBps }),
+          })),
+        },
+      ],
+      exitRouteObservationCoverage: {
+        status: "populated",
+        capabilityMatrixVersion: "p4a.4",
+        retainedPoolCount: 1,
+        observationCount: 1,
+        scoreEligibleObservationCount: 1,
+        scoreEligiblePoolCount: 1,
+        scoreEligibleCapabilityPoolCount: 1,
+        unsupportedPoolCount: 0,
+        evidenceCounts: { "reserve-based-amm-simulation": 1 },
+        unsupportedReasons: {},
+      },
+    });
+    const makeEmptyDexRow = (): NativeDexLiquidityRow => ({
+      updatedAt: pairObservedAt,
+      exitRouteObservations: [],
+      exitRouteObservationCoverage: {
+        status: "unknown",
+        capabilityMatrixVersion: "p4a.4",
+        retainedPoolCount: 0,
+        observationCount: 0,
+        scoreEligibleObservationCount: 0,
+        scoreEligiblePoolCount: 0,
+        scoreEligibleCapabilityPoolCount: 0,
+        unsupportedPoolCount: 0,
+        evidenceCounts: {},
+        unsupportedReasons: {},
+      },
+    });
+    const rebuildPairInput = (
+      dexLiqMap: Record<string, NativeDexLiquidityRow>,
+      overrides: Partial<SafetyScoreV9CompilerInput> = {},
+    ): SafetyScoreV9CompilerInput => {
+      const { baseInputGenerationId: _oldGen, schemaVersion: _sv, captureKind: _ck, ...rest } = pairSlice;
+      return normalizeNativeV9Input({
+        ...rest,
+        ...overrides,
+        schemaVersion: 4,
+        captureKind: "native-v9-inputs",
+        dexLiqMap,
+        dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(dexLiqMap, pairSlice.dexGenerationId),
+      });
+    };
+
+    // 7a. Parent-paying Exit route under a low-Exit (< U50) parent, followed by child
+    // Exit/Control/Backing evidence loss.
+    const lowParentExitInput = rebuildPairInput({
+      [wrapperPair.parentId]: makePairDexRow(
+        wrapperPair.parentId,
+        { kind: "fiat", currency: "USD", assetKeys: ["fiat:USD"] },
+        0.02,
+        { confidence: "low", executionCostBps: 195 },
+      ),
+      [wrapperPair.childId]: makePairDexRow(
+        wrapperPair.childId,
+        { kind: "tracked-stablecoin", assetKeys: [wrapperPair.parentId] },
+        0.8,
+      ),
+    });
+    const lowParentBaseline = await runCandidateOnInput(lowParentExitInput, undefined, false);
+    const parentBaselineExit = lowParentBaseline.evaluatedSet.assets.find(
+      (asset) => asset.assetId === wrapperPair.parentId,
+    )?.scoreInput.pillars.exit.score ?? null;
+    if (parentBaselineExit === null || parentBaselineExit >= 50) {
+      throw new Error(
+        `Sweep 7a fixture must produce a parent Exit < 50 to exercise below-U50 dominance (got ${String(parentBaselineExit)})`,
+      );
+    }
+    const childStrippedInput = rebuildPairInput(
+      {
+        [wrapperPair.parentId]: lowParentExitInput.dexLiqMap[wrapperPair.parentId]!,
+        [wrapperPair.childId]: makeEmptyDexRow(),
+      },
+      {
+        liveReserveMap: {
+          ...(lowParentExitInput.liveReserveMap[wrapperPair.parentId]
+            ? { [wrapperPair.parentId]: lowParentExitInput.liveReserveMap[wrapperPair.parentId]! }
+            : {}),
+        },
+        liveReserveProvenanceMap: {
+          ...(lowParentExitInput.liveReserveProvenanceMap[wrapperPair.parentId]
+            ? { [wrapperPair.parentId]: lowParentExitInput.liveReserveProvenanceMap[wrapperPair.parentId]! }
+            : {}),
+        },
+      },
+    );
+    const childWeakenedMeta = cloneMetaMap((assetId, meta) => {
+      if (assetId !== wrapperPair.childId) return null;
+      return {
+        ...meta,
+        ...(meta.oracleRisk ? { oracleRisk: { ...meta.oracleRisk, reviewedAt: reviewDate(true) } } : {}),
+        ...(meta.mintAuthority
+          ? {
+              mintAuthority: {
+                ...meta.mintAuthority,
+                review: { ...meta.mintAuthority.review, reviewedAt: reviewDate(true) },
+              },
+            }
+          : {}),
+      };
+    });
+    sweeps.push(
+      summarizeSweep(
+        "wrapper-child-pillar-loss-under-low-parent",
+        1,
+        lowParentBaseline,
+        await runCandidateOnInput(childStrippedInput, childWeakenedMeta.metaById, false),
+        { sameFixedInput: false },
+      ),
+    );
+
+    // 7b. Parent-paying Exit route when parent Exit depth degrades.
+    const healthyParentExitInput = rebuildPairInput({
+      [wrapperPair.parentId]: makePairDexRow(
+        wrapperPair.parentId,
+        { kind: "fiat", currency: "USD", assetKeys: ["fiat:USD"] },
+        0.8,
+      ),
+      [wrapperPair.childId]: makePairDexRow(
+        wrapperPair.childId,
+        { kind: "tracked-stablecoin", assetKeys: [wrapperPair.parentId] },
+        0.8,
+      ),
+    });
+    const healthyParentBaseline = await runCandidateOnInput(healthyParentExitInput, undefined, false);
+    sweeps.push(
+      summarizeSweep(
+        "wrapper-parent-paying-exit-degradation",
+        1,
+        healthyParentBaseline,
+        lowParentBaseline,
+        { sameFixedInput: false },
+      ),
+    );
+
+    // 7c. Immutable strategy-vault mint-review expiry reverts immutableVault (-3) -> vault (-5).
+    const immutableVaultMeta = (expiredMintReview: boolean) => cloneMetaMap((assetId, meta) => {
+      if (assetId !== wrapperPair.childId || !meta.mintAuthority) return null;
+      const freshDate = reviewDate(false);
+      const { noLocalIssuance: _omitNoLocalIssuance, ...reviewRest } = meta.mintAuthority.review;
+      const { economicCapSemantics: _omitCapSemantics, ...mintRest } = meta.mintAuthority;
+      const wrapperControls = (meta.mintAuthority.controls ?? []).filter((control) => control.role === "wrapper");
+      return {
+        ...meta,
+        mintAuthority: {
+          ...mintRest,
+          authorityPosture: "none-resolved",
+          reconciliation: "not-applicable",
+          controls: wrapperControls,
+          review: {
+            ...reviewRest,
+            reviewedAt: reviewDate(expiredMintReview),
+            confidence: "verified",
+          },
+          upgradeability: {
+            model: "immutable",
+            canChangeMintLogic: false,
+            controlRef: wrapperControls[0]?.label,
+            observedAt: reviewDate(expiredMintReview),
+            sources: meta.mintAuthority.review.sources ?? [
+              { label: "Synthetic immutable vault source", url: "https://example.com/immutable-vault" },
+            ],
+          },
+        },
+        ...(meta.oracleRisk
+          ? {
+              oracleRisk: {
+                ...meta.oracleRisk,
+                reviewedAt: freshDate,
+                tier: "oracleless",
+              },
+            }
+          : {}),
+      };
+    });
+    const immutableFresh = await runCandidateOnInput(healthyParentExitInput, immutableVaultMeta(false).metaById, false);
+    const immutableExpired = await runCandidateOnInput(healthyParentExitInput, immutableVaultMeta(true).metaById, false);
+    const freshDiscount = immutableFresh.evaluatedSet.assets.find(
+      (asset) => asset.assetId === wrapperPair.childId,
+    )?.trace.wrapperParentLimit?.appliedDiscount ?? null;
+    const expiredDiscount = immutableExpired.evaluatedSet.assets.find(
+      (asset) => asset.assetId === wrapperPair.childId,
+    )?.trace.wrapperParentLimit?.appliedDiscount ?? null;
+    if (freshDiscount !== 3 || expiredDiscount !== 5) {
+      throw new Error(
+        `Sweep 7c fixture must exercise immutableVault relief 3 -> 5 (got ${String(freshDiscount)} -> ${String(expiredDiscount)})`,
+      );
+    }
+    sweeps.push(
+      summarizeSweep(
+        "wrapper-immutable-vault-review-expiry",
+        1,
+        immutableFresh,
+        immutableExpired,
+      ),
+    );
   }
 
   if (extended) {

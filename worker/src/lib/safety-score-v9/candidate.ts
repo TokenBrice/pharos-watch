@@ -628,6 +628,7 @@ export function publicDependencyMetadata(
     dependencyTypes: new Map(asset.dependencies.edges
       .filter((edge) => edge.economicRole === "serial-claim" || edge.economicRole === "basket-exposure")
       .map((edge) => [`${edge.economicRole === "serial-claim" ? "serial" : "basket"}:${edge.upstreamAssetId}`, edge.dependencyType] as const)),
+    wrapperForm: asset.wrapperLocalFacts.applicability === "wrapper" ? asset.wrapperLocalFacts.form : null,
     dependencyCoverage,
   };
 }

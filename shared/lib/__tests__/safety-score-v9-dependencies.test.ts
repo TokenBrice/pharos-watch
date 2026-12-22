@@ -14,7 +14,7 @@ import {
 import {
   commonModeSignalSeverity,
   type V9CommonModeContext,
-  resolveV9WrapperStrategyTier,
+  resolveV9WrapperFormDiscount,
 } from "../safety-score-v9/evaluate-set";
 import { resolveUnavailabilityRoots } from "../safety-score-v9/unavailability-roots";
 import { V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
@@ -31,7 +31,7 @@ import {
   knownStatus as fixtureKnownStatus,
   SOURCE_FINGERPRINTS,
 } from "./safety-score-v9-facts.fixture-support";
-import { unresolvedArchetype } from "./safety-score-v9-facts.test-support";
+import { immutableVaultGateFixture, unresolvedArchetype } from "./safety-score-v9-facts.test-support";
 import { resolveChainMaturityAdmissionsAt } from "../../data/safety-score-v9/chain-maturity-reviews-v1";
 import type { V9WrapperForm } from "../../types/safety-score-v9-wrapper";
 import { resolveV9ParentLimitInput, type V9EvaluatedAsset } from "../safety-score-v9/evaluate-asset";
@@ -721,22 +721,22 @@ describe("VERITAS-II finding VER2-001: transitive wrapper splits evade aggregate
 });
 
 const DISCOUNTS = {
-  pure: 3,
-  "senior-tranche": 10,
-  "native-staked": 5,
-  "strategy-vault": 10,
-  "bond-maturity": 10,
+  pure: 2,
+  "senior-tranche": 3,
+  "native-staked": 3,
+  "strategy-vault": 5,
+  "bond-maturity": 5,
   "risk-absorption": 10,
 } as const;
 const limit = (parentScore: number, form: V9WrapperForm) => resolveV9WrapperParentLimit({ parentScore, localFacts: { form }, formDiscounts: DISCOUNTS });
 
 describe("wrapper form parent limits", () => {
-  it.each(["pure", "native-staked", "strategy-vault", "risk-absorption"] as const)("deducts only the %s form cost", (form) => {
+  it.each(["pure", "senior-tranche", "native-staked", "strategy-vault", "bond-maturity", "risk-absorption"] as const)("deducts only the %s form cost", (form) => {
     expect(limit(84, form)).toMatchObject({ form, appliedDiscount: DISCOUNTS[form], limit: 84 - DISCOUNTS[form] });
   });
 
   it("floors fractional parent ceilings and never exceeds the parent", () => {
-    for (const form of ["pure", "native-staked", "strategy-vault", "risk-absorption"] as const) {
+    for (const form of ["pure", "senior-tranche", "native-staked", "strategy-vault", "bond-maturity", "risk-absorption"] as const) {
       for (const parent of [0, 2, 25, 40, 49.9, 84, 100]) {
         const result = limit(parent, form);
         expect(result.limit).toBe(Math.max(0, Math.floor(parent - DISCOUNTS[form])));
@@ -746,13 +746,13 @@ describe("wrapper form parent limits", () => {
   });
 
   it("does not lift a weak parent to a mild-risk grade floor", () => {
-    expect(limit(40, "strategy-vault").limit).toBe(30);
+    expect(limit(40, "strategy-vault").limit).toBe(35);
   });
 
   it("passes accumulated form limits through nested wrappers", () => {
     const middle = limit(84, "strategy-vault");
-    expect(middle.limit).toBe(74);
-    expect(limit(middle.limit, "pure").limit).toBe(71);
+    expect(middle.limit).toBe(79);
+    expect(limit(middle.limit, "pure").limit).toBe(77);
   });
 });
 
@@ -777,7 +777,7 @@ function concentratedParent(weight: number, {
   const trace = scoreV9EvaluatedAsset(makeV9ProductionScoreInput({ assetId: "collateral", trackRecordMonths: 120, pillars: pillars3(64) }), POLICY);
   trace.inheritableScore = parentScore;
   trace.finalScore = 90;
-  return resolveV9ParentLimitInput(facts, inputs, new Map([["collateral", { trace } as V9EvaluatedAsset]]), undefined, POLICY);
+  return resolveV9ParentLimitInput(facts, inputs, new Map([["collateral", { trace } as V9EvaluatedAsset]]), POLICY);
 }
 
 describe("near-total admitted collateral parent limits", () => {
@@ -863,25 +863,20 @@ describe("near-total admitted collateral parent limits", () => {
   });
 });
 
-function wrapperAsset(form?: V9WrapperForm): Pick<V9AssetFactsV3, "wrapperLocalFacts"> {
-  return {
-    wrapperLocalFacts: form === undefined
-      ? { applicability: "not-wrapper" }
-      : { applicability: "wrapper", form },
-  } as Pick<V9AssetFactsV3, "wrapperLocalFacts">;
-}
 const scoreChild = (own: number, parent: number | null, required = true) => scoreV9EvaluatedAsset(makeV9ProductionScoreInput({
   assetId: "child", trackRecordMonths: 120, pillars: pillars3(own), parent: { required, score: parent, propagatedReasons: [] },
 }), POLICY);
 
-describe("economic wrapper forms", () => {
-  it.each([
-    ["pure", "pure"], ["native-staked", "staked"], ["risk-absorption", "vault"], ["strategy-vault", "vault"],
-  ] as const)("classifies %s from reviewed wrapper form", (form, tier) => {
-    expect(resolveV9WrapperStrategyTier(wrapperAsset(form))).toBe(tier);
-  });
-  it("returns undefined for non-wrapper assets", () => {
-    expect(resolveV9WrapperStrategyTier(wrapperAsset())).toBeUndefined();
+describe("economic wrapper forms & immutableVault gate", () => {
+  const cap = POLICY.policy.semantic.formula.wrapperStrategyCap;
+  it("resolves all 6 forms and enforces all 6 fail-closed immutableVault conditions", () => {
+    for (const [f, im, exp] of [["pure", false, 2], ["senior-tranche", false, 3], ["native-staked", false, 3], ["strategy-vault", false, 5], ["strategy-vault", true, 3], ["bond-maturity", false, 5], ["risk-absorption", false, 10]] as const) {
+      expect(resolveV9WrapperFormDiscount(f, cap, { immutableVault: im })).toBe(exp);
+    }
+    const { mk, ev, appliedDiscount, rejectMutators } = immutableVaultGateFixture(STATUS, POLICY);
+    expect(appliedDiscount(mk())).toBe(3);
+    for (const mut of rejectMutators) { const a = mk(); mut(a); expect(appliedDiscount(a)).toBe(5); }
+    for (const dt of ["2027-01-01T00:00:00Z", "2024-01-01T00:00:00Z"]) { const a = mk(); a.asset.realizedHolderLossEvents.push(ev(dt, 5)); expect(appliedDiscount(a)).toBe(3); }
   });
 });
 

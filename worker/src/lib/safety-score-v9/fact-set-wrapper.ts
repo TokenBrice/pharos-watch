@@ -8,6 +8,7 @@ import {
 import {
   componentResearchEvidence,
   fallbackResearchEvidence,
+  missingLocalFact,
   type AssetBuildContext,
 } from "./fact-set-context";
 
@@ -21,10 +22,11 @@ export function resolveWrapperForm(
   dependencies?: V9EffectiveDependenciesV3,
 ): V9ApplicableWrapperLocalFacts["form"] | null {
   if (asset.variantKind === "pure-wrapper") return "pure";
+  if (asset.variantKind === "senior-tranche") return "senior-tranche";
   if (asset.variantKind === "savings-passthrough") return "native-staked";
+  if (asset.variantKind === "bond-maturity") return "bond-maturity";
   // First-loss capital is junior to the parent it protects whoever operates it
-  // (v10.56): it takes the strategy-vault deduction under its own form, never
-  // the senior savings haircut.
+  // (v10.56): it takes the risk-absorption form and deduction whoever operates it.
   if (asset.variantKind === "risk-absorption") return "risk-absorption";
   if (
     asset.variantKind === "strategy-vault" ||
@@ -53,17 +55,31 @@ export function buildWrapperLocalFacts(
   if (form === null) {
     return V9WrapperLocalFactsSchema.parse({ schemaVersion: 1, applicability: "not-wrapper", evidenceRefIds: formEvidenceRefIds });
   }
+  const fallbackToStrategyVault = context.asset.variantKind == null;
+  const fallbackForm = fallbackToStrategyVault
+    ? missingLocalFact(context, {
+        componentKey: "wrapper-form",
+        path: { kind: "local-component", componentKey: "wrapper-form" },
+        reasonCode: "unreviewed-dependency-relationships",
+        ownerDomain: "dependency",
+        responsibility: "unresearched",
+        policyRuleId: "v9.wrapper.form-fallback",
+        message: "Asset carries a serial wrapper dependency without an authored variantKind; defaulting conservatively to strategy-vault form.",
+        evidenceRefIds: formEvidenceRefIds,
+      })
+    : null;
   return V9WrapperLocalFactsSchema.parse({
     schemaVersion: 1,
     applicability: "wrapper",
     form,
-    formDisposition: "reviewed",
+    formDisposition: fallbackForm ? "unresearched" : "reviewed",
     formSignals: [
       `wrapper-form:${form}`,
-      `wrapper-form-source:${context.asset.variantKind ?? "serial-wrapper-dependency"}`,
+      `wrapper-form-source:${fallbackToStrategyVault ? "serial-wrapper-dependency-fallback" : context.asset.variantKind}`,
       ...(context.asset.wrapperOperator === undefined ? [] : [`wrapper-operator:${context.asset.wrapperOperator}`]),
     ],
     formEvidenceRefIds,
+    ...(fallbackForm ? { formStatus: fallbackForm.status } : {}),
     ...(context.asset.parentBackingInheritance === undefined ? {} : {
       parentBackingInheritance: {
         state: context.asset.parentBackingInheritance.state,

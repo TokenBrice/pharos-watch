@@ -58,7 +58,7 @@ Use a variable reference and neutral Variable labeling for VAR. Active non-NAV O
 
 ### Listing Class And Lifecycle
 
-`shared/data/stablecoins/listing-decisions.json` assigns exactly one listing class to every catalog ID, and the compact ledger stores only that class mapping. Listing class is separate from lifecycle, which stays on the per-coin catalog row. Aggregate helpers include active `core-stablecoin` rows only, exclude `stablecoin-variant` rows from parent-inclusive totals, and keep `tokenized-fund` and `review-hold` rows outside core monetary aggregates.
+`shared/data/stablecoins/listing-decisions.json` assigns exactly one listing class to every catalog ID, and the compact ledger stores only that class mapping. Listing class is separate from lifecycle, which stays on the per-coin catalog row. Aggregate helpers include active `core-stablecoin` rows only, exclude `stablecoin-variant` rows from parent-inclusive totals (tracked variants carry `variantOf`, `pegReferenceId`, and `variantKind` in `pure-wrapper`, `savings-passthrough`, `senior-tranche`, `strategy-vault`, `bond-maturity`, or `risk-absorption`, with `wrapperOperator` reserved for `risk-absorption`), and keep `tokenized-fund` and `review-hold` rows outside core monetary aggregates.
 
 [Stablecoin Listing Policy](https://pharos.watch/docs/listing-policy/) owns class tests, precedence, lifecycle, eligibility and review rules.
 

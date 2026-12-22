@@ -343,10 +343,40 @@ const parseReplayInputBlob = (v: unknown) => parseStagedEvalBlob<V9EvalReplayInp
     strings: ["fixedInputCacheValue"],
   },
 );
-const parseUpstreamStatePayload = (expectedChunkIndex: number) => (v: unknown) =>
-  parseStagedEvalBlob<V9EvalUpstreamStatePayload>(
+const parseUpstreamStatePayload = (expectedChunkIndex: number) => (v: unknown) => {
+  const parsed = parseStagedEvalBlob<V9EvalUpstreamStatePayload>(
     v, `upstream_state[${expectedChunkIndex}]`, { chunkIndex: expectedChunkIndex, arrays: ["upstreams"] },
   );
+  for (const [index, upstream] of parsed.upstreams.entries()) {
+    const label = `upstream_state[${expectedChunkIndex}].upstreams[${index}]`;
+    const row = parseStagedEvalBlob<V9EvalUpstreamStatePayload["upstreams"][number]>(upstream, label, {
+      strings: ["assetId"],
+      objects: ["upstreamResult", "evaluatedShim"],
+      arrays: ["unavailabilityRoots"],
+    });
+    const shim = parseStagedEvalBlob<V9EvalUpstreamStatePayload["upstreams"][number]["evaluatedShim"]>(
+      row.evaluatedShim, `${label}.evaluatedShim`, {
+        strings: ["assetId"],
+        objects: ["backing", "scoreInput", "trace"],
+      },
+    );
+    const scoreInput = parseStagedEvalBlob<V9EvalUpstreamStatePayload["upstreams"][number]["evaluatedShim"]["scoreInput"]>(
+      shim.scoreInput, `${label}.evaluatedShim.scoreInput`, { objects: ["pillars"] },
+    );
+    parseStagedEvalBlob(scoreInput.pillars, `${label}.evaluatedShim.scoreInput.pillars`, {
+      objects: ["backing", "exit", "control"],
+    });
+    const trace = parseStagedEvalBlob<V9EvalUpstreamStatePayload["upstreams"][number]["evaluatedShim"]["trace"]>(
+      shim.trace, `${label}.evaluatedShim.trace`, { nullableObjects: ["aggregation"] },
+    );
+    if (trace.aggregation != null) {
+      parseStagedEvalBlob(trace.aggregation, `${label}.evaluatedShim.trace.aggregation`, {
+        arrays: ["pricedUnknownPillars"],
+      });
+    }
+  }
+  return parsed;
+};
 const parseChunkSummaryPayload = (expectedChunkIndex: number) => (v: unknown) =>
   parseStagedEvalBlob<V9EvalChunkSummaryPayload>(
     v, `chunk_summary[${expectedChunkIndex}]`, {

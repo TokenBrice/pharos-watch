@@ -4,6 +4,7 @@ import fraxMetaSource from "@shared/data/stablecoins/coins/frax-frax.json";
 import fraxReserveSource from "@shared/data/stablecoins/domains/reserves/frax-frax.json";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { createNativeSafetyScoreV9CohortInput, FULL_REGISTRY_CLOCK_SEC } from "./fixtures/safety-score-v9-full-registry-input";
 import { buildSafetyScoreV9Candidate, type SafetyScoreV9CandidatePipelineResult } from "../safety-score-v9/candidate";
 import {
   compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
@@ -35,7 +36,7 @@ import { createAssetBuildContext } from "../safety-score-v9/fact-set-context";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { buildWrapperLocalFacts } from "../safety-score-v9/fact-set-wrapper";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
-import { compileSafetyScoreV9FactSet, alphaMeta, metaMap, rebuildFixed, type FixedInput } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, alphaMeta, metaMap, rebuildFixed, runV9ChunkedCandidateInMemory, type FixedInput } from "./safety-score-v9-fact-set.test-support";
 import { eligibleReserveMeta } from "./safety-score-v9-reserve-admission.test-support";
 import { SafetyScoreV9WrapperLocalReviewSchema } from "@shared/types/safety-score-v9-wrapper-local-review";
 import wrapperLocalReviews from "@shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json";
@@ -586,6 +587,20 @@ function publishedLocalFixture(kind: "published-accounting" | "published-emergen
 }
 
 describe("non-pure source-bound wrapper local facts", () => {
+  it("marks non-variant serial-wrapper fallback as formDisposition unresearched with a causal gap", () => {
+    const f = wrapperFixture("strategy-vault"); delete f.wrapper.variantKind;
+    const a = byAssetId(compileSafetyScoreV9FactSet(f.fixed, f.extension).assets, "alpha");
+    expect(a.wrapperLocalFacts).toMatchObject({
+      applicability: "wrapper", form: "strategy-vault", formDisposition: "unresearched",
+      formStatus: { gapIds: ["alpha:gap:wrapper-form"] },
+      formSignals: expect.arrayContaining(["wrapper-form:strategy-vault", "wrapper-form-source:serial-wrapper-dependency-fallback"]),
+    });
+    expect(a.gaps).toContainEqual(expect.objectContaining({
+      gapId: "alpha:gap:wrapper-form", reasonCode: "unreviewed-dependency-relationships", ownerDomain: "dependency",
+      path: { kind: "local-component", componentKey: "wrapper-form" },
+    }));
+  });
+
   it("rejects unsourced terms, impossible bounds, and unpinned mutable-root claims", () => {
     const review = publishedLocalFixture("published-withdrawal-terms").wrapper.wrapperLocalReviews![0]!;
     if (review.kind !== "published-withdrawal-terms") throw new Error("Expected terms");
@@ -874,5 +889,13 @@ describe("Safety Score v9 extension admission quarantine", { timeout: V9_EVALUAT
     expect(() => candidateFor(anonymous)).toThrow(/no canonical assetId/);
 
     expect(() => candidateFor({ ...reviewedExtension(), routeFreshness: { dexMaxAgeSec: -1 } })).toThrow(/routeFreshness/);
+  });
+
+  it("matches monolithic cards across chunk boundaries on a multi-hop wrapper chain", async () => {
+    const fixed = normalizeSafetyScoreV9CompilerInput(createNativeSafetyScoreV9CohortInput(["dai-makerdao", "xdai-gnosis", "sdai-gnosis", "bread-bread-coop"], FULL_REGISTRY_CLOCK_SEC + 960));
+    const mono = buildSafetyScoreV9Candidate({ fixedInput: fixed, publishedAtSec: fixed.clockSec });
+    const { chunkCount, assembled } = await runV9ChunkedCandidateInMemory(fixed, 1);
+    expect(chunkCount).toBe(4);
+    expect(assembled?.candidate.cards).toEqual(mono.candidate.cards);
   });
 });
