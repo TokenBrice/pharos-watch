@@ -752,7 +752,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
   }),
   "aid-gaib": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
     outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "supply-ratio", ratio: 0.0035, confidence: "documented-bound" },
+    capacityModel: { kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" },
     costModel: fixedFee(
       10,
       "GAIB docs currently show a 10 bps sell fee in the dApp, confirmed by the deployed redeemer's redemptionFeeBps() reading 10 on-chain; the minter and redeemer contracts carry no holder allowlist, although GAIB's AID page describes direct minting and redemption as reserved for whitelisted users and partners",
@@ -768,7 +768,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "The modeled primary redemption rail is the direct burn-and-withdraw contract path, callable by any AID holder not on the deny list; DEX liquidity is the other exit",
-      "The deployed redeemer pays USDC 1:1 less the fee, only up to the USDC it holds at that moment. At Ethereum block 26688810 (2026-12-22) it held 56,366.07 USDC against 15,969,124 AID, about 0.35% of supply, and a simulated 60,000 AID redemption reverted for insufficient liquidity. The removed live-reserve read represented only ERC-20 supply liveness as a fixed reserve slice, not the mixed Treasury/stablecoin reserve, and no live payout-float telemetry is available now",
+      "The deployed redeemer pays USDC 1:1 less the fee, only up to the USDC it holds at that moment, which GAIB refills at its own discretion. At Ethereum block 26688810 (2026-12-22) it held 56,366.07 USDC against 15,969,124 AID, and a simulated 60,000 AID redemption reverted for insufficient liquidity. The removed live-reserve read represented only ERC-20 supply liveness as a fixed reserve slice, not the mixed Treasury/stablecoin reserve, and no live payout-float telemetry is available now, so this route models eventual supply redemption without an immediate payout-float claim",
     ],
   }),
   "u-united-stables": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
@@ -1542,7 +1542,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "sAID is not a $1-pegged wrapper; this route models the holder-exercisable withdrawal into AID at unstaking NAV, including possible unrealized-loss haircuts.",
-      "Final AID redemption into USDC is open to any AID holder not on the deny list, but pays only up to the USDC the AID redeemer holds at that moment; DEX liquidity is the other exit.",
+      "Final AID redemption into USDC is open to any AID holder not on the deny list, but pays only up to the USDC the AID redeemer holds at that moment, which GAIB refills at its own discretion; DEX liquidity is the other exit.",
       "The verified implementation uses a request-relative cooldown and a separately funded FIFO queue with partial fills; issuer docs describe monthly cohorts. Neither representation establishes an unconditional completion maximum. Idle AID is diagnostic backing, not immediate same-notional executable withdrawal capacity. The async-request reserve declaration withholds that false credit on fresh producer cycles.",
       "Output type corrected 2026-07-19: the withdrawal pays AID (tracked aid-gaib, a $1-target stablecoin) — the previously declared output asset — so the nav placeholder type was replaced with stable-single; the unstaking-NAV conversion-rate and haircut caveats above are unchanged and remain captured by the queued rules-based-nav execution model.",
     ],

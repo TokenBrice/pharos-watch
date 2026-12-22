@@ -705,6 +705,13 @@ describe("derived supply-model route observations", () => {
     },
   );
 
+  it.each(["xdai-gnosis", "fusd-freedom-dollar"])(
+    "gives a retained atomic %s row no same-request fill", (stablecoinId) => {
+      expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, settlementModel: "atomic" }, now)).not.toBeNull();
+      expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, stablecoinId, settlementModel: "atomic" }, now)).toBeNull();
+    },
+  );
+
   it("publishes slower settlement models as diagnostic eventual redemption evidence", () => {
     for (const settlementModel of ["immediate", "same-day", "days", "queued"] as const) {
       const observation = deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, settlementModel }, now);

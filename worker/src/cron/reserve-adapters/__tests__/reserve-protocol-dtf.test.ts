@@ -30,6 +30,10 @@ vi.mock("@shared/lib/redemption-backstop-configs", async (importOriginal) => {
       unresolvedOutputAssetKeys: undefined, unresolvedOutputDisposition: undefined,
       capacityModel: { kind: "reserve-sync-metadata" },
     },
+    "fixture-eusd-three-token": {
+      ...actual.REDEMPTION_BACKSTOP_CONFIGS["eusd-electronic-usd"],
+      outputAssets: ["usdc-circle", "usdt-tether"],
+    },
   } };
 });
 const valuationCoin = { ...coin, id: "fixture-dtf-basket" };
@@ -429,7 +433,7 @@ describe("reserve-protocol-dtf adapter", () => {
 
   it("reads eUSD's three-token basket and emits its RToken redemption throttle", async () => {
     const eusdCoin = {
-      id: "eusd-electronic-usd",
+      id: "fixture-eusd-three-token",
       symbol: "EUSD",
       contracts: [{ chain: "ethereum", address: EUSD_RTOKEN, decimals: 18 }],
     };
@@ -554,10 +558,19 @@ describe("reserve-protocol-dtf adapter", () => {
         capacityKind: "live-direct",
         freshnessKind: "same-run-onchain",
         routeStatus: "open",
+        outputValuation: {
+          sourceId: `reserve-protocol-dtf:basket-nav:${EUSD_RTOKEN}`,
+          observedAt,
+          unitValueUsd: 0.9999999999999802,
+          basketWeights: [
+            { assetId: "usdc-circle" },
+            { assetId: "usdt-tether" },
+          ],
+        },
       },
     });
-    // The August 2026 basket no longer matches the configured redemption outputs.
-    expect(result.metadata?.redemption?.outputValuation).toBeUndefined();
+    expect(result.metadata?.redemption?.outputValuation?.basketWeights.reduce((sum, leg) => sum + leg.weight, 0))
+      .toBeCloseTo(1, 10);
   });
 
   it("publishes degraded route evidence when the redemption throttle is exhausted", async () => {

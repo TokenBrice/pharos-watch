@@ -488,6 +488,10 @@ export const UNPROVEN_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set([
   "weusd-picwe", "hchf-hedera-swiss-franc",
 ]);
 
+// These routes no longer claim atomic settlement, but a retained row published
+// before 2026-12-22 still does and must not regain a same-request fill.
+const CORRECTED_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set(["xdai-gnosis", "fusd-freedom-dollar"]);
+
 /**
  * Derives an explicitly-bounded exit-route observation from a published
  * full-supply redemption row that quantified no immediate capacity. The
@@ -524,7 +528,8 @@ export function deriveSupplyModelExitRouteObservation(
     profile?.scoringUsd != null && Number.isFinite(profile.scoringUsd) && profile.scoringUsd > 0;
   if (
     entry.provider !== REDEMPTION_BACKSTOP_PROVIDER_IDS.SUPPLY_FULL_MODEL ||
-    (entry.settlementModel === "atomic" && UNPROVEN_ATOMIC_SUPPLY_ROUTES.has(entry.stablecoinId)) ||
+    (entry.settlementModel === "atomic" &&
+      (UNPROVEN_ATOMIC_SUPPLY_ROUTES.has(entry.stablecoinId) || CORRECTED_ATOMIC_SUPPLY_ROUTES.has(entry.stablecoinId))) ||
     !profile ||
     hasQuantifiedImmediateCapacity ||
     (profile.exitRouteObservations?.length ?? 0) > 0 ||

@@ -1016,7 +1016,7 @@ describe("fetchM0WrapperUnderlyingReserves", () => {
         freshnessKind: "same-run-onchain",
         routeStatus: "unknown",
         routeStatusSource: "static-config",
-        holderEligibility: "any-holder",
+        holderEligibility: "whitelisted-primary",
         settlementDelaySec: 0,
       },
     });

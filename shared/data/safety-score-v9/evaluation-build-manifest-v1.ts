@@ -398,7 +398,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/stablecoin-redeem/configs.ts",
-      "sha256": "9973252aaa98423c2cf60a6f96e72fc24284a32e74b8cee3cb55ca542fa21ad6"
+      "sha256": "c3b9402244bda01f946121fcfa5d429560965d442706ea611ee0822f60b353fb"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/stablecoin-redeem/discovery-wave.ts",
@@ -1206,7 +1206,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/redemption-exit-route-observations.ts",
-      "sha256": "07695bd169922d33467bbe74380c218034ab72f1dbabf306f7bb8cd97c0ebc5a"
+      "sha256": "1ebfec849749e9669b5e8280104c7921dd5f9c503a98383a82a30d983275d961"
     },
     {
       "path": "worker/src/lib/report-cards-fixed-input-cache-codec.ts",
@@ -1427,7 +1427,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-22-block-26685352-shock-coverage.json.gz"
     }
   ],
-  "digest": "72bb54a0cb4f5535582f9cd6b9e24a9916c395592f1f23b23503dff312754563"
+  "digest": "273c9d53a985f1f20d2095e8b0257ba9829c980cb312ab315c8da7e67f7ce1f6"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

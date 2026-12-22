@@ -2,6 +2,7 @@ import { mapWithConcurrency } from "../../lib/concurrency";
 import {
   parseLiveReserveAdapterParams,
 } from "@shared/lib/live-reserve-adapters";
+import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
 import { getPublicRpcUrl } from "../../lib/public-rpc-registry";
 import {
   DECIMALS_SELECTOR,
@@ -191,7 +192,10 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
     params.mode === "m-extension" ? "open" : "unknown";
   let routeStatusReason: string | undefined =
     params.mode === "m-extension" ? undefined : "No same-run wrapped-M redemption route gate was observed";
-  const holderEligibility = params.mode === "m-extension" ? "whitelisted-primary" : "any-holder";
+  // Wrapped-M mode reads no access gate, so it repeats the reviewed route terms.
+  const holderEligibility = params.mode === "m-extension"
+    ? "whitelisted-primary"
+    : REDEMPTION_BACKSTOP_CONFIGS[coin.id]?.holderEligibility ?? "any-holder";
 
   if (params.mode === "m-extension") {
     const swapFacilityRaw = await onchain.raw(
