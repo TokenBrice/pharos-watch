@@ -98,7 +98,8 @@
         "0x7697aE4dEf3C3Cd52493Ba3a6F57fc6d8c59108a"
       ],
       "implementationAddresses": [
-        "0x258ce833cf9ad19208372763a00aa1565dd40b3c"
+        "0x258ce833cf9ad19208372763a00aa1565dd40b3c",
+        "0xc5bf686cfb85786fcfff557297d4aff8f4e15e44"
       ],
       "adminAddresses": [
         "0xd979cf15f7275a3df838513ab911587d23b6d29e"

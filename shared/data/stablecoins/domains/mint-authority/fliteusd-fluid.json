@@ -169,7 +169,7 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": null,
-          "fallbackHandler": null,
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
           "observedBlock": 26506658,
           "observedAt": "2026-11-27",
@@ -201,8 +201,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-11-27",
-        "observedBlock": 26506658,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688803,
         "sources": [
           {
             "label": "Verified StrategyHandler InfiniteProxy source",
@@ -213,7 +213,7 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
           }
         ],
-        "evidence": "At finalized Ethereum block 26506658, FluidLiteVault immutable STRATEGY_HANDLER points to InfiniteProxy 0x066e84ca92529b500592867d0be89e78563fa965 (owner FluidTimelockController, secondary owner Avocado multisig, five operational role entries across levels 1, 2, and 4). StrategyHandler can call pullFunds/pushFunds on FluidLiteVault, updateConfig (fixedRate up to 30% APR, withdrawalFeeBPS up to 50 bps), updateRewardConfig (up to $100M/yr), and updateExchangePrice (upward only, up to +200 bps per call), but cannot mint unbacked fLiteUSD shares."
+        "evidence": "At Ethereum block 26688803, FluidLiteVault immutable STRATEGY_HANDLER points to InfiniteProxy 0x066e84ca92529b500592867d0be89e78563fa965 (owner FluidTimelockController, secondary owner Avocado multisig, two operational role entries: the 6-of-12 Avocado multisig at level 4 and a 2-of-2 Avocado multisig 0xeC6Ad77F86f007CEE71b583650BFf47F9c013618 (signers 0x66c022d2aA4af994195419563c5a79F6582f4528 and 0xa7615CD307F323172331865181DC8b80a2834324) at level 2, which can pull vault funds, move them between registered strategies and run the reserve reconciliation). StrategyHandler can call pullFunds/pushFunds on FluidLiteVault, updateConfig (fixedRate up to 30% APR, withdrawalFeeBPS up to 50 bps), updateRewardConfig (up to $100M/yr), and updateExchangePrice (upward only, up to +200 bps per call), but cannot mint unbacked fLiteUSD shares."
       }
     ],
     "review": {
@@ -285,7 +285,7 @@
         },
         {
           "controlRef": "ethereum:0x066e84ca92529b500592867d0be89e78563fa965",
-          "question": "What is the complete current maximal execution authority of StrategyHandler (ethereum:0x066e84ca92529b500592867d0be89e78563fa965), including all InfiniteProxy module implementations, the five role holders across levels 1, 2, and 4, and registered strategy proxies? On-chain role and strategy enumeration at block 26506658 does not certify full downstream execution closure.",
+          "question": "What is the complete current maximal execution authority of StrategyHandler (ethereum:0x066e84ca92529b500592867d0be89e78563fa965), including all InfiniteProxy module implementations, the two role holders at levels 2 and 4, and registered strategy proxies? On-chain role and strategy enumeration at block 26506658 does not certify full downstream execution closure.",
           "reviewedAt": "2026-11-27",
           "reviewer": "Pharos Listing Policy v2 Batch 2 review",
           "sources": [

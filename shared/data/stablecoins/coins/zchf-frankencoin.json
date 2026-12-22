@@ -2,14 +2,14 @@
   "id": "zchf-frankencoin",
   "name": "Frankencoin",
   "symbol": "ZCHF",
-  "oneLiner": "ZCHF is Frankencoin's decentralized Swiss-franc stablecoin, minted from overcollateralized auction-priced positions in ETH, BTC, LSTs, and gold tokens.",
+  "oneLiner": "ZCHF is Frankencoin's Swiss-franc stablecoin, minted from overcollateralized auction-priced positions in BTC, ETH, LSTs, tokenized equities and gold tokens.",
   "flags": {
     "backing": "crypto-backed",
     "pegCurrency": "CHF",
     "governance": "centralized-dependent",
     "rwa": true
   },
-  "collateral": "ETH, BTC (WBTC, cbBTC), ETH LSTs (wstETH, LsETH), gold (PAXG, XAUt), tokenized equities (BOSS, quitt.shares, LENDS, SPYon, REALU), CRV and GNO in oracle-free overcollateralized positions; any collateral can be added by opening a position",
+  "collateral": "ETH, BTC (WBTC, cbBTC), ETH LSTs (wstETH, LsETH), gold tokens (PAXG, XAUt, wXAUH, SGG), tokenized equities (quitt.shares, BOSS, SPYon, REALU, LENDS) and a small yBOLD vault position in oracle-free overcollateralized positions; any collateral can be added by opening a position",
   "pegMechanism": "Auction-based collateral valuation with veto governance; no price oracle dependency",
   "mechanismArchetype": "cdp",
   "llamaId": "226",

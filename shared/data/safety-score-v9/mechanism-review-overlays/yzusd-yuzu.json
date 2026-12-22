@@ -23,7 +23,7 @@
           "url": "https://yuzu-money.gitbook.io/yuzu-money/faq/loss-coverage-yuzu-alpha"
         },
         {
-          "label": "Yuzu Accountable dashboard API (collateralization, backing, yzPP TVL, Reserve Fund snapshot 2026-07-20T06:27:24Z)",
+          "label": "Yuzu Accountable dashboard API (collateralization, backing, yzPP TVL, Reserve Fund snapshot 2026-12-22)",
           "url": "https://cache.accountable.capital/dashboard/yuzu"
         },
         {
@@ -31,9 +31,9 @@
           "url": "https://rpc.plasma.to"
         }
       ],
-      "notes": "Collateralization measured from the Accountable (third-party PoR provider) dashboard API snapshot at 2026-07-20T06:27:24Z: total backing assets 49,375,157.10 USD against yzUSD supply 44,554,442.875 gives collateralizationRatio 1.108198 (matches the API's published 1.108198; arithmetic 49,375,157.10 / 44,554,442.875 = 1.1081983). Cross-check: eth_call totalSupply() on yzUSD 0x6695c0f8706c5ace3bdf8995073179cca47926dc via https://rpc.plasma.to at finalized Plasma block 27588834 (2026-07-20T06:33:07Z) returned 44,610,249.926, +0.125% versus the attester snapshot (timing-consistent). yzUSD is not a borrower CDP: eligible KYC/AML-screened investors mint and redeem 1:1 against USDT0, proceeds are deployed into curated DeFi strategies, and solvency rests on overcollateralization plus the yzPP junior tranche - so liquidation mechanics and a liquidation-capacity metric are structurally N/A (no troves, auctions, or stability pool exist). Backstop is the documented waterfall yzPP first-loss then Reserve Fund: measured yzPP TVL 3,916,352.37 (8.79% of supply) plus Reserve Fund 500,522.70 (1.12%) from the same snapshot, analogous firstLossCoverageShare 0.099134. Branch isolation is limited: one collateral pool spread over ~20 curated strategy buckets across 15 chains (Ethena/Maple/Superstate/Securitize loops, Aave stables, Sky USDS per the API exposure split), so strategy and loop correlation is shared by design; only the yzPP/yzUSD tranching separates loss seniority. Shutdown and bad debt are limited: the loss waterfall is documented but 'subject to Terms and Conditions and available balances', and Yuzu may decline, pause, or revoke mint/redeem access at any time; no shutdown mechanism or unconditional recapitalization is documented. Structural redemption is limited: a documented 1:1 USDT0 primary path exists but is gated to accredited/institutional eligible investors with pause discretion; retail relies on secondary markets plus an up-to-5%-of-backing liquidity buffer. NOT established: legal enforceability of the redemption claim, off-chain legal segregation of strategy positions, any redemption fee schedule, and independent audit of the Accountable methodology.",
+      "notes": "Collateralization is measured from the Accountable (third-party PoR provider) dashboard and Plasma supply. Accountable reported total backing assets of $24,150,083.51 on 2026-12-22 against 17,937,556.14 yzUSD (Plasma totalSupply at block 41000934), a ratio of 1.346342 that matches the dashboard. yzUSD is not a borrower CDP: eligible KYC/AML-screened investors mint and redeem 1:1 against USDT0, proceeds are deployed into curated DeFi strategies, and solvency rests on overcollateralization plus the yzPP junior tranche - so liquidation mechanics and a liquidation-capacity metric are structurally N/A (no troves, auctions, or stability pool exist). Backstop is the documented waterfall yzPP first-loss then Reserve Fund. On 2026-12-22 yzPP was worth $7,010,707.53 and the attester reported a $510,888.21 Reserve Fund, together 0.419 of yzUSD supply. Reported assets exceeded yzUSD supply by only $6,212,527.37, so the recorded share is limited to that surplus, 0.346342. Branch isolation is limited: one collateral pool spread over ~20 curated strategy buckets across 15 chains (Ethena/Maple/Superstate/Securitize loops, Aave stables, Sky USDS per the 2026-07-20 API exposure split), so strategy and loop correlation is shared by design; only the yzPP/yzUSD tranching separates loss seniority. Shutdown and bad debt are limited: the loss waterfall is documented but 'subject to Terms and Conditions and available balances', and Yuzu may decline, pause, or revoke mint/redeem access at any time; no shutdown mechanism or unconditional recapitalization is documented. Structural redemption is limited: a documented 1:1 USDT0 primary path exists but is gated to accredited/institutional eligible investors with pause discretion; retail relies on secondary markets plus an up-to-5%-of-backing liquidity buffer. NOT established: legal enforceability of the redemption claim, off-chain legal segregation of strategy positions, any redemption fee schedule, and independent audit of the Accountable methodology.",
       "metrics": {
-        "collateralizationRatio": 1.108198,
+        "collateralizationRatio": 1.346342,
         "liquidationCapacityRatio": null
       },
       "metricApplicability": {
@@ -44,7 +44,7 @@
         }
       },
       "analogousMetrics": {
-        "firstLossCoverageShare": 0.099134
+        "firstLossCoverageShare": 0.346342
       },
       "components": {
         "collateralizationParameters": {

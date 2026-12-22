@@ -8137,7 +8137,7 @@
               "url": "https://docs.m0.org/raw/protocol/pyusdx/token-and-yield.md"
             }
           ],
-          "evidence": "0G47207217 at2026-10-15T10:44:28Z: FREEZE_MANAGER_ROLE and FORCED_TRANSFER_MANAGER_ROLE belong to0xf2f1acbe0ba726fee8d75f3e32900526874740bb; complete role census and current membership reads agree. Executable native token bytecode matches verified Ethereum PYUSDx excluding51-byte Solidity CBOR metadata trailers. Local freeze, forced seizure and global pause are supported. This is a different authority from the four previously catalogued chains; native supply is7PYUSDx at the pin, not zero."
+          "evidence": "0G block 53676152 (2026-12-22): FREEZE_MANAGER_ROLE and FORCED_TRANSFER_MANAGER_ROLE belong to 0x314160525f5ea6677d3908112ff9bd885f3bb78e, the same issuer as the other four chains; 0xf2f1acbe0ba726fee8d75f3e32900526874740bb no longer holds them. The token implementation is unchanged since the 2026-10-15 review, which found its executable bytecode matches verified Ethereum PYUSDx excluding 51-byte Solidity CBOR metadata trailers. Local freeze, forced seizure and global pause are supported."
         }
       ]
     },

@@ -12,7 +12,7 @@
     "m0"
   ],
   "collateral": "The Ethereum USDat contract holds MoonPay PYUSDx backed by PayPal USD and can also hold Circle USDC under a changeable cap. The mix varies with deposits and asset replacements.",
-  "pegMechanism": "Saturn's SwapFacility allows approved accounts to wrap PYUSDx or eligible alternative assets at par. Direct unwrapping pays PYUSDx and depends on available PYUSDx. The MultiMint contract retains whitelist, freeze, pause and forced-transfer controls. A separate Ethereum USDat-to-USDC holder exit uses Saturn quotes and M0 limit orders without Saturn address whitelisting, subject to a validated route, supported wallet and eligibility restrictions. Approved solvers may fill orders partially; no completion maximum is disclosed.",
+  "pegMechanism": "The shared PYUSDx SwapFacility allows approved accounts to wrap PYUSDx or eligible alternative assets at par. Direct unwrapping pays PYUSDx and depends on available PYUSDx. The MultiMint contract retains whitelist, freeze, pause and forced-transfer controls. A separate Ethereum USDat-to-USDC holder exit uses Saturn quotes and M0 limit orders without Saturn address whitelisting, subject to a validated route, supported wallet and eligibility restrictions. Approved solvers may fill orders partially; no completion maximum is disclosed.",
   "mechanismArchetype": "fiat-cash",
   "implementationLaunchDate": "2026-08-19",
   "mechanismArchetypeReview": {
@@ -95,6 +95,11 @@
     },
     {
       "chain": "bsc",
+      "address": "0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef",
+      "decimals": 6
+    },
+    {
+      "chain": "xlayer",
       "address": "0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef",
       "decimals": 6
     }

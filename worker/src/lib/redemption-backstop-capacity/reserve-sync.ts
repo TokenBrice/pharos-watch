@@ -224,7 +224,7 @@ export async function resolveReserveSyncCapacity(
     const queueDepthNote =
       liveMetadata.queueDepthUsd != null ? "Live redemption queue depth is surfaced as a route constraint" : null;
     const settlementDelayNote =
-      liveMetadata.settlementDelaySec != null
+      liveMetadata.settlementDelaySec != null && liveMetadata.settlementDelaySec > 0
         ? "Live redemption settlement delay is surfaced as a route constraint"
         : null;
 

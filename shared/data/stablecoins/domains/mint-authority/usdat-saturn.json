@@ -4,7 +4,7 @@
     "mintPath": "m0-permissioned-minter",
     "authorityPosture": "partially-bounded-admin",
     "confidence": "verified",
-    "summary": "USDat is a permissioned Ethereum MultiMint extension funded by PYUSDx or approved alternative assets. The hub has accepted USDC under a changeable cap. The current PYUSDx SwapFacility handles wrapping and is upgradeable by a 3-of-5 Safe. Separate five-day timelocks control alternative-asset caps and USDat proxy upgrades. The legacy MinterGateway and M SwapFacility no longer describe its current backing path. BNB and Monad are CCIP representations reviewed under Bridge Risk.",
+    "summary": "USDat is a permissioned Ethereum MultiMint extension funded by PYUSDx or approved alternative assets. The hub has accepted USDC under a changeable cap. The current PYUSDx SwapFacility handles wrapping and is upgradeable by a 3-of-5 Safe. Separate five-day timelocks control alternative-asset caps and USDat proxy upgrades. The legacy MinterGateway and M SwapFacility no longer describe its current backing path. BNB, Monad and X Layer are CCIP representations reviewed under Bridge Risk.",
     "controls": [
       {
         "chain": "ethereum",
@@ -51,18 +51,19 @@
         "observedBlock": 26095799,
         "safe": {
           "owners": [
-            "0x02490f751d7d69115d2466239391faad0a00b650",
+            "0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
             "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
-            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
-            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
-            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687"
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "version": "1.4.1",
-          "observedBlock": 26095799,
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688430,
           "source": "onchain"
         },
         "evidence": "At Ethereum block 26095799, the PYUSDx SwapFacility ProxyAdmin owner() returned this Safe. getOwners() returned five owners, getThreshold() = 3, VERSION() = 1.4.1, getModulesPaginated(address(1),100) returned no modules, the guard slot was zero and the fallback-handler slot contained 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The admin ownership chain contains this Safe directly, not the historical M SwapFacility three-day timelock. It can change facility logic, not USDat's separately timelocked logic or its PYUSDx transfer-before-mint check. At Ethereum block 26095799, this Safe required three signatures from five owners, had no enabled modules or guard and used Safe 1.4.1. Its recorded fallback handler is not a mint-cap or timelock guarantee. This Safe directly owns the PYUSDx SwapFacility ProxyAdmin. No timelock is present in that facility admin ownership chain; the separate USDat five-day upgrade and asset-cap timelocks do not delay facility upgrades. USDat's local PYUSDx transfer-before-mint check remains in its separately controlled implementation.",

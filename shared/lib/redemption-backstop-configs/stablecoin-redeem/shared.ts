@@ -71,12 +71,12 @@ export function steakhousePrimeInstantConfig(symbol: "USDC" | "USDT"): Redemptio
       sourceRef("Morpho vault integration", "https://legacy.docs.morpho.org/morpho-vaults/tutorials/integrate-vaults/", ["route"]),
     ],
     notes: [
-      `Fresh ERC-4626 reserve telemetry reads the vault's idle ${symbol} balance as current direct redemption capacity; the prior reviewed 5% strategy-buffer ratio is retained only as fallback when live metadata is unavailable.`,
+      `Fresh ERC-4626 reserve telemetry reads the ${symbol} currently withdrawable from the vault, as reported by Morpho's API, as current direct redemption capacity; the prior reviewed 5% strategy-buffer ratio is retained only as fallback when live metadata is unavailable.`,
     ],
   });
 }
 
-/** gtUSDC and gtUSDCP use the identical Gauntlet MetaMorpho config, differing only in
+/** gtUSDC and gtUSDCP use the identical Gauntlet Morpho config, differing only in
  *  the per-vault docs[1] label and URL. */
 export function gauntletMorphoConfig(vaultLabel: string, vaultUrl: string): RedemptionBackstopConfig {
   return defineStablecoinRedeemConfig({
@@ -84,7 +84,7 @@ export function gauntletMorphoConfig(vaultLabel: string, vaultUrl: string): Rede
     executionModel: "rules-based-nav",
     costModel: fixedFee(
       0,
-      "MetaMorpho vault withdrawals redeem to USDC when vault liquidity is available; Morpho vault fees accrue from generated yield rather than a separate withdrawal fee.",
+      "Morpho vault withdrawals redeem to USDC when vault liquidity is available; Morpho vault fees accrue from generated yield rather than a separate withdrawal fee.",
     ),
     reviewedAt: REVIEWED_STABLECOIN_AUDIT_AT,
     docs: [
@@ -92,7 +92,7 @@ export function gauntletMorphoConfig(vaultLabel: string, vaultUrl: string): Rede
       sourceRefRouteCapacityAccess(vaultLabel, vaultUrl),
     ],
     notes: [
-      "Fresh ERC-4626 reserve telemetry reads the vault's idle USDC balance as current direct redemption capacity; the prior reviewed 5% strategy-buffer ratio is retained only as fallback when live metadata is unavailable.",
+      "Fresh ERC-4626 reserve telemetry reads the USDC currently withdrawable from the vault, as reported by Morpho's API, as current direct redemption capacity; the prior reviewed 5% strategy-buffer ratio is retained only as fallback when live metadata is unavailable.",
     ],
   });
 }

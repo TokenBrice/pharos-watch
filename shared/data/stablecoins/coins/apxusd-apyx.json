@@ -59,6 +59,11 @@
       "chain": "bsc",
       "address": "0x6b3788fd6604bbf03c5378d24e57bb334baad4af",
       "decimals": 18
+    },
+    {
+      "chain": "monad",
+      "address": "0x3d78455e22d5dd49709ec135a59cb1c5a87ac3c6",
+      "decimals": 18
     }
   ],
   "collateralQuality": "rwa",

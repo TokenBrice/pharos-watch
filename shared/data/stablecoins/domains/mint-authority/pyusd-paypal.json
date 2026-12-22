@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "PYUSD has five genuinely native issuance surfaces: Ethereum, Arbitrum, Stable, Solana, and Stellar. Ethereum, Arbitrum, and Stable use Paxos SupplyControl-listed issuer controllers with rolling limits and administrator paths that can change controllers, caps, SupplyControl, and token logic; Solana uses a Paxos-controlled 1-of-6 Token-2022 mint multisig, while Stellar uses the Paxos issuer account without an observed protocol supply cap. LayerZero OFTWrapper ingress/egress is bridge machinery reviewed separately under Bridge Risk and is not counted as native Mint Authority.",
+    "summary": "PYUSD is natively issued on Ethereum, Arbitrum, Stable, Solana, Stellar, Polygon, X Layer and Ink; this review's controls cover the first five, and the Polygon, X Layer and Ink controllers have not yet been reviewed here. Ethereum, Arbitrum, and Stable use Paxos SupplyControl-listed issuer controllers with rolling limits and administrator paths that can change controllers, caps, SupplyControl, and token logic; Solana uses a Paxos-controlled 1-of-6 Token-2022 mint multisig, while Stellar uses the Paxos issuer account without an observed protocol supply cap. LayerZero OFTWrapper ingress/egress is bridge machinery reviewed separately under Bridge Risk and is not counted as native Mint Authority.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [

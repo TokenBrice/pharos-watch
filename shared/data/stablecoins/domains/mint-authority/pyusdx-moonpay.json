@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "MoonPay issuance uses a mutable IssuerGateway, while the earner manager can configure rewards and mint outside the gateway queue. Ethereum, Arbitrum, Monad and Base share an issuer admin and token ProxyAdmin owner. Gateway delay is 300 seconds, not a financial issuance cap. The fifth native deployment on 0G has a different single-key administrator, which also owns its token and gateway upgrades. All five native stocks must be read for complete supply.",
+    "summary": "MoonPay issuance uses a mutable IssuerGateway, while the earner manager can configure rewards and mint outside the gateway queue. All five native deployments, including 0G, share one single-key issuer admin and token ProxyAdmin owner. Gateway delay is 300 seconds, not a financial issuance cap. All five native stocks must be read for complete supply.",
     "headline": "Issuer-controlled minting and upgrades remain outside the gateway delay; independent reserve reconciliation and signing safeguards are undisclosed.",
     "controls": [
       {
@@ -525,18 +525,18 @@
       },
       {
         "chain": "0g",
-        "address": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "address": "0x314160525f5ea6677d3908112ff9bd885f3bb78e",
         "deploymentRefs": [
           "0g:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
         ],
-        "label": "PYUSDx 0G issuer admin, gateway operator and earner manager",
+        "label": "PYUSDx 0G issuer admin and earner manager",
         "role": "direct-minter",
         "authorityType": "eoa",
         "directMintAbility": "direct",
         "modulesOrGuardsStatus": "not-applicable",
         "canRaiseCap": true,
-        "observedAt": "2026-10-15",
-        "observedBlock": 47207217,
+        "observedAt": "2026-12-22",
+        "observedBlock": 53672318,
         "sources": [
           {
             "label": "Pinned 0G native authority and permission census",
@@ -552,18 +552,42 @@
           }
         ],
         "failureDomainKeys": [
-          "address:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+          "entity:moonpay-pyusdx-issuer",
+          "address:0x314160525f5ea6677d3908112ff9bd885f3bb78e"
         ],
         "bypassSurfaces": [
           "Earner-manager rewards bypass the IssuerGateway queue.",
           "DEFAULT_ADMIN_ROLE can change the earner manager and grant issuer roles.",
           "Token and IssuerGateway ProxyAdmins can replace native issuance logic."
         ],
-        "evidence": "0G block47207217 at2026-10-15T10:44:28Z: this no-code address is the sole token DEFAULT_ADMIN_ROLE/RATE_LIMIT_MANAGER_ROLE member, earnerManager and owner of token ProxyAdmin0xb8a874137df3d4b0f19490eb06cfbe6b6d35e581 and gateway ProxyAdmin0x63df2057c740d6369a003e040a7abdf40a2d82fd. It also holds gateway OPERATOR_ROLE and EXECUTOR_ROLE. Reward bucket capacity5000000000000raw, refill2500000000raw/second. This differs from the four previously catalogued chains issuer address. No MPC/HSM, independent human approvals or financial reconciliation is inferred."
+        "evidence": "0G block 53672318: DEFAULT_ADMIN_ROLE, RATE_LIMIT_MANAGER_ROLE, earnerManager() and both token and IssuerGateway ProxyAdmin owners are this no-code address, matching the other four chains. Reward bucket capacity 5000000000000 raw, refill 2500000000 raw/second. The previous 0G key 0xf2f1acbe0ba726fee8d75f3e32900526874740bb had all token and gateway roles revoked by block 49278300 (2026-11-04). No MPC/HSM or independent approvals are inferred."
       },
       {
         "chain": "0g",
-        "address": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "address": "0x6017927a1375ce8962116ecda22acda4a345403a",
+        "deploymentRefs": [
+          "0g:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
+        ],
+        "label": "PYUSDx 0G gateway operator and executor",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-22",
+        "observedBlock": 53676152,
+        "capDescription": "Mutable token-bucket capacity and queue delay; no reserve-enforcing cap.",
+        "sources": [
+          {
+            "label": "Pinned 0G gateway role membership",
+            "url": "https://evmrpc.0g.ai"
+          }
+        ],
+        "evidence": "0G block 53676152: IssuerGateway.hasRole(OPERATOR_ROLE,address)=true and hasRole(EXECUTOR_ROLE,address)=true; eth_getCode(address)=0x. The operator proposes issuance and the executor executes mint proposals after the 300-second delay, with 10800-second TTL. The gateway token bucket allows a 25 million PYUSDx burst and 12500 PYUSDx/second refill, not a reserve-enforcing economic cap. Key custody and independent human approvals are undisclosed."
+      },
+      {
+        "chain": "0g",
+        "address": "0x314160525f5ea6677d3908112ff9bd885f3bb78e",
         "deploymentRefs": [
           "0g:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
         ],
@@ -572,8 +596,8 @@
         "authorityType": "eoa",
         "directMintAbility": "upgrade-only",
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 47207217,
+        "observedAt": "2026-12-22",
+        "observedBlock": 53672318,
         "sources": [
           {
             "label": "Pinned0G token and gateway ProxyAdmin owners",
@@ -584,7 +608,7 @@
             "url": "https://docs.m0.org/raw/protocol/pyusdx/compliance-and-security.md"
           }
         ],
-        "evidence": "0G block47207217 (2026-10-15T10:44:28Z; hash0xae34476285105133339a2638984009abaf5d65fa7785fe72547c31578b61a325): token ProxyAdmin0xb8a874137df3d4b0f19490eb06cfbe6b6d35e581 and gateway ProxyAdmin0x63df2057c740d6369a003e040a7abdf40a2d82fd owner() return0xf2f1acbe0ba726fee8d75f3e32900526874740bb; eth_getCode(owner)=0x. This explicit chain-local upgrade-only control is separate from the same address directly exercising issuer/admin/reward issuance. The Ethereum scalar upgradeability reference does not own or substitute for this0G authority. No enforced delay or independently protected signing topology is established."
+        "evidence": "Token ProxyAdmin 0xb8a874137df3d4b0f19490eb06cfbe6b6d35e581 and gateway ProxyAdmin 0x63df2057c740d6369a003e040a7abdf40a2d82fd owner() return 0x314160525f5ea6677d3908112ff9bd885f3bb78e, the same no-code issuer key as the other four chains. No enforced delay."
       }
     ],
     "upgradeability": {
@@ -674,7 +698,7 @@
           "url": "https://chainscan.0g.ai/address/0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
         }
       ],
-      "evidence": "Pinned 2026-10-15 observations: Ethereum 26197396 at 10:44:23Z, Arbitrum 515035868 at 10:44:30Z, Monad 113592531 at 10:44:30Z and Base 52635861 at 10:44:29Z. Complete Etherscan token RoleGranted/RoleRevoked histories on Ethereum, Arbitrum and Monad still contain 17 events each, retaining sole admin/rate-limit manager 0x314160525f5ea6677d3908112ff9bd885f3bb78e and exactly IssuerGateway plus Portal as issuer-role members. Independent RPC confirms current roles, earner manager, ProxyAdmin owner, implementations and no-code issuer on all four. Base complete pinned RPC history from pre-deployment block 50000000 through 52635861 independently returns 17 token permission events and the same issuer-role census; the complete token/Portal/gateway/adapter permission inventory returns 35 events. Gateway OPERATOR_ROLE and EXECUTOR_ROLE on all four chains resolve to separately identified no-code address 0x6017927a1375ce8962116ecda22acda4a345403a. Gateway ProxyAdmin 0x63df2057c740d6369a003e040a7abdf40a2d82fd is owned by the same issuer admin on all four, so gateway implementation replacement is another issuance bypass. All four gateway delays remain 300 seconds and TTLs 10800 seconds. Gateway buckets permit 25 million-token bursts and 12500 tokens/second. The issuer reward bucket is unconfigured on Ethereum and 5 million tokens with 2500 tokens/second refill on the other three; role/admin powers can change these limits. 0G block 47207217 at 10:44:28Z has 7 PYUSDx, not zero, and different administrator/earner-manager/ProxyAdmin owner 0xf2f1acbe0ba726fee8d75f3e32900526874740bb. A complete 0G role census resolves gateway and Portal issuer roles; its native controls and supply are included by this coordinated five-chain integration. Legal terms section 13 and the Enterprise disclosure still expressly describe local PYUSDx issuance as unregulated. Affiliate licences and Paxos supervision do not establish local prudential supervision, reserve reconciliation or issuer-key safeguards. Keyless RPC URLs and complete method/results are retained in the batch review ledger and research records. The scalar upgradeability summary binds only the Ethereum native token and its Ethereum upgrade-only control. Separate chain-qualified proxy-admin controls carry token/gateway upgrade reach for Arbitrum, Monad and Base; the 0G control is bound separately to its different owner. The scalar reference is representative, not an assertion that the Ethereum account administers every deployment.",
+      "evidence": "Pinned 2026-10-15 observations: Ethereum 26197396 at 10:44:23Z, Arbitrum 515035868 at 10:44:30Z, Monad 113592531 at 10:44:30Z and Base 52635861 at 10:44:29Z. Complete Etherscan token RoleGranted/RoleRevoked histories on Ethereum, Arbitrum and Monad still contain 17 events each, retaining sole admin/rate-limit manager 0x314160525f5ea6677d3908112ff9bd885f3bb78e and exactly IssuerGateway plus Portal as issuer-role members. Independent RPC confirms current roles, earner manager, ProxyAdmin owner, implementations and no-code issuer on all four. Base complete pinned RPC history from pre-deployment block 50000000 through 52635861 independently returns 17 token permission events and the same issuer-role census; the complete token/Portal/gateway/adapter permission inventory returns 35 events. Gateway OPERATOR_ROLE and EXECUTOR_ROLE on all four chains resolve to separately identified no-code address 0x6017927a1375ce8962116ecda22acda4a345403a. Gateway ProxyAdmin 0x63df2057c740d6369a003e040a7abdf40a2d82fd is owned by the same issuer admin on all four, so gateway implementation replacement is another issuance bypass. All four gateway delays remain 300 seconds and TTLs 10800 seconds. Gateway buckets permit 25 million-token bursts and 12500 tokens/second. The issuer reward bucket is unconfigured on Ethereum and 5 million tokens with 2500 tokens/second refill on the other three; role/admin powers can change these limits. 0G block 47207217 at 10:44:28Z has 7 PYUSDx, not zero, and different administrator/earner-manager/ProxyAdmin owner 0xf2f1acbe0ba726fee8d75f3e32900526874740bb. A complete 0G role census resolves gateway and Portal issuer roles; its native controls and supply are included by this coordinated five-chain integration. Legal terms section 13 and the Enterprise disclosure still expressly describe local PYUSDx issuance as unregulated. Affiliate licences and Paxos supervision do not establish local prudential supervision, reserve reconciliation or issuer-key safeguards. Keyless RPC URLs and complete method/results are retained in the batch review ledger and research records. The scalar upgradeability summary binds only the Ethereum native token and its Ethereum upgrade-only control. Separate chain-qualified proxy-admin controls carry token/gateway upgrade reach for Arbitrum, Monad and Base; the 0G control is bound as its own chain-local row. The scalar reference is representative, not an assertion that the Ethereum account administers every deployment. Re-read 2026-12-22 (0G block 53672318): the 0G issuer admin, earner manager and token and gateway ProxyAdmin owner moved to 0x314160525f5ea6677d3908112ff9bd885f3bb78e on 2026-10-20 and the old key 0xf2f1acbe0ba726fee8d75f3e32900526874740bb had its token and gateway roles revoked on 2026-11-04; gateway operator and executor is 0x6017927a1375ce8962116ecda22acda4a345403a. All five native deployments now share the issuer admin.",
       "reviewer": "Rev_PyusdxMoonpay",
       "reviewedAt": "2026-10-15",
       "disposition": "scoreable",
@@ -713,12 +737,12 @@
           "sources": [{"label": "Exact Base native token and issuer roles", "url": "https://basescan.org/address/0xebdb0942ce16386ab90718c7bd10c91cdb66b14d#code"}, {"label": "PYUSDx compliance controls", "url": "https://docs.m0.org/raw/protocol/pyusdx/compliance-and-security.md"}]
         },
         {
-          "controlRef": "0g:0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
-          "question": "Issuer key custody and signer safeguards are undisclosed for this identified 0G issuer admin, gateway operator, earner manager and token/gateway ProxyAdmin owner. What MPC/HSM controls, beneficial signing authority and signing policy govern its mint-capable key?",
+          "controlRef": "0g:0x314160525f5ea6677d3908112ff9bd885f3bb78e",
+          "question": "Issuer key custody and signer safeguards are undisclosed for this identified 0G issuer admin, earner manager and token/gateway ProxyAdmin owner. What MPC/HSM controls, beneficial signing authority and signing policy govern its mint-capable key?",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-15",
+          "reviewedAt": "2026-12-22",
           "reviewer": "FixR2_PyusdxMoonpay",
-          "sources": [{"label": "Pinned 0G block 47214952, 2026-10-15T13:00:57Z; native issuer admin, earner manager, ProxyAdmin owners and no-code key", "url": "https://evmrpc.0g.ai"}, {"label": "PYUSDx compliance controls", "url": "https://docs.m0.org/raw/protocol/pyusdx/compliance-and-security.md"}]
+          "sources": [{"label": "Pinned 0G block 53676152, 2026-12-22; native issuer admin, earner manager, ProxyAdmin owners and no-code key", "url": "https://evmrpc.0g.ai"}, {"label": "PYUSDx compliance controls", "url": "https://docs.m0.org/raw/protocol/pyusdx/compliance-and-security.md"}]
         }
       ]
     }

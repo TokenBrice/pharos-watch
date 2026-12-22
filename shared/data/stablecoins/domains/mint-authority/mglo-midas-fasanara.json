@@ -5,7 +5,7 @@
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
     "headline": "mGLO allows unbounded direct operator minting across Base, Robinhood Chain, and Ethereum behind two-day upgrade timelocks.",
-    "summary": "mGLO has native issuer deployments on Base, Robinhood Chain, and Ethereum. Shared operator EOA 0xa13f82f679e24ad08e014f8af6ece32023b14f07 can mint directly on all three native deployments alongside verified DepositVault proxies on Robinhood Chain and Ethereum. Chain-local 1-of-3 Safes and a shared EOA hold immediate DEFAULT_ADMIN_ROLE to rotate minters, while native token, vault, and MidasAccessControl proxies upgrade through chain-local ProxyAdmins owned by two-day timelocks. X Layer, Optimism, and Monad LayerZero extensions are scored separately in Bridge Risk.",
+    "summary": "mGLO has native issuer deployments on Base, Robinhood Chain, and Ethereum. Shared operator EOA 0xa13f82f679e24ad08e014f8af6ece32023b14f07 can mint directly on all three native deployments alongside verified DepositVault proxies on Base, Robinhood Chain, and Ethereum. Chain-local 2-of-3 Safes and a shared EOA hold immediate DEFAULT_ADMIN_ROLE to rotate minters, while native token, vault, and MidasAccessControl proxies upgrade through chain-local ProxyAdmins owned by two-day timelocks. X Layer, Optimism, and Monad LayerZero extensions are scored separately in Bridge Risk.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -17,6 +17,7 @@
         "0xfcc9cc1209651ed8867332d6f664cf82743a2584",
         "0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096",
         "0x1dd91a111606382b77a917633ed90feaf25e0f76",
+        "0x2b7e9c9a72a31e4299f735d6e13445b320701df1",
         "0x2a3b139ea78cc54290c672162e2b6a8c486f4791",
         "0xe6522c0b034eb725bb03d5cf957abec1d2566e91",
         "0x0312a9d1ff2372ddedcbb21e4b6389afc919ac4b",
@@ -26,6 +27,7 @@
         "0xa311dce4469159300abe083fdba21431ec690753",
         "0xf29aef8cbe31e5d257d6d3afab1580de8210f650",
         "0xeeb64d1431c9297a3c77c3660be2195bfae553ac",
+        "0x5b23930c0c5a2f7436ea07439019ff9b2ea467a8",
         "0x51a8a7d93e832d3288bf77cd4a47fa41003e3536",
         "0x2e37f3adbc7c22b0c31ce31e878af6d67439a04d",
         "0xefb2e28b69a29a39067b20af633d04a2857a4d9d",
@@ -43,9 +45,9 @@
       ],
       "canChangeMintLogic": true,
       "delaySec": 172800,
-      "controlRef": "Midas Base, Robinhood, and Ethereum native upgrade path (1/3 Safes through 2-day timelocks)",
-      "observedAt": "2026-11-27",
-      "observedBlock": 62967570,
+      "controlRef": "Midas Base, Robinhood, and Ethereum native upgrade path (2/3 Safes through 2-day timelocks)",
+      "observedAt": "2026-12-22",
+      "observedBlock": 73931013,
       "sources": [
         {
           "label": "Base mGLO verified implementation (Sourcify)",
@@ -60,15 +62,15 @@
           "url": "https://sourcify.dev/server/v2/contract/1/0xeeb64d1431c9297a3c77c3660be2195bfae553ac?fields=all"
         },
         {
-          "label": "Pinned Base block 62967570 RPC reads",
+          "label": "Pinned Base block 73931013 RPC reads",
           "url": "https://mainnet.base.org"
         },
         {
-          "label": "Pinned Robinhood Chain block 124271103 RPC reads",
+          "label": "Pinned Robinhood Chain block 144418231 RPC reads",
           "url": "https://rpc.mainnet.chain.robinhood.com"
         },
         {
-          "label": "Pinned Ethereum block 26506658 RPC reads",
+          "label": "Pinned Ethereum block 26688764 RPC reads",
           "url": "https://ethereum-rpc.publicnode.com"
         }
       ]
@@ -111,6 +113,36 @@
           }
         ],
         "evidence": "On 2026-11-27, hasRole(M_GLO_MINT_OPERATOR_ROLE, 0xa13f82f679e24ad08e014f8af6ece32023b14f07) returned true on Base, Robinhood Chain, and Ethereum MidasAccessControl contracts, and eth_getCode returned 0x on each chain. Its representation-chain roles on X Layer, Optimism, and Monad are scoped in Bridge Risk."
+      },
+      {
+        "chain": "base",
+        "deploymentRefs": [
+          "base:0xfcc9cc1209651ed8867332d6f664cf82743a2584"
+        ],
+        "label": "mGLO Base MGloDepositVault proxy",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": false,
+        "capDescription": "Holds M_GLO_MINT_OPERATOR_ROLE on Base MidasAccessControl 0x0312a9d1...ac4b for primary-market issuance.",
+        "address": "0x2b7e9c9a72a31e4299f735d6e13445b320701df1",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "base:0x2b7e9c9a72a31e4299f735d6e13445b320701df1"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 73931013,
+        "sources": [
+          {
+            "label": "Base MGloDepositVault verified implementation (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x5b23930c0c5a2f7436ea07439019ff9b2ea467a8?fields=all"
+          },
+          {
+            "label": "Pinned Base RPC reads",
+            "url": "https://mainnet.base.org"
+          }
+        ],
+        "evidence": "At Base block 73931013, transparent proxy 0x2b7e9c9a72a31e4299f735d6e13445b320701df1 (Sourcify-verified MGloDepositVault impl 0x5b23930c0c5a2f7436ea07439019ff9b2ea467a8, ProxyAdmin 0xbf25b58cb8dfad688f7bcb2b87d71c23a6600aac, paused=false) held active M_GLO_MINT_OPERATOR_ROLE on Base MidasAccessControl. The role was also active at block 62967570."
       },
       {
         "chain": "robinhood",
@@ -180,7 +212,7 @@
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "address": "0xb60842e9dabcd1c52e354ac30e82a97661cb7e89",
-        "threshold": 1,
+        "threshold": 2,
         "signerCount": 3,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "none-detected",
@@ -190,33 +222,33 @@
         ],
         "safe": {
           "owners": [
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
             "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f",
-            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7",
-            "0xc50bd8430545c80a681c7cb33e6560fb0bd86880"
+            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7"
           ],
-          "threshold": 1,
+          "threshold": 2,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
           "version": "1.4.1",
-          "observedBlock": 62967570,
-          "observedAt": "2026-11-27",
+          "observedBlock": 73930927,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-11-27",
-        "observedBlock": 62967570,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73930927,
         "sources": [
           {
-            "label": "Pinned Base block 62967570 Safe and MidasAccessControl reads",
+            "label": "Pinned Base block 73930927 Safe and MidasAccessControl reads",
             "url": "https://mainnet.base.org"
           },
           {
-            "label": "Pinned Ethereum block 26506658 Safe and MidasAccessControl reads",
+            "label": "Pinned Ethereum block 26688763 Safe and MidasAccessControl reads",
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Base block 62967570 and Ethereum block 26506658, 1-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 (v1.4.1, zero modules, zero guard) held DEFAULT_ADMIN_ROLE on MidasAccessControl and could grant or revoke M_GLO_MINT_OPERATOR_ROLE without delay."
+        "evidence": "At Base block 73930927 and Ethereum block 26688763, 2-of-3 Safe 0xb60842e9dabcd1c52e354ac30e82a97661cb7e89 (v1.4.1, zero modules, zero guard) held DEFAULT_ADMIN_ROLE on MidasAccessControl and could grant or revoke M_GLO_MINT_OPERATOR_ROLE without delay."
       },
       {
         "chain": "robinhood",
@@ -229,7 +261,7 @@
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "address": "0x563e0fc290d535fc5549873aece97a16b001b9ed",
-        "threshold": 1,
+        "threshold": 2,
         "signerCount": 3,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "none-detected",
@@ -238,29 +270,29 @@
         ],
         "safe": {
           "owners": [
-            "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f",
-            "0xc50bd8430545c80a681c7cb33e6560fb0bd86880",
-            "0x1eafc8db09345084e8f567a85eb8b701b5070306"
+            "0x1eafc8db09345084e8f567a85eb8b701b5070306",
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
+            "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f"
           ],
-          "threshold": 1,
+          "threshold": 2,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
           "version": "1.4.1",
-          "observedBlock": 124271103,
-          "observedAt": "2026-11-27",
+          "observedBlock": 144418071,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-11-27",
-        "observedBlock": 124271103,
+        "observedAt": "2026-12-22",
+        "observedBlock": 144418071,
         "sources": [
           {
-            "label": "Pinned Robinhood Chain block 124271103 Safe and MidasAccessControl reads",
+            "label": "Pinned Robinhood Chain block 144418071 Safe and MidasAccessControl reads",
             "url": "https://rpc.mainnet.chain.robinhood.com"
           }
         ],
-        "evidence": "At Robinhood Chain block 124271103, 1-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed (v1.4.1, zero modules, zero guard) held DEFAULT_ADMIN_ROLE on Robinhood MidasAccessControl 0xe5f08720...3cb5 and could grant or revoke M_GLO_MINT_OPERATOR_ROLE immediately."
+        "evidence": "At Robinhood Chain block 144418071, 2-of-3 Safe 0x563e0fc290d535fc5549873aece97a16b001b9ed (v1.4.1, zero modules, zero guard) held DEFAULT_ADMIN_ROLE on Robinhood MidasAccessControl 0xe5f08720...3cb5 and could grant or revoke M_GLO_MINT_OPERATOR_ROLE immediately."
       },
       {
         "chain": "base",
@@ -307,13 +339,13 @@
           "robinhood:0xfed493f38c1aacb4ea4e6a11f8b9287849ee0096",
           "ethereum:0x1dd91a111606382b77a917633ed90feaf25e0f76"
         ],
-        "label": "Midas Base, Robinhood, and Ethereum native upgrade path (1/3 Safes through 2-day timelocks)",
+        "label": "Midas Base, Robinhood, and Ethereum native upgrade path (2/3 Safes through 2-day timelocks)",
         "role": "proxy-admin",
         "authorityType": "safe",
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "address": "0xb60842e9dabcd1c52e354ac30e82a97661cb7e89",
-        "threshold": 1,
+        "threshold": 2,
         "signerCount": 3,
         "timelockDelaySec": 172800,
         "modulesOrGuardsStatus": "none-detected",
@@ -324,44 +356,44 @@
         ],
         "safe": {
           "owners": [
+            "0x6799a3173b65b5accaf28c24606185b25af6a17b",
             "0x8003544d32ee074aa8a1fb72129fa8ef7fe02e5f",
-            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7",
-            "0xc50bd8430545c80a681c7cb33e6560fb0bd86880"
+            "0x82b30194beae06d991bc71850f949ec8cb7e0cb7"
           ],
-          "threshold": 1,
+          "threshold": 2,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
           "version": "1.4.1",
-          "observedBlock": 62967570,
-          "observedAt": "2026-11-27",
+          "observedBlock": 73930927,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-11-27",
-        "observedBlock": 62967570,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73930927,
         "sources": [
           {
-            "label": "Pinned Base block 62967570 ProxyAdmin and Timelock reads",
+            "label": "Pinned Base block 73931013 ProxyAdmin and Timelock reads",
             "url": "https://mainnet.base.org"
           },
           {
-            "label": "Pinned Robinhood Chain block 124271103 ProxyAdmin and Timelock reads",
+            "label": "Pinned Robinhood Chain block 144418231 ProxyAdmin and Timelock reads",
             "url": "https://rpc.mainnet.chain.robinhood.com"
           },
           {
-            "label": "Pinned Ethereum block 26506658 ProxyAdmin and Timelock reads",
+            "label": "Pinned Ethereum block 26688764 ProxyAdmin and Timelock reads",
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "On 2026-11-27, native mGLO token, MidasAccessControl, and DepositVault proxies resolved through chain-local ProxyAdmins owned by 172800-second TimelockControllers: Base ProxyAdmin 0xbf25b58c... owned by Timelock 0x9230f9cb... (sole proposer/executor/canceller 1-of-3 Safe 0xb60842e9...), Robinhood ProxyAdmin 0x1e7d13e7... owned by Timelock 0xb821e46a... (sole proposer/executor/canceller 1-of-3 Safe 0x563e0fc2...), and Ethereum ProxyAdmin 0xbf25b58c... owned by Timelock 0xe3eee3e0... (sole proposer/executor/canceller 1-of-3 Safe 0xb60842e9...)."
+        "evidence": "On 2026-12-22, native mGLO token, MidasAccessControl, and DepositVault proxies resolved through chain-local ProxyAdmins owned by 172800-second TimelockControllers: Base ProxyAdmin 0xbf25b58c... owned by Timelock 0x9230f9cb... (sole proposer/executor/canceller 2-of-3 Safe 0xb60842e9...), Robinhood ProxyAdmin 0x1e7d13e7... owned by Timelock 0xb821e46a... (sole proposer/executor/canceller 2-of-3 Safe 0x563e0fc2...), and Ethereum ProxyAdmin 0xbf25b58c... owned by Timelock 0xe3eee3e0... (sole proposer/executor/canceller 2-of-3 Safe 0xb60842e9...)."
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "periodic",
     "supervision": "attestation-only",
     "review": {
-      "evidence": "Pinned on-chain reads on 2026-11-27 across Base (finalized block 62967570), Robinhood Chain (block 124271103), and Ethereum (finalized block 26506658) established that mGLO has canonical native issuance on all three chains. Shared operator EOA 0xa13f82f679e24ad08e014f8af6ece32023b14f07 holds M_GLO_MINT_OPERATOR_ROLE on all three chains without an on-chain supply cap, alongside DepositVault proxies on Robinhood Chain (0x2a3b139e...4791) and Ethereum (0xe6522c0b...6e91). Immediate minter rotation is controlled by DEFAULT_ADMIN_ROLE held by 1-of-3 Safes (0xb60842e9... on Base and Ethereum; 0x563e0fc2... on Robinhood Chain) and shared EOA 0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227. Native transparent proxies resolve through chain-local ProxyAdmins owned by 172800-second TimelockControllers controlled by those 1-of-3 Safes. X Layer, Optimism, and Monad are interconnected via immutable 27,366-byte LayerZero V2 MidasLzMintBurnOFTAdapters with zero locked escrow and are reviewed in bridgeRouteRisk. Economic-control evidence: JTC Luxembourg independently values Compartment mGLO (ISIN LU3357216087) monthly; SAVE attestation CID QmeNwyuVyhM5HvEFfKZH9j7zCCvGrLwCBf1hYeWsTocMt1 (created 2026-11-25, expires 2026-12-02) notarizes the 2026-10-31 JTC valuation ($193,415,658.76 against 186,822,750.69 tokens, ratio 1.017784) via vlayer TLS-Notary and Chainlink CRE. The exempt Luxembourg securitisation compartment is not evidenced as a prudentially supervised fund, and unbounded issuer direct-mint and immediate admin paths establish unbounded-reconciled posture.",
+      "evidence": "Pinned on-chain reads on 2026-11-27 across Base (finalized block 62967570), Robinhood Chain (block 124271103), and Ethereum (finalized block 26506658) established that mGLO has canonical native issuance on all three chains. Shared operator EOA 0xa13f82f679e24ad08e014f8af6ece32023b14f07 holds M_GLO_MINT_OPERATOR_ROLE on all three chains without an on-chain supply cap, alongside DepositVault proxies on Base (0x2b7e9c9a72a31e4299f735d6e13445b320701df1), Robinhood Chain (0x2a3b139e...4791) and Ethereum (0xe6522c0b...6e91). Immediate minter rotation is controlled by DEFAULT_ADMIN_ROLE held by 1-of-3 Safes (0xb60842e9... on Base and Ethereum; 0x563e0fc2... on Robinhood Chain) and shared EOA 0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227. Native transparent proxies resolve through chain-local ProxyAdmins owned by 172800-second TimelockControllers controlled by those 1-of-3 Safes. X Layer, Optimism, and Monad are interconnected via immutable 13,682-byte LayerZero V2 MidasLzMintBurnOFTAdapters with zero locked escrow and are reviewed in bridgeRouteRisk. Economic-control evidence: JTC Luxembourg independently values Compartment mGLO (ISIN LU3357216087) monthly; SAVE attestation CID QmeNwyuVyhM5HvEFfKZH9j7zCCvGrLwCBf1hYeWsTocMt1 (created 2026-11-25, expires 2026-12-02) notarizes the 2026-10-31 JTC valuation ($193,415,658.76 against 186,822,750.69 tokens, ratio 1.017784) via vlayer TLS-Notary and Chainlink CRE. The exempt Luxembourg securitisation compartment is not evidenced as a prudentially supervised fund, and unbounded issuer direct-mint and immediate admin paths establish unbounded-reconciled posture. Re-read on 2026-12-22: both Safes were 2-of-3.",
       "reviewer": "Pharos Listing Policy v2 PR-3 Batch 1",
       "reviewedAt": "2026-11-27",
       "disposition": "scoreable",

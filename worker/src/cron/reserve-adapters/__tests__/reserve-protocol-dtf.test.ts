@@ -554,19 +554,10 @@ describe("reserve-protocol-dtf adapter", () => {
         capacityKind: "live-direct",
         freshnessKind: "same-run-onchain",
         routeStatus: "open",
-        outputValuation: {
-          sourceId: `reserve-protocol-dtf:basket-nav:${EUSD_RTOKEN}`,
-          observedAt,
-          unitValueUsd: 0.9999999999999802,
-          basketWeights: [
-            { assetId: "usdc-circle" },
-            { assetId: "usdt-tether" },
-          ],
-        },
       },
     });
-    expect(result.metadata?.redemption?.outputValuation?.basketWeights.reduce((sum, leg) => sum + leg.weight, 0))
-      .toBeCloseTo(1, 10);
+    // The August 2026 basket no longer matches the configured redemption outputs.
+    expect(result.metadata?.redemption?.outputValuation).toBeUndefined();
   });
 
   it("publishes degraded route evidence when the redemption throttle is exhausted", async () => {

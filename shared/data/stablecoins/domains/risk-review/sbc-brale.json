@@ -14,16 +14,20 @@
       {
         "label": "Polygon PublicNode/Alchemy RPC reads (block 95790212)",
         "url": "https://polygon-mainnet.g.alchemy.com/v2"
+      },
+      {
+        "label": "Verified BraleToken source (clawback; matching runtime apart from decimals, self-address constants and metadata hash)",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xe636c0398af55e5c1b70ec542edc5afc20395179"
       }
     ],
     "sourceFreeRationale": "Resolved from Pharos stablecoin metadata by the blacklistability resolver; no separate manual override source is attached.",
-    "evidence": "FreezeWatch re-review 2026-10-19. Materiality: the census supply split is Solana 62.2147%, Polygon 23.8861%, Ethereum 8.7163%, Base 4.3641% and the remaining chains under 0.3% each; Solana and Polygon are material. Solana mint DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA (Tokenkeg, 9 decimals) at slot 458730488 carries freezeAuthority 3mdd4X7wJjWmhF99jfTNGmSr39EXSAXcdEiS47GejduH, which is non-zero and not renounced (mintAuthority 8Dn2V6HX6gTwkCid2MUiv3mXvMkTcyxQeqTychdBRBSj; supply 9,351,252.717502774), so the authority can freeze any holder's token account. Polygon SBC 0xfdcc3dd6671eab0709a4c0f3f53de9a333d80798 (ERC1967 proxy, implementation 0xcab3f6cd6a2786cc8b2018224f48437a27506e35) enforces an AccessControl deny list at block 95790212: role 0x122c3c5f9caf2fe2940018f2188acecda5c38f4da0bc5e215c7a38055432bb6a has 213 RoleGranted members, including OFAC-listed 0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc, and an eth_call transfer(0x…01,0) from that address reverts with 'AccessControl: account 0x12d66f87… does not have controlled access via role 0x122c…' while the same call from 0x…dEaD returns true. Both material deployments therefore carry active holder-targeted controls: reviewedStatus is true. The Ethereum deployment (8.7163%, proxy implementation 0x87603e4388c13a86d5c2c62431ece3e5f8185af5, unverified) is sub-threshold and does not set the verdict.",
+    "evidence": "FreezeWatch re-review 2026-10-19. Materiality: the census supply split is Solana 62.2147%, Polygon 23.8861%, Ethereum 8.7163%, Base 4.3641% and the remaining chains under 0.3% each; Solana and Polygon are material. Solana mint DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA (Tokenkeg, 9 decimals) at slot 458730488 carries freezeAuthority 3mdd4X7wJjWmhF99jfTNGmSr39EXSAXcdEiS47GejduH, which is non-zero and not renounced (mintAuthority 8Dn2V6HX6gTwkCid2MUiv3mXvMkTcyxQeqTychdBRBSj; supply 9,351,252.717502774), so the authority can freeze any holder's token account. Polygon SBC 0xfdcc3dd6671eab0709a4c0f3f53de9a333d80798 (ERC1967 proxy, implementation 0xcab3f6cd6a2786cc8b2018224f48437a27506e35) enforces an AccessControl deny list at block 95790212: role 0x122c3c5f9caf2fe2940018f2188acecda5c38f4da0bc5e215c7a38055432bb6a has 213 RoleGranted members, including OFAC-listed 0x12d66f87a04a9e220743712ce6d9bb1b5616b8fc, and an eth_call transfer(0x…01,0) from that address reverts with 'AccessControl: account 0x12d66f87… does not have controlled access via role 0x122c…' while the same call from 0x…dEaD returns true. Both material deployments therefore carry active holder-targeted controls: reviewedStatus is true. The Ethereum deployment (8.7163%, proxy implementation 0x87603e4388c13a86d5c2c62431ece3e5f8185af5, unverified) is sub-threshold and does not set the verdict. Since the October 2026 upgrades, the deployments on Ethereum, Arbitrum, Optimism, Base, Polygon, Avalanche, Celo, and Ethereum Classic also carry clawback(address,uint256,string): the MINTER_ROLE holder can burn a denylisted account's balance, including while paused. Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds both MODERATOR_ROLE and MINTER_ROLE (read 2026-12-22).",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "Brale issuer-native SBC liabilities also use LayerZero native burn/mint through Stargate. Ethereum block 26115235 binds OFT adapter proxy 0xb9d852a3f9b3a82e243faab0272604102a111e1a to SBC 0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16, StableCoinAdapter implementation 0x36e55de93cf279df1a02093c50f5bab77b4319de and EndpointV2 0x1a44076050125825900e736c501f859c50fe728c. At Ethereum finalized block 26481235 (2026-11-23T23:50:47Z), an exhaustive 188-EID LayerZero V2 scan confirms 7 active peers (Avalanche, Polygon, Arbitrum, Optimism, Celo, Solana, Base), all using custom SendLib 0xbb2e... / RecvLib 0xc02a..., a 2-of-2 required DVN quorum (LayerZero Labs + Google Cloud, 0 optional DVNs), and a 1e30 raw (1 trillion SBC) / 86,400 s outbound rate limit mutable by the EOA owner/delegate. The native token is not a wrapped representation.",
+    "summary": "Brale issuer-native SBC liabilities also had LayerZero native burn/mint through Stargate. Ethereum block 26115235 binds OFT adapter proxy 0xb9d852a3f9b3a82e243faab0272604102a111e1a to SBC 0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16, StableCoinAdapter implementation 0x36e55de93cf279df1a02093c50f5bab77b4319de and EndpointV2 0x1a44076050125825900e736c501f859c50fe728c. At Ethereum finalized block 26481235 (2026-11-23T23:50:47Z), an exhaustive 188-EID LayerZero V2 scan confirms 7 active peers (Avalanche, Polygon, Arbitrum, Optimism, Celo, Solana, Base), all using custom SendLib 0xbb2e... / RecvLib 0xc02a..., a 2-of-2 required DVN quorum (LayerZero Labs + Google Cloud, 0 optional DVNs), and a 1e30 raw (1 trillion SBC) / 86,400 s outbound rate limit mutable by the EOA owner/delegate. On 2026-12-11 Brale revoked SBC MINTER_ROLE from the OFT adapters on Ethereum, Arbitrum, Optimism, Base, Polygon, Avalanche, and Celo, so those adapters can no longer mint SBC, although their peers and LayerZero configuration remain set. The Solana OFT store is still one of the two signers of the one-of-two SPL mint multisig and still lists the seven EVM adapters as peers without an inbound rate limit, so the Solana leg can still mint; its program upgrade authority and store admin is the single wallet DRdvxXcgVTK9o3hWQ63ovjjg14tbe3nHAFcsXyyqrChF. The native token is not a wrapped representation.",
     "reviewedAt": "2026-11-23",
     "reviewer": "Unknown-wave W2R20 October pinned Ethereum OFT review; CTRL-2 pinned LayerZero DVN & peer census (2026-11-23)",
     "confidence": "verified",
@@ -101,11 +105,11 @@
         "controllerAddress": "0x5c3cd52996a93e19badd02af73987874a8a5553c",
         "authorityType": "eoa",
         "canRaiseCap": true,
-        "capDescription": "ProxyAdmin owner can immediately replace and execute the OFT adapter implementation. The adapter currently has SBC MINTER_ROLE; replacement mint logic is not bounded by the present peer checks or outbound rate limiter.",
-        "observedAt": "2026-10-20",
-        "observedBlock": 26236780,
+        "capDescription": "ProxyAdmin owner can immediately replace and execute the OFT adapter implementation. The adapter no longer holds SBC MINTER_ROLE on Ethereum (revoked 2026-12-11), so a replacement cannot mint SBC there; the Solana OFT store still lists this adapter as its Ethereum peer with no inbound rate limit, so replacement logic could still send messages that mint on Solana.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688790,
         "failureDomainKeys": ["ethereum:0x5c3cd52996a93e19badd02af73987874a8a5553c"],
-        "evidence": "At Ethereum block 26236780 (hash 0x41499941fd1ed9c9831ca69cc3e49fc8273c157e8ab98623c08d4c9efa3372b4; 2026-10-20T22:27:11Z), the OFT proxy EIP-1967 admin slot is 0x5699c09ca4586cd9ae0eefac676df41514d5eac1 and owner() on that verified ProxyAdmin returns this code-empty address. Verified ProxyAdmin upgrade/upgradeAndCall are onlyOwner with no execution delay. SBC token 0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16 returns true for hasRole(keccak256(MINTER_ROLE), OFT proxy); adapter token() independently returns that exact SBC token. Thus the current upgrade root can replace bridge mint logic while retaining the proxy's mint permission. This is Ethereum transport authority, not a second native issuer mint control. Retrieved 2026-10-20; no complete remote-channel or incident certificate is claimed.",
+        "evidence": "At Ethereum block 26236780 (hash 0x41499941fd1ed9c9831ca69cc3e49fc8273c157e8ab98623c08d4c9efa3372b4; 2026-10-20T22:27:11Z), the OFT proxy EIP-1967 admin slot is 0x5699c09ca4586cd9ae0eefac676df41514d5eac1 and owner() on that verified ProxyAdmin returns this code-empty address. Verified ProxyAdmin upgrade/upgradeAndCall are onlyOwner with no execution delay. SBC token 0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16 returns true for hasRole(keccak256(MINTER_ROLE), OFT proxy); adapter token() independently returns that exact SBC token. Thus the current upgrade root can replace bridge mint logic while retaining the proxy's mint permission. This is Ethereum transport authority, not a second native issuer mint control. Retrieved 2026-10-20; no complete remote-channel or incident certificate is claimed. MINTER_ROLE was revoked from the OFT proxy at Ethereum block 26608597 (2026-12-11); hasRole returned false at block 26688716. ProxyAdmin 0x5699c09ca4586cd9ae0eefac676df41514d5eac1, its owner 0x5c3cd52996a93e19badd02af73987874a8a5553c and implementation 0x36e55de93cf279df1a02093c50f5bab77b4319de are unchanged.",
         "sources": [
           {"label": "Exact transparent OFT proxy source", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb9d852a3f9b3a82e243faab0272604102a111e1a"},
           {"label": "Exact OFT ProxyAdmin source", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5699c09ca4586cd9ae0eefac676df41514d5eac1"},
@@ -124,7 +128,7 @@
         "threshold": 2,
         "signerCount": 2,
         "canRaiseCap": true,
-        "capDescription": "All 7 active LayerZero lanes use a 1e30 raw (1 trillion SBC) / 86,400 s outbound rate limit mutable without delay by EOA owner/delegate 0x5c3cd52996a93e19badd02af73987874a8a5553c, who can also reconfigure DVNs and peers.",
+        "capDescription": "All 7 configured LayerZero lanes use a 1e30 raw (1 trillion SBC) / 86,400 s outbound rate limit mutable without delay by EOA owner/delegate 0x5c3cd52996a93e19badd02af73987874a8a5553c, who can also reconfigure DVNs and peers. Since 2026-12-11 the EVM adapters hold no SBC MINTER_ROLE, so only the Solana destination can still mint.",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": ["protocol:layerzero-v2", "contract:ethereum:0x1a44076050125825900e736c501f859c50fe728c"],
         "observedAt": "2026-11-23",
@@ -141,6 +145,25 @@
           {"label": "LayerZero V2 official DVN and endpoint metadata", "url": "https://metadata.layerzero-api.com/v1/metadata"},
           {"label": "Brale native SBC LayerZero integration", "url": "https://brale.xyz/blog/sbc-integrates-layerzero-for-cross-chain-transfers"}
         ]
+      },
+      {
+        "id": "sbc-solana-oft-admin",
+        "label": "Solana SBC OFT program upgrade authority and store admin",
+        "routeRefs": ["solana:DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA"],
+        "capabilities": ["upgrade", "admin", "peer-config", "bridge-mint"],
+        "controllerChain": "solana",
+        "controllerAddress": "DRdvxXcgVTK9o3hWQ63ovjjg14tbe3nHAFcsXyyqrChF",
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "capDescription": "Can upgrade the OFT program or change its peers without a delay; the program's store account can mint SBC alone under the 1-of-2 SPL multisig, with no inbound rate limit on the seven EVM peers.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484758771,
+        "failureDomainKeys": ["solana:DRdvxXcgVTK9o3hWQ63ovjjg14tbe3nHAFcsXyyqrChF"],
+        "evidence": "At finalized Solana slot 484758771, ProgramData BibhddK9osv5TaTWiTrYqTTpcbGRfENCFz9zE2SZPby1 of OFT program FBLPCK5w3wxpfxsdZfBcRfQCSXcC9x2cmocYHb5K6EZc names this wallet as upgrade authority, and OFT store EmJvvf2DK1oXaLg7k3cYpGUQcswYd2rtMZMkz3J1bPAL (native type, mint DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA) names it as admin. The store is one of two valid signers of mint authority 8Dn2V6HX6gTwkCid2MUiv3mXvMkTcyxQeqTychdBRBSj, which needs one signature. The wallet is an on-curve System Program account.",
+        "sources": [
+          {"label": "SBC Solana OFT program", "url": "https://explorer.solana.com/address/FBLPCK5w3wxpfxsdZfBcRfQCSXcC9x2cmocYHb5K6EZc"},
+          {"label": "SBC Solana OFT store", "url": "https://explorer.solana.com/address/EmJvvf2DK1oXaLg7k3cYpGUQcswYd2rtMZMkz3J1bPAL"}
+        ]
       }
     ],
     "routes": [
@@ -156,9 +179,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native SBC issuance on Ethereum: at block 26095892 on 2026-10-01, the implementation remains 0x935eda0060ba40ea409bb05fa2300abb4e215ac1 and UPGRADER_ROLE is held by Safe 0x4d16d9e3358b68638e25f631ac861fa40a8fb87e. getOwners() returns six owners and getThreshold() returns three. The earlier legacy-multisig description is superseded; the token is a native liability, with separately documented LayerZero transfer machinery not fully inventoried here.",
+        "reviewNote": "Native SBC issuance on Ethereum: the UUPS proxy resolves to Brale's implementation 0x87603e4388c13a86d5c2c62431ece3e5f8185af5 (upgraded October 2026, not source-verified at this address), and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds UPGRADER_ROLE, DEFAULT_ADMIN, and MINTER_ROLE (read on-chain 2026-12-22). The earlier 3-of-6 Safe holds no role since 2026-12-11. The token is a native liability, with separately documented LayerZero transfer machinery not fully inventoried here.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688789,
         "sources": [
           {
             "label": "SBC on ethereum explorer (probed 2026-07-20)",
@@ -178,9 +202,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native SBC issuance on arbitrum: the UUPS proxy resolves to Brale's SBC implementation 0xc1bc0450f8bb1386ffd5150cbb3ad38da1f0dd12 with the reviewed Brale EOA UPGRADER_ROLE authority (verified on-chain 2026-07-20); no bridge representation.",
+        "reviewNote": "Native SBC issuance on Arbitrum: the UUPS proxy resolves to Brale's implementation 0xfc5121b35df8b4c1fb4ae81f643b178b22f1a4dc (upgraded October 2026, not source-verified at this address), and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds UPGRADER_ROLE, DEFAULT_ADMIN, and MINTER_ROLE (read on-chain 2026-12-22); no bridge representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535792093,
         "sources": [
           {
             "label": "SBC on arbitrum explorer (probed 2026-07-20)",
@@ -200,9 +225,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native SBC issuance on optimism: the UUPS proxy resolves to Brale's SBC implementation 0x935eda0060ba40ea409bb05fa2300abb4e215ac1 with the reviewed Brale EOA UPGRADER_ROLE authority (verified on-chain 2026-07-20); no bridge representation.",
+        "reviewNote": "Native SBC issuance on Optimism: the UUPS proxy resolves to Brale's implementation 0xfc5121b35df8b4c1fb4ae81f643b178b22f1a4dc (upgraded October 2026, not source-verified at this address), and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds UPGRADER_ROLE, DEFAULT_ADMIN, and MINTER_ROLE (read on-chain 2026-12-22); no bridge representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 161189046,
         "sources": [
           {
             "label": "SBC on optimism explorer (probed 2026-07-20)",
@@ -222,9 +248,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native SBC issuance on base: the UUPS proxy resolves to Brale's SBC implementation 0xc1bc0450f8bb1386ffd5150cbb3ad38da1f0dd12 with the reviewed Brale EOA UPGRADER_ROLE authority (verified on-chain 2026-07-20); no bridge representation.",
+        "reviewNote": "Native SBC issuance on Base: the UUPS proxy resolves to Brale's implementation 0x9f06bc5dfbb9a5938f4337458794fa23f6e9b1b1 (upgraded October 2026, not source-verified at this address), and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds UPGRADER_ROLE, DEFAULT_ADMIN, and MINTER_ROLE (read on-chain 2026-12-22); no bridge representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73932502,
         "sources": [
           {
             "label": "SBC on base explorer (probed 2026-07-20)",
@@ -244,9 +271,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native SBC issuance on polygon: the UUPS proxy resolves to Brale's SBC implementation 0xc1bc0450f8bb1386ffd5150cbb3ad38da1f0dd12 with the reviewed Polygon 3/6 Safe UPGRADER_ROLE authority (verified on-chain 2026-07-20); no bridge representation.",
+        "reviewNote": "Native SBC issuance on Polygon: the UUPS proxy resolves to Brale's implementation 0xcab3f6cd6a2786cc8b2018224f48437a27506e35 (upgraded October 2026, not source-verified at this address), and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds UPGRADER_ROLE, DEFAULT_ADMIN, and MINTER_ROLE (read on-chain 2026-12-22); the earlier 3-of-6 Safe holds no role since 2026-12-11; no bridge representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99514232,
         "sources": [
           {
             "label": "SBC on polygon explorer (probed 2026-07-20)",
@@ -266,9 +294,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native SBC issuance on avalanche: the UUPS proxy resolves to Brale's SBC implementation 0x935eda0060ba40ea409bb05fa2300abb4e215ac1 with the reviewed Avalanche 3/6 Safe UPGRADER_ROLE authority (verified on-chain 2026-07-20); no bridge representation.",
+        "reviewNote": "Native SBC issuance on Avalanche: the UUPS proxy resolves to Brale's implementation 0xfc5121b35df8b4c1fb4ae81f643b178b22f1a4dc (upgraded October 2026, not source-verified at this address), and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds UPGRADER_ROLE, DEFAULT_ADMIN, and MINTER_ROLE (read on-chain 2026-12-22); the earlier 3-of-6 Safe holds no role since 2026-12-11; no bridge representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103835889,
         "sources": [
           {
             "label": "SBC on avalanche explorer (probed 2026-07-20)",
@@ -288,9 +317,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native SBC issuance on celo: the UUPS proxy resolves to Brale's SBC implementation 0xe856714d339ac62cb71242d25e30867a6358778a with the reviewed Brale EOA UPGRADER_ROLE authority (verified on-chain 2026-07-20); no bridge representation.",
+        "reviewNote": "Native SBC issuance on Celo: the UUPS proxy resolves to Brale's implementation 0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e (upgraded October 2026, not source-verified at this address), and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds UPGRADER_ROLE, DEFAULT_ADMIN, and MINTER_ROLE (read on-chain 2026-12-22); no bridge representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 86076118,
         "sources": [
           {
             "label": "SBC on celo explorer (probed 2026-07-20)",
@@ -310,9 +340,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native SBC issuance on solana: the SPL mint's authority is the reviewed 1-of-2 Token Program multisig 8Dn2V6HX6gTwkCid2MUiv3mXvMkTcyxQeqTychdBRBSj (verified on-chain 2026-07-20); no bridge representation.",
+        "reviewNote": "Native SBC issuance on Solana: the SPL mint's authority is the 1-of-2 Token Program multisig 8Dn2V6HX6gTwkCid2MUiv3mXvMkTcyxQeqTychdBRBSj, whose signers are Brale wallet 3mdd4X7wJjWmhF99jfTNGmSr39EXSAXcdEiS47GejduH and the LayerZero OFT store EmJvvf2DK1oXaLg7k3cYpGUQcswYd2rtMZMkz3J1bPAL (read on-chain 2026-12-22); the token is not a wrapped representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484758405,
         "sources": [
           {
             "label": "SBC on solana explorer (probed 2026-07-20)",
@@ -332,9 +363,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native SBC issuance on ethereum-classic: the UUPS proxy resolves to Brale's SBC implementation 0xc1bc0450f8bb1386ffd5150cbb3ad38da1f0dd12 with the reviewed Brale EOA UPGRADER_ROLE authority (verified on-chain 2026-07-20); no bridge representation.",
+        "reviewNote": "Native SBC issuance on Ethereum Classic: the UUPS proxy resolves to Brale's implementation 0xfc5121b35df8b4c1fb4ae81f643b178b22f1a4dc (upgraded October 2026, not source-verified at this address), and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds UPGRADER_ROLE, DEFAULT_ADMIN, and MINTER_ROLE (read on-chain 2026-12-22); no bridge representation.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 25978240,
         "sources": [
           {
             "label": "SBC on ethereum-classic explorer (probed 2026-07-20)",
@@ -387,6 +419,329 @@
           {
             "label": "DefiLlama sbc adapter",
             "url": "https://github.com/DefiLlama/peggedassets-server/blob/master/src/adapters/peggedAssets/sbc/index.ts"
+          }
+        ]
+      },
+      {
+        "id": "algorand:3396725536",
+        "destinationChain": "algorand",
+        "canonicalChain": "algorand",
+        "contractAddress": "3396725536",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on Algorand: Brale's documentation lists this deployment. Read at round 68132177, the Algorand asset has unit SBC and 6 decimals and was created by 3TGTHYEAGBKHA4KNJE5BB2CHSQW5QZP6V4AHILTGYDG447H42DD5IESIHM.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 68132177,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "hedera:0.0.7273724",
+        "destinationChain": "hedera",
+        "canonicalChain": "hedera",
+        "contractAddress": "0.0.7273724",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on Hedera: Brale's documentation lists this deployment. Read at block 103848757, the token reports symbol SBC, 6 decimals and a total supply of 89,121.90.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103848757,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "xrpl:SBC.rHtJEVsiCqpMjYmoJZd176RBnQJNtCEj3Y",
+        "destinationChain": "xrpl",
+        "canonicalChain": "xrpl",
+        "contractAddress": "SBC.rHtJEVsiCqpMjYmoJZd176RBnQJNtCEj3Y",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on the XRP Ledger: Brale's documentation lists this deployment. Read at validated ledger 109170715, gateway_balances on the issuer account reports SBC obligations of 14,839.36.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 109170715,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "tron:TTtio3akxYxbeZvagGk1zPUyDPQeA5Lkv4",
+        "destinationChain": "tron",
+        "canonicalChain": "tron",
+        "contractAddress": "TTtio3akxYxbeZvagGk1zPUyDPQeA5Lkv4",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on Tron: Brale's documentation lists this deployment. Read as current state on 2026-12-22, the contract reports symbol SBC, 6 decimals and a total supply of 2,544.01.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "monad:0xcab3f6cd6a2786cc8b2018224f48437a27506e35",
+        "destinationChain": "monad",
+        "canonicalChain": "monad",
+        "contractAddress": "0xcab3f6cd6a2786cc8b2018224f48437a27506e35",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on Monad: Brale's documentation lists this deployment. Read at block 133130180, the contract reports symbol SBC, 6 decimals and a total supply of 76.70, and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds DEFAULT_ADMIN, MINTER, UPGRADER, PAUSER and MODERATOR.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133130180,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "pulsechain:0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e",
+        "destinationChain": "pulsechain",
+        "canonicalChain": "pulsechain",
+        "contractAddress": "0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on PulseChain: Brale's documentation lists this deployment. Read at block 28375438, the contract reports symbol SBC, 6 decimals and a total supply of 55.31, and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds DEFAULT_ADMIN, MINTER, UPGRADER, PAUSER and MODERATOR.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 28375438,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "aptos:0xba87fcf485aa6549e4967b7665a5b9124ac4023b02816f07e7ce6b5ed846eb74",
+        "destinationChain": "aptos",
+        "canonicalChain": "aptos",
+        "contractAddress": "0xba87fcf485aa6549e4967b7665a5b9124ac4023b02816f07e7ce6b5ed846eb74",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on Aptos: Brale's documentation lists this deployment. Read at ledger version 8615367020, the fungible-asset metadata reports symbol SBC and 6 decimals, with a supply of 54.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 8615367020,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "starknet:0x01a1bb8223881162b1688b75936cb08608f2d856cf1a40db02f389f8c6874f38",
+        "destinationChain": "starknet",
+        "canonicalChain": "starknet",
+        "contractAddress": "0x01a1bb8223881162b1688b75936cb08608f2d856cf1a40db02f389f8c6874f38",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on Starknet: Brale's documentation lists this deployment. Read at block 19923682, the contract reports symbol SBC, 6 decimals and a total supply of 53.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 19923682,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "robinhood:0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e",
+        "destinationChain": "robinhood",
+        "canonicalChain": "robinhood",
+        "contractAddress": "0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on Robinhood Chain: Brale's documentation lists this deployment. Read at block 144427025, the contract reports symbol SBC, 6 decimals and a total supply of 8, and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds DEFAULT_ADMIN, MINTER, UPGRADER, PAUSER and MODERATOR.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144427025,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "cardano:e102a5c79164c057b24b5172eb909bdbdee6023f84d339024c7c5b1f0014df10534243",
+        "destinationChain": "cardano",
+        "canonicalChain": "cardano",
+        "contractAddress": "e102a5c79164c057b24b5172eb909bdbdee6023f84d339024c7c5b1f0014df10534243",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on Cardano: Brale's documentation lists this deployment. Read at block 14363959, the native asset has a total supply of 3, and its CIP-68 reference datum reports 6 decimals and names Brale as issuer.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 14363959,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "arc:0xfc5121b35df8b4c1fb4ae81f643b178b22f1a4dc",
+        "destinationChain": "arc",
+        "canonicalChain": "arc",
+        "contractAddress": "0xfc5121b35df8b4c1fb4ae81f643b178b22f1a4dc",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on Arc: Brale's documentation lists this deployment. Read at block 37767868, the contract reports symbol SBC, 6 decimals and a total supply of 1, and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds DEFAULT_ADMIN, MINTER, UPGRADER, PAUSER and MODERATOR.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37767868,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
+          }
+        ]
+      },
+      {
+        "id": "worldchain:0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e",
+        "destinationChain": "worldchain",
+        "canonicalChain": "worldchain",
+        "contractAddress": "0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e",
+        "protocol": "Brale issuer-native SBC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native SBC issuance on World Chain: Brale's documentation lists this deployment. Read at block 39320934, the contract reports symbol SBC, 6 decimals and a total supply of 1, and Brale EOA 0xb180f98037a63a3dca66b6b4ddbf250265b65110 holds DEFAULT_ADMIN, MINTER, UPGRADER, PAUSER and MODERATOR.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 39320934,
+        "sources": [
+          {
+            "label": "Brale token contract list",
+            "url": "https://docs.brale.xyz/coverage/token-contracts.md"
+          },
+          {
+            "label": "Brale SBC proof of reserve",
+            "url": "https://brale.xyz/stablecoins/SBC"
           }
         ]
       }

@@ -480,12 +480,12 @@ export function buildRedemptionExitRouteObservation(
   };
 }
 
-// These routes inherit atomic settlement from family defaults. Validator
-// delivery, unverified conversion rails and unmeasured eligible Trove debt
-// cannot establish a same-request fill. Keep the eventual profile without
+// These routes inherit atomic settlement from family defaults. Unverified
+// conversion rails and unmeasured eligible Trove debt cannot establish a
+// same-request fill. Keep the eventual profile without
 // inventing a slower SLA. Independent live observations bypass this fallback.
 export const UNPROVEN_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set([
-  "xdai-gnosis", "weusd-picwe", "fusd-freedom-dollar", "hchf-hedera-swiss-franc",
+  "weusd-picwe", "hchf-hedera-swiss-franc",
 ]);
 
 /**

@@ -256,6 +256,58 @@
       },
       {
         "chain": "monad",
+        "address": "0x0a503ab026efacbc0f7fee7795f34b80b5b9a662",
+        "deploymentRefs": [
+          "monad:0x78999cc96d2ba0341588c60ccb0e91c6c33cf371"
+        ],
+        "label": "Morpho BluePublicAllocator",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133128190,
+        "sources": [
+          {
+            "label": "Monad block 133128190; exact vault allocator role reads",
+            "url": "https://monadscan.com/block/133128190"
+          },
+          {
+            "label": "BluePublicAllocator contract",
+            "url": "https://monadscan.com/address/0x0a503ab026efacbc0f7fee7795f34b80b5b9a662"
+          }
+        ],
+        "evidence": "Holds the VaultV2 allocator role since 2026-11-02 (block 118633740). Public reallocation is not enabled for this vault at the observed block (no active adapter), but any vault allocator can enable it without a delay, after which anyone may move assets between markets within the configured public and vault caps. It cannot mint shares or USDC."
+      },
+      {
+        "chain": "monad",
+        "address": "0x6633bbdaf39d1df5e0a0714fcbc54bb20491f756",
+        "deploymentRefs": [
+          "monad:0x78999cc96d2ba0341588c60ccb0e91c6c33cf371"
+        ],
+        "label": "hyperUSDCa allocator contract (unverified, EOA-owned)",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133128190,
+        "sources": [
+          {
+            "label": "Monad block 133128190; exact vault allocator role reads",
+            "url": "https://monadscan.com/block/133128190"
+          },
+          {
+            "label": "Allocator contract (no verified source)",
+            "url": "https://monadscan.com/address/0x6633bbdaf39d1df5e0a0714fcbc54bb20491f756"
+          }
+        ],
+        "evidence": "Holds the VaultV2 allocator role since 2026-12-14 (block 130683834). No verified source was found. owner() is the codeless EOA 0x85cfbb491d8aef5ce0254d787cf0a6c2281c5196 and operators include the allocator EOA 0x345e93f786e485b9f738b9a1a528c6eef1c73c5f; the full operator list was not enumerated. Treat it as able to use every allocator power: allocate and deallocate within vault caps, set the liquidity adapter and set maxRate. The allocator role cannot mint shares or USDC."
+      },
+      {
+        "chain": "monad",
         "address": "0x5d7a97ef752b62526d961152e90896dbb3873a7e",
         "deploymentRefs": [
           "monad:0x78999cc96d2ba0341588c60ccb0e91c6c33cf371"

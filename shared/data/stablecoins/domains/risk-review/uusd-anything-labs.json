@@ -76,7 +76,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "The BSC UUSD proxy at this address is a verified EIP-1967 TransparentUpgradeableProxy over the same UUSD implementation 0xa4f44c290cc693fc0c985d679281c61e99d9be9a, with owner 4-of-7 Safe 0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4 and freeze/pause controls recorded in the blacklistability review; it is chain-local native issuance, not a bridge representation. No bridge controller is identified.",
+        "reviewNote": "The BSC UUSD proxy at this address is a verified EIP-1967 TransparentUpgradeableProxy over the same UUSD implementation 0xa4f44c290cc693fc0c985d679281c61e99d9be9a, with owner Safe 0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4 (5-of-7 at BSC block 140913518 on 2026-12-22) and freeze/pause controls recorded in the blacklistability review; it is chain-local native issuance, not a bridge representation. No bridge controller is identified.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-30",
         "sources": [

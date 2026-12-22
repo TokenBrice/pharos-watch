@@ -10,7 +10,7 @@
     "rwa": true
   },
   "collateral": "Short-term U.S. Treasury bills and tokenized USTB and BUIDL fund interests held through issuer affiliates; holders have an unsecured Prometheus debt claim.",
-  "pegMechanism": "Business-day rebasing distributes portfolio returns while targeting $1 per token. Accredited, allowlisted investors redeem into USD-pegged digital assets. The April 2026 operational update states a 0% redemption fee, T+0 for redemption requests up to $1M and T+2 for larger requests. The issuer's daily quick-redemption quota governs T+0 availability. Governing terms retain an unsecured issuer claim, loss and transaction-cost deductions, and account-based redemption restrictions.",
+  "pegMechanism": "Daily rebasing distributes portfolio returns while targeting $1 per token. Accredited, allowlisted investors redeem into USD-pegged digital assets. The April 2026 operational update states a 0% redemption fee, T+0 for redemption requests up to $1M and T+2 for larger requests. The issuer's daily quick-redemption quota governs T+0 availability. Governing terms retain an unsecured issuer claim, loss and transaction-cost deductions, and account-based redemption restrictions.",
   "mechanismArchetype": "tbill",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

@@ -172,7 +172,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "The direct producer observes the actual Mellow modular-vault queues, distinct from Ember eEARN; no ERC-4626 or nonexistent live-reserves adapter is required.",
       "USDC async queue 0x9e36a74fe278906a76e7615263e46a83fc40c47f locks holder shares and claim(receiver,timestamps) pays only funded processed batches belonging to the caller. Burn pause, global lockup and account blacklisting remain applicable.",
-      "USDC sync queue 0xe0eee7e956a94bd00546d9ca07e5012f11a5059d requires a usable oracle report, liquidity and rolling-limit headroom. Its maxAge=86400 is price staleness, not settlement; the API average 216000 seconds (60 hours) is not a maximum. No full-supply, zero-capacity, fixed fee or measured-unwind credit is inferred.",
+      "USDC sync queue 0xe0eee7e956a94bd00546d9ca07e5012f11a5059d requires a usable oracle report, liquidity and rolling-limit headroom. That rolling limit was set to zero at Ethereum block 26549340 (2026-12-03) and still read zero at block 26688780 (2026-12-22), so sync redemptions revert unless the limit is raised. Its maxAge=86400 is price staleness, not settlement; the API average 216000 seconds (60 hours) is not a maximum. No full-supply, zero-capacity, fixed fee or measured-unwind credit is inferred.",
     ],
   }),
   "strusd-tori": defineQueueRedeemConfig({
@@ -197,7 +197,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
   }),
   "syrupusdg-maple": defineQueueRedeemConfig({
-    accessModel: "whitelisted-onchain",
+    accessModel: "permissionless-onchain",
     outputAssets: ["usdg-paxos"],
     capacityModel: { kind: "reserve-sync-metadata" },
     costModel: fixedFee(
@@ -212,17 +212,17 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       reviewedAt: "2026-10-05",
       docs: [
         sourceRefFull("Maple syrupUSDG withdrawal risk disclosures", "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"),
-        sourceRef("Exact syrupUSDG queue implementation (reviewed 2026-10-05)", "https://eth.blockscout.com/api/v2/smart-contracts/0xf95e5722226a1018d058cd757b75f1d10289e967", ["route", "fees"]),
+        sourceRef("Exact syrupUSDG queue implementation (reviewed 2026-12-22)", "https://eth.blockscout.com/api/v2/smart-contracts/0x9dafee2bfc8eeb46c4fa80c998bc0c7e4804c644", ["route", "fees"]),
       ],
     },
     docs: [
       sourceRefFull("Maple syrupUSDG withdrawal risk disclosures", "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"),
       sourceRef("Maple defaults and impairments", "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-defaults-and-impairments.md", ["capacity", "settlement"]),
       sourceRef("Exact syrupUSDG deployed contract", "https://eth.blockscout.com/api/v2/smart-contracts/0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a", ["route", "access"]),
-      sourceRef("Exact syrupUSDG queue implementation (reviewed 2026-10-05)", "https://eth.blockscout.com/api/v2/smart-contracts/0xf95e5722226a1018d058cd757b75f1d10289e967", ["route", "fees"]),
+      sourceRef("Exact syrupUSDG queue implementation (reviewed 2026-12-22)", "https://eth.blockscout.com/api/v2/smart-contracts/0x9dafee2bfc8eeb46c4fa80c998bc0c7e4804c644", ["route", "fees"]),
       sourceRef("Maple Interface Terms section 1.4 (reviewed 2026-10-05)", "https://docs.maple.finance/legal/interface-terms-of-use-syrupusdc-and-syrupusdt.md", ["fees"]),
     ],
-    notes: ["Protocol permission checks and published jurisdiction restrictions apply, including exclusions for the United States and Australia. The configured erc4626-single-asset reader measures fresh idle USDG but does not infer FIFO allocation, funded processing throughput or queue completion from that balance. No holder minimum, 30-day sibling maximum, 10% queue buffer, DEX capacity or static fallback is inferred."],
+    notes: ["Deposits are permissioned on chain; redemption requests are currently open to any holder, though the pool delegate and protocol admins can gate or remove them. Published interface jurisdiction restrictions apply, including exclusions for the United States and Australia. The configured erc4626-single-asset reader measures fresh idle USDG but does not infer FIFO allocation, funded processing throughput or queue completion from that balance. No holder minimum, 10% queue buffer, DEX capacity or static fallback is inferred, and the FAQ 30-day operational maximum is not treated as a guarantee because the risk disclosures state there is no guaranteed maximum withdrawal period."],
   }),
   "susdat-saturn": defineQueueRedeemConfig({
     reviewedAt: "2026-10-07",
@@ -542,7 +542,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   }),
   "syrupusdc-maple": erc4626ReserveTelemetryQueueConfig({
     reviewedAt: REVIEWED_QUEUE_REDEMPTION_AT,
-    accessModel: "whitelisted-onchain",
+    accessModel: "permissionless-onchain",
     costModel: fixedFee(
       0,
       "Maple WithdrawalManager processes queued shares into assets at the current exchange rate without a separate protocol redemption fee or withdrawal penalty. This zero is protocol-only; NAV impairments, gas, wallet and third-party costs remain separate.",
@@ -984,7 +984,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
   }),
   "yzusd-yuzu": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
-    accessModel: "issuer-api",
+    accessModel: "whitelisted-onchain",
     outputAssets: ["usdt-tether"],
     settlementModel: "days",
     costModel: fixedFee(

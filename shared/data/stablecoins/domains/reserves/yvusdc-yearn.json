@@ -81,7 +81,11 @@
         "role": "other"
       },
       {
-        "name": "stcUSD/USDC Pawn Broker Market",
+        "name": "Flex siUSD/USDC Lender market",
+        "role": "other"
+      },
+      {
+        "name": "Flex stcUSD/USDC Lender market",
         "role": "other"
       }
     ],

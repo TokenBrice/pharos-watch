@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "BUCK is Bucket Protocol's legacy Sui stablecoin. At checkpoint 336266194 the shared protocol retains its TreasuryCap, while both AdminCaps and the policy-0, version-27 UpgradeCap are address-owned by 0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4. Signing policy is unresolved. Known cap-raising and unrestricted mint-logic upgrade powers remain economically unbounded.",
+    "summary": "BUCK is Bucket Protocol's legacy Sui stablecoin. The shared protocol object retains its TreasuryCap, while both AdminCaps and the policy-0, version-28 UpgradeCap (package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42, upgraded 2026-11-18) are owned by 0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4, a native Sui multisig with threshold 6 of total weight 9 across six keys. CDP mint ceilings are zero, but BUCK can still be minted against deposits through the V1 Reservoirs. Cap-raising and mint-logic upgrade powers remain economically unbounded.",
     "controls": [
       {
         "chain": "sui",
@@ -15,7 +15,7 @@
         "directMintAbility": "cap-limited",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "BUCK TreasuryCap is wrapped inside the shared BucketProtocol object; the object itself cannot raise a mint bound. A separately held AdminCap can call update_max_mint_amount, and the package UpgradeCap can change the mint-critical code.",
+        "capDescription": "BUCK TreasuryCap is wrapped inside the shared BucketProtocol object; the object itself cannot raise a mint bound. A separately held AdminCap can call update_max_mint_amount, and the package UpgradeCap can change the mint-critical code. Outside the CDP ceilings, the public charge_reservoir function mints BUCK against deposits of supported assets with no numeric cap found in package version 28. A NoFeePermission object lets its holder use the same path without a fee: single-key address 0xbfd2e22f32d4bcaaf6f12f218fcc26488fdf63f338481e0d4f96e95160d61ba9 minted 435,504.60 BUCK against USDB on 2026-12-15 (transaction 4qqQsvXk8k1HsJNE7zxFtFiKNc9YJLr3o8Qn7j9xXLGV).",
         "observedAt": "2026-10-20",
         "observedBlock": 336266194,
         "sources": [
@@ -33,22 +33,22 @@
       {
         "chain": "sui",
         "address": "0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4",
-        "label": "Bucket AdminCap and UpgradeCap owner (signing policy unresolved)",
+        "label": "Bucket AdminCap and UpgradeCap owner (weighted multisig, 6 of total weight 9)",
         "role": "minter-admin",
         "authorityType": "unknown",
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
-        "capDescription": "The same address owns the Bucket AdminCap used to raise mint ceilings and the unrestricted policy-0 UpgradeCap for package 0x346684e428a8b24c43cb2af269176fdbc41760ea2aed3e2a9d5c09a3347198bb. Address ownership proves neither a single EOA key nor an independent multisig quorum; signing topology and custody remain unresolved. The code-replacement path remains economically unbounded.",
-        "observedAt": "2026-10-20",
-        "observedBlock": 336266194,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The same address owns the Bucket AdminCap used to raise mint ceilings and the unrestricted policy-0, version-28 UpgradeCap for package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42. The address is a native Sui multisig with signing threshold 6 of total weight 9 across six keys; the key holders are not disclosed. The code-replacement path remains economically unbounded.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 358874000,
         "sources": [
           {
             "label": "Sui mainnet GraphQL Checkpoint.query owner and Move-content reads at checkpoint 336266194",
             "url": "https://graphql.mainnet.sui.io/graphql"
           }
         ],
-        "evidence": "At checkpoint 336266194 (digest ABogJ3FcWC898HERHK3uUcy69iDSu4KQmqde1KXCNQFG, 2026-10-20T22:19:11.887Z), AdminCap 0xfa5775562f1df8b70ac72e07138d74c93f0398bf54803283f6beb75781d44979 and BktAdminCap 0x99a8a71bbf8b533b2aae8dd6b7e0d0b0c7995b2b58db343671b36e294a6f0af1 both have version 1046446538 and AddressOwner equal to this address. UpgradeCap 0x332cc625c24f8d95a2a8455248aa33fa669bdeeb2e83d7ade6e31a8814d0ec85 has version 923306513, the same AddressOwner, policy 0, package version 27 and package 0x346684e428a8b24c43cb2af269176fdbc41760ea2aed3e2a9d5c09a3347198bb. These current reads supersede the separate historical 0x169451... AdminCap and 0x938884... UpgradeCap owners without asserting the transfer date. No signing-key or multisig threshold is established."
+        "evidence": "At checkpoint 358874000 (2026-12-22) this address owns the AdminCaps and the policy-0 UpgradeCap, now at package version 28 and package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42 (upgraded 2026-11-18). The owner is a native Sui multisig address with signing threshold 6 of total weight 9 across six Ed25519 keys: 0x2b986d2381347d9e1c903167cf9b36da5f8eaba6f0db44e0c60e40ea312150ca, 0x00ac9a7e7997bcf87fdee7786be1c777cb79da38b08c77b3e3ec3e091fc08c56 and 0x1f874fca1f6f151a9eeb46ee9a3a043a6bb68bf39b880b64ed1ab037ca7c307e with weight 2 each, and 0x6e81458695e92a4da0c888f2ad9df9dd6e95d4e4d7611793a1d1fb370c30c304, 0x09c6ebc32e90b8557c415fcd62f8a40bcc8e7888891145cf14393bf251741a12 and 0x7bed2c9a10e00a18f5b95d3b87d0ef0003de06971347d4e2f6377d370bc0b485 with weight 1 each. The three weight-2 keys can act together, so three signatures can be enough. No timelock was found and the key holders are not disclosed. Decoded from transactions DNsZQuBAU5VLYnBrg8byHsWAxspVsoBXLqem2iqJiySE and 2fE7JKhtMEswZLQaVtJU4HvmP489CA8z6nk5XCBQiVyr."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -65,7 +65,7 @@
           "url": "https://graphql.mainnet.sui.io/graphql"
         }
       ],
-      "evidence": "Current native-control identity reviewed at checkpoint 336266194 (2026-10-20T22:19:11.887Z). The shared protocol retains its exact BUCK TreasuryCap. Both AdminCaps and the unrestricted policy-0, version-27 package UpgradeCap now belong to the same address 0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4; the prior separate owners remain historical observations, not current controllers. Existing cap-raising and mint-logic-replacement economics stay unbounded. The current address's signing policy and custody were not established, so EOA and quorum claims are not carried forward. This ownership review supplies no reserve reconciliation, executable liquidation capacity or source-equivalence proof.",
+      "evidence": "Current native-control identity reviewed at checkpoint 336266194 (2026-10-20T22:19:11.887Z). The shared protocol retains its exact BUCK TreasuryCap. Both AdminCaps and the unrestricted policy-0 package UpgradeCap (version 28, package 0xeb1e424a6a8caa786e2db568f9089876657b6a71f5318f0cfc3dd711225b3e42, re-read at checkpoint 358874000 on 2026-12-22) belong to the same address 0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4; the prior separate owners remain historical observations, not current controllers. Existing cap-raising and mint-logic-replacement economics stay unbounded. The current address is a native Sui multisig with signing threshold 6 of total weight 9 across six keys; its key holders are not disclosed. This ownership review supplies no reserve reconciliation, executable liquidation capacity or source-equivalence proof.",
       "reviewer": "FD06 bottom-up refinement 2026-10-21",
       "reviewedAt": "2026-10-20",
       "disposition": "scoreable"
@@ -76,9 +76,9 @@
         "0x19f528cf4b5d0d8bcbc33c66405d149ea726a4dc1bc773537dc65364d4e58be4"
       ],
       "canChangeMintLogic": true,
-      "controlRef": "Bucket AdminCap and UpgradeCap owner (signing policy unresolved)",
-      "observedAt": "2026-10-20",
-      "observedBlock": 336266194,
+      "controlRef": "Bucket AdminCap and UpgradeCap owner (weighted multisig, 6 of total weight 9)",
+      "observedAt": "2026-12-22",
+      "observedBlock": 358874000,
       "sources": [
         {
           "label": "Sui mainnet GraphQL checkpoint-pinned UpgradeCap read",

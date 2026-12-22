@@ -2,7 +2,7 @@
   "id": "eearn-ember",
   "name": "Ember Earn",
   "symbol": "eEARN",
-  "oneLiner": "eEARN is Ember's yield-bearing USDC vault token on Ethereum, with Royco Dawn tranche markets wrapping its vault shares.",
+  "oneLiner": "eEARN is Ember's yield-bearing USDC vault token on Sui and Ethereum, with Royco Dawn tranche markets wrapping its Ethereum vault shares.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
@@ -12,7 +12,7 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
-  "collateral": "USDC deposited into Ember Earn's Ethereum vault token; Royco Dawn wraps eEARN into senior and junior tranche vaults for structured yield exposure",
+  "collateral": "USDC deposited into Ember Earn's Sui and Ethereum vaults and deployed into Ember-managed strategies; Royco Dawn wraps the Ethereum eEARN into senior and junior tranche vaults for structured yield exposure",
   "pegMechanism": "ERC-4626-style shares redeem against the vault's USDC asset at the current share price; the token is a NAV wrapper over USDC rather than a fiat-issuer stablecoin",
   "mechanismArchetypeReview": {
     "disposition": "unresolved",

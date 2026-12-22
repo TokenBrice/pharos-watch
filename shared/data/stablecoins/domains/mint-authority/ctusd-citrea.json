@@ -1,161 +1,104 @@
 {
   "id": "ctusd-citrea",
   "mintAuthority": {
-    "mintPath": "m0-permissioned-minter",
+    "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "ctUSD is the canonical Citrea M0-backed extension; its native wrapping routes through the Citrea SwapFacility while inherited base M issuance remains on the Ethereum MinterGateway. The M0 issuance and extension checks below are native liability controls, not bridge machinery. Current M0 Portal configuration does not authorize a direct ctUSD bridge representation, and Bridge Risk retains the reviewed Citrea native route only.",
+    "summary": "ctUSD is a natively issued stablecoin on Citrea. Since a December 10, 2026 upgrade it is no longer an M wrapper, and its contract holds no reserve asset. New ctUSD is minted through M0's IssuerGateway, where one externally owned account both proposes and executes mints after a delay and within a refilling rate limit (5 minutes and 25 million ctUSD at Citrea block 16936993). Accrued yield is minted separately to a 3-of-5 Safe, outside that limit. A second externally owned account can change the limits, upgrade the token and the gateway, and grant mint roles, all with no timelock. The mint controls below are native liability controls, not bridge machinery. Current M0 Portal configuration does not authorize a direct ctUSD bridge representation, and Bridge Risk retains the reviewed Citrea native route only.",
     "upgradeability": {
-      "model": "transparent-proxy",
+      "model": "uups",
       "deploymentRefs": [
         "citrea:0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d"
       ],
       "proxyAddresses": [
-        "0xB6807116b3B1B321a390594e31ECD6e0076f6278",
         "0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d"
       ],
       "implementationAddresses": [
-        "0xd87c75a92db19fe334fe7812890f893449ff1bda",
-        "0xF15E4De65ADF1d0a5c057f0165A50072Fd76804C"
+        "0xf537c9d6ec994214722d5b9a8ec0360bfcdca351"
       ],
       "adminAddresses": [
-        "0x0f38d8a5583f9316084e9c40737244870c565924",
-        "0x802356e6AEA29769A32C46C918FDF1674871480F"
+        "0x952346000bc843d39c26cbbbea7167434c2ab52c"
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
-      "controlRef": "M0 SwapFacility extension router",
-      "observedAt": "2026-10-01",
-      "observedBlock": 13367610,
+      "controlRef": "M0 IssuerGateway",
+      "observedAt": "2026-12-22",
+      "observedBlock": 16937011,
       "sources": [
         {
-          "label": "M0 SwapFacility docs",
-          "url": "https://docs.m0.org/protocol/extensions"
+          "label": "Verified current ctUSD implementation",
+          "url": "https://explorer.mainnet.citrea.xyz/api/v2/smart-contracts/0xf537c9d6ec994214722d5b9a8ec0360bfcdca351"
         }
       ]
     },
     "controls": [
       {
-        "chain": "ethereum",
-        "address": "0xf7f9638cb444D65e5A40bF5ff98ebE4ff319F04E",
-        "controllerAssetId": "m-m0",
-        "label": "M0 MinterGateway backing rail",
-        "role": "direct-minter",
-        "authorityType": "contract",
-        "directMintAbility": "cap-limited",
-        "capDescription": "Base M issuance backing ctUSD depends on approved minters, validator attestations, mint-delay review, and M0 collateral/debt checks.",
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095808,
-        "sources": [
-          {
-            "label": "M0 deployments",
-            "url": "https://docs.m0.org/resources/addresses/m0-platform"
-          },
-          {
-            "label": "M0 protocol docs",
-            "url": "https://docs.m0.org/protocol/minting-burning"
-          },
-          {
-            "label": "M0 minter gateway docs",
-            "url": "https://docs.m0.org/protocol/minting-burning"
-          },
-          {
-            "label": "MinterGateway on Blockscout",
-            "url": "https://eth.blockscout.com/address/0xf7f9638cb444D65e5A40bF5ff98ebE4ff319F04E"
-          }
-        ],
-        "evidence": "At Ethereum block 25294742: Blockscout confirms ContractName=MinterGateway, IsProxy=false (immutable, non-upgradeable). EIP-1967 admin and impl slots both zero. No external admin surface; cap governance rests with M0 TTG (POWER token holders). Native issuance checks retained from the legacy routeChecks block: M0 docs describe validator attestations before minting, although this review did not enumerate the live validator threshold; MinterGateway minting is bounded by approved-Minter status, collateral/debt checks, and mint-delay review before MToken mint; per-Minter capacity can be changed by M0 TTG governance; and the immutable MinterGateway leaves cap governance with M0 TTG and Registrar governance. These are inherited M-liability controls, not bridge machinery."
-      },
-      {
         "chain": "citrea",
-        "address": "0xB6807116b3B1B321a390594e31ECD6e0076f6278",
-        "label": "M0 SwapFacility extension router",
-        "role": "wrapper",
-        "authorityType": "contract",
-        "directMintAbility": "cap-limited",
-        "capDescription": "SwapFacility routes approved M0 extensions 1:1 against M; it can mint extension balances through wrap flows but does not create base M supply.",
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "observedBlock": 13367610,
-        "sources": [
-          {
-            "label": "M0 deployments",
-            "url": "https://docs.m0.org/resources/addresses/m0-platform"
-          },
-          {
-            "label": "M0 SwapFacility docs",
-            "url": "https://docs.m0.org/protocol/extensions"
-          }
-        ],
-        "evidence": "At pinned Citrea block 13367610 on 2026-10-01, SwapFacility's corrected EIP-1967 admin slot returned 0x0f38d8a5583f9316084e9c40737244870c565924, whose owner() returned Safe 0x8c645e201dd944677864479357f8255ea943b18b. Its implementation remains 0xd87c75a92db19fe334fe7812890f893449ff1bda. The current Safe has five owners and threshold three, with an empty enabled-module list and zero guard. The older block-8546189 narrative named a different Safe; the current owner is the address recorded by the dedicated SwapFacility ProxyAdmin control. M0 documentation describes extension wrap/unwrap flows against M and governance-approved extension access; these are canonical extension issuance checks, not bridge controls."
-      },
-      {
-        "chain": "citrea",
-        "address": "0x55a8103041a1bda35C6AE4c8E4C26656Fa83e961",
+        "address": "0x952346000bc843d39c26cbbbea7167434c2ab52c",
         "deploymentRefs": [
           "citrea:0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d"
         ],
-        "label": "ctUSD canonical ProxyAdmin owner EOA",
+        "label": "M0 IssuerGateway",
+        "role": "minter-admin",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "capDescription": "ISSUER_ROLE proposes a mint and MINT_EXECUTOR_ROLE executes it after 300 seconds, within 10800 seconds, against a 25,000,000 ctUSD bucket that refills at 12,500 per second. DIRECT_ISSUER_ROLE has no holder. Accrued yield is minted to the yield recipient outside this bucket, at a rate the yield manager can set up to 10,000 basis points.",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 16936993,
+        "sources": [
+          {
+            "label": "IssuerGateway on Citrea explorer",
+            "url": "https://explorer.mainnet.citrea.xyz/address/0x952346000bc843d39c26cbbbea7167434c2ab52c"
+          }
+        ],
+        "evidence": "At Citrea block 16937011 the UUPS proxy resolves to verified implementation 0xabdf5f2e91173a6e0fa772e8561e032d4426feee. UPGRADER_ROLE can upgrade ctUSD and CONFIG_MANAGER_ROLE can change the rate limit and policy, with no timelock. The default admin, with delay 0, can upgrade the gateway and grant every role, including the mint roles. Neither the token nor the gateway checks reserves when minting."
+      },
+      {
+        "chain": "citrea",
+        "address": "0x5d238f4eac94da0a635ee39fa389a4754395d5d9",
+        "deploymentRefs": [
+          "citrea:0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d"
+        ],
+        "label": "ctUSD issuer mint account",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "capDescription": "Mints against a 25,000,000 ctUSD bucket that refills at 12,500 per second, after a 300 second delay.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 16937006,
+        "evidence": "At Citrea block 16937006 this account held ISSUER_ROLE, MINT_EXECUTOR_ROLE and MINT_CANCELER_ROLE on the IssuerGateway, so one account proposes, executes and cancels mints. It had no code at block 16937008. It proposed and executed the three mints recorded since the upgrade."
+      },
+      {
+        "chain": "citrea",
+        "address": "0xd368c7f728b1e05913e1f14fdc9da2b062978e37",
+        "deploymentRefs": [
+          "citrea:0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d"
+        ],
+        "label": "ctUSD gateway admin and upgrader",
         "role": "proxy-admin",
         "authorityType": "eoa",
-        "directMintAbility": "upgrade-only",
+        "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "timelockDelaySec": 0,
-        "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "observedBlock": 13367610,
-        "evidence": "At pinned Citrea block 13367610, the ctUSD proxy's corrected EIP-1967 admin slot returned 0x802356e6aea29769a32c46c918fdf1674871480f; owner() on that ProxyAdmin returned this address, whose eth_getCode result was 0x."
-      },
-      {
-        "chain": "citrea",
-        "address": "0x8c645e201dd944677864479357f8255ea943b18b",
-        "deploymentRefs": [
-          "citrea:0x8d82c4e3c936c7b5724a382a9c5a4e6eb7ab6d5d"
-        ],
-        "label": "ctUSD SwapFacility ProxyAdmin owner Safe",
-        "role": "proxy-admin",
-        "authorityType": "safe",
-        "directMintAbility": "upgrade-only",
-        "threshold": 3,
-        "signerCount": 5,
-        "timelockDelaySec": 0,
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "observedBlock": 13367610,
-        "evidence": "At pinned Citrea block 13367610, owner() on SwapFacility ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924 returned this Safe. getOwners() returned five owners and getThreshold() returned three; getModulesPaginated(address(1),10) returned an empty list and the guard storage slot was zero.",
-        "safe": {
-          "threshold": 3,
-          "owners": [
-            "0x02490f751d7d69115d2466239391faad0a00b650",
-            "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
-            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
-            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
-            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687"
-          ],
-          "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
-          "source": "onchain",
-          "observedAt": "2026-10-01",
-          "observedBlock": 13367610
-        }
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 16937006,
+        "evidence": "This account is the zero-delay default admin of the IssuerGateway, ConfigRegistrar and PolicyRegistry, and holds UPGRADER_ROLE, CONFIG_MANAGER_ROLE, GUARDIAN_ROLE and YIELD_MANAGER_ROLE. It can upgrade ctUSD through the gateway, upgrade the gateway, raise the mint rate limit, set the yield rate up to 10,000 basis points and change its recipient, pause the gateway, and grant any role including the mint roles. It had no code at Citrea block 16937008."
       }
     ],
     "economicCapSemantics": "unbounded",
-    "reconciliation": "continuous",
+    "reconciliation": "unknown",
     "supervision": "none",
     "review": {
       "sources": [
         {
-          "label": "Exact ctUSD implementation and inherited wrap/yield source, retrieved 2026-10-20",
-          "url": "https://explorer.mainnet.citrea.xyz/api/v2/smart-contracts/0xf15e4de65adf1d0a5c057f0165a50072fd76804c"
-        },
-        {
-          "label": "Sourcify ctUSD runtime correspondence, matchId 27314708, retrieved 2026-10-20",
-          "url": "https://sourcify.dev/server/v2/contract/4114/0xf15e4de65adf1d0a5c057f0165a50072fd76804c?fields=runtimeBytecode"
+          "label": "Verified current ctUSD implementation, retrieved 2026-12-22",
+          "url": "https://explorer.mainnet.citrea.xyz/api/v2/smart-contracts/0xf537c9d6ec994214722d5b9a8ec0360bfcdca351"
         },
         {
           "label": "MoonPay public monthly-examination portal, approved counterparties only; rendered 2026-10-20",
@@ -164,21 +107,9 @@
         {
           "label": "Citrea exact ctUSD deployment and reserve disclosure, retrieved 2026-10-20",
           "url": "https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd"
-        },
-        {
-          "label": "M0 protocol docs",
-          "url": "https://docs.m0.org/protocol/minting-burning"
-        },
-        {
-          "label": "M0 minter gateway docs",
-          "url": "https://docs.m0.org/protocol/minting-burning"
-        },
-        {
-          "label": "MinterGateway on Blockscout",
-          "url": "https://eth.blockscout.com/address/0xf7f9638cb444D65e5A40bF5ff98ebE4ff319F04E"
         }
       ],
-      "evidence": "The inherited MinterGateway was previously reviewed as immutable with M0 collateral, approved-minter, validator, and mint-delay checks. At Ethereum block 26095808 on 2026-10-01 its bytecode was present and the corrected EIP-1967 admin and implementation slots were zero. At Citrea block 13367610, ctUSD and SwapFacility implementations remained 0xf15e4de65adf1d0a5c057f0165a50072fd76804c and 0xd87c75a92db19fe334fe7812890f893449ff1bda. The ctUSD ProxyAdmin owner was EOA 0x55a8103041a1bda35c6ae4c8e4c26656fa83e961; the SwapFacility ProxyAdmin owner was Safe 0x8c645e201dd944677864479357f8255ea943b18b, confirmed 3-of-5 with no enabled modules and zero guard. A prior GS105 pagination revert was not proof of absent modules; the new correctly parameterized read supplies that observation. The old Safe address in the block-8546189 narrative is historical and is not the current upgrade controller. Economic posture remains unbounded: these local upgrade paths can replace mint-critical logic. M0 issuance and canonical extension wrapping are not bridge route checks; this review does not authorize an additional ctUSD bridge deployment. Retain continuous solely for the mechanical local-M book: the October 19 risk-review pin at Citrea block 14144181 resolves this same implementation; Sourcify runtimeMatch=match, matchId 27314708, verifiedAt 2026-03-29T01:03:56Z, varies only 11 immutable replacements and CBOR metadata. Exact source _wrap transfers M before equal minting, _unwrap burns before M transfer, claimYield mints only positive M-balance-minus-totalSupply, and forced transfer changes balances without supply. That construction reconciles the local complete token book to locked M, not M0's offchain reserves or independent financial assurance. Source-scope correction reviewed 2026-10-22: Withdraw attestation-only supervision from the local ctUSD authority review: the cited M0 validator attestations cover parent M collateral and issuance, and the MoonPay portal does not establish an independent ctUSD-wide examiner engagement. Retain continuous reconciliation solely for the explicitly reviewed local locked-M/share invariant; it does not establish local supervisory assurance. The original review start, authority and implementation observations, and all evidence clocks are unchanged.",
+      "evidence": "At Citrea block 16937011 ctUSD resolves to verified RevenueDirectFromMYieldToOne 0xf537c9d6ec994214722d5b9a8ec0360bfcdca351. The December 10, 2026 migration moved all 5,452,948.810622 M to 0x4743a4e199e3d5a86fdd2d3e3a1653b9be9d4c7a, and at block 16936993 the token held no M and the explorer listed no other token balance. Mint and burn accept only IssuerGateway 0x952346000bc843d39c26cbbbea7167434c2ab52c, and neither checks reserves. claim() separately mints accrued yield to the yield recipient. Upgrades are UUPS and accept only the same gateway; the old ProxyAdmin is renounced. No locked-asset reconciliation is retained. Statements about cash and Treasury bill reserves come from Citrea and MoonPay documents, not from chain reads.",
       "reviewer": "Claude Phase 0c continuation; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-16"
     }

@@ -160,7 +160,7 @@ export function adaptThreeJaneUsd3Snapshot(snapshot: ThreeJaneUsd3Snapshot): Ada
     ? "USD3 availableWithdrawLimit(address(0)) currently reports no withdrawable USDC"
     : snapshot.isShutdown
       ? "USD3 is shut down, but the strategy still reports bounded recoverable USDC liquidity"
-      : "USD3 withdrawals are permissionless and bounded by current idle USDC plus redeemable waUSDC liquidity";
+      : "USD3 withdrawals are permissionless and bounded by idle USDC plus redeemable waUSDC liquidity, net of ring-fenced liquidity and redemption floors";
 
   return {
     slices: slicesFromValues([

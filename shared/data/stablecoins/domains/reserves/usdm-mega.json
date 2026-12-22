@@ -4,7 +4,7 @@
     {
       "sourceKey": "megausd-custody:usdc",
       "name": "USDC cash-equivalent reserves",
-      "pct": 99.9,
+      "pct": 67.9,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -16,7 +16,7 @@
     {
       "sourceKey": "megausd-custody:usdtb",
       "name": "USDtb cash-equivalent reserves",
-      "pct": 0.1,
+      "pct": 32.1,
       "risk": "low",
       "coinId": "usdtb-ethena",
       "depType": "collateral",
@@ -27,12 +27,12 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-07",
-    "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_5)",
+    "reviewedAt": "2026-12-22",
+    "reviewer": "Pharos on-chain re-read 2026-12-22",
     "confidence": "verified",
     "sources": [
       {
-        "label": "MegaUSD transparency backing-and-supply API (source lastUpdatedAt 2026-10-07T14:38:35.000Z)",
+        "label": "MegaUSD transparency backing-and-supply API (source lastUpdatedAt 2026-12-22T21:54:11.000Z)",
         "url": "https://app.megausd.money/api/transparency/backing-and-supply/current"
       },
       {
@@ -44,12 +44,12 @@
         "url": "https://www.megaeth.com/blog-news/megaeth-introduces-usdm"
       }
     ],
-    "rationale": "The issuer API's 2026-10-07T14:38:35.000Z snapshot lists five custody addresses per asset. Summing its positive external backing rows gives USDC 16,904,991.110392 and USDtb 20,915.8416401, totaling 16,925,906.9520321; the disclosed allocation is 99.876427% USDC and 0.123573% USDtb. The authored 99.9/0.1 rows retain the megausd-custody adapter's one-decimal rounding and exact source identities. All USDm self-token backing rows are zero and are excluded. The same response reports supply 31,371.7707062666; that difference from aggregate backing is not independently reconciled and is not converted into a liability, collateralization or excess-reserve claim. This is a dated issuer portfolio observation, not an independent examination. USDtb's underlying BUIDL is not duplicated as direct MegaUSD backing.",
-    "compositionBasis": "Issuer backingAssets inventory at lastUpdatedAt 2026-10-07T14:38:35.000Z; sums of USDC and USDtb across the five disclosed custody addresses, normalized by their combined external backing",
+    "rationale": "At Ethereum block 26688557 (2026-12-22T21:13:47Z) the five custody addresses listed by the issuer API held USDC 11,868,575.302994 and USDtb 5,618,772.095600, totaling 17,487,347.398594; the allocation is 67.869500% USDC and 32.130500% USDtb. The authored 67.9/32.1 rows retain the megausd-custody adapter's one-decimal rounding and exact source identities. The issuer API's 2026-12-22T21:54:11.000Z snapshot lists the same addresses and amounts. At the previous review, the 2026-10-07T14:38:35.000Z snapshot gave USDC 16,904,991.110392 and USDtb 20,915.8416401, or 99.876427% and 0.123573%. All USDm self-token backing rows are zero and are excluded. Aggregate backing is not independently reconciled to supply and is not converted into a liability, collateralization or excess-reserve claim. This is a dated portfolio observation, not an independent examination. USDtb's underlying BUIDL is not duplicated as direct MegaUSD backing.",
+    "compositionBasis": "Custody balances of USDC and USDtb across the five wallets listed by the issuer API, at Ethereum block 26688557 (2026-12-22T21:13:47Z)",
     "scope": "full-composition",
     "knownUnknownExposure": "The issuer identifies the complete disclosed external backing categories and allocation. The separate reported supply is not independently reconciled to reserve balances. Wallet labels do not prove custody control, legal segregation, insolvency treatment, reuse terms, or full-position stressed realization; both liquidity horizons remain unknown.",
     "knownUnknownExposurePct": 0,
-    "compositionAsOf": "2026-10-07"
+    "compositionAsOf": "2026-12-22"
   },
   "custodyProfile": {
     "providers": [

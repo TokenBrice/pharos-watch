@@ -156,6 +156,50 @@
           }
         ],
         "evidence": "At Arbitrum block 510584307 (2026-10-01), this Safe held PROPOSER_ROLE, CANCELLER_ROLE, and EXECUTOR_ROLE on the DVNTimelock. Pinned getOwners() and getThreshold() confirmed the same three owners and threshold 3; getModulesPaginated(address(1),32) confirmed the same single enabled module 0x0f01365579158fbe041fae1c7b7005e622d396c4. The complete 34-row Blockscout timelock event history corroborated that this Safe remains the sole proposer and canceller; another Safe also holds executor authority. Scheduling remains subject to the downstream 172800-second delay."
+      },
+      {
+        "chain": "arbitrum",
+        "address": "0x3a32e198cafeb0fcd061ac0c9d8a2256bccab872",
+        "deploymentRefs": [
+          "arbitrum:0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef"
+        ],
+        "label": "USD.AI USDai pause-admin Safe",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "none",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Can pause and unpause USDai deposits, withdrawals and bridge mint and burn on Arbitrum, and bridge mint and burn on the Arc representation, with no delay. It cannot mint or upgrade.",
+        "safe": {
+          "owners": [
+            "0x986868c921075f31514015E6ecdbB4A6526579b2",
+            "0xD1Affe275f09cD11bfDf38F3c9b85c016F47b75e",
+            "0xe982B3F68981eFEA221F5B4F843757dEd2c0a69C"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "observedBlock": 535791057,
+          "source": "onchain"
+        },
+        "failureDomainKeys": [
+          "safe:arbitrum:0x3a32e198cafeb0fcd061ac0c9d8a2256bccab872"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535791057,
+        "sources": [
+          {
+            "label": "Arbitrum pause-admin Safe",
+            "url": "https://arbitrum.blockscout.com/address/0x3a32e198cafeb0fcd061ac0c9d8a2256bccab872"
+          },
+          {
+            "label": "Exact-match USDai v1.7 source",
+            "url": "https://sourcify.dev/server/v2/contract/42161/0xe6ee2cd3e4f2b3844689aa1be176e4dff744a6f9?fields=abi,sources"
+          }
+        ],
+        "evidence": "On 2026-12-22 hasRole(PAUSE_ADMIN_ROLE) returned true for this Safe on Arbitrum (block 535791525) and Arc (block 37767131). getThreshold() returned 2 with three owners, no enabled module and no guard on both chains. In the verified source, pause() and unpause() require PAUSE_ADMIN_ROLE."
       }
     ],
     "economicCapSemantics": "raiseable",

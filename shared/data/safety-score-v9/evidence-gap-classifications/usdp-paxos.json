@@ -270,11 +270,11 @@
       "assetId": "usdp-paxos",
       "scope": {
         "pillar": "control",
-        "componentKey": "control:bridge-meta:usdp-paxos:f27ca089d9841990ad6b",
+        "componentKey": "control:bridge-meta:usdp-paxos:48f2ea59a233453e0424",
         "factorKey": null,
         "routeKey": null,
         "exposureId": null,
-        "requiredDatum": "control:bridge-meta:usdp-paxos:f27ca089d9841990ad6b"
+        "requiredDatum": "control:bridge-meta:usdp-paxos:48f2ea59a233453e0424"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
@@ -288,7 +288,7 @@
         "surface:17c647110c7e16ca79bd08eb",
         "surface:54da60b3797adb9d52e07816"
       ],
-      "rationale": "The BSC USDP route bsc:0xb7f8cd00c5a06c0537e2abff0b58033d02e5e094 is identified in Pharos with an EOA authority (bsc:0xd2f93484f2d319194cba95c5171b18c1d8cfd6c4) holding bridge-mint, burn, parameter-change and upgrade, and a 1.85% material supply share. Paxos's current product page names only Ethereum and Solana, so the BSC deployment is not even listed, and no Paxos surface publishes a deployment inventory, role or admin-key identity, conservation rule, cap or economic-loss scope for it. This records issuer non-disclosure of the BSC control semantics only; it asserts no incident-free finding and no safe-authority conclusion, and leaves the compiled control gap open."
+      "rationale": "The BSC USDP route bsc:0xb3c11196a4f3b1da7c23d9fb0a3dde9c6340934f is identified in Pharos with an EOA authority (bsc:0xd2f93484f2d319194cba95c5171b18c1d8cfd6c4) holding bridge-mint, burn, parameter-change and upgrade, and a 1.85% material supply share. Paxos's current product page names only Ethereum and Solana, so the BSC deployment is not even listed, and no Paxos surface publishes a deployment inventory, role or admin-key identity, conservation rule, cap or economic-loss scope for it. This records issuer non-disclosure of the BSC control semantics only; it asserts no incident-free finding and no safe-authority conclusion, and leaves the compiled control gap open."
     },
     {
       "_order": 1705,
@@ -296,10 +296,10 @@
       "assetId": "usdp-paxos",
       "scope": {
         "pillar": "control",
-        "componentKey": "control:bridge-meta:usdp-paxos:f27ca089d9841990ad6b",
+        "componentKey": "control:bridge-meta:usdp-paxos:48f2ea59a233453e0424",
         "factorKey": "incidentState",
         "routeKey": null,
-        "exposureId": "bsc:0xb7f8cd00c5a06c0537e2abff0b58033d02e5e094",
+        "exposureId": "bsc:0xb3c11196a4f3b1da7c23d9fb0a3dde9c6340934f",
         "requiredDatum": "incidentState"
       },
       "cause": "C",

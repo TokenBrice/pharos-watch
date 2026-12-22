@@ -22,11 +22,11 @@
         "url": "https://docs.m0.org/raw/protocol/pyusdx/token-and-yield.md"
       }
     ],
-    "evidence": "MoonPay terms section 11 and M0 security docs support freezing, forced transfers and global pause. Fresh hasRole reads on Ethereum 26197396, Arbitrum 515035868, Monad 113592531 and Base 52635861 confirm issuer 0x314160525f5ea6677d3908112ff9bd885f3bb78e holds FREEZE_MANAGER_ROLE and FORCED_TRANSFER_MANAGER_ROLE. Additional 0G block 47207217 has 7 PYUSDx and those roles are held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb. Its exact native controls and supply are included by the coordinated five-chain integration. Terms permit freezing, forfeiture and potential destruction for all holders, not only eligible counterparties."
+    "evidence": "MoonPay terms section 11 and M0 security docs support freezing, forced transfers and global pause. Fresh hasRole reads on Ethereum 26197396, Arbitrum 515035868, Monad 113592531 and Base 52635861 confirm issuer 0x314160525f5ea6677d3908112ff9bd885f3bb78e holds FREEZE_MANAGER_ROLE and FORCED_TRANSFER_MANAGER_ROLE. On 0G (block 53676152, 2026-12-22) the same issuer 0x314160525f5ea6677d3908112ff9bd885f3bb78e holds FREEZE_MANAGER_ROLE and FORCED_TRANSFER_MANAGER_ROLE, so one key controls both on all five chains. 0G native controls and supply are included by the coordinated five-chain integration. Terms permit freezing, forfeiture and potential destruction for all holders, not only eligible counterparties."
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "The five catalogued native deployments use Portal burn/mint and LayerZero V2. On Ethereum, Arbitrum, Monad and Base, fresh pins confirm the shared 3-of-5 Safe v1.4.1 as Portal admin and owner of both bridge ProxyAdmins, empty Safe modules, zero guard and a present fallback handler. A separately identified operator key can change adapter peers and chain mappings and pause Portal, so the Safe is not the only bridge authority. Current peers and two-required-DVN settings are verified on the Ethereum/Arbitrum/Monad triangle, Ethereum/Base pair and Ethereum/0G pair. The 0G deployment has a different single-key bridge administrator/upgrade owner. Signing independence, fallback execution safeguards and enforced upgrade delay remain unresolved.",
+    "summary": "The five catalogued native deployments use Portal burn/mint and LayerZero V2. On Ethereum, Arbitrum, Monad, Base and 0G, pinned reads confirm the shared 3-of-5 Safe v1.4.1 as Portal admin and owner of both bridge ProxyAdmins, empty Safe modules, zero guard and a present fallback handler. An operator Safe (3-of-8 on Ethereum, 2-of-10 on Arbitrum, Monad, Base and 0G) that shares three signers with the administrator Safe can change adapter peers, chain mappings, supported adapters and LayerZero settings, and a single key can still pause the Portal, so the administrator Safe is not the only bridge authority. Current peers and two-required-DVN settings are verified on the Ethereum/Arbitrum/Monad triangle, Ethereum/Base pair and Ethereum/0G pair. Signing independence, fallback execution safeguards and enforced upgrade delay remain unresolved.",
     "reviewedAt": "2026-10-15",
     "reviewer": "Rev_PyusdxMoonpay",
     "confidence": "manual-review",
@@ -99,7 +99,7 @@
             "url": "https://etherscan.io/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7"
           }
         ],
-        "reviewNote": "ethereum block 26197396 (2026-10-15T10:44:23.000Z), https://api-ethereum-mainnet.n.dwellir.com: getPeer(uint32) resolves native chains [42161, 143, 8453, 16661] to exact adapter 0xeff09b0c726789f4c123397c04f5ed4a9a20070d. Portal admin membership and both bridge ProxyAdmin owners resolve to shared Safe 0x48670b46380fe1645f0e3e821a25162db2589d19, VERSION 1.4.1, threshold 3 and five chain-local owners [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (Ethereum/Arbitrum share one roster, Monad/Base another, with four common owners). Current supply is 96535071818024 raw units at 6 decimals. Ethereum also peers with positive-supply 0G; its 7 PYUSDx is included in the five-chain runtime roster. Exact LayerZero libraries/configurations require two DVNs on each reviewed pathway. Beneficial signer independence and enforceable upgrade delay remain unresolved."
+        "reviewNote": "ethereum block 26197396 (2026-10-15T10:44:23.000Z), https://api-ethereum-mainnet.n.dwellir.com: getPeer(uint32) resolves native chains [42161, 143, 8453, 16661] to exact adapter 0xeff09b0c726789f4c123397c04f5ed4a9a20070d. Portal admin membership and both bridge ProxyAdmin owners resolve to shared Safe 0x48670b46380fe1645f0e3e821a25162db2589d19, VERSION 1.4.1, threshold 3 and five chain-local owners [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (Ethereum/Arbitrum share one roster, Monad/Base another, with four common owners). Current supply is 96535071818024 raw units at 6 decimals. Ethereum also peers with positive-supply 0G; its 7 PYUSDx is included in the five-chain runtime roster. Exact LayerZero libraries/configurations require two DVNs on each reviewed pathway. Beneficial signer independence and enforceable upgrade delay remain unresolved. Re-read 2026-12-22 (Ethereum 26688789, Arbitrum 535792678, Monad 133128084, Base 73932524, 0G 53676152): threshold 3 and the same five owners on all five chains: 0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be."
       },
       {
         "id": "arbitrum:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
@@ -139,7 +139,7 @@
             "url": "https://arbiscan.io/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7"
           }
         ],
-        "reviewNote": "arbitrum block 515035868 (2026-10-15T10:44:30.000Z), https://api-arbitrum-mainnet-archive.n.dwellir.com: getPeer(uint32) resolves native chains [1, 143] to exact adapter 0xeff09b0c726789f4c123397c04f5ed4a9a20070d. Portal admin membership and both bridge ProxyAdmin owners resolve to shared Safe 0x48670b46380fe1645f0e3e821a25162db2589d19, VERSION 1.4.1, threshold 3 and five chain-local owners [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (Ethereum/Arbitrum share one roster, Monad/Base another, with four common owners). Current supply is 443589530573 raw units at 6 decimals. Exact LayerZero libraries/configurations require two DVNs on each reviewed pathway. Beneficial signer independence and enforceable upgrade delay remain unresolved."
+        "reviewNote": "arbitrum block 515035868 (2026-10-15T10:44:30.000Z), https://api-arbitrum-mainnet-archive.n.dwellir.com: getPeer(uint32) resolves native chains [1, 143] to exact adapter 0xeff09b0c726789f4c123397c04f5ed4a9a20070d. Portal admin membership and both bridge ProxyAdmin owners resolve to shared Safe 0x48670b46380fe1645f0e3e821a25162db2589d19, VERSION 1.4.1, threshold 3 and five chain-local owners [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (Ethereum/Arbitrum share one roster, Monad/Base another, with four common owners). Current supply is 443589530573 raw units at 6 decimals. Exact LayerZero libraries/configurations require two DVNs on each reviewed pathway. Beneficial signer independence and enforceable upgrade delay remain unresolved. Re-read 2026-12-22 (Ethereum 26688789, Arbitrum 535792678, Monad 133128084, Base 73932524, 0G 53676152): threshold 3 and the same five owners on all five chains: 0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be."
       },
       {
         "id": "monad:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
@@ -179,7 +179,7 @@
             "url": "https://monadscan.com/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7"
           }
         ],
-        "reviewNote": "monad block 113592531 (2026-10-15T10:44:30.000Z), https://api-monad-mainnet-full.n.dwellir.com: getPeer(uint32) resolves native chains [1, 42161] to exact adapter 0xeff09b0c726789f4c123397c04f5ed4a9a20070d. Portal admin membership and both bridge ProxyAdmin owners resolve to shared Safe 0x48670b46380fe1645f0e3e821a25162db2589d19, VERSION 1.4.1, threshold 3 and five chain-local owners [0x02490f751d7d69115d2466239391faad0a00b650, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (Ethereum/Arbitrum share one roster, Monad/Base another, with four common owners). Current supply is 1000000 raw units at 6 decimals. Exact LayerZero libraries/configurations require two DVNs on each reviewed pathway. Beneficial signer independence and enforceable upgrade delay remain unresolved."
+        "reviewNote": "monad block 113592531 (2026-10-15T10:44:30.000Z), https://api-monad-mainnet-full.n.dwellir.com: getPeer(uint32) resolves native chains [1, 42161] to exact adapter 0xeff09b0c726789f4c123397c04f5ed4a9a20070d. Portal admin membership and both bridge ProxyAdmin owners resolve to shared Safe 0x48670b46380fe1645f0e3e821a25162db2589d19, VERSION 1.4.1, threshold 3 and five chain-local owners [0x02490f751d7d69115d2466239391faad0a00b650, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (Ethereum/Arbitrum share one roster, Monad/Base another, with four common owners). Current supply is 1000000 raw units at 6 decimals. Exact LayerZero libraries/configurations require two DVNs on each reviewed pathway. Beneficial signer independence and enforceable upgrade delay remain unresolved. Re-read 2026-12-22 (Ethereum 26688789, Arbitrum 535792678, Monad 133128084, Base 73932524, 0G 53676152): threshold 3 and the same five owners on all five chains: 0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be."
       },
       {
         "id": "base:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
@@ -215,7 +215,7 @@
             "url": "https://metadata.layerzero-api.com/v1/metadata/deployments"
           }
         ],
-        "reviewNote": "base block 52635861 (2026-10-15T10:44:29.000Z), https://api-base-mainnet-archive.n.dwellir.com: getPeer(uint32) resolves native chains [1] to exact adapter 0xeff09b0c726789f4c123397c04f5ed4a9a20070d. Portal admin membership and both bridge ProxyAdmin owners resolve to shared Safe 0x48670b46380fe1645f0e3e821a25162db2589d19, VERSION 1.4.1, threshold 3 and five chain-local owners [0x02490f751d7d69115d2466239391faad0a00b650, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (Ethereum/Arbitrum share one roster, Monad/Base another, with four common owners). Current supply is 100000 raw units at 6 decimals. Exact LayerZero libraries/configurations require two DVNs on each reviewed pathway. Beneficial signer independence and enforceable upgrade delay remain unresolved."
+        "reviewNote": "base block 52635861 (2026-10-15T10:44:29.000Z), https://api-base-mainnet-archive.n.dwellir.com: getPeer(uint32) resolves native chains [1] to exact adapter 0xeff09b0c726789f4c123397c04f5ed4a9a20070d. Portal admin membership and both bridge ProxyAdmin owners resolve to shared Safe 0x48670b46380fe1645f0e3e821a25162db2589d19, VERSION 1.4.1, threshold 3 and five chain-local owners [0x02490f751d7d69115d2466239391faad0a00b650, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (Ethereum/Arbitrum share one roster, Monad/Base another, with four common owners). Current supply is 100000 raw units at 6 decimals. Exact LayerZero libraries/configurations require two DVNs on each reviewed pathway. Beneficial signer independence and enforceable upgrade delay remain unresolved. Re-read 2026-12-22 (Ethereum 26688789, Arbitrum 535792678, Monad 133128084, Base 73932524, 0G 53676152): threshold 3 and the same five owners on all five chains: 0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be."
       },
       {
         "id": "0g:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
@@ -230,13 +230,13 @@
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "0g",
-        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
         "failureDomainKeys": [
           "protocol:layerzero-v2",
           "entity:m0-pyusdx-portal"
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 47207217,
+        "observedAt": "2026-12-22",
+        "observedBlock": 53672318,
         "sources": [
           {
             "label": "Pinned 0G native token, Portal, reciprocal peer and role census",
@@ -247,7 +247,7 @@
             "url": "https://docs.m0.org/raw/protocol/pyusdx/bridging.md"
           }
         ],
-        "reviewNote": "0G47207217 at2026-10-15T10:44:28Z: native6-decimal token supply7000000raw; Portal is token ISSUER_ROLE member; getPeer(1) returns exact shared Ethereum adapter and Ethereum26197396 reciprocates native chain16661. The sole Portal and adapter admin/operator is0xf2f1acbe0ba726fee8d75f3e32900526874740bb, not the deployed3-of-5 Safe. Both bridge ProxyAdmin owners are this no-code key. Two required DVNs, zero optional DVNs; send2/receive15 confirmations. Signing safeguards remain undisclosed."
+        "reviewNote": "0G block 53672318: native 6-decimal supply 321936795515 raw; Portal is a token ISSUER_ROLE member; getPeer(1) returns the shared Ethereum adapter and Ethereum reciprocates native chain 16661. Portal and adapter admin and both bridge ProxyAdmin owners are the 3-of-5 Safe 0x48670b46380fe1645f0e3e821a25162db2589d19; operator and LayerZero delegate is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88; Portal pauser is 0xf2f1acbe0ba726fee8d75f3e32900526874740bb. Two required DVNs, zero optional DVNs; send 2/receive 15 confirmations. Signing safeguards remain undisclosed."
       }
     ],
     "controls": [
@@ -331,7 +331,7 @@
             "url": "https://etherscan.io/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7"
           }
         ],
-        "evidence": "ethereum block 26197396 (2026-10-15T10:44:23.000Z), https://api-ethereum-mainnet.n.dwellir.com: Portal.hasRole(DEFAULT_ADMIN_ROLE,Safe)=true; Portal ProxyAdmin 0x65ce3f3c4732f171e3e7b759f4249dc9cd49a68f and adapter ProxyAdmin 0x3ddb1389e0bb7c627e9acc73ea62e9ae99819a3c owner() both return this Safe. getThreshold()=3, getOwners() returns [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (five chain-local owners; the Ethereum/Arbitrum and Monad/Base rosters share four owners and differ by one), VERSION()=1.4.1, getModulesPaginated(sentinel1,100) returns empty and sentinel1, guard storage is zero, fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This proves configuration, not human independence or fallback noninterference. Complete current Portal permission history retains this sole admin."
+        "evidence": "ethereum block 26197396 (2026-10-15T10:44:23.000Z), https://api-ethereum-mainnet.n.dwellir.com: Portal.hasRole(DEFAULT_ADMIN_ROLE,Safe)=true; Portal ProxyAdmin 0x65ce3f3c4732f171e3e7b759f4249dc9cd49a68f and adapter ProxyAdmin 0x3ddb1389e0bb7c627e9acc73ea62e9ae99819a3c owner() both return this Safe. getThreshold()=3, getOwners() returns [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (five chain-local owners; the Ethereum/Arbitrum and Monad/Base rosters share four owners and differ by one), VERSION()=1.4.1, getModulesPaginated(sentinel1,100) returns empty and sentinel1, guard storage is zero, fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This proves configuration, not human independence or fallback noninterference. Complete current Portal permission history retains this sole admin. Re-read 2026-12-22 (Ethereum 26688789, Arbitrum 535792678, Monad 133128084, Base 73932524, 0G 53676152): threshold 3 and the same five owners on all five chains: 0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be."
       },
       {
         "id": "pyusdx-arbitrum-portal",
@@ -413,7 +413,7 @@
             "url": "https://arbiscan.io/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7"
           }
         ],
-        "evidence": "arbitrum block 515035868 (2026-10-15T10:44:30.000Z), https://api-arbitrum-mainnet-archive.n.dwellir.com: Portal.hasRole(DEFAULT_ADMIN_ROLE,Safe)=true; Portal ProxyAdmin 0x65ce3f3c4732f171e3e7b759f4249dc9cd49a68f and adapter ProxyAdmin 0x3ddb1389e0bb7c627e9acc73ea62e9ae99819a3c owner() both return this Safe. getThreshold()=3, getOwners() returns [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (five chain-local owners; the Ethereum/Arbitrum and Monad/Base rosters share four owners and differ by one), VERSION()=1.4.1, getModulesPaginated(sentinel1,100) returns empty and sentinel1, guard storage is zero, fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This proves configuration, not human independence or fallback noninterference. Complete current Portal permission history retains this sole admin."
+        "evidence": "arbitrum block 515035868 (2026-10-15T10:44:30.000Z), https://api-arbitrum-mainnet-archive.n.dwellir.com: Portal.hasRole(DEFAULT_ADMIN_ROLE,Safe)=true; Portal ProxyAdmin 0x65ce3f3c4732f171e3e7b759f4249dc9cd49a68f and adapter ProxyAdmin 0x3ddb1389e0bb7c627e9acc73ea62e9ae99819a3c owner() both return this Safe. getThreshold()=3, getOwners() returns [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (five chain-local owners; the Ethereum/Arbitrum and Monad/Base rosters share four owners and differ by one), VERSION()=1.4.1, getModulesPaginated(sentinel1,100) returns empty and sentinel1, guard storage is zero, fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This proves configuration, not human independence or fallback noninterference. Complete current Portal permission history retains this sole admin. Re-read 2026-12-22 (Ethereum 26688789, Arbitrum 535792678, Monad 133128084, Base 73932524, 0G 53676152): threshold 3 and the same five owners on all five chains: 0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be."
       },
       {
         "id": "pyusdx-monad-portal",
@@ -495,7 +495,7 @@
             "url": "https://monadscan.com/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7"
           }
         ],
-        "evidence": "monad block 113592531 (2026-10-15T10:44:30.000Z), https://api-monad-mainnet-full.n.dwellir.com: Portal.hasRole(DEFAULT_ADMIN_ROLE,Safe)=true; Portal ProxyAdmin 0x65ce3f3c4732f171e3e7b759f4249dc9cd49a68f and adapter ProxyAdmin 0x3ddb1389e0bb7c627e9acc73ea62e9ae99819a3c owner() both return this Safe. getThreshold()=3, getOwners() returns [0x02490f751d7d69115d2466239391faad0a00b650, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (five chain-local owners; the Ethereum/Arbitrum and Monad/Base rosters share four owners and differ by one), VERSION()=1.4.1, getModulesPaginated(sentinel1,100) returns empty and sentinel1, guard storage is zero, fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This proves configuration, not human independence or fallback noninterference. Complete current Portal permission history retains this sole admin. Correction re-read at monad block 117670523 (2026-10-29T17:21:53Z, 2026-10-29): getThreshold()=3 and getOwners() now returns [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687]; 0x02490f751d7d69115d2466239391faad0a00b650 is no longer an owner, so the Monad owner set now equals the Ethereum/Arbitrum set (increased cross-chain common-owner overlap)."
+        "evidence": "monad block 113592531 (2026-10-15T10:44:30.000Z), https://api-monad-mainnet-full.n.dwellir.com: Portal.hasRole(DEFAULT_ADMIN_ROLE,Safe)=true; Portal ProxyAdmin 0x65ce3f3c4732f171e3e7b759f4249dc9cd49a68f and adapter ProxyAdmin 0x3ddb1389e0bb7c627e9acc73ea62e9ae99819a3c owner() both return this Safe. getThreshold()=3, getOwners() returns [0x02490f751d7d69115d2466239391faad0a00b650, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (five chain-local owners; the Ethereum/Arbitrum and Monad/Base rosters share four owners and differ by one), VERSION()=1.4.1, getModulesPaginated(sentinel1,100) returns empty and sentinel1, guard storage is zero, fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This proves configuration, not human independence or fallback noninterference. Complete current Portal permission history retains this sole admin. Correction re-read at monad block 117670523 (2026-10-29T17:21:53Z, 2026-10-29): getThreshold()=3 and getOwners() now returns [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687]; 0x02490f751d7d69115d2466239391faad0a00b650 is no longer an owner, so the Monad owner set now equals the Ethereum/Arbitrum set (increased cross-chain common-owner overlap). Re-read 2026-12-22 (Ethereum 26688789, Arbitrum 535792678, Monad 133128084, Base 73932524, 0G 53676152): threshold 3 and the same five owners on all five chains: 0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be."
       },
       {
         "id": "pyusdx-ethereum-bridge-upgrade",
@@ -590,30 +590,25 @@
           "ethereum:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
         ],
         "capabilities": [
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "ethereum",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
-        "label": "PYUSDx ethereum Portal pauser and bridge peer operator",
+        "label": "PYUSDx ethereum Portal pauser",
         "authorityType": "eoa",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197396,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Exact Portal role and pause deployment",
             "url": "https://etherscan.io/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7"
           },
           {
-            "label": "Verified EIP7702StatelessDeleGator and inherited execution source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x63c0c19a282a1b52b07dd5a65b58948a07dae32b"
-          },
-          {
             "label": "Pinned Ethereum observation block",
-            "url": "https://etherscan.io/block/26114898"
+            "url": "https://etherscan.io/block/26688430"
           }
         ],
-        "evidence": "ethereum block 26197396 (2026-10-15T10:44:23.000Z), https://api-ethereum-mainnet.n.dwellir.com: Portal.hasRole(PAUSER_ROLE,address)=true, Portal.hasRole(OPERATOR_ROLE,address)=true and adapter.hasRole(OPERATOR_ROLE,address)=true. Verified adapter setPeer(uint32,bytes32) and setBridgeChainId(uint32,uint256) require OPERATOR_ROLE; this key controls peer configuration as well as pause. eth_getCode retains EIP-7702 designation to EIP7702StatelessDeleGator 0x63c0c19a282a1b52b07dd5a65b58948a07dae32b. Prior verified source establishes EOA-root ECDSA authorization; delegated execution, outstanding signed delegations and complete execution closure remain unasserted."
+        "evidence": "ethereum block 26688430: Portal.hasRole(PAUSER_ROLE,address)=true; Portal and adapter OPERATOR_ROLE are false (revoked block 26456801). eth_getCode(address)=0x; key custody undisclosed."
       },
       {
         "id": "pyusdx-arbitrum-portal-pause",
@@ -621,23 +616,22 @@
           "arbitrum:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
         ],
         "capabilities": [
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "arbitrum",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
-        "label": "PYUSDx arbitrum Portal pauser and bridge peer operator",
+        "label": "PYUSDx arbitrum Portal pauser",
         "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 515035868,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535775677,
         "sources": [
           {
             "label": "Exact Portal role and pause deployment",
             "url": "https://arbiscan.io/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7"
           }
         ],
-        "evidence": "arbitrum block 515035868 (2026-10-15T10:44:30.000Z), https://api-arbitrum-mainnet-archive.n.dwellir.com: Portal.hasRole(PAUSER_ROLE,address)=true, Portal.hasRole(OPERATOR_ROLE,address)=true and adapter.hasRole(OPERATOR_ROLE,address)=true. Verified adapter setPeer(uint32,bytes32) and setBridgeChainId(uint32,uint256) require OPERATOR_ROLE; this key controls peer configuration as well as pause. eth_getCode(address)=0x; key custody and independent human approvals remain undisclosed."
+        "evidence": "arbitrum block 535775677: Portal.hasRole(PAUSER_ROLE,address)=true; Portal and adapter OPERATOR_ROLE are false (revoked block 525946090). eth_getCode(address)=0x; key custody undisclosed."
       },
       {
         "id": "pyusdx-monad-portal-pause",
@@ -645,30 +639,25 @@
           "monad:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
         ],
         "capabilities": [
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "monad",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
-        "label": "PYUSDx monad Portal pauser and bridge peer operator",
+        "label": "PYUSDx monad Portal pauser",
         "authorityType": "eoa",
-        "observedAt": "2026-10-15",
-        "observedBlock": 113592531,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133113891,
         "sources": [
           {
             "label": "Exact Portal role and pause deployment",
             "url": "https://monadscan.com/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7"
           },
           {
-            "label": "Verified Monad EIP7702StatelessDeleGator deployment",
-            "url": "https://monadscan.com/address/0x63c0c19a282a1b52b07dd5a65b58948a07dae32b#code"
-          },
-          {
             "label": "Pinned Monad observation block",
-            "url": "https://monadscan.com/block/110303959"
+            "url": "https://monadscan.com/block/133113891"
           }
         ],
-        "evidence": "monad block 113592531 (2026-10-15T10:44:30.000Z), https://api-monad-mainnet-full.n.dwellir.com: Portal.hasRole(PAUSER_ROLE,address)=true, Portal.hasRole(OPERATOR_ROLE,address)=true and adapter.hasRole(OPERATOR_ROLE,address)=true. Verified adapter setPeer(uint32,bytes32) and setBridgeChainId(uint32,uint256) require OPERATOR_ROLE; this key controls peer configuration as well as pause. eth_getCode retains EIP-7702 designation to EIP7702StatelessDeleGator 0x63c0c19a282a1b52b07dd5a65b58948a07dae32b. Prior verified source establishes EOA-root ECDSA authorization; delegated execution, outstanding signed delegations and complete execution closure remain unasserted."
+        "evidence": "monad block 133113891: Portal.hasRole(PAUSER_ROLE,address)=true; Portal and adapter OPERATOR_ROLE are false (revoked block 123885842). eth_getCode(address)=0x; key custody undisclosed."
       },
       {
         "id": "pyusdx-base-portal",
@@ -726,7 +715,7 @@
             "url": "https://basescan.org/address/0x48670b46380fe1645f0e3e821a25162db2589d19#code"
           }
         ],
-        "evidence": "base block 52635861 (2026-10-15T10:44:29.000Z), https://api-base-mainnet-archive.n.dwellir.com: Portal.hasRole(DEFAULT_ADMIN_ROLE,Safe)=true; Portal ProxyAdmin 0x65ce3f3c4732f171e3e7b759f4249dc9cd49a68f and adapter ProxyAdmin 0x3ddb1389e0bb7c627e9acc73ea62e9ae99819a3c owner() both return this Safe. getThreshold()=3, getOwners() returns [0x02490f751d7d69115d2466239391faad0a00b650, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (five chain-local owners; the Ethereum/Arbitrum and Monad/Base rosters share four owners and differ by one), VERSION()=1.4.1, getModulesPaginated(sentinel1,100) returns empty and sentinel1, guard storage is zero, fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This proves configuration, not human independence or fallback noninterference. A complete pinned RPC permission census from pre-deployment block 50000000 through 52635861 retains this sole Portal admin; token/Portal/gateway/adapter permission history contains 35 events."
+        "evidence": "base block 52635861 (2026-10-15T10:44:29.000Z), https://api-base-mainnet-archive.n.dwellir.com: Portal.hasRole(DEFAULT_ADMIN_ROLE,Safe)=true; Portal ProxyAdmin 0x65ce3f3c4732f171e3e7b759f4249dc9cd49a68f and adapter ProxyAdmin 0x3ddb1389e0bb7c627e9acc73ea62e9ae99819a3c owner() both return this Safe. getThreshold()=3, getOwners() returns [0x02490f751d7d69115d2466239391faad0a00b650, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687] (five chain-local owners; the Ethereum/Arbitrum and Monad/Base rosters share four owners and differ by one), VERSION()=1.4.1, getModulesPaginated(sentinel1,100) returns empty and sentinel1, guard storage is zero, fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This proves configuration, not human independence or fallback noninterference. A complete pinned RPC permission census from pre-deployment block 50000000 through 52635861 retains this sole Portal admin; token/Portal/gateway/adapter permission history contains 35 events. Re-read 2026-12-22 (Base block 73911037): threshold 3, owners [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be]; 0x02490f751d7d69115d2466239391faad0a00b650 is no longer an owner."
       },
       {
         "id": "pyusdx-base-portal-pause",
@@ -734,23 +723,22 @@
           "base:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
         ],
         "capabilities": [
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "base",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
-        "label": "PYUSDx Base Portal pauser and bridge peer operator",
+        "label": "PYUSDx Base Portal pauser",
         "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 52635861,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
         "sources": [
           {
             "label": "Exact Base Portal",
             "url": "https://basescan.org/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7#code"
           }
         ],
-        "evidence": "base block 52635861 (2026-10-15T10:44:29.000Z), https://api-base-mainnet-archive.n.dwellir.com: Portal.hasRole(PAUSER_ROLE,address)=true, Portal.hasRole(OPERATOR_ROLE,address)=true and adapter.hasRole(OPERATOR_ROLE,address)=true. Verified adapter setPeer(uint32,bytes32) and setBridgeChainId(uint32,uint256) require OPERATOR_ROLE; this key controls peer configuration as well as pause. eth_getCode(address)=0x; key custody and independent human approvals remain undisclosed."
+        "evidence": "Base block 73911037: Portal.hasRole(PAUSER_ROLE,address)=true; Portal and adapter OPERATOR_ROLE are false (revoked block 59964081). eth_getCode(address)=0x; key custody undisclosed."
       },
       {
         "id": "pyusdx-0g-portal",
@@ -792,20 +780,20 @@
         ],
         "capabilities": [
           "admin",
-          "upgrade",
-          "peer-config",
-          "pause"
+          "upgrade"
         ],
         "controllerChain": "0g",
-        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
-        "label": "PYUSDx 0G bridge administrator, upgrade owner and operator",
-        "authorityType": "eoa",
-        "modulesOrGuardsStatus": "not-applicable",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "label": "PYUSDx 0G Portal administrator and bridge upgrade Safe",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
         "failureDomainKeys": [
-          "address:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+          "entity:m0-pyusdx-portal"
         ],
-        "observedAt": "2026-10-15",
-        "observedBlock": 47207217,
+        "observedAt": "2026-12-22",
+        "observedBlock": 53672318,
         "sources": [
           {
             "label": "Pinned 0G native token, Portal, reciprocal peer and role census",
@@ -816,7 +804,170 @@
             "url": "https://docs.m0.org/raw/protocol/pyusdx/bridging.md"
           }
         ],
-        "evidence": "0G47207217: sole Portal DEFAULT_ADMIN_ROLE, OPERATOR_ROLE and PAUSER_ROLE and adapter DEFAULT_ADMIN_ROLE and OPERATOR_ROLE are this no-code key. Portal ProxyAdmin0x65ce3f3c4732f171e3e7b759f4249dc9cd49a68f and adapter ProxyAdmin0x3ddb1389e0bb7c627e9acc73ea62e9ae99819a3c owner() independently return this address. The3-of-5 Safe exists on0G but does not hold these admin roles or bridge ProxyAdmin ownership; no Safe protection is inferred. Key custody, beneficial signing authority and enforceable delay are undisclosed."
+        "evidence": "0G block 53672318: Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 holds Portal and adapter DEFAULT_ADMIN_ROLE and owns both bridge ProxyAdmins; threshold 3, owners [0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa00baef9adb918bf57a124ec0ca469b68362ee3a, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be], no modules or guard. No enforced delay."
+      },
+      {
+        "id": "pyusdx-ethereum-bridge-operator",
+        "routeRefs": [
+          "ethereum:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
+        ],
+        "capabilities": [
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "label": "PYUSDx ethereum bridge operator Safe",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 8,
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "entity:m0-pyusdx-portal"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688789,
+        "sources": [
+          {
+            "label": "Verified Portal implementation, operator and receiveMessage functions",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x6260c06a7dd36891dfd1ccd8d960507bc1da9da4?fields=sources"
+          }
+        ],
+        "evidence": "ethereum block 26688789: Portal and adapter hasRole(OPERATOR_ROLE,Safe)=true and the LayerZero endpoint delegate of the adapter is this Safe. VERSION()=1.4.1, getThreshold()=3, getOwners() returns [0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414], modules are empty, guard storage is zero and the fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The role sets adapter peers, chain mappings, supported and default adapters, gas limits and the LayerZero delegate, with no enforced delay. The Portal accepts mint messages from any adapter this role marks as supported, so the role can also reach Portal minting, limited by the mutable Portal bucket (10000000 PYUSDx burst, 5000 PYUSDx/second refill). Three owners (0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be) are also owners of the 3-of-5 administrator Safe, enough to meet its threshold. Signer independence is undisclosed."
+      },
+      {
+        "id": "pyusdx-arbitrum-bridge-operator",
+        "routeRefs": [
+          "arbitrum:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
+        ],
+        "capabilities": [
+          "peer-config"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "label": "PYUSDx arbitrum bridge operator Safe",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "entity:m0-pyusdx-portal"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535792678,
+        "sources": [
+          {
+            "label": "Verified Portal implementation, operator and receiveMessage functions",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x6260c06a7dd36891dfd1ccd8d960507bc1da9da4?fields=sources"
+          }
+        ],
+        "evidence": "arbitrum block 535792678: Portal and adapter hasRole(OPERATOR_ROLE,Safe)=true and the LayerZero endpoint delegate of the adapter is this Safe. VERSION()=1.4.1, getThreshold()=2, getOwners() returns [0x028aecb628506ceb931792c89a90d45dec690a67, 0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x8c9b09eb2312311bcabc4069ea2329c734e770cd, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414], modules are empty, guard storage is zero and the fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The role sets adapter peers, chain mappings, supported and default adapters, gas limits and the LayerZero delegate, with no enforced delay. The Portal accepts mint messages from any adapter this role marks as supported, so the role can also reach Portal minting, limited by the mutable Portal bucket (10000000 PYUSDx burst, 5000 PYUSDx/second refill). Three owners (0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be) are also owners of the 3-of-5 administrator Safe, enough to meet its threshold. Signer independence is undisclosed."
+      },
+      {
+        "id": "pyusdx-monad-bridge-operator",
+        "routeRefs": [
+          "monad:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
+        ],
+        "capabilities": [
+          "peer-config"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "label": "PYUSDx monad bridge operator Safe",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "entity:m0-pyusdx-portal"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 133128084,
+        "sources": [
+          {
+            "label": "Verified Portal implementation, operator and receiveMessage functions",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x6260c06a7dd36891dfd1ccd8d960507bc1da9da4?fields=sources"
+          }
+        ],
+        "evidence": "monad block 133128084: Portal and adapter hasRole(OPERATOR_ROLE,Safe)=true and the LayerZero endpoint delegate of the adapter is this Safe. VERSION()=1.4.1, getThreshold()=2, getOwners() returns [0x028aecb628506ceb931792c89a90d45dec690a67, 0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x8c9b09eb2312311bcabc4069ea2329c734e770cd, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414], modules are empty, guard storage is zero and the fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The role sets adapter peers, chain mappings, supported and default adapters, gas limits and the LayerZero delegate, with no enforced delay. The Portal accepts mint messages from any adapter this role marks as supported, so the role can also reach Portal minting, limited by the mutable Portal bucket (10000000 PYUSDx burst, 5000 PYUSDx/second refill). Three owners (0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be) are also owners of the 3-of-5 administrator Safe, enough to meet its threshold. Signer independence is undisclosed."
+      },
+      {
+        "id": "pyusdx-base-bridge-operator",
+        "routeRefs": [
+          "base:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
+        ],
+        "capabilities": [
+          "peer-config"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "label": "PYUSDx Base bridge operator Safe",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "entity:m0-pyusdx-portal"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 73932524,
+        "sources": [
+          {
+            "label": "Verified Portal implementation, operator and receiveMessage functions",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x6260c06a7dd36891dfd1ccd8d960507bc1da9da4?fields=sources"
+          }
+        ],
+        "evidence": "Base block 73932524: Portal and adapter hasRole(OPERATOR_ROLE,Safe)=true and the LayerZero endpoint delegate of the adapter is this Safe. VERSION()=1.4.1, getThreshold()=2, getOwners() returns [0x028aecb628506ceb931792c89a90d45dec690a67, 0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x8c9b09eb2312311bcabc4069ea2329c734e770cd, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414], modules are empty, guard storage is zero and the fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The role sets adapter peers, chain mappings, supported and default adapters, gas limits and the LayerZero delegate, with no enforced delay. The Portal accepts mint messages from any adapter this role marks as supported, so the role can also reach Portal minting, limited by the mutable Portal bucket (10000000 PYUSDx burst, 5000 PYUSDx/second refill). Three owners (0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be) are also owners of the 3-of-5 administrator Safe, enough to meet its threshold. Signer independence is undisclosed."
+      },
+      {
+        "id": "pyusdx-0g-bridge-operator",
+        "routeRefs": [
+          "0g:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
+        ],
+        "capabilities": [
+          "peer-config"
+        ],
+        "controllerChain": "0g",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "label": "PYUSDx 0G bridge operator Safe",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "entity:m0-pyusdx-portal"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 53676152,
+        "sources": [
+          {
+            "label": "Verified Portal implementation, operator and receiveMessage functions",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x6260c06a7dd36891dfd1ccd8d960507bc1da9da4?fields=sources"
+          }
+        ],
+        "evidence": "0G block 53676152: Portal and adapter hasRole(OPERATOR_ROLE,Safe)=true and the LayerZero endpoint delegate of the adapter is this Safe. VERSION()=1.4.1, getThreshold()=2, getOwners() returns [0x028aecb628506ceb931792c89a90d45dec690a67, 0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x8c9b09eb2312311bcabc4069ea2329c734e770cd, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414], modules are empty, guard storage is zero and the fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The role sets adapter peers, chain mappings, supported and default adapters, gas limits and the LayerZero delegate, with no enforced delay. The Portal accepts mint messages from any adapter this role marks as supported, so the role can also reach Portal minting, limited by the mutable Portal bucket (10000000 PYUSDx burst, 5000 PYUSDx/second refill). Three owners (0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be) are also owners of the 3-of-5 administrator Safe, enough to meet its threshold. Signer independence is undisclosed."
+      },
+      {
+        "id": "pyusdx-0g-portal-pause",
+        "routeRefs": [
+          "0g:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "0g",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "label": "PYUSDx 0G Portal pauser",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 53676152,
+        "sources": [
+          {
+            "label": "Pinned 0G Portal role membership",
+            "url": "https://evmrpc.0g.ai"
+          }
+        ],
+        "evidence": "0G block 53676152: Portal.hasRole(PAUSER_ROLE,address)=true; Portal and adapter DEFAULT_ADMIN_ROLE and OPERATOR_ROLE are false for this address. eth_getCode(address)=0x; key custody undisclosed."
       }
     ],
     "scopedQuestions": [

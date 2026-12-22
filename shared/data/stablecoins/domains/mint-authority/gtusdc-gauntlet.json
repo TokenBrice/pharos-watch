@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "bounded-admin",
     "confidence": "verified",
-    "summary": "gtUSDC is an immutable MetaMorpho V1 vault (no proxy); shares minted only against USDC deposits. Vault owner is Gauntlet Safe 0xc684c6587712e5e7bdf9fd64415f23bd2b05faec, four-of-six as of Ethereum block 26197394 on 2026-10-15. No upgrade path. Base USDC issuance inherited from Circle.",
+    "summary": "gtUSDC is an immutable MetaMorpho V1 vault (no proxy); shares minted only against USDC deposits or as the performance fee on accrued interest. Vault owner is Gauntlet Safe 0xc684c6587712e5e7bdf9fd64415f23bd2b05faec, four-of-six as of Ethereum block 26197394 on 2026-10-15. No upgrade path. Base USDC issuance inherited from Circle.",
     "inheritedFrom": "usdc-circle",
     "upgradeability": {
       "model": "immutable",
@@ -30,12 +30,12 @@
       {
         "chain": "ethereum",
         "address": "0xdd0f28e19C1780eb6396170735D45153D261490D",
-        "label": "Gauntlet USDC Prime V1 MetaMorpho vault (immutable, deposit-only mint)",
+        "label": "Gauntlet USDC Prime V1 MetaMorpho vault (immutable, deposit and fee-share mint)",
         "role": "wrapper",
         "authorityType": "contract",
         "directMintAbility": "none",
         "modulesOrGuardsStatus": "none-detected",
-        "capDescription": "Vault shares minted only against deposited USDC. No EIP-1967 proxy admin or implementation slot found. The vault is immutable. Owner (0xc684c6587712e5e7bdf9fd64415f23bd2b05faec) manages vault parameters only, not minting; its separately pinned Safe configuration at Ethereum block 26197394 on 2026-10-15 is four-of-six.",
+        "capDescription": "Vault shares are minted only against deposited USDC or as the performance fee on accrued interest. No EIP-1967 proxy admin or implementation slot found. The vault is immutable. Owner (0xc684c6587712e5e7bdf9fd64415f23bd2b05faec) manages vault parameters only, not minting; its separately pinned Safe configuration at Ethereum block 26197394 on 2026-10-15 is four-of-six.",
         "sources": [
           {
             "label": "Morpho vault page",

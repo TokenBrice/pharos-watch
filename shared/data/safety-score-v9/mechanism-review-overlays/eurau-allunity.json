@@ -19,7 +19,7 @@
           "url": "https://allunity.com/trust-center"
         }
       ],
-      "notes": "Reviewed 2026-08-08. AllUnity's MiCA whitepaper, notified to BaFin on 2025-06-20, gives any holder the statutory Article 49 right to redeem EURAU at par and states that reserve funds are held in separate, insolvency-remote accounts at EU CRR credit institutions. A direct regulatory filing is sufficient for adequate claimAndSegregation, though the actual account agreements were not published. The whitepaper gives only generic multi-bank/diversification language and identifies no current banks, allocations, anti-rehypothecation terms, or failure/replacement process, so custodyContinuity is unavailable. The trust center still lists the reserve audit as coming soon and publishes no dated reserve-to-liability report, so assuranceAndReconciliation is unavailable. No runtime inheritance applies: the coin directly resolves to fiat-cash and variantOf is null.",
+      "notes": "Reviewed 2026-08-08. AllUnity's MiCA whitepaper, notified to BaFin on 2025-06-20, gives any holder the statutory Article 49 right to redeem EURAU at par and states that reserve funds are held in separate, insolvency-remote accounts at EU CRR credit institutions. A direct regulatory filing is sufficient for adequate claimAndSegregation, though the actual account agreements were not published. The whitepaper gives only generic multi-bank/diversification language and identifies no current banks, allocations, anti-rehypothecation terms, or failure/replacement process, so custodyContinuity is unavailable. As of 2026-12-22 the trust center lists Deloitte independent auditor reports for July to October 2026; their EURAU coverage, scope and liability reconciliation have not been reviewed, so assuranceAndReconciliation stays unavailable. No runtime inheritance applies: the coin directly resolves to fiat-cash and variantOf is null.",
       "metrics": {},
       "components": {
         "claimAndSegregation": {
@@ -32,7 +32,7 @@
         },
         "assuranceAndReconciliation": {
           "applicability": "unavailable",
-          "rationale": "AllUnity's trust center still presents the reserve audit as coming soon and publishes no dated reserve inventory, liabilities reconciliation, attestation, examination, or audit report for EURAU.",
+          "rationale": "As of 2026-12-22 AllUnity's trust center lists Deloitte independent auditor reports for July to October 2026; no independent reserve-to-liability reconciliation has been confirmed for EURAU.",
           "sourceUrl": "https://allunity.com/trust-center"
         }
       }

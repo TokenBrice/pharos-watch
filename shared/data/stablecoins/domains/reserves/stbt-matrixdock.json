@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Short-term U.S. Treasury bills",
-      "pct": 94.49,
+      "pct": 49.44,
       "risk": "very-low",
       "assetClass": "treasury-bill",
       "issuerOrObligor": "United States Treasury",
@@ -16,7 +16,7 @@
     },
     {
       "name": "Invesco USTB fund interests on Superstate",
-      "pct": 3.0,
+      "pct": 47.42,
       "risk": "low",
       "coinId": "ustb-superstate",
       "depType": "collateral",
@@ -31,7 +31,7 @@
     },
     {
       "name": "BlackRock BUIDL fund interests",
-      "pct": 2.06,
+      "pct": 2.71,
       "risk": "low",
       "coinId": "buidl-blackrock",
       "depType": "collateral",
@@ -46,30 +46,18 @@
     },
     {
       "name": "USD cash held in reserve accounts",
-      "pct": 0.42,
+      "pct": 0.43,
       "risk": "very-low",
       "assetClass": "cash",
       "riskFactors": [
         "custody"
       ],
       "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "Fidelity Institutional Treasury-only money market balances",
-      "pct": 0.03,
-      "risk": "very-low",
-      "assetClass": "money-market-fund",
-      "issuerOrObligor": "Fidelity Investments",
-      "riskFactors": [
-        "custody",
-        "liquidity"
-      ],
-      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-30",
-    "reviewer": "RS2-029 research sprint 2026-10-30",
+    "reviewedAt": "2026-12-22",
+    "reviewer": "Pharos reserve re-read 2026-12-22",
     "confidence": "verified",
     "sources": [
       {
@@ -81,7 +69,7 @@
         "url": "https://www.matrixdock.com/stbt"
       },
       {
-        "label": "Matrixdock issuer stats API (gross reserve category values and composition-of-STBT weights), retrieved 2026-10-30",
+        "label": "Matrixdock issuer stats API (gross reserve category values), retrieved 2026-12-22",
         "url": "https://www.matrixdock.com/bond/anon/website/api/v1/stats"
       },
       {
@@ -93,11 +81,11 @@
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe7efc5060b6ad57b68f5911eca6c5cd1952da152"
       }
     ],
-    "rationale": "The issuer's Daily Asset Statement for settled holdings of October 16 2026 is a dated, whole-book document: it lists every reserve category the issuer reports (U.S. Treasury bills, BUIDL fund units, USTB portfolio units, USD cash reserves and Fidelity Treasury-only money market balances) with units and market values. Dividing each category's statement market value by the statement's stated total for all assets (USD 22,454,002.51 on the T-bill page, plus USD 489,483.69 BUIDL, USD 713,286.81 USTB and USD 99,220.69 cash) gives 94.49% Treasury bills, 3.00% USTB, 2.06% BUIDL, 0.42% USD cash and 0.03% Treasury-only money market, summing to 100.00%. This replaces the previously undated composition-of-STBT liability-allocation weights (95.24/2.68/2.08), which were computed on a different denominator and could not close a common-clock composition gap. The composition is gross reserve assets, so the small surplus over STBT supply (issuer stats API: reserve NAV 22,873,412.20 vs supply 22,662,915.23 on retrieval) is represented inside these weights rather than as an unclassified residual. The statement is issuer self-reported with no independent assurance (coin level attestorTier remains self) and no named assurance firm; verification covers arithmetic and document identity, not third-party attestation.",
-    "compositionBasis": "Matrixdock Daily Asset Statement, settled holdings of 2026-10-16 with the cash-reserve balance stated for 10/17/2026; category market values divided by the statement's total for all assets. Gross reserve book, not the undated composition-of-STBT liability-allocation column.",
-    "compositionAsOf": "2026-10-17",
+    "rationale": "The issuer stats feed retrieved 2026-12-22 reports a gross reserve total of $18,169,241.76: Treasury bills $8,982,589.49, USTB $8,615,969.83, BUIDL $492,716.24 and cash $77,966.20. Dividing each category by that total gives 49.44%, 47.42%, 2.71% and 0.43%, summing to 100.00%. The USTB units are checked on chain: wallet 0x63aceec040a5f193f64910d26cef02c34bedd947 held 761,238.29487 USTB at Ethereum block 26688764, after 673,987.51886 USTB were minted to it at block 26650384 on 2026-12-17. The Treasury bill, BUIDL and cash values are issuer-reported only. This replaces the split from the October 16, 2026 Daily Asset Statement, which held 94.49% Treasury bills and 3.00% USTB and is kept as a dated observation below. The feed has no independent assurance (coin level attestorTier remains self).",
+    "compositionBasis": "Matrixdock issuer stats feed, reserve category values retrieved 2026-12-22 divided by the reported total of $18,169,241.76. Self-reported; the USTB units match the balance of wallet 0x63aceec040a5f193f64910d26cef02c34bedd947 at Ethereum block 26688764.",
+    "compositionAsOf": "2026-12-22",
     "scope": "full-composition",
-    "knownUnknownExposure": "None asserted as unlisted: the statement's four reserve categories plus the Treasury-only money market balance account for the whole reported book. Unrealized gains and accrued interest are carried inside the statement market values, and the small reserve surplus over token supply is left inside the categories rather than being reassigned holder weights. No independent attestation of the holdings was retrieved; the FallbackReserveFeed remains the only on-chain reserve reference.",
+    "knownUnknownExposure": "None asserted as unlisted: the feed's four reserve categories account for the whole reported total. It does not report the Treasury-only money market balance separately. No independent attestation of the holdings was retrieved; the FallbackReserveFeed remains the only on-chain reserve reference.",
     "knownUnknownExposurePct": 0,
     "observations": [
       {

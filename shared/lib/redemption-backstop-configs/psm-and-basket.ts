@@ -415,16 +415,17 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     outputAssetType: "stable-basket",
     outputAssets: ["usdc-circle", "usdt-tether"],
     capacityModel: { kind: "unquantified" },
-    costModel: undisclosedReviewedFee(
-      "No current exact-BUCK PSM fee schedule was established. The published 30 bps PSM OUT tariff is for USDB, not legacy BUCK; fee-free BUCK-to-USDB migration does not bound the complete stablecoin exit.",
+    costModel: documentedVariableFee(
+      "The V1 Reservoirs charge 30 bps for BUCK to USDC and 100 bps for BUCK to USDT on chain (Sui checkpoint 358874000), but held almost none of either asset at that read. The alternative path migrates BUCK to USDB with no protocol fee, then pays the USDB PSM out fee, 50 bps on chain while the docs state 30 bps.",
+      "documented-variable",
     ),
-    reviewedAt: "2026-10-20",
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRef("Bucket legacy BUCK migration and fee-free 1:1 USDB conversion", "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration.md", ["route", "fees"]),
       sourceRef("Bucket USDB PSM tariff and output scope", "https://docs.bucketprotocol.io/mechanism/usdb-peg.md", ["route", "fees"]),
     ],
     notes: [
-      "Reviewed 2026-10-20: removed the unsupported 25% BUCK PSM capacity assumption and the USDB-scoped 30 bps tariff. Historical V1 reserve inventory and current V2 USDB collateral are not executable legacy BUCK payout capacity. This is a researched terms gap, not evidence of zero liquidity or a suspended channel.",
+      "Reviewed 2026-12-22: at Sui checkpoint 358874000 the V1 Reservoirs that pay USDC and USDT for BUCK held 0.000581 USDC and 0.036843 USDT, so this route had no usable payout balance. The remaining stablecoin path is the fee-free 1:1 migration to USDB followed by the USDB PSM, which then held 2,421.44 USDC and 33,989.20 USDSUI. Those are USDB balances, not dedicated BUCK payout capacity.",
     ],
   },
   "lisusd-lista": {
@@ -462,19 +463,23 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ...basketRedeemBase,
     ...reviewedBasketRedemptionSupplyFull,
     capacityModel: { kind: "reserve-sync-metadata" },
-    outputAssets: ["usdc-circle", "usdt-tether"],
+    outputAssets: ["usdc-circle", "usdt-tether", "gtusdcp-gauntlet", "senpyusdmain-sentora"],
     reviewedAt: REVIEWED_EXIT_CREDIT_AT,
     costModel: fixedFee(
       0,
-      "Reserve's documented DTF fee schedule has exactly two fees — a TVL fee and a mint fee charged whenever a user mints new DTF tokens — so redeeming the pro-rata basket is charged 0 bps",
+      "eUSD is a Reserve Yield DTF (RToken). Its redeem function takes no fee and pays the pro-rata share of the current basket, so redemption costs 0 bps",
     ),
     docs: [
-      sourceRefRouteCapacityAccess(
-        "Reserve DTF minting & redeeming",
-        "https://docs.reserve.org/core-components/index-dtfs/minting-and-redeeming",
+      sourceRef(
+        "Reserve Yield DTF minting & redeeming",
+        "https://docs.reserve.org/core-components/yield-dtfs/minting-and-redeeming",
+        ["route", "access"],
       ),
-      sourceRef("Reserve DTF fees", "https://docs.reserve.org/core-components/index-dtfs/fees", ["fees"]),
-      sourceRef("Reserve DTF mint fee", "https://docs.reserve.org/core-components/index-dtfs/fees/mint-fee", ["fees"]),
+      sourceRef(
+        "Verified RTokenP1 source",
+        "https://sourcify.dev/server/v2/contract/1/0x258ce833cf9ad19208372763a00aa1565dd40b3c?fields=sources",
+        ["route", "capacity", "fees"],
+      ),
       sourceRef(
         "Reserve Electronic USD overview",
         "https://app.reserve.org/ethereum/token/0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f/overview",
@@ -483,7 +488,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "Redemption requires receiving the underlying basket composition rather than selecting a single stablecoin output",
-      "Fee bound declared 2026-08-12: the Reserve fee documentation enumerates a closed schedule of a TVL fee and a mint fee applied \"whenever a user mints new DTF tokens\", and the minting-and-redeeming page describes redemption as a permissionless direct conversion back into the underlying tokens with no charge, so the reviewed ceiling is 0 bps. The previously cited reserve-index doc URLs now 404 and were repointed to their core-components successors.",
+      "eUSD is a Reserve Yield DTF (RToken). Its redeem function takes no fee and pays the pro-rata share of the current basket, so the reviewed ceiling is 0 bps.",
       "Capacity became live-only 2026-08-12, matching the USD3 treatment: the route migrated to the Reserve DTF adapter, which reads the RToken's own `redemptionAvailable()` throttle each run as the direct redeemable bound, so the prior documented-bound full-supply model is removed with no fallback. The throttle refills over time and shrinks as it is drawn down, so no static supply figure represents it and an unavailable read leaves the route unrated rather than restoring full supply.",
       "Verified at Ethereum block 25737172: `redemptionAvailable()` returned exactly 5,000,000.00 against a supply of 22,834,920.56, and the basket handler reached through the RToken's own `main()` reported status SOUND (0). The throttle is therefore binding at roughly 22% of supply, which is what the full-supply model had been overstating.",
     ],

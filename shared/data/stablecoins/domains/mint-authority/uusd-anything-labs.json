@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "Unity USD (UUSD) is an upgradeable Ownable proxy ERC-20 on BSC operated by Anything Labs; live reads resolve the token owner to a 4/7 Safe that can mint/burn directly and controls the proxy-admin ownership chain.",
+    "summary": "Unity USD (UUSD) is an upgradeable Ownable proxy ERC-20 on BSC operated by Anything Labs; live reads resolve the token owner to a 5/7 Safe that can mint/burn directly and controls the proxy-admin ownership chain.",
     "controls": [
       {
         "label": "UUSD owner Safe",
@@ -16,12 +16,12 @@
         "deploymentRefs": [
           "bsc:0x61a10e8556bed032ea176330e7f17d6a12a10000"
         ],
-        "threshold": 4,
+        "threshold": 5,
         "signerCount": 7,
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
-          "threshold": 4,
+          "threshold": 5,
           "owners": [
             "0x1b4C84aC3e37CaD6aACc582E54BACb083a3b156F",
             "0xf23c4a49e0a95ec9b0283D997C43958dc1db0C1c",
@@ -34,12 +34,13 @@
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
-          "source": "safe-api",
-          "observedBlock": 103627514
+          "source": "onchain",
+          "observedBlock": 140913518,
+          "observedAt": "2026-12-22"
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 125056528,
-        "evidence": "BSC owner() returned this Safe at block 103627514. RPC getOwners() decoded 7 owners (matching stored list); storage slot 4 returned threshold 4. No enabled modules; zero guard confirmed. The owner can mint/burn directly under the UUSD implementation. At pinned BSC block 125056528 on 2026-10-01, token owner(), getOwners(), and getThreshold() reconfirmed the same seven owners and threshold four; this new observation does not refresh the historical modules/guard observation."
+        "observedAt": "2026-12-22",
+        "observedBlock": 140913518,
+        "evidence": "BSC owner() returned this Safe at block 103627514. RPC getOwners() decoded 7 owners (matching stored list); storage slot 4 returned threshold 4. No enabled modules; zero guard confirmed. The owner can mint/burn directly under the UUSD implementation. At pinned BSC block 125056528 on 2026-10-01, token owner(), getOwners(), and getThreshold() reconfirmed the same seven owners and threshold four; this new observation does not refresh the historical modules/guard observation. The Safe raised its threshold to five at BSC block 130223667. At BSC block 140913518 on 2026-12-22, owner() still returned this Safe with the same seven owners, threshold five, no enabled modules, zero guard and the same fallback handler."
       },
       {
         "label": "UUSD proxy-admin ownership chain",
@@ -55,7 +56,7 @@
         "modulesOrGuardsStatus": "not-applicable",
         "observedAt": "2026-10-01",
         "observedBlock": 125056528,
-        "evidence": "EIP-1967 proxy-admin slot returned this contract; owner() returned 0x2D49CB4194dFa42d711699a87C10C6BbC05d94b6 (reconfirmed at BSC block 103627514), whose owner() resolves to the same 4/7 Safe (0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4). ProxyAdmin is a non-multisig upgrader contract; modules not applicable. At pinned BSC block 125056528 on 2026-10-01, the corrected EIP-1967 admin slot and both owner() calls reconfirmed the same ownership chain."
+        "evidence": "EIP-1967 proxy-admin slot returned this contract; owner() returned 0x2D49CB4194dFa42d711699a87C10C6BbC05d94b6 (reconfirmed at BSC block 103627514), whose owner() resolves to the same seven-owner Safe (0x009c5467667dcD2Ab8C310E84B105cC0b570a8F4). ProxyAdmin is a non-multisig upgrader contract; modules not applicable. At pinned BSC block 125056528 on 2026-10-01, the corrected EIP-1967 admin slot and both owner() calls reconfirmed the same ownership chain."
       }
     ],
     "economicCapSemantics": "unbounded",

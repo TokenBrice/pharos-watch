@@ -407,21 +407,21 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   "ctusd-citrea": {
     ...issuerBase,
     settlementModel: "days",
-    capacityModel: { kind: "reserve-sync-metadata" },
+    capacityModel: { kind: "unquantified" },
     costModel: fixedFee(
       0,
       "MoonPay Stablecoin Terms section 4.1: MoonPay does not currently charge fees for redeeming Stablecoins. This is the issuer fee only; bank, processor, network, and ecosystem charges may still apply",
     ),
-    reviewedAt: "2026-08-31",
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRefRouteCapacity("Citrea", "https://citrea.xyz/"),
       sourceRef("Citrea documentation", "https://docs.citrea.xyz/", ["route"]),
       sourceRef("MoonPay Stablecoin Terms sections 3.3 and 4.1 (reviewed 2026-12-18)", "https://www.moonpay.com/legal/stablecoin_terms", ["fees", "settlement"]),
     ],
     notes: [
-      "Fiat-backed via MoonPay; reserves cryptographically attested on-chain by M0 Validators before minting",
+      "Fiat-backed via MoonPay; an authorized issuer account mints and burns ctUSD through M0's IssuerGateway, and the token contract holds no reserve asset",
       "MoonPay commits to commercially reasonable efforts and schedules processing after compliance checks without a completed payout deadline.",
-      "Live reserve metadata reads the M balance held by the ctUSD extension and verifies the configured M0 SwapFacility identity. This is direct backing evidence, not fiat-USD redemption capacity; a separately documented and enrolled ctUSD-to-M execution path would require its own exact output and execution proof.",
+      "Holders have no on-chain redemption call: the IssuerGateway burns only the balance of an account with the issuer role. Eligible customers redeem through their MoonPay account under MoonPay's terms.",
     ],
   },
   "xo-exodus": {

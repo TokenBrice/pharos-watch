@@ -201,7 +201,7 @@
       "id": "uw-pyusdx-moonpay-0g-admin-key-custody",
       "assetId": "pyusdx-moonpay",
       "scope": {
-        "componentKey": "control:mint-meta:pyusdx-moonpay:478423ff0a640ca1ac52",
+        "componentKey": "control:mint-meta:pyusdx-moonpay:169a47e5434060827c17",
         "exposureId": null,
         "factorKey": "keyCustody",
         "pillar": "control",
@@ -214,7 +214,7 @@
       "reviewer": "FixR2_PyusdxMoonpay",
       "sourcesRefs": [
         "source:96332650ee352cb7e95943cc",
-        "source:ad5e7e4fc0a89820b312ff24"
+        "source:9a26bdc30e1872245a7cbb2a"
       ],
       "searchedSurfacesRefs": [
         "surface:6b8a61aa62dc525e38ed7dc6",
@@ -222,14 +222,14 @@
         "surface:11eb699a6e806ce05dcf2a7d",
         "surface:da4c36e0bc4faf8e61d2cdd4"
       ],
-      "rationale": "Pinned 0G block 47214952 (2026-10-15T13:00:57Z, https://evmrpc.0g.ai) identifies no-code 0xf2f1acbe0ba726fee8d75f3e32900526874740bb as token admin, earner manager and owner of all four reviewed ProxyAdmins. The searched PYUSDx security, deployment, issuance and holder-term surfaces describe powers and service flows without a controller-bound MPC/HSM or beneficial signing-policy disclosure for this distinct 0G key. Empty bytecode proves neither protected custody nor independent human authorization."
+      "rationale": "Pinned 0G block 53676152 (2026-12-22, https://evmrpc.0g.ai) identifies no-code 0x314160525f5ea6677d3908112ff9bd885f3bb78e as token admin, earner manager and owner of the token and gateway ProxyAdmins, the same key as on the other four chains. The searched PYUSDx security, deployment, issuance and holder-term surfaces describe powers and service flows without a controller-bound MPC/HSM or beneficial signing-policy disclosure for this key. Empty bytecode proves neither protected custody nor independent human authorization."
     },
     {
       "_order": 1045,
       "id": "uw-pyusdx-moonpay-0g-upgrade-key-custody",
       "assetId": "pyusdx-moonpay",
       "scope": {
-        "componentKey": "control:mint-meta:pyusdx-moonpay:1cc7e604bf90e512af5e",
+        "componentKey": "control:mint-meta:pyusdx-moonpay:5497b621a878ae278c01",
         "exposureId": null,
         "factorKey": "keyCustody",
         "pillar": "control",
@@ -242,7 +242,7 @@
       "reviewer": "FixR2_PyusdxMoonpay",
       "sourcesRefs": [
         "source:e8e612e5ad071194a8e80aed",
-        "source:4123b0a8546759dc54f480b6"
+        "source:ea848b627194af64541cd5f1"
       ],
       "searchedSurfacesRefs": [
         "surface:6b8a61aa62dc525e38ed7dc6",
@@ -250,18 +250,18 @@
         "surface:11eb699a6e806ce05dcf2a7d",
         "surface:da4c36e0bc4faf8e61d2cdd4"
       ],
-      "rationale": "Pinned 0G block 47214952 (2026-10-15T13:00:57Z, https://evmrpc.0g.ai) identifies no-code 0xf2f1acbe0ba726fee8d75f3e32900526874740bb as owner of the token and gateway ProxyAdmins, separately represented by this upgrade-only control. The searched PYUSDx security, deployment, issuance and holder-term surfaces do not disclose that key's MPC/HSM custody or beneficial signing policy. This is the same address as the direct-mint control; a distinct control scope does not establish an independent key or independent humans."
+      "rationale": "Pinned 0G block 53676152 (2026-12-22, https://evmrpc.0g.ai) identifies no-code 0x314160525f5ea6677d3908112ff9bd885f3bb78e as owner of the token and gateway ProxyAdmins, separately represented by this upgrade-only control. The searched PYUSDx security, deployment, issuance and holder-term surfaces do not disclose that key's MPC/HSM custody or beneficial signing policy. This is the same address as the direct-mint control; a distinct control scope does not establish an independent key or independent humans."
     },
     {
       "_order": 1843,
       "id": "rs2-023-pyu-3d0f-e34e17bd",
       "assetId": "pyusdx-moonpay",
       "scope": {
-        "componentKey": "control:bridge-meta:pyusdx-moonpay:3d0f90d393a6efb0b9e6",
+        "componentKey": "control:bridge-meta:pyusdx-moonpay:ad1b89699c63a0b49e90",
         "exposureId": null,
         "factorKey": null,
         "pillar": "control",
-        "requiredDatum": "control:bridge-meta:pyusdx-moonpay:3d0f90d393a6efb0b9e6",
+        "requiredDatum": "control:bridge-meta:pyusdx-moonpay:ad1b89699c63a0b49e90",
         "routeKey": null
       },
       "cause": "C",
@@ -280,7 +280,7 @@
         "surface:ae09abb7363e34b9a45abfc3",
         "surface:11eb699a6e806ce05dcf2a7d"
       ],
-      "rationale": "The 0G PYUSDx lane compiles as the merged bridge-meta control bridge-meta:pyusdx-moonpay:3d0f90d393a6efb0b9e6 (deployment 0g:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d) over the authored 0g Portal and 0G bridge administrator rows. M0 and MoonPay publish the role vocabulary (DEFAULT_ADMIN_ROLE, ISSUER_ROLE, pause, freeze, forced transfer, rate-limit manager), the upgradeable-proxy model and the burn-and-mint Portal mechanics, but name no role holder, signer set or threshold. Their deployment register and Portal chain list cover Ethereum, Arbitrum, Monad and Base only: the 0G token deployment, the 0G Portal/adapter instance, its bridge administrator (compiled as EOA 0g:0xf2f1acbe0ba726fee8d75f3e32900526874740bb), peer wiring, rate limit, cap semantics and economic-loss scope are not disclosed at all. This records issuer non-disclosure only: it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound for this lane, and leaves the compiled control gap open."
+      "rationale": "The 0G PYUSDx lane compiles as the merged bridge-meta control bridge-meta:pyusdx-moonpay:ad1b89699c63a0b49e90 (deployment 0g:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d) over the authored 0G Portal, bridge administrator, bridge operator and Portal pauser rows. M0 and MoonPay publish the role vocabulary (DEFAULT_ADMIN_ROLE, ISSUER_ROLE, pause, freeze, forced transfer, rate-limit manager), the upgradeable-proxy model and the burn-and-mint Portal mechanics, but name no role holder, signer set or threshold. Their deployment register and Portal chain list cover Ethereum, Arbitrum, Monad and Base only: the 0G token deployment, the 0G Portal/adapter instance, its bridge administrator (3-of-5 Safe 0g:0x48670b46380fe1645f0e3e821a25162db2589d19), peer wiring, rate limit, cap semantics and economic-loss scope are not disclosed at all. This records issuer non-disclosure only: it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound for this lane, and leaves the compiled control gap open."
     },
     {
       "_order": 1844,
@@ -343,7 +343,7 @@
       "id": "rs2-023-pyu-3d0f-inc-54095d6f",
       "assetId": "pyusdx-moonpay",
       "scope": {
-        "componentKey": "control:bridge-meta:pyusdx-moonpay:3d0f90d393a6efb0b9e6",
+        "componentKey": "control:bridge-meta:pyusdx-moonpay:ad1b89699c63a0b49e90",
         "exposureId": null,
         "factorKey": "incidentState",
         "pillar": "control",
@@ -442,18 +442,6 @@
       }
     },
     {
-      "_order": 1090,
-      "id": "source:ad5e7e4fc0a89820b312ff24",
-      "value": {
-        "url": "https://www.moonpay.com/legal/pyusdx_terms",
-        "observedAt": "2026-10-15T13:14:32Z",
-        "datumAsOf": null,
-        "location": "6 Wallet and Address Requirements",
-        "excerpt": "We do not manage, host, store, custody, or safeguard any Wallet, credential, or private key on your behalf.",
-        "assertion": "The customer-wallet disclaimer does not establish custody or approval safeguards for privileged issuer key 0xf2f1acbe0ba726fee8d75f3e32900526874740bb on 0G."
-      }
-    },
-    {
       "_order": 1091,
       "id": "source:e8e612e5ad071194a8e80aed",
       "value": {
@@ -463,18 +451,6 @@
         "location": "Access-control hierarchy and Upgradeability",
         "excerpt": "Each proxy has a dedicated `ProxyAdmin` that owns the upgrade entry point",
         "assertion": "The security documentation defines upgrade entry points but does not bind the identified 0G upgrade-owner key to an MPC/HSM provider, beneficial signing humans or an independent approval policy."
-      }
-    },
-    {
-      "_order": 1092,
-      "id": "source:4123b0a8546759dc54f480b6",
-      "value": {
-        "url": "https://www.moonpay.com/legal/pyusdx_terms",
-        "observedAt": "2026-10-15T13:14:32Z",
-        "datumAsOf": null,
-        "location": "6 Wallet and Address Requirements",
-        "excerpt": "We do not manage, host, store, custody, or safeguard any Wallet, credential, or private key on your behalf.",
-        "assertion": "The customer-wallet disclaimer does not establish custody or approval safeguards for privileged upgrade-owner key 0xf2f1acbe0ba726fee8d75f3e32900526874740bb on 0G."
       }
     },
     {
@@ -547,6 +523,30 @@
         "location": "FAQ, How do minting and redemption work?",
         "excerpt": "To redeem, send PYUSDx back: MoonPay burns it and delivers the equivalent PYUSD from reserves.",
         "assertion": "Confirms PYUSD output and burn/delivery mechanics without a numerical redemption limit, committed facility size or completion guarantee."
+      }
+    },
+    {
+      "_order": 3287,
+      "id": "source:9a26bdc30e1872245a7cbb2a",
+      "value": {
+        "url": "https://www.moonpay.com/legal/pyusdx_terms",
+        "observedAt": "2026-10-15T13:14:32Z",
+        "datumAsOf": null,
+        "location": "6 Wallet and Address Requirements",
+        "excerpt": "We do not manage, host, store, custody, or safeguard any Wallet, credential, or private key on your behalf.",
+        "assertion": "The customer-wallet disclaimer does not establish custody or approval safeguards for privileged issuer key 0x314160525f5ea6677d3908112ff9bd885f3bb78e on 0G."
+      }
+    },
+    {
+      "_order": 3288,
+      "id": "source:ea848b627194af64541cd5f1",
+      "value": {
+        "url": "https://www.moonpay.com/legal/pyusdx_terms",
+        "observedAt": "2026-10-15T13:14:32Z",
+        "datumAsOf": null,
+        "location": "6 Wallet and Address Requirements",
+        "excerpt": "We do not manage, host, store, custody, or safeguard any Wallet, credential, or private key on your behalf.",
+        "assertion": "The customer-wallet disclaimer does not establish custody or approval safeguards for privileged upgrade-owner key 0x314160525f5ea6677d3908112ff9bd885f3bb78e on 0G."
       }
     }
   ],

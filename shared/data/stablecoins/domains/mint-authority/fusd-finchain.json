@@ -64,7 +64,7 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f"
           }
         ],
-        "evidence": "At exSat block 62726859 on 2026-10-05 the gateway is one of exactly two token MINTER_ROLE members; the other is transfer-only TokenBridgeSender, inventoried in Bridge Risk. Its EIP-1967 implementation is 0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f and runtime exactly matches verified Ethereum deployed_bytecode. DEFAULT_ADMIN can mint locally without collateral; MINTER_ROLE can mint with arbitrary unused message IDs. Token and gateway PAUSER_ROLE both resolve to contract 0x7854615523363bfd37bf309c7cc90572325735db, unlike sibling pausers; its signing topology and independence remain unknown."
+        "evidence": "At exSat block 62726859 on 2026-10-05 the gateway is one of exactly two token MINTER_ROLE members; the other is transfer-only TokenBridgeSender, inventoried in Bridge Risk. Its EIP-1967 implementation is 0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f and runtime exactly matches verified Ethereum deployed_bytecode. DEFAULT_ADMIN can mint locally without collateral; MINTER_ROLE can mint with arbitrary unused message IDs. Token and gateway PAUSER_ROLE both resolve to 0x7854615523363bfd37bf309c7cc90572325735db, a 1-of-1 Safe (v1.4.1, no modules or guard) owned by 0x66a83968ecff3e3ecf5969453c1efd550c2954ea, which is also one of two owners of the sibling-chain pauser Safe. On 2026-11-04 the gateway implementation was replaced by 0xba54b8669d8a919d2d0157bd7cc87a4240d2672d; the DEFAULT_ADMIN mint and MINTER_ROLE message-ID mint branches are unchanged."
       },
       {
         "chain": "exsat",
@@ -124,7 +124,7 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x29a48097055d6779e6832355680b7c7bf0d43c53"
           }
         ],
-        "evidence": "At exSat block 62726859, token, gateway and sender admin slots all name 0x29a48097055d6779e6832355680b7c7bf0d43c53, whose owner() is codeless issuer EOA 0xc61f22aa3a6469f4f90994421f4570459217c215. Native token and gateway implementations are 0xc3f0daa78781c4f991b605d8c10756deb5f216f7 and 0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f. Immediate replacement can change native mint logic; transfer-only sender replacement is separately recorded as bridge upgrade risk. No independent signer or timelock is inferred."
+        "evidence": "At exSat block 62726859, token, gateway and sender admin slots all name 0x29a48097055d6779e6832355680b7c7bf0d43c53, whose owner() is codeless issuer EOA 0xc61f22aa3a6469f4f90994421f4570459217c215. Native token and gateway implementations are 0xc3f0daa78781c4f991b605d8c10756deb5f216f7 and 0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f. Since 2026-11-04 they are 0xee4b73441ff5c83b3a45219ddbedfdfa78492147 and 0xba54b8669d8a919d2d0157bd7cc87a4240d2672d. Immediate replacement can change native mint logic; transfer-only sender replacement is separately recorded as bridge upgrade risk. No independent signer or timelock is inferred."
       },
       {
         "label": "FinChain issuer-operated mint authority",
@@ -204,7 +204,7 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f"
           }
         ],
-        "evidence": "At Ethereum 26103182, Avalanche 96586791, Sonic 80228511 and Monad 109835926 on 2026-10-02, this gateway is a token MINTER_ROLE member and its implementation is 0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f. Fresh verified source and successful issuer-sender local mint simulations corroborate the DEFAULT_ADMIN_ROLE arbitrary-mint branch. The gateway's additional MINTER_ROLE enables mintWithMessageId without collateral on Avalanche, Sonic and Monad; the role-holder EOA is separately inventoried."
+        "evidence": "At Ethereum 26103182, Avalanche 96586791, Sonic 80228511 and Monad 109835926 on 2026-10-02, this gateway is a token MINTER_ROLE member and its implementation is 0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f. Fresh verified source and successful issuer-sender local mint simulations corroborate the DEFAULT_ADMIN_ROLE arbitrary-mint branch. The gateway's additional MINTER_ROLE enables mintWithMessageId without collateral on Avalanche, Sonic and Monad; the role-holder EOA is separately inventoried. Since 2026-11-04 the gateway implementation is 0xba54b8669d8a919d2d0157bd7cc87a4240d2672d, with unchanged mint and role branches."
       },
       {
         "chain": "multichain",
@@ -245,7 +245,7 @@
             "url": "https://rpc.monad.xyz"
           }
         ],
-        "evidence": "At Ethereum 26103182, Avalanche 96586791, Sonic 80228511 and Monad 109835926 on 2026-10-02, all three token/gateway/TokenBridgeSender EIP-1967 admin slots resolve to 0x29a48097055d6779e6832355680b7c7bf0d43c53. Their implementations remain the authored token, gateway and sender implementations. ProxyAdmin.owner() is the codeless issuer EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 on every chain. Fresh verified ProxyAdmin source exposes onlyOwner upgrade and upgradeAndCall with no timelock, so delaySec remains zero. Current sender transfer logic remains bridge machinery; replacement remains an adverse contingency."
+        "evidence": "At Ethereum 26103182, Avalanche 96586791, Sonic 80228511 and Monad 109835926 on 2026-10-02, all three token/gateway/TokenBridgeSender EIP-1967 admin slots resolve to 0x29a48097055d6779e6832355680b7c7bf0d43c53. Their implementations remain the authored token, gateway and sender implementations. All three were upgraded through this ProxyAdmin on 2026-11-04, to 0xee4b73441ff5c83b3a45219ddbedfdfa78492147, 0xba54b8669d8a919d2d0157bd7cc87a4240d2672d and 0xad2065652bea428d22df3370534cdff6b92cc184. ProxyAdmin.owner() is the codeless issuer EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 on every chain. Fresh verified ProxyAdmin source exposes onlyOwner upgrade and upgradeAndCall with no timelock, so delaySec remains zero. Current sender transfer logic remains bridge machinery; replacement remains an adverse contingency."
       },
       {
         "chain": "multichain",
@@ -266,7 +266,7 @@
         "sources": [
           {
             "label": "Verified current FUSDGateway implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f"
+            "url": "https://etherscan.io/address/0xba54b8669d8a919d2d0157bd7cc87a4240d2672d#code"
           },
           {
             "label": "Avalanche pinned role observation",
@@ -281,7 +281,7 @@
             "url": "https://rpc.monad.xyz"
           }
         ],
-        "evidence": "At Avalanche 96586791, Sonic 80228511 and Monad 109835926 on 2026-10-02, gateway.getRoleMemberCount(MINTER_ROLE) is one and getRoleMember(MINTER_ROLE, 0) is this EOA; eth_getCode returns 0x. Ethereum gateway MINTER_ROLE count is zero. The verified mintWithMessageId(bytes32,address,uint256) branch checks MINTER_ROLE and an unused caller-supplied message ID, then invokes FUSD.mint(to,amount); it does not require collateral or an external authenticated-message proof. Replay prevention does not bound arbitrary fresh-ID issuance. Key custody remains unknown, not an inferred Safe or protected signer."
+        "evidence": "At Avalanche 96586791, Sonic 80228511 and Monad 109835926 on 2026-10-02, gateway.getRoleMemberCount(MINTER_ROLE) is one and getRoleMember(MINTER_ROLE, 0) is this EOA; eth_getCode returns 0x. Ethereum gateway MINTER_ROLE count is zero. The verified mintWithMessageId(bytes32,address,uint256) branch checks MINTER_ROLE and an unused caller-supplied message ID, then invokes FUSD.mint(to,amount); it does not require collateral or an external authenticated-message proof. Replay prevention does not bound arbitrary fresh-ID issuance. Key custody remains unknown, not an inferred Safe or protected signer. Since 2026-11-04 (Ethereum block 26339182) the same EOA is also the custom custodian of the Ethereum TokenBridgeSender, so custom-route transfers from Ethereum deliver FUSD to this wallet instead of burning it."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -319,7 +319,7 @@
         },
         {
           "label": "Verified current gateway arbitrary local and message-ID mint branches",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f"
+          "url": "https://etherscan.io/address/0xba54b8669d8a919d2d0157bd7cc87a4240d2672d#code"
         },
         {
           "label": "Verified immediate owner-operated ProxyAdmin",
@@ -346,9 +346,9 @@
         "0x2f36c915af812ff06742468f206030fcad4c4242"
       ],
       "implementationAddresses": [
-        "0xc3f0daa78781c4f991b605d8c10756deb5f216f7",
-        "0x3a4b7d8e5dc20788c52d3d5102d8ea3f2358c95f",
-        "0xdce67f4154c54b72d0243218f50c253a61a6d3d2"
+        "0xee4b73441ff5c83b3a45219ddbedfdfa78492147",
+        "0xba54b8669d8a919d2d0157bd7cc87a4240d2672d",
+        "0xad2065652bea428d22df3370534cdff6b92cc184"
       ],
       "adminAddresses": [
         "0x29a48097055d6779e6832355680b7c7bf0d43c53"
@@ -356,8 +356,8 @@
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "FUSD shared ProxyAdmin contract",
-      "observedAt": "2026-10-02",
-      "observedBlock": 26103182,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688615,
       "sources": [
         {
           "label": "Ethereum FUSD verified proxy and implementation",
@@ -382,6 +382,10 @@
         {
           "label": "exSat token/gateway/sender proxy slots and shared owner reverified on 2026-10-05 at block 62726859; sibling observation dates remain unchanged",
           "url": "https://evm.exsat.network/"
+        },
+        {
+          "label": "Verified FUSDGateway implementation installed on 2026-11-04",
+          "url": "https://etherscan.io/address/0xba54b8669d8a919d2d0157bd7cc87a4240d2672d#code"
         }
       ]
     }

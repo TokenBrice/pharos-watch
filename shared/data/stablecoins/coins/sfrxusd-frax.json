@@ -346,11 +346,11 @@
     {
       "type": "warning",
       "title": "Abstract in limited operational mode",
-      "message": "Abstract entered limited operational mode on December 15, 2026. Official routes cover ETH via the native bridge and USDC and PENGU via Stargate. Check the migration hub for a sfrxUSD route and bridge off while the chain remains operational. Other-network sfrxUSD deployments are unaffected.",
+      "message": "Abstract entered limited operational mode on December 15, 2026. Official routes cover ETH via the native bridge and USDC and PENGU via Stargate. Frax removed the sfrxUSD bridge route between Abstract and its Fraxtal hub on October 19, 2026 and does not list Abstract as a sfrxUSD network, so sfrxUSD cannot be bridged off through Frax. Other-network sfrxUSD deployments are unaffected.",
       "chains": [
         "abstract"
       ],
-      "asOf": "2026-12-16",
+      "asOf": "2026-12-22",
       "sources": [
         {
           "label": "Abstract: limited operations",
@@ -363,6 +363,10 @@
         {
           "label": "Abstract: wind-down notice",
           "url": "https://x.com/AbstractChain/article/2107554632675340420"
+        },
+        {
+          "label": "Frax: sfrxUSD supported networks",
+          "url": "https://docs.frax.com/frxusd/stake-and-unstake-supported-networks"
         }
       ]
     }

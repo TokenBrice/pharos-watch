@@ -4,7 +4,6 @@ import {
   collateralRedeemBase,
   documentedBoundSupplyFull,
   documentedVariableFee,
-  undisclosedReviewedFee,
   fixedFee,
   LIQUITY_STYLE_REDEMPTION_FEE,
   MENTO_FPMM_MAX_FEE_BPS,
@@ -464,7 +463,13 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       reviewedAt: REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT,
       outputAssetType: "mixed-collateral",
       outputAssets: ["asset:crvusd", "asset:frxusd"],
-      costModel: fixedFee(100, "Communal redemption model with 1% fee establishing a price floor"),
+      costModel: {
+        ...documentedVariableFee(
+          "Communal redemption at a 1% base fee, plus up to a further 1% when a single redemption exceeds 20% of a pair's debt or a pair is redeemed disproportionately, plus any crvUSD/frxUSD premium above $1. Fees are set by governance.",
+          "formula",
+        ),
+        feeBpsMin: 99,
+      },
       docs: [
         sourceRefRouteCapacityFees("Resupply stability mechanics", "https://docs.resupply.fi/resupply-protocol/stability-mechanics"),
         sourceRefRouteCapacity(
@@ -566,26 +571,6 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "Terms observed 2026-10-09T10:33:04Z by Sol curation campaign 2026-10-09 (Lane37Reservoir): V2 docs describe SOL-LST, cbBTC, HYPE and USDC pools. hyUSD USDC redemptions convert one for one less the configured fee, while volatile-pool redemption fees rise with collateral ratio and a redemption that would leave CR above the curve upper bound is not quoted.",
         "USDC redemption availability requires enough USDC and the Pyth USDC/USD price within its configured par tolerance, at most $0.001. The documentation's current 0.2% fee is mutable, so no static fee ceiling, current capacity, guaranteed settlement horizon or whole-liability coverage is authored.",
         "The official directory still labels the exchange V1 and xBTC TBD. Keep outputAssets unset until a complete identity-bound production route/output census is admitted. Documentation establishes fee mechanics, not current executable capacity; CodeExitDexProducer owns exact same-notional runtime evidence.",
-      ],
-    }),
-    "fusd-freedom-dollar": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
-      outputAssets: ["asset:zano"],
-      executionModel: "rules-based-nav",
-      outputAssetType: "bluechip-collateral",
-      costModel: undisclosedReviewedFee(
-        "Freedom Dollar materials describe protocol conversion between fUSD and ZANO at the target dollar value; public materials reviewed do not publish one fixed redemption fee",
-      ),
-      docs: [
-        sourceRefRouteCapacityAccess("Freedom Dollar overview", "https://www.freedomdollar.com/en"),
-        sourceRef("Freedom Dollar mechanics", "https://www.freedomdollar.com/how-it-works", [
-          "route",
-          "capacity",
-          "fees",
-          "settlement",
-        ]),
-      ],
-      notes: [
-        "Freedom Dollar is modeled as decentralized protocol conversion into ZANO reserve value rather than issuer fiat redemption.",
       ],
     }),
     "satusd-river": defineLiveCollateralConfig({

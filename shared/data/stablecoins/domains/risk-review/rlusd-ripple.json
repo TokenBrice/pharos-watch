@@ -30,7 +30,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "RLUSD remains native Ripple/SCTC issuance on Ethereum, XRPL, Base, Optimism, Ink and Unichain. The five reviewed EVM token deployments additionally authorize a Wormhole NTT manager to burn and mint RLUSD. Each pinned manager is in burning mode, with one Wormhole transceiver, threshold one, Guardian set 7 containing 19 addresses, and issuer-controlled weighted MultiSign administration. Native issuance is not a third-party wrapped reserve claim, but external message validation and issuer upgrade/peer/rate-limit authority are real control risks; neither native status nor small sampled balances removes them. XRPL issued-currency issuance remains separate from the XRPL EVM peer.",
+    "summary": "RLUSD remains native Ripple/SCTC issuance on Ethereum, XRPL, Base, Optimism, Ink and Unichain. The five reviewed EVM token deployments additionally authorize a Wormhole NTT manager to burn and mint RLUSD. Each pinned manager is in burning mode, with one Wormhole transceiver, threshold one, Guardian set 7 containing 19 addresses, and issuer-controlled weighted MultiSign administration. Native issuance is not a third-party wrapped reserve claim, but external message validation and issuer upgrade/peer/rate-limit authority are real control risks; neither native status nor small sampled balances removes them. XRPL issued-currency issuance remains separate from the XRPL EVM peer. Ripple also lists a native Robinhood Chain deployment, which had no supply on 2026-12-22 and whose controllers have not been reviewed.",
     "reviewedAt": "2026-10-01",
     "reviewer": "Sol curation pass 2026-10-01 (R2WRipple)",
     "confidence": "verified",
@@ -316,6 +316,32 @@
           "issuer:ripple-sctc",
           "bridge:wormhole-guardians",
           "bridge:rlusd-ntt"
+        ]
+      },
+      {
+        "id": "robinhood:0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+        "destinationChain": "robinhood",
+        "contractAddress": "0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+        "protocol": "Ripple native RLUSD",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Ripple's token-address page lists Robinhood Chain as a native RLUSD network at this address. At Robinhood Chain block 144418045 (2026-12-22) the token returned symbol RLUSD, 18 decimals, zero supply and paused false, with EIP-1967 implementation 0xc2cefa895842ebc468c154ba8da1ab83c3e053b7. Its minters, administrators and any Wormhole manager authorization were not read, so the route tier stays unknown.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144418045,
+        "sources": [
+          {
+            "label": "Ripple RLUSD mainnet token addresses",
+            "url": "https://docs.ripple.com/products/stablecoin/overview/token-addresses"
+          },
+          {
+            "label": "Robinhood Chain RLUSD token",
+            "url": "https://robinhoodchain.blockscout.com/address/0x8d58c0c60b8d6b88fa98b291a646db34d0f98258"
+          }
         ]
       }
     ],
