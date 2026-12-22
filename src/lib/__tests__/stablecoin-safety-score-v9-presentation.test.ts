@@ -548,6 +548,21 @@ describe("resolveControlComponentRoles", () => {
     expect(byKey.mint!.tone).toBe("neutral");
     expect(byKey["mint:binding"]!.tone).toBe("critical");
   });
+
+  it("does not mark local Control components limiting when dependency-limit lowered Control", () => {
+    const card = cardWithControl(
+      [component("mint", "mint", 80, true), component("oracle", "oracle", 80, true), component("bridge:a", "bridge", 40, false)],
+      { evaluated: 80, published: 65 },
+    );
+    card.breakdowns!.control.adjustments = [{ kind: "dependency-limit", scoreBefore: 80, scoreAfter: 65, delta: -15 }];
+    const roles = resolveControlComponentRoles(card)!;
+    expect(roles.adjusted).toBe(true);
+    expect(rolesByKey(card)).toEqual({ mint: "eligible", oracle: "eligible", "bridge:a": "diagnostic" });
+    const controlBreakdown = buildStablecoinSafetyScoreV9Presentation(card).pillars[2].breakdown!;
+    expect(controlBreakdown.adjustments).toEqual([
+      { kind: "dependency-limit", label: "Parent dependency limit", scoreBefore: 80, scoreAfter: 65, delta: -15 },
+    ]);
+  });
 });
 
 describe("reserve-access diagnostic presentation", () => {

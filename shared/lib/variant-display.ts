@@ -21,6 +21,12 @@ const VARIANT_DISPLAY: Record<
     badgeClass: "border-frost-blue/30 bg-frost-blue/10 text-brand-accent-text",
     chipClass: "border-frost-blue/30 bg-frost-blue/10 text-brand-accent-text",
   },
+  "senior-tranche": {
+    shortLabel: "Senior",
+    fullLabel: "Senior tranche variant",
+    badgeClass: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400",
+    chipClass: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400",
+  },
   "strategy-vault": {
     shortLabel: "Strategy",
     fullLabel: "Strategy vault variant",

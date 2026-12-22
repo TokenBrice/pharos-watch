@@ -1834,8 +1834,10 @@ function parentInput(
     localFacts: { form: expectedForm },
     formDiscounts: {
       pure: fallback.pure,
+      "senior-tranche": fallback.vault,
       "native-staked": fallback.staked,
       "strategy-vault": fallback.vault,
+      "bond-maturity": fallback.vault,
       "risk-absorption": fallback.vault,
     },
   });

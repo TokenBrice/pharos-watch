@@ -249,8 +249,10 @@ function quarantinedWrapperLocalFacts(
   const wrapperApplicable =
     asset.variantKind === "pure-wrapper" ||
     asset.variantKind === "savings-passthrough" ||
+    asset.variantKind === "senior-tranche" ||
     asset.variantKind === "strategy-vault" ||
     asset.variantKind === "risk-absorption" ||
+    asset.variantKind === "bond-maturity" ||
     dependencies.edges.some(
       (edge) =>
         edge.pathKind === "serial-dependency" &&

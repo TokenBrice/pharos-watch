@@ -91,6 +91,7 @@ describe("SafetyScoreV9PillarRow", () => {
       breakdown: {
         aggregationWeight: 0.25, evaluatedScore: 80, publishedScore: 80, sectionLabel: "Control inputs",
         context: [{ key: "method", label: "Pillar rule", value: "Lowest eligible input" }],
+        adjustments: [{ kind: "dependency-limit", label: "Parent dependency limit", scoreBefore: 80, scoreAfter: 65, delta: -15 }],
         exitHighlight: null, alternatives: [], note: "Diagnostic inputs sit outside the minimum.",
         groups: [{ key: "control", label: null, score: null, weight: null, tail: null, rows: [
           row({}),
@@ -108,6 +109,8 @@ describe("SafetyScoreV9PillarRow", () => {
     expect(container.querySelectorAll('[data-control-role="diagnostic"]')).toHaveLength(1);
     expect(container.textContent).not.toContain("100%");
     expect(container.textContent).toContain("Diagnostic inputs sit outside the minimum.");
+    expect(container.textContent).toContain("Parent dependency limit");
+    expect(container.textContent).toContain("80.0 → 65.0 (-15.0)");
     const diagnosticBar = screen.getByRole("img", { name: /^Deployments \(2\)/ });
     expect(diagnosticBar.className).toContain("border-dashed");
     expect(diagnosticBar.firstElementChild?.getAttribute("style")).toContain("25%");

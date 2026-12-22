@@ -5,8 +5,15 @@ import {
 } from "./safety-score-v9-fact-primitives";
 import { issue } from "./safety-schema-primitives";
 
-/** `risk-absorption` (v10.56): first-loss capital, priced with the strategy-vault deduction. */
-export const V9WrapperFormSchema = z.enum(["pure", "native-staked", "strategy-vault", "risk-absorption"]);
+/** Wrapper forms accepted on V9 facts and public publications (widened for v10.70 reader compatibility). */
+export const V9WrapperFormSchema = z.enum([
+  "pure",
+  "senior-tranche",
+  "native-staked",
+  "strategy-vault",
+  "bond-maturity",
+  "risk-absorption",
+]);
 export type V9WrapperForm = z.infer<typeof V9WrapperFormSchema>;
 
 export const V9WrapperFactDispositionSchema = z.enum([

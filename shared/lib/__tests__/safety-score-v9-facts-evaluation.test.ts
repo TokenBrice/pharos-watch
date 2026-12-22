@@ -22,6 +22,7 @@ import type { V9AssetFactsV2, V9AssetFactsV3 } from "./safety-score-v9-facts.fix
 import { bridgeControl, bridgeSupplyRow, commonDomainFixture, staleBridgeStatus, unresolvedArchetype } from "./safety-score-v9-facts.test-support";
 import { resolveV9EvidenceCause } from "../safety-score-v9/evidence";
 import { CompiledV9FactSetV3Schema, V9AssetFactsV3Schema } from "../../types/safety-score-v9-facts";
+import { V9WrapperFormSchema } from "../../types/safety-score-v9-wrapper";
 import { buildV9EvidenceGapQueue } from "../safety-score-v9/evidence-gap-queue";
 import { unknownQuality } from "../safety-score-v9/policy";
 import { projectSafetyScoreV9Card } from "../safety-score-v9/public";
@@ -129,6 +130,25 @@ it("rejects a known ordinary reserve with a missing asset class marked not appli
   expect(V9AssetFactsV3Schema.safeParse(asset).error?.issues ?? []).toContainEqual(
     expect.objectContaining({ path: ["reserveExposures", expect.any(Number), "assetClass"] }),
   );
+});
+
+it("accepts senior-tranche and bond-maturity wrapper forms while preserving legacy compatibility", () => {
+  expect(V9WrapperFormSchema.safeParse("senior-tranche").success).toBe(true);
+  expect(V9WrapperFormSchema.safeParse("bond-maturity").success).toBe(true);
+  const make = (variantKind: "senior-tranche" | "bond-maturity", form?: "senior-tranche" | "bond-maturity" | "risk-absorption" | "strategy-vault" | "pure") => {
+    const asset = mutableNativeFactSet().assets.find((r) => r.assetId === "alpha")!;
+    asset.variantKind = variantKind;
+    asset.wrapperLocalFacts = form === undefined
+      ? { schemaVersion: 1, applicability: "not-wrapper", evidenceRefIds: [] }
+      : { schemaVersion: 1, applicability: "wrapper", form, formDisposition: "reviewed", formSignals: ["fixture"], formEvidenceRefIds: ["evidence:base"] };
+    return V9AssetFactsV3Schema.safeParse(asset).success;
+  };
+  for (const form of ["senior-tranche", "risk-absorption", "strategy-vault"] as const) expect(make("senior-tranche", form)).toBe(true);
+  expect(make("senior-tranche", "pure")).toBe(false);
+  expect(make("senior-tranche")).toBe(false);
+  for (const form of ["bond-maturity", "strategy-vault"] as const) expect(make("bond-maturity", form)).toBe(true);
+  expect(make("bond-maturity", "pure")).toBe(false);
+  expect(make("bond-maturity")).toBe(false);
 });
 
 function certifyGap(asset: V9AssetFactsV3, gap: V9AssetFactsV3["gaps"][number], cause: "A" | "C") {

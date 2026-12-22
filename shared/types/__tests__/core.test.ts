@@ -78,7 +78,7 @@ describe("getFilterTags — tracked variants", () => {
   });
 
   it.each([
-    "pure-wrapper", "savings-passthrough", "strategy-vault", "risk-absorption", "bond-maturity",
+    "pure-wrapper", "savings-passthrough", "senior-tranche", "strategy-vault", "risk-absorption", "bond-maturity",
   ] as const)("emits exactly the tracked and %s tags", (variantKind) => {
     const tags = getFilterTags(makeCoin({ variantOf: "base-coin", variantKind }));
     expect(tags.filter((tag) => tag.startsWith("variant-")).sort())

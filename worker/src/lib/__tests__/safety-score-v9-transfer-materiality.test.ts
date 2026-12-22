@@ -74,6 +74,10 @@ describe("single-deployment transfer attribution", () => {
     expect(scope.materialDeploymentKeys).toEqual([DEPLOYMENT_KEY]);
     expect(resolveSafetyScoreV9ReviewedTransferFact(input.review, CLOCK_SEC, scope).observationState).toBe("known");
     expect(input.aggregateCirculating).toEqual({ circulating: { peggedUSD: 100 } });
+    const senior = fixture();
+    senior.meta.variantOf = "usde-ethena";
+    senior.meta.variantKind = "senior-tranche";
+    expect(transferMaterialScopeFromSingleDeploymentAttribution(senior).scopeBasis).toBe("attributed");
   });
 
   it.each<[string, (input: { meta: StablecoinMeta; review: SafetyScoreV9ReviewedTransferFact }) => void]>([

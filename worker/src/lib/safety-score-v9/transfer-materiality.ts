@@ -229,6 +229,7 @@ export function transferMaterialScopeFromSingleDeploymentAttribution(input: {
     (input.meta.bridgeRouteRisk !== undefined && input.meta.bridgeRouteRisk.tier !== "single-chain-or-native" &&
       !input.meta.bridgeRouteRisk.routes?.length) ||
     (input.meta.variantOf != null && input.meta.variantKind !== "savings-passthrough" &&
+      input.meta.variantKind !== "senior-tranche" &&
       input.meta.variantKind !== "risk-absorption" && input.meta.variantKind !== "strategy-vault") ||
     input.meta.bridgeRouteRisk?.routes?.some((route) =>
       route.routeClass !== "native" && route.issuanceModel !== "native-issuance")) return input.baseScope;

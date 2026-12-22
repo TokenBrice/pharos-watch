@@ -4,8 +4,8 @@ import { buildHardcodedUsdBenchmark } from "../yield-sync/benchmarks";
 import { deriveYieldSourceRole } from "../yield-sync/publication-decisions";
 import { evaluateYieldSourcesCooperative, type EvaluateYieldSourcesInput, type EvaluatedYieldSource } from "../yield-sync/evaluation";
 import { buildHistoryKey } from "../yield-sync/history-evidence";
-import { appendLinkedVariantParentYieldSources } from "../yield-sync/resolve-linked-variants";
-import { appendPoolFamilyYieldSources } from "../yield-sync/resolve-pools";
+import { appendLinkedVariantParentYieldSources, buildLinkedVariantParentYieldSource } from "../yield-sync/resolve-linked-variants";
+import { appendPoolFamilyYieldSources, getActiveStablecoinMeta } from "../yield-sync/resolve-pools";
 import { buildYieldSourceRisk } from "../yield-sync/source-risk";
 import type { ResolvedYield, ResolvedYieldEntry } from "../yield-sync/types";
 import { resolveYieldSourceUrl } from "../../lib/yield-source-links";
@@ -241,6 +241,19 @@ describe("appendLinkedVariantParentYieldSources", () => {
         investabilityFlags: ["withdrawals-underlying-dependent"],
       },
     });
+    const srusde = getActiveStablecoinMeta("srusde-strata")!;
+    const priorVariantKind = srusde.variantKind;
+    srusde.variantKind = "senior-tranche";
+    try {
+      const projected = buildLinkedVariantParentYieldSource({
+        id: "srusde-strata",
+        symbol: "srUSDe",
+        yield: source({ sourceKey: "senior-tranche-inferred", yieldType: "nav-appreciation", sourceRisk: null }),
+      });
+      expect(projected?.yield.sourceRisk?.deploymentPlace).toBe("structured-tranche");
+    } finally {
+      srusde.variantKind = priorVariantKind;
+    }
   });
 
   it("publishes a selected Maple projection as an external opportunity with child-owned evidence", async () => {

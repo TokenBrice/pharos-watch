@@ -720,7 +720,14 @@ describe("VERITAS-II finding VER2-001: transitive wrapper splits evade aggregate
   });
 });
 
-const DISCOUNTS = { pure: 3, "native-staked": 5, "strategy-vault": 10, "risk-absorption": 10 } as const;
+const DISCOUNTS = {
+  pure: 3,
+  "senior-tranche": 10,
+  "native-staked": 5,
+  "strategy-vault": 10,
+  "bond-maturity": 10,
+  "risk-absorption": 10,
+} as const;
 const limit = (parentScore: number, form: V9WrapperForm) => resolveV9WrapperParentLimit({ parentScore, localFacts: { form }, formDiscounts: DISCOUNTS });
 
 describe("wrapper form parent limits", () => {

@@ -199,6 +199,7 @@ export interface WrapperLayer {
 const VARIANT_KIND_LABEL: Record<VariantKind, string> = {
   "pure-wrapper": "1:1 wrapper",
   "savings-passthrough": "Savings vault",
+  "senior-tranche": "Senior tranche",
   "strategy-vault": "Strategy vault",
   "risk-absorption": "Risk-absorption vault",
   "bond-maturity": "Bond-maturity vault",
@@ -207,6 +208,7 @@ const VARIANT_KIND_LABEL: Record<VariantKind, string> = {
 const VARIANT_DESCRIPTION: Record<VariantKind, string> = {
   "pure-wrapper": "wraps and unwraps the parent claim 1:1",
   "savings-passthrough": "routes savings yield to holders",
+  "senior-tranche": "holds a senior claim above a junior buffer",
   "strategy-vault": "routes strategy yield to holders",
   "risk-absorption": "absorbs first-loss for senior holders",
   "bond-maturity": "fixed-maturity bond exposure",
@@ -220,6 +222,7 @@ const VARIANT_DESCRIPTION: Record<VariantKind, string> = {
 const VARIANT_STRESS_FOOTNOTE: Record<VariantKind, string> = {
   "pure-wrapper": "stress: parent stress + wrapper contract",
   "savings-passthrough": "stress: parent stress + vault withdrawal terms",
+  "senior-tranche": "stress: parent stress + junior buffer exhaustion",
   "strategy-vault": "stress: parent stress + strategy unwind",
   "risk-absorption": "stress: parent stress + first-loss absorption",
   "bond-maturity": "stress: parent stress + maturity mismatch",

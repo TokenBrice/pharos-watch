@@ -1834,8 +1834,10 @@ function validateAssetFacts(asset: V9AssetFactsValidationInput, ctx: z.Refinemen
   const explicitWrapperVariant =
     asset.variantKind === "pure-wrapper" ||
     asset.variantKind === "savings-passthrough" ||
+    asset.variantKind === "senior-tranche" ||
     asset.variantKind === "strategy-vault" ||
-    asset.variantKind === "risk-absorption";
+    asset.variantKind === "risk-absorption" ||
+    asset.variantKind === "bond-maturity";
   const wrapperApplicable = explicitWrapperVariant || hasWrapperEdge;
   if (asset.wrapperLocalFacts?.applicability === "wrapper" && !wrapperApplicable) {
     issue(ctx, ["wrapperLocalFacts", "applicability"], "Wrapper-local facts require an explicit wrapper variant or serial wrapper dependency");
@@ -1847,11 +1849,15 @@ function validateAssetFacts(asset: V9AssetFactsValidationInput, ctx: z.Refinemen
     const allowedForms =
       asset.variantKind === "pure-wrapper"
         ? ["pure"]
-        : asset.variantKind === "savings-passthrough"
-          ? ["native-staked"]
-          : asset.variantKind === "risk-absorption"
-            ? ["native-staked", "strategy-vault", "risk-absorption"]
-            : ["strategy-vault"];
+        : asset.variantKind === "senior-tranche"
+          ? ["senior-tranche", "risk-absorption", "strategy-vault"]
+          : asset.variantKind === "savings-passthrough"
+            ? ["native-staked"]
+            : asset.variantKind === "bond-maturity"
+              ? ["bond-maturity", "strategy-vault"]
+              : asset.variantKind === "risk-absorption"
+                ? ["native-staked", "strategy-vault", "risk-absorption"]
+                : ["strategy-vault"];
     if (!allowedForms.includes(asset.wrapperLocalFacts.form)) {
       issue(ctx, ["wrapperLocalFacts", "form"], `Wrapper form must be one of ${allowedForms.join(", ")} for the compiled variant/dependency facts`);
     }
