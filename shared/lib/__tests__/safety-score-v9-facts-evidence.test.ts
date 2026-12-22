@@ -4,11 +4,9 @@ import {
   createV9FactStatus,
   notApplicableV9Fact,
   requiredV9Applicability,
-  unresolvedV9Applicability,
 } from "../safety-score-v9/evidence";
 import {
   collateralExposureV9Path,
-  createV9FactGap,
   createV9FactGapV3,
   optionalExitV9Path,
   canonicalizeV9PublicReasons,
@@ -102,11 +100,12 @@ describe("Safety Score v9 evidence, applicability, and reason helpers", () => {
     ).toMatchObject({ applicability: { state: "not-applicable" }, observationState: "known" });
     expect(
       createV9FactStatus({
-        applicability: unresolvedV9Applicability(
-          "control.oracle.applicability",
-          "Oracle branch applicability is unresolved.",
-          "gap:oracle",
-        ),
+        applicability: {
+          state: "unresolved",
+          policyRuleId: "control.oracle.applicability",
+          rationale: "Oracle branch applicability is unresolved.",
+          gapId: "gap:oracle",
+        },
         observationState: "missing",
         gapIds: ["gap:oracle"],
       }),
@@ -130,7 +129,7 @@ describe("Safety Score v9 evidence, applicability, and reason helpers", () => {
 
 
   it("versions evidence responsibility without weakening retained V2 parsing", () => {
-    const retained = createV9FactGap({
+    const retained = V9FactGapV2Schema.parse({
       gapId: "gap:retained",
       reasonCode: "missing-runtime-route-evidence",
       ownerDomain: "exit",
@@ -138,6 +137,7 @@ describe("Safety Score v9 evidence, applicability, and reason helpers", () => {
       observationState: "stale",
       path: optionalExitV9Path("dex:dex:g1:retained"),
       message: "Retained route evidence is stale.",
+      evidenceRefIds: [],
     });
     expect(V9FactGapV2Schema.parse(retained)).toEqual(retained);
     expect(() => V9FactGapV3Schema.parse(retained)).toThrow();

@@ -128,7 +128,7 @@
     },
     "params": {
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.llamarpc.com"
+      "fallbackRpcUrl": "https://eth.drpc.org"
     }
   },
   "launchDate": "2022-11-01"

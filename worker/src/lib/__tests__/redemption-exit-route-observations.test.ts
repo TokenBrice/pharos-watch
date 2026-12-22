@@ -201,7 +201,6 @@ describe("issuer payout identity", () => {
   it.each([
     ["mantrausd-mantra", "usdc-circle"],
     ["usdxl-last", "usdt-tether"],
-    ["usdb-blast", "dai-makerdao"],
   ])("preserves %s's named output on diagnostic retained capacity without inventing complete costs", (id, output) => {
     const observation = build({
       stablecoinId: id, config: getRedemptionBackstopConfig(id)!,
@@ -903,27 +902,6 @@ describe("derived supply-model route observations", () => {
       assetKeys: ["asset:usyc", "asset:m", "asset:ustbl"],
     });
 
-    const dusd = buildConfigured("dusd-dtrinity", { capacityConfidence: "heuristic" });
-    expect(dusd).toMatchObject({
-      output: {
-        kind: "unresolved-basket",
-        assetKeys: [
-          "usdc-circle",
-          "usdt-tether",
-          "usds-sky",
-          "susds-sky",
-          "frxusd-frax",
-          "sfrxusd-frax",
-          "dai-makerdao",
-          "sdai-sky",
-          "asset:vbusdc",
-          "asset:vbusdt",
-          "ausd-agora",
-        ],
-      },
-      scoreEligible: false,
-    });
-
     expect(buildConfigured("dllr-sovryn")?.output).toEqual({
       kind: "unresolved-asset",
       assetKeys: ["asset:zusd", "doc-money-on-chain"],
@@ -960,7 +938,6 @@ describe("derived supply-model route observations", () => {
     const witry = buildConfigured("witry-brix");
     expect(witry?.output).toEqual(trackedOutput(["itry-brix"]));
     expect(witry).not.toHaveProperty("outputUnitValueUsd");
-    expect(buildConfigured("aznd-mu-digital")?.output).toEqual(trackedOutput(["usdc-circle"]));
     expect(buildConfigured("zys-zephyr-protocol")?.output).toEqual(trackedOutput(["zsd-zephyr-protocol"]));
 
     const hyusd = buildConfigured("hyusd-hylo");
@@ -1017,20 +994,20 @@ describe("derived supply-model route observations", () => {
     });
   });
 
-  it("derives no executable capacity from the live unquantified Avalon USDa config", async () => {
-    const avalonConfig = getRedemptionBackstopConfig("usda-avalon");
-    expect(avalonConfig).not.toBeNull();
-    expect(avalonConfig?.routeFamily).toBe("stablecoin-redeem");
-    expect(avalonConfig?.outputAssets).toEqual(["usdt-tether"]);
-    expect(avalonConfig?.settlementModel).toBe("days");
-    expect(avalonConfig?.capacityModel.kind).toBe("unquantified");
-    expect(avalonConfig?.v9RouteReviewTerms?.missingScoringFields).toContain("capacity");
+  it("derives no executable capacity from the live unquantified Solayer sUSD config", async () => {
+    const solayerConfig = getRedemptionBackstopConfig("susd-solayer");
+    expect(solayerConfig).not.toBeNull();
+    expect(solayerConfig?.routeFamily).toBe("stablecoin-redeem");
+    expect(solayerConfig?.outputAssets).toEqual(["usdc-circle"]);
+    expect(solayerConfig?.settlementModel).toBe("queued");
+    expect(solayerConfig?.capacityModel.kind).toBe("unquantified");
+    expect(solayerConfig?.v9RouteReviewTerms?.missingScoringFields).toContain("capacity");
 
     const clockSec = Date.UTC(2026, 9, 15, 12) / 1_000;
     const entry = await buildRedemptionBackstopEntry(
       mockD1Strict([]),
-      "usda-avalon",
-      avalonConfig!,
+      "susd-solayer",
+      solayerConfig!,
       100_000_000,
       null,
       clockSec,
@@ -1038,9 +1015,9 @@ describe("derived supply-model route observations", () => {
     );
 
     expect(entry).toMatchObject({
-      stablecoinId: "usda-avalon",
+      stablecoinId: "susd-solayer",
       routeFamily: "stablecoin-redeem",
-      settlementModel: "days",
+      settlementModel: "queued",
       outputAssetType: "stable-single",
       resolutionState: "missing-capacity",
       immediateCapacityUsd: null,
@@ -1052,14 +1029,14 @@ describe("derived supply-model route observations", () => {
         scoringHorizon: "unknown",
       },
       docs: {
-        label: avalonConfig!.docs![0]!.label,
-        url: avalonConfig!.docs![0]!.url,
-        reviewedAt: avalonConfig!.reviewedAt,
+        label: solayerConfig!.docs![0]!.label,
+        url: solayerConfig!.docs![0]!.url,
+        reviewedAt: solayerConfig!.reviewedAt,
         provenance: "config-reviewed",
       },
     });
     expect(entry.capacityProfile?.exitRouteObservations).toBeUndefined();
-    expect(deriveSupplyModelExitRouteObservation(entry, clockSec, undefined, avalonConfig!)).toBeNull();
+    expect(deriveSupplyModelExitRouteObservation(entry, clockSec, undefined, solayerConfig!)).toBeNull();
   });
 });
 

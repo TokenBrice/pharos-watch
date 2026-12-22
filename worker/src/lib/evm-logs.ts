@@ -1,3 +1,4 @@
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { z } from "zod";
 import { ETHERSCAN_V2_BASE } from "./constants";
 import { decimalNumberFromBigInt, parseQuantityHex } from "./bigint";
@@ -150,7 +151,6 @@ export interface EtherscanLogEntry {
   logIndex: string;
 }
 
-const EVM_ADDRESS_HEX_RE = /^0x[0-9a-fA-F]{40}$/;
 const EVM_TOPIC_HEX_RE = /^0x[0-9a-fA-F]{64}$/;
 const EVM_HASH_HEX_RE = /^0x[0-9a-fA-F]{64}$/;
 const EVM_QUANTITY_HEX_RE = /^0x[0-9a-fA-F]+$/;
@@ -168,7 +168,7 @@ function isEtherscanLogEntry(value: unknown): value is EtherscanLogEntry {
   if (!value || typeof value !== "object") return false;
   const log = value as Record<string, unknown>;
   return typeof log.address === "string"
-    && EVM_ADDRESS_HEX_RE.test(log.address)
+    && isEvmAddress(log.address)
     && Array.isArray(log.topics)
     && log.topics.length > 0
     && log.topics.every((topic) => typeof topic === "string" && EVM_TOPIC_HEX_RE.test(topic))

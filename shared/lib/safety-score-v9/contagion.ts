@@ -36,11 +36,6 @@ interface PreparedV9ContagionBaseline {
 
 const dimensions = (asset: V9EvaluatedAsset) => ({ final: asset.trace.finalScore, backing: projectV9EffectiveBackingPillarScore(asset), exit: asset.scoreInput.pillars.exit.score, control: asset.scoreInput.pillars.control.score });
 
-/** A full production-engine rerun. No hypothetical facts or cards escape this boundary. */
-export function evaluateV9ContagionScenario(input: V9ContagionInput, definition: ContagionScenario): V9ContagionScenarioResult {
-  return createV9ContagionScenarioEvaluator(input)(definition);
-}
-
 /** Run-local immutable baseline; each shock still evaluates the complete cohort. */
 export function createV9ContagionScenarioEvaluator(input: V9ContagionInput): (definition: ContagionScenario) => V9ContagionScenarioResult {
   if (!input.publicationGenerationId || input.clock !== input.rawCompileInput.asOfSec) {

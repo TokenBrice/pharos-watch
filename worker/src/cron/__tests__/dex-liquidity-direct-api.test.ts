@@ -103,7 +103,7 @@ describe("fetchFluidPools", () => {
       if (url.startsWith("https://api.fluid.instadapp.io/v2/")) {
         return Promise.resolve(jsonResponse([]));
       }
-      if (url.includes("ethereum-rpc.publicnode.com") || url.includes("eth.llamarpc.com")) {
+      if (url.includes("ethereum-rpc.publicnode.com") || url.includes("eth.drpc.org")) {
         const body = String(init?.body ?? "");
         if (body.includes("0x957755e6")) return Promise.resolve(makeFluidRpcResponse([1_500_000, 500_000, 0, 0]));
         if (body.includes("0x55181f11")) return Promise.resolve(makeFluidRpcResponse([0, 0, 500_000, 2_500_000, 0, 0]));

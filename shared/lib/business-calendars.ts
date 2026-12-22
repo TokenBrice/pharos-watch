@@ -107,24 +107,6 @@ function calendarWalker(
   return { from, to, parts, instant, businessDay, complete, cutoff: terms.cutoff.time ?? "00:00", receiptDay };
 }
 
-/** Latest end-of-day completion from receipt or the first accepted processing day. */
-export function walkBusinessDaySettlement(
-  terms: RedemptionBusinessDayTerms, submittedAtSec: number, clockSec: number,
-  calendar = reviewedBusinessCalendarAt(terms.calendarId, clockSec),
-): BusinessCalendarBound {
-  const walker = calendarWalker(terms, calendar, clockSec);
-  if ("error" in walker) return { state: "unknown", reason: walker.error };
-  if (!Number.isFinite(submittedAtSec)) return { state: "unknown", reason: "invalid-terms" };
-  const date = walker.parts(submittedAtSec).date, day = dayIndex(date);
-  const cutoff = walker.instant(day, walker.cutoff);
-  if (cutoff === null) return { state: "unknown", reason: "timezone-transition-unresolved" };
-  const completion = walker.complete(day, !walker.receiptDay && submittedAtSec >= cutoff);
-  if (completion === null) return { state: "unknown", reason: "coverage-exceeded" };
-  const end = walker.instant(completion + 1, "00:00");
-  if (end === null) return { state: "unknown", reason: "timezone-transition-unresolved" };
-  return { state: "known", maximumElapsedSec: Math.ceil(end - submittedAtSec), completionDate: dateAt(completion), worstSubmissionDate: date, calendarId: calendar.id, calendarReviewedAt: calendar.reviewedAt, sourceUrls: calendar.sourceUrls };
-}
-
 /**
  * Exhaustive maximum over every admissible submission date, including closed days.
  * Within each before/after-cutoff interval completion is fixed: its earliest instant

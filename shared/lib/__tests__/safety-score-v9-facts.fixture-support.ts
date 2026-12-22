@@ -16,7 +16,7 @@ import {
   notApplicableV9Fact,
   requiredV9Applicability,
 } from "../safety-score-v9/evidence";
-import { createV9FactGap, createV9FactGapV3, optionalExitV9Path } from "../safety-score-v9/reasons";
+import { createV9FactGapV3, optionalExitV9Path } from "../safety-score-v9/reasons";
 import { V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import { stableJsonStringifyV1 } from "../stable-json";
 import { V9_UNRESEARCHED_CAUSE_PROOF } from "../../types/safety-score-v9-causes";
@@ -34,7 +34,6 @@ export {
   compileV9FactSetV3,
   computeV9FactSetDigest,
   createV9EvidenceReference,
-  createV9FactGap,
   createV9FactGapV3,
   createV9FactStatus,
   evaluateV9FactSet,
@@ -279,12 +278,13 @@ export function fullAsset(reversed: boolean) {
   );
 
   const unsupportedRouteKey = canonicalV9RouteKey("dex", SOURCE_FINGERPRINTS.dex.generationId, "unsupported");
-  const unsupportedGap = createV9FactGap({
+  const unsupportedGap = createV9FactGapV3({
     gapId: "gap:unsupported-route",
     reasonCode: "unsupported-same-notional-route",
     ownerDomain: "exit",
     policyRuleId: "exit.route.supported-model",
     observationState: "unsupported",
+    responsibility: "unresearched",
     path: optionalExitV9Path(unsupportedRouteKey),
     message: "The retained pool does not have a supported executable-depth model.",
     evidenceRefIds: [rejectedEvidence.evidenceId],

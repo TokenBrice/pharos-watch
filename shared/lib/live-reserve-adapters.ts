@@ -16,7 +16,6 @@ import {
 } from "./live-reserve-adapter-descriptors";
 import { sha256Hex } from "./sha256";
 import { stableJsonStringifyV1 } from "./stable-json";
-import { isValidIsoDateOnly } from "../types/date-primitives";
 
 export * from "../types/live-reserve-adapter-policy";
 
@@ -118,17 +117,6 @@ const liveReserveConfigVariants = liveReserveConfigAdapterKeys.map((adapterKey) 
 export const LiveReservesConfigSchema: z.ZodType<LiveReservesConfig> = z.union(
   liveReserveConfigVariants as unknown as [z.ZodType<LiveReservesConfig>, ...z.ZodType<LiveReservesConfig>[]],
 );
-
-/** The authorization expires at UTC start of reviewBy, not end of that day. */
-export function isReserveSupplyAdmissionBootstrapAuthorized(
-  config: LiveReservesConfig,
-  nowMs: number,
-): boolean {
-  const reviewBy = config.bootstrapForSupplyAdmission?.reviewBy;
-  return reviewBy != null && isValidIsoDateOnly(reviewBy)
-    && Number.isFinite(nowMs) && nowMs < Date.parse(`${reviewBy}T00:00:00Z`);
-}
-
 
 export {
   LIVE_RESERVE_ADAPTER_DEFINITIONS,

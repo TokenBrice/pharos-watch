@@ -47,7 +47,7 @@ CURVE_LUSD_3CRV_METAPOOL_ADDRESS,
 CURVE_NXUSD_COMPOSITE_POOL_ADDRESS,
 CURVE_USD1_COMPOSITE_POOL_ADDRESS,
 } from "@shared/lib/curve-composite-identities";
-import { CURVE_R3_METAPOOL_POOL_IDENTITIES, shouldRetainCurveCompositePoolIdentity } from "@shared/lib/curve-composite-policies";
+import { CURVE_R3_METAPOOL_POLICIES, shouldRetainCurveCompositePoolIdentity } from "@shared/lib/curve-composite-policies";
 import { buildCurveCompositeMeasuredExecutionTarget } from "../../measured-execution/curve-composite";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { makeApiPool } from "./fetch-primary.test-support";
@@ -553,8 +553,9 @@ describe("buildCurveLookups", () => {
   });
 
   it("retains every reviewed shadow metapool physical identity and no address variants", () => {
-    expect(CURVE_R3_METAPOOL_POOL_IDENTITIES.length).toBeGreaterThan(0);
-    for (const [chain, poolAddress] of CURVE_R3_METAPOOL_POOL_IDENTITIES) {
+    const poolIdentities = CURVE_R3_METAPOOL_POLICIES.map((policy) => [policy.chain, policy.poolAddress] as const);
+    expect(poolIdentities.length).toBeGreaterThan(0);
+    for (const [chain, poolAddress] of poolIdentities) {
       expect(shouldRetainCurveCompositePoolIdentity(chain, poolAddress)).toBe(true);
       expect(
         shouldRetainCurveCompositePoolIdentity(

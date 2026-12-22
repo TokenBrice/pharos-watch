@@ -1,3 +1,4 @@
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { MINT_BURN_CONFIG_SPECS } from "./mint-burn-contracts-data";
 export type { MintBurnBridgeDetectionConfig, MintBurnCcipBridgeDetectionConfig, MintBurnCctpBridgeDetectionConfig, MintBurnContractConfig, MintBurnEventDef, MintBurnLayerZeroOftBridgeDetectionConfig, MintBurnTier, MintBurnType } from "./mint-burn-contracts-types";
@@ -11,7 +12,6 @@ import {
   uniqueChainIds,
 } from "./mint-burn-contracts-helpers";
 
-const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 function bridgeAddressFields(d: MintBurnBridgeDetectionConfig): string[][] {
   switch (d.protocol) {
     case "ccip":
@@ -42,7 +42,7 @@ export function validateMintBurnBridgeDetection(d: MintBurnBridgeDetectionConfig
   }
   for (const values of bridgeAddressFields(d)) {
     for (const v of values) {
-      if (!ADDRESS_RE.test(v)) {
+      if (!isEvmAddress(v)) {
         throw new Error(`mint-burn bridge config: invalid address "${v}" for protocol ${d.protocol}`);
       }
     }

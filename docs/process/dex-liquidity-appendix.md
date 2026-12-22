@@ -612,7 +612,6 @@ Provider-native query identities are not catalog identity replacements: felt-pad
 | Specialized source | Scope/admission boundary |
 | --- | --- |
 | Aquarius | Exact reviewed Spiko Soroban identities only (the static register retains reviewed contract IDs, while delisted share classes such as CHFSAFO no longer enter active discovery); supplemental. Empty remains `provider_non_exhaustive`, never chain-wide absence. No Soroswap/Phoenix/recovery-route inventory is implied. Bounded serial descriptor cost stays within existing window. |
-| Balanced / Kava | bnUSD venue / native USDX x/swap only; supplemental empty is inaccessible. Kava unpriced base-unit reserves retain null TVL. |
 | TzKT | Reviewed uUSD Youves pool/quote-contract/token-ID bindings, not arbitrary originated holders or USD-like symbols. Version fresh raw identity; old unversioned rows cannot score. Unreviewed holders degrade, never verified empty; completed reviewed sub-floor pools can be empty at threshold. |
 | Osmosis SQS | Denom-filtered first-party sidecar covers all pool modules, exhaustive. `liquidity_cap` is provider USD/lower bound when some legs unpriced; stage ≥$10K only, sub-floor completed query is empty at that threshold. Uncorroborated tracked denom degrades rather than disappears into empty. No decimals means no price observation. |
 | Noble swap | First-party whole DEX surface, exhaustive, one response covers tracked deployments. Unpriced base-unit reserves remain null TVL; actual query, never standing not-applicable. |

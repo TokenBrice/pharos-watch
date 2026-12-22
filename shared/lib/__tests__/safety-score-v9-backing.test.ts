@@ -5,7 +5,6 @@ import { type V9BackingAssetInput, v9StructuralSignalSharePct } from "../safety-
 import { unknownQuality, V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import type {
   V9AssetFactsV2,
-  V9FactGapV2,
   V9FactGapV3,
   V9ReserveExposureFactV2,
   V1019LenderBookFact,
@@ -16,7 +15,7 @@ import { lenderMarketKey } from "../safety-score-v9/lender-book-registry";
 import { verifiedLiveInheritedExposures, verifiedLiveLenderBookExposures } from "../safety-score-v9/backing-inheritance";
 import { asset, exposure, knownStatus, missingMechanism } from "./safety-score-v9-backing.test-support";
 import { resolveV9EvidenceCause } from "../safety-score-v9/evidence";
-import { V9CauseContributionSchema } from "../../types/safety-score-v9-causes";
+import { V9CauseContributionSchema, V9_UNRESEARCHED_CAUSE_PROOF } from "../../types/safety-score-v9-causes";
 
 type ReserveInput = Parameters<typeof evaluateV9ReserveExposures>[0];
 const POLICY = V9_CANDIDATE_POLICY_V1;
@@ -239,7 +238,7 @@ describe("v10.01 cause-aware reserve quality", () => {
 });
 
 function unavailableReview(
-  gap: V9FactGapV2,
+  gap: V9FactGapV3,
   archetype: V9AssetFactsV2["archetype"] = "fiat-cash",
 ): Pick<V9AssetFactsV2, "archetype" | "mechanismRiskReview"> {
   return {
@@ -374,11 +373,12 @@ describe("Safety Score v9 backing exposure primitives", () => {
   });
 
   it("preserves known reserves while charging an absent mechanism review at authored component weights", () => {
-    const gap: V9FactGapV2 = {
+    const gap: V9FactGapV3 = {
       gapId: "gap:mechanism-review", reasonCode: "bounded-mechanism-review", ownerDomain: "backing",
       policyRuleId: "v9.backing.mechanism-review", observationState: "missing",
       path: { kind: "local-component", componentKey: "mechanism-risk-review" },
       message: "No policy-independent mechanism review is present.", evidenceRefIds: [],
+      responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF,
     };
     const backingAsset = asset(["a", "b", "c", "d"].map((key) => exposure({ key, weight: 0.25 })), [gap]);
     const reserve = evaluateReserveInput(backingAsset);
@@ -402,17 +402,19 @@ describe("Safety Score v9 backing exposure primitives", () => {
   });
 
   it("bounds proof-free unavailable reviews without relabelling them issuer silence or direct NR", () => {
-    const integrityGap: V9FactGapV2 = {
+    const integrityGap: V9FactGapV3 = {
       gapId: "gap:integrity", reasonCode: "missing-pillar-evidence", ownerDomain: "evidence",
       policyRuleId: "v9.backing.mechanism-review", observationState: "unsupported",
       path: { kind: "local-component", componentKey: "mechanism-risk-review" },
       message: "The mechanism review design is unsupported.", evidenceRefIds: [],
+      responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF,
     };
-    const archetypeGap: V9FactGapV2 = {
+    const archetypeGap: V9FactGapV3 = {
       gapId: "gap:archetype", reasonCode: "missing-archetype", ownerDomain: "methodology",
       policyRuleId: "v9.backing.mechanism-review", observationState: "missing",
       path: { kind: "methodology", componentKey: "mechanism-risk-review" },
       message: "The mechanism archetype is unresolved.", evidenceRefIds: [],
+      responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF,
     };
     const exposures = [exposure({ key: "cash", weight: 1 })];
     const integrity = createUnavailableV9BackingResult(asset(exposures, [integrityGap]), unavailableReview(integrityGap), POLICY);
@@ -924,11 +926,13 @@ describe("v10.19 allocation-weighted Morpho lender Backing", () => {
 
   it("emits accepted-source and latest-attempt lender diagnostics with reserve gap attribution", () => {
     const fact = book([["100", 80, "860000000000000000", "yield-bearing-stable"]], "0", "lender-diag");
-    const gap = (gapId: string, cause?: "A" | "B" | "C") => ({
-      gapId, ownerDomain: "backing" as const, policyRuleId: "reserve.lender", observationState: "bounded-unknown" as const,
-      reasonCode: "bounded-unknown-reserve-exposure" as const, path: { kind: "local-component" as const, componentKey: gapId },
+    const gap = (gapId: string, cause?: "A" | "B" | "C"): V9FactGapV3 => ({
+      gapId, ownerDomain: "backing", policyRuleId: "reserve.lender", observationState: "bounded-unknown",
+      reasonCode: "bounded-unknown-reserve-exposure", path: { kind: "local-component", componentKey: gapId },
       message: gapId, evidenceRefIds: [],
-      ...(cause ? { responsibility: "producer-failed" as const, causeProof: { kind: "producer-failed" as const, cause, evidenceRefIds: [] } } : {}),
+      ...(cause
+        ? { responsibility: "producer-failed", causeProof: { kind: "producer-failed", cause, evidenceRefIds: [] } as unknown as V9FactGapV3["causeProof"] }
+        : { responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF }),
     });
     const res = evaluateReserveInput({
       ...asset(
@@ -997,6 +1001,7 @@ describe("D6 issuer-attested reserve confidence", () => {
         gapId: "gap:tail", ownerDomain: "backing", policyRuleId: "reserve.tail", observationState: "bounded-unknown",
         reasonCode: "bounded-unknown-reserve-exposure", path: { kind: "local-component", componentKey: "tail" },
         message: "Unresearched tail", evidenceRefIds: [],
+        responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF,
       }], knownStatus("evidence:reserve.envelope", "reserve.envelope")),
       assetId: "d6-fixture",
       reserveResiduals: [{

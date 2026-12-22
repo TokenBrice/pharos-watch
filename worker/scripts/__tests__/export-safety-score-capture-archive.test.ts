@@ -1,6 +1,6 @@
 import { archiveObjectKey } from "../../src/lib/safety-score-v9/capture-archive-contract";
-import { serializeSafetyScoreV9PublicationWithEncoding } from "../../src/test-helpers/report-cards-v9";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
@@ -16,10 +16,11 @@ import { makeV9FixedInput, v9TestClockSec } from "../../src/test-helpers/v9-fixe
 import { makeWorkerSafetyScoreV9Publication } from "../../src/test-helpers/report-cards-v9";
 import { buildReportCardsFixedInputCacheEntry } from "../../src/test-helpers/report-cards-fixed-input";
 import { buildSafetyScoreV9PublicationReplayCapture } from "../../src/lib/safety-score-v9/publication-replay-capture";
-import { SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY, SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY, serializeSafetyScoreV9Publication } from "../../src/lib/safety-score-v9/publication-codec";
+import { SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY, SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY, parseSafetyScoreV9Publication, serializeSafetyScoreV9Publication } from "../../src/lib/safety-score-v9/publication-codec";
 import type { SafetyScoreCaptureArchiveObject } from "@shared/types/safety-score-capture-archive";
 import { buildFixedInputCacheEntry } from "../../src/lib/report-cards-fixed-input-cache-codec";
 import { buildSafetyScoreV9AcceptedPublicationBaseline } from "../../src/lib/safety-score-v9/publication-assessment";
+import { bytesToBase64 } from "@shared/lib/base64";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { sha256Hex } from "@shared/lib/sha256";
 
@@ -66,7 +67,32 @@ async function buildArchiveInputs() {
 
 let archiveInputs: ReturnType<typeof buildArchiveInputs> | undefined;
 
-async function archiveFixture(encoding?: "legacy" | "dictionary") {
+function serializeLegacyArchiveCards(publication: Awaited<ReturnType<typeof buildArchiveInputs>>["publication"]) {
+  const payload = Buffer.from(stableJsonStringifyV1(publication));
+  const compressed = gzipSync(payload);
+  return stableJsonStringifyV1({
+    storageSchemaVersion: 1,
+    kind: "safety-score-v9-publication",
+    encoding: "gzip-base64",
+    identity: {
+      candidateId: publication.candidateId,
+      policyVersion: publication.policyVersion,
+      publicationGenerationId: publication.publicationGenerationId,
+      baseInputGenerationId: publication.baseInputGenerationId,
+      factSetDigest: publication.factSetDigest,
+      policyId: publication.policy.id,
+      policyDigest: publication.policy.semanticDigest,
+      evaluationBuildDigest: publication.evaluationBuildDigest,
+      resultDigest: publication.resultDigest,
+    },
+    payloadSha256: createHash("sha256").update(payload).digest("hex"),
+    uncompressedBytes: payload.byteLength,
+    compressedBytes: compressed.byteLength,
+    payload: bytesToBase64(new Uint8Array(compressed)),
+  });
+}
+
+async function archiveFixture(encoding: "legacy" | "dictionary" = "dictionary") {
   archiveInputs ??= buildArchiveInputs();
   const { base, publication, baseEntry, delta } = await archiveInputs;
   const object: SafetyScoreCaptureArchiveObject = {
@@ -75,7 +101,11 @@ async function archiveFixture(encoding?: "legacy" | "dictionary") {
     evaluationBuildDigest: publication.evaluationBuildDigest,
     base: { key: SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY, value: baseEntry.value, updatedAt: CLOCK },
     delta: { key: SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY, value: delta.value, updatedAt: CLOCK },
-    cards: { key: "report-cards:v9", value: encoding ? await serializeSafetyScoreV9PublicationWithEncoding(publication, encoding) : await serializeSafetyScoreV9Publication(publication), updatedAt: CLOCK },
+    cards: {
+      key: "report-cards:v9",
+      value: encoding === "legacy" ? serializeLegacyArchiveCards(publication) : await serializeSafetyScoreV9Publication(publication),
+      updatedAt: CLOCK,
+    },
   };
   const bytes = Buffer.from(JSON.stringify(object));
   const row = indexRow({ methodology_version: object.methodologyVersion, policy_digest: object.policyDigest,
@@ -100,6 +130,9 @@ async function listOctoberGaps(sqlite: { prepare(sql: string): { all(): unknown[
 describe("Safety Score capture archive export", () => {
   it.each(["legacy", "dictionary"] as const)("round-trips exact %s rows through the capture CLI parser and full envelope restoration, including offline export", async encoding => {
     const fixture = await archiveFixture(encoding);
+    if (encoding === "legacy") {
+      await expect(parseSafetyScoreV9Publication(fixture.object.cards.value)).rejects.toThrow(/storageSchemaVersion/);
+    }
     const dir = mkdtempSync(resolve(tmpdir(), "pharos-archive-export-"));
     vi.spyOn(process.stdout, "write").mockReturnValue(true);
     try {
@@ -121,6 +154,28 @@ describe("Safety Score capture archive export", () => {
       expect(getObject).not.toHaveBeenCalled();
       expect(client.queryRaw.mock.calls[0]![0]).toMatch(/^SELECT /u);
     } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it("rejects tampered checksum, non-canonical envelope JSON, and identity mismatch on legacy storage-v1 archives", async () => {
+    const fixture = await archiveFixture("legacy");
+    const envelope = JSON.parse(fixture.object.cards.value) as Record<string, unknown>;
+    const rewrap = (cardsValue: string) => {
+      const object = { ...fixture.object, cards: { ...fixture.object.cards, value: cardsValue } };
+      const bytes = Buffer.from(JSON.stringify(object));
+      return {
+        bytes,
+        row: { ...fixture.row, object_bytes: bytes.length, object_sha256: createHash("sha256").update(bytes).digest("hex") },
+      };
+    };
+    const badChecksum = rewrap(stableJsonStringifyV1({ ...envelope, payloadSha256: "0".repeat(64) }));
+    await expect(decodeArchiveExport(badChecksum.row, badChecksum.bytes)).rejects.toThrow(/checksum mismatch/);
+    const nonCanonical = rewrap(`${fixture.object.cards.value} `);
+    await expect(decodeArchiveExport(nonCanonical.row, nonCanonical.bytes)).rejects.toThrow(/not canonical/);
+    const badIdentity = rewrap(stableJsonStringifyV1({
+      ...envelope,
+      identity: { ...(envelope.identity as Record<string, unknown>), candidateId: "tampered-candidate" },
+    }));
+    await expect(decodeArchiveExport(badIdentity.row, badIdentity.bytes)).rejects.toThrow(/identity mismatch/);
   });
 
   it("preserves a v3 source-admission baseline through archive export and the capture CLI", async () => {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { StatusHealthOrUnknownSchema } from "./schema-primitives";
 import { D1CapacityAssessmentSchema, D1QuotaAssessmentSchema } from "./d1-capacity";
+import { CircuitRecordSchema } from "./public-health";
 
 export const ProducerHeadStatusSchema = z.object({
   scheduleKey: z.string(),
@@ -147,7 +148,7 @@ export type DependencyHealth = z.output<typeof DependencyHealthSchema>;
 const ProviderCircuitHealthEntrySchema = z.object({
   providerId: z.string(),
   family: z.string(),
-  state: z.enum(["closed", "half-open", "open"]),
+  state: z.enum(CircuitRecordSchema.shape.state.options),
   consecutiveFailures: z.number(),
   openedAt: z.number().nullable(),
   openAgeSec: z.number().nullable(),

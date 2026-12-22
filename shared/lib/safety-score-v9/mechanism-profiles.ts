@@ -1,7 +1,4 @@
-import type {
-  V9EvidenceResponsibility,
-  V9ObservationState,
-} from "../../types/safety-score-v9-fact-primitives";
+import type { V9ObservationState } from "../../types/safety-score-v9-fact-primitives";
 import type { V9MechanismQualityLevel } from "../../types/safety-score-v9-backing";
 import {
   V9MechanismProfileReviewSchema,
@@ -10,12 +7,10 @@ import {
 import type {
   V9MechanismProfileFact,
   V9MechanismProfileReview,
-  V9MechanismScoringProfile,
 } from "../../types/safety-score-v9-mechanism-profile";
-import { compareText } from "./primitives";
 
 export { V9MechanismProfileReviewSchema };
-export type { V9MechanismProfileFact, V9MechanismProfileReview, V9MechanismScoringProfile };
+export type { V9MechanismProfileFact, V9MechanismProfileReview };
 
 export interface V9MechanismProfileComponentProjection {
   readonly observationState: V9ObservationState;
@@ -33,21 +28,6 @@ export interface V9MechanismProfileProjection {
   readonly components: Readonly<Record<string, V9MechanismProfileComponentProjection>>;
   readonly metrics: Readonly<Record<string, number>>;
   readonly exitFacts: Readonly<Record<string, V9MechanismProfileFact>>;
-}
-
-export interface V9MechanismProfileGap {
-  readonly factKey: string;
-  readonly responsibility: Extract<
-    V9EvidenceResponsibility,
-    "issuer-undisclosed" | "integration-missing" | "method-unsupported"
-  >;
-}
-
-export interface V9MechanismProfileCoverage {
-  readonly profile: V9MechanismScoringProfile;
-  readonly complete: boolean;
-  readonly supportedFactKeys: readonly string[];
-  readonly gaps: readonly V9MechanismProfileGap[];
 }
 
 const QUALITY_ORDER: readonly V9MechanismQualityLevel[] = [
@@ -108,27 +88,6 @@ function combineProfileFacts(
     };
   }
   return { observationState: "known", quality, factKeys: [...factKeys], supportedFactKeys, unavailableFacts };
-}
-
-export function evaluateV9MechanismProfileCoverage(
-  input: V9MechanismProfileReview,
-): V9MechanismProfileCoverage {
-  const review = V9MechanismProfileReviewSchema.parse(input);
-  const entries = Object.entries(review.facts).sort(([left], [right]) => compareText(left, right));
-  const supportedFactKeys = entries
-    .filter(([, fact]) => fact.disposition === "supported")
-    .map(([factKey]) => factKey);
-  const gaps = entries
-    .filter((entry): entry is [string, Exclude<V9MechanismProfileFact, { disposition: "supported" }>] =>
-      entry[1].disposition !== "supported",
-    )
-    .map(([factKey, fact]) => ({ factKey, responsibility: fact.disposition }));
-  return {
-    profile: review.profile,
-    complete: gaps.length === 0,
-    supportedFactKeys,
-    gaps,
-  };
 }
 
 export function projectV9MechanismProfile(

@@ -1,6 +1,3 @@
-import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { selectReserveSupplyAdmissionBootstrapTargets } from "./reserve-recovery-config";
-import { getReserveAdapter } from "./reserve-adapters/index";
 import { logCronEvent, type CronProgressReporter, type CronResult } from "../lib/cron-logger";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { raceWithTimeout } from "@shared/lib/timeout-signal";
@@ -24,7 +21,6 @@ import {
   type ReserveSyncStateRecord,
 } from "../lib/live-reserves/store";
 import {
-  breakerKeyForConfig,
   LIVE_RESERVE_ARTIFACT_KEEP_COIN_IDS,
   CONFIGURED_LIVE_RESERVE_BREAKER_KEYS,
   type LiveReserveBreakerOutcome,
@@ -316,13 +312,10 @@ export async function finalizeReserveSyncRun(args: FinalizeReserveSyncRunArgs): 
   throwIfAborted(args.signal);
   if (maintenanceDue && hasD1FinalizationWindow(args, finalizationBudget)) {
     try {
-      const bootstrapTargets = selectReserveSupplyAdmissionBootstrapTargets(
-        WORKER_TRACKED_STABLECOINS, new Map(), new Map(), (key) => getReserveAdapter(key) != null, Date.now(),
-      );
       artifactCleanup = await cleanupStaleLiveReserveArtifacts(
         args.db,
-        [...LIVE_RESERVE_ARTIFACT_KEEP_COIN_IDS, ...bootstrapTargets.map((coin) => coin.id)],
-        new Set([...CONFIGURED_LIVE_RESERVE_BREAKER_KEYS, ...bootstrapTargets.map((coin) => breakerKeyForConfig(coin.liveReservesConfig!))]),
+        LIVE_RESERVE_ARTIFACT_KEEP_COIN_IDS,
+        CONFIGURED_LIVE_RESERVE_BREAKER_KEYS,
       );
     } catch (error) {
       artifactCleanupWarnings.push(

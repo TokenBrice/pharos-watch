@@ -8,7 +8,6 @@ import {
   PRE_LAUNCH_STABLECOINS,
   QUARANTINED_STABLECOINS,
   READABLE_IDS,
-  READABLE_STABLECOINS,
   TRACKED_META_BY_ID,
   TRACKED_STABLECOINS,
 } from "../registry";
@@ -16,7 +15,6 @@ import {
   isDelistedStablecoinMeta,
   isPreLaunchStablecoinMeta,
   isQuarantinedStablecoinMeta,
-  isReadableStablecoinMeta,
 } from "../status";
 import { FROZEN_SNAPSHOTS_BY_ID } from "../frozen-snapshots";
 import { getListingClass } from "../listing-governance";
@@ -111,8 +109,7 @@ describe("registry universes", () => {
   });
 
   it("READABLE = all post-launch lifecycle records", () => {
-    expect(READABLE_STABLECOINS.every(isReadableStablecoinMeta)).toBe(true);
-    expect(READABLE_STABLECOINS.length).toBe(
+    expect(READABLE_IDS.size).toBe(
       ACTIVE_STABLECOINS.length
         + FROZEN_STABLECOINS.length
         + QUARANTINED_STABLECOINS.length

@@ -66,6 +66,9 @@ export async function gzipCanonicalJson(
   if (!Number.isInteger(maximumCompressedBytes) || maximumCompressedBytes < 0) {
     throw new Error(`${label} compressed byte limit must be a non-negative integer`);
   }
+  if (!Number.isInteger(maximumUncompressedBytes) || maximumUncompressedBytes < 0) {
+    throw new Error(`${label} uncompressed byte limit must be a non-negative integer`);
+  }
   if (typeof canonicalJson === "string" && canonicalJson.length > maximumUncompressedBytes) {
     throw uncompressedByteLimitError(label, maximumUncompressedBytes);
   }

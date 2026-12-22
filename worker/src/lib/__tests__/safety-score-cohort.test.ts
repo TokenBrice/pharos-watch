@@ -6,7 +6,7 @@ import { SAFETY_SCORE_COHORT_MAX_BYTES, SafetyScoreCohortSchema } from "@shared/
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
 import { makeWorkerSafetyScoreV9Publication, makeWorkerV9Card } from "../../test-helpers/report-cards-v9";
 import { currentInput } from "./safety-score-v9-publication-store.test-support";
-import { admitAndSerializeSafetyScoreV9Publication, parseSafetyScoreV9Publication, requireCurrentSafetyScoreV9Publication } from "../safety-score-v9/publication-codec";
+import { admitAndSerializeSafetyScoreV9Publication, parseSafetyScoreV9Publication } from "../safety-score-v9/publication-codec";
 import { buildSafetyScoreV9AcceptedPublicationBaseline } from "../safety-score-v9/publication-assessment";
 import { persistSafetyScoreV9Publication } from "../safety-score-v9/publication-store";
 import { SAFETY_SCORE_V9_CACHE_KEYS as keys, SAFETY_SCORE_V9_CACHE_KEYS } from "../safety-score-v9/publication-health";
@@ -358,7 +358,7 @@ describe("Safety Score V9 accepted projection writers", () => {
     const { publication, stored } = await admitAndSerializeSafetyScoreV9Publication(input);
     expect(publication.cards[0]!.pillars.backing.supportedComponentKeys).toEqual(["a-normalized", "z-normalized"]);
     expect(input.cards[0]!.pillars.backing.supportedComponentKeys).toEqual(["z-normalized", "a-normalized"]);
-    const decoded = requireCurrentSafetyScoreV9Publication(await parseSafetyScoreV9Publication(stored));
+    const decoded = await parseSafetyScoreV9Publication(stored);
     const written = buildSafetyScoreV9LenderCollateralProjection(publication);
     expect(written.byAssetId[publication.cards[0]!.id]!.cardSha256).toBe(sha256Hex(stableJsonStringifyV1(decoded.cards[0])));
     expect(buildSafetyScoreV9LenderCollateralProjection(decoded)).toEqual(written);

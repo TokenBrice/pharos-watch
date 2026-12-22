@@ -15,7 +15,6 @@ import {
   ScoreSchema,
 } from "./safety-score-v9-public-facts";
 import { V9CauseContributionShape, V9BreakdownCauseShape, V9ConfidenceDimensionsSchema, refineV9CauseContribution, resolveV9EffectiveScoringWeight } from "./safety-score-v9-public-causes";
-import { normalizeDeploymentId } from "./deployment-id";
 import { isV9WitnessTextReference } from "./safety-score-v9-public-witness-texts";
 
 const SafetyScoreV9PillarAdjustmentSchema = z
@@ -578,24 +577,6 @@ const SafetyScoreV9HistoricalControlBreakdownSchema = z.union([
   }).superRefine(refineControlBreakdown),
 ]);
 
-/** Resolve only the requested component; shared facts stay shared on the canonical card. */
-export function resolveV9PublicControlDetails(
-  breakdown: z.infer<typeof SafetyScoreV9HistoricalControlBreakdownSchema>,
-  component: z.infer<typeof SafetyScoreV9HistoricalControlBreakdownSchema>["components"][number],
-) {
-  if ("controlDetails" in component) return component.controlDetails ?? [];
-  if (!("controlDetailRefs" in component) || !("controlDetails" in breakdown)) return [];
-  return (component.controlDetailRefs ?? []).map((ref) => {
-    const detail = breakdown.controlDetails?.[ref];
-    if (!detail) throw new Error("Control detail reference is outside the breakdown table");
-    return {
-      ...detail, controlRef: normalizeDeploymentId(detail.authority?.authorityKey ?? "") || null,
-      minimumCryptographicSignatures: detail.minimumCryptographicSignatures ?? null,
-      executionScopeComplete: detail.executionScopeComplete ?? null, moduleImpact: detail.moduleImpact ?? "unresolved",
-      diagnostics: detail.diagnostics ?? [], executionPaths: detail.executionPaths ?? [],
-    };
-  });
-}
 export type SafetyScoreV9ControlBreakdown = z.infer<
   typeof SafetyScoreV9ControlBreakdownSchema
 >;

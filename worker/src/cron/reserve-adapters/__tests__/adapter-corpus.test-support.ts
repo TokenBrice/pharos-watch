@@ -25,7 +25,6 @@ import { resolveAdapterCoin, runAdapter, type AdapterNetworkSpec, type AdapterRp
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { BTCFI_HANDLER_ROWS, BTCFI_MARKET_ROWS } from "./reserve-adapter-payloads.test-support";
 import { JPMORGAN_JLTXX_PUBLISHER_URL } from "../jpmorgan-nav";
-import { FRNT_LEDGERLENS_URL } from "../frnt-ledgerlens";
 import { AXIS_TRANSPARENCY_API_URL } from "../axis-issuer-classes";
 import { MEGAUSD_CUSTODY_DISCOVERY_URL } from "../megausd-custody-onchain";
 import { EIP1967_BEACON_SLOT } from "../../../lib/reserve-observation/onchain-identity";
@@ -144,7 +143,7 @@ export const CORPUS_NOT_REPLAYABLE = reasonsFromNames(
 );
 
 const CORPUS_BACKLOG_NAMES = [
-  "money-llamma", "hylo-solana", "3jane-usd3", "accountable", "anzen-usdz", "moc-doc", "moc-v3-buckets",
+  "money-llamma", "hylo-solana", "3jane-usd3", "accountable", "moc-doc", "moc-v3-buckets",
   "astherus-earn-wrapper", "bridge-transparency", "cap-vault", "chainlink-nav",
   "chronicle-nav", "chainlink-por", "circle-transparency", "collateral-positions-api", "crvusd", "curated-validated",
   "usdai-hub", "dola-inverse", "erc4626-single-asset", "escrow-balance", "evm-branch-balances", "parallelizer-balances",
@@ -644,11 +643,6 @@ const ALCHEMIX_MYT_SIUSD_STRATEGY = "0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef"
 // otherwise be interpreted as the harness response status.
 const SOLOMON_CHANCERY_ENDPOINT = "https://data.solomonlabs.io/api/solomon-protocol/token-backing";
 
-const FRNT_LEDGERLENS_CAPTURE = JSON.parse(
-  readGzipTextFixture(new URL("./fixtures/frnt-ledgerlens.txt.gz", import.meta.url))
-    .replace(/<!--[^]*?-->\s*/g, ""),
-);
-
 export const CORPUS_CASES: Record<string, AdapterCorpusCase> = {
   "spark-usdc-v1-inventory": replayCase(
     "susdc-spark-v1",
@@ -890,16 +884,6 @@ export const CORPUS_CASES: Record<string, AdapterCorpusCase> = {
       },
     },
     { nowSec: Math.floor(Date.parse(SOLOMON_CHANCERY_CAPTURE.sourceAt) / 1000) + 120 },
-  ),
-  "frnt-ledgerlens": jsonReplay(
-    "frnt-wyoming",
-    FRNT_LEDGERLENS_URL,
-    FRNT_LEDGERLENS_CAPTURE,
-    "FBO cash summary loses its measured amount",
-    JSON.parse(
-      JSON.stringify(FRNT_LEDGERLENS_CAPTURE).replace('"s":51230.78', '"s":null'),
-    ),
-    { nowSec: Date.parse("2026-10-03T06:35:30Z") / 1000 },
   ),
   "coinbase-oned-por": jsonReplay(
     "oned-gennius",

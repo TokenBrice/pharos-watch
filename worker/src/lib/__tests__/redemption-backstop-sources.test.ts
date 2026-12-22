@@ -863,7 +863,7 @@ describe("mergeRedemptionRouteStatus", () => {
 
   it.each([
     ["yusd-yieldfi", 12, "2026-10-11", null, "unknown"], ["yusd-yieldfi", 12, "2026-10-11", 1e8, "unknown"],
-    ["eurr-stablr", 8, "2026-10-07", null, "unknown"], ["eurr-stablr", 8, "2026-10-07", 1e6, "degraded"],
+    ["vnxau-vnx", 3, "2026-10-02", null, "unknown"], ["vnxau-vnx", 3, "2026-10-02", 1e6, "degraded"],
   ] as const)("withholds %s suspended channel (day=%s, rev=%s, supply=%s, market=%s)", async (id, day, rev, sup, mkt) => {
     const db = d1(), e = await buildMerged(db, id, cfg(id), sup, null, utc(2026, 9, day), { reserveSnapshotMetadata: null, routeAvailability: mktEv({ routeStatus: mkt }) });
     expect(e).toMatchObject({ routeStatus: "suspended", routeStatusSource: "operator-notice", routeStatusReviewedAt: rev, resolutionState: "impaired", score: null, capacityScore: null, immediateCapacityUsd: null, capsApplied: ["reviewed-route-suspension"] });

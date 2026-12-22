@@ -108,6 +108,8 @@ function sanitize(message: string, maxLength: number): string {
 const PROVIDER_URL_HOST_PATTERNS = [
   /(?:^|\.)alchemy\.com$/i,
   /(?:^|\.)drpc\.org$/i,
+  /(?:^|\.)drpc\.live$/i,
+  /(?:^|\.)gateway\.thegraph\.com$/i,
   /(?:^|\.)n\.dwellir\.com$/i,
   /(?:^|\.)etherscan\.io$/i,
   /(?:^|\.)telegram\.org$/i,

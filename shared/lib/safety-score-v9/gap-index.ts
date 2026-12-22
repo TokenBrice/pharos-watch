@@ -1,11 +1,11 @@
-import type { V9EvidenceResponsibility, V9FactGapV2, V9FactGapV3 } from "../../types/safety-score-v9-facts";
+import type { V9EvidenceResponsibility, V9FactGapV3 } from "../../types/safety-score-v9-facts";
 import type { V9ReasonCode } from "../../types/safety-score-v9";
 import { canonicalUniqueBy, compareText, uniqueSorted } from "./primitives";
 import type { V9EvidenceCause } from "../../types/safety-score-v9-causes";
 import { stableJsonStringifyV1 } from "../stable-json";
 import { v9EvidenceResponsibilityForCauseProof } from "../../types/safety-score-v9-causes";
 
-export type V9Gap = V9FactGapV2 | V9FactGapV3;
+export type V9Gap = V9FactGapV3;
 
 export interface V9GapIndex<G extends V9Gap = V9Gap> {
   readonly byId: ReadonlyMap<string, G>;
@@ -26,7 +26,7 @@ export function gapsForV9Ids<G extends V9Gap>(index: V9GapIndex<G>, gapIds: read
 export function createV9GapIndex<G extends V9Gap>(gaps: readonly G[]): V9GapIndex<G> {
   const proofsById = new Map<string, string>();
   for (const gap of gaps) {
-    const proof = stableJsonStringifyV1("causeProof" in gap ? { proof: gap.causeProof, scope: gap.causeScope ?? null } : null);
+    const proof = stableJsonStringifyV1({ proof: gap.causeProof, scope: gap.causeScope ?? null });
     const existing = proofsById.get(gap.gapId);
     if (existing !== undefined && existing !== proof) throw new Error(`Incompatible cause proofs for gap ${gap.gapId}`);
     proofsById.set(gap.gapId, proof);
@@ -79,10 +79,10 @@ export function projectGapReasons<Treatment, G extends V9Gap>({
     path: pathFor?.(gap) ?? path,
     message: gap.message,
     gapIds: [gap.gapId],
-    treatment: treatmentFor(gap.reasonCode, "causeProof" in gap ? gap.causeProof.cause : "U"),
-    cause: "causeProof" in gap ? gap.causeProof.cause : "U",
+    treatment: treatmentFor(gap.reasonCode, gap.causeProof.cause),
+    cause: gap.causeProof.cause,
     causeGapIds: [gap.gapId],
-    responsibility: "causeProof" in gap ? v9EvidenceResponsibilityForCauseProof(gap.causeProof) : "unresearched",
+    responsibility: v9EvidenceResponsibilityForCauseProof(gap.causeProof),
   }));
   if (projected.length > 0) return projected;
   return [{

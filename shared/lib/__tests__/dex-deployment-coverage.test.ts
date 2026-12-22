@@ -12,8 +12,6 @@ import {
   getHorizonDiscoveryAsset,
   isAquariusSorobanDeployment,
   isCensusProviderSetSupersededByRegistry,
-  isIconBalancedDiscoveryDeployment,
-  isKavaSwapDiscoveryDeployment,
   isNobleSwapDiscoveryDeployment,
   isOsmosisSqsDiscoveryDeployment,
   isTezosDiscoveryDeployment,
@@ -24,8 +22,6 @@ import type { LiquidityPoolSourceFamily } from "@shared/types/dex-liquidity";
 [
   "aquarius",
   "tezos",
-  "icon-balanced",
-  "kava-swap",
   "osmosis-sqs",
   "noble-swap",
 ] as const satisfies readonly DexDiscoveryProvider[];
@@ -46,8 +42,6 @@ describe("DEX deployment coverage ownership", () => {
     expect(DEX_DISCOVERY_PROVIDER_EXHAUSTIVENESS).toMatchObject({
       aquarius: false,
       tezos: true,
-      "icon-balanced": false,
-      "kava-swap": false,
       // Osmosis' sidecar indexes every pool module on the chain and Noble's
       // `swap` module is the whole DEX surface of that app-chain, so a
       // completed empty response is a certifiable known-empty census.
@@ -71,17 +65,12 @@ describe("DEX deployment coverage ownership", () => {
     expect(isTezosDiscoveryDeployment("tezos", tezosAddress)).toBe(true);
     expect(getDexDiscoveryProviders("tezos", tezosAddress)).toEqual(["tezos"]);
     expect(getDexDiscoveryProviders("tezos", `${tezosAddress}x`)).toEqual([]);
-    expect(isIconBalancedDiscoveryDeployment("icon", iconAddress.toUpperCase())).toBe(true);
-    expect(getDexDiscoveryProviders("icon", iconAddress.toUpperCase())).toEqual(["icon-balanced"]);
+    expect(getDexDiscoveryProviders("icon", iconAddress.toUpperCase())).toEqual([]);
     expect(getDexDiscoveryProviders("cardano", "ab".repeat(30))).toEqual(["coingecko", "geckoterminal", "dexscreener", "sundaeswap"]);
     expect(getDexDiscoveryProviders("cardano", "ab".repeat(30) + "a")).not.toContain("sundaeswap");
-    expect(isKavaSwapDiscoveryDeployment("kava", " USDX ")).toBe(true);
-    // Kava's CoinGecko/GeckoTerminal/DexScreener networks are Kava EVM, so the
-    // native bank denom may only rest on the chain-native x/swap census and the
-    // supplemental Curve scan; an EVM deployment still resolves the EVM venues.
+    // Kava's CoinGecko/GeckoTerminal/DexScreener networks only cover Kava EVM.
     expect(getDexDiscoveryProviders("kava", "usdx")).toEqual([
       "curve",
-      "kava-swap",
     ]);
     expect(getDexDiscoveryProviders("kava", "0x1111111111111111111111111111111111111111")).toEqual([
       "coingecko",
@@ -241,8 +230,8 @@ describe("DEX deployment coverage ownership", () => {
         "kava-swap",
       ]),
     ).toBe(true);
-    expect(isCensusProviderSetSupersededByRegistry("kava", "usdx", ["curve"])).toBe(true);
-    expect(isCensusProviderSetSupersededByRegistry("kava", "usdx", ["curve", "kava-swap"])).toBe(false);
+    expect(isCensusProviderSetSupersededByRegistry("kava", "usdx", ["curve"])).toBe(false);
+    expect(isCensusProviderSetSupersededByRegistry("kava", "usdx", ["curve", "kava-swap"])).toBe(true);
   });
 
   it("names only chains the chain registry knows in the Curve native discovery set", () => {

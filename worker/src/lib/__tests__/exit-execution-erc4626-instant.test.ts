@@ -16,10 +16,9 @@ import type { StablecoinsCacheLoadOk } from "../stablecoins-cache";
 import type { FxRateState } from "../fx-rate-state";
 import type * as EvmRpcModule from "../evm-rpc";
 import { makeV9FixedInput, makeV9Extension } from "../../test-helpers/v9-fixed-input";
-import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
 
 const CLOCK = 1_791_184_659;
 const VAULT = "0x0000000000000000000000000000000000000001";
@@ -220,7 +219,7 @@ function compileObservedRoute(
   const extension = makeV9Extension({ assetId, clockSec, registryFingerprint: fixed.registryFingerprint });
   if (opts.redemptionMaxAgeSec != null) extension.routeFreshness.redemptionMaxAgeSec = opts.redemptionMaxAgeSec;
   extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, assetId);
-  const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+  const asset = compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
   const route = asset.exitRoutes.find((entry) => entry.routeId === obs.routeId)!;
   const projected = projectV9ExitEvaluationRoute(route);
   const evaluated = evaluateV9Exit({ assetId, clockSec, circulatingUsd, routes: [projected] }, loadV9CandidateMethodologyPolicy(clockSec));

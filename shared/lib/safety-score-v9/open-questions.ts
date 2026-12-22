@@ -198,25 +198,64 @@ function bucketFor(
   return hasIssuerCause ? "issuer" : "open";
 }
 
-/**
- * Bucket of one question: documentation when every obligation is
- * documentation-classed, else issuer when any non-documentation obligation has
- * cause C, else open. Precedence is documentation > issuer > open.
- */
-export function classifyV9OpenQuestion(
-  obligations: readonly V9OpenQuestionObligation[],
-  isDocumentationGap: V9DocumentationGapClassifier,
-): V9OpenQuestionBucket {
-  let documentationObligations = 0;
-  let hasIssuerCause = false;
-  for (const obligation of obligations) {
-    if (obligation.gap !== null && isDocumentationGap(obligation.gap) !== null) {
-      documentationObligations++;
-    } else if (obligation.cause === "C") {
-      hasIssuerCause = true;
-    }
+function recordCardQuestionObligation(
+  cardQuestion: CardQuestionAccumulator,
+  documentationReason: V9DocumentationReason | null,
+  obligationCause: V9OpenQuestionFact["cause"],
+  gap: V9OpenEvidenceGap | null,
+): number | null {
+  cardQuestion.obligations++;
+  if (documentationReason !== null) {
+    cardQuestion.documentationObligations++;
+    return null;
   }
-  return bucketFor(obligations.length, documentationObligations, hasIssuerCause);
+  if (obligationCause !== "C") return null;
+  const reviewed = reviewedAtSec(gap);
+  if (reviewed !== null && (cardQuestion.issuerReviewedAtSec === null || reviewed < cardQuestion.issuerReviewedAtSec)) {
+    cardQuestion.issuerReviewedAtSec = reviewed;
+  }
+  return reviewed;
+}
+
+function summarizeCardOpenEvidence<Acc extends CardQuestionAccumulator>(
+  cardId: string,
+  cardQuestions: ReadonlyMap<string, Acc>,
+  buckets: ReadonlyMap<string, V9OpenQuestionBucket>,
+  onQuestion?: (questionKey: string, bucket: V9OpenQuestionBucket, inherited: boolean, counts: Acc) => void,
+): { totalObligations: number; card: V9OpenEvidenceByCard } {
+  let totalObligations = 0;
+  let openBucketQuestionsCarried = 0;
+  let inheritedOpenBucketQuestionsCarried = 0;
+  let openBucketObligationsCarried = 0;
+  let documentationObligationsCarried = 0;
+  let issuerNondisclosureReviewedAtSec: number | null = null;
+  for (const [questionKey, counts] of cardQuestions) {
+    totalObligations += counts.obligations;
+    const bucket = buckets.get(questionKey)!;
+    const inherited = rootOfQuestionKey(questionKey) !== cardId;
+    if (bucket === "open") {
+      openBucketQuestionsCarried++;
+      openBucketObligationsCarried += counts.obligations;
+      if (inherited) inheritedOpenBucketQuestionsCarried++;
+    } else if (bucket === "issuer" && counts.issuerReviewedAtSec !== null) {
+      if (issuerNondisclosureReviewedAtSec === null || counts.issuerReviewedAtSec < issuerNondisclosureReviewedAtSec) {
+        issuerNondisclosureReviewedAtSec = counts.issuerReviewedAtSec;
+      }
+    }
+    documentationObligationsCarried += counts.documentationObligations;
+    onQuestion?.(questionKey, bucket, inherited, counts);
+  }
+  return {
+    totalObligations,
+    card: {
+      id: cardId,
+      openBucketQuestionsCarried,
+      inheritedOpenBucketQuestionsCarried,
+      openBucketObligationsCarried,
+      documentationObligationsCarried,
+      ...(issuerNondisclosureReviewedAtSec === null ? {} : { issuerNondisclosureReviewedAtSec }),
+    },
+  };
 }
 
 /**
@@ -409,26 +448,21 @@ class OpenEvidenceCounter<Gap extends V9OpenEvidenceGap> implements V9OpenEviden
         documentationObligations: 0,
         issuerReviewedAtSec: null,
       };
-      cardQuestion.obligations++;
+      const reviewed = recordCardQuestionObligation(cardQuestion, documentationReason, obligation.cause, gap);
       if (documentationReason !== null) {
         question.documentationObligations++;
-        cardQuestion.documentationObligations++;
         this.documentationReasonDatums.set(
           documentationReason, (this.documentationReasonDatums.get(documentationReason) ?? 0) + 1,
         );
         if (gap !== null) this.documentationGapIds.add(gap.gapId);
       } else if (obligation.cause === "C") {
         question.hasIssuerCause = true;
-        const reviewed = reviewedAtSec(gap);
         if (reviewed !== null) {
           if (question.oldestReviewedAtSec === null || reviewed < question.oldestReviewedAtSec) {
             question.oldestReviewedAtSec = reviewed;
           }
           if (question.newestReviewedAtSec === null || reviewed > question.newestReviewedAtSec) {
             question.newestReviewedAtSec = reviewed;
-          }
-          if (cardQuestion.issuerReviewedAtSec === null || reviewed < cardQuestion.issuerReviewedAtSec) {
-            cardQuestion.issuerReviewedAtSec = reviewed;
           }
         }
       }
@@ -514,36 +548,8 @@ class OpenEvidenceCounter<Gap extends V9OpenEvidenceGap> implements V9OpenEviden
 
     const byCard: V9OpenEvidenceByCard[] = [];
     for (const cardId of [...this.cardQuestions.keys()].sort(compareText)) {
-      const cardQuestions = this.cardQuestions.get(cardId)!;
-      let cardObligations = 0;
-      let openBucketQuestionsCarried = 0;
-      let inheritedOpenBucketQuestionsCarried = 0;
-      let openBucketObligationsCarried = 0;
-      let documentationObligationsCarried = 0;
-      let issuerNondisclosureReviewedAtSec: number | null = null;
-      for (const [questionKey, counts] of cardQuestions) {
-        cardObligations += counts.obligations;
-        const bucket = buckets.get(questionKey)!;
-        if (bucket === "open") {
-          openBucketQuestionsCarried++;
-          openBucketObligationsCarried += counts.obligations;
-          if (rootOfQuestionKey(questionKey) !== cardId) inheritedOpenBucketQuestionsCarried++;
-        } else if (bucket === "issuer" && counts.issuerReviewedAtSec !== null) {
-          if (issuerNondisclosureReviewedAtSec === null || counts.issuerReviewedAtSec < issuerNondisclosureReviewedAtSec) {
-            issuerNondisclosureReviewedAtSec = counts.issuerReviewedAtSec;
-          }
-        }
-        documentationObligationsCarried += counts.documentationObligations;
-      }
-      if (cardObligations === 0) continue;
-      byCard.push({
-        id: cardId,
-        openBucketQuestionsCarried,
-        inheritedOpenBucketQuestionsCarried,
-        openBucketObligationsCarried,
-        documentationObligationsCarried,
-        ...(issuerNondisclosureReviewedAtSec === null ? {} : { issuerNondisclosureReviewedAtSec }),
-      });
+      const { totalObligations, card } = summarizeCardOpenEvidence(cardId, this.cardQuestions.get(cardId)!, buckets);
+      if (totalObligations > 0) byCard.push(card);
     }
 
     const totals: V9OpenEvidenceTotals = {
@@ -600,7 +606,7 @@ interface ProjectedCardQuestionAccumulator extends CardQuestionAccumulator {
 
 /**
  * Per-card open-evidence projection over the same cohort accounting
- * `countV9OpenEvidence` runs. Returns every evaluated card (including zero-
+ * `createV9OpenEvidenceCounter` runs. Returns every evaluated card (including zero-
  * obligation cards with `questions: []`), using the cohort-wide question bucket
  * so `card` reconciles identically to `openEvidence.byCard` and `questions[]`
  * carries the exact per-datum documentation flag without mirroring
@@ -641,18 +647,10 @@ export function projectV9CardOpenEvidence(
         issuerReviewedAtSec: null,
         codes: new Map(),
       };
-      cardQuestion.obligations++;
+      recordCardQuestionObligation(cardQuestion, documentationReason, obligation.cause, gap);
       const isDocumentation = documentationReason !== null;
-      if (isDocumentation) {
-        cohortQuestion.documentationObligations++;
-        cardQuestion.documentationObligations++;
-      } else if (obligation.cause === "C") {
-        cohortQuestion.hasIssuerCause = true;
-        const reviewed = reviewedAtSec(gap);
-        if (reviewed !== null && (cardQuestion.issuerReviewedAtSec === null || reviewed < cardQuestion.issuerReviewedAtSec)) {
-          cardQuestion.issuerReviewedAtSec = reviewed;
-        }
-      }
+      if (isDocumentation) cohortQuestion.documentationObligations++;
+      else if (obligation.cause === "C") cohortQuestion.hasIssuerCause = true;
       const codeKey = `${obligation.reasonCode}\u0000${isDocumentation ? "1" : "0"}`;
       const existingCode = cardQuestion.codes.get(codeKey);
       if (existingCode === undefined) {
@@ -680,53 +678,29 @@ export function projectV9CardOpenEvidence(
 
   const projections = new Map<string, V9CardOpenEvidenceProjection>();
   for (const cardId of [...cardQuestionsByAsset.keys()].sort(compareText)) {
-    const cardQuestions = cardQuestionsByAsset.get(cardId)!;
-    let openBucketQuestionsCarried = 0;
-    let inheritedOpenBucketQuestionsCarried = 0;
-    let openBucketObligationsCarried = 0;
-    let documentationObligationsCarried = 0;
-    let issuerNondisclosureReviewedAtSec: number | null = null;
     const questions: V9CardOpenQuestion[] = [];
-
-    for (const [questionKey, counts] of cardQuestions) {
-      const bucket = buckets.get(questionKey)!;
-      const inherited = rootOfQuestionKey(questionKey) !== cardId;
-      if (bucket === "open") {
-        openBucketQuestionsCarried++;
-        openBucketObligationsCarried += counts.obligations;
-        if (inherited) inheritedOpenBucketQuestionsCarried++;
-      } else if (bucket === "issuer" && counts.issuerReviewedAtSec !== null) {
-        if (issuerNondisclosureReviewedAtSec === null || counts.issuerReviewedAtSec < issuerNondisclosureReviewedAtSec) {
-          issuerNondisclosureReviewedAtSec = counts.issuerReviewedAtSec;
-        }
-      }
-      documentationObligationsCarried += counts.documentationObligations;
-      questions.push({
-        questionKey,
-        bucket,
-        inherited,
-        obligations: counts.obligations,
-        codes: [...counts.codes.values()].sort(
-          (left, right) => compareText(left.code, right.code) || Number(left.documentation) - Number(right.documentation),
-        ),
-      });
-    }
+    const { card } = summarizeCardOpenEvidence(
+      cardId,
+      cardQuestionsByAsset.get(cardId)!,
+      buckets,
+      (questionKey, bucket, inherited, counts) => {
+        questions.push({
+          questionKey,
+          bucket,
+          inherited,
+          obligations: counts.obligations,
+          codes: [...counts.codes.values()].sort(
+            (left, right) => compareText(left.code, right.code) || Number(left.documentation) - Number(right.documentation),
+          ),
+        });
+      },
+    );
     questions.sort(
       (left, right) =>
         QUESTION_BUCKET_ORDER[left.bucket] - QUESTION_BUCKET_ORDER[right.bucket] ||
         compareText(left.questionKey, right.questionKey),
     );
-    projections.set(cardId, {
-      card: {
-        id: cardId,
-        openBucketQuestionsCarried,
-        inheritedOpenBucketQuestionsCarried,
-        openBucketObligationsCarried,
-        documentationObligationsCarried,
-        ...(issuerNondisclosureReviewedAtSec === null ? {} : { issuerNondisclosureReviewedAtSec }),
-      },
-      questions,
-    });
+    projections.set(cardId, { card, questions });
   }
   return projections;
 }
@@ -734,18 +708,11 @@ export function projectV9CardOpenEvidence(
 /**
  * Streaming counter for the publication build: the compact path can feed one
  * evaluated asset at a time and release it, while the compiled gap table stays
- * readable for the same cohort. `countV9OpenEvidence` is the batch wrapper.
+ * readable for the same cohort.
  */
 export function createV9OpenEvidenceCounter<Gap extends V9OpenEvidenceGap>(
   assets: readonly V9OpenEvidenceAsset<Gap>[],
   isDocumentationGap: (gap: Gap) => V9DocumentationReason | null,
 ): V9OpenEvidenceCounter {
   return new OpenEvidenceCounter(assets, isDocumentationGap);
-}
-
-/** Server-computed three-number block over a whole cohort (PLAN §2.1, ImplCounting §3.3). */
-export function countV9OpenEvidence(input: V9OpenEvidenceInput): V9OpenEvidence {
-  const counter = createV9OpenEvidenceCounter(input.assets, input.isDocumentationGap);
-  for (const asset of input.evaluated) counter.add(asset);
-  return counter.finish();
 }

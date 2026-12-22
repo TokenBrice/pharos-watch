@@ -25,7 +25,7 @@ import {
   type V9DependencyEvaluationPlan,
   type V9UpstreamResult,
 } from "@shared/lib/safety-score-v9/dependencies";
-import type { V9DocumentationAssetFacts, V9DocumentationClassification } from "@shared/lib/safety-score-v9/documentation";
+import type { V9DocumentationClassification } from "@shared/lib/safety-score-v9/documentation";
 import {
   evaluateV9Asset,
   type V9EvaluatedAsset,
@@ -57,7 +57,6 @@ import {
 import { compareText, uniqueSorted } from "@shared/lib/safety-score-v9/primitives";
 import {
   buildV9DocumentationCarriers,
-  collectV9DocumentationGapIds,
   projectSafetyScoreV9Card,
   projectSafetyScoreV9CommonModeGroups,
   V9PublicCardProjectionError,
@@ -79,6 +78,7 @@ import {
   SafetyScoreV9CandidateIdentityV1Schema,
 } from "./candidate-identity";
 import {
+  classifyV9DocumentationAsset,
   exitPillarFreshnessFromDexInput,
   extractV9InternalTokenizedFundState,
   compilerFactSchemaIdentity,
@@ -97,8 +97,6 @@ import type {
 } from "./publication-assessment";
 
 export const V9_EVAL_DEFAULT_MAX_CHUNK_ASSETS = 70;
-
-const DOCUMENTATION_PILLARS = ["backing", "exit", "control"] as const;
 
 type V9ChunkAsset = ReturnType<typeof projectV9PublicationAssetFacts> & {
   facts: V9AssetFactsV3;
@@ -423,30 +421,10 @@ export function evaluateV9Chunk(input: {
     }
 
     // Register documentation gaps in exact topological order before projection.
-    const admittedExitRouteKeys = new Set<string>();
-    for (const route of evaluatedAsset.exit.routes) {
-      if (route.included) admittedExitRouteKeys.add(route.routeKey);
-    }
-    const enrichedDocFacts: V9DocumentationAssetFacts = {
-      ...asset,
-      admittedExitRouteKeys,
-    };
-    const assetLocalDocGapIds: string[] = [];
-    const assetLocalDocEntries: Array<[string, V9DocumentationClassification]> = [];
-    for (const [gapId, classification] of collectV9DocumentationGapIds(input.envelope, [enrichedDocFacts])) {
-      assetLocalDocGapIds.push(gapId);
-      assetLocalDocEntries.push([gapId, classification]);
-      docGapIds.set(gapId, classification);
-    }
-    documentationCards.push({
-      assetId: evaluatedAsset.assetId,
-      localDocumentationGapIds: assetLocalDocGapIds,
-      pillars: DOCUMENTATION_PILLARS.map((pillar) => ({
-        pillar,
-        evidenceLevel: evaluatedAsset.scoreInput.pillars[pillar].evidenceLevel,
-        limitingCauseGapIds: evaluatedAsset.scoreInput.pillars[pillar].limitingCauseGapIds,
-      })),
-    });
+    const { gaps: assetLocalDocGaps, card: documentationCard } = classifyV9DocumentationAsset(input.envelope, evaluatedAsset, asset);
+    for (const [gapId, classification] of assetLocalDocGaps) docGapIds.set(gapId, classification);
+    const assetLocalDocEntries = [...assetLocalDocGaps];
+    documentationCards.push({ ...documentationCard, localDocumentationGapIds: assetLocalDocEntries.map(([gapId]) => gapId) });
     openEvidenceAssets.push({
       assetId: asset.assetId,
       gaps: asset.gaps.map(projectV9OpenEvidenceGap),

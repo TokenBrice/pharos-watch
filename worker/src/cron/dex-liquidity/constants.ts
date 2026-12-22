@@ -15,7 +15,7 @@ import { DEX_SUBGRAPH_FETCH_CONCURRENCY } from "@shared/lib/cron-jobs";
 export const DEFILLAMA_YIELDS_URL = "https://yields.llama.fi/pools";
 export const DEFILLAMA_PROTOCOLS_URL = "https://api.llama.fi/protocols";
 // Preserve census order for index-aligned payloads. Plasma is fetched as supplemental Curve evidence.
-export const CURVE_CHAINS = [...new Set([...CURVE_NATIVE_DISCOVERY_CHAINS, "plasma"])] as const;
+export const CURVE_CHAINS = [...CURVE_NATIVE_DISCOVERY_CHAINS] as const;
 /**
  * Curve addresses Gnosis by its legacy `xdai` network name (verified
  * 2026-07-29: `/all/xdai` returns pool data, `/all/gnosis` returns an error).

@@ -4,7 +4,6 @@ import {
   LiveReservesConfigSchema,
   parseLiveReserveAdapterParams,
   computeLiveReserveConfigFingerprint,
-  isReserveSupplyAdmissionBootstrapAuthorized,
 } from "../live-reserve-adapters";
 import { getReserveDisplayBadgeKindForAdapter } from "../live-reserve-display";
 import {
@@ -15,7 +14,6 @@ import {
 import mxnt from "../../data/stablecoins/coins/mxnt-tether.json";
 import usdfc from "../../data/stablecoins/coins/usdfc-secured-finance.json";
 import meusd from "../../data/stablecoins/coins/meusd-mezo.json";
-import frnt from "../../data/stablecoins/coins/frnt-wyoming.json";
 import hchf from "../../data/stablecoins/coins/hchf-hedera-swiss-franc.json";
 import { ReserveSyncStatusSchema, ReserveSyncStateViewSchema, type LiveReservesConfig } from "../../types/live-reserves";
 import { AcceptedReserveGenerationSchema } from "../../types/accepted-reserve-generation";
@@ -59,33 +57,6 @@ describe("baseLiveReserveConfigSchema", () => {
     expect(baseLiveReserveConfigSchema.parse({ ...base, suspended })).toEqual({ ...base, suspended });
     expect(admits({ suspended: { ...suspended, extra: true } })).toBe(false);
     expect(admits({ display: { url: "/relative" } })).toBe(false);
-  });
-});
-
-describe("reserve-only supply bootstrap authorization", () => {
-  const config = {
-    adapter: "jpmorgan-nav" as const, version: 1, semantics: "single-asset" as const,
-    inputs: { primary: { kind: "http-html" as const, url: "https://example.com/nav" } },
-  };
-  it("validates actual calendar dates and rejects unknown authorization fields", () => {
-    for (const reviewBy of ["2026-02-30", "2026-13-01", "next week"]) {
-      expect(LiveReservesConfigSchema.safeParse({ ...config, bootstrapForSupplyAdmission: { reviewBy } }).success).toBe(false);
-    }
-    expect(LiveReservesConfigSchema.safeParse({
-      ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-10-10", retry: true },
-    }).success).toBe(false);
-    expect(LiveReservesConfigSchema.safeParse({
-      ...config, bootstrapForSupplyAdmission: { reviewBy: "2028-02-29" },
-    }).success).toBe(true);
-  });
-  it("expires at UTC start and cannot reset consumed input identity", () => {
-    const authorized = { ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-10-10" } };
-    expect(isReserveSupplyAdmissionBootstrapAuthorized(authorized, Date.parse("2026-10-09T23:59:59Z"))).toBe(true);
-    expect(isReserveSupplyAdmissionBootstrapAuthorized(authorized, Date.parse("2026-10-10T00:00:00Z"))).toBe(false);
-    expect(isReserveSupplyAdmissionBootstrapAuthorized(config, Date.parse("2026-10-08T00:00:00Z"))).toBe(false);
-    expect(computeLiveReserveConfigFingerprint(authorized)).toBe(computeLiveReserveConfigFingerprint({
-      ...authorized, bootstrapForSupplyAdmission: { reviewBy: "2026-11-10" },
-    }));
   });
 });
 
@@ -316,7 +287,7 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
     },
   );
 
-  it.each([usdfc, meusd, frnt, hchf])("invalidates retained pre-correction snapshots for $id", (coin) => {
+  it.each([usdfc, meusd, hchf])("invalidates retained pre-correction snapshots for $id", (coin) => {
     const config = LiveReservesConfigSchema.parse(coin.liveReservesConfig);
     expect(config.version).toBe(2);
     const previous = { ...config, version: 1 };

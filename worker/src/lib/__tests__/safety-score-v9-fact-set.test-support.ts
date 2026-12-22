@@ -9,7 +9,13 @@ import {
   buildSafetyScoreV9RetainedRedemptionRoutes,
   buildSafetyScoreV9RouteReviews,
 } from "../safety-score-v9/extension-routes";
-import type { SafetyScoreV9FactSetExtensionV2 } from "../safety-score-v9/fact-set";
+import {
+  compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
+  materializeSafetyScoreV9FactSetExtension,
+  type SafetyScoreV9FactSetExtensionV2,
+} from "../safety-score-v9/fact-set";
+import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
+import type { CompiledV9FactSetV3 } from "@shared/types/safety-score-v9-facts";
 import { createReportCardsFixedInput } from "../../test-helpers/report-cards-fixed-input";
 import {
   makeV9FixedInput as exactFixedInput,
@@ -34,6 +40,15 @@ import wrappedMMintAuthority from "@shared/data/stablecoins/domains/mint-authori
 import xautMintAuthority from "@shared/data/stablecoins/domains/mint-authority/xaut-tether.json";
 
 export type FixedInput = ReturnType<typeof exactFixedInput>;
+
+/** Production compile path for fixtures: normalize → materialize → isolate-compile; fact set only. */
+export function compileSafetyScoreV9FactSet(fixedInput: unknown, extension: unknown): Readonly<CompiledV9FactSetV3> {
+  const input = normalizeSafetyScoreV9CompilerInput(fixedInput);
+  return compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
+    input,
+    materializeSafetyScoreV9FactSetExtension(input, extension),
+  ).factSet;
+}
 
 export const WM_FACT_SET_CLOCK_SEC = v9CoinMaxReviewedAtSec("wm-m0") + 9 * 3_600;
 export const XAUT_FACT_SET_CLOCK_SEC = v9CoinMaxReviewedAtSec("xaut-tether") + 9 * 3_600;

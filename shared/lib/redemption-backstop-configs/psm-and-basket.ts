@@ -326,65 +326,6 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       "The reviewed 16% bound is retained only as the fallback when that live read is unavailable; it matches the tracked USDT PSM reserve share and does not claim the full collateralized USDD system is instantly redeemable through the PSM",
     ],
   },
-  "ist-agoric": {
-    ...psmSwapBase,
-    capacityModel: { kind: "supply-ratio", ratio: 0.6, confidence: "documented-bound", basis: "psm-balance-share" },
-    costModel: undisclosedReviewedFee(
-      "Inter Protocol docs describe 1:1 PSM trades between IST and approved external stable tokens, but public docs reviewed do not publish a numeric redemption fee",
-    ),
-    routeStatus: "unknown",
-    reviewedAt: REVIEWED_EXIT_CREDIT_AT,
-    docs: [
-      sourceRefFull(
-        "Inter Protocol Parity Stability Module",
-        "https://docs.inter.trade/inter-protocol-system-documentation/parity-stability-module",
-      ),
-      sourceRef(
-        "Sunset Inter Protocol and Begin Wind-Down Process",
-        "https://community.agoric.com/t/sunset-inter-protocol-and-begin-wind-down-process/787",
-        ["route", "capacity", "settlement"],
-      ),
-    ],
-    notes: [
-      "Route status set to unknown 2026-08-12: the DCF signaling proposal to sunset Inter Protocol (posted 2025-04-16, voting 2025-04-26 to 2025-04-29) disables new IST vault minting, escalates vault liquidation ratios weekly through 2025-06-26, and targets full shutdown by 2025-06-30, so the reviewed PSM terms below can no longer be assumed open.",
-      "The reviewed 60% bound matches tracked metadata's PSM stablecoin-reserve share and does not claim the overcollateralized vault portion is instantly redeemable through the PSM",
-      "PSM output is an approved external stable token selected by governance; IBC transfer and venue-specific wrapper risk are outside this route score",
-    ],
-  },
-  "fxd-fathom": {
-    ...psmSwapBase,
-    accessModel: "whitelisted-onchain",
-    outputAssets: ["usdt-tether"],
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "psm-balance-share" },
-    costModel: fixedFee(
-      25,
-      "The Fathom whitepaper states a fee of 0.25% is charged for each trade in the Stable Swap module",
-    ),
-    reviewedAt: REVIEWED_EXIT_CREDIT_AT,
-    docs: [
-      sourceRef("Fathom whitepaper v1.0", "https://docs.fathom.fi/whitepaper/version-1.0", [
-        "route",
-        "fees",
-        "access",
-        "settlement",
-      ]),
-      sourceRef(
-        "FXD smart-contract architecture",
-        "https://docs.fathom.fi/fxd-stablecoin/fxd-smart-contract-architecture",
-        ["route", "settlement"],
-      ),
-      sourceRef("FXD XDC deployments", "https://docs.fathom.fi/fxd-stablecoin/deployments/xdc-network", ["route"]),
-      sourceRef("Fathom StableSwapModule on XDC", "https://xdcscan.io/address/0x42c06188B8C03769A1F73B3f31b259271ee3B981", [
-        "route",
-      ]),
-    ],
-    notes: [
-      "Configured 2026-08-12 as the StableSwap Module rail, not CDP repayment: the whitepaper describes trading FXD at a fixed 1 FXD = 1 counter-stablecoin rate inside a pool, which is a holder-exercisable swap rather than the position-specific debt repayment that previously kept this coin unconfigured.",
-      "Access is whitelisted because the same whitepaper states Stable Swap keeps a private list of possible participants to protect the pegging mechanism, and that the FXD Stable Swap arbitrager group is private and not publicly open.",
-      "Output resolved 2026-09-01: the smart-contract architecture page names the deployed pair FXD<->xUSDT, and the documented XDC StableSwapModule 0x42c06188B8C03769A1F73B3f31b259271ee3B981 was read at XDC mainnet block 106731562 (chainId 50): stablecoin() = 0x49d3f7543335cf38fa10889ccff10207e22110b5 (the tracked FXD deployment) and token() = 0xd4b5f10d61916bd6e0860144a91ac658de8a1437, whose symbol() is xUSDT, name() is USDT@xinfin, and decimals() is 6. That is the exact XDC deployment Pharos already tracks under usdt-tether, so the counter-stablecoin is a tracked output rather than an untracked external identity.",
-      "The 10% ratio is a reviewed heuristic for StableSwap pool depth, not a published Fathom figure: no current public source exposes the module's counter-asset balance, per-account limits, or pause state on XDC, and Pharos does not model XDC contracts.",
-    ],
-  },
   "hollar-hydrated": {
     ...psmSwapBase,
     unresolvedOutputAssetKeys: ["asset:ausdt", "asset:ausdc"],
@@ -514,29 +455,6 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ),
     docs: [
       sourceRefRouteCapacityFees("Alto DUSD Peg Stability Module", "https://docs.alto.money/alto-protocol/psm"),
-    ],
-  },
-  "silk-shade-protocol": {
-    ...basketRedeemBase,
-    ...documentedBoundSupplyFull(REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT),
-    outputAssetType: "mixed-collateral",
-    unresolvedOutputDisposition: "issuer-undisclosed",
-    reviewedAt: "2026-08-27",
-    costModel: undisclosedReviewedFee(
-      "Shade Protocol documents Silk redemption pools plus ShadeDAO bond-assisted arbitrage; public docs reviewed do not publish a single fixed bps redemption fee",
-    ),
-    docs: [
-      sourceRefRouteCapacity("Shade Protocol Silk docs", "https://docs.shadeprotocol.io/silk"),
-      sourceRef(
-        "Shade Lend stability mechanisms",
-        "https://docs.shadeprotocol.io/shade-protocol/advanced-topics-apps/lend/stability-mechanisms",
-        ["route", "fees"],
-      ),
-    ],
-    notes: [
-      "Silk tracks a basket of GDP-weighted currencies; redemption pools combined with ShadeLend overcollateralization provide a reviewed basket-exit rail rather than a single-stable PSM",
-      "Output asset type is mixed-collateral because the redeemed basket is not guaranteed to be all-stablecoin; it can include native Shade collateral assets",
-      "Output re-reviewed 2026-08-27: Shade Lend docs state a holder may redeem SILK for collateral from a chosen vault, repaying and receiving pro-rata shares of that vault. The public documentation does not publish a canonical current vault whitelist; its membership is governance-mutable, and the earlier wBTC/USDC evidence was not current issuer-primary documentation. outputAssets is intentionally unset rather than publishing a partial payout composition.",
     ],
   },
   "eusd-electronic-usd": {

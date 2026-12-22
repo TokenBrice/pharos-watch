@@ -25,7 +25,7 @@ Stable source keys identify upstream categories, contracts or fixed bucket IDs, 
 
 Equivalent complete descriptors may select explicit named profiles; shared telemetry objects are immutable exact capacity/fee combinations, not inferred capabilities. Per-adapter origin and no-capacity rationale remain explicit, and params-gated telemetry stays at its declaration so a generic profile cannot grant it accidentally. These authoring aids introduce no second schema surface or policy/fingerprint change.
 
-`shared/types/live-reserve-core.ts` owns reusable input-kind and base configuration schemas, deriving their TypeScript shapes with `z.output` without loading adapter declarations. `shared/lib/live-reserve-adapters.ts` composes adapter-key, supported-input and params variants plus policy refinements; suspension dates retain their supported format-only validation, while supply-bootstrap review dates require valid calendar dates.
+`shared/types/live-reserve-core.ts` owns reusable input-kind and base configuration schemas, deriving their TypeScript shapes with `z.output` without loading adapter declarations. `shared/lib/live-reserve-adapters.ts` composes adapter-key, supported-input and params variants plus policy refinements; suspension dates retain their supported format-only validation.
 
 | Property              | Meaning                                                                                                      |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ |

@@ -969,15 +969,6 @@ export function economicProviderProjectionGap(
  * reviewed bridge-route rows. A reviewed native-only chain can be attributed
  * without a within-chain share-class split; other non-unique joins stay unknown.
  */
-export function buildSafetyScoreV9SupplyReview(
-  fixedInput: Readonly<SafetyScoreV9CompilerInput>,
-  assetId: string,
-  profile: BridgeRouteRiskProfile | undefined,
-  options: BuildSafetyScoreV9SupplyReviewOptions = {},
-): SupplyReview | null {
-  return buildSafetyScoreV9SupplyAdmission(fixedInput, assetId, profile, options).review;
-}
-
 function buildSupplyReview(
   fixedInput: Readonly<SafetyScoreV9CompilerInput>,
   assetId: string,

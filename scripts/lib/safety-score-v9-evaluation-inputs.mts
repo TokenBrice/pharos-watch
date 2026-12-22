@@ -8,6 +8,7 @@
  * their admitted output remains bound by exact-input/fact digests.
  */
 export const V9_SCORE_EVALUATOR_SOURCE_PATHS = [
+  "shared/lib/abort.ts",
   "shared/lib/base64.ts",
   "shared/lib/business-calendars.ts",
   "shared/lib/chain-rpc-registry.ts",

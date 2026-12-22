@@ -6,7 +6,6 @@ import { evaluateV9ReserveExposures } from "../safety-score-v9/backing";
 import { evaluateV9Exit, type V9ExitEvaluationRoute } from "../safety-score-v9/exit";
 import {
   V9_CANDIDATE_POLICY_V1,
-  deriveV9ReserveLossSignal,
   scoreCompiledAssetSet,
   scoreV9Input,
 } from "../safety-score-v9-research";
@@ -124,15 +123,6 @@ function executeInvariant(invariant: MatchedV9Invariant): void {
       if (invariant.id === "redemption-present") expect(after.score!, invariant.id).toBeGreaterThan(before.score ?? 0);
       return;
     }
-    case "reserve-loss": {
-      const before = scoreSignals([deriveV9ReserveLossSignal(invariant.before, V9_CANDIDATE_POLICY_V1)]);
-      const after = scoreSignals([deriveV9ReserveLossSignal(invariant.after, V9_CANDIDATE_POLICY_V1)]);
-      expect(after.finalScore, invariant.id).toBe(before.finalScore);
-      expect(after.structuralSignals[0]?.materialSharePct, invariant.id).toBeGreaterThan(
-        before.structuralSignals[0]?.materialSharePct ?? 0,
-      );
-      return;
-    }
     case "structural-signals": {
       const before = scoreSignals(invariant.before);
       const after = scoreSignals(invariant.after);
@@ -218,13 +208,4 @@ function executeInvariant(invariant: MatchedV9Invariant): void {
 
 describe("separate matched v9 invariant corpus", () => {
   it.each(MATCHED_V9_INVARIANTS)("$id", executeInvariant);
-
-  it("validates reserve-loss fact percentages before deriving a signal", () => {
-    expect(() =>
-      deriveV9ReserveLossSignal(
-        { exposurePct: 101, lossAbsorptionPct: 0, failureDomainKey: "reserve:test" },
-        V9_CANDIDATE_POLICY_V1,
-      ),
-    ).toThrow("exposurePct must be a finite percentage between 0 and 100");
-  });
 });

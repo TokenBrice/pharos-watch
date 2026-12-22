@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { mapWithConcurrency } from "@shared/lib/concurrency";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { assessFreshnessTimestampMs } from "@shared/lib/api-freshness-age";
@@ -412,23 +413,6 @@ export async function fetchOptionalDetailSnapshotLane<T>(
   }
 }
 
-async function mapWithConcurrency<T, R>(
-  values: readonly T[],
-  concurrency: number,
-  visit: (value: T) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(values.length);
-  let nextIndex = 0;
-  async function worker(): Promise<void> {
-    while (nextIndex < values.length) {
-      const index = nextIndex++;
-      results[index] = await visit(values[index]);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(concurrency, values.length) }, () => worker()));
-  return results;
-}
-
 class WeightedSemaphore {
   private available: number;
   private readonly capacity: number;
@@ -559,7 +543,7 @@ export async function generateSnapshots(
   }> = [];
   let staleCandidateCount = 0;
   if (source === "per-coin") {
-    lanes.push(...await mapWithConcurrency(liveIds, MAX_PARALLEL_COIN_REQUESTS, fetchCoin));
+    lanes.push(...await mapWithConcurrency(liveIds, MAX_PARALLEL_COIN_REQUESTS, (id) => fetchCoin(id)));
     acquisition.push(...lanes.map((lane) => ({ id: lane.id, source: "per-coin" as const, updatedAt: lane.updatedAt })));
   } else {
     // Bulk is an internal site-only transport even when ordinary per-coin reads

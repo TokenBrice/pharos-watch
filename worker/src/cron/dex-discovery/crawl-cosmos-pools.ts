@@ -353,7 +353,7 @@ function parseNoblePools(body: unknown): { pools: NoblePool[]; rejectedRows: num
 /**
  * Noble reports pool reserves in base units with no decimals and prices
  * nothing, so the census records the venue without inventing a USD size. The
- * pool is staged with a null TVL, exactly as the Kava `x/swap` adapter does.
+ * pool is staged with a null TVL.
  */
 function stageNoblePool(pool: NoblePool, target: ContractDeployment, context: CrawlStageContext): void {
   const poolId = canonicalExitRouteScopedKey(target.chain, pool.poolId);

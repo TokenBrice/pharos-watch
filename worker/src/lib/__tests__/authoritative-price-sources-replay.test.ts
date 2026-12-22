@@ -54,7 +54,7 @@ describe("authoritative-price-sources", () => {
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(2);
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenNthCalledWith(
       1, "ethereum", "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc", expect.stringMatching(/^0xb7c4a6bf/), 22_874_100,
-      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"] }),
+      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"] }),
     );
   });
 
@@ -80,7 +80,7 @@ describe("authoritative-price-sources", () => {
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
       "ethereum", "0xCb1747E89a43DEdcF4A2b831a0D94859EFeC7601", expect.stringMatching(/^0xf308cf65/), "latest",
-      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"] }),
+      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"] }),
     );
     expect(overrides.get("iusd-infinifi")).toMatchObject({ price: 1, source: "protocol-redeem", confidence: "high" });
   });
@@ -201,7 +201,7 @@ describe("authoritative-price-sources", () => {
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(2);
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenNthCalledWith(
       1, "ethereum", "0xCb1747E89a43DEdcF4A2b831a0D94859EFeC7601", expect.stringMatching(/^0xf308cf65/), 24_133_673,
-      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"] }),
+      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"] }),
     );
   });
 

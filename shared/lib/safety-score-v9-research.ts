@@ -27,7 +27,6 @@ export {
   loadV9MethodologyPolicy,
 } from "./safety-score-v9/policy";
 export {
-  deriveV9ReserveLossSignal,
   scoreV9Input,
   type V9NRReason,
   type V9ScoreTrace,
@@ -125,7 +124,7 @@ export function scoreCompiledAsset(
     causeGapIds: [`${input.assetId}:parent:${input.parent!.assetId}`],
   }] : parentTrace?.nrReasons ?? [];
   return scoreV9Input(
-    scoringInput, policy, parentReasons, [], [], [], [], undefined,
+    scoringInput, policy, parentReasons, [], [], [], [],
     {
       includedPillars,
       partialEvidence: pipelineParent && parentPartial ? {

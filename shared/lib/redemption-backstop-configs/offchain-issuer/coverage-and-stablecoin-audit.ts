@@ -251,12 +251,6 @@ const SPIKO_FUND_CONFIGS = defineConfigFamily(
   },
 );
 
-/** bIB01 Backed sourceRefs (the redemption docs and the product-structure page). */
-const backedRedemptionRef = () =>
-  sourceRefFull("Backed redemption docs", "https://docs.backed.fi/backed-platform/issuance-and-redemption/redemption");
-const backedProductStructureRef = () =>
-  sourceRef("Backed product structure", "https://assets.backed.fi/structure", ["capacity", "access"]);
-
 // Keep the percentage distinct from its fee minimum, and that minimum
 // distinct from the $100,000 redemption minimum.
 export const USDT_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
@@ -402,25 +396,6 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     notes: [
       "Modeled as issuer redemption for qualified holders under QCAD Digital Trust and authorized partner rails",
       "Fee reviewed 2026-10-07 from the regulator record: Terms and Conditions Section 7.1 charges no purchase or redemption fee and there is no minimum redemption size; OSC decision representation 11 confirms the Servicer receives no purchase/redemption fees. Holder-side banking charges, Authorized Participant commissions (representation 23) and network gas stay outside this issuer fee.",
-    ],
-  },
-  "dusd-fluid": {
-    ...issuerBase,
-    ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
-    settlementModel: "days",
-    routeStatus: "open",
-    costModel: undisclosedReviewedFee(
-      "Fluid materials describe bank-account mint/redeem flows for DUSD; public materials reviewed do not publish one fixed redemption fee",
-    ),
-    docs: [
-      sourceRefFull("Fluid DUSD", "https://fluid.ch/dusd/"),
-      sourceRefFull(
-        "Fluid app mint/redeem guide",
-        "https://medium.com/fluidfi/how-to-use-the-web-app-and-mint-redeem-digitaldollar-dusd-5183c8dcfb6",
-      ),
-    ],
-    notes: [
-      "Modeled as verified-user bank-rail redemption, not as an on-chain permissionless stablecoin swap; reserve visibility still depends on Fluid's self-reported on-chain treasury balance.",
     ],
   },
   ...MIDAS_LYT_CONFIGS,
@@ -616,23 +591,6 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     ],
   },
   ...SPIKO_FUND_CONFIGS,
-  "bib01-backed": {
-    ...issuerBase,
-    ...documentedBoundSupplyFull(REVIEWED_STABLECOIN_AUDIT_AT),
-    settlementModel: "days",
-    outputAssetType: "nav",
-    costModel: undisclosedReviewedFee(
-      "Backed documents bToken redemption into stablecoins or cash within T+3; public materials reviewed do not publish one fixed bIB01 redemption fee",
-    ),
-    docs: [
-      backedRedemptionRef(),
-      sourceRef("Backed bIB01 product", "https://assets.backed.fi/products/bib01", ["capacity", "fees", "access"]),
-      backedProductStructureRef(),
-    ],
-    notes: [
-      "Modeled as Backed primary-market redemption for approved customers; T+3 processing and market-hours execution make it slower than secondary DEX exits.",
-    ],
-  },
   "cadd-cad-digital": {
     ...issuerBase,
     settlementModel: "days",

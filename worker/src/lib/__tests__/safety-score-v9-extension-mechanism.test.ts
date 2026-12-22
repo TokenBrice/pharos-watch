@@ -24,13 +24,13 @@ import {
   type MechanismReviewOverlay,
 } from "../safety-score-v9/extension-mechanism";
 import { makeV9Extension, makeV9FixedInput, v9Status } from "../../test-helpers/v9-fixed-input";
-import { compileSafetyScoreV9FactSetFromFixedInput as compileFacts } from "../safety-score-v9/fact-set";
 import { V9TypedReviewGapClassificationSchema } from "@shared/types/safety-score-v9-causes";
 import type { V9EvidenceCauseScope } from "@shared/types/safety-score-v9-causes";
 import { v9TypedMechanismReview } from "../safety-score-v9/fact-set-context";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
 import { mintMeta } from "./safety-score-v9-reserve-admission.test-support";
 import { reviewPin, reviewSource, supported } from "./safety-score-v9-fact-builders.test-support";
+import { compileSafetyScoreV9FactSet as compileFacts } from "./safety-score-v9-fact-set.test-support";
 
 type MechanismMeta = Pick<StablecoinMeta, "id" | "reserves" | "reserveReview" | "custodyProfile" | "proofOfReserves">;
 

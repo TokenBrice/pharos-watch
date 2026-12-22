@@ -515,18 +515,17 @@ paths = ['''(?:^|/)worker/src/cron/dex-liquidity/__tests__/staging-merge\.test\.
 
 # Exact public chain identifiers in discovery fixtures. Pairing the reviewed
 # constants with only their owning fixture files avoids exempting arbitrary
-# base32/base58 or ICON-looking credentials elsewhere (or beside them).
+# base32/base58 credentials elsewhere (or beside them).
 [[allowlists]]
-description = "Reviewed Soroban and ICON identifiers in discovery fixtures"
+description = "Reviewed Soroban identifiers in discovery fixtures"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = [
-  '''^(?:CBOOCGZSVRSZFRE4U2NWR2B4RXYVJWRCBTGOUD2JPI2TDJPWMTJX7FZP|CBGV2QFQBBGEQRUKUMCPO3SZOHDDYO6SCP5CH6TW7EALKVHCXTMWDDOF|CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA|CCY2PXGMKNQHO7WNYXEWX76L2C5BH3JUW3RCATGUYKY7QQTRILBZIFWV|cxa0af3165c08318e988cb30993b3048335b94af6c|cx88fd7df7ddff82f7cc735c871dc519838cb235bb|cx2609b924e33ef00b648a409245c7ea394c467824)$''',
+  '''^(?:CBOOCGZSVRSZFRE4U2NWR2B4RXYVJWRCBTGOUD2JPI2TDJPWMTJX7FZP|CBGV2QFQBBGEQRUKUMCPO3SZOHDDYO6SCP5CH6TW7EALKVHCXTMWDDOF|CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA|CCY2PXGMKNQHO7WNYXEWX76L2C5BH3JUW3RCATGUYKY7QQTRILBZIFWV)$''',
 ]
 paths = [
   '''(?:^|/)worker/src/cron/dex-discovery/__tests__/crawl-soroban-pools\.test\.ts$''',
-  '''(?:^|/)worker/src/cron/dex-discovery/__tests__/crawl-icon-balanced-pools\.test\.ts$''',
 ]
 
 # DEX price-source registry keys (`<protocol>-dex`) are public pricing-lane identifiers

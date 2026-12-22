@@ -23,7 +23,7 @@ import { buildDewsStablecoinIdsDigest } from "../dews-publication-pointer";
 import * as activeSource from "../safety-score-active-source";
 import * as scoreIndex from "../safety-score-index";
 import { projectSafetyScoreV9PublicationToPublicSnapshot } from "../report-cards-v9-cache";
-import { admitAndSerializeSafetyScoreV9Publication, parseSafetyScoreV9Publication, requireCurrentSafetyScoreV9Publication } from "../safety-score-v9/publication-codec";
+import { admitAndSerializeSafetyScoreV9Publication, parseSafetyScoreV9Publication } from "../safety-score-v9/publication-codec";
 import {
   shardSafetyScoreV9CohortStoredValue,
   reassembleSafetyScoreV9CohortStoredValue, SAFETY_SCORE_V9_PUBLICATION_CHUNK_MAX_BYTES,
@@ -56,7 +56,7 @@ function currentHealth(publication: SafetyScoreV9CurrentResponse | SafetyScoreV9
 
 it("preserves migrated reader outputs and canonical/public bytes on the admitted fixture", async () => {
   const { stored } = await admitAndSerializeSafetyScoreV9Publication(makeWorkerSafetyScoreV9Publication());
-  const publication = requireCurrentSafetyScoreV9Publication(await parseSafetyScoreV9Publication(stored));
+  const publication = await parseSafetyScoreV9Publication(stored);
   const canonicalBefore = sha256(publication);
   const health = currentHealth(publication);
   const full = projectSafetyScoreV9PublicationToPublicSnapshot(publication, health);

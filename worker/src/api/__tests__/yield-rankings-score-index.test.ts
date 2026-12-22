@@ -16,7 +16,8 @@ import { handleYieldRankings as requestRankings, handleYieldRankingsCoin as requ
 import * as structuredLog from "../../lib/structured-log";
 import { handleSafetyGrades } from "../safety-grades";
 import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
-import { projectSafetyGrades } from "@shared/types/report-cards-v9";
+import { projectV9CompactPartialEvidence } from "@shared/types/safety-score-v9-causes";
+import { primaryV9NotRatedReason } from "@shared/types/safety-score-v9-public-attribution";
 import * as opportunitySafety from "@shared/lib/yield-opportunity-risk";
 import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary";
 import * as abort from "../../lib/abort";
@@ -554,8 +555,25 @@ describe("rankings score-index hydration", () => {
     const full = await loadActiveSafetyScoreSource(db);
     if (full.kind === "error") throw new Error(full.detail);
     const grades = await handleSafetyGrades(db);
-    const projected = projectSafetyGrades(full.snapshot);
-    expect(await grades.text()).toBe(JSON.stringify({ ...projected, grades: projected.grades.map((g) => ({ ...g, listingClass: getListingClass(g.id) })) }));
+    const snapshot = full.snapshot;
+    const projected = {
+      schemaVersion: 1,
+      model: "v9",
+      methodologyVersion: snapshot.methodology.version,
+      asOfSec: snapshot.asOfSec,
+      updatedAt: snapshot.updatedAt,
+      publicationStatus: snapshot.publicationHealth.status,
+      grades: snapshot.cards.map((card) => {
+        const notRatedReason = card.ratingStatus === "not-rated" ? primaryV9NotRatedReason(card.nrReasons) : undefined;
+        return {
+          id: card.id, score: card.score, grade: card.grade, ratingStatus: card.ratingStatus,
+          partialEvidence: projectV9CompactPartialEvidence(card.partialEvidence),
+          ...(notRatedReason ? { notRatedReason } : {}),
+          listingClass: getListingClass(card.id),
+        };
+      }),
+    };
+    expect(await grades.text()).toBe(JSON.stringify(projected));
     // Exercise the old full parse + public projection, not a copied fixture map.
     vi.spyOn(scoreIndex, "loadActiveSafetyScoreIndex").mockResolvedValue(full);
     const baseline = await requestRankings(db);

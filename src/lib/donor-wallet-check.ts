@@ -1,3 +1,4 @@
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { assessSafetyScoreAcceptedEvidence } from "@shared/lib/safety-score-publication";
 import type { Donation } from "@shared/lib/funding/schema";
@@ -42,10 +43,8 @@ export interface DonorWalletCheck {
   readonly rows: readonly DonorWalletCheckRow[];
 }
 
-const WALLET_ADDRESS_RE = /^0x[0-9a-f]{40}$/i;
-
 export function isWalletAddress(value: string): boolean {
-  return WALLET_ADDRESS_RE.test(value);
+  return isEvmAddress(value.toLowerCase());
 }
 
 /**

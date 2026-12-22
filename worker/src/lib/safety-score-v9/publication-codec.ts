@@ -4,8 +4,6 @@ import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-pub
 import {
   SafetyScoreV9CurrentResponseSchema,
   type SafetyScoreV9CurrentResponse,
-  SafetyScoreV9PreviousResponseSchema,
-  type SafetyScoreV9PreviousResponse,
 } from "@shared/types/safety-score-v9-publication-response";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
 import { BaseInputGenerationIdSchema, Sha256Schema } from "@shared/types/safety-schema-primitives";
@@ -25,7 +23,6 @@ import {
 } from "@shared/lib/safety-score-v9-publication-limits";
 
 const PUBLICATION_STORAGE_KIND = "safety-score-v9-publication";
-const STORAGE_SCHEMA_VERSION = 1;
 
 // One retained accepted generation for offline scenario replay. Both rows
 // advance with the canonical publication batch (or neither does).
@@ -36,35 +33,15 @@ export {
 
 export class SafetyScoreV9SchemaCutoverPendingError extends Error {
   readonly code = "publication-schema-cutover-pending";
-  constructor(readonly source: "publication" | "health" = "publication", readonly storedUpdatedAt: number | null = null) {
-    super(source === "health"
-      ? "publication-schema-cutover-pending: stored health schema 1 awaits health schema 2"
-      : "publication-schema-cutover-pending: stored schema 6 awaits a schema 7 or 8 publication");
+  readonly source = "health" as const;
+  constructor(readonly storedUpdatedAt: number | null = null) {
+    super("publication-schema-cutover-pending: stored health schema 1 awaits health schema 2");
     this.name = "SafetyScoreV9SchemaCutoverPendingError";
   }
 }
 
-/**
- * A stored publication admitted during the v7→v8 window. Writers emit schema 8
- * only; the reader also admits the retained schema-7 generation until the next
- * publication re-publishes it in the new shape. Schema 7 carries no
- * `openEvidence`, so consumers must render the block as unavailable, never zero.
- */
-export type SafetyScoreV9AdmittedPublication = SafetyScoreV9CurrentResponse | SafetyScoreV9PreviousResponse;
-
-/**
- * Assert the current envelope for callers that read `openEvidence` or write
- * current-only projections. During the v7→v8 window such a caller must fail
- * visibly instead of treating a retained generation as block-bearing.
- */
-export function requireCurrentSafetyScoreV9Publication(
-  publication: SafetyScoreV9AdmittedPublication,
-): SafetyScoreV9CurrentResponse {
-  if (publication.schemaVersion !== 8) {
-    throw new Error("Safety Score v9 publication is a retained schema 7 generation without openEvidence");
-  }
-  return publication;
-}
+/** A stored publication admitted by the active reader. Writers emit schema 8 only. */
+export type SafetyScoreV9AdmittedPublication = SafetyScoreV9CurrentResponse;
 
 const CacheIdentitySchema = z
   .object({
@@ -80,24 +57,17 @@ const CacheIdentitySchema = z
   })
   .strict();
 
-const LegacyStorageEnvelopeSchema = z.object({
-  storageSchemaVersion: z.literal(STORAGE_SCHEMA_VERSION),
+const StorageEnvelopeSchema = z.object({
+  storageSchemaVersion: z.literal(2),
   kind: z.literal(PUBLICATION_STORAGE_KIND),
-  encoding: z.literal("gzip-base64"),
+  encoding: z.literal("gzip-json-dictionary-base64-v1"),
   identity: CacheIdentitySchema,
   payloadSha256: Sha256Schema,
   uncompressedBytes: z.number().int().positive(),
   compressedBytes: z.number().int().positive(),
+  packedBytes: z.number().int().positive().max(PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES),
   payload: z.string().min(1),
 }).strict();
-const DictionaryStorageEnvelopeSchema = LegacyStorageEnvelopeSchema.extend({
-  storageSchemaVersion: z.literal(2),
-  encoding: z.literal("gzip-json-dictionary-base64-v1"),
-  packedBytes: z.number().int().positive().max(PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES),
-});
-const StorageEnvelopeSchema = z.discriminatedUnion("storageSchemaVersion", [
-  LegacyStorageEnvelopeSchema, DictionaryStorageEnvelopeSchema,
-]);
 /** Sharded-envelope payload descriptor; see `publication-chunks.ts`. */
 export const SafetyScoreV9PublicationPayloadChunksSchema = z.object({
   count: z.number().int().positive().max(64),
@@ -105,15 +75,11 @@ export const SafetyScoreV9PublicationPayloadChunksSchema = z.object({
   payloadSha256: Sha256Schema,
   storedBytes: z.number().int().positive().max(SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES),
 }).strict();
-const metadataLimits = {
+export const SafetyScoreV9StorageMetadataSchema = StorageEnvelopeSchema.omit({ payload: true }).extend({
   uncompressedBytes: z.number().int().positive().max(SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES),
   compressedBytes: z.number().int().positive().max(SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES),
   payloadChunks: SafetyScoreV9PublicationPayloadChunksSchema.optional(),
-};
-export const SafetyScoreV9StorageMetadataSchema = z.discriminatedUnion("storageSchemaVersion", [
-  LegacyStorageEnvelopeSchema.omit({ payload: true }).extend(metadataLimits),
-  DictionaryStorageEnvelopeSchema.omit({ payload: true }).extend(metadataLimits),
-]);
+});
 
 type CacheIdentity = z.infer<typeof CacheIdentitySchema>;
 
@@ -173,18 +139,6 @@ function decodeCanonicalBase64(value: string, label: string): Uint8Array {
   return bytes;
 }
 
-function parsePublicationPayload(
-  raw: string,
-  label: string,
-): SafetyScoreV9AdmittedPublication {
-  const parsed = parseJson(raw);
-  if (!parsed.ok) throw new Error(`Malformed ${label} JSON: ${parsed.message}`);
-  if (stableJsonStringifyV1(parsed.value) !== raw) {
-    throw new Error(`${label} JSON is not canonical`);
-  }
-  return admitPublicationPayload(parsed.value);
-}
-
 // Validation must not retain a second cohort when the schema made no changes.
 // Compare the schema output, not assumptions about transforms/defaults, so future
 // normalizations are still serialized and stripped fields never leak.
@@ -220,16 +174,13 @@ function internPublicationStrings(value: object, strings: Map<string, string>): 
   }
 }
 
-function admitPublicationPayload(value: unknown, reuseUnchangedCards = false): SafetyScoreV9AdmittedPublication {
+function admitPublicationPayload(value: unknown, reuseUnchangedCards = false): SafetyScoreV9CurrentResponse {
   const schemaVersion = value !== null && typeof value === "object" && "schemaVersion" in value
     ? value.schemaVersion : "missing";
-  if (schemaVersion === 6) throw new SafetyScoreV9SchemaCutoverPendingError();
-  if (schemaVersion !== 7 && schemaVersion !== 8) {
-    throw new Error(`Unsupported Safety Score publication schema ${String(schemaVersion)}; active reader requires schema 7 or 8 and never infers route identity from legacy keys`);
+  if (schemaVersion !== 8) {
+    throw new Error(`Unsupported Safety Score publication schema ${String(schemaVersion)}; active reader requires schema 8 and never infers route identity from legacy keys`);
   }
-  const responseSchema = schemaVersion === 7
-    ? SafetyScoreV9PreviousResponseSchema
-    : SafetyScoreV9CurrentResponseSchema;
+  const responseSchema = SafetyScoreV9CurrentResponseSchema;
   if (value === null || typeof value !== "object" || Array.isArray(value) ||
       !("cards" in value) || !Array.isArray(value.cards)) {
     return responseSchema.parse(value);
@@ -264,25 +215,12 @@ function admitPublicationPayload(value: unknown, reuseUnchangedCards = false): S
   }).parse(value);
 }
 
-
-function compressedStorageCandidate(value: unknown): boolean {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const candidate = value as Record<string, unknown>;
-  return (
-    candidate.storageSchemaVersion !== undefined ||
-    candidate.encoding === "gzip-base64" ||
-    candidate.kind === PUBLICATION_STORAGE_KIND
-  );
-}
-
 export async function admitAndSerializeSafetyScoreV9Publication(
   value: SafetyScoreV9CurrentResponse,
   signal?: AbortSignal,
 ): Promise<{ publication: Readonly<SafetyScoreV9CurrentResponse>; stored: string }> {
   throwIfAborted(signal);
   const admitted = admitPublicationPayload({ ...value, cards: [...value.cards] }, true);
-  // Writers emit only the current envelope; admitting a retained generation is read-only.
-  if (admitted.schemaVersion !== 8) throw new Error("Safety Score v9 writers must emit schema 8");
   const publication = deepFreeze(admitted);
   const dictionary = encodePublicationDictionary(publication, signal);
   const compressed = await gzipCanonicalJson(dictionary.chunks, {
@@ -325,7 +263,7 @@ export async function serializeSafetyScoreV9Publication(
 export async function parseSafetyScoreV9Publication(
   storedValue: string,
   signal?: AbortSignal,
-): Promise<SafetyScoreV9AdmittedPublication> {
+): Promise<SafetyScoreV9CurrentResponse> {
   throwIfAborted(signal);
   if (
     utf8ByteLength(storedValue) >
@@ -339,12 +277,6 @@ export async function parseSafetyScoreV9Publication(
   if (!raw.ok) {
     throw new Error(
       `Malformed Safety Score v9 publication JSON: ${raw.message}`,
-    );
-  }
-  if (!compressedStorageCandidate(raw.value)) {
-    return parsePublicationPayload(
-      storedValue,
-      "Safety Score v9 publication",
     );
   }
 
@@ -384,14 +316,12 @@ export async function parseSafetyScoreV9Publication(
     {
       label: "Safety Score v9 publication",
       maximumCompressedBytes: SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
-      maximumUncompressedBytes: storage.storageSchemaVersion === 2 ? PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES : SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
-      expectedUncompressedBytes: storage.storageSchemaVersion === 2 ? storage.packedBytes : storage.uncompressedBytes,
+      maximumUncompressedBytes: PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
+      expectedUncompressedBytes: storage.packedBytes,
       signal,
     },
   );
-  if (storage.storageSchemaVersion === 2) {
-    uncompressed = decodePublicationDictionary(uncompressed, storage.uncompressedBytes, signal);
-  }
+  uncompressed = decodePublicationDictionary(uncompressed, storage.uncompressedBytes, signal);
   let canonical: string;
   try {
     canonical = new TextDecoder("utf-8", {
@@ -406,16 +336,14 @@ export async function parseSafetyScoreV9Publication(
   }
   const payload = parseJson(canonical);
   if (!payload.ok) throw new Error(`Malformed Safety Score v9 publication JSON: ${payload.message}`);
-  if (storage.storageSchemaVersion === 2) {
-    // Compare canonical chunks directly with the authenticated UTF-8 decode.
-    // Checking the final length also rejects trailing bytes.
-    let offset = 0;
-    for (const chunk of stableJsonStringifyChunksV1(payload.value)) {
-      if (!canonical.startsWith(chunk, offset)) throw new Error("Safety Score v9 publication dictionary JSON is not canonical");
-      offset += chunk.length;
-    }
-    if (offset !== canonical.length) throw new Error("Safety Score v9 publication dictionary JSON is not canonical");
+  // Compare canonical chunks directly with the authenticated UTF-8 decode.
+  // Checking the final length also rejects trailing bytes.
+  let offset = 0;
+  for (const chunk of stableJsonStringifyChunksV1(payload.value)) {
+    if (!canonical.startsWith(chunk, offset)) throw new Error("Safety Score v9 publication dictionary JSON is not canonical");
+    offset += chunk.length;
   }
+  if (offset !== canonical.length) throw new Error("Safety Score v9 publication dictionary JSON is not canonical");
   canonical = "";
   const publication = admitPublicationPayload(payload.value);
   if (

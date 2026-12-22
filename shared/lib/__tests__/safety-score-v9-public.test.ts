@@ -6,7 +6,25 @@ import { attributedScoredParent as attrParent } from "../../types/safety-score-v
 import { countV9EvidenceObligations as countObl, iterateEvidenceResponsibilityFacts as iterFacts } from "../../types/safety-score-v9-public-evidence-facts";
 import { resolveCauseGapId as resolveGap } from "../../types/safety-score-v9-public-cause-gaps";
 import { resolveV9PublicWitnessTexts as resolveW } from "../../types/safety-score-v9-public-witness-texts";
-import { computeV9UnknownPricedWeightShare as unkShare, resolveV9PublicControlDetails as resCtrl, SafetyScoreV9BreakdownsSchema as BdSchema, SafetyScoreV9HistoricalBreakdownsSchema as HistBdSchema } from "../../types/safety-score-v9-public-breakdowns";
+import { computeV9UnknownPricedWeightShare as unkShare, SafetyScoreV9BreakdownsSchema as BdSchema, SafetyScoreV9HistoricalBreakdownsSchema as HistBdSchema, type SafetyScoreV9ControlBreakdown } from "../../types/safety-score-v9-public-breakdowns";
+import { normalizeDeploymentId } from "../../types/deployment-id";
+import { primaryV9NotRatedReason } from "../../types/safety-score-v9-public-attribution";
+
+function resCtrl(
+  breakdown: SafetyScoreV9ControlBreakdown,
+  component: SafetyScoreV9ControlBreakdown["components"][number],
+) {
+  return (component.controlDetailRefs ?? []).map((ref) => {
+    const detail = breakdown.controlDetails?.[ref];
+    if (!detail) throw new Error("Control detail reference is outside the breakdown table");
+    return {
+      ...detail, controlRef: normalizeDeploymentId(detail.authority?.authorityKey ?? "") || null,
+      minimumCryptographicSignatures: detail.minimumCryptographicSignatures ?? null,
+      executionScopeComplete: detail.executionScopeComplete ?? null, moduleImpact: detail.moduleImpact ?? "unresolved",
+      diagnostics: detail.diagnostics ?? [], executionPaths: detail.executionPaths ?? [],
+    };
+  });
+}
 import type { V9ResolvedDependencyInputs } from "../safety-score-v9/dependencies";
 import { readableV9PublicText as readText, readableV9PublicWitnesses as readW } from "../safety-score-v9/public-witness-texts";
 import type { V9CapTrace, V9NRReason } from "../safety-score-v9/formula";
@@ -16,7 +34,6 @@ import type { V9ProductionScoreTrace as Trace } from "../safety-score-v9/score";
 import { SafetyScoreV9CurrentCardSchema as CardSchema, SafetyScoreV9HistoricalTypedCardSchema as HistCardSchema, type V9OpenEvidence } from "../../types/safety-score-v9-public";
 import { SafetyScoreV9CurrentResponseSchema as RespSchema } from "../../types/safety-score-v9-publication-response";
 import { findSafetyScoreV9ParentAttributionIssues } from "../../types/safety-score-v9-public-attribution";
-import { projectSafetyGrades } from "../../types/report-cards-v9";
 import { makeDeploymentControl as mkCtrl, makeCompiledVotingControl as mkVote, makeOperationalIssuanceProcess as mkProc, FRAX_PROVIDER_ROW_EXCLUSION_FIXTURE as FRAX_EXCL } from "./safety-score-v9-fixtures.test-support";
 import { reviewedScope, weightedQuorum } from "./safety-score-v9-control-scope.test-support";
 import { ReviewedProviderRowExclusionSchema as ExclSchema } from "../../types/safety-score-v9-supply-attribution";
@@ -1014,17 +1031,10 @@ describe("Safety Score v9 public NR cap suppression", () => {
     expect(findSafetyScoreV9ParentAttributionIssues(badSerialResp)).toEqual([
       expect.objectContaining({ cardId: "serial-fund-wrapper" }),
     ]);
-    // projectSafetyGrades reports tokenized-fund-not-graded even if nrReasons are unsorted/alphabetical (NS-05).
+    // primaryV9NotRatedReason reports tokenized-fund-not-graded even if nrReasons are unsorted/alphabetical (NS-05).
     const unsortedFund = { ...fund, nrReasons: [...fund.nrReasons].reverse() };
     expect(unsortedFund.nrReasons[0]!.code).toBe("critical-unresolved");
-    const grades = projectSafetyGrades({
-      asOfSec: resp.asOfSec,
-      updatedAt: resp.publishedAtSec,
-      cards: [unsortedFund],
-      methodology: { version: resp.policyVersion },
-      publicationHealth: { status: "current" },
-    } as Parameters<typeof projectSafetyGrades>[0]);
-    expect(grades.grades).toEqual([expect.objectContaining({ id: "buidl-blackrock", grade: "NR", score: null, notRatedReason: "tokenized-fund-not-graded" })]);
+    expect(primaryV9NotRatedReason(unsortedFund.nrReasons)).toBe("tokenized-fund-not-graded");
     // Pipeline-gap funds stay pipeline-gap (grade null), never masked as tokenized-fund-not-graded.
     const gapFund = pc(fx("buidl-blackrock", { score: null, grade: null, pillars: { backing: null, exit: null, control: 80 } }));
     expect(gapFund).toMatchObject({ ratingStatus: "pipeline-gap", grade: null, score: null });

@@ -32,10 +32,3 @@ export function parseXrplIssuedCurrencyAmount(input: unknown, expected?: { issue
   if (exponent < contract.minExponent || exponent > contract.maxExponent) throw new Error("xrpl-issued-exponent-out-of-range");
   return { ...amount, coefficient: `${negative ? "-" : ""}${digits}${"0".repeat(padding)}`, exponent };
 }
-export function compareXrplIssuedCurrencyAmounts(left: ExactIssuedCurrencyAmount, right: ExactIssuedCurrencyAmount): -1 | 0 | 1 {
-  if (left.issuer !== right.issuer || left.currency !== right.currency) throw new Error("xrpl-issued-identity-mismatch");
-  const exponent = Math.min(left.exponent, right.exponent);
-  const a = BigInt(left.coefficient) * 10n ** BigInt(left.exponent - exponent);
-  const b = BigInt(right.coefficient) * 10n ** BigInt(right.exponent - exponent);
-  return a < b ? -1 : a > b ? 1 : 0;
-}

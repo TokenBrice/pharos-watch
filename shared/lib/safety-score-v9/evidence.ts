@@ -271,7 +271,3 @@ export function requiredV9Applicability(policyRuleId: string): V9FactApplicabili
 export function notApplicableV9Fact(policyRuleId: string, rationale: string): V9FactApplicability {
   return { state: "not-applicable", policyRuleId, rationale, gapId: null };
 }
-
-export function unresolvedV9Applicability(policyRuleId: string, rationale: string, gapId: string): V9FactApplicability {
-  return { state: "unresolved", policyRuleId, rationale, gapId };
-}

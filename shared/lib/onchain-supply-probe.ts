@@ -1,3 +1,4 @@
+import { isEvmAddress } from "./evm-address";
 import { startOfUtcDaySec } from "./time-buckets";
 import { CHAIN_META } from "../types/chain-identity";
 import { SFRAX_HALTED_CHAIN_LIABILITIES } from "../types/sfrax-supply";
@@ -55,7 +56,6 @@ export interface CuratedAggregateOnchainSupplyContract {
 export const ZEPHYR_ZSD_ASSET_ID = "zsd-zephyr-protocol";
 export const ZEPHYR_ZYS_ASSET_ID = "zys-zephyr-protocol";
 
-const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 // Shared by Starknet contract addresses (felts: hex, up to 252 bits, usually
 // written zero-padded to 64 nibbles) and Aptos-framework fungible-asset metadata
 // addresses (32-byte account ids, leading zeros customarily trimmed). All use
@@ -1810,7 +1810,7 @@ export function onchainSupplyProbeFamily(
       break;
   }
 
-  return CHAIN_META[contract.chain]?.type === "evm" && EVM_ADDRESS_RE.test(contract.address) ? "evm" : null;
+  return CHAIN_META[contract.chain]?.type === "evm" && isEvmAddress(contract.address) ? "evm" : null;
 }
 
 // Test seam (keep exported): the per-chain address-format matrix is asserted

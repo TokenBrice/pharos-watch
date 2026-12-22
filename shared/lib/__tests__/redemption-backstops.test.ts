@@ -17,7 +17,6 @@ import { REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS } from "../../data/coverage-d
 import { RedemptionBackstopConfigSchema } from "../redemption-backstop-configs/schema";
 import { resolveReviewedRedemptionSettlementDelay } from "../redemption-backstop-configs/settlement";
 import { COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS as familyConfigs } from "../redemption-backstop-configs/offchain-issuer/coverage-and-stablecoin-audit";
-import { resolveReviewedRouteSuspension } from "../redemption-route-suspension";
 
 const cfg = (id: string) => getRedemptionBackstopConfig(id)!;
 type C = ReturnType<typeof cfg>;
@@ -232,7 +231,6 @@ describe("getRedemptionBackstopConfig", () => {
   it.each([
     ["apxusd-apyx", "usdc-circle"],
     ["usx-solstice", "usdg-paxos"],
-    ["usda-avalon", "usdt-tether"],
   ])("does not invent a %s cost ceiling from payout identity or processing terms", (id, output) => {
     const config = getRedemptionBackstopConfig(id)!;
     expect(config.outputAssets).toEqual([output]);
@@ -350,17 +348,11 @@ describe("wave-3 redemption handoff uptake", () => {
 });
 
 describe("PKT-12 bounded holder conversion terms", () => {
-  it.each(["usda-avalon", "uusd-youves", "susd-solayer", "usd-dinari"])("does not promote %s conversion rights into full-supply capacity", (id) => {
+  it.each(["uusd-youves", "susd-solayer", "usd-dinari"])("does not promote %s conversion rights into full-supply capacity", (id) => {
     const c = cfg(id);
     parseOk(c); noSla(c); unq(c);
     expect(c.v9RouteReviewTerms?.missingScoringFields).toEqual(expect.arrayContaining(["capacity", "settlement", "cost"]));
     expect(c.v9RouteCostTerms?.publishedFeeSchedule).toBeUndefined();
-  });
-
-  it("retains Avalon's USDT payout without inventing conversion fees", () => {
-    const c = cfg("usda-avalon");
-    expect(c).toMatchObject({ outputAssets: ["usdt-tether"], holderEligibility: "unknown", costModel: { kind: "dynamic-or-unclear" } });
-    expect(cost1m(c)).toBeNull();
   });
 
   it("retains Youves' collateral conversion haircut rather than treating it as par", () => {
@@ -517,22 +509,6 @@ describe("tokenized issuer route evidence boundaries", () => {
     expect(config.costModel.feeBpsMax).toBe(3);
     expect(config.capacityModel).not.toHaveProperty("amountUsd");
     expect(config.capacityModel).not.toHaveProperty("fallbackRatio");
-  });
-
-  it.each([
-    ["eurr-stablr", "usdr-stablr", "2026-06-24", "2026-10-07"],
-    ["usdr-stablr", "eurr-stablr", "2026-08-25", "2026-10-30"],
-  ] as const)("admits %s's exact reviewed suspension only after the review day and at its route identity", (id, other, suspendedAt, reviewedAt) => {
-    const config = getRedemptionBackstopConfig(id)!;
-    const route = (coin: string) => `redemption:${coin}:offchain-issuer`;
-    const clockSec = Date.parse(`${reviewedAt}T00:00:00Z`) / 1_000 + 86_400;
-    expect(RedemptionBackstopConfigSchema.safeParse(config).success).toBe(true);
-    expect(config.routeStatus).toBe("suspended");
-    expect(config.routeSuspension).toMatchObject({ routeId: route(id), suspendedAt, reviewedAt });
-    expect(config.routeSuspension?.sources[0]?.quote).toMatch(/minting and redemption of EURR and USDR remain (?:temporarily )?suspended/i);
-    expect(resolveReviewedRouteSuspension(config, route(id), clockSec - 1)).toBeUndefined();
-    expect(resolveReviewedRouteSuspension(config, route(id), clockSec)).toBeDefined();
-    expect(resolveReviewedRouteSuspension(config, route(other), clockSec)).toBeUndefined();
   });
 
   it("does not convert EURCV acknowledgement or conditional month-end into payout duration", () => {

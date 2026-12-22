@@ -29,7 +29,6 @@ import {
 } from "./safety-score-v9-peg-provenance.test-support";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
 import { buildPeg, deriveSafetyScoreV9PegScore, buildSupply } from "../safety-score-v9/fact-set-peg-supply";
 import { makeV9Extension, makeV9FixedInput, makeV9TwoAssetFixedInput } from "../../test-helpers/v9-fixed-input";
 import { factBuilderContext } from "./safety-score-v9-fact-builders.test-support";
@@ -37,6 +36,7 @@ import { SUPPLEMENTAL_RESTORE_MAX_AGE_SEC } from "@shared/lib/supply";
 import { getPegReferenceEvidence } from "../safety-score-v9/reference-evidence";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { buildPegReference } from "../safety-score-v9/extension-peg-reference";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 
 const DAY_SEC = 86_400;
 const CLOCK_SEC = 1_784_869_388;
@@ -419,7 +419,7 @@ function openEventInput(peakBps: number, options: { directionalPeg: DirectionalP
 }
 
 function compileAndEvaluate(fixed: ReturnType<typeof openEventInput>) {
-  const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, makeV9Extension({ registryFingerprint: fixed.registryFingerprint, clockSec: fixed.clockSec }));
+  const compiled = compileSafetyScoreV9FactSet(fixed, makeV9Extension({ registryFingerprint: fixed.registryFingerprint, clockSec: fixed.clockSec }));
   return { facts: compiled.assets[0]!, evaluated: evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]! };
 }
 
@@ -506,7 +506,7 @@ describe("Safety Score V9 directional peg fact", () => {
   it("fails closed when the captured premium weight is not the policy weight", () => {
     const fixed = openEventInput(1_619, { directionalPeg: directionalPeg({ premiumWeight: 0.5 }) });
     const extension = makeV9Extension({ registryFingerprint: fixed.registryFingerprint, clockSec: fixed.clockSec });
-    expect(() => compileSafetyScoreV9FactSetFromFixedInput(fixed, extension)).toThrow(
+    expect(() => compileSafetyScoreV9FactSet(fixed, extension)).toThrow(
       `Directional peg input premium weight 0.5 does not match policy pegPremiumWeight ${PREMIUM_WEIGHT}`,
     );
   });
@@ -693,7 +693,7 @@ const metadata = (overrides: Partial<Record<string, TestMetaOverrides>> = {}) =>
 ]);
 
 const compileAsset = (fixedInput: ReturnType<typeof twoAssetInput>, assetId: string, metaById: ReadonlyMap<string, V9ExtensionRegistryMeta> = metadata()) =>
-  compileSafetyScoreV9FactSetFromFixedInput(fixedInput, buildSafetyScoreV9BaselineExtension(fixedInput, { metaById })).assets.find((a) => a.assetId === assetId)!;
+  compileSafetyScoreV9FactSet(fixedInput, buildSafetyScoreV9BaselineExtension(fixedInput, { metaById })).assets.find((a) => a.assetId === assetId)!;
 
 const compiledChild = (fixedInput: ReturnType<typeof twoAssetInput>, metaById = metadata()) => compileAsset(fixedInput, CHILD_ID, metaById);
 const childPeg = (fixedInput: ReturnType<typeof twoAssetInput>, metaById = metadata()) => compiledChild(fixedInput, metaById).peg;

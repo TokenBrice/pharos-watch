@@ -440,29 +440,6 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "Output-only correction reviewed 2026-10-20 at Flare block 72587009 (2026-10-20T22:23:33Z; hash 0x5dbc01dcb1ef538f77ddf676f7d368e6d25c1b3725d5ef649a6dafc55f301af5; observed 2026-10-20T22:23:35.904Z): CollateralRegistry 0x9474206bc035d03d142264fd9913d1d51246d3ac retains verified implementation 0x9cbb9b5376f2ecf281ff66bba8fe2d70f48138f4. totalCollaterals() is 4 and getToken(0..3) returns the exact FXRP, WFLR, stXRP and sFLR collateral tokens. The original route review start is retained. Gross branch debt and collateral are diagnostics, not proof of eligible-Trove same-notional execution: the redemption loop filters redeemable branches, truncates requests to unbacked debt when nonzero, and is iteration-limited.",
       ],
     }),
-    "ausdt-tether-alloy": defineReviewedCollateralConfig("2026-04-20", {
-      accessModel: "whitelisted-onchain",
-      outputAssetType: "bluechip-collateral",
-      costModel: fixedFee(
-        25,
-        "Alloy CMPVault MINT_OPENING_RETURN_FEE() returns 0xfa, which is 25 bps on the contract's 1e5 fee scale; docs identify this parameter as the return fee",
-      ),
-      docs: [
-        sourceRefRouteCapacity("Alloy vault docs", "https://docs.alloy.tether.to/alloy-by-tether/alloy-by-tether-vaults"),
-        sourceRef(
-          "Alloy aUSDT mint docs",
-          "https://docs.alloy.tether.to/alloy-by-tether/alloy-by-tether-vaults/ausdmnt",
-          ["route", "fees"],
-        ),
-        sourceRef("Alloy Ethereum deployments", "https://dev.alloy.tether.to/deployments/ethereum-mainnet", [
-          "capacity",
-        ]),
-      ],
-      notes: [
-        "A holder needs Alloy verification and usable CMP collateral access to exercise the onchain return path; route scoring reflects whitelisted collateral redemption rather than public fiat redemption",
-        "Live reserve sync reads the current XAUT vault balance and aUSDT total supply, but current redemption capacity is still modeled as documented eventual system redeemability until Alloy exposes per-account/current redeemable-capacity telemetry",
-      ],
-    }),
     "ussd-sonic-labs": defineLiveCollateralConfig({
       outputAssetType: "stable-single",
       outputAssets: ["frxusd-frax"],
@@ -886,28 +863,6 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       },
       docs: [sourceRef("Hive HBD", "https://hive.io/hbd/", ["route", "capacity", "fees", "settlement"])],
     }),
-    "djed-coti": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
-      outputAssets: ["asset:ada"],
-      outputAssetType: "mixed-collateral",
-      executionModel: "rules-based-nav",
-      costModel: documentedVariableFee(
-        "The official Cardano DJED mainnet app publishes a stablecoin-selling multiplier of 197/200 and separate operator-fee parameters: ratio 1/400, minimum 5.15 ADA and maximum 25 ADA (public API reviewed 2026-10-09). Buy/sell prices include the base fee. An unauthenticated 100,000-DJED burn quote returned 414,457.628544 ADA before a 25 ADA operator fee, and approximately 414,432.628544 ADA after that fee. These are current quote/model observations, not a timeless all-in bps fee or a guarantee of execution. Request/network charges, minimum-ADA return semantics, independent ADA valuation and same-notional production readback remain separate; never model the complete route as fixedFee(150).",
-        "formula",
-      ),
-      docs: [
-        sourceRefFull("Djed app", "https://app.djed.xyz/"),
-        sourceRefFull(
-          "Djed mainnet announcement",
-          "https://cotinetwork.medium.com/djed-is-now-available-on-mainnet-9a2ac66daea4",
-        ),
-        sourceRef("DJED mainnet burn quotation (reviewed 2026-10-09)", "https://djed.xyz/djed", ["route", "fees"]),
-        sourceRef("DJED mainnet public fee parameters (reviewed 2026-10-09)", "https://api.djed.xyz/stable-coin-params", ["fees"]),
-        sourceRef("DJED mainnet same-notional selling-price API", "https://api.djed.xyz/user/stablecoin/stablecoin-selling-price", ["fees"]),
-      ],
-      notes: [
-        "Modeled as Cardano protocol collateral redemption into ADA reserves, with SHEN reserve-ratio constraints rather than issuer fiat redemption.",
-      ],
-    }),
     "zsd-zephyr-protocol": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
       outputAssets: ["asset:zeph"],
       executionModel: "rules-based-nav",
@@ -1012,81 +967,6 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "supply-full is the eventual system bound, not a guaranteed hot buffer: same-block capacity depends on current open Troves and their collateral.",
         "Capacity scope reviewed 2026-10-07: entire-system debt and TCR/MCR establish liabilities and a system gate, not immediately redeemable net debt. Below-MCR troves, gas compensation, minimum-net-debt constraints and partial-redemption termination prevent using system debt as executable capacity. The configured HBAR route remains supply-full/documented-bound eventual-only until an exact eligible-trove or request observer exists.",
         "Fee ceiling reviewed 2026-10-07: the registry identifies HCHF token 0.0.6070123 and source version 30f7253f635f6015267b0fcdb5554d259b76e5db; _calcRedemptionRate caps the dynamic protocol charge at 100%. This adverse ceiling does not claim a current fee or include Hedera network costs.",
-      ],
-    }),
-    "euro3-3a-dao": defineCollateralConfig({
-      outputAssetType: "mixed-collateral",
-      outputAssets: [
-        "asset:wmatic",
-        "asset:usdc.e",
-        "asset:weth",
-        "asset:wbtc",
-        "asset:wsteth",
-        "asset:dai",
-        "asset:meusdc",
-        "asset:meusdt",
-        "asset:meweth",
-        "asset:mewsteth",
-        "asset:mewbtc",
-      ],
-      capacityModel: {
-        kind: "supply-ratio",
-        ratio: 0.40290081,
-        confidence: "heuristic",
-        basis: "full-system-eventual",
-      },
-      costModel: documentedVariableFee(
-        "Polygon Vault.calcRedeem charges floor(oracle-valued collateral * redemptionRate / 1e18), with the factory setter capped at 1%. Linea first adds floor(oracle-valued collateral * redemptionKickback / 1e18), then charges floor(that increased amount * redemptionRate / 1e18); its factory redemptionRate is capped at 10%, but VaultExtraSettings.setRedemptionKickback has no numerical cap. The complete caller payment is debtRepaid plus feeCollected. A historical zero redemptionRate is neither a complete Linea cost observation nor a permanent route-wide fee ceiling; exact vault, collateral, current parameters, valuation and gas require same-notional producer observation",
-        "formula",
-      ),
-      reviewedAt: "2026-08-13",
-      docs: [
-        sourceRef("3A DAO redemptions", "https://docs.3adao.org/3a-protocol/protocol-documentation/lending/redemptions", [
-          "route",
-          "access",
-          "fees",
-        ]),
-        sourceRef(
-          "3A DAO collateral interaction reference",
-          "https://docs.3adao.org/3a-protocol/technical-documentation/smart-contracts/interacting-with-contracts/adding-and-removing-collateral",
-          ["route", "settlement"],
-        ),
-        sourceRef("3A DAO EURO3 price stability", "https://docs.3adao.org/3a-protocol/protocol-documentation/euro3-coin/euro3-price-stability", [
-          "route",
-        ]),
-        sourceRef(
-          "Polygon contract registry",
-          "https://docs.3adao.org/3a-protocol/technical-documentation/smart-contracts/polygon-mainnet-contracts",
-          ["route", "access"],
-        ),
-        sourceRef(
-          "Linea contract registry",
-          "https://docs.3adao.org/3a-protocol/technical-documentation/smart-contracts/linea-mainnet-contracts",
-          ["route", "access"],
-        ),
-        sourceRef("Polygon EURO3 token RPC", "https://polygon-rpc.com", ["capacity"]),
-        sourceRef("Linea EURO3 token and factory RPC", "https://rpc.linea.build", ["capacity"]),
-        sourceRef(
-          "Polygon factory and vault verified redemption source",
-          "https://sourcify.dev/server/v2/contract/137/0x4760847023fa0833221ae76e01db1e483a5d20e0?fields=sources,abi",
-          ["route", "fees", "access"],
-        ),
-        sourceRef(
-          "Linea factory and vault verified redemption source",
-          "https://sourcify.dev/server/v2/contract/59144/0x65c6fd9b3a2a892096881e28f07c732ed128893e?fields=sources",
-          ["route", "fees", "access"],
-        ),
-        sourceRef(
-          "Linea VaultExtraSettings verified uncapped redemption kickback setter",
-          "https://sourcify.dev/server/v2/contract/59144/0xaaac30148e8cfe185d7f04291e95209891db1426?fields=sources",
-          ["route", "fees"],
-        ),
-      ],
-      notes: [
-        "EURO3 holders can deposit EURO3 into another user's eligible vault and receive its collateral less the redemption fee; the route is gated by the vault health-factor condition rather than being a generic issuer buyback.",
-        "The 0.40290081 capacity ratio is the reviewed Polygon snapshot of eligible vault debt against total EURO3 debt, so it is a heuristic current-debt share and an eventual-system bound rather than a fixed liquidity guarantee.",
-        "Fee formula source review 2026-10-10T23:35:34Z by Sol curation campaign 2026-10-11 (L63ScrvUSD): Polygon's 1% redemptionRate cap and Linea's 10% redemptionRate cap do not establish one combined-route ceiling. Linea's separate uncapped redemptionKickback increases the oracle-valued principal before the redemption fee is applied. No current parameter, executable quote, all-in cost or fee-free route is inferred from the earlier zero redemptionRate observations.",
-        "The reviewed deployments are Polygon and Linea; Base was not present in the official registries checked and is intentionally not implied by this config.",
       ],
     }),
     "jpydf-deltaforesight": defineReviewedCollateralConfig("2026-11-27", {

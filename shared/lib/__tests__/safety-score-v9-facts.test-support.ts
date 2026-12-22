@@ -3,7 +3,7 @@ import {
   SOURCE_FINGERPRINTS,
   coreFixture,
   createV9EvidenceReference,
-  createV9FactGap,
+  createV9FactGapV3,
   createV9FactStatus,
   requiredV9Applicability,
   type V9AssetFactsV2,
@@ -41,7 +41,7 @@ export function bridgeSupplyRow(deploymentRouteKey: string, supplyShare: number,
 export function staleBridgeStatus(
   asset: V9AssetFactsV2,
   kind: "control" | "review",
-  path: Parameters<typeof createV9FactGap>[0]["path"],
+  path: Parameters<typeof createV9FactGapV3>[0]["path"],
   policyRuleId: string,
 ) {
   const identity = `stale-bridge-${kind}:${asset.assetId}`;
@@ -54,12 +54,13 @@ export function staleBridgeStatus(
     publishedAtSec: 610,
     maxAgeSec: 100,
   }, AS_OF_SEC);
-  const gap = createV9FactGap({
+  const gap = createV9FactGapV3({
     gapId: `gap:${identity}`,
     reasonCode: "selected-bridge-route-unresolved",
     ownerDomain: "control",
     policyRuleId,
     observationState: "stale",
+    responsibility: "unresearched",
     path,
     message: `The bridge ${kind} is stale.`,
     evidenceRefIds: [evidence.evidenceId],
@@ -75,12 +76,13 @@ export function staleBridgeStatus(
 }
 
 export function unresolvedArchetype(asset: V9AssetFactsV2, gapId: string) {
-  const gap = createV9FactGap({
+  const gap = createV9FactGapV3({
     gapId,
     reasonCode: "missing-archetype",
     ownerDomain: "backing",
     policyRuleId: "backing.archetype.review",
     observationState: "missing",
+    responsibility: "unresearched",
     path: { kind: "local-component", componentKey: "mechanism-archetype" },
     message: "The mechanism archetype is unresolved.",
   });

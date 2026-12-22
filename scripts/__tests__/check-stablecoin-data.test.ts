@@ -4,10 +4,6 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { TRACKED_META_BY_ID, TRACKED_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import listingDecisionsAsset from "@shared/data/stablecoins/listing-decisions.json";
 import {
-  computeLiveReserveConfigFingerprint,
-  isReserveSupplyAdmissionBootstrapAuthorized,
-} from "@shared/lib/live-reserve-adapters";
-import {
   getAboutSourceIssues,
   getEditorialCoverageIssues,
   extractAdapterMappedCoinIds,
@@ -25,7 +21,6 @@ import {
   getUnlinkedActiveTokenizedFundWarnings,
   REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS,
   getTerminalLiveReserveConfigIssue,
-  getExpiredReserveSupplyAdmissionBootstrapIssue,
   getOverdueListingStatusReviewIssue,
   getPegRuntimeSupportIssue,
 } from "../ci/check-stablecoin-data";
@@ -158,30 +153,6 @@ describe("terminal live-reserve binding gate", () => {
     adapter: "jpmorgan-nav", version: 1, semantics: "single-asset",
     inputs: { primary: { kind: "http-html", url: "https://example.com/nav" } },
   };
-  const checkExp = (liveReservesConfig: unknown, iso?: string) =>
-    getExpiredReserveSupplyAdmissionBootstrapIssue(
-      liveReservesConfig ? { liveReservesConfig: liveReservesConfig as typeof config } : {},
-      iso ? Date.parse(iso) : undefined,
-    );
-  it("rejects an authored bootstrap from UTC start of its review deadline until removed or re-authorized", () => {
-    const authorized = { ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-10-10" } };
-    expect(checkExp(authorized, "2026-10-09T23:59:59Z")).toBeNull();
-    expect(checkExp(authorized, "2026-10-10T00:00:00Z")).not.toBeNull();
-    expect(checkExp(authorized, "2026-10-11T00:00:00Z")).not.toBeNull();
-    expect(checkExp(config, "2026-10-11T00:00:00Z")).toBeNull();
-    expect(checkExp({ ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-11-10" } }, "2026-10-11T00:00:00Z")).toBeNull();
-    expect(checkExp(undefined)).toBeNull();
-  });
-  it("retires an expired bootstrap without reauthorizing recovery or changing reserve identity", () => {
-    const expiryMs = Date.parse("2026-10-10T00:00:00Z");
-    expect(config.bootstrapForSupplyAdmission).toBeUndefined();
-    expect(getExpiredReserveSupplyAdmissionBootstrapIssue({ liveReservesConfig: config }, expiryMs)).toBeNull();
-    expect(isReserveSupplyAdmissionBootstrapAuthorized(config, expiryMs - 1)).toBe(false);
-    expect(isReserveSupplyAdmissionBootstrapAuthorized(config, expiryMs)).toBe(false);
-    expect(computeLiveReserveConfigFingerprint(config)).toBe(computeLiveReserveConfigFingerprint({
-      ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-10-10" },
-    }));
-  });
   it.each(["frozen", "delisted"] as const)("rejects unsuspended %s bindings but retains archived evidence", (status) => {
     expect(getTerminalLiveReserveConfigIssue({ status, liveReservesConfig: config })).not.toBeNull();
     expect(getTerminalLiveReserveConfigIssue({ status })).toBeNull();

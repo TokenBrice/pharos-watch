@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
 import { captureRedemptionReserveQuarantine } from "../safety-score-v9/redemption-reserve-quarantine";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
 import { makeV9Extension, makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 
 const ASSET = "usdc-circle";
 const CLOCK_SEC = Date.UTC(2026, 6, 13) / 1000;
@@ -54,7 +54,7 @@ function compileWithQuarantine() {
   const fixed = normalizeFixedInput({
     ...original, baseInputGenerationId: undefined, pipelineGapByAssetId: { [ASSET]: [quarantine] },
   });
-  const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, makeV9Extension({
+  const compiled = compileSafetyScoreV9FactSet(fixed, makeV9Extension({
     assetId: ASSET, clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint,
   }));
   const asset = compiled.assets[0]!;

@@ -6,7 +6,6 @@ import {
   compileV9FactSetV3,
   coreFixture,
   createV9EvidenceReference,
-  createV9FactGap,
   createV9FactGapV3,
   createV9FactStatus,
   requiredV9Applicability,
@@ -136,12 +135,13 @@ function generateExitProjectionFixture(
   const gapId = `${assetId}:gap:exit-portfolio-coverage`;
   const gapCount = options.gapCount ?? options.contextKeys?.length ?? 1;
   asset.gaps = Array.from({ length: gapCount }, (_, index) =>
-    createV9FactGap({
+    createV9FactGapV3({
       gapId: gapCount === 1 ? gapId : `${gapId}:${"measured-deployment-".repeat(16)}${String(index).padStart(3, "0")}`,
       reasonCode: "incomplete-dex-route-coverage",
       ownerDomain: "exit",
       policyRuleId: "v9.exit.same-notional-route",
       observationState: "bounded-unknown",
+      responsibility: "unresearched",
       path: { kind: "local-component", componentKey: options.contextKeys?.[index] ?? "exit-portfolio-coverage" },
       message: "Reviewed DEX pools do not all carry score-eligible exact route observations.",
       evidenceRefIds: ["evidence:base"],
@@ -327,12 +327,13 @@ function generateOptionalExitOutputFixture(route: { included: boolean; scoringDi
     basketWeights: [],
     valuation: null,
   } as unknown as typeof routeFact.output;
-  asset.gaps.push(createV9FactGap({
+  asset.gaps.push(createV9FactGapV3({
     gapId,
     reasonCode: "unresolved-exit-output",
     ownerDomain: "exit",
     policyRuleId: "v9.exit.route-output",
     observationState: "missing",
+    responsibility: "unresearched",
     path: { kind: "optional-exit", routeKey: routeFact.routeKey },
     message: "The route output does not have an explicit same-notional USD valuation.",
   }));

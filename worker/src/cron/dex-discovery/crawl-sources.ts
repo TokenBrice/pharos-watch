@@ -16,8 +16,6 @@ import { crawlHorizonPoolsStage } from "./crawl-horizon-pools";
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
 import { crawlSorobanPoolsStage } from "./crawl-soroban-pools";
 import { crawlTezosPoolsStage } from "./crawl-tezos-pools";
-import { crawlIconBalancedPoolsStage } from "./crawl-icon-balanced-pools";
-import { crawlKavaSwapPoolsStage } from "./crawl-kava-swap-pools";
 import { crawlCosmosPoolsStage } from "./crawl-cosmos-pools";
 import { crawlSundaeSwapPoolsStage, type SundaeSwapAdaUsdLoader } from "./crawl-sundaeswap-pools";
 import { createCrawlStageContext } from "./staged-pool";
@@ -136,8 +134,6 @@ export async function crawlCoin(
     }),
     aquarius: () => crawlSorobanPoolsStage({ coinTargets, context }),
     tezos: () => crawlTezosPoolsStage({ coinTargets, context }),
-    "icon-balanced": () => crawlIconBalancedPoolsStage({ coinTargets, context }),
-    "kava-swap": () => crawlKavaSwapPoolsStage({ coinTargets, context }),
     cosmos: () => crawlCosmosPoolsStage({ coinTargets, context }),
     sundaeswap: () => crawlSundaeSwapPoolsStage({ db, coinTargets, context, loadAdaUsdReference }),
   };

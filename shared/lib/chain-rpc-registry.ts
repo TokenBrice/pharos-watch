@@ -62,7 +62,7 @@ export const PUBLIC_RPC_URLS: Readonly<Record<string, string>> = {
 };
 
 export const EXTRA_FALLBACK_RPC_URLS: Readonly<Record<string, readonly string[]>> = {
-  ethereum: ["https://eth.llamarpc.com"],
+  ethereum: ["https://eth.drpc.org"],
   base: ["https://base-rpc.publicnode.com"],
   optimism: ["https://optimism-rpc.publicnode.com"],
   blast: ["https://blast.blockpi.network/v1/rpc/public"],

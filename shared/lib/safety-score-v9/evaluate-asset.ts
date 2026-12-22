@@ -937,7 +937,6 @@ function exitPillar(
       : [];
   const primaryStrong =
     primary !== null &&
-    primary !== null &&
     primary.status.observationState === "known" &&
     primary.observationConfidence === "high" &&
     (primary.evidenceKind !== "measured-executable-depth" ||
@@ -1547,33 +1546,18 @@ export type V9WrapperStrategyTier = "pure" | "staked" | "vault";
  *    savings haircut for first-loss capital.
  *  - native savings forms operated by the parent protocol → "staked"
  *    (a smaller haircut): a thinner, same-protocol senior layer.
- * Current V3 facts carry the reviewed wrapper form directly. Retained V2 facts
- * fall back to `variantKind`; an unmapped form or a bare serial-wrapper parent
- * takes the conservative "vault" haircut. A serial parent with no wrapper edge
- * (a collateral basket or a "mechanism" serial claim) returns undefined.
+ * Current V3 facts carry the reviewed wrapper form directly; a non-wrapper
+ * asset returns undefined.
  */
 export function resolveV9WrapperStrategyTier(
-  asset: V9AssetFactsBase,
-  resolved: V9ResolvedDependencyInputs,
+  asset: Pick<V9AssetFactsV3, "wrapperLocalFacts">,
 ): V9WrapperStrategyTier | undefined {
-  if (asset.wrapperLocalFacts?.applicability === "wrapper") {
+  if (asset.wrapperLocalFacts.applicability === "wrapper") {
     if (asset.wrapperLocalFacts.form === "pure") return "pure";
     if (asset.wrapperLocalFacts.form === "native-staked") return "staked";
     return "vault";
   }
-  if (asset.variantKind === "pure-wrapper") return "pure";
-  if (asset.variantKind === "strategy-vault") return "vault";
-  if (asset.variantKind === "risk-absorption") return "vault";
-  if (asset.variantKind === "savings-passthrough") return "staked";
-  if (resolved.serial.length === 0) return undefined;
-  const serialUpstreamIds = new Set(resolved.serial.map((dependency) => dependency.upstreamAssetId));
-  const hasWrapperSerialEdge = asset.dependencies.edges.some(
-    (edge) =>
-      edge.pathKind === "serial-dependency" &&
-      edge.dependencyType === "wrapper" &&
-      serialUpstreamIds.has(edge.upstreamAssetId),
-  );
-  return hasWrapperSerialEdge ? "vault" : undefined;
+  return undefined;
 }
 
 function dependencyReasons(
@@ -1907,7 +1891,7 @@ export function evaluateV9Asset({
         )
       : undefined;
   const inheritedStablecoinBacking = resolveInheritedStablecoinBacking(asset, resolved, evaluatedById, envelope);
-  const wrapperStrategyTier = resolveV9WrapperStrategyTier(asset, resolved);
+  const wrapperStrategyTier = resolveV9WrapperStrategyTier(asset);
   const trackRecordMonths = conservativeTrackRecordMonths(asset.implementation.launchedAtSec, identity.asOfSec);
   const dependencyStatusGaps = gapsForV9Ids(gapIndex, asset.dependencies.status.gapIds);
   const backingAsset = {
@@ -2063,9 +2047,8 @@ export function evaluateV9Asset({
     evaluatedById,
     gapIndex,
   );
-  const pillars = basePillars;
   const pricedControllerKeys = pricedV9ControllerKeys(asset.controls, control.components,
-    pillars.control.deploymentAuthorities?.flatMap((authority) => authority.controllerKeys ?? []) ?? []);
+    basePillars.control.deploymentAuthorities?.flatMap((authority) => authority.controllerKeys ?? []) ?? []);
   const pricedDependencySignals = dependencySignals.map((signal) =>
     isV9SharedControllerSignalAlreadyPriced(signal, asset.controls, pricedControllerKeys)
       ? { ...signal, pricedInPillar: "control" as const } : signal);
@@ -2073,7 +2056,7 @@ export function evaluateV9Asset({
     assetId: asset.assetId,
     marketRank,
     identity,
-    pillars,
+    pillars: basePillars,
     peg,
     trackRecordMonths: asset.implementation.launchedAtSec === null ? null : trackRecordMonths,
     realizedHolderLossEvents: asset.realizedHolderLossEvents ?? [],

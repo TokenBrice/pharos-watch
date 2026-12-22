@@ -1,7 +1,30 @@
+import { base64ToBytes, bytesToBase64 } from "@shared/lib/base64";
+import {
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES,
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+} from "@shared/lib/safety-score-v9-publication-limits";
+import { stableJsonStringifyChunksV1, stableJsonStringifyV1 } from "@shared/lib/stable-json";
+import { Sha256Schema } from "@shared/types/safety-schema-primitives";
+import {
+  SafetyScoreV9CurrentResponseSchema,
+  SafetyScoreV9PreviousResponseSchema,
+  type SafetyScoreV9CurrentResponse,
+  type SafetyScoreV9PreviousResponse,
+} from "@shared/types/safety-score-v9-publication-response";
 import { z } from "zod";
+import { gunzipBytesBounded } from "../../src/lib/canonical-json-gzip";
+import { sha256Hex } from "../../src/lib/hash";
+import { parseJson } from "../../src/lib/json-parse";
 import { decodeSafetyScoreCaptureArchiveObject } from "../../src/lib/safety-score-v9/capture-archive-contract";
+import {
+  SafetyScoreV9StorageMetadataSchema,
+} from "../../src/lib/safety-score-v9/publication-codec";
+import {
+  decodePublicationDictionary,
+  PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
+} from "../../src/lib/safety-score-v9/publication-dictionary";
 import { parseSafetyScoreV9PublicationReplayCacheRows } from "../../src/lib/safety-score-v9/publication-replay-capture";
-import { parseSafetyScoreV9Publication } from "../../src/lib/safety-score-v9/publication-codec";
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);
 export const SafetyScoreCaptureArchiveIndexSchema = z.object({
@@ -175,6 +198,134 @@ export function resolveArchiveBoundary(rows: readonly SafetyScoreCaptureArchiveI
   return null;
 }
 
+const LegacyArchiveStorageEnvelopeSchema = z.object({
+  storageSchemaVersion: z.literal(1),
+  kind: z.literal("safety-score-v9-publication"),
+  encoding: z.literal("gzip-base64"),
+  identity: SafetyScoreV9StorageMetadataSchema.shape.identity,
+  payloadSha256: Sha256Schema,
+  uncompressedBytes: z.number().int().positive(),
+  compressedBytes: z.number().int().positive(),
+  payload: z.string().min(1),
+}).strict();
+
+const DictionaryArchiveStorageEnvelopeSchema = LegacyArchiveStorageEnvelopeSchema.extend({
+  storageSchemaVersion: z.literal(2),
+  encoding: z.literal("gzip-json-dictionary-base64-v1"),
+  packedBytes: z.number().int().positive().max(PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES),
+});
+
+const ArchiveStorageEnvelopeSchema = z.discriminatedUnion("storageSchemaVersion", [
+  LegacyArchiveStorageEnvelopeSchema,
+  DictionaryArchiveStorageEnvelopeSchema,
+]);
+
+type ArchivedSafetyScoreV9Publication = SafetyScoreV9CurrentResponse | SafetyScoreV9PreviousResponse;
+
+function admitArchivedPublicationPayload(value: unknown): ArchivedSafetyScoreV9Publication {
+  const schemaVersion = value !== null && typeof value === "object" && "schemaVersion" in value
+    ? value.schemaVersion : "missing";
+  if (schemaVersion === 8) return SafetyScoreV9CurrentResponseSchema.parse(value);
+  if (schemaVersion === 7) return SafetyScoreV9PreviousResponseSchema.parse(value);
+  throw new Error(`Unsupported archived Safety Score publication schema ${String(schemaVersion)}`);
+}
+
+/**
+ * Bounded offline archive decoder. Active D1 readers accept only schema 8 +
+ * storage-v2 dictionary envelopes, while historical R2 archives may retain
+ * storage-v1 (`gzip-base64`) or schema-7 publications with full canonical,
+ * checksum and identity verification.
+ */
+async function parseArchivedSafetyScoreV9Publication(storedValue: string): Promise<ArchivedSafetyScoreV9Publication> {
+  if (new TextEncoder().encode(storedValue).byteLength > SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES) {
+    throw new Error(`Safety Score v9 archived publication exceeds ${SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES} stored bytes`);
+  }
+  const raw = parseJson(storedValue);
+  if (!raw.ok) throw new Error(`Malformed Safety Score v9 archived publication JSON: ${raw.message}`);
+  const candidate = raw.value !== null && typeof raw.value === "object" && !Array.isArray(raw.value)
+    ? raw.value as Record<string, unknown> : null;
+  const isStorageEnvelope = candidate !== null && (
+    candidate.storageSchemaVersion !== undefined ||
+    candidate.encoding === "gzip-base64" ||
+    candidate.kind === "safety-score-v9-publication"
+  );
+  if (!isStorageEnvelope) {
+    if (stableJsonStringifyV1(raw.value) !== storedValue) {
+      throw new Error("Safety Score v9 archived publication JSON is not canonical");
+    }
+    return admitArchivedPublicationPayload(raw.value);
+  }
+  const storage = ArchiveStorageEnvelopeSchema.parse(raw.value);
+  if (stableJsonStringifyV1(storage) !== storedValue) {
+    throw new Error("Safety Score v9 archived publication storage envelope JSON is not canonical");
+  }
+  if (storage.uncompressedBytes > SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES) {
+    throw new Error(`Safety Score v9 archived publication exceeds ${SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES} uncompressed bytes`);
+  }
+  if (storage.compressedBytes > SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES) {
+    throw new Error(`Safety Score v9 archived publication exceeds ${SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES} compressed bytes`);
+  }
+  let compressed: Uint8Array;
+  try {
+    compressed = base64ToBytes(storage.payload);
+  } catch {
+    throw new Error("Malformed Safety Score v9 archived publication base64 payload");
+  }
+  if (bytesToBase64(compressed) !== storage.payload) {
+    throw new Error("Safety Score v9 archived publication base64 payload is not canonical");
+  }
+  if (compressed.byteLength !== storage.compressedBytes) {
+    throw new Error("Safety Score v9 archived publication compressed byte length mismatch");
+  }
+  let uncompressed = await gunzipBytesBounded(compressed, {
+    label: "Safety Score v9 archived publication",
+    maximumCompressedBytes: SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+    maximumUncompressedBytes: storage.storageSchemaVersion === 2
+      ? PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES : SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+    expectedUncompressedBytes: storage.storageSchemaVersion === 2 ? storage.packedBytes : storage.uncompressedBytes,
+  });
+  if (storage.storageSchemaVersion === 2) {
+    uncompressed = decodePublicationDictionary(uncompressed, storage.uncompressedBytes);
+  }
+  let canonical: string;
+  try {
+    canonical = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(uncompressed);
+  } catch {
+    throw new Error("Safety Score v9 archived publication payload is not valid UTF-8");
+  }
+  if ((await sha256Hex(uncompressed)) !== storage.payloadSha256) {
+    throw new Error("Safety Score v9 archived publication checksum mismatch");
+  }
+  const payload = parseJson(canonical);
+  if (!payload.ok) throw new Error(`Malformed Safety Score v9 archived publication JSON: ${payload.message}`);
+  let offset = 0;
+  for (const chunk of stableJsonStringifyChunksV1(payload.value)) {
+    if (!canonical.startsWith(chunk, offset)) {
+      throw new Error("Safety Score v9 archived publication JSON is not canonical");
+    }
+    offset += chunk.length;
+  }
+  if (offset !== canonical.length) {
+    throw new Error("Safety Score v9 archived publication JSON is not canonical");
+  }
+  const publication = admitArchivedPublicationPayload(payload.value);
+  const actualIdentity = SafetyScoreV9StorageMetadataSchema.shape.identity.parse({
+    candidateId: publication.candidateId,
+    policyVersion: publication.policyVersion,
+    publicationGenerationId: publication.publicationGenerationId,
+    baseInputGenerationId: publication.baseInputGenerationId,
+    factSetDigest: publication.factSetDigest,
+    policyId: publication.policy.id,
+    policyDigest: publication.policy.semanticDigest,
+    evaluationBuildDigest: publication.evaluationBuildDigest,
+    resultDigest: publication.resultDigest,
+  });
+  if (stableJsonStringifyV1(actualIdentity) !== stableJsonStringifyV1(storage.identity)) {
+    throw new Error("Safety Score v9 archived publication identity mismatch");
+  }
+  return publication;
+}
+
 export async function decodeArchiveExport(index: SafetyScoreCaptureArchiveIndex, bytes: Uint8Array) {
   const object = decodeSafetyScoreCaptureArchiveObject(index, bytes);
   const cacheExport = [{ success: true as const, results: [object.base, object.delta].map((row) => ({
@@ -183,7 +334,7 @@ export async function decodeArchiveExport(index: SafetyScoreCaptureArchiveIndex,
   // Use the capture CLI's parser, including its paired-row timestamp contract.
   const rows = parseSafetyScoreV9PublicationReplayCacheRows(cacheExport);
   if (rows.retainedAtSec !== object.publishedAt || object.cards.updatedAt !== object.publishedAt) throw new Error("capture-archive-publication-clock-mismatch");
-  const cards = await parseSafetyScoreV9Publication(object.cards.value);
+  const cards = await parseArchivedSafetyScoreV9Publication(object.cards.value);
   if (cards.publicationGenerationId !== object.generationId || cards.publishedAtSec !== object.publishedAt ||
       cards.policyVersion !== object.methodologyVersion || cards.policy.semanticDigest !== object.policyDigest ||
       cards.evaluationBuildDigest !== object.evaluationBuildDigest) throw new Error("capture-archive-cards-identity-mismatch");

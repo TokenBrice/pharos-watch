@@ -14,7 +14,6 @@ import {
   parseV9ScoringInput,
   scoreV9Input,
   type V9AdverseAttribution,
-  type V9AggregationStrategy,
   type V9BoundedUncertaintyAttribution,
   type V9DeploymentAuthority,
   type V9NRReason,
@@ -436,7 +435,6 @@ function resolveV9AssetPremium(
 export function scoreV9EvaluatedAsset(
   input: V9ProductionScoreInput,
   envelope: V9ValidatedPolicyEnvelope,
-  aggregationStrategy?: V9AggregationStrategy,
 ): V9ProductionScoreTrace {
   assertV9ValidatedPolicyEnvelope(envelope);
   validateIdentity(input.identity);
@@ -538,7 +536,6 @@ export function scoreV9EvaluatedAsset(
     measuredPillarAdverseAttribution,
     input.parent.propagatedBoundedUncertaintyAttribution ?? [],
     pillarReasonProvenance,
-    aggregationStrategy,
     {
       includedPillars, partialEvidence, unavailablePillars, limitingPillars,
       parentStatus: input.parent.ratingStatus,

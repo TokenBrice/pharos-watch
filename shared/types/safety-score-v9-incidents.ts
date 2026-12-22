@@ -1063,17 +1063,6 @@ export const V9AttributedNegativeIncidentReviewSchema = z.union([
   V9IssuerSurfaceIncidentReviewSchema,
 ]);
 
-// Incident ids are globally unique registry keys, not asset-scoped aliases.
-// Authored review ids are globally unique before fan-out, so `reviewId` stays
-// the registry key and matches the build's canonical digest ordering.
-export const V9ReviewedIncidentRegistrySchema = z
-  .object({
-    schemaVersion: z.literal(1),
-    incidents: canonicalArrayBy(V9ReviewedIncidentSchema, (incident) => incident.incidentId),
-    negativeReviews: canonicalArrayBy(V9AttributedNegativeIncidentReviewSchema, (review) => review.reviewId).optional(),
-  })
-  .strict();
-
 export const V9ReviewedIncidentRegistryEnvelopeSchema = z.object({
   schemaVersion: z.literal(1),
   incidents: z.array(z.object({ assetId: CanonicalTextSchema }).passthrough()),

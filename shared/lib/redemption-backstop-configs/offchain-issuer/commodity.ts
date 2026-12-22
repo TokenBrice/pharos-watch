@@ -4,7 +4,6 @@ import {
   documentedVariableFee,
   undisclosedReviewedFee,
   fixedFee,
-  issuerBase,
   commodityIssuerBase,
   sourceRef,
   sourceRefFull,
@@ -154,26 +153,6 @@ const gldtDocs = [
 export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig> = {
   "paxg-paxos": PAXG_REVIEWED_REDEMPTION_TERMS.config,
   "xaut-tether": XAUT_REVIEWED_REDEMPTION_TERMS.config,
-  "xnk-kinka": {
-    ...commodityIssuerBase,
-    ...documentedBoundSupplyFull("2026-05-14"),
-    costModel: undisclosedReviewedFee(
-      "Kinka terms require AML/KYC and issuer approval for exchange; whitepaper describes physical exchange from 321.5 XNK / ten 1 kg bars; public docs reviewed do not publish one fixed redemption fee",
-    ),
-    docs: [
-      sourceRef("Kinka terms", "https://kinka-gold.com/wp-content/uploads/2022/12/Kinka_Terms-of-Use_ver1.pdf", [
-        "route",
-        "fees",
-        "access",
-        "settlement",
-      ]),
-      sourceRefRouteCapacityAccess("Kinka whitepaper", "https://kinka-gold.com/wp-content/uploads/2024/01/Kinka_white-paper_ver2.pdf"),
-    ],
-    notes: [
-      "Modeled route is issuer/GM LLC exchange for physical gold through storage-company desks, not ordinary secondary-market liquidity.",
-      "Reserve coverage remains self-reported plus a weak-live-probe total-supply check unless a public independent attestation feed is found.",
-    ],
-  },
   "xaum-matrixdock": {
     ...commodityIssuerBase,
     ...reviewedDirectRedemptionSupplyFull,
@@ -468,18 +447,6 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       "Dealer location, bar format and shipping jurisdiction are unspecified. Model other location, small bar and cross-border delivery conservatively with unbounded shipping and insurance.",
       "The displayed 5-7 business days remains processing only. Final physical delivery, shipping/insurance charges and spendable-USD cashout remain unbounded; the verified lot does not establish same-notional eligibility.",
     ],
-  },
-  "euroe-membrane": {
-    ...issuerBase,
-    ...documentedBoundSupplyFull(REVIEWED_COVERAGE_EXPANSION_AT),
-    settlementModel: "days",
-    costModel: documentedVariableFee(
-      "Legacy EUROe holders redeem 1:1 through Paxos after KYC; the Paxos wind-down notice does not publish a fixed global redemption fee", "documented-variable",
-    ),
-    docs: [
-      sourceRef("Paxos notice for EUROe holders", "https://www.paxos.com/euroe-redemptions", ["route", "capacity", "fees", "access", "settlement"]),
-    ],
-    notes: ["Paxos now offers redemption only for legacy EUROe holders, with EUR paid by SEPA or bank transfer after KYC and no published receipt deadline."],
   },
   "xauh-herculis": {
     ...commodityIssuerBase,

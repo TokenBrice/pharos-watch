@@ -19,7 +19,6 @@ export interface ExecutableRedemptionObserverDefinition {
 }
 export const EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS = {
   "ember-eearn-batched": { coinId: "eearn-ember", chain: "ethereum", inputContract: "0x9be9294722f8aad37b11a9792be2c782182cafa2", outputAssetKeys: ["usdc-circle"], capacityCapability: "diagnostic-only", sourceLane: "reserve-backed" },
-  "dtrinity-dusd-withdrawal": { coinId: "sdusd-dtrinity", chain: "ethereum", inputContract: "0x7cb20517776636ed76b68edb3d99dcce356abf02", outputAssetKeys: ["dusd-dtrinity"], capacityCapability: "measured", sourceLane: "reserve-backed" },
   "noon-susn-withdrawal": { coinId: "susn-noon", chain: "ethereum", inputContract: "0xe24a3dc889621612422a64e6388927901608b91d", outputAssetKeys: ["usn-noon"], capacityCapability: "measured", sourceLane: "reserve-backed" },
   "lido-earnusd-queue": { coinId: "earnusd-lido", chain: "ethereum", inputContract: "0x4ce1ac8f43e0e5bd7a346a98af777bf8fbea1981", outputAssetKeys: ["usdc-circle"], capacityCapability: "diagnostic-only", sourceLane: "direct" },
   "usdfr-par-controller": { coinId: "usdfr-forest-road", chain: "ethereum", inputContract: "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d", outputAssetKeys: ["usdc-circle"], capacityCapability: "measured", sourceLane: "direct" },
@@ -332,11 +331,11 @@ const RedemptionBackstopEntryBaseSchema = z.object({
   sourceMode: RedemptionSourceModeSchema,
   resolutionState: RedemptionResolutionStateSchema,
   outputDependencyResolution: RedemptionOutputDependencyResolutionSchema.optional(),
-  routeStatus: RedemptionRouteStatusSchema.optional().default("unknown"),
-  routeStatusSource: RedemptionRouteStatusSourceSchema.optional().default("static-config"),
+  routeStatus: RedemptionRouteStatusSchema,
+  routeStatusSource: RedemptionRouteStatusSourceSchema,
   routeStatusReason: z.string().optional(),
   routeStatusReviewedAt: z.string().optional(),
-  holderEligibility: RedemptionHolderEligibilitySchema.optional().default("unknown"),
+  holderEligibility: RedemptionHolderEligibilitySchema,
   capacityConfidence: RedemptionCapacityConfidenceSchema,
   capacityRejectionReason: RedemptionCapacityRejectionReasonSchema.optional(),
   capacityBasis: RedemptionCapacityBasisSchema.optional(),
@@ -374,7 +373,11 @@ const RedemptionBackstopEntryBaseSchema = z.object({
   capsApplied: z.array(z.string()).optional(),
 });
 
-export const RedemptionBackstopEntrySchema = RedemptionBackstopEntryBaseSchema.superRefine((entry, ctx) => {
+export const RedemptionBackstopEntrySchema = RedemptionBackstopEntryBaseSchema.extend({
+  routeStatus: RedemptionRouteStatusSchema.optional().default("unknown"),
+  routeStatusSource: RedemptionRouteStatusSourceSchema.optional().default("static-config"),
+  holderEligibility: RedemptionHolderEligibilitySchema.optional().default("unknown"),
+}).superRefine((entry, ctx) => {
   if (entry.resolutionState !== "resolved" && entry.score !== null) {
     ctx.addIssue({
       code: "custom",

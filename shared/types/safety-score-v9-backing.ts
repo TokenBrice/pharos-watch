@@ -1,23 +1,15 @@
 import { z } from "zod";
 import {
   V9FactStatusV2Schema,
-  V9FailureDomainRefSchema,
   compareText,
 } from "./safety-score-v9-fact-primitives";
-import { V9MechanismQualitySchema } from "./safety-score-v9-fact-input-primitives";
+import {
+  CanonicalFailureDomainsSchema,
+  V9MechanismQualitySchema,
+} from "./safety-score-v9-fact-input-primitives";
 import { issue, StrictIsoDateOrUtcInstantSchema } from "./safety-schema-primitives";
 
 export type V9MechanismQualityLevel = z.infer<typeof V9MechanismQualitySchema>;
-
-const CanonicalFailureDomainsSchema = z
-  .array(V9FailureDomainRefSchema)
-  .superRefine((domains, ctx) => {
-    const keys = domains.map((domain) => `${domain.kind}:${domain.key}`);
-    if (new Set(keys).size !== keys.length) ctx.addIssue({ code: "custom", message: "Failure domains must be unique" });
-  })
-  .transform((domains) =>
-    [...domains].sort((left, right) => compareText(`${left.kind}:${left.key}`, `${right.kind}:${right.key}`)),
-  );
 
 const V9MechanismFactV1Schema = z
   .object({

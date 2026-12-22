@@ -140,40 +140,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "The Ethereum balanceOfNativeCollateral(USDC, Movement domain 10005) read remains collateral evidence only. Exact releasable capacity, all-source accounting and an elapsed completion bound are unresolved; no funded instant or atomic USDC exit is certified.",
     ],
   }),
-  "usdn-noble": {
-    ...queueRedeemBase,
-    capacityModel: { kind: "unquantified" },
-    outputAssets: ["wm-m0"],
-    accessModel: "permissionless-onchain",
-    holderEligibility: "any-holder",
-    settlementModel: "queued",
-    executionModel: "deterministic-onchain",
-    reviewedAt: "2026-10-20",
-    costModel: undisclosedReviewedFee(
-      "Noble's current USDN redemption application transfers USDN to Ethereum as wM through claim, transfer and relay steps. The application offers a separate wM-to-USDC swap; no complete same-notional bridge, relay, gas and downstream-swap cost ceiling is published.",
-    ),
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
-      rationale:
-        "The current application identifies Ethereum wM as the direct bridge-redemption output and a separate swap for USDC. NASD's February 26, 2025 site terms disclaim an issuer/intermediary role and make third-party protocols responsible for transactions. Neither the current terms, architecture nor app provides funded same-notional capacity, a maximum completed-payout duration or an all-in cost bound. No direct USDC issuer-redemption commitment or full-supply capacity is inferred.",
-      reviewedAt: "2026-10-20",
-      docs: [
-        sourceRef("NASD terms (last revised 2025-02-26)", "https://dollar.noble.xyz/terms-of-use", ["route", "access"]),
-        sourceRef("Noble current USDN-to-wM redemption application (retrieved 2026-10-20)", "https://dollar.noble.xyz/", ["route", "access", "settlement"]),
-        sourceRef("USDN overview", "https://docs.noble.xyz/learn/usdn/overview/", ["route"]),
-      ],
-    },
-    docs: [
-      sourceRef("Noble current USDN-to-wM redemption application (retrieved 2026-10-20)", "https://dollar.noble.xyz/", ["route", "access", "settlement"]),
-      sourceRef("Separate Ethereum wM-to-USDC swap (retrieved 2026-10-20)", "https://dollar.noble.xyz/swap", ["route", "fees"]),
-      sourceRef("USDN architecture", "https://docs.noble.xyz/learn/usdn/architecture/", ["route", "access"]),
-      sourceRef("NASD site terms, last revised February 26, 2025", "https://dollar.noble.xyz/terms-of-use", ["route", "access", "fees"]),
-    ],
-    notes: [
-      "The retained configured channel is diagnostic and unquantified. The app's direct bridge output is wM on Ethereum, not fiat or USDC; a separate market swap is needed for USDC. Current capacity and cost need an exact Noble Portal/relay observation and independently valued output, not M0 gateway collateral or a supply-full issuer model.",
-    ],
-  },
   "earnusd-lido": defineQueueRedeemConfig({
     outputAssets: ["usdc-circle"],
     holderEligibility: "any-holder",
@@ -956,26 +922,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "Output re-reviewed 2026-10-02: current YieldPoint documentation and the Base UTY vault's asset() identify Base USDC (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) as the payout asset. UTY-to-USDC redemption is Base-only; spoke holders must bridge UTY to Base before requesting redemption.",
       "The current getBondingPeriod() is 604800 seconds (7 days), establishing the async request's minimum unlock delay, not a guaranteed completion SLA. redeemById pays from the on-chain USDC buffer; current executable capacity and a fixed holder fee remain unverified. The small-amount instant extension does not establish a same-notional stress exit.",
       "The 30% ratio is a reviewed heuristic reflecting delta-neutral AVAX hedge composition rather than a published instant-liquidity floor",
-    ],
-  }),
-  "aznd-mu-digital": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
-    outputAssets: ["usdc-circle"],
-    accessModel: "whitelisted-onchain",
-    settlementModel: "days",
-    costModel: fixedFee(0, "Mu Digital docs describe minting and redemption as fee-free"),
-    docs: [
-      sourceRef("Mu Digital docs", "https://docs.mudigital.net", ["route", "capacity", "access", "fees", "settlement"]),
-      sourceRef("Mu Digital AZND mint/redeem", "https://docs.mudigital.net/protocol-overview/asia-dollar-aznd/mint-redeem", [
-        "route",
-        "access",
-        "fees",
-        "settlement",
-      ]),
-      sourceRef("Mu Accountable dashboard", "https://mu.accountable.capital/", ["capacity"]),
-    ],
-    notes: [
-      "Tracked metadata describes KYC-gated weekly AZND redemptions against the full reserve book rather than an always-live stablecoin hot-wallet buffer",
-      "2026-09-04 adjudication: Mu Digital Terms of Use Section 4.E.ix grants eligible AZND holders the right to withdraw for USDC, and Mu Digital's mint/redeem documentation describes an approximately 7-day queue; the redemption output is therefore resolved to USDC.",
     ],
   }),
   "avusd-avant": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {

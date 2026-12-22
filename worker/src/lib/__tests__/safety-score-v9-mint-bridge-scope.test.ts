@@ -15,7 +15,6 @@ import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { reviewedScope, SCOPE_CLOCK, weightedQuorum } from "@shared/lib/__tests__/safety-score-v9-control-scope.test-support";
 import { assert, describe, expect, it, vi } from "vitest";
-import { compileSafetyScoreV9FactSetFromNormalizedInput as compileFacts } from "../safety-score-v9/fact-set";
 import { buildSafetyScoreV9BaselineExtension as buildExtension } from "../safety-score-v9/extension";
 import * as incidentAdapters from "../safety-score-v9/extension-incidents";
 import { V9NegativeIncidentReviewSchema, V9ReviewedIncidentSchema } from "@shared/types/safety-score-v9-incidents";
@@ -36,6 +35,7 @@ import {
   v9TestClockSec,
 } from "../../test-helpers/v9-fixed-input";
 import { bridgeFixtures, reviewPin, reviewSource } from "./safety-score-v9-fact-builders.test-support";
+import { compileSafetyScoreV9FactSet as compileFacts } from "./safety-score-v9-fact-set.test-support";
 
 const AUTHORITY_LADDER = V9_CANDIDATE_POLICY_V1.policy.semantic.control.authorityLadder;
 const GLOBAL_SCOPE = { scope: "global", economicLossScope: "global-claim", materialSupplyShare: null };

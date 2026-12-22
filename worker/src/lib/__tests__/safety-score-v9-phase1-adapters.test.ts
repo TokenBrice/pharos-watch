@@ -15,7 +15,7 @@ import {
   buildSafetyScoreV9BaselineExtensionFromNormalizedInput,
   buildSafetyScoreV9BaselineExtension,
 } from "../safety-score-v9/extension";
-import { deriveSafetyScoreV9PegScore, compileSafetyScoreV9FactSetFromNormalizedInput } from "../safety-score-v9/fact-set";
+import { deriveSafetyScoreV9PegScore } from "../safety-score-v9/fact-set";
 import { hasPublishedReserveReconciliationEvidence, resolveSafetyScoreV9AssetIssuerKey } from "../safety-score-v9/extension-mint";
 import { resolveV9MintControlGroupSeverity } from "@shared/lib/safety-score-v9/evaluate-set";
 import { addReviewedStaticReserveEvidence, resolveReviewedReserveAdmission } from "../safety-score-v9/extension-reserves";
@@ -52,7 +52,6 @@ import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-i
 import feusdRisk from "@shared/data/stablecoins/domains/risk-review/feusd-felix.json";
 import { effectiveAuthoritySignatureRequirement } from "@shared/lib/safety-score-v9/control-scope";
 import { validateMintBridgeOwnership } from "@shared/lib/stablecoins/mint-bridge-ownership";
-import { normalizeFixedInput } from "../report-cards-fixed-input";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import {
@@ -62,6 +61,7 @@ import {
 import { routeSafetyScoreV9NegativeIncidentReviews } from "../safety-score-v9/extension-incidents";
 import { reviewedScope } from "@shared/lib/__tests__/safety-score-v9-control-scope.test-support";
 import { negativeReviewEvidence } from "./safety-score-v9-fact-builders.test-support";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 
 const CLOCK_SEC = Date.UTC(2026, 6, 17) / 1_000;
 const WINDOW_SEC = Math.ceil(3 * 365.25 * 86_400);
@@ -815,7 +815,7 @@ function compileTransport(clockSec = CLOCK) {
     reviewedTransferFacts: new Map(),
     metaById: new Map([["feusd-felix", { id: "feusd-felix", bridgeRouteRisk, mechanismArchetype: "fiat-cash" as const, contracts: [{ chain: "hyperevm", address: "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70", decimals: 18 }] }]]),
   });
-  const asset = compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(fixed), extension).assets[0]!;
+  const asset = compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
   return { asset, control: asset.controls.find((c) => c.deploymentKey === CORE_ROUTE) };
 }
 
@@ -900,7 +900,7 @@ const meta = (overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegi
 function compileFixture(metadata: V9ExtensionRegistryMeta) {
   const fixed = makeV9FixedInput({ assetId: metadata.id, clockSec: MINT_CLOCK });
   const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([[metadata.id, metadata]]) });
-  return { extension, compiled: compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(fixed), extension) };
+  return { extension, compiled: compileSafetyScoreV9FactSet(fixed, extension) };
 }
 
 const mintControlKey = (assetId: string, control: MintAuthorityControl): string =>

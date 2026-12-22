@@ -45,20 +45,6 @@ describe("canonical V9 report-card cache", () => {
     });
   });
 
-  it("publishes a machine-readable reason for a retained schema-7 generation instead of zeros", () => {
-    const { openEvidence: _absent, ...previous } = makeWorkerSafetyScoreV9Publication();
-    expect(previous).not.toHaveProperty("openEvidence");
-    const health = makeReportCardsV9Response().publicationHealth;
-    const snapshot = projectSafetyScoreV9PublicationToPublicSnapshot(
-      { ...previous, schemaVersion: 7 },
-      health,
-    );
-    expect(snapshot.schemaVersion).toBe(9);
-    expect(snapshot.openEvidence).toBeNull();
-    expect(snapshot.openEvidenceUnavailableReason).toBe("publication-predates-open-evidence");
-  });
-
-
   it("rejects duplicated or unsorted graph edges", () => {
     const edge = { from: "alpha", to: "beta", kind: "basket" as const, materiality: "basket-weighted" as const, weight: 0.4, upstreamScore: 80 };
     expect(ReportCardsV9DependencyGraphSchema.safeParse({ edges: [edge, edge] }).success).toBe(false);

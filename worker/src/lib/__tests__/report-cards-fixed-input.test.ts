@@ -5,7 +5,6 @@ import type { ExitRouteObservation } from "@shared/types/exit-route";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import type { ReviewedDeploymentSupplyObservation } from "@shared/types/safety-score-v9-supply-attribution";
 import {
-  computeDexLiquidityPayloadFingerprint,
   computeRedemptionPayloadFingerprint,
   normalizeFixedRedemptionBackstopMap,
   normalizeReportCardsFixedInputMethodologyVersions,
@@ -15,6 +14,7 @@ import {
   normalizeFixedInput,
   parseReportCardsFixedInputCacheValue,
 } from "../report-cards-fixed-input";
+import { computeNativeDexLiquidityPayloadFingerprint } from "../safety-score-v9/native-input";
 import { buildReportCardsFixedInputCacheEntry } from "../../test-helpers/report-cards-fixed-input";
 import { safetyScoreV9ChainSupplySourceGenerationId } from "../safety-score-v9/supply-attribution";
 import { makeV9RegistryFixedInput } from "../../test-helpers/v9-fixed-input";
@@ -540,9 +540,6 @@ describe("retained v3 fixed report-card input", () => {
   });
 
   it("keeps canonical identity digest vectors stable", () => {
-    expect(computeDexLiquidityPayloadFingerprint({}, "dex-test")).toBe(
-      "eb15cc883287b8a986bb2aa451706ec9f882059876b78aef35c9c0c0ab071937",
-    );
     expect(computeRedemptionPayloadFingerprint({}, "redemption-test")).toBe(
       "e4410ccc7fda2f9d507e84f421d1a1ff937353ca153d930b3089ad7c5b9f93e3",
     );
@@ -676,7 +673,7 @@ describe("retained v3 fixed report-card input", () => {
     const rowMismatch = structuredClone(exactFixedInput());
     const firstDexId = rowMismatch.activeAssetIds[0]!;
     rowMismatch.dexLiqMap[firstDexId]!.methodologyVersion = "different-row-methodology";
-    rowMismatch.dexPayloadFingerprint = computeDexLiquidityPayloadFingerprint(
+    rowMismatch.dexPayloadFingerprint = computeNativeDexLiquidityPayloadFingerprint(
       rowMismatch.dexLiqMap,
       rowMismatch.dexGenerationId,
     );

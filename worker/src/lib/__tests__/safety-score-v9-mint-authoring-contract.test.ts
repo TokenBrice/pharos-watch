@@ -9,7 +9,7 @@ import { describe, expect, it, vi, beforeAll } from "vitest";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
 import { createReportCardsFixedInput, type ReportCardsFixedInputDraft } from "../../test-helpers/report-cards-fixed-input";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromNormalizedInput } from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 import { v9TestClockSec } from "../../test-helpers/v9-fixed-input";
 import { makePublicationDexRow, makePublicationPegRow } from "./safety-score-v9-publication-input.test-support";
 import type { V9AssetFactsV3 } from "@shared/types/safety-score-v9-facts";
@@ -264,8 +264,8 @@ function mintReviewFor(profile: MintAuthorityProfile | undefined) {
   return { review, mintControl, controls };
 }
 
-const compileNormalized = (input: Parameters<typeof normalizeFixedInput>[0], extension: Parameters<typeof compileSafetyScoreV9FactSetFromNormalizedInput>[1]) =>
-  compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(input), extension);
+const compileNormalized = (input: Parameters<typeof normalizeFixedInput>[0], extension: Parameters<typeof compileSafetyScoreV9FactSet>[1]) =>
+  compileSafetyScoreV9FactSet(input, extension);
 
 describe("Safety Score v9 mint authoring contract (authoring-contract batch, owner rulings Batch 3)", () => {
   it("lets reviewed fields supersede the inferred / encoding behavior", () => {
@@ -728,10 +728,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       },
     );
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
-    const compiled = compileSafetyScoreV9FactSetFromNormalizedInput(
-      normalizeFixedInput(input),
-      extension,
-    );
+    const compiled = compileSafetyScoreV9FactSet(input, extension);
     const compiledById = new Map(
       compiled.assets.map((asset) => [asset.assetId, asset]),
     );

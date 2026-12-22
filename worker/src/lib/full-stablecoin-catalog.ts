@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { gunzipSync } from "fflate";
 import packedAssetText from "@shared/data/stablecoins/coins.worker-full.generated.json";
+import { isRecord } from "@shared/lib/type-guards";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { WorkerCatalogField, WorkerCatalogHeader, WorkerCatalogSpan } from "@shared/types/worker-catalog";
 import { readResponseBytesWithinLimitWithSignal } from "./response-body";
@@ -85,6 +86,11 @@ function extensionCache(manifest: WorkerCatalogHeader["extensions"], spans: Work
   return { getter, load };
 }
 
+// The catalog builder validates the metadata. Bind the packed base record to its manifest row.
+function hasPackedIdentity(value: unknown, id: string): value is StablecoinMeta {
+  return isRecord(value) && value.id === id;
+}
+
 /** Decode base records while preserving lazy, non-caching evidence getters. */
 export function decodeWorkerStablecoinCatalog(asset: unknown) {
   const header = WorkerCatalogHeader.safeParse(asset);
@@ -122,8 +128,8 @@ export function decodeWorkerStablecoinCatalog(asset: unknown) {
     if (typeof id !== "string" || !id || ids.has(id)) throw new Error(`Invalid packed stablecoin record: ${id}`);
     const compressed = unpackBytes(bytes, payload, output.length, id);
     const inflated = gunzipSync(compressed, { out: output.subarray(0, bytes as number) });
-    const record = JSON.parse(decoder.decode(inflated)) as StablecoinMeta;
-    if (record.id !== id) throw new Error(`Packed stablecoin identity mismatch: ${id}`);
+    const record: unknown = JSON.parse(decoder.decode(inflated));
+    if (!hasPackedIdentity(record, id)) throw new Error(`Packed stablecoin identity mismatch: ${id}`);
     internStrings(record);
     if (packedEvidence !== undefined) {
       if (packedEvidence === null || typeof packedEvidence !== "object" || Array.isArray(packedEvidence)) {

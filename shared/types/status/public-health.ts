@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { StatusHealthValue } from "./core";
-import { ActivePriceCoverageHealthSchema, StablecoinPublicationHealthSchema, StatusHealthValueSchema } from "./core";
+import { ActivePriceCoverageHealthSchema, StablecoinPublicationHealthSchema, StatusHealthValueSchema, StatusTransitionSchema } from "./core";
 import { CacheStatusSchema } from "./schema-primitives";
 import { FreshnessStatusSchema } from "@pharos/contracts/api-meta";
 import { V9PublicationHealthSchema } from "../report-cards-v9";
@@ -121,7 +121,7 @@ export const PublicStatusTransitionSchema = z
     id: z.number(),
     from: StatusHealthValueSchema.nullable(),
     to: StatusHealthValueSchema,
-    transitionType: z.enum(["degrade", "recover", "init"]),
+    transitionType: z.enum(StatusTransitionSchema.shape.transitionType.options),
     reason: z.string(),
     at: z.number(),
     /**

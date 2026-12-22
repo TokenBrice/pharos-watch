@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { StrictIsoDateSchema } from "./safety-schema-primitives";
-import { isValidIsoDateOnly } from "./date-primitives";
 
 const ADAPTER_KEYS = [
   "spark-usdc-v1-inventory",
@@ -12,7 +11,6 @@ const ADAPTER_KEYS = [
   "accountable",
   "agora-independent-assurance",
   "axis-issuer-classes",
-  "anzen-usdz",
   "moc-doc",
   "moc-v3-buckets",
   "astherus-earn-wrapper",
@@ -114,7 +112,6 @@ const ADAPTER_KEYS = [
   "icp-gldt",
   "onre-holdings-csv",
   "avant-reserves-api",
-  "frnt-ledgerlens",
   "coinbase-oned-por",
 ] as const;
 
@@ -205,10 +202,6 @@ export const baseLiveReserveConfigSchema = /* @__PURE__ */ (() => z.object({
   breakerScope: z.string().min(1).optional(),
   display: LiveReserveDisplaySchema.optional(),
   scoring: liveReserveScoringPolicySchema.optional(),
-  /** One bounded reserve-only prerequisite attempt; never authorizes listing. */
-  bootstrapForSupplyAdmission: z.object({
-    reviewBy: z.string().refine(isValidIsoDateOnly, "reviewBy must be a valid ISO calendar date"),
-  }).strict().optional(),
   // Registry loading strips suspended feeds; retain the full authoring config
   // and legacy format-only suspension dates without tightening admission here.
   suspended: z

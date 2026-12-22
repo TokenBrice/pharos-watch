@@ -1,3 +1,7 @@
+import {
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+  SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+} from "@shared/lib/safety-score-v9-publication-limits";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import {
   V9PublicationHealthSchema,
@@ -34,6 +38,7 @@ import {
 } from "../report-cards-v9-materialization";
 import { SAFETY_SCORE_V9_CACHE_KEYS, loadSafetyScoreV9PublicationHealth } from "./publication-health";
 import { V9PublicationAttemptSchema, loadSafetyScoreV9FailedPublicationAttempt, type V9PublicationAttempt } from "./publication-attempts";
+import { PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES } from "./publication-dictionary";
 import {
   loadSafetyScoreV9PublicationStoredRow,
   shardSafetyScoreV9PublicationStoredValue,
@@ -77,8 +82,27 @@ async function readSafetyScoreV9PublicationIdentityEnvelope(
 ): Promise<SafetyScoreV9PublicationIdentityRead> {
   throwIfAborted(signal);
   const row = await db
-    .prepare("SELECT json_extract(value, '$.identity') AS publication_identity FROM cache WHERE key = ?")
-    .bind(SAFETY_SCORE_V9_CACHE_KEYS.publication)
+    .prepare(`SELECT CASE WHEN json_valid(value)
+      AND json_type(value, '$.storageSchemaVersion') = 'integer'
+      AND json_extract(value, '$.storageSchemaVersion') = 2
+      AND json_extract(value, '$.kind') = 'safety-score-v9-publication'
+      AND json_extract(value, '$.encoding') = 'gzip-json-dictionary-base64-v1'
+      AND json_type(value, '$.packedBytes') = 'integer'
+      AND json_extract(value, '$.packedBytes') > 0
+      AND json_extract(value, '$.packedBytes') <= ?
+      AND json_type(value, '$.uncompressedBytes') = 'integer'
+      AND json_extract(value, '$.uncompressedBytes') > 0
+      AND json_extract(value, '$.uncompressedBytes') <= ?
+      AND json_type(value, '$.compressedBytes') = 'integer'
+      AND json_extract(value, '$.compressedBytes') > 0
+      AND json_extract(value, '$.compressedBytes') <= ?
+      THEN json_extract(value, '$.identity') END AS publication_identity FROM cache WHERE key = ?`)
+    .bind(
+      PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
+      SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
+      SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
+      SAFETY_SCORE_V9_CACHE_KEYS.publication,
+    )
     .first<{ publication_identity: string | null }>();
   throwIfAborted(signal);
   if (!row) return { status: "absent" };

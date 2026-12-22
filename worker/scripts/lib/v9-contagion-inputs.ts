@@ -18,6 +18,7 @@ export const V9_CONTAGION_BUNDLED_PREFIXES: readonly string[] = [
   "shared/lib/fluid-swap-status.ts",
   "shared/types/dex-liquidity.ts",
   "shared/types/dex-execution",
+  "shared/lib/abort.ts",
   "shared/lib/base64.ts",
   "shared/lib/business-calendars.ts",
   "shared/lib/chain-rpc-registry.ts",

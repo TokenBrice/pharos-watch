@@ -671,24 +671,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       "Theo advertises T+0 settlement, but its product documentation reviewed 2026-10-09 specifies T+1 for direct redemption.",
     ],
   },
-  "aeur-anchored-coins": {
-    ...issuerBase,
-    ...reviewedDirectRedemptionSupplyFull,
-    settlementModel: "days",
-    costModel: undisclosedReviewedFee(
-      "Direct redemption is available through Anchored Coins AG for amounts of at least AEUR 250,000; public fee schedule not disclosed",
-    ),
-    docs: [
-      sourceRefRouteCapacity("Anchored Coins AEUR redemption", "https://www.anchoredcoins.com/en/landing/aeur"),
-      sourceRefRouteCapacity(
-        "Anchored Coins white paper",
-        "https://static.anchoredcoins.com/static/cloud/anchoredcoins/static/images/admin_mgs_image_upload/whitepaper_for_launch.pdf",
-      ),
-    ],
-    notes: [
-      "Redemption timing depends on customer due diligence, banking-partner review, and payment-processing timelines",
-    ],
-  },
   "eurcv-societe-generale-forge": {
     ...issuerBase,
     ...reviewedDirectRedemptionSupplyFull,
@@ -736,34 +718,6 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         ["route", "access", "fees", "settlement"],
       ),
     ],
-  },
-  "eurr-stablr": {
-    ...issuerBase,
-    settlementModel: "days",
-    ...reviewedDirectRedemptionSupplyFull,
-    routeStatus: "suspended",
-    reviewedAt: "2026-10-07",
-    routeSuspension: {
-      routeId: "redemption:eurr-stablr:offchain-issuer",
-      channel: "StablR direct issuer minting and redemption",
-      suspendedAt: "2026-06-24",
-      reason:
-        "Issuer notice confirms EURR minting and redemption remained suspended as of 24 June 2026 following the security incident. This is the source-confirmed suspension-as-of date, not a claim about its original onset; no newer issuer reopening evidence was established in the 2026-10-07 review.",
-      reviewer: "Pharos",
-      reviewedAt: "2026-10-07",
-      sources: [{
-        url: "https://www.stablr.com/insights/notification-update-24-06-2025",
-        quote: "Minting and redemption of EURR and USDR remain suspended as a precaution, and there has been no further unauthorised issuance.",
-      }],
-    },
-    costModel: fixedFee(0, "StablR docs state qualified businesses can onramp and offramp EURR at no additional cost"),
-    docs: [
-      sourceRefRouteCapacityFees("What is EURR", "https://docs.stablr.com/docs/what-is-eurr"),
-      sourceRefRouteCapacity("StablR overview", "https://docs.stablr.com/docs/overview"),
-      sourceRef("StablR suspension update (rendered 24 June 2026; reviewed 2026-10-07)", "https://www.stablr.com/insights/notification-update-24-06-2025", ["route", "access"]),
-      sourceRef("StablR EURR white paper v3.2 section 3.4 on payment processing", "https://www.stablr.com/whitepaper/StablR_EMI_Whitepaper_EURR_V3.2.pdf", ["settlement"]),
-    ],
-    notes: ["StablR allows 24 hours after onboarding checks to process payment without specifying when the holder receives euros."],
   },
   "emxn-telcoin": {
     ...issuerBase,

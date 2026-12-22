@@ -13,16 +13,15 @@ import * as methodologyPolicy from "@shared/lib/safety-score-v9/policy";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import * as exitExecution from "@shared/lib/safety-score-v9/exit-execution";
 import reviewedExecutionModels from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
-import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet as compileFS, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { withRedemptionBackstopConfig } from "./safety-score-v9-extension-routes.test-support";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { compileRouteFactorStatuses, createAssetBuildContext } from "../safety-score-v9/fact-set-context";
 import { createV9EvidenceReference } from "@shared/lib/safety-score-v9/evidence";
 import { makeExecutionCertificate } from "@shared/lib/__tests__/safety-score-v9-exit-execution.test-support";
 import {
-  compileSafetyScoreV9FactSetFromFixedInput as compileFS,
   compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
-  materializeSafetyScoreV9FactSetExtension,
+  materializeSafetyScoreV9FactSetExtension
 } from "../safety-score-v9/fact-set";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { buildSafetyScoreV9RetainedRedemptionRoutes as retainedRedemptions, buildSafetyScoreV9RouteReviews as routeReviews } from "../safety-score-v9/extension-routes";

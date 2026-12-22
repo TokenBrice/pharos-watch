@@ -4,7 +4,6 @@ import {
   classifyV9DocumentationGap,
   documentationGapIds,
   documentationOnlyLimitedPillars,
-  isV9DocumentationDatum,
   resolveV9DocumentationControl,
   type V9DocumentationAssetFacts,
   type V9DocumentationPillarWitness,
@@ -40,7 +39,7 @@ import {
 } from "../../types/safety-score-v9-open-evidence";
 import { createV9FactStatus, requiredV9Applicability } from "../safety-score-v9/evidence";
 import { evaluateV9FactSet, type V9EvaluatedSet } from "../safety-score-v9/evaluate-set";
-import { countV9OpenEvidence } from "../safety-score-v9/open-questions";
+import { createV9OpenEvidenceCounter } from "../safety-score-v9/open-questions";
 import {
   buildV9DocumentationCarriers,
   collectV9DocumentationGapIds,
@@ -272,14 +271,14 @@ describe("Safety Score v9 documentation classifier", () => {
     expect(classifyV9DocumentationGap(POLICY, facts, dust)).toBeNull();
   });
 
-  it("classifies nothing when the policy block is absent and exposes the same result through both helpers", () => {
+  it("classifies nothing when the policy block is absent", () => {
     const withoutBlock = policyWithoutDocumentationClass();
     const custody = gap({ gapId: "alpha:gap:control:bridge-meta:fixture:keyCustody", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:fixture", factorKey: "keyCustody" });
     const facts = asset({ controls: [control({ controlKey: "bridge-meta:fixture", materialSupplyShare: 0.5 })], gaps: [custody] });
     expect(classifyV9DocumentationGap(withoutBlock, facts, custody)).toBeNull();
     expect(documentationGapIds(withoutBlock, facts).size).toBe(0);
     expect(documentationGapIds(POLICY, facts).get(custody.gapId)?.reason).toBe("no-scoring-path");
-    expect(isV9DocumentationDatum(POLICY, facts, custody)).toBe(true);
+    expect(classifyV9DocumentationGap(POLICY, facts, custody)).not.toBeNull();
   });
 });
 
@@ -486,11 +485,12 @@ describe("Safety Score v9 documentation class — fail-closed card annotation", 
   const betaFacts: V9DocumentationAssetFacts = { ...(betaRaw as V9DocumentationAssetFacts), gaps: [...betaRaw.gaps, inheritedGap] };
   const gapIds = collectV9DocumentationGapIds(POLICY, [facts, betaFacts]);
   const localDocIds = new Set(collectV9DocumentationGapIds(POLICY, [facts]).keys());
-  const openEvidence = countV9OpenEvidence({
-    assets: [...compiled.assets, betaFacts],
-    evaluated: evaluateV9FactSet(compiled, POLICY).assets,
-    isDocumentationGap: (candidate) => gapIds.get(candidate.gapId)?.reason ?? null,
-  });
+  const openEvidenceCounter = createV9OpenEvidenceCounter(
+    [...compiled.assets, betaFacts],
+    (candidate) => gapIds.get(candidate.gapId)?.reason ?? null,
+  );
+  for (const evaluatedAsset of evaluateV9FactSet(compiled, POLICY).assets) openEvidenceCounter.add(evaluatedAsset);
+  const openEvidence = openEvidenceCounter.finish();
 
   function publishedAnnotation(pillars: readonly V9DocumentationPillarWitness[]): V9OpenEvidenceByCard {
     const carriers = buildV9DocumentationCarriers({

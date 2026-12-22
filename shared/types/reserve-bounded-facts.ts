@@ -64,8 +64,8 @@ export const ReserveBoundedFactSchema = ReserveBoundedFactOutputSchema.superRefi
   if (fact.provenance.kind === "producer-observation" && !["currently-liquid-fraction", "observed-portfolio-maturity", "stressed-realization-bound"].includes(fact.kind)) reject("provenance", "Governing constraints require reviewed research");
 }).transform((fact) => {
   const sourceUrls = [...new Set(fact.sourceUrls)].sort();
-  if (fact.kind === "eligibility-envelope") return { ...fact, sourceUrls, allocations: [...fact.allocations].sort((a, b) => a.assetClass.localeCompare(b.assetClass)) };
-  if (fact.kind === "observed-portfolio-maturity") return { ...fact, sourceUrls, instruments: [...fact.instruments].sort((a, b) => a.instrumentId.localeCompare(b.instrumentId)) };
+  if (fact.kind === "eligibility-envelope") return { ...fact, sourceUrls, allocations: [...fact.allocations].sort((a, b) => a.assetClass.localeCompare(b.assetClass, "en-US")) };
+  if (fact.kind === "observed-portfolio-maturity") return { ...fact, sourceUrls, instruments: [...fact.instruments].sort((a, b) => a.instrumentId.localeCompare(b.instrumentId, "en-US")) };
   return { ...fact, sourceUrls };
 });
 export type ReserveBoundedFact = z.output<typeof ReserveBoundedFactSchema>;

@@ -18,10 +18,8 @@ import {
   type ReportCardsFixedInputDraft,
 } from "../../test-helpers/report-cards-fixed-input";
 import {
-  compileSafetyScoreV9FactSetFromNormalizedInput,
   compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
-  materializeSafetyScoreV9FactSetExtension,
-  compileSafetyScoreV9FactSetFromFixedInput,
+  materializeSafetyScoreV9FactSetExtension
 } from "../safety-score-v9/fact-set";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import {
@@ -41,7 +39,7 @@ import {
   makeV9Extension,
 } from "../../test-helpers/v9-fixed-input";
 import { parseReserveCompositionRow } from "../live-reserves/store-row-decoding";
-import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { dependencyReserveSlices } from "../safety-score-v9/extension-reserves";
 import { deriveEffectiveDependencySet } from "@shared/lib/dependency-derivation";
 import dusdCoin from "@shared/data/stablecoins/coins/dusd-alto.json";
@@ -325,7 +323,7 @@ describe("VERITAS finding VER-008: aggregate reserve weights above 100%", () => 
     expect(accepted.issue).toBeNull();
     expect(accepted.record?.slices).toEqual(controlReserves);
     const control = exactFixedInput(accepted.record!.slices);
-    const facts = compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(control), baselineExtension(control));
+    const facts = compileSafetyScoreV9FactSet(control, baselineExtension(control));
     expect(facts.assets[0]!.reserveExposures.map((exposure) => exposure.weight)).toEqual([0.5, 0.5]);
     const rejected = parseReserveCompositionRow({ ...row, slices: JSON.stringify(reserves) }, null);
     expect(rejected.record).toBeNull();
@@ -404,7 +402,7 @@ describe("VERITAS finding VER-012: access gaps violate their reason owner contra
       metaById,
       registryFingerprint: fixedInput.registryFingerprint,
     });
-    const compiled = compileSafetyScoreV9FactSetFromNormalizedInput(fixedInput, extension);
+    const compiled = compileSafetyScoreV9FactSet(fixedInput, extension);
     const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1);
 
     // The deliberately sparse baseline extension can now be NR for unrelated
@@ -586,7 +584,7 @@ function compiledFixture(
       ["beta", { id: "beta", mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }],
     ]),
   });
-  return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension)
+  return compileSafetyScoreV9FactSet(fixed, extension)
     .assets.find((asset) => asset.assetId === "alpha")!;
 }
 
@@ -725,7 +723,7 @@ function compile(quarantined: boolean, entry: QuarantineEntry = quarantineEntry(
     ...original, baseInputGenerationId: undefined,
     ...(quarantined ? { pipelineGapByAssetId: { [ASSET]: [entry] } } : {}),
   });
-  const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, makeV9Extension({
+  const compiled = compileSafetyScoreV9FactSet(fixed, makeV9Extension({
     assetId: ASSET, clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint,
   }));
   return { compiled, quarantine: entry };

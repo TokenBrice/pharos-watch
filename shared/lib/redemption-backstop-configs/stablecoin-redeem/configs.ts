@@ -14,7 +14,6 @@ import {
 import {
   REVIEWED_DIRECT_REDEMPTION_AT,
   REVIEWED_EXIT_CREDIT_AT,
-  REVIEWED_FOLLOWUP_REMEDIATION_AT,
   REVIEWED_MAY_BATCH_AT,
   REVIEWED_REMEDIATION_AT,
   REVIEWED_STABLECOIN_AUDIT_AT,
@@ -375,40 +374,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Fresh 3Jane onchain reserve telemetry reads availableWithdrawLimit(address(0)) as the current direct USDC exit bound and preserves any configured commitment delay; private-credit NAV outside that bound is not treated as immediately redeemable.",
     ],
   }),
-  "dusd-dtrinity": defineStablecoinRedeemConfig({
-    executionModel: "deterministic-basket",
-    outputAssetType: "stable-basket",
-    unresolvedOutputAssetKeys: [
-      "usdc-circle",
-      "usdt-tether",
-      "usds-sky",
-      "susds-sky",
-      "frxusd-frax",
-      "sfrxusd-frax",
-      "dai-makerdao",
-      "sdai-sky",
-      "asset:vbusdc",
-      "asset:vbusdt",
-      "ausd-agora",
-    ],
-    unresolvedOutputDisposition: "reviewed-external",
-    capacityModel: { kind: "supply-ratio", ratio: 0.4, confidence: "heuristic", basis: "strategy-buffer" },
-    costModel: fixedFee(50, "Protocol docs describe redemption fees of up to 50 bps"),
-    reviewedAt: "2026-07-27",
-    docs: [
-      sourceRef("dTRINITY dUSD reserve assets", "https://docs.dtrinity.org/protocol-components/dusd", [
-        "route",
-        "capacity",
-        "fees",
-        "settlement",
-      ]),
-    ],
-    notes: [
-      "The 40% ratio is a reviewed heuristic reflecting tracked stable-bucket share rather than a published instant-liquidity floor.",
-      "2026-07-27 recheck (Kimi data review): the dTRINITY reserve table marks 11 symbols redeem-eligible across Ethereum (USDC, USDT, USDS, sUSDS, frxUSD, sfrxUSD), Fraxtal (adds DAI, sDAI), and Katana (adds vbUSDC, vbUSDT, AUSD); the two Curve LP receipts are mint-only and correctly excluded from the redeem set.",
-      "outputAssets remains unset so the route resolves as an unresolved basket: vbUSDC and vbUSDT (Katana Vault Bridge) have no tracked Pharos ids. unresolvedOutputAssetKeys preserves the complete 11-member identity set diagnostically without making the basket scoreable.",
-    ],
-  }),
   "ousd-origin-protocol": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
     outputAssets: ["usdc-circle"],
     capacityModel: { kind: "reserve-sync-metadata" },
@@ -665,19 +630,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Capacity correction researched 2026-10-20: the cited issuer sources publish no 50% USDT custody allocation or same-notional redemption bound. The delta-neutral book cannot establish withdrawable capacity.",
     ],
   }),
-  "usr-resolv": defineStablecoinRedeemConfig({
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "documented-bound" },
-    costModel: undisclosedReviewedFee(),
-    reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-    docs: [
-      sourceRefRouteCapacity("Resolv docs", "https://docs.resolv.xyz/"),
-      sourceRef("Resolv Apostro reserves", "https://info.apostro.xyz/resolv-reserves", ["capacity"]),
-    ],
-    notes: [
-      "Resolv docs describe USR as mintable and redeemable 1:1 by users against collateral",
-      "The reviewed 10% bound matches the tracked USD stablecoin buffer rather than assuming the full delta-neutral reserve stack is immediately withdrawable",
-    ],
-  }),
   "yusd-aegis": defineStablecoinRedeemConfig({
     outputAssetType: "stable-basket",
     outputAssets: ["usdt-tether", "usdc-circle", "dai-makerdao"],
@@ -835,55 +787,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Reviewed 2026-10-07: current Solstice docs identify USDG as the primary redemption asset. Deposited USDC/USDT and a no-spread statement do not establish alternative redemption outputs, a numeric fee ceiling or completed settlement time.",
     ],
   }),
-  "usda-avalon": defineReviewedStablecoinRedeemConfig("2026-10-07", {
-    routeStatus: "suspended",
-    routeSuspension: {
-      routeId: "redemption:usda-avalon:stablecoin-redeem",
-      channel: "Avalon ordinary USDa-to-USDT conversion facility",
-      suspendedAt: "2026-10-03",
-      reviewedAt: "2026-10-20",
-      reviewer: "Bottom-up refinement 2026-10-21",
-      reason: "Avalon announced USDa discontinuation across all supported chains and replaced normal service with a claim-and-withdrawal process due by October 10. That ordinary-channel cessation does not establish exhaustion or closure of a separate recovery claim.",
-      sources: [{
-        url: "https://medium.com/@avalonlabs/important-notice-regarding-recent-asset-adjustments-1c2831aae329",
-        quote: "After exhausting all available remediation options, we have concluded that discontinuing USDa across all supported chains is the most effective measure to protect remaining USDa holders from further harm.",
-      }],
-    },
-    capacityModel: { kind: "unquantified" },
-    holderEligibility: "unknown",
-    outputAssets: ["usdt-tether"],
-    settlementModel: "days",
-    executionModel: "rules-based-nav",
-    costModel: undisclosedReviewedFee(
-      "Legacy 1:1 conversion is not a current all-in fee commitment. The October 3 discontinuation notice imposes a 5% monthly custodial fee on balances unredeemed after October 10; claim verification, bridge and network costs remain separately unbounded.",
-    ),
-    v9RouteReviewTerms: {
-      settlementModel: "days",
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "cost", "settlement"],
-      rationale: "The conversion procedure does not quantify funded USDT capacity or establish a full-supply holder entitlement. One-business-day claim availability after bridging to Ethereum and depositing in the conversion vault is not an initial-request-to-final-USDT-transfer maximum. A 1:1 conversion ratio does not disclose a numeric fee schedule or price bridge/network charges.",
-      reviewedAt: "2026-10-07",
-      docs: [
-        sourceRef("Avalon USDa conversion terms (reviewed 2026-10-07)", "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/how-to-use-usda", ["route", "fees", "settlement"]),
-      ],
-    },
-    docs: [
-      sourceRef("Avalon October 3 USDa discontinuation notice, primary article (retrieved 2026-10-20)", "https://medium.com/@avalonlabs/important-notice-regarding-recent-asset-adjustments-1c2831aae329", ["route", "access", "fees", "settlement"]),
-      sourceRef(
-        "How to Use USDa",
-        "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/how-to-use-usda",
-        ["route", "capacity", "fees", "settlement"],
-      ),
-      sourceRef(
-        "USDa risk management",
-        "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/risk-management",
-        ["capacity"],
-      ),
-    ],
-    notes: [
-      "The modeled rail is the ordinary Ethereum USDa-to-USDT conversion facility, now suspended by the issuer's October 3 all-chain discontinuation notice. The separate recovery process requires claim verification; the October 10 withdrawal deadline has passed and remaining balances incur a 5% monthly custodial fee. No funded recovery capacity, guaranteed completion date, reopened ordinary channel or whole-token exhaustion is inferred. Original October 7 conversion-term review dates remain historical and are not renewed.",
-    ],
-  }),
   "usd0-usual": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
     outputAssets: ["asset:usyc", "asset:m", "asset:ustbl"],
     outputAssetType: "mixed-collateral",
@@ -1025,31 +928,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "Current model keeps the reviewed 10% USDC liquidity buffer disclosed in public materials as the immediate bound rather than assuming the full reserve stack is always user-accessible through the primary mint/redeem rail",
-    ],
-  }),
-  "msusd-main-street": defineStablecoinRedeemConfig({
-    accessModel: "whitelisted-onchain",
-    settlementModel: "days",
-    executionModel: "rules-based-nav",
-    capacityModel: { kind: "supply-ratio", ratio: 0.2, confidence: "documented-bound", basis: "strategy-buffer" },
-    costModel: undisclosedReviewedFee(),
-    reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-    docs: [
-      sourceRef(
-        "Main Street minting pathway",
-        "https://mainstreet-finance.gitbook.io/mainstreet.finance/msusd-and-strategy-vaults/minting-pathway",
-        ["route", "access"],
-      ),
-      sourceRef(
-        "Main Street redemption process",
-        "https://mainstreet-finance.gitbook.io/mainstreet.finance/msusd-and-strategy-vaults/redemption-process",
-        ["route", "capacity", "settlement"],
-      ),
-      sourceRef("Main Street website", "https://mainstreet.finance/", ["route"]),
-    ],
-    notes: [
-      "Main Street documents 1:1 USDC redemption for verified users, but also documents dynamic capacity, a cooldown, asset conversion, and strategy unwinds before settlement.",
-      "The reviewed 20% bound follows the documented concurrent-redemption capacity limit instead of assuming the full supply is immediately backed by segregated USDC.",
     ],
   }),
   "bbqusdc-steakhouse": erc4626InstantConfig({
@@ -1253,20 +1131,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     notes: [
       "The configured holder endpoint is USDC after QLP fulfillment, not redemption of the reserve token directly. No static full-supply, atomic completion, zero commission or unrestricted global eligibility is inferred.",
       "The issuer eligibility page excludes persons located, organized or resident in the United States, Cuba, Iran, North Korea, South Korea or Syria; citizens of the listed countries other than the United States are excluded regardless of residence.",
-    ],
-  }),
-  "usx-dforce": defineReviewedStablecoinRedeemConfig(REVIEWED_MAY_BATCH_AT, {
-    outputAssetType: "stable-basket",
-    costModel: undisclosedReviewedFee(
-      "dForce docs describe USX mint and redemption through supported collateral/stablecoin routes; public docs reviewed do not publish a single fixed redemption fee",
-    ),
-    docs: [
-      sourceRef("dForce USX stablecoin", "https://docs.dforce.network/ecosystem/usx-stablecoin", [
-        "route",
-        "capacity",
-        "settlement",
-      ]),
-      sourceRefRouteCapacityFees("dForce USX LSR", "https://docs.usx.finance/minting-and-redeeming/lsr"),
     ],
   }),
   "xdai-gnosis": defineReviewedStablecoinRedeemConfig(REVIEWED_MAY_BATCH_AT, {
@@ -1704,43 +1568,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Modeled as a NAV tranche exit to underlying USDC exposure, with whitelist and CDO-liquidity constraints rather than an issuer fiat redemption route.",
     ],
   }),
-  "usdb-blast": defineReviewedStablecoinRedeemConfig(REVIEWED_FOLLOWUP_REMEDIATION_AT, {
-    outputAssets: ["dai-makerdao"],
-    settlementModel: "days",
-    outputAssetType: "stable-single",
-    costModel: undisclosedReviewedFee(
-      "Blast docs describe USDB redemption for DAI when bridging back to Ethereum; bridge gas and withdrawal costs are variable and no separate fixed redemption fee was identified",
-    ),
-    routeExitCorrelation: "wrapper-to-parent-dependency",
-    docs: [
-      sourceRefFull("Blast developer docs", "https://docs.blast.io/"),
-      sourceRef("Blast EOA withdrawal guide, observed 2026-10-11T08:41:09Z", "https://docs.blast.io/withdrawals/withdraw-to-ethereum", ["route", "access", "settlement"]),
-      sourceRef("Blast contract-holder USDB withdrawal guide, observed 2026-10-11T08:41:09Z", "https://docs.blast.io/withdrawals/usdb-from-contracts", ["route", "access", "settlement"]),
-      sourceRef("Blast wind-down bridge notice, observed 2026-10-11T08:41:09Z", "https://blast.io/en/bridge", ["route"]),
-    ],
-    notes: [
-      "Models the canonical Blast bridge exit from USDB to Ethereum DAI, not secondary-market USDB liquidity on Blast.",
-      "Existing live reserve telemetry tracks the Blast USDB yield manager, but this static route only claims documented eventual bridge redeemability.",
-      "Sol curation campaign 2026-10-11 (G48NUSD), observed 2026-10-11T08:41:09Z: the current wind-down guide describes readiness to prove after up to approximately one hour, a one-day challenge period, then USD withdrawal-queue processing up to one day after finalization. The older mainnet bridge page still says approximately seven days. These operational instructions do not establish an enforceable unconditional elapsed maximum, whole-position reserve liquidity or default-recovery priority; no numeric settlement bound or capacity refresh is authored.",
-      "The bridge website supports regular EOAs, not contract wallets. Contract holders have a separate documented L2BlastBridge.bridgeERC20To route using USDB 0x4300000000000000000000000000000000000003 and Ethereum DAI 0x6b175474e89094c44da98b954eedeac495271d0f. The L2 holder must be able to call the bridge, and the designated Ethereum recipient must itself call USDYieldManager.claimWithdrawal and be able to transfer DAI. Proof and portal finalization may be submitted by another gas-funded EOA. The guide discloses payout adjustment on uncovered underlying yield loss; it supplies no bound on that deduction or all-in network costs.",
-    ],
-  }),
-  "usdv-solomon": defineStablecoinRedeemConfig({
-    accessModel: "whitelisted-onchain",
-    outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "unquantified" },
-    costModel: documentedVariableFee(
-      "No current all-in legacy USDv redemption fee bound is published; the former mint-fee disclosure is not a redemption quote and current documentation describes the separate replacement token", "documented-variable",
-    ),
-    reviewedAt: "2026-10-20",
-    docs: [
-      sourceRef("Solomon original USDv wind-down announcement", "https://blog.solomonlabs.org/p/winding-down-the-original-usdv", ["route", "access", "settlement"]),
-    ],
-    notes: [
-      "Modeled as the whitelisted USDv to USDC redemption path via Solomon protocol reserves, not as full strategy-collateral redeemability.",
-      "The historical 0.5% reserve-buffer assumption is withdrawn: no current source establishes that buffer for the exact legacy mint. Strategy assets, replacement-token reserves and issuer statements about market liquidity are not executable redemption capacity.",
-    ],
-  }),
   "weusd-picwe": defineReviewedStablecoinRedeemConfig(REVIEWED_YIELD_COVERAGE_WAVE_AT, {
     outputAssets: ["usdc-circle"],
     costModel: fixedFee(100, "PicWe docs describe a 1% WEUSD redemption fee"),
@@ -2164,9 +1991,9 @@ const FINALIZED_STABLECOIN_REDEEM_BACKSTOP_REGISTRY = finalizeBackstopRegistry(
   defineRecordEntries(RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS, { sourceFilePath: SOURCE_FILE_PATH }),
   [
     { stablecoinIds: ["u-united-stables", "usd0-usual"] },
-    { stablecoinIds: ["dusd-dtrinity", "yousd-yield-optimizer"], reviewedAt: REVIEWED_REMEDIATION_AT },
+    { stablecoinIds: ["yousd-yield-optimizer"], reviewedAt: REVIEWED_REMEDIATION_AT },
     {
-      stablecoinIds: ["pusd-polymarket", "susd-solayer", "usx-dforce", "xdai-gnosis"],
+      stablecoinIds: ["pusd-polymarket", "susd-solayer", "xdai-gnosis"],
       reviewedAt: REVIEWED_MAY_BATCH_AT,
     },
   ],

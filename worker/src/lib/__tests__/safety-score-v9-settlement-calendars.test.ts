@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { RedemptionBackstopEntry, RedemptionBusinessDayTerms } from "@shared/types/redemption";
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import { buildSafetyScoreV9RetainedRedemptionRoutes, buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
-import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { withRedemptionBackstopConfig } from "./safety-score-v9-extension-routes.test-support";
 import { resolveReviewedRedemptionSettlementDelay } from "@shared/lib/redemption-backstop-configs/settlement";
@@ -14,7 +14,6 @@ import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { exposure, knownStatus } from "@shared/lib/__tests__/safety-score-v9-backing.test-support";
 import { makeV9Extension, makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { evaluateV9ReserveExposures } from "@shared/lib/safety-score-v9/backing";
 import type { ReserveSlice } from "@shared/types/reserves";
@@ -191,8 +190,8 @@ describe("business-calendar settlement consumers", () => {
     const input = makeV9FixedInput({ assetId, clockSec: now, reserves: rows });
     const meta = { ...ACTIVE_META_BY_ID.get(assetId)!, mintAuthority: undefined, blacklistabilityReview: undefined };
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById: new Map([[assetId, meta]]) });
-    const withBounds = compileSafetyScoreV9FactSetFromFixedInput(input, extension).assets[0]!;
-    const withoutBounds = compileSafetyScoreV9FactSetFromFixedInput(input, {
+    const withBounds = compileSafetyScoreV9FactSet(input, extension).assets[0]!;
+    const withoutBounds = compileSafetyScoreV9FactSet(input, {
       ...extension, assets: extension.assets.map((entry) => ({ ...entry, reserveBoundFacts: [] })),
     }).assets[0]!;
     expect(withBounds.gaps.some((gap) => gap.path.kind === "local-component" && gap.path.componentKey === "asset-compilation")).toBe(false);
@@ -242,7 +241,7 @@ function compile(fixed: ReportCardsFixedInput) {
   const extension = structuredClone(makeV9Extension({ assetId, clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint }));
   extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, assetId);
   extension.assets[0]!.retainedRoutes = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, assetId);
-  return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!.exitRoutes.find((route) => route.lane === "redemption")!;
+  return compileSafetyScoreV9FactSet(fixed, extension).assets[0]!.exitRoutes.find((route) => route.lane === "redemption")!;
 }
 
 /** Compiles a draft through the candidate builder with no route reviews; the candidate must admit cleanly. */

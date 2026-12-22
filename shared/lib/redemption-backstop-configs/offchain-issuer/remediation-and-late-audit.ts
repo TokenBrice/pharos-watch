@@ -287,32 +287,6 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       ),
     ],
   },
-  "usdr-stablr": {
-    ...issuerBase,
-    ...reviewedDirectRedemptionSupplyFull,
-    settlementModel: "days",
-    routeStatus: "suspended",
-    reviewedAt: "2026-10-30",
-    routeSuspension: {
-      routeId: "redemption:usdr-stablr:offchain-issuer",
-      channel: "StablR direct issuer minting and redemption",
-      suspendedAt: "2026-08-25",
-      reason:
-        "The issuer's August 25, 2026 recovery update confirms EURR and USDR minting and redemption remained temporarily suspended following the May 2026 cybersecurity incident. This is the source-confirmed suspension-as-of date, not a claim about its original onset; no newer issuer reopening evidence was established in the 2026-10-30 review.",
-      reviewer: "Pharos",
-      reviewedAt: "2026-10-30",
-      sources: [{
-        url: "https://stablr.com/insights/notification-update-25-08-2026",
-        quote: "As a precaution, minting and redemption of EURR and USDR remain temporarily suspended.",
-      }],
-    },
-    costModel: fixedFee(0, "StablR docs state qualified businesses can onramp and offramp USDR at no additional cost"),
-    docs: [
-      sourceRef("StablR USD whitepaper v2.1", "https://stablr.com/whitepaper/StablR_EMI_Whitepaper_USDR_V2.1.pdf", ["route", "capacity", "access", "fees", "settlement"]),
-      sourceRef("StablR recovery update (rendered 25 August 2026; reviewed 2026-10-30)", "https://stablr.com/insights/notification-update-25-08-2026", ["route", "access"]),
-    ],
-    notes: ["StablR's 24-hour payment processing window starts after customer checks and sets no deadline for bank receipt."],
-  },
   "pgold-pleasing": {
     ...commodityIssuerBase,
     ...reviewedDirectRedemptionSupplyFull,
@@ -521,50 +495,6 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       "The terms expressly name USDC as a redemption asset and permit other supported assets. No USD cash payout or direct holder claim against USDtb's issuer is inferred.",
       "MegaUSD's Mint User Agreement allows service suspensions and sets no deadline for USDC delivery.",
       "Reserve balances and upstream USDtb redemption arrangements do not establish MegaUSD's executable capacity or a 200-bps cost bound.",
-    ],
-  },
-  "usdkg-gold-dollar": {
-    ...issuerBase,
-    capacityModel: { kind: "unquantified" },
-    accessModel: "manual",
-    executionModel: "opaque",
-    holderEligibility: "unknown",
-    routeStatus: "suspended",
-    reviewedAt: "2026-10-09",
-    routeSuspension: {
-      routeId: "redemption:usdkg-gold-dollar:offchain-issuer",
-      channel: "Gold Dollar USDKG ordinary issuer minting and redemption",
-      suspendedAt: "2026-10-09",
-      reviewedAt: "2026-10-09",
-      reviewer: "Sol curation campaign 2026-10-09 (W3UsdkgLifecycle)",
-      reason:
-        "The current issuer notice announces termination of USDKG operations, including blockchain activities, citing Cabinet Order 639-t dated 20 August 2026. The suspension-as-of date is this review's observation date, not an inferred onset date. Only ad-hoc email exchange for fiat or USDT remains described; its capacity, fees and completed-payout duration are not established. This suspension applies to the ordinary issuer rail, not holder transfers, DEX trading or a separately evidenced recovery channel.",
-      sources: [{
-        url: "https://www.usdkg.com/",
-        quote: "In accordance with Order No. 639-t of the Cabinet of Ministers of the Kyrgyz Republic dated August 20, 2026, the USDKG project is ceasing its operations, including its activities on blockchain networks. Holders of USDKG tokens may contact us to exchange their tokens for fiat currency or USDT by email at: hello@usdkg.com",
-      }],
-    },
-    settlementModel: "days",
-    costModel: undisclosedReviewedFee(
-      "The issuer termination notice offers email-based exchange for fiat or USDT but publishes no numeric redemption fee or complete cost ceiling",
-    ),
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
-      rationale:
-        "Termination supersedes the previous ordinary issuer terms. Email-based recovery establishes no scored-notional capacity, completed-payout maximum or all-in fee bound; the days category must not become a scored 14-day settlement projection.",
-      reviewedAt: "2026-10-09",
-      docs: [
-        sourceRef("USDKG Notice of Termination of Operations", "https://www.usdkg.com/", ["route", "access", "settlement", "fees"]),
-      ],
-    },
-    docs: [
-      sourceRef("USDKG Notice of Termination of Operations", "https://www.usdkg.com/", ["route", "access", "settlement", "fees"]),
-      sourceRef("Kyrgyz Cabinet Order 639-t, 20 August 2026 (issuer-linked signed PDF)", "https://cdn.prod.website-files.com/675ee2248e357f63d8256c8d/6ac3b6bb5876bc8d7d7c2e98_%D0%9A%D0%B0%D0%B1%D0%9C%D0%B8%D0%BD%20%D0%A0%D0%B0%D1%81%D0%BF%D0%BE%D1%80%D1%8F%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%A0%D0%9A%D0%9C_%D0%BA%D1%8B%D1%80%D0%B3.pdf", ["route"]),
-    ],
-    notes: [
-      "The recovered issuer-linked Cabinet Order 639-t dated 20 August 2026 directs liquidation of OJSC EVA and OJSC Coin Nomad Exchange. The number/date are visible in the signed PDF footer; the order provides no holder payout terms.",
-      "Residual fiat or USDT exchange requires contacting hello@usdkg.com. No bounded settlement, full-supply capacity, par payout or physical-gold delivery is inferred.",
     ],
   },
   "usat-tether": {

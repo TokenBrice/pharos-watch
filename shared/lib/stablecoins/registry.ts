@@ -106,10 +106,4 @@ export const DELISTED_IDS: ReadonlySet<string> = registry.lifecycle.delisted.ids
  *
  * Pre-launch coins are excluded — they have no historical data to read.
  */
-export const READABLE_STABLECOINS: readonly StablecoinMeta[] = registry.lifecycle.readable.stablecoins;
-
-/** Set of readable stablecoin IDs (all post-launch lifecycle states). */
 export const READABLE_IDS: ReadonlySet<string> = registry.lifecycle.readable.ids;
-
-/** Map of readable stablecoin ID -> metadata. */
-export const READABLE_META_BY_ID: ReadonlyMap<string, StablecoinMeta> = registry.lifecycle.readable.metaById;

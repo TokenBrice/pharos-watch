@@ -63,7 +63,7 @@
     },
     "params": {
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.llamarpc.com",
+      "fallbackRpcUrl": "https://eth.drpc.org",
       "assets": [
         {
           "address": "0x7133ebcb1a23e3d8be7ff09362b02b2a2e4c3da4",

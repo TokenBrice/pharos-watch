@@ -12,7 +12,6 @@ import {
   buildSafetyScoreV9ReviewedStandaloneReserveRows as standaloneRows,
   type V9ExtensionRegistryMeta,
 } from "../safety-score-v9/extension";
-import { compileSafetyScoreV9FactSetFromFixedInput as compileFacts } from "../safety-score-v9/fact-set";
 import { computeSafetyScoreV9ReserveExposureKey } from "../safety-score-v9/fact-set-schema";
 import {
   buildSafetyScoreV9ReserveClassifications as reserveClassifications,
@@ -46,6 +45,7 @@ import usdoReserveEnvelope from "@shared/data/stablecoins/domains/reserves/usdo-
 import yldsCoin from "@shared/data/stablecoins/coins/ylds-figure.json";
 import yldsReserveEnvelope from "@shared/data/stablecoins/domains/reserves/ylds-figure.json";
 import { reviewPin, reviewSource } from "./safety-score-v9-fact-builders.test-support";
+import { compileSafetyScoreV9FactSet as compileFacts } from "./safety-score-v9-fact-set.test-support";
 
 const CLOCK_SEC = Date.UTC(2026, 6, 14) / 1_000;
 const DEPENDENCY_CLOCK_SEC = Date.UTC(2026, 7, 20) / 1_000;
@@ -753,6 +753,16 @@ describe("reviewed curated reserve admission", () => {
     fallbackMeta.liveReservesConfig = LIVE_RESERVES_CONFIG;
 
     expect(curatedFallbackRows(fallbackMeta, CLOCK_SEC)).toMatchObject({
+      evidenceClass: "static-validated",
+      provenance: "curated-fallback",
+      rows,
+    });
+    const retiredAdapterMeta = reviewedMeta(rows);
+    retiredAdapterMeta.liveReservesConfig = {
+      ...LIVE_RESERVES_CONFIG,
+      adapter: "frnt-ledgerlens" as unknown as typeof LIVE_RESERVES_CONFIG.adapter,
+    };
+    expect(curatedFallbackRows(retiredAdapterMeta, CLOCK_SEC)).toMatchObject({
       evidenceClass: "static-validated",
       provenance: "curated-fallback",
       rows,

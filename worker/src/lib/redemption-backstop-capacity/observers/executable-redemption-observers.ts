@@ -25,7 +25,6 @@ import {
   type ObserverOptions,
 } from "./executable-redemption-read-client";
 import { observeEarn } from "./ember-eearn-observer";
-import { observeDStake } from "./dtrinity-dusd-observer";
 import { observeSusnNoon } from "./noon-susn-observer";
 import { observeLidoEarn } from "./lido-earnusd-observer";
 
@@ -67,7 +66,6 @@ function defineObserver<Id extends ExecutableRedemptionObserverId>(
 
 export const EXECUTABLE_REDEMPTION_OBSERVERS = {
   "ember-eearn-batched": defineObserver("ember-eearn-batched", observeEarn),
-  "dtrinity-dusd-withdrawal": defineObserver("dtrinity-dusd-withdrawal", observeDStake),
   "noon-susn-withdrawal": defineObserver("noon-susn-withdrawal", observeSusnNoon),
   "lido-earnusd-queue": defineObserver("lido-earnusd-queue", observeLidoEarn),
   "usdfr-par-controller": defineObserver("usdfr-par-controller", observeForestRoadUsdfr),
