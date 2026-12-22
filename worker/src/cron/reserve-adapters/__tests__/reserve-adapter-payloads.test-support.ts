@@ -104,14 +104,14 @@ export const BTCFI_MARKET_ROWS: Parameters<typeof adaptBtcfi>[0] = [
   { token_handler_id: 0, deposit_value: "5000" },
   { token_handler_id: 1, deposit_value: "3000" },
   { token_handler_id: 2, deposit_value: "1000" },
-  { token_handler_id: 3, deposit_value: "1000" },
+  { token_handler_id: 4, deposit_value: "1000" },
 ];
 
 export const BTCFI_HANDLER_ROWS: Parameters<typeof adaptBtcfi>[1] = [
   { id: 0, symbol: "WBTC", isStable: false },
   { id: 1, symbol: "BTCB", isStable: false },
-  { id: 2, symbol: "CBBTC", isStable: false },
-  { id: 3, symbol: "BtcUSD", isStable: true },
+  { id: 2, symbol: "BtcUSD", isStable: true },
+  { id: 4, symbol: "CBBTC", isStable: false },
 ];
 
 /**

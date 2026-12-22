@@ -485,11 +485,11 @@ describe("adaptBtcfi", () => {
     const result = adaptBtcfi(
       [
         { token_handler_id: 0, deposit_value: "5000" },
-        { token_handler_id: 1, deposit_value: "0", borrow_value: "7709211.347405107" },
+        { token_handler_id: 2, deposit_value: "0", borrow_value: "7709211.347405107" },
       ],
       [
         { id: 0, symbol: "WBTC", isStable: false },
-        { id: 1, symbol: "BtcUSD", isStable: true },
+        { id: 2, symbol: "BtcUSD", isStable: true },
       ],
     );
 
@@ -506,12 +506,12 @@ describe("adaptBtcfi", () => {
       [
         { token_handler_id: 0, deposit_value: "4000" },
         { token_handler_id: 1, deposit_value: "3000" },
-        { token_handler_id: 2, deposit_value: "3000" },
+        { token_handler_id: 4, deposit_value: "3000" },
       ],
       [
         { id: 0, symbol: "WBTC", isStable: false },
         { id: 1, symbol: "TBTC", isStable: false },
-        { id: 2, symbol: "CBBTC", isStable: false },
+        { id: 4, symbol: "CBBTC", isStable: false },
       ],
     );
     const sliceNames = result.slices.map((s) => s.name).sort();
@@ -548,13 +548,13 @@ describe("adaptBtcfi", () => {
       [
         { token_handler_id: 0, deposit_value: "20" },
         { token_handler_id: 1, deposit_value: "40" },
-        { token_handler_id: 2, deposit_value: "30" },
+        { token_handler_id: 4, deposit_value: "30" },
         { token_handler_id: 3, deposit_value: "10" },
       ],
       [
         { id: 0, symbol: " wbtc ", isStable: false },
         { id: 1, symbol: "WBTC", isStable: false },
-        { id: 2, symbol: "TBTC", isStable: false },
+        { id: 4, symbol: "TBTC", isStable: false },
         { id: 3, symbol: "UNKNOWN", isStable: false },
       ],
     );
@@ -567,11 +567,11 @@ describe("adaptBtcfi", () => {
   });
 
   it("retains unmatched positive deposits as explicitly unknown exposure", () => {
-    const handlers = [{ id: 0, symbol: "WBTC", isStable: false }, { id: 1, symbol: "USD", isStable: true }];
+    const handlers = [{ id: 0, symbol: "WBTC", isStable: false }, { id: 2, symbol: "BtcUSD", isStable: true }];
     const result = adaptBtcfi(
       [
         { token_handler_id: 7, deposit_value: "20" },
-        { token_handler_id: 1, deposit_value: "999" },
+        { token_handler_id: 2, deposit_value: "999" },
         { token_handler_id: 0, deposit_value: "80" },
       ],
       handlers,
@@ -584,9 +584,9 @@ describe("adaptBtcfi", () => {
     expectWarningEffect(result, "unknown-handler", "degraded");
   });
 
-  it.each([false, true])("classifies bridged JPYC with registry handler present=%s", (published) => {
-    const handlers = [{ id: 0, symbol: "WBTC", isStable: false }, { id: 2, symbol: "BtcUSD", isStable: true }];
-    if (published) handlers.push({ id: 5, symbol: "JPYC", isStable: false });
+  it("counts bridged JPYC as collateral although the registry marks it stable", () => {
+    const handlers = [{ id: 0, symbol: "WBTC", isStable: false }, { id: 2, symbol: "BtcUSD", isStable: true },
+      { id: 5, symbol: "JPYC", isStable: true }];
     const result = adaptBtcfi([
       { token_handler_id: 0, deposit_value: "80" },
       { token_handler_id: 2, deposit_value: "0", borrow_value: "70" },
@@ -598,7 +598,7 @@ describe("adaptBtcfi", () => {
         risk: "high", coinId: "jpyc-jpyc", depType: "collateral", assetClass: "stablecoin" },
     ]);
     expect(result.metadata?.handlerCount).toBe(handlers.length);
-    expect(result.metadata?.details?.pinnedHandlerIds).toEqual(published ? undefined : [5]);
+    expect(result.metadata?.details).not.toHaveProperty("pinnedHandlerIds");
     expect(result.metadata).not.toHaveProperty("unknownExposurePct");
     expect(result.warnings).toBeUndefined();
   });

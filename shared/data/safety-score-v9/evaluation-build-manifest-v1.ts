@@ -38,7 +38,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
-      "sha256": "e07312cd7730fcc77e38ac373dbac8fff5c32112043e13064cca8b604ca29476"
+      "sha256": "fbd50f5f78e9871de98f7cc595e13731a91df7738481160738a098b0880066ff"
     },
     {
       "path": "shared/data/safety-score-v9/lane-screening-emitter-inventory-v1.json",
@@ -74,7 +74,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/transfer-review-overlays-v1.json",
-      "sha256": "35ec455cecca57a013a54ab9afe4e90bfe69d5006959a76e733b6e07782defe9"
+      "sha256": "af599f9ea75a57692bc2b18637095a6b6af90fe73117e22efe48ab4568dd8a52"
     },
     {
       "path": "shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json",
@@ -86,15 +86,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "971a40b3d32bdf0bcf5ead319afae8fd109ecebe629e27c64fb23c44af36c42d"
+      "sha256": "b50ed94d5665911c1cd0682661662f4e52e846572bb2116b95e23e08394230d5"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "aa1de7eb9072efed9c6e90ecd964cee59737f64948c408eebdbe36dd2a85111a"
+      "sha256": "9f6c3058cb54b1a5b2a8f17dd59a2d9eb00fbe959db00c00034e3ec8a23912d0"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "4c015f72f16cd2f19f2af9ef185d97d22e379b75986a7a6ec8c6bf94522cc190"
+      "sha256": "4d803f2ba73764af2cf58a3bc85ea02c15336c506c318f28b3cb8683ae4a6103"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
@@ -322,7 +322,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/collateral-redeem.ts",
-      "sha256": "0160472d5da61c4119d4159f641f04ea866ad6e69890634227f071812f0533b7"
+      "sha256": "368a781924c6483c6bb27e9d1b8914480ddb59b6fa1d61e93e19548e05624539"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/factory.ts",
@@ -1427,7 +1427,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-22-block-26685352-shock-coverage.json.gz"
     }
   ],
-  "digest": "f5dcd88a2c2a8a2195eed150d56499761e3b561d7320877a6baf37685f3a9b43"
+  "digest": "52388e03a5ebe43cb49598b6b20b12b2ac1647d911eda483cdce4e94e5d14a96"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

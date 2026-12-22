@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "CHFm is minted by Mento's immutable BorrowerOperations and ActivePool contracts for borrower debt and accrued interest. The token owner and proxy admin, plus the SystemParams ProxyAdmin owner, resolve to the same immediate 4/6 Mento Safe.",
+    "summary": "CHFm is minted by Mento's immutable BorrowerOperations and ActivePool contracts for borrower debt and accrued interest. The token owner and proxy admin, plus the SystemParams ProxyAdmin owner, are Celo Governance. Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period.",
     "controls": [
       {
         "chain": "celo",
@@ -60,52 +60,45 @@
       },
       {
         "chain": "celo",
-        "address": "0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458",
-        "label": "Mento Safe - CHFm token, minter, and SystemParams admin",
+        "address": "0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972",
+        "label": "Celo Governance - CHFm token owner and proxy admin",
         "role": "minter-admin",
-        "authorityType": "safe",
+        "authorityType": "dao-governor",
         "directMintAbility": "can-authorize",
         "deploymentRefs": [
           "celo:0xb55a79f398e759e43c95b979163f30ec87ee131d"
         ],
-        "threshold": 4,
-        "signerCount": 6,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Celo Governance can authorize any address to mint CHFm and can replace the token implementation, with no global supply cap. Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period.",
         "failureDomainKeys": [
-          "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
+          "contract:celo:0xd533ca259b330c7a88f74e000a3faea2d63b7972"
         ],
-        "safe": {
-          "owners": [
-            "0xb1074D0F9E54763e073C7Fdb25B622B4326327Cb",
-            "0x95be2b73D313768D3B2DfEeca3213Ed0a6434060",
-            "0x66B94446F5fF3f0d8673C1f502A298B50ba2f0ce",
-            "0x6Dec25D7bE9BF6C6Fc302977629f2E801e98611c",
-            "0x7A678c8F9E8a7ac08c8c6f34d38126F3219958f2",
-            "0x628FFA32ab958c5b9Ce74D8b81D73F335c3776B0"
-          ],
-          "threshold": 4,
-          "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
-          "fallbackHandler": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
-          "masterCopy": "0x29fcB43b46531BcA003ddC8FCB67FFE91900C762",
-          "version": "1.4.1",
-          "observedBlock": 72082708,
-          "source": "safe-api"
-        },
-        "observedAt": "2026-10-01",
-        "observedBlock": 78938455,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86071817,
         "sources": [
           {
-            "label": "CHFm minter migration transaction",
-            "url": "https://celo.blockscout.com/tx/0x8a40283e17d6ab0512a525e8e0c63f42c8ec77014bece5c1cf7fc5c6c60dd7b5"
+            "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
           },
           {
-            "label": "Safe Transaction Service - Celo",
-            "url": "https://api.safe.global/tx-service/celo/api/v1/safes/0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458/"
+            "label": "Verified StableTokenV3 implementation",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x815795c30d0758a297b08cd4e0643620c974c318"
+          },
+          {
+            "label": "CHFm token on Celo Blockscout",
+            "url": "https://celo.blockscout.com/address/0xb55a79f398e759e43c95b979163f30ec87ee131d"
+          },
+          {
+            "label": "Ownership transfer to Celo Governance, block 83011949",
+            "url": "https://celo.blockscout.com/tx/0x6d90f2f992c6cc2677a0a805dd0fad7e9bd2ec97c4fe4a500c15329e14dbd1f7"
+          },
+          {
+            "label": "Security Council Safe on Ethereum",
+            "url": "https://etherscan.io/address/0x4092a77baf58fef0309452ceacb09221e556e112"
           }
         ],
-        "evidence": "At finalized Celo block 72082708, CHFm owner() and its custom EIP-1967 owner/admin slot both returned this Safe. SystemParams ProxyAdmin 0x68932b8fDd82dA5B0fCe2AcA20A82ea0e11D894A also returned this Safe as owner. The Safe can immediately set token minters and replace token or SystemParams logic. Current state was 4-of-6 with no enabled modules or guard."
+        "evidence": "At Celo block 86071817, CHFm owner() and its EIP-1967 admin slot return Celo Governance; ownership moved from the Mento Safe at block 83011949 (2026-11-17). It can authorize minters, burners and operators and replace the token implementation, and it owns the ProxyAdmins of SystemParams (0x68932b8fDd82dA5B0fCe2AcA20A82ea0e11D894A) and StabilityPool (0x4aafd05073cd55d6e22b0cdaddc7679d35edc94e). Ordinary proposals need approval by the 3-of-14 approver multisig 0x41822d8A191fcfB1cfcA5F7048818aCd8eE933d3 and a passing 604800-second referendum. A hotfix approved by that multisig and by the Security Council can execute immediately without a referendum, so no minimum execution delay is credited. The Security Council address 0x51a3a77baF58fef0309452CeaCB09221e556f223 is the Celo alias of Ethereum Safe 0x4092a77baf58fef0309452ceacb09221e556e112, a 2-of-2 whose owners are two 6-of-8 Safes (Ethereum block 26688607). The hotfix execution window has been 86400 seconds since Celo block 82407646 (2026-11-10)."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -125,14 +118,14 @@
         "0x66cf2aa9fc91ffbf2cc8e8057e54e5ea670029c1"
       ],
       "adminAddresses": [
-        "0x58099b74f4acd642da77b4b7966b4138ec5ba458",
+        "0xd533ca259b330c7a88f74e000a3faea2d63b7972",
         "0x68932b8fdd82da5b0fce2aca20a82ea0e11d894a"
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
-      "controlRef": "Mento Safe - CHFm token, minter, and SystemParams admin",
-      "observedAt": "2026-07-13",
-      "observedBlock": 72082708,
+      "controlRef": "Celo Governance - CHFm token owner and proxy admin",
+      "observedAt": "2026-12-22",
+      "observedBlock": 86071817,
       "sources": [
         {
           "label": "StableTokenV3 implementation",
@@ -175,7 +168,7 @@
           "url": "https://celo.blockscout.com/block/80633000"
         }
       ],
-      "evidence": "At finalized Celo block 72082708, isMinter was true for immutable BorrowerOperations 0x7Fe90CF5A41473179fCE89Df55bc9afcd1c5c0be and immutable ActivePool 0x9947CEe121586fC31b0b0a162A40D6516979E7cB, and false for legacy Broker 0x777A8255cA72412f0d706dc03C9D1987306B4CaD. The April 27 migration transaction independently records that revocation and both grants. Token ownership, token upgrades, minter changes, and the upgradeable SystemParams dependency all resolve to the same immediate 4/6 Safe with no modules, guard, or timelock. Reconciliation review (2026-08-08): CHFm is issued only as CDP debt - borrowers lock USDm in per-currency TroveManager/StabilityPool contracts and mint the FX stable - so the mint path creates no off-chain reserve claim to reconcile, and reconciliation is not-applicable rather than unresolved. No named financial regulator and no third-party attestor appears in the Mento reserve documentation. Economic-posture fields reviewed 2026-08-15: although current immutable minters are collateral-gated, the immediate 4-of-6 Mento Safe can authorize new minters and replace token or SystemParams logic; issuance has no off-chain reserve claim and no regulator or attestor applies. At Celo block 80633000 the whole branch's accrued debt and token totalSupply differ; no complete reconciled whole-liability accounting certificate is claimed.",
+      "evidence": "At finalized Celo block 72082708, isMinter was true for immutable BorrowerOperations 0x7Fe90CF5A41473179fCE89Df55bc9afcd1c5c0be and immutable ActivePool 0x9947CEe121586fC31b0b0a162A40D6516979E7cB, and false for legacy Broker 0x777A8255cA72412f0d706dc03C9D1987306B4CaD. The April 27 migration transaction independently records that revocation and both grants. Token ownership, token upgrades, minter changes, and the upgradeable SystemParams dependency all resolve to the same immediate 4/6 Safe with no modules, guard, or timelock. Reconciliation review (2026-08-08): CHFm is issued only as CDP debt - borrowers lock USDm in per-currency TroveManager/StabilityPool contracts and mint the FX stable - so the mint path creates no off-chain reserve claim to reconcile, and reconciliation is not-applicable rather than unresolved. No named financial regulator and no third-party attestor appears in the Mento reserve documentation. Economic-posture fields reviewed 2026-08-15: although current immutable minters are collateral-gated, the immediate 4-of-6 Mento Safe can authorize new minters and replace token or SystemParams logic; issuance has no off-chain reserve claim and no regulator or attestor applies. At Celo block 80633000 the whole branch's accrued debt and token totalSupply differ; no complete reconciled whole-liability accounting certificate is claimed. Re-read 2026-12-22 at Celo block 86071817: CHFm owner() and the EIP-1967 admin slot return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972. The Mento Safe transferred them at block 83011949 (2026-11-17), so the Mento Safe statements above describe the state before that transfer. Minters are unchanged. Governance can authorize an arbitrary minter, so issuance remains economically unbounded. No timelock delay is credited, because a Celo Governance hotfix approved by the approver multisig and the Security Council can execute without a referendum. Its execution window was zero until block 82407646 (2026-11-10) and is now 86400 seconds.",
       "reviewer": "Codex Safety Score V9 review; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15"
     }

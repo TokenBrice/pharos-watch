@@ -4,9 +4,9 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "GBPm has native collateral-bound issuance only on Celo through Mento's Liquity V2 BorrowerOperations path. The Monad StableTokenSpoke is a Wormhole NTT burn/mint representation and its ProxyAdmin is scored under Bridge Risk; the Celo 4-of-6 Mento Safe can replace native mint logic or authorize minter changes. D14: native issuance is economically unbounded because the immediate 4/6 Safe can authorize an arbitrary minter that bypasses the normal CDP collateral checks.",
+    "summary": "GBPm has native collateral-bound issuance only on Celo through Mento's Liquity V2 BorrowerOperations and ActivePool contracts. The Monad StableTokenSpoke is a Wormhole NTT burn/mint representation and its ProxyAdmin is scored under Bridge Risk; Celo Governance owns the Celo token and can replace native mint logic or authorize minter changes. Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period. D14: native issuance is economically unbounded because Celo Governance can authorize an arbitrary minter that bypasses the normal CDP collateral checks.",
     "upgradeability": {
-      "model": "transparent-proxy",
+      "model": "custom",
       "deploymentRefs": [
         "celo:0xccf663b1ff11028f0b19058d0f7b674004a40746"
       ],
@@ -14,12 +14,13 @@
         "0xccf663b1ff11028f0b19058d0f7b674004a40746"
       ],
       "adminAddresses": [
-        "0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458"
+        "0xd533ca259b330c7a88f74e000a3faea2d63b7972"
       ],
       "canChangeMintLogic": true,
-      "controlRef": "Mento Safe — GBPm token owner and proxy admin",
-      "observedAt": "2026-08-16",
-      "observedBlock": 75026011,
+      "delaySec": 0,
+      "controlRef": "Celo Governance - GBPm token owner and proxy admin",
+      "observedAt": "2026-12-22",
+      "observedBlock": 86071817,
       "sources": [
         {
           "label": "GBPm Celo token deployment",
@@ -30,8 +31,8 @@
           "url": "https://celo.blockscout.com/address/0x815795c30d0758a297b08cd4e0643620c974c318?tab=contract"
         },
         {
-          "label": "Safe Transaction Service - Celo",
-          "url": "https://api.safe.global/tx-service/celo/api/v1/safes/0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458/"
+          "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+          "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
         }
       ]
     },
@@ -65,51 +66,68 @@
       },
       {
         "chain": "celo",
-        "address": "0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458",
+        "address": "0xa7873F4Bf2A1ea2EB20B1e8A992C4748e78473b2",
         "deploymentRefs": [
           "celo:0xccf663b1ff11028f0b19058d0f7b674004a40746"
         ],
-        "label": "Mento Safe — GBPm token owner and proxy admin",
-        "role": "minter-admin",
-        "authorityType": "safe",
-        "directMintAbility": "can-authorize",
-        "threshold": 4,
-        "signerCount": 6,
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "failureDomainKeys": [
-          "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
-        ],
-        "safe": {
-          "owners": [
-            "0xb1074D0F9E54763e073C7Fdb25B622B4326327Cb",
-            "0x95be2b73D313768D3B2DfEeca3213Ed0a6434060",
-            "0x66B94446F5fF3f0d8673C1f502A298B50ba2f0ce",
-            "0x6Dec25D7bE9BF6C6Fc302977629f2E801e98611c",
-            "0x7A678c8F9E8a7ac08c8c6f34d38126F3219958f2",
-            "0x628FFA32ab958c5b9Ce74D8b81D73F335c3776B0"
-          ],
-          "threshold": 4,
-          "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
-          "fallbackHandler": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
-          "version": "1.4.1+L2",
-          "observedBlock": 75026011,
-          "source": "safe-api"
-        },
+        "label": "Mento GBPm ActivePool interest minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "ActivePool mints only aggregate trove interest, upfront borrowing fees and batch management fees for the GBPm CDP branch. It is a non-proxy protocol contract, not an arbitrary minter.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 86071817,
         "sources": [
           {
-            "label": "Mento docs",
-            "url": "https://docs.mento.org/mento-v3/other/getting-mento-stables/on-celo"
-          },
-          {
-            "label": "Safe Transaction Service - Celo",
-            "url": "https://api.safe.global/tx-service/celo/api/v1/safes/0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458/"
+            "label": "Verified Celo ActivePool source",
+            "url": "https://celo.blockscout.com/address/0xa7873f4bf2a1ea2eb20b1e8a992c4748e78473b2?tab=contract"
           }
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 78940190,
-        "evidence": "At Celo block 75026011, owner() on GBPm and its EIP-1967 proxy admin slot returned the 4-of-6 Mento Safe 0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458. Current Safe service reads show six owners, threshold 4, no enabled modules, and a zero guard. This Safe can change the native token's authorized minters and replace mint-critical proxy logic, so the ordinary BorrowerOperations path is partially bounded but raiseable."
+        "evidence": "At Celo block 86071817, GBPm isMinter(0xa7873F4Bf2A1ea2EB20B1e8A992C4748e78473b2) returned true and the contract had zero EIP-1967 implementation and admin slots. Verified ActivePool source lets only BorrowerOperations, TroveManager or StabilityPool trigger minting and derives the amount from trove debt, elapsed interest and fees."
+      },
+      {
+        "chain": "celo",
+        "address": "0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972",
+        "label": "Celo Governance - GBPm token owner and proxy admin",
+        "role": "minter-admin",
+        "authorityType": "dao-governor",
+        "directMintAbility": "can-authorize",
+        "deploymentRefs": [
+          "celo:0xccf663b1ff11028f0b19058d0f7b674004a40746"
+        ],
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Celo Governance can authorize any address to mint GBPm and can replace the token implementation, with no global supply cap. Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period.",
+        "failureDomainKeys": [
+          "contract:celo:0xd533ca259b330c7a88f74e000a3faea2d63b7972"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 86071817,
+        "sources": [
+          {
+            "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
+          },
+          {
+            "label": "Verified StableTokenV3 implementation",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x815795c30d0758a297b08cd4e0643620c974c318"
+          },
+          {
+            "label": "GBPm token on Celo Blockscout",
+            "url": "https://celo.blockscout.com/address/0xccf663b1ff11028f0b19058d0f7b674004a40746"
+          },
+          {
+            "label": "Ownership transfer to Celo Governance, block 83011949",
+            "url": "https://celo.blockscout.com/tx/0x6d90f2f992c6cc2677a0a805dd0fad7e9bd2ec97c4fe4a500c15329e14dbd1f7"
+          },
+          {
+            "label": "Security Council Safe on Ethereum",
+            "url": "https://etherscan.io/address/0x4092a77baf58fef0309452ceacb09221e556e112"
+          }
+        ],
+        "evidence": "At Celo block 86071817, GBPm owner() and its EIP-1967 admin slot return Celo Governance; ownership moved from the Mento Safe at block 83011949 (2026-11-17). It can authorize minters, burners and operators and replace the token implementation, and it owns the ProxyAdmins of SystemParams (0x7057d1db4cb9270742c7069f4e106440d0dc3288) and StabilityPool (0xc54645149c6ede8b9d52fb8d3dab8977a843de3b). Ordinary proposals need approval by the 3-of-14 approver multisig 0x41822d8A191fcfB1cfcA5F7048818aCd8eE933d3 and a passing 604800-second referendum. A hotfix approved by that multisig and by the Security Council can execute immediately without a referendum, so no minimum execution delay is credited. The Security Council address 0x51a3a77baF58fef0309452CeaCB09221e556f223 is the Celo alias of Ethereum Safe 0x4092a77baf58fef0309452ceacb09221e556e112, a 2-of-2 whose owners are two 6-of-8 Safes (Ethereum block 26688607). The hotfix execution window has been 86400 seconds since Celo block 82407646 (2026-11-10)."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -150,7 +168,7 @@
           "url": "https://raw.githubusercontent.com/mento-protocol/deployments-v2/main/script/config/wormhole/NTTConfig.sol"
         }
       ],
-      "evidence": "At Celo block 75026011, the verified StableTokenV3 implementation reported isMinter=true for BorrowerOperations 0x8ec9A81871F816F1EF007a82293703057A943B8A and false for the deprecated Broker 0x777A8255cA72412f0d706dc03C9D1987306B4CaD. BorrowerOperations enforces the collateral and debt checks for the normal Celo CDP mint route; current SystemParams reads were MCR 110%, CCR 135%, SCR 110%, and minimum debt 1000e18. The Celo token owner and proxy admin are the same 4-of-6 Mento Safe, which can change minters or replace mint logic, so native issuance is partially-bounded-admin with raiseable economic semantics. Mento's MGP-14 and official NTT configuration identify Monad GBPm as the Wormhole NTT burn/mint representation of Celo GBPm; its ProxyAdmin and NTT controls are therefore excluded from Mint Authority and scored under bridgeRouteRisk. Reconciliation is not-applicable because the reviewed path is on-chain CDP and conserved NTT route accounting rather than an off-chain reserve claim. D14/D29 review 2026-10-03 at Celo block 79142378 (hash 0xe5ac3917c420c5f097992356e3a8934c336d354a139b8a1207fe547af3569c6c): owner(), _getOwner(), and the EIP-1967 admin slot resolve to immediate 4/6 Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458; the implementation slot resolves to verified StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. Read-only setMinter(0x000000000000000000000000000000000000dead,true) from the Safe succeeds. Verified setMinter accepts an arbitrary address and mint(address,uint256) checks only minter membership, not collateral, deposit, or an economic ceiling. The Safe can therefore authorize durable unbacked issuance to a chosen recipient without an enforced delay; normal CDP constraints do not bound this root. No governance-delayed claim is authored. This D14 verdict supersedes any earlier raiseable/partially-bounded economic inference; reconciliation and supervision are unchanged.",
+      "evidence": "At Celo block 75026011, the verified StableTokenV3 implementation reported isMinter=true for BorrowerOperations 0x8ec9A81871F816F1EF007a82293703057A943B8A and false for the deprecated Broker 0x777A8255cA72412f0d706dc03C9D1987306B4CaD. BorrowerOperations enforces the collateral and debt checks for the normal Celo CDP mint route; current SystemParams reads were MCR 110%, CCR 135%, SCR 110%, and minimum debt 1000e18. The Celo token owner and proxy admin are the same 4-of-6 Mento Safe, which can change minters or replace mint logic, so native issuance is partially-bounded-admin with raiseable economic semantics. Mento's MGP-14 and official NTT configuration identify Monad GBPm as the Wormhole NTT burn/mint representation of Celo GBPm; its ProxyAdmin and NTT controls are therefore excluded from Mint Authority and scored under bridgeRouteRisk. Reconciliation is not-applicable because the reviewed path is on-chain CDP and conserved NTT route accounting rather than an off-chain reserve claim. D14/D29 review 2026-10-03 at Celo block 79142378 (hash 0xe5ac3917c420c5f097992356e3a8934c336d354a139b8a1207fe547af3569c6c): owner(), _getOwner(), and the EIP-1967 admin slot resolve to immediate 4/6 Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458; the implementation slot resolves to verified StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. Read-only setMinter(0x000000000000000000000000000000000000dead,true) from the Safe succeeds. Verified setMinter accepts an arbitrary address and mint(address,uint256) checks only minter membership, not collateral, deposit, or an economic ceiling. The Safe can therefore authorize durable unbacked issuance to a chosen recipient without an enforced delay; normal CDP constraints do not bound this root. No governance-delayed claim is authored. This D14 verdict supersedes any earlier raiseable/partially-bounded economic inference; reconciliation and supervision are unchanged. Re-read 2026-12-22 at Celo block 86071817: GBPm owner() and the EIP-1967 admin slot return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972. The Mento Safe transferred them at block 83011949 (2026-11-17), so the Mento Safe statements above describe the state before that transfer. ActivePool 0xa7873F4Bf2A1ea2EB20B1e8A992C4748e78473b2 is a second authorized minter for branch interest and fees. Governance can authorize an arbitrary minter, so issuance remains economically unbounded. No timelock delay is credited, because a Celo Governance hotfix approved by the approver multisig and the Security Council can execute without a referendum. Its execution window was zero until block 82407646 (2026-11-10) and is now 86400 seconds.",
       "reviewer": "Sol v10.02 D14/D29 sweep (U4MentoFamily)",
       "reviewedAt": "2026-10-03"
     }

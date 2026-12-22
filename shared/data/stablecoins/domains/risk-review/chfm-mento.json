@@ -86,10 +86,14 @@
       {
         "label": "Mento Safe authority",
         "url": "https://api.safe.global/tx-service/celo/api/v1/safes/0x58099b74f4acd642da77b4b7966b4138ec5ba458/"
+      },
+      {
+        "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
       }
     ],
     "sourceFreeRationale": "Explicit true: the current Celo CHFm owner can authorize a burner that directly burns an arbitrary holder balance. This direct freeze/blacklist-equivalent capability is distinct from the transfer-review lane and does not suppress upstream USDm exposure.",
-    "evidence": "Celo proxy 0xb55a79f398e759e43c95b979163f30ec87ee131d resolves to StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318, owned by the 4-of-6 Safe 0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458 at Celo block 80489715. StableTokenV3 owner-only setBurner/setOperator and role-gated burn(address,uint256)/sendToPool are at L153-L183: https://github.com/mento-protocol/mento-core/blob/07ecf3df5650a33ea6957f1ad2966e02c5082253/contracts/tokens/StableTokenV3.sol#L153-L183. Complete BurnerUpdated history (latest assignment block 65399198) lists the four current burners and Broker’s false state: https://celo.blockscout.com/api/v2/addresses/0xb55a79f398e759e43c95b979163f30ec87ee131d/logs?topic=0xf0e5abe4ab32ea692e3889b4c146fd4ddae5f17bb40ab4feba97fb67a2d4de0f. OperatorUpdated history identifies only StabilityPool 0xc415ca43ab6ab246e64559696b8dcacdd08a39e8 as operator: https://celo.blockscout.com/api/v2/addresses/0xb55a79f398e759e43c95b979163f30ec87ee131d/logs?topic=0x966c160e1c4dbc7df8d69af4ace01e9297c3cf016397b7914971f2fbfa32672d. Current minters from complete MinterUpdated history are ActivePool 0x9947CEe121586fC31b0b0a162A40D6516979E7cB and BorrowerOperations 0x7Fe90CF5A41473179fCE89Df55bc9afcd1c5c0be; Broker is false: https://celo.blockscout.com/api/v2/addresses/0xb55a79f398e759e43c95b979163f30ec87ee131d/logs?topic=0xb21afb9ce9be0a676f8f317ff0ca072fb89a4f8ce2d1b6fe80f8755c14f1cb19. Blockscout identifies 0x9947CEe121586fC31b0b0a162A40D6516979E7cB as ActivePool: https://celo.blockscout.com/api/v2/addresses/0x9947CEe121586fC31b0b0a162A40D6516979E7cB. Verified source paths burn msg.sender in BorrowerOperations (L728, L1091), TroveManager (L919), CollateralRegistry (L133, L217); StabilityPool deposits msg.sender (L277), burns address(this) (L490), and returns from address(this) (L616): https://github.com/mento-protocol/bold/blob/858ef07a497d748cdf65c602a56b4de901d4080e/contracts/src/BorrowerOperations.sol#L728-L1091; https://github.com/mento-protocol/bold/blob/858ef07a497d748cdf65c602a56b4de901d4080e/contracts/src/TroveManager.sol#L919; https://github.com/mento-protocol/bold/blob/858ef07a497d748cdf65c602a56b4de901d4080e/contracts/src/CollateralRegistry.sol#L133-L217; https://github.com/mento-protocol/bold/blob/858ef07a497d748cdf65c602a56b4de901d4080e/contracts/src/StabilityPool.sol#L277-L616. On material Monad, StableTokenSpoke exposes only self-burn `burn(uint256)` (L100-L114), and NttManager pulls msg.sender’s tokens before burning its own balance (L409, L429): https://github.com/mento-protocol/mento-core/blob/main/contracts/tokens/StableTokenSpoke.sol#L100-L114; https://github.com/mento-protocol/mento-stabletoken-ntt/blob/main/evm/src/NttManager/NttManager.sol#L404-L429. The same owner Safe can grant a new burner/operator, establishing Possible.",
+    "evidence": "Celo proxy 0xb55a79f398e759e43c95b979163f30ec87ee131d resolves to StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318, owned by Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972 at Celo block 86071817 (ownership moved from the Mento Safe at block 83011949). StableTokenV3 owner-only setBurner/setOperator and role-gated burn(address,uint256)/sendToPool are at L153-L183: https://github.com/mento-protocol/mento-core/blob/07ecf3df5650a33ea6957f1ad2966e02c5082253/contracts/tokens/StableTokenV3.sol#L153-L183. Complete BurnerUpdated history (latest assignment block 65399198) lists the four current burners and Broker’s false state: https://celo.blockscout.com/api/v2/addresses/0xb55a79f398e759e43c95b979163f30ec87ee131d/logs?topic=0xf0e5abe4ab32ea692e3889b4c146fd4ddae5f17bb40ab4feba97fb67a2d4de0f. OperatorUpdated history identifies only StabilityPool 0xc415ca43ab6ab246e64559696b8dcacdd08a39e8 as operator: https://celo.blockscout.com/api/v2/addresses/0xb55a79f398e759e43c95b979163f30ec87ee131d/logs?topic=0x966c160e1c4dbc7df8d69af4ace01e9297c3cf016397b7914971f2fbfa32672d. Current minters from complete MinterUpdated history are ActivePool 0x9947CEe121586fC31b0b0a162A40D6516979E7cB and BorrowerOperations 0x7Fe90CF5A41473179fCE89Df55bc9afcd1c5c0be; Broker is false: https://celo.blockscout.com/api/v2/addresses/0xb55a79f398e759e43c95b979163f30ec87ee131d/logs?topic=0xb21afb9ce9be0a676f8f317ff0ca072fb89a4f8ce2d1b6fe80f8755c14f1cb19. Blockscout identifies 0x9947CEe121586fC31b0b0a162A40D6516979E7cB as ActivePool: https://celo.blockscout.com/api/v2/addresses/0x9947CEe121586fC31b0b0a162A40D6516979E7cB. Verified source paths burn msg.sender in BorrowerOperations (L728, L1091), TroveManager (L919), CollateralRegistry (L133, L217); StabilityPool deposits msg.sender (L277), burns address(this) (L490), and returns from address(this) (L616): https://github.com/mento-protocol/bold/blob/858ef07a497d748cdf65c602a56b4de901d4080e/contracts/src/BorrowerOperations.sol#L728-L1091; https://github.com/mento-protocol/bold/blob/858ef07a497d748cdf65c602a56b4de901d4080e/contracts/src/TroveManager.sol#L919; https://github.com/mento-protocol/bold/blob/858ef07a497d748cdf65c602a56b4de901d4080e/contracts/src/CollateralRegistry.sol#L133-L217; https://github.com/mento-protocol/bold/blob/858ef07a497d748cdf65c602a56b4de901d4080e/contracts/src/StabilityPool.sol#L277-L616. On material Monad, StableTokenSpoke exposes only self-burn `burn(uint256)` (L100-L114), and NttManager pulls msg.sender’s tokens before burning its own balance (L409, L429): https://github.com/mento-protocol/mento-core/blob/main/contracts/tokens/StableTokenSpoke.sol#L100-L114; https://github.com/mento-protocol/mento-stabletoken-ntt/blob/main/evm/src/NttManager/NttManager.sol#L404-L429. Celo Governance can grant a new burner/operator, establishing Possible.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -402,19 +406,20 @@
           "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
         ],
         "authorityType": "safe",
-        "threshold": 4,
-        "signerCount": 6,
+        "threshold": 2,
+        "signerCount": 4,
         "safe": {
           "owners": [
             "0xb1074D0F9E54763e073C7Fdb25B622B4326327Cb",
             "0x95be2b73D313768D3B2DfEeca3213Ed0a6434060",
-            "0x66B94446F5fF3f0d8673C1f502A298B50ba2f0ce",
             "0x6Dec25D7bE9BF6C6Fc302977629f2E801e98611c",
-            "0x7A678c8F9E8a7ac08c8c6f34d38126F3219958f2",
             "0x628FFA32ab958c5b9Ce74D8b81D73F335c3776B0"
           ],
-          "threshold": 4,
-          "observedBlock": 75010744,
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 86071817,
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
@@ -428,8 +433,8 @@
           "pausersAdminsUpgraders": "Both NTT manager proxies are owned by the Mento Safe; the Monad manager implementation is 0x0fa667eaf4a4956316137bf9b4786812d988dc35 and its proxy-admin slot is zero at block 96583399.",
           "caps": "Manager ownership and route configuration can change the bridge limits; this is bridge accounting rather than independent native issuance."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 96583399,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86071817,
         "sources": [
           {
             "label": "Mento NTT configuration",
@@ -470,19 +475,20 @@
           "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
         ],
         "authorityType": "safe",
-        "threshold": 4,
-        "signerCount": 6,
+        "threshold": 2,
+        "signerCount": 4,
         "safe": {
           "owners": [
             "0xb1074D0F9E54763e073C7Fdb25B622B4326327Cb",
             "0x95be2b73D313768D3B2DfEeca3213Ed0a6434060",
-            "0x66B94446F5fF3f0d8673C1f502A298B50ba2f0ce",
             "0x6Dec25D7bE9BF6C6Fc302977629f2E801e98611c",
-            "0x7A678c8F9E8a7ac08c8c6f34d38126F3219958f2",
             "0x628FFA32ab958c5b9Ce74D8b81D73F335c3776B0"
           ],
-          "threshold": 4,
-          "observedBlock": 75010744,
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 86071817,
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
@@ -491,8 +497,8 @@
           "attestorQuorum": "The NTT manager threshold is 1 and the route relies on one Wormhole transceiver/guardian validation path.",
           "pausersAdminsUpgraders": "The transceiver is owned by the Mento Safe; its implementation is 0x4abda2f81b54cd48f8ada60ce86b876f25a697f5 and both proxy-admin slots are zero at the Monad observation block."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 96583399,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86071817,
         "sources": [
           {
             "label": "Mento NTT deployment source",

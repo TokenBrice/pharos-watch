@@ -5,8 +5,8 @@ import cusd from "../../data/stablecoins/domains/mint-authority/cusd-celo.json";
 import gbpm from "../../data/stablecoins/domains/mint-authority/gbpm-mento.json";
 import jpym from "../../data/stablecoins/domains/mint-authority/jpym-mento.json";
 
-const MENTO_SAFE_ADDRESS = "0x58099b74f4acd642da77b4b7966b4138ec5ba458";
-const MENTO_SAFE_DOMAIN = `safe:celo:${MENTO_SAFE_ADDRESS}`;
+const CELO_GOVERNANCE_ADDRESS = "0xd533ca259b330c7a88f74e000a3faea2d63b7972";
+const CELO_GOVERNANCE_DOMAIN = `contract:celo:${CELO_GOVERNANCE_ADDRESS}`;
 
 interface MintAuthoritySidecar {
   mintAuthority: {
@@ -19,13 +19,13 @@ interface MintAuthoritySidecar {
 }
 
 describe("Safety Score v9 Mento control identity", () => {
-  it.each(Object.entries({ ceur, chfm, cusd, gbpm, jpym }))("%s retains the canonical immediate Safe identity", (_name, sidecar: MintAuthoritySidecar) => {
+  it.each(Object.entries({ ceur, chfm, cusd, gbpm, jpym }))("%s retains the canonical Celo Governance identity", (_name, sidecar: MintAuthoritySidecar) => {
     const controls = sidecar.mintAuthority.controls.filter(
-      (control) => control.address?.toLowerCase() === MENTO_SAFE_ADDRESS,
+      (control) => control.address?.toLowerCase() === CELO_GOVERNANCE_ADDRESS,
     );
     expect(controls.length).toBeGreaterThan(0);
     for (const control of controls) {
-      expect(control.failureDomainKeys).toEqual([MENTO_SAFE_DOMAIN]);
+      expect(control.failureDomainKeys).toEqual([CELO_GOVERNANCE_DOMAIN]);
     }
   });
 });

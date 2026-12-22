@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "At Celo block 78972424, AUDm issuance uses the V2 Broker and legacy BiPoolManager. The two-day Mento Timelock owns the token, Broker and BiPoolManager and can raise trading limits and configure legacy pool pricing. The separate 4-of-6 migration Safe is not BiPoolManager owner at that pin. Validators is token-authorized, but its current mint function targets registry USDm and only registry EpochManager can invoke it. Celo Governance owns both the Validators proxy and Registry: upgrades or registry reassignment can enable a latent AUDm mint path. No Mento Timelock protection is attributed to Celo Governance. D14: issuance is economically unbounded because the token owner can set an arbitrary Broker/minter with no token-level collateral check; the two-day delay does not bound the amount. D29 is not certified because the authorized Validators proxy has separate Celo Governance upgrade authority.",
+    "summary": "At Celo block 86072640, AUDm issuance uses the V2 Broker and legacy BiPoolManager. Celo Governance owns and administers the AUDm token, the Broker and its BiPoolManager (moved from Mento under MGP-19 in November 2026), so it can replace the minter slots, upgrade the token and Broker, raise trading limits and configure pool pricing. Validators is token-authorized, but its current mint function targets registry USDm and only registry EpochManager can invoke it; Celo Governance also owns the Validators proxy and Registry, so an upgrade or registry reassignment can enable a latent AUDm mint path. Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period. D14: issuance is economically unbounded because the token owner can set an arbitrary Broker/minter with no token-level collateral check; the referendum does not bound the amount. D29 is not certified: governor-only issuance under Celo Governance, including its hotfix path, has not been reviewed.",
     "upgradeability": {
       "model": "transparent-proxy",
       "proxyAddresses": [
@@ -16,13 +16,12 @@
         "0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37"
       ],
       "adminAddresses": [
-        "0x890db8a597940165901372dd7db61c9f246e2147"
+        "0xd533ca259b330c7a88f74e000a3faea2d63b7972"
       ],
       "canChangeMintLogic": true,
-      "delaySec": 172800,
-      "controlRef": "Mento Timelock — AUDm token owner and proxy admin",
-      "observedAt": "2026-10-01",
-      "observedBlock": 78936863,
+      "controlRef": "Celo Governance - AUDm token owner and proxy admin",
+      "observedAt": "2026-12-22",
+      "observedBlock": 86072640,
       "sources": [
         {
           "label": "Mento V3 stablecoin docs",
@@ -52,8 +51,8 @@
         "directMintAbility": "direct",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 78972424,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86072640,
         "sources": [
           {
             "label": "StableTokenV2 verified implementation",
@@ -64,31 +63,42 @@
             "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37"
           }
         ],
-        "evidence": "At Celo block 78972424, token broker() is the V2 Broker and token/Broker owner and proxy admin are Mento Timelock; getMinDelay() is 172800 seconds. Verified Broker configureTradingLimit is onlyOwner: this resolves cap configuration to the Timelock, not the public swap path."
+        "evidence": "At Celo block 86072640, token broker() is the V2 Broker, and the token and Broker owner and proxy admin are Celo Governance. Verified Broker configureTradingLimit is onlyOwner: this resolves cap configuration to Celo Governance, not the public swap path."
       },
       {
         "chain": "celo",
-        "address": "0x890DB8A597940165901372Dd7DB61C9f246e2147",
-        "label": "Mento Timelock — AUDm token owner and proxy admin",
+        "address": "0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972",
+        "label": "Celo Governance - AUDm token owner and proxy admin",
         "role": "minter-admin",
-        "authorityType": "timelock",
+        "authorityType": "dao-governor",
         "directMintAbility": "can-authorize",
-        "timelockDelaySec": 172800,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 78972424,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86072640,
         "sources": [
           {
-            "label": "StableTokenV2 verified implementation",
+            "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
+          },
+          {
+            "label": "Verified StableTokenV2 implementation",
             "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x434563b0604be100f04b7ae485bcafe3c9d8850e"
           },
           {
-            "label": "Broker verified implementation",
-            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37"
+            "label": "AUDm token on Celo Blockscout",
+            "url": "https://celo.blockscout.com/address/0x7175504c455076f15c04a2f90a8e352281f492f9"
+          },
+          {
+            "label": "Ownership transfer to Celo Governance, block 82330884",
+            "url": "https://celo.blockscout.com/tx/0x3a01a8692b95d443f6a5664fb155edd981576e271a121a78c01e0834a86aaeb0"
+          },
+          {
+            "label": "Security Council Safe on Ethereum",
+            "url": "https://etherscan.io/address/0x4092a77baf58fef0309452ceacb09221e556e112"
           }
         ],
-        "evidence": "At Celo block 78972424, token broker() is the V2 Broker and token/Broker owner and proxy admin are Mento Timelock; getMinDelay() is 172800 seconds. Verified Broker configureTradingLimit is onlyOwner: this resolves cap configuration to the Timelock, not the public swap path."
+        "evidence": "At Celo block 86072640, AUDm owner() and its EIP-1967 admin slot, and the owner and proxy admin of the Mento Broker and BiPoolManager, resolve to Celo Governance. It also owns the Validators proxy and the Celo Registry. It can set the token's broker, validators and exchange minters, upgrade the token, Broker and BiPoolManager, configure trading limits and create or remove pools. Ordinary proposals need approval by the 3-of-14 approver multisig 0x41822d8A191fcfB1cfcA5F7048818aCd8eE933d3 and a passing 604800-second referendum. A hotfix approved by that multisig and by the Security Council can execute immediately without a referendum, so no minimum execution delay is credited. The Security Council address 0x51a3a77baF58fef0309452CeaCB09221e556f223 is the Celo alias of Ethereum Safe 0x4092a77baf58fef0309452ceacb09221e556e112, a 2-of-2 whose owners are two 6-of-8 Safes (Ethereum block 26688607). The hotfix execution window has been 86400 seconds since Celo block 82407646 (2026-11-10)."
       },
       {
         "chain": "celo",
@@ -112,70 +122,6 @@
           }
         ],
         "evidence": "At Celo block 78972424, AUDm validators() points here; current implementation is 0x13b0b89f3242f815c1fc6c9cf56e1ab5aea4dc58. Its sole mint call is onlyRegisteredContract(EpochManager) and targets Registry StableToken, currently USDm 0x765de816845861e75a25fca122bb6898b8b1282a. There is no AUDm-targeting or generic call in the current implementation; mutable Registry and proxy controls are recorded separately."
-      },
-      {
-        "chain": "celo",
-        "address": "0xd533ca259b330c7a88f74e000a3faea2d63b7972",
-        "label": "Celo GovernanceProxy - Validators and Registry authority",
-        "role": "minter-admin",
-        "authorityType": "dao-governor",
-        "directMintAbility": "can-authorize",
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 78972424,
-        "sources": [
-          {
-            "label": "Validators verified implementation and UsingRegistry",
-            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x13b0b89f3242f815c1fc6c9cf56e1ab5aea4dc58"
-          },
-          {
-            "label": "Registry verified implementation",
-            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x203fdf86a00999107df531fa00b4ba81d674cb66"
-          }
-        ],
-        "evidence": "At Celo block 78972424, ValidatorsProxy _getOwner(), Registry owner(), and Registry proxy _getOwner() resolve to Celo Governance. Validators currently mints only Registry USDm to registered EpochManager. Registry setAddressFor is onlyOwner and can replace StableToken and EpochManager; the Validators implementation is separately replaceable by this owner. These mutable target/caller and upgrade paths can authorize AUDm issuance without attributing the Mento Timelock delay to Celo Governance."
-      },
-      {
-        "chain": "celo",
-        "address": "0x58099b74f4acd642da77b4b7966b4138ec5ba458",
-        "label": "Mento migration Safe - legacy FX pool configuration",
-        "role": "minter-admin",
-        "authorityType": "safe",
-        "directMintAbility": "none",
-        "threshold": 4,
-        "signerCount": 6,
-        "safe": {
-          "owners": [
-            "0xb1074d0f9e54763e073c7fdb25b622b4326327cb",
-            "0x95be2b73d313768d3b2dfeeca3213ed0a6434060",
-            "0x66b94446f5ff3f0d8673c1f502a298b50ba2f0ce",
-            "0x6dec25d7be9bf6c6fc302977629f2e801e98611c",
-            "0x7a678c8f9e8a7ac08c8c6f34d38126f3219958f2",
-            "0x628ffa32ab958c5b9ce74d8b81d73f335c3776b0"
-          ],
-          "threshold": 4,
-          "enabledModules": [],
-          "guard": null,
-          "observedBlock": 78972424,
-          "observedAt": "2026-10-01",
-          "source": "onchain"
-        },
-        "canRaiseCap": false,
-        "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "observedBlock": 78972424,
-        "sources": [
-          {
-            "label": "BiPoolManager verified implementation",
-            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xc016174b60519bdc24433d4ed2cff6c1efac7881"
-          },
-          {
-            "label": "MGP-18 legacy FX governance",
-            "url": "https://forum.mento.org/t/mgp-18-mento-v2-deprecation/137"
-          }
-        ],
-        "evidence": "At Celo block 78972424, BiPoolManager 0xc016174b60519bdc24433d4ed2cff6c1efac7881 owner() returns Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147, not this 4-of-6 Safe. The Safe's getModulesPaginated returns no enabled modules and the guard slot is zero. Verified BiPoolManager source permits owner-only pricing-module, oracle, spread and exchange configuration that determines Broker issuance quotes; these owner-only powers belong to the Timelock at this pin, not the Safe. Broker configureTradingLimit is separately restricted to its owner, also the Mento Timelock. BiPoolManager proxy administration remains the Mento Timelock."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -212,7 +158,7 @@
           "url": "https://celo.blockscout.com/address/0x7175504c455076f15c04a2f90a8e352281f492f9"
         }
       ],
-      "evidence": "At Celo block 78972424, AUDm issuance uses the V2 Broker and legacy BiPoolManager. The two-day Mento Timelock owns the token, Broker and BiPoolManager and can raise trading limits and configure legacy pool pricing. The separate 4-of-6 migration Safe is not BiPoolManager owner at that pin. Validators is token-authorized, but its current mint function targets registry USDm and only registry EpochManager can invoke it. Celo Governance owns both the Validators proxy and Registry: upgrades or registry reassignment can enable a latent AUDm mint path. No Mento Timelock protection is attributed to Celo Governance. The current Validators target is verified; no current AUDm-targeting call is established. Registry reassignment and proxy upgrade remain governed latent paths. D14/D29 review 2026-10-03 at Celo block 79142378 (hash 0xe5ac3917c420c5f097992356e3a8934c336d354a139b8a1207fe547af3569c6c): owner(), _getOwner(), and the EIP-1967 admin slot resolve to Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147, not the migration Safe; the implementation slot resolves to verified StableTokenV2 0x434563b0604be100f04b7ae485bcafe3c9d8850e. Read-only setBroker(0x000000000000000000000000000000000000dead) from that owner succeeds, and mint(chosenRecipient,1e18) from the configured Broker succeeds. Verified setBroker accepts an arbitrary address; onlyMinter gates mint by caller identity and imposes no collateral/deposit check or economic ceiling. The 172800-second Timelock delay does not make arbitrary minter authorization economically bounded. D29 screening confirms MentoGovernor proposer/canceller membership, open execution, Timelock administration, and no such Safe roles; the separately observed canceller 0xe6951c4176aab41097c6f5fe11e9c515b7108acd is not asserted to have mint power. The governor uses the verified lock-escrowed veMENTO contract. However validators() on this token resolves to 0xaeb865bca93ddc8f47b8e29f40c5399ce34d0c58, whose proxy owner is separate Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972: independently replacing this token-authorized implementation is not rooted in MentoGovernor. Current Validators targets registry USDm, not this token; that observation does not close its independent upgrade path. Complete governor-only issuance closure is therefore not certified and no governedIssuance or complete executionScope is authored. This D14 verdict supersedes any earlier raiseable/partially-bounded economic inference; reconciliation and supervision are unchanged.",
+      "evidence": "At Celo block 78972424, AUDm issuance uses the V2 Broker and legacy BiPoolManager. At that block the two-day Mento Timelock owned the token and Broker and could raise trading limits, while the 4-of-6 Mento migration Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458 owned the BiPoolManager proxy 0x22d9db95e6ae61c104a7b6f6c78d7993b94ec901 and configured legacy pool pricing; an earlier reading of the Timelock as owner came from the implementation contract 0xc016174b60519bdc24433d4ed2cff6c1efac7881. Validators is token-authorized, but its current mint function targets registry USDm and only registry EpochManager can invoke it. Celo Governance owns both the Validators proxy and Registry: upgrades or registry reassignment can enable a latent AUDm mint path. No Mento Timelock protection is attributed to Celo Governance. The current Validators target is verified; no current AUDm-targeting call is established. Registry reassignment and proxy upgrade remain governed latent paths. D14/D29 review 2026-10-03 at Celo block 79142378 (hash 0xe5ac3917c420c5f097992356e3a8934c336d354a139b8a1207fe547af3569c6c): owner(), _getOwner(), and the EIP-1967 admin slot resolve to Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147, not the migration Safe; the implementation slot resolves to verified StableTokenV2 0x434563b0604be100f04b7ae485bcafe3c9d8850e. Read-only setBroker(0x000000000000000000000000000000000000dead) from that owner succeeds, and mint(chosenRecipient,1e18) from the configured Broker succeeds. Verified setBroker accepts an arbitrary address; onlyMinter gates mint by caller identity and imposes no collateral/deposit check or economic ceiling. The 172800-second Timelock delay does not make arbitrary minter authorization economically bounded. D29 screening confirms MentoGovernor proposer/canceller membership, open execution, Timelock administration, and no such Safe roles; the separately observed canceller 0xe6951c4176aab41097c6f5fe11e9c515b7108acd is not asserted to have mint power. The governor uses the verified lock-escrowed veMENTO contract. However validators() on this token resolves to 0xaeb865bca93ddc8f47b8e29f40c5399ce34d0c58, whose proxy owner is separate Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972: independently replacing this token-authorized implementation is not rooted in MentoGovernor. Current Validators targets registry USDm, not this token; that observation does not close its independent upgrade path. Complete governor-only issuance closure is therefore not certified and no governedIssuance or complete executionScope is authored. This D14 verdict supersedes any earlier raiseable/partially-bounded economic inference; reconciliation and supervision are unchanged. Re-read 2026-12-22 at Celo block 86072640: the owner and proxy admin of the AUDm token, Broker and BiPoolManager are Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972. The Mento Timelock transferred the token and Broker, and the BiPoolManager proxy admin, at block 82330884 (2026-11-09, MGP-19); the Mento migration Safe transferred BiPoolManager ownership at block 83011949 (2026-11-17). The Mento Timelock, MentoGovernor and migration Safe statements above describe the state before those transfers, and the Validators path is no longer under a separate authority. No timelock delay is credited, because a Celo Governance hotfix approved by the approver multisig and the Security Council can execute without a referendum. Its execution window was zero until block 82407646 (2026-11-10) and is now 86400 seconds.",
       "reviewer": "Sol v10.02 D14/D29 sweep (U4MentoFamily)",
       "reviewedAt": "2026-10-03",
       "disposition": "scoreable"
