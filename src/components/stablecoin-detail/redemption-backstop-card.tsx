@@ -228,6 +228,7 @@ function formatFactor(value: number): string {
 function exitCapNote(capsApplied: readonly string[], size: string): string | null {
   if (capsApplied.includes("zero-executable-capacity")) return `Clears nothing ${size}`;
   if (capsApplied.includes("immaterial-executable-capacity")) return `Clears too little ${size}`;
+  if (capsApplied.includes("parent-exit-ceiling")) return "Capped by parent asset exit";
   if (capsApplied.includes("evidence-kind:documented-terms")) return "Documented-terms cap applies";
   const horizon = capsApplied.find((cap) => cap.startsWith("capacity-horizon:"));
   if (horizon) return `${sentenceCase(horizon.slice("capacity-horizon:".length))}-capacity cap applies`;

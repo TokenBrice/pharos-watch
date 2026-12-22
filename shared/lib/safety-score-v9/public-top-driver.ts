@@ -38,6 +38,16 @@ function weakestPillarHeadline(
   weakest: NonNullable<SafetyScoreV9CurrentCard["weakestPillar"]>,
 ): string {
   const scoreLabel = String(Math.round(weakest.score * 10) / 10);
+  const label = weakest.pillar === "control" ? "Economic Control" : weakest.pillar === "backing" ? "Backing" : "Exit";
+  if (card.breakdowns?.[weakest.pillar]?.adjustments.some((adjustment) => adjustment.kind === "dependency-limit")) {
+    return `Parent asset limits ${label} to ${scoreLabel}/100.`;
+  }
+  if (
+    weakest.pillar === "exit" &&
+    card.breakdowns?.exit.primaryRoute?.capsApplied.includes("parent-exit-ceiling")
+  ) {
+    return `Parent asset exit limits Exit to ${scoreLabel}/100.`;
+  }
   if (weakest.pillar === "control") {
     const binding = card.breakdowns?.control.components.find((component) =>
       component.binding && component.score === weakest.score);
@@ -55,7 +65,6 @@ function weakestPillarHeadline(
     ? reasons.find((item) => item.path?.includes(primary))
     : weakest.pillar !== "control" ? reasons[0] : undefined;
   if (reason) return readableV9PublicText(reason.message);
-  const label = weakest.pillar === "control" ? "Economic Control" : weakest.pillar === "backing" ? "Backing" : "Exit";
   return `${label} is the weakest pillar at ${scoreLabel}/100.`;
 }
 

@@ -267,6 +267,19 @@ function PillarBreakdownDetails({
         )
       ) : null}
 
+      {breakdown.adjustments.length > 0 ? (
+        <dl className="mt-2 space-y-1 border-b border-border/30 pb-2">
+          {breakdown.adjustments.map((adjustment) => (
+            <div key={adjustment.kind} className="flex min-w-0 items-baseline justify-between gap-3">
+              <dt className="min-w-0 break-words text-2xs text-muted-foreground">{adjustment.label}</dt>
+              <dd className="shrink-0 text-right font-mono text-2xs tabular-nums text-foreground">
+                {adjustment.scoreBefore.toFixed(1)} → {adjustment.scoreAfter.toFixed(1)} ({adjustment.delta >= 0 ? "+" : ""}{adjustment.delta.toFixed(1)})
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
       {/* Read before the rows: it explains how the diagnostic rows below count. */}
       {breakdown.note !== null ? (
         <p className="mt-2 text-3xs leading-snug text-muted-foreground">{breakdown.note}</p>

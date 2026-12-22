@@ -770,6 +770,19 @@ describe("Safety Score v9 public projection", () => {
     expect(topDrv(c)?.reason).toBe("Privileged internal pricing limits Economic Control to 45/100.");
   });
 
+  it("reports parent dependency-limit and parent-exit-ceiling headlines on the weakest pillar", () => {
+    for (const [pillar, label] of [["control", "Economic Control"], ["backing", "Backing"], ["exit", "Exit"]] as const) {
+      const c = resolveW(pc(rfx(`dep-limit-${pillar}`)));
+      c.weakestPillar = { pillar, score: 65 };
+      c.breakdowns![pillar].adjustments = [{ kind: "dependency-limit", scoreBefore: 80, scoreAfter: 65, delta: -15 }];
+      expect(topDrv(c)?.reason).toBe(`Parent asset limits ${label} to 65/100.`);
+    }
+    const exitCapped = resolveW(pc(rfx("exit-parent-cap")));
+    exitCapped.weakestPillar = { pillar: "exit", score: 58 };
+    exitCapped.breakdowns!.exit.primaryRoute!.capsApplied = ["parent-exit-ceiling"];
+    expect(topDrv(exitCapped)?.reason).toBe("Parent asset exit limits Exit to 58/100.");
+  });
+
   it("rounds a fallback headline without rounding the scoring operands", () => {
     const c = pc(fx("fractional-headline", { score: 80, grade: "A-" }));
     c.weakestPillar = { pillar: "control", score: 79.9999891613885 };

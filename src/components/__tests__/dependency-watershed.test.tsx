@@ -94,11 +94,19 @@ describe("DependencyWatershed", () => {
   });
 
   it("exposes the same hub and link facts in the table, with unknown never shown as zero", () => {
-    render(<DependencyWatershed publication={publication(edges)} overlay={null} result={null} labelOf={labelOf} onAddRoot={vi.fn()} fallback={null} />);
+    const labeledEdges: ReportCardsV9DependencyEdge[] = [
+      ...edges,
+      { from: "aaa", to: "ccc", kind: "serial", materiality: "serial", weight: null, upstreamScore: 80, wrapperForm: "senior-tranche" },
+      { from: "aaa", to: "eee", kind: "serial", materiality: "serial", weight: null, upstreamScore: 80, wrapperForm: "bond-maturity" },
+    ];
+    render(<DependencyWatershed publication={publication(labeledEdges)} overlay={null} result={null} labelOf={labelOf} onAddRoot={vi.fn()} fallback={null} />);
     const links = screen.getByRole("table", { name: "Published dependency links with mapped USD" });
     const rows = within(links).getAllByRole("row").slice(1).map(row => row.textContent);
     expect(rows).toContain("AAABBBCollateral—50.00%$300.00");
     expect(rows).toContain("AAADDDWrapper—Full claimUnknown");
+    expect(rows).toContain("BBBCCCWrapperStrategy vaultFull claim$200.00");
+    expect(rows).toContain("AAACCCWrapperSenior trancheFull claim$200.00");
+    expect(rows).toContain("AAAEEEWrapperMaturity bondFull claim$50.00");
     expectRole("table", { name: /Upstream hubs/ });
     expectText(/Unknown USD \(1 link\)/);
   });

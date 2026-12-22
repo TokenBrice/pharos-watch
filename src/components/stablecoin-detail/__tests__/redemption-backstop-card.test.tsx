@@ -251,6 +251,11 @@ describe("RedemptionBackstopCard", () => {
     const cells = usageCells(card, BASE_ENTRY);
     expect(cells.counted).toMatchObject({ figure: 58, note: "0.9 evidence-confidence factor" });
     expectShortNotes(cells);
+    exit.primaryRoute = { ...exit.primaryRoute, score: 52, confidenceFactor: 1, capsApplied: ["parent-exit-ceiling"] };
+    const parentCapped = usageCells(card, BASE_ENTRY);
+    expect(parentCapped.counted).toMatchObject({ figure: 52, note: "Capped by parent asset exit" });
+    expectShortNotes(parentCapped);
+    exit.primaryRoute = { ...exit.primaryRoute, score: 58, confidenceFactor: 0.9, capsApplied: [] };
     render(<RedemptionRouteSection entry={BASE_ENTRY} reportCard={card} coinId={BASE_ENTRY.stablecoinId} />);
     const group = within(moduleRoot()).getByRole("group", { name: "How Exit uses this route" });
     expect(group.closest("details")).toBeNull();
