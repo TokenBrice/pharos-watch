@@ -454,7 +454,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     const u = mkFull({ stablecoinId: USDT, feeBps: null, feeConfidence: "undisclosed-reviewed", feeModelKind: "documented-variable" });
     expect(rev0(stub(u), USDT).executionCosts).toEqual(expect.arrayContaining(costPts([[1e5, 100], [1e6, 10], [5e6, 10], [25e6, 10]])));
     const o = mkFull({ stablecoinId: "ousd-origin-protocol", feeBps: null });
-    expect([...rev0(stub(o), o.stablecoinId).executionCosts].sort((a, b) => a.requestedNotionalUsd - b.requestedNotionalUsd)).toEqual(costPts([[1e5, 25], [1e6, 25], [5e6, 25], [25e6, 25]]));
+    expect([...rev0(stub(o), o.stablecoinId).executionCosts].sort((a, b) => a.requestedNotionalUsd - b.requestedNotionalUsd)).toEqual(costPts([[1e5, 0], [1e6, 0], [5e6, 0], [25e6, 0]]));
   });
 
   it("projects conservative USDT-only reviewed constraints without changing the captured row", () => {

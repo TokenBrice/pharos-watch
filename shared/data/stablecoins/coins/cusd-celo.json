@@ -2,7 +2,7 @@
   "id": "cusd-celo",
   "name": "Mento Dollar",
   "symbol": "USDm",
-  "oneLiner": "USDm is Mento's oracle-priced dollar stablecoin on Celo and Monad (formerly cUSD), backed by the live Mento reserve and reserve-liquidity infrastructure.",
+  "oneLiner": "USDm is Mento's oracle-priced dollar stablecoin on Celo, Monad and Polygon (formerly cUSD), backed by the Mento reserve and reserve-liquidity infrastructure.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
@@ -20,20 +20,20 @@
     "cadence": "real-time",
     "provider": "Mento Reserve dashboard",
     "latestReport": {
-      "periodEnd": "2026-09-04",
-      "publishedAt": "2026-09-04",
+      "periodEnd": "2026-12-22",
+      "publishedAt": "2026-12-22",
       "assuranceMethod": "self-verification",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "PoR verification sweep 2026-08 (lockstep alignment: snapshot dates pinned to the dated observation the composition review itself records) - Mento reserve API re-read 2026-07-27",
+      "reviewer": "Pharos on-chain re-read 2026-12-22 (snapshot dates pinned to the dated observation the composition review itself records)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Mento reserve overview as of September 4, 2026",
+          "label": "Mento reserve overview as of December 22, 2026",
           "url": "https://mento-analytics-api-12390052758.us-central1.run.app/api/v2/overview"
         },
         {
-          "label": "Mento reserve asset ledger as of September 4, 2026",
+          "label": "Mento reserve asset ledger as of December 22, 2026",
           "url": "https://mento-analytics-api-12390052758.us-central1.run.app/api/v2/reserve"
         },
         {
@@ -70,6 +70,11 @@
     },
     {
       "chain": "monad",
+      "address": "0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
+      "decimals": 18
+    },
+    {
+      "chain": "polygon",
       "address": "0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
       "decimals": 18
     },

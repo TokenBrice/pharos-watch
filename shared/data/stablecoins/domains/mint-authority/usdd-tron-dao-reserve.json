@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "USDD uses direct Maker-style token and Join contracts on Tron, Ethereum, and BSC. Each Join can mint only against existing Vat credit/debt accounting, but self-controlled chain-local GovActionsProxy owner paths can immediately authorize mint rails or remove limits with no independent timelock.",
+    "summary": "USDD uses direct Maker-style token and Join contracts on Tron, Ethereum, and BSC. Each Join can mint only against existing Vat credit/debt accounting, but self-controlled chain-local GovActionsProxy owner paths can immediately authorize mint rails or remove limits with no independent timelock. The same owner accounts also operate the Smart Allocator urns and can draw new USDD against a placeholder token, without a governance action, up to each urn's governance-set debt ceiling.",
     "upgradeability": {
       "model": "immutable",
       "canChangeMintLogic": false,
@@ -322,6 +322,90 @@
           }
         ],
         "evidence": "At BSC block 114778869, GovActionsProxy.owner() returned this address, authority() returned zero, and eth_getCode returned empty. DSAuth therefore gives this EOA immediate governance paths that can authorize mint rails or remove system limits."
+      },
+      {
+        "chain": "tron",
+        "address": "TYyC3kxzMYC1sGKpui79VAzwn992jCA6fN",
+        "deploymentRefs": [
+          "tron:TXDk8mbtRbXeYuMNS83CfKPaYYT8XWv9Hz"
+        ],
+        "label": "USDD Tron Smart Allocator urn (SA001-A)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "timelockDelaySec": 0,
+        "capDescription": "Operator account TSF2rqLdrrZG7PZkDxtvu6B2PTpofidMAX can call draw() to mint USDD against a one-unit placeholder token, with no governance action or delay, up to the SA001-A debt ceiling (1,000,000,000 USDD when observed). Only governance can change that ceiling.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 89100073,
+        "sources": [
+          {
+            "label": "Tronscan Smart Allocator urn",
+            "url": "https://tronscan.org/#/contract/TYyC3kxzMYC1sGKpui79VAzwn992jCA6fN"
+          },
+          {
+            "label": "USDD Data Platform Tron collateral (SA001-A contract, debt and line)",
+            "url": "https://app-api.usdd.io/data-platform/latest-collateral?chain=tron"
+          }
+        ],
+        "evidence": "Reads ending at Tron block 89100073 returned can(TSF2rqLdrrZG7PZkDxtvu6B2PTpofidMAX) = 1, Vat SA001-A line 1,000,000,000, debt 694,285,117 and locked collateral of 1 placeholder unit. Draw events name that account as the caller. Drawn USDD goes to conduit TP9ZvM6kRk9kpVhpuLVvGZ1w2GzPCu7JbR, where the same account is operator and mate."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x5bf0c2de6ce7114efdb5a64e38fef3c43a481407",
+        "deploymentRefs": [
+          "ethereum:0x4f8e5de400de08b164e7421b3ee387f461becd1a"
+        ],
+        "label": "USDD Ethereum Smart Allocator urn (SA001-A)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "timelockDelaySec": 0,
+        "capDescription": "Operator account 0x25198d0d111eeac0fb1bd1de826294d9fce84378 can call draw() to mint USDD against a one-unit placeholder token, with no governance action or delay, up to the SA001-A debt ceiling (620,000,000 USDD when observed). Only governance can change that ceiling.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688560,
+        "sources": [
+          {
+            "label": "Sourcify verified Ethereum RwaUrn2 source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x5bf0c2de6ce7114efdb5a64e38fef3c43a481407?fields=compilation,sources,proxyResolution"
+          },
+          {
+            "label": "Ethereum observation block 26688560",
+            "url": "https://etherscan.io/block/26688560"
+          }
+        ],
+        "evidence": "At Ethereum block 26688560, can(0x25198d0d111eeac0fb1bd1de826294d9fce84378) returned 1, eth_getCode of that account was empty, and Vat SA001-A showed line 620,000,000, debt 275,509,896 and 1 locked placeholder unit. Verified RwaUrn2.draw() is restricted only by the operator check. The second operator, 0x8c29178989feac6d542a3df6b132ece9e83a6eca, is a verified RwaUrnCloseHelper that repays and closes but has no draw path. Drawn USDD goes to conduit 0x5f6EA7018D00fd90A03D127247D29e4E0083dB2a, where the same account is operator and mate."
+      },
+      {
+        "chain": "bsc",
+        "address": "0xa86f11ae77bba1dc03174f80c7d956f3c2444866",
+        "deploymentRefs": [
+          "bsc:0x45e51bc23d592eb2dba86da3985299f7895d66ba"
+        ],
+        "label": "USDD BSC Smart Allocator urn (SA001-A)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "timelockDelaySec": 0,
+        "capDescription": "Operator account 0x25198d0d111eeac0fb1bd1de826294d9fce84378 can call draw() to mint USDD against a one-unit placeholder token, with no governance action or delay, up to the SA001-A debt ceiling (20,000,000 USDD when observed). Only governance can change that ceiling.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140905157,
+        "sources": [
+          {
+            "label": "Sourcify verified BSC RwaUrn2 source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0xa86f11ae77bba1dc03174f80c7d956f3c2444866?fields=compilation,sources,proxyResolution"
+          },
+          {
+            "label": "BSC observation block 140905157",
+            "url": "https://bscscan.com/block/140905157"
+          }
+        ],
+        "evidence": "At BSC block 140905157, can(0x25198d0d111eeac0fb1bd1de826294d9fce84378) returned 1, eth_getCode of that account was empty, and Vat SA001-A showed line 20,000,000 and debt 0. The operator still holds the placeholder token and must lock it before drawing, which also needs no governance action."
       }
     ],
     "economicCapSemantics": "unbounded",

@@ -384,7 +384,7 @@ const SECURITIZE_SEIZE_EVENT_FAMILY: readonly BlacklistEventDef[] = [
 ];
 
 // --- Societe Generale Forge (EURCV) event definitions ---
-// Verified implementation ABI (0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b,
+// Verified implementation ABI (0xdd97c532fe49726111d0db1a34982128cd24a200,
 // behind ERC1967Proxy 0x5f7827fdeb7c20b443265fc2f40845b715385ff2) emits batch
 // AddressesFrozen(address[]) / AddressesUnFrozen(address[]) events (note the
 // capital F in UnFrozen — differs from the plan's assumed AddressesUnfrozen).

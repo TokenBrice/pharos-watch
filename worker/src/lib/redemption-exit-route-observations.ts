@@ -485,7 +485,7 @@ export function buildRedemptionExitRouteObservation(
 // cannot establish a same-request fill. Keep the eventual profile without
 // inventing a slower SLA. Independent live observations bypass this fallback.
 export const UNPROVEN_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set([
-  "xdai-gnosis", "weusd-picwe", "fusd-freedom-dollar", "hchf-hedera-swiss-franc", "usbd-bima",
+  "xdai-gnosis", "weusd-picwe", "fusd-freedom-dollar", "hchf-hedera-swiss-franc",
 ]);
 
 /**

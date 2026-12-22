@@ -307,7 +307,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "USDm has one canonical native issuance route on Celo. The Celo-to-Monad Wormhole NTT route is an external validated burn-mint representation; NEAR Allbridge, Ethereum Moss, and Solana Allbridge are external representation routes. The legacy Klaytn oCUSD route has a directly identified minter contract at Kaia block 228867105, while its governance execution reach and route-state semantics remain unresolved.",
+    "summary": "USDm is natively issued on Celo. Wormhole NTT links Celo with Monad and Polygon as burn-mint routes, and a ReserveLiquidityStrategy can also mint on those two chains; NEAR Allbridge, Ethereum Moss, and Solana Allbridge are external representation routes. The legacy Klaytn oCUSD route has a directly identified minter contract at Kaia block 228867105, while its governance execution reach and route-state semantics remain unresolved.",
     "reviewedAt": "2026-09-04",
     "reviewer": "Codex Kaia oCUSD route-controller refresh",
     "confidence": "verified",
@@ -389,10 +389,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Celo block 75020227, the Mento StableTokenV3 proxy is the sole verified native issuance deployment. Broker 0x777a8255ca72412f0d706dc03c9d1987306b4cad and ReserveLiquidityStrategy 0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b both return true from isMinter(); the Celo-side NTT Manager minter role is a separate bridge overlay and does not make this route bridge-only.",
+        "reviewNote": "At Celo block 86074848, the Mento StableTokenV3 proxy is the canonical native issuance deployment. Broker 0x777a8255ca72412f0d706dc03c9d1987306b4cad and ReserveLiquidityStrategy 0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b both return true from isMinter(); the Celo-side NTT Manager minter role is a separate bridge overlay and does not make this route bridge-only. ReserveLiquidityStrategy deployments on Monad and Polygon can also mint the local tokens.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-08-16",
-        "observedBlock": 75020227,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86074848,
         "sources": [
           {
             "label": "Celo USDm verified proxy",
@@ -463,7 +463,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Celo block 75020227 and Monad block 96614639, NTT Manager 0xa4096343485a44c0f8d05ae6da311c18d63e38bc links the Celo source token to this Monad destination, with Wormhole chain IDs 14 and 48 and reciprocal manager peers. It is in burning mode with threshold 1 and a 86400-second rate-limit duration; its registered transceiver is 0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b and both owners are the 4-of-6 Mento Safe. Monad uses StableTokenSpoke implementation 0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e with ProxyAdmin 0x97b239f52f773944dead5250db57322b05875ef5. Inbound settlement burns on the source and mints the destination representation, so Monad is not a second native Mento liability path.",
+        "reviewNote": "At Celo block 75020227 and Monad block 96614639, NTT Manager 0xa4096343485a44c0f8d05ae6da311c18d63e38bc links the Celo source token to this Monad destination, with Wormhole chain IDs 14 and 48 and reciprocal manager peers. It is in burning mode with threshold 1 and a 86400-second rate-limit duration; its registered transceiver is 0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b and both owners are the Mento Safe, 2 of 4 at Monad block 133123812. Monad uses StableTokenSpoke implementation 0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e with ProxyAdmin 0x97b239f52f773944dead5250db57322b05875ef5. Inbound settlement burns on the source and mints on the destination. ReserveLiquidityStrategy 0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b is a second authorized Monad minter, so Monad can also carry reserve-issued supply.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "observedBlock": 96614639,
@@ -492,6 +492,46 @@
           {
             "label": "Mento NTT deployment registry",
             "url": "https://github.com/mento-protocol/deployments-v2/blob/main/.treb/deployments.json"
+          }
+        ]
+      },
+      {
+        "id": "polygon:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
+        "sourceChain": "celo",
+        "destinationChain": "polygon",
+        "canonicalChain": "celo",
+        "contractAddress": "0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
+        "protocol": "Mento Wormhole NTT Celo-to-Polygon",
+        "providerKeys": [
+          "wormhole"
+        ],
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Polygon block 99513373, NTT Manager 0xa4096343485a44c0f8d05ae6da311c18d63e38bc returned this token, burning mode, threshold 1, a 86400-second rate-limit duration, transceiver 0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b, and peers for Celo and Monad. ReserveLiquidityStrategy 0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b is a second authorized minter, so the token can carry both bridged and reserve-issued supply. The 2-of-4 Mento Safe owns the token, its ProxyAdmin 0x97b239f52f773944dead5250db57322b05875ef5, the strategy, the manager and the transceiver.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99513373,
+        "controllerChain": "polygon",
+        "controllerAddress": "0xa4096343485a44c0f8d05ae6da311c18d63e38bc",
+        "failureDomainKeys": [
+          "protocol:wormhole-ntt",
+          "contract:celo:0xa4096343485a44c0f8d05ae6da311c18d63e38bc",
+          "contract:polygon:0xa4096343485a44c0f8d05ae6da311c18d63e38bc",
+          "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458",
+          "safe:polygon:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
+        ],
+        "sources": [
+          {
+            "label": "NTT manager verified implementation",
+            "url": "https://sourcify.dev/#/lookup/0x0a38143c0cf3432bc66aad5812ae17e8a6ad6310"
+          },
+          {
+            "label": "Verified StableTokenSpoke implementation on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e"
           }
         ]
       },
@@ -543,10 +583,10 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At finalized Solana slot 439735675 on 2026-08-16, this 9-decimal Allbridge-style SPL mint had mintAuthority CYEFQXzQM6E5P8ZrXgS7XMSwU3CiqHMMyACX4zuaA2Z4 and no freeze authority. The route is a bridge representation with current supply 28,172.342808346, not a native Celo issuance path.",
+        "reviewNote": "At finalized Solana slot 439735675 on 2026-08-16, this 9-decimal Allbridge-style SPL mint had mintAuthority CYEFQXzQM6E5P8ZrXgS7XMSwU3CiqHMMyACX4zuaA2Z4 and no freeze authority. The route is a bridge representation with current supply 28,172.342808346, not a native Celo issuance path. At finalized Solana slot 484753105 the bridge program's data account no longer existed, while 28,171.243849834 cUSD remained outstanding on Solana.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-08-16",
-        "observedBlock": 439735675,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484753105,
         "controllerChain": "solana",
         "controllerAddress": "CYEFQXzQM6E5P8ZrXgS7XMSwU3CiqHMMyACX4zuaA2Z4",
         "failureDomainKeys": [
@@ -622,10 +662,11 @@
     "controls": [
       {
         "id": "cusd-celo-monad-ntt-manager",
-        "label": "Mento Celo/Monad NTT Manager burn-mint route",
+        "label": "Mento Celo/Monad/Polygon NTT Manager burn-mint route",
         "routeRefs": [
           "celo:0x765de816845861e75a25fca122bb6898b8b1282a",
-          "monad:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115"
+          "monad:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
+          "polygon:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115"
         ],
         "capabilities": [
           "bridge-mint",
@@ -640,20 +681,22 @@
           "contract:celo:0xa4096343485a44c0f8d05ae6da311c18d63e38bc",
           "contract:monad:0xa4096343485a44c0f8d05ae6da311c18d63e38bc",
           "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458",
-          "safe:monad:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
+          "safe:monad:0x58099b74f4acd642da77b4b7966b4138ec5ba458",
+          "contract:polygon:0xa4096343485a44c0f8d05ae6da311c18d63e38bc",
+          "safe:polygon:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "trustedPeerOrRemote": "At Celo block 75020227 and Monad block 96614639, Wormhole chain IDs 14 and 48 are paired to the same NTT Manager address 0xa4096343485a44c0f8d05ae6da311c18d63e38bc on the opposite chain.",
           "rateLimits": "The manager reports a 86400-second rate-limit duration and threshold 1 in burning mode; its owner-controlled configuration is a route-level bridge bound rather than a native supply cap.",
-          "pausersAdminsUpgraders": "owner() on both NTT Manager deployments returns the 4-of-6 Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458.",
+          "pausersAdminsUpgraders": "owner() and pauser() on the Celo, Monad and Polygon NTT Managers return the 2-of-4 Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458, which can upgrade them without a delay.",
           "onchainAmountBounds": "The NTT source settles inbound messages by burning on the source and minting the destination representation. This is bridge accounting and external message validation, not independent native issuance."
         },
-        "capDescription": "The NTT Manager controls the Celo-to-Monad burn-mint rail, peer pairing, and route rate-limit configuration; destination minting is scoped to inbound NTT settlement.",
+        "capDescription": "The NTT Manager controls the Celo, Monad and Polygon burn-mint rail, peer pairing, and route rate-limit configuration; destination minting is scoped to inbound NTT settlement.",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "The shared Mento Safe controls NTT manager ownership and can alter peer or rate-limit configuration; Wormhole guardian/DVN and transceiver validation remain separate route dependencies."
+          "The shared Mento Safe owns the NTT managers and can upgrade them or alter peer and rate-limit configuration without a delay; Wormhole guardian/DVN and transceiver validation remain separate route dependencies."
         ],
         "observedAt": "2026-08-16",
         "observedBlock": 75020227,
@@ -675,10 +718,11 @@
       },
       {
         "id": "cusd-celo-monad-ntt-transceiver",
-        "label": "Mento Celo/Monad NTT transceiver validation path",
+        "label": "Mento Celo/Monad/Polygon NTT transceiver validation path",
         "routeRefs": [
           "celo:0x765de816845861e75a25fca122bb6898b8b1282a",
-          "monad:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115"
+          "monad:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
+          "polygon:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115"
         ],
         "capabilities": [
           "validator"
@@ -688,7 +732,8 @@
         "failureDomainKeys": [
           "protocol:wormhole-ntt",
           "contract:celo:0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b",
-          "contract:monad:0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b"
+          "contract:monad:0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b",
+          "contract:polygon:0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
@@ -696,7 +741,7 @@
           "trustedPeerOrRemote": "The same transceiver 0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b is registered on the Celo and Monad NTT Managers for this paired route.",
           "signingModel": "The route is classified as externally validated through Wormhole NTT. The current Wormhole guardian/DVN configuration and transceiver-level message-validation details were not independently decoded in this review."
         },
-        "capDescription": "The registered NTT transceiver is part of the external message-validation path for the Celo-to-Monad burn-mint representation.",
+        "capDescription": "The registered NTT transceiver is part of the external message-validation path for the Celo, Monad and Polygon burn-mint representation.",
         "canRaiseCap": "unknown",
         "bypassSurfaces": [
           "Guardian/DVN and transceiver-level validation configuration remain an explicit evidence gap."
@@ -731,6 +776,7 @@
         ],
         "capabilities": [
           "admin",
+          "upgrade",
           "rate-limit",
           "peer-config"
         ],
@@ -742,39 +788,38 @@
           "contract:celo:0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b"
         ],
         "authorityType": "safe",
-        "threshold": 4,
-        "signerCount": 6,
+        "threshold": 2,
+        "signerCount": 4,
         "safe": {
           "owners": [
             "0xb1074d0f9e54763e073c7fdb25b622b4326327cb",
             "0x95be2b73d313768d3b2dfeeca3213ed0a6434060",
-            "0x66b94446f5ff3f0d8673c1f502a298b50ba2f0ce",
             "0x6dec25d7be9bf6c6fc302977629f2e801e98611c",
-            "0x7a678c8f9e8a7ac08c8c6f34d38126f3219958f2",
             "0x628ffa32ab958c5b9ce74d8b81d73f335c3776b0"
           ],
-          "threshold": 4,
+          "threshold": 2,
           "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
           "version": "1.4.1+L2",
-          "observedBlock": 75020227,
-          "observedAt": "2026-08-16",
+          "observedBlock": 86074848,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "The Safe owns the Celo NTT Manager and can govern the paired route's peer configuration.",
           "rateLimits": "The Safe is the NTT Manager owner for the Celo-side route and can change route-level rate-limit configuration.",
-          "pausersAdminsUpgraders": "At Celo block 75020227, the current Safe read returned six owners, threshold 4, and no enabled modules; the current SafeL2 ABI did not expose a guard getter."
+          "pausersAdminsUpgraders": "At Celo block 86074848, the Safe returned four owners, threshold 2, no enabled modules and a zero guard."
         },
-        "capDescription": "This Safe controls Celo-side NTT administration, peer configuration, and rate-limit settings; its native token-owner powers remain separately authored in Mint Authority.",
+        "capDescription": "This Safe controls Celo-side NTT administration, peer configuration, rate limits and manager upgrades. The manager holds a mint role on Celo USDm, so an upgrade is an indirect native mint path with no delay. Celo Governance, not this Safe, owns the Celo token.",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "The same Safe is also the native Celo token owner and Monad representation owner; those capabilities are split by module and route."
+          "The same Safe also owns the Monad and Polygon tokens, strategies and NTT managers."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 75020227,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86074848,
         "sources": [
           {
             "label": "Mento Safe Transaction Service - Celo",
@@ -789,7 +834,7 @@
             "url": "https://github.com/mento-protocol/deployments-v2/blob/main/.treb/deployments.json"
           }
         ],
-        "evidence": "At Celo block 75020227, the Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458 was the owner of the Celo NTT Manager and registered transceiver. Safe reads returned six owners, threshold 4, and no enabled modules; no current guard value is claimed because the reviewed SafeL2 ABI did not expose a guard getter. This control preserves the Safe's bridge-administration failure domain without moving its native Celo token-owner capability out of Mint Authority."
+        "evidence": "At Celo block 86074848, the Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458 owned the Celo NTT Manager and its registered transceiver, and the manager was an authorized USDm minter. The Safe returned four owners, threshold 2, no enabled modules and a zero guard. It no longer owns the Celo USDm token."
       },
       {
         "id": "cusd-monad-ntt-owner-safe",
@@ -799,6 +844,7 @@
         ],
         "capabilities": [
           "admin",
+          "upgrade",
           "rate-limit",
           "peer-config"
         ],
@@ -811,39 +857,38 @@
           "proxy-admin:monad:0x97b239f52f773944dead5250db57322b05875ef5"
         ],
         "authorityType": "safe",
-        "threshold": 4,
-        "signerCount": 6,
+        "threshold": 2,
+        "signerCount": 4,
         "safe": {
           "owners": [
             "0xb1074d0f9e54763e073c7fdb25b622b4326327cb",
             "0x95be2b73d313768d3b2dfeeca3213ed0a6434060",
-            "0x66b94446f5ff3f0d8673c1f502a298b50ba2f0ce",
             "0x6dec25d7be9bf6c6fc302977629f2e801e98611c",
-            "0x7a678c8f9e8a7ac08c8c6f34d38126f3219958f2",
             "0x628ffa32ab958c5b9ce74d8b81d73f335c3776b0"
           ],
-          "threshold": 4,
+          "threshold": 2,
           "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
           "version": "1.4.1+L2",
-          "observedBlock": 96614639,
-          "observedAt": "2026-08-16",
+          "observedBlock": 133123812,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "The Safe owns the Monad NTT Manager and can govern the paired route's peer configuration.",
           "rateLimits": "The Safe is the NTT Manager owner for the Monad-side route and can change route-level rate-limit configuration.",
           "pausersAdminsUpgraders": "The Safe also owns the Monad representation's ProxyAdmin 0x97b239f52f773944dead5250db57322b05875ef5 and can administer bridge-representation upgrades."
         },
-        "capDescription": "This Safe controls Monad-side NTT administration and representation ownership; its bridge capabilities are scoped to the Monad representation and are not native Celo mint authority.",
+        "capDescription": "This 2-of-4 Safe controls Monad-side NTT administration, the Monad token and its ReserveLiquidityStrategy. It can authorize Monad minters without a delay; USDm minted there can return to Celo over NTT within the route limits.",
         "canRaiseCap": true,
         "bypassSurfaces": [
           "The Safe can administer NTT configuration and the Monad StableTokenSpoke upgrade path; Wormhole message validation remains a separate route dependency."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 96614639,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133123812,
         "sources": [
           {
             "label": "Monad RPC",
@@ -858,7 +903,7 @@
             "url": "https://github.com/mento-protocol/deployments-v2/blob/main/.treb/deployments.json"
           }
         ],
-        "evidence": "At Monad block 96614639, the Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458 owned the Monad NTT Manager, registered transceiver, and Monad StableTokenSpoke ProxyAdmin. The Safe copy returned six owners and threshold 4; no current guard value is claimed because the reviewed SafeL2 ABI did not expose a guard getter. This bridge control is separate from the Safe's canonical Celo token-owner control in Mint Authority."
+        "evidence": "At Monad block 133123812, the Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458 owned the Monad NTT Manager, StableTokenSpoke and its ProxyAdmin, and the Monad ReserveLiquidityStrategy. The Safe returned four owners, threshold 2, no enabled modules and a zero guard."
       },
       {
         "id": "cusd-ethereum-moss-minter",
@@ -914,17 +959,17 @@
           "protocol:allbridge",
           "contract:solana:CYEFQXzQM6E5P8ZrXgS7XMSwU3CiqHMMyACX4zuaA2Z4"
         ],
-        "authorityType": "eoa",
+        "authorityType": "contract",
         "routeChecks": {
           "onchainAmountBounds": "The SPL mint authority is route-scoped to the Allbridge representation; no independent route-level supply-conservation proof was re-established in this pass."
         },
-        "capDescription": "The Allbridge-style SPL mint authority can mint the Solana cUSD representation; no freeze authority was present at the observation slot.",
+        "capDescription": "The SPL mint authority belongs to the Allbridge Solana bridge program, which was closed on 2026-11-06, so it can no longer mint this representation; no freeze authority is set.",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "The current mint authority is a program-derived Solana account; the governing Allbridge program/configuration was not independently decoded here."
+          "The mint authority is a program-derived account of BBbD1WSjbHKfyE3TSFWF6vx1JV51c8msKSQy4ess6pXp. The program data account was closed at slot 466187903 by a single wallet key."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 439735675,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484753105,
         "sources": [
           {
             "label": "Solscan cUSD token",
@@ -935,7 +980,7 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At finalized Solana slot 439735675, the SPL mint EwxNF8g9UfmsJVcZFTpL9Hx5MCkoQFoJi6XNWzKf1j8e had mintAuthority CYEFQXzQM6E5P8ZrXgS7XMSwU3CiqHMMyACX4zuaA2Z4, no freeze authority, and 9 decimals. The current mint authority and representation supply are bridge-route facts, not Celo native mint authority."
+        "evidence": "At finalized Solana slot 439735675, the SPL mint EwxNF8g9UfmsJVcZFTpL9Hx5MCkoQFoJi6XNWzKf1j8e had mintAuthority CYEFQXzQM6E5P8ZrXgS7XMSwU3CiqHMMyACX4zuaA2Z4, no freeze authority, and 9 decimals. The current mint authority and representation supply are bridge-route facts, not Celo native mint authority. At finalized Solana slot 484753105 the bridge program's data account no longer existed, while 28,171.243849834 cUSD remained outstanding on Solana."
       },
       {
         "id": "cusd-monad-spoke-proxy-admin",
@@ -958,15 +1003,15 @@
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "pausersAdminsUpgraders": "At Monad block 96614639, the StableTokenSpoke proxy used implementation 0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e and EIP-1967 ProxyAdmin 0x97b239f52f773944dead5250db57322b05875ef5; ProxyAdmin.owner() returned the Mento Safe.",
-          "onchainAmountBounds": "StableTokenSpoke minting is reached through the inbound NTT burn-mint settlement path, so replacing this implementation changes bridge-representation logic rather than creating a second native Celo liability path."
+          "onchainAmountBounds": "StableTokenSpoke can be minted by the inbound NTT burn-mint path and by the Monad ReserveLiquidityStrategy, so it can carry both bridged and reserve-issued supply; replacing the implementation changes both."
         },
-        "capDescription": "The Monad ProxyAdmin can replace the StableTokenSpoke bridge-representation logic, including its destination mint path; it does not establish independent native Mento issuance on Monad.",
+        "capDescription": "The Monad ProxyAdmin can replace the StableTokenSpoke logic, including both mint paths.",
         "canRaiseCap": true,
         "bypassSurfaces": [
           "The ProxyAdmin owner is the shared Mento Safe; Wormhole NTT validation and peer/rate-limit configuration remain separate controls."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 96614639,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133123812,
         "sources": [
           {
             "label": "Monad USDm StableTokenSpoke",
@@ -981,7 +1026,97 @@
             "url": "https://github.com/mento-protocol/mento-stabletoken-ntt/blob/main/evm/src/NttManager/NttManager.sol"
           }
         ],
-        "evidence": "At Monad block 96614639, the representation proxy 0xbc69212b8e4d445b2307c9d32dd68e2a4df00115 resolved to StableTokenSpoke implementation 0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e and ProxyAdmin 0x97b239f52f773944dead5250db57322b05875ef5. ProxyAdmin.owner() was the 4-of-6 Mento Safe, and NTTManager was an active token minter in burning mode. This upgrade control is therefore scored under Bridge Risk for the Monad representation."
+        "evidence": "At Monad block 133123812, ProxyAdmin 0x97b239f52f773944dead5250db57322b05875ef5 was owned by the 2-of-4 Mento Safe, and the NTT Manager and ReserveLiquidityStrategy 0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b were both authorized token minters."
+      },
+      {
+        "id": "cusd-polygon-ntt-owner-safe",
+        "label": "Mento Safe: Polygon NTT and token owner",
+        "routeRefs": [
+          "polygon:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x58099b74f4acd642da77b4b7966b4138ec5ba458",
+        "failureDomainKeys": [
+          "safe:polygon:0x58099b74f4acd642da77b4b7966b4138ec5ba458",
+          "contract:polygon:0xa4096343485a44c0f8d05ae6da311c18d63e38bc",
+          "contract:polygon:0x40f8650acd6ca771a822b6d8da71b46b0bde4c1b",
+          "proxy-admin:polygon:0x97b239f52f773944dead5250db57322b05875ef5"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 4,
+        "safe": {
+          "owners": [
+            "0x628ffa32ab958c5b9ce74d8b81d73f335c3776b0",
+            "0x6dec25d7be9bf6c6fc302977629f2e801e98611c",
+            "0x95be2b73d313768d3b2dfeeca3213ed0a6434060",
+            "0xb1074d0f9e54763e073c7fdb25b622b4326327cb"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 99513374,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "This 2-of-4 Safe controls Polygon-side NTT administration, the Polygon token and its ReserveLiquidityStrategy. It can authorize Polygon minters without a delay; USDm minted there can return to Celo over NTT within the route limits.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99513374,
+        "sources": [
+          {
+            "label": "NTT manager verified implementation",
+            "url": "https://sourcify.dev/#/lookup/0x0a38143c0cf3432bc66aad5812ae17e8a6ad6310"
+          },
+          {
+            "label": "Verified StableTokenSpoke implementation on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e"
+          }
+        ],
+        "evidence": "At Polygon block 99513373, the Mento Safe 0x58099b74f4acd642da77b4b7966b4138ec5ba458 owned the USDm token, its ProxyAdmin, the NTT Manager and the ReserveLiquidityStrategy. At block 99513374 it returned four owners, threshold 2, no enabled modules and a zero guard."
+      },
+      {
+        "id": "cusd-polygon-spoke-proxy-admin",
+        "label": "Polygon StableTokenSpoke ProxyAdmin upgrade path",
+        "routeRefs": [
+          "polygon:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x97b239f52f773944dead5250db57322b05875ef5",
+        "failureDomainKeys": [
+          "proxy-admin:polygon:0x97b239f52f773944dead5250db57322b05875ef5",
+          "safe:polygon:0x58099b74f4acd642da77b4b7966b4138ec5ba458",
+          "contract:polygon:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The Polygon ProxyAdmin can replace the StableTokenSpoke logic, including both mint paths.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99513386,
+        "sources": [
+          {
+            "label": "NTT manager verified implementation",
+            "url": "https://sourcify.dev/#/lookup/0x0a38143c0cf3432bc66aad5812ae17e8a6ad6310"
+          },
+          {
+            "label": "Verified StableTokenSpoke implementation on Polygon",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e"
+          }
+        ],
+        "evidence": "At Polygon block 99513386, the token proxy resolved to implementation 0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e and ProxyAdmin 0x97b239f52f773944dead5250db57322b05875ef5, whose owner was the 2-of-4 Mento Safe."
       }
     ]
   }

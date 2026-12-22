@@ -4,13 +4,13 @@
   "name": "bnbUSD",
   "symbol": "bnbUSD",
   "brand": "Sigma Money",
-  "oneLiner": "bnbUSD is Sigma Money's BNB and slisBNB-backed dollar on BSC, minted through an f(x) V2-style PoolManager with Stability Pool liquidations.",
+  "oneLiner": "bnbUSD is Sigma Money's BSC dollar, minted against BNB and slisBNB collateral through an f(x) V2-style PoolManager with Stability Pool liquidations.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
   "collateral": "BSC USDT (0x55d398326f99059ff775485246999027b3197955) held by the bnbUSD token contract (0x5519a479da8ce3af7f373c16f14870bbeafda265) as its stableReserve, plus WBNB (0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c) and Lista slisBNB wrapped as SY-clisBNB (0x8b98563d66b74e5a644bff78fc72c86bba847a29) held by PoolManager (0x0a43ca87954ed1799b7b072f6e9d51d88cca600e) across two SigmaLongPool markets on BSC. The USDT entered the token contract when liquidations repaid pool debt in USDT rather than burning bnbUSD. At BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf) the USDT reserve was about 97% of measured backing, and measured backing covered about 81% of bnbUSD supply because the WBNB long pool carried 56,961 bnbUSD of debt against 0.52 WBNB of collateral.",
-  "pegMechanism": "Borrowers open leveraged xBNB or sigmaClisBNBSY long positions (1.1x to 7x) in PoolManager to mint bnbUSD against WBNB or SY-clisBNB collateral, priced by a governance-replaceable pool oracle; the original dual-source BNBPriceOracle contracts combined Chainlink BNB/USD and Binance Oracle BNB/USD with a 1% on-chain deviation clamp (2% in docs). Positions rebalance at 88% LTV (2.5% bounty) and liquidate at 95% LTV (4% bounty) through BnbUSDBasePool (Stability Pool) and ReservePool, with residual bad debt socialised via the pool debt index. PegKeeper arbitrages the Curve bnbUSD/USDT pool around a 0.998 downward threshold, and PoolManager.redeem() permits bnbUSD holders to redeem for pool collateral at a 0.5% fee (up to 20% per tick) when PoolConfiguration.isRedeemAllowed() is active during below-peg states. When liquidations repay debt with USDT, PoolManager sends the USDT to the bnbUSD token's stableReserve and the matching bnbUSD stays outstanding; PegKeeper can spend that reserve only to buy back and burn bnbUSD. At BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf) both pools priced through replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, while the original BNBPriceOracle contracts still reverted with expired because Binance Oracle BNB/USD had exceeded its 810,000-second heartbeat.",
+  "pegMechanism": "Borrowers open leveraged xBNB or sigmaClisBNBSY long positions (1.1x to 7x) in PoolManager to mint bnbUSD against WBNB or SY-clisBNB collateral, priced by a governance-replaceable pool oracle; the original dual-source BNBPriceOracle contracts combined Chainlink BNB/USD and Binance Oracle BNB/USD with a 1% on-chain deviation clamp (2% in docs). Positions rebalance at 88% LTV (2.5% bounty) and liquidate at 95% LTV (4% bounty) through BnbUSDBasePool (Stability Pool) and ReservePool, with residual bad debt socialised via the pool debt index. PegKeeper arbitrages the Curve bnbUSD/USDT pool around a 0.998 downward threshold, and PoolManager.redeem() permits bnbUSD holders to redeem for pool collateral at a 0.5% fee (up to 20% per tick) when PoolConfiguration.isRedeemAllowed() is active during below-peg states. A pool whose debt is at least its collateral value rejects redemption, so the under-collateralized WBNB long pool cannot be redeemed and only SY-clisBNB pool collateral is available. When liquidations repay debt with USDT, PoolManager sends the USDT to the bnbUSD token's stableReserve and the matching bnbUSD stays outstanding; PegKeeper can spend that reserve only to buy back and burn bnbUSD. At BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf) both pools priced through replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, while the original BNBPriceOracle contracts still reverted with expired because Binance Oracle BNB/USD had exceeded its 810,000-second heartbeat.",
   "mechanismArchetype": "cdp",
   "llamaId": "293",
   "detailProvider": "defillama",
@@ -119,7 +119,7 @@
     {
       "type": "warning",
       "title": "WBNB pool bad debt leaves bnbUSD about 81% backed",
-      "message": "At BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf), Sigma's WBNB long pool recorded 56,961.24 bnbUSD of debt against 0.52 WBNB (about 221 USD) of collateral. Measured backing was 228,776.83 USDT in the bnbUSD token's stableReserve plus 1.49 WBNB and 14.45 SY-clisBNB in PoolManager, about 235,514 USD against 289,776.34 bnbUSD supply (81.3%). Both pools now price collateral through replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, which returned the Chainlink BNB/USD answer of 428.90 USD at that block. Its source is not verified on Sourcify. The original BNBPriceOracle contracts still revert with expired because the Binance Oracle BNB/USD feed has not updated since 2026-10-14.",
+      "message": "At BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf), Sigma's WBNB long pool recorded 56,961.24 bnbUSD of debt against 0.52 WBNB (about 221 USD) of collateral. Measured backing was 228,776.83 USDT in the bnbUSD token's stableReserve plus 1.49 WBNB and 14.45 SY-clisBNB in PoolManager, about 235,514 USD against 289,776.34 bnbUSD supply (81.3%). Both pools now price collateral through replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, which returned the Chainlink BNB/USD answer of 428.90 USD at that block. It reads only the Chainlink feed. The original BNBPriceOracle contracts still revert with expired because the Binance Oracle BNB/USD feed has not updated since 2026-10-14.",
       "asOf": "2026-12-05",
       "sources": [
         {
@@ -131,7 +131,7 @@
           "url": "https://sourcify.dev/server/v2/contract/56/0x4429ee0c38b8cbc9c1d6d8bab5751618b0751998?fields=sources"
         },
         {
-          "label": "Replacement pool oracle (unverified source)",
+          "label": "Replacement pool oracle (source verified on BscScan)",
           "url": "https://bscscan.com/address/0x98d381b4eebc6394274a1f8edbc70a710d9072b7"
         },
         {

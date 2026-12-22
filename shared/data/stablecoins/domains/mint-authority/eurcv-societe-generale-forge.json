@@ -14,16 +14,16 @@
         "0x5f7827fDeb7c20b443265Fc2F40845B715385fF2"
       ],
       "implementationAddresses": [
-        "0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b"
+        "0xdd97c532fe49726111d0db1a34982128cd24a200"
       ],
       "adminAddresses": [
-        "0x54124a6834AF252a0f9ac7F478001aa500428955",
-        "0x7dE0bbdfCd4A6a956F149bEFcca30D6B5Bc5DA69"
+        "0x89C87A050aC4120E89a40368De89d6d23dFF0fb1",
+        "0x988405ca90b79493c6a89f50bC0C4f75625b8073"
       ],
       "canChangeMintLogic": true,
       "controlRef": "EURCV SmartCoin technical upgrade executor",
-      "observedAt": "2026-10-01",
-      "observedBlock": 26095802,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688430,
       "sources": [
         {
           "label": "EURCV SmartCoin V4 proxy",
@@ -31,14 +31,14 @@
         },
         {
           "label": "EURCV SmartCoin V4 implementation",
-          "url": "https://etherscan.io/address/0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b#code"
+          "url": "https://sourcify.dev/server/v2/contract/1/0xdd97c532fe49726111d0db1a34982128cd24a200?fields=sources"
         }
       ]
     },
     "controls": [
       {
         "chain": "ethereum",
-        "address": "0x7dE0bbdfCd4A6a956F149bEFcca30D6B5Bc5DA69",
+        "address": "0x988405ca90b79493c6a89f50bC0C4f75625b8073",
         "deploymentRefs": [
           "ethereum:0x5f7827fdeb7c20b443265fc2f40845b715385ff2"
         ],
@@ -48,8 +48,8 @@
         "directMintAbility": "direct",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095802,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "SG-FORGE CoinVertible",
@@ -57,14 +57,14 @@
           },
           {
             "label": "EURCV SmartCoin V4 implementation",
-            "url": "https://etherscan.io/address/0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b#code"
+            "url": "https://sourcify.dev/server/v2/contract/1/0xdd97c532fe49726111d0db1a34982128cd24a200?fields=sources"
           }
         ],
-        "evidence": "At pinned Ethereum block 26095802, getOperators() returned this registrar address and eth_getCode returned 0x. The implementation remained 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b. Its freshly fetched verified SmartCoin V4 source gates mint() with onlyAllowedMinter and uses the registrar as immutable mint authority, without a numeric token cap. Registrar authorization is also required before a technical-operator upgrade."
+        "evidence": "At pinned Ethereum block 26688430, getOperators() returned this registrar address and eth_getCode returned 0x. The proxy was upgraded on 2026-11-18 (block 26441341) to implementation 0xdd97c532fe49726111d0db1a34982128cd24a200, which was deployed with three new operator keys; its verified SmartCoin V4 source is identical to the prior implementation. That source gates mint() with onlyAllowedMinter and uses the registrar as immutable mint authority, without a numeric token cap. Registrar authorization is also required before a technical-operator upgrade."
       },
       {
         "chain": "ethereum",
-        "address": "0x54124a6834AF252a0f9ac7F478001aa500428955",
+        "address": "0x89C87A050aC4120E89a40368De89d6d23dFF0fb1",
         "deploymentRefs": [
           "ethereum:0x5f7827fdeb7c20b443265fc2f40845b715385ff2"
         ],
@@ -74,15 +74,15 @@
         "directMintAbility": "upgrade-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095802,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "EURCV SmartCoin V4 implementation",
-            "url": "https://etherscan.io/address/0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b#code"
+            "url": "https://sourcify.dev/server/v2/contract/1/0xdd97c532fe49726111d0db1a34982128cd24a200?fields=sources"
           }
         ],
-        "evidence": "At pinned Ethereum block 26095802, getOperators() returned this technical address and eth_getCode returned 0x. The verified implementation gates _authorizeUpgrade() with onlyTechnical and requires consumeAuthorizeImplementation() for registrar authorization. The implementation was unchanged at 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b; the correct EIP-1967 admin slot 0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103 returned zero, and newImplementation() returned zero."
+        "evidence": "At pinned Ethereum block 26688430, getOperators() returned this technical address and eth_getCode returned 0x. The verified implementation 0xdd97c532fe49726111d0db1a34982128cd24a200 gates _authorizeUpgrade() with onlyTechnical and requires consumeAuthorizeImplementation() for registrar authorization. The EIP-1967 admin slot returned zero, and newImplementation() returned zero."
       }
     ],
     "economicCapSemantics": "unbounded",

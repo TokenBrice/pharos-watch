@@ -31,10 +31,10 @@
           "url": "https://api-scroll-mainnet.n.dwellir.com"
         }
       ],
-      "notes": "Fresh pinned Scroll block 35252180: the same four token-registry branches remain enumerated. Protocol-priced collateral totals $107044.5810856827821417945232 against 118152.068597239058944703 branch debt; collateralizationRatio=0.9059899023061553647547065099. USDQ supply is 117290.898394521252465607 and Stability Pool deposits total 506.771616160073437568, so liquidationCapacityRatio=0.004320638882443287067466001147. SCR still has shutdownTime 1775494874 and is not redeemable; the other three branches remain live/redeemable. Branch debt exceeds supply by 0.7342174154222629755562783232%; this review does not claim debt/supply equality or independent assurance. Whole branch-debt collateralization is measured from the complete registry, not inferred from supply. The July 15 historical snapshot (CR 0.676425, liquidationCapacityRatio 0.003830) remains historical; it is superseded numerically, not silently reused as current. CR remains below one and liquidation resources remain thin. Static risk-component assessments are retained; no evidence supports unconditional recapitalization or a recovery of the shutdown SCR branch.",
+      "notes": "Pinned Scroll block 37074237 (2026-12-22): the same four token-registry branches remain enumerated. Protocol-priced collateral in ActivePool plus DefaultPool totals $59,850.32 against 118,550.89 USDQ of entire branch debt; collateralizationRatio = 0.504849. CoinGecko prices at the same time give 0.505. USDQ supply is 118,458.22 and Stability Pool deposits total 506.77, so liquidationCapacityRatio = 0.0042747. The October 2 snapshot (0.905990) is superseded; collateral amounts are unchanged and the fall is price. SCR still has shutdownTime 1775494874 and is not redeemable; the other three branches remain live/redeemable. Branch debt exceeds supply by 0.0782%; this review does not claim debt/supply equality or independent assurance. Whole branch-debt collateralization is measured from the complete registry, not inferred from supply. The July 15 historical snapshot (CR 0.676425, liquidationCapacityRatio 0.003830) remains historical; it is superseded numerically, not silently reused as current. CR remains below one and liquidation resources remain thin. Static risk-component assessments are retained; no evidence supports unconditional recapitalization or a recovery of the shutdown SCR branch.",
       "metrics": {
-        "collateralizationRatio": 0.9059899023061554,
-        "liquidationCapacityRatio": 0.004320638882443287
+        "collateralizationRatio": 0.504849,
+        "liquidationCapacityRatio": 0.0042747
       },
       "metricApplicability": {
         "collateralizationRatio": {

@@ -262,7 +262,7 @@ export function adaptUsddLatestCollateral(
 
   const bucketSlices: BucketValue[] = [
     {
-      name: "Smart Allocator (stablecoin DeFi via Aave/JustLend)",
+      name: "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)",
       value: bucketValues.smartAllocatorUsd,
       risk: "medium",
       sourceKey: "usdd-data-platform:smart-allocator",

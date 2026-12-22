@@ -1340,18 +1340,18 @@
     ]
   },
   "usdd-tron-dao-reserve": {
-    "title": "Back to TRX-heavy backing",
-    "text": "USDD's reserve is once more dominated by TRX posted as CDP collateral, with a sliver of sTRX, alongside a Smart Allocator sleeve of stablecoin DeFi deployments and a thin USDT {{term:psm}}PSM{{/term}} buffer. That mix follows the August 2024 removal of Bitcoin from collateral, which TRON DAO Reserve carried out without prior DAO approval. The {{grade}} overall grade is dragged down by economic control, the weakest of the three pillars: chain-local governance proxies under the reserve's own control can authorize new mint rails or lift limits immediately, with no independent timelock. Backing is held back too, because the Smart Allocator sleeve, more than a third of the book, cannot be attributed to specific assets at a common checkpoint, and the scored input carries no reserve composition. The peg itself behaves better than the rest of the profile, but that surface stability has been bought across hundreds of brief deviations over the years. The PSM remains the load-bearing piece: permissionless swaps against USDT give the exit pillar a redemption quality the surrounding reserve mix cannot match. The durable constraint is governance: a Dominica-domiciled reserve whose collateral and mint limits change when TRON DAO Reserve decides they should.",
-    "updatedAt": "2026-10-19",
+    "title": "TRX and allocator backing",
+    "text": "USDD's reserve rests mainly on two large blocks, a Smart Allocator sleeve of stablecoin DeFi deployments and TRX posted as CDP collateral, with a sliver of sTRX and a thin USDT {{term:psm}}PSM{{/term}} buffer. That mix follows the August 2024 removal of Bitcoin from collateral, which TRON DAO Reserve carried out without prior DAO approval. The {{grade}} overall grade is dragged down by economic control, the weakest of the three pillars: chain-local governance proxies under the reserve's own control can authorize new mint rails or lift limits immediately, with no independent timelock. Backing is held back too, because the Smart Allocator sleeve, more than a third of the book, cannot be attributed to specific assets at a common checkpoint, and the scored input carries no reserve composition. The peg itself behaves better than the rest of the profile, but that surface stability has been bought across hundreds of brief deviations over the years. The PSM remains the load-bearing piece: permissionless swaps against USDT give the exit pillar a redemption quality the surrounding reserve mix cannot match. The durable constraint is governance: a Dominica-domiciled reserve whose collateral and mint limits change when TRON DAO Reserve decides they should.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
@@ -1467,8 +1467,8 @@
   },
   "cusd-celo": {
     "title": "A reserve mostly of other stablecoins",
-    "text": "Mento Dollar (USDm, formerly cUSD) is Mento's oracle-priced dollar on Celo, and its reserve is an exercise in recursive stablecoin nesting: roughly three-quarters of the book is other issuers' stablecoins, with AUSD and sUSDS the largest slices and USDT, EUROP, EURC, and USDC layered on top, so most of USDm's backing is itself backed elsewhere, each layer with its own dependency chain and failure modes. A long tail of mostly minor depeg events and a double-digit worst drawdown are hard numbers to look past. {{term:redemption}}Redemption{{/term}} runs through Mento reserve swaps rather than fiat off-ramps, and that permissionless route now earns the exit pillar the top line on the card. The {{grade}} overall grade is pulled down by economic control, the weakest of the three: the Mento Safe that owns the Celo token can authorise new minters or burners and replace the implementation immediately, and every reviewed price feed runs through a single relayer. Backing sits between the two, held back because Pharos cannot reconcile the shared reserve's liabilities to one dated anchor. The volatile slice is mostly CELO, roughly a fifth of the reserve, alongside small stETH and ETH positions, so a broad crypto decline hits the reserve chiefly through Celo's own native asset.",
-    "updatedAt": "2026-10-19",
+    "text": "Mento Dollar (USDm, formerly cUSD) is Mento's oracle-priced dollar on Celo, and its reserve is an exercise in recursive stablecoin nesting: the large majority of the book is other issuers' stablecoins, with Agora's AUSD the largest slice and Staked Frax USD (sfrxUSD), USDT, EUROP, EURC, and USDC layered on top, so most of USDm's backing is itself backed elsewhere, each layer with its own dependency chain and failure modes. A long tail of mostly minor depeg events and a double-digit worst drawdown are hard numbers to look past. {{term:redemption}}Redemption{{/term}} runs through Mento reserve swaps rather than fiat off-ramps, and that permissionless route now earns the exit pillar the top line on the card. The {{grade}} overall grade is pulled down by economic control, the weakest of the three: Celo Governance, which owns the Celo token, can authorise new minters or burners and replace the implementation, with a hotfix route that skips the referendum, a Mento Safe with no timelock still controls the Monad and Polygon tokens, and every reviewed price feed runs through a single relayer. Backing sits between the two, held back because Pharos cannot reconcile the shared reserve's liabilities to one dated anchor. The volatile slice is mainly CELO, alongside smaller stETH and ETH positions, so a broad crypto decline hits the reserve chiefly through Celo's own native asset.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-10-19",
@@ -1515,8 +1515,8 @@
   },
   "ceur-celo": {
     "title": "Mento's reserve-backed euro",
-    "text": "EURm, formerly cEUR, is Mento's oracle-priced euro stablecoin on Celo, minted and redeemed against the shared Mento Reserve through Fixed-Price Market Maker pools that quote a Chainlink EUR rate rather than deriving price from pool depth, with circuit breakers halting trade when the feed is stale or off-peg. The reserve is a mixed basket led by near-equal positions in CELO, AUSD, and sUSDS, with USDT, euro stablecoins, stETH, and smaller dollar and ETH positions behind them. Mento describes it as {{term:overcollateralization}}overcollateralized{{/term}} under a stable-asset mandate, yet about a quarter of it is the network's own volatile token, and Pharos admits no reconciled collateralization ratio. Those reserve swaps are the {{term:redemption}}redemption{{/term}} route, and the exit pillar is the strongest line on the {{grade}} card. The owner Safe appoints operators and burners that can move or destroy any holder balance, a Wormhole NTT route carries a material share of supply to Monad, and residual Ethereum, Polygon, and Solana balances are legacy bridged cEUR. The peg record is the caution flag: Pharos has logged a long tail of deviation episodes, including one extreme print, and pricing rests on a single source. The durable constraint is a euro claim backed by a dollar-and-CELO reserve whose liabilities Pharos cannot yet reconcile across every chain.",
-    "updatedAt": "2026-10-27",
+    "text": "EURm, formerly cEUR, is Mento's oracle-priced euro stablecoin on Celo, swapped through Fixed-Price Market Maker pools at an oracle rate rather than a price derived from pool depth, with the Mento Reserve minting and burning EURm when it rebalances its EURm/axlEUROC pool and circuit breakers halting trade when the feed is stale or off-peg. The reserve is a mixed basket led by AUSD, with Staked Frax USD (sfrxUSD), USDT, euro stablecoins, CELO, stETH, and smaller dollar and ETH positions behind it. Mento describes it as {{term:overcollateralization}}overcollateralized{{/term}} under a stable-asset mandate, with most of it in other issuers' stablecoins and the network's own volatile token a minority slice, and Pharos admits no reconciled collateralization ratio. Those pool swaps are the {{term:redemption}}redemption{{/term}} route, and the exit pillar is the strongest line on the {{grade}} card. On Celo, Celo Governance appoints the operators and burners that can move or destroy any holder balance, with a hotfix route that skips the referendum. A Mento Safe with no timelock still owns the Monad and Polygon tokens and the Wormhole NTT contracts that burn and mint EURm between chains. Residual Ethereum and Solana balances, plus a small older Polygon token, are legacy bridged cEUR. The peg record is the caution flag: Pharos has logged a long tail of deviation episodes, including one extreme print, and pricing rests on a single source. The durable constraint is a euro claim on a mostly dollar-stablecoin reserve whose liabilities Pharos cannot yet reconcile across every chain.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-10-19",
@@ -1857,11 +1857,11 @@
   },
   "btcusd-btcfi": {
     "title": "A Bifrost CDP dollar with a yen sleeve",
-    "text": "BtcUSD is BTCfi's {{term:overcollateralization}}overcollateralized{{/term}} dollar, minted on Bifrost from a multi-handler {{term:cdp}}CDP{{/term}} at a 50% borrow limit, with Base and BSC representations. Most collateral is Bitcoin in several wrappers, led by native BTC and BTCB with small cbBTC and WBTC handlers, each bringing its own {{term:custody}}custody{{/term}} assumption. The fifth handler is not Bitcoin: Pharos resolved it to Unified JPYC, a Bifrost representation of a yen stablecoin, at about a seventh of the recorded composition, so a BTC-branded dollar also carries yen and bridge exposure. Holders have no {{term:redemption}}redemption{{/term}} route of their own, because the CDP close path serves borrowers repaying their own loans, so exit runs through secondary liquidity. On the {{grade}} card, economic control rests on unilateral authority: the CDP handler's owner can replace its logic target immediately with no timelock, the token owner can authorize additional minters, and no bad-debt process beyond an owner circuit breaker was identified. A long tail of recorded depeg episodes adds a peg penalty on top. The CDP's collateral and liquidation rules hold only as long as the handler owner leaves that logic target in place.",
-    "updatedAt": "2026-11-14",
+    "text": "BtcUSD is BTCfi's {{term:overcollateralization}}overcollateralized{{/term}} dollar, minted on Bifrost from a multi-handler {{term:cdp}}CDP{{/term}} with a 50% borrow limit on its Bitcoin handlers and 80% on its yen-stablecoin handler, and bridged to BNB Chain, CORE and Oasys. Most bridged tokens still sit on Base, but on December 14, 2026 the Bifrost bridge vault paid out most of the BtcUSD locked behind them, so the lock no longer covers them in full. Most collateral is Bitcoin in several wrappers, led by BTCB with native BTC next and small cbBTC and WBTC handlers, each bringing its own {{term:custody}}custody{{/term}} assumption. The fifth handler is not Bitcoin: Pharos resolved it to Unified JPYC, a Bifrost representation of a yen stablecoin, and one of the largest collateral positions, so a BTC-branded dollar also carries yen and bridge exposure. Holders have no {{term:redemption}}redemption{{/term}} route of their own, because the CDP close path serves borrowers repaying their own loans, so exit runs through secondary liquidity. On the {{grade}} card, economic control rests on unilateral authority: the CDP handler's owner can replace its logic target immediately with no timelock, the token owner can authorize additional minters, and no bad-debt process beyond an owner circuit breaker was identified. A long tail of recorded depeg episodes adds a peg penalty on top. The CDP's collateral and liquidation rules hold only as long as the handler owner leaves that logic target in place.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "deepseek-v4.1-flash",
-    "factsAsOf": "2026-11-14",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -1872,18 +1872,18 @@
     ]
   },
   "usbd-bima": {
-    "title": "WBTC-backed CDP with an owner mint key",
-    "text": "USBD is a Liquity-style {{term:cdp}}CDP{{/term}} stablecoin minted from overcollateralized vaults of Bitcoin wrappers, with permissionless {{term:redemption}}redemption{{/term}} against the lowest-ratio vaults and a {{term:psm}}PSM{{/term}} for near-1:1 stablecoin swaps. At the last fixed capture the entire collateral book sat in the WBTC wrapper branch, so the live {{term:custody}}custody{{/term}} assumption is WBTC's custodians, while the liquid-staking and restaking collateral in the marketing held no balance. Backing is nevertheless the strongest of the three pillars, priced through Chainlink BTC/USD under a 150% minimum ratio. What drags the {{grade}} overall grade down is economic control, the weakest pillar on the card: the BimaCore owner is a single EOA that can mint USBD directly without limit, install new mint adapters, and raise debt ceilings. The DebtToken's burn function accepts any account when called by a registered TroveManager or adapter, so an owner-installed adapter could reach holder balances. Exit sits in the middle, with a structurally sound redemption backstop but no comparable same-notional route beside it. Most supply sits on Hemi as a LayerZero representation of the Ethereum issuance. Pharos has no usable market price for USBD, so the peg reads at protocol par and the card treats it as missing evidence rather than a clean record. The durable constraint is the owner key: the vault minter is bounded by collateral checks and debt ceilings, while a single EOA can mint without either.",
-    "updatedAt": "2026-10-19",
+    "title": "BTC-wrapper CDP with an owner mint key",
+    "text": "USBD is a Liquity-style {{term:cdp}}CDP{{/term}} stablecoin minted from vaults of Bitcoin wrappers. {{term:redemption}}Redemption{{/term}} is permissionless in the contracts but cannot currently return collateral: the Ethereum vaults are empty, Hemi redemptions revert on a frozen price feed, the Hemi esBTC branch charges a 100% fee, and the stablecoin {{term:psm}}PSMs{{/term}} hold only a few hundred dollars. Nearly all vault collateral is about 100 esBTC on Hemi, which Bima's frozen price feed cannot value; the Ethereum WBTC branch has been empty since 6 December 2026. About 2 million USBD on Ethereum was minted by the owner key without vault collateral. Backing is nevertheless the strongest of the three pillars, valued on chain by Bima's price feed, which for the Hemi collateral is frozen, under a 150% minimum ratio. What drags the {{grade}} overall grade down is economic control, the weakest pillar on the card: the BimaCore owner is a single EOA that can mint USBD directly without limit, install new mint adapters, and raise debt ceilings. The DebtToken's burn function accepts any account when called by a registered TroveManager or adapter, so an owner-installed adapter could reach holder balances. Exit sits in the middle, with no working collateral redemption and no comparable same-notional route beside it. Most supply sits on Hemi, where Bima's local vaults minted it; much of it later moved to Ethereum and back over LayerZero. Pharos has no usable market price for USBD, so the peg reads at protocol par and the card treats it as missing evidence rather than a clean record. The durable constraint is the owner key: the vault minter is bounded by collateral checks and debt ceilings, while a single EOA can mint without either.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
@@ -1937,17 +1937,17 @@
   },
   "usd0-usual": {
     "title": "RWA dollar with circular collateral",
-    "text": "USD0 is Usual's {{term:rwa}}RWA{{/term}}-backed dollar, minted 1:1 against approved collateral tokens directly or against USDC through a gateway. The approved list includes Hashnote USYC, M0's M and Spiko USTBL, with M and USDC held through Usual's own wrapper contracts. In July 2026 the whole book resolved to USYC, a tokenised share of a {{term:treasury}}Treasury{{/term}}-bill and reverse-repo fund custodied at BNY Mellon through Marex. Pharos no longer treats that capture as current. An October 2026 census of the collateral treasury found positive balances in USYC, the M and USDC wrappers, USTBL and two lending-vault positions that are themselves claims on USD0, lent against bUSD0. Those circular claims cannot count as independent Treasury backing, and no current netted composition exists, so backing is scored as unclassified exposure and is the weakest of the three pillars. Economic control sits mid-card, with 8-of-15 Safes over role grants and the upgrade path and an unbounded DaoCollateral mint role. Exit is the genuine strength: permissionless {{term:redemption}}redemption{{/term}} through DaoCollateral returns underlying collateral for a small fee, and it leads the card even though secondary markets have wobbled through a long tail of recorded episodes. The {{grade}} overall grade reflects that split. The durable constraint is that part of what backs USD0 is USD0 itself, lent out against its own staked wrapper.",
-    "updatedAt": "2026-10-19",
+    "text": "USD0 is Usual's {{term:rwa}}RWA{{/term}}-backed dollar, minted 1:1 against approved collateral tokens directly or against USDC through a gateway. The approved list includes Hashnote USYC, M0's M and Spiko USTBL, with M and USDC held through Usual's own wrapper contracts. An October 2026 census of the collateral treasury found positive balances in USYC, the M and USDC wrappers, USTBL and two lending-vault positions that are themselves claims on USD0, lent against bUSD0. Those circular claims cannot count as independent Treasury backing, and no current netted composition exists, so backing is scored as unclassified exposure and is the weakest of the three pillars. Economic control sits mid-card, with 8-of-15 Safes over role grants and the upgrade path and an unbounded DaoCollateral mint role. Anyone can call {{term:redemption}}redemption{{/term}} on DaoCollateral for a small fee, but it pays out only collateral the treasury has approved for withdrawal, under a tenth of supply when read in December 2026, with some tokens limited to allowlisted addresses. Secondary markets have wobbled through a long tail of recorded episodes. The {{grade}} overall grade reflects those limits. The durable constraint is that part of what backs USD0 is USD0 itself, lent out against its own staked wrapper.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
@@ -3049,11 +3049,11 @@
   },
   "usdm-mega": {
     "title": "Funding the sequencer",
-    "text": "MegaUSD (USDm) is MegaETH's native dollar, launched on Ethena's USDtb issuance rails with reserve yield earmarked for the chain's sequencer costs. The backing has drifted far from that launch framing. The issuer's transparency API now shows the reserve almost entirely in USDC, with USDtb, and the tokenized {{term:treasury}}Treasury{{/term}} exposure behind it, reduced to a fraction of a percent. Its custody wallets are labelled by address only, so who controls them, and how the reserve would be treated in an insolvency, remains undisclosed. Economic control is the weakest pillar on the {{grade}} card: a 4-of-8 Safe owns the upgradeable Ethereum token and can add an arbitrary minter or replace mint logic without a timelock, and the same Safe can blacklist and seize named holders' balances. Backing and exit sit close together above it. Pharos tracks no DEX route, so the measured exit is issuer {{term:redemption}}redemption{{/term}}, open only to eligible counterparties and settling over about a day. The peg has held apart from two brief deviations. The reserve is now plain USDC, but nothing on-chain stops the owner Safe from minting around it.",
-    "updatedAt": "2026-10-19",
+    "text": "MegaUSD (USDm) is MegaETH's native dollar, launched on Ethena's USDtb issuance rails with reserve yield earmarked for the chain's sequencer costs. The mix has shifted since launch. On 2026-12-22 the disclosed custody wallets held about two thirds USDC and one third USDtb, which carries tokenized {{term:treasury}}Treasury{{/term}} exposure behind it. Its custody wallets are labelled by address only, so who controls them, and how the reserve would be treated in an insolvency, remains undisclosed. Economic control is the weakest pillar on the {{grade}} card: a 4-of-8 Safe controls the upgradeable token through a 24-hour timelock, so adding an arbitrary minter or replacing mint logic waits a day. It can still change the token's LayerZero peer with no delay, and messages from a new peer can mint tokens. The same Safe can blacklist named holders directly and can seize their balances through the timelock. Backing and exit sit close together above it. Pharos tracks no DEX route, so the measured exit is issuer {{term:redemption}}redemption{{/term}}, open only to eligible counterparties and settling over about a day. The peg has held apart from two brief deviations. Nothing in the reserve limits issuance: the controlling Safe can still mint around it, after 24 hours through a new minter or without delay through a new LayerZero peer.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -3587,11 +3587,11 @@
   },
   "usdp-parallel": {
     "title": "Parallelizer basket dollar",
-    "text": "Parallel USDp is minted and burned at oracle value against a governed basket of other stablecoins through the Parallelizer, a licensed fork of Angle's Transmuter. The accepted list spans frxUSD and sfrxUSD, USDe and sUSDe, USDS and sUSDS, and USDC, including a ygamiUSDC vault on Avalanche, with composition and exposure limits set by sPRL holders. Pharos reads the backing live from the four Parallelizer contracts, and it has leaned on yield-bearing wrappers, chiefly sfrxUSD and sUSDe, rather than their base dollars. Each of those carries its own issuer, custody, and strategy risk, so USDp's backing is a stack of other protocols' assumptions. Adaptive fees widen when collateral depegs. Economic control is the weakest pillar on the {{grade}} card: Parallel's 5-of-8 Safes administer the minting role and can change mint-critical diamond logic without a configured delay.",
-    "updatedAt": "2026-10-19",
+    "text": "Parallel USDp is minted and burned at oracle value against a governed basket of other stablecoins through the Parallelizer, a licensed fork of Angle's Transmuter. The accepted list spans frxUSD and sfrxUSD, USDe and sUSDe, USDS and sUSDS, and USDC, including a ygamiUSDC vault on Avalanche, with composition and exposure limits set by sPRL holders. Pharos reads the backing live from the four Parallelizer contracts, and it has leaned on yield-bearing wrappers, chiefly sfrxUSD and sUSDe, rather than their base dollars. Each of those carries its own issuer, custody, and strategy risk, so USDp's backing is a stack of other protocols' assumptions. Adaptive fees widen when collateral depegs. Economic control is the weakest pillar on the {{grade}} card: Parallel's team Safes (4-of-6 on most chains, 5-of-8 on Fraxtal and Sei) administer the minting role and can change mint-critical diamond logic without a configured delay.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
@@ -4010,17 +4010,17 @@
   },
   "usdq-quill": {
     "title": "Scroll's Liquity outpost",
-    "text": "Quill's USDQ deploys Liquity V2's {{term:cdp}}CDP{{/term}} blueprint on Scroll, with separate borrowing markets for wETH, wstETH, weETH and SCR, the host chain's own token. The SCR market, the design's most reflexive choice, has been permanently shut down since April 2026 and now holds only residual collateral. In practice the collateral book is almost entirely wstETH, so liquid-staking collateral is the real exposure, and the whole book is small. Each market prices off a single Chainlink feed with no alternate provider, and a feed failure shuts that market down for good. The {{grade}} overall grade follows the economic-control pillar, the weakest of the three: token logic is upgradeable through roles held by a 3-of-6 Safe, and interest minting bypasses the debt caps that admin controls can raise. Exit is close behind, because Pharos cannot measure a same-size route through Liquity-style {{term:redemption}}redemption{{/term}} and tracks no market depth. Backing also carries adverse readings on its shutdown, liquidation and backstop mechanics. Scroll got its native {{term:overcollateralization}}overcollateralized{{/term}} dollar from a familiar blueprint, but durable exit liquidity has not formed around it.",
-    "updatedAt": "2026-10-19",
+    "text": "Quill's USDQ deploys Liquity V2's {{term:cdp}}CDP{{/term}} blueprint on Scroll, with separate borrowing markets for wETH, wstETH, weETH and SCR, the host chain's own token. The SCR market, the design's most reflexive choice, has been permanently shut down since April 2026; it now holds only residual collateral while still carrying most of the outstanding USDQ debt, which leaves the system as a whole undercollateralized. In practice the collateral book is almost entirely wstETH, so liquid-staking collateral is the real exposure, and the whole book is small. Markets price off Chainlink feeds with no alternate provider (the wstETH and weETH markets combine an ETH/USD feed with an exchange-rate feed), and a feed failure shuts that market down for good. The {{grade}} overall grade follows the economic-control pillar, the weakest of the three: token logic is upgradeable through roles held by a 3-of-6 Safe, and interest minting bypasses the debt caps that admin controls can raise. Exit is close behind, because Pharos cannot measure a same-size route through Liquity-style {{term:redemption}}redemption{{/term}} and tracks no market depth. Backing also carries adverse readings on its shutdown, liquidation and backstop mechanics. Scroll got a native dollar from a familiar blueprint, but the system as a whole is now backed by less collateral than the USDQ it has issued, and durable exit liquidity has not formed around it.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
@@ -5258,8 +5258,8 @@
   },
   "gbpm-mento": {
     "title": "Mento's CDP pound",
-    "text": "GBPm is Mento's British pound stablecoin on Celo, minted from {{term:cdp}}CDPs{{/term}} collateralized by USDm with oracle-priced {{term:redemption}}redemption{{/term}}, extending Mento's Celo FX set into sterling on a Liquity v2 fork instead of the older shared reserve basket alone. Backing is therefore one tracked stablecoin exposure, USDm, which in turn rests on the shared Mento Reserve, and the public reserve API is a portfolio view, short of a full borrower-position inventory. The {{grade}} overall grade is led by the exit pillar, with Liquity-style redemption and Stability Pool liquidations giving holders a permissionless route out, while economic control is the weakest of the three: a 4-of-6 Mento Safe owns the token and can replace mint logic, and the TroveManager and Stability Pool hold burner and operator roles over any holder balance. The primary risk is dependency on Mento oracles, Celo execution, and USDm collateral quality.",
-    "updatedAt": "2026-09-07",
+    "text": "GBPm is Mento's British pound stablecoin on Celo, minted from {{term:cdp}}CDPs{{/term}} collateralized by USDm with oracle-priced {{term:redemption}}redemption{{/term}}, extending Mento's Celo FX set into sterling on a Liquity v2 fork instead of the older shared reserve basket alone. Backing is therefore one tracked stablecoin exposure, USDm, which in turn rests on the shared Mento Reserve, and the public reserve API is a portfolio view, short of a full borrower-position inventory. The {{grade}} overall grade is led by the exit pillar, with Liquity-style redemption and Stability Pool liquidations giving holders a permissionless route out, while economic control is the weakest of the three: Celo Governance owns the token and can replace mint logic, and the TroveManager and Stability Pool hold burner and operator roles over any holder balance. The primary risk is dependency on Mento oracles, Celo execution, and USDm collateral quality.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-fable-5-1",
     "factsAsOf": "2026-09-07",
@@ -5274,8 +5274,8 @@
   },
   "jpym-mento": {
     "title": "Mento's CDP yen",
-    "text": "JPYm is Mento's yen stablecoin on Celo, minted by borrowers against USDm collateral in a JPYm-specific {{term:cdp}}CDP{{/term}} branch, with a Wormhole representation on Monad. The Mento reserve dashboard exposes the branch's collateral and debt live, so the backing is observable even though it rests on Mento's own dollar and on oracle-priced FX. Exit scores highest of the three pillars: oracle-priced FPMM swaps and CDP {{term:redemption}}redemption{{/term}} give holders a route back into the collateral, though price-dependent withdrawals and normal redemptions are restricted while FX markets are closed.  A 4-of-6 Mento Safe can authorize a new minter that bypasses the CDP collateral checks and can replace the Celo token implementation without delay, and that unbounded-mint finding is the binding cap holding the overall grade at {{grade}}. Supply remains small. The durable constraint is that a yen peg built on dollar collateral and an FX oracle also depends on one Safe's restraint.",
-    "updatedAt": "2026-10-27",
+    "text": "JPYm is Mento's yen stablecoin on Celo, minted by borrowers against USDm collateral in a JPYm-specific {{term:cdp}}CDP{{/term}} branch, with a Wormhole representation on Monad. The Mento reserve dashboard exposes the branch's collateral and debt live, so the backing is observable even though it rests on Mento's own dollar and on oracle-priced FX. Exit scores highest of the three pillars: oracle-priced FPMM swaps and CDP {{term:redemption}}redemption{{/term}} give holders a route back into the collateral, though price-dependent withdrawals and normal redemptions are restricted while FX markets are closed.  Celo Governance can authorize a new minter that bypasses the CDP collateral checks and can replace the Celo token implementation, through a CELO referendum or an approver and Security Council hotfix, and that unbounded-mint finding is the binding cap holding the overall grade at {{grade}}. Supply remains small. The durable constraint is that a yen peg built on dollar collateral and an FX oracle also depends on Celo Governance's restraint.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-10-19",
@@ -5290,8 +5290,8 @@
   },
   "chfm-mento": {
     "title": "Mento's CDP franc",
-    "text": "CHFm is Mento's {{term:cdp}}CDP{{/term}}-backed Swiss franc stablecoin on Celo, minted by borrowers against USDm collateral rather than fiat reserves, which gives it a very different risk profile from the fiat-backed VCHF. The collateral rows are exposed directly by the Mento reserve API, so the backing path is visible enough for reserve tracking even though the asset is small. {{term:overcollateralization}}Overcollateralization{{/term}} at a 110% minimum ratio and {{term:liquidation}}liquidation{{/term}} through the Stability Pool drive peg maintenance, and the exit pillar leads the card. The {{grade}} overall grade comes from the economic-control pillar, the weakest of the three: the token owner and proxy admin resolve to one 4-of-6 Mento Safe that can authorise a burner able to destroy any holder balance and can replace the implementation without delay. The residual risks are the single SortedOracles CHF/USD feed with no fallback, and the USDm collateral path.",
-    "updatedAt": "2026-10-19",
+    "text": "CHFm is Mento's {{term:cdp}}CDP{{/term}}-backed Swiss franc stablecoin on Celo, minted by borrowers against USDm collateral rather than fiat reserves, which gives it a very different risk profile from the fiat-backed VCHF. The collateral rows are exposed directly by the Mento reserve API, so the backing path is visible enough for reserve tracking even though the asset is small. {{term:overcollateralization}}Overcollateralization{{/term}} at a 110% minimum ratio and {{term:liquidation}}liquidation{{/term}} through the Stability Pool drive peg maintenance, and the exit pillar leads the card. The {{grade}} overall grade comes from the economic-control pillar, the weakest of the three: the token owner and proxy admin resolve to Celo Governance, which can authorise a burner able to destroy any holder balance and can replace the implementation through a CELO referendum or an approver and Security Council hotfix. The residual risks are the single SortedOracles CHF/USD feed with no fallback, and the USDm collateral path.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-10-19",
@@ -6218,8 +6218,8 @@
   },
   "brlm-mento": {
     "title": "Mento's reserve-backed Brazilian real",
-    "text": "BRLm is Mento's oracle-priced Brazilian real on Celo, minted and burned against USDm through the Mento Broker at the BRL/USD SortedOracles rate and backed by the shared, diversified Mento reserve rather than by a BRLm-specific trove. That reserve, read on October 27, 2026, is led by Agora's AUSD and Sky's sUSDS, with USDT, CELO, euro stablecoins, USDC, stETH and smaller positions behind them, so Pharos classifies collateral quality as mixed rather than fiat-reserve grade, and backing is the weakest pillar behind the {{grade}} report card. The Broker swap is permissionless, although Mento proposal MGP-18 in August 2026 placed the V2 Broker pools in wind-down with trading limits capped at 110% of outstanding supply while direct redemption into USDm stays open with no sunset deadline. Pharos scores minting as unbounded because the token owner can set an arbitrary Broker or minter with no token-level collateral check behind a two-day timelock that also upgrades the contracts. Pricing runs through one Chainlink relayer reporter with a 360-second expiry and no independent-provider failover. BRLm's backing and upgrade path both run through the shared Mento reserve and timelock rather than anything specific to BRLm.",
-    "updatedAt": "2026-12-07",
+    "text": "BRLm is Mento's oracle-priced Brazilian real on Celo, minted and burned against USDm through the Mento Broker at the BRL/USD SortedOracles rate and backed by the shared, diversified Mento reserve rather than by a BRLm-specific trove. That reserve, read on October 27, 2026, is led by Agora's AUSD and Sky's sUSDS, with USDT, CELO, euro stablecoins, USDC, stETH and smaller positions behind them, so Pharos classifies collateral quality as mixed rather than fiat-reserve grade, and backing is the weakest pillar behind the {{grade}} report card. The Broker swap is permissionless, although Mento proposal MGP-18 in August 2026 placed the V2 Broker pools in wind-down with trading limits capped at 110% of outstanding supply while direct redemption into USDm stays open with no sunset deadline. Pharos scores minting as unbounded because the token owner, Celo Governance, can set an arbitrary Broker or minter with no token-level collateral check, and can also upgrade the contracts. Pricing runs through one Chainlink relayer reporter with a 360-second expiry and no independent-provider failover. BRLm's backing and upgrade path run through the shared Mento reserve and Celo Governance rather than anything specific to BRLm.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "glm-5.4",
     "factsAsOf": "2026-12-07",
@@ -6234,8 +6234,8 @@
   },
   "kesm-mento": {
     "title": "Mento's reserve-backed shilling",
-    "text": "KESm is Mento's Kenyan shilling stablecoin on Celo, issued and retired through the USDm/KESm Broker: a swap burns the incoming token and mints the outgoing one at the oracle rate. Unlike Mento's GBPm, JPYm and CHFm, USDm-collateral {{term:cdp}}CDPs{{/term}}, KESm has no borrower trove or {{term:liquidation}}liquidation{{/term}} path; its backing is the shared Mento Reserve. That reserve, read on October 27, 2026, is a mixed basket led by Agora's AUSD and Sky's sUSDS, with USDT, CELO, euro-stablecoin and staked-ETH positions behind them, so reserve risk tracks Mento's own token and several upstream issuers, and backing is the weakest pillar behind the {{grade}} report card. Exit scores highest of the three pillars because the Broker swap is open to anyone, though Pharos flags its exit routes as correlated, and Mento proposal MGP-18 in August 2026 capped V2 Broker trading limits at 110% of outstanding supply while direct redemption into USDm stays open. The token owner can set an arbitrary Broker or minter with no token-level collateral check behind a two-day timelock, so Pharos scores issuance as unbounded. Pricing rests on one KES/USD reporter relaying a single Chainlink aggregator, with a six-minute report expiry and a 4% median-delta breaker. Every KESm {{term:redemption}}redemption{{/term}} depends on that single feed and on a reserve Mento manages for the whole suite.",
-    "updatedAt": "2026-12-07",
+    "text": "KESm is Mento's Kenyan shilling stablecoin on Celo, issued and retired through the USDm/KESm Broker: a swap burns the incoming token and mints the outgoing one at the oracle rate. Unlike Mento's GBPm, JPYm and CHFm, USDm-collateral {{term:cdp}}CDPs{{/term}}, KESm has no borrower trove or {{term:liquidation}}liquidation{{/term}} path; its backing is the shared Mento Reserve. That reserve, read on October 27, 2026, is a mixed basket led by Agora's AUSD and Sky's sUSDS, with USDT, CELO, euro-stablecoin and staked-ETH positions behind them, so reserve risk tracks Mento's own token and several upstream issuers, and backing is the weakest pillar behind the {{grade}} report card. Exit scores highest of the three pillars because the Broker swap is open to anyone, though Pharos flags its exit routes as correlated, and Mento proposal MGP-18 in August 2026 capped V2 Broker trading limits at 110% of outstanding supply while direct redemption into USDm stays open. The token owner, Celo Governance, can set an arbitrary Broker or minter with no token-level collateral check, so Pharos scores issuance as unbounded. Pricing rests on one KES/USD reporter relaying a single Chainlink aggregator, with a six-minute report expiry and a 4% median-delta breaker. Every KESm {{term:redemption}}redemption{{/term}} depends on that single feed and on a reserve Mento manages for the whole suite.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "glm-5.4",
     "factsAsOf": "2026-12-07",
@@ -6250,8 +6250,8 @@
   },
   "copm-mento": {
     "title": "Mento's Colombian peso",
-    "text": "COPm is Mento's oracle-priced Colombian peso stablecoin on Celo, minted and burned through the Mento Broker against the shared Mento Reserve rather than fiat held in a bank. That reserve is a mixed basket readable live from the Mento reserve API: CELO, AUSD, and sUSDS hold near-equal leading shares, USDT and euro stablecoins sit behind them, and stETH and ETH make up a small volatile tail. The exit pillar grades well on that conversion route, and the token contract itself has no blacklist, freeze, or pause function, though its owner can replace the implementation. The {{grade}} overall grade is held at a structural cap because the token owner can appoint an arbitrary minter with no token-level collateral check, so issuance is economically unbounded; a two-day Mento timelock delays that power without limiting the amount.  The oracle carries an equal cap: the USDm/COPm exchange prices off a single relayer with a 360-second expiry and no second source. Pharos has limited price coverage for the asset, so the peg line rests on thin observation. The durable constraint is that COPm's supply has no economic bound beyond the owner's minter appointments, and a single relayer sets the price at which the reserve trades against it.",
-    "updatedAt": "2026-10-27",
+    "text": "COPm is Mento's oracle-priced Colombian peso stablecoin on Celo, minted and burned through the Mento Broker against the shared Mento Reserve rather than fiat held in a bank. That reserve is a mixed basket readable live from the Mento reserve API: CELO, AUSD, and sUSDS hold near-equal leading shares, USDT and euro stablecoins sit behind them, and stETH and ETH make up a small volatile tail. The exit pillar grades well on that conversion route, and the token contract itself has no blacklist, freeze, or pause function, though its owner can replace the implementation. The {{grade}} overall grade is held at a structural cap because the token owner can appoint an arbitrary minter with no token-level collateral check, so issuance is economically unbounded; Celo Governance holds that power, and its emergency hotfix path can act without a public vote.  The oracle carries an equal cap: the USDm/COPm exchange prices off a single relayer with a 360-second expiry and no second source. Pharos has limited price coverage for the asset, so the peg line rests on thin observation. The durable constraint is that COPm's supply has no economic bound beyond the owner's minter appointments, and a single relayer sets the price at which the reserve trades against it.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-10-19",
@@ -6266,8 +6266,8 @@
   },
   "cadm-mento": {
     "title": "Mento's Canadian dollar rail",
-    "text": "CADm is Mento's oracle-priced Canadian dollar stablecoin on Celo, issued and retired against USDm through the Mento Broker at the CAD/USD SortedOracles rate and backed by the shared Mento reserve rather than Canadian bank reserves. Circulating supply is small next to the Canadian-issued CAD stablecoins Pharos tracks. The collateral story is therefore Mento reserve exposure: an on-chain basket led by CELO, AUSD, and sUSDS, with USDT, euro stablecoins, stETH, USDC, and smaller assets, held under Mento governance. Pharos classifies that collateral as mixed rather than fiat-reserve grade, so resilience depends on Celo, Mento governance, and the value of the basket. The {{grade}} overall grade is driven by exit, the weakest of the three pillars: {{term:redemption}}redemption{{/term}} runs through Mento reserve swaps rather than fiat off-ramps, and Pharos has not established a viable exit path for the tracked supply. Economic control also carries an oracle finding, since the CAD/USD feed has a single reporter and no failover. Backing is the strongest line on the card, which says more about the shared reserve than about CADm's own market.",
-    "updatedAt": "2026-10-19",
+    "text": "CADm is Mento's oracle-priced Canadian dollar stablecoin on Celo, issued and retired against USDm through the Mento Broker at the CAD/USD SortedOracles rate and backed by the shared Mento reserve rather than Canadian bank reserves. Circulating supply is small next to the Canadian-issued CAD stablecoins Pharos tracks. The collateral story is therefore Mento reserve exposure: an on-chain basket led by AUSD and Staked Frax USD (sfrxUSD), with USDT, euro stablecoins, CELO, stETH, USDC, and smaller assets, held mostly in Mento reserve multisigs. Pharos classifies that collateral as mixed rather than fiat-reserve grade, so resilience depends on Celo Governance, the multisigs holding the reserve, and the value of the basket. The {{grade}} overall grade is driven by exit, the weakest of the three pillars: {{term:redemption}}redemption{{/term}} runs through Mento reserve swaps rather than fiat off-ramps, and Pharos has not established a viable exit path for the tracked supply. Economic control also carries an oracle finding, since the CAD/USD feed has a single reporter and no failover. Backing is the strongest line on the card, which says more about the shared reserve than about CADm's own market.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-10-19",
@@ -6282,8 +6282,8 @@
   },
   "audm-mento": {
     "title": "A shared-reserve AUD on Celo",
-    "text": "AUDm is Mento's Australian dollar on Celo, issued and retired through an oracle-priced Broker pool against USDm rather than through a borrower-specific {{term:cdp}}CDP{{/term}}. It is distinct from Macropod's bank-backed AUDM despite the similar ticker. Swapping USDm in burns it and mints AUDm; the reverse burns AUDm and mints USDm, subject to the oracle, spread, trading limits and circuit breakers. Behind that sits the shared Mento Reserve, a multi-asset mix led by CELO, Agora's AUSD and Sky's sUSDS, with no Australian-dollar bank deposit in it. The AUD/USD rate comes from a single relayer reporter with one configured aggregator, and minting is economically unbounded. Exit grades best, because the Broker pool offers a direct on-chain route back to USDm. Circulating supply stands at {{supplyUsd}}. AUDm's durable constraint is that an Australian dollar on Mento is only as sound as a multi-currency crypto reserve and the single oracle feed that prices it.",
-    "updatedAt": "2026-10-27",
+    "text": "AUDm is Mento's Australian dollar on Celo, issued and retired through an oracle-priced Broker pool against USDm rather than through a borrower-specific {{term:cdp}}CDP{{/term}}. It is distinct from Macropod's bank-backed AUDM despite the similar ticker. Swapping USDm in burns it and mints AUDm; the reverse burns AUDm and mints USDm, subject to the oracle, spread, trading limits and circuit breakers. Behind that sits the shared Mento Reserve, a multi-asset mix led by Agora's AUSD and Frax's sfrxUSD, with no Australian-dollar bank deposit in it. The AUD/USD rate comes from a single relayer reporter with one configured aggregator, and minting is economically unbounded. Exit grades best, because the Broker pool offers a direct on-chain route back to USDm. Circulating supply stands at {{supplyUsd}}. AUDm's durable constraint is that an Australian dollar on Mento is only as sound as a multi-currency crypto reserve and the single oracle feed that prices it.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-10-19",
@@ -6298,8 +6298,8 @@
   },
   "ghsm-mento": {
     "title": "Mento's cedi stable",
-    "text": "GHSm is Mento's Ghanaian cedi stablecoin on Celo, swapped into and out of existence through Mento's broker pool against USDm and backed by the shared Mento Reserve, a mixed basket of tracked stablecoins such as AUSD, sUSDS, USDT, and EURC alongside CELO and staked ETH. What the card shows is a reserve-backed FX stable whose exit pillar leads, with permissionless swaps back to USDm through the broker, while backing and economic control trail it: the token sits behind a Mento timelock with the veMENTO governor as sole proposer, and Mento's published plan keeps GHSm on the older V2 pool while GBPm and others move to the borrower-CDP model. The {{grade}} overall grade also carries a short track record. The durable constraint is upstream: GHSm is only as sound as the Mento Reserve basket and the oracle rate that prices cedi against it.",
-    "updatedAt": "2026-10-19",
+    "text": "GHSm is Mento's Ghanaian cedi stablecoin on Celo, swapped into and out of existence through Mento's broker pool against USDm and backed by the shared Mento Reserve, a mixed basket of tracked stablecoins such as AUSD, sUSDS, USDT, and EURC alongside CELO and staked ETH. What the card shows is a reserve-backed FX stable whose exit pillar leads, with permissionless swaps back to USDm through the broker, while backing and economic control trail it: the token is owned and upgradeable by Celo Governance, and Mento's published plan keeps GHSm on the older V2 pool while GBPm and others move to the borrower-CDP model. The {{grade}} overall grade also carries a short track record. The durable constraint is upstream: GHSm is only as sound as the Mento Reserve basket and the oracle rate that prices cedi against it.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-10-19",
@@ -6314,8 +6314,8 @@
   },
   "zarm-mento": {
     "title": "Mento's rand stable asset on Celo",
-    "text": "ZARm is Mento's South African rand stable asset on Celo, issued and retired through an oracle-priced USDm/ZARm Broker pool rather than against rand bank collateral. Its backing is the shared Mento Reserve: a basket of AUSD, sUSDS, USDT, EUROP, EURC, and USDC alongside CELO, stETH, and ETH, self-custodied in protocol contracts under a 48-hour governance timelock. Reserve quality is therefore the Mento basket's quality, and {{term:custody}}custody{{/term}} risk sits on that basket rather than on the South African banking system. The {{grade}} overall grade is driven by the exit pillar, the weakest of the three: Pharos has no comparable same-notional exit route on record, and Mento governance is winding down the V2 Broker pools with per-token trading limits capped at outstanding supply plus 10%. Backing grades higher, and economic control sits between the two because Pharos classes the oracle design as single-source or laggy, so the main constraint is the exit route rather than the reserve. The peg line on the card is strong, but price coverage is limited and the token has one Celo deployment with no cross-chain route.",
-    "updatedAt": "2026-10-19",
+    "text": "ZARm is Mento's South African rand stable asset on Celo, issued and retired through an oracle-priced USDm/ZARm Broker pool rather than against rand bank collateral. Its backing is the shared Mento Reserve: a basket of AUSD, sUSDS, USDT, EUROP, EURC, and USDC alongside CELO, stETH, and ETH, held across Mento reserve contracts, Safe wallets and operational accounts, while Celo Governance owns the ZARm token itself. Reserve quality is therefore the Mento basket's quality, and {{term:custody}}custody{{/term}} risk sits on that basket rather than on the South African banking system. The {{grade}} overall grade is driven by the exit pillar, the weakest of the three: Pharos has no comparable same-notional exit route on record, and Mento proposal MGP-18 put the V2 Broker pools in wind-down with per-token trading limits capped at outstanding supply plus 10%. Backing grades higher, and economic control sits between the two because Pharos classes the oracle design as single-source or laggy, so the main constraint is the exit route rather than the reserve. The peg line on the card is strong, but price coverage is limited and the token has one Celo deployment with no cross-chain route.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
     "factsAsOf": "2026-10-19",
@@ -6754,8 +6754,8 @@
   },
   "xofm-mento": {
     "title": "Mento's CFA franc stable",
-    "text": "XOFm is Mento's West African CFA franc stablecoin on Celo, minted and burned through the Mento Broker: a USDm-to-XOFm swap burns the incoming USDm and mints XOFm at the XOF/USD oracle rate, and the reverse burns XOFm back into USDm. There is no trove, health factor or {{term:liquidation}}liquidation{{/term}} path; the claim sits on the shared Mento Reserve, which Pharos's October 2026 read shows led by AUSD, sUSDS and USDT, with CELO, euro stablecoins, stETH and smaller USDC and ETH sleeves behind them. The XOF/USD feed is a standard external Chainlink feed, and a stale report suspends swaps rather than drawing on a second source. The deployed token code has no blacklist or freeze function, although the two-day Timelock that owns it can replace the implementation, and the token owner can appoint a new minter with no token-level collateral check. Proposal MGP-18 (August 2026) placed the V2 Broker pools in wind-down with trading limits capped at 110% of outstanding supply, while direct redemption into USDm stays open during the V3 transition. Mento publishes no default-recovery procedure, encumbrance inventory or dated liability reconciliation for the shared reserve. The durable constraint is that XOFm's franc peg rests on an oracle feed and a reserve shared across every Mento currency, and the report card carries a {{grade}} overall grade.",
-    "updatedAt": "2026-12-07",
+    "text": "XOFm is Mento's West African CFA franc stablecoin on Celo, minted and burned through the Mento Broker: a USDm-to-XOFm swap burns the incoming USDm and mints XOFm at the XOF/USD oracle rate, and the reverse burns XOFm back into USDm. There is no trove, health factor or {{term:liquidation}}liquidation{{/term}} path; the claim sits on the shared Mento Reserve, which Pharos's October 2026 read shows led by AUSD, sUSDS and USDT, with CELO, euro stablecoins, stETH and smaller USDC and ETH sleeves behind them. The XOF/USD feed is a standard external Chainlink feed, and a stale report suspends swaps rather than drawing on a second source. The deployed token code has no blacklist or freeze function, although Celo Governance, which owns it, can replace the implementation or appoint a new minter with no token-level collateral check. Proposal MGP-18 (August 2026) placed the V2 Broker pools in wind-down with trading limits capped at 110% of outstanding supply, while direct redemption into USDm stays open during the V3 transition. Mento publishes no default-recovery procedure, encumbrance inventory or dated liability reconciliation for the shared reserve. The durable constraint is that XOFm's franc peg rests on an oracle feed and a reserve shared across every Mento currency, and the report card carries a {{grade}} overall grade.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "glm-5.4",
     "factsAsOf": "2026-12-07",
@@ -7218,17 +7218,17 @@
   },
   "bnbusd-sigma-money": {
     "title": "BNB-tranched dollar with bad debt in its WBNB pool",
-    "text": "bnbUSD is Sigma Money's BSC stablecoin built on an f(x) Protocol V2 architecture, backed by WBNB and Lista slisBNB wrapped as SY-clisBNB inside PoolManager, plus a USDT reserve inside the token contract. Leveraged long positions of up to 7x rebalance at 88% LTV and liquidate at 95% LTV through a Stability Pool, which held a negligible balance at the December 5, 2026 read. When liquidations repay pool debt in USDT, the USDT moves to that token reserve while the repaid bnbUSD stays outstanding, and the PegKeeper can spend it only on buyback and burn. At the same read, the WBNB long pool carried about 57,000 bnbUSD of debt against roughly 0.5 WBNB of collateral, leaving measured backing at about four fifths of supply. The original dual-source BNBPriceOracle contracts still reverted because Binance Oracle's BNB/USD feed had not updated since October 14, 2026, so both pools priced collateral through a replacement oracle that returns the Chainlink answer and has no verified source. Both bnbUSD and PoolManager are transparent proxies under a ProxyAdmin owned by a 6-of-9 multisig with no timelock, which also administers the PoolManager role that can register arbitrary minting pools. The report card carries a {{grade}} overall grade.",
-    "updatedAt": "2026-12-07",
+    "text": "bnbUSD is Sigma Money's BSC stablecoin built on an f(x) Protocol V2 architecture, backed by WBNB and Lista slisBNB wrapped as SY-clisBNB inside PoolManager, plus a USDT reserve inside the token contract. Leveraged long positions of up to 7x rebalance at 88% LTV and liquidate at 95% LTV through a Stability Pool, which held a negligible balance at the December 5, 2026 read. When liquidations repay pool debt in USDT, the USDT moves to that token reserve while the repaid bnbUSD stays outstanding, and the PegKeeper can spend it only on buyback and burn. At the same read, the WBNB long pool carried about 57,000 bnbUSD of debt against roughly 0.5 WBNB of collateral, leaving measured backing at about four fifths of supply. The original dual-source BNBPriceOracle contracts still reverted because Binance Oracle's BNB/USD feed had not updated since October 14, 2026, so both pools priced collateral through a replacement oracle that reads the Chainlink BNB/USD feed for both of its price inputs. Both bnbUSD and PoolManager are transparent proxies under a ProxyAdmin owned by a 6-of-9 multisig with no timelock, which also administers the PoolManager role that can register arbitrary minting pools. The report card carries a {{grade}} overall grade.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "glm-5.4",
-    "factsAsOf": "2026-12-07",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-07"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },

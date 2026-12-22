@@ -106,15 +106,16 @@
             "0x91c5Da0CEFc781545B6B9Ad0438D1a944B6DdC52",
             "0x1F7F8786D8699CC4d722AEaEd5797a6d8a6815d5",
             "0xd0F657D3CEBB51ceEa20DFb3aF6213fa1cecd5A7",
-            "0xEb6927E3599D1Ee873b348efc99e81B36179CDAf"
+            "0x2881eddf8635e6dde17d971ff05f934b67aa9ad1"
           ],
           "threshold": 8,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xf48f2B2d2a534e402487b3ee7C18c33Aec0Fe5e4",
           "masterCopy": "0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552",
-          "observedBlock": 25530270,
-          "source": "safe-api"
+          "observedBlock": 26688686,
+          "source": "onchain",
+          "observedAt": "2026-12-22"
         },
         "sources": [
           {
@@ -122,7 +123,7 @@
             "url": "https://api.safe.global/tx-service/eth/api/v1/safes/0x6e9d65eC80D69b1f508560Bc7aeA5003db1f7FB7"
           }
         ],
-        "evidence": "At Ethereum block 25530270, RegistryAccess.hasRole(DEFAULT_ADMIN_ROLE, 0x6e9d65eC)=true. Safe API returned an 8-of-15 threshold, no enabled modules, zero guard, and the standard fallback handler."
+        "evidence": "At Ethereum block 25530270, RegistryAccess.hasRole(DEFAULT_ADMIN_ROLE, 0x6e9d65eC)=true. Safe API returned an 8-of-15 threshold, no enabled modules, zero guard, and the standard fallback handler. Re-read 2026-12-22 at Ethereum block 26688686: threshold, signer count, modules, guard, singleton and fallback handler are unchanged, and owner 0xeb6927e3599d1ee873b348efc99e81b36179cdaf has been replaced by 0x2881eddf8635e6dde17d971ff05f934b67aa9ad1."
       },
       {
         "chain": "ethereum",

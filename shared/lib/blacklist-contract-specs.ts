@@ -186,7 +186,7 @@ export const BLACKLIST_CONTRACT_SPECS: readonly BlacklistContractSpec[] = [
   { chainId: "ethereum", stablecoinId: "nusd-neutrl", stablecoin: "NUSD", startBlock: 23_495_846, eventFamily: "neutrl-denylist" },
 
   // EURCV (Societe Generale Forge) -- Ethereum only. ERC1967 proxy delegates to
-  // 0xf4ccc80c4b831a0d8d1414f2aca82a3d760ff05b which emits batch
+  // 0xdd97c532fe49726111d0db1a34982128cd24a200 which emits batch
   // AddressesFrozen/AddressesUnFrozen events. Reuses the addressArrayData path
   // already used by USDTB / AID / TGBP deny-list batches.
   { chainId: "ethereum", stablecoinId: "eurcv-societe-generale-forge", stablecoin: "EURCV", startBlock: 18_427_793, eventFamily: "socgen-freeze" },

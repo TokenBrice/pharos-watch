@@ -2,15 +2,15 @@
   "id": "ceur-celo",
   "name": "Mento Euro",
   "symbol": "EURm",
-  "oneLiner": "EURm is Mento's oracle-priced euro stablecoin on Celo, mint and redeem through the Mento reserve backed by a diversified crypto and stablecoin basket.",
+  "oneLiner": "EURm is Mento's oracle-priced euro stablecoin on Celo, Monad and Polygon, swapped through Mento oracle pools and backed by the shared Mento reserve basket.",
   "marketAvailability": "limited-trading",
   "flags": {
     "backing": "crypto-backed",
     "pegCurrency": "EUR",
     "governance": "centralized-dependent"
   },
-  "collateral": "Mento Reserve holding sUSDS, AUSD, CELO, USDC, EURC, USDT, EURØP, axlEUROC, and stETH; overcollateralized stable-asset backing mandate.",
-  "pegMechanism": "Mento V3 reserve-backed FX model: EURm is minted and redeemed against the shared Mento Reserve through Fixed-Price Market Maker (FPMM) pools that quote a Chainlink EUR oracle rate rather than deriving price from pool reserves, with on-chain trading limits and circuit breakers halting trade when the oracle is stale or off-peg.",
+  "collateral": "Mento Reserve holding AUSD, sfrxUSD, USDT, EURØP, CELO, EURC, stETH, ETH, USDC, axlEUROC, and axlUSDC; overcollateralized stable-asset backing mandate.",
+  "pegMechanism": "Mento V3 reserve-backed FX model: holders swap EURm in Fixed-Price Market Maker (FPMM) pools at an oracle rate rather than a price derived from pool balances. On Celo the EURm/USDm pool quotes the Chainlink EUR rate and pays out of pool inventory during FX market hours, while the Mento Reserve mints or burns EURm when it rebalances the EURm/axlEUROC pool. On-chain trading limits and circuit breakers halt trade when the oracle is stale or off-peg.",
   "llamaId": "52",
   "detailProvider": "defillama",
   "geckoId": "celo-euro",
@@ -136,7 +136,7 @@
     {
       "type": "info",
       "title": "V2 Broker pools retired for Mento V3",
-      "message": "Mento proposal MGP-18 retired legacy V2 EURm Broker pools, moving active reserve swaps onto Mento V3. Residual Ethereum, Polygon, and Solana balances remain legacy bridged cEUR.",
+      "message": "Mento proposal MGP-18 retired legacy V2 EURm Broker pools, moving active reserve swaps onto Mento V3. Native EURm is issued on Celo, Monad and Polygon; residual Ethereum and Solana balances, plus a small older Polygon token, are legacy bridged cEUR.",
       "kind": "history",
       "asOf": "2026-11-26",
       "sources": [

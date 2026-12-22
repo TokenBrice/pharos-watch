@@ -2,13 +2,13 @@
   "id": "usdq-quill",
   "name": "Quill USD",
   "symbol": "USDQ",
-  "oneLiner": "USDQ is Quill's Liquity-v2 fork on Scroll, minted from user-set interest CDPs against wETH, wstETH, weETH, and SCR collateral.",
+  "oneLiner": "USDQ is Quill's Liquity-v2 fork on Scroll, minted from user-set interest CDPs against wETH, wstETH, and weETH collateral; the SCR branch is shut down.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "decentralized"
   },
   "collateral": "wETH, wstETH and weETH CDP markets on Scroll; SCR branch shut down",
-  "pegMechanism": "Overcollateralized CDP with user-set interest rates and direct on-chain redemption for underlying collateral; Stability Pools absorb liquidations per collateral market",
+  "pegMechanism": "CDP with user-set interest rates and direct on-chain redemption for underlying collateral; Stability Pools absorb liquidations per collateral market. Troves must be overcollateralized to borrow, but debt stranded in the shut-down SCR branch leaves the system as a whole undercollateralized",
   "mechanismArchetype": "cdp",
   "llamaId": "228",
   "detailProvider": "defillama",

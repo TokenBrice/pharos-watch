@@ -335,7 +335,7 @@ describe("buildMechanismReview", () => {
     );
     if (review?.archetype !== "cdp") throw new Error("expected the curated USDD CDP overlay");
 
-    expect(review.collateralizationRatio).toBe(1.551936);
+    expect(review.collateralizationRatio).toBe(1.28);
     expect(review.metricApplicability.collateralizationRatio.state).toBe("measured");
     expect(review.liquidationCapacityRatio).toBeNull();
     expect(review.metricApplicability.liquidationCapacityRatio.state).toBe("not-applicable");

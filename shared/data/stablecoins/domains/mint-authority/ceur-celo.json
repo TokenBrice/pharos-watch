@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "EURm minting on Celo routes through the Mento Broker contract (confirmed isMinter), while token ownership resolves to a 4/6 Mento Safe; identical structure to verified GBPm.",
+    "summary": "The Mento Broker and ReserveLiquidityStrategy are authorized Celo EURm minters, although the Broker currently lists no EURm exchange. Celo Governance owns and administers the Celo token and both minters, so it can authorize further minters or replace mint logic. Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period. A Mento Safe with no timelock owns the Wormhole NTT manager, another authorized Celo minter that it can upgrade, and the Monad and Polygon tokens; on Polygon a ReserveLiquidityStrategy can also mint. Native Celo issuance remains economically unbounded.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -17,12 +17,12 @@
         "0x815795c30d0758a297b08cd4e0643620c974c318"
       ],
       "adminAddresses": [
-        "0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458"
+        "0xd533ca259b330c7a88f74e000a3faea2d63b7972"
       ],
       "canChangeMintLogic": true,
-      "controlRef": "Mento EURm token owner Safe",
-      "observedAt": "2026-10-01",
-      "observedBlock": 78936968,
+      "controlRef": "Celo Governance - EURm token owner and proxy admin",
+      "observedAt": "2026-12-22",
+      "observedBlock": 86074848,
       "sources": [
         {
           "label": "Celo EURm proxy",
@@ -51,65 +51,92 @@
         ],
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 78936968,
-        "capDescription": "Mento Broker minting is rate-limited by Mento exchange limits and circuit breakers on the EURm FPMM pool.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 86074848,
+        "capDescription": "The Broker retains the EURm mint role but no BiPoolManager exchange currently includes EURm. Celo Governance can register one, set its trading limits or upgrade the Broker.",
         "sources": [
           {
             "label": "Celo EURm contract",
             "url": "https://celoscan.io/address/0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73"
           }
         ],
-        "evidence": "At Celo block 69291541, isMinter(0x777A8255cA72412f0d706dc03C9D1987306B4CaD) returned true. Minting is rate-limited by Mento exchange limits and circuit breakers on the FPMM pool."
+        "evidence": "At Celo block 86074848, isMinter(0x777a8255ca72412f0d706dc03c9d1987306b4cad) returned true. Its only exchange provider, BiPoolManager 0x22d9db95e6ae61c104a7b6f6c78d7993b94ec901, listed no exchange that includes EURm."
       },
       {
         "chain": "celo",
-        "address": "0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458",
-        "label": "Mento EURm token owner Safe",
+        "address": "0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b",
+        "deploymentRefs": [
+          "celo:0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73"
+        ],
+        "label": "Mento ReserveLiquidityStrategy — authorized EURm minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "capDescription": "The ReserveLiquidityStrategy can mint EURm when it rebalances its configured axlEUROC/EURm pool; the strategy and its proxy administrator remain upgradeable by Celo Governance, so no immutable token-level cap is claimed.",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "contract:celo:0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b",
+          "contract:celo:0xd533ca259b330c7a88f74e000a3faea2d63b7972"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 86074848,
+        "sources": [
+          {
+            "label": "Mento ReserveLiquidityStrategy source",
+            "url": "https://github.com/mento-protocol/mento-core/blob/main/contracts/liquidityStrategies/ReserveLiquidityStrategy.sol"
+          },
+          {
+            "label": "Celo ReserveLiquidityStrategy",
+            "url": "https://celo.blockscout.com/address/0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b"
+          },
+          {
+            "label": "Celo Forno RPC",
+            "url": "https://forno.celo.org"
+          }
+        ],
+        "evidence": "At Celo block 86074848, EURm isMinter(0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b) returned true. The strategy implementation was 0x420fbdb50dadf0286144bff91ed62a6893dee148 behind ProxyAdmin 0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7, and Celo Governance owned both the strategy and the ProxyAdmin. Its configured pools include axlEUROC/EURm 0x3aa7c431c06b10f7422e69d3e69b66807a6af696."
+      },
+      {
+        "chain": "celo",
+        "address": "0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972",
+        "label": "Celo Governance - EURm token owner and proxy admin",
         "role": "minter-admin",
-        "authorityType": "safe",
+        "authorityType": "dao-governor",
         "directMintAbility": "can-authorize",
         "deploymentRefs": [
           "celo:0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73"
         ],
-        "threshold": 4,
-        "signerCount": 6,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "observedBlock": 78936968,
+        "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
-          "safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458"
+          "contract:celo:0xd533ca259b330c7a88f74e000a3faea2d63b7972"
         ],
-        "safe": {
-          "version": "1.4.1+L2",
-          "threshold": 4,
-          "owners": [
-            "0xb1074d0f9e54763e073c7fdb25b622b4326327cb",
-            "0x95be2b73d313768d3b2dfeeca3213ed0a6434060",
-            "0x66b94446f5ff3f0d8673c1f502a298b50ba2f0ce",
-            "0x6dec25d7be9bf6c6fc302977629f2e801e98611c",
-            "0x7a678c8f9e8a7ac08c8c6f34d38126f3219958f2",
-            "0x628ffa32ab958c5b9ce74d8b81d73f335c3776b0"
-          ],
-          "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
-          "fallbackHandler": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
-          "source": "onchain",
-          "observedAt": "2026-10-01",
-          "observedBlock": 78936968
-        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 86074848,
         "sources": [
           {
-            "label": "Mento reserve docs",
-            "url": "https://docs.mento.org/mento-v3/dive-deeper/the-reserve"
+            "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
           },
           {
-            "label": "Safe Transaction Service - Celo",
-            "url": "https://api.safe.global/tx-service/celo/api/v1/safes/0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458/"
+            "label": "Verified StableTokenV3 implementation",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x815795c30d0758a297b08cd4e0643620c974c318"
+          },
+          {
+            "label": "EURm token on Celo Blockscout",
+            "url": "https://celo.blockscout.com/address/0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73"
+          },
+          {
+            "label": "Ownership transfer to Celo Governance, block 83011949",
+            "url": "https://celo.blockscout.com/tx/0x6d90f2f992c6cc2677a0a805dd0fad7e9bd2ec97c4fe4a500c15329e14dbd1f7"
+          },
+          {
+            "label": "Security Council Safe on Ethereum",
+            "url": "https://etherscan.io/address/0x4092a77baf58fef0309452ceacb09221e556e112"
           }
         ],
-        "evidence": "At Celo block 69291541, owner() returned 0x58099B74F4ACd642Da77b4B7966b4138ec5Ba458. Safe API returned threshold 4, 6 owners (down from 7 recorded previously, signer was rotated out), no modules, zero guard. Follow-up 2026-07-20: as EURm token owner this Safe administers the minter set (it can authorize or replace the Broker and its exchange limits), so the Broker's mint cap is raiseable by this control."
+        "evidence": "At Celo block 86074848, owner() and the proxy admin of the Celo EURm token, the Broker, and the ReserveLiquidityStrategy (through ProxyAdmin 0x30fcd4fd891f7de98606bf97cb8654f7ba33c4e7) are Celo Governance. It can appoint minters, burners and operators and replace the token and minter logic on Celo. It does not own the Monad or Polygon tokens or the Wormhole NTT managers. Ordinary proposals need approval by the 3-of-14 approver multisig 0x41822d8A191fcfB1cfcA5F7048818aCd8eE933d3 and a passing 604800-second referendum. A hotfix approved by that multisig and by the Security Council can execute immediately without a referendum, so no minimum execution delay is credited. The Security Council address 0x51a3a77baF58fef0309452CeaCB09221e556f223 is the Celo alias of Ethereum Safe 0x4092a77baf58fef0309452ceacb09221e556e112, a 2-of-2 whose owners are two 6-of-8 Safes (Ethereum block 26688607). The hotfix execution window has been 86400 seconds since Celo block 82407646 (2026-11-10)."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -142,7 +169,7 @@
           "url": "https://forum.mento.org/t/mgp-14-mento-v3-deployment-phase-1/103"
         }
       ],
-      "evidence": "Celo block 69291541: owner() = 4/6 Safe (threshold 4, 6 owners, no modules); isMinter(Broker 0x777A...) = true. Both mint-capable surfaces confirmed. Safe lost one signer since prior review (7→6); threshold unchanged at 4. Identical pattern to verified gbpm-mento. Economic-posture fields reviewed 2026-08-15: the no-timelock 4-of-6 Safe can replace the Broker, raise exchange limits, or change mint logic; the Celo-only issuer reserve feed does not prove liability reconciliation across all five tracked deployments and no independent attestor or prudential supervisor is evidenced. Reconciliation finding 2026-08-15: Mento Protocol's live Reserve dashboard continuously publishes total Mento stablecoin supply, reserve debt and held supply against shared-Reserve collateral and its collateral ratio; EURm is documented as reserve-backed and minted or burned by ReserveLiquidityStrategy. The reviewed bridge graph maps Monad NTT and legacy Ethereum, Polygon, and Solana representations back to Celo canonical EURm claims, so this is continuous protocol supply-to-collateral reconciliation rather than a periodic attestation; supervision remains none because no prudential regulator is named.",
+      "evidence": "Celo block 69291541: owner() = 4/6 Safe (threshold 4, 6 owners, no modules); isMinter(Broker 0x777A...) = true. Safe lost one signer since prior review (7→6); threshold unchanged at 4. Identical pattern to verified gbpm-mento. Economic-posture fields reviewed 2026-08-15: the token owner can authorize minters and change mint logic; the Celo-only issuer reserve feed does not prove liability reconciliation across all five tracked deployments and no independent attestor or prudential supervisor is evidenced. Reconciliation finding 2026-08-15: Mento Protocol's live Reserve dashboard continuously publishes total Mento stablecoin supply, reserve debt and held supply against shared-Reserve collateral and its collateral ratio; EURm is documented as reserve-backed and minted or burned by ReserveLiquidityStrategy. The reviewed bridge graph maps Monad NTT and legacy Ethereum, Polygon, and Solana representations back to Celo canonical EURm claims, so this is continuous protocol supply-to-collateral reconciliation rather than a periodic attestation; supervision remains none because no prudential regulator is named. Re-read 2026-12-22 at Celo block 86074848: the token owner and proxy admin are Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972. Authorized minters include Broker 0x777a8255ca72412f0d706dc03c9d1987306b4cad, ReserveLiquidityStrategy 0xa0fb8b16ce6af3634ff9f3f4f40e49e1c1ae4f0b and NTT manager 0x5f8a1e50f83f53951b89fc73ead80b27045c67fd; no BiPoolManager exchange includes EURm.",
       "reviewer": "Claude Phase 0c continuation; Kimi P2 control cohort dc-4 (lead dai-makerdao); Sol economic-posture batch 2026-08-15; Codex reconciliation wave 1 2026-08-15",
       "reviewedAt": "2026-08-16"
     }

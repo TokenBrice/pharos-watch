@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "COPm is reserve-backed and minted via the Mento Broker (0x777A...) which is the sole authorized minter (broker() getter confirmed). The Broker's proxy admin and the COPm token owner and proxy admin all resolve to the Mento Timelock (0x890DB...) with a 2-day delay. D14: issuance is economically unbounded because the token owner can set an arbitrary Broker/minter with no token-level collateral check; the two-day delay does not bound the amount. D29 is not certified because the authorized Validators proxy has separate Celo Governance upgrade authority.",
+    "summary": "COPm is reserve-backed and minted via the Mento Broker (0x777A...), the only address that can currently mint it. StableTokenV2 also authorizes the Celo ValidatorsProxy, but its current implementation only mints registry USDm for EpochManager; its Celo-Governance-owned proxy is therefore a latent upgrade-controlled COPm mint surface. The Broker's proxy admin and the COPm token owner and proxy admin all resolve to Celo Governance (0xD533...). Ordinary Celo Governance proposals need approver approval and a passing seven-day referendum, but a hotfix approved by the approver multisig and the Security Council can execute without a vote or a waiting period. D14: issuance is economically unbounded because the token owner can set an arbitrary Broker/minter with no token-level collateral check. D29 is not certified: governor-only issuance under Celo Governance, including its hotfix path, has not been reviewed.",
     "upgradeability": {
       "model": "transparent-proxy",
       "proxyAddresses": [
@@ -16,13 +16,12 @@
         "0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37"
       ],
       "adminAddresses": [
-        "0x890db8a597940165901372dd7db61c9f246e2147"
+        "0xd533ca259b330c7a88f74e000a3faea2d63b7972"
       ],
       "canChangeMintLogic": true,
-      "delaySec": 172800,
-      "controlRef": "Mento Timelock — COPm token owner and proxy admin",
-      "observedAt": "2026-07-13",
-      "observedBlock": 72084007,
+      "controlRef": "Celo Governance - COPm token owner and proxy admin",
+      "observedAt": "2026-12-22",
+      "observedBlock": 86072640,
       "sources": [
         {
           "label": "Mento V3 stablecoin docs",
@@ -64,27 +63,61 @@
       },
       {
         "chain": "celo",
-        "address": "0x890DB8A597940165901372Dd7DB61C9f246e2147",
-        "label": "Mento Timelock — COPm token owner and proxy admin",
+        "address": "0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972",
+        "label": "Celo Governance - COPm token owner and proxy admin",
         "role": "minter-admin",
-        "authorityType": "timelock",
+        "authorityType": "dao-governor",
         "directMintAbility": "can-authorize",
-        "timelockDelaySec": 172800,
-        "canRaiseCap": "unknown",
+        "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 78936860,
+        "observedAt": "2026-12-22",
+        "observedBlock": 86072640,
         "sources": [
           {
-            "label": "Mento V3 stablecoin docs",
-            "url": "https://docs.mento.org/mento-v3/other/getting-mento-stables/on-celo"
+            "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
+          },
+          {
+            "label": "Verified StableTokenV2 implementation",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x434563b0604be100f04b7ae485bcafe3c9d8850e"
           },
           {
             "label": "COPm token on Celo Blockscout",
             "url": "https://celo.blockscout.com/address/0x8a567e2ae79ca692bd748ab832081c45de4041ea"
+          },
+          {
+            "label": "Ownership transfer to Celo Governance, block 82330884",
+            "url": "https://celo.blockscout.com/tx/0x3a01a8692b95d443f6a5664fb155edd981576e271a121a78c01e0834a86aaeb0"
+          },
+          {
+            "label": "Security Council Safe on Ethereum",
+            "url": "https://etherscan.io/address/0x4092a77baf58fef0309452ceacb09221e556e112"
           }
         ],
-        "evidence": "At Celo block 78936860, COPm.owner() and its canonical EIP-1967 admin slot returned this Timelock, and getMinDelay() returned 172800 seconds. The Timelock is itself a transparent proxy with implementation 0x3efad8f997f705675924470ec84677db68c5a2d0 and ProxyAdmin 0x70d8dc60f9701c46d4ce9ac141e154f6804e1dc3; ProxyAdmin.owner() returned the Timelock itself."
+        "evidence": "At Celo block 86072640, COPm owner() and its EIP-1967 admin slot, and the owner and proxy admin of the Mento Broker and BiPoolManager, resolve to Celo Governance. It also owns the Validators proxy and the Celo Registry. It can set the token's broker, validators and exchange minters, upgrade the token, Broker and BiPoolManager, configure trading limits and create or remove pools. Ordinary proposals need approval by the 3-of-14 approver multisig 0x41822d8A191fcfB1cfcA5F7048818aCd8eE933d3 and a passing 604800-second referendum. A hotfix approved by that multisig and by the Security Council can execute immediately without a referendum, so no minimum execution delay is credited. The Security Council address 0x51a3a77baF58fef0309452CeaCB09221e556f223 is the Celo alias of Ethereum Safe 0x4092a77baf58fef0309452ceacb09221e556e112, a 2-of-2 whose owners are two 6-of-8 Safes (Ethereum block 26688607). The hotfix execution window has been 86400 seconds since Celo block 82407646 (2026-11-10)."
+      },
+      {
+        "chain": "celo",
+        "address": "0xaEb865bCa93DdC8F47b8e29F40C5399cE34d0C58",
+        "label": "Celo ValidatorsProxy - authorized COPm minter slot",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 86072640,
+        "sources": [
+          {
+            "label": "Verified StableTokenV2 implementation",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x434563b0604be100f04b7ae485bcafe3c9d8850e"
+          },
+          {
+            "label": "Celo Validators verified implementation",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x13b0b89f3242f815c1fc6c9cf56e1ab5aea4dc58"
+          }
+        ],
+        "evidence": "At Celo block 86072640, COPm validators() returned this proxy, which StableTokenV2 onlyMinter admits. Its implementation 0x13b0b89f3242f815c1fc6c9cf56e1ab5aea4dc58 only mints Registry StableToken (USDm) to the calling EpochManager, so it cannot currently mint COPm. Celo Governance owns the proxy and the Registry and can change that; the power is recorded on the Celo Governance control."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -121,7 +154,7 @@
           "url": "https://celo.blockscout.com/address/0x8a567e2ae79ca692bd748ab832081c45de4041ea"
         }
       ],
-      "evidence": "At Celo block 69287341: owner() = Timelock 0x890DB8A597940165901372Dd7DB61C9f246e2147 (confirmed); EIP-1967 proxy admin slot = same Timelock; getMinDelay() = 172800s (48h); broker() = 0x777A8255cA72412f0d706dc03C9D1987306B4CaD (Mento BrokerProxy, confirmed as sole authorized minter); Broker EIP-1967 proxy admin = same Timelock. Celo Registry confirms Broker = 0x777A... All mint-capable surfaces resolved. Economic-posture fields reviewed 2026-08-15: the two-day governance timelock bounds mint-path changes, the COPm-scoped live adapter covers the full upstream reserve mix continuously, and no named prudential regulator or independent attestor applies. D14/D29 review 2026-10-03 at Celo block 79142378 (hash 0xe5ac3917c420c5f097992356e3a8934c336d354a139b8a1207fe547af3569c6c): owner(), _getOwner(), and the EIP-1967 admin slot resolve to Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147, not the migration Safe; the implementation slot resolves to verified StableTokenV2 0x434563b0604be100f04b7ae485bcafe3c9d8850e. Read-only setBroker(0x000000000000000000000000000000000000dead) from that owner succeeds, and mint(chosenRecipient,1e18) from the configured Broker succeeds. Verified setBroker accepts an arbitrary address; onlyMinter gates mint by caller identity and imposes no collateral/deposit check or economic ceiling. The 172800-second Timelock delay does not make arbitrary minter authorization economically bounded. D29 screening confirms MentoGovernor proposer/canceller membership, open execution, Timelock administration, and no such Safe roles; the separately observed canceller 0xe6951c4176aab41097c6f5fe11e9c515b7108acd is not asserted to have mint power. The governor uses the verified lock-escrowed veMENTO contract. However validators() on this token resolves to 0xaeb865bca93ddc8f47b8e29f40c5399ce34d0c58, whose proxy owner is separate Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972: independently replacing this token-authorized implementation is not rooted in MentoGovernor. Current Validators targets registry USDm, not this token; that observation does not close its independent upgrade path. Complete governor-only issuance closure is therefore not certified and no governedIssuance or complete executionScope is authored. This D14 verdict supersedes any earlier raiseable/partially-bounded economic inference; reconciliation and supervision are unchanged.",
+      "evidence": "At Celo block 69287341: owner() = Timelock 0x890DB8A597940165901372Dd7DB61C9f246e2147 (confirmed); EIP-1967 proxy admin slot = same Timelock; getMinDelay() = 172800s (48h); broker() = 0x777A8255cA72412f0d706dc03C9D1987306B4CaD (Mento BrokerProxy, confirmed as an authorized minter); Broker EIP-1967 proxy admin = same Timelock. Celo Registry confirms Broker = 0x777A... All mint-capable surfaces resolved. Economic-posture fields reviewed 2026-08-15: the two-day governance timelock bounds mint-path changes, the COPm-scoped live adapter covers the full upstream reserve mix continuously, and no named prudential regulator or independent attestor applies. D14/D29 review 2026-10-03 at Celo block 79142378 (hash 0xe5ac3917c420c5f097992356e3a8934c336d354a139b8a1207fe547af3569c6c): owner(), _getOwner(), and the EIP-1967 admin slot resolve to Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147, not the migration Safe; the implementation slot resolves to verified StableTokenV2 0x434563b0604be100f04b7ae485bcafe3c9d8850e. Read-only setBroker(0x000000000000000000000000000000000000dead) from that owner succeeds, and mint(chosenRecipient,1e18) from the configured Broker succeeds. Verified setBroker accepts an arbitrary address; onlyMinter gates mint by caller identity and imposes no collateral/deposit check or economic ceiling. The 172800-second Timelock delay does not make arbitrary minter authorization economically bounded. D29 screening confirms MentoGovernor proposer/canceller membership, open execution, Timelock administration, and no such Safe roles; the separately observed canceller 0xe6951c4176aab41097c6f5fe11e9c515b7108acd is not asserted to have mint power. The governor uses the verified lock-escrowed veMENTO contract. However validators() on this token resolves to 0xaeb865bca93ddc8f47b8e29f40c5399ce34d0c58, whose proxy owner is separate Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972: independently replacing this token-authorized implementation is not rooted in MentoGovernor. Current Validators targets registry USDm, not this token; that observation does not close its independent upgrade path. Complete governor-only issuance closure is therefore not certified and no governedIssuance or complete executionScope is authored. This D14 verdict supersedes any earlier raiseable/partially-bounded economic inference; reconciliation and supervision are unchanged. Re-read 2026-12-22 at Celo block 86072640: the owner and proxy admin of the COPm token, Broker and BiPoolManager are Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972. The Mento Timelock transferred the token and Broker, and the BiPoolManager proxy admin, at block 82330884 (2026-11-09, MGP-19); the Mento migration Safe transferred BiPoolManager ownership at block 83011949 (2026-11-17). The Mento Timelock, MentoGovernor and migration Safe statements above describe the state before those transfers, and the Validators path is no longer under a separate authority. No timelock delay is credited, because a Celo Governance hotfix approved by the approver multisig and the Security Council can execute without a referendum. Its execution window was zero until block 82407646 (2026-11-10) and is now 86400 seconds.",
       "reviewer": "Sol v10.02 D14/D29 sweep (U4MentoFamily)",
       "reviewedAt": "2026-10-03"
     }

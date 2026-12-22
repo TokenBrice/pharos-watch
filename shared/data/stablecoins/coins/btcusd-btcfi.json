@@ -2,7 +2,7 @@
   "id": "btcusd-btcfi",
   "name": "Bitcoin USD",
   "symbol": "BtcUSD",
-  "oneLiner": "BtcUSD is BTCFi's Bifrost-native dollar stablecoin, borrowed against Bitcoin collateral through a shared lending market.",
+  "oneLiner": "BtcUSD is BTCFi's Bifrost-native dollar stablecoin, borrowed against Bitcoin and yen-stablecoin collateral through a shared lending market.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"

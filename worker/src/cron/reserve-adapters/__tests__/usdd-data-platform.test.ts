@@ -116,7 +116,7 @@ describe("adaptUsddLatestCollateral", () => {
 
     expect(result.slices).toEqual([
       expectedSlice(
-        "usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Aave/JustLend)",
+        "usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)",
         expect.closeTo(50.39238677823006, 8), "medium",
       ),
       expectedSlice("usdd-data-platform:trx", "TRX", expect.closeTo(39.72894667636699, 8), "high"),
@@ -149,7 +149,7 @@ describe("adaptUsddLatestCollateral", () => {
 
     expect(result.slices).toEqual([
       expectedSlice(
-        "usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Aave/JustLend)",
+        "usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)",
         expect.closeTo((285_509_896 / 321_015_265.76) * 100, 8), "medium",
       ),
       expectedSlice(
@@ -185,7 +185,7 @@ describe("adaptUsddLatestCollateral", () => {
     });
 
     expect(result.slices).toEqual([
-      expectedSlice("usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Aave/JustLend)", 75, "medium"),
+      expectedSlice("usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)", 75, "medium"),
       expectedSlice("usdd-data-platform:unknown", "Unknown / unmapped collateral vaults", 25, "high"),
     ]);
     expectWarnings(result, ["unknown-vault-type"]);
@@ -302,7 +302,7 @@ describe("fetchUsddDataPlatformReserves", () => {
 
     expect(result.slices).toEqual([
       expectedSlice(
-        "usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Aave/JustLend)",
+        "usdd-data-platform:smart-allocator", "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)",
         expect.closeTo(500 / 650 * 100, 8), "medium",
       ),
       expectedSlice("usdd-data-platform:trx", "TRX", expect.closeTo(100 / 650 * 100, 8), "high"),
