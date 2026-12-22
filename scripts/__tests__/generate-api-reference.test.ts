@@ -72,6 +72,15 @@ describe("API reference endpoint narratives", () => {
     }
   });
 
+  it("marks the legacy history route and the five retiring mintBurn fields in published OpenAPI", () => {
+    const spec = JSON.parse(readFileSync(resolve(ROOT, "public/openapi.json"), "utf8"));
+    expect(spec.paths["/api/safety-score-history"].get.deprecated).toBe(true);
+    const fields = spec.components.schemas.HealthResponse.properties.mintBurn.properties;
+    for (const name of ["latestEventTs", "latestHourlyTs", "freshnessAgeSec", "majorStaleCount", "staleMajorSymbols"]) {
+      expect(fields[name]).toHaveProperty("deprecated", true);
+    }
+  });
+
   it("uses catalog reference order even when OpenAPI paths arrive in a different order", () => {
     const spec = loadOpenapi();
     const reversed = { ...spec, paths: Object.fromEntries(Object.entries(spec.paths).reverse()) };

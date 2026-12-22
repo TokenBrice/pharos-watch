@@ -367,7 +367,12 @@ Cacheable `GET` JSON responses carry a weak `ETag` (`W/"…"`) scoped to the exa
 
 ### Versioning and deprecation
 
-Breaking changes to keyed routes get at least `30` days' notice (`API_BREAKING_CHANGE_NOTICE_DAYS` in `shared/lib/public-api-contract.ts`), announced in this reference and the changelog. A retired route then answers `410` with `reason: "endpoint_retired"` and a `replacement` field pointing at its successor; the retired unversioned `GET /api/report-cards` is the current example (see [Full cards](#full-cards)). The free lanes and published dataset topics carry their own compatibility contracts ([Surface Split](#surface-split)). Terms of use for keyed access: `https://pharos.watch/api/terms/`.
+Breaking changes to keyed routes get at least 30 days’ notice here and in the changelog (`API_BREAKING_CHANGE_NOTICE_DAYS`). Retired routes return `410` with `reason: "endpoint_retired"` and a `replacement` path, as with [unversioned report cards](#full-cards). [Surface Split](#surface-split) covers free-lane and dataset compatibility. Keyed access terms: `https://pharos.watch/api/terms/`.
+
+Active 30-day notices issued 2026-12-22, with changes planned for 2027-01-22:
+
+- `GET /api/safety-score-history` will return `410 Gone`. Migrate to `/api/safety-score-history-v2`.
+- `GET /api/health` will drop five fields from `mintBurn`: `latestEventTs`, `latestHourlyTs`, `freshnessAgeSec`, `majorStaleCount` and `staleMajorSymbols`. Use `mintBurn.sync` and `mintBurn.totalEvents`.
 
 ### Retry Guidance
 
@@ -935,7 +940,9 @@ No-key availability canary for the public API host; it is not the operator statu
 - **Success response schema:** [`HealthResponse`](https://pharos.watch/openapi.json#/components/schemas/HealthResponse)
 - **Policy:** authentication exempt; shared endpoint caching allowed (`cacheBypass: false`).
 
-**Held components.** An optional `held` object means evidence for this component could not be read: `since` (first evaluation of the hold), `confirmedAt` (the last run that read every evidence section of the component, or `null` when unknown; a worsening proven by the readable sections can be published after it, so it is not when the shown state was confirmed), `sections` (the unreadable evidence sections) and `expired` (true once `confirmedAt` is unknown or more than 1,800 seconds old). A failed read neither colours nor clears the state shown. `held` follows the request's own read, so a component read in full carries none even while its published state awaits confirmation; a publication can be delayed by failed writes. A component with no previous publication keeps the colour of the failed read. When the served snapshot's own evaluation is more than 1,200 seconds old (the self-check cadence plus its timeout), every component is marked `held` with `sections: ["database"]`. The compatibility `status` still floors on the failed read.
+**Held components.** On a partial read, `held.sections` lists unreadable evidence and `since` marks the first held evaluation. `confirmedAt` is the last complete read, or `null`; `expired` means it is unknown or over 1,800 seconds old. Readable evidence can still prove worsening. A failed read preserves the published colour, or supplies it on first publication, and floors the compatibility `status`. A complete read omits `held` even if a write delays state confirmation. If the served evaluation is over 1,200 seconds old (self-check cadence plus timeout), every component carries `held` with `sections: ["database"]`.
+
+The 30-day notice (2026-12-22 to 2027-01-22) deprecates `latestEventTs`, `latestHourlyTs`, `freshnessAgeSec`, `majorStaleCount` and `staleMajorSymbols` under `mintBurn` in favor of `mintBurn.sync` and `mintBurn.totalEvents`.
 
 **Source-backed health freshness example**
 
@@ -1132,7 +1139,7 @@ Modeled issuer/protocol redemption routes and effective-exit scoring for configu
 
 ### `GET /api/safety-score-history`
 
-Legacy bounded long-range safety-score history for a stablecoin. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history/get).
+Deprecated (30-day notice started 2026-12-22; planned retirement 2027-01-22, when this route will return 410 Gone pointing to /api/safety-score-history-v2). [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history/get).
 
 - **Operation ID:** `safetyScoreHistory`
 - **Path:** `/api/safety-score-history`

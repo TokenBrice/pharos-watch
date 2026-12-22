@@ -29,6 +29,7 @@ export interface PublicApiArtifactEndpoint {
   summary: string;
   description: string;
   tags: readonly string[];
+  deprecated?: true;
   security?: "apiKey" | "none";
   /** Keyless route that the Worker throttles per client; documents its 429 response. */
   anonymousThrottle?: true;
@@ -866,7 +867,9 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
   "safety-score-history": {
     referenceOrder: 34,
     summary: "Safety score history",
-    description: "Legacy bounded long-range safety-score history for a stablecoin.",
+    deprecated: true,
+    description:
+      "Deprecated (30-day notice started 2026-12-22; planned retirement 2027-01-22, when this route will return 410 Gone pointing to /api/safety-score-history-v2). Legacy bounded long-range safety-score history for a stablecoin; migrate to /api/safety-score-history-v2 (which retains pre-V2 rows in legacyHistory).",
     tags: ["Risk", "History"],
     responseSchema: "SafetyScoreHistoryResponse",
     parameters: [REQUIRED_STABLECOIN_QUERY_PARAM, SAFETY_SCORE_HISTORY_DAYS_PARAM],
