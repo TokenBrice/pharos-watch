@@ -5,7 +5,7 @@ import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { throwIfAborted } from "../lib/abort";
 import { getCache, setCache } from "../lib/db-cache";
 import { isSafetyMapManifestDataCurrent, readSafetyMapManifestDate, type SafetyMapManifestDateObservation } from "../lib/digest-safety-map";
-import { escapeHtml, type TelegramCreds } from "../telegram/delivery/telegram";
+import type { TelegramCreds } from "../telegram/delivery/telegram";
 import type { CronResult } from "../lib/cron-logger";
 import {
   DIGEST_META_TYPE_SQL,
@@ -16,6 +16,12 @@ import {
 import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import { recordOperatorAlertReceipt } from "../lib/status/operator-alert-health";
 import { deliverOperatorAlert, DIGEST_PUBLICATION_CONDITIONS } from "./cron-sentinel-rules";
+import {
+  enqueueOperatorQueueItem,
+  formatOperatorAlertCard,
+  OPERATOR_ADMIN_URLS,
+  OPERATOR_DIGEST_QUEUE_KEY,
+} from "./operator-alert-policy";
 import { dailyTwitterMarkerKey, readTwitterLedgerDelivered, weeklyTwitterMarkerKey } from "../lib/twitter-digest-ledger";
 import { isWatchdogCriticalDigestDegradedSource } from "./digest-input-quality";
 import { SAFETY_MAP_READY_AFTER_SEC } from "./safety-map-producer-kick";
@@ -130,25 +136,30 @@ function buildAlertText(
   stale: readonly DigestPublicationObservation[],
   recovered: readonly DigestPublicationObservation[],
 ): string {
-  const sections: string[] = [];
   const stalePublication = stale.filter((observation) => !observation.advisory);
-  const staleAdvisories = stale.filter((observation) => observation.advisory);
+  const details: string[] = [];
   if (stalePublication.length > 0) {
-    sections.push(
-      `<b>Late digest conditions</b>: ${stalePublication.map((observation) => `${escapeHtml(conditionLabel(observation.condition))} (${escapeHtml(observation.detail)})`).join(", ")}`,
-    );
-  }
-  if (staleAdvisories.length > 0) {
-    sections.push(
-      `<b>Producer-lag notice</b>: ${staleAdvisories.map((observation) => `${escapeHtml(observation.detail)}`).join(", ")}. Digest publication remains unblocked.`,
-    );
+    for (const observation of stalePublication) {
+      details.push(`Late ${conditionLabel(observation.condition)}: ${observation.detail}`);
+    }
   }
   if (recovered.length > 0) {
-    sections.push(
-      `<b>Recovered conditions</b>: ${recovered.map((observation) => escapeHtml(conditionLabel(observation.condition))).join(", ")}`,
-    );
+    details.push(`Recovered: ${recovered.map((observation) => conditionLabel(observation.condition)).join(", ")}`);
   }
-  return `<b>Digest publication watchdog</b>\n\nUTC ${escapeHtml(date)}\n${sections.join("\n")}`;
+  const hasLate = stalePublication.length > 0;
+  return formatOperatorAlertCard({
+    tier: hasLate ? "P1" : "resolved",
+    area: "Digest",
+    headline: hasLate
+      ? `Digest publication late (${date} UTC)`
+      : `Digest publication recovered (${date} UTC)`,
+    details,
+    ...(hasLate ? {
+      publicImpact: "Daily/weekly editorial digest is missing or incomplete on public channels.",
+      owner: "Engineering / coding agent (check digest outbox and daily-digest cron).",
+    } : {}),
+    adminUrl: OPERATOR_ADMIN_URLS.comms,
+  });
 }
 
 /**
@@ -371,7 +382,45 @@ export async function runDigestPublicationWatchdog(
     }
   }
 
-  const nextState = JSON.stringify({
+  const blockingStaleTransitions = stale.filter((observation) => !observation.advisory);
+  const advisoryStaleTransitions = stale.filter((observation) => observation.advisory);
+  const blockingRecoveredTransitions = recovered.filter((observation) => !observation.advisory);
+
+  const transitions = {
+    stale: stale.map((observation) => observation.condition),
+    recovered: recovered.map((observation) => observation.condition),
+    sent: false,
+    queuedDigest: false,
+    cooldown: false,
+  };
+  let alertDeliveryFailed = false;
+  let queueInvalid = false;
+  const hasBlockingTransition = blockingStaleTransitions.length > 0 || blockingRecoveredTransitions.length > 0;
+
+  if (advisoryStaleTransitions.length > 0) {
+    // Advisory map-producer-lag routes to P3 Daily Ops Digest (09:00 CET silent);
+    // digest publication itself remains unblocked.
+    const enqueue = await enqueueOperatorQueueItem(db, OPERATOR_DIGEST_QUEUE_KEY, {
+      key: `digest-advisory:${date}:map-producer-lag`,
+      source: "digest-publication",
+      area: "Digest",
+      headline: `Safety Score map producer lagging (${date} UTC)`,
+      details: advisoryStaleTransitions.map((observation) => `${observation.detail} (digest publication unblocked)`),
+      adminUrl: OPERATOR_ADMIN_URLS.comms,
+      queuedAtSec: nowSec,
+    }, signal);
+    if (enqueue.enqueued) {
+      transitions.queuedDigest = true;
+    } else {
+      queueInvalid = true;
+      for (const observation of advisoryStaleTransitions) {
+        alerted.delete(observation.condition);
+        delete nextStatuses[observation.condition];
+      }
+    }
+  }
+
+  const commitNextState = JSON.stringify({
     date,
     weekDate,
     statuses: nextStatuses,
@@ -379,65 +428,54 @@ export async function runDigestPublicationWatchdog(
     recovered: [...recoveredToday],
   } satisfies DigestPublicationWatchdogState);
 
-  const transitions = {
-    stale: stale.map((observation) => observation.condition),
-    recovered: recovered.map((observation) => observation.condition),
-    sent: false,
-    cooldown: false,
-  };
-  let alertDeliveryFailed = false;
-  if (stale.length > 0 || recovered.length > 0) {
-    // The map check is deliberately advisory. It must not consume the shared
-    // publication-alert cooldown, otherwise a 07:45 map notice could hide a
-    // genuinely late daily edition at its due time.
-    const hasBlockingTransition = [...stale, ...recovered].some((observation) => !observation.advisory);
+  if (hasBlockingTransition) {
     const lastAlertAt = Number(alertCache?.value);
-    const cooldown = hasBlockingTransition && Number.isFinite(lastAlertAt)
+    const cooldown = Number.isFinite(lastAlertAt)
       && nowSec - lastAlertAt < DIGEST_PUBLICATION_ALERT_COOLDOWN_SEC;
     transitions.cooldown = cooldown;
     const creds = options.operatorTelegramCreds ?? null;
     if (!cooldown && creds) {
       const delivery = await deliverOperatorAlert(
         creds,
-        buildAlertText(date, stale, recovered),
+        buildAlertText(date, blockingStaleTransitions, blockingRecoveredTransitions),
         signal,
       );
       if (delivery.ok) {
         transitions.sent = true;
-        await setCache(db, DIGEST_WATCHDOG_STATE_KEY, nextState, signal, { waitOutResourceWindow: true });
-        if (hasBlockingTransition) {
-          await setCache(db, DIGEST_WATCHDOG_ALERT_KEY, String(nowSec), signal, { waitOutResourceWindow: true });
-        }
+        await setCache(db, DIGEST_WATCHDOG_STATE_KEY, commitNextState, signal, { waitOutResourceWindow: true });
+        await setCache(db, DIGEST_WATCHDOG_ALERT_KEY, String(nowSec), signal, { waitOutResourceWindow: true });
       } else {
         alertDeliveryFailed = true;
       }
     }
-  } else {
-    await setCache(db, DIGEST_WATCHDOG_STATE_KEY, nextState, signal, { waitOutResourceWindow: true });
+  } else if (!queueInvalid) {
+    await setCache(db, DIGEST_WATCHDOG_STATE_KEY, commitNextState, signal, { waitOutResourceWindow: true });
   }
 
-  const pendingTransition = (stale.length > 0 || recovered.length > 0) && !transitions.sent;
-  const credentialsMissing = pendingTransition && options.operatorTelegramCreds == null;
+  const pendingTransition = (hasBlockingTransition && !transitions.sent) || queueInvalid;
+  const credentialsMissing = hasBlockingTransition && !transitions.sent && options.operatorTelegramCreds == null;
   await recordOperatorAlertReceipt(db, "digest", {
     nowSec,
     operatorConfigured: options.operatorTelegramCreds != null,
     pending: pendingTransition,
     delivered: transitions.sent,
-    reason: transitions.sent ? null
-      : alertDeliveryFailed ? "operator-alert-delivery-failed"
-        : credentialsMissing ? "operator-alert-credentials-missing"
-          : transitions.cooldown ? "operator-alert-cooldown" : null,
+    reason: queueInvalid ? "operator-alert-queue-invalid"
+      : transitions.sent ? null
+        : alertDeliveryFailed ? "operator-alert-delivery-failed"
+          : credentialsMissing ? "operator-alert-credentials-missing"
+            : transitions.cooldown ? "operator-alert-cooldown" : null,
   }, signal);
 
   const blockingStale = observations.filter((observation) => (
     !observation.advisory && observation.state === "stale"
   ));
   return {
-    status: alertDeliveryFailed || credentialsMissing ? "degraded" : "ok",
+    status: alertDeliveryFailed || credentialsMissing || queueInvalid ? "degraded" : "ok",
     itemCount: blockingStale.length,
     metadata: JSON.stringify({
-      ...(alertDeliveryFailed ? { reason: "operator-alert-delivery-failed" }
-        : credentialsMissing ? { reason: "operator-alert-credentials-missing" } : {}),
+      ...(queueInvalid ? { reason: "operator-alert-queue-invalid" }
+        : alertDeliveryFailed ? { reason: "operator-alert-delivery-failed" }
+          : credentialsMissing ? { reason: "operator-alert-credentials-missing" } : {}),
       ...(blockingStale.length > 0 ? { quality: { reason: "digest-publication-findings" } } : {}),
       firedRuleIds: observations.filter((observation) => observation.state === "stale").map((observation) => observation.condition),
       date,

@@ -7,6 +7,11 @@ on:
 
 permissions:
   contents: read
+  issues: write
+
+concurrency:
+  group: safe-browsing-monitor
+  cancel-in-progress: false
 
 jobs:
   check-safe-browsing:
@@ -19,6 +24,20 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
       - uses: $/.github/actions/setup-workspace
-      - run: npm run check:safe-browsing
+      - name: Run Google Safe Browsing check
+        id: check
+        continue-on-error: true
+        run: npm run check:safe-browsing
         env:
           GOOGLE_SAFE_BROWSING_API_KEY: ${{ secrets.GOOGLE_SAFE_BROWSING_API_KEY }}
+      - name: Reconcile Safe Browsing incident issue
+        if: ${{ !cancelled() }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: safe-browsing-monitor
+          title: Safe Browsing monitor incident
+          outcome: ${{ steps.check.outcome == 'success' && 'success' || 'failure' }}
+          runbook: docs/runbooks/workflow-incidents.md
+      - name: Propagate check verdict
+        if: ${{ steps.check.outcome != 'success' }}
+        run: exit 1

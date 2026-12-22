@@ -27,7 +27,8 @@ import { throwIfAborted } from "../../../lib/abort";
 import { parseJson } from "../../../lib/json-parse";
 import { recordOperatorAlertReceipt } from "../../../lib/status/operator-alert-health";
 import { deliverOperatorAlert } from "../../cron-sentinel-rules";
-import { escapeHtml, type TelegramCreds } from "../../../telegram/delivery/telegram";
+import { formatOperatorAlertCard, OPERATOR_ADMIN_URLS } from "../../operator-alert-policy";
+import type { TelegramCreds } from "../../../telegram/delivery/telegram";
 
 /**
  * Telegram dispatch degradation watchdog. Reads fresh signals after each
@@ -185,8 +186,8 @@ async function readNotificationState(db: D1Database, signal?: AbortSignal): Prom
 }
 
 function formatTransition(condition: DeliveryCondition, observation: DeliveryObservation): string {
-  // Leave room for six HTML-escaped observations plus counts in one Telegram message.
-  return `${observation.active ? "RAISED" : "RECOVERED"} ${condition} observed ${new Date(observation.observedAt * 1000).toISOString()}: ${escapeHtml(observation.detail.slice(0, 96))}`;
+  const timeUtc = `${new Date(observation.observedAt * 1000).toISOString().slice(11, 16)} UTC`;
+  return `${observation.active ? "RAISED" : "RECOVERED"} ${condition} (${timeUtc}): ${observation.detail.slice(0, 120)}`;
 }
 
 async function notifyDeliveryTransitions(
@@ -232,14 +233,25 @@ async function notifyDeliveryTransitions(
   }, signal);
   await receipt();
   if (transitions.length > 0 && creds && !cooldown) {
-    const text = [
-      "<b>Telegram delivery-risk transitions</b>",
-      ...transitions.flatMap((transition) => [
-        `${transition.condition}: ${transition.transitionCount} transitions (${transition.transitionCount > 2 ? transition.transitionCount - 2 : 0} intervening)`,
-        formatTransition(transition.condition, transition),
-        ...(transition.transitionCount > 1 ? [`Latest: ${formatTransition(transition.condition, transition.latest)}`] : []),
-      ]),
-    ].join("\n");
+    const hasActiveRisk = transitions.some((transition) => transition.latest.active);
+    const details = transitions.flatMap((transition) => [
+      `${formatTransition(transition.condition, transition)}`
+        + `${transition.transitionCount > 1 ? ` (${transition.transitionCount} transitions)` : ""}`,
+      ...(transition.transitionCount > 1 ? [`Latest: ${formatTransition(transition.condition, transition.latest)}`] : []),
+    ]);
+    const text = formatOperatorAlertCard({
+      tier: hasActiveRisk ? "P1" : "resolved",
+      area: "Telegram Bot",
+      headline: hasActiveRisk
+        ? "Subscriber alert delivery degraded"
+        : "Subscriber alert delivery recovered",
+      details,
+      ...(hasActiveRisk ? {
+        publicImpact: "Subscriber watchlist alerts are delayed, nearing expiry, or failing to send.",
+        owner: "Engineering / coding agent (check Telegram delivery queue, 429s, or circuit breaker).",
+      } : {}),
+      adminUrl: OPERATOR_ADMIN_URLS.comms,
+    });
     try {
       sent = (await deliverOperatorAlert(creds, text, signal)).ok;
     } catch {

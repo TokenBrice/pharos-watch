@@ -16,39 +16,60 @@ import type { CronResult } from "../lib/cron-logger";
 import { createCronResult } from "../lib/cron-result";
 import { recordOperatorAlertReceipt } from "../lib/status/operator-alert-health";
 import { parseJson } from "../lib/json-parse";
-import { escapeHtml, type TelegramCreds } from "../telegram/delivery/telegram";
+import type { TelegramCreds } from "../telegram/delivery/telegram";
 import { deliverOperatorAlert } from "./cron-sentinel-rules";
 import { incrementReason, physicalOutputKey } from "./dex-liquidity/route-telemetry";
+import {
+  enqueueOperatorQueueItem,
+  formatCompactUsd,
+  formatOperatorAlertCard,
+  isOperatorQuietHours,
+  OPERATOR_ADMIN_URLS,
+  OPERATOR_DIGEST_QUEUE_KEY,
+  OPERATOR_P2_QUEUE_KEY,
+} from "./operator-alert-policy";
 
-export const DEX_EXIT_ROUTE_TURNOVER_SNAPSHOT_CACHE_KEY = "dex-exit-route-turnover-watchdog:snapshot:v2";
+export const DEX_EXIT_ROUTE_TURNOVER_SNAPSHOT_CACHE_KEY = "dex-exit-route-turnover-watchdog:snapshot:v3";
+const LEGACY_SNAPSHOT_V2_CACHE_KEY = "dex-exit-route-turnover-watchdog:snapshot:v2";
 /**
- * One alert per alert episode. The episode flag is committed only after
- * transport accepts the durable pending payload.
+ * Per-coin cooldown and episode state. Versioned separately from legacy v1 so a
+ * Worker rollback never fails strict schema validation on newer fields.
  */
-export const DEX_EXIT_ROUTE_TURNOVER_ALERT_STATE_CACHE_KEY = "dex-exit-route-turnover-watchdog:alert:v1";
+export const DEX_EXIT_ROUTE_TURNOVER_ALERT_STATE_CACHE_KEY = "dex-exit-route-turnover-watchdog:alert:v2";
+const LEGACY_ALERT_STATE_V1_CACHE_KEY = "dex-exit-route-turnover-watchdog:alert:v1";
 
 /**
  * Alert at 0.5 Jaccard distance: for two equally sized route sets this means
  * at least one third of the published slots were replaced. A coin alerts only
- * when this distance is reached with enough REMOVED routes (see
- * `DEX_EXIT_ROUTE_TURNOVER_MIN_CHANGED_ROUTES`) and is sustained across two
- * consecutive published generations against the last confirmed baseline;
- * smaller changes remain visible in metadata without degrading the cron,
- * while wholesale loss of a coin's routes is 1.0.
+ * when it clears the liquidity materiality floor, removes enough routes (see
+ * `DEX_EXIT_ROUTE_TURNOVER_MIN_CHANGED_ROUTES`), and sustains the divergence
+ * across two consecutive published generations against its held baseline.
  */
 export const DEX_EXIT_ROUTE_TURNOVER_ALERT_THRESHOLD = 0.5;
 
 /**
- * Minimum REMOVED routes that can alert alongside the Jaccard threshold.
- * Exit-route turnover is published exit capacity disappearing, so coverage
- * gains never meet the churn gate: a discovery-tier refresh reviving staged
- * CoinGecko evidence, or a new venue listing, can add a coin's whole route
- * set (Jaccard distance 1.0) without removing a single route. Likewise a
- * single route swapping for another on a 1-2 route coin trivially crosses
- * 0.5 Jaccard distance without being turnover. Those additions and swaps
- * stay metadata-only even when sustained across generations.
+ * Minimum REMOVED routes for partial turnover alongside the Jaccard threshold.
+ * Wholesale loss of every route (`currentRouteCount === 0`) still alerts for
+ * material coins regardless of baseline route count.
  */
 const DEX_EXIT_ROUTE_TURNOVER_MIN_CHANGED_ROUTES = 2;
+
+/**
+ * Minimum baseline routes for partial turnover (prevents thin 2-route coins
+ * from oscillating on a single pool flap).
+ */
+const DEX_EXIT_ROUTE_TURNOVER_MIN_BASELINE_ROUTES = 3;
+
+/**
+ * Materiality floor for operator turnover alerts (prevents micro-cap / thin-TVL
+ * coins like CADm $0 TVL or tGBP $232K effective TVL from paging operators).
+ * Coins below this floor still appear in cron metadata diagnostics.
+ */
+const DEX_EXIT_ROUTE_TURNOVER_MIN_EFFECTIVE_TVL_USD = 250_000;
+const DEX_EXIT_ROUTE_TURNOVER_MIN_TOTAL_TVL_USD = 500_000;
+
+/** Per-coin operator alert cooldown so oscillating pools cannot re-page every 2h. */
+const DEX_EXIT_ROUTE_TURNOVER_COIN_COOLDOWN_SEC = 24 * 3600;
 
 const MAX_WORST_OFFENDERS = 10;
 const MAX_ROUTE_ID_SAMPLES = 8;
@@ -58,11 +79,6 @@ const RouteEvidenceSchema = z.object({
   evidenceKind: DexExitEvidenceKindSchema,
 }).strict();
 
-/**
- * A coin that diverged from its held baseline in exactly one published
- * generation. The next comparison either confirms the divergence into an
- * alert or clears it, so a candidate never survives its confirming run.
- */
 const TurnoverCandidateSchema = z.object({
   stablecoinId: z.string().min(1),
   generationId: z.string().min(1),
@@ -71,44 +87,41 @@ const TurnoverCandidateSchema = z.object({
   removedRouteCount: z.number().int().min(0),
 }).strict();
 
+const PendingOffenderSchema = z.object({
+  stablecoinId: z.string().min(1),
+  symbol: z.string().min(1).optional(),
+  jaccardDistance: z.number(),
+  previousRouteCount: z.number().int().min(0).optional(),
+  currentRouteCount: z.number().int().min(0).optional(),
+  removedRouteCount: z.number().int().min(0).optional(),
+  effectiveTvlUsd: z.number().nonnegative().optional(),
+}).strict();
+
 const PendingTurnoverAlertSchema = z.object({
   generationId: z.string().min(1),
   threshold: z.number(),
-  worstOffenders: z.array(z.object({ stablecoinId: z.string().min(1), jaccardDistance: z.number() }).strict())
-    .max(MAX_WORST_OFFENDERS),
+  worstOffenders: z.array(PendingOffenderSchema).max(MAX_WORST_OFFENDERS),
+  allCoinIds: z.array(z.string().min(1)).max(1_024).optional(),
 }).strict();
 
 const TurnoverAlertStateSchema = z.object({
   active: z.boolean(),
   generationId: z.string().min(1).nullable(),
   sentAtSec: z.number().int().nonnegative().nullable(),
+  coinSentAtSec: z.record(z.string(), z.number().int().nonnegative()).optional(),
 }).strict();
 
 const RouteSnapshotSchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   generationId: z.string().min(1),
-  /**
-   * Last confirmed baseline route set per coin. A coin with an open candidate
-   * keeps its pre-divergence baseline here instead of advancing, so the
-   * confirming comparison is measured against the last stable route set.
-   */
   coins: z.array(z.object({
     stablecoinId: z.string().min(1),
     routes: z.array(RouteEvidenceSchema).max(MAX_DEX_EXIT_ROUTE_OBSERVATIONS),
   }).strict()).max(1_024),
-  /**
-   * Divergent-but-unconfirmed coins. Absent in payloads written before the
-   * sustain window existed; an absent or unknown candidate state means no
-   * candidate.
-   */
   candidates: z.array(TurnoverCandidateSchema).max(1_024).optional(),
-  /**
-   * Evidence for an alerting run (a divergence sustained across two published
-   * generations). The per-coin baseline advances in the run that alerts, so
-   * original alert stays here until transport accepts it, independently of
-   * subsequent comparisons.
-   */
   pendingAlert: PendingTurnoverAlertSchema.optional(),
+  pendingWipeoutAlert: PendingTurnoverAlertSchema.optional(),
+  pendingPartialAlert: PendingTurnoverAlertSchema.optional(),
 }).strict();
 
 type RouteEvidence = z.infer<typeof RouteEvidenceSchema>;
@@ -129,7 +142,16 @@ interface PublishedGenerationRow {
 
 interface PublishedRouteRow {
   stablecoin_id: string;
+  symbol?: string | null;
+  total_tvl_usd?: number | null;
+  effective_tvl_usd?: number | null;
   score_components_json: string | null;
+}
+
+interface CoinLiquidityMeta {
+  symbol: string | null;
+  totalTvlUsd: number | null;
+  effectiveTvlUsd: number | null;
 }
 
 interface EvidenceKindChange {
@@ -140,6 +162,9 @@ interface EvidenceKindChange {
 
 interface TurnoverEvaluation {
   stablecoinId: string;
+  symbol: string | null;
+  totalTvlUsd: number | null;
+  effectiveTvlUsd: number | null;
   previousRouteCount: number;
   currentRouteCount: number;
   addedRouteCount: number;
@@ -208,13 +233,19 @@ function buildRouteSnapshot(
   generationId: string,
   rows: readonly PublishedRouteRow[],
   coverageGapReasons: Record<string, number>,
-): RouteSnapshot {
+): { snapshot: RouteSnapshot; metaByCoin: Map<string, CoinLiquidityMeta> } {
   const stablecoinIds = new Set<string>();
+  const metaByCoin = new Map<string, CoinLiquidityMeta>();
   const coins = rows.flatMap((row) => {
     if (stablecoinIds.has(row.stablecoin_id)) {
       throw new Error(`Duplicate DEX stablecoin row for turnover watchdog (${row.stablecoin_id})`);
     }
     stablecoinIds.add(row.stablecoin_id);
+    metaByCoin.set(row.stablecoin_id, {
+      symbol: typeof row.symbol === "string" && row.symbol.trim().length > 0 ? row.symbol.trim() : null,
+      totalTvlUsd: typeof row.total_tvl_usd === "number" && Number.isFinite(row.total_tvl_usd) ? row.total_tvl_usd : null,
+      effectiveTvlUsd: typeof row.effective_tvl_usd === "number" && Number.isFinite(row.effective_tvl_usd) ? row.effective_tvl_usd : null,
+    });
     const routes = parsePublishedRouteEvidence(row);
     if (typeof routes === "string") {
       incrementReason(coverageGapReasons, routes);
@@ -224,9 +255,12 @@ function buildRouteSnapshot(
   });
   coins.sort((left, right) => left.stablecoinId.localeCompare(right.stablecoinId));
   return {
-    schemaVersion: 1,
-    generationId,
-    coins,
+    snapshot: {
+      schemaVersion: 2,
+      generationId,
+      coins,
+    },
+    metaByCoin,
   };
 }
 
@@ -262,6 +296,7 @@ function evaluateCoinTurnover(
   stablecoinId: string,
   previousRoutes: readonly RouteEvidence[],
   currentRoutes: readonly RouteEvidence[],
+  meta: CoinLiquidityMeta | undefined,
 ): TurnoverEvaluation {
   const previous = routeMap(previousRoutes, stablecoinId);
   const current = routeMap(currentRoutes, stablecoinId);
@@ -279,6 +314,9 @@ function evaluateCoinTurnover(
   });
   return {
     stablecoinId,
+    symbol: meta?.symbol ?? null,
+    totalTvlUsd: meta?.totalTvlUsd ?? null,
+    effectiveTvlUsd: meta?.effectiveTvlUsd ?? null,
     previousRouteCount: previous.size,
     currentRouteCount: current.size,
     addedRouteCount: addedRouteIds.length,
@@ -291,16 +329,17 @@ function evaluateCoinTurnover(
   };
 }
 
-function compareRouteSnapshots(previous: RouteSnapshot, current: RouteSnapshot): TurnoverEvaluation[] {
+function compareRouteSnapshots(
+  previous: RouteSnapshot,
+  current: RouteSnapshot,
+  metaByCoin: ReadonlyMap<string, CoinLiquidityMeta>,
+): TurnoverEvaluation[] {
   const currentById = new Map(current.coins.map((coin) => [coin.stablecoinId, coin.routes]));
   return previous.coins
     .flatMap((coin) => {
       const currentRoutes = currentById.get(coin.stablecoinId);
-      // A baseline coin with no row in the newest published generation was
-      // not observed (for example it left the active roster), not observed
-      // with zero routes (R1). Keep its baseline instead of alerting.
       if (currentRoutes === undefined) return [];
-      return [evaluateCoinTurnover(coin.stablecoinId, coin.routes, currentRoutes)];
+      return [evaluateCoinTurnover(coin.stablecoinId, coin.routes, currentRoutes, metaByCoin.get(coin.stablecoinId))];
     })
     .sort((left, right) =>
       right.jaccardDistance - left.jaccardDistance
@@ -309,16 +348,18 @@ function compareRouteSnapshots(previous: RouteSnapshot, current: RouteSnapshot):
     );
 }
 
+function isMaterialForOperatorAlert(evaluation: TurnoverEvaluation): boolean {
+  // When liquidity columns are absent (legacy synthetic rows), keep alerting fail-safe.
+  if (evaluation.effectiveTvlUsd == null && evaluation.totalTvlUsd == null) return true;
+  return (evaluation.effectiveTvlUsd ?? 0) >= DEX_EXIT_ROUTE_TURNOVER_MIN_EFFECTIVE_TVL_USD
+    || (evaluation.totalTvlUsd ?? 0) >= DEX_EXIT_ROUTE_TURNOVER_MIN_TOTAL_TVL_USD;
+}
+
 function meetsAlertCriteria(evaluation: TurnoverEvaluation): boolean {
-  // Losing every published route is the strongest turnover signal regardless
-  // of how few routes the coin had; it still needs the sustain window.
+  if (!isMaterialForOperatorAlert(evaluation)) return false;
   if (evaluation.previousRouteCount > 0 && evaluation.currentRouteCount === 0) return true;
-  // Turnover is exit capacity disappearing, so the churn gate counts removed
-  // routes only. Pure additions — staged CoinGecko evidence revived by a
-  // discovery refresh, or a new venue listing — and one-for-one route swaps
-  // cross the Jaccard threshold without removing exit capacity and must not
-  // degrade the sentinel.
-  return evaluation.jaccardDistance >= DEX_EXIT_ROUTE_TURNOVER_ALERT_THRESHOLD
+  return evaluation.previousRouteCount >= DEX_EXIT_ROUTE_TURNOVER_MIN_BASELINE_ROUTES
+    && evaluation.jaccardDistance >= DEX_EXIT_ROUTE_TURNOVER_ALERT_THRESHOLD
     && evaluation.removedRouteCount >= DEX_EXIT_ROUTE_TURNOVER_MIN_CHANGED_ROUTES;
 }
 
@@ -330,19 +371,106 @@ function parseAlertState(value: string | null | undefined): TurnoverAlertState {
   return state.data;
 }
 
-function buildTurnoverAlertMessage(alert: PendingTurnoverAlert): string {
-  const offenders = alert.worstOffenders
-    .map((offender) => `${offender.stablecoinId} (${offender.jaccardDistance.toFixed(2)})`)
-    .join(", ");
+function pruneCoinCooldowns(
+  coinSentAtSec: Record<string, number> | undefined,
+  nowSec: number,
+): Record<string, number> {
+  if (!coinSentAtSec) return {};
+  const cutoff = nowSec - DEX_EXIT_ROUTE_TURNOVER_COIN_COOLDOWN_SEC;
+  const kept: Record<string, number> = {};
+  for (const [coinId, ts] of Object.entries(coinSentAtSec)) {
+    if (ts > cutoff && ts <= nowSec) kept[coinId] = ts;
+  }
+  return kept;
+}
+
+function isWipeoutOffender(offender: { previousRouteCount?: number; currentRouteCount?: number }): boolean {
+  return offender.currentRouteCount === 0 && (offender.previousRouteCount ?? 1) > 0;
+}
+
+function toPendingOffender(evaluation: TurnoverEvaluation): PendingTurnoverAlert["worstOffenders"][number] {
+  return {
+    stablecoinId: evaluation.stablecoinId,
+    ...(evaluation.symbol ? { symbol: evaluation.symbol } : {}),
+    jaccardDistance: evaluation.jaccardDistance,
+    previousRouteCount: evaluation.previousRouteCount,
+    currentRouteCount: evaluation.currentRouteCount,
+    removedRouteCount: evaluation.removedRouteCount,
+    ...(evaluation.effectiveTvlUsd != null ? { effectiveTvlUsd: evaluation.effectiveTvlUsd } : {}),
+  };
+}
+
+function mergePendingAlert(
+  existing: PendingTurnoverAlert | undefined,
+  incoming: readonly TurnoverEvaluation[],
+  generationId: string,
+): PendingTurnoverAlert | undefined {
+  if (incoming.length === 0) return existing;
+  const byId = new Map<string, PendingTurnoverAlert["worstOffenders"][number]>();
+  const allIds = new Set<string>(existing?.allCoinIds ?? existing?.worstOffenders.map((o) => o.stablecoinId) ?? []);
+  for (const offender of existing?.worstOffenders ?? []) byId.set(offender.stablecoinId, offender);
+  for (const evaluation of incoming) {
+    allIds.add(evaluation.stablecoinId);
+    byId.set(evaluation.stablecoinId, toPendingOffender(evaluation));
+  }
+  const worstOffenders = [...byId.values()]
+    .sort((left, right) => right.jaccardDistance - left.jaccardDistance || left.stablecoinId.localeCompare(right.stablecoinId))
+    .slice(0, MAX_WORST_OFFENDERS);
+  return {
+    generationId: existing?.generationId ?? generationId,
+    threshold: DEX_EXIT_ROUTE_TURNOVER_ALERT_THRESHOLD,
+    worstOffenders,
+    allCoinIds: [...allIds].sort(),
+  };
+}
+
+function alertCoinIds(alert: PendingTurnoverAlert): string[] {
+  return alert.allCoinIds ?? alert.worstOffenders.map((offender) => offender.stablecoinId);
+}
+
+function formatOffenderLine(offender: PendingTurnoverAlert["worstOffenders"][number]): string {
+  const name = offender.symbol ? `${offender.symbol} (${offender.stablecoinId})` : offender.stablecoinId;
+  const routesPart = offender.previousRouteCount != null && offender.currentRouteCount != null
+    ? `${offender.previousRouteCount} → ${offender.currentRouteCount} routes`
+      + `${offender.removedRouteCount != null ? ` (${offender.removedRouteCount} removed)` : ""}`
+    : `Jaccard ${offender.jaccardDistance.toFixed(2)}`;
+  const tvlPart = offender.effectiveTvlUsd != null ? `, eff. TVL ${formatCompactUsd(offender.effectiveTvlUsd)}` : "";
+  return `${name}: ${routesPart}${tvlPart}`;
+}
+
+function buildTurnoverAlertDetails(alert: PendingTurnoverAlert, currentGenerationId: string | null): string[] {
+  const isHistorical = currentGenerationId != null && alert.generationId !== currentGenerationId;
+  const totalCount = alertCoinIds(alert).length;
+  const hiddenCount = Math.max(0, totalCount - alert.worstOffenders.length);
   return [
-    "<b>Pharos DEX exit-route turnover</b>",
-    "",
-    "Producer: sync-dex-liquidity",
-    `Published generation: ${escapeHtml(alert.generationId)}`,
-    "Historical published event; current routes may have recovered.",
-    `Budget: Jaccard >= ${DEX_EXIT_ROUTE_TURNOVER_ALERT_THRESHOLD} with >= ${DEX_EXIT_ROUTE_TURNOVER_MIN_CHANGED_ROUTES} removed routes, sustained 2 published generations`,
-    `Coins: ${escapeHtml(offenders)}`,
-  ].join("\n");
+    ...alert.worstOffenders.map(formatOffenderLine),
+    ...(hiddenCount > 0 ? [`+${hiddenCount} more affected token(s)`] : []),
+    ...(isHistorical
+      ? [`Historical published generation (${alert.generationId}); current routes may have recovered.`]
+      : []),
+  ];
+}
+
+function buildTurnoverAlertMessage(alert: PendingTurnoverAlert, currentGenerationId: string | null, wipeout: boolean): string {
+  const totalCount = alertCoinIds(alert).length;
+  const headline = wipeout
+    ? totalCount === 1
+      ? `${alert.worstOffenders[0]!.symbol ?? alert.worstOffenders[0]!.stablecoinId} lost all DEX exit routes`
+      : `${totalCount} tokens lost DEX exit routes`
+    : totalCount === 1
+      ? `${alert.worstOffenders[0]!.symbol ?? alert.worstOffenders[0]!.stablecoinId} DEX exit-route turnover`
+      : `${totalCount} tokens had sustained DEX exit-route turnover`;
+  return formatOperatorAlertCard({
+    tier: "P2",
+    area: "DEX Liquidity",
+    headline,
+    details: buildTurnoverAlertDetails(alert, currentGenerationId),
+    publicImpact: wipeout
+      ? "Affected token(s) currently have zero executable DEX exit routes across two published runs."
+      : "Executable DEX exit routes shrank across two published runs; remaining pools still score.",
+    owner: "Engineering / coding agent (check pool indexing or venue liquidity drop).",
+    adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+  });
 }
 
 export async function runDexExitRouteTurnoverWatchdog(
@@ -362,90 +490,220 @@ export async function runDexExitRouteTurnoverWatchdog(
     )
     .first<PublishedGenerationRow>();
   throwIfAborted(signal);
-  const [previousCache, alertStateCache] = await Promise.all([
+  const [previousV3, alertStateV2] = await Promise.all([
     getCache(db, DEX_EXIT_ROUTE_TURNOVER_SNAPSHOT_CACHE_KEY, signal),
     getCache(db, DEX_EXIT_ROUTE_TURNOVER_ALERT_STATE_CACHE_KEY, signal),
   ]);
   throwIfAborted(signal);
+  // Read legacy v2/v1 keys only on first rollout when v3/v2 is absent (rollback-safe).
+  const [previousV2, alertStateV1] = await Promise.all([
+    previousV3 == null ? getCache(db, LEGACY_SNAPSHOT_V2_CACHE_KEY, signal) : Promise.resolve(null),
+    alertStateV2 == null ? getCache(db, LEGACY_ALERT_STATE_V1_CACHE_KEY, signal) : Promise.resolve(null),
+  ]);
+  throwIfAborted(signal);
 
-  const comparable = readRouteSnapshot(previousCache?.value);
-  let alertState = parseAlertState(alertStateCache?.value);
+  const comparable = readRouteSnapshot(previousV3?.value ?? previousV2?.value);
+  const migratedFromLegacySnapshot = previousV3?.value == null && previousV2?.value != null;
+  let alertState = parseAlertState(alertStateV2?.value ?? alertStateV1?.value);
+  let activeCooldowns = pruneCoinCooldowns(alertState.coinSentAtSec, nowSec);
   let alertSent = false;
+  let alertQueuedDigest = false;
+  let alertDeferredQuietHours = false;
   let alertDeliveryFailed = false;
+  let alertQueueFull = false;
+  let alertQueueInvalid = false;
   let alertDeliveryErrorClass: string | null = null;
-  const previousPending = comparable?.pendingAlert;
-  let pendingAlert = alertState.active ? undefined : previousPending;
+
+  // Preserve any carried unsent alerts partitioned by severity (migrating legacy pendingAlert cleanly).
+  let pendingWipeoutAlert = comparable?.pendingWipeoutAlert;
+  let pendingPartialAlert = comparable?.pendingPartialAlert;
+  if (!pendingWipeoutAlert && !pendingPartialAlert && comparable?.pendingAlert) {
+    const legacy = comparable.pendingAlert;
+    const legacyWipeouts = legacy.worstOffenders.filter(isWipeoutOffender);
+    const legacyPartials = legacy.worstOffenders.filter((offender) => !isWipeoutOffender(offender));
+    if (legacyWipeouts.length > 0) {
+      pendingWipeoutAlert = { ...legacy, worstOffenders: legacyWipeouts, allCoinIds: legacyWipeouts.map((o) => o.stablecoinId) };
+    }
+    if (legacyPartials.length > 0) {
+      pendingPartialAlert = { ...legacy, worstOffenders: legacyPartials, allCoinIds: legacyPartials.map((o) => o.stablecoinId) };
+    }
+  }
+  const previousPending = pendingWipeoutAlert ?? pendingPartialAlert ?? comparable?.pendingAlert;
+
+  const stampCoinCooldowns = (alert: PendingTurnoverAlert): Record<string, number> => {
+    const next = { ...activeCooldowns };
+    for (const coinId of alertCoinIds(alert)) {
+      next[coinId] = nowSec;
+    }
+    activeCooldowns = next;
+    return next;
+  };
+
   const finish = async (
     result: CronResult,
     snapshot: RouteSnapshot | null = comparable,
     alertingComparison: boolean | null = null,
+    currentGenerationId: string | null = generation?.generation_id ?? null,
   ): Promise<CronResult> => {
-    let writeBaseline = snapshot !== comparable;
-    let savedPending = comparable?.pendingAlert;
+    let writeBaseline = snapshot !== comparable || migratedFromLegacySnapshot;
+    let savedPendingSignature = JSON.stringify([comparable?.pendingWipeoutAlert, comparable?.pendingPartialAlert, comparable?.pendingAlert]);
     const persistDeliveryState = async (episode?: TurnoverAlertState) => {
       const entries: CacheEntryWrite[] = [];
-      if (snapshot && (writeBaseline || JSON.stringify(savedPending) !== JSON.stringify(pendingAlert))) {
-        entries.push({ key: DEX_EXIT_ROUTE_TURNOVER_SNAPSHOT_CACHE_KEY, value: JSON.stringify({ ...snapshot, pendingAlert }) });
+      const currentPendingSignature = JSON.stringify([pendingWipeoutAlert, pendingPartialAlert, undefined]);
+      if (snapshot && (writeBaseline || savedPendingSignature !== currentPendingSignature)) {
+        const { pendingAlert: _legacy, pendingWipeoutAlert: _pw, pendingPartialAlert: _pp, ...baseSnapshot } = snapshot;
+        entries.push({
+          key: DEX_EXIT_ROUTE_TURNOVER_SNAPSHOT_CACHE_KEY,
+          value: JSON.stringify({
+            ...baseSnapshot,
+            schemaVersion: 2,
+            ...(pendingWipeoutAlert ? { pendingWipeoutAlert } : {}),
+            ...(pendingPartialAlert ? { pendingPartialAlert } : {}),
+          }),
+        });
       }
       if (episode) {
         entries.push({ key: DEX_EXIT_ROUTE_TURNOVER_ALERT_STATE_CACHE_KEY, value: JSON.stringify(episode) });
       }
       await executeAtomicBatch(db, entries.map((entry) => prepareCacheUpsert(db, { ...entry, updatedAt: nowSec })), { signal });
       writeBaseline = false;
-      savedPending = pendingAlert;
+      savedPendingSignature = currentPendingSignature;
     };
     await persistDeliveryState();
     const recordReceipt = () => recordOperatorAlertReceipt(db, "turnover", {
       nowSec,
       operatorConfigured: options.operatorTelegramCreds != null,
-      pending: pendingAlert != null,
+      pending: pendingWipeoutAlert != null || pendingPartialAlert != null,
       delivered: alertSent,
       reason: options.operatorTelegramCreds == null ? "operator-alert-credentials-missing"
-        : alertDeliveryFailed ? "operator-alert-delivery-failed" : null,
+        : alertQueueInvalid ? "operator-alert-queue-invalid"
+          : alertDeliveryFailed ? "operator-alert-delivery-failed"
+            : alertQueueFull ? "operator-alert-queue-full" : null,
     }, signal);
-    // Persist both payload and pending age before transport can accept the event.
     await recordReceipt();
-    if (pendingAlert && options.operatorTelegramCreds != null) {
-      const delivery = await deliverOperatorAlert(
-        options.operatorTelegramCreds, buildTurnoverAlertMessage(pendingAlert), signal,
-      );
-      alertDeliveryFailed = !delivery.ok;
-      alertDeliveryErrorClass = delivery.ok ? null : delivery.errorClass ?? "unknown";
-      if (delivery.ok) {
-        alertState = { active: true, generationId: pendingAlert.generationId, sentAtSec: nowSec };
-        pendingAlert = undefined;
-        await persistDeliveryState(alertState);
-        alertSent = true;
+
+    if (options.operatorTelegramCreds != null) {
+      if (pendingPartialAlert) {
+        const enqueue = await enqueueOperatorQueueItem(db, OPERATOR_DIGEST_QUEUE_KEY, {
+          key: `turnover:${alertCoinIds(pendingPartialAlert).join(",")}`,
+          source: "turnover",
+          area: "DEX Liquidity",
+          headline: `${pendingPartialAlert.worstOffenders.map((o) => o.symbol ?? o.stablecoinId).slice(0, 3).join(", ")} exit-route turnover`,
+          details: buildTurnoverAlertDetails(pendingPartialAlert, currentGenerationId),
+          adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+          queuedAtSec: nowSec,
+        }, signal);
+        if (enqueue.enqueued) {
+          alertState = {
+            active: true,
+            generationId: pendingPartialAlert.generationId,
+            sentAtSec: nowSec,
+            coinSentAtSec: stampCoinCooldowns(pendingPartialAlert),
+          };
+          pendingPartialAlert = undefined;
+          await persistDeliveryState(alertState);
+          alertQueuedDigest = true;
+        } else {
+          alertQueueInvalid = true;
+        }
       }
+
+      if (pendingWipeoutAlert) {
+        if (isOperatorQuietHours(nowSec)) {
+          const totalCount = alertCoinIds(pendingWipeoutAlert).length;
+          const enqueue = await enqueueOperatorQueueItem(db, OPERATOR_P2_QUEUE_KEY, {
+            key: `turnover-wipeout:${pendingWipeoutAlert.generationId}:${alertCoinIds(pendingWipeoutAlert).slice(0, 4).join(",")}`,
+            source: "turnover",
+            area: "DEX Liquidity",
+            headline: totalCount === 1
+              ? `${pendingWipeoutAlert.worstOffenders[0]!.symbol ?? pendingWipeoutAlert.worstOffenders[0]!.stablecoinId} lost all DEX exit routes`
+              : `${totalCount} tokens lost DEX exit routes`,
+            details: buildTurnoverAlertDetails(pendingWipeoutAlert, currentGenerationId),
+            publicImpact: "Affected token(s) currently have zero executable DEX exit routes across two published runs.",
+            owner: "Engineering / coding agent (check pool indexing or venue liquidity drop).",
+            adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+            queuedAtSec: nowSec,
+          }, signal);
+          if (enqueue.enqueued) {
+            alertState = {
+              active: true,
+              generationId: pendingWipeoutAlert.generationId,
+              sentAtSec: nowSec,
+              coinSentAtSec: stampCoinCooldowns(pendingWipeoutAlert),
+            };
+            pendingWipeoutAlert = undefined;
+            await persistDeliveryState(alertState);
+            alertDeferredQuietHours = true;
+          } else if (enqueue.queueInvalid) {
+            alertQueueInvalid = true;
+          } else {
+            alertQueueFull = true;
+          }
+        } else {
+          const delivery = await deliverOperatorAlert(
+            options.operatorTelegramCreds,
+            buildTurnoverAlertMessage(pendingWipeoutAlert, currentGenerationId, true),
+            signal,
+          );
+          alertDeliveryFailed = !delivery.ok;
+          alertDeliveryErrorClass = delivery.ok ? null : delivery.errorClass ?? "unknown";
+          if (delivery.ok) {
+            alertState = {
+              active: true,
+              generationId: pendingWipeoutAlert.generationId,
+              sentAtSec: nowSec,
+              coinSentAtSec: stampCoinCooldowns(pendingWipeoutAlert),
+            };
+            pendingWipeoutAlert = undefined;
+            await persistDeliveryState(alertState);
+            alertSent = true;
+          }
+        }
+      }
+
       await recordReceipt();
     }
     if (alertingComparison === false && alertState.active) {
-      alertState = { active: false, generationId: null, sentAtSec: null };
+      alertState = {
+        active: false,
+        generationId: null,
+        sentAtSec: alertState.sentAtSec,
+        coinSentAtSec: pruneCoinCooldowns(activeCooldowns, nowSec),
+      };
       await persistDeliveryState(alertState);
     }
     const metadata = readRecord(JSON.parse(String(result.metadata)));
     if (!metadata) throw new Error("dex-exit-route turnover watchdog result metadata is not a JSON object");
+    const hasPending = pendingWipeoutAlert != null || pendingPartialAlert != null;
     metadata.operatorAlert = {
-      episodeActive: pendingAlert != null || alertState.active,
+      episodeActive: hasPending || alertState.active,
       sent: alertSent,
+      queuedDigest: alertQueuedDigest,
+      deferredQuietHours: alertDeferredQuietHours,
       deliveryFailed: alertDeliveryFailed,
-      // Provider class (auth, chat_not_found, formatting...) names why Telegram refused it.
+      ...(alertQueueFull ? { queueFull: true } : {}),
+      ...(alertQueueInvalid ? { queueInvalid: true } : {}),
       ...(alertDeliveryFailed ? { deliveryErrorClass: alertDeliveryErrorClass } : {}),
     };
-    metadata.pendingAlertCleared = previousPending != null && pendingAlert == null;
-    if (alertDeliveryFailed) metadata.reason = "operator-alert-delivery-failed";
-    return { ...result, status: alertDeliveryFailed ? "degraded" : result.status, metadata: JSON.stringify(metadata) };
+    metadata.pendingAlertCleared = previousPending != null && !hasPending;
+    if (alertQueueInvalid) metadata.reason = "operator-alert-queue-invalid";
+    else if (alertDeliveryFailed) metadata.reason = "operator-alert-delivery-failed";
+    return {
+      ...result,
+      status: alertDeliveryFailed || alertQueueInvalid ? "degraded" : result.status,
+      metadata: JSON.stringify(metadata),
+    };
   };
   if (generation === null) {
     return finish(createCronResult({
       status: "skipped_neutral",
       itemCount: 0,
       metadata: { reason: "no-published-dex-generation" },
-    }));
+    }), comparable, null, null);
   }
   const publishedRows = await db
     .prepare(
-      `SELECT stablecoin_id, score_components_json
+      `SELECT stablecoin_id, symbol, total_tvl_usd, effective_tvl_usd, score_components_json
          FROM dex_liquidity_run_rows
         WHERE generation_id = ?
           AND stablecoin_id != '__global__'
@@ -456,12 +714,9 @@ export async function runDexExitRouteTurnoverWatchdog(
   throwIfAborted(signal);
   const published = publishedRows.results ?? [];
   const coverageGapReasons: Record<string, number> = {};
-  const current = buildRouteSnapshot(generation.generation_id, published, coverageGapReasons);
+  const { snapshot: current, metaByCoin } = buildRouteSnapshot(generation.generation_id, published, coverageGapReasons);
   const coverageDiagnostics = { coverageGapCoinCount: published.length - current.coins.length, coverageGapReasons };
 
-  // The sustain window counts published generations, not watchdog runs: a
-  // rerun that still sees the last compared generation must not confirm or
-  // clear candidate state against the same observation twice.
   if (comparable !== null && comparable.generationId === current.generationId) {
     return finish(createCronResult({
       status: "skipped_neutral",
@@ -470,7 +725,7 @@ export async function runDexExitRouteTurnoverWatchdog(
         reason: "no-new-published-dex-generation",
         currentGenerationId: current.generationId,
       },
-    }));
+    }), comparable, null, current.generationId);
   }
 
   let result: CronResult;
@@ -495,7 +750,7 @@ export async function runDexExitRouteTurnoverWatchdog(
       },
     });
   } else {
-    const evaluations = compareRouteSnapshots(comparable, current);
+    const evaluations = compareRouteSnapshots(comparable, current, metaByCoin);
     const changedCoinCount = evaluations.filter(
       (evaluation) => evaluation.jaccardDistance > 0 || evaluation.evidenceKindChangedCount > 0,
     ).length;
@@ -507,20 +762,16 @@ export async function runDexExitRouteTurnoverWatchdog(
       (comparable.candidates ?? []).map((candidate) => [candidate.stablecoinId, candidate]),
     );
     const alerting: TurnoverEvaluation[] = [];
+    const cooldownSuppressedCoins: string[] = [];
     const heldCandidates: TurnoverCandidate[] = [];
     const clearedCandidates: TurnoverCandidate[] = [];
     for (const evaluation of evaluations) {
       const candidate = candidateByCoin.get(evaluation.stablecoinId) ?? null;
       if (!meetsAlertCriteria(evaluation)) {
-        // Back at (near) baseline: confirm the current route set and clear
-        // any open candidate without alerting.
         if (candidate !== null) clearedCandidates.push(candidate);
         continue;
       }
       if (candidate === null) {
-        // First divergent generation against the held baseline: hold the
-        // baseline and open a candidate, so a single-generation source blip
-        // that recovers next generation never alerts.
         heldCandidates.push({
           stablecoinId: evaluation.stablecoinId,
           generationId: current.generationId,
@@ -529,14 +780,15 @@ export async function runDexExitRouteTurnoverWatchdog(
           removedRouteCount: evaluation.removedRouteCount,
         });
       } else {
-        alerting.push(evaluation);
+        const lastCoinSent = activeCooldowns[evaluation.stablecoinId];
+        if (lastCoinSent != null && nowSec - lastCoinSent < DEX_EXIT_ROUTE_TURNOVER_COIN_COOLDOWN_SEC) {
+          cooldownSuppressedCoins.push(evaluation.stablecoinId);
+        } else {
+          alerting.push(evaluation);
+        }
       }
     }
-    // The per-coin baseline advances except where a fresh candidate holds it.
-    // A candidate never survives its confirming comparison either way, so it
-    // cannot linger.
     const heldCoinIds = new Set(heldCandidates.map((candidate) => candidate.stablecoinId));
-    // Unobserved baselines are retained through missing rows or coverage gaps.
     const baselineByCoin = new Map<string, RouteEvidence[]>(
       comparable.coins.map((coin) => [coin.stablecoinId, coin.routes]),
     );
@@ -547,23 +799,21 @@ export async function runDexExitRouteTurnoverWatchdog(
       .map(([stablecoinId, routes]) => ({ stablecoinId, routes }))
       .sort((left, right) => left.stablecoinId.localeCompare(right.stablecoinId));
     nextSnapshot = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generationId: current.generationId,
       coins: baselineCoins,
       ...(heldCandidates.length > 0 ? { candidates: heldCandidates } : {}),
     };
-    // Comparison advancement must not replace an undelivered historical event.
     const carriedAlert = previousPending ?? null;
     alertingComparison = evaluations.length > 0 ? alerting.length > 0 : null;
-    if (alertingComparison && !pendingAlert && !alertState.active) {
-      pendingAlert = {
-        generationId: current.generationId,
-        threshold: DEX_EXIT_ROUTE_TURNOVER_ALERT_THRESHOLD,
-        worstOffenders: alerting.slice(0, MAX_WORST_OFFENDERS).map((evaluation) => ({
-          stablecoinId: evaluation.stablecoinId,
-          jaccardDistance: evaluation.jaccardDistance,
-        })),
-      };
+    if (alerting.length > 0) {
+      // Partition wipeouts and partials BEFORE display limits so a large partial cohort
+      // can never mask a total route wipeout, and track per-coin so one coin's sent
+      // alert never suppresses a distinct coin's wipeout in the next generation.
+      const wipeoutAlerting = alerting.filter(isWipeoutOffender);
+      const partialAlerting = alerting.filter((evaluation) => !isWipeoutOffender(evaluation));
+      pendingWipeoutAlert = mergePendingAlert(pendingWipeoutAlert, wipeoutAlerting, current.generationId);
+      pendingPartialAlert = mergePendingAlert(pendingPartialAlert, partialAlerting, current.generationId);
     }
     const metadata = JSON.stringify({
       currentGenerationId: current.generationId,
@@ -574,12 +824,14 @@ export async function runDexExitRouteTurnoverWatchdog(
       changedCoinCount,
       evidenceKindChangedRouteCount,
       alertingCoinCount: alerting.length,
+      cooldownSuppressedCoinCount: cooldownSuppressedCoins.length,
       candidateCoinCount: heldCandidates.length,
       candidates: heldCandidates.slice(0, MAX_WORST_OFFENDERS),
       clearedCandidateCount: clearedCandidates.length,
       clearedCandidates: clearedCandidates.slice(0, MAX_WORST_OFFENDERS),
       turnoverAlertThreshold: DEX_EXIT_ROUTE_TURNOVER_ALERT_THRESHOLD,
       minChangedRouteCount: DEX_EXIT_ROUTE_TURNOVER_MIN_CHANGED_ROUTES,
+      minEffectiveTvlUsd: DEX_EXIT_ROUTE_TURNOVER_MIN_EFFECTIVE_TVL_USD,
       highestObservedTurnover: evaluations[0]?.jaccardDistance ?? null,
       worstOffenders: alerting.slice(0, MAX_WORST_OFFENDERS),
       carriedPendingAlert: carriedAlert,
@@ -589,5 +841,5 @@ export async function runDexExitRouteTurnoverWatchdog(
     result = { status: "ok", itemCount: evaluations.length, metadata };
   }
 
-  return finish(result, nextSnapshot, alertingComparison);
+  return finish(result, nextSnapshot, alertingComparison, current.generationId);
 }

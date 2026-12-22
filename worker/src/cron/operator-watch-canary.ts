@@ -3,6 +3,9 @@ import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import { getDepegThresholdBpsForPegCurrency, getDepegRecoveryThresholdBps } from "../lib/depeg-threshold-policy";
 import { boundedText } from "../lib/canary-check-results";
 import { loadCanaryStatus, type WorkerCanaryMode } from "../lib/canary-checks";
+import { getCache, setCache } from "../lib/db-cache";
+import { parseJsonObject } from "../lib/json-parse";
+import { formatCompactAge } from "./operator-alert-policy";
 import type { OperatorWatchEvidenceCondition } from "./operator-watch-types";
 
 export interface CanaryOperatorWatchEvidence {
@@ -19,9 +22,7 @@ export interface CanaryOperatorWatchEvidence {
 
 /**
  * Every operator section line is budgeted for the Telegram chunk cap, so the
- * free-form reason is truncated here: the check id must stay visible even when
- * the stored error is `MAX_CANARY_ERROR_CHARS` long, while structured R3/R4
- * findings (reason, age, budget, and full 83-char V9 generation id) fit intact.
+ * free-form reason is truncated here while staying readable for operators.
  */
 export const OPERATOR_CANARY_LABEL_MAX_CHARS = 220;
 /** A whole missing cohort lists every id; keep the bounded count visible. */
@@ -29,11 +30,73 @@ const OPERATOR_CANARY_COHORT_DETAIL_MAX_CHARS = 80;
 /** `boundedText` appends a three-character ellipsis past its slice budget. */
 const TRUNCATION_MARKER_CHARS = 3;
 
-function canaryConditionLabel(check: { checkId: string; observedAt: number }, reason: string): string {
-  const prefix = `${check.checkId} (`;
-  const suffix = `; observed ${check.observedAt})`;
+/**
+ * Consecutive completed `error` observations required before paging on
+ * `safety-score-v9-publication` staleness (`v9-publication-stale`). Because V9
+ * stamps its clock at `:17-:19` input capture while the `:22` Queue pipeline
+ * commits at `:24:46-:25:41`, a single skipped hourly refresh transiently trips
+ * the `:24:14` canary 32-87 seconds before Chunk 2 finishes. Requiring 2
+ * consecutive observations (15m dwell) eliminates 100% of pipeline-race noise
+ * while still paging on the second check for genuine holds.
+ */
+const CANARY_CONFIRM_STATE_KEY = "cron-staleness-watchdog:canary-confirm:v1";
+const V9_STALE_CONFIRM_RUNS = 2;
+
+interface CanaryConfirmEntry {
+  runs: number;
+  lastObservedAt: number;
+}
+
+function parseCanaryConfirmState(value: string | null | undefined): { ok: true; state: Record<string, CanaryConfirmEntry> } | { ok: false; state: Record<string, CanaryConfirmEntry> } {
+  if (value == null) return { ok: true, state: {} };
+  const parsed = parseJsonObject(value);
+  if (!parsed) return { ok: false, state: {} };
+  const result: Record<string, CanaryConfirmEntry> = {};
+  for (const [id, raw] of Object.entries(parsed)) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, state: {} };
+    const entry = raw as { runs?: unknown; lastObservedAt?: unknown };
+    if (
+      typeof entry.runs === "number" && Number.isSafeInteger(entry.runs) && entry.runs >= 0
+      && typeof entry.lastObservedAt === "number" && Number.isSafeInteger(entry.lastObservedAt) && entry.lastObservedAt >= 0
+    ) {
+      result[id] = { runs: entry.runs, lastObservedAt: entry.lastObservedAt };
+    } else {
+      return { ok: false, state: {} };
+    }
+  }
+  return { ok: true, state: result };
+}
+
+function formatUtcHm(tsSec: number): string {
+  return `${new Date(tsSec * 1000).toISOString().slice(11, 16)} UTC`;
+}
+
+function formatCanaryReason(check: { checkId: string; metadata?: Record<string, unknown> }, rawReason: string): string {
+  if (check.checkId === "safety-score-v9-publication" && rawReason.startsWith("v9-publication-stale")) {
+    const ageSec = typeof check.metadata?.ageSec === "number" ? check.metadata.ageSec : null;
+    const maxAgeSec = typeof check.metadata?.maxAgeSec === "number" ? check.metadata.maxAgeSec : null;
+    if (ageSec != null && maxAgeSec != null) {
+      return `Safety Score V9 stale (${formatCompactAge(ageSec)} old vs ${formatCompactAge(maxAgeSec)} budget)`;
+    }
+    const stripped = rawReason.replace(/;\s*generation\s+[^;]+/i, "").trim();
+    return `Safety Score V9 stale (${stripped})`;
+  }
+  // Strip long 83-char generation hashes from operator Telegram messages.
+  return rawReason.replace(/;\s*generation\s+[A-Za-z0-9:_-]{24,}/g, "").trim();
+}
+
+function canaryConditionLabel(
+  check: { checkId: string; observedAt: number; metadata?: Record<string, unknown> },
+  reason: string,
+): string {
+  const cleanReason = formatCanaryReason(check, reason);
+  if (check.checkId === "safety-score-v9-publication" && cleanReason.startsWith("Safety Score V9 stale")) {
+    return `${cleanReason} at ${formatUtcHm(check.observedAt)}`;
+  }
+  const prefix = `${check.checkId}: `;
+  const suffix = ` (${formatUtcHm(check.observedAt)})`;
   const reasonBudget = OPERATOR_CANARY_LABEL_MAX_CHARS - prefix.length - suffix.length - TRUNCATION_MARKER_CHARS;
-  return `${prefix}${boundedText(reason, Math.max(0, reasonBudget))}${suffix}`;
+  return `${prefix}${boundedText(cleanReason, Math.max(0, reasonBudget))}${suffix}`;
 }
 
 /**
@@ -57,6 +120,24 @@ export async function loadCanaryOperatorWatch(
   }
   try {
     const status = await loadCanaryStatus(db, now, mode);
+    let confirmUnavailable = false;
+    let confirmReadOrWriteFailed = false;
+    let priorConfirm: Record<string, CanaryConfirmEntry> = {};
+    try {
+      const confirmCache = await getCache(db, CANARY_CONFIRM_STATE_KEY);
+      const parsedConfirm = parseCanaryConfirmState(confirmCache?.value);
+      if (parsedConfirm.ok) {
+        priorConfirm = parsedConfirm.state;
+      } else {
+        confirmUnavailable = true;
+        confirmReadOrWriteFailed = true;
+      }
+    } catch {
+      confirmUnavailable = true;
+      confirmReadOrWriteFailed = true;
+    }
+    const nextConfirm: Record<string, CanaryConfirmEntry> = { ...priorConfirm };
+    let confirmDirty = false;
     const conditions: OperatorWatchEvidenceCondition[] = [];
     const missing = status.missingCheckIds ?? [];
     if (missing.length > 0) {
@@ -74,13 +155,67 @@ export async function loadCanaryOperatorWatch(
         conditions.push({ id: check.checkId, active: false, unknown: true });
         continue;
       }
+      const rawReason = check.executionFailureReason ?? check.error ?? check.status;
+      const isV9StaleRaceCandidate =
+        check.checkId === "safety-score-v9-publication"
+        && check.status === "error"
+        && rawReason.startsWith("v9-publication-stale");
+
+      if (check.checkId === "safety-score-v9-publication" && !isV9StaleRaceCandidate) {
+        if (!confirmUnavailable && nextConfirm[check.checkId]) {
+          delete nextConfirm[check.checkId];
+          confirmDirty = true;
+        }
+      }
+
       if (check.status !== "error") continue;
+
+      if (isV9StaleRaceCandidate) {
+        if (confirmUnavailable) {
+          // Hold prior state when confirmation storage cannot be read or decoded:
+          // never reset dwell or emit a false recovery while V9 is still erroring.
+          conditions.push({ id: check.checkId, active: false, unknown: true });
+          continue;
+        }
+        const prior = priorConfirm[check.checkId];
+        const runs = prior == null
+          ? 1
+          : check.observedAt > prior.lastObservedAt
+            ? prior.runs + 1
+            : prior.runs;
+        if (prior == null || prior.runs !== runs || prior.lastObservedAt !== check.observedAt) {
+          nextConfirm[check.checkId] = { runs, lastObservedAt: check.observedAt };
+          confirmDirty = true;
+        }
+        if (runs < V9_STALE_CONFIRM_RUNS) {
+          // Unknown holds prior state: previously ok stays silent; previously paged
+          // stays stale instead of emitting a false recovery during a dwell check.
+          conditions.push({
+            id: check.checkId,
+            label: canaryConditionLabel(check, rawReason),
+            active: false,
+            unknown: true,
+          });
+          continue;
+        }
+      }
+
       conditions.push({
         id: check.checkId,
-        // R3/R4: name the producer, its observed generation clock and the reason code.
-        label: canaryConditionLabel(check, check.executionFailureReason ?? check.error ?? check.status),
+        label: canaryConditionLabel(check, rawReason),
         active: true,
       });
+    }
+    if (confirmDirty && !confirmUnavailable) {
+      try {
+        await setCache(db, CANARY_CONFIRM_STATE_KEY, JSON.stringify(nextConfirm));
+      } catch {
+        confirmReadOrWriteFailed = true;
+        const v9Idx = conditions.findIndex((c) => c.id === "safety-score-v9-publication");
+        if (v9Idx >= 0) {
+          conditions[v9Idx] = { id: "safety-score-v9-publication", active: false, unknown: true };
+        }
+      }
     }
     const coverage = status.checks["depeg-open-coverage"];
     // A stale coverage row measured nothing this run: its empty notice set must
@@ -93,11 +228,16 @@ export async function loadCanaryOperatorWatch(
         const trigger = getDepegThresholdBpsForPegCurrency(meta.flags.pegCurrency);
         const recovery = getDepegRecoveryThresholdBps(meta.flags.pegCurrency === "USD" ? "peggedUSD" : undefined);
         return [{ id: `${receipt.stablecoinId}(${receipt.eventId})`, active: true,
-          label: `${receipt.stablecoinId}(${receipt.eventId}): unresolved, neither confirmed nor recovered; ` +
-            `aggregate $${receipt.price} (${receipt.deviationBps.toFixed(2)} bps); recovery band <=${recovery} bps; trigger >=${trigger} bps; ` +
-            receipt.contributors.map((source) => `${source.family}/${source.protocol}: $${source.price} (${source.deviationBps.toFixed(2)} bps)`).join(", ") }];
+          label: `${meta.symbol} (${receipt.stablecoinId}) unresolved dead-band event #${receipt.eventId}: ` +
+            `$${receipt.price} (${receipt.deviationBps.toFixed(1)} bps; recovery <=${recovery} bps, trigger >=${trigger} bps)` }];
       }) : [];
-    return { conditions, notices, noticesUnknown: !coverageFresh, unknown: false };
+    return {
+      conditions,
+      notices,
+      noticesUnknown: !coverageFresh,
+      unknown: false,
+      ...(confirmReadOrWriteFailed ? { readFailed: true } : {}),
+    };
   } catch {
     return { conditions: [], unknown: true, readFailed: true };
   }

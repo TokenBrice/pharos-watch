@@ -214,7 +214,9 @@ describe("digest publication watchdog", () => {
     expect(metadata.firedRuleIds).toContain("daily-inputs");
     expect(sendToChatMock).toHaveBeenCalledTimes(1);
     expect(sendToChatMock.mock.calls[0]?.[1] ?? "")
-      .toContain("daily input completeness (degraded: active-depegs-query)");
+      .toContain("Late daily input completeness: degraded: active-depegs-query");
+    expect(sendToChatMock.mock.calls[0]?.[1] ?? "")
+      .toContain("https://ops.pharos.watch/admin/comms/");
   });
 
   it("ignores non-regime degraded collector keys", async () => {
@@ -340,16 +342,20 @@ describe("digest publication watchdog", () => {
     expect(JSON.parse(result.metadata ?? "{}").conditions["daily-twitter"].state).toBe("stale");
   });
 
-  it("emits a producer-lag advisory for a late map without degrading publication health", async () => {
+  it("queues a producer-lag advisory into P3 daily digest without paging or degrading publication health", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ date: "2026-08-30" })));
+    const db = healthyDigestDb();
     const result = await runDigestPublicationWatchdog(
-      healthyDigestDb(),
+      db,
       at("2026-08-31T08:00:00Z"),
       OPS_CREDS,
     );
     expect(result.status).toBe("ok");
-    expect(JSON.parse(result.metadata ?? "{}").conditions["map-producer-lag"].advisory).toBe(true);
-    expect(sendToChatMock.mock.calls[0]?.[1]).toContain("Producer-lag notice");
+    const parsed = JSON.parse(result.metadata ?? "{}");
+    expect(parsed.conditions["map-producer-lag"].advisory).toBe(true);
+    expect(parsed.alertTransitions.queuedDigest).toBe(true);
+    expect(sendToChatMock).not.toHaveBeenCalled();
+    expect(db.cache.get("operator-alert:digest-queue:v1")?.value).toContain("Safety Score map producer lagging");
   });
 
   it("does not certify a today-dated manifest the digest would reject as data-stale", async () => {
@@ -362,15 +368,16 @@ describe("digest publication watchdog", () => {
       bytes: { png: 1 },
     })));
 
+    const db = healthyDigestDb();
     const result = await runDigestPublicationWatchdog(
-      healthyDigestDb(),
+      db,
       nowSec,
       OPS_CREDS,
     );
     const condition = JSON.parse(result.metadata ?? "{}").conditions["map-producer-lag"];
     expect(condition.state).toBe("stale");
     expect(condition.detail).toContain("72h budget");
-    expect(String(sendToChatMock.mock.calls[0]?.[1])).toContain("Producer-lag notice");
+    expect(db.cache.get("operator-alert:digest-queue:v1")?.value).toContain("72h budget");
   });
 
   it("does not certify a today-dated manifest the digest would reject as invalid", async () => {
@@ -396,8 +403,8 @@ describe("digest publication watchdog", () => {
     await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), {
       operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
     });
-    expect(sendToChatMock).toHaveBeenCalledTimes(2);
-    expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Late digest conditions");
+    expect(sendToChatMock).toHaveBeenCalledTimes(1);
+    expect(sendToChatMock.mock.calls[0]?.[1]).toContain("Late daily digest row");
   });
 
   it("re-checks weekly publication against the current Monday after Monday", async () => {
@@ -465,7 +472,7 @@ describe("digest publication watchdog", () => {
       operatorTelegramCreds: { botToken: "bot", chatId: "ops" },
     });
     expect(sendToChatMock).toHaveBeenCalledTimes(2);
-    expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Recovered conditions");
+    expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Recovered: daily digest row");
   });
 
   it("starts each daily, weekly, and map check at its exact cutoff second", async () => {

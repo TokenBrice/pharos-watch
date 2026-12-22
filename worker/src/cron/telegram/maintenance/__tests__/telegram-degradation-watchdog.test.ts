@@ -14,7 +14,10 @@ import { deliverOperatorAlert } from "../../../cron-sentinel-rules";
 import { recordOperatorAlertReceipt } from "../../../../lib/status/operator-alert-health";
 import { escapeHtml } from "../../../../telegram/common/html";
 
-vi.mock("../../../cron-sentinel-rules", () => ({ deliverOperatorAlert: mockDeliverOperatorAlert }));
+vi.mock("../../../cron-sentinel-rules", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../cron-sentinel-rules")>()),
+  deliverOperatorAlert: mockDeliverOperatorAlert,
+}));
 vi.mock("../../../../lib/status/operator-alert-health", () => ({ recordOperatorAlertReceipt: vi.fn() }));
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -676,11 +679,12 @@ describe("delivery notifications", () => {
     expect(state().pending).toEqual([]);
     expect(state().acknowledged).toEqual(latest.active ? ["backlog"] : []);
     const line = (event: { active: boolean; observedAt: number; detail: string }) =>
-      `${event.active ? "RAISED" : "RECOVERED"} backlog observed ${new Date(event.observedAt * 1000).toISOString()}: ${escapeHtml(event.detail)}`;
+      `${event.active ? "RAISED" : "RECOVERED"} backlog (${new Date(event.observedAt * 1000).toISOString().slice(11, 16)} UTC): ${escapeHtml(event.detail)}`;
     const text = mockDeliverOperatorAlert.mock.lastCall![1];
-    expect(text.split("\n").slice(1)).toEqual([
-      `backlog: ${count} transitions (${count - 2} intervening)`, line({ active, observedAt, detail }), `Latest: ${line(latest)}`,
-    ]);
+    expect(text).toContain(line({ active, observedAt, detail }));
+    expect(text).toContain(`(${count} transitions)`);
+    expect(text).toContain(`Latest: ${line(latest)}`);
+    expect(text).toContain("https://ops.pharos.watch/admin/comms/");
     expect(text.length).toBeLessThan(4096);
     expect(recordOperatorAlertReceipt).toHaveBeenLastCalledWith(db, "telegramDelivery",
       expect.objectContaining({ delivered: true, pending: false, reason: null }), signal);
