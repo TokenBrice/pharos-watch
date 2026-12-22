@@ -2,11 +2,11 @@
   "id": "satusd-river",
   "reserves": [
     {
-      "name": "On-chain omni-CDP trove collateral (clBTC on Arbitrum and Base dominant; residual WETH, WBTC, tBTC, SolvBTC, xSolvBTC, HemiBTC, xBTC, BTCB, and ETH branches)",
+      "name": "On-chain omni-CDP trove collateral (mainly uBTC on BSquared; smaller WBTC, uBTC and WETH branches on BEVM, Hemi and Ethereum)",
       "pct": 27.19,
       "risk": "medium",
       "assetClass": "cryptoasset",
-      "issuerOrObligor": "River SatoshiX trove managers holding user-deposited BTC-LST and ETH collateral; 449.9901 clBTC in the Arbitrum clBTC branch and 100.0021 clBTC in the Base clBTC branch at the pinned blocks, plus de-minimis WETH, WBTC, tBTC, SolvBTC, xSolvBTC, HemiBTC, xBTC, BTCB, and ETH branches",
+      "issuerOrObligor": "River SatoshiX trove managers holding user-deposited BTC-wrapper and ETH collateral; on 2026-12-22 about 247 uBTC on BSquared, 19.5 uBTC on Hemi and 4.6 WBTC on BEVM, while the clBTC branches on Arbitrum and Base were practically empty",
       "riskFactors": [
         "market",
         "liquidity",
@@ -22,7 +22,7 @@
       "pct": 62.54,
       "risk": "high",
       "assetClass": "cryptoasset",
-      "issuerOrObligor": "River Prime Vault institutional custody partners (issuer names Ceffu and Cobo; legal entities, asset-level assignments and shares undisclosed); 655.00 bfBTC on BNB Chain, 205.00 uniBTC on BOB, and 341.3682 uniBTC on Base per the issuer's Prime Vault page",
+      "issuerOrObligor": "River Prime Vault institutional custody partners (issuer names Ceffu and Cobo; legal entities, asset-level assignments and shares undisclosed); the issuer's Prime Vault page listed 655.00 bfBTC on BNB Chain, 205.00 uniBTC on BOB and 341.3682 uniBTC on Base on 2026-09-29; by 2026-12-22 total uniBTC supply on BOB and Base was below those amounts, so they are historical only",
       "riskFactors": [
         "market",
         "liquidity",
@@ -101,7 +101,7 @@
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "On-chain omni-CDP trove collateral (clBTC on Arbitrum and Base dominant; residual WETH, WBTC, tBTC, SolvBTC, xSolvBTC, HemiBTC, xBTC, BTCB, and ETH branches)",
+        "reserveName": "On-chain omni-CDP trove collateral (mainly uBTC on BSquared; smaller WBTC, uBTC and WETH branches on BEVM, Hemi and Ethereum)",
         "pct": 27.19,
         "disposition": "untracked-exogenous-asset",
         "rationale": "BTC-LST and ETH collateral held by River trove managers is exogenous crypto collateral, not a stablecoin dependency; the branch mix is pinned on-chain and does not create tracked-asset edges."

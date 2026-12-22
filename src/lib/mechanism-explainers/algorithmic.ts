@@ -51,7 +51,7 @@ export const content: ArchetypeContent = {
     },
     {
       coinId: "hbd-hive",
-      note: "Hive's algorithmic dollar. The protocol allows HBD-to-HIVE conversion at $1 of HIVE per HBD over a 3.5-day median price window; HIVE-to-HBD conversions require posting collateral. A haircut rule halts new HBD production and reduces the redemption value when the HBD-to-HIVE debt ratio exceeds the protocol's threshold (historically around 30%).",
+      note: "Hive's algorithmic dollar. The protocol allows HBD-to-HIVE conversion at $1 of HIVE per HBD over a 3.5-day median price window; HIVE-to-HBD conversions require posting collateral. HBD printing for rewards and conversions stops at a 20% debt ratio, and a separate haircut rule reduces the redemption value below $1 of HIVE at 30%.",
     },
   ],
   variations: [

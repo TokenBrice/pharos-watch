@@ -2155,7 +2155,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native satUSD mint chain: the token UUPS proxy exposes satoshiXApp() = 0xec272af6e65c4d7857091225fa8ed300df787ccf (this chain's SatoshiXApp CDP mint contract, read 2026-07-20) and owner() = River owner EOA 0xd3e87B4B76E6F8bFf454AAFc2AD3271C5b317d47. The deployment is also the issuer-deployed DebtTokenWithLz OFT (endpoint() = 0x1a44076050125825900e736c501f859c50fe728c, read at BOB block 37032292 on 2026-08-16), so supply additionally moves cross-chain via River's own LayerZero burn-mint layer; no third-party bridge mints this representation. A deprecated satUSD V1 token 0x78Fea795cBFcC5fFD6Fb5B845a4f53d25C283bDB also circulates on this chain; DefiLlama aggregates V1+V2 into the chain capture, so this row's V2 totalSupply reads below the captured chain total.",
+        "reviewNote": "Native satUSD mint chain: the token UUPS proxy exposes satoshiXApp() = 0xec272af6e65c4d7857091225fa8ed300df787ccf (this chain's SatoshiXApp CDP mint contract, read 2026-07-20) and owner() = River owner EOA 0xd3e87B4B76E6F8bFf454AAFc2AD3271C5b317d47. The deployment is also the issuer-deployed DebtTokenWithLz OFT (endpoint() = 0x1a44076050125825900e736c501f859c50fe728c, read at BOB block 37032292 on 2026-08-16), but its LayerZero peers were removed in both directions (Ethereum block 26593133, December 2026), so BOB satUSD cannot currently bridge; the River owner EOA can restore peers. Local CDP issuance remains, and no third-party bridge mints this representation. A deprecated satUSD V1 token 0x78Fea795cBFcC5fFD6Fb5B845a4f53d25C283bDB also circulates on this chain; DefiLlama aggregates V1+V2 into the chain capture, so this row's V2 totalSupply reads below the captured chain total.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "bob",
         "controllerAddress": "0xd3e87b4b76e6f8bff454aafc2ad3271c5b317d47",
@@ -2195,7 +2195,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native satUSD mint chain: the token UUPS proxy exposes satoshiXApp() = 0x95e5b977c8c33de5b3b5d2216f1097c2017bdf71 (this chain's SatoshiXApp CDP mint contract, read 2026-07-20) and owner() = River owner EOA 0xd3e87B4B76E6F8bFf454AAFc2AD3271C5b317d47. The deployment is also the issuer-deployed DebtTokenWithLz OFT (endpoint() = 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, read at Bitlayer block 24883067 on 2026-08-16), so supply additionally moves cross-chain via River's own LayerZero burn-mint layer; no third-party bridge mints this representation. A deprecated satUSD V1 token 0xa1e63CB2CE698CfD3c2Ac6704813e3b870FEDADf also circulates on this chain; DefiLlama aggregates V1+V2 into the chain capture, so this row's V2 totalSupply reads below the captured chain total.",
+        "reviewNote": "Native satUSD mint chain: the token UUPS proxy exposes satoshiXApp() = 0x95e5b977c8c33de5b3b5d2216f1097c2017bdf71 (this chain's SatoshiXApp CDP mint contract, read 2026-07-20) and owner() = River owner EOA 0xd3e87B4B76E6F8bFf454AAFc2AD3271C5b317d47. The deployment is also the issuer-deployed DebtTokenWithLz OFT (endpoint() = 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, read at Bitlayer block 24883067 on 2026-08-16), but no LayerZero peer is set in either direction, so Bitlayer satUSD cannot currently bridge; the River owner EOA can set peers. No third-party bridge mints this representation. A deprecated satUSD V1 token 0xa1e63CB2CE698CfD3c2Ac6704813e3b870FEDADf also circulates on this chain; DefiLlama aggregates V1+V2 into the chain capture, so this row's V2 totalSupply reads below the captured chain total.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "bitlayer",
         "controllerAddress": "0xd3e87b4b76e6f8bff454aafc2ad3271c5b317d47",
@@ -2369,6 +2369,114 @@
           {
             "label": "LayerZero on L2BEAT",
             "url": "https://l2beat.com/interop/protocols/layerzero"
+          }
+        ]
+      },
+      {
+        "id": "bsquared:0x62b4b8f5a03e40b9daaf95c7a6214969406e28c3",
+        "destinationChain": "bsquared",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x62b4b8f5a03e40b9daaf95c7a6214969406e28c3",
+        "protocol": "River native satUSD V1 (V1 CDP mint)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native satUSD V1 deployment: supply of 3,531,439.75 satUSD at BSquared block 42406997 is issued by River's V1 CDP on this chain, not bridged in. Its owner() is EOA 0xf08285dfbd8a7f0b6a4cd63c4aa667391b035678, separate from the V2 owner. The V1 token source is not verified.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 42406997,
+        "sources": [
+          {
+            "label": "satUSD V1 bsquared token",
+            "url": "https://explorer.bsquared.network/token/0x62b4b8f5a03e40b9daaf95c7a6214969406e28c3"
+          },
+          {
+            "label": "River Satoshi Protocol V1 deployed contracts",
+            "url": "https://docs.riverai.inc/satoshi-protocol-v1/outro/deployed-contracts.md"
+          }
+        ]
+      },
+      {
+        "id": "bob:0x78fea795cbfcc5ffd6fb5b845a4f53d25c283bdb",
+        "destinationChain": "bob",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x78fea795cbfcc5ffd6fb5b845a4f53d25c283bdb",
+        "protocol": "River native satUSD V1 (V1 CDP mint)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native satUSD V1 deployment: supply of 39,079.80 satUSD at BOB block 42557897 is issued by River's V1 CDP on this chain, not bridged in. Its owner() is EOA 0x6510b482312e528fbb892b7c3a0d29e07e12dec3, separate from the V2 owner. The V1 token source is not verified.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 42557897,
+        "sources": [
+          {
+            "label": "satUSD V1 bob token",
+            "url": "https://explorer.gobob.xyz/token/0x78fea795cbfcc5ffd6fb5b845a4f53d25c283bdb"
+          },
+          {
+            "label": "River Satoshi Protocol V1 deployed contracts",
+            "url": "https://docs.riverai.inc/satoshi-protocol-v1/outro/deployed-contracts.md"
+          }
+        ]
+      },
+      {
+        "id": "bitlayer:0xa1e63cb2ce698cfd3c2ac6704813e3b870fedadf",
+        "destinationChain": "bitlayer",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xa1e63cb2ce698cfd3c2ac6704813e3b870fedadf",
+        "protocol": "River native satUSD V1 (V1 CDP mint)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native satUSD V1 deployment: supply of 12,576.04 satUSD at Bitlayer block 28506973 is issued by River's V1 CDP on this chain, not bridged in. Its owner() is EOA 0xd17ff2e991616bc759981152b8e5b57c8fddb15c, separate from the V2 owner. The V1 token source is not verified.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 28506973,
+        "sources": [
+          {
+            "label": "satUSD V1 bitlayer token",
+            "url": "https://www.btrscan.com/token/0xa1e63cb2ce698cfd3c2ac6704813e3b870fedadf"
+          },
+          {
+            "label": "River Satoshi Protocol V1 deployed contracts",
+            "url": "https://docs.riverai.inc/satoshi-protocol-v1/outro/deployed-contracts.md"
+          }
+        ]
+      },
+      {
+        "id": "bevm:0xf2692468666e459d87052f68ae474e36c1a34fbb",
+        "destinationChain": "bevm",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xf2692468666e459d87052f68ae474e36c1a34fbb",
+        "protocol": "River native satUSD V1 (V1 CDP mint)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native satUSD V1 deployment: supply of 162,533.40 at BEVM block 14634113 is issued by River's V1 CDP on this chain, not bridged in. The on-chain symbol is SAT and the name Statoshi Stablecoin. owner() is not exposed by this token, so its controller is not identified. Read from one RPC operator.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 14634113,
+        "sources": [
+          {
+            "label": "satUSD V1 bevm token",
+            "url": "https://scan-mainnet.bevm.io/token/0xf2692468666e459d87052f68ae474e36c1a34fbb"
+          },
+          {
+            "label": "River Satoshi Protocol V1 deployed contracts",
+            "url": "https://docs.riverai.inc/satoshi-protocol-v1/outro/deployed-contracts.md"
           }
         ]
       }
@@ -2638,7 +2746,7 @@
         ],
         "authorityType": "eoa",
         "routeChecks": {
-          "trustedPeerOrRemote": "At BOB block 37032292, the verified DebtTokenWithLz implementation exposed owner-gated setPeer(...) and peers(...). The current peer mapping was not re-read in this pass and remains a freshness gap.",
+          "trustedPeerOrRemote": "At BOB block 42557897 (2026-12-22), peers(...) returned zero for all nine reviewed endpoint IDs, and the connected chains returned zero for BOB after the peers were removed at Ethereum block 26593133 in December 2026. BOB satUSD cannot currently bridge; the River owner EOA can restore peers through setPeer(...).",
           "rateLimits": "LayerZero V2 messaging and route configuration are external bridge machinery; aggregate and per-lane limits were not enumerated in this pass.",
           "pausersAdminsUpgraders": "At BOB block 37032292, owner() returned 0xd3e87b4b76e6f8bff454aafc2ad3271c5b317d47 and endpoint() returned 0x1a44076050125825900e736c501f859c50fe728c. The owner gates UUPS _authorizeUpgrade(), setDelegate(), and LayerZero message-inspector/pre-crime/configuration functions; endpoint-side DVN/executor configuration is a separate LayerZero failure domain."
         },
@@ -2686,7 +2794,7 @@
         ],
         "authorityType": "eoa",
         "routeChecks": {
-          "trustedPeerOrRemote": "At Bitlayer block 24883067, the verified DebtTokenWithLz implementation exposed owner-gated setPeer(...) and peers(...). The current peer mapping was not re-read in this pass and remains a freshness gap.",
+          "trustedPeerOrRemote": "At Bitlayer block 28506973 (2026-12-22), peers(...) returned zero for all nine reviewed endpoint IDs, and the connected chains returned zero for Bitlayer. Bitlayer satUSD cannot currently bridge; the River owner EOA can set peers through setPeer(...).",
           "rateLimits": "LayerZero V2 messaging and route configuration are external bridge machinery; aggregate and per-lane limits were not enumerated in this pass.",
           "pausersAdminsUpgraders": "At Bitlayer block 24883067, owner() returned 0xd3e87b4b76e6f8bff454aafc2ad3271c5b317d47 and endpoint() returned 0x6f475642a6e85809b1c36fa62763669b1b48dd5b. The owner gates UUPS _authorizeUpgrade(), setDelegate(), and LayerZero message-inspector/pre-crime/configuration functions; endpoint-side DVN/executor configuration is a separate LayerZero failure domain."
         },

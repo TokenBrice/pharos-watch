@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "NXUSD is a BoringOwnable CDP stablecoin with two independent native issuance deployments. On Avalanche, mint() is onlyOwner under Gnosis Safe 0xdd3de3b819edd3a014fda93868d7dfc873341467, a 2-of-3 Safe with no modules or guard; on Polygon, owner-only minting is controlled by Gnosis Safe 0xc4eca7d55db3dc217a2edfff3da05fca4d8a7ef8, also 2-of-3 with no modules or guard. Both owner Safes administer their native NXUSD deployment and Nereus CDP parameters.",
+    "summary": "NXUSD is a BoringOwnable CDP stablecoin with two independent native issuance deployments. On Avalanche, mint() is onlyOwner under Gnosis Safe 0xdd3de3b819edd3a014fda93868d7dfc873341467, a 2-of-4 Safe with no modules or guard; on Polygon, owner-only minting is controlled by Gnosis Safe 0xc4eca7d55db3dc217a2edfff3da05fca4d8a7ef8, 2-of-3 with no modules or guard when last reviewed at Polygon block 92137867. Both owner Safes administer their native NXUSD deployment and Nereus CDP parameters.",
     "upgradeability": {
       "model": "immutable",
       "canChangeMintLogic": false,
@@ -44,7 +44,7 @@
     ],
     "controls": [
       {
-        "label": "Nereus NXUSD owner multisig (2/3 Gnosis Safe)",
+        "label": "Nereus NXUSD owner multisig (2/4 Gnosis Safe)",
         "role": "direct-minter",
         "authorityType": "safe",
         "directMintAbility": "direct",
@@ -56,12 +56,13 @@
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
         "threshold": 2,
-        "signerCount": 3,
+        "signerCount": 4,
         "safe": {
           "owners": [
             "0x90bd1ecd6cf2cf87552c870e403f71cafde0cd90",
             "0xa91c2397677b726e727befdd6bf047d03ee35db8",
-            "0x8c355e95b533a508e309efa4af4b26e000ab76a6"
+            "0x8c355e95b533a508e309efa4af4b26e000ab76a6",
+            "0xa7e41d5680de394eaa2ed417169dff56840fb3ee"
           ],
           "threshold": 2,
           "enabledModules": [],
@@ -69,14 +70,14 @@
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0x017062a1de2fe6b99be3d9d37841fed19f573804",
           "masterCopy": "0xfb1bffc9d739b8d520daf37df666da4c687191ea",
-          "observedBlock": 90243848,
-          "observedAt": "2026-07-13",
+          "observedBlock": 103839349,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "observedAt": "2026-07-13",
         "observedBlock": 90243848,
         "capDescription": "NXUSD uses BoringOwnable; mint() rate-limits to 15% of total supply per 24h window.",
-        "evidence": "At Avalanche block 90243848, NXUSD owner() remained Safe 0xdd3de3b819edd3a014fda93868d7dfc873341467. The Safe was 2-of-3 with no modules, zero guard and module guard, fixed singleton 0xfb1bffc9d739b8d520daf37df666da4c687191ea, and standard CompatibilityFallbackHandler 0x017062a1de2fe6b99be3d9d37841fed19f573804. NXUSD is a direct 5007-byte deployment whose EIP-1967 implementation, admin, and beacon slots were all zero. Verified source shows mint() is onlyOwner with a 15% per-24h rate limiter.",
+        "evidence": "At Avalanche block 103839349 on 2026-12-22, the owner Safe returned threshold 2 and four owners, with no modules and a zero guard; the fourth signer 0xa7e41d5680de394eaa2ed417169dff56840fb3ee was added after the earlier review. Earlier observation: At Avalanche block 90243848, NXUSD owner() remained Safe 0xdd3de3b819edd3a014fda93868d7dfc873341467. The Safe was 2-of-3 with no modules, zero guard and module guard, fixed singleton 0xfb1bffc9d739b8d520daf37df666da4c687191ea, and standard CompatibilityFallbackHandler 0x017062a1de2fe6b99be3d9d37841fed19f573804. NXUSD is a direct 5007-byte deployment whose EIP-1967 implementation, admin, and beacon slots were all zero. Verified source shows mint() is onlyOwner with a 15% per-24h rate limiter.",
         "sources": [
           {
             "label": "NXUSD source on Sourcify",

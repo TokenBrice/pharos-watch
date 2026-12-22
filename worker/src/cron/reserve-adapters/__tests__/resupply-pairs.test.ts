@@ -1373,7 +1373,7 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
 
     expect(result.slices).toEqual([
       expectedSlice(
-        "liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", "BTC collateral in Mezo ActivePool",
+        "liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", "BTC collateral in Mezo ActivePool (Trove collateral only)",
         100, "medium",
       ),
     ]);
@@ -1456,7 +1456,7 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
 
   it("keeps valid reserves without inventing an unavailable optional fee", async () => {
     const { result } = await fetchPool(networkFor(undefined, { selector: REDEMPTION_SELECTOR, value: null }));
-    expect(result.slices).toEqual([expectedSlice("liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", "BTC collateral in Mezo ActivePool", 100, "medium")]);
+    expect(result.slices).toEqual([expectedSlice("liquity-native-active-pool:0x3012c2fe1240e3754e5c200a0946bb0e07474876", "BTC collateral in Mezo ActivePool (Trove collateral only)", 100, "medium")]);
     expect(result.metadata?.redemption?.routeStatus).toBe("open");
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
     expectNoRedemptionFields(result, "feeBps");

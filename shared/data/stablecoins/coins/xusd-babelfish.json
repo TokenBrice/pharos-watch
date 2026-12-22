@@ -12,7 +12,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Rootstock stablecoin basket with historical DLLR, bridged USDT and DOC holdings. Current weights and bridge-sensitive recoverable value are not re-certified by this incident review; BabelFish conversions and DLLR's Mynt conversions are stopped.",
+  "collateral": "Rootstock stablecoin basket of Sovryn's DLLR plus USDT, USDC and DAI held as Rootstock USDT and as BabelFish Ethereum and BNB Chain bridge tokens. Current bridge-sensitive recoverable value is not certified by this incident review; BabelFish conversions and DLLR's Mynt conversions are stopped.",
   "pegMechanism": "Designed for 1:1 conversion against accepted basket stablecoins, subject to balancing constraints and fees; the November 4, 2026 ownership stop currently blocks minting and redemption",
   "links": [
     {

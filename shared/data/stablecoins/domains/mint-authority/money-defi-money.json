@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "MONEY has native collateralized MainController issuance on Arbitrum, Base and Optimism. The 3-of-7 owner Safes can also authorize arbitrary token minters; BridgeToken.mint checks only minter authorization, without collateral or controller debt ceilings. D14 root native issuance is economically unbounded. LayerZero OFT transfer machinery remains exclusively in Bridge Risk.",
+    "summary": "MONEY has native collateralized MainController issuance on Arbitrum, Base and Optimism. The 3-of-7 owner Safes can also authorize arbitrary token minters; BridgeToken.mint checks only minter authorization, without collateral or controller debt ceilings. D14 root native issuance is economically unbounded. A PegKeeperRegulator on each chain is also an approved minter and has allocated 14M MONEY to PegKeepers under ceilings the owner Safe can raise. LayerZero OFT transfer machinery remains exclusively in Bridge Risk.",
     "controls": [
       {
         "chain": "arbitrum",
@@ -18,7 +18,7 @@
         "directMintAbility": "cap-limited",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At Arbitrum block 495410695, MONEY is minted only against overcollateralized loans in defi.money markets under the 100,000,000 MONEY global ceiling and market-specific debt parameters; supply tracks collateralized borrowing, not an issuer minter.",
+        "capDescription": "MONEY is minted by the MainController only against overcollateralized loans, under the 100,000,000 MONEY global ceiling and market debt ceilings. Total supply does not track borrowing: the PegKeeperRegulator also mints owner-set allocations to PegKeepers, which make up most of totalSupply.",
         "observedAt": "2026-08-17",
         "observedBlock": 495410695,
         "sources": [
@@ -52,7 +52,7 @@
         "directMintAbility": "cap-limited",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At Optimism block 155676713, MONEY is minted only against overcollateralized loans in defi.money markets under the 100,000,000 MONEY global ceiling and market-specific debt parameters; supply tracks collateralized borrowing, not an issuer minter.",
+        "capDescription": "MONEY is minted by the MainController only against overcollateralized loans, under the 100,000,000 MONEY global ceiling and market debt ceilings. Total supply does not track borrowing: the PegKeeperRegulator also mints owner-set allocations to PegKeepers, which make up most of totalSupply.",
         "observedAt": "2026-08-17",
         "observedBlock": 155676713,
         "sources": [
@@ -86,7 +86,7 @@
         "directMintAbility": "cap-limited",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At Base block 50081434, MONEY is minted only against overcollateralized loans in defi.money markets under the 100,000,000 MONEY global ceiling and market-specific debt parameters; supply tracks collateralized borrowing, not an issuer minter.",
+        "capDescription": "MONEY is minted by the MainController only against overcollateralized loans, under the 100,000,000 MONEY global ceiling and market debt ceilings. Total supply does not track borrowing: the PegKeeperRegulator also mints owner-set allocations to PegKeepers, which make up most of totalSupply.",
         "observedAt": "2026-08-17",
         "observedBlock": 50081434,
         "sources": [
@@ -106,6 +106,87 @@
         "evidence": "At Base block 50081434, the official deployment registry's MainController address was code-bearing and approved as a MONEY minter; STABLECOIN() returned the MONEY token, total_debt() was 353.073553341062178176 MONEY, get_market_count() returned 5, and global_market_debt_ceiling() returned 100,000,000 MONEY. MainController.create_loan deposits collateral, creates the loan, checks the debt ceiling, and calls MONEY.mint; this is native CDP issuance, not bridge representation minting.",
         "failureDomainKeys": [
           "protocol:defi-money-controllers"
+        ]
+      },
+      {
+        "chain": "arbitrum",
+        "address": "0xf2b12AbEbF522D4A0f195aC21A6C9af196ed1595",
+        "deploymentRefs": [
+          "arbitrum:0x69420f9e38a4e60a62224c489be4bf7a94402496"
+        ],
+        "label": "defi.money Arbitrum PegKeeperRegulator",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Mints each PegKeeper's debt ceiling to that PegKeeper without collateral. The 3-of-7 owner Safe 0x222d2B30EcD382a058618d9F1ee01F147666E48b adds PegKeepers and sets ceilings with no delay, and the contract has no maximum; ceilings on Arbitrum totalled 5,000,000 MONEY on 2026-12-22.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535796422,
+        "evidence": "At Arbitrum block 535796422, isMinter() on the MONEY token returned true for this contract, max_debt() returned 5,000,000 MONEY and owner() resolved to the admin Safe through CORE_OWNER. Verified PegKeeperRegulator source makes add_peg_keeper and adjust_peg_keeper_debt_ceiling owner-only, and both mint MONEY with no collateral check.",
+        "sources": [
+          {
+            "label": "defi.money PegKeeper documentation",
+            "url": "https://docs.defi.money/welcome/protocol-components/peg-keepers"
+          },
+          {
+            "label": "defi.money deployment registry",
+            "url": "https://docs.defi.money/welcome/deployments/contracts-addresses"
+          }
+        ]
+      },
+      {
+        "chain": "optimism",
+        "address": "0xe7E7185C801D28197cbc8d724f67F402d948C0C1",
+        "deploymentRefs": [
+          "optimism:0x69420f9e38a4e60a62224c489be4bf7a94402496"
+        ],
+        "label": "defi.money OP Mainnet PegKeeperRegulator",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Mints each PegKeeper's debt ceiling to that PegKeeper without collateral. The 3-of-7 owner Safe 0x222d2B30EcD382a058618d9F1ee01F147666E48b adds PegKeepers and sets ceilings with no delay, and the contract has no maximum; ceilings on OP Mainnet totalled 5,000,000 MONEY on 2026-12-22.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 161189606,
+        "evidence": "At OP Mainnet block 161189606, isMinter() on the MONEY token returned true for this contract, max_debt() returned 5,000,000 MONEY and owner() resolved to the admin Safe through CORE_OWNER. Verified PegKeeperRegulator source makes add_peg_keeper and adjust_peg_keeper_debt_ceiling owner-only, and both mint MONEY with no collateral check.",
+        "sources": [
+          {
+            "label": "defi.money PegKeeper documentation",
+            "url": "https://docs.defi.money/welcome/protocol-components/peg-keepers"
+          },
+          {
+            "label": "defi.money deployment registry",
+            "url": "https://docs.defi.money/welcome/deployments/contracts-addresses"
+          }
+        ]
+      },
+      {
+        "chain": "base",
+        "address": "0xF6fB548337c2DbFD6b62590788EA5745E7a9be3f",
+        "deploymentRefs": [
+          "base:0x69420f9e38a4e60a62224c489be4bf7a94402496"
+        ],
+        "label": "defi.money Base PegKeeperRegulator",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Mints each PegKeeper's debt ceiling to that PegKeeper without collateral. The 3-of-7 owner Safe 0x222d2B30EcD382a058618d9F1ee01F147666E48b adds PegKeepers and sets ceilings with no delay, and the contract has no maximum; ceilings on Base totalled 4,000,000 MONEY on 2026-12-22.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73938203,
+        "evidence": "At Base block 73938203, isMinter() on the MONEY token returned true for this contract, max_debt() returned 4,000,000 MONEY and owner() resolved to the admin Safe through CORE_OWNER. Verified PegKeeperRegulator source makes add_peg_keeper and adjust_peg_keeper_debt_ceiling owner-only, and both mint MONEY with no collateral check.",
+        "sources": [
+          {
+            "label": "defi.money PegKeeper documentation",
+            "url": "https://docs.defi.money/welcome/protocol-components/peg-keepers"
+          },
+          {
+            "label": "defi.money deployment registry",
+            "url": "https://docs.defi.money/welcome/deployments/contracts-addresses"
+          }
         ]
       },
       {

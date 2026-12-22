@@ -318,6 +318,16 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedChainUsdRange: [185_000, 220_000],
     evidenceUrl: "https://xrpscan.com/tx/2AB083CC29797C8CCA344DB8C5D8D19245DC7303963DA2CEA1FF728B49F0BC04",
   },
+  // 2026-12-22 22:12 UTC: Stellar ledger 66137230 (Horizon) reads 2,024,354.57 AUDD, matching the
+  // list's ~$1.313M row. Payments to the issuer of 2,333,914.00 AUDD (09:05:42 UTC) and 341,436.68 AUDD
+  // (10:19:22 UTC) retired 2,675,350.68 AUDD that day, so the held $2.839M baseline is a pre-burn level.
+  {
+    assetId: "audd-novatti", chainId: "stellar",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-22T22:15:00Z") / 1000,
+    reviewedChainUsdRange: [1_250_000, 1_400_000],
+    evidenceUrl: "https://horizon.stellar.org/transactions/c04ea2897a840782c65ce47002ddd27fcd3d6680a51cfc0a3d475e36f95511e2",
+  },
   // GHO, 2026-11-13: not a dropout. DefiLlama peggedassets-server PR #987 (merged 2026-11-12
   // 08:05 UTC) reports GHO pre-minted into Aave's GhoReserve contracts and unborrowed
   // GhoDirectMinter liquidity as unreleased. Recomputed from chain state at Ethereum block 26404723,

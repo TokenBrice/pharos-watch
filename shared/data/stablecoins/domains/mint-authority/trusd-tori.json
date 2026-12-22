@@ -14,13 +14,13 @@
         "0xb1d133fe29255eb4ac9b05d647d49cd7f05ff631"
       ],
       "adminAddresses": [
-        "0xa952453e39f77108ee37c1b92de593f1c59a6ef4"
+        "0xcd3c66e73abf927eaaf1238aeb5f251b4f2f667b"
       ],
       "canChangeMintLogic": true,
       "delaySec": 86400,
       "controlRef": "trUSD UUPS and minter-replacement timelock",
-      "observedAt": "2026-10-01",
-      "observedBlock": 26095800,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688430,
       "sources": [
         {
           "label": "Blockscout trUSD UUPS proxy",
@@ -32,7 +32,7 @@
         },
         {
           "label": "Current ToriTimelock verified source",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa952453e39f77108ee37c1b92de593f1c59a6ef4"
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xcd3c66e73abf927eaaf1238aeb5f251b4f2f667b"
         },
         {
           "label": "Ethereum observation block 25712112",
@@ -181,14 +181,14 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16b821b9f6b0a6f06a2c4a61d5d1f71cfa53f1e"
           }
         ],
-        "evidence": "At Ethereum block 25712112, this Safe held ToriMinting DEFAULT_ADMIN_ROLE and the trUSD token's default-admin role. Safe state was 3-of-5, version 1.4.1, with no modules and zero guard. It can grant or revoke ToriMinting operators and change global, per-asset, custody, and participant controls, including raising the 5,000,000-per-block mint caps.",
+        "evidence": "At Ethereum block 25712112, this Safe held ToriMinting DEFAULT_ADMIN_ROLE and the trUSD token's default-admin role. Safe state was 3-of-5, version 1.4.1, with no modules and zero guard. It can grant or revoke the ToriMinting operator, whitelister, gatekeeper and collateral-manager roles, pause and unpause, set global and per-asset per-block limits (including raising the 5,000,000-per-block mint caps), and remove or disable custodians and collateral assets, all without a timelock. Adding a custodian, adding or enabling a collateral asset and changing the stablecoin delta limit require the 24-hour timelock.",
         "deploymentRefs": [
           "ethereum:0xd0580192e98ea6ceb9c7b6191ed2e27560911697"
         ]
       },
       {
         "chain": "ethereum",
-        "address": "0xa952453e39f77108ee37c1b92de593f1c59a6ef4",
+        "address": "0xcd3c66e73abf927eaaf1238aeb5f251b4f2f667b",
         "label": "trUSD UUPS and minter-replacement timelock",
         "role": "proxy-admin",
         "authorityType": "timelock",
@@ -196,23 +196,23 @@
         "timelockDelaySec": 86400,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095800,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Current ToriTimelock verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa952453e39f77108ee37c1b92de593f1c59a6ef4"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xcd3c66e73abf927eaaf1238aeb5f251b4f2f667b"
           },
           {
             "label": "Tori role matrix and replacement timelock",
             "url": "https://docs.tori.finance/security/roles.md"
           },
           {
-            "label": "Tori mainnet deployments and 15 September replacement",
+            "label": "Tori mainnet deployments and 19 November replacement",
             "url": "https://docs.tori.finance/resources/contracts.md"
           }
         ],
-        "evidence": "Original review at block 25712112: At Ethereum block 25712112, this verified ToriTimelock held token TIMELOCK_ADMIN_ROLE and getMinDelay() returned 86400 seconds. Verified TrUSD source gates both setMinter and UUPS _authorizeUpgrade through TIMELOCK_ADMIN_ROLE, so the timelock can replace the current ToriMinting contract or the entire mint implementation after the delay. The Tori administration Safe held the timelock's proposer and executor roles. On 2026-10-01 at Ethereum block 26095800, the old timelock no longer held token TIMELOCK_ADMIN_ROLE; 0xa952453e39f77108ee37c1b92de593f1c59a6ef4 held it and returned getMinDelay() = 86400. The 3-of-5 administration Safe held the new timelock PROPOSER_ROLE but not EXECUTOR_ROLE. Executor 0x039e71e865a34bcaaebfc641291bec6517ea0ce7 held EXECUTOR_ROLE. Official docs date the replacement to 2026-09-15. The current minimum delay is verified; the off-chain MPC policy quorum is a separate issuer/Accountable disclosure, not an on-chain quorum.",
+        "evidence": "At Ethereum block 26688430 (2026-12-22), verified ToriTimelock 0xcd3c66e73abf927eaaf1238aeb5f251b4f2f667b held TIMELOCK_ADMIN_ROLE on trUSD and ToriMinting and returned getMinDelay() = 86400. It replaced 0xa952453e39f77108ee37c1b92de593f1c59a6ef4 on 2026-11-19 (block 26449006) through that timelock's own queue. trUSD gates setMinter and UUPS upgrades on that role. The 3-of-5 administration Safe holds PROPOSER_ROLE, 0x039e71e865a34bcaaebfc641291bec6517ea0ce7 holds EXECUTOR_ROLE and 0x60226cbb34445143e5f923abe2d42e5df852d065 holds CANCELLER_ROLE; no address holds the timelock's DEFAULT_ADMIN_ROLE and role holders cannot renounce. Off-chain custody-policy quorums are issuer disclosures, not on-chain quorums.",
         "deploymentRefs": [
           "ethereum:0xd0580192e98ea6ceb9c7b6191ed2e27560911697"
         ]
@@ -237,7 +237,7 @@
         },
         {
           "label": "Blockscout verified ToriTimelock",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7af35ab3e5373da511c5f1331f44335a36da1a55"
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xcd3c66e73abf927eaaf1238aeb5f251b4f2f667b"
         },
         {
           "label": "Tori administration Safe state",

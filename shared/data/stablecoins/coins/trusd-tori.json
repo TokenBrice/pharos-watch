@@ -28,6 +28,16 @@
       "chain": "pharos",
       "address": "0x3816102cdaff06e2a5a362ca7f767ccfd2337003",
       "decimals": 18
+    },
+    {
+      "chain": "arbitrum",
+      "address": "0xdbec7b2f9435d4fcbdf9cfcab626a6eb88b5d0d1",
+      "decimals": 18
+    },
+    {
+      "chain": "solana",
+      "address": "94fSzNv2u6mZJHRvcR4ZcDuXrrVJTa45QYbfb2Jfnw8x",
+      "decimals": 9
     }
   ],
   "liveReservesConfig": {

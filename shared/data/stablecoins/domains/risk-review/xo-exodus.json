@@ -26,7 +26,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "opaque-or-unknown",
-    "summary": "The prior Solana representation review no longer applies. Whether current issuance depends on a bridge remains unresolved.",
+    "summary": "The prior Solana representation review no longer applies. Current XO is minted directly on Solana by the issuer gateway program, with no bridge step observed.",
     "reviewedAt": "2026-12-19",
     "reviewer": "Pharos XO migration review",
     "confidence": "unknown",

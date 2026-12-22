@@ -77,7 +77,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "USDSC is native on Ethereum as an M0 hub-side wrapper and is represented on Soneium through M0 Portal V2. The active route unwraps USDSC, transfers M through the Ethereum HubPortal and Soneium SpokePortal over Hyperlane, then rewraps M into Soneium USDSC. Portal roles, local representation upgrades, adapter peers/operators, Hyperlane Mailbox validation, and the unresolved default-ISM validator domain are assessed here rather than in Mint Authority.",
+    "summary": "USDSC is native on Ethereum as an M0 hub-side wrapper and is represented on Soneium through M0 Portal V2. The active route unwraps USDSC, transfers M through the Ethereum HubPortal and Soneium SpokePortal over Hyperlane, then rewraps M into Soneium USDSC. Portal roles, local representation upgrades, adapter peers/operators, Hyperlane Mailbox validation, and the default ISM, which requires a 6-of-9 validator multisig and an unpaused pause module held by one externally owned key are assessed here rather than in Mint Authority.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint-bridge boundary migration; verified finding 2026-08-16",
     "confidence": "verified",
@@ -201,7 +201,8 @@
           "contract:soneium:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
           "contract:soneium:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
           "contract:soneium:0x3a464f746d23ab22155710f44db16dca53e0775e",
-          "contract:soneium:0x5f7d51ef1a99820dc37174aa276d86ff37c730f2"
+          "contract:soneium:0x22b70f6a1dad2771c168a27b77edd6c6507bab79",
+          "eoa:soneium:0x60cc386c85717cb51c2827a75e14826883df5da4"
         ],
         "observedAt": "2026-08-16",
         "observedBlock": 26895895,
@@ -250,18 +251,27 @@
         "threshold": 3,
         "signerCount": 5,
         "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be"
+          ],
           "threshold": 3,
-          "observedAt": "2026-08-16",
-          "observedBlock": 25771196,
-          "source": "onchain"
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688792
         },
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "pausersAdminsUpgraders": "Ethereum HubPortal implementation 0xdfc64dbf0e3fcca6871aa2f61f848dbb7843c2e6 has no EIP-1967 admin slot; DEFAULT_ADMIN_ROLE is held by Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 and can authorize Portal upgrades."
+          "pausersAdminsUpgraders": "Ethereum HubPortal implementation 0xf1c63a35b68a5513b97e05fa2e111d7cc55beaee has no EIP-1967 admin slot; DEFAULT_ADMIN_ROLE is held by Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 and can authorize Portal upgrades."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 25771196,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688790,
         "sources": [
           {
             "label": "Ethereum HubPortal",
@@ -272,20 +282,17 @@
             "url": "https://docs.m0.org/protocol/portal-v2"
           }
         ],
-        "evidence": "At Ethereum block 25771196, HubPortal implementation was 0xdfc64dbf0e3fcca6871aa2f61f848dbb7843c2e6 with no EIP-1967 admin slot, and DEFAULT_ADMIN_ROLE returned Safe 0x48670b46380fe1645f0e3e821a25162db2589d19. The Safe was identified as 3-of-5; its owner-set comparison to the Soneium M0 governance Safe was verified, but a complete module/guard enumeration was not recorded. The admin role can authorize Portal upgrades and governs the canonical-side bridge representation path."
+        "evidence": "At Ethereum block 25771196, HubPortal implementation was 0xdfc64dbf0e3fcca6871aa2f61f848dbb7843c2e6 with no EIP-1967 admin slot, and DEFAULT_ADMIN_ROLE returned Safe 0x48670b46380fe1645f0e3e821a25162db2589d19. The Safe was identified as 3-of-5; its owner-set comparison to the Soneium M0 governance Safe was verified, but a complete module/guard enumeration was not recorded. The admin role can authorize Portal upgrades and governs the canonical-side bridge representation path. Re-read 2026-12-22 at Ethereum block 26688792: the Safe is 3 of 5 with no modules and a zero guard. Re-read 2026-12-22 at Ethereum block 26688790: the implementation is 0xf1c63a35b68a5513b97e05fa2e111d7cc55beaee and the same Safe holds DEFAULT_ADMIN_ROLE."
       },
       {
         "id": "m0-hub-portal-operator",
-        "label": "Ethereum HubPortal PAUSER_ROLE and OPERATOR_ROLE EOA",
+        "label": "Ethereum M0 Portal pauser EOA",
         "routeRefs": [
           "ethereum:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a",
           "soneium:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a"
         ],
         "capabilities": [
-          "bridge-mint",
-          "bridge-burn",
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "ethereum",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
@@ -296,19 +303,78 @@
         ],
         "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native USDSC issuer.",
         "routeChecks": {
-          "trustedPeerOrRemote": "Ethereum HubPortal defaultBridgeAdapter(1868) is 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 and supportedBridgingPath(USDSC, 1868, USDSC) returned true.",
-          "pausersAdminsUpgraders": "Ethereum HubPortal PAUSER_ROLE and OPERATOR_ROLE are both held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; the operator can pause the Portal and change supported bridge adapters and token paths."
+          "trustedPeerOrRemote": "OPERATOR_ROLE on the Portal and adapter is held by the 3-of-8 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88, which controls adapters, peers and paths.",
+          "pausersAdminsUpgraders": "PAUSER_ROLE on the Portal is held by this address, an account with no code. Its signer policy was not established. It also holds PAUSER_ROLE on the SwapFacility."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 25771196,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688790,
         "sources": [
           {
             "label": "Ethereum HubPortal",
             "url": "https://eth.blockscout.com/address/0xD925C84b55E4e44a53749fF5F2a5A13F63D128fd"
           }
         ],
-        "evidence": "At Ethereum block 25771196, HubPortal currentChainId() returned 1, defaultBridgeAdapter(1868) returned 0xfcc1d596ad6cab0b5394eaa447d8626813180f32, and supportedBridgingPath(USDSC, 1868, USDSC) returned true. The PAUSER_ROLE and OPERATOR_ROLE holder was 0xf2f1acbe0ba726fee8d75f3e32900526874740bb."
+        "evidence": "At Ethereum block 25771196, HubPortal currentChainId() returned 1, defaultBridgeAdapter(1868) returned 0xfcc1d596ad6cab0b5394eaa447d8626813180f32, and supportedBridgingPath(USDSC, 1868, USDSC) returned true. The PAUSER_ROLE and OPERATOR_ROLE holder was 0xf2f1acbe0ba726fee8d75f3e32900526874740bb. Re-read 2026-12-22 at Ethereum block 26688790: OPERATOR_ROLE is held by the 3-of-8 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 since block 26456801 (2026-11-20) and no longer by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, which keeps PAUSER_ROLE."
+      },
+      {
+        "id": "m0-hub-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "ethereum:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a",
+          "soneium:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal-v2",
+          "safe:ethereum:0xcfb72f136102559008e960aa33b94b2da94f3f88",
+          "contract:ethereum:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:ethereum:0xfcc1d596ad6cab0b5394eaa447d8626813180f32"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 8,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688790
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the hub Portal releases locked M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688790,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Ethereum public JSON-RPC",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Ethereum block 26688790 on 2026-12-22, OPERATOR_ROLE on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd was held by this Safe. It returned threshold 3, eight owners, no enabled modules and a zero guard."
       },
       {
         "id": "m0-spoke-portal-admin",
@@ -335,26 +401,26 @@
         "signerCount": 5,
         "safe": {
           "owners": [
-            "0x02490f751d7d69115d2466239391faad0a00b650",
+            "0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
             "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
-            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
-            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
-            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687"
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-08-16",
-          "observedBlock": 26895895,
+          "observedAt": "2026-12-22",
+          "observedBlock": 32418919,
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "routeChecks": {
-          "pausersAdminsUpgraders": "Soneium SpokePortal UUPS implementation 0xa7bdf17af97d06d674d03086e90a18c2d90732b6 has EIP-1967 admin slot zero; DEFAULT_ADMIN_ROLE is held by Safe 0x8c645e201dd944677864479357f8255ea943b18b and can authorize Portal upgrades."
+          "pausersAdminsUpgraders": "Soneium SpokePortal UUPS implementation 0x46a8cfba44e5d29b6ee556277eac2c233cf52dda has EIP-1967 admin slot zero; DEFAULT_ADMIN_ROLE is held by Safe 0x8c645e201dd944677864479357f8255ea943b18b and can authorize Portal upgrades."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 26895895,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421067,
         "sources": [
           {
             "label": "Soneium SpokePortal",
@@ -365,20 +431,17 @@
             "url": "https://docs.m0.org/protocol/portal-v2"
           }
         ],
-        "evidence": "At Soneium block 26895895, SpokePortal implementation was 0xa7bdf17af97d06d674d03086e90a18c2d90732b6 with EIP-1967 admin slot zero, and DEFAULT_ADMIN_ROLE returned Safe 0x8c645e201dd944677864479357f8255ea943b18b. Safe reads showed the listed 3-of-5 owners, no modules, and a zero guard. The admin can authorize Portal upgrades and governs the spoke representation route."
+        "evidence": "At Soneium block 26895895, SpokePortal implementation was 0xa7bdf17af97d06d674d03086e90a18c2d90732b6 with EIP-1967 admin slot zero, and DEFAULT_ADMIN_ROLE returned Safe 0x8c645e201dd944677864479357f8255ea943b18b. Safe reads showed the listed 3-of-5 owners, no modules, and a zero guard. The admin can authorize Portal upgrades and governs the spoke representation route. Re-read 2026-12-22 at Soneium block 32421067: the implementation is 0x46a8cfba44e5d29b6ee556277eac2c233cf52dda and the same Safe holds DEFAULT_ADMIN_ROLE."
       },
       {
         "id": "m0-spoke-portal-operator",
-        "label": "Soneium SpokePortal PAUSER_ROLE and OPERATOR_ROLE EOA",
+        "label": "Soneium M0 Portal pauser EOA",
         "routeRefs": [
           "ethereum:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a",
           "soneium:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a"
         ],
         "capabilities": [
-          "bridge-mint",
-          "bridge-burn",
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "soneium",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
@@ -389,19 +452,80 @@
         ],
         "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native USDSC issuer.",
         "routeChecks": {
-          "trustedPeerOrRemote": "Soneium SpokePortal hubChainId() returned 1, defaultBridgeAdapter(1) returned 0xfcc1d596ad6cab0b5394eaa447d8626813180f32, and supportedBridgingPath(USDSC, 1, USDSC) returned true.",
-          "pausersAdminsUpgraders": "Soneium SpokePortal sendPaused() and receivePaused() were false; PAUSER_ROLE and OPERATOR_ROLE are both held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, whose operator role can change supported bridge adapters and token paths."
+          "trustedPeerOrRemote": "OPERATOR_ROLE on the Portal and adapter is held by the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88, which controls adapters, peers and paths.",
+          "pausersAdminsUpgraders": "PAUSER_ROLE on the Portal is held by this address, an account with no code. Its signer policy was not established. It also holds PAUSER_ROLE on the SwapFacility."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 26895448,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421067,
         "sources": [
           {
             "label": "Soneium SpokePortal",
             "url": "https://soneium.blockscout.com/address/0xD925C84b55E4e44a53749fF5F2a5A13F63D128fd"
           }
         ],
-        "evidence": "At Soneium block 26895448, SpokePortal hubChainId() returned 1, currentChainId() returned 1868, sendPaused() and receivePaused() returned false, defaultBridgeAdapter(1) returned 0xfcc1d596ad6cab0b5394eaa447d8626813180f32, and the adapter was supported. The PAUSER_ROLE and OPERATOR_ROLE holder was 0xf2f1acbe0ba726fee8d75f3e32900526874740bb."
+        "evidence": "At Soneium block 26895448, SpokePortal hubChainId() returned 1, currentChainId() returned 1868, sendPaused() and receivePaused() returned false, defaultBridgeAdapter(1) returned 0xfcc1d596ad6cab0b5394eaa447d8626813180f32, and the adapter was supported. The PAUSER_ROLE and OPERATOR_ROLE holder was 0xf2f1acbe0ba726fee8d75f3e32900526874740bb. Re-read 2026-12-22 at Soneium block 32421067: OPERATOR_ROLE is held by the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and no longer by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, which keeps PAUSER_ROLE."
+      },
+      {
+        "id": "m0-spoke-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "ethereum:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a",
+          "soneium:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "soneium",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal-v2",
+          "safe:soneium:0xcfb72f136102559008e960aa33b94b2da94f3f88",
+          "contract:soneium:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:soneium:0xfcc1d596ad6cab0b5394eaa447d8626813180f32"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 32421067
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421067,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Soneium public JSON-RPC",
+            "url": "https://rpc.soneium.org"
+          }
+        ],
+        "evidence": "At Soneium block 32421067 on 2026-12-22, OPERATOR_ROLE on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd was held by this Safe. It returned threshold 2, ten owners, no enabled modules and a zero guard."
       },
       {
         "id": "soneium-usdsc-wrapper",
@@ -461,17 +585,17 @@
         "signerCount": 5,
         "safe": {
           "owners": [
-            "0x98627380e05fdac375e1e9a004a9bb95ccc48d29",
+            "0x15bf9a283e5f490f6be645e4d86c9597a33d9d33",
             "0x45f191a82707954f8aecff98f7068c83baecd72c",
             "0x9798deb1164a2a6797c8e1994222f9daf975ed04",
-            "0xf3a8cbf63b115a56681cce4740005b4bcd5520d7",
-            "0x15bf9a283e5f490f6be645e4d86c9597a33d9d33"
+            "0xb893fc8c123f0447e577e3b69265365bf38c6427",
+            "0xf3a8cbf63b115a56681cce4740005b4bcd5520d7"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-08-16",
-          "observedBlock": 26895895,
+          "observedAt": "2026-12-22",
+          "observedBlock": 32418919,
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
@@ -502,14 +626,16 @@
         "capabilities": [
           "bridge-mint",
           "bridge-burn",
-          "escrow"
+          "escrow",
+          "pause"
         ],
         "controllerChain": "soneium",
         "controllerAddress": "0xb6807116b3b1b321a390594e31ecd6e0076f6278",
         "failureDomainKeys": [
           "protocol:m0-portal-v2",
           "contract:soneium:0xb6807116b3b1b321a390594e31ecd6e0076f6278",
-          "contract:soneium:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd"
+          "contract:soneium:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:soneium:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
         ],
         "authorityType": "contract",
         "capDescription": "SwapFacility unwraps and rewraps the approved USDSC extension around M as part of the Portal transfer rail; it does not create base M supply, and representation capacity follows available M.",
@@ -518,10 +644,10 @@
           "lockboxOrEscrow": "SwapFacility unwraps the source USDSC extension before M0 Portal transfer and wraps the destination extension after M arrives.",
           "onchainAmountBounds": "Extension minting is bounded by available M-backed wrapper flow and the M representation supplied by the Portal route.",
           "caps": "SwapFacility capacity follows M supply and can be changed through the M0 governance/admin path rather than an immutable local cap.",
-          "pausersAdminsUpgraders": "Soneium SwapFacility implementation 0xc435b33c017da7ef313bf2d3132c99c7673a194b2 is behind ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924, owned on Soneium by Safe 0x8c645e201dd944677864479357f8255ea943b18b."
+          "pausersAdminsUpgraders": "Soneium SwapFacility implementation 0xc435b33c017da7ef313bf2d3132c99c7673a194b is behind ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924, owned by TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b (259200-second delay, proposer 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88)."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 26895895,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421067,
         "sources": [
           {
             "label": "Soneium SwapFacility",
@@ -536,49 +662,58 @@
             "url": "https://soneium.blockscout.com/address/0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a"
           }
         ],
-        "evidence": "At Soneium block 26895895, SwapFacility used implementation 0xc435b33c017da7ef313bf2d3132c99c7673a194b and ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924. ProxyAdmin owner() returned Safe 0x8c645e201dd944677864479357f8255ea943b18b, observed as a 3-of-5 Safe with the listed owners, no modules, and a zero guard. The facility's wrapper and transfer-rail facts are bridge representation controls, not canonical Mint Authority."
+        "evidence": "At Soneium block 26895895, SwapFacility used implementation 0xc435b33c017da7ef313bf2d3132c99c7673a194b and ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924. ProxyAdmin owner() returned Safe 0x8c645e201dd944677864479357f8255ea943b18b, observed as a 3-of-5 Safe with the listed owners, no modules, and a zero guard. The facility's wrapper and transfer-rail facts are bridge representation controls, not canonical Mint Authority. Re-read 2026-12-22 at Soneium block 32421067: ProxyAdmin owner() returns TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b, no longer the Safe. The externally owned account 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holds PAUSER_ROLE and can pause wrapping and unwrapping without a delay."
       },
       {
         "id": "soneium-swap-facility-proxy-admin-safe",
-        "label": "Soneium SwapFacility ProxyAdmin owner Safe",
+        "label": "Soneium SwapFacility upgrade timelock",
         "routeRefs": [
           "soneium:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a"
         ],
         "capabilities": [
-          "upgrade",
-          "admin"
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade"
         ],
         "controllerChain": "soneium",
-        "controllerAddress": "0x8c645e201dd944677864479357f8255ea943b18b",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
         "failureDomainKeys": [
-          "safe:soneium:0x8c645e201dd944677864479357f8255ea943b18b",
+          "timelock:soneium:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:soneium:0xcfb72f136102559008e960aa33b94b2da94f3f88",
           "contract:soneium:0x0f38d8a5583f9316084e9c40737244870c565924"
         ],
-        "authorityType": "safe",
-        "threshold": 3,
-        "signerCount": 5,
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
         "safe": {
+          "source": "onchain",
           "owners": [
-            "0x02490f751d7d69115d2466239391faad0a00b650",
-            "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
             "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
             "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
-            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687"
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
           ],
-          "threshold": 3,
+          "threshold": 2,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-08-16",
-          "observedBlock": 26895895,
-          "source": "onchain"
+          "observedAt": "2026-12-22",
+          "observedBlock": 32421067
         },
         "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "The Soneium SwapFacility ProxyAdmin can replace representation wrap/unwrap logic; its 3-of-5 Safe owner is a bridge-route authority and is excluded from canonical Mint Authority."
+          "The 3-of-5 Safe 0x8c645e201dd944677864479357f8255ea943b18b holds DEFAULT_ADMIN_ROLE on the SwapFacility and can change its extension, swapper and router settings with no delay.",
+          "The externally owned account 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holds PAUSER_ROLE and can pause and unpause the SwapFacility with no delay."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 26895895,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421067,
         "sources": [
           {
             "label": "Soneium SwapFacility",
@@ -589,7 +724,7 @@
             "url": "https://soneium.blockscout.com/address/0x0f38d8a5583f9316084e9c40737244870c565924"
           }
         ],
-        "evidence": "At Soneium block 26895895, ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924 owner() returned Safe 0x8c645e201dd944677864479357f8255ea943b18b. The Safe was observed as 3-of-5 with the listed owners, no modules, and a zero guard; it controls upgrades of the Soneium representation transfer facility."
+        "evidence": "At Soneium block 26895895, ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924 owner() returned Safe 0x8c645e201dd944677864479357f8255ea943b18b. The Safe was observed as 3-of-5 with the listed owners, no modules, and a zero guard; it controls upgrades of the Soneium representation transfer facility. Since Soneium block 28563005, ProxyAdmin 0x0f38d8a5583f9316084e9c40737244870c565924 is owned by TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with a 259200-second delay. Re-read 2026-12-22 at Soneium block 32421067: the proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
       },
       {
         "id": "soneium-hyperlane-adapter-admin",
@@ -614,17 +749,17 @@
         "signerCount": 5,
         "safe": {
           "owners": [
-            "0x02490f751d7d69115d2466239391faad0a00b650",
+            "0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
             "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
-            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
-            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
-            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687"
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-08-16",
-          "observedBlock": 26895448,
+          "observedAt": "2026-12-22",
+          "observedBlock": 32418919,
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
@@ -648,7 +783,7 @@
       },
       {
         "id": "soneium-hyperlane-adapter-operator",
-        "label": "Soneium Hyperlane adapter operator EOA",
+        "label": "Portal OPERATOR Safe (Soneium Hyperlane adapter)",
         "routeRefs": [
           "ethereum:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a",
           "soneium:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a"
@@ -657,26 +792,48 @@
           "peer-config"
         ],
         "controllerChain": "soneium",
-        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
         "failureDomainKeys": [
           "protocol:hyperlane",
-          "eoa:soneium:0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+          "safe:soneium:0xcfb72f136102559008e960aa33b94b2da94f3f88",
           "contract:soneium:0xfcc1d596ad6cab0b5394eaa447d8626813180f32"
         ],
-        "authorityType": "eoa",
-        "modulesOrGuardsStatus": "not-applicable",
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 32421067
+        },
+        "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "The Soneium adapter operator can alter the configured remote peer and bridge-chain mapping; the reviewed current getPeer(1) points to the reciprocal adapter address."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 26895448,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421067,
         "sources": [
           {
             "label": "Soneium Hyperlane adapter",
             "url": "https://soneium.blockscout.com/address/0xfCc1d596Ad6cAb0b5394eAa447d8626813180f32"
           }
         ],
-        "evidence": "At Soneium block 26895448, the adapter operator was EOA 0xf2f1acbe0ba726fee8d75f3e32900526874740bb. The operator can change supported remote peer and bridge-chain configuration for the Soneium Hyperlane endpoint."
+        "evidence": "At Soneium block 26895448, the adapter operator was EOA 0xf2f1acbe0ba726fee8d75f3e32900526874740bb. The operator can change supported remote peer and bridge-chain configuration for the Soneium Hyperlane endpoint. Re-read 2026-12-22 at Soneium block 32421067: OPERATOR_ROLE on the adapter is held by this 2-of-10 Safe. 0xf2f1acbe0ba726fee8d75f3e32900526874740bb no longer holds it."
       },
       {
         "id": "ethereum-hyperlane-adapter-admin",
@@ -700,12 +857,21 @@
         "threshold": 3,
         "signerCount": 5,
         "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be"
+          ],
           "threshold": 3,
-          "observedAt": "2026-08-16",
-          "observedBlock": 25771212,
-          "source": "onchain"
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688792
         },
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "At Ethereum block 25771212, adapter getPeer(1868) returned the same adapter address and getBridgeChainId(1868) returned 1868; the adapter's immutable Portal binding is 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd.",
           "pausersAdminsUpgraders": "Ethereum adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 uses implementation 0x23b7fd5ad5e4fdce30796e887086bcc749da421a; its admin is Safe 0x48670b46380fe1645f0e3e821a25162db2589d19."
@@ -722,11 +888,11 @@
             "url": "https://eth.blockscout.com/address/0xD925C84b55E4e44a53749fF5F2a5A13F63D128fd"
           }
         ],
-        "evidence": "At Ethereum block 25771212, the active Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 resolved to implementation 0x23b7fd5ad5e4fdce30796e887086bcc749da421a, was bound to Mailbox 0xc005dc82818d67af737725bd4bf75435d065d239 and Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, and reported the reciprocal peer. Its upgrade admin was Safe 0x48670b46380fe1645f0e3e821a25162db2589d19."
+        "evidence": "At Ethereum block 25771212, the active Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 resolved to implementation 0x23b7fd5ad5e4fdce30796e887086bcc749da421a, was bound to Mailbox 0xc005dc82818d67af737725bd4bf75435d065d239 and Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, and reported the reciprocal peer. Its upgrade admin was Safe 0x48670b46380fe1645f0e3e821a25162db2589d19. Re-read 2026-12-22 at Ethereum block 26688792: the Safe is 3 of 5 with no modules and a zero guard."
       },
       {
         "id": "ethereum-hyperlane-adapter-operator",
-        "label": "Ethereum Hyperlane adapter operator EOA",
+        "label": "Portal OPERATOR Safe (Ethereum Hyperlane adapter)",
         "routeRefs": [
           "ethereum:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a",
           "soneium:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a"
@@ -735,26 +901,46 @@
           "peer-config"
         ],
         "controllerChain": "ethereum",
-        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
         "failureDomainKeys": [
           "protocol:hyperlane",
-          "eoa:ethereum:0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+          "safe:ethereum:0xcfb72f136102559008e960aa33b94b2da94f3f88",
           "contract:ethereum:0xfcc1d596ad6cab0b5394eaa447d8626813180f32"
         ],
-        "authorityType": "eoa",
-        "modulesOrGuardsStatus": "not-applicable",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 8,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688790
+        },
+        "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "The Ethereum adapter operator can alter the configured remote peer and bridge-chain mapping; the reviewed current getPeer(1868) points to the reciprocal adapter address."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 25771212,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688790,
         "sources": [
           {
             "label": "Ethereum Hyperlane adapter",
             "url": "https://eth.blockscout.com/address/0xfCc1d596Ad6cAb0b5394eAa447d8626813180f32"
           }
         ],
-        "evidence": "At Ethereum block 25771212, the adapter operator was EOA 0xf2f1acbe0ba726fee8d75f3e32900526874740bb. The operator can change supported remote peer and bridge-chain configuration for the Ethereum Hyperlane endpoint."
+        "evidence": "At Ethereum block 25771212, the adapter operator was EOA 0xf2f1acbe0ba726fee8d75f3e32900526874740bb. The operator can change supported remote peer and bridge-chain configuration for the Ethereum Hyperlane endpoint. Re-read 2026-12-22 at Ethereum block 26688790: OPERATOR_ROLE on the adapter is held by this 3-of-8 Safe since block 26456801 (2026-11-20). 0xf2f1acbe0ba726fee8d75f3e32900526874740bb no longer holds it."
       },
       {
         "id": "soneium-hyperlane-mailbox-owner",
@@ -771,15 +957,16 @@
         "failureDomainKeys": [
           "protocol:hyperlane-mailbox",
           "contract:soneium:0x6af23eb68a6223a4af9f056e10d93ef4d960da05",
-          "contract:soneium:0x3a464f746d23ab22155710f44db16dca53e0775e"
+          "contract:soneium:0x3a464f746d23ab22155710f44db16dca53e0775e",
+          "safe:ethereum:0x562dfaac27a84be6c96273f5c9594da1681c0da7"
         ],
         "authorityType": "contract",
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "signingModel": "At Soneium block 28851456, the Mailbox default ISM is 0x5f7d51ef1a99820dc37174aa276d86ff37c730f2. The Mailbox owner is an OwnableMulticall minimal proxy, not the previously described code-free EOA; its owner() returns interchainAccountRouter 0xc08c1451979e9958458da3387e92c9feb1571f9c. The upstream interchain account authorization path remains unresolved."
+          "signingModel": "The Mailbox owner is the interchain account of the 6-of-10 Ethereum Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7, reached through InterchainAccountRouter 0xc08c1451979e9958458da3387e92c9feb1571f9c. That Safe can replace the Mailbox default ISM with no timelock."
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 28851456,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421146,
         "sources": [
           {
             "label": "Soneium Hyperlane Mailbox",
@@ -790,7 +977,7 @@
             "url": "https://raw.githubusercontent.com/hyperlane-xyz/hyperlane-registry/main/chains/soneium/addresses.yaml"
           }
         ],
-        "evidence": "Historical block 26895812 selected default ISM 0x85b4fedc2183ecf8cbb6c608eb8a9fa3df74ce51. At Soneium block 28851456, Mailbox localDomain() remains 1868, defaultHook() remains 0x2f0e57527bb37e5e064ef243fad56cce6241906c, and requiredHook() remains 0x5ddfca27f9a308c1429a010c4dab291b5534a297. defaultIsm() now returns 0x5f7d51ef1a99820dc37174aa276d86ff37c730f2. The unchanged owner address 0x6af23eb68a6223a4af9f056e10d93ef4d960da05 has minimal-proxy bytecode targeting OwnableMulticall 0x26ce7b75123fae74ed274a91b40fa43f0d2a4209; its owner() returns 0xc08c1451979e9958458da3387e92c9feb1571f9c. No upstream authorization, signer threshold, or delay is inferred."
+        "evidence": "Historical block 26895812 selected default ISM 0x85b4fedc2183ecf8cbb6c608eb8a9fa3df74ce51. At Soneium block 28851456, Mailbox localDomain() remains 1868, defaultHook() remains 0x2f0e57527bb37e5e064ef243fad56cce6241906c, and requiredHook() remains 0x5ddfca27f9a308c1429a010c4dab291b5534a297. defaultIsm() now returns 0x5f7d51ef1a99820dc37174aa276d86ff37c730f2. The unchanged owner address 0x6af23eb68a6223a4af9f056e10d93ef4d960da05 has minimal-proxy bytecode targeting OwnableMulticall 0x26ce7b75123fae74ed274a91b40fa43f0d2a4209; its owner() returns 0xc08c1451979e9958458da3387e92c9feb1571f9c. No upstream authorization, signer threshold, or delay is inferred. At Soneium block 32421092, defaultIsm() returns 0x22b70f6a1dad2771c168a27b77edd6c6507bab79; the Mailbox owner is still 0x6af23eb68a6223a4af9f056e10d93ef4d960da05. Re-read 2026-12-22 at Soneium block 32421146: the router resolves Ethereum Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 to this account. The Safe needs six of ten signers and has no modules and a zero guard."
       },
       {
         "id": "soneium-hyperlane-default-ism",
@@ -799,22 +986,26 @@
           "soneium:0x3f99231dd03a9f0e7e3421c92b7b90fbe012985a"
         ],
         "capabilities": [
-          "validator"
+          "validator",
+          "pause"
         ],
         "controllerChain": "soneium",
-        "controllerAddress": "0x5f7d51ef1a99820dc37174aa276d86ff37c730f2",
+        "controllerAddress": "0x22b70f6a1dad2771c168a27b77edd6c6507bab79",
         "failureDomainKeys": [
           "protocol:hyperlane-mailbox",
-          "contract:soneium:0x5f7d51ef1a99820dc37174aa276d86ff37c730f2"
+          "contract:soneium:0x22b70f6a1dad2771c168a27b77edd6c6507bab79",
+          "contract:soneium:0x26ee12f7c5a529d7010c8c4d92718a919f228b30",
+          "contract:soneium:0xf86c428c7ef6d6bde0b9b0bbd14985ac61e3a345",
+          "eoa:soneium:0x60cc386c85717cb51c2827a75e14826883df5da4"
         ],
         "authorityType": "contract",
-        "capDescription": "The Mailbox-selected default ISM validates inbound Hyperlane messages for the Soneium route, but its verified validator roster, threshold, and upgrade/admin relationship were not enumerated.",
+        "capDescription": "The Mailbox-selected default ISM validates inbound Hyperlane messages for the Soneium route. It needs six of nine validators and an unpaused pause module.",
         "canRaiseCap": "unknown",
         "routeChecks": {
-          "signingModel": "Default ISM selection was read on Soneium Mailbox, but the explorer did not provide verified source/ABI metadata for the ISM; validator threshold and current administrator remain unresolved."
+          "signingModel": "The PausableIsm was unpaused and is owned by the externally owned account 0x60cc386c85717cb51c2827a75e14826883df5da4, which can halt inbound messages but cannot approve them. The Mailbox owner can replace the default ISM."
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 28851456,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421092,
         "sources": [
           {
             "label": "Soneium Hyperlane Mailbox",
@@ -822,10 +1013,10 @@
           },
           {
             "label": "Soneium default ISM address",
-            "url": "https://soneium.blockscout.com/address/0x5f7d51ef1a99820dc37174aa276d86ff37c730f2"
+            "url": "https://soneium.blockscout.com/address/0x22b70f6a1dad2771c168a27b77edd6c6507bab79"
           }
         ],
-        "evidence": "Historical block 26895812 selected default ISM 0x85b4fedc2183ecf8cbb6c608eb8a9fa3df74ce51. At Soneium block 28851456, defaultIsm() instead returns 0x5f7d51ef1a99820dc37174aa276d86ff37c730f2, matching Hyperlane's canonical Soneium registry. The current explorer API provides no verified source/ABI metadata for the new ISM; validator roster, threshold, and upgrade/admin relationship remain unresolved. The route remains classified external-validated-network."
+        "evidence": "Historical block 26895812 selected default ISM 0x85b4fedc2183ecf8cbb6c608eb8a9fa3df74ce51. At Soneium block 28851456, defaultIsm() instead returns 0x5f7d51ef1a99820dc37174aa276d86ff37c730f2, matching Hyperlane's canonical Soneium registry. The current explorer API provides no verified source/ABI metadata for the new ISM; validator roster, threshold, and upgrade/admin relationship remain unresolved. The route remains classified external-validated-network. Re-read 2026-12-22: At Soneium block 32421092, Mailbox defaultIsm() is aggregation 0x22b70f6a1dad2771c168a27b77edd6c6507bab79 (2 of 2): routing ISM 0xf86c428c7ef6d6bde0b9b0bbd14985ac61e3a345 and PausableIsm 0x26ee12f7c5a529d7010c8c4d92718a919f228b30. For Ethereum origin the routing ISM selects 1-of-2 aggregation 0xf1c25e03c9783793d4bc50f8f8710de8136edb87 over multisigs 0x355714589856158336f18b1eea6364c9f51ec3ea and 0xd8dedc491db97e489cb8ebdc59ea9fcc1ab61410, each requiring six of the same nine validators. The PausableIsm was unpaused and is owned by the externally owned account 0x60cc386c85717cb51c2827a75e14826883df5da4, which can halt inbound messages but cannot approve them. Hyperlane rotates the default ISM."
       }
     ]
   }

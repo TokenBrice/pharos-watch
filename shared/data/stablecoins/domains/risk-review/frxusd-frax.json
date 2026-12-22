@@ -97,7 +97,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "frxUSD has native issuance on Ethereum and Fraxtal, Fraxtal canonical-side lockboxes and L2 StandardBridge machinery, and LayerZero/FraxZero OFT (and Tempo TIP-20 mintable adapter) representations on peripheral chains. All 31 non-native routes carry canonical providerKeys [\"layerzero\"]. Pinned 2026-12-06 reads on Ethereum block 26574019 and Fraxtal block 44891596 verify both canonical lockboxes were upgraded to FraxOFTMintableAdapterUpgradeable v1.2.0 (Ethereum via 24h timelock tx 0xf53cc706... at block 26537404) with mutual 5-of-5 required DVN receive configs (hardened from 3-of-3 by May 19, 2026), zero lockbox token balance on Ethereum, and 3-of-6 Safe owner/delegate on Fraxtal. Ten previously control-uncovered peripheral routes (Base, X Layer, Somnia, Scroll, Mode, Berachain, Aurora, Solana, Aptos, Movement) now carry pinned structured controls; Scroll, Mode, Berachain, and Aurora read peers(30255)=0 (de-peered), while Polygon zkEVM remains retired/shut down with no live pin-capable RPC. The 14 peripheral routes carrying live lane-wide negative incident reviews retain their route-level control boundaries to preserve existing incident bindings. The Tempo deployment remains reviewed as a FraxOFTMintableAdapterTIP20 bridge representation with the conflicting Tempo architecture-page note retained.",
+    "summary": "frxUSD has native issuance on Ethereum and Fraxtal, Fraxtal canonical-side lockboxes and L2 StandardBridge machinery, and LayerZero/FraxZero OFT (and Tempo TIP-20 mintable adapter) representations on peripheral chains. All 31 non-native routes carry canonical providerKeys [\"layerzero\"]. Pinned 2026-12-06 reads on Ethereum block 26574019 and Fraxtal block 44891596 verify both canonical lockboxes were upgraded to FraxOFTMintableAdapterUpgradeable v1.2.0 (Ethereum via 24h timelock tx 0xf53cc706... at block 26537404) with mutual 5-of-5 required DVN receive configs (hardened from 3-of-3 by May 19, 2026), zero lockbox token balance on Ethereum, and 3-of-6 Safe owner/delegate on Fraxtal. Ten previously control-uncovered peripheral routes (Base, X Layer, Somnia, Scroll, Mode, Berachain, Aurora, Solana, Aptos, Movement) now carry pinned structured controls; Scroll, Mode, Berachain, and Aurora read peers(30255)=0 (de-peered), Abstract has read the same since 2026-10-19, and the Aptos and Movement OFTs have no Fraxtal or Ethereum peer as of 2026-12-22, while Polygon zkEVM remains retired/shut down with no live pin-capable RPC. The 14 peripheral routes carrying live lane-wide negative incident reviews retain their route-level control boundaries to preserve existing incident bindings. The Tempo deployment remains reviewed as a FraxOFTMintableAdapterTIP20 bridge representation with the conflicting Tempo architecture-page note retained. A 1-of-6 Frax Safe, 0x718dD1B29665d76a1CdABb335744D3CCf216A4d0 (no modules, zero guard), holds the freezer role for frxUSD on Ethereum, Fraxtal, Tempo (through the TIP-20 policy admin), Arbitrum, Optimism, Base, Polygon, Avalanche, BSC, Sonic, Linea, zkSync, Plume, Unichain, Ink, Sei, Katana, X Layer, Monad, Stable, World Chain, HyperEVM and Somnia. Any one of its six signers can freeze a holder; only the owner Safe on each chain can unfreeze.",
     "reviewedAt": "2026-12-06",
     "reviewer": "Pharos W2B-BRDG-CTRL-B bridge route and control refresh",
     "confidence": "verified",
@@ -178,7 +178,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Canonical frxUSD on Ethereum: TransparentUpgradeableProxy (EIP-1967 impl 0x0000000048d2c8baf31742f6765383278bada4d5, no LayerZero endpoint surface) natively minted/redeemed by Frax against permitted cash-equivalent reserves per Frax docs.",
+        "reviewNote": "Canonical frxUSD on Ethereum: TransparentUpgradeableProxy (EIP-1967 impl 0x5c19d7c2838769ed3c5a1e506600940e62ff901f since block 26379419, no LayerZero endpoint surface) natively minted/redeemed by Frax against permitted cash-equivalent reserves per Frax docs.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [
@@ -1248,7 +1248,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Pinned Abstract block 86415360: Frax USD/frxUSD, 18 decimals, OFT version 1.1.0, LayerZero endpoint 0x5c6cff4b7c49805f8295ff73c204ac83f3bc4ae7 and Fraxtal peer 0x96a394058e2b84a89bac9667b19661ed003cf5d4. EIP-1967 implementation 0x2587068f36f0fdfe8f014dab0f96104e6901ce49 and ProxyAdmin 0xe59dcae52a4ffa39be99588486c84bc2dc1ba52f; token owner and ProxyAdmin owner are the same 3-of-6 Safe. This is OFT representation issuance, not native custodian minting.",
+        "reviewNote": "Pinned Abstract block 86415360: Frax USD/frxUSD, 18 decimals, OFT version 1.1.0, LayerZero endpoint 0x5c6cff4b7c49805f8295ff73c204ac83f3bc4ae7 and Fraxtal peer 0x96a394058e2b84a89bac9667b19661ed003cf5d4. EIP-1967 implementation 0x2587068f36f0fdfe8f014dab0f96104e6901ce49 and ProxyAdmin 0xe59dcae52a4ffa39be99588486c84bc2dc1ba52f; token owner and ProxyAdmin owner are the same 3-of-6 Safe. This is OFT representation issuance, not native custodian minting. Since block 87906195 (2026-10-19) the Abstract OFT peers(30255) is zero and the Fraxtal lockbox peers(30324) is zero, so no LayerZero transfer path to or from Abstract is configured.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "abstract",
         "controllerAddress": "0xcc20eae3cdc554e96291708b362df349cc443808",
@@ -1368,7 +1368,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Pinned World Chain block 35782393: Frax USD/frxUSD, 18 decimals, OFT version 1.1.0, endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b and Fraxtal peer 0x96a394058e2b84a89bac9667b19661ed003cf5d4. EIP-1967 implementation 0x6c7484758a2e972e06f01495050c795bee7a997b and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c; their owner is the same 3-of-6 Safe. Issuer upgrade broadcast identifies this exact implementation as FrxUSDOFTUpgradeable.",
+        "reviewNote": "Pinned World Chain block 35782393: Frax USD/frxUSD, 18 decimals, OFT version 1.1.0, endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b and Fraxtal peer 0x96a394058e2b84a89bac9667b19661ed003cf5d4. EIP-1967 implementation 0x6c7484758a2e972e06f01495050c795bee7a997b and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c; their owner is the same 3-of-6 Safe. Issuer upgrade broadcast identifies this exact implementation as FrxUSDOFTUpgradeable. Upgraded 2026-11-18 at block 37854222 to implementation 0xe7bff72f843cc945a656e158696eb983dc1b3a66 (version 1.2.0).",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "worldchain",
         "controllerAddress": "0xf57d47c3ea11c12253dbc0beaf097d5c206e8773",
@@ -1408,7 +1408,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Pinned HyperEVM block 47421301 on chain 999: Frax USD/frxUSD, 18 decimals, OFT version 1.1.0, endpoint 0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9 and Fraxtal peer 0x96a394058e2b84a89bac9667b19661ed003cf5d4. EIP-1967 implementation 0x231788c09f3936cd343c4f1bded89f0fbe80719c and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c share the 3-of-6 HyperEVM Safe owner. The provider uses its hyperliquid EVM adapter for this ERC-20; the captured Hyperliquid L1 label is not proof of a HyperCore token deployment and must not be joined to the non-EVM hyperliquid chain identity.",
+        "reviewNote": "Pinned HyperEVM block 47421301 on chain 999: Frax USD/frxUSD, 18 decimals, OFT version 1.1.0, endpoint 0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9 and Fraxtal peer 0x96a394058e2b84a89bac9667b19661ed003cf5d4. EIP-1967 implementation 0x231788c09f3936cd343c4f1bded89f0fbe80719c and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c share the 3-of-6 HyperEVM Safe owner. The provider uses its hyperliquid EVM adapter for this ERC-20; the captured Hyperliquid L1 label is not proof of a HyperCore token deployment and must not be joined to the non-EVM hyperliquid chain identity. Upgraded at block 51633876 to implementation 0xe7bff72f843cc945a656e158696eb983dc1b3a66 (version 1.2.0).",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "hyperevm",
         "controllerAddress": "0x738ee62157f127c879ff5c4b7102eb0d166c7a6d",
@@ -1689,7 +1689,8 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause"
         ],
         "controllerChain": "abstract",
         "controllerAddress": "0xcc20eae3cdc554e96291708b362df349cc443808",
@@ -1713,7 +1714,7 @@
         ],
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "peers(30255) returned Fraxtal lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4; peers(30101) was zero. The reviewed path uses the Fraxtal hub, not a direct Ethereum peer.",
+          "trustedPeerOrRemote": "peers(30255) has been zero since block 87906195 (2026-10-19) and peers(30101) is zero; the Fraxtal lockbox also reads peers(30324) as zero. The route is de-peered.",
           "pausersAdminsUpgraders": "Token owner() and EIP-1967 ProxyAdmin owner() returned this 3-of-6 Safe at the same pinned block. getModulesPaginated returned an empty module list with terminal sentinel; guard and module-guard slots were zero.",
           "rateLimits": "No rate-limit or DVN certificate is asserted by this deployment-control review."
         },
@@ -1733,7 +1734,7 @@
             "url": "https://github.com/FraxFinance/frax-oft-upgradeable/blob/cd255428f60d776c9f04a7afc7af62884daf6dec/contracts/frxUsd/FrxUSDOFTUpgradeable.sol"
           }
         ],
-        "evidence": "At Abstract block 86415360, the issuer-listed frxUSD token and ProxyAdmin 0xe59dcae52a4ffa39be99588486c84bc2dc1ba52f both resolved to this Safe; getThreshold()=3 and getOwners() contained six owners. The OFT itself performs message-authorized mint/burn; this Safe administers peers and can replace its implementation through ProxyAdmin. Mint-control reach is limited to the referenced Abstract representation. The fallback handler is observed but no non-interference or key-custody assurance is claimed.",
+        "evidence": "At Abstract block 86415360, the issuer-listed frxUSD token and ProxyAdmin 0xe59dcae52a4ffa39be99588486c84bc2dc1ba52f both resolved to this Safe; getThreshold()=3 and getOwners() contained six owners. The OFT itself performs message-authorized mint/burn; this Safe administers peers and can replace its implementation through ProxyAdmin. Mint-control reach is limited to the referenced Abstract representation. The fallback handler is observed but no non-interference or key-custody assurance is claimed. The owner can also pause the token and freeze, thaw or burn any holder balance.",
         "providerKey": "layerzero"
       },
       {
@@ -1747,7 +1748,9 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause",
+          "rate-limit"
         ],
         "controllerChain": "monad",
         "controllerAddress": "0x47ff5bbab981ff022743aa4281d4d6dd7fb1a4d0",
@@ -1791,7 +1794,7 @@
             "url": "https://github.com/FraxFinance/frax-oft-upgradeable/blob/cd255428f60d776c9f04a7afc7af62884daf6dec/contracts/frxUsd/FrxUSDOFTUpgradeable.sol"
           }
         ],
-        "evidence": "Pinned Monad block 109749485 binds the issuer's exact Monad token, EIP-1967 implementation 0x50acd23158037e52df765557c4c1d21d67a9fba1, ProxyAdmin and same Safe owner. getThreshold()=3; getOwners() contained six owners. OFT message credit mints representations and OFT debit burns them; this owner governs messaging/peers and can replace that mint/burn implementation. Reach is this Monad representation, not Ethereum native issuance. Fallback-handler non-interference and key custody are not certified.",
+        "evidence": "Pinned Monad block 109749485 binds the issuer's exact Monad token, EIP-1967 implementation 0x50acd23158037e52df765557c4c1d21d67a9fba1, ProxyAdmin and same Safe owner. getThreshold()=3; getOwners() contained six owners. OFT message credit mints representations and OFT debit burns them; this owner governs messaging/peers and can replace that mint/burn implementation. Reach is this Monad representation, not Ethereum native issuance. Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance.",
         "providerKey": "layerzero"
       },
       {
@@ -1805,7 +1808,9 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause",
+          "rate-limit"
         ],
         "controllerChain": "stable",
         "controllerAddress": "0x0c46f54bf9ef8fd58e2d294b8cea488204ecb3d8",
@@ -1849,7 +1854,7 @@
             "url": "https://github.com/FraxFinance/frax-oft-upgradeable/blob/cd255428f60d776c9f04a7afc7af62884daf6dec/contracts/frxUsd/FrxUSDOFTUpgradeable.sol"
           }
         ],
-        "evidence": "At Stable block 41488307, the exact issuer-listed frxUSD OFT and its ProxyAdmin shared this 3-of-6 Safe. The proxy's current implementation was 0x6a678cefca10d5bbe4638d27c671ce7d56865037; issuer deployment broadcast on chain 988 identifies it as FrxUSDOFTUpgradeable. Mint/burn is the representation OFT path; Safe peer configuration and implementation replacement govern this Stable route. Fallback-handler non-interference and key custody are not certified.",
+        "evidence": "At Stable block 41488307, the exact issuer-listed frxUSD OFT and its ProxyAdmin shared this 3-of-6 Safe. The proxy's current implementation was 0x6a678cefca10d5bbe4638d27c671ce7d56865037; issuer deployment broadcast on chain 988 identifies it as FrxUSDOFTUpgradeable. Mint/burn is the representation OFT path; Safe peer configuration and implementation replacement govern this Stable route. Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance.",
         "providerKey": "layerzero"
       },
       {
@@ -1863,7 +1868,9 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause",
+          "rate-limit"
         ],
         "controllerChain": "worldchain",
         "controllerAddress": "0xf57d47c3ea11c12253dbc0beaf097d5c206e8773",
@@ -1907,7 +1914,7 @@
             "url": "https://github.com/FraxFinance/frax-oft-upgradeable/blob/cd255428f60d776c9f04a7afc7af62884daf6dec/contracts/frxUsd/FrxUSDOFTUpgradeable.sol"
           }
         ],
-        "evidence": "Pinned World Chain block 35782393 returned this Safe from both OFT owner() and ProxyAdmin owner(), threshold 3 and six owners. Current implementation 0x6c7484758a2e972e06f01495050c795bee7a997b is the exact FrxUSDOFTUpgradeable deployment in the issuer's chain-480 upgrade broadcast. OFT message mint/burn and owner-controlled peer/upgrade paths apply locally to the referenced representation. Fallback-handler non-interference and key custody are not certified.",
+        "evidence": "Pinned World Chain block 35782393 returned this Safe from both OFT owner() and ProxyAdmin owner(), threshold 3 and six owners. As of 2026-12-22 (block 39321082) the implementation is 0xe7bff72f843cc945a656e158696eb983dc1b3a66 (FrxUSDOFTUpgradeable v1.2.0, upgraded 2026-11-18 at block 37854222), which adds rate limits to the existing owner pause, freeze and burn powers. OFT message mint/burn and owner-controlled peer/upgrade paths apply locally to the referenced representation. Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance.",
         "providerKey": "layerzero"
       },
       {
@@ -1921,7 +1928,9 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause",
+          "rate-limit"
         ],
         "controllerChain": "hyperevm",
         "controllerAddress": "0x738ee62157f127c879ff5c4b7102eb0d166c7a6d",
@@ -1965,7 +1974,7 @@
             "url": "https://github.com/FraxFinance/frax-oft-upgradeable/blob/cd255428f60d776c9f04a7afc7af62884daf6dec/contracts/frxUsd/FrxUSDOFTUpgradeable.sol"
           }
         ],
-        "evidence": "Pinned HyperEVM block 47421301 returned this 3-of-6 Safe from OFT owner() and ProxyAdmin owner(). Current implementation 0x231788c09f3936cd343c4f1bded89f0fbe80719c matches the issuer's chain-999 FrxUSDOFTUpgradeable upgrade broadcast. This controls the HyperEVM representation's OFT mint/burn, peers and upgrades, not a HyperCore native issuer. Fallback-handler non-interference and key custody are not certified.",
+        "evidence": "Pinned HyperEVM block 47421301 returned this 3-of-6 Safe from OFT owner() and ProxyAdmin owner(). As of 2026-12-22 (block 54615949) the implementation is 0xe7bff72f843cc945a656e158696eb983dc1b3a66 (FrxUSDOFTUpgradeable v1.2.0, upgraded at block 51633876), which adds rate limits to the existing owner pause, freeze and burn powers. This controls the HyperEVM representation's OFT mint/burn, peers and upgrades, not a HyperCore native issuer. Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance.",
         "providerKey": "layerzero"
       },
       {
@@ -1980,7 +1989,9 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause",
+          "rate-limit"
         ],
         "controllerChain": "base",
         "controllerAddress": "0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53",
@@ -2034,7 +2045,7 @@
             "url": "https://basescan.org/address/0xe5020a6d073a794b6e7f05678707de47986fb0b6"
           }
         ],
-        "evidence": "At pinned base finalized block 67020582 (2026-12-06T22:01:32.000Z, hash 0xf38bbbb84451f205ca047f2e2a81044961058e878f415b8bf668b65808c94416), frxUSD proxy 0xe5020a6d073a794b6e7f05678707de47986fb0b6 resolved implementation 0x7d412dfc7eef6b04d0af258830b203f05598a5a8, ProxyAdmin 0xf59c41a57ab4565af7424f64981523dfd7a453c5, endpoint 0x1a44076050125825900e736c501f859c50fe728c, totalSupply 205,837.741966 frxUSD, and owner 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53 matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified."
+        "evidence": "At pinned base finalized block 67020582 (2026-12-06T22:01:32.000Z, hash 0xf38bbbb84451f205ca047f2e2a81044961058e878f415b8bf668b65808c94416), frxUSD proxy 0xe5020a6d073a794b6e7f05678707de47986fb0b6 resolved implementation 0x7d412dfc7eef6b04d0af258830b203f05598a5a8, ProxyAdmin 0xf59c41a57ab4565af7424f64981523dfd7a453c5, endpoint 0x1a44076050125825900e736c501f859c50fe728c, totalSupply 205,837.741966 frxUSD, and owner 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53 matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance."
       },
       {
         "id": "xlayer-frxusd-oft-admin",
@@ -2048,7 +2059,9 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause",
+          "rate-limit"
         ],
         "controllerChain": "xlayer",
         "controllerAddress": "0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61",
@@ -2102,7 +2115,7 @@
             "url": "https://www.oklink.com/xlayer/address/0x80eede496655fb9047dd39d9f418d5483ed600df"
           }
         ],
-        "evidence": "At pinned xlayer finalized block 77824984 (2026-12-06T21:53:40.000Z, hash 0xf923222a79377102b3b9cb08fe4816d89f0a060c944868c1aa0ebd09682d3f92), frxUSD proxy 0x80eede496655fb9047dd39d9f418d5483ed600df resolved implementation 0x7d412dfc7eef6b04d0af258830b203f05598a5a8, ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, endpoint 0x1a44076050125825900e736c501f859c50fe728c, totalSupply 182.086498 frxUSD, and owner 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61 matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified."
+        "evidence": "At pinned xlayer finalized block 77824984 (2026-12-06T21:53:40.000Z, hash 0xf923222a79377102b3b9cb08fe4816d89f0a060c944868c1aa0ebd09682d3f92), frxUSD proxy 0x80eede496655fb9047dd39d9f418d5483ed600df resolved implementation 0x7d412dfc7eef6b04d0af258830b203f05598a5a8, ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, endpoint 0x1a44076050125825900e736c501f859c50fe728c, totalSupply 182.086498 frxUSD, and owner 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61 matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance."
       },
       {
         "id": "somnia-frxusd-oft-admin",
@@ -2116,7 +2129,9 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause",
+          "rate-limit"
         ],
         "controllerChain": "somnia",
         "controllerAddress": "0x9527e19f55d1afce9f1e9edcea79552bf41983f9",
@@ -2170,7 +2185,7 @@
             "url": "https://explorer.somnia.network/address/0x00000000d61733e7a393a10a5b48c311abe8f1e5"
           }
         ],
-        "evidence": "At pinned somnia finalized block 484387633 (2026-12-06T22:16:10.000Z, hash 0xb7a0d8cdb1016ddd6035aa99d4112de7af08c3f0779a8139d53d6114293a95d0), frxUSD proxy 0x00000000d61733e7a393a10a5b48c311abe8f1e5 resolved implementation 0x2f029ff7e543b13389bf8b4d7f9997098b2a8326, ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428, endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, totalSupply 2,706,614.258851 frxUSD, and owner 0x9527e19f55d1afce9f1e9edcea79552bf41983f9 matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (empty 0x guard/moduleGuard slots on Somnia RPC). Fallback-handler non-interference and key custody are not certified."
+        "evidence": "At pinned somnia finalized block 484387633 (2026-12-06T22:16:10.000Z, hash 0xb7a0d8cdb1016ddd6035aa99d4112de7af08c3f0779a8139d53d6114293a95d0), frxUSD proxy 0x00000000d61733e7a393a10a5b48c311abe8f1e5 resolved implementation 0x2f029ff7e543b13389bf8b4d7f9997098b2a8326, ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428, endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, totalSupply 2,706,614.258851 frxUSD, and owner 0x9527e19f55d1afce9f1e9edcea79552bf41983f9 matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (empty 0x guard/moduleGuard slots on Somnia RPC). Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance."
       },
       {
         "id": "scroll-frxusd-oft-admin",
@@ -2184,7 +2199,8 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause"
         ],
         "controllerChain": "scroll",
         "controllerAddress": "0x73f365d34b81e731825a094c2e722a08574335cd",
@@ -2238,7 +2254,7 @@
             "url": "https://scrollscan.com/address/0x397f939c3b91a74c321ea7129396492ba9cdce82"
           }
         ],
-        "evidence": "At pinned scroll finalized block 36380348 (2026-12-06T19:53:44.000Z, hash 0xaeb8dde92520d1efe64a11acd9f1c6d948d635f7c1c21e5f69af60e8273da3db), frxUSD proxy 0x397f939c3b91a74c321ea7129396492ba9cdce82 resolved implementation 0x4e7f19d86a81857c46e87182a14b4e894b8ada1a, ProxyAdmin 0x8f1b9c1fd67136d525e14d96efb3887a33f16250, endpoint 0x1a44076050125825900e736c501f859c50fe728c, totalSupply 104.924024 frxUSD, and owner 0x73f365d34b81e731825a094c2e722a08574335cd matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified."
+        "evidence": "At pinned scroll finalized block 36380348 (2026-12-06T19:53:44.000Z, hash 0xaeb8dde92520d1efe64a11acd9f1c6d948d635f7c1c21e5f69af60e8273da3db), frxUSD proxy 0x397f939c3b91a74c321ea7129396492ba9cdce82 resolved implementation 0x4e7f19d86a81857c46e87182a14b4e894b8ada1a, ProxyAdmin 0x8f1b9c1fd67136d525e14d96efb3887a33f16250, endpoint 0x1a44076050125825900e736c501f859c50fe728c, totalSupply 104.924024 frxUSD, and owner 0x73f365d34b81e731825a094c2e722a08574335cd matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance."
       },
       {
         "id": "mode-frxusd-oft-admin",
@@ -2252,7 +2268,8 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause"
         ],
         "controllerChain": "mode",
         "controllerAddress": "0x6336cfa6edbec2a459d869031db77fc2770eaa66",
@@ -2306,7 +2323,7 @@
             "url": "https://explorer.mode.network/address/0x80eede496655fb9047dd39d9f418d5483ed600df"
           }
         ],
-        "evidence": "At pinned mode finalized block 48213056 (2026-12-06T21:48:15.000Z, hash 0x8804ad874f7facf09688855c4784946e381ce26401fcee89e479d028d02667c6), frxUSD proxy 0x80eede496655fb9047dd39d9f418d5483ed600df resolved implementation 0xb5e839659bb9070cce2bec3db8f038f0e7950cd5, ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, endpoint 0x1a44076050125825900e736c501f859c50fe728c, totalSupply 13.305223 frxUSD, and owner 0x6336cfa6edbec2a459d869031db77fc2770eaa66 matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified."
+        "evidence": "At pinned mode finalized block 48213056 (2026-12-06T21:48:15.000Z, hash 0x8804ad874f7facf09688855c4784946e381ce26401fcee89e479d028d02667c6), frxUSD proxy 0x80eede496655fb9047dd39d9f418d5483ed600df resolved implementation 0xb5e839659bb9070cce2bec3db8f038f0e7950cd5, ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, endpoint 0x1a44076050125825900e736c501f859c50fe728c, totalSupply 13.305223 frxUSD, and owner 0x6336cfa6edbec2a459d869031db77fc2770eaa66 matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance."
       },
       {
         "id": "berachain-frxusd-oft-admin",
@@ -2320,7 +2337,8 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause"
         ],
         "controllerChain": "berachain",
         "controllerAddress": "0x436b303daf4b95e94ad86ca3821d5e50eb0de3aa",
@@ -2374,7 +2392,7 @@
             "url": "https://berascan.com/address/0x80eede496655fb9047dd39d9f418d5483ed600df"
           }
         ],
-        "evidence": "At pinned berachain finalized block 29790325 (2026-12-06T22:16:06.000Z, hash 0x971f919dddb9473450fbd17eb91887f62c0fbee8135d5e6d3d5f065e1d74bbd0), frxUSD proxy 0x80eede496655fb9047dd39d9f418d5483ed600df resolved implementation 0x33cfa536d2fe47ab8f0feb0eadc2da443a8ef0af, ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, totalSupply 22.951492 frxUSD, and owner 0x436b303daf4b95e94ad86ca3821d5e50eb0de3aa matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified."
+        "evidence": "At pinned berachain finalized block 29790325 (2026-12-06T22:16:06.000Z, hash 0x971f919dddb9473450fbd17eb91887f62c0fbee8135d5e6d3d5f065e1d74bbd0), frxUSD proxy 0x80eede496655fb9047dd39d9f418d5483ed600df resolved implementation 0x33cfa536d2fe47ab8f0feb0eadc2da443a8ef0af, ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, totalSupply 22.951492 frxUSD, and owner 0x436b303daf4b95e94ad86ca3821d5e50eb0de3aa matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance."
       },
       {
         "id": "aurora-frxusd-oft-admin",
@@ -2388,7 +2406,8 @@
           "bridge-burn",
           "upgrade",
           "admin",
-          "peer-config"
+          "peer-config",
+          "pause"
         ],
         "controllerChain": "aurora",
         "controllerAddress": "0x73f365d34b81e731825a094c2e722a08574335cd",
@@ -2442,7 +2461,7 @@
             "url": "https://aurorascan.dev/address/0x80eede496655fb9047dd39d9f418d5483ed600df"
           }
         ],
-        "evidence": "At pinned aurora finalized block 227875029 (2026-12-06T22:16:08.000Z, hash 0x029989fb1f9406df98758a9704735004c920ceddbdc1ee25d16a0ccd3dae27e5), frxUSD proxy 0x80eede496655fb9047dd39d9f418d5483ed600df resolved implementation 0x36c28ef9a8116a64752efd6b9efa3056f24a82ae, ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, endpoint 0x1a44076050125825900e736c501f859c50fe728c, totalSupply 0 frxUSD, and owner 0x73f365d34b81e731825a094c2e722a08574335cd matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified."
+        "evidence": "At pinned aurora finalized block 227875029 (2026-12-06T22:16:08.000Z, hash 0x029989fb1f9406df98758a9704735004c920ceddbdc1ee25d16a0ccd3dae27e5), frxUSD proxy 0x80eede496655fb9047dd39d9f418d5483ed600df resolved implementation 0x36c28ef9a8116a64752efd6b9efa3056f24a82ae, ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, endpoint 0x1a44076050125825900e736c501f859c50fe728c, totalSupply 0 frxUSD, and owner 0x73f365d34b81e731825a094c2e722a08574335cd matching ProxyAdmin.owner(). On-chain Safe reads returned threshold 3, six owners, and no enabled modules (zero guard and moduleGuard slots). Fallback-handler non-interference and key custody are not certified. The owner can also pause the token and freeze, thaw or burn any holder balance."
       },
       {
         "id": "solana-frxusd-oft-mint-authority",
@@ -2469,7 +2488,7 @@
         ],
         "canRaiseCap": "unknown",
         "routeChecks": {
-          "pausersAdminsUpgraders": "SPL Token 1-of-2 multisig 52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK holds both mintAuthority and freezeAuthority; either the OFTStore PDA (program E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ) or admin FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo can sign. Ultimate signer topology of admin FSRTW4... and program upgrade delay remain unverified.",
+          "pausersAdminsUpgraders": "SPL Token 1-of-2 multisig 52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK holds both mintAuthority and freezeAuthority; either the OFTStore PDA (program E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ) or admin FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo can sign. The admin is the vault of Squads V4 multisig 12YeSwsFkfdsJe5SnaXmbo6P5162Uegn1oRFRL4tHh5B (3-of-6, timelock 0, no config authority; members SwNPk1LUm99FqB1fUABpS5RWySurJHaKcbieCCTeQCs, 3gDtP4XdePHqoo1Ghuw5pLLeXxpenEkQYsQtntJTsHSh, 6ordxTGy9Msfwtd4i6Ugd3jd6LBVB5CYUFtQT4NCRGC5, A9jnk3NLx7Z6XsWdL3psvboiu9o9wSn2MLZLVE12VnTU, B8GybVK8Bjxa5MwVMrEPrXyVCP1GKAzeUe67kuyLhmoe, HJ3BjfGcuP6UEsdfjVpnT8GXp6jTALV8dEQS32zpvEWj), which also holds the OFT program upgrade authority with no delay.",
           "rateLimits": "Solana OFT DVN, peer, and rate-limit state were not independently decoded in this pass."
         },
         "observedAt": "2026-12-06",
@@ -2488,7 +2507,7 @@
             "url": "https://solana-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "evidence": "Finalized Solana getAccountInfo reads at slots 478348322 and 478348616 (2026-12-06T22:22:30Z) confirm SPL mint GzX1ireZDU865FiMaKrdVB1H6AE8LAqWYCg6chrMrfBw (supply 350,080.443357586 frxUSD, 9 decimals) sets both mintAuthority and freezeAuthority to SPL Token 1-of-2 multisig 52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK, whose two signers are OFTStore PDA 7LS6y37WXXCyBHkBU6zVpiqaqbkXLr4P85ZhQi3eonSp (owned by program E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ) and admin FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo. Recorded conservatively as authorityType contract without assuming multi-party approval."
+        "evidence": "Finalized Solana getAccountInfo reads at slots 478348322 and 478348616 (2026-12-06T22:22:30Z) confirm SPL mint GzX1ireZDU865FiMaKrdVB1H6AE8LAqWYCg6chrMrfBw (supply 350,080.443357586 frxUSD, 9 decimals) sets both mintAuthority and freezeAuthority to SPL Token 1-of-2 multisig 52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK, whose two signers are OFTStore PDA 7LS6y37WXXCyBHkBU6zVpiqaqbkXLr4P85ZhQi3eonSp (owned by program E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ) and admin FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo. The admin branch is the vault of Squads V4 multisig 12YeSwsFkfdsJe5SnaXmbo6P5162Uegn1oRFRL4tHh5B (3-of-6, no timelock); the other branch is the OFT program through the OFTStore PDA."
       },
       {
         "id": "aptos-frxusd-oft-module",
@@ -2501,11 +2520,16 @@
           "bridge-mint",
           "bridge-burn",
           "admin",
-          "peer-config"
+          "peer-config",
+          "upgrade",
+          "rate-limit"
         ],
         "controllerChain": "aptos",
-        "controllerAddress": "0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b",
-        "authorityType": "contract",
+        "controllerAddress": "0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "protocol:layerzero-v2",
           "contract:aptos:0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b",
@@ -2513,7 +2537,7 @@
         ],
         "canRaiseCap": "unknown",
         "routeChecks": {
-          "pausersAdminsUpgraders": "At aptos ledger version 8394325963 (block 1234314086), ObjectCore owner, OAppStore.admin, and OAppStore.delegate all equal 0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c; OftImpl holds mint_ref and burn_ref with freeze_fungible_store_enabled=true. Multisig threshold, signer topology, DVN, and rate-limit configuration are not inferred.",
+          "pausersAdminsUpgraders": "At aptos ledger version 8394325963 (block 1234314086), ObjectCore owner, OAppStore.admin, and OAppStore.delegate all equal 0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c; OftImpl holds mint_ref and burn_ref with freeze_fungible_store_enabled=true. Read 2026-12-22 at ledger version 8615561160, 0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c is a native 3-of-5 multisig (owners 0x62e8ce3fdec85af918b8bc539d217d1efc33969999796f6424dd00783dea61bc, 0x3ab89e94d789ce87c4a72b6e749e5be22cf10946aafc6d138fb102b6fa73e7b, 0x1a29d61eb524bec9dd10da839c0cdfd111f287a4736756cdf2e11460d0e8654a, 0xddef0c56000a4977ff95e03b67675cbb0cba1872555ce3a3a301ad2e097c8d48, 0x9b7e422a1c6008927fc4cdaf247b949c188b0330cd032f5365f0da4a9a633e1e). It can upgrade the package, blocklist or freeze holders, set fees and rate limits, and change peers. No delay was found; DVN and rate-limit settings were not decoded.",
           "rateLimits": "Move OFT peer, DVN, and rate-limit settings were not independently decoded in this pass."
         },
         "observedAt": "2026-12-06",
@@ -2532,7 +2556,7 @@
             "url": "https://explorer.aptoslabs.com/account/0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b?network=mainnet"
           }
         ],
-        "evidence": "At pinned aptos ledger version 8394325963 (block 1234314086, 2026-12-06T22:21:26.838Z), OFT module account 0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b hosts OftImpl/OftStore holding mint_ref and burn_ref for metadata 0xe4354602aa4311f36240dd57f3f3435ffccdbd0cd2963f1a69da39a2dbcd59b5 (freeze_fungible_store_enabled=true). ObjectCore.owner, OAppStore.admin, and OAppStore.delegate all equal 0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c. Recorded conservatively as authorityType contract without claiming multisig threshold, key custody, or DVN guarantees."
+        "evidence": "At pinned aptos ledger version 8394325963 (block 1234314086, 2026-12-06T22:21:26.838Z), OFT module account 0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b hosts OftImpl/OftStore holding mint_ref and burn_ref for metadata 0xe4354602aa4311f36240dd57f3f3435ffccdbd0cd2963f1a69da39a2dbcd59b5 (freeze_fungible_store_enabled=true). ObjectCore.owner, OAppStore.admin, and OAppStore.delegate all equal 0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c. The admin is a native 3-of-5 multisig; key custody and DVN settings are not certified."
       },
       {
         "id": "movement-frxusd-oft-module",
@@ -2545,11 +2569,16 @@
           "bridge-mint",
           "bridge-burn",
           "admin",
-          "peer-config"
+          "peer-config",
+          "upgrade",
+          "rate-limit"
         ],
         "controllerChain": "movement",
-        "controllerAddress": "0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b",
-        "authorityType": "contract",
+        "controllerAddress": "0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "protocol:layerzero-v2",
           "contract:movement:0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b",
@@ -2557,7 +2586,7 @@
         ],
         "canRaiseCap": "unknown",
         "routeChecks": {
-          "pausersAdminsUpgraders": "At movement ledger version 243137385 (block 108621972), ObjectCore owner, OAppStore.admin, and OAppStore.delegate all equal 0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3; OftImpl holds mint_ref and burn_ref with freeze_fungible_store_enabled=true. Multisig threshold, signer topology, DVN, and rate-limit configuration are not inferred.",
+          "pausersAdminsUpgraders": "At movement ledger version 243137385 (block 108621972), ObjectCore owner, OAppStore.admin, and OAppStore.delegate all equal 0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3; OftImpl holds mint_ref and burn_ref with freeze_fungible_store_enabled=true. Read 2026-12-22 at ledger version 245876657, 0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3 is a native 3-of-5 multisig (owners 0x62e8ce3fdec85af918b8bc539d217d1efc33969999796f6424dd00783dea61bc, 0x3ab89e94d789ce87c4a72b6e749e5be22cf10946aafc6d138fb102b6fa73e7b, 0x1a29d61eb524bec9dd10da839c0cdfd111f287a4736756cdf2e11460d0e8654a, 0xddef0c56000a4977ff95e03b67675cbb0cba1872555ce3a3a301ad2e097c8d48, 0x9b7e422a1c6008927fc4cdaf247b949c188b0330cd032f5365f0da4a9a633e1e). It can upgrade the package, blocklist or freeze holders, set fees and rate limits, and change peers. No delay was found; DVN and rate-limit settings were not decoded.",
           "rateLimits": "Move OFT peer, DVN, and rate-limit settings were not independently decoded in this pass."
         },
         "observedAt": "2026-12-06",
@@ -2576,7 +2605,7 @@
             "url": "https://explorer.movementnetwork.xyz/account/0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b?network=mainnet"
           }
         ],
-        "evidence": "At pinned movement ledger version 243137385 (block 108621972, 2026-12-06T22:21:24.986Z), OFT module account 0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b hosts OftImpl/OftStore holding mint_ref and burn_ref for metadata 0xe4354602aa4311f36240dd57f3f3435ffccdbd0cd2963f1a69da39a2dbcd59b5 (freeze_fungible_store_enabled=true). ObjectCore.owner, OAppStore.admin, and OAppStore.delegate all equal 0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3. Recorded conservatively as authorityType contract without claiming multisig threshold, key custody, or DVN guarantees."
+        "evidence": "At pinned movement ledger version 243137385 (block 108621972, 2026-12-06T22:21:24.986Z), OFT module account 0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b hosts OftImpl/OftStore holding mint_ref and burn_ref for metadata 0xe4354602aa4311f36240dd57f3f3435ffccdbd0cd2963f1a69da39a2dbcd59b5 (freeze_fungible_store_enabled=true). ObjectCore.owner, OAppStore.admin, and OAppStore.delegate all equal 0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3. The admin is a native 3-of-5 multisig; key custody and DVN settings are not certified."
       }
     ]
   }

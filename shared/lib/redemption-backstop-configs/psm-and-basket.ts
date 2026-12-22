@@ -237,7 +237,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     },
     ...documentedBoundSupplyFull(REVIEWED_YIELD_COVERAGE_WAVE_AT),
     outputAssetType: "stable-basket",
-    outputAssets: ["dllr-sovryn", "doc-money-on-chain", "usdt-tether", "usdc-circle", "dai-makerdao", "usdrif-rif"],
+    outputAssets: ["dllr-sovryn", "doc-money-on-chain", "usdt-tether", "usdc-circle", "dai-makerdao"],
     costModel: documentedVariableFee(
       "BabelFish uses basket-balancing withdrawal fees rather than one fixed public redemption fee", "documented-variable",
     ),
@@ -329,11 +329,11 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
   },
   "hollar-hydrated": {
     ...psmSwapBase,
-    unresolvedOutputAssetKeys: ["asset:ausdt", "asset:ausdc"],
+    unresolvedOutputAssetKeys: ["asset:ausdt", "asset:ausdc", "asset:ausdt-wormhole", "asset:ausdc-wormhole"],
     unresolvedOutputDisposition: "reviewed-external",
-    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "psm-balance-share" },
+    capacityModel: { kind: "unquantified" },
     costModel: documentedVariableFee(
-      "Hydration's HSM charges a per-collateral `buy_back_fee` held on-chain as a Permill in the pallet's Collaterals storage; the published HOLLAR documentation does not publish that fee as a number", "undisclosed-reviewed",
+      "Hydration's HSM deducts no fee from a sale: it pays the stableswap-pool cost of the HOLLAR raised by the per-collateral buy_back_fee (0.01% on all four collaterals at block 18,447,755) and rejects prices above 0.998 of peg, so a seller receives about the pool price and at most 0.998 per HOLLAR", "undisclosed-reviewed",
     ),
     reviewedAt: REVIEWED_EXIT_CREDIT_AT,
     docs: [
@@ -353,12 +353,16 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
         "Hydration referendum 367: consolidate HSM collateral",
         "https://hydration.subsquare.io/referenda/367",
       ),
+      sourceRefRouteCapacity(
+        "Hydration referendum 465: Wormhole aUSDT and aUSDC as HSM collateral",
+        "https://hydration.subsquare.io/referenda/465",
+      ),
     ],
     notes: [
       "The modeled route is the Hollar Stability Mechanism's `sell` extrinsic, which is a holder-facing PSM swap rather than CDP repayment: the pallet takes any signed origin, burns the received HOLLAR, and pays the seller the configured collateral asset atomically.",
-      "Capacity is conditional by design. Hydration's own documentation states the HSM does not blindly buy any amount of HOLLAR at any time and instead decides when and how much to buy from stableswap-pool conditions; the pallet enforces that through a per-block buyback limit, a maximum buy price coefficient, and the HSM's collateral balance. The 10% ratio is a reviewed heuristic standing in for those unpublished limits, not a Hydration figure.",
-      "Output is one configured collateral asset per sale, not a basket: governance referendum 367 consolidates HSM collateral to aUSDT and aUSDC only. Neither has a tracked Pharos stablecoin id, so both reviewed identities are preserved as unresolved external outputs.",
-      "No fee bound is declared because `buy_back_fee` is a per-collateral on-chain Permill set by governance with no documented ceiling, and Pharos has no Hydration adapter to read its current value each run.",
+      "Capacity is conditional by design. The pallet limits each block's buybacks to a small share of the pool imbalance, rejects prices above a maximum coefficient, and can pay only from the collateral the HSM holds. At Hydration block 18,447,755 (2026-12-22) it held about 13,600 USD of aUSDT and aUSDC; sampled balances ranged from about 7,000 to 677,000 between September 30 and that date. Capacity is therefore left unquantified until a live read exists.",
+      "Output is one configured collateral asset per sale, not a basket. HSM collateral is aUSDT and aUSDC in both their Polkadot and Wormhole versions (four assets; the Wormhole pair was added by referendum 465 in November 2026). None has a tracked Pharos stablecoin id.",
+      "No fee bound is declared because the cost to a seller is the pool discount to par, at least 0.2% under the current 0.998 price limit and with no documented maximum. Governance can change these settings, and Pharos has no Hydration adapter to read them each run.",
     ],
   },
   "usdh-hubble": {

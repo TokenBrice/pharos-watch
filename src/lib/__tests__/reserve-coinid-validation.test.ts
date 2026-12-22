@@ -105,10 +105,6 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
     IST_PSM_BUCKET,
   ],
   [
-    "nxusd-nereus::Nereus overcollateralized crypto positions including DAI collateral::DAI",
-    "Nereus reports DAI as part of a broader overcollateralized crypto collateral set, so a single DAI coinId would overstate the reserve dependency.",
-  ],
-  [
     "frax-frax::FRAX::FRAX",
     "FRAX held on its own balance sheet is subject self exposure, not an upstream dependency edge.",
   ],

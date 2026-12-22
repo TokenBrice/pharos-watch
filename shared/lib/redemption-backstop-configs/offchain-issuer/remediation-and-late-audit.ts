@@ -438,7 +438,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["settlement"],
       rationale:
-        "MoonPay Stablecoin Terms retain the documented 0 bps redemption charge but refer to an unpublished redemption schedule and expose no publication/update date; the 2026-09-04 re-open found no dated end-to-end settlement SLA, so settlement remains withheld.",
+        "MoonPay Stablecoin Terms (last modified January 25, 2026) retain the documented 0 bps redemption charge but refer to an unpublished redemption schedule; no dated end-to-end settlement SLA was found, so settlement remains withheld.",
       reviewedAt: "2026-09-04",
       docs: [
         sourceRef("MoonPay Stablecoin Terms", "https://www.moonpay.com/legal/stablecoin_terms", [

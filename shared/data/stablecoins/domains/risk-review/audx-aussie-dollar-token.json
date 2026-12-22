@@ -34,7 +34,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "TAU Pty Ltd issuer-native multichain AUDX: terms state issuance on Ethereum and Polygon and expressly permit issuance on other blockchains; the issuer website claims 12+ supported chains. Exact on-chain checks at Conflux eSpace block 153047580 and XDC block 105432932 re-confirm Aussie Dollar Token / AUDX / 18 decimals with MINTER_ROLE held by the same issuer EOAs already inventoried in mintAuthority. All six deployments are reviewed as native-issuance issuer routes with no third-party bridge controller.",
+    "summary": "TAU Pty Ltd issuer-native multichain AUDX: terms state issuance on Ethereum and Polygon and expressly permit issuance on other blockchains; the issuer website claims 12+ supported chains. Exact on-chain checks at Conflux eSpace block 153047580 and XDC block 105432932 re-confirm Aussie Dollar Token / AUDX / 18 decimals with MINTER_ROLE held by the same issuer EOAs already inventoried in mintAuthority. All tracked deployments are issuer-native. Since November 2026, issuer-owned Chainlink CCIP burn-mint token pools hold MINTER_ROLE on Ethereum and Base and connect them with each other and with Ink (Ethereum hub); sending is allowlisted to one issuer treasury wallet.",
     "reviewedAt": "2026-07-28",
     "reviewer": "Grok Safety Score V9 wave-8 controls research",
     "confidence": "verified",
@@ -72,7 +72,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "TAU's current terms state that AUDX is issued on Ethereum and Polygon and that the company may mint or transfer AUDX to a nominated wallet. At Ethereum block 25573503, this exact address returned Aussie Dollar Token, AUDX, and 18 decimals, and MINTER_ROLE was true for the deployment minter 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28. No third-party bridge is documented for the issued Ethereum token.",
+        "reviewNote": "TAU's current terms state that AUDX is issued on Ethereum and Polygon and that the company may mint or transfer AUDX to a nominated wallet. At Ethereum block 25573503, this exact address returned Aussie Dollar Token, AUDX, and 18 decimals, and MINTER_ROLE was true for the deployment minter 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28. Since 18 November 2026 an issuer-owned Chainlink CCIP burn-mint pool (0xbb3cbf248152753444c135e9ee41a98031bb4f08) also holds MINTER_ROLE, linking Ethereum to Base and Ink for an allowlisted issuer treasury wallet.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "observedBlock": 25573503,
@@ -192,7 +192,7 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Routescan token metadata returns Aussie Dollar Token/AUDX at 18 decimals on Redbelly; the EIP-1967 implementation 0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e is the same AussieDollarToken implementation recorded on XDC, and DEFAULT_ADMIN/MINTER_ROLE resolve to issuer EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28. This is issuer-native issuance, not a bridge representation. Mint transactions from 0x033e71780021712c1590e82b0c913e9e9d02e619 did not match the standard MINTER_ROLE hash and that caller's authority is unresolved.",
+        "reviewNote": "Routescan token metadata returns Aussie Dollar Token/AUDX at 18 decimals on Redbelly; the EIP-1967 implementation 0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e is the AussieDollarToken implementation XDC used until its 18 November 2026 upgrade, and DEFAULT_ADMIN/MINTER_ROLE resolve to issuer EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28. This is issuer-native issuance, not a bridge representation. Mints are sent by issuer minter 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 to treasury wallet 0x033e71780021712c1590e82b0c913e9e9d02e619, which holds no minter role.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-30",
         "sources": [
@@ -221,9 +221,10 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Base Blockscout shows this exact EIP-1967 proxy over the same AussieDollarToken implementation 0x6a0080d607c9ed4ecd7ccc8e1d4ad61c53501e4e recorded on XDC, created by issuer EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28; initialize() sets that EOA as admin/minter/pauser/blacklister. This is issuer-native issuance, not a bridge representation. The issuer terms still name only Ethereum and Polygon, and the 50,000 AUDX minted to 0x033e71780021712c1590e82b0c913e9e9d02e619 has no resolved minter role.",
+        "reviewNote": "Issuer-native EIP-1967 proxy created by issuer EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28, now on implementation 0xc616fd0e43dbacfedb9c7a8cf6669d83c4cc42b1. An issuer-owned Chainlink CCIP burn-mint pool (0xbe3865c3d9291ad3ce0a7a7db922b2e6e2e2680d) holds MINTER_ROLE and links Base to Ethereum, with sends allowlisted to issuer treasury wallet 0x033e71780021712c1590e82b0c913e9e9d02e619. The issuer terms still name only Ethereum and Polygon. The 50,000 AUDX mint to that treasury wallet was executed by issuer minter 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-30",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73938017,
         "sources": [
           {
             "label": "AUDX on Base Blockscout",
@@ -236,6 +237,32 @@
           {
             "label": "AUDX issuer terms",
             "url": "https://www.audxtoken.com/terms-and-conditions"
+          }
+        ]
+      },
+      {
+        "id": "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "destinationChain": "ink",
+        "contractAddress": "0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+        "protocol": "AUDX issuer-native issuance (TAU Pty Ltd)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Issuer-native EIP-1967 proxy on implementation 0x7e19a5a3c7fd664b16924bb376ca1e01e04f7f9c, listed in the issuer's monthly reserve report. Issuer EOA 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28 holds the admin, minter and upgrader roles. An issuer-owned Chainlink CCIP burn-mint pool (0x1c745907911617a7be1adbf491cc749c45729733) also holds MINTER_ROLE and links Ink to Ethereum, with sends allowlisted to issuer treasury wallet 0x033e71780021712c1590e82b0c913e9e9d02e619.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64479568,
+        "sources": [
+          {
+            "label": "Ink AUDX proxy",
+            "url": "https://explorer.inkonchain.com/address/0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+          },
+          {
+            "label": "AUDX transparency",
+            "url": "https://www.audxtoken.com/transparency"
           }
         ]
       }

@@ -359,7 +359,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         docs: [sourceRefFull("Mezo MUSD redemption guide", "https://mezo.org/docs/developers/musd/musd-redemptions")],
       },
       reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-      costModel: fixedFee(75, "75 bps standard; 0 bps when redeeming against your own debt"),
+      costModel: fixedFee(75, "75 bps of the BTC drawn, paid by the redeemer"),
       docs: [
         sourceRefRouteCapacityFees("Mezo MUSD overview", "https://mezo.org/docs/users/musd/"),
         sourceRef("Mezo MUSD redemption guide", "https://mezo.org/docs/developers/musd/musd-redemptions", [
@@ -396,6 +396,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
       notes: [
         "Tracked metadata describes direct oracle-priced collateral redemption when fxUSD trades below peg; current model scores that primary onchain redemption rail rather than Curve secondary liquidity",
+        "PoolManager.redeem works only while fxUSD's oracle price (Curve average price times Chainlink USDC/USD) is below a protocol-set limit, $0.998 on 2026-12-22; at or near par the route is closed. Minimum 100 fxUSD.",
       ],
     }),
     "usdaf-asymmetry": defineLiveCollateralConfig({

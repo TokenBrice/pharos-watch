@@ -2,13 +2,13 @@
   "id": "meusd-mezo",
   "name": "Mezo USD",
   "symbol": "MUSD",
-  "oneLiner": "MUSD is Mezo's BTC-only overcollateralized stablecoin on Mezo's Bitcoin L2, minted at 110% minimum against native and wrapped BTC via Liquity v1.",
+  "oneLiner": "MUSD is Mezo's stablecoin on its Bitcoin L2, issued against BTC at a 110% minimum ratio and through a protocol bootstrap loan with no collateral of its own.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Bitcoin only; minimum 110% collateral ratio",
-  "pegMechanism": "BTC-only overcollateralized CDP with direct $1 BTC redemption; operates on Mezo (Bitcoin L2, not Ethereum or a Stage 1 L2)",
+  "collateral": "Bitcoin only, with a 110% minimum collateral ratio on borrower loans; the protocol's own bootstrap loan, the largest source of MUSD, has no collateral",
+  "pegMechanism": "BTC-backed CDP with $1 BTC redemption against borrower Troves only, so redeemable size is limited to outstanding Trove debt; operates on Mezo (Bitcoin L2, not Ethereum or a Stage 1 L2)",
   "mechanismArchetype": "cdp",
   "llamaId": "303",
   "detailProvider": "defillama",
@@ -68,7 +68,7 @@
     "params": {
       "rpcUrl": "https://mainnet.mezo.public.validationcloud.io",
       "activePoolAddress": "0x3012C2fE1240e3754E5C200A0946bb0E07474876",
-      "collateralLabel": "BTC collateral in Mezo ActivePool",
+      "collateralLabel": "BTC collateral in Mezo ActivePool (Trove collateral only)",
       "collateralRisk": "medium",
       "collateralDecimals": 18,
       "debtSelector": "0x14a6bf0f",
