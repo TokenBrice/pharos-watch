@@ -11,7 +11,10 @@ import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
 import { includeActiveTrackedIds } from "../shared/exclude-frozen";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError, runWithOverloadRetry } from "../../lib/d1-overload-retry";
-import { mintBurnSupplyProofAcceptedSql } from "../../lib/mint-burn-supply-proofs";
+import {
+  mintBurnSupplyProofAcceptedSql,
+  mintBurnSupplyProofExplicitAcceptedSql,
+} from "../../lib/mint-burn-supply-proofs";
 import { MINT_BURN_EVENT_RETENTION_SEC, MINT_BURN_HOURLY_RETENTION_SEC } from "../../lib/mint-burn-retention-config";
 
 export { MINT_BURN_EVENT_RETENTION_SEC, MINT_BURN_HOURLY_RETENTION_SEC };
@@ -116,12 +119,17 @@ function mintBurnCandidateEventsSql(frontiersSql: string, pendingProtectionSql: 
              OR event.price_repair_status = 'pending_aggregate'
              OR event.block_number > frontiers.last_block
            ) THEN 1 ELSE 0 END) AS nonfinal
-           ${repair ? "" : `, MAX(CASE WHEN event.flow_type = 'standard' AND (
-             NOT ${mintBurnSupplyProofAcceptedSql("event")}
-             OR (event.direction = 'mint' AND event.burn_type = 'review_required')
-             OR (event.direction = 'burn'
-               AND (event.burn_type IS NULL OR event.burn_type NOT IN ('effective_burn', 'bridge_burn')))
-           ) THEN 1 ELSE 0 END) AS unresolved`}
+           ${repair ? "" : `, MAX(CASE WHEN event.flow_type = 'standard'
+             AND NOT (event.direction = 'burn'
+               AND event.burn_type = 'review_required'
+               AND event.burn_review_reason = 'range-proven-false-zero-transfer'
+               AND ${mintBurnSupplyProofExplicitAcceptedSql("event")})
+             AND (
+               NOT ${mintBurnSupplyProofAcceptedSql("event")}
+               OR (event.direction = 'mint' AND event.burn_type = 'review_required')
+               OR (event.direction = 'burn'
+                 AND (event.burn_type IS NULL OR event.burn_type NOT IN ('effective_burn', 'bridge_burn')))
+             ) THEN 1 ELSE 0 END) AS unresolved`}
       FROM retention_pairs pair
       LEFT JOIN frontiers ON frontiers.stablecoin_id = pair.stablecoin_id
                          AND frontiers.chain_id = pair.chain_id

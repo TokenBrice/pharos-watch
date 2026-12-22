@@ -13,6 +13,28 @@ export function mintBurnSupplyProofAcceptedSql(alias = "mint_burn_events"): stri
     WHERE proof.proof_id = ${alias}.supply_proof_id AND proof.status = 'proven' AND proof.lifecycle = 'accepted'))`;
 }
 
+export function isComplementaryFalseZeroProof(proof: Pick<MintBurnSupplyProofEvidence, "status" | "reason">): boolean {
+  return proof.status === "residual" && proof.reason === "complementary-false-zero-proof";
+}
+
+export function isPersistableMintBurnSupplyProof(proof: Pick<MintBurnSupplyProofEvidence, "status" | "reason">): boolean {
+  return proof.status === "proven" || isComplementaryFalseZeroProof(proof);
+}
+
+/**
+ * Strict authorization for complementary-proven false zero-transfers.
+ * Stored with `status = 'residual'` so rolled-back legacy Workers (which only
+ * recognize `status = 'proven'` as real supply destruction) never promote
+ * false-zero members to `effective_burn`.
+ */
+export function mintBurnSupplyProofExplicitAcceptedSql(alias = "mint_burn_events"): string {
+  return `(${alias}.supply_proof_id IS NOT NULL AND EXISTS (SELECT 1 FROM mint_burn_supply_proofs proof
+    WHERE proof.proof_id = ${alias}.supply_proof_id
+      AND proof.status = 'residual'
+      AND proof.reason = 'complementary-false-zero-proof'
+      AND proof.lifecycle = 'accepted'))`;
+}
+
 export interface MintBurnSupplyProofEvidence {
   proofId: string;
   configKey: string;
@@ -35,6 +57,8 @@ export interface MintBurnSupplyProofEvidence {
   closingSupplyRaw?: string;
   mintRaw?: string;
   zeroRaw?: string;
+  provenBurnRaw?: string;
+  falseZeroRaw?: string;
   deltaRaw?: string;
   residualRaw?: string;
   eventSetDigest?: string;
@@ -42,7 +66,14 @@ export interface MintBurnSupplyProofEvidence {
   status: "proven" | "residual" | "unavailable";
   reason?: string;
   checkedAt: number;
-  members: Array<{ id: string; direction: "mint" | "burn"; amountRaw: string; blockNumber: number; blockHash: string }>;
+  members: Array<{
+    id: string;
+    direction: "mint" | "burn";
+    amountRaw: string;
+    blockNumber: number;
+    blockHash: string;
+    disposition?: "mint" | "receipt-proven-burn" | "false-zero-transfer";
+  }>;
 }
 
 /** The stored-evidence fields the canonical conflict replay compares; the rest is opaque history. */
@@ -68,7 +99,7 @@ export async function persistMintBurnSupplyProof(
   throwIfAborted(options.signal);
   // Uncertainty is carried by the real event rows, including dust. Quiet scans
   // and failed witnesses authorize no members and need no proof-table row.
-  if (proof.status !== "proven" || proof.members.length === 0) return;
+  if (!isPersistableMintBurnSupplyProof(proof) || proof.members.length === 0) return;
   await db.prepare(`INSERT OR IGNORE INTO mint_burn_supply_proof_configs (config_key, config_fingerprint)
     VALUES (?, ?)`).bind(proof.configKey, proof.configFingerprint).run();
   const evidence = JSON.stringify(proof);
@@ -89,34 +120,36 @@ export async function acceptMintBurnSupplyProof(
   rows: MintBurnRow[],
   options: MintBurnPersistenceOptions = {},
 ): Promise<boolean> {
-  if (proof.status !== "proven") return false;
+  if (!isPersistableMintBurnSupplyProof(proof)) return false;
   throwIfAborted(options.signal);
   if (proof.members.length === 0) return rows.length === 0;
+  const complementary = isComplementaryFalseZeroProof(proof);
   const members = new Map(proof.members.map((member) => [member.id, member]));
   for (const row of rows) {
     const member = members.get(row.id);
-    if (!member || row.supply_proof_id !== proof.proofId || row.amount_raw !== member.amountRaw ||
+    const expectedProofId = complementary && member?.disposition !== "false-zero-transfer" ? null : proof.proofId;
+    if (!member || (row.supply_proof_id ?? null) !== expectedProofId || row.amount_raw !== member.amountRaw ||
       row.direction !== member.direction || row.block_number !== member.blockNumber ||
       row.stablecoin_id !== proof.stablecoinId || row.chain_id !== proof.chainId) {
       throw new Error("supply-proof-member-mismatch");
     }
   }
-  if (!await verifyMintBurnSupplyProofRows(db, rows, options.signal)) return false;
+  if (!await verifyMintBurnSupplyProofRows(db, rows, complementary, options.signal)) return false;
   // The accepted state is the authorization. Pending chunks can only materialize
   // unresolved counts; the final authorization enqueues every referenced hour.
   const results = await executeAtomicBatch(db, [
     db.prepare(`UPDATE mint_burn_supply_proofs SET lifecycle = 'accepted'
-      WHERE proof_id = ? AND evidence_json = ? AND status = 'proven' AND lifecycle = 'pending'
+      WHERE proof_id = ? AND evidence_json = ? AND status = ? AND lifecycle = 'pending'
         AND EXISTS (SELECT 1 FROM mint_burn_supply_proof_configs config
           WHERE config.config_key = mint_burn_supply_proofs.config_key
             AND config.config_fingerprint = mint_burn_supply_proofs.config_fingerprint)`)
-      .bind(proof.proofId, JSON.stringify(proof)),
+      .bind(proof.proofId, JSON.stringify(proof), proof.status),
     db.prepare(`INSERT OR REPLACE INTO mint_burn_dirty_hours (stablecoin_id, chain_id, hour_ts)
       SELECT stablecoin_id, chain_id, (timestamp / 3600) * 3600 FROM mint_burn_events
       WHERE supply_proof_id = ? AND EXISTS (SELECT 1 FROM mint_burn_supply_proofs
-        WHERE proof_id = ? AND lifecycle = 'accepted' AND status = 'proven')
+        WHERE proof_id = ? AND lifecycle = 'accepted' AND status = ?)
       GROUP BY stablecoin_id, chain_id, (timestamp / 3600) * 3600`)
-      .bind(proof.proofId, proof.proofId),
+      .bind(proof.proofId, proof.proofId, proof.status),
   ], { signal: options.signal, returnResults: true });
   if (Number(results[0]?.meta?.changes) > 0) return true;
   const stored = await db.prepare(`SELECT proof.lifecycle, proof.evidence_json FROM mint_burn_supply_proofs proof
@@ -238,7 +271,9 @@ export async function invalidateConflictingMintBurnSupplyProofs(
   // Retry clocks are not new witnesses; group identical immutable evidence.
   const stored = await db.prepare(`SELECT MIN(evidence_json) AS evidence_json, from_block
     FROM mint_burn_supply_proofs
-    WHERE config_key = ? AND status = 'proven' AND lifecycle IN ('pending', 'accepted')
+    WHERE config_key = ?
+      AND (status = 'proven' OR (status = 'residual' AND reason = 'complementary-false-zero-proof'))
+      AND lifecycle IN ('pending', 'accepted')
       AND from_block <= ? AND to_block >= ?
     GROUP BY config_fingerprint, from_block, to_block,
       json_extract(CASE WHEN json_valid(evidence_json) THEN evidence_json ELSE '{}' END, '$.openingHash'), json_extract(CASE WHEN json_valid(evidence_json) THEN evidence_json ELSE '{}' END, '$.closingHash'),
@@ -290,17 +325,36 @@ export async function invalidateConflictingMintBurnSupplyProofs(
 async function verifyMintBurnSupplyProofRows(
   db: D1Database,
   rows: MintBurnRow[],
+  complementary: boolean,
   signal?: AbortSignal,
 ): Promise<boolean> {
   for (let offset = 0; offset < rows.length; offset += D1_SAFE_IN_CLAUSE_BIND_LIMIT) {
     throwIfAborted(signal);
     const expected = rows.slice(offset, offset + D1_SAFE_IN_CLAUSE_BIND_LIMIT);
     const clause = buildInClause(expected.map((row) => row.id));
-    const result = await db.prepare(`SELECT id, supply_proof_id, amount_raw FROM mint_burn_events WHERE id IN (${clause.sql})`)
-      .bind(...clause.binds).all<{ id: string; supply_proof_id: string | null; amount_raw: string | null }>();
+    const result = await db.prepare(`SELECT id, supply_proof_id, amount_raw,
+        CASE WHEN supply_proof_id IS NULL THEN 1
+             WHEN EXISTS (SELECT 1 FROM mint_burn_supply_proofs proof
+               WHERE proof.proof_id = mint_burn_events.supply_proof_id
+                 AND proof.status = 'proven' AND proof.lifecycle = 'accepted') THEN 1
+             ELSE 0 END AS accepted_supply_proof
+      FROM mint_burn_events WHERE id IN (${clause.sql})`)
+      .bind(...clause.binds)
+      .all<{ id: string; supply_proof_id: string | null; amount_raw: string | null; accepted_supply_proof: number }>();
     const actual = new Map((result.results ?? []).map((row) => [row.id, row]));
-    if (actual.size !== expected.length || expected.some((row) => actual.get(row.id)?.supply_proof_id !== row.supply_proof_id ||
-      actual.get(row.id)?.amount_raw !== row.amount_raw)) return false;
+    if (actual.size !== expected.length) return false;
+    for (const row of expected) {
+      const stored = actual.get(row.id);
+      if (!stored || stored.amount_raw !== row.amount_raw) return false;
+      const expectedProofId = row.supply_proof_id ?? null;
+      if (complementary && expectedProofId === null) {
+        // An overlapping earlier accepted range proof may remain attached to a mint or
+        // receipt-proven burn after updateEventClassifications preserves it.
+        if (stored.accepted_supply_proof !== 1) return false;
+      } else if ((stored.supply_proof_id ?? null) !== expectedProofId) {
+        return false;
+      }
+    }
   }
   return true;
 }

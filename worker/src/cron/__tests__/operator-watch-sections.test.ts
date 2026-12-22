@@ -266,10 +266,20 @@ describe("loadCanaryOperatorWatch", () => {
       expect(label.startsWith(ERROR_ID)).toBe(true);
       expect(label).toContain("...");
       expect(label.length).toBeLessThanOrEqual(OPERATOR_CANARY_LABEL_MAX_CHARS);
-      const v9Label = evidence.conditions.find((entry) => entry.id === "safety-score-v9-publication")?.label ?? "";
-      expect(v9Label).toContain("v9-publication-stale: age 7201s > budget 7200s");
-      expect(v9Label).toContain(`generation ${generationId}`);
-      expect(v9Label).not.toContain("...");
+      const v9 = evidence.conditions.find((entry) => entry.id === "safety-score-v9-publication");
+      expect(v9).toMatchObject({ active: false, unknown: true });
+      expect(v9?.label).toContain("Safety Score V9 stale");
+      expect(v9?.label).not.toContain(generationId);
+      sqlite.prepare("UPDATE worker_canary_runs SET observed_at = ? WHERE check_id = ?")
+        .run(NOW + 900, "safety-score-v9-publication");
+      const second = await loadCanaryOperatorWatch(db, NOW + 960, "status");
+      expect(second.conditions.find((entry) => entry.id === "safety-score-v9-publication")?.active).toBe(true);
+      // Corrupt confirmation state holds prior state (unknown: true) and surfaces readFailed.
+      sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+        .run("cron-staleness-watchdog:canary-confirm:v1", "{bad", NOW + 960);
+      const badConfirm = await loadCanaryOperatorWatch(db, NOW + 960, "status");
+      expect(badConfirm.readFailed).toBe(true);
+      expect(badConfirm.conditions.find((entry) => entry.id === "safety-score-v9-publication")).toMatchObject({ active: false, unknown: true });
     } finally {
       sqlite.close();
     }

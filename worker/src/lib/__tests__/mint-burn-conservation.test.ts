@@ -3,7 +3,8 @@ import { mintBurnAlchemyEndpoint } from "../mint-burn-pipeline/rpc";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { MINT_BURN_CONFIGS } from "../mint-burn-contracts";
 import { fetchEvmRpcBatchDetailed } from "../evm-rpc";
-import { applyMintBurnRangeSupplyProof as applyProof, completeMintBurnRangeSupplyProof as completeProof, getMintBurnConservationRuntimeEntry as runtimeEntry,
+import { applyMintBurnRangeSupplyProof as applyProof, completeMintBurnComplementaryFalseZeroProof as completeComplementary,
+  completeMintBurnRangeSupplyProof as completeProof, getMintBurnConservationRuntimeEntry as runtimeEntry,
   getMintBurnRangeProofEligibility as rangeEligibility, resolveMintBurnRangeProofEligibility,
   completeMintBurnConservationAudit as completeAudit, fetchConservationBoundaries as readBoundaries, getMintBurnConservationEligibility as eligibilityFor,
   isMintBurnConservationUnsupportedReason as isUnsupportedReason, mintBurnConservationCacheKey, mintBurnConservationFingerprint,
@@ -954,6 +955,38 @@ describe("reviewed burn economic materialization", () => {
       .toEqual({ supply_proof_id: proof.proofId, amount_raw: proven.amount_raw,
         burn_type: "effective_burn", burn_review_reason: "range-supply-destruction" });
     expectBurnCounts(read, 1, 0);
+  });
+
+  it("certifies complementary false zero-transfers, handles overlapping accepted mint proofs, and resists legacy rollback promotion", async () => {
+    const { db, sqlite, read, row, proof, accept } = await stagedRange();
+    await accept();
+    const mk = (id: string, raw: string, ok: boolean, dir: "mint" | "burn" = "burn"): MintBurnRow => ({ ...row, id, direction: dir, amount_raw: raw, supply_proof_id: null,
+      burn_type: dir === "mint" ? null : ok ? "effective_burn" : "review_required", burn_review_reason: dir === "mint" ? null : ok ? "reviewed-supply-destruction" : "unproven-supply-destruction" });
+    const rs = [mk("m1", "5000", true, "mint"), mk("b1", "20000", true), mk("b2", "10000", false)];
+    const res: ProofEvidence = { ...proof, status: "residual", reason: "false-zero-transfer-residual", mintRaw: "5000", zeroRaw: "30000", deltaRaw: "-15000", residualRaw: "-10000",
+      members: rs.map((r) => ({ id: r.id, direction: r.direction, amountRaw: r.amount_raw!, blockNumber: r.block_number, blockHash: proof.closingHash! })) };
+    expect(completeComplementary({ ...res, deltaRaw: "-20000", residualRaw: "-5000" }, rs).reason).toBe("false-zero-transfer-residual");
+    expect(completeComplementary({ ...res, deltaRaw: "-10000", residualRaw: "-15000" }, rs).reason).toBe("range-supply-assumptions-inconsistent");
+    const ok = completeComplementary(res, rs);
+    expect(ok).toMatchObject({ status: "residual", reason: "complementary-false-zero-proof", provenBurnRaw: "20000", falseZeroRaw: "10000", residualRaw: "0" });
+    applyProof(rs, ok); await db.prepare("DELETE FROM mint_burn_events").run();
+    // Seed m1 with the prior accepted status='proven' proof ID to verify overlapping wider complementary replay.
+    await persistMintBurnRows(db, [{ ...rs[0]!, supply_proof_id: proof.proofId }]);
+    await persistProof(db, ok); await persistMintBurnRows(db, rs); await recalc(db, rs);
+    expectBurnCounts(read, 1, 1); expect(await acceptProof(db, ok, rs)).toBe(true); await drainDebt(db); expectBurnCounts(read, 1, 0);
+    await persistMintBurnRows(db, rs.slice(1).map((r, i) => ({ ...r, burn_type: "review_required", burn_review_reason: i ? "unproven-supply-destruction" : "supply-proof-context-unavailable", supply_proof_id: null })));
+    expect((await db.prepare("SELECT id, burn_type, burn_review_reason, supply_proof_id FROM mint_burn_events ORDER BY id").all()).results).toEqual([
+      { id: "b1", burn_type: "review_required", burn_review_reason: "supply-proof-context-unavailable", supply_proof_id: null },
+      { id: "b2", burn_type: "review_required", burn_review_reason: "range-proven-false-zero-transfer", supply_proof_id: ok.proofId },
+      { id: "m1", burn_type: null, burn_review_reason: null, supply_proof_id: proof.proofId },
+    ]);
+    const legAcc = "EXISTS (SELECT 1 FROM mint_burn_supply_proofs p WHERE p.proof_id = mint_burn_events.supply_proof_id AND p.status = 'proven' AND p.lifecycle = 'accepted')";
+    sqlite.prepare(`UPDATE mint_burn_events SET burn_type = CASE WHEN ? IS NULL AND ${legAcc} AND ? = 'review_required' AND ? IN ('unproven-supply-destruction','supply-proof-context-unavailable') THEN CASE WHEN direction = 'mint' THEN NULL WHEN flow_type = 'bridge_transfer' THEN 'bridge_burn' ELSE 'effective_burn' END ELSE ? END, burn_review_reason = CASE WHEN ? IS NULL AND ${legAcc} AND ? = 'review_required' AND ? IN ('unproven-supply-destruction','supply-proof-context-unavailable') THEN 'range-supply-destruction' ELSE ? END, supply_proof_id = CASE WHEN ? IS NULL AND ${legAcc} THEN supply_proof_id ELSE ? END WHERE id = 'b2'`)
+      .run(null, "review_required", "unproven-supply-destruction", "review_required", null, "review_required", "unproven-supply-destruction", "unproven-supply-destruction", null, null);
+    await recalc(db, rs);
+    expect(sqlite.prepare("SELECT burn_type, burn_review_reason, supply_proof_id FROM mint_burn_events WHERE id = 'b2'").get())
+      .toEqual({ burn_type: "review_required", burn_review_reason: "unproven-supply-destruction", supply_proof_id: null });
+    expectBurnCounts(read, 0, 2);
   });
 
   it("invalidates changed config proofs, dirties their hours, and cannot reactivate the old evidence", async () => {

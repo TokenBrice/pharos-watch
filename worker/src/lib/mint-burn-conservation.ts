@@ -352,6 +352,23 @@ export function validateReviewedConservationEntry(entry: ReviewedConservationEnt
       return [`${label}: invalid conditional range guard`];
     }
   }
+  const receiptEvent = entry.supplyBurnProof?.receiptEvent;
+  if (receiptEvent) {
+    const hasSlot = receiptEvent.amountSlot !== undefined;
+    const hasTopic = receiptEvent.amountTopic !== undefined;
+    if ((receiptEvent.emitter != null && !/^0x[0-9a-f]{40}$/.test(receiptEvent.emitter))
+      || typeof receiptEvent.signature !== "string" || receiptEvent.signature.length === 0
+      || !WORD.test(receiptEvent.topicHash ?? "")
+      || !Number.isSafeInteger(receiptEvent.topicArity) || receiptEvent.topicArity < 2 || receiptEvent.topicArity > 4
+      || !Number.isSafeInteger(receiptEvent.dataWords) || receiptEvent.dataWords < 0
+      || !Number.isSafeInteger(receiptEvent.accountTopic) || receiptEvent.accountTopic < 1 || receiptEvent.accountTopic >= receiptEvent.topicArity
+      || hasSlot === hasTopic
+      || (hasSlot && (!Number.isSafeInteger(receiptEvent.amountSlot) || receiptEvent.amountSlot! < 0 || receiptEvent.amountSlot! >= receiptEvent.dataWords))
+      || (hasTopic && (!Number.isSafeInteger(receiptEvent.amountTopic) || receiptEvent.amountTopic! < 1 || receiptEvent.amountTopic! >= receiptEvent.topicArity))
+      || (receiptEvent.adjacency != null && receiptEvent.adjacency !== "next-log")) {
+      return [`${label}: invalid supplyBurnProof receiptEvent`];
+    }
+  }
   if (entry.disposition === "unsupported") {
     return isMintBurnConservationUnsupportedReason(entry.unsupportedReason)
       ? [] : [`${label}: unsupported requires a reason from the fixed vocabulary`];
@@ -1023,19 +1040,135 @@ export function completeMintBurnRangeSupplyProof(input: {
   return evidence;
 }
 
+const COMPLEMENTARY_FALSE_ZERO_PROOF_REASON = "complementary-false-zero-proof";
+export const PROVEN_FALSE_ZERO_REVIEW_REASON = "range-proven-false-zero-transfer";
+
+/**
+ * Complementary exact-integer proof for a `source-only` range that encountered
+ * `false-zero-transfer-residual`. Every positive mint adds +M and every positive
+ * zero-recipient Transfer changes supply by either -z_i (real burn) or 0 (false
+ * zero-transfer). After independent receipt proofs certify a subset P as real burns
+ * (`reviewed-supply-destruction`), letting U = Z \ P:
+ *   M - Z_P - Δ == 0  <=>  every u in U changed supply by exactly 0.
+ * Negative (M - Z_P - Δ < 0) contradicts the source/receipt law and hard-fences.
+ * Positive (M - Z_P - Δ > 0) stays fail-closed residual (P keeps its receipt proof).
+ */
+export function completeMintBurnComplementaryFalseZeroProof(
+  proof: MintBurnSupplyProofEvidence,
+  rows: readonly MintBurnRow[],
+): MintBurnSupplyProofEvidence {
+  if (
+    proof.status !== "residual"
+    || proof.reason !== "false-zero-transfer-residual"
+    || proof.mintEvidence !== "source-only"
+    || proof.mintRaw == null || proof.zeroRaw == null || proof.deltaRaw == null || proof.residualRaw == null
+    || !/^\d+$/.test(proof.mintRaw) || !/^\d+$/.test(proof.zeroRaw)
+    || !/^-?\d+$/.test(proof.deltaRaw) || !/^-\d+$/.test(proof.residualRaw)
+  ) {
+    return proof;
+  }
+  const rowsById = new Map<string, MintBurnRow>();
+  for (const row of rows) {
+    if (rowsById.has(row.id)) return proof;
+    rowsById.set(row.id, row);
+  }
+  if (rowsById.size !== proof.members.length) return proof;
+
+  let provenBurnRaw = 0n;
+  let falseZeroRaw = 0n;
+  let falseZeroCount = 0;
+  const members: MintBurnSupplyProofEvidence["members"] = [];
+
+  for (const member of proof.members) {
+    const row = rowsById.get(member.id);
+    if (!row || row.direction !== member.direction || row.block_number !== member.blockNumber
+      || row.amount_raw !== member.amountRaw || !/^\d+$/.test(member.amountRaw)) {
+      return proof;
+    }
+    const raw = BigInt(member.amountRaw);
+    if (member.direction === "mint") {
+      members.push({ ...member, disposition: "mint" });
+      continue;
+    }
+    if (
+      row.burn_review_reason === "reviewed-supply-destruction"
+      && (row.burn_type === "effective_burn" || row.burn_type === "bridge_burn")
+    ) {
+      provenBurnRaw += raw;
+      members.push({ ...member, disposition: "receipt-proven-burn" });
+    } else if (row.burn_type === "review_required" && row.burn_review_reason === "unproven-supply-destruction") {
+      falseZeroRaw += raw;
+      falseZeroCount++;
+      members.push({ ...member, disposition: "false-zero-transfer" });
+    } else {
+      return proof;
+    }
+  }
+
+  if (provenBurnRaw + falseZeroRaw !== BigInt(proof.zeroRaw)) return proof;
+  const complementaryResidual = BigInt(proof.mintRaw) - provenBurnRaw - BigInt(proof.deltaRaw);
+  if (complementaryResidual < 0n) {
+    const fenced: MintBurnSupplyProofEvidence = {
+      ...proof,
+      status: "unavailable",
+      reason: "range-supply-assumptions-inconsistent",
+      provenBurnRaw: provenBurnRaw.toString(),
+      falseZeroRaw: falseZeroRaw.toString(),
+      residualRaw: complementaryResidual.toString(),
+      members,
+    };
+    fenced.proofId = sha256Hex(JSON.stringify({ ...fenced, proofId: undefined }));
+    return fenced;
+  }
+  if (complementaryResidual > 0n || falseZeroCount === 0) {
+    return proof;
+  }
+  const upgraded: MintBurnSupplyProofEvidence = {
+    ...proof,
+    // Keep status = "residual" so rolled-back legacy Workers (which treat any
+    // status='proven' witness as supply destruction) never promote false-zero
+    // transfers to effective_burn.
+    status: "residual",
+    reason: COMPLEMENTARY_FALSE_ZERO_PROOF_REASON,
+    provenBurnRaw: provenBurnRaw.toString(),
+    falseZeroRaw: falseZeroRaw.toString(),
+    residualRaw: "0",
+    members,
+  };
+  upgraded.proofId = sha256Hex(JSON.stringify({ ...upgraded, proofId: undefined }));
+  return upgraded;
+}
+
 export function applyMintBurnRangeSupplyProof(rows: MintBurnRow[], proof: MintBurnSupplyProofEvidence): void {
   const members = new Map(proof.members.map((member) => [member.id, member]));
+  const complementary = proof.status === "residual" && proof.reason === COMPLEMENTARY_FALSE_ZERO_PROOF_REASON;
   for (const row of rows) {
     const member = members.get(row.id);
-    if (proof.status === "proven" && member && member.direction === row.direction && member.blockNumber === row.block_number) {
+    if ((proof.status === "proven" || complementary) && member && member.direction === row.direction && member.blockNumber === row.block_number) {
       if (row.amount_raw !== member.amountRaw) throw new Error("range-proof-member-raw-mismatch");
-      row.supply_proof_id = proof.proofId;
-      if (row.direction === "burn") {
-        // A proof admits destruction, never the economics of an excluded movement.
-        if (row.flow_type === "bridge_transfer") row.burn_type = "bridge_burn";
-        else if (row.burn_type !== "review_required" || !row.burn_review_reason ||
-          ["unproven-supply-destruction", "supply-proof-context-unavailable"].includes(row.burn_review_reason)) row.burn_type = "effective_burn";
-        if (row.burn_type !== "review_required") row.burn_review_reason = "range-supply-destruction";
+      if (complementary) {
+        if (member.disposition === "false-zero-transfer") {
+          row.supply_proof_id = proof.proofId;
+          row.burn_type = "review_required";
+          row.burn_review_reason = PROVEN_FALSE_ZERO_REVIEW_REASON;
+        } else if (member.disposition === "receipt-proven-burn") {
+          row.supply_proof_id = null;
+          row.burn_type = row.flow_type === "bridge_transfer" ? "bridge_burn" : "effective_burn";
+          row.burn_review_reason = "reviewed-supply-destruction";
+        } else if (member.disposition === "mint") {
+          row.supply_proof_id = null;
+        } else {
+          throw new Error("range-proof-member-disposition-mismatch");
+        }
+      } else {
+        row.supply_proof_id = proof.proofId;
+        if (row.direction === "burn") {
+          // A proof admits destruction, never the economics of an excluded movement.
+          if (row.flow_type === "bridge_transfer") row.burn_type = "bridge_burn";
+          else if (row.burn_type !== "review_required" || !row.burn_review_reason ||
+            ["unproven-supply-destruction", "supply-proof-context-unavailable"].includes(row.burn_review_reason)) row.burn_type = "effective_burn";
+          if (row.burn_type !== "review_required") row.burn_review_reason = "range-supply-destruction";
+        }
       }
     } else if (proof.mintEvidence === "require-empty" && row.direction === "mint") {
       // Independent USYC receipt exclusions do not admit a range containing mints.

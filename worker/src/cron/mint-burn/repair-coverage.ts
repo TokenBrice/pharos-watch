@@ -172,6 +172,9 @@ export function isMintBurnCapacityOnlyRepairDebt(summary: MintBurnCoverageRepair
     || /^tx-context(?:-request-not-started)?:\d+$/.test(reason));
   return summary.supplyProofReason === "persisted-event-readback-deadline"
     || summary.conservationReason === "persisted-event-readback-deadline"
+    || ((summary.supplyProofContextShortfalls ?? 0) > 0
+      && summary.supplyProofContextRequestsNotStarted === summary.supplyProofContextShortfalls
+      && summary.repairReason === "scan-coverage-unproven")
     || summary.repairReason === "repair-runtime-exhausted" || summary.repairReason === "repair-budget-exhausted"
     || (!summary.attempted && summary.repairReason === "scan-coverage-unproven")
     || (summary.errors > 0 && ["proof-staged", "proof-committed"].includes(summary.repairReason));
@@ -323,17 +326,23 @@ export async function repairMintBurnCoverage(
       });
       budget.count += result.summary.requestBudgetUsed;
       Object.assign(summary, result.summary);
-      if (result.scanCoverage?.toBlock === toBlock && result.newLastBlock === toBlock) {
+      const supplyContextShortfall = options.supplyProofRepair === true
+        && (result.summary.supplyProofContextShortfalls ?? 0) > 0;
+      if (result.scanCoverage?.toBlock === toBlock && result.newLastBlock === toBlock && !supplyContextShortfall) {
         pendingProofs.push(result.scanCoverage);
         summary.repairReason = "proof-staged";
+      } else if (supplyContextShortfall) {
+        summary.repairReason = "scan-coverage-unproven";
       } else if (result.newLastBlock === toBlock && result.summary.advanceReason === "decode-quarantine-advance") {
         // The receipt now bounds this gap; the next discovery splits around it.
         summary.repairReason = "decode-quarantined";
       }
       // Scheduling state is not certified progress. Keep the cursor behind the
       // caller's materialization fence, including after partially persisted work.
-      const capacityOnly = summary.errors > 0 && summary.failedEventDefs.length > 0
-        && !result.rpcEvidenceIncomplete && isMintBurnCapacityOnlyRepairDebt(summary);
+      const supplyCapacityShortfall = supplyContextShortfall
+        && (result.summary.supplyProofContextRequestsNotStarted ?? 0) === (result.summary.supplyProofContextShortfalls ?? 0);
+      const capacityOnly = supplyCapacityShortfall || (summary.errors > 0 && summary.failedEventDefs.length > 0
+        && !result.rpcEvidenceIncomplete && isMintBurnCapacityOnlyRepairDebt(summary));
       const span = toBlock - fromBlock + 1;
       maxBlocks = capacityOnly ? Math.max(1, Math.floor(span / 2))
         : summary.repairReason === "proof-staged" ? Math.min(COVERAGE_REPAIR_MAX_BLOCKS,

@@ -121,10 +121,14 @@ export async function updateEventClassifications(
     // observes only one side cannot revoke it, because the peer may be absent
     // from this batch. Only a group-wide sweep or the operator reverse pass may
     // change it. Identical replay rows neither rewrite source nor enqueue debt.
-    const accepted = `EXISTS (SELECT 1 FROM mint_burn_supply_proofs proof
+    const acceptedSupply = `EXISTS (SELECT 1 FROM mint_burn_supply_proofs proof
       WHERE proof.proof_id = mint_burn_events.supply_proof_id
         AND proof.status = 'proven' AND proof.lifecycle = 'accepted')`;
-    const keepSupply = `? IS NULL AND ${accepted}`;
+    const acceptedFalseZero = `EXISTS (SELECT 1 FROM mint_burn_supply_proofs proof
+      WHERE proof.proof_id = mint_burn_events.supply_proof_id
+        AND proof.status = 'residual' AND proof.reason = 'complementary-false-zero-proof' AND proof.lifecycle = 'accepted')`;
+    const keepSupply = `? IS NULL AND ${acceptedSupply}`;
+    const keepFalseZero = `? IS NULL AND ${acceptedFalseZero}`;
     const proofId = row.supply_proof_id ?? null;
     const supplyReview = `? = 'review_required' AND ? IN ('unproven-supply-destruction', 'supply-proof-context-unavailable')`;
     const supplyReviewBinds = [row.burn_type, row.burn_review_reason];
@@ -132,17 +136,20 @@ export async function updateEventClassifications(
     const assignments = [
       { column: "burn_type", sql: `CASE WHEN ${keepSupply} AND ${supplyReview}
           THEN CASE WHEN direction = 'mint' THEN NULL WHEN flow_type = 'bridge_transfer' THEN 'bridge_burn'
-            ELSE 'effective_burn' END ELSE ? END`,
-        binds: [proofId, ...supplyReviewBinds, row.burn_type] },
-      { column: "burn_review_reason", sql: `CASE WHEN ${keepSupply} AND ${supplyReview}
-          THEN 'range-supply-destruction' ELSE ? END`, binds: [proofId, ...supplyReviewBinds, row.burn_review_reason] },
+            ELSE 'effective_burn' END
+          WHEN ${keepFalseZero} AND ${supplyReview} THEN 'review_required' ELSE ? END`,
+        binds: [proofId, ...supplyReviewBinds, proofId, ...supplyReviewBinds, row.burn_type] },
+      { column: "burn_review_reason", sql: `CASE WHEN ${keepSupply} AND ${supplyReview} THEN 'range-supply-destruction'
+          WHEN ${keepFalseZero} AND ${supplyReview} THEN 'range-proven-false-zero-transfer' ELSE ? END`,
+        binds: [proofId, ...supplyReviewBinds, proofId, ...supplyReviewBinds, row.burn_review_reason] },
       { column: "flow_type", sql: `CASE WHEN ? = 'standard' AND (flow_type = 'atomic_roundtrip'
           OR (${keepSupply} AND ${supplyReview} AND flow_type IN ('bridge_transfer', 'protocol_internal')))
           THEN flow_type ELSE ? END`,
         binds: [flowType, proofId, ...supplyReviewBinds, flowType] },
-      { column: "supply_proof_id", sql: `CASE WHEN ${keepSupply} THEN supply_proof_id ELSE ? END`, binds: [proofId, proofId] },
-      { column: "amount_raw", sql: `CASE WHEN ${keepSupply} THEN amount_raw ELSE COALESCE(amount_raw, ?) END`,
-        binds: [proofId, row.amount_raw ?? null] },
+      { column: "supply_proof_id", sql: `CASE WHEN (${keepSupply}) OR (${keepFalseZero}) THEN supply_proof_id ELSE ? END`,
+        binds: [proofId, proofId, proofId] },
+      { column: "amount_raw", sql: `CASE WHEN (${keepSupply}) OR (${keepFalseZero}) THEN amount_raw ELSE COALESCE(amount_raw, ?) END`,
+        binds: [proofId, proofId, row.amount_raw ?? null] },
     ];
     if (needsCurrentMintBurnReceiptClassification(row.stablecoin_id)) {
       assignments.push({ column: "receipt_flow_exclusion", sql: "?", binds: [receiptFlowExclusion(row)] });

@@ -149,13 +149,19 @@ export const CRON_SENTINEL_RULE_IDS: Record<CronSentinelRuleSource, readonly str
   "repair-debt": ["repair-debt-due", "repair-debt-stale-claim"],
 };
 
+export interface DeliverOperatorAlertOptions {
+  disableNotification?: boolean;
+}
+
 export async function deliverOperatorAlert(
   creds: TelegramCreds,
   text: string,
   signal?: AbortSignal,
+  options?: DeliverOperatorAlertOptions,
 ) {
   return sendToChat(creds.chatId, text, creds.botToken, {
     disableWebPagePreview: true,
+    ...(options?.disableNotification ? { disableNotification: true } : {}),
     signal,
   });
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
@@ -180,60 +180,40 @@ describe("HyperCore live-read orchestration (offline)", () => {
 });
 
 describe("HyperCore workflow issue lifecycle (offline)", () => {
-  it.each([
-    { status: "healthy", issue: "", repeats: 1, creates: 0, edits: 0, closes: 0, comments: 0 },
-    { status: "healthy", issue: "42", repeats: 2, creates: 0, edits: 0, closes: 1, comments: 1 },
-    { status: "healthy", issue: "42", repeats: 2, creates: 0, edits: 0, closes: 2, comments: 1, failClose: true },
-    { status: "divergence", issue: "", repeats: 2, creates: 1, edits: 1, closes: 0, comments: 0 },
-    { status: "divergence", issue: "42", repeats: 1, creates: 0, edits: 1, closes: 0, comments: 0 },
-    { status: "unavailable", issue: "42", repeats: 1, creates: 0, edits: 0, closes: 0, comments: 0 },
-  ])("reconciles $status with existing issue '$issue'", testCase => {
+  it("classifies healthy/divergence/unavailable verdicts and delegates reconciliation to upsert-incident-issue", () => {
     const workflow = parseYaml(readFileSync(".github/workflows/hypercore-usdc-cross-check.yml", "utf8")) as {
-      jobs: Record<string, { steps: Array<{ name?: string; run?: string }> }>;
+      jobs: Record<string, { steps: Array<{ name?: string; run?: string; uses?: string; if?: string; with?: Record<string, string> }> }>;
     };
-    const shell = workflow.jobs["cross-check"].steps.find(step => step.name === "Reconcile divergence issue")?.run;
-    expect(shell).toBeTypeOf("string");
+    const steps = workflow.jobs["cross-check"].steps;
+    const classify = steps.find(step => step.name === "Classify cross-check verdict")?.run;
+    const reconcile = steps.find(step => step.name === "Reconcile divergence issue");
+    expect(classify).toBeTypeOf("string");
+    expect(reconcile).toMatchObject({
+      uses: "$/.github/actions/upsert-incident-issue",
+      if: "${{ steps.verdict.outputs.outcome != '' }}",
+      with: {
+        key: "hypercore-usdc-cross-check",
+        label: "ops:followup",
+        outcome: "${{ steps.verdict.outputs.outcome }}",
+      },
+    });
     const dir = mkdtempSync(join(tmpdir(), "hypercore-issue-test-"));
-    const log = join(dir, "gh.log");
-    const issue = join(dir, "issue");
+    const out = join(dir, "gh.out");
     try {
-      writeFileSync(join(dir, "hypercore-usdc.json"), JSON.stringify({ status: testCase.status }));
-      writeFileSync(join(dir, "hypercore-usdc.md"), "Offline evidence");
-      writeFileSync(issue, JSON.stringify({ number: testCase.issue, comments: "", failClose: testCase.failClose ?? false }));
-      writeFileSync(join(dir, "gh"), `#!/usr/bin/env node
-const fs = require('node:fs');
-const args = process.argv.slice(2);
-fs.appendFileSync(process.env.GH_TEST_LOG, args.join(' ') + '\\n');
-const state = JSON.parse(fs.readFileSync(process.env.GH_TEST_ISSUE_FILE, 'utf8'));
-let exit = 0;
-switch (args.slice(0, 2).join(' ')) {
-  case 'issue list': console.log(state.number); break;
-  case 'issue view': console.log('Original divergence evidence'); break;
-  case 'issue create': state.number = '42'; break;
-  case 'issue comment': state.comments += fs.readFileSync(args[args.indexOf('--body-file') + 1], 'utf8'); break;
-  case 'issue close':
-    if (state.failClose) { state.failClose = false; exit = 1; }
-    else state.number = '';
-    break;
-  default:
-    if (args[0] === 'api') console.log(state.comments);
-}
-fs.writeFileSync(process.env.GH_TEST_ISSUE_FILE, JSON.stringify(state));
-process.exitCode = exit;
-`, { mode: 0o755 });
-      for (let i = 0; i < testCase.repeats; i++) {
-        writeFileSync(join(dir, "hypercore-usdc.md"), "Offline evidence");
-        const result = spawnSync("bash", ["-c", shell!], { encoding: "utf8", env: {
-          ...process.env, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, GH_REPO: "example/repo", GH_TEST_LOG: log, GH_TEST_ISSUE_FILE: issue,
-        } });
-        expect(result.status, result.stderr).toBe(testCase.status === "unavailable" || (testCase.failClose && i === 0) ? 1 : 0);
+      for (const [status, exitCode, expected] of [
+        ["healthy", 0, "outcome=success\n"],
+        ["divergence", 0, "outcome=failure\n"],
+        ["unavailable", 1, ""],
+      ] as const) {
+        writeFileSync(join(dir, "hypercore-usdc.json"), JSON.stringify({ status }));
+        writeFileSync(out, "");
+        const result = spawnSync("bash", ["-c", classify!], {
+          encoding: "utf8",
+          env: { ...process.env, RUNNER_TEMP: dir, GITHUB_OUTPUT: out },
+        });
+        expect(result.status, result.stderr).toBe(exitCode);
+        expect(readFileSync(out, "utf8")).toBe(expected);
       }
-      const calls = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
-      for (const [verb, count] of [["create", testCase.creates], ["edit", testCase.edits], ["close", testCase.closes], ["comment", testCase.comments]] as const) {
-        expect(calls.filter(call => call.startsWith(`issue ${verb} `))).toHaveLength(count);
-      }
-      if (testCase.status === "unavailable") expect(calls).toEqual([]);
-      if (testCase.status === "divergence") expect(calls.find(call => /^issue (create|edit) /.test(call))).toContain("ops:followup");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

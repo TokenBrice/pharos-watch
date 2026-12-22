@@ -13,7 +13,8 @@ import { parseJsonObject } from "./json-parse";
 import { fetchEvmBlockHeader, fetchEvmUint256AtBlock, resolveClosestBlockAtOrBeforeTimestamp,
   type EvmBlockSearchCache, type EvmRpcOptions } from "./evm-rpc";
 import { getMintBurnConservationEligibility, getMintBurnConservationRuntimeEntry, getMintBurnRangeProofEligibility,
-  mintBurnConservationFingerprint } from "./mint-burn-conservation";
+  mintBurnConservationFingerprint, PROVEN_FALSE_ZERO_REVIEW_REASON } from "./mint-burn-conservation";
+import { mintBurnSupplyProofExplicitAcceptedSql } from "./mint-burn-supply-proofs";
 import type { MintBurnContractConfig } from "./mint-burn-contracts";
 import { mintBurnConfigKey } from "./mint-burn-contract-identity";
 import { mintBurnScanCoverageAdmits, decodeMintBurnScanCoverage, prepareMintBurnScanCoverage,
@@ -61,16 +62,43 @@ function materialReview(total: ClassTotal, closing: Checkpoint, decimals: number
 function fingerprint(config: MintBurnContractConfig): string {
   return sha256Hex(JSON.stringify(["daily-ledger-v1", mintBurnScanFingerprint(config), mintBurnConservationFingerprint(config)]));
 }
+export function unresolvedMintBurnReviewTotal(
+  review: ClassTotal,
+  reviewByReason: Record<string, ClassTotal> | null | undefined,
+  falseZeroLaw: boolean,
+): ClassTotal {
+  if (!falseZeroLaw || !reviewByReason || !Object.prototype.hasOwnProperty.call(reviewByReason, PROVEN_FALSE_ZERO_REVIEW_REASON)) {
+    return review;
+  }
+  const provenFalseZero = reviewByReason[PROVEN_FALSE_ZERO_REVIEW_REASON];
+  if (BigInt(provenFalseZero.mintRaw) !== 0n || BigInt(provenFalseZero.burnRaw) > BigInt(review.burnRaw)) return review;
+  return {
+    mintRaw: review.mintRaw,
+    burnRaw: (BigInt(review.burnRaw) - BigInt(provenFalseZero.burnRaw)).toString(),
+    eventCount: Math.max(0, review.eventCount - provenFalseZero.eventCount),
+  };
+}
 /**
  * Range-proof tokens can emit a zero-recipient Transfer that destroys nothing. Such a
- * transfer stays an unresolved burn, so it may explain a positive remainder of at most
- * the day's unresolved burn total; anything else is still an unexplained residual.
+ * transfer stays in the review class, so every complementary-proven false-zero burn MUST
+ * be added back to the law term first (even when raw remainder is 0, which exposes a
+ * contradictory supply drop), and any additional unproven review burns may explain a
+ * remaining positive gap up to `review.burnRaw`; anything else is an unexplained residual.
  */
 function allowsFalseZeroTransfers(config: MintBurnContractConfig): boolean {
   return getMintBurnRangeProofEligibility(config).supported;
 }
-function lawTerm(residual: bigint, review: ClassTotal, falseZeroLaw: boolean): bigint {
-  return falseZeroLaw && residual > 0n && residual <= BigInt(review.burnRaw) ? residual : 0n;
+function lawTerm(residual: bigint, review: ClassTotal, reviewByReason: Record<string, ClassTotal>, falseZeroLaw: boolean): { term: bigint; invalid: boolean } {
+  const provenFalseZero = Object.prototype.hasOwnProperty.call(reviewByReason, PROVEN_FALSE_ZERO_REVIEW_REASON)
+    ? reviewByReason[PROVEN_FALSE_ZERO_REVIEW_REASON] : null;
+  if (!falseZeroLaw) return { term: 0n, invalid: provenFalseZero != null };
+  if (provenFalseZero && (BigInt(provenFalseZero.mintRaw) !== 0n || BigInt(provenFalseZero.burnRaw) > BigInt(review.burnRaw))) {
+    return { term: 0n, invalid: true };
+  }
+  const minFalseZero = provenFalseZero ? BigInt(provenFalseZero.burnRaw) : 0n;
+  const maxFalseZero = BigInt(review.burnRaw);
+  const term = residual >= minFalseZero && residual <= maxFalseZero ? residual : minFalseZero;
+  return { term, invalid: false };
 }
 function lawReason(config: MintBurnContractConfig): string | null {
   if (allowsFalseZeroTransfers(config)) return null;
@@ -118,11 +146,12 @@ export function reconcileMintBurnSupplyReceipt(base: Receipt, rows: readonly Led
   }
   const raw = BigInt(base.closing.supplyRaw) - BigInt(base.opening.supplyRaw)
     - Object.values(classes).reduce((sum, total) => sum + net(total), 0n);
-  const term = lawTerm(raw, classes.review, falseZeroLaw);
+  const { term, invalid: invalidLawTerm } = lawTerm(raw, classes.review, reviewByReason, falseZeroLaw);
   const residual = raw - term;
-  const material = materialReview(classes.review, base.closing, base.decimals, base.priceUsd);
-  const status = residual !== 0n ? "unexplained-residual" : material ? "review-suppression"
-    : classes.review.eventCount > 0 && base.priceUsd == null ? "unavailable" : "ok";
+  const unresolved = unresolvedMintBurnReviewTotal(classes.review, reviewByReason, falseZeroLaw);
+  const material = materialReview(unresolved, base.closing, base.decimals, base.priceUsd);
+  const status = invalidLawTerm || residual !== 0n ? "unexplained-residual" : material ? "review-suppression"
+    : unresolved.eventCount > 0 && base.priceUsd == null ? "unavailable" : "ok";
   return { ...base, classes, reviewByReason, lawTermRaw: term.toString(), residualRaw: residual.toString(), status,
     reason: status === "ok" ? "exact-native-equality" : status === "unavailable" ? "review-materiality-price-unavailable" : status };
 }
@@ -143,15 +172,18 @@ function admitStored(row: StoredRow, config: MintBurnContractConfig, now: number
       || receipt.lawTermRaw == null || receipt.residualRaw == null
       || receipt.opening.timestamp >= receipt.day || receipt.closing.timestamp >= receipt.day + POLICY.daySec
       || receipt.opening.number >= receipt.closing.number) return null;
+    const falseZeroLaw = allowsFalseZeroTransfers(config);
     const raw = BigInt(receipt.closing.supplyRaw) - BigInt(receipt.opening.supplyRaw)
       - Object.values(receipt.classes).reduce((sum, total) => sum + net(total), 0n);
-    if (lawTerm(raw, receipt.classes.review, allowsFalseZeroTransfers(config)).toString() !== receipt.lawTermRaw) return null;
-    const residual = raw - BigInt(receipt.lawTermRaw);
+    const { term, invalid: invalidLawTerm } = lawTerm(raw, receipt.classes.review, receipt.reviewByReason, falseZeroLaw);
+    if (term.toString() !== receipt.lawTermRaw) return null;
+    const residual = raw - term;
     const review = emptyTotal();
     for (const total of Object.values(receipt.reviewByReason)) addTotal(review, total);
-    const expected = residual !== 0n ? "unexplained-residual"
-      : materialReview(receipt.classes.review, receipt.closing, receipt.decimals, receipt.priceUsd) ? "review-suppression"
-      : receipt.classes.review.eventCount > 0 && receipt.priceUsd == null ? "unavailable" : "ok";
+    const unresolved = unresolvedMintBurnReviewTotal(receipt.classes.review, receipt.reviewByReason, falseZeroLaw);
+    const expected = invalidLawTerm || residual !== 0n ? "unexplained-residual"
+      : materialReview(unresolved, receipt.closing, receipt.decimals, receipt.priceUsd) ? "review-suppression"
+      : unresolved.eventCount > 0 && receipt.priceUsd == null ? "unavailable" : "ok";
     if (residual.toString() !== receipt.residualRaw || receipt.status !== expected
       || JSON.stringify(review) !== JSON.stringify(receipt.classes.review)) return null;
     return receipt;
@@ -168,7 +200,7 @@ function supersedingReceiptJson(receipt: Receipt, priorJson: string): string {
 function checkpointMatches(left: Checkpoint, right: Checkpoint): boolean {
   return left.number === right.number && left.hash === right.hash && left.timestamp === right.timestamp && left.supplyRaw === right.supplyRaw;
 }
-function windowSummary(receipts: readonly Receipt[], end: number, days: typeof WINDOW_DAYS[number]): Leg["windows"][number] {
+function windowSummary(receipts: readonly Receipt[], end: number, days: typeof WINDOW_DAYS[number], falseZeroLaw: boolean): Leg["windows"][number] {
   const fromDay = end - days * POLICY.daySec;
   const base = { days, fromDay, toDay: end, status: "unavailable" as const, reason: "daily-window-incomplete" };
   const byDay = new Map(receipts.map((receipt) => [receipt.day, receipt]));
@@ -199,7 +231,8 @@ function windowSummary(receipts: readonly Receipt[], end: number, days: typeof W
     if (receipt.status === "unexplained-residual" || (status === "ok" && receipt.status === "review-suppression")) status = receipt.status;
   }
   if (status === "ok" && previous && closingReceipt
-    && materialReview(classes.review, previous, closingReceipt.decimals, closingReceipt.priceUsd)) status = "review-suppression";
+    && materialReview(unresolvedMintBurnReviewTotal(classes.review, reviewByReason, falseZeroLaw),
+      previous, closingReceipt.decimals, closingReceipt.priceUsd)) status = "review-suppression";
   return { ...base, status, reason: status === "ok" ? "exact-native-equality" : status,
     supplyDeltaRaw: supplyDelta.toString(), residualRaw: residual.toString(), classes, reviewByReason };
 }
@@ -222,7 +255,7 @@ export async function readMintBurnSupplyReconciliation(db: D1Database, configs: 
       const receipts = rows.results.filter((row) => row.config_key === configKey)
         .flatMap((row) => { const receipt = admitStored(row, config, now); return receipt ? [receipt] : []; });
       const latest = receipts.find((receipt) => receipt.day === end - POLICY.daySec);
-      const windows = WINDOW_DAYS.map((days) => windowSummary(receipts, end, days));
+      const windows = WINDOW_DAYS.map((days) => windowSummary(receipts, end, days, allowsFalseZeroTransfers(config)));
       const unsupported = lawReason(config);
       const { configFingerprint: _fingerprint, ...projected } = latest ?? baseReceipt(config, end - POLICY.daySec, now);
       result.set(configKey, { configKey, chainId: config.chain.chainId, address: config.contractAddress, decimals: config.decimals,
@@ -408,9 +441,12 @@ export async function runMintBurnSupplyReconciliation(input: PassInput): Promise
     else {
       try {
         // Both queries share one D1 transaction snapshot; no partial/paged event population.
+        const effectiveReviewReasonSql = `CASE WHEN burn_review_reason = 'range-proven-false-zero-transfer'
+          AND NOT ${mintBurnSupplyProofExplicitAcceptedSql("mint_burn_events")}
+          THEN 'unproven-supply-destruction' ELSE burn_review_reason END`;
         const [coverage, events] = await db.batch([
           prepareMintBurnScanCoverage(db, [config], day, day + POLICY.daySec),
-          db.prepare(`SELECT amount_raw, direction, flow_type, burn_type, burn_review_reason FROM mint_burn_events
+          db.prepare(`SELECT amount_raw, direction, flow_type, burn_type, ${effectiveReviewReasonSql} AS burn_review_reason FROM mint_burn_events
             WHERE stablecoin_id = ? AND chain_id = ? AND timestamp >= ? AND timestamp < ? ORDER BY id LIMIT ?`)
             .bind(config.stablecoinId, config.chain.chainId, day, day + POLICY.daySec, MAX_ROWS + 1),
         ]);
@@ -476,7 +512,11 @@ export async function runMintBurnSupplyReconciliation(input: PassInput): Promise
             AND c.to_timestamp = json_extract(proof.value, '$.to_timestamp')
         )), 0) FROM json_each(?) AS proof) = 1
         AND (SELECT json_group_array(json_array(amount_raw, direction, flow_type, burn_type, burn_review_reason))
-          FROM (SELECT amount_raw, direction, flow_type, burn_type, burn_review_reason FROM mint_burn_events
+          FROM (SELECT amount_raw, direction, flow_type, burn_type,
+            CASE WHEN burn_review_reason = 'range-proven-false-zero-transfer'
+              AND NOT ${mintBurnSupplyProofExplicitAcceptedSql("mint_burn_events")}
+              THEN 'unproven-supply-destruction' ELSE burn_review_reason END AS burn_review_reason
+            FROM mint_burn_events
             WHERE stablecoin_id = ? AND chain_id = ? AND timestamp >= ? AND timestamp < ? ORDER BY id LIMIT ?)) = ?)
       OR ? = 1)
       AND (SELECT receipt_json FROM mint_burn_supply_reconciliation WHERE config_key = ? AND day_ts = ?) IS ?

@@ -425,6 +425,7 @@ describe("supply integrity", () => {
     expect(carryOf(first).signature).toBe(carryOf(second).signature);
 
     expect(carryOf(await confirmSupplyIntegrityConditions(db, first)).active).toBe(false);
+    expect(carryOf(await confirmSupplyIntegrityConditions(db, second)).active).toBe(false);
     expect(carryOf(await confirmSupplyIntegrityConditions(db, second)).active).toBe(true);
   });
 

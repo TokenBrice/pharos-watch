@@ -21,6 +21,8 @@ export interface OperatorWatchCondition {
   active: boolean;
   /** This condition's evidence could not be read this run: keep its prior state. */
   unknown?: boolean;
+  /** Point-in-time generation events notify on raise only; disappearing is not a recovery. */
+  entryOnly?: boolean;
 }
 
 export type OperatorWatchSection = "producer" | "detail-write" | "dependency" | "safety-publication" | "supply" | "canary" | "probe" | "fx-rates" | "daily-lane" | "producer-quality" | "psi-daily-coverage" | "blacklist-config" | "mint-burn-config";

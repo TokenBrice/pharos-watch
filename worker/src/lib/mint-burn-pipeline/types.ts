@@ -36,6 +36,9 @@ export interface BurnClassificationCounters {
   reviewBurns: number;
   txContextShortfalls: number;
   txContextRequestsNotStarted?: number;
+  /** Missing receipt contexts for supply-proof-only burns (never blocks live cursor, fences proof repair). */
+  supplyProofContextShortfalls?: number;
+  supplyProofContextRequestsNotStarted?: number;
   deferredTxHashes: string[];
 }
 

@@ -124,25 +124,70 @@ jobs:
           title: Worker capacity headroom
           outcome: ${{ steps.capacity.outputs.outcome }}
           body-file: ${{ runner.temp }}/worker-capacity-issue.md
-      - name: Heavy kill observed
+      - name: Heavy kill verdict
+        id: heavy-kill
         if: ${{ always() }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          COLLECT_OUTCOME: ${{ steps.collect.outcome }}
         shell: bash
         run: |
           node --input-type=module <<'NODE'
-          import { readFileSync } from 'node:fs';
+          import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
           try {
             const report = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/worker-memory/report.json`, 'utf8'));
-            if (report.schemaVersion === 1 && report.verdict?.heavyKillObserved === true) {
+            const verdict = report?.verdict;
+            if (report.schemaVersion !== 1 || typeof verdict?.heavyKillObserved !== 'boolean') process.exit(0);
+            const observed = verdict.heavyKillObserved === true;
+            const scheduled = process.env.EVENT_NAME === 'schedule' && report.window?.mode === 'default';
+            const completeHealthy = !observed
+              && verdict.collectionIncomplete === false
+              && verdict.freshnessFailed === false
+              && verdict.exitCode === 0
+              && process.env.COLLECT_OUTCOME === 'success';
+            if (scheduled && observed) {
+              appendFileSync(process.env.GITHUB_OUTPUT, 'outcome=failure\n');
+            } else if (scheduled && completeHealthy) {
+              appendFileSync(process.env.GITHUB_OUTPUT, 'outcome=success\n');
+            }
+            if (observed) {
               const safe = value => String(value).replace(/[^\x20-\x7e]/g, ' ').replace(/::/g, ': :').slice(0, 160).replace(/%/g, '%25');
               const lanes = report.exceededMemory.groups
-                .filter(row => row.workerRole === 'heavy' && Date.parse(row.adaptive.dimensions.datetime) >= Date.parse(report.verdict.alertFrom) && Date.parse(row.adaptive.dimensions.datetime) < Date.parse(report.verdict.alertTo))
+                .filter(row => row.workerRole === 'heavy' && Date.parse(row.adaptive.dimensions.datetime) >= Date.parse(verdict.alertFrom) && Date.parse(row.adaptive.dimensions.datetime) < Date.parse(verdict.alertTo))
                 .slice(0, 5)
                 .map(row => `lane=${safe(row.lane?.cron ?? 'unattributed')} schedule=${safe(row.lane?.scheduleKey ?? 'unattributed')} correlation=${safe(row.correlation)} requests=${safe(row.adaptive.sum.requests)}`);
-              console.error(`::error::heavy-exceeded-memory-observed; ${lanes.join('; ') || 'lane=unattributed'}; inspect retained candidate-job evidence`);
-              process.exitCode = 1;
+              const summary = lanes.join('; ') || 'lane=unattributed';
+              const body = [
+                `Heavy Worker exceeded-memory kill(s) observed in [run ${process.env.GITHUB_RUN_ID}](${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}).`,
+                '',
+                `Window: \`${verdict.alertFrom}\` → \`${verdict.alertTo}\``,
+                '',
+                ...(lanes.length > 0 ? lanes.map(line => `- \`${line}\``) : ['- `lane=unattributed`']),
+                '',
+                `Runbook: [cron-slot-abandonment.md](${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/blob/main/docs/runbooks/cron-slot-abandonment.md)`,
+              ].join('\n');
+              writeFileSync(`${process.env.RUNNER_TEMP}/worker-heavy-oom-issue.md`, `${body}\n`);
+              appendFileSync(process.env.GITHUB_OUTPUT, `observed=true\nsummary=${summary}\n`);
             }
           } catch { /* Missing evidence belongs to the separate collection incident. */ }
           NODE
+      - name: Reconcile Worker heavy OOM issue
+        if: always() && steps.heavy-kill.outputs.outcome != ''
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: worker-heavy-oom
+          title: Worker heavy OOM kill observed
+          outcome: ${{ steps.heavy-kill.outputs.outcome }}
+          body-file: ${{ runner.temp }}/worker-heavy-oom-issue.md
+          runbook: docs/runbooks/cron-slot-abandonment.md
+      - name: Heavy kill observed
+        if: ${{ always() && steps.heavy-kill.outputs.observed == 'true' }}
+        env:
+          HEAVY_KILL_SUMMARY: ${{ steps.heavy-kill.outputs.summary }}
+        shell: bash
+        run: |
+          echo "::error::heavy-exceeded-memory-observed; ${HEAVY_KILL_SUMMARY}; inspect retained candidate-job evidence"
+          exit 1
       - name: Collection incomplete
         if: ${{ always() }}
         env:

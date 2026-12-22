@@ -20,8 +20,9 @@ const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => fixtures.closeAll());
 beforeEach(() => vi.clearAllMocks());
 const config = MINT_BURN_CONFIGS.find((c) => c.stablecoinId === "usds-sky")!;
-const row = (amount_raw: string | null, direction: "mint" | "burn" = "mint", burn_type: "review_required" | "effective_burn" | null = null) =>
-  ({ amount_raw, direction, burn_type, flow_type: "standard" as const, burn_review_reason: burn_type === "review_required" ? "proof-missing" : null });
+const row = (amount_raw: string | null, direction: "mint" | "burn" = "mint", burn_type: "review_required" | "effective_burn" | null = null, reason?: string) =>
+  ({ amount_raw, direction, burn_type, flow_type: "standard" as const, burn_review_reason: reason ?? (burn_type === "review_required" ? "proof-missing" : null) });
+const fz = row("100", "burn", "review_required", "range-proven-false-zero-transfer");
 function base(delta = 10): Receipt {
   return { configKey: mintBurnConfigKey(config), chainId: "ethereum", stablecoinId: config.stablecoinId, address: config.contractAddress,
     decimals: 0, law: "transfer-supply", day: start, checkedAt: start + day, status: "unavailable", reason: "pending",
@@ -39,6 +40,9 @@ it.each([
   [-3, [row("5", "burn", "review_required")], "ok", "0", true, "2"],
   [-3, [row("5", "burn", "review_required")], "unexplained-residual", "2", false, "0"],
   [1, [row("5", "burn", "review_required")], "unexplained-residual", "6", true, "0"],
+  [0, [fz], "ok", "0", true, "100"],
+  [-50, [fz], "unexplained-residual", "-50", true, "100"],
+  [-100, [fz], "unexplained-residual", "-100", true, "100"],
 ] as const)("reconciles delta %s exactly", (delta, rows, status, residual, falseZeroLaw = false, lawTerm = "0") => {
   const result = reconcileMintBurnSupplyReceipt(base(delta), rows, falseZeroLaw);
   expect([result.status, result.residualRaw]).toEqual([status, residual]);
@@ -48,6 +52,7 @@ it.each([
 it("keeps an unevaluated USD criterion unavailable and counts excluded classes once", () => {
   expect(reconcileMintBurnSupplyReceipt({ ...base(-1), priceUsd: null }, [row("1", "burn", "review_required")]).reason)
     .toBe("review-materiality-price-unavailable");
+  expect(reconcileMintBurnSupplyReceipt({ ...base(0), priceUsd: null }, [fz], true).status).toBe("ok");
   const rows = [row("10"), ...["bridge_transfer", "atomic_roundtrip", "protocol_internal"].map((flow_type) =>
     ({ ...row("2", "burn", "review_required"), flow_type: flow_type as "bridge_transfer" | "atomic_roundtrip" | "protocol_internal" }))];
   const result = reconcileMintBurnSupplyReceipt(base(4), rows);
