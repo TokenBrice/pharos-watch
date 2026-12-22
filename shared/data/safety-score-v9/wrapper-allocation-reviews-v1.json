@@ -6644,17 +6644,25 @@
       "reviewedAt": "2026-10-10T23:38:14Z",
       "observedAtSec": 1791675494,
       "expiresAtSec": 1794267494,
-      "rationale": "Issuer explicitly identifies native BNB XGLD and permits only whitelisted holders to redeem for XAUt, with a 0.1% fee, seven-day cooldown, strategy reduction and manual claim. BNB native redemption terms do not certify bridged-chain routes, settlement SLA or cash/XAUt capacity.",
+      "rationale": "Issuer documentation states whitelisted redemption with a 0.1% fee, but verified XGLDRedeemer 0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C on BNB Chain lets any XGLD holder redeem for XAUt with a seven-day delay and no on-chain fee (block 140913202). BNB native redemption terms do not certify bridged-chain routes, settlement SLA or cash/XAUt capacity.",
       "sources": [
         {
           "label": "Primary source",
           "url": "https://docs.unitas.so/overview/xgld.md"
+        },
+        {
+          "label": "Verified XGLDRedeemer source",
+          "url": "https://sourcify.dev/server/v2/contract/56/0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C?fields=sources,abi"
         }
       ],
       "observations": [
         {
           "sourceUrl": "https://docs.unitas.so/overview/xgld.md",
-          "description": "Issuer explicitly identifies native BNB XGLD and permits only whitelisted holders to redeem for XAUt, with a 0.1% fee, seven-day cooldown, strategy reduction and manual claim. BNB native redemption terms do not certify bridged-chain routes, settlement SLA or cash/XAUt capacity."
+          "description": "Issuer documentation identifies native BNB XGLD and states that only whitelisted holders may redeem for XAUt, with a 0.1% fee, seven-day cooldown, strategy reduction and manual claim. BNB native redemption terms do not certify bridged-chain routes, settlement SLA or cash/XAUt capacity."
+        },
+        {
+          "sourceUrl": "https://sourcify.dev/server/v2/contract/56/0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C?fields=sources,abi",
+          "description": "Verified redeemer has no holder whitelist and deducts no fee; redemption delay is seven days."
         }
       ],
       "identity": {

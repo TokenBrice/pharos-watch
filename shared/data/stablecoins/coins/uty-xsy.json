@@ -78,7 +78,7 @@
     {
       "type": "warning",
       "title": "Legacy Avalanche UTY replaced by V2",
-      "message": "YieldPoint replaced its legacy Avalanche UTY contract with a Base-hub V2 deployment in April 2026. Current documentation lists only V2 contracts, and Pharos has not confirmed whether legacy Avalanche migration remains open.",
+      "message": "YieldPoint replaced its legacy Avalanche UTY contract with a Base-hub V2 deployment created in March 2026. Current documentation lists only V2 contracts, and Pharos has not confirmed whether legacy Avalanche migration remains open.",
       "asOf": "2026-11-26",
       "sources": [
         {

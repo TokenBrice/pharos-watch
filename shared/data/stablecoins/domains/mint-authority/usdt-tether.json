@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USDT is issuer-minted by Tether; on Ethereum the token owner is a 3/6 legacy multisig-style owner set with direct supply authority.",
+    "summary": "USDT is issuer-minted by Tether; on Ethereum the token owner is a 3/6 legacy multisig-style owner set with direct supply authority; on Tron a 2/3 multisig owns the token.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -113,6 +113,33 @@
           }
         ],
         "evidence": "At finalized Solana slot 452216277, getMultipleAccounts read the canonical USDT mint and this authority in one response. The mint's mintAuthority and freezeAuthority were both this address. Both accounts were owned by the original SPL Token Program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA); the authority parsed as an initialized multisig with numRequiredSigners = 2 and numValidSigners = 3. Its members were 66YZZejVBupBnMwSEqTaCkAMwPacpPzP41GSEst55Kgz, yo4bccTt3FTnMguy2D3NCox8tG1CuHYRfxAdQoiJ7Th, and A3znyaRYUvi7GbQv1pp9CqqiVo7anddU9rPKFH55V28R. This verifies direct mint/freeze authority, not upgrade or migration authority."
+      },
+      {
+        "chain": "tron",
+        "address": "TBPxhVAsuzoFnKyXtc1o2UySEydPHgATto",
+        "deploymentRefs": [
+          "tron:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+        ],
+        "label": "Tron USDT token owner multisig",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "directMintAbility": "direct",
+        "threshold": 2,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 89100858,
+        "sources": [
+          {
+            "label": "Tether supported protocols and integration guidelines",
+            "url": "https://tether.to/en/supported-protocols/"
+          },
+          {
+            "label": "TronGrid contract record for the owner multisig",
+            "url": "https://api.trongrid.io/wallet/getcontract?value=TBPxhVAsuzoFnKyXtc1o2UySEydPHgATto&visible=true"
+          }
+        ],
+        "evidence": "Reads near Tron block 89100858 returned this MultiSigWallet as owner() of the native USDT contract. required() was 2 and getOwners() listed three owners: TYn9kGVaNbXCsdqDCvKu4ubDvj3ZSxmyN1, TKHuVq1oKVruCGLvqVexFs6dawKv6fQgFs, and TRLi4KskHxfACnxKzLrf2wNHauWUQpwziN. A simulated issue() call succeeded from the multisig and reverted from an individual signer. The reads were not block-pinned."
       }
     ],
     "economicCapSemantics": "unbounded",

@@ -15,6 +15,7 @@ import { NEXT_MONTH_DISCLOSURE_SOURCE_MAX_AGE_SEC } from "@shared/types/live-res
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import {
   AUDM_INDEPENDENT_ASSURANCE_PROFILE as AUDM_PROFILE,
+  buildIndependentAssuranceReserveResult,
   BRLV_INDEPENDENT_ASSURANCE_PROFILE,
   brlvReportDate,
   EUROP_INDEPENDENT_ASSURANCE_PROFILE as EUROP_PROFILE,
@@ -645,6 +646,21 @@ describe("independent-assurance manifest framework", () => {
     expect(result.collateralizationRatio).toBeGreaterThan(1);
     expect(result.reportedAssetDifference).toBe("0.41");
     expect(ManifestSchema.safeParse(base).success).toBe(true);
+  });
+
+  it("publishes no EUROP ratio while the report omits issuance chains", () => {
+    const base = europManifest({ liabilities: [assuranceLine("circulation", "Circulation", "6840292.27")], reportedLiabilityTotal: "6840292.27" });
+    const { omittedLiabilityChains } = EUROP_PROFILE;
+    const build = (omitted?: readonly string[]) => buildIndependentAssuranceReserveResult({
+      slices: [], manifest: base, reconciliation: reconcile(base, EUROP_PROFILE.reconciliation),
+      verifiedResponseUrl: base.reportUrl, verifiedByteLength: 1, sourceTimestamp: 1, omittedLiabilityChains: omitted,
+    });
+    expect(omittedLiabilityChains).toEqual(["XRPL", "Solana"]);
+    expect(build().metadata).toHaveProperty("collateralizationRatio");
+    expect(build(omittedLiabilityChains).metadata).not.toHaveProperty("collateralizationRatio");
+    expect(build(omittedLiabilityChains).warnings).toContainEqual(expect.objectContaining({
+      code: "report-liability-chains-omitted", severity: "info", message: expect.stringContaining("XRPL and Solana"),
+    }));
   });
 
   it("rejects a zero reported asset total before computing a relative difference", () => {

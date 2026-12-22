@@ -9,8 +9,8 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Ethena whitelabel synthetic-dollar backing using digital-asset collateral and short futures exposure for the Sui deployment",
-  "pegMechanism": "Sui-native Ethena whitelabel dollar asset whose peg quality depends on Ethena-style delta-neutral backing and Sui deployment controls",
+  "collateral": "Mostly USDe (Ethena synthetic dollar) with a smaller USDC share, held in custody wallets and a Sui mint-redeem balance; futures hedging applies only indirectly, through the hedged sleeve inside USDe",
+  "pegMechanism": "Sui-native Ethena whitelabel dollar with whitelisted USDC mint and redemption; peg quality depends on its mostly-USDe reserve (USDe being mainly lending positions and liquid stablecoins with a small delta-hedged sleeve) and on Sui deployment controls",
   "mechanismArchetype": "synthetic-delta-neutral",
   "geckoId": "esui-dollar",
   "links": [

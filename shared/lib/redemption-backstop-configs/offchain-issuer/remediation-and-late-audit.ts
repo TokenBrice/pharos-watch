@@ -472,7 +472,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       sourceRef("M0 Dashboard", "https://dashboard.m0.org/", ["capacity"]),
     ],
     notes: [
-      "Solana SPL Token-2022 wrapper around M (M0); mint/redeem gated by KAST app and licensed payment partners",
+      "Solana SPL Token-2022 wrapper around M (M0). Direct wrap and unwrap are limited to allowlisted authorities. Any holder can swap USDK 1:1 into other M0 extensions through the M0 Swap Facility (MSwapi3WhNKMUGm9YrxGhypgUEt7wYQH3ZgG32XoWzH) with no program fee, but cannot unwrap to M there. Cash redemption is mediated by the KAST app and licensed partners.",
       "The reviewed KAST terms and M0 product description give no deadline for a holder to receive M after requesting USDK redemption.",
     ],
   },

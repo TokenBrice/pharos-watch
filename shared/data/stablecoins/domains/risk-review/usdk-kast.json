@@ -14,14 +14,14 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "USDK inherits the canonical Ethereum M0 M issuance rail; its Solana deployment is a wrapped representation rather than an independent native USDK issuance route. The M0 Solana Portal and Wormhole NTT are bridge machinery: they deliver representation M from the Ethereum hub. The USDK extension then transfers Solana M into its vault before minting USDK through the extension PDA; the extension admin and its no-delay program upgrade authority remain explicit Bridge Risk controls. The route remains external-lock-mint.",
+    "summary": "USDK inherits the canonical Ethereum M0 M issuance rail; its Solana deployment is a wrapped representation rather than an independent native USDK issuance route. M0 Portal V2 and its messaging adapters are bridge machinery: they deliver representation M from the Ethereum hub. The USDK extension then transfers Solana M into its vault before minting USDK through the extension PDA; the extension admin and its no-delay program upgrade authority remain explicit Bridge Risk controls. The route remains external-lock-mint.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex bridge route curation; FIX2-13 mint/bridge boundary review",
     "confidence": "verified",
     "protocols": [
       {
         "source": "docs",
-        "name": "M0 Solana Portal / Wormhole NTT",
+        "name": "M0 Portal V2 (Wormhole and Hyperlane adapters)",
         "slug": "m0-solana-portal-wormhole-ntt",
         "url": "https://docs.m0.org/build/cross-chain",
         "bridgeTypes": [
@@ -54,25 +54,27 @@
         "sourceChain": "ethereum",
         "destinationChain": "solana",
         "contractAddress": "usdkbee86pkLyRmxfFCdkyySpxRb5ndCxVsK2BkRXwX",
-        "protocol": "M0 Solana Portal / Wormhole NTT / M extension",
+        "protocol": "M0 Portal V2 / M extension",
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "global",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Composite route: Wormhole NTT carries M from the Ethereum HubPortal to the Solana Portal, which is bridge machinery rather than native USDK issuance. The USDK extension then locks Solana M in its vault and mints the exact USDK token through its mint-authority PDA; the current wrapper invariant is supply-conserving but its extension program is upgradeable by a bare EOA.",
+        "reviewNote": "Composite route: M0 Portal V2 carries M from the Ethereum HubPortal to Solana through a messaging adapter, which is bridge machinery rather than native USDK issuance. The USDK extension then locks Solana M in its vault and mints the exact USDK token through its mint-authority PDA; the current wrapper invariant is supply-conserving but its extension program is upgradeable without delay by a 3-of-5 multisig.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "solana",
-        "controllerAddress": "mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY",
+        "controllerAddress": "MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce",
         "failureDomainKeys": [
           "contract:ethereum:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "program:solana:MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce",
           "program:solana:mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY",
           "program:solana:extaykYu5AQcDm3qZAbiDN3yp6skqn6Nssj7veUUGZw",
-          "upgrade-authority:solana:9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW"
+          "upgrade-authority:solana:9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW",
+          "upgrade-authority:solana:HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 439716966,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484762574,
         "sources": [
           {
             "label": "M0 cross-chain architecture",
@@ -130,11 +132,11 @@
             "url": "https://raw.githubusercontent.com/m0-foundation/solana-m-extensions/b69d1f8d8be34f34aaac4d1060cec37f81dba0af/programs/m_ext/src/instructions/wrap.rs"
           }
         ],
-        "evidence": "At finalized Solana slot 439716935, USDK mintAuthority=C9eLDmptrnMxFb5QB3J4QuRFYjZFba7393ncm9cM7ot7 was the off-curve PDA derived from extension program extaykYu5AQcDm3qZAbiDN3yp6skqn6Nssj7veUUGZw with seeds=[\"mint_authority\"]. The official wrap instruction requires a configured wrap authority and transfers M into the extension vault before PDA minting. The extension global account and Token-2022 metadata identify the same bare EOA as administrator/extension authority; USDK freeze authority 7Ahg145ZRP5LASPjAphRcHoR1UgvLjbZR5MP1j3dPpFr is set, and metadataPointer, confidentialTransfer, and transferHook authorities point to the same EOA."
+        "evidence": "At finalized Solana slot 439716935, USDK mintAuthority=C9eLDmptrnMxFb5QB3J4QuRFYjZFba7393ncm9cM7ot7 was the off-curve PDA derived from extension program extaykYu5AQcDm3qZAbiDN3yp6skqn6Nssj7veUUGZw with seeds=[\"mint_authority\"]. The official wrap instruction requires a configured wrap authority and transfers M into the extension vault before PDA minting. The extension global account and Token-2022 metadata identify the same 3-of-5 Squads vault as administrator/extension authority; USDK freeze authority 7Ahg145ZRP5LASPjAphRcHoR1UgvLjbZR5MP1j3dPpFr is set, and metadataPointer, confidentialTransfer, and transferHook authorities point to the same vault."
       },
       {
         "id": "usdk-solana-portal",
-        "label": "M0 Solana Portal / Wormhole NTT gateway",
+        "label": "M0 Portal V2 program",
         "routeRefs": [
           "solana:usdkbee86pkLyRmxfFCdkyySpxRb5ndCxVsK2BkRXwX"
         ],
@@ -143,22 +145,23 @@
           "admin"
         ],
         "controllerChain": "solana",
-        "controllerAddress": "mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY",
+        "controllerAddress": "MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce",
         "failureDomainKeys": [
+          "program:solana:MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce",
           "program:solana:mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY",
-          "upgrade-authority:solana:9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW"
+          "upgrade-authority:solana:HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB"
         ],
         "authorityType": "contract",
-        "capDescription": "The Portal route can release/mint Solana M only through the Wormhole-validated hub-and-spoke path; effective USDK route capacity depends on the Portal and extension invariants rather than an immutable Solana token cap.",
+        "capDescription": "The Portal route can release/mint Solana M only through adapter-validated hub-and-spoke messages; effective USDK route capacity depends on the Portal and extension invariants rather than an immutable Solana token cap.",
         "canRaiseCap": true,
         "routeChecks": {
-          "lockboxOrEscrow": "M0's hub-and-spoke route locks M on the Ethereum HubPortal; Wormhole NTT delivers the message to the Solana Portal, and the USDK extension then transfers Solana M into its vault before minting USDK.",
-          "trustedPeerOrRemote": "M0 documents Wormhole NTT Portal message validation, but USDK-specific remote-peer configuration was not independently enumerated at a fixed observation.",
+          "lockboxOrEscrow": "M0's hub-and-spoke route locks M on the Ethereum HubPortal; a Portal V2 adapter delivers the message to the Solana Portal, and the USDK extension then transfers Solana M into its vault before minting USDK.",
+          "trustedPeerOrRemote": "M0 documents Portal V2 adapter message validation, but USDK-specific remote-peer configuration was not independently enumerated at a fixed observation.",
           "caps": "The composed route is supply-conserving only while the Portal validation path and the USDK extension M-vault-before-mint invariant hold; no independent USDK bridge cap was established.",
-          "pausersAdminsUpgraders": "At finalized Solana slots 439716935-439716966, the Portal was executable under the upgradeable loader and its ProgramData upgrade authority was 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW."
+          "pausersAdminsUpgraders": "Upgrades are held by HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB, a 3-of-5 Squads V4 vault with a 3-day time lock. Configuration admin of the Portal and both adapters is 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW, a 3-of-5 Squads V4 vault with no time lock."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 439716966,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484762574,
         "sources": [
           {
             "label": "M0 cross-chain architecture",
@@ -175,9 +178,13 @@
           {
             "label": "Solana mainnet JSON-RPC",
             "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "M0 Solana Portal V2 source",
+            "url": "https://github.com/m0-platform/solana-portal/tree/8f8ca81956cb73a5499d8a3867c3622cb8142c7e"
           }
         ],
-        "evidence": "At finalized Solana slot 439716935, Portal program mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY was executable under BPFLoaderUpgradeable; at slot 439716966 its ProgramData named 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW as upgrade authority. M0 documents that the Portal validates Wormhole messages and supplies Solana M from M locked in the Ethereum hub. These are bridge-route controls, not native USDK mint authority."
+        "evidence": "At finalized Solana slot 484762574, the M mint authority 5qRSth9bauYSDcSF6rduiLciDAfCNWWd8EiHhgX1w5Tb was the authority PDA of M0 Portal V2 program MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce. The Portal receives messages through adapters: Wormhole adapter mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY, which M0 documents for the Solana route, and Hyperlane adapter mZhPGteS36G7FhMTcRofLQU8ocBNAsGq7u8SKSHfL2X. The three global accounts name 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW, a 3-of-5 Squads V4 vault with no time lock, as admin. These are bridge-route controls, not native USDK mint authority."
       },
       {
         "id": "usdk-solana-portal-upgrade-authority",
@@ -189,14 +196,18 @@
           "upgrade"
         ],
         "controllerChain": "solana",
-        "controllerAddress": "9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW",
+        "controllerAddress": "HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB",
         "failureDomainKeys": [
+          "program:solana:MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce",
           "program:solana:mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY",
-          "upgrade-authority:solana:9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW"
+          "upgrade-authority:solana:HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB"
         ],
-        "authorityType": "eoa",
-        "observedAt": "2026-08-16",
-        "observedBlock": 439716966,
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 259200,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484762567,
         "sources": [
           {
             "label": "M0 on Solana",
@@ -207,7 +218,7 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At finalized Solana slot 439716966, the Portal ProgramData upgrade authority was the bare EOA 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW. No Wormhole guardian quorum, Safe threshold, timelock, or Portal-specific pause/rate-limit control was established in this review."
+        "evidence": "At finalized Solana slot 484762567, the upgrade authority of the M0 Portal program and of its Wormhole and Hyperlane adapters was HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB, the vault of Squads V4 multisig E57YnXh1LBFDiDh1TrqnfxrVLbzDHXbu5Nuu88zZsC5L (vault 0), threshold 3 of 5, time lock 259200 seconds, no config authority; members 2xFgavdAAB85vgNhHVtmJ1MdMgrkKAVoUP5fBbFdDPXg, 4eViBET8GaNq7VN3E59YbaHusuyTsSgrit4TwrV2cGHS, 7LVWMx8sbia3qpNZtf6bw1EB19JhFaB5SK9iukDU1dGx, 9ncsvn1SboBGm8hoNCK4TshGPVPaKfa15LEuSvrMPqhs, GhwWtBVhZiE4PCort3kSv5sEx3DmC6BpajqHSmwNpW2V. It replaced 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW on the Wormhole adapter on 6 November 2026."
       },
       {
         "id": "usdk-solana-extension-admin",
@@ -225,13 +236,18 @@
           "program:solana:extaykYu5AQcDm3qZAbiDN3yp6skqn6Nssj7veUUGZw",
           "upgrade-authority:solana:9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW"
         ],
-        "authorityType": "eoa",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "bypassSurfaces": [
+          "Pending admin 5WVYUVeJvcwD4Fpko5aZgdoB346Ef9ioAG6znohbrbti is a single-key wallet that can call accept_admin at any time and become sole admin"
+        ],
         "routeChecks": {
           "caps": "At finalized Solana slot 439717960, the extension global account listed four configured wrap authorities. The admin can change the authorized wrap set, so it can change who may invoke wrapper-local bridge minting.",
-          "pausersAdminsUpgraders": "The current admin is 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW; pending admin is 5WVYUVeJvcwD4Fpko5aZgdoB346Ef9ioAG6znohbrbti and its signer/control relationship was not verified."
+          "pausersAdminsUpgraders": "The current admin is 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW, a 3-of-5 Squads V4 vault with no time lock. Pending admin 5WVYUVeJvcwD4Fpko5aZgdoB346Ef9ioAG6znohbrbti is a single-key wallet that can accept the role on its own at any time."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 439717960,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484762574,
         "sources": [
           {
             "label": "M0 extension registry source",
@@ -246,7 +262,7 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At finalized Solana slot 439717960, the USDK extension global account named admin 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW, pending admin 5WVYUVeJvcwD4Fpko5aZgdoB346Ef9ioAG6znohbrbti, and four configured wrap authorities. The admin can change the set of addresses allowed to invoke wrap/unwrap and can transfer admin through the program's two-step flow."
+        "evidence": "At finalized Solana slot 484762574, the USDK extension global account named admin 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW, pending admin 5WVYUVeJvcwD4Fpko5aZgdoB346Ef9ioAG6znohbrbti, and four configured wrap authorities. The admin address is the vault of Squads V4 multisig BKEgAKFUBAYee5JuTAf6HjMHAiFLqvNtAKxxZb5aay5F (vault 0), threshold 3 of 5, time lock 0, no config authority; members 2xFgavdAAB85vgNhHVtmJ1MdMgrkKAVoUP5fBbFdDPXg, 4eViBET8GaNq7VN3E59YbaHusuyTsSgrit4TwrV2cGHS, 6zaKePcpCTnXtrBXuw8fA2NVz8qiqvUCxvJSqY8xTLKs, 7LVWMx8sbia3qpNZtf6bw1EB19JhFaB5SK9iukDU1dGx, GhwWtBVhZiE4PCort3kSv5sEx3DmC6BpajqHSmwNpW2V. The admin can change the set of addresses allowed to invoke wrap/unwrap and can transfer admin through the program's two-step flow; the pending admin is a single-key wallet and needs no further multisig approval to accept."
       },
       {
         "id": "usdk-solana-extension-upgrade-authority",
@@ -263,9 +279,11 @@
           "program:solana:extaykYu5AQcDm3qZAbiDN3yp6skqn6Nssj7veUUGZw",
           "upgrade-authority:solana:9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW"
         ],
-        "authorityType": "eoa",
-        "observedAt": "2026-08-16",
-        "observedBlock": 439717137,
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484762574,
         "sources": [
           {
             "label": "M0 extension wrap instruction",
@@ -276,7 +294,7 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At finalized Solana slot 439717137, extension program extaykYu5AQcDm3qZAbiDN3yp6skqn6Nssj7veUUGZw resolved to ProgramData CK8fFmZLbHUVnCWsrc1kTFeEbgWgDbEtPsPysNgwBaTh, whose upgrade authority was the bare EOA 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW. This upgrade path can replace the extension's M-transfer-before-mint logic; no timelock or Safe threshold was established."
+        "evidence": "At finalized Solana slot 484762574, extension program extaykYu5AQcDm3qZAbiDN3yp6skqn6Nssj7veUUGZw resolved to ProgramData CK8fFmZLbHUVnCWsrc1kTFeEbgWgDbEtPsPysNgwBaTh, whose upgrade authority was 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW, the vault of Squads V4 multisig BKEgAKFUBAYee5JuTAf6HjMHAiFLqvNtAKxxZb5aay5F (vault 0), threshold 3 of 5, time lock 0, no config authority; members 2xFgavdAAB85vgNhHVtmJ1MdMgrkKAVoUP5fBbFdDPXg, 4eViBET8GaNq7VN3E59YbaHusuyTsSgrit4TwrV2cGHS, 6zaKePcpCTnXtrBXuw8fA2NVz8qiqvUCxvJSqY8xTLKs, 7LVWMx8sbia3qpNZtf6bw1EB19JhFaB5SK9iukDU1dGx, GhwWtBVhZiE4PCort3kSv5sEx3DmC6BpajqHSmwNpW2V. This upgrade path can replace the extension's M-transfer-before-mint logic, and upgrades have no delay."
       }
     ]
   },

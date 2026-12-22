@@ -12,7 +12,7 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
-  "collateral": "USDC lender positions in three Morpho markets secured by PT-reUSD-10DEC2026, PT-sUSDS-26NOV2026 and PT-sUSDE-26NOV2026",
+  "collateral": "USDC lender positions in Morpho markets secured by Pendle principal tokens of reUSD, sUSDe and sUSDS; allocations and maturities change (on 22 December 2026 almost all was lent against PT-reUSD-20MAY2027)",
   "pegMechanism": "ERC-4626 shares accrue lending interest and realize losses against USDC. Ordinary redemption burns shares for idle USDC and liquidity from the configured liquidity adapter. Force-deallocation can access other liquid markets; an in-kind exit instead retains underlying lending-position exposure. Vault V2 maxWithdraw and maxRedeem deliberately return zero and do not measure available liquidity. At the reviewed pin, the current adapter's force-deallocation penalty is 0% of assets deallocated; this separate route still requires market liquidity and is not an ordinary withdrawal fee.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,

@@ -498,24 +498,24 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
-      rationale: "The current FAQ restricts the live manual-wire rail to KYB-approved institutions and states a default $10,000 daily mint/burn account limit, with higher limits requiring contact. An account limit is not guaranteed funded capacity, a whole-token redemption partition, or a final USD settlement SLA. The issuer fee is represented exactly by a capped/minimum USD component, but independent bank charges remain unbounded, so no all-in cost ceiling is asserted. Moneta's terms do not establish redemption of NBX-attributable issuance from Moneta's reserve book.",
-      reviewedAt: "2026-10-09",
+      rationale: "The current FAQ opens the direct wire rail to KYC-verified individuals in eligible US states and to KYB-approved businesses, and states a default $10,000 daily mint/burn account limit, with higher limits requiring contact. An account limit is not guaranteed funded capacity, a whole-token redemption partition, or a final USD settlement SLA. The issuer fee is represented exactly by a capped/minimum USD component, but independent bank charges remain unbounded, so no all-in cost ceiling is asserted. Moneta's terms do not establish redemption of NBX-attributable issuance from Moneta's reserve book.",
+      reviewedAt: "2026-12-22",
       docs: [
-        sourceRef("Moneta FAQ: current institutional access, account limit and capped burning formula", "https://moneta.global/resources/faq/", ["route", "access", "capacity", "fees"]),
+        sourceRef("Moneta FAQ: direct access, daily limit and capped burning fee", "https://moneta.global/resources/faq/", ["route", "access", "capacity", "fees"]),
       ],
     },
     docs: [
       sourceRefRouteCapacity("USDM litepaper", "https://moneta.global/resources/litepaper/"),
       sourceRef("USDM retail launch", "https://moneta.global/retail-launch/", ["route", "settlement"]),
-      sourceRef("Moneta FAQ: current institutional access, account limit and capped burning formula", "https://moneta.global/resources/faq/", ["route", "access", "capacity", "fees"]),
+      sourceRef("Moneta FAQ: direct access, daily limit and capped burning fee", "https://moneta.global/resources/faq/", ["route", "access", "capacity", "fees"]),
     ],
     notes: [
-      "Current FAQ review 2026-10-09: linked-bank-account redemption for KYC-verified individuals is described as coming soon; the currently available manual-wire rail is limited to KYB-approved institutions.",
+      "FAQ review 2026-12-22: Moneta mints and redeems directly by bank wire for KYC-verified individuals in eligible US states and for KYB-approved businesses.",
       "The default daily mint/burn account limit does not prove a global rail cap or guaranteed throughput. Contact-based higher limits are not funded capacity.",
       "The historical 1-3 business day processing description does not establish a binding completed-payout SLA.",
       "Re-reviewed 2026-10-09: the capped/minimum USD component represents only the issuer burning fee, not independent bank charges. The omitted feeBpsMax keeps all-in cost unresolved. Do not substitute fixedFee(10), add 10 bps again, omit the cap or treat bank charges as zero.",
       "Moneta and NBX issue the same Cardano token against separate reserve books; source terms for one issuer do not prove a complete whole-token route or interchangeable issuer access.",
-      "Access reviewed 2026-10-11T08:41:18Z by Sol curation campaign 2026-10-11 (G62USDA): the rendered current FAQ explicitly limits the live mint/redemption rail to KYB-approved institutions; linked-bank-account redemption for KYC-verified individuals is coming soon. This manual Moneta rail does not establish eligibility for NBX issuance, funded same-notional capacity, a completed-payout SLA or a complete cost bound.",
+      "Access reviewed 2026-12-22: the Moneta rail does not establish eligibility for NBX issuance, funded same-notional capacity, a completed-payout SLA or a complete cost bound.",
     ],
   },
   "fidd-fidelity": {

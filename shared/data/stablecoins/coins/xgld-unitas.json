@@ -67,13 +67,13 @@
   "mechanismArchetype": "protocol-position",
   "custodyModel": "unknown",
   "implementationLaunchDate": "2026-05-19",
-  "oneLiner": "xGLD is Unitas’s XAUt-backed gold strategy position, earning NAV growth from borrowed USDT strategies with whitelisted redemption into XAUt.",
+  "oneLiner": "xGLD is Unitas’s XAUt-backed gold strategy position, earning NAV growth from borrowed USDT strategies with queued redemption into XAUt.",
   "variantOf": "xaut-tether",
   "variantKind": "strategy-vault",
   "pegReferenceId": "xaut-tether",
   "archetypeOverride": true,
   "collateral": "XAUt collateral supporting USDT borrowing through BYBIT Stake & Borrow and a basket of delta-neutral strategies; OES mirrors collateral for exchange execution.",
-  "pegMechanism": "Transferable Unitas strategy position whose NAV reflects XAUt and net strategy returns. Whitelisted users mint and redeem on BNB Chain for XAUt, with a 7-day eligibility cooldown and 0.1% redemption fee; no end-to-end settlement guarantee is established. Base holders bridge to BNB Chain. Regular users rely on swaps.",
+  "pegMechanism": "Transferable Unitas strategy position whose NAV reflects XAUt and net strategy returns. Any XGLD holder on BNB Chain can redeem for XAUt through the redemption contract after a 7-day cooldown, with no fee deducted on chain; payment depends on the contract holding enough XAUt and no end-to-end settlement guarantee is established. Direct minting needs a whitelisted address; other users mint through the Unitas relayer or swap. Base holders bridge to BNB Chain.",
   "mechanismArchetypeReview": {
     "disposition": "resolved",
     "reviewedAt": "2026-10-02",
@@ -115,7 +115,7 @@
         "id": "xaut-tether",
         "weight": 1,
         "type": "wrapper",
-        "reason": "XAUt is the parent collateral and whitelisted redemption asset."
+        "reason": "XAUt is the parent collateral and the redemption asset."
       }
     ]
   },
@@ -172,8 +172,8 @@
     {
       "type": "info",
       "title": "Leveraged gold vault and narrow UI coverage",
-      "message": "xGLD tracks a leveraged XAUt and borrowed-USDT strategy with undisclosed debt and custody splits; direct XAUt redemption needs whitelisting and a seven-day cooldown. Issuer UI support covers BNB Chain and Base, leaving Ethereum and Mantle OFT direct exits unverified.",
-      "asOf": "2026-11-26",
+      "message": "xGLD tracks a leveraged XAUt and borrowed-USDT strategy with undisclosed debt and custody splits; direct XAUt redemption on BNB Chain is open to holders but waits seven days and depends on the redemption contract holding enough XAUt. Issuer guides cover BNB Chain and Base, leaving Ethereum and Mantle OFT direct exits unverified.",
+      "asOf": "2026-12-22",
       "sources": [
         {
           "label": "Unitas: xGLD overview",

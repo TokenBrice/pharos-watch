@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "suiUSDe minting routes through a shared Treasury object that wraps the TreasuryCap. One AdminRole address (0xe3dbc438…) also owns the compatible-policy package UpgradeCap and can replace mint-critical logic. Address ownership does not disclose whether signing custody is single-party or multisig.",
+    "summary": "suiUSDe minting routes through a shared Treasury object that wraps the TreasuryCap. One AdminRole address (0xe3dbc438…), a 4-of-8 Sui multisig, also owns the compatible-policy package UpgradeCap and can replace mint-critical logic.",
     "upgradeability": {
       "model": "custom",
       "implementationAddresses": [
@@ -56,27 +56,30 @@
       {
         "label": "suiUSDe AdminRole holder (mints via Treasury) and UpgradeCap owner",
         "role": "minter-admin",
-        "authorityType": "eoa",
+        "authorityType": "multisig",
         "directMintAbility": "can-authorize",
         "chain": "sui",
         "address": "0xe3dbc438a73460dba6442cbefeab033462fb8a97302a6cc28b8ad7ef08b2440d",
         "canRaiseCap": true,
-        "observedAt": "2026-10-01",
-        "observedBlock": 328964820,
+        "threshold": 4,
+        "signerCount": 8,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 358874365,
         "sources": [
           {
             "label": "Sui GraphQL RPC: current roles and UpgradeCap at checkpoint 328964820",
             "url": "https://graphql.mainnet.sui.io/graphql"
           }
         ],
-        "evidence": "At Sui checkpoint 328964820, the Treasury roles table has admin_count=1 and its complete 22-entry dynamic-field read identifies AdminRole plus EpochPeriodManagerRole, GlobalDisablerRole, CollateralManagerRole, CollateralDisablerRole, BenefactorManagerRole, BenefactorDisablerRole, PegManagerRole, OracleManagerRole, and DenylistManagerRole for 0xe3dbc438a73460dba6442cbefeab033462fb8a97302a6cc28b8ad7ef08b2440d. UpgradeCap 0x764653924d7bc3b889809de7ca077f5dd69ec378cb5d52be448c15613a5116c8 is AddressOwner-owned by the same address, with policy=0, version=3 and package 0xb81bd7d3d18ed48c31286ac66c2dc7f301a8b57227130de0dbddd5f7aa3a0ccc. This confirms the address-based admin and upgrade path; Sui address ownership does not establish whether its signing key is single-party or multisig."
+        "evidence": "At Sui checkpoint 328964820, the Treasury roles table has admin_count=1 and its complete 22-entry dynamic-field read identifies AdminRole plus EpochPeriodManagerRole, GlobalDisablerRole, CollateralManagerRole, CollateralDisablerRole, BenefactorManagerRole, BenefactorDisablerRole, PegManagerRole, OracleManagerRole, and DenylistManagerRole for 0xe3dbc438a73460dba6442cbefeab033462fb8a97302a6cc28b8ad7ef08b2440d. UpgradeCap 0x764653924d7bc3b889809de7ca077f5dd69ec378cb5d52be448c15613a5116c8 is AddressOwner-owned by the same address, with policy=0, version=3 and package 0xb81bd7d3d18ed48c31286ac66c2dc7f301a8b57227130de0dbddd5f7aa3a0ccc. Signatures on this address's own transactions (for example the 2026-08-26 package upgrade 39HhajqwTTn2gsyTKtVPNXDtqnJZBKdbnjkJGgLAcatA) are Sui MultiSig signatures with threshold 4 over 8 ed25519 keys of weight 1; hashing that public key set reproduces the address. Member key addresses: 0x22cde46952e8bb8daeedce624f9b218ade2ec05ca4d89407a41ef8da65006b90, 0x63b265a0dfc8266e96a82896582a0ccf9e676a27cf1012a9e36269eaf526058d, 0x75330fd3f5428263915d75d8833551fdbf14d97401f22230e4b568cb7f15b9ba, 0x9d6eff3606a7ce6c6056b4885c679bb319e470bae220034f6b935df5e7806606, 0xadaa3a875ae33ce85199439ad29a3739ffdad7193127224568c54f7c1baabeff, 0xaaff8356110ff5704d7b60da38fffff366788281e35bd5b81b63e71e98fe7b87, 0x80a4a81d5e855deac14d4c2a123a1ada319b10ad613f43c750a16fb4cc291f1b, 0x2bb7959febf478e9300abd97243e2be80f25f907a04dce77ec215f2f5df4b975."
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "continuous",
     "supervision": "none",
     "review": {
-      "evidence": "At Sui checkpoint 285785957: TreasuryCap<SUI_USDE> (id 0xae5039…) is wrapped inside Treasury shared object 0xe6c3c84c… as a dynamic object field. AdminRole and all operational roles are held by EOA 0xe3dbc438…, which also owns the package UpgradeCap (policy=0). The deployer 0xcebe2945… initially held roles but they were rotated to 0xe3dbc438… before the current state. DenyCap is stored inside the Treasury (not externally owned). All mint-capable surfaces confirmed. Economic-posture fields reviewed 2026-08-15: one EOA controls minting and upgrades without an independent timelock, the live Ethena Whitelabel feed reconciles total backing across the sole Sui supply, and no prudential supervisor or independent attestor is identified.",
+      "evidence": "At Sui checkpoint 285785957: TreasuryCap<SUI_USDE> (id 0xae5039…) is wrapped inside Treasury shared object 0xe6c3c84c… as a dynamic object field. AdminRole and all operational roles are held by the 4-of-8 multisig address 0xe3dbc438…, which also owns the package UpgradeCap (policy=0). The deployer 0xcebe2945… initially held roles but they were rotated to 0xe3dbc438… before the current state. DenyCap is stored inside the Treasury (not externally owned). All mint-capable surfaces confirmed. Economic-posture fields reviewed 2026-08-15: one 4-of-8 multisig controls minting roles and upgrades without an independent timelock, the live Ethena Whitelabel feed reconciles total backing across the sole Sui supply, and no prudential supervisor or independent attestor is identified.",
       "reviewer": "Claude Phase 0c continuation; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15",
       "sources": [

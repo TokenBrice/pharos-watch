@@ -10,7 +10,7 @@
     "rwa": true
   },
   "collateral": "LBMA Good Delivery PAMP® gold bars allocated in insured Swiss vaults operated by MKS PAMP SA (1 DGLD = 1 troy ounce)",
-  "pegMechanism": "Each DGLD represents co-ownership of one fine troy ounce of allocated gold. Physical delivery is available through Gold Token SA or approved providers, with retail quantities advertised from 1 gram and KYC/AML checks when requested. Direct delivery requiring a token burn carries a 0.20% burning fee plus quoted third-party delivery costs; approved-provider delivery transfers the tokens without burning and uses that provider's fees. No separate issuer storage or administration fee.",
+  "pegMechanism": "Each DGLD represents co-ownership of one fine troy ounce of allocated gold. Physical delivery is available through Gold Token SA or approved providers, with retail quantities advertised from 1 gram and KYC/AML checks when requested. Direct delivery requiring a token burn carries a 0.25% burning fee plus quoted third-party delivery costs; approved-provider delivery transfers the tokens without burning and uses that provider's fees. No separate issuer storage or administration fee.",
   "mechanismArchetype": "commodity-claim",
   "commodityOunces": 1,
   "detailProvider": "commodity",
@@ -97,7 +97,7 @@
     {
       "type": "info",
       "title": "February 2026 Base bridge exploit resolved",
-      "message": "On February 23, 2026, a phantom-deposit flaw in the former Base bridge let an attacker mint roughly 100M unbacked DGLD before the bridge paused within hours. Gold Token SA migrated balances 1:1 and launched native Base DGLD in September 2026.",
+      "message": "On February 23, 2026, a phantom-deposit flaw in the former Base bridge let an attacker mint roughly 100M unbacked DGLD before the bridge paused within hours. In June 2026, Gold Token SA closed the bridge and migrated balances 1:1 to a new native Base DGLD contract.",
       "kind": "history",
       "asOf": "2026-11-26",
       "sources": [

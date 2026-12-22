@@ -1798,7 +1798,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "The modeled route is suiUSDe's own role-gated Sui redemption into USDC, not a generic bridge to parent USDe; the SDK builds the redemption and USDC transfer in one transaction.",
-      "The reviewed 10% strategy-buffer heuristic avoids treating suiUSDe's delta-neutral reserve stack as immediately redeemable full supply; enablement, pause state, global/collateral/benefactor limits, and current redeem balance remain operational controls outside this static bound.",
+      "The reviewed 10% strategy-buffer heuristic avoids treating suiUSDe's delta-neutral reserve stack as immediately redeemable full supply; enablement, pause state, global/collateral/benefactor limits, and current redeem balance remain operational controls outside this static bound. Atomic redemption pays only from the Treasury redeem balance, which held 156,809 USDC (about 1.5% of supply) at Sui checkpoint 358880086; larger redemptions need that balance to be replenished first.",
     ],
   }),
   ...defineConfigFamily(

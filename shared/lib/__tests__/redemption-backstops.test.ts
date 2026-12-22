@@ -299,9 +299,9 @@ describe("wave-3 redemption handoff uptake", () => {
 
   it("keeps XGLD's XAUt collateral fee separate from physical delivery or USD par", () => {
     const c = cfg("xgld-unitas");
-    expect(c).toMatchObject({ outputAssets: ["xaut-tether"], holderEligibility: "whitelisted-primary" });
+    expect(c).toMatchObject({ outputAssets: ["xaut-tether"], holderEligibility: "any-holder" });
     expect(c.physicalCommodityDelivery).toBeUndefined();
-    expect(cost1m(c)).toBe(10);
+    expect(cost1m(c)).toBe(0);
   });
 
   it.each(["dllr-sovryn", "srusde-strata", "gldy-streamex"])("retains %s alternatives unresolved without equal-weight basket or final SLA", (id) => {

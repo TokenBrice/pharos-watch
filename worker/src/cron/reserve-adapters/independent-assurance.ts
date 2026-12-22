@@ -125,6 +125,8 @@ export const EUROP_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = 
     "cash-equivalents": { name: "Euro cash equivalents held at regulated financial institutions (instruments undisclosed)", risk: "low", assetClass: "other", issuerOrObligor: "Societe Generale S.A. and Banking Circle S.A.; underlying instruments undisclosed", riskFactors: ["credit", "duration", "liquidity", "custody", "counterparty", "concentration"], liquidityHorizon: "unknown" },
   },
   reconciliation: ASSURANCE_RECONCILIATION_TOLERANCES.EUROP,
+  // The KPMG letter counts Ethereum, Polygon, Avalanche and Plasma only; recheck on every new report.
+  omittedLiabilityChains: ["XRPL", "Solana"],
   indexHeaders: { Accept: "application/json" },
   discovery: "json",
   verifyIndex: verifyEuropMediaIndex,
@@ -604,7 +606,9 @@ export function buildIndependentAssuranceReserveResult(args: {
   adapterKey?: string;
   newerUnreviewedReport?: NewerUnreviewedReport | null;
   undatedIndexReportCandidates?: readonly UndatedIndexReportCandidate[];
+  omittedLiabilityChains?: readonly string[];
 }): AdapterResult {
+  const omittedLiabilityChains = args.omittedLiabilityChains ?? [];
   const { slices, manifest, reconciliation, verifiedResponseUrl, verifiedByteLength, sourceTimestamp } = args;
 
   const details = {
@@ -656,6 +660,12 @@ export function buildIndependentAssuranceReserveResult(args: {
   for (const candidate of args.undatedIndexReportCandidates ?? []) {
     warnings.push(undatedIndexReportCandidateWarning(args.adapterKey ?? "independent-assurance", manifest, candidate));
   }
+  if (omittedLiabilityChains.length > 0) {
+    warnings.push(reserveInfoWarning(
+      "report-liability-chains-omitted",
+      `Report liabilities exclude supply on ${omittedLiabilityChains.join(" and ")}; no collateralization ratio is published`,
+    ));
+  }
   if (roundingDifferences.length > 0) {
     warnings.push(reserveInfoWarning(
       "report-rounding-difference",
@@ -680,7 +690,7 @@ export function buildIndependentAssuranceReserveResult(args: {
         totalReserveQuantity: Number(reconciliation.computedAssetTotal),
         supplyTokens: Number(reconciliation.liabilityTotal),
       } : {}),
-      ...(reconciliation.collateralizationRatio !== null
+      ...(reconciliation.collateralizationRatio !== null && omittedLiabilityChains.length === 0
         ? { collateralizationRatio: reconciliation.collateralizationRatio }
         : {}),
       details,
@@ -796,6 +806,7 @@ export async function fetchIndependentAssuranceReserves(
     adapterKey: profile.adapterName,
     newerUnreviewedReport: artifact.newerUnreviewedReport,
     undatedIndexReportCandidates: artifact.undatedIndexReportCandidates,
+    omittedLiabilityChains: profile.omittedLiabilityChains,
   });
 }
 

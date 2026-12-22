@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "EUROP uses UUPS token proxies on Ethereum, Polygon, Avalanche, and Plasma, Schuman's issuer account on XRPL, and a Token-2022 mint on Solana. The EVM deployments use chain-local admin and master-minter Safes; XRPL uses its issuer quorum; Solana uses a 1-of-3 Token-2022 mint-authority multisig.",
+    "summary": "EUROP uses UUPS token proxies on Ethereum, Polygon, Avalanche, and Plasma, Schuman's issuer account on XRPL, and a Token-2022 mint on Solana. Each EVM deployment has a chain-local admin Safe, a master-minter Safe, and allowance-capped minters: a 3-of-3 Safe, a LayerZero OFT contract, and an externally owned account with no current allowance. XRPL uses its issuer quorum. Solana uses a 1-of-3 Token-2022 mint-authority multisig whose signers include the LayerZero OFT store.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -162,7 +162,7 @@
         },
         "observedAt": "2026-07-14",
         "observedBlock": 27091949,
-        "evidence": "At Plasma block 27091949, owner() and the sole DEFAULT_ADMIN_ROLE member were 0xd8b39a57. The verified source gates _authorizeUpgrade with onlyOwner and lets the owner administer MASTER_MINTER_ROLE and minter allowances. This Safe is 3-of-4 on-chain."
+        "evidence": "At Plasma block 27091949, owner() and the sole DEFAULT_ADMIN_ROLE member were 0xd8b39a57. The verified source gates _authorizeUpgrade with DEFAULT_ADMIN_ROLE and lets that role administer MASTER_MINTER_ROLE and minter allowances. This Safe is 3-of-4 on-chain."
       },
       {
         "chain": "ethereum",
@@ -277,8 +277,8 @@
         "failureDomainKeys": [
           "solana:mint-authority:3t3x4xqxrbdksat5cpjfhowftvtwphej9c7twmvvnpah"
         ],
-        "observedAt": "2026-07-22",
-        "observedBlock": 434569236,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484765697,
         "sources": [
           {
             "label": "Schuman EUROP smart-contract addresses",
@@ -297,7 +297,7 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At finalized Solana slot 434569236, getAccountInfo(jsonParsed) identifies EUROP mint euro5sNHrZC2wu2RoLvy6xxoVMc3Qnd1vjxoWf4MftA as a 6-decimal Token-2022 mint with mintAuthority 3t3X4xqXbRDksat5cPjfHoWftvTwpHEj9c7tWMVvNPAh. The authority account parses as an initialized Token-2022 multisig requiring 1 of 3 valid signers; it can authorize direct minting without an on-chain numeric cap."
+        "evidence": "At finalized Solana slot 434569236, getAccountInfo(jsonParsed) identifies EUROP mint euro5sNHrZC2wu2RoLvy6xxoVMc3Qnd1vjxoWf4MftA as a 6-decimal Token-2022 mint with mintAuthority 3t3X4xqXbRDksat5cPjfHoWftvTwpHEj9c7tWMVvNPAh. The authority account parses as an initialized Token-2022 multisig requiring 1 of 3 valid signers; it can authorize direct minting without an on-chain numeric cap. Re-read 2026-12-22 at slot 484765697: One of the three signers, 3KNqzWyYtiGPeTC5JrNPNZerZkbuXgfwvQcdbibKsLEz, is the store account of the LayerZero OFT program GC29qqv9jToKRUL1F4H1B6Bab5VtSSVuy2ueSBjNcfes, which mints on inbound messages from the EUROP OFT contracts and has no rate limit on any configured peer. The program upgrade authority and OFT admin is the single key 28o3KhjN6kd1YHN8LXiZ8i9d2dcCjbwna2rGZz3pGcKW. The other signers are 28o3KhjN6kd1YHN8LXiZ8i9d2dcCjbwna2rGZz3pGcKW and FZZZFcK6M8k7DFRWcjXEbXbcXutC4NRMx8GqRXRDtKgw."
       },
       {
         "chain": "xrpl",
@@ -394,13 +394,353 @@
           }
         ],
         "evidence": "At validated XRPL ledger 107367076 (hash 8B4EC40E70B8C609CC954472238EDB2656F4E111CF14819EF57DEDE111A176F0), account_info reports the master key disabled, no RegularKey, and a signer list with weighted quorum 3 across six signers (weights 1,1,1,3,1,1). Signer rMRvXUPc8cWPPYCBP2dWAWtAwSq3rjTSpi alone has weight 3 and satisfies the quorum; this is not a 3-of-6 signature requirement. Schuman's official deployment page binds this account to EUROP issuance. weightedQuorum represents the native SignerList exactly without uniform threshold/signerCount or human-independence/key-custody credit. The signing identity is SHA-256 of JSON.stringify({issuer,quorum,signers,masterKey,regularKey}) with signers sorted by account.localeCompare. No complete execution-scope or off-chain operational-security certificate is asserted. Re-read 2026-10-27 at validated XRPL ledger 107933446 (hash 9FB58B97B7018BB7B9AA9B83D7852E29725C549B8CC7477595A581A003FDFAE5, s1.ripple.com:51234 account_info with signer_lists): the master key is still disabled, there is still no RegularKey, and the single SignerList (last modified at ledger 98865169, before the previous review) has quorum 3 over the same six signers and weights (1,1,1,3,1,1) with rMRvXUPc8cWPPYCBP2dWAWtAwSq3rjTSpi at weight 3; the recomputed signing identity hash is unchanged; schuman.io/smart-contracts/ still lists this account. Re-read 2026-11-22 at XRPL validated ledger 108500166 (hash 11B60D6B0DF0A0E20F56D113ADCCA8DD7A31E43564EC9E121005D8186DE0318A, 2026-11-22T16:08:41Z, https://s1.ripple.com:51234/): masterKey disabled, regularKey absent, quorum 3, exact 6 signers/weights (1,1,1,3,1,1), PreviousTxnLgrSeq 98865169, signerIdentity sha256 match unchanged. On December 19, 2026, validated XRPL ledger 109094898 showed the master key disabled and no RegularKey. SignerListSet at ledger 108737618 changed the roster. rKSEKiJydpGpxUAH7xSJbs5xC1Ei4iXPG1 now holds weight 3 and can meet quorum alone. The other five signers each have weight 1. The new identity hashes JSON.stringify({issuer,quorum,signers,masterKey,regularKey}) with {account,weight} pairs sorted by account.localeCompare."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xe4b87847a06f2a31b4d04225d222d4421cee3cee",
+        "deploymentRefs": [
+          "ethereum:0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51"
+        ],
+        "label": "EUROP Ethereum MINTER_ROLE Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "threshold": 3,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x3ed5175c2930fb272e182f33ac9363757664db7d",
+            "0xcea93ad077a1ea2de741f4205e3220810ce56c41",
+            "0xd904518a257a301a34df532b37d590f919e7d28a"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.3.0",
+          "observedBlock": 26688759,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688759,
+        "sources": [
+          {
+            "label": "EUROP Ethereum verified token",
+            "url": "https://etherscan.io/address/0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51#code"
+          }
+        ],
+        "evidence": "At Ethereum block 26688759, this 3-of-3 Safe v1.3.0 held MINTER_ROLE with an allowance of 1,037,805.76 EUROP, no modules and no guard. Allowances fall with each mint."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xde1a8a3f0d2bba8a4d0454c1eb5ace2239b221be",
+        "deploymentRefs": [
+          "ethereum:0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51"
+        ],
+        "label": "EUROP Ethereum LayerZero OFT minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688759,
+        "sources": [
+          {
+            "label": "EUROP Ethereum verified token",
+            "url": "https://etherscan.io/address/0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51#code"
+          }
+        ],
+        "evidence": "At Ethereum block 26688759, Schuman's LayerZero EUROPOFT held MINTER_ROLE with an allowance of 100,009.700060 EUROP. It is owned by the 2-of-4 MASTER_MINTER_ROLE Safe 0x04b4cb9d5a8417729231221a8ef22a1d06adb32b, which can set peers. Its only peer is Solana (eid 30168), so inbound mints are live, verified by 3-of-5 optional DVNs with 32 confirmations."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xe3997860dc9d52abed7455535dc6e2f1925bd3c9",
+        "deploymentRefs": [
+          "ethereum:0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51"
+        ],
+        "label": "EUROP Ethereum MINTER_ROLE externally owned account",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688759,
+        "sources": [
+          {
+            "label": "EUROP Ethereum verified token",
+            "url": "https://etherscan.io/address/0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51#code"
+          }
+        ],
+        "evidence": "At Ethereum block 26688759, this externally owned account held MINTER_ROLE with a zero allowance."
+      },
+      {
+        "chain": "polygon",
+        "address": "0xccebbf3e483099f6f681d52c8a0a79ae8b674344",
+        "deploymentRefs": [
+          "polygon:0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51"
+        ],
+        "label": "EUROP Polygon MINTER_ROLE Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "threshold": 3,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x1ecdb40799e40203ce2948164d8bf6b9eed69391",
+            "0x795189baf637f934f311195a82f4359467ec75ab",
+            "0xf20f94b73d82fc863774d5c08b565e9007ac1cfd"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.3.0",
+          "observedBlock": 99514001,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 99514001,
+        "sources": [
+          {
+            "label": "EUROP Polygon verified token",
+            "url": "https://polygonscan.com/address/0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51#code"
+          }
+        ],
+        "evidence": "At Polygon block 99514001, this 3-of-3 Safe v1.3.0 held MINTER_ROLE with an allowance of 992,222.60 EUROP, no modules and no guard. Allowances fall with each mint."
+      },
+      {
+        "chain": "polygon",
+        "address": "0xde1a8a3f0d2bba8a4d0454c1eb5ace2239b221be",
+        "deploymentRefs": [
+          "polygon:0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51"
+        ],
+        "label": "EUROP Polygon LayerZero OFT minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99514001,
+        "sources": [
+          {
+            "label": "EUROP Polygon verified token",
+            "url": "https://polygonscan.com/address/0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51#code"
+          }
+        ],
+        "evidence": "At Polygon block 99514001, Schuman's LayerZero EUROPOFT held MINTER_ROLE with an allowance of 0.924200 EUROP. It is owned by the 2-of-4 MASTER_MINTER_ROLE Safe 0x3618f5a7659c299568e200e12af5371e76e35792, which can set peers. It has no peers configured, so it cannot receive until the owner sets one."
+      },
+      {
+        "chain": "polygon",
+        "address": "0xe3997860dc9d52abed7455535dc6e2f1925bd3c9",
+        "deploymentRefs": [
+          "polygon:0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51"
+        ],
+        "label": "EUROP Polygon MINTER_ROLE externally owned account",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99514001,
+        "sources": [
+          {
+            "label": "EUROP Polygon verified token",
+            "url": "https://polygonscan.com/address/0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51#code"
+          }
+        ],
+        "evidence": "At Polygon block 99514001, this externally owned account held MINTER_ROLE with a zero allowance."
+      },
+      {
+        "chain": "avalanche",
+        "address": "0xd000e6007399d409da20b4754572ccbf7113bc52",
+        "deploymentRefs": [
+          "avalanche:0x8835a2f66a7aaccb297cb985831a616b75e2e16c"
+        ],
+        "label": "EUROP Avalanche MINTER_ROLE Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "threshold": 3,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x783b414e09af095c74d6e8d8f04d09c2ecaef1b1",
+            "0x7a47e60370f724c0a8f5ef597986ea43c86413dd",
+            "0xd6480cb1233ad5a334a0906af6517303523a90e1"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.3.0",
+          "observedBlock": 103837275,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 103837275,
+        "sources": [
+          {
+            "label": "EUROP Avalanche verified token",
+            "url": "https://subnets.avax.network/c-chain/address/0x8835a2f66a7aaccb297cb985831a616b75e2e16c/contract"
+          }
+        ],
+        "evidence": "At Avalanche block 103837275, this 3-of-3 Safe v1.3.0 held MINTER_ROLE with an allowance of 850,325.61 EUROP, no modules and no guard. Allowances fall with each mint."
+      },
+      {
+        "chain": "avalanche",
+        "address": "0x35239f1469244558a1aa303ca49d4fb48d4c5d3b",
+        "deploymentRefs": [
+          "avalanche:0x8835a2f66a7aaccb297cb985831a616b75e2e16c"
+        ],
+        "label": "EUROP Avalanche LayerZero OFT minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103837275,
+        "sources": [
+          {
+            "label": "EUROP Avalanche verified token",
+            "url": "https://subnets.avax.network/c-chain/address/0x8835a2f66a7aaccb297cb985831a616b75e2e16c/contract"
+          }
+        ],
+        "evidence": "At Avalanche block 103837275, Schuman's LayerZero EUROPOFT held MINTER_ROLE with a zero allowance. It is owned by the 2-of-4 MASTER_MINTER_ROLE Safe 0x1d55aafd7aea1ce243ec2ffc465472fe84344c40, which can set peers. It has no peers configured."
+      },
+      {
+        "chain": "avalanche",
+        "address": "0xe3997860dc9d52abed7455535dc6e2f1925bd3c9",
+        "deploymentRefs": [
+          "avalanche:0x8835a2f66a7aaccb297cb985831a616b75e2e16c"
+        ],
+        "label": "EUROP Avalanche MINTER_ROLE externally owned account",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103837275,
+        "sources": [
+          {
+            "label": "EUROP Avalanche verified token",
+            "url": "https://subnets.avax.network/c-chain/address/0x8835a2f66a7aaccb297cb985831a616b75e2e16c/contract"
+          }
+        ],
+        "evidence": "At Avalanche block 103837275, this externally owned account held MINTER_ROLE with a zero allowance."
+      },
+      {
+        "chain": "plasma",
+        "address": "0xa0b56dbbd937c2252dd1c62443edc57d320d47ce",
+        "deploymentRefs": [
+          "plasma:0x98658bd74ef231158cadc21d8aba733a4e947e6a"
+        ],
+        "label": "EUROP Plasma MINTER_ROLE Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "threshold": 3,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x22220e3958ab32698790eb778a4291ab5bb34abd",
+            "0x6f102f8d11c592093628382547ccf6c400cc9221",
+            "0xd94556f726119d0f6ad940a7bf9f531112b92850"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 41000712,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 41000712,
+        "sources": [
+          {
+            "label": "EUROP Plasma verified token",
+            "url": "https://plasmascan.to/address/0x98658bd74ef231158cadc21d8aba733a4e947e6a#code"
+          }
+        ],
+        "evidence": "At Plasma block 41000712, this 3-of-3 Safe v1.4.1 held MINTER_ROLE with an allowance of 999,993.67 EUROP, no modules and no guard. Allowances fall with each mint."
+      },
+      {
+        "chain": "plasma",
+        "address": "0xf825e476ad696de47f78a8fd04e92ef1d5c6524c",
+        "deploymentRefs": [
+          "plasma:0x98658bd74ef231158cadc21d8aba733a4e947e6a"
+        ],
+        "label": "EUROP Plasma LayerZero OFT minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 41000712,
+        "sources": [
+          {
+            "label": "EUROP Plasma verified token",
+            "url": "https://plasmascan.to/address/0x98658bd74ef231158cadc21d8aba733a4e947e6a#code"
+          }
+        ],
+        "evidence": "At Plasma block 41000712, Schuman's LayerZero EUROPOFT held MINTER_ROLE with a zero allowance. It is owned by the 2-of-4 MASTER_MINTER_ROLE Safe 0x53ef7b6a497e893f739f03969306beb464328101, which can set peers. It has no peers configured."
+      },
+      {
+        "chain": "plasma",
+        "address": "0xe3997860dc9d52abed7455535dc6e2f1925bd3c9",
+        "deploymentRefs": [
+          "plasma:0x98658bd74ef231158cadc21d8aba733a4e947e6a"
+        ],
+        "label": "EUROP Plasma MINTER_ROLE externally owned account",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "capDescription": "mint() consumes this holder's minterAllowed allowance; the chain's MASTER_MINTER_ROLE Safe can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 41000712,
+        "sources": [
+          {
+            "label": "EUROP Plasma verified token",
+            "url": "https://plasmascan.to/address/0x98658bd74ef231158cadc21d8aba733a4e947e6a#code"
+          }
+        ],
+        "evidence": "At Plasma block 41000712, this externally owned account held MINTER_ROLE with a zero allowance."
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "periodic",
     "supervision": "prudential",
     "review": {
-      "evidence": "Historical pinned control reads cover the six published EUROP deployments: Ethereum, Polygon, Avalanche and Plasma use UUPS token proxies with chain-local owner/admin and MASTER_MINTER_ROLE Safes; XRPL uses Schuman's issuer account; at finalized Solana slot 434569236 the Token-2022 mint authority is an initialized 1-of-3 multisig. These issuance surfaces remain economically unbounded issuer controls. The prior ESMA SALVUS/ACPR supervision evidence is retained without claiming a new licence review. Reconciliation reviewed 2026-10-05: Schuman Platform T&Cs v1.1 section 7.4 states that Schuman performs daily reconciliation of all vIBANs, Reserve Accounts and Token balances. Sections 4.1 and 7.1 connect receipt of fiat, minting, token burns and fiat releases; section 7.5 identifies the internal treasury system as the process operator. Section 3 explicitly includes all six currently published networks, including XRPL and Solana. This establishes a daily issuer-operated supply/backing reconciliation cadence, not continuous or independent six-chain assurance. The June 30 KPMG examination covers only four EVM chains and is not used to extend independent assurance to XRPL/Solana.",
+      "evidence": "Historical pinned control reads cover the six published EUROP deployments: Ethereum, Polygon, Avalanche and Plasma use UUPS token proxies with chain-local owner/admin and MASTER_MINTER_ROLE Safes; XRPL uses Schuman's issuer account; at finalized Solana slot 434569236 the Token-2022 mint authority is an initialized 1-of-3 multisig. At the December 22, 2026 reads each EVM token also had three allowance-capped MINTER_ROLE holders: a 3-of-3 Safe, a LayerZero OFT contract and an externally owned account with no allowance; one Solana multisig signer is the LayerZero OFT store. These issuance surfaces remain economically unbounded issuer controls. The prior ESMA SALVUS/ACPR supervision evidence is retained without claiming a new licence review. Reconciliation reviewed 2026-10-05: Schuman Platform T&Cs v1.1 section 7.4 states that Schuman performs daily reconciliation of all vIBANs, Reserve Accounts and Token balances. Sections 4.1 and 7.1 connect receipt of fiat, minting, token burns and fiat releases; section 7.5 identifies the internal treasury system as the process operator. Section 3 explicitly includes all six currently published networks, including XRPL and Solana. This establishes a daily issuer-operated supply/backing reconciliation cadence, not continuous or independent six-chain assurance. The June 30 KPMG examination covers only four EVM chains and is not used to extend independent assurance to XRPL/Solana.",
       "reviewer": "GPT SOL-BIND wave6; Sol economic-posture batch 2026-08-15; Unknown-resolver wave 3 W3R43 reconciliation review",
       "reviewedAt": "2026-10-05",
       "disposition": "scoreable",

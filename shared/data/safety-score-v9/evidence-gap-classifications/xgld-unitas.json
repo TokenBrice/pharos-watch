@@ -396,7 +396,7 @@
         "surface:2b21e91058a7b0ebac3a3307",
         "surface:878f953e7bf6a499d8ffaa36"
       ],
-      "rationale": "Primary XGLD surfaces do not disclose the realization horizon or current withdrawable liquidity for the full Bnb_smartchain location bucket. The seven-day whitelisted holder redemption cooldown does not establish liquidity of the reserve instruments or venue."
+      "rationale": "Primary XGLD surfaces do not disclose the realization horizon or current withdrawable liquidity for the full Bnb_smartchain location bucket. The seven-day holder redemption cooldown does not establish liquidity of the reserve instruments or venue."
     },
     {
       "_order": 1262,
@@ -556,7 +556,7 @@
         "surface:2b21e91058a7b0ebac3a3307",
         "surface:878f953e7bf6a499d8ffaa36"
       ],
-      "rationale": "Primary XGLD surfaces do not disclose the realization horizon or current withdrawable liquidity for the full Binance location bucket. The seven-day whitelisted holder redemption cooldown does not establish liquidity of the reserve instruments or venue."
+      "rationale": "Primary XGLD surfaces do not disclose the realization horizon or current withdrawable liquidity for the full Binance location bucket. The seven-day holder redemption cooldown does not establish liquidity of the reserve instruments or venue."
     },
     {
       "_order": 1267,

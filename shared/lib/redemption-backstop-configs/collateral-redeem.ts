@@ -60,21 +60,22 @@ function defineReviewedCollateralConfig(reviewedAt: string, overrides: Partial<R
 const xgldRedemptionConfig = defineCollateralConfig({
   reviewedAt: "2026-10-09",
   capacityModel: { kind: "unquantified" },
-  accessModel: "whitelisted-onchain",
-  holderEligibility: "whitelisted-primary",
+  accessModel: "permissionless-onchain",
+  holderEligibility: "any-holder",
   settlementModel: "queued",
   executionModel: "rules-based-nav",
   outputAssetType: "stable-single",
   outputAssets: ["xaut-tether"],
-  costModel: fixedFee(10, "Published native BNB XAUt redemption fee is 0.1%; gas and any bridge costs are separate"),
+  costModel: fixedFee(0, "XGLDRedeemer deducts no fee on chain; Unitas docs state 0.1%, which the verified contract does not charge. Gas and any bridge costs are separate"),
   docs: [
     sourceRef("Unitas XGLD native redemption", "https://docs.unitas.so/overview/xgld.md", ["route", "capacity", "access", "fees", "settlement"]),
+    sourceRef("Verified XGLDRedeemer source on BNB Chain", "https://sourcify.dev/server/v2/contract/56/0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C?fields=sources,abi", ["route", "access", "fees"]),
     sourceRef("Unitas XGLD Base-to-BNB redemption prerequisite", "https://docs.unitas.so/guides/how-to-bridge-xgld.md", ["route", "access"]),
     sourceRef("Unitas XGLD primary and secondary access guide", "https://docs.unitas.so/guides/how-to-buy-xgld.md", ["route", "access"]),
   ],
   notes: [
-    "Whitelisted native BNB holders redeem to XAUt 0x21cAef8A43163Eea865baeE23b9C2E327696A3bf, not physical gold or USD. The seven-day cooldown is not an end-to-end completion SLA. Base holders must bridge to BNB. No measured funded capacity, static buffer or full-supply bound is inferred.",
-    "Primary-access whitelisting does not imply restrictions on local XGLD holder transfers. The issuer's purchase guide separately identifies LI.FI/EIP-7702 and PancakeSwap secondary access; those interfaces establish neither an exact-capable DEX model nor same-notional exit capacity. The issuer guides still name only BNB and Base; independently reviewed Ethereum and Mantle representations are not asserted to have direct native redemption.",
+    "Any native BNB holder can redeem to XAUt 0x21cAef8A43163Eea865baeE23b9C2E327696A3bf through XGLDRedeemer 0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C, not physical gold or USD. The seven-day delay is admin-settable up to 30 days and is not an end-to-end completion SLA; claims need enough XAUt in the redeemer. Base holders must bridge to BNB. No measured funded capacity, static buffer or full-supply bound is inferred.",
+    "Whitelisting of direct minting does not imply restrictions on local XGLD holder transfers. The issuer's purchase guide separately identifies LI.FI/EIP-7702 and PancakeSwap secondary access; those interfaces establish neither an exact-capable DEX model nor same-notional exit capacity. The issuer guides still name only BNB and Base; independently reviewed Ethereum and Mantle representations are not asserted to have direct native redemption.",
   ],
 });
 const mentoFpmmImplementation = sourceRef(

@@ -330,6 +330,16 @@
       "chain": "liquid",
       "address": "ce091c998b83c78bb71a632313ba3760f1763d9cfcffae02258ffa9865a37bd2",
       "decimals": 8
+    },
+    {
+      "chain": "stellar",
+      "address": "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF",
+      "decimals": 7
+    },
+    {
+      "chain": "iota",
+      "address": "0x25afeacdd3b0e757ae40aa4b9852261003e1dffeeb37d2c4f2904bb809807ac9::usdt0::USDT0",
+      "decimals": 6
     }
   ],
   "tradedContracts": [
