@@ -9,24 +9,24 @@ import { baseState } from "@shared/test-utils/telegram-mini-app-state";
 import type { TelegramMiniAppClientSnapshot } from "./mini-app-api";
 import { useMiniAppMutations, type UseMiniAppMutationsArgs } from "./use-mini-app-mutations";
 import type { TelegramWebAppSdk } from "./telegram-sdk";
-import type { TelegramMiniAppBulkWatchlistResponse, TelegramMiniAppOperation, TelegramMiniAppState } from "./types";
+import type { TelegramMiniAppOperation, TelegramMiniAppState } from "./types";
 
-const apiMocks = vi.hoisted(() => ({ postMiniAppSnapshot: vi.fn(), refreshMiniAppBundleOnce: vi.fn(), postMiniAppBulkWatchlistPreview: vi.fn() }));
+const apiMocks = vi.hoisted(() => ({ postMiniAppSnapshot: vi.fn(), refreshMiniAppBundleOnce: vi.fn() }));
 vi.mock("./mini-app-api", async (orig) => {
   const actual = await orig<typeof import("./mini-app-api")>();
   return { ...actual, ...apiMocks, refreshForVersionMismatch: (err: unknown, onUpdate: () => void) => actual.refreshForVersionMismatch(err, onUpdate, apiMocks.refreshMiniAppBundleOnce) };
 });
 const persistedMod = await vi.importActual("../../../../worker/src/telegram/mini-app/telegram-mini-app-mutations");
 
-const { postMiniAppSnapshot: postSnap, refreshMiniAppBundleOnce: refreshBundle, postMiniAppBulkWatchlistPreview: postPreview } = apiMocks;
+const { postMiniAppSnapshot: postSnap, refreshMiniAppBundleOnce: refreshBundle } = apiMocks;
 const INIT = "signed-init-data", USDC_ID = "usdc-circle", USDT_ID = "usdt-tether", USDC = baseState.subscriptions[0]!;
-const BULK_PREVIEW = { kind: "preview-bulk-watchlist", addStablecoinIds: [USDC_ID], removeStablecoinIds: [] } as const satisfies Extract<TelegramMiniAppOperation, { kind: "preview-bulk-watchlist" }>;
+const privateState = { ...baseState, directStateProof: { preferenceGeneration: 4, directFingerprint: "direct-v1-10-deadbeef" } };
 const PRESET_IMPACT = [{ stablecoinId: USDC_ID, action: "remove", inheritedSourcesAfter: ["preset"] }];
 const PAUSE: TelegramMiniAppOperation = { kind: "pause" }, CLEAR: TelegramMiniAppOperation = { kind: "clear-snooze" }, FORGET: TelegramMiniAppOperation = { kind: "forget-me" };
 
 const snap = (state: TelegramMiniAppState = baseState): TelegramMiniAppClientSnapshot => ({ state, stateRevision: "state-v1-test" });
 const webAppOf = (ov: Partial<TelegramWebAppSdk> = {}): TelegramWebAppSdk => ({ initData: INIT, enableClosingConfirmation: vi.fn(), disableClosingConfirmation: vi.fn(), HapticFeedback: { impactOccurred: vi.fn(), notificationOccurred: vi.fn() }, ...ov });
-const makeArgs = (ov: Partial<UseMiniAppMutationsArgs> = {}): UseMiniAppMutationsArgs => ({ initData: INIT, state: baseState, webApp: webAppOf(), onSnapshotReplaced: vi.fn(), onForgotten: vi.fn(), authExpired: false, onSessionAuthExpired: vi.fn(), mutationsAllowed: true, signedReadsAllowed: true, ...ov });
+const makeArgs = (ov: Partial<UseMiniAppMutationsArgs> = {}): UseMiniAppMutationsArgs => ({ initData: INIT, state: baseState, webApp: webAppOf(), onSnapshotReplaced: vi.fn(), onForgotten: vi.fn(), authExpired: false, onSessionAuthExpired: vi.fn(), mutationsAllowed: true, ...ov });
 const mount = (ov: Partial<UseMiniAppMutationsArgs> = {}) => renderHook(() => useMiniAppMutations(makeArgs(ov))).result;
 const mountProps = (args: UseMiniAppMutationsArgs) => renderHook((p) => useMiniAppMutations(p), { initialProps: args });
 const confirmWith = (c: boolean) => vi.fn((_m: string, cb: (ok: boolean) => void) => cb(c));
@@ -42,7 +42,6 @@ const doAct = (fn: () => unknown) => act(async () => { await fn(); });
 const reqErr = (status: number, code: MiniAppErrorCode, retry?: number | null, extra?: { contractVersion?: string; catalogVersion?: string }) => new MiniAppRequestError(status, code, retry, extra);
 type HookRes = ReturnType<typeof mount>;
 const runMut = (r: HookRes, op: TelegramMiniAppOperation) => doAct(() => r.current.performMutation(op));
-const runPrev = (r: HookRes) => doAct(() => r.current.performBulkWatchlistPreview(BULK_PREVIEW));
 const runUndo = (r: HookRes) => doAct(() => r.current.undo());
 const runRemove = (r: HookRes) => doAct(() => r.current.remove(USDC));
 const runBulk = (r: HookRes, add: string[], rem: string[], exp = true) => doAct(async () => { expect(await r.current.applyBulkWatchlist(add, rem)).toBe(exp); });
@@ -70,16 +69,16 @@ async function persisted() {
   return { db, sqlite, auth, row, apply: applyTelegramMiniAppMutation };
 }
 
-afterEach(() => { while (dbs.length > 0) dbs.pop()?.close(); vi.useRealTimers(); postSnap.mockReset(); refreshBundle.mockReset(); postPreview.mockReset(); });
+afterEach(() => { while (dbs.length > 0) dbs.pop()?.close(); vi.useRealTimers(); postSnap.mockReset(); refreshBundle.mockReset(); });
 
 describe("useMiniAppMutations", () => {
-  it("revokes captured mutation and signed-read callbacks after persisted forget-me", async () => {
+  it("revokes captured mutation callbacks after persisted forget-me", async () => {
     const { sqlite } = await persisted(), onForgotten = vi.fn(), r = mount({ onForgotten });
-    const [capMut, capRead] = [r.current.performMutation, r.current.performBulkWatchlistPreview];
+    const capMut = r.current.performMutation;
     await runMut(r, FORGET);
     expect([calls(onForgotten), r.current.forgottenView]).toEqual([1, true]);
-    await doAct(async () => { expect([await capMut(CLEAR), await capRead(BULK_PREVIEW)]).toEqual([null, null]); });
-    expect([calls(postSnap), calls(postPreview)]).toEqual([1, 0]);
+    await doAct(async () => { expect(await capMut(CLEAR)).toBeNull(); });
+    expect(postSnap).toHaveBeenCalledOnce();
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_subscribers").get()).toMatchObject({ count: 0 });
   });
 
@@ -93,27 +92,9 @@ describe("useMiniAppMutations", () => {
     expect(postSnap).not.toHaveBeenCalled();
   });
 
-  it("allows a signed bulk preview in read-only mode but requires private chat identity", async () => {
-    const previewed = { contractVersion: "8", catalogVersion: "catalog-v1" } as TelegramMiniAppBulkWatchlistResponse;
-    postPreview.mockResolvedValue(previewed);
-    const args = makeArgs({ mutationsAllowed: false, state: viewerState({ canMutate: false }) }), { result: r, rerender } = mountProps(args);
-    await doAct(async () => { expect(await r.current.performBulkWatchlistPreview(BULK_PREVIEW)).toEqual(previewed); });
-    expect(postPreview).toHaveBeenCalledWith(expect.any(String), { initData: INIT, operation: BULK_PREVIEW });
-    rerender({ ...args, state: viewerState({ chatId: null }) });
-    await doAct(async () => { expect(await r.current.performBulkWatchlistPreview(BULK_PREVIEW)).toBeNull(); });
-    expect([calls(postPreview), calls(args.onSnapshotReplaced as ReturnType<typeof vi.fn>)]).toEqual([1, 0]);
-  });
-
-  it("clears a failed pending signed read without replacing confirmed state", async () => {
-    const { promise, reject } = Promise.withResolvers<TelegramMiniAppBulkWatchlistResponse>();
-    postPreview.mockReturnValue(promise);
-    const args = makeArgs(), { result: r } = renderHook(() => useMiniAppMutations(args));
-    let read!: Promise<TelegramMiniAppBulkWatchlistResponse | null>;
-    act(() => { read = r.current.performBulkWatchlistPreview(BULK_PREVIEW); });
-    expect([r.current.isMutating, r.current.pendingOperation]).toEqual([true, BULK_PREVIEW]);
-    await doAct(async () => { reject(new Error("offline")); expect(await read).toBeNull(); });
-    expect([r.current.isMutating, r.current.pendingOperation, r.current.notice?.tone]).toEqual([false, null, "error"]);
-    expect(args.onSnapshotReplaced).not.toHaveBeenCalled();
+  it("skips bulk edits without direct state proof", async () => {
+    await runBulk(mount({ state: { ...baseState, directStateProof: null } }), [USDT_ID], [], false);
+    expect(postSnap).not.toHaveBeenCalled();
   });
 
   it("invalidates a remove undo when unsubscribing all", async () => {
@@ -185,13 +166,7 @@ describe("useMiniAppMutations", () => {
     expect([calls(postSnap), r.current.staleAuth]).toEqual([1, { id: 2, intent: "Not saved: Alerts paused until you resume." }]);
   });
 
-  it("ends the session on stale-auth signed read and never sends edits when launch auth is expired", async () => {
-    postPreview.mockRejectedValueOnce(reqErr(401, "stale-auth"));
-    const onSessionAuthExpired = vi.fn(), r = mount({ onSessionAuthExpired });
-    await runPrev(r);
-    expect([calls(onSessionAuthExpired), r.current.notice]).toEqual([1, null]);
-    expect(r.current.staleAuth).toMatchObject({ intent: null });
-
+  it("never sends edits when launch auth is expired", async () => {
     const exp = mount({ authExpired: true, mutationsAllowed: false });
     await runMut(exp, FORGET);
     expect(postSnap).not.toHaveBeenCalled();
@@ -294,36 +269,12 @@ describe("useMiniAppMutations", () => {
     expect(postSnap).toHaveBeenCalledWith(expect.any(String), { initData: INIT, operation: FORGET });
   });
 
-  function mockBulk(res: { adds: string[]; removes: string[]; unchanged: string[]; sourceImpact: unknown[] }) {
-    postPreview.mockResolvedValue({ contractVersion: "9", catalogVersion: "c", result: { kind: "bulk-watchlist-preview", expectedPreferenceGeneration: 2, previewFingerprint: "preview-v1-2-abcdef12", ...res, undo: bulkUndo(3, [USDT_ID]) } });
-    postSnap.mockResolvedValue(snap());
-  }
-
-  it("previews then confirms a bulk edit, surfaces sourceImpact, and arms the server-derived undo", async () => {
-    mockBulk({ adds: [USDT_ID], removes: [USDC_ID], unchanged: [], sourceImpact: PRESET_IMPACT });
-    const r = mount();
-    await runBulk(r, [USDT_ID], [USDC_ID]);
-    expect(sentOps()[0]).toEqual({ kind: "confirm-bulk-watchlist", addStablecoinIds: [USDT_ID], removeStablecoinIds: [USDC_ID], expectedPreferenceGeneration: 2, previewFingerprint: "preview-v1-2-abcdef12" });
-    match(r.current.notice, { id: 1, text: "Added 1 coin, removed 1. USDC is still covered by a preset.", undoLabel: "Undo" });
-    await runUndo(r);
-    expect(sentOps()[1]).toEqual({ kind: "undo-bulk-watchlist", ...bulkUndo(3, [USDT_ID]) });
-  });
-
-  it("reports the preview's applied adds and removes, not the requested selection", async () => {
-    mockBulk({ adds: [USDT_ID], removes: [], unchanged: [USDC_ID], sourceImpact: [] });
-    const r = mount();
-    await runBulk(r, [USDC_ID, USDT_ID], []);
-    expect([calls(postSnap), sentOps()[0]]).toEqual([1, expect.objectContaining({ kind: "confirm-bulk-watchlist", addStablecoinIds: [USDC_ID, USDT_ID], removeStablecoinIds: [] })]);
-    match(r.current.notice, { text: "Added 1 coin.", undoLabel: "Undo" });
-  });
-
   it("applies a bulk edit in a single RTT with directStateProof and arms the server-derived undo", async () => {
     const undo = bulkUndo(5, [USDT_ID]);
-    postSnap.mockResolvedValueOnce({ ...snap(), bulkResult: { adds: [USDT_ID], removes: [USDC_ID], unchanged: [], sourceImpact: PRESET_IMPACT }, undo }).mockResolvedValueOnce(snap());
-    const r = mount({ state: { ...baseState, directStateProof: { preferenceGeneration: 4, directFingerprint: "direct-v1-10-deadbeef" } } });
-    await runBulk(r, [USDT_ID], [USDC_ID]);
-    expect(postPreview).not.toHaveBeenCalled();
-    expect(sentOps()).toEqual([{ kind: "apply-bulk-watchlist", addStablecoinIds: [USDT_ID], removeStablecoinIds: [USDC_ID], expectedPreferenceGeneration: 4, expectedDirectFingerprint: "direct-v1-10-deadbeef" }]);
+    postSnap.mockResolvedValueOnce({ ...snap(), bulkResult: { adds: [USDT_ID], removes: [USDC_ID], unchanged: ["dai-makerdao"], sourceImpact: PRESET_IMPACT }, undo }).mockResolvedValueOnce(snap());
+    const r = mount({ state: privateState });
+    await runBulk(r, [USDT_ID, "dai-makerdao"], [USDC_ID]);
+    expect(sentOps()).toEqual([{ kind: "apply-bulk-watchlist", addStablecoinIds: [USDT_ID, "dai-makerdao"], removeStablecoinIds: [USDC_ID], expectedPreferenceGeneration: 4, expectedDirectFingerprint: "direct-v1-10-deadbeef" }]);
     match(r.current.notice, { text: "Added 1 coin, removed 1. USDC is still covered by a preset.", undoLabel: "Undo" });
     await runUndo(r);
     expect(sentOps()[1]).toEqual({ kind: "undo-bulk-watchlist", ...undo });
@@ -332,7 +283,7 @@ describe("useMiniAppMutations", () => {
   it("keeps a bulk edit as unsaved intent once launch auth expired, without a preview read", async () => {
     const r = mount({ authExpired: true });
     await runBulk(r, [USDT_ID, USDC_ID], [], false);
-    expect([calls(postPreview), calls(postSnap)]).toEqual([0, 0]);
+    expect(postSnap).not.toHaveBeenCalled();
     match(r.current.staleAuth, { intent: "Not saved: Added 2 coins." });
   });
 
@@ -406,11 +357,8 @@ describe("useMiniAppMutations", () => {
     await doAct(async () => { late.resolve(snap()); await Promise.resolve(); });
     expect([calls(onSnapshotReplaced), calls(postSnap)]).toEqual([0, 2]);
 
-    postPreview.mockRejectedValueOnce(reqErr(429, "rate-limited", 4));
-    await runPrev(r);
-    expect(r.current.mutationRetryAfterSec).toBe(4);
-    postPreview.mockRejectedValueOnce(reqErr(409, "stale-bulk-preview"));
-    await runPrev(r);
+    postSnap.mockRejectedValueOnce(reqErr(409, "stale-bulk-preview"));
+    await runMut(r, { kind: "apply-bulk-watchlist", addStablecoinIds: [USDT_ID], removeStablecoinIds: [], expectedPreferenceGeneration: 4, expectedDirectFingerprint: privateState.directStateProof.directFingerprint });
     expect(onRefreshSession).toHaveBeenCalledOnce();
 
     const exp = defer(), expArgs = makeArgs(), { result: expR, rerender: rerenderExp } = mountProps(expArgs);

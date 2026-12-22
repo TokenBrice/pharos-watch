@@ -120,7 +120,6 @@ export function PharosWatchBotMiniAppClient() {
   const invalidLaunch = sessionAuthFailure === "invalid";
   const [clockAuthExpired, setClockAuthExpired] = useState(false);
   const [writeAuthAnchor, setWriteAuthAnchor] = useState<WriteAuthClockAnchor | null>(null);
-  const [supportsV10, setSupportsV10] = useState(false);
   const [contextRefreshGeneration, setContextRefreshGeneration] = useState(0);
   const [sessionUpdateRequired, setSessionUpdateRequired] = useState(false);
   const [screenAction, setScreenAction] = useState<MiniAppPrimaryAction | null>(null);
@@ -185,7 +184,6 @@ export function PharosWatchBotMiniAppClient() {
     setState(snapshot.state);
     setStateRevision(snapshot.stateRevision);
     setRefreshedAtMs(Date.now());
-    setSupportsV10(snapshot.supportsV10 === true);
     if (readEpoch !== undefined) {
       // Explicit session read/refresh refreshes live context cache too.
       setContextRefreshGeneration((current) => current + 1);
@@ -221,7 +219,6 @@ export function PharosWatchBotMiniAppClient() {
     setRefreshedAtMs(null);
     setWriteAuthAnchor(null);
     setClockAuthExpired(false);
-    setSupportsV10(false);
     setHasUnsavedDraft(false);
   }, []);
 
@@ -271,7 +268,6 @@ export function PharosWatchBotMiniAppClient() {
     onForgotten: enterForgottenState,
     authExpired: sessionAuthExpired || clockAuthExpired || state?.viewer.mutationBlockReason === "stale-auth",
     mutationsAllowed: status === "ready" && !invalidLaunch && !sessionUpdateRequired,
-    signedReadsAllowed: status === "ready" && !sessionAuthExpired && !sessionUpdateRequired,
     onSessionAuthExpired: markSessionAuthExpired,
     onRefreshSession: refreshAfterDrift,
     onUpdateRequired: markUpdateRequired,
@@ -529,8 +525,7 @@ export function PharosWatchBotMiniAppClient() {
 
   const { homePegContext, coinLiveContext, presetsLiveContext } = useMiniAppContext({
     enabled: Boolean(
-      supportsV10
-      && status === "ready"
+      status === "ready"
       && initData
       && state
       && !readOnlyGroup

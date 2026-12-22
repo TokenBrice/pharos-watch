@@ -6,17 +6,11 @@ import {
   TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM,
   TelegramMiniAppContextResponseSchema,
   TelegramMiniAppErrorResponseSchema,
-  TelegramMiniAppBulkWatchlistResponseSchema,
-  TelegramMiniAppResponseSchema,
   TelegramMiniAppSnapshotSchema,
-  TelegramMiniAppStateSchema as SharedTelegramMiniAppStateSchema,
-  telegramMiniAppStateRevision,
   type TelegramMiniAppBulkApplyResult,
   type TelegramMiniAppContextRequest,
   type TelegramMiniAppContextResponse,
-  type TelegramMiniAppMutableState,
-  type TelegramMiniAppResponse,
-  type TelegramMiniAppBulkWatchlistResponse,
+  type TelegramMiniAppSnapshot,
   type TelegramMiniAppState,
 } from "@shared/lib/telegram-mini-app-contract";
 import { TELEGRAM_MINI_APP_CATALOG } from "@shared/lib/telegram-mini-app-catalog";
@@ -24,16 +18,12 @@ import { formatSchemaLikeIssues } from "@shared/lib/schema-like";
 import type { ZodType } from "zod";
 import { isMiniAppErrorCode, MiniAppRequestError, type MiniAppErrorCode } from "./error-messages";
 
-export const TelegramMiniAppStateSchema = SharedTelegramMiniAppStateSchema;
-
 export interface TelegramMiniAppClientSnapshot {
   state: TelegramMiniAppState;
   stateRevision: string;
   /** Envelope-level Worker clock (outside `state` so `stateRevision` stays deterministic). */
   serverNowSec?: number;
-  /** True when the Worker returned a matching Contract v10 compact snapshot. */
-  supportsV10?: boolean;
-  undo?: TelegramMiniAppBulkWatchlistResponse["result"]["undo"];
+  undo?: TelegramMiniAppSnapshot["undo"];
   bulkResult?: TelegramMiniAppBulkApplyResult;
 }
 
@@ -117,45 +107,18 @@ async function readMiniAppResponse<T>(path: string, response: Response, schema: 
   return result.data;
 }
 
-/**
- * State transport v1 admits the versioned compact envelope and the unversioned
- * full-catalog state. This boundary version is independent of the DTO contract.
- * Retire the full-catalog decoder only after the producer stops serving requests
- * without version parameters and retained clients no longer need that shape.
- */
-const MINI_APP_STATE_TRANSPORT_V1 = {
-  schema: TelegramMiniAppResponseSchema,
-  hydrate(response: TelegramMiniAppResponse): TelegramMiniAppClientSnapshot {
-    const compact = TelegramMiniAppSnapshotSchema.safeParse(response);
-    if (!compact.success) {
-      // The current producer still serves this shape to unversioned clients.
-      const legacy = SharedTelegramMiniAppStateSchema.parse(response);
-      const { catalog: _catalog, ...mutableState } = legacy;
-      return {
-        state: legacy,
-        stateRevision: telegramMiniAppStateRevision(mutableState as TelegramMiniAppMutableState),
-        supportsV10: false,
-      };
-    }
-    const snapshot = compact.data;
-    assertMiniAppVersions(snapshot);
-    return {
-      state: {
-        ...snapshot.state,
-        catalog: TELEGRAM_MINI_APP_CATALOG as unknown as TelegramMiniAppState["catalog"],
-      },
-      stateRevision: snapshot.stateRevision,
-      serverNowSec: snapshot.serverNowSec,
-      supportsV10: true,
-      ...(snapshot.undo ? { undo: snapshot.undo } : {}),
-      ...(snapshot.bulkResult ? { bulkResult: snapshot.bulkResult } : {}),
-    };
-  },
-};
-
 export async function postMiniAppSnapshot(path: string, body: unknown): Promise<TelegramMiniAppClientSnapshot> {
-  const response = await postMiniAppJson(appendMiniAppVersions(path), body, MINI_APP_STATE_TRANSPORT_V1.schema);
-  return MINI_APP_STATE_TRANSPORT_V1.hydrate(response);
+  const snapshot = await postVersionedMiniAppJson(path, body, TelegramMiniAppSnapshotSchema);
+  return {
+    state: {
+      ...snapshot.state,
+      catalog: TELEGRAM_MINI_APP_CATALOG as unknown as TelegramMiniAppState["catalog"],
+    },
+    stateRevision: snapshot.stateRevision,
+    serverNowSec: snapshot.serverNowSec,
+    undo: snapshot.undo,
+    bulkResult: snapshot.bulkResult,
+  };
 }
 
 export async function postVersionedMiniAppJson<T extends VersionedMiniAppResponse>(
@@ -178,18 +141,6 @@ export async function postMiniAppContext(
 ): Promise<TelegramMiniAppContextResponse> {
   return postVersionedMiniAppJson(path, body, TelegramMiniAppContextResponseSchema);
 }
-
-/**
- * Server-side bulk selection previews use the same versioned, signed Mini App
- * transport as mutations but intentionally return a preview, not state.
- */
-export async function postMiniAppBulkWatchlistPreview(
-  path: string,
-  body: unknown,
-): Promise<TelegramMiniAppBulkWatchlistResponse> {
-  return postVersionedMiniAppJson(path, body, TelegramMiniAppBulkWatchlistResponseSchema);
-}
-
 
 const VERSION_REFRESH_STORAGE_KEY = "pharos-mini-app-version-refresh";
 

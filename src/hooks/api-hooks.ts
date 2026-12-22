@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery, type UseQueryOptions, type UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type UseQueryOptions, type UseQueryResult } from "@tanstack/react-query";
 import {
   type DexLiquidityHistoryPoint,
 } from "@shared/types/dex-liquidity";
@@ -34,7 +34,7 @@ import {
   createApiPollingQueryOptions,
   createApiPollingQueryOptionsWithMeta,
   createStaticQueryOptions,
-  getPollingWindow,
+  createPollingQueryOptions,
   type ApiQueryOptions,
   type ApiQueryWithMetaResult,
   type PollingQueryControlOptions,
@@ -228,17 +228,12 @@ export async function fetchCompleteDigestArchive(
 
 export function useDigestArchive(overrides?: QueryControlOverrides): ApiQueryWithMetaResult<DigestArchiveResponse> {
   const descriptor = FRONTEND_API_QUERY_DESCRIPTORS.digestArchive;
-  const { staleTime, refetchInterval } = getPollingWindow(descriptor.producerIntervalMs);
-  const query = useQuery({
-    queryKey: descriptor.queryKey,
-    queryFn: ({ signal }) => fetchCompleteDigestArchive(signal),
-    staleTime: overrides?.staleTime ?? staleTime,
-    refetchInterval: overrides?.refetchInterval ?? refetchInterval,
-    retry: overrides?.retry ?? 2,
-    retryDelay: overrides?.retryDelay,
-    placeholderData: overrides?.keepPreviousData ? keepPreviousData : undefined,
-    enabled: overrides?.enabled,
-  });
+  const query = useQuery(createPollingQueryOptions(
+    descriptor.queryKey,
+    ({ signal }) => fetchCompleteDigestArchive(signal),
+    descriptor.producerIntervalMs,
+    overrides,
+  ));
   return unwrapApiQueryWithMetaResult(query);
 }
 

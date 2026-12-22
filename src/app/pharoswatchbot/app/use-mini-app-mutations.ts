@@ -10,7 +10,6 @@ import {
   MiniAppRequestError,
 } from "./error-messages";
 import {
-  postMiniAppBulkWatchlistPreview,
   postMiniAppSnapshot,
   refreshForVersionMismatch,
   type TelegramMiniAppClientSnapshot,
@@ -23,8 +22,6 @@ import type {
   TelegramAlertType,
   TelegramDepegStepBps,
   TelegramDewsBand,
-  TelegramMiniAppBulkWatchlistOperation,
-  TelegramMiniAppBulkWatchlistResponse,
   TelegramMiniAppOperation,
   TelegramMiniAppState,
   TelegramSafetyMode,
@@ -36,8 +33,11 @@ const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffec
 /** Grace period during which a removal or bulk edit can be undone from the snackbar. */
 const UNDO_WINDOW_MS = 8_000;
 
-type SignedReadOperation = Extract<TelegramMiniAppBulkWatchlistOperation, { kind: "preview-bulk-watchlist" }>;
-type BulkSourceImpact = TelegramMiniAppBulkWatchlistResponse["result"]["sourceImpact"];
+type MutationIntent = TelegramMiniAppOperation | Pick<
+  Extract<TelegramMiniAppOperation, { kind: "apply-bulk-watchlist" }>,
+  "kind" | "addStablecoinIds" | "removeStablecoinIds"
+>;
+type BulkResult = NonNullable<TelegramMiniAppClientSnapshot["bulkResult"]>;
 type SetCoinOperation = Extract<TelegramMiniAppOperation, { kind: "set-coin" }>;
 type FollowPresetOperation = Extract<TelegramMiniAppOperation, { kind: "follow-preset" }>;
 type CoinPatch = SetCoinOperation["patch"];
@@ -389,23 +389,15 @@ function countCoins(count: number): string {
   return `${count} ${count === 1 ? "coin" : "coins"}`;
 }
 
-interface AppliedBulkSummary {
-  added: number;
-  removed: number;
-  sourceImpact?: BulkSourceImpact;
-}
-
 interface DispatchMutationOptions {
-  appliedBulk?: AppliedBulkSummary;
   successMessage?: string;
-  undo?: UndoOperation;
   /** Derive undo from the server response snapshot (used by `remove-coin`). */
   useResponseUndo?: boolean;
 }
 
 function formatRemovalSourceImpact(
   state: TelegramMiniAppState | null,
-  sourceImpact: BulkSourceImpact | undefined,
+  sourceImpact: BulkResult["sourceImpact"] | undefined,
 ): string {
   if (!sourceImpact || sourceImpact.length === 0) return "";
   const stillCovered = sourceImpact.filter(
@@ -428,9 +420,9 @@ function formatRemovalSourceImpact(
 
 /** User-facing confirmation for a saved change; also the stale-auth "Not saved" intent. */
 function mutationSuccessAnnouncement(
-  operation: TelegramMiniAppOperation,
+  operation: MutationIntent,
   state: TelegramMiniAppState | null,
-  appliedBulk?: AppliedBulkSummary,
+  appliedBulk?: BulkResult,
 ): string {
   switch (operation.kind) {
     case "preview-bulk-watchlist":
@@ -438,8 +430,8 @@ function mutationSuccessAnnouncement(
     case "apply-bulk-watchlist": {
       // The server may classify part of the selection as already matching; report
       // the actual applied adds/removes and any remaining inherited coverage.
-      const added = appliedBulk?.added ?? operation.addStablecoinIds.length;
-      const removed = appliedBulk?.removed ?? operation.removeStablecoinIds.length;
+      const added = appliedBulk?.adds.length ?? operation.addStablecoinIds.length;
+      const removed = appliedBulk?.removes.length ?? operation.removeStablecoinIds.length;
       const impactSuffix = formatRemovalSourceImpact(state, appliedBulk?.sourceImpact);
       if (removed === 0) return `Added ${countCoins(added)}.`;
       if (added === 0) return `Removed ${countCoins(removed)}.${impactSuffix}`;
@@ -500,7 +492,7 @@ function mutationSuccessAnnouncement(
   }
 }
 
-function staleAuthIntent(operation: TelegramMiniAppOperation, state: TelegramMiniAppState | null): string {
+function staleAuthIntent(operation: MutationIntent, state: TelegramMiniAppState | null): string {
   if (operation.kind === "forget-me") return "Data deletion was not run.";
   return `Not saved: ${mutationSuccessAnnouncement(operation, state)}`;
 }
@@ -542,8 +534,6 @@ export interface UseMiniAppMutationsArgs {
   authExpired: boolean;
   /** False while session state is refreshing, stale, or otherwise read-only. */
   mutationsAllowed: boolean;
-  /** Signed private-session reads remain available through Telegram's 24h window. */
-  signedReadsAllowed: boolean;
   /** Invalid launch or expired signed read. No further signed request can succeed. */
   onSessionAuthExpired: (error: MiniAppRequestError) => void;
   /** Trigger a read-only session refresh (used after `409 stale-bulk-preview` drift, never replays writes). */
@@ -605,8 +595,6 @@ export interface UseMiniAppMutationsResult {
   mutate: (operation: TelegramMiniAppOperation) => void;
   /** Imperative dispatch returning the confirmed server snapshot on success. */
   performMutation: (operation: TelegramMiniAppOperation) => Promise<TelegramMiniAppClientSnapshot | null>;
-  /** Signed read-only bulk preview request. Does not consume edit burst capacity. */
-  performBulkWatchlistPreview: (operation: Extract<TelegramMiniAppBulkWatchlistOperation, { kind: "preview-bulk-watchlist" }>) => Promise<TelegramMiniAppBulkWatchlistResponse | null>;
   /** Preview then confirm a multi-coin add/remove; arms an undo in the snackbar. Resolves true on success. */
   applyBulkWatchlist: (addStablecoinIds: string[], removeStablecoinIds: string[]) => Promise<boolean>;
   /** Confirm-then-remove (or reset to preset/global) one coin; arms an undo in the snackbar. Resolves true on success. */
@@ -750,7 +738,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     webApp?.HapticFeedback?.notificationOccurred?.("error");
   }, [showNotice, webApp]);
 
-  const recordStaleAuthIntent = useCallback((operation: TelegramMiniAppOperation) => {
+  const recordStaleAuthIntent = useCallback((operation: MutationIntent) => {
     staleAuthIdRef.current += 1;
     const next: MiniAppStaleAuthState = {
       id: staleAuthIdRef.current,
@@ -890,14 +878,14 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
 
   const handleRequestFailure = useCallback((
     err: unknown,
-    mode: { kind: "mutation"; operation: TelegramMiniAppOperation } | { kind: "signed-read" },
-  ): { versionMismatch: boolean; shouldAutoRefresh: boolean } => {
+    operation: TelegramMiniAppOperation,
+  ): boolean => {
     if (refreshForVersionMismatch(err, () => {
       terminalRef.current = true;
       setUpdateRequired(true);
       argsRef.current.onUpdateRequired?.();
     })) {
-      return { versionMismatch: true, shouldAutoRefresh: false };
+      return false;
     }
 
     let shouldAutoRefresh = false;
@@ -906,23 +894,11 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
       setMutationRetryAfterSec((current) => Math.max(current, retryAfterSec));
       setAnnouncement(`Pharos edit limit reached. Settings are disabled for ${retryAfterSec} ${retryAfterSec === 1 ? "second" : "seconds"}.`);
     } else if (err instanceof MiniAppRequestError && err.status === 401) {
-      if (mode.kind === "mutation") {
-        if (err.code === "stale-auth") {
-          recordStaleAuthIntent(mode.operation);
-        } else {
-          terminalRef.current = true;
-          clearUndo();
-          argsRef.current.onSessionAuthExpired(err);
-        }
+      if (err.code === "stale-auth") {
+        recordStaleAuthIntent(operation);
       } else {
-        if (err.code !== "stale-auth") terminalRef.current = true;
-        setStaleAuth((current) => {
-          if (current) return current;
-          staleAuthIdRef.current += 1;
-          const next = { id: staleAuthIdRef.current, intent: null };
-          staleAuthRef.current = next;
-          return next;
-        });
+        terminalRef.current = true;
+        clearUndo();
         argsRef.current.onSessionAuthExpired(err);
       }
     } else if (err instanceof MiniAppRequestError && err.code === "stale-bulk-preview") {
@@ -934,7 +910,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
       });
     }
     argsRef.current.webApp?.HapticFeedback?.notificationOccurred?.("error");
-    return { versionMismatch: false, shouldAutoRefresh };
+    return shouldAutoRefresh;
   }, [clearUndo, recordStaleAuthIntent, showNotice]);
 
   const runMutationLane = useCallback(async (
@@ -1036,7 +1012,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
           if (residual == null) {
             // Returned server snapshot already satisfies every queued target field.
             settleLaneIdle();
-            showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state, currentOptions?.appliedBulk));
+            showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state));
             const haptics = activeWebApp?.HapticFeedback;
             if (currentOp.kind === "set-coin") haptics?.notificationOccurred?.("success");
             else haptics?.impactOccurred?.("light");
@@ -1063,7 +1039,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
             ) {
               recordStaleAuthIntent(residual);
             } else {
-              showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state, currentOptions?.appliedBulk));
+              showNotice("success", mutationSuccessAnnouncement(currentOp, preState ?? next.state));
             }
             resolveWaiters(completedWaiters, next);
             resolveWaiters(queuedWaiters, null);
@@ -1087,20 +1063,11 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
 
         // Lane drained cleanly with no queued patch.
         settleLaneIdle();
-        const undoOp = currentOptions?.undo
-          ?? (currentOptions?.useResponseUndo && next.undo
-            ? { kind: "undo-bulk-watchlist" as const, ...next.undo }
-            : undefined);
-        const appliedBulkSummary: AppliedBulkSummary | undefined = currentOptions?.appliedBulk
-          ?? (next.bulkResult
-            ? {
-                added: next.bulkResult.adds.length,
-                removed: next.bulkResult.removes.length,
-                sourceImpact: next.bulkResult.sourceImpact,
-              }
-            : undefined);
+        const undoOp = currentOptions?.useResponseUndo && next.undo
+          ? { kind: "undo-bulk-watchlist" as const, ...next.undo }
+          : undefined;
         const noticeText = currentOptions?.successMessage
-          ?? mutationSuccessAnnouncement(currentOp, preState ?? next.state, appliedBulkSummary);
+          ?? mutationSuccessAnnouncement(currentOp, preState ?? next.state, next.bulkResult);
         showNotice("success", noticeText, {
           undo: undoOp,
           undoRevision: undoOp ? next.stateRevision : undefined,
@@ -1110,7 +1077,6 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
           currentOp.kind === "recommended-setup"
           || currentOp.kind === "set-coin"
           || currentOp.kind === "remove-coin"
-          || currentOp.kind === "confirm-bulk-watchlist"
           || currentOp.kind === "apply-bulk-watchlist"
         ) {
           haptics?.notificationOccurred?.("success");
@@ -1128,12 +1094,9 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
         // Discard any queued patch immediately on ANY error (zero auto-replay).
         settleLaneIdle();
 
-        const { versionMismatch, shouldAutoRefresh } = handleRequestFailure(err, {
-          kind: "mutation",
-          operation: currentOp,
-        });
+        const shouldAutoRefresh = handleRequestFailure(err, currentOp);
         resolveLaneWaiters(currentLane, null);
-        if (!versionMismatch && shouldAutoRefresh) {
+        if (shouldAutoRefresh) {
           argsRef.current.onRefreshSession?.();
         }
         return;
@@ -1141,17 +1104,19 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     }
   }, [clearUndo, dismissNotice, handleRequestFailure, recordStaleAuthIntent, settleLaneIdle, showNotice]);
 
+  const launchBlocksEdit = useCallback((intent: MutationIntent) => {
+    if (terminalRef.current || !mountedRef.current) return true;
+    if (!argsRef.current.authExpired && !staleAuthRef.current) return false;
+    recordStaleAuthIntent(intent);
+    argsRef.current.webApp?.HapticFeedback?.notificationOccurred?.("warning");
+    return true;
+  }, [recordStaleAuthIntent]);
+
   const dispatchMutation = useCallback((
     operation: TelegramMiniAppOperation,
     options?: DispatchMutationOptions,
   ): Promise<TelegramMiniAppClientSnapshot | null> => {
-    if (terminalRef.current || !mountedRef.current) return Promise.resolve(null);
-    if (argsRef.current.authExpired || staleAuthRef.current) {
-      // Resending frozen initData is guaranteed to fail; keep visible intent in the snackbar.
-      recordStaleAuthIntent(operation);
-      argsRef.current.webApp?.HapticFeedback?.notificationOccurred?.("warning");
-      return Promise.resolve(null);
-    }
+    if (launchBlocksEdit(operation)) return Promise.resolve(null);
     if (
       !argsRef.current.initData
       || !argsRef.current.mutationsAllowed
@@ -1204,7 +1169,7 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     setQueuedOperation(null);
     void runMutationLane(epoch, argsRef.current.initData, options);
     return waiter.promise;
-  }, [recordStaleAuthIntent, runMutationLane, showNotice]);
+  }, [launchBlocksEdit, runMutationLane, showNotice]);
 
   const performMutation = useCallback(
     (operation: TelegramMiniAppOperation): Promise<TelegramMiniAppClientSnapshot | null> =>
@@ -1216,98 +1181,24 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     void dispatchMutation(operation);
   }, [dispatchMutation]);
 
-  const performSignedRead = useCallback(async <T>(
-    operation: SignedReadOperation,
-    request: () => Promise<T>,
-  ): Promise<T | null> => {
-    if (
-      terminalRef.current
-      || !mountedRef.current
-      || laneRef.current.phase !== "idle"
-      || !argsRef.current.initData
-      || !argsRef.current.signedReadsAllowed
-      || stateRef.current?.viewer.chatId == null
-    ) {
-      return null;
-    }
-    const epoch = launchEpochRef.current;
-    laneRef.current = { phase: "inflight", epoch, operation, waiters: [] };
-    setIsMutating(true);
-    setPendingOperation(operation);
-    setQueuedOperation(null);
-    let shouldAutoRefresh = false;
-    try {
-      const response = await request();
-      if (terminalRef.current || launchEpochRef.current !== epoch) return null;
-      return response;
-    } catch (err) {
-      if (terminalRef.current || launchEpochRef.current !== epoch) return null;
-      const result = handleRequestFailure(err, { kind: "signed-read" });
-      shouldAutoRefresh = !result.versionMismatch && result.shouldAutoRefresh;
-      return null;
-    } finally {
-      const finishedLane = readLane();
-      if (finishedLane.phase !== "idle" && finishedLane.epoch === epoch) {
-        settleLaneIdle();
-      }
-      if (shouldAutoRefresh) {
-        argsRef.current.onRefreshSession?.();
-      }
-    }
-  }, [handleRequestFailure, settleLaneIdle]);
-
-  const performBulkWatchlistPreview = useCallback(async (
-    operation: Extract<TelegramMiniAppBulkWatchlistOperation, { kind: "preview-bulk-watchlist" }>,
-  ): Promise<TelegramMiniAppBulkWatchlistResponse | null> => performSignedRead(
-    operation,
-    () => postMiniAppBulkWatchlistPreview(MUTATE_ENDPOINT, { initData: argsRef.current.initData, operation }),
-  ), [performSignedRead]);
-
   const applyBulkWatchlist = useCallback(async (addStablecoinIds: string[], removeStablecoinIds: string[]): Promise<boolean> => {
-    const selection = { addStablecoinIds, removeStablecoinIds };
-    if (argsRef.current.authExpired || staleAuthRef.current) {
-      // Same visible-intent path as performMutation; never send an expired request.
-      recordStaleAuthIntent({ kind: "preview-bulk-watchlist", ...selection });
-      argsRef.current.webApp?.HapticFeedback?.notificationOccurred?.("warning");
+    const proof = stateRef.current?.directStateProof;
+    if (proof == null) {
+      launchBlocksEdit({ kind: "apply-bulk-watchlist", addStablecoinIds, removeStablecoinIds });
       return false;
     }
-    const proof = stateRef.current?.directStateProof ?? null;
-    if (proof != null) {
-      // Contract v10 single-RTT proof-bearing apply: no separate preview round-trip.
-      const next = await dispatchMutation(
-        {
-          kind: "apply-bulk-watchlist",
-          ...selection,
-          expectedPreferenceGeneration: proof.preferenceGeneration,
-          expectedDirectFingerprint: proof.directFingerprint,
-        },
-        { useResponseUndo: true },
-      );
-      return next != null;
-    }
-    // Legacy rolling-deploy fallback when the session came from a pre-v10 Worker without directStateProof.
-    const response = await performBulkWatchlistPreview({ kind: "preview-bulk-watchlist", ...selection });
-    if (response?.result.kind !== "bulk-watchlist-preview") return false;
-    const preview = response.result;
-    const appliedSummary: AppliedBulkSummary = {
-      added: preview.adds.length,
-      removed: preview.removes.length,
-      sourceImpact: preview.sourceImpact,
-    };
     const next = await dispatchMutation(
       {
-        kind: "confirm-bulk-watchlist",
-        ...selection,
-        expectedPreferenceGeneration: preview.expectedPreferenceGeneration,
-        previewFingerprint: preview.previewFingerprint,
+        kind: "apply-bulk-watchlist",
+        addStablecoinIds,
+        removeStablecoinIds,
+        expectedPreferenceGeneration: proof.preferenceGeneration,
+        expectedDirectFingerprint: proof.directFingerprint,
       },
-      {
-        appliedBulk: appliedSummary,
-        undo: { kind: "undo-bulk-watchlist", ...preview.undo },
-      },
+      { useResponseUndo: true },
     );
     return next != null;
-  }, [dispatchMutation, performBulkWatchlistPreview, recordStaleAuthIntent]);
+  }, [dispatchMutation, launchBlocksEdit]);
 
   const isDialogStillValid = (originEpoch: number) =>
     mountedRef.current && !terminalRef.current && launchEpochRef.current === originEpoch;
@@ -1447,7 +1338,6 @@ export function useMiniAppMutations(args: UseMiniAppMutationsArgs): UseMiniAppMu
     getIntendedPresetValue,
     mutate,
     performMutation,
-    performBulkWatchlistPreview,
     applyBulkWatchlist,
     remove,
     undo,

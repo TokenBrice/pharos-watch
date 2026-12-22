@@ -3,8 +3,6 @@ export type {
   TelegramDepegStepBps,
   TelegramDewsBand,
   TelegramMiniAppActiveDepeg,
-  TelegramMiniAppBulkWatchlistOperation,
-  TelegramMiniAppBulkWatchlistResponse,
   TelegramMiniAppCoinSignal,
   TelegramMiniAppContextProvenance,
   TelegramMiniAppContextRequest,

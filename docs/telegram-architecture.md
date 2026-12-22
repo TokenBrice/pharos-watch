@@ -299,8 +299,8 @@ Distinct-chat scheduling stays in `schedulePerChatBatches`; the delivery drain s
 
 **Must NOT.**
 - Accept mutation auth older than the 5-minute mutation window.
-- Treat a bulk preview or scoped `contextRequest` as a mutation: both use the 24-hour signed-read window and dedicated cooldowns (`mini-app:bulk-preview`, `mini-app:context`) without consuming edit burst capacity, while `apply-bulk-watchlist` and legacy `confirm-bulk-watchlist` remain 5-minute mutations and must revalidate their exact generation + fingerprint proof.
-- Flatten preset/global coverage into direct rows during bulk editing; bulk apply/confirmation and undo may change only the bounded direct-row set and must fail stale on generation/fingerprint drift.
+- Treat scoped `contextRequest` as an edit. It uses the 24-hour signed-read window and its own `mini-app:context` cooldown. Bulk apply uses the five-minute mutation window and revalidates the generation and direct fingerprint.
+- Flatten preset/global coverage into direct rows during bulk editing; bulk apply and undo may change only the bounded direct-row set and must fail stale on generation/fingerprint drift.
 - Mutate group/supergroup/channel chat rows or serve group `contextRequest` reads until a fresh admin verification path and group-scoped launch ownership model exist.
 - Write analytics, aggregate counters, or cooldown rows before signed `initData` validation succeeds. Body-too-large, malformed JSON, and schema-denied Mini App requests must return without D1 writes because the endpoints are public API-key-exempt surfaces.
 - Apply or replay a mutation when the advertised contract/catalog version does not match. Version mismatch must stay a pre-write `409`; the client may refresh its static bundle once but must require a new user action for the mutation.
