@@ -54,7 +54,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
-      "sha256": "681fa1eac4f8a4710056fc63ae2de95a6dae24a834314fe2e109700dba020849"
+      "sha256": "83304db9817a94f3e418f6f6ff138f9e3aec40fd0bc137228271a448d913247b"
     },
     {
       "path": "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
@@ -86,19 +86,19 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "81502a0110aa1f512d9354bfa7b72b9b99b5953e67b486fe1519d10113340c0d"
+      "sha256": "1ed990f01d6e5f98fc811c86fd0568cd58e90eaa16bda37cc55e3563e67ab6ba"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "3ba35aea6626f78d0ff38a275add9cc715b7ef78e667746cb4e436d5a22ae35c"
+      "sha256": "e864f251fc7c5375af1e105283c23b064f93059705e87947f0dd5ee3d6cf6b92"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "b9f2dce229433db8b3e947737233b9d423f0b8652a92a2317883c6e2bb2b1e55"
+      "sha256": "332de5dcf4cfb2226e933599b7fb78fe5676b574961632cfbdcbe416f642bf5c"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
-      "sha256": "792d939b2a0187d23b41758c40e6ff9c31d362090508bd651258a041c7f1b8c0"
+      "sha256": "6542afc1fffd04368d052b69ae8632506f4be6e3980c89ea591001f452f0aa58"
     },
     {
       "path": "shared/lib/abort.ts",
@@ -570,11 +570,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-asset.ts",
-      "sha256": "ca8f1c0f5dac4801f7a0b3abac4844098d5c0c20f6a8c2d415aa53edb8a563b2"
+      "sha256": "6fac3ac7cc46dc1271299f2b2cf194968156754af819d521b074fcee9928f410"
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-set.ts",
-      "sha256": "0575cfcbaffec4576e8b921b672228c767f7c98b176d3d6bd389e5d7f08ef3ed"
+      "sha256": "41c12bf3cf05c2d3f74a503cf59717312ec00a00ffe5d0cfa04a6810871f591d"
     },
     {
       "path": "shared/lib/safety-score-v9/evidence.ts",
@@ -590,7 +590,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/exit.ts",
-      "sha256": "d37fb7f56893664387ae100409fb99f8af703251f40aed4094073bf41db80b3b"
+      "sha256": "31c4576f43de0b99a53c9f479bf3342edd17e79b99e19bbd07e3c09cf82f2246"
     },
     {
       "path": "shared/lib/safety-score-v9/fact-shard.ts",
@@ -602,7 +602,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/formula.ts",
-      "sha256": "f9ef758068d9e0350288895b83724f604644e56837061ebba9842c8a3d35b71c"
+      "sha256": "a089cc81c90094af1607c2fd4860a3b43f7a9e3006b252a0faf99e3a4565a6cc"
     },
     {
       "path": "shared/lib/safety-score-v9/gap-index.ts",
@@ -670,7 +670,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/public.ts",
-      "sha256": "64c40ae16d791fce6675ed16fb508c35bf4d489eacd1c3bb7b4b94f99c621de8"
+      "sha256": "3f2b82e14fdaa76f5bcef0f7b81efc16ec0d10d2fd296827efab51dce37e92c1"
     },
     {
       "path": "shared/lib/safety-score-v9/reasons.ts",
@@ -710,7 +710,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/score.ts",
-      "sha256": "e9e89111278809735a4cfa85810039f58744816950e338258ee27c990f75d0f7"
+      "sha256": "9387365b2e954cda68cc67cef05b849fc21aaf7bca4056338f6d1ca333cf1368"
     },
     {
       "path": "shared/lib/safety-score-v9/stress.ts",
@@ -726,7 +726,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/wrapper-risk.ts",
-      "sha256": "edf13aad12ebb671ee4a03c56f03cfc85b78ef705a15a1e16e8e25b5fa9b7139"
+      "sha256": "bc0778157f26ee5d227b485db7cd230157fdc947db0d80129c19372e82a19f6a"
     },
     {
       "path": "shared/lib/sha256.ts",
@@ -1142,7 +1142,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9.ts",
-      "sha256": "f8ff826afcb439d72350cab7dd40b36d4d13707a83e83f4440c723eb19a6eee5"
+      "sha256": "69e3c570f25427ca5ad9e1367b7dc0b6019a08954b32f4aecf6ce9d248b7d2af"
     },
     {
       "path": "shared/types/stablecoin-lifecycle.ts",
@@ -1230,11 +1230,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/candidate.ts",
-      "sha256": "181d365b9e64912e32868adcda12a5e3ce974e90bd96c967bc0235ef30fa67a8"
+      "sha256": "4620f5c5e8cf04c4c0ab8f3e1ca69de2b5a9efbfb23e35bc95daacf1a5fc86c8"
     },
     {
       "path": "worker/src/lib/safety-score-v9/chunked-eval-plan.ts",
-      "sha256": "f0dc59864239674a60435c5236fff4eaf9c49e90d7ebd15f5f2c490d711832ae"
+      "sha256": "3b2f4d9ef2e0efa5a3a6497f7d2f85c6b469c1ed8aa46c1b2ab183258c592cb8"
     },
     {
       "path": "worker/src/lib/safety-score-v9/consumer-freshness.ts",
@@ -1346,7 +1346,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-wrapper.ts",
-      "sha256": "43f43195fd2cbf62ab8cac08a71da1cb0927cefe927cf6a686f04b4099c5fc5b"
+      "sha256": "6dc1075bab2c311beaf8f9cc16d6731277643bc7b27125ee44f6a7d45a4bae76"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set.ts",
@@ -1427,7 +1427,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-22-block-26685352-shock-coverage.json.gz"
     }
   ],
-  "digest": "d27925e8e98f6dc115c4dcc68065c783e3c473270f9689916c4441cd6c899700"
+  "digest": "bf6dd7d6f179b6450ab72aacd05285eec2d27f3897eca63fc120f023209788e9"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

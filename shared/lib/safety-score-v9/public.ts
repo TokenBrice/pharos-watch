@@ -17,7 +17,8 @@ import {
   SafetyScoreV9CurrentResponseSchema,
   type SafetyScoreV9CurrentResponse,
 } from "../../types/safety-score-v9-publication-response";
-import { computeV9UnknownPricedWeightShare, type SafetyScoreV9IssuanceSummary, type SafetyScoreExitPayoutAssets, type SafetyScoreExitConversion } from "../../types/safety-score-v9-public-breakdowns";
+import { computeV9UnknownPricedWeightShare, type SafetyScoreV9IssuanceSummary, type SafetyScoreExitPayoutAssets, type SafetyScoreExitConversion, type SafetyScoreV9PillarAdjustment } from "../../types/safety-score-v9-public-breakdowns";
+import type { V9WrapperForm } from "../../types/safety-score-v9-wrapper";
 import type {
   V9DocumentationReason,
   V9EvidenceLevel,
@@ -83,6 +84,7 @@ export interface V9PublicCardProjectionInput {
   dependencyCoverage?: SafetyScoreV9CurrentCard["dependencyCoverage"];
   dependencyProvenance?: ReadonlyMap<string, NonNullable<SafetyScoreV9CurrentCard["dependencies"]["serial"][number]["provenance"]>>;
   dependencyTypes?: ReadonlyMap<string, NonNullable<SafetyScoreV9CurrentCard["dependencies"]["serial"][number]["dependencyType"]>>;
+  wrapperForm?: V9WrapperForm | null;
   scoreInput: Pick<V9ProductionScoreInput, "pillars" | "peg" | "dependencyReasons" | "methodologyReasons">;
   access: V9PublicAccessProjectionInput;
   dependencyInputs: V9ResolvedDependencyInputs;
@@ -224,6 +226,16 @@ function pillarCauseFields(input: V9PublicCardProjectionInput, pillar: V9Quality
 }
 
 
+function pillarAdjustments(
+  evaluation: V9ProductionScoreInput["pillars"][V9QualityPillar],
+): SafetyScoreV9PillarAdjustment[] {
+  if (evaluation.aggregationDisposition !== "included" || evaluation.dependencyLimit === undefined) {
+    return [];
+  }
+  const { scoreBefore, scoreAfter, delta } = evaluation.dependencyLimit;
+  return [{ kind: "dependency-limit", scoreBefore, scoreAfter, delta }];
+}
+
 function projectBackingBreakdown(
   input: V9PublicCardProjectionInput,
 ): NonNullable<V9UninternedPublicCard["breakdowns"]>["backing"] {
@@ -306,7 +318,7 @@ function projectBackingBreakdown(
     aggregationWeight: aggregationWeight(input, "backing"),
     groups,
     components,
-    adjustments: [],
+    adjustments: pillarAdjustments(input.scoreInput.pillars.backing),
   };
 }
 
@@ -473,7 +485,7 @@ function projectExitBreakdown(
             bonus: exit.diversificationBonus,
           },
     alternatives,
-    adjustments: [],
+    adjustments: pillarAdjustments(input.scoreInput.pillars.exit),
   };
 }
 
@@ -750,7 +762,7 @@ function projectControlBreakdown(
           }),
         } : {}),
       })),
-    adjustments: [],
+    adjustments: pillarAdjustments(input.scoreInput.pillars.control),
   };
 }
 
@@ -901,13 +913,19 @@ function projectDependencies(input: V9PublicCardProjectionInput): V9UninternedPu
       (cause): cause is "C" | "U" | "D" => cause === "C" || cause === "U" || cause === "D",
     )),
   });
+  const serialWrapperForm =
+    input.wrapperForm !== undefined
+      ? input.wrapperForm
+      : input.trace.wrapperParentLimit?.parentKind === "concentrated-collateral"
+        ? null
+        : (input.trace.wrapperParentLimit?.form ?? null);
   return {
     serial: [...input.dependencyInputs.serial]
       .sort((left, right) => compareText(left.upstreamAssetId, right.upstreamAssetId))
       .map((dependency) => ({
         upstreamAssetId: dependency.upstreamAssetId, score: dependency.score, blocked: dependency.blocked,
         ...projectDependencyEvidence(dependency),
-        wrapperForm: input.dependencyTypes?.get(`serial:${dependency.upstreamAssetId}`) === "wrapper" ? input.trace.wrapperParentLimit?.form ?? null : null,
+        wrapperForm: input.dependencyTypes?.get(`serial:${dependency.upstreamAssetId}`) === "wrapper" ? serialWrapperForm : null,
         ...(input.dependencyTypes?.get(`serial:${dependency.upstreamAssetId}`) === undefined ? {} : { dependencyType: input.dependencyTypes.get(`serial:${dependency.upstreamAssetId}`) }),
         ...(input.dependencyProvenance?.get(dependency.upstreamAssetId) === undefined ? {} : { provenance: input.dependencyProvenance.get(dependency.upstreamAssetId) }),
       })),

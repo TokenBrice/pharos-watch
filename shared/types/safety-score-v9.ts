@@ -502,14 +502,21 @@ const V9FormulaPolicySchema = z
       recoveryDays: z.number().finite().positive(),
     }).strict(),
     speculativeCreditResidualLimit: ScoreSchema,
-    // Wrapper-strategy parent cap: points shaved off a required parent's cap so a
-    // yield/vault wrapper rates meaningfully below its underlying, tiered by the
-    // wrapper's form. `pure` = a 1:1 pass-through; `staked` = a native savings /
-    // passive-staking layer (the protocol's own token); `vault` = a third-party
-    // strategy/aggregator vault. Strict object: only the three validated tiers are
-    // accepted, which is all the resolved pure|staked|vault index ever reads.
+    // Wrapper-strategy parent cap: residual points shaved off a required parent's
+    // premium-free inheritable score after pillar-level wrapper dominance, keyed
+    // by the reviewed wrapper form (plus immutable-vault relief and decoupled
+    // concentrated-collateral).
     wrapperStrategyCap: z
-      .object({ pure: ScoreSchema, staked: ScoreSchema, vault: ScoreSchema })
+      .object({
+        pure: ScoreSchema,
+        seniorTranche: ScoreSchema,
+        staked: ScoreSchema,
+        immutableVault: ScoreSchema,
+        vault: ScoreSchema,
+        bondMaturity: ScoreSchema,
+        riskAbsorption: ScoreSchema,
+        concentratedCollateral: ScoreSchema,
+      })
       .strict(),
     assetPremiums: z.array(V9AssetPremiumPolicySchema).default([]),
     danger: z
@@ -1362,14 +1369,25 @@ export const V9MethodologyPolicySchema = V9MethodologyPolicyBaseSchema.superRefi
         );
   }
 
+  const wrapperCap = formula.wrapperStrategyCap;
   if (
-    formula.wrapperStrategyCap.pure > formula.wrapperStrategyCap.staked ||
-    formula.wrapperStrategyCap.staked > formula.wrapperStrategyCap.vault
+    wrapperCap.pure > wrapperCap.staked ||
+    wrapperCap.staked > wrapperCap.vault ||
+    wrapperCap.vault > wrapperCap.riskAbsorption ||
+    wrapperCap.pure > wrapperCap.seniorTranche ||
+    wrapperCap.seniorTranche > wrapperCap.vault ||
+    wrapperCap.pure > wrapperCap.immutableVault ||
+    wrapperCap.immutableVault > wrapperCap.vault ||
+    wrapperCap.pure > wrapperCap.bondMaturity ||
+    wrapperCap.bondMaturity > wrapperCap.vault ||
+    wrapperCap.pure > wrapperCap.concentratedCollateral ||
+    wrapperCap.concentratedCollateral > wrapperCap.riskAbsorption ||
+    wrapperCap.staked >= wrapperCap.riskAbsorption
   ) {
     issue(
           ctx,
           ["semantic", "formula", "wrapperStrategyCap"],
-          "Wrapper-strategy discounts must be monotonic: pure <= staked <= vault",
+          "Wrapper-strategy discounts must be monotonic: pure <= {staked, seniorTranche, immutableVault, bondMaturity} <= vault <= riskAbsorption, pure <= concentratedCollateral <= riskAbsorption, and staked < riskAbsorption",
         );
   }
   const assetPremiumIds = formula.assetPremiums.map((premium) => premium.assetId);

@@ -253,13 +253,14 @@ export default function MethodologyPage() {
             rateable.
           </p>
           <p>
-            Dependencies are causal inputs rather than a standalone score. A serial wrapper cannot escape its parent;
+            Dependencies are causal inputs rather than a standalone score. A serial wrapper cannot escape its parent:
+            parent risk propagates directly into Backing, Economic Control, and parent-paying Exit routes, while
             basket exposure is weighted and bounded according to reviewed materiality. Wrapper-local custody, control,
             transfer, and redemption facts remain visible alongside the inherited limit, so the downstream claim can
             be worse than its parent but cannot become safer by averaging in unrelated strengths. Risk-absorption
-            wrappers hold first-loss capital that is junior to the parent&apos;s own holders, so they publish their own
-            risk-absorption form and take the strategy-vault deduction whoever operates them; native-staked treatment
-            is reserved for senior savings wrappers.
+            wrappers hold first-loss capital that is junior to the parent&apos;s own holders, so they keep their own
+            risk-absorption form and the full 10-point deduction whoever operates them; senior-tranche, native-staked,
+            strategy-vault, bond-maturity, and pure wrappers each take their own residual form deduction.
           </p>
           <p>
             Yield tokens get flagged, not folded. Pharos tracks yield-bearing and NAV tokens through a separate

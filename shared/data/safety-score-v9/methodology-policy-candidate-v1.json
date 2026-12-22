@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "policyId": "safety-score-v9",
   "lifecycle": "active",
-  "releaseVersion": "10.69",
+  "releaseVersion": "10.70",
   "semantic": {
     "unknownQuality": {
       "backing": { "C": 35, "U": 50 },
@@ -160,9 +160,14 @@
       },
       "speculativeCreditResidualLimit": 59,
       "wrapperStrategyCap": {
-        "pure": 3,
-        "staked": 5,
-        "vault": 10
+        "pure": 2,
+        "seniorTranche": 3,
+        "staked": 3,
+        "immutableVault": 3,
+        "vault": 5,
+        "bondMaturity": 5,
+        "riskAbsorption": 10,
+        "concentratedCollateral": 3
       },
       "assetPremiums": [
         {

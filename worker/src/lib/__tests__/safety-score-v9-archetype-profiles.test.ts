@@ -4,7 +4,8 @@ import sboldAsset from "@shared/data/stablecoins/coins/sbold-k3-capital.json";
 import sdaiAsset from "@shared/data/stablecoins/coins/sdai-sky.json";
 import susdaiAsset from "@shared/data/stablecoins/coins/susdai-usd-ai.json";
 import wmAsset from "@shared/data/stablecoins/coins/wm-m0.json";
-import { resolveV9WrapperStrategyTier } from "@shared/lib/safety-score-v9/evaluate-set";
+import { resolveV9WrapperFormDiscount } from "@shared/lib/safety-score-v9/evaluate-set";
+import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { resolveWrapperForm } from "../safety-score-v9/fact-set-wrapper";
 import { ACTIVE_META_BY_ID, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -191,18 +192,23 @@ describe("Safety Score v9 production-shaped archetype fixtures", () => {
     expect(iusdInfiniFiAsset.mechanismArchetype).toBe("rwa-credit-fund");
     expect(iusdInfiniFiAsset).not.toHaveProperty("variantOf");
 
+    const cap = V9_CANDIDATE_POLICY_V1.policy.semantic.formula.wrapperStrategyCap;
     expect(
-      resolveV9WrapperStrategyTier({
-        wrapperLocalFacts: {
-          applicability: "wrapper",
-          form: resolveWrapperForm({
-            variantKind: wmAsset.variantKind,
-            dependencies: { edges: [] },
-          } as never)!,
-        },
-      } as Parameters<typeof resolveV9WrapperStrategyTier>[0]),
-    ).toBe("pure");
+      resolveV9WrapperFormDiscount(
+        resolveWrapperForm({
+          variantKind: wmAsset.variantKind,
+          dependencies: { edges: [] },
+        } as never)!,
+        cap,
+      ),
+    ).toBe(cap.pure);
 
+    expect(
+      resolveWrapperForm({ variantKind: "senior-tranche", dependencies: { edges: [] } } as never),
+    ).toBe("senior-tranche");
+    expect(
+      resolveWrapperForm({ variantKind: "bond-maturity", dependencies: { edges: [] } } as never),
+    ).toBe("bond-maturity");
     expect(
       resolveWrapperForm({
         variantKind: sboldAsset.variantKind,
@@ -210,7 +216,7 @@ describe("Safety Score v9 production-shaped archetype fixtures", () => {
         dependencies: { edges: [] },
       } as never),
     ).toBe("risk-absorption");
-    // First-loss capital keeps its own form, at the vault deduction, whoever operates it.
+    // First-loss capital keeps its own form, at the risk-absorption deduction, whoever operates it.
     expect(
       resolveWrapperForm({
         variantKind: "risk-absorption",

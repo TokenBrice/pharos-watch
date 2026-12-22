@@ -168,17 +168,41 @@ function evaluatePreparedV9ContagionScenario(
     projectEvaluatedUpstream(result) {
       let score = projectV9EffectiveBackingPillarScore(result);
       let inheritableScore = result.trace.inheritableScore;
+      let backingShockLimit: number | null = null;
       for (const shock of scenario.shocks) {
         if (shock.kind !== "score-limit" || shock.assetId !== result.assetId) continue;
         if (shock.dimension === "final" && inheritableScore !== null) {
           // Concentrated collateral reads the premium-free trace, unlike serial edges.
           inheritableScore = Math.min(inheritableScore, shock.limit);
-        } else if (shock.dimension === "backing" && score !== null) {
-          score = Math.min(score, shock.limit);
+        } else if (shock.dimension === "backing") {
+          backingShockLimit = backingShockLimit === null ? shock.limit : Math.min(backingShockLimit, shock.limit);
+          if (score !== null) {
+            score = Math.min(score, shock.limit);
+          }
         }
       }
+      let nextTrace = result.trace;
       if (inheritableScore !== result.trace.inheritableScore) {
-        result = { ...result, trace: { ...result.trace, inheritableScore } };
+        nextTrace = { ...nextTrace, inheritableScore };
+      }
+      if (
+        backingShockLimit !== null &&
+        nextTrace.aggregation?.pricedUnknownPillars.some(
+          (item) => item.pillar === "backing" && backingShockLimit! < item.score,
+        )
+      ) {
+        nextTrace = {
+          ...nextTrace,
+          aggregation: {
+            ...nextTrace.aggregation,
+            pricedUnknownPillars: nextTrace.aggregation.pricedUnknownPillars.map((item) =>
+              item.pillar === "backing" ? { ...item, score: Math.min(item.score, backingShockLimit!) } : item,
+            ),
+          },
+        };
+      }
+      if (nextTrace !== result.trace) {
+        result = { ...result, trace: nextTrace };
       }
       if (score === projectV9EffectiveBackingPillarScore(result)) return result;
       return { ...result, scoreInput: { ...result.scoreInput, pillars: {

@@ -266,6 +266,8 @@ function projectChunkUpstreamSnapshot(
   unavailabilityRoots: readonly string[],
 ): V9ChunkUpstreamSnapshot {
   const backingPillar = evaluatedAsset.scoreInput.pillars.backing;
+  const exitPillar = evaluatedAsset.scoreInput.pillars.exit;
+  const controlPillar = evaluatedAsset.scoreInput.pillars.control;
   const trace = evaluatedAsset.trace;
   return {
     assetId: evaluatedAsset.assetId,
@@ -290,6 +292,14 @@ function projectChunkUpstreamSnapshot(
             limitedEvidenceCauses: backingPillar.limitedEvidenceCauses,
             evidenceLevel: backingPillar.evidenceLevel,
           },
+          exit: {
+            score: exitPillar.score,
+            aggregationDisposition: exitPillar.aggregationDisposition,
+          },
+          control: {
+            score: controlPillar.score,
+            aggregationDisposition: controlPillar.aggregationDisposition,
+          },
         },
       },
       trace: {
@@ -304,6 +314,15 @@ function projectChunkUpstreamSnapshot(
         propagatedParentReasons: trace.propagatedParentReasons,
         adverseAttribution: trace.adverseAttribution,
         boundedUncertaintyAttribution: trace.boundedUncertaintyAttribution,
+        aggregation:
+          trace.aggregation === null
+            ? null
+            : {
+                pricedUnknownPillars: trace.aggregation.pricedUnknownPillars.map(({ pillar, score }) => ({
+                  pillar,
+                  score,
+                })),
+              },
       },
     },
   };
@@ -470,6 +489,7 @@ export function evaluateV9Chunk(input: {
         sharedBookId: item.dependencyMetadata.sharedBookId,
         dependencyProvenance: item.dependencyMetadata.dependencyProvenance,
         dependencyTypes: item.dependencyMetadata.dependencyTypes,
+        wrapperForm: item.dependencyMetadata.wrapperForm,
         dependencyCoverage: item.dependencyMetadata.dependencyCoverage,
         ...(item.dependencyMetadata.reserveCompositionAdmission === undefined
           ? {}

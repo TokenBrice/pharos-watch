@@ -46,7 +46,7 @@ import {
   deploymentRiskEventKey,
   evaluateV9Asset,
   projectV9EffectiveBackingPillarScore,
-  resolveV9WrapperStrategyTier,
+  resolveV9WrapperFormDiscount,
   upstreamExitAccessScore,
   upstreamOracleNavProjection,
   type V9EvaluatedAsset,
@@ -71,7 +71,7 @@ import { computeV9CompactResultDigest } from "./trace";
 
 export {
   projectV9EffectiveBackingPillarScore,
-  resolveV9WrapperStrategyTier,
+  resolveV9WrapperFormDiscount,
 };
 export type { V9EvaluatedAsset };
 

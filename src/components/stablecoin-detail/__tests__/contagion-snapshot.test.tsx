@@ -214,7 +214,7 @@ describe("ContagionSnapshot", () => {
     const data = makeReportCardsV9Response({
       cards: [
         makeV9Card({ id: "usdc-circle" }),
-        makeV9Card({ id: "pusd-polymarket", dependencies: {
+        makeV9Card({ id: "oned-gennius", dependencies: {
           serial: [{ upstreamAssetId: "usdc-circle", score: 84, ratingStatus: 84 === null ? "not-rated" as const : "rated" as const, partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: 84 === null ? ["U" as const] : [], blocked: false, dependencyType: "wrapper", wrapperForm: null }],
           basket: [], cycleBlocked: false, reasonCodes: [],
         } }),
@@ -222,13 +222,13 @@ describe("ContagionSnapshot", () => {
     });
     mockReportCards(data);
     render(<ContagionSnapshot stablecoinId="usdc-circle" />);
-    expectRole("link", { name: /^PUSD, Wrapper,/ });
+    expectRole("link", { name: /^ONED, Wrapper,/ });
   });
 
   it.each([
     { dependent: "susdc-spark", symbol: "spUSDC", wrapperForm: undefined, label: "Wrapper" },
-    { dependent: "pusd-polymarket", symbol: "PUSD", wrapperForm: undefined, label: "Serial claim" },
-    { dependent: "pusd-polymarket", symbol: "PUSD", wrapperForm: null, label: "Serial claim" },
+    { dependent: "oned-gennius", symbol: "ONED", wrapperForm: undefined, label: "Serial claim" },
+    { dependent: "oned-gennius", symbol: "ONED", wrapperForm: null, label: "Serial claim" },
   ] as const)("uses $label for legacy $dependent without a published relationship type", ({ dependent, symbol, wrapperForm, label }) => {
     const data = makeReportCardsV9Response({
       cards: [

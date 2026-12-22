@@ -7,10 +7,13 @@ import type {
 import type { V9EvidenceCause } from "../../types/safety-score-v9-causes";
 import type {
   V9EvidenceLevel,
+  V9MethodologyPolicy,
+  V9QualityPillar,
   V9ReasonCode,
   V9StructuralSignal,
   V9ValidatedPolicyEnvelope,
 } from "../../types/safety-score-v9";
+import { round4 } from "../math";
 import { isDexMeasuredExecutionObservationHistoryMature } from "../../types/measured-execution";
 import { V9_NEUTRAL_CONTROL_SCORE } from "../../types/safety-score-v9-public-facts";
 import { evaluateV9AccessPosture, type V9AccessPostureResult } from "./access-posture";
@@ -39,6 +42,7 @@ import {
   evaluateV9Exit,
   isV9NegligibleDexDiagnostic,
   projectV9ExitAssetFacts,
+  resolveV9ExitMatchedSerialParentIds,
   type V9ExitEvaluationResult,
   type V9ExitRouteTrace,
 } from "./exit";
@@ -54,9 +58,10 @@ import {
 } from "./gap-index";
 import {
   decimalSnap,
+  resolveV9RealizedHolderLossLimit,
   type V9PillarAdverseAttribution,
 } from "./formula";
-import { lapsedBridgeReviewFloor, resolveV9ReasonTreatment } from "./policy";
+import { lapsedBridgeReviewFloor, resolveV9ReasonTreatment, unknownQuality } from "./policy";
 import {
   effectiveV9ControllerKeys,
   isV9SharedControllerSignalAlreadyPriced,
@@ -126,6 +131,8 @@ export interface V9UpstreamEvaluatedAsset {
         | "limitedEvidenceCauses"
         | "evidenceLevel"
       >;
+      exit: Pick<V9EvaluatedAsset["scoreInput"]["pillars"]["exit"], "score" | "aggregationDisposition">;
+      control: Pick<V9EvaluatedAsset["scoreInput"]["pillars"]["control"], "score" | "aggregationDisposition">;
     };
   };
   trace: Pick<
@@ -141,7 +148,9 @@ export interface V9UpstreamEvaluatedAsset {
     | "propagatedParentReasons"
     | "adverseAttribution"
     | "boundedUncertaintyAttribution"
-  >;
+  > & {
+    aggregation?: { pricedUnknownPillars: readonly { pillar: V9QualityPillar; score: number }[] } | null;
+  };
 }
 
 type V9EvaluationGapIndex = V9GapIndex<V9AssetFactsV3["gaps"][number]>;
@@ -852,6 +861,8 @@ function exitPillar(
   result: V9ExitEvaluationResult,
   envelope: V9ValidatedPolicyEnvelope,
   gapIndex: V9EvaluationGapIndex,
+  serialParentExitCeilings?: ReadonlyMap<string, number>,
+  wrapperParentByAssetId?: ReadonlyMap<string, readonly string[]>,
 ): V9PillarEvaluation {
   const negligible = result.routes.filter(isV9NegligibleDexDiagnostic);
   if (negligible.length > 0) {
@@ -1018,17 +1029,34 @@ function exitPillar(
         if (code === "correlated-exit-routes" && primary !== null && causalGaps.length === 0) {
           const includedRoutes = asset.exitRoutes.filter((route) =>
             result.routes.some((trace) => trace.routeKey === route.routeKey && trace.included));
+          const primaryParentExitIds = resolveV9ExitMatchedSerialParentIds(
+            primary.output.assetKeys,
+            serialParentExitCeilings,
+            wrapperParentByAssetId,
+          );
           // Correlation is a known diagnostic only when every included
-          // alternative has a sourced, current shared domain or resource.
-          // Withholding diversification is unchanged; missing identity proof
-          // must still fall through to bounded U.
+          // alternative has a sourced, current shared domain, resource, or
+          // matched serial-parent payout claim. Withholding diversification is
+          // unchanged; missing identity proof must still fall through to bounded U.
           if (primary.status.observationState === "known" && primary.status.evidenceRefIds.length > 0 &&
-            includedRoutes.length > 1 && includedRoutes.every((route) =>
-              route.status.observationState === "known" && route.status.evidenceRefIds.length > 0 &&
-              (route === primary ||
+            includedRoutes.length > 1 && includedRoutes.every((route) => {
+              if (route.status.observationState !== "known" || route.status.evidenceRefIds.length === 0) return false;
+              if (route === primary) return true;
+              if (
                 primary.failureDomains.some((domain) =>
                   route.failureDomains.some((other) => domainKey(domain) === domainKey(other))) ||
-                primary.physicalResourceKeys.some((key) => route.physicalResourceKeys.includes(key))))) {
+                primary.physicalResourceKeys.some((key) => route.physicalResourceKeys.includes(key))
+              ) {
+                return true;
+              }
+              if (primaryParentExitIds.length === 0) return false;
+              const routeParentExitIds = resolveV9ExitMatchedSerialParentIds(
+                route.output.assetKeys,
+                serialParentExitCeilings,
+                wrapperParentByAssetId,
+              );
+              return routeParentExitIds.some((parentId) => primaryParentExitIds.includes(parentId));
+            })) {
             return [{
               ...pillarReason(envelope, code, path, undefined, "measured-adverse"),
               causeProof: {
@@ -1531,33 +1559,121 @@ function resolveInheritedStablecoinBacking(
   };
 }
 
-/** The three wrapper-strategy parent-cap tiers, keyed to `formula.wrapperStrategyCap`. */
-export type V9WrapperStrategyTier = "pure" | "staked" | "vault";
+/**
+ * Resolve the residual parent-cap deduction for a reviewed wrapper form under
+ * `formula.wrapperStrategyCap` (v10.70).
+ */
+export function resolveV9WrapperFormDiscount(
+  form: V9WrapperForm,
+  cap: V9MethodologyPolicy["semantic"]["formula"]["wrapperStrategyCap"],
+  options?: { immutableVault?: boolean },
+): number {
+  switch (form) {
+    case "pure":
+      return cap.pure;
+    case "senior-tranche":
+      return cap.seniorTranche;
+    case "native-staked":
+      return cap.staked;
+    case "strategy-vault":
+      return options?.immutableVault === true ? cap.immutableVault : cap.vault;
+    case "bond-maturity":
+      return cap.bondMaturity;
+    case "risk-absorption":
+      return cap.riskAbsorption;
+  }
+}
 
 /**
- * Wrapper-strategy classification for the parent cap. A yield/vault wrapper must
- * rate meaningfully below its required parent, tiered by the wrapper's form:
- *  - `pure-wrapper` (a direct 1:1 wrap/unwrap claim) -> "pure" (the smallest
- *    fallback haircut): it adds a contract layer without a yield strategy.
- *  - third-party strategy forms (such as Yearn/Gauntlet/Steakhouse vaults) and
- *    every risk-absorption wrapper → "vault" (the largest haircut): they layer
- *    strategy, smart-contract and liquidity risk, or first-loss subordination,
- *    over the parent. Since v10.56 a parent-protocol operator no longer earns the
- *    savings haircut for first-loss capital.
- *  - native savings forms operated by the parent protocol → "staked"
- *    (a smaller haircut): a thinner, same-protocol senior layer.
- * Current V3 facts carry the reviewed wrapper form directly; a non-wrapper
- * asset returns undefined.
+ * Fail-closed 6-condition gate for `wrapperStrategyCap.immutableVault` (-3)
+ * relief on a verified immutable zero-discretion strategy vault, evaluated
+ * against pre-dominance local Control and the fixed scoring clock.
  */
-export function resolveV9WrapperStrategyTier(
-  asset: Pick<V9AssetFactsV3, "wrapperLocalFacts">,
-): V9WrapperStrategyTier | undefined {
-  if (asset.wrapperLocalFacts.applicability === "wrapper") {
-    if (asset.wrapperLocalFacts.form === "pure") return "pure";
-    if (asset.wrapperLocalFacts.form === "native-staked") return "staked";
-    return "vault";
+function qualifiesForV9ImmutableVaultCap(args: {
+  asset: Pick<
+    V9AssetFactsV3,
+    "wrapperLocalFacts" | "economicControlReview" | "controlStatus" | "realizedHolderLossEvents"
+  >;
+  control: Pick<V9EconomicControlResult, "components" | "structuralFailures">;
+  localControlPillar: Pick<
+    V9PillarEvaluation,
+    "score" | "aggregationDisposition" | "lapsedBridgeDeploymentCeilings" | "deploymentAuthorities"
+  >;
+  asOfSec: number;
+  envelope: V9ValidatedPolicyEnvelope;
+}): boolean {
+  const { asset, control, localControlPillar, asOfSec, envelope } = args;
+  // 1. Reviewed strategy-vault form.
+  if (
+    asset.wrapperLocalFacts.applicability !== "wrapper" ||
+    asset.wrapperLocalFacts.form !== "strategy-vault" ||
+    asset.wrapperLocalFacts.formDisposition !== "reviewed"
+  ) {
+    return false;
   }
-  return undefined;
+  // 2. Fresh compiled immutable bytecode proof on mint review.
+  if (
+    asset.economicControlReview.mint.status.applicability.state !== "required" ||
+    asset.economicControlReview.mint.status.observationState !== "known" ||
+    asset.economicControlReview.mint.upgrade.state !== "immutable"
+  ) {
+    return false;
+  }
+  // 3. Complete fresh Control inventory.
+  if (
+    asset.controlStatus.applicability.state !== "required" ||
+    asset.controlStatus.observationState !== "known"
+  ) {
+    return false;
+  }
+  // 4. Affirmative zero-discretion pre-dominance local Control.
+  const immutableNoPower = envelope.policy.semantic.control.authorityLadder.immutableNoPower;
+  if (
+    localControlPillar.aggregationDisposition !== "included" ||
+    localControlPillar.score !== immutableNoPower ||
+    control.components.length === 0 ||
+    !control.components.every((component) => component.score !== null && component.score >= immutableNoPower)
+  ) {
+    return false;
+  }
+  const bindingMintComponents = control.components.filter(
+    (component) => component.kind === "mint" && component.binding,
+  );
+  if (
+    bindingMintComponents.length === 0 ||
+    !bindingMintComponents.every((component) => component.posture === "none-resolved")
+  ) {
+    return false;
+  }
+  if (
+    control.structuralFailures.length > 0 ||
+    (localControlPillar.lapsedBridgeDeploymentCeilings?.length ?? 0) > 0 ||
+    !(localControlPillar.deploymentAuthorities ?? []).every((authority) => authority.quality >= immutableNoPower)
+  ) {
+    return false;
+  }
+  // 5. No active realized holder-loss event (including non-binding) at asOfSec.
+  const holderLossLimit = resolveV9RealizedHolderLossLimit(
+    asset.realizedHolderLossEvents ?? [],
+    asOfSec,
+    envelope.policy.semantic.formula,
+  );
+  return holderLossLimit === null || holderLossLimit >= 100;
+}
+
+function effectiveParentPillarScore(
+  upstream: V9UpstreamEvaluatedAsset,
+  pillar: V9QualityPillar,
+  envelope: V9ValidatedPolicyEnvelope,
+): number {
+  const evaluation = upstream.scoreInput.pillars[pillar];
+  if (evaluation.aggregationDisposition === "included" && evaluation.score !== null) {
+    return evaluation.score;
+  }
+  return (
+    upstream.trace.aggregation?.pricedUnknownPillars?.find((item) => item.pillar === pillar)?.score ??
+    unknownQuality(pillar, "U", envelope.policy.semantic)
+  );
 }
 
 function dependencyReasons(
@@ -1699,10 +1815,25 @@ export function resolveV9ParentLimitInput(
   asset: V9AssetFactsV3,
   inputs: V9ResolvedDependencyInputs,
   evaluatedById: ReadonlyMap<string, V9UpstreamEvaluatedAsset>,
-  wrapperTier: V9WrapperStrategyTier | undefined,
   envelope: V9ValidatedPolicyEnvelope,
+  options?: {
+    immutableVault?: boolean;
+    immutableVaultContext?: {
+      control: Pick<V9EconomicControlResult, "components" | "structuralFailures">;
+      localControlPillar: Pick<
+        V9PillarEvaluation,
+        "score" | "aggregationDisposition" | "lapsedBridgeDeploymentCeilings" | "deploymentAuthorities"
+      >;
+      asOfSec: number;
+    };
+  },
 ): V9ProductionScoreInput["parent"] {
-  const serial = parentInput(asset, inputs, evaluatedById, wrapperTier, envelope);
+  const immutableVault =
+    options?.immutableVault ??
+    (options?.immutableVaultContext !== undefined
+      ? qualifiesForV9ImmutableVaultCap({ asset, ...options.immutableVaultContext, envelope })
+      : false);
+  const serial = parentInput(asset, inputs, evaluatedById, envelope, { immutableVault }, false);
   const collateral = resolveV9SingleCollateralParent(asset.dependencies.status, inputs, asset.reserveExposures);
   if (!collateral || (serial.required && serial.score === null)) return serial;
   const upstream = evaluatedById.get(collateral.upstreamAssetId);
@@ -1721,7 +1852,7 @@ export function resolveV9ParentLimitInput(
       limitedEvidenceCauses: trace?.limitedEvidenceCauses ?? collateral.limitedEvidenceCauses,
       partialEvidence: trace?.partialEvidence ?? null,
     }],
-  }, evaluatedById, "pure", envelope, true);
+  }, evaluatedById, envelope, undefined, true);
   if (concentrated.wrapperParentLimit) {
     concentrated.wrapperParentLimit = {
       ...concentrated.wrapperParentLimit,
@@ -1737,8 +1868,8 @@ function parentInput(
   asset: V9AssetFactsV3,
   inputs: V9ResolvedDependencyInputs,
   evaluatedById: ReadonlyMap<string, V9UpstreamEvaluatedAsset>,
-  wrapperTier: V9WrapperStrategyTier | undefined,
   envelope: V9ValidatedPolicyEnvelope,
+  options?: { immutableVault?: boolean },
   collateralClaim = false,
 ): V9ProductionScoreInput["parent"] {
   const required = inputs.serial.length > 0 || inputs.cycleBlocked;
@@ -1800,7 +1931,8 @@ function parentInput(
             .boundedUncertaintyAttribution ?? [],
       })),
     );
-  if (rawScore === null || wrapperTier === undefined) {
+  const wrapperFacts = asset.wrapperLocalFacts;
+  if (rawScore === null || (!collateralClaim && wrapperFacts.applicability !== "wrapper")) {
     return {
       required,
       score: rawScore,
@@ -1814,32 +1946,16 @@ function parentInput(
       wrapperParentLimit: null,
     };
   }
-  // The vault tier carries two forms; a reviewed form of the resolved tier is kept as published.
-  const factForm = asset.wrapperLocalFacts.applicability === "wrapper" ? asset.wrapperLocalFacts.form : null;
-  const expectedForm: V9WrapperForm =
-    wrapperTier === "pure" ? "pure" : wrapperTier === "staked" ? "native-staked"
-      : factForm === "risk-absorption" ? "risk-absorption" : "strategy-vault";
-  if (!collateralClaim && asset.wrapperLocalFacts.applicability !== "wrapper") {
-    throw new Error(`Safety Score v9 ${asset.assetId} wrapper parent lacks wrapper-local facts`);
-  }
-  if (!collateralClaim && asset.wrapperLocalFacts.applicability === "wrapper" &&
-      asset.wrapperLocalFacts.form !== expectedForm) {
-    throw new Error(
-      `Safety Score v9 ${asset.assetId} wrapper form ${asset.wrapperLocalFacts.form} disagrees with ${expectedForm}`,
-    );
-  }
-  const fallback = envelope.policy.semantic.formula.wrapperStrategyCap;
+  const cap = envelope.policy.semantic.formula.wrapperStrategyCap;
+  const form: V9WrapperForm =
+    collateralClaim || wrapperFacts.applicability !== "wrapper" ? "pure" : wrapperFacts.form;
+  const appliedDiscount = collateralClaim
+    ? cap.concentratedCollateral
+    : resolveV9WrapperFormDiscount(form, cap, options);
   const wrapperLimit = resolveV9WrapperParentLimit({
     parentScore: rawScore,
-    localFacts: { form: expectedForm },
-    formDiscounts: {
-      pure: fallback.pure,
-      "senior-tranche": fallback.vault,
-      "native-staked": fallback.staked,
-      "strategy-vault": fallback.vault,
-      "bond-maturity": fallback.vault,
-      "risk-absorption": fallback.vault,
-    },
+    localFacts: { form },
+    appliedDiscount,
   });
   return {
     required,
@@ -1893,7 +2009,6 @@ export function evaluateV9Asset({
         )
       : undefined;
   const inheritedStablecoinBacking = resolveInheritedStablecoinBacking(asset, resolved, evaluatedById, envelope);
-  const wrapperStrategyTier = resolveV9WrapperStrategyTier(asset);
   const trackRecordMonths = conservativeTrackRecordMonths(asset.implementation.launchedAtSec, identity.asOfSec);
   const dependencyStatusGaps = gapsForV9Ids(gapIndex, asset.dependencies.status.gapIds);
   const backingAsset = {
@@ -1980,6 +2095,52 @@ export function evaluateV9Asset({
       ...inheritedBackingPillars.flatMap(({ assetId, pillar }) => (pillar.excludedComponentKeys ?? []).map((key) => `dependency:backing:${assetId}:${key}`)),
     ]);
   }
+  const wrapperDominanceApplies =
+    asset.wrapperLocalFacts.applicability === "wrapper" &&
+    !resolved.cycleBlocked &&
+    resolved.serial.length > 0;
+  type ParentPillarCeiling = { ceiling: number; controllingParentAssetId: string };
+  const resolveMinParentCeiling = (pillar: V9QualityPillar): ParentPillarCeiling | undefined => {
+    if (!wrapperDominanceApplies) return undefined;
+    let best: ParentPillarCeiling | undefined;
+    for (const dep of resolved.serial) {
+      const upstream = evaluatedById.get(dep.upstreamAssetId);
+      if (upstream === undefined || upstream.trace.ratingStatus !== "rated") continue;
+      const score = effectiveParentPillarScore(upstream, pillar, envelope);
+      if (
+        best === undefined ||
+        score < best.ceiling ||
+        (score === best.ceiling && compareText(dep.upstreamAssetId, best.controllingParentAssetId) < 0)
+      ) {
+        best = { ceiling: score, controllingParentAssetId: dep.upstreamAssetId };
+      }
+    }
+    return best;
+  };
+  const serialParentExitCeilings = new Map<string, number>();
+  if (wrapperDominanceApplies) {
+    for (const dep of resolved.serial) {
+      const upstream = evaluatedById.get(dep.upstreamAssetId);
+      if (upstream === undefined || upstream.trace.ratingStatus !== "rated") continue;
+      const score = effectiveParentPillarScore(upstream, "exit", envelope);
+      const previous = serialParentExitCeilings.get(dep.upstreamAssetId);
+      if (previous === undefined || score < previous) {
+        serialParentExitCeilings.set(dep.upstreamAssetId, score);
+      }
+    }
+  }
+  const wrapperParentByAssetId = new Map<string, string[]>();
+  if (serialParentExitCeilings.size > 0) {
+    for (const path of dependencyPlan.serialPaths) {
+      if (path.dependencyType !== "wrapper") continue;
+      const parents = wrapperParentByAssetId.get(path.assetId) ?? [];
+      if (!parents.includes(path.upstreamAssetId)) parents.push(path.upstreamAssetId);
+      wrapperParentByAssetId.set(path.assetId, parents);
+    }
+    for (const [assetId, parents] of wrapperParentByAssetId) {
+      wrapperParentByAssetId.set(assetId, uniqueSorted(parents));
+    }
+  }
   const controlPillarEvaluation = controlPillar(asset, control, envelope, gapIndex);
   // One projection of the exit routes (and the circulating supply / portfolio
   // status derived beside them) serves both the exit evaluation and the
@@ -1987,7 +2148,12 @@ export function evaluateV9Asset({
   // array is never mutated downstream.
   const exitInput = projectV9ExitAssetFacts(asset);
   const exit = evaluateV9Exit(
-    { assetId: asset.assetId, clockSec: identity.asOfSec, ...exitInput },
+    {
+      assetId: asset.assetId,
+      clockSec: identity.asOfSec,
+      ...exitInput,
+      ...(serialParentExitCeilings.size > 0 ? { serialParentExitCeilings, wrapperParentByAssetId } : {}),
+    },
     envelope,
   );
   const basePillars = {
@@ -1997,6 +2163,8 @@ export function evaluateV9Asset({
       exit,
       envelope,
       gapIndex,
+      serialParentExitCeilings.size > 0 ? serialParentExitCeilings : undefined,
+      serialParentExitCeilings.size > 0 ? wrapperParentByAssetId : undefined,
     ),
     control: controlPillarEvaluation,
   };
@@ -2012,11 +2180,14 @@ export function evaluateV9Asset({
       basePillars[pillar] = {
         ...basePillars[pillar], score: null, aggregationDisposition: "unavailable",
         evidenceLevel: "insufficient", supportedComponentKeys: [], limitedEvidenceCauses: [],
-        limitingCauseGapIds: [],
+        limitingCauseGapIds: [], dependencyLimit: undefined,
       };
     }
   }
-  const parent = resolveV9ParentLimitInput(asset, resolved, evaluatedById, wrapperStrategyTier, envelope);
+  // Evaluate the 6-condition immutable-vault gate against pre-dominance local Control.
+  const parent = resolveV9ParentLimitInput(asset, resolved, evaluatedById, envelope, {
+    immutableVaultContext: { control, localControlPillar: basePillars.control, asOfSec: identity.asOfSec },
+  });
   if (parent.ratingStatus === "pipeline-gap") {
     for (const pillar of ["backing", "exit"] as const) {
       basePillars[pillar] = {
@@ -2027,8 +2198,44 @@ export function evaluateV9Asset({
         excludedCauseGapIds: parent.causeGapIds ?? [],
         excludedCauses: parent.partialEvidence?.causes ?? [],
         excludedComponentKeys: [`dependency:serial:${pillar}`],
+        dependencyLimit: undefined,
       };
     }
+  }
+  if (wrapperDominanceApplies) {
+    const applyWrapperPillarDominance = (
+      pillarKey: V9QualityPillar,
+      applyIncludedCap: boolean,
+    ) => {
+      const ceilingInfo = resolveMinParentCeiling(pillarKey);
+      if (ceilingInfo === undefined) return;
+      const pillar = basePillars[pillarKey];
+      pillar.pricedUnknownScoreCeiling =
+        pillar.pricedUnknownScoreCeiling === undefined
+          ? ceilingInfo.ceiling
+          : Math.min(pillar.pricedUnknownScoreCeiling, ceilingInfo.ceiling);
+      if (!applyIncludedCap || pillar.aggregationDisposition !== "included" || pillar.score === null) {
+        pillar.dependencyLimit = undefined;
+        return;
+      }
+      const localScore = pillar.score;
+      if (ceilingInfo.ceiling < localScore) {
+        const snappedCeiling = round4(ceilingInfo.ceiling);
+        const delta = round4(snappedCeiling - localScore);
+        if (delta < 0) {
+          pillar.score = snappedCeiling;
+          pillar.dependencyLimit = {
+            scoreBefore: localScore,
+            scoreAfter: snappedCeiling,
+            delta,
+            controllingParentAssetId: ceilingInfo.controllingParentAssetId,
+          };
+        }
+      }
+    };
+    applyWrapperPillarDominance("backing", true);
+    applyWrapperPillarDominance("exit", exit.primaryRouteKey === null);
+    applyWrapperPillarDominance("control", true);
   }
   const methodologyReasons =
     asset.implementation.launchedAtSec === null

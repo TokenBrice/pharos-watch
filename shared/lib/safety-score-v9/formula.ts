@@ -6,6 +6,7 @@ import {
   type V9AssetPremiumPolicy,
   type V9CapSource,
   type V9Grade,
+  type V9MethodologyPolicy,
   type V9QualityPillar,
   type V9ReasonCode,
   type V9ScoringInput,
@@ -13,6 +14,7 @@ import {
   type V9UnresolvedFact,
   type V9ValidatedPolicyEnvelope,
 } from "../../types/safety-score-v9";
+import type { V9AdmittedHolderLossEvent } from "../../types/safety-score-v9-incidents";
 import type { V9EvidenceResponsibility } from "../../types/safety-score-v9-facts";
 import type { V9EvidenceCause, V9PartialEvidence, V9RatingStatus } from "../../types/safety-score-v9-causes";
 import {
@@ -144,6 +146,8 @@ export interface V9ScoreCoverage {
     causeGapIds: readonly string[];
   }[];
   parentStatus?: V9RatingStatus;
+  /** v10.70: per-pillar bounded ceilings for unavailable/excluded pillars priced via pricedUnknownPillars. */
+  pricedUnknownCeilings?: Partial<Record<V9QualityPillar, number>>;
   /** v10.50: bounded ceiling for an unavailable/excluded Exit priced via pricedUnknownPillars. */
   exitPricedUnknownCeiling?: number;
   /** v10.57: additive downward-only deployment ceilings for lapsed/retired bridge reviews (never adverseAttribution). */
@@ -619,6 +623,42 @@ export function resolveV9LocalAuthorityRisk(
   return { ...resolved, finalScore: score, adjustments };
 }
 
+function resolveV9RealizedHolderLossEventLimit(
+  event: V9AdmittedHolderLossEvent,
+  asOfSec: number,
+  lossPolicy: V9MethodologyPolicy["semantic"]["formula"]["realizedHolderLoss"],
+): number | null {
+  const lossBps = event.realizedHolderLossPct * 100;
+  const initialLimit = lossBps >= DEPEG_SEVERITY_BPS.severe
+    ? lossPolicy.initialLimits.severe
+    : lossBps >= DEPEG_SEVERITY_BPS.offPeg
+      ? lossPolicy.initialLimits.offPeg
+      : null;
+  if (initialLimit === null) return null;
+  const ageDays = (asOfSec - Date.parse(event.occurredAt) / 1000) / 86_400;
+  if (ageDays < 0) return null;
+  return Math.min(
+    SCORE_MAX,
+    initialLimit +
+      (SCORE_MAX - initialLimit) * Math.max(0, ageDays - lossPolicy.holdDays) / lossPolicy.recoveryDays,
+  );
+}
+
+/** Resolve the raw unfloored minimum active realized holder-loss limit across admitted events at asOfSec. */
+export function resolveV9RealizedHolderLossLimit(
+  events: readonly V9AdmittedHolderLossEvent[],
+  asOfSec: number,
+  formulaPolicy: Pick<V9MethodologyPolicy["semantic"]["formula"], "realizedHolderLoss">,
+): number | null {
+  let minLimit: number | null = null;
+  for (const event of events) {
+    const limit = resolveV9RealizedHolderLossEventLimit(event, asOfSec, formulaPolicy.realizedHolderLoss);
+    if (limit === null) continue;
+    minLimit = minLimit === null ? limit : Math.min(minLimit, limit);
+  }
+  return minLimit;
+}
+
 /** Score expectation-free V9 facts under one explicit, validated policy. */
 export function scoreV9Input(
   rawInput: V9ScoringInput,
@@ -662,9 +702,11 @@ export function scoreV9Input(
     const unavailable = coverage?.unavailablePillars?.find((item) => item.pillar === pillar);
     const cause = unavailable?.causes.includes("C") ? "C" as const : "U" as const;
     const baseScore = unknownQuality(pillar, cause, policy.policy.semantic);
-    const score = pillar === "exit" && coverage?.exitPricedUnknownCeiling !== undefined
-      ? Math.min(baseScore, coverage.exitPricedUnknownCeiling)
-      : baseScore;
+    const score = Math.min(
+      baseScore,
+      coverage?.pricedUnknownCeilings?.[pillar] ?? Infinity,
+      pillar === "exit" ? (coverage?.exitPricedUnknownCeiling ?? Infinity) : Infinity,
+    );
     return {
       pillar, cause, score,
       causeGapIds: unavailable?.causeGapIds ?? [],
@@ -796,18 +838,10 @@ export function scoreV9Input(
   }
   for (const event of input.realizedHolderLossEvents ?? []) {
     const lossBps = event.realizedHolderLossPct * 100;
-    const lossPolicy = formula.realizedHolderLoss;
-    const initialLimit = lossBps >= DEPEG_SEVERITY_BPS.severe
-      ? lossPolicy.initialLimits.severe
-      : lossBps >= DEPEG_SEVERITY_BPS.offPeg
-        ? lossPolicy.initialLimits.offPeg
-        : null;
-    if (initialLimit === null) continue;
+    if (lossBps < DEPEG_SEVERITY_BPS.offPeg) continue;
     if (input.asOfSec === undefined) throw new Error("Realized holder loss requires a scoring clock");
-    const ageDays = (input.asOfSec - Date.parse(event.occurredAt) / 1000) / 86_400;
-    if (ageDays < 0) continue;
-    const limit = Math.min(SCORE_MAX, initialLimit +
-      (SCORE_MAX - initialLimit) * Math.max(0, ageDays - lossPolicy.holdDays) / lossPolicy.recoveryDays);
+    const limit = resolveV9RealizedHolderLossEventLimit(event, input.asOfSec, formula.realizedHolderLoss);
+    if (limit === null) continue;
     capCandidates.push({
       source: "realized-holder-loss", kind: `realized-holder-loss:${event.incidentId}`,
       limit, reason: event.finding,

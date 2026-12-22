@@ -1254,3 +1254,20 @@ describe("Exit exhaustion requires an exhaustive measurement", () => {
     }
   });
 });
+
+describe("v10.70 parent Exit", () => {
+  it("caps parent routes, prefers healthy zero ties, keeps independent uncapped, guards U50", () => {
+    const o = { serialParentExitCeilings: new Map([["p", 62]]), wrapperParentByAssetId: new Map([["w", ["p"]]]) };
+    const dr = (k: string, out: string, ch: string, x = {}) => dexRoute({ routeKey: k, outputAssetKeys: [out], failureDomains: [`chain:${ch}`, `dex-protocol:${ch}`], physicalResourceKeys: [k], ...x });
+    const red = makeExitRoute({ routeKey: "red:p", outputAssetKeys: ["p"], failureDomains: ["chain:ethereum", "redemption-rail:v"], physicalResourceKeys: ["r:1"] });
+    const r = evalRoutes([red, dr("d:p", "asset:p", "arbitrum"), dr("d:w", "w", "base"), dr("d:d", "usdc", "optimism", { capacityCurve: [pt(1e6, 100)] })], o);
+    expect(r).toMatchObject({ score: 62, diversificationBonus: 0 }); expect(r.reasons).toContain("correlated-exit-routes");
+    for (const k of ["red:p", "d:p", "d:w"]) expect(r.routes.find((x) => x.routeKey === k)).toMatchObject({ score: 62, capsApplied: expect.arrayContaining(["parent-exit-ceiling"]) });
+    const mix = evalRoutes([red, dr("d:u", "usdc", "optimism", { routeId: "composed:c->p->u" })], o);
+    expect([mix.primaryRouteKey, mix.diversificationBonus > 0, mix.reasons.includes("correlated-exit-routes"), mix.routes.find((x) => x.routeKey === "d:u")!.capsApplied.includes("parent-exit-ceiling")]).toEqual(["d:u", true, false, false]);
+    const dead = makeExitRoute({ routeKey: "a:dead", capacityCurve: [pt(1e6, 0)], failureDomains: ["chain:ethereum", "redemption-rail:z"], physicalResourceKeys: ["r:0"] });
+    const z = evalRoutes([dead, red], { serialParentExitCeilings: new Map([["p", 0]]) });
+    expect([z.score, z.primaryRouteKey, z.reasons.includes("no-viable-exit-path"), z.routes.find((x) => x.routeKey === "red:p")!.capsApplied.includes("parent-exit-ceiling")]).toEqual([0, "red:p", false, true]);
+    expect(evalRoutes([], { portfolioStatus: "incomplete", serialParentExitCeilings: new Map([["p", 30]]) }).score).toBe(50);
+  });
+});

@@ -7,11 +7,19 @@ import { assertScore } from "./primitives";
 
 export type { V9WrapperForm } from "../../types/safety-score-v9-wrapper";
 
-export interface V9WrapperParentLimitInput {
-  parentScore: number;
-  localFacts: Pick<V9ApplicableWrapperLocalFacts, "form">;
-  formDiscounts: Readonly<Record<V9WrapperForm, number>>;
-}
+export type V9WrapperParentLimitInput =
+  | {
+      parentScore: number;
+      localFacts: Pick<V9ApplicableWrapperLocalFacts, "form">;
+      formDiscounts: Readonly<Record<V9WrapperForm, number>>;
+      appliedDiscount?: number;
+    }
+  | {
+      parentScore: number;
+      localFacts: Pick<V9ApplicableWrapperLocalFacts, "form">;
+      appliedDiscount: number;
+      formDiscounts?: Readonly<Record<V9WrapperForm, number>>;
+    };
 
 
 export interface V9WrapperParentLimit {
@@ -28,7 +36,10 @@ export interface V9WrapperParentLimit {
 export function resolveV9WrapperParentLimit(input: V9WrapperParentLimitInput): V9WrapperParentLimit {
   assertScore(input.parentScore, "wrapper parent score");
   const form = input.localFacts.form;
-  const appliedDiscount = input.formDiscounts[form];
+  const appliedDiscount = input.appliedDiscount ?? input.formDiscounts?.[form];
+  if (appliedDiscount === undefined) {
+    throw new Error(`Safety Score v9 wrapper parent limit requires a discount for ${form}`);
+  }
   assertScore(appliedDiscount, "wrapper form deduction");
   return {
     schemaVersion: 1,

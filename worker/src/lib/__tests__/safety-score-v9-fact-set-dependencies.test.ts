@@ -586,6 +586,20 @@ function publishedLocalFixture(kind: "published-accounting" | "published-emergen
 }
 
 describe("non-pure source-bound wrapper local facts", () => {
+  it("marks non-variant serial-wrapper fallback as formDisposition unresearched with a causal gap", () => {
+    const f = wrapperFixture("strategy-vault"); delete f.wrapper.variantKind;
+    const a = byAssetId(compileSafetyScoreV9FactSet(f.fixed, f.extension).assets, "alpha");
+    expect(a.wrapperLocalFacts).toMatchObject({
+      applicability: "wrapper", form: "strategy-vault", formDisposition: "unresearched",
+      formStatus: { gapIds: ["alpha:gap:wrapper-form"] },
+      formSignals: expect.arrayContaining(["wrapper-form:strategy-vault", "wrapper-form-source:serial-wrapper-dependency-fallback"]),
+    });
+    expect(a.gaps).toContainEqual(expect.objectContaining({
+      gapId: "alpha:gap:wrapper-form", reasonCode: "unreviewed-dependency-relationships", ownerDomain: "dependency",
+      path: { kind: "local-component", componentKey: "wrapper-form" },
+    }));
+  });
+
   it("rejects unsourced terms, impossible bounds, and unpinned mutable-root claims", () => {
     const review = publishedLocalFixture("published-withdrawal-terms").wrapper.wrapperLocalReviews![0]!;
     if (review.kind !== "published-withdrawal-terms") throw new Error("Expected terms");

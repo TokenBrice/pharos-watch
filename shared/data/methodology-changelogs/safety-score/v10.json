@@ -1,5 +1,20 @@
 [
   {
+    "version": "10.70",
+    "title": "Pillar-level wrapper dominance, route-aware parent Exit ceilings, and residual wrapper deductions",
+    "date": "2026-12-22",
+    "effectiveAt": 1797933600,
+    "summary": "Moves serial wrapper parent dominance into Backing, Economic Control, and route-aware Exit (with per-pillar priced-unknown ceilings for excluded pillars), tightens residual wrapper form deductions with a dedicated senior-tranche form and fail-closed immutable-vault relief, adds causal fallback tracking for non-variant serial wrappers, and reclassifies srUSDe as senior-tranche and Polymarket PUSD as a USDC pure-wrapper variant.",
+    "impact": [
+      "Pillar-level wrapper dominance: applicable serial wrappers (wrapperLocalFacts.applicability === \"wrapper\" with non-cyclic required serial parents) now inherit downward ceilings from the minimum effective pillar score across all required serial parents on Backing, Economic Control, and unscored Exit (published via pillar dependency-limit adjustments while preserving local evaluated scores and Provisional accounting), and cap excluded child pillars via per-pillar pricedUnknownCeilings so losing child evidence cannot lift a parent-capped pillar to U50/U60. Non-wrapper mechanism dependencies and basket exposures remain untouched; chunked D1 evaluation serializes parent Exit, Control, and pricedUnknownPillars on evaluatedShim for byte-for-byte parity with monolithic evaluation, and contagion Backing shocks clamp unknown-priced parent Backing entries.",
+      "Route-aware Exit dominance: Exit routes whose outputAssetKeys resolve to a required serial parent (directly, via asset:<id>, or transitively through wrapper edges in dependencyPlan.serialPaths) are bounded by that parent's effective Exit score before primary/backup ranking (recording parent-exit-ceiling without fabricating no-viable-exit-path when parent Exit is zero). Independent routes paying outside the parent claim (such as direct DEX pools or composed end-to-end USDC routes) stay uncapped; routes paying the same serial parent share parentExitIds so they earn no diversification bonus and prove correlated-exit-routes (cause D) when sourced and current.",
+      "Residual wrapperStrategyCap schedule and immutable-vault gate: policy expands wrapperStrategyCap to eight strictly ordered keys: pure 2, seniorTranche 3, staked 3, immutableVault 3, vault 5, bondMaturity 5, riskAbsorption 10, and concentratedCollateral 3 (decoupled from pure). Strategy vaults earn the 3-point immutableVault deduction only when all six fail-closed conditions pass against pre-dominance local Control and the fixed scoring clock (reviewed strategy-vault form, fresh required immutable mint bytecode proof, complete fresh Control inventory, local Control 90 with all components >= 90, at least one binding none-resolved mint component, zero structural failures/lapsed bridge ceilings/sub-90 deployment authorities, and no active realized holder-loss event).",
+      "Wrapper taxonomy and catalog updates: emits explicit senior-tranche and bond-maturity wrapper forms; non-variant serial wrapper fallbacks (such as oned-gennius) record formDisposition \"unresearched\" backed by a registered causal gap and formStatus; reclassifies srusde-strata to variantKind \"senior-tranche\" (removing wrapperOperator) while keeping stkgho-umbrella-aave, stusds-sky, sbold-k3-capital, and siusd-infinifi in risk-absorption (-10); promotes pusd-polymarket to a usdc-circle pure-wrapper variant (listing-decisions \"stablecoin-variant\"); and fixes mixed concentrated-collateral/serial dependency edge form labeling."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.69",
     "title": "Verify chain allocations and revise Saturn, XO and Sky evidence",
     "date": "2026-12-19",
