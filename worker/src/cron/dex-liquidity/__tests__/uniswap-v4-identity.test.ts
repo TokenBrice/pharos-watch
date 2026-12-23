@@ -8,7 +8,8 @@ import { isDexMeasuredExecutionTargetScoreEligible } from "../../measured-execut
 import type { PoolEntry, LlamaPool } from "../types";
 import { createSlotDeadline } from "../../../lib/cron-timeouts";
 import type { EvmRpcOptions } from "../../../lib/evm-rpc";
-import { attachDefiLlamaV4PoolIdentities } from "../defillama-v4-identity";
+import { attachDefiLlamaPoolIdentities } from "../defillama-v4-identity";
+import { buildPrimaryPoolKey } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import type { DexExecutionTargetFactoryInput } from "../execution-target-registry";
 import { buildUniswapV4RegisteredExecutionTarget } from "../execution-targets/uniswap-v4";
 import { buildUniswapV4ExecutionCandidateKey, buildUniswapV4MeasuredExecutionTarget, type UniswapV4ExecutionCandidate } from "../../measured-execution/inventory";
@@ -291,26 +292,47 @@ function pool(): LlamaPool {
   return { ...row, poolMeta: "0.00%", tvlUsd: 100125999 } as unknown as LlamaPool;
 }
 
-describe("DefiLlama V4 exact UUID identity", () => {
+describe("DefiLlama exact UUID identity", () => {
+  // [project, chain, pool_old with "$" for the raw id, raw id, registry id when spelled differently], captured 2026-12-23.
+  it.each<[string, string, string, string, string?]>([
+    ["raydium-amm", "Solana", "$", "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"],
+    ["sushiswap-v3", "Ethereum", "$", "0x769db46f39c42ee7ad5f71f4167c47edd281e767"],
+    ["mdex", "BSC", "$-Binance-DAI-USDT", "0x59b76b5d39370ba2aa7e723c639861266e85bfec"],
+    ["fluid-dex", "Ethereum", "ethereum-$", "0x836951eb21f3df98273517b7249dceff270d34bf"],
+    ["uniswap-v4", "OP Mainnet", "$-optimism-uniswap-v4", "0x97b8f2fcb02564fc0d4e89f13a780d2ed20540c49942cfb68a8e5a3ecbd72b92"],
+    ["uniswap-v4", "Robinhood Chain", "$-robinhood-uniswap-v4", "0xfe2a80bb5618fd14984b92ca6d45bf5ba67443ddb1435e28b2e48df2fc1526cd"],
+    ["balancer-v2", "Arbitrum", "$000000000000000000000016", "0x1533a3278f3f9141d5f820a184ea4b017fce2382"],
+    ["ekubo", "Ethereum", "ekubo-0x1-0x$", "14aa86c5d3c41765bb24e11bd701-0x6fde3244f6fa747ae318aba6e982a4281febad4d22e3b134aa299a83a951895d", "0x00000000000014aa86c5d3c41765bb24e11bd701-0x6fde3244f6fa747ae318aba6e982a4281febad4d22e3b134aa299a83a951895d"],
+    ["turbos", "Sui", "$", "0x6af03a561d3b7367fc549eb46d8d78af38fa0011514052f1ce4bcdec293e32bb"],
+    ["ston.fi", "TON", "$-ton", "eqd8tj8xewb1spnre4d89yo3jl0w0eibnns4ibahaumdfize", "EQD8TJ8xEWB1SpnRE4d89YO3jl0W0EiBnNS4IBaHaUmdfizE"],
+    ["dedust", "TON", "0:$-ton", "3e5ffca8ddfcf36c36c9ff46f31562aab51b9914845ad6c26cbde649d58a5588", "EQA-X_yo3fzzbDbJ_0bzFWKqtRuZFIRa1sJsveZJ1YpViO3r"],
+    ["rhea-dex", "Near", "rhea-dex-v2.ref-finance.near-$-near", "4179", "refv1-4179"],
+  ])("names the registry's own pool for %s on %s", (project, chain, template, rawId, registryId = rawId) => {
+    const source = { ...row, project, chain, pool_old: template.replace("$", rawId) };
+    const attach = (otherOld: string) => {
+      const target = { ...pool(), project, chain };
+      attachDefiLlamaPoolIdentities([target], project, { data: [source, { ...source, pool: "other", pool_old: otherOld }] });
+      return buildPrimaryPoolKey(chain, target.pool, project);
+    };
+    expect(attach("ekubo-USDC-STRK")).toBe(buildPrimaryPoolKey(chain, registryId, project));
+    // Two provider rows naming one pool prove neither.
+    expect(attach(source.pool_old)).toContain("defillama");
+  });
+
   it("recovers the real 5-pip PYUSD/USDS identity without interpreting rounded fee metadata", () => {
     const pools = [pool()];
-    expect(attachDefiLlamaV4PoolIdentities(pools, { data: [{ ...row, tvlUsd: 1 }] })).toBe(1);
+    expect(attachDefiLlamaPoolIdentities(pools, "uniswap-v4", { data: [{ ...row, tvlUsd: 1 }] })).toBe(1);
     expect(pools[0]).toMatchObject({ pool: POOL, poolMeta: "0.00%", tvlUsd: 100125999 });
-  });
-  it.each(["Unichain", "Tempo"])("recovers %s identities without promoting chain eligibility", (chain) => {
-    const pools = [{ ...pool(), chain }];
-    expect(attachDefiLlamaV4PoolIdentities(pools, { data: [{ ...row, chain, pool_old: `${POOL}-${chain.toLowerCase()}-uniswap-v4` }] })).toBe(1);
-    expect(pools[0]!.pool).toBe(POOL);
   });
   it.each([{ ...row, pool: "another-uuid" }, { ...row, chain: "Base" }, { ...row, project: "uniswap-v3" }, { ...row, pool_old: `${POOL}-base-uniswap-v4` }, { ...row, underlyingTokens: [TOKENS[0], TOKENS[0]] }, { ...row, underlyingTokens: [TOKENS[0], TOKEN0] }])("rejects mismatched source identity %#", (invalid) => {
     const pools = [pool()];
-    expect(attachDefiLlamaV4PoolIdentities(pools, { data: [invalid] })).toBe(0);
+    expect(attachDefiLlamaPoolIdentities(pools, "uniswap-v4", { data: [invalid] })).toBe(0);
     expect(pools[0]!.pool).toBe(UUID);
   });
   it("fails closed on duplicate UUIDs and malformed or over-budget payloads", () => {
-    for (const payload of [{ data: [row, row] }, { data: Array(2001).fill(row) }, { data: null }, null]) {
+    for (const payload of [{ data: [row, row] }, { data: Array(8001).fill(row) }, { data: null }, null]) {
       const pools = [pool()];
-      expect(attachDefiLlamaV4PoolIdentities(pools, payload)).toBe(0);
+      expect(attachDefiLlamaPoolIdentities(pools, "uniswap-v4", payload)).toBe(0);
       expect(pools[0]!.pool).toBe(UUID);
     }
   });

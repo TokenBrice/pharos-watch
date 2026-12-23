@@ -419,6 +419,8 @@ export interface DataSources {
   curveFailedChains: string[];
   /** Exact-address identity attachment summary from `poolsPro?project=curve-dex`. */
   curveIdentityAttachment?: CurveIdentityAttachment;
+  /** DEX projects whose `poolsPro` identity read failed; their rows keep opaque provider ids this run. */
+  poolIdentityFailedProjects?: string[];
   graphApiKey: string | null;
   dlYieldsAvailable: boolean;
   dlProtocolsAvailable: boolean;

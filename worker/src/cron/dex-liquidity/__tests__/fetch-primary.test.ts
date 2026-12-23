@@ -39,7 +39,7 @@ import { buildKnownPoolAddresses, buildCurveLookups, fetchDataSources } from "..
 import { attachDefiLlamaCurvePoolIdentities } from "../defillama-curve-identity";
 import { logWorkerEvent } from "../../../lib/structured-log";
 import { buildPoolFingerprint } from "../pool-helpers";
-import { buildPoolIdentity, getIdentityDedupReason } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
+import { buildPoolIdentity } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { CURVE_CHAINS, curvePoolsApiUrl } from "../constants";
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
 import { CURVE_DOLA_SUSDE_COMPOSITE_POOL_ADDRESS,
@@ -197,30 +197,17 @@ describe("fetchDataSources", () => {
     }
   });
 
-  it("records Curve failure while retaining usable DL-only data", async () => {
-    mockPrimaryFeeds({ curve: () => null });
+  it.each([[], ["ethereum"]])("names the failed Curve chains and retains DL-only data when only %j answers", async (...answered: string[]) => {
+    mockPrimaryFeeds({ curve: (chain) => answered.includes(chain) ? EMPTY_CURVE : null });
 
     const result = await fetchPrimary();
-    expect(result).not.toBeNull(); // DL is still up
-    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "curve-liquidity-api", false);
+
     expect(result!.dlYieldsAvailable).toBe(true);
-  });
-
-  it("names the Curve chains whose per-chain read failed instead of claiming a complete fan-out", async () => {
-    mockPrimaryFeeds({ curve: (chain) => chain === "ethereum" ? EMPTY_CURVE : null });
-
-    const result = await fetchPrimary();
-
-    expect(result).not.toBeNull();
-    expect(result!.curveFailedChains).toEqual(CURVE_CHAINS.filter((chain) => chain !== "ethereum"));
+    expect(result!.curveFailedChains).toEqual(CURVE_CHAINS.filter((chain) => !answered.includes(chain)));
     // A fan-out is successful only when every leg answered, so a persistent
     // per-chain outage can open the shared circuit instead of being reset by
     // the one chain that still works.
-    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(
-      expect.anything(),
-      "curve-liquidity-api",
-      false,
-    );
+    expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "curve-liquidity-api", false);
   });
 
   it("returns null when both DL and Curve fail (catastrophic)", async () => {
@@ -335,35 +322,33 @@ describe("fetchDataSources", () => {
     expect(vi.mocked(fetchJsonWithRetry).mock.calls.some(([url]) => String(url).includes("poolsPro"))).toBe(false);
   });
 
-  it.each([true, false])("keeps list measurements and yield UUIDs when V4 identity enrichment succeeds=%s", async (succeeds) => {
-    const token0 = "0x6c3ea9036406852006290770bedfcaba0e23a0e8";
-    const token1 = "0xdc035d45d973e3ec169d2276ddab16f1e407384f";
-    const uuid = "0899ff3d-adc8-4dae-a516-a94998db3332";
-    const physicalId = "0xe63e32b2ae40601662f760d6bf5d771057324fbd97784fe1d3717069f7b75d45";
-    const row = { ...FAKE_DL_POOLS[0], pool: uuid, chain: "Ethereum", project: "uniswap-v4",
-      exposure: "multi", underlyingTokens: [token0, token1], poolMeta: "0.00%" };
+  it("names every DEX project's pools, drops Fables stakes and reports a failed identity read", async () => {
+    // Captured 2026-12-23; the fables row is the staked share of a V4 pool.
+    const usdc = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", usdg = "0x5fc5360d0400a0fd4f2af552add042d716f1d168", pyusd = "0x6c3ea9036406852006290770bedfcaba0e23a0e8";
+    const mk = (pool: string, project: string, chain: string, underlyingTokens: string[], tvlUsd: number) =>
+      ({ ...FAKE_DL_POOLS[0], pool, project, chain, underlyingTokens, tvlUsd, exposure: "multi" });
+    const ray = mk("709f121d-d3b4-44da-b3d0-47bc16f5400b", "raydium-amm", "Solana", ["So11111111111111111111111111111111111111112", usdc], 5_333_055);
+    const orca = mk("a5c85bc8-eb41-45c0-a520-d18d7529c0d8", "orca-dex", "Solana", ray.underlyingTokens, 14_984_128);
+    const fables = mk("ead44bac-2f4e-52ce-8990-9ff9ab787d7a", "fables", "Robinhood Chain", ["0x0bd7d308f8e1639fab988df18a8011f41eacad73", usdg], 550_030);
+    const v4 = mk("0899ff3d-adc8-4dae-a516-a94998db3332", "uniswap-v4", "Ethereum", [pyusd, "0xdc035d45d973e3ec169d2276ddab16f1e407384f"], 100_125_999);
+    const lending = mk("lending-row", "kamino-lend", "Solana", ray.underlyingTokens, 1e6);
+    const v4Id = "0xe63e32b2ae40601662f760d6bf5d771057324fbd97784fe1d3717069f7b75d45", rayId = "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv";
     mockPrimaryFeeds({
-      yieldsBody: { data: [row, ...FAKE_DL_POOLS] },
-      identities: { "uniswap-v4": succeeds ? { data: [{ ...row, pool_old: `${physicalId}-ethereum-uniswap-v4`, tvlUsd: 1 }] } : null },
+      yieldsBody: { data: [ray, fables, orca, v4, lending, ...FAKE_DL_POOLS] },
+      protocols: ["raydium-amm", "fables", "orca-dex", "uniswap-v4"].map((slug) => ({ slug, category: "Dexs" })),
+      identities: {
+        "raydium-amm": { data: [{ ...ray, pool_old: rayId, tvlUsd: 1 }] },
+        "uniswap-v4": { data: [{ ...v4, pool_old: `${v4Id}-ethereum-uniswap-v4`, tvlUsd: 1 }] },
+      },
     });
-    const result = await fetchPrimary({
-      chainAddressToId: new Map([[`ethereum:${token0}`, "pyusd-paypal"]]),
-      symbolToChainScopedIds: new Map(),
-    });
-    expect(result?.pools).toEqual([expect.objectContaining({ pool: succeeds ? physicalId : uuid, tvlUsd: 100000 })]);
-    expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith(expect.arrayContaining([
-      expect.objectContaining({ pool: "pool-0" }),
-    ]));
-    if (succeeds) {
-      const known = buildKnownPoolAddresses(result!.pools, new Set(["uniswap-v4"]), new Map(), new Map());
-      const incoming = buildPoolIdentity({ chain: "ethereum", protocol: "uniswap-v4",
-        poolAddressOrId: physicalId, tokenAddresses: [token0, token1] });
-      expect(getIdentityDedupReason(incoming, known, { derived: 2, wildcard: 2 })).toBe("exact");
-    }
-    expect(vi.mocked(fetchJsonWithRetry)).toHaveBeenCalledWith(
-      expect.stringContaining("poolsPro?project=uniswap-v4"),
-      expect.anything(), 0, { timeoutMs: 10_000, maxResponseBytes: 4 * 1024 * 1024 },
-    );
+    const result = await fetchPrimary({ symbolToChainScopedIds: new Map(), chainAddressToId: new Map(
+      [[`solana:${usdc}`, "usdc-circle"], [`robinhood:${usdg}`, "usdg-paxos"], [`ethereum:${pyusd}`, "pyusd-paypal"]]) });
+    expect(result!.pools.map((pool) => [pool.pool, pool.tvlUsd]))
+      .toEqual([[rayId, 5_333_055], [orca.pool, 14_984_128], [v4Id, 100_125_999], ["lending-row", 1e6]]);
+    expect(result!.poolIdentityFailedProjects).toEqual(["orca-dex"]);
+    expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ pool: "pool-0" })]));
+    expect(vi.mocked(fetchJsonWithRetry).mock.calls.filter(([url]) => String(url).includes("poolsPro")).map(([url, , retries, options]) => [String(url).split("=")[1], retries, options]))
+      .toEqual([["uniswap-v4", 4], ["raydium-amm", 8], ["orca-dex", 8]].map(([project, mib]) => [project, 0, { timeoutMs: 10_000, maxResponseBytes: Number(mib) * 1024 * 1024 }]));
   });
 
   it("attaches Curve poolsPro identities and reports ok/partial/unavailable", async () => {

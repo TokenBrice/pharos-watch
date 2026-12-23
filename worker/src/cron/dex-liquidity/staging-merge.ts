@@ -42,6 +42,7 @@ import {
   getIdentityDedupReason,
   matchConcentratedFeeTier,
   parseTrailingFeePips,
+  resolvePairViewPoolId,
   registerKnownPoolExactStablecoin,
   registerKnownPoolIdentity,
   type ConcentratedFeeTierIndex,
@@ -196,6 +197,38 @@ function collectSupersededLegacyLowercaseRows(rows: readonly (StagedPoolRow | un
   return supersededRows;
 }
 
+
+/**
+ * Remembered rows of a multi-token pool can each cover one token pair. Name the
+ * physical pool, then keep its whole-pool rows for the coin; when only pair rows
+ * exist, keep the largest, a lower bound, instead of summing overlapping pairs.
+ * Returns the dropped rows.
+ */
+function collapsePairViews(observations: StagedPool[], nowSec: number): StagedPool[] {
+  const pairViews = new Set<StagedPool>();
+  const best = new Map<string, StagedPool>();
+  const decayedTvl = (pool: StagedPool) => (pool.tvlUsd ?? 0) * stagedPoolConfidence((nowSec - pool.refreshedAt) / 3600);
+  const key = (pool: StagedPool) => `${pool.stablecoinId}\u0000${pool.poolId}`;
+  for (const pool of observations) {
+    const poolId = resolvePairViewPoolId(pool.chain, pool.poolId, pool.baseToken, pool.quoteToken);
+    if (!poolId) continue;
+    pool.poolId = canonicalExitRouteScopedKey(pool.chain, poolId);
+    pairViews.add(pool);
+  }
+  if (pairViews.size === 0) return [];
+  for (const pool of observations) {
+    const kept = best.get(key(pool));
+    const whole = !pairViews.has(pool) && decayedTvl(pool) > 0;
+    if (whole || !kept || (pairViews.has(kept) && decayedTvl(pool) > decayedTvl(kept))) best.set(key(pool), pool);
+  }
+  const dropped: StagedPool[] = [];
+  removeBlockedRows(observations, (pool) => {
+    if (!pairViews.has(pool) || best.get(key(pool)) === pool) return false;
+    dropped.push(pool);
+    return true;
+  });
+  return dropped;
+}
 
 function pushPool<T>(poolMap: Map<string, T[]>, stablecoinId: string, pool: T): void {
   const existing = poolMap.get(stablecoinId) ?? [];
@@ -752,6 +785,11 @@ export async function mergeStagedPools(
   const observedThisRun = captureObservedPoolPrices({ metrics, priceObservations: livePriceObservations }, syncStartSec);
   const unreadLivePools = registerRetainedPoolExactStablecoins(knownPoolIndex, metrics);
   const tradeIndexedChains = collectTradeIndexedChains(observations, registryEvaluatedAtSec);
+  for (const pool of collapsePairViews(observations, registryEvaluatedAtSec)) {
+    skippedCount++;
+    exactIdentitySkipped++;
+    incrementSkipDimension(skipDimensions, "duplicate_exact_identity", pool, { conflict: "pair_view" });
+  }
   const views: Array<RegistryPoolView | undefined> = resolveRegistryPools(observations, registryEvaluatedAtSec);
   observations.length = 0;
   let registryMultiSourcePools = 0;

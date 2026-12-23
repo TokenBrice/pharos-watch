@@ -69,6 +69,7 @@ import { loadTrackedStablecoinMaps, type TrackedStablecoinMaps } from "./orchest
 import { mergeDexPriceObservationMap } from "./subgraph-helpers";
 import {
   buildPoolIdentity,
+  buildPrimaryPoolKey,
   clearKnownPoolIdentityIndex,
   countPoolIdentityKeys,
   createKnownPoolIdentityIndex,
@@ -153,6 +154,14 @@ export function filterPrimaryPoolsPreferDirectApi(
   });
   const primaryIdentityCounts = countPoolIdentityKeys(primaryIdentities);
 
+  // An exact match removes the DeFiLlama row only when the direct row credits every
+  // coin the DeFiLlama row credits; token lists can differ for one contract.
+  const directTokensByKey = new Map(eligibleDirectApiPools.map((pool) => [
+    buildPrimaryPoolKey(pool.chain, pool.poolAddress, pool.source),
+    new Set(pool.tokens.map((token) => buildChainAddressKey(pool.chain, token.address))),
+  ]));
+  const partlyCredited: LlamaPool[] = [];
+
   let skippedByExactIdentity = 0;
   let skippedByUniqueDerivedIdentity = 0;
   let skippedByOptionalWildcardIdentity = 0;
@@ -162,12 +171,21 @@ export function filterPrimaryPoolsPreferDirectApi(
     directApiKnown,
     primaryIdentityCounts,
     {
-      exact: () => { skippedByExactIdentity++; },
+      exact: (pool) => {
+        const directTokens = directTokensByKey.get(buildPrimaryPoolKey(pool.chain, pool.pool, pool.project));
+        const uncredited = (pool.underlyingTokens ?? [])
+          .map((token) => buildChainAddressKey(pool.chain, token))
+          .some((key) => chainAddressToId?.has(key) && !directTokens?.has(key));
+        if (uncredited) partlyCredited.push(pool);
+        else skippedByExactIdentity++;
+      },
       derived_unique: () => { skippedByUniqueDerivedIdentity++; },
       derived_optional_wildcard: () => { skippedByOptionalWildcardIdentity++; },
     },
     { allowOptionalWildcard: true },
   );
+
+  filteredPools.push(...partlyCredited);
 
   clearKnownPoolIdentityIndex(directApiKnown);
   primaryIdentities.length = 0;
@@ -572,6 +590,7 @@ function buildDexLiquidityScoringSourceState(
         (chain) => `${CIRCUIT_SOURCE.CURVE_LIQUIDITY_API}:${chain}`,
       ),
       ...(curveIdentityDegraded ? ["defillama-curve-identities"] : []),
+      ...(sourceState.dataSources.poolIdentityFailedProjects ?? []).map((project) => `defillama-pool-identities:${project}`),
     ],
     ...(curveIdentityAttachment ? { curveIdentityAttachment } : {}),
     uniV3CandidateCarryForward: sourceState.subgraphEnrichment.uniV3CandidateCarryForward,

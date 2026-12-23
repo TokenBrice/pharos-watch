@@ -27,6 +27,7 @@ import { mergeGtPools } from "../fetch-crawlers";
 import { normalizeProtocol, parsePoolSymbols } from "../pool-helpers";
 import { buildDirectApiPoolIdentity } from "../direct-source-helpers";
 import {
+  buildPrimaryPoolKey,
   countPoolIdentityKeys,
   partitionByKnownIdentity,
   registerKnownPoolExactStablecoin,
@@ -757,6 +758,10 @@ export async function integrateDirectApiLiquidityPhase(params: {
       params.volumeObservedAtSec,
       priceAssessedAtSec,
     );
+    const uncreditedGtPools = selectUncreditedDuplicates(params.metrics, exactDuplicateGtPools);
+    if (uncreditedGtPools.size > 0) {
+      await mergeGtPools(params.metrics, uncreditedGtPools, params.db, params.fallbackCounters);
+    }
     matchedExactDuplicateRatios = retainExactDuplicatePoolEvidence(params.metrics, exactDuplicateGtPools);
   }
 
@@ -855,6 +860,27 @@ function attachRegisteredDirectApiExecutionTargets(
       applyRegisteredExecutionTargetOutput(retainedPool.extra, output);
     }
   }
+}
+
+/** A retained row replaces its exact duplicate only for the coins it credits. */
+function selectUncreditedDuplicates(
+  metrics: ReadonlyMap<string, SourcePoolGraph>,
+  exactDuplicateGtPools: ReadonlyMap<string, GtNewPool[]>,
+): Map<string, GtNewPool[]> {
+  const creditedCoins = new Map<string, Set<string>>();
+  for (const [stablecoinId, metric] of metrics) {
+    for (const pool of metric.pools) {
+      const key = buildPrimaryPoolKey(pool.chain, pool.poolId, pool.project);
+      creditedCoins.set(key, (creditedCoins.get(key) ?? new Set()).add(stablecoinId));
+    }
+  }
+  const uncredited = new Map<string, GtNewPool[]>();
+  for (const [stablecoinId, pools] of exactDuplicateGtPools) {
+    const missing = pools.filter((pool) =>
+      creditedCoins.get(buildPrimaryPoolKey(pool.chain, pool.address, pool.dexId))?.has(stablecoinId) === false);
+    if (missing.length > 0) uncredited.set(stablecoinId, missing);
+  }
+  return uncredited;
 }
 
 function retainExactDuplicatePoolEvidence(

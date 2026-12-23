@@ -345,6 +345,32 @@ describe("mergeStagedPools", () => {
     ]);
   });
 
+  // Registry rows of 3pool, refv1-1910, Carbon and Ekubo, captured 2026-12-22.
+  const THREE_POOL = "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7", DAI = "0x6b175474e89094c44da98b954eedeac495271d0f", USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+  const pairView = (quote_token: string, tvl_usd: number, extra: Partial<StagedPoolRow> = {}) => staged({
+    pool_id: `ethereum:${THREE_POOL}-${DAI}-${quote_token}`, stablecoin_id: "dai-makerdao", source: "dexscreener", protocol: "curve", dex_id: "curve",
+    pool_type: "ds-amm", fee_tier: null, base_token: DAI, quote_token, tvl_usd, ...extra,
+  });
+  const nearView = (pool_id: string, base_token: string, tvl_usd: number) => staged({
+    pool_id, chain: "near", stablecoin_id: "dai-makerdao", source: "cg_onchain", protocol: "rhea-finance", dex_id: "rhea-finance",
+    base_token, quote_token: "6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near", tvl_usd,
+  });
+  const other = (pool_id: string, dex_id: string) => pairView(USDC, 1e5, { pool_id: `ethereum:${pool_id}`, protocol: dex_id, dex_id });
+  const EKUBO = "0x00000000000014aa86c5d3c41765bb24e11bd701";
+  it.each<[string, StagedPoolRow[], string[], [string, number][]]>([
+    ["drops pair rows of a live pool", [pairView(USDC, 46_326_396.35), pairView(USDT, 137_392_207.97)], [`ethereum:${THREE_POOL}`], []],
+    ["prefers the whole-pool row", [pairView(USDT, 137_392_207.97), pairView(USDC, 161_708_819.69, { pool_id: `ethereum:${THREE_POOL}`, source: "cg_onchain", refreshed_at: NOW - 3600 })], [], [[`ethereum:${THREE_POOL}`, 161_708_819.69]]],
+    ["keeps the largest pair as a lower bound", [pairView(USDC, 46_326_396.35), pairView(USDT, 137_392_207.97)], [], [[`ethereum:${THREE_POOL}`, 137_392_207.97]]],
+    ["reads Ref Finance views as one pool", [nearView("near:refv1-1910:1", "dac17f958d2ee523a2206206994597c13d831ec7.factory.bridge.near", 1_289_542.76), nearView("near:refv1-1910:2", "a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.factory.bridge.near", 1_301_281.13)], [], [["near:refv1-1910", 1_301_281.13]]],
+    ["never folds a suffix that is not the row's own token", [pairView(USDC, 1e5, { quote_token: USDT })], [], [[`ethereum:${THREE_POOL}-${DAI}-${USDC}`, 1e5]]],
+    ["keeps Carbon and Ekubo ids apart", ["1", "2"].flatMap((n) => [other(`0x6619871118d144c1c28ec3b23036fc1f0829ed3a-${n}`, "carbon-defi-celo"), other(`${EKUBO}-0x${n.repeat(64)}`, "ekubo")]), [],
+      ["1", "2"].flatMap((n) => [[`ethereum:${EKUBO}-0x${n.repeat(64)}`, 1e5], [`ethereum:0x6619871118d144c1c28ec3b23036fc1f0829ed3a-${n}`, 1e5]] as [string, number][])],
+  ])("%s", async (_name, rows, live, expected) => {
+    const { metrics } = await runMerge(rows, { known: makeKnownPoolIndex(live, "dai-makerdao") });
+    const kept = (metrics.get("dai-makerdao")?.pools ?? []).map((pool) => [pool.poolId, pool.tvlUsd]);
+    expect(kept.sort()).toEqual([...expected].sort());
+  });
+
   it("skips staged pools with impossible TVL values", async () => {
     const { result } = await runMerge([staged({
       pool_id: `ethereum:${NEW_ADDR}`, source: "cg_onchain", symbol: "USDT/WETH",
@@ -1296,6 +1322,7 @@ describe("buildStagedPoolWriteback", () => {
       makeWritebackPoolEntry({ poolId: `ethereum:${OTHER_POOL}`, extra: { measurement: { decayed: true } } }),
       makeWritebackPoolEntry({ poolId: `ethereum:${CG_ONCHAIN_POOL}`, source: "cg_onchain" }),
       makeWritebackPoolEntry({ poolId: `ethereum:${GECKO_POOL}`, source: "gecko_terminal" }),
+      makeWritebackPoolEntry({ poolId: `ethereum:${DIRECT_API_POOL}`, project: "sushiswap" }),
     ];
 
     const result = writebackAtNow(usdcMetrics(...pools));

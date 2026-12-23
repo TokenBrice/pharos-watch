@@ -840,6 +840,9 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
   it("prefers a healthy exact-address direct pool", () => {
     const { primary, direct } = makeOrcaPair();
     expect(filterPools([{ ...primary, pool: direct.poolAddress }], [direct])).toMatchObject({ filteredPools: [], skippedByExactIdentity: 1, skippedByUniqueDerivedIdentity: 0, skippedByOptionalWildcardIdentity: 0 });
+    // A coin that only the DefiLlama token list names must not lose the pool.
+    const wider = { ...primary, pool: direct.poolAddress, underlyingTokens: [...primary.underlyingTokens!, USDS_MINT] };
+    expect(filterPools([wider], [direct], solMap)).toMatchObject({ filteredPools: [wider], skippedByExactIdentity: 0 });
   });
 
   it("retains both primary pools when their derived identity is ambiguous", () => {
