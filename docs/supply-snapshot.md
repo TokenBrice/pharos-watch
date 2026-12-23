@@ -358,7 +358,7 @@ ORDER BY snapshot_date ASC
 
 For CoinGecko-only coins and commodity tokens (gold/silver), empty or stale external detail history falls back to the `supply_history` table and reconstructs the `DetailToken` format. DefiLlama-backed detail falls back to `supply_history` on upstream failure, circuit-open, parse-error or exception paths, and on an empty or stale (>72 h) provider history; a valid empty history is not treated as a provider failure. CoinGecko-derived history is treated as stale when its newest point is more than 72 hours behind wall clock time, which prevents per-coin charts from freezing on an old market-cap series when D1 already has fresher daily snapshots.
 
-Fresh CoinGecko history stays in `tokens[]` as the provider's market cap even when another source owns the headline. `tokensSource` marks every resolved series ([values](./api-reference.md#public-endpoints)); switching these coins to `supply_history` would replace correct CoinGecko days with [known constant-supply runs](https://github.com/TokenBrice/pharos-watch/issues/2780).
+Fresh CoinGecko history stays in `tokens[]` as the provider's market cap even when another source owns the headline; `tokensSource` names the series ([values](./api-reference.md#public-endpoints)).
 
 Fallback availability never renews freshness: detail responses preserve the newest returned history
 point's clock in headers and `_meta`, mark the fallback stale, disable caching, and skip detail-cache
