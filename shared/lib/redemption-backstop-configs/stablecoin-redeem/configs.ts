@@ -146,7 +146,7 @@ const RESERVOIR_REDEEM_CONFIGS = defineConfigFamily(
 // Compact semantic projection of the reviewed USDe fee description.
 export const USDE_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
   compactFeeBasis: {
-    feeBasis: "10 bps for USDT/USDC redemption under the reviewed USDe terms",
+    feeBasis: "Per-asset Ethena redemption fee that changes over time",
     termsClock: "config",
   },
   config: defineStablecoinRedeemConfig({
@@ -161,7 +161,7 @@ export const USDE_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
     },
     costModel: fixedFee(
       10,
-      "Ethena's public fees API reports mint_fee_bps/redeem_fee_bps = 10 for USDT/USDC benefactors, and the USDe terms and conditions cite a reimbursement charge of 10 basis points",
+      "Scored at 10 bps pending an owner decision. Ethena's public fees API sets redemption fees per output asset and account, and the rates change over time; the USDe terms pass through gas and execution costs and name no fixed rate",
     ),
     reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
     docs: [
