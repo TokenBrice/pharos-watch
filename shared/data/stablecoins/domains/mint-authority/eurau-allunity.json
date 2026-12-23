@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "EURAU has nine issuer-native issuance lanes: six EVM deployments using the same uncapped EOA minter and EOA DEFAULT_ADMIN, a Solana Token-2022 mint whose authority is a program that one wallet administers and can upgrade, a Tempo TIP-20 deployment where two EOAs hold the issuer role under the same admin EOA, and a Stellar Soroban contract with a single-key minter and a separate upgrade and admin address. The EVM admin can grant roles, pause, and immediately upgrade the UUPS logic; AllUnity's regulated issuer backend controls the issuance workflow across the native lanes. Chainlink CCIP/CCT burn-and-mint transfers are supply-conserving bridge machinery scored under Bridge Risk, not additional native Mint Authority. The previously modeled Stellar issuer string is checksum-invalid and was removed rather than treated as a controller.",
+    "summary": "EURAU has ten issuer-native issuance lanes: seven EVM deployments using the same uncapped EOA minter and EOA DEFAULT_ADMIN, a Solana Token-2022 mint whose authority is a program that one wallet administers and can upgrade, a Tempo TIP-20 deployment where two EOAs hold the issuer role under the same admin EOA, and a Stellar Soroban contract with a single-key minter and a separate upgrade and admin address. The EVM admin can grant roles, pause, and immediately upgrade the UUPS logic; AllUnity's regulated issuer backend controls the issuance workflow across the native lanes. Chainlink CCIP/CCT burn-and-mint transfers are supply-conserving bridge machinery scored under Bridge Risk, not additional native Mint Authority. The previously modeled Stellar issuer string is checksum-invalid and was removed rather than treated as a controller.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -13,7 +13,8 @@
         "optimism:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
         "base:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
         "polygon:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
-        "bsc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2"
+        "bsc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "arc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2"
       ],
       "proxyAddresses": [
         "0x4933a85b5b5466fbaf179f72d3de273c287ec2c2"
@@ -76,7 +77,8 @@
           "base:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
           "polygon:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
           "bsc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
-          "tempo:0x20c0000000000000000000009a4a4b17e0dc6651"
+          "tempo:0x20c0000000000000000000009a4a4b17e0dc6651",
+          "arc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2"
         ],
         "label": "EURAU EOA MINTER_ROLE (all EVM chains)",
         "role": "direct-minter",
@@ -112,7 +114,8 @@
           "base:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
           "polygon:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
           "bsc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
-          "tempo:0x20c0000000000000000000009a4a4b17e0dc6651"
+          "tempo:0x20c0000000000000000000009a4a4b17e0dc6651",
+          "arc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2"
         ],
         "label": "EURAU EOA DEFAULT_ADMIN_ROLE (all EVM chains)",
         "role": "minter-admin",
@@ -281,7 +284,8 @@
           "solana:9pCWprxbZMW2rYSMhPTeoyLMV2sN2WJqshdT7DQVt6hS",
           "tempo:0x20c0000000000000000000009a4a4b17e0dc6651",
           "bsc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
-          "stellar:CB44W727WSLHPXJ47A6DHF5D34RKWSOZAMEDXO3CF5TEEEQ2ZX4V3VRI"
+          "stellar:CB44W727WSLHPXJ47A6DHF5D34RKWSOZAMEDXO3CF5TEEEQ2ZX4V3VRI",
+          "arc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2"
         ],
         "role": "direct-minter",
         "authorityType": "issuer-backend",

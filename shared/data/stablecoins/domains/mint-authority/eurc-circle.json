@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "EURC has nine native issuer deployments in Circle's current address registry and August 2026 examination, including Arc, Plasma, and Cronos, plus Ink, which the registry now lists. Seven EVM deployments expose chain-local MasterMinter and token-owner controls; Solana and Stellar retain 2-of-4 issuer multisigs. The previously reviewed five EVM proxy-admin paths have no on-chain delay. Arc and Plasma native role identities and custom proxy slots are now observed, while full proxy-admin execution and off-chain key-custody reviews remain incomplete. Ink's MasterMinter, owner and proxy-admin identities are not yet reviewed. Polygon, Sonic, Tempo, and Cardano are bridge representations and remain outside Mint Authority.",
+    "summary": "EURC has ten native issuer deployments in Circle's current address registry, including Arc, Plasma, Cronos, and Ink. Eight EVM deployments expose chain-local MasterMinter and token-owner controls; Solana and Stellar retain 2-of-4 issuer multisigs. Circle protocol contracts also hold minter rights: the CCTP token manager on Ethereum, Base, Avalanche, World Chain, Arc, and Ink, and the Gateway Minter on the same six chains. Both depend on upgradeable contracts owned by single accounts with no on-chain delay. The previously reviewed five EVM proxy-admin paths have no on-chain delay. Arc, Plasma, and Ink native role identities and custom proxy slots are observed, while full proxy-admin execution and off-chain key-custody reviews remain incomplete. Polygon, Sonic, Tempo, and Cardano are bridge representations and remain outside Mint Authority.",
     "controls": [
       {
         "chain": "ethereum",
@@ -423,13 +423,14 @@
           "base:0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42",
           "avalanche:0xc891eb4cbdeff6e073e859e987815ed1505c2acd",
           "worldchain:0x1c60ba0a0ed1019e8eb035e6daf4155a5ce2380b",
-          "cronos:0xa6de01a2d62c6b5f3525d768f34d276652c554c8"
+          "cronos:0xa6de01a2d62c6b5f3525d768f34d276652c554c8",
+          "ink:0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f"
         ],
         "role": "proxy-admin",
         "authorityType": "issuer-backend",
         "directMintAbility": "upgrade-only",
         "threshold": 1,
-        "signerCount": 5,
+        "signerCount": 6,
         "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
@@ -440,7 +441,8 @@
           "eoa:0x4fa3c7461ba47ff34d4033ebaa30525c939991e1",
           "eoa:0x625c3d1e1cd9f515f90c3b472653f28d32765c22",
           "eoa:0xf40086691722eec331624cd15f82c89b87b65e36",
-          "eoa:0xbd13d015904514a5da1e2ee493a6fe15d0260785"
+          "eoa:0xbd13d015904514a5da1e2ee493a6fe15d0260785",
+          "eoa:0x360e04720373f1b92515e8c03d3f23c13cc50813"
         ],
         "bypassSurfaces": [
           "Each code-empty chain-local proxy admin can replace its deployment's mint logic immediately through Circle's custom org.zeppelinos.proxy slots.",
@@ -472,7 +474,7 @@
             "url": "https://github.com/circlefin/stablecoin-evm"
           }
         ],
-        "evidence": "At the exact cutoff, custom implementation/admin slots were Ethereum 0x43506849d7c04f9138d1a2050bbf3a0c054402dd / 0x9ed85723c5c55b746eb2c4b7e2a359b2091b8fe7, Base 0x2ce6311ddae708829bc0784c967b7d77d19fd779 / 0x4fa3c7461ba47ff34d4033ebaa30525c939991e1, Avalanche 0x30dfe0469803bce76f8f62ac24b18d33d3d6ffe6 / 0x625c3d1e1cd9f515f90c3b472653f28d32765c22, World Chain 0x8378ae07072d24fc8f572fbce35700352d0aae6a / 0xf40086691722eec331624cd15f82c89b87b65e36, and Cronos 0x007f588ca3ffe53f20cb03553ca38bb13542ff89 / 0xbd13d015904514a5da1e2ee493a6fe15d0260785. EIP-1967 implementation, admin, and beacon slots were zero on all five. Every custom admin was code-empty and could upgrade with one signature and no delay."
+        "evidence": "At the exact cutoff, custom implementation/admin slots were Ethereum 0x43506849d7c04f9138d1a2050bbf3a0c054402dd / 0x9ed85723c5c55b746eb2c4b7e2a359b2091b8fe7, Base 0x2ce6311ddae708829bc0784c967b7d77d19fd779 / 0x4fa3c7461ba47ff34d4033ebaa30525c939991e1, Avalanche 0x30dfe0469803bce76f8f62ac24b18d33d3d6ffe6 / 0x625c3d1e1cd9f515f90c3b472653f28d32765c22, World Chain 0x8378ae07072d24fc8f572fbce35700352d0aae6a / 0xf40086691722eec331624cd15f82c89b87b65e36, and Cronos 0x007f588ca3ffe53f20cb03553ca38bb13542ff89 / 0xbd13d015904514a5da1e2ee493a6fe15d0260785. EIP-1967 implementation, admin, and beacon slots were zero on all five. Every custom admin was code-empty and could upgrade with one signature and no delay. At Ink block 64478617 (2026-12-22) the same slots held 0xdd588d02e5df74d112f9c167cdea0b8ba5382369 / 0x360e04720373f1b92515e8c03d3f23c13cc50813, also a code-empty admin."
       },
       {
         "chain": "arc",
@@ -486,7 +488,9 @@
         "directMintAbility": "can-authorize",
         "observedAt": "2026-10-01",
         "observedBlock": 23669562,
-        "failureDomainKeys": ["issuer:circle"],
+        "failureDomainKeys": [
+          "issuer:circle"
+        ],
         "sources": [
           {
             "label": "Circle current EURC contract addresses",
@@ -511,7 +515,10 @@
         "directMintAbility": "can-authorize",
         "observedAt": "2026-10-01",
         "observedBlock": 23669562,
-        "failureDomainKeys": ["issuer:circle", "eoa:0x1b127715bb61d1561227748cabeaef51a745f371"],
+        "failureDomainKeys": [
+          "issuer:circle",
+          "eoa:0x1b127715bb61d1561227748cabeaef51a745f371"
+        ],
         "sources": [
           {
             "label": "Circle MasterMinter design and token-owner role",
@@ -532,7 +539,9 @@
         "directMintAbility": "can-authorize",
         "observedAt": "2026-10-01",
         "observedBlock": 33896735,
-        "failureDomainKeys": ["issuer:circle"],
+        "failureDomainKeys": [
+          "issuer:circle"
+        ],
         "sources": [
           {
             "label": "Circle current EURC contract addresses",
@@ -557,7 +566,10 @@
         "directMintAbility": "can-authorize",
         "observedAt": "2026-10-01",
         "observedBlock": 33896735,
-        "failureDomainKeys": ["issuer:circle", "eoa:0xdffa58b33369be9c4b807aa8644ff5fe22c54c03"],
+        "failureDomainKeys": [
+          "issuer:circle",
+          "eoa:0xdffa58b33369be9c4b807aa8644ff5fe22c54c03"
+        ],
         "sources": [
           {
             "label": "Circle MasterMinter design and token-owner role",
@@ -565,6 +577,440 @@
           }
         ],
         "evidence": "At Plasma block 33896735, native EURC owner() returned this code-empty account. Circle's documented FiatToken owner can set masterMinter. This identifies the native role, not MPC/HSM custody or a key-custody attestation."
+      },
+      {
+        "chain": "ink",
+        "address": "0xbdec0d6f844a03d7b5fc2a8f77cce23ad4aed51c",
+        "deploymentRefs": [
+          "ink:0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f"
+        ],
+        "label": "Ink EURC MasterMinter",
+        "role": "minter-admin",
+        "authorityType": "contract",
+        "directMintAbility": "can-authorize",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64478617,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "eoa:0x9bb8f62a60b9b0abe191847e26f49f13fb80e3c8"
+        ],
+        "sources": [
+          {
+            "label": "Circle current EURC contract addresses",
+            "url": "https://developers.circle.com/stablecoins/eurc-contract-addresses"
+          },
+          {
+            "label": "Circle MasterMinter design",
+            "url": "https://github.com/circlefin/stablecoin-evm/blob/master/doc/masterminter.md"
+          }
+        ],
+        "evidence": "At Ink block 64478617, the native EURC token's masterMinter() returned this contract and its owner() returned code-empty account 0x9bb8f62a60b9b0abe191847e26f49f13fb80e3c8. Off-chain custody of the owner is unknown."
+      },
+      {
+        "chain": "ink",
+        "address": "0xf9f3b8dc2f83645a8970cdd2b7444ecc7642a552",
+        "deploymentRefs": [
+          "ink:0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f"
+        ],
+        "label": "Ink EURC token owner",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64478617,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "eoa:0xf9f3b8dc2f83645a8970cdd2b7444ecc7642a552"
+        ],
+        "sources": [
+          {
+            "label": "Circle current EURC contract addresses",
+            "url": "https://developers.circle.com/stablecoins/eurc-contract-addresses"
+          },
+          {
+            "label": "Circle MasterMinter design and token-owner role",
+            "url": "https://github.com/circlefin/stablecoin-evm/blob/master/doc/masterminter.md"
+          }
+        ],
+        "evidence": "At Ink block 64478617, native EURC owner() returned this code-empty account. Circle's documented FiatToken owner can set masterMinter."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x8c27579e24f9f19d96724e19fc059dacd1469e10",
+        "deploymentRefs": [
+          "ethereum:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c"
+        ],
+        "label": "Ethereum EURC CCTP TokenManager",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, which the MasterMinter path can refill, and by a TokenManager limit of 4,310,344.83 EURC net flow per 6-hour window and 862,068.97 EURC per transfer. The TokenManager operator can change the last two limits.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688862,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:ethereum:0x431871229103b780868f8c6bb820cd16ecf942bc"
+        ],
+        "bypassSurfaces": [
+          "CrossChainTokenService owner can upgrade the service, and the TokenManager follows the service's implementation because none is pinned",
+          "CrossChainTokenService operator can add trusted remote domains and services",
+          "TokenManager operator can change the rate limit, window and maximum transfer"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At Ethereum block 26688862, the TokenManager mints only when CrossChainTokenService 0x431871229103b780868f8c6bb820cd16ecf942bc calls it for a CCTP message. The service owner is 0x568fb87a8559728007b88142688483214d678e82 and the TokenManager owner is 0xa812f0a86f83701f1bc3d9b6ef737a45a046ee42. Owner and operator accounts have no code and no on-chain delay applies."
+      },
+      {
+        "chain": "base",
+        "address": "0x8c27579e24f9f19d96724e19fc059dacd1469e10",
+        "deploymentRefs": [
+          "base:0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42"
+        ],
+        "label": "Base EURC CCTP TokenManager",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, which the MasterMinter path can refill, and by a TokenManager limit of 4,310,344.83 EURC net flow per 6-hour window and 862,068.97 EURC per transfer. The TokenManager operator can change the last two limits.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73936896,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:base:0x431871229103b780868f8c6bb820cd16ecf942bc"
+        ],
+        "bypassSurfaces": [
+          "CrossChainTokenService owner can upgrade the service, and the TokenManager follows the service's implementation because none is pinned",
+          "CrossChainTokenService operator can add trusted remote domains and services",
+          "TokenManager operator can change the rate limit, window and maximum transfer"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At Base block 73936896, the TokenManager mints only when CrossChainTokenService 0x431871229103b780868f8c6bb820cd16ecf942bc calls it for a CCTP message. The service owner is 0xa1b85d1c16253f11010f375eca4eb05b9f88322a and the TokenManager owner is 0x70c966c661c38b6f4019966afd8579b989fd0244. Owner and operator accounts have no code and no on-chain delay applies."
+      },
+      {
+        "chain": "avalanche",
+        "address": "0x8c27579e24f9f19d96724e19fc059dacd1469e10",
+        "deploymentRefs": [
+          "avalanche:0xc891eb4cbdeff6e073e859e987815ed1505c2acd"
+        ],
+        "label": "Avalanche EURC CCTP TokenManager",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, which the MasterMinter path can refill, and by a TokenManager limit of 4,310,344.83 EURC net flow per 6-hour window and 862,068.97 EURC per transfer. The TokenManager operator can change the last two limits.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103836964,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:avalanche:0x431871229103b780868f8c6bb820cd16ecf942bc"
+        ],
+        "bypassSurfaces": [
+          "CrossChainTokenService owner can upgrade the service, and the TokenManager follows the service's implementation because none is pinned",
+          "CrossChainTokenService operator can add trusted remote domains and services",
+          "TokenManager operator can change the rate limit, window and maximum transfer"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At Avalanche block 103836964, the TokenManager mints only when CrossChainTokenService 0x431871229103b780868f8c6bb820cd16ecf942bc calls it for a CCTP message. The service owner is 0x18966cfd3cdc32512787121493cbce0069936acd and the TokenManager owner is 0x8a3ae24afb46fdd3e68f78bcdce5978e11df4018. Owner and operator accounts have no code and no on-chain delay applies."
+      },
+      {
+        "chain": "worldchain",
+        "address": "0x8c27579e24f9f19d96724e19fc059dacd1469e10",
+        "deploymentRefs": [
+          "worldchain:0x1c60ba0a0ed1019e8eb035e6daf4155a5ce2380b"
+        ],
+        "label": "World Chain EURC CCTP TokenManager",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, which the MasterMinter path can refill, and by a TokenManager limit of 4,310,344.83 EURC net flow per 6-hour window and 862,068.97 EURC per transfer. The TokenManager operator can change the last two limits.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 39321055,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:worldchain:0x431871229103b780868f8c6bb820cd16ecf942bc"
+        ],
+        "bypassSurfaces": [
+          "CrossChainTokenService owner can upgrade the service, and the TokenManager follows the service's implementation because none is pinned",
+          "CrossChainTokenService operator can add trusted remote domains and services",
+          "TokenManager operator can change the rate limit, window and maximum transfer"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At World Chain block 39321055, the TokenManager mints only when CrossChainTokenService 0x431871229103b780868f8c6bb820cd16ecf942bc calls it for a CCTP message. The service owner is 0x3c8d1ab7b8feded4f1d622b64ca2c523476cfb4e and the TokenManager owner is 0xe6d861ffff1c9657c72a8930a7c269b0be36bef3. Owner and operator accounts have no code and no on-chain delay applies."
+      },
+      {
+        "chain": "arc",
+        "address": "0x8c27579e24f9f19d96724e19fc059dacd1469e10",
+        "deploymentRefs": [
+          "arc:0xbef5f6d51cb62b58e6a8f77868681825c6fe21c1"
+        ],
+        "label": "Arc EURC CCTP TokenManager",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, which the MasterMinter path can refill, and by a TokenManager limit of 4,310,344.83 EURC net flow per 6-hour window and 862,068.97 EURC per transfer. The TokenManager operator can change the last two limits.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37769197,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:arc:0x431871229103b780868f8c6bb820cd16ecf942bc"
+        ],
+        "bypassSurfaces": [
+          "CrossChainTokenService owner can upgrade the service, and the TokenManager follows the service's implementation because none is pinned",
+          "CrossChainTokenService operator can add trusted remote domains and services",
+          "TokenManager operator can change the rate limit, window and maximum transfer"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At Arc block 37769197, the TokenManager mints only when CrossChainTokenService 0x431871229103b780868f8c6bb820cd16ecf942bc calls it for a CCTP message. The service owner is 0xdfe2de0653f46331fbdcb2558ab513c37795545f and the TokenManager owner is 0x7dbaf9c6db35c489fd2ddc3503b9801887639289. Owner and operator accounts have no code and no on-chain delay applies."
+      },
+      {
+        "chain": "ink",
+        "address": "0x8c27579e24f9f19d96724e19fc059dacd1469e10",
+        "deploymentRefs": [
+          "ink:0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f"
+        ],
+        "label": "Ink EURC CCTP TokenManager",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, which the MasterMinter path can refill, and by a TokenManager limit of 4,310,344.83 EURC net flow per 6-hour window and 862,068.97 EURC per transfer. The TokenManager operator can change the last two limits.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64479339,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:ink:0x431871229103b780868f8c6bb820cd16ecf942bc"
+        ],
+        "bypassSurfaces": [
+          "CrossChainTokenService owner can upgrade the service, and the TokenManager follows the service's implementation because none is pinned",
+          "CrossChainTokenService operator can add trusted remote domains and services",
+          "TokenManager operator can change the rate limit, window and maximum transfer"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At Ink block 64479339, the TokenManager mints only when CrossChainTokenService 0x431871229103b780868f8c6bb820cd16ecf942bc calls it for a CCTP message. The service owner is 0x3adfcd55d708e3ec0f2a151038b51ee93460ab6b and the TokenManager owner is 0xf29e360918a549cba3aad429630d641839804e38. Owner and operator accounts have no code and no on-chain delay applies."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x2222222d7164433c4c09b0b0d809a9b52c04c205",
+        "deploymentRefs": [
+          "ethereum:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c"
+        ],
+        "label": "Ethereum EURC Gateway Minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, about 20 million EURC at this read. The MasterMinter path can refill it.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688862,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:ethereum:0x2222222d7164433c4c09b0b0d809a9b52c04c205"
+        ],
+        "bypassSurfaces": [
+          "Proxy owner can add attestation signers",
+          "Proxy owner can upgrade the implementation with no on-chain delay"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At Ethereum block 26688862, the Gateway Minter held minter rights on EURC and its proxy owner was 0x3c54ffa14d01ef3a555106007a4fed6e8964aab6. gatewayMint() mints against an attestation signed by a configured signer. This was read in the verified Ethereum implementation. Circle's documentation lists EURC in Gateway on this chain."
+      },
+      {
+        "chain": "base",
+        "address": "0x2222222d7164433c4c09b0b0d809a9b52c04c205",
+        "deploymentRefs": [
+          "base:0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42"
+        ],
+        "label": "Base EURC Gateway Minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, about 20 million EURC at this read. The MasterMinter path can refill it.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73936896,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:base:0x2222222d7164433c4c09b0b0d809a9b52c04c205"
+        ],
+        "bypassSurfaces": [
+          "Proxy owner can add attestation signers",
+          "Proxy owner can upgrade the implementation with no on-chain delay"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At Base block 73936896, the Gateway Minter held minter rights on EURC and its proxy owner was 0xf1237f985d146d8aec106c742ec6d8c4a98bb788. gatewayMint() mints against an attestation signed by a configured signer. This was read in the verified Ethereum implementation, which this chain shares. Circle's documentation lists EURC in Gateway on this chain."
+      },
+      {
+        "chain": "avalanche",
+        "address": "0x2222222d7164433c4c09b0b0d809a9b52c04c205",
+        "deploymentRefs": [
+          "avalanche:0xc891eb4cbdeff6e073e859e987815ed1505c2acd"
+        ],
+        "label": "Avalanche EURC Gateway Minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, about 20 million EURC at this read. The MasterMinter path can refill it.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103836964,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:avalanche:0x2222222d7164433c4c09b0b0d809a9b52c04c205"
+        ],
+        "bypassSurfaces": [
+          "Proxy owner can add attestation signers",
+          "Proxy owner can upgrade the implementation with no on-chain delay"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At Avalanche block 103836964, the Gateway Minter held minter rights on EURC and its proxy owner was 0xe636a3e1acf976c98dc1652a52ecfb9583a66799. gatewayMint() mints against an attestation signed by a configured signer. This was read in the verified Ethereum implementation, which this chain shares. Circle's documentation lists EURC in Gateway on this chain."
+      },
+      {
+        "chain": "worldchain",
+        "address": "0x2222222d7164433c4c09b0b0d809a9b52c04c205",
+        "deploymentRefs": [
+          "worldchain:0x1c60ba0a0ed1019e8eb035e6daf4155a5ce2380b"
+        ],
+        "label": "World Chain EURC Gateway Minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, about 20 million EURC at this read. The MasterMinter path can refill it.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 39321055,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:worldchain:0x2222222d7164433c4c09b0b0d809a9b52c04c205"
+        ],
+        "bypassSurfaces": [
+          "Proxy owner can add attestation signers",
+          "Proxy owner can upgrade the implementation with no on-chain delay"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At World Chain block 39321055, the Gateway Minter held minter rights on EURC and its proxy owner was 0xc0b56ce6016acde8227d01e6ca1382a4de8ea74b. gatewayMint() mints against an attestation signed by a configured signer. This was read in the verified Ethereum implementation, which this chain shares. Circle's documentation lists EURC in Gateway on this chain."
+      },
+      {
+        "chain": "arc",
+        "address": "0x2222222d7164433c4c09b0b0d809a9b52c04c205",
+        "deploymentRefs": [
+          "arc:0xbef5f6d51cb62b58e6a8f77868681825c6fe21c1"
+        ],
+        "label": "Arc EURC Gateway Minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, about 20 million EURC at this read. The MasterMinter path can refill it.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37769197,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:arc:0x2222222d7164433c4c09b0b0d809a9b52c04c205"
+        ],
+        "bypassSurfaces": [
+          "Proxy owner can add attestation signers",
+          "Proxy owner can upgrade the implementation with no on-chain delay"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At Arc block 37769197, the Gateway Minter held minter rights on EURC and its proxy owner was 0xdbd44f0e06644b0281411607afa76b1f056e01db. gatewayMint() mints against an attestation signed by a configured signer. This was read in the verified Ethereum implementation; this chain runs a different one. Circle's documentation lists EURC in Gateway on this chain."
+      },
+      {
+        "chain": "ink",
+        "address": "0x2222222d7164433c4c09b0b0d809a9b52c04c205",
+        "deploymentRefs": [
+          "ink:0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f"
+        ],
+        "label": "Ink EURC Gateway Minter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Minting is bounded by the FiatToken minter allowance, 99.98 EURC at this read. The MasterMinter path can refill it.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64479339,
+        "failureDomainKeys": [
+          "issuer:circle",
+          "contract:ink:0x2222222d7164433c4c09b0b0d809a9b52c04c205"
+        ],
+        "bypassSurfaces": [
+          "Proxy owner can add attestation signers",
+          "Proxy owner can upgrade the implementation with no on-chain delay"
+        ],
+        "sources": [
+          {
+            "label": "Circle CCTP supported chains and domains",
+            "url": "https://developers.circle.com/cctp/concepts/supported-chains-and-domains"
+          }
+        ],
+        "evidence": "At Ink block 64479339, the Gateway Minter held minter rights on EURC and its proxy owner was 0x335af0eff75f1225908efdd56d7430c3361a8535. gatewayMint() mints against an attestation signed by a configured signer. This was read in the verified Ethereum implementation; this chain runs a different one. Circle's documentation does not list Ink for EURC in Gateway, although the minter right exists on chain."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -617,7 +1063,7 @@
           "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
         }
       ],
-      "evidence": "Current native-route review on 2026-08-16 rechecked the seven authored native issuance deployments: Ethereum block 25770830, Base block 50066257, Avalanche block 92981952, World Chain block 33793117, Cronos block 88620633, finalized Solana slot 439732481, and Stellar ledger 63986693. The five EVM FiatToken proxies retain their chain-local MasterMinter, token-owner, and custom proxy-admin mint-critical paths; Solana retains a 2-of-4 mint-authority multisig and Stellar retains a 2-of-4 issuer. All Mint Authority deploymentRefs resolve only to these reviewed native routes. Polygon, Sonic, Tempo, and Cardano are separately reviewed representations and are excluded from canonical Mint Authority. Cronos is live native Circle FiatToken issuance on-chain, although Circle's current public EURC contract list omits it and that support-status gap remains open. Circle Internet Financial Europe SAS is an ACPR-authorised Electronic Money Institution issuing EURC as a MiCA electronic-money token, and Deloitte publishes monthly reserve-to-supply attestations. Circle's self-controlled no-timelock raise authority is economically unbounded; reconciliation is periodic and supervision prudential. No public mint-authority incident was identified in the reviewed primary sources.",
+      "evidence": "Current native-route review on 2026-08-16 rechecked the seven authored native issuance deployments: Ethereum block 25770830, Base block 50066257, Avalanche block 92981952, World Chain block 33793117, Cronos block 88620633, finalized Solana slot 439732481, and Stellar ledger 63986693. The five EVM FiatToken proxies retain their chain-local MasterMinter, token-owner, and custom proxy-admin mint-critical paths; Solana retains a 2-of-4 mint-authority multisig and Stellar retains a 2-of-4 issuer. All Mint Authority deploymentRefs resolve only to these reviewed native routes. Polygon, Sonic, Tempo, and Cardano are separately reviewed representations and are excluded from canonical Mint Authority. Cronos is live native Circle FiatToken issuance on-chain, and Circle's EURC address registry lists it. Circle Internet Financial Europe SAS is an ACPR-authorised Electronic Money Institution issuing EURC as a MiCA electronic-money token, and Deloitte publishes monthly reserve-to-supply attestations. Circle's self-controlled no-timelock raise authority is economically unbounded; reconciliation is periodic and supervision prudential. No public mint-authority incident was identified in the reviewed primary sources.",
       "reviewer": "Codex EURC mint-bridge-boundary migration",
       "reviewedAt": "2026-08-16",
       "disposition": "scoreable"
@@ -629,28 +1075,32 @@
         "base:0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42",
         "avalanche:0xc891eb4cbdeff6e073e859e987815ed1505c2acd",
         "worldchain:0x1c60ba0a0ed1019e8eb035e6daf4155a5ce2380b",
-        "cronos:0xa6de01a2d62c6b5f3525d768f34d276652c554c8"
+        "cronos:0xa6de01a2d62c6b5f3525d768f34d276652c554c8",
+        "ink:0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f"
       ],
       "proxyAddresses": [
         "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c",
         "0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42",
         "0xc891eb4cbdeff6e073e859e987815ed1505c2acd",
         "0x1c60ba0a0ed1019e8eb035e6daf4155a5ce2380b",
-        "0xa6de01a2d62c6b5f3525d768f34d276652c554c8"
+        "0xa6de01a2d62c6b5f3525d768f34d276652c554c8",
+        "0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f"
       ],
       "implementationAddresses": [
         "0x43506849d7c04f9138d1a2050bbf3a0c054402dd",
         "0x2ce6311ddae708829bc0784c967b7d77d19fd779",
         "0x30dfe0469803bce76f8f62ac24b18d33d3d6ffe6",
         "0x8378ae07072d24fc8f572fbce35700352d0aae6a",
-        "0x007f588ca3ffe53f20cb03553ca38bb13542ff89"
+        "0x007f588ca3ffe53f20cb03553ca38bb13542ff89",
+        "0xdd588d02e5df74d112f9c167cdea0b8ba5382369"
       ],
       "adminAddresses": [
         "0x9ed85723c5c55b746eb2c4b7e2a359b2091b8fe7",
         "0x4fa3c7461ba47ff34d4033ebaa30525c939991e1",
         "0x625c3d1e1cd9f515f90c3b472653f28d32765c22",
         "0xf40086691722eec331624cd15f82c89b87b65e36",
-        "0xbd13d015904514a5da1e2ee493a6fe15d0260785"
+        "0xbd13d015904514a5da1e2ee493a6fe15d0260785",
+        "0x360e04720373f1b92515e8c03d3f23c13cc50813"
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,

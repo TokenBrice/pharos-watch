@@ -7,7 +7,13 @@
       "risk": "medium",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Issuers of the report's USDC, USDT and USD1 balances; Binance-Peg intermediary and individual issuer weights undisclosed",
-      "riskFactors": ["counterparty", "custody", "smart-contract", "liquidity", "concentration"],
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "smart-contract",
+        "liquidity",
+        "concentration"
+      ],
       "liquidityHorizon": "unknown"
     },
     {
@@ -16,7 +22,13 @@
       "risk": "medium",
       "assetClass": "other",
       "issuerOrObligor": "Undisclosed banks, custodian and money market fund",
-      "riskFactors": ["counterparty", "custody", "duration", "liquidity", "concentration"],
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "duration",
+        "liquidity",
+        "concentration"
+      ],
       "liquidityHorizon": "unknown"
     },
     {
@@ -25,17 +37,31 @@
       "risk": "high",
       "assetClass": "other",
       "issuerOrObligor": "Binance",
-      "riskFactors": ["counterparty", "custody", "liquidity", "credit", "concentration"],
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "liquidity",
+        "credit",
+        "concentration"
+      ],
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "Tokenised US Treasury fund units (fund identity undisclosed)",
+      "name": "OpenEden TBILL tokens on BNB Smart Chain",
       "pct": 16.701321,
       "risk": "medium",
       "assetClass": "fund-share",
-      "issuerOrObligor": "Undisclosed tokenised US Treasury fund",
-      "riskFactors": ["counterparty", "custody", "smart-contract", "duration", "liquidity"],
-      "liquidityHorizon": "unknown"
+      "issuerOrObligor": "Treasury Bills Institutional Liquidity Limited (BVI professional fund)",
+      "riskFactors": [
+        "counterparty",
+        "custody",
+        "smart-contract",
+        "duration",
+        "liquidity"
+      ],
+      "liquidityHorizon": "unknown",
+      "coinId": "tbill-openeden",
+      "depType": "collateral"
     }
   ],
   "reserveReview": {
@@ -54,13 +80,17 @@
       {
         "label": "United Stables July 27 2026 governing reserve and redemption terms (retrieved 2026-10-20)",
         "url": "https://u.tech/resources/legal-policy/terms/"
+      },
+      {
+        "label": "United Stables November 30 2026 reserves report and issuer representation letter",
+        "url": "https://u.tech/transparency/audit-report/"
       }
     ],
-    "rationale": "The September 30 2026 report measures USD 1,511,117,427 reserves against 1,496,671,535 U, including Robinhood Chain. Four category amounts are stablecoins USD 678,712,943, cash and cash equivalents USD 376,673,120, Binance RWUSD USD 203,354,791 and tokenised US Treasury fund units USD 252,376,573. Percentages divide those exact amounts by the reported reserve total, rounded to six decimals; rounding totals 99.999999%. The stablecoin bucket includes USDC, USDT and USD1 plus Binance-Peg USDC/USDT without individual weights; no guessed dependency edges are authored. USD 667,722,196 of stablecoins and all RWUSD are held at an exchange. Cash-equivalent custody locations do not establish the split between deposits and money market fund units. RWUSD is a nontransferable Binance account balance redeemable for USDC subject to quotas and fees, not a claim on underlying assets; it is not classified as direct Treasury exposure. Fund units likewise are not directly held Treasury bills and the fund is unnamed. Moore provides ISAE 3000 limited assurance, not an audit opinion or assurance on future par values, liquidity, provider agreements or controls. Its daily MMF redemption and sub-90-day fund-holdings description does not establish a whole-basket hard maturity or stressed realization bound. This is a dated monthly composition, not a split of the newer aggregate-only live PoR endpoint.",
+    "rationale": "The September 30 2026 report measures USD 1,511,117,427 reserves against 1,496,671,535 U, including Robinhood Chain. Four category amounts are stablecoins USD 678,712,943, cash and cash equivalents USD 376,673,120, Binance RWUSD USD 203,354,791 and tokenised US Treasury fund units USD 252,376,573. Percentages divide those exact amounts by the reported reserve total, rounded to six decimals; rounding totals 99.999999%. The stablecoin bucket includes USDC, USDT and USD1 plus Binance-Peg USDC/USDT without individual weights; no guessed dependency edges are authored. USD 667,722,196 of stablecoins and all RWUSD are held at an exchange. Cash-equivalent custody locations do not establish the split between deposits and money market fund units. RWUSD is a nontransferable Binance account balance redeemable for USDC subject to quotas and fees, not a claim on underlying assets; it is not classified as direct Treasury exposure. Fund units likewise are not directly held Treasury bills and the issuer's letter for November 30 2026 identifies the fund as OpenEden TBILL held on BNB Smart Chain. Moore provides ISAE 3000 limited assurance, not an audit opinion or assurance on future par values, liquidity, provider agreements or controls. Its daily MMF redemption and sub-90-day fund-holdings description does not establish a whole-basket hard maturity or stressed realization bound. This is a dated monthly composition, not a split of the newer aggregate-only live PoR endpoint.",
     "compositionBasis": "September 30 2026 United Stables Reserves Report; exact category values divided by USD 1,511,117,427",
     "compositionAsOf": "2026-09-30",
     "scope": "full-composition",
-    "knownUnknownExposure": "83.298678% remains unresolved for dependency allocation or asset-class lookthrough: stablecoin identities are named but individual and Binance-Peg weights are not; current-account versus MMF mix is not split; RWUSD is not a direct underlying-asset claim. The fund-share category is identified but its fund/provider and redemption bounds remain unknown. No category has a demonstrated full-scope liquidity or maturity maximum.",
+    "knownUnknownExposure": "83.298678% remains unresolved for dependency allocation or asset-class lookthrough: stablecoin identities are named but individual and Binance-Peg weights are not; current-account versus MMF mix is not split; RWUSD is not a direct underlying-asset claim. The fund-share category is OpenEden TBILL, named in the issuer's letter for November 30 2026; its redemption bounds were not reviewed here. No category has a demonstrated full-scope liquidity or maturity maximum.",
     "knownUnknownExposurePct": 83.298678,
     "nonLinkDispositions": [
       {
@@ -83,13 +113,6 @@
         "pct": 13.457246,
         "disposition": "insufficient-evidence",
         "rationale": "RWUSD is a nontransferable Binance account balance with quota- and fee-dependent USDC redemption, expressly not a claim on underlying assets. Neither a tracked stablecoin nor directly held Treasury collateral is established."
-      },
-      {
-        "reserveIndex": 3,
-        "reserveName": "Tokenised US Treasury fund units (fund identity undisclosed)",
-        "pct": 16.701321,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "The reserve holds units of an unnamed Treasury fund, not direct Treasury bills or an identified tracked stablecoin. No specific fund identity is inferred."
       }
     ]
   },

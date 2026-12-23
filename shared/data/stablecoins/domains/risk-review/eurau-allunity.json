@@ -30,7 +30,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "All nine authored EURAU contract rows remain issuer-native issuance lanes, not bridge representations, including the Stellar SEP-41 contract. The live customer-facing cross-chain path is AllUnity’s documented mapping bridge (issuer burns source EURAU and mints destination EURAU to a registered wallet). The Oct 2025 Chainlink CCIP/CCT partnership is still announced, not registered: TokenAdminRegistry 1.5.0 getPool(EURAU)=0 on Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, and Tempo as of 2026-08-18, and no pool holds MINTER_ROLE/BURNER_ROLE. Do not treat destination supply as a lock/mint representation of a single canonical chain.",
+    "summary": "All ten authored EURAU contract rows remain issuer-native issuance lanes, not bridge representations, including the Stellar SEP-41 contract. The live customer-facing cross-chain path is AllUnity’s documented mapping bridge (issuer burns source EURAU and mints destination EURAU to a registered wallet). The Oct 2025 Chainlink CCIP/CCT partnership is still announced, not registered: TokenAdminRegistry 1.5.0 getPool(EURAU)=0 on Ethereum, Base, Arbitrum, Optimism, Polygon, BSC, and Tempo as of 2026-08-18, and no pool holds MINTER_ROLE/BURNER_ROLE. Do not treat destination supply as a lock/mint representation of a single canonical chain.",
     "reviewedAt": "2026-08-18",
     "reviewer": "orchestrator follow-up 2026-08-18 (W03 tier decision)",
     "confidence": "manual-review",
@@ -301,6 +301,32 @@
           {
             "label": "Stellar Soroban RPC contract reads",
             "url": "https://mainnet.sorobanrpc.com"
+          }
+        ]
+      },
+      {
+        "id": "arc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "destinationChain": "arc",
+        "contractAddress": "0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "protocol": "AllUnity native EURAU",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Arc block 37767816, 0x4933a85b5b5466fbaf179f72d3de273c287ec2c2 reported name AllUnity EUR, symbol EURAU, 6 decimals and zero supply, with implementation 0x56c19aea2192ff0ac5f6b252776480db601a1482 and the same minter and admin accounts as the other EVM deployments. AllUnity lists Arc among EURAU's supported blockchains, so this is issuer-native issuance.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37767816,
+        "sources": [
+          {
+            "label": "AllUnity EURAU supported blockchains",
+            "url": "https://allunity.com/eurau/"
+          },
+          {
+            "label": "EURAU on the Arc explorer",
+            "url": "https://explorer.arc.io/address/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2"
           }
         ]
       }

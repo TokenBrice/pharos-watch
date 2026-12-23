@@ -12,7 +12,7 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
-  "collateral": "USDC-denominated lender positions in Galaxy-curated Morpho markets targeting blue-chip borrower collateral. At the reviewed Ethereum block, claims were about 71.29% against WBTC, 26.24% cbBTC and 2.47% weETH, plus wstETH dust; these are lending allocations, not direct collateral holdings. Custodial BTC backing creates mixed look-through custody.",
+  "collateral": "USDC-denominated lender positions in Galaxy-curated Morpho markets targeting blue-chip borrower collateral. Claims are predominantly against custodial WBTC and cbBTC, with smaller wstETH and weETH markets, and the split moves with curator allocation; these are lending allocations, not direct collateral holdings. Custodial BTC backing creates mixed look-through custody.",
   "pegMechanism": "ERC-4626 deposits exchange USDC for NAV-bearing shares. Borrower interest and configured fee-share accrual change assets per share; realized lending losses can reduce NAV. Withdraw/redeem burns shares for idle USDC and liquidity from the configured adapter; force-deallocation is separate and cannot create liquidity in fully borrowed markets. VaultV2 maxWithdraw and maxRedeem deliberately return zero as conservative underestimates, not measurements of available exit liquidity. At the reviewed pin, the current adapter's force-deallocation penalty is 0% of assets deallocated; this separate route still requires market liquidity and is not an ordinary withdrawal fee.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,
