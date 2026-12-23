@@ -100,7 +100,7 @@
             "url": "https://basescan.org/block/52630636"
           }
         ],
-        "evidence": "Clearstar cbAssets Vault (CSCBUSDC) at base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c is the current public ERC-4626 VaultV2 share over USDC 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913. Deposits transfer underlying before minting; interest accrual can mint configured fee shares and recognizes adapter losses. Holder rights are residual proportional code-enforced NAV redemption, not beneficial ownership of Circle reserves or proven statutory segregation. One current adapter 0x812b71c33ae5eafebae967c5670e37eca3cab0ac holds 8 enumerated Morpho market IDs. Performance fee 10% of gains, management fee 0%; fee-share accrual is not discretionary minting of underlying USDC. EIP-1967 implementation, admin and beacon slots were zero. Fresh block 52630636 re-read confirms the identical runtime (SHA-256 of the RPC hex string 1315f3b10efb23de1289f02d5e4f06b3de12f8293d3abaa84370e49b228c87e7), unchanged underlying/decimals/fees and sole adapter; no arbitrary-recipient privileged mint path was found in the reviewed source.",
+        "evidence": "Clearstar cbAssets Vault (CSCBUSDC) at base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c is the current public ERC-4626 VaultV2 share over USDC 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913. Deposits transfer underlying before minting; interest accrual can mint configured fee shares and recognizes adapter losses. Holder rights are residual proportional code-enforced NAV redemption, not beneficial ownership of Circle reserves or proven statutory segregation. Two adapters are enabled: MorphoMarketV1AdapterV2 0x812b71c33ae5eafebae967c5670e37eca3cab0ac with 13 Morpho market IDs and all deployed assets, and MidnightAdapter 0xb8e9627b9644f6597a6c04f38498809cc406984a holding none. Performance fee 0% and management fee 0% at Base block 73911037; both can be changed with no timelock; fee-share accrual is not discretionary minting of underlying USDC. EIP-1967 implementation, admin and beacon slots were zero. The block 52630636 re-read confirmed the identical runtime (SHA-256 of the RPC hex string 1315f3b10efb23de1289f02d5e4f06b3de12f8293d3abaa84370e49b228c87e7), unchanged underlying and decimals; no arbitrary-recipient privileged mint path was found in the reviewed source.",
         "deploymentRefs": [
           "base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
         ]
@@ -250,54 +250,86 @@
       },
       {
         "chain": "base",
-        "address": "0x1bb2d4532fbedc2a93b77248d023657014c18458",
+        "address": "0x491d054af6bd2c218286b4198dec568da78c1516",
         "deploymentRefs": [
           "base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
         ],
-        "label": "CSCBUSDC sentinel 0x1bb2d4532fbedc2a93b77248d023657014c18458",
+        "label": "CSCBUSDC sentinel 0x491d054af6bd2c218286b4198dec568da78c1516",
         "role": "other",
         "authorityType": "safe",
         "directMintAbility": "none",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 52630636,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
         "sources": [
           {
-            "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",
-            "url": "https://basescan.org/block/52095852"
-          },
-          {
-            "label": "Exact VaultV2 role-grant log history through pinned block",
-            "url": "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=52095852&address=0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
-          },
-          {
-            "label": "Pinned VaultV2 deposit, fee share, role and loss-accounting source; partial deployment compiler correspondence",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-          },
-          {
-            "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
-            "url": "https://basescan.org/block/52630636"
+            "label": "Base block 73911037 (2026-12-22): role, Safe, adapter, fee and penalty re-read",
+            "url": "https://basescan.org/block/73911037"
           }
         ],
-        "evidence": "At Base block 52630636 (2026-10-15T07:50:19Z), the exact sentinel role and Safe getOwners/getThreshold were re-read: 2-of-4. Complete SetIsAllocator/SetIsSentinel grant-event candidate censuses through the pin were checked against current mappings; the two former allocator candidates are inactive. Module pagination terminates at 0x1 with no enabled modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The sentinel can revoke pending curator actions, lower caps and deallocate assets but cannot expand caps or create arbitrary share liabilities.",
-        "threshold": 2,
+        "evidence": "At Base block 73911037 (2026-12-22), isSentinel is true for this 1-of-4 Safe, which replaced the former 2-of-4 sentinel Safe 0x1bb2d4532fbedc2a93b77248d023657014c18458. No modules are enabled and the guard is zero. The sentinel can revoke pending curator actions, lower caps and deallocate assets but cannot expand caps or create arbitrary share liabilities.",
+        "threshold": 1,
         "signerCount": 4,
         "safe": {
           "owners": [
-            "0x829a13850b684a575c0580a83322890e19c5efaa",
-            "0x5a2c70b16b9cfd4b81aa86d0175ff139dc23ba1c",
             "0x78bae3c309c999f05a1eba243c71d06b0f3203ff",
-            "0xe3436fb90f1d2de0854d1e5d3b267cc016552785"
+            "0x8c5fdde03dfd6ac0d3d492321974f2ff573de1bd",
+            "0xda65e9960b996fff145c6c54c60e863fc928326f",
+            "0xea228caf98b22de75f4c34a2d762dfffe958d98b"
           ],
-          "threshold": 2,
+          "threshold": 1,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 52630636,
-          "observedAt": "2026-10-15",
+          "observedBlock": 73911037,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         }
+      },
+      {
+        "chain": "base",
+        "address": "0x11d738ab542a7906b49efe94e03c777d22d230da",
+        "deploymentRefs": [
+          "base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+        ],
+        "label": "CSCBUSDC sentinel 0x11d738ab542a7906b49efe94e03c777d22d230da",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
+        "sources": [
+          {
+            "label": "Base block 73911037 (2026-12-22): role, Safe, adapter, fee and penalty re-read",
+            "url": "https://basescan.org/block/73911037"
+          }
+        ],
+        "evidence": "At Base block 73911037 (2026-12-22), isSentinel is true for this address and eth_getCode is empty. The sentinel can revoke pending curator actions, lower caps and deallocate assets but cannot expand caps or create arbitrary share liabilities."
+      },
+      {
+        "chain": "base",
+        "address": "0x648d350aa273ecc85f639a5fbb26c9faa73ef1a9",
+        "deploymentRefs": [
+          "base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+        ],
+        "label": "CSCBUSDC sentinel 0x648d350aa273ecc85f639a5fbb26c9faa73ef1a9",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
+        "sources": [
+          {
+            "label": "Base block 73911037 (2026-12-22): role, Safe, adapter, fee and penalty re-read",
+            "url": "https://basescan.org/block/73911037"
+          }
+        ],
+        "evidence": "At Base block 73911037 (2026-12-22), isSentinel is true for this address and eth_getCode is empty. The sentinel can revoke pending curator actions, lower caps and deallocate assets but cannot expand caps or create arbitrary share liabilities."
       },
       {
         "chain": "base",
@@ -403,6 +435,92 @@
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         }
+      },
+      {
+        "chain": "base",
+        "address": "0xcdfe088ae8470f4bd2b366492041be56807ce8f4",
+        "deploymentRefs": [
+          "base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+        ],
+        "label": "CSCBUSDC allocator 0xcdfe088ae8470f4bd2b366492041be56807ce8f4",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
+        "sources": [
+          {
+            "label": "Base block 73911037 (2026-12-22): role, Safe, adapter, fee and penalty re-read",
+            "url": "https://basescan.org/block/73911037"
+          }
+        ],
+        "evidence": "At Base block 73911037 (2026-12-22), isAllocator is true for this 1-of-7 Safe; no modules are enabled and the guard is zero. The allocator can allocate and deallocate within configured caps, choose liquidity adapter/data and set maxRate without a timelock, but cannot raise curator caps or change share minting.",
+        "threshold": 1,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0x323a2d85c1ceb74f9a0835dfd8ff3b6a2ec5e496",
+            "0x78bae3c309c999f05a1eba243c71d06b0f3203ff",
+            "0x8c5fdde03dfd6ac0d3d492321974f2ff573de1bd",
+            "0xb3cf59a5f12ca319861376c5e63eef4790a42b44",
+            "0xda65e9960b996fff145c6c54c60e863fc928326f",
+            "0xea228caf98b22de75f4c34a2d762dfffe958d98b",
+            "0xfde446dac9377a716c9724073f2ead2c37c9fa48"
+          ],
+          "threshold": 1,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 73911037,
+          "observedAt": "2026-12-22",
+          "source": "onchain",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
+        }
+      },
+      {
+        "chain": "base",
+        "address": "0xaed282b8ad9257bb1272e93ae63a32a53621e412",
+        "deploymentRefs": [
+          "base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+        ],
+        "label": "CSCBUSDC public allocator contract",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
+        "sources": [
+          {
+            "label": "Base block 73911037 (2026-12-22): role, Safe, adapter, fee and penalty re-read",
+            "url": "https://basescan.org/block/73911037"
+          }
+        ],
+        "evidence": "At Base block 73911037 (2026-12-22), isAllocator is true for this BluePublicAllocator contract. It lets anyone move assets between markets within allocator-set caps; the vault has used it since 2026-10-20. It cannot mint shares."
+      },
+      {
+        "chain": "base",
+        "address": "0xb8e9627b9644f6597a6c04f38498809cc406984a",
+        "deploymentRefs": [
+          "base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+        ],
+        "label": "CSCBUSDC fixed-term market adapter and allocator",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
+        "sources": [
+          {
+            "label": "Base block 73911037 (2026-12-22): role, Safe, adapter, fee and penalty re-read",
+            "url": "https://basescan.org/block/73911037"
+          }
+        ],
+        "evidence": "At Base block 73911037 (2026-12-22), this MidnightAdapter is the second enabled adapter and isAllocator is true for it. It held no assets. It cannot mint shares."
       }
     ],
     "review": {
@@ -461,7 +579,7 @@
           "url": "https://basescan.org/block/52630636"
         }
       ],
-      "evidence": "Clearstar cbAssets Vault (CSCBUSDC) at base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c is the current public ERC-4626 VaultV2 share over USDC 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913. Deposits transfer underlying before minting; interest accrual can mint configured fee shares and recognizes adapter losses. Holder rights are residual proportional code-enforced NAV redemption, not beneficial ownership of Circle reserves or proven statutory segregation. One current adapter 0x812b71c33ae5eafebae967c5670e37eca3cab0ac holds 8 enumerated Morpho market IDs. At base block 52095852 (0x31aeb6c), observed 2026-10-02T22:44:15.795793+00:00, receiveSharesGate, sendSharesGate and receiveAssetsGate were zero and all three setters were abdicated. Reviewed VaultV2 transfer/transferFrom and withdraw/redeem use these gates. sendAssetsGate was zero with its setter not abdicated; it governs deposit/mint, not direct withdrawal or transfer. Deposit-dependent in-kind paths can be constrained by it. USDC freeze exposure is inherited from usdc-circle; this is not a direct share blacklist claim. Local fee/curator authority is not USDC issuer supervision or reserve-liability reconciliation. Independent refinement reproduced exact deployed bytecode equality, owner/curator, all gate addresses and irreversible setters, per-selector delays, and full historical grant-event candidates with active mapping confirmation. Active allocators=0x40ddccac38e4f6f2cb802c09f0a08f39d3dcb48f,0xc2bf28544e3439de6cc0403961e274950ca74ca6; active sentinels=0x1bb2d4532fbedc2a93b77248d023657014c18458. Owner/curator and added Safe rosters, terminating module pages, guards and nonzero fallback handlers are explicitly recorded. This closes role-address/quorum and coarse module-presence census, NOT execution-complete controller/alternate-call reach, custody attestation or financial/insolvency assurance. Independently reproduced functional compiler/runtime correspondence against Sourcify runtimeMatch=match (matchId 30034094, verifiedAt 2026-05-26T22:26:25Z, solc 0.8.28+commit.7893614a, viaIR, optimizer 100000). Only compiler-declared immutable offsets (asset AST37, decimals AST39, virtualShares AST41) and the 11-byte CBOR compiler tag at byte offset 21796 were masked; every remaining executable byte equals the Sourcify recompiled VaultV2 runtime. Each immutable occurrence separately equals this exact deployment asset()/decimals()/virtualShares() getter. Normalized runtime SHA-256=cf17ab0161388ea9277000e692e929216da2618e441c54bcd677def1000dd12e. This is functional source correspondence, not full metadata/creation-bytecode identity or a financial audit. Calibration 2026-10-03 preserves the following observations outside the umbrella census flag: Independent human control and key-custody procedures are not publicly established for the exact listed controller/signing addresses; no custody attestation is inferred from Safe quorum or empty EOA code. | Safe fallback handlers are identified but their complete executable noninterference is not certified. | No exact-vault independently signed financial assurance or enforceable statutory holder insolvency priority is established; this separate backing gap is not resolved by the mint-role census. Under calibration rule 3, the recorded none-detected module/guard census and standard CompatibilityFallbackHandler identities do not introduce a separately identified mint path; absence of an execution-complete noninterference certificate remains recorded, not treated as an unidentified authority. Mint-level reconciliation remains not-applicable to the reviewed immutable, deposit/fee-share accounting mechanism; the missing independently signed financial assurance and insolvency priority remain explicit Backing-domain gaps in the existing reserves/mechanism evidence. Known signer/quorum facts receive no inferred custody or human-independence credit. V2 correction: the exact deployment functional runtime equivalence proof closes the VaultV2 mint-code identity gap. Supply is issued by immutable deposit/fee-share accounting; reconciliation remains not-applicable to that mint mechanism and supervision remains none, with no financial-assurance or regulatory-supervision credit inferred. V2 rule 1 records the existing signing-policy/human-independence/key-custody observations on every exact identified Safe/EOA control. No custody attestation or human independence is inferred, and no automatic multisig custody-pricing claim is made. Fresh full role/Safe, selector-delay, gate and sole-adapter market census at Base block 52630636 (2026-10-15T07:50:19Z) supersedes the prior current-state pin. The 0x40ddccac38e4f6f2cb802c09f0a08f39d3dcb48f allocator is now 1-of-7, with one added owner. Allocation and share minting remain separate from Circle USDC issuance. Current force-deallocation penalty is 0.3% and is not an ordinary withdrawal fee.",
+      "evidence": "Clearstar cbAssets Vault (CSCBUSDC) at base:0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c is the current public ERC-4626 VaultV2 share over USDC 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913. Deposits transfer underlying before minting; interest accrual can mint configured fee shares and recognizes adapter losses. Holder rights are residual proportional code-enforced NAV redemption, not beneficial ownership of Circle reserves or proven statutory segregation. At the October 2026 reviews the single adapter 0x812b71c33ae5eafebae967c5670e37eca3cab0ac held 8 enumerated Morpho market IDs; at Base block 73911037 two adapters are enabled and that one holds 13. At base block 52095852 (0x31aeb6c), observed 2026-10-02T22:44:15.795793+00:00, receiveSharesGate, sendSharesGate and receiveAssetsGate were zero and all three setters were abdicated. Reviewed VaultV2 transfer/transferFrom and withdraw/redeem use these gates. sendAssetsGate was zero with its setter not abdicated; it governs deposit/mint, not direct withdrawal or transfer. Deposit-dependent in-kind paths can be constrained by it. USDC freeze exposure is inherited from usdc-circle; this is not a direct share blacklist claim. Local fee/curator authority is not USDC issuer supervision or reserve-liability reconciliation. Independent refinement reproduced exact deployed bytecode equality, owner/curator, all gate addresses and irreversible setters, per-selector delays, and full historical grant-event candidates with active mapping confirmation. Active allocators=0x40ddccac38e4f6f2cb802c09f0a08f39d3dcb48f,0xc2bf28544e3439de6cc0403961e274950ca74ca6,0xcdfe088ae8470f4bd2b366492041be56807ce8f4,0xaed282b8ad9257bb1272e93ae63a32a53621e412,0xb8e9627b9644f6597a6c04f38498809cc406984a; active sentinels=0x491d054af6bd2c218286b4198dec568da78c1516,0x11d738ab542a7906b49efe94e03c777d22d230da,0x648d350aa273ecc85f639a5fbb26c9faa73ef1a9 (re-read at Base block 73911037, 2026-12-22). Owner/curator and added Safe rosters, terminating module pages, guards and nonzero fallback handlers are explicitly recorded. This closes role-address/quorum and coarse module-presence census, NOT execution-complete controller/alternate-call reach, custody attestation or financial/insolvency assurance. Independently reproduced functional compiler/runtime correspondence against Sourcify runtimeMatch=match (matchId 30034094, verifiedAt 2026-05-26T22:26:25Z, solc 0.8.28+commit.7893614a, viaIR, optimizer 100000). Only compiler-declared immutable offsets (asset AST37, decimals AST39, virtualShares AST41) and the 11-byte CBOR compiler tag at byte offset 21796 were masked; every remaining executable byte equals the Sourcify recompiled VaultV2 runtime. Each immutable occurrence separately equals this exact deployment asset()/decimals()/virtualShares() getter. Normalized runtime SHA-256=cf17ab0161388ea9277000e692e929216da2618e441c54bcd677def1000dd12e. This is functional source correspondence, not full metadata/creation-bytecode identity or a financial audit. Calibration 2026-10-03 preserves the following observations outside the umbrella census flag: Independent human control and key-custody procedures are not publicly established for the exact listed controller/signing addresses; no custody attestation is inferred from Safe quorum or empty EOA code. | Safe fallback handlers are identified but their complete executable noninterference is not certified. | No exact-vault independently signed financial assurance or enforceable statutory holder insolvency priority is established; this separate backing gap is not resolved by the mint-role census. Under calibration rule 3, the recorded none-detected module/guard census and standard CompatibilityFallbackHandler identities do not introduce a separately identified mint path; absence of an execution-complete noninterference certificate remains recorded, not treated as an unidentified authority. Mint-level reconciliation remains not-applicable to the reviewed immutable, deposit/fee-share accounting mechanism; the missing independently signed financial assurance and insolvency priority remain explicit Backing-domain gaps in the existing reserves/mechanism evidence. Known signer/quorum facts receive no inferred custody or human-independence credit. V2 correction: the exact deployment functional runtime equivalence proof closes the VaultV2 mint-code identity gap. Supply is issued by immutable deposit/fee-share accounting; reconciliation remains not-applicable to that mint mechanism and supervision remains none, with no financial-assurance or regulatory-supervision credit inferred. V2 rule 1 records the existing signing-policy/human-independence/key-custody observations on every exact identified Safe/EOA control. No custody attestation or human independence is inferred, and no automatic multisig custody-pricing claim is made. Fresh full role/Safe, selector-delay, gate and sole-adapter market census at Base block 52630636 (2026-10-15T07:50:19Z) supersedes the prior current-state pin. The 0x40ddccac38e4f6f2cb802c09f0a08f39d3dcb48f allocator is now 1-of-7, with one added owner. Allocation and share minting remain separate from Circle USDC issuance. Current force-deallocation penalty is 0.01% and is not an ordinary withdrawal fee.",
       "reviewer": "Pharos batch-64 review (Rev_CscbusdcClearstar)",
       "reviewedAt": "2026-10-15",
       "unresolvedQuestions": [],
@@ -549,11 +667,11 @@
           ]
         },
         {
-          "controlRef": "base:0x1bb2d4532fbedc2a93b77248d023657014c18458",
+          "controlRef": "base:0x491d054af6bd2c218286b4198dec568da78c1516",
           "question": "Which human independence, key-custody scheme and signing-policy approval boundary apply to the exact identified Safe owners? The observed roster/quorum and empty modules/guard do not establish independent humans or custody assurances.",
           "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Sol refinement 2026-10-03 (Refine08), independently pinned deployment census",
+          "reviewedAt": "2026-12-22",
+          "reviewer": "Pharos on-chain re-read 2026-12-22",
           "sources": [
             {
               "label": "Exact base block 52095852; independent role, Safe, gate and market census re-read 2026-10-03",

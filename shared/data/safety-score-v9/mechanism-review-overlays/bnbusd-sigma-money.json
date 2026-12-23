@@ -1,0 +1,46 @@
+{
+  "overlays": [
+    {
+      "_order": 434,
+      "assetId": "bnbusd-sigma-money",
+      "archetype": "cdp",
+      "reviewedAt": "2026-12-23T01:09:44Z",
+      "sources": [
+        {
+          "label": "bnbUSD supply, stableReserve and collateral balances at BSC block 140934308",
+          "url": "https://bscscan.com/address/0x5519a479da8ce3af7f373c16f14870bbeafda265#readProxyContract"
+        },
+        {
+          "label": "Sigma Money PoolManager exact-match verified source",
+          "url": "https://sourcify.dev/server/v2/contract/56/0xa9cab826b5b471bdcae7186cfe988327fe873929?fields=sources"
+        },
+        {
+          "label": "bnbUSD L2FxUSD implementation exact-match verified source (stableReserve)",
+          "url": "https://sourcify.dev/server/v2/contract/56/0x4429ee0c38b8cbc9c1d6d8bab5751618b0751998?fields=sources"
+        }
+      ],
+      "notes": "Ratio-only entry. At BSC block 140934308 (2026-12-23T01:09:44Z, hash 0x54c1f4a480bdca54a17bf3fde58d84a8f7e9c66aea9688b4b72af11423d7d9f2), two RPC providers agreed on 289,713.816830 bnbUSD of supply, 228,776.833848 USDT held by the bnbUSD token (equal to stableReserve().owned), and 1.352660 WBNB and 14.445701 SY-clisBNB in PoolManager. At DefiLlama BSC prices (USDT 0.999017, WBNB 455.45, SY-clisBNB 477.74) that is 236,069.30 USD of collateral, or 81.48% of supply. The shortfall is the WBNB long pool: 56,898.71 bnbUSD of debt against 0.024094 WBNB. The six component qualities have not been reviewed and stay unavailable.",
+      "metrics": {
+        "collateralizationRatio": 0.814836,
+        "liquidationCapacityRatio": null
+      },
+      "collateralizationMeasurement": {
+        "measurementId": "bnbusd-sigma-money:bsc:140934308",
+        "ratio": 0.814836,
+        "rationale": "The bnbUSD token's USDT reserve and all PoolManager collateral at BSC block 140934308 were worth 236069.30 USD against 289713.816830 bnbUSD of supply, leaving 53644.52 USD uncovered.",
+        "sourceUrl": "https://bscscan.com/address/0x5519a479da8ce3af7f373c16f14870bbeafda265#readProxyContract"
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "unavailable",
+          "rationale": "No committed liquidation capacity was measured. PoolManager liquidation requires a role the stability pool does not hold.",
+          "sourceUrl": "https://sourcify.dev/server/v2/contract/56/0xa9cab826b5b471bdcae7186cfe988327fe873929?fields=sources"
+        }
+      },
+      "components": {}
+    }
+  ]
+}

@@ -32,7 +32,7 @@
     ]
   },
   "collateral": "Lorenzo USD1+ OTF fund shares over a managed portfolio of RWA, CeFi quantitative, and DeFi strategies; accepts USD1, USDT, and USDC deposits and settles withdrawals in USD1",
-  "pegMechanism": "Non-rebasing shares accrue yield through Unit NAV appreciation; withdrawal requests burn sUSD1+ at settlement and pay USD1 based on settlement-day NAV, normally over a 3-6 day cycle that can be extended",
+  "pegMechanism": "Non-rebasing shares accrue yield through Unit NAV appreciation; a withdrawal request locks sUSD1+, and after two further NAV postings the holder claims USD1, burning the shares at the NAV first posted after the request. Lorenzo documents a 3-6 day cycle, but no NAV had been posted between November 6 and December 22, 2026.",
   "mechanismArchetype": "synthetic-delta-neutral",
   "archetypeOverride": true,
   "detailProvider": "coingecko",
@@ -60,6 +60,16 @@
     {
       "chain": "bsc",
       "address": "0x4f2760b32720f013e900dc92f65480137391199b",
+      "decimals": 18
+    },
+    {
+      "chain": "ethereum",
+      "address": "0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972",
+      "decimals": 18
+    },
+    {
+      "chain": "plume",
+      "address": "0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972",
       "decimals": 18
     }
   ],

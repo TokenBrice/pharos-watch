@@ -2,13 +2,13 @@
   "id": "scusd-rings",
   "name": "Rings scUSD",
   "symbol": "scUSD",
-  "oneLiner": "scUSD is Rings' wrapper minted from supported stablecoins routed through Veda BoringVault DeFi strategies; yield is activated by staking into stkscUSD.",
+  "oneLiner": "scUSD is the Rings (now Trevee Earn) Veda BoringVault share token, redeemable for USDC held in its vaults; public minting and stkscUSD staking are off.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Stablecoin deposits routed through Trevee (formerly Rings) / Veda BoringVault infrastructure into curated DeFi lending strategies (e.g. Aave, Morpho); supported collateral includes USDC, USDT, DAI, GHO, and Sonic USDC.e",
-  "pegMechanism": "Users deposit supported stablecoins to mint scUSD and redeem scAssets after a documented cooldown period; yield is primarily activated by staking scUSD into stkscUSD rather than by holding liquid scUSD itself.",
+  "collateral": "USDC held in the Trevee (formerly Rings) Veda BoringVaults on Sonic and Ethereum. As of 2026-12-23 the idle USDC covered the full scUSD supply; the vault managers can redeploy it into lending strategies.",
+  "pegMechanism": "Holders redeem scUSD for USDC at the vault exchange rate in one transaction through the Teller contract, limited by the USDC the vault holds. Public minting has been switched off since March 2026 and stkscUSD staking is disabled.",
   "llamaId": "238",
   "detailProvider": "defillama",
   "geckoId": "rings-scusd",
@@ -71,9 +71,9 @@
     },
     {
       "type": "info",
-      "title": "Undated reserve wallet disclosures",
-      "message": "Trevee publishes treasury backing addresses without a dated allocation schedule, so idle wallet balances alone do not verify full backing composition.",
-      "asOf": "2026-11-26",
+      "title": "Backing currently idle USDC",
+      "message": "Trevee publishes backing addresses without a dated allocation schedule. As of 2026-12-23 the USDC held in the two scUSD vaults covered the full supply; vault managers can redeploy it.",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "Trevee: backing addresses",

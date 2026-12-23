@@ -5,7 +5,7 @@
     "authorityPosture": "unbounded-adverse",
     "confidence": "unknown",
     "inheritedFrom": "usdc-circle",
-    "summary": "earnUSD is an upgradeable tokenized ShareManager for Lido/Mellow strategies. Circle controls base USDC issuance; local vaults and registered queues create earnUSD shares. At the October 15 pin, the Proxy Admin Safe is 5-of-8 and the curator Safe is 3-of-6, matching the current deployment table.",
+    "summary": "earnUSD is an upgradeable tokenized ShareManager for Lido/Mellow strategies. Circle controls base USDC issuance; local vaults and registered queues create earnUSD shares. At the December 22 pin, the Proxy Admin Safe is 5-of-8 and the curator Safe is 3-of-5, matching the current deployment table.",
     "headline": "A five-of-eight Safe can replace share logic; vault and queue permissions govern local issuance, while whole-book financial reconciliation remains unverified.",
     "economicCapSemantics": "unbounded",
     "reconciliation": "unknown",
@@ -139,33 +139,32 @@
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26196064,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689444,
         "sources": [
           {
             "label": "Lido earnUSD deployment and actor registry",
             "url": "https://docs.lido.fi/earn/deployment-contracts"
           },
           {
-            "label": "Ethereum block 26196064, 2026-10-15T06:16:59Z; complete curator Safe census",
+            "label": "Ethereum mainnet RPC: curator Safe reads",
             "url": "https://api-ethereum-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "At block 26196064 the curator remains 3-of-6, now matching the official deployment table. All six recorded owners were re-read. getModulesPaginated(0x1,100) terminates at 0x1 with zero modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. TimelockController 0xda6da82dff8cd29d828e4775cc003f504a968845 has getMinDelay()=0. Both current verifier roots match all 18 published manifest proofs and their compact allowlists are empty. This resolves current top-level permission identities, not all mutable downstream strategy targets, their oracle/debt reach, signer independence or a global protective delay.",
+        "evidence": "At block 26689444 the curator Safe is 3-of-5 (one owner, 0x75d95ff8d48e2ca5c4235322a8ac8e52a76124cd, was removed at block 26255897 on 2026-10-23), matching the official deployment table. getModulesPaginated(0x1,100) terminates at 0x1 with zero modules; guard is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. TimelockController 0xda6da82dff8cd29d828e4775cc003f504a968845 has getMinDelay()=0. Both current verifier roots match all 18 published manifest proofs and their compact allowlists are empty. This resolves current top-level permission identities, not all mutable downstream strategy targets, their oracle/debt reach, signer independence or a global protective delay.",
         "deploymentRefs": [
           "ethereum:0x4ce1ac8f43e0e5bd7a346a98af777bf8fbea1981"
         ],
         "threshold": 3,
-        "signerCount": 6,
+        "signerCount": 5,
         "safe": {
           "threshold": 3,
-          "observedBlock": 26196064,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26689444,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "owners": [
             "0x7a63a5cc7f6a6352d0ae1fe175d745bce5d75657",
             "0x73b254db9cb71a129c4e73af087d71ac7d34a8d7",
-            "0x75d95ff8d48e2ca5c4235322a8ac8e52a76124cd",
             "0x9777af8c6727d57f74f7d381ad47eb4a65f042ff",
             "0x59d07dc34b135b17b87840a86bff7302039e7edf",
             "0xf2374bcb265505002055942d070459a4d2011012"

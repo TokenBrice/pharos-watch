@@ -73,7 +73,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "Sole authored child-token deployment on HyperEVM (0xb50a96253abdf803d85efcdce07ad8becbc52bd5), locally minted 1:1 against HyperEVM M0 M. Cross-chain movement of parent M between Ethereum and HyperEVM occurs through M0's Hyperlane Portal Lite (0x36f586a30502ae3afb555b8aa4dcc05d233c2ece) and is inherited from the parent M0 perimeter. HyperCore spot USDHL (index 291, tokenId 0xd289c79872a9eace15cc4cadb030661f) shares Hyperliquid L1 consensus via same-chain system escrow 0x2000000000000000000000000000000000000123 (holding 28,294.781196 USDhl at block 52378224, included in HyperEVM totalSupply()).",
+    "summary": "Sole authored child-token deployment on HyperEVM (0xb50a96253abdf803d85efcdce07ad8becbc52bd5), locally minted 1:1 against HyperEVM M0 M. Cross-chain movement of parent M between Ethereum and HyperEVM occurs through M0's Portal (0xD925C84b55E4e44a53749fF5F2a5A13F63D128fd) and its Hyperlane bridge adapter (0xfCc1d596Ad6cAb0b5394eAa447d8626813180f32), with the older Portal Lite (0x36f586a30502ae3afb555b8aa4dcc05d233c2ece) paused, and is inherited from the parent M0 perimeter. HyperCore spot USDHL (index 291, tokenId 0xd289c79872a9eace15cc4cadb030661f) shares Hyperliquid L1 consensus via same-chain system escrow 0x2000000000000000000000000000000000000123 (holding 28,294.781196 USDhl at block 52378224, included in HyperEVM totalSupply()).",
     "reviewedAt": "2026-11-27",
     "reviewer": "Wave 1A HyperEVM addition review 2026-11-27",
     "confidence": "verified",
@@ -108,7 +108,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Sole disclosed USDhl token contract on HyperEVM, locally wrapping HyperEVM M 1:1. Cross-chain bridging between Ethereum wM and HyperEVM USDhl uses M0 Hyperlane Portal Lite (0x36f586a30502ae3afb555b8aa4dcc05d233c2ece), which belongs to the parent M0 cross-chain perimeter; HyperCore spot USDHL index 291 transfers against existing HyperEVM escrow at 0x2000000000000000000000000000000000000123 under the same HyperBFT consensus.",
+        "reviewNote": "Sole disclosed USDhl token contract on HyperEVM, locally wrapping HyperEVM M 1:1. Cross-chain bridging between Ethereum wM and HyperEVM USDhl uses M0's Portal (0xD925C84b55E4e44a53749fF5F2a5A13F63D128fd) with its Hyperlane bridge adapter (0xfCc1d596Ad6cAb0b5394eAa447d8626813180f32), which belongs to the parent M0 cross-chain perimeter; HyperCore spot USDHL index 291 transfers against existing HyperEVM escrow at 0x2000000000000000000000000000000000000123 under the same HyperBFT consensus.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "observedBlock": 52378224,

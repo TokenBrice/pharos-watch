@@ -3,7 +3,7 @@
   "name": "Gold Token",
   "symbol": "GLDT",
   "brand": "Gold DAO",
-  "oneLiner": "GLDT is Gold DAO's fungible gold token: each token represents 0.01 grams of physical gold through locked GLD NFT backing.",
+  "oneLiner": "GLDT is ORIGYN DAO's fungible gold token, launched by Gold DAO: each token represents 0.01 grams of physical gold through locked GLD NFT backing.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "GOLD",

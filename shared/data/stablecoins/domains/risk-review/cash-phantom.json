@@ -12,7 +12,7 @@
         "url": "https://api.mainnet-beta.solana.com"
       }
     ],
-    "evidence": "BBI Stablecoin Terms sections 5.4.1 and 5.4.3 expressly permit address blacklisting and burning tokens in a holder wallet. At finalized Solana slot 452212680, the canonical CASH Token-2022 mint had non-null freeze authority AyCP3oW19DHZKvx8oU6mvseW2qn7XfmQ5STrXPa6prY5. This replaces the prior governance-only inference with direct issuer terms and current mint state without changing the adverse reviewedStatus.",
+    "evidence": "BBI Stablecoin Terms sections 5.4.1 and 5.4.3 expressly permit address blacklisting and burning tokens in a holder wallet. At finalized Solana slot 484804050, the canonical CASH Token-2022 mint's freeze authority is the Bridge program address DtE4jDNfrKXmPs3ghBbdtZpP5CmYA5vaVDkZyZzgbr5f; two wallets with one signer each, AyCP3oW19DHZKvx8oU6mvseW2qn7XfmQ5STrXPa6prY5 and 2ZePdZgxgfqkd8xSHXf2LwA7BuFbEAbpxiRdm2hdZJui, hold freezer roles in that program, and the permanent delegate E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw can move or burn any holder balance. This replaces the prior governance-only inference with direct issuer terms and current mint state without changing the adverse reviewedStatus.",
     "reviewer": "Sol curation pass 2026-10-01 (CurA24GHO)",
     "reviewedAt": "2026-10-01"
   },
@@ -173,7 +173,7 @@
         "routeChecks": {
           "trustedPeerOrRemote": "At HyperEVM block 44338803, OFT 0x1b64... peers(30168) returned the bytes32 encoding of Solana OFTStore 3cQm..., confirming the current HyperEVM-to-Solana trusted remote.",
           "rateLimits": "At slot 432714278 the Bridge minter allowance for OFTStore 3cQm... was 999,999,997.993 CASH; current allowance and route maximum were not decoded.",
-          "caps": "Bridge applies a 20,000,000-CASH per-call limit and the OFTStore route has a separate allowance; governance can change both.",
+          "caps": "Bridge configuration carries a 500,000,000-CASH default per-call limit and a 250,000,000-CASH maximum supply, and the OFTStore route has a separate allowance; governance can change these.",
           "pausersAdminsUpgraders": "The OFTStore participates in Bridge-program-controlled destination minting; current pause and frozen-receiver state remains pending."
         },
         "capDescription": "At the fixed 2026-07-13 cutoff, the OFTStore bridge minter had 999,999,997.993 CASH allowance. Bridge governance can reset this allowance and its per-call/maximum route limits, so cap mutability is known; this is a bridge route allowance, not independent native issuance.",
@@ -210,9 +210,9 @@
           "pause"
         ],
         "controllerChain": "solana",
-        "controllerAddress": "E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw",
+        "controllerAddress": "3zzFWD7i4rCm34bZ4KgpnfpSMb43YfP31ACzk6WvytAX",
         "failureDomainKeys": [
-          "solana:E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw",
+          "solana:3zzFWD7i4rCm34bZ4KgpnfpSMb43YfP31ACzk6WvytAX",
           "program:solana:bridge"
         ],
         "authorityType": "eoa",
@@ -223,8 +223,8 @@
           "trustedPeerOrRemote": "The governance path can change the Solana-side route policy and trusted remote configuration.",
           "pausersAdminsUpgraders": "The governance EOA can pause minting and administer bridge roles; native mint powers remain separately authored in Mint Authority."
         },
-        "observedAt": "2026-07-13",
-        "observedBlock": 432714278,
+        "observedAt": "2026-12-23",
+        "observedBlock": 484804050,
         "sources": [
           {
             "label": "Solana RPC",
@@ -235,7 +235,7 @@
             "url": "https://explorer.solana.com/address/BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm"
           }
         ],
-        "evidence": "At the fixed cutoff, Bridge GlobalConfig named E7Jd... as governance. For the bridge route, it can grant or revoke the OFTStore minter/recipient roles, reset its allowance, change route limits and policy, and pause the bridge. Its native issuance authority is retained separately in Mint Authority."
+        "evidence": "At finalized Solana slot 484804050, Bridge GlobalConfig names single-key wallet 3zzFWD7i4rCm34bZ4KgpnfpSMb43YfP31ACzk6WvytAX as governance. For the bridge route, it can grant or revoke the OFTStore minter/recipient roles, reset its allowance, change route limits and policy, and pause the bridge. Its native issuance authority is retained separately in Mint Authority."
       },
       {
         "id": "cash-solana-oapp-admin",
@@ -471,6 +471,7 @@
         "controllerAddress": "0x79c6631fa15cda38777fb9dd7a6348baee794a4e",
         "failureDomainKeys": [
           "hyperevm:0x79c6631fa15cda38777fb9dd7a6348baee794a4e",
+          "hyperevm:0x4d95911b5ed9622741f521111931f397cf0fae06",
           "contract:hyperevm:0x061af032ccf1ce35a39b556e0f442bf2dbe1ed06"
         ],
         "authorityType": "eoa",
@@ -478,11 +479,11 @@
         "capDescription": "The TokenAuthority administrator can grant roles and raise the inner CASH maximum supply; inner CASH had a 1-billion-CASH maximum at the fixed review.",
         "routeChecks": {
           "caps": "At HyperEVM block 43368230, inner CASH had a 1-billion-CASH maximum and TokenAuthority was its MINTER_ROLE holder.",
-          "pausersAdminsUpgraders": "The EOA held DEFAULT_ADMIN_ROLE on TokenAuthority and inner CASH and MINT_RATE_LIMIT_SETTER_ROLE; it can create source CASH for the bridge route.",
+          "pausersAdminsUpgraders": "Two EOAs each hold DEFAULT_ADMIN_ROLE on TokenAuthority and inner CASH and MINT_RATE_LIMIT_SETTER_ROLE; either can create source CASH for the bridge route.",
           "trustedPeerOrRemote": "Source creation is not canonical issuance: the valid OFT burns source CASH and routes it through LayerZero to the Solana OFTStore."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 43368230,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54620090,
         "sources": [
           {
             "label": "Current HyperEVM RPC reads",
@@ -497,7 +498,7 @@
             "url": "https://hyperevmscan.io/address/0x061Af032cCf1CE35A39b556e0F442bF2DBe1Ed06#code"
           }
         ],
-        "evidence": "At HyperEVM block 43368230, EOA 0x79c... held DEFAULT_ADMIN_ROLE on TokenAuthority 0xD457... and inner CASH 0x061A..., and held MINT_RATE_LIMIT_SETTER_ROLE. Inner CASH granted MINTER_ROLE to TokenAuthority and had a 1-billion-CASH max supply. This administrator can create source CASH, but the route-level burn/mint and Solana allowance remain Bridge Risk."
+        "evidence": "At HyperEVM block 54620090, two EOAs, 0x79c6631fa15cda38777fb9dd7a6348baee794a4e and 0x4d95911b5ed9622741f521111931f397cf0fae06, each held DEFAULT_ADMIN_ROLE on TokenAuthority 0xD457... and inner CASH 0x061A... and MINT_RATE_LIMIT_SETTER_ROLE; either acts alone. Inner CASH granted MINTER_ROLE to TokenAuthority and had a 1-billion-CASH max supply. Either administrator can create source CASH, but the route-level burn/mint and Solana allowance remain Bridge Risk."
       },
       {
         "id": "cash-hyperevm-tokenauthority-upgrade",
@@ -513,13 +514,14 @@
         "controllerAddress": "0x79c6631fa15cda38777fb9dd7a6348baee794a4e",
         "failureDomainKeys": [
           "hyperevm:0x79c6631fa15cda38777fb9dd7a6348baee794a4e",
+          "hyperevm:0x4d95911b5ed9622741f521111931f397cf0fae06",
           "contract:hyperevm:0xd457960ad4a14ab3dd984cb5fb161664afcb7821",
           "contract:hyperevm:0x061af032ccf1ce35a39b556e0f442bf2dbe1ed06"
         ],
         "authorityType": "eoa",
         "timelockDelaySec": 0,
-        "observedAt": "2026-08-16",
-        "observedBlock": 43368230,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54620090,
         "sources": [
           {
             "label": "Current HyperEVM RPC reads",
@@ -534,7 +536,7 @@
             "url": "https://hyperevmscan.io/address/0x061Af032cCf1CE35A39b556e0F442bF2DBe1Ed06#code"
           }
         ],
-        "evidence": "At the fixed HyperEVM review, TokenAuthority UUPS proxy 0xD457... and inner CASH UUPS proxy 0x061A... were upgradeable through DEFAULT_ADMIN_ROLE held by the sole EOA 0x79c.... The route upgrade can replace source-token or TokenAuthority logic, but it is not a canonical Solana mint-authority control."
+        "evidence": "At HyperEVM block 54620090, TokenAuthority UUPS proxy 0xD457... and inner CASH UUPS proxy 0x061A... were upgradeable through DEFAULT_ADMIN_ROLE held by two EOAs, 0x79c6631fa15cda38777fb9dd7a6348baee794a4e and 0x4d95911b5ed9622741f521111931f397cf0fae06, either of which can upgrade alone. The route upgrade can replace source-token or TokenAuthority logic, but it is not a canonical Solana mint-authority control."
       },
       {
         "id": "cash-hyperevm-oft-owner",
@@ -546,7 +548,8 @@
         "capabilities": [
           "peer-config",
           "rate-limit",
-          "bridge-burn"
+          "bridge-burn",
+          "bridge-mint"
         ],
         "controllerChain": "hyperevm",
         "controllerAddress": "0x242a7a7f0275c881f5014ea1d6dcc73021807709",
@@ -558,7 +561,7 @@
         "routeChecks": {
           "trustedPeerOrRemote": "At HyperEVM block 44338803, OFT owner() returned 0x242a... and peers(30168) returned the bytes32 encoding of Solana OFTStore 3cQm....",
           "rateLimits": "The OFT owner can change destination limits; current destination limit state is not yet decoded.",
-          "caps": "_debit transfers real inner CASH to the OFT and burns it; the route owner cannot manufacture source supply by itself."
+          "caps": "_debit burns real inner CASH, while _credit mints inner CASH through TokenAuthority, bounded only by the token maximum supply. The owner sets the peer that authorizes those messages."
         },
         "observedAt": "2026-08-28",
         "observedBlock": 44338803,
@@ -572,7 +575,7 @@
             "url": "https://hyperevmscan.io/address/0x1b64c96e52a61504d5f42dfb3b25295d0313afd6#code"
           }
         ],
-        "evidence": "At HyperEVM block 44338803 on 2026-08-28, OFT 0x1b64... owner() returned 0x242a..., token() returned inner CASH 0x061A..., and peers(30168) returned 0x26c994a2...baeaec6, the exact bytes32 encoding of Solana OFTStore 3cQm.... The OFT owner can change peers, TokenAuthority, and destination limits; the verified MintBurnOFTAdapter _debit path burns source CASH, so this is bridge-route administration and burn capability rather than independent native minting."
+        "evidence": "At HyperEVM block 44338803 on 2026-08-28, OFT 0x1b64... owner() returned 0x242a..., token() returned inner CASH 0x061A..., and peers(30168) returned 0x26c994a2...baeaec6, the exact bytes32 encoding of Solana OFTStore 3cQm.... The OFT owner can change peers, TokenAuthority, and destination limits; the verified MintBurnOFTAdapter _debit path burns source CASH, so the owner administers a route that can both burn and mint source CASH; at HyperEVM block 54620090 the OFT holds BRIDGE_ECOSYSTEM_CONTRACT_ROLE on TokenAuthority."
       }
     ]
   }

@@ -4,7 +4,7 @@
   "name": "Delpho USDV",
   "symbol": "USDV",
   "launchDate": "2026-07-02",
-  "oneLiner": "HyperEVM CDP dollar backed by USDC, USDT0, kHYPE, and WHYPE collateral deployed into HyperCore funding-rate hedging vaults.",
+  "oneLiner": "HyperEVM CDP dollar minted against USDC, USDT0, kHYPE or WHYPE or through a USDC peg module, with collateral partly deployed in HyperCore hedging vaults.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",

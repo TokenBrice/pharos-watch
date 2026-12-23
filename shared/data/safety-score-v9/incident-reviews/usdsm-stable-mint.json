@@ -252,7 +252,12 @@
         "source:3642eaf7e46f900e73ee375e",
         "source:f1e89ed9ab51fd2caec58295",
         "source:81379f50e2b02b8e51903105"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "Stable Mint minter correction 2026-12-22",
+        "reason": "The control was removed: address 0xab42b550b6d757f3d17eac8e045af095961d75bc lost MINTER_ROLE at Etherlink block 58265356 and BURNER_ROLE at block 58265402."
+      }
     }
   ],
   "sourceObservations": [

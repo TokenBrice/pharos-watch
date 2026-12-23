@@ -325,6 +325,52 @@
             "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xd168cfbbe260d48cd119497a9a2ee8482080c5e7"
           }
         ]
+      },
+      {
+        "chain": "base",
+        "address": "0xf469ec9debf7f0adeba4d1db2ff5c70707beeb30",
+        "deploymentRefs": [
+          "base:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+        ],
+        "label": "Ripio WPEN multichain LimitedMinter contract (Base)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Daily limit of 110,000 WPEN, resetting at 00:00 UTC. Token DEFAULT_ADMIN_ROLE holders can change the limit and the fixed destination 0x7e3022272b9d6386eb36569c8e5b7a2457d48d5c with no timelock.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73936979,
+        "sources": [
+          {
+            "label": "LimitedMinter on Base",
+            "url": "https://basescan.org/address/0xf469ec9debf7f0adeba4d1db2ff5c70707beeb30"
+          }
+        ],
+        "evidence": "At Base block 73936979, the token returned hasRole(MINTER_ROLE) = true for this LimitedMinter. Its tokenConfigs entry returned the daily limit and fixed destination. EOAs 0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b can call it."
+      },
+      {
+        "chain": "worldchain",
+        "address": "0xde7ec97cfdee9f20f9d256f4a0a0d694479fa2e0",
+        "deploymentRefs": [
+          "worldchain:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+        ],
+        "label": "Ripio WPEN multichain LimitedMinter contract (World Chain)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Daily limit of 110,000 WPEN, resetting at 00:00 UTC. Token DEFAULT_ADMIN_ROLE holders can change the limit and the fixed destination 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807 with no timelock.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 39321049,
+        "sources": [
+          {
+            "label": "LimitedMinter on World Chain",
+            "url": "https://worldscan.org/address/0xde7ec97cfdee9f20f9d256f4a0a0d694479fa2e0"
+          }
+        ],
+        "evidence": "At World Chain block 39321049, the token returned hasRole(MINTER_ROLE) = true for this LimitedMinter. Its tokenConfigs entry returned the daily limit and fixed destination. EOAs 0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b can call it."
       }
     ],
     "economicCapSemantics": "unbounded",

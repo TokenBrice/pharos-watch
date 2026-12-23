@@ -503,6 +503,30 @@
             "url": "https://eth.blockscout.com/api/v2/addresses/0x63d74d22e689c715a04f2c13962b1f77f443d35b/logs?topic=0x53b8f1e625ffdc96b26d9f5c6bba4ebc3f54077767495fa2619d32b285e193b9"
           }
         ]
+      },
+      {
+        "label": "Alto EmergencyController (single pauser-Safe signer)",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "none",
+        "chain": "ethereum",
+        "address": "0x3c822f14a90955bf35278b42ba509feecad3a305",
+        "capDescription": "Any one owner of the 4-of-7 emergency Safe 0x1c11d2d42929bd17ab7212b79c91862adfa8bbe4 can use this contract to pause DUSD minting and burning, freeze PSM swaps and pause or freeze lending markets with no delay. It cannot mint DUSD, and transfers are not paused.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689468,
+        "evidence": "At Ethereum block 26689468, the EmergencyController proxy resolved to implementation 0xb92174ccd40dfc7eacc355fd15aef82f10253839 and was owned by the 24-hour AltoTimelockController. It was a DUSD pauser and a swap freezer on the stability modules, and its pauser Safe was 0x1c11d2d42929bd17ab7212b79c91862adfa8bbe4 (4-of-7, the same signers as the governance Safe, no modules, zero guard). A simulated pause call succeeded from a single owner of that Safe and reverted from an unrelated account.",
+        "sources": [
+          {
+            "label": "Alto EmergencyController",
+            "url": "https://etherscan.io/address/0x3c822f14a90955bf35278b42ba509feecad3a305#code"
+          },
+          {
+            "label": "Alto mainnet deployment record",
+            "url": "https://github.com/altomoney/security-review-engagements/blob/main/deployments/mainnet.md"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",

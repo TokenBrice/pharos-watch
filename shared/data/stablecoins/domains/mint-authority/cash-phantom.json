@@ -53,7 +53,7 @@
         }
       ]
     },
-    "summary": "CASH's canonical issuance is on Solana: the Token-2022 mint is controlled through Bridge program BkP8..., with a native backend route, reserve-ledger checks, allowances, and a 20-million-CASH per-call limit. Bridge governance can change native roles and limits immediately, while the current single-key Bridge program upgrader can replace mint logic without delay. HyperEVM and LayerZero transfer machinery is assessed separately under Bridge Risk and is not part of this canonical mint posture.",
+    "summary": "CASH's canonical issuance is on Solana: the Token-2022 mint is controlled through Bridge program BkP8..., with a native backend route, reserve-ledger checks, allowances, and a 500-million-CASH default per-call limit and a 250-million-CASH maximum supply in Bridge configuration. A single-key Bridge governance wallet can change native roles and limits immediately, while the current single-key Bridge program upgrader can replace mint logic without delay. HyperEVM and LayerZero transfer machinery is assessed separately under Bridge Risk and is not part of this canonical mint posture.",
     "controls": [
       {
         "chain": "solana",
@@ -68,14 +68,14 @@
         "canRaiseCap": true,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The native Bridge path applies a 20,000,000-CASH per-call limit. Backend EOA 3ZGf... had 228,398,515.21 CASH remaining allowance at the 2026-07-13 cutoff; governance EOA E7Jd... can change native roles, allowances, the per-call limit, and the 1-billion-CASH maximum allowance immediately.",
+        "capDescription": "Bridge configuration carries a 500,000,000-CASH default per-call limit and a 250,000,000-CASH maximum supply for CASH. Backend EOA 3ZGf... had 228,398,515.21 CASH remaining allowance at the 2026-07-13 cutoff; governance EOA 3zzFWD7i4rCm34bZ4KgpnfpSMb43YfP31ACzk6WvytAX can change native roles, allowances, the per-call limit, maximum supply and the 1-billion-CASH maximum allowance immediately.",
         "observedAt": "2026-08-16",
         "observedBlock": 439714474,
         "failureDomainKeys": [
           "solana:3ZGf3ERiitfTR9RCChchfo7QWmSfH1WArJ3jjrtMXnKa"
         ],
         "bypassSurfaces": [
-          "Governance EOA E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw can change roles and limits immediately.",
+          "Governance EOA 3zzFWD7i4rCm34bZ4KgpnfpSMb43YfP31ACzk6WvytAX can change roles and limits immediately.",
           "Program upgrader 76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q can replace Bridge mint logic with no delay."
         ],
         "sources": [
@@ -92,11 +92,11 @@
             "url": "https://explorer.solana.com/tx/4wSaUZudjrVBYbdHCiYuP4gpxgzZxUemachxPeMdHVQ5Myi6Xzuom7k97ht9oh9e9pbHbVJ7M8LKNHujmrG1Eyiy"
           }
         ],
-        "evidence": "At finalized Solana slot 439714474, the CASH Token-2022 mint's mintAuthority was the Bridge-controlled PDA HJT2TXr..., confirming the native Bridge issuance path. The native backend route requires an active recipient role, reserve-ledger mint RD1S..., an unpaused config, remaining allowance, and the 20-million per-call bound; the 2026-07-13 fixed-cutoff read recorded backend EOA 3ZGf... with 228,398,515.21 CASH allowance. The separate LayerZero OFTStore route is bridge machinery and is recorded under Bridge Risk."
+        "evidence": "At finalized Solana slot 439714474, the CASH Token-2022 mint's mintAuthority was the Bridge-controlled PDA HJT2TXr..., confirming the native Bridge issuance path. The native backend route requires an active recipient role, reserve-ledger mint RD1S..., an unpaused config, remaining allowance, and the per-call bound (500,000,000 CASH by default at finalized Solana slot 484790628); the 2026-07-13 fixed-cutoff read recorded backend EOA 3ZGf... with 228,398,515.21 CASH allowance. The separate LayerZero OFTStore route is bridge machinery and is recorded under Bridge Risk."
       },
       {
         "chain": "solana",
-        "address": "E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw",
+        "address": "3zzFWD7i4rCm34bZ4KgpnfpSMb43YfP31ACzk6WvytAX",
         "label": "CASH Bridge governance and native mint-policy EOA",
         "role": "minter-admin",
         "authorityType": "eoa",
@@ -107,8 +107,39 @@
         "canRaiseCap": true,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-07-13",
-        "observedBlock": 432714278,
+        "observedAt": "2026-12-23",
+        "observedBlock": 484804050,
+        "failureDomainKeys": [
+          "solana:3zzFWD7i4rCm34bZ4KgpnfpSMb43YfP31ACzk6WvytAX"
+        ],
+        "sources": [
+          {
+            "label": "Solana RPC",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Solana Bridge program",
+            "url": "https://explorer.solana.com/address/BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm"
+          }
+        ],
+        "evidence": "At finalized Solana slot 484804050, Bridge GlobalConfig names this single-key system account as governance. It can immediately transfer governance, grant or revoke minter and recipient roles, reset allowances, change per-transaction, maximum-supply and maximum-allowance limits, and pause minting. Wallet E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw held this role at the 2026-07-13 review and no longer does."
+      },
+      {
+        "chain": "solana",
+        "address": "E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw",
+        "label": "CASH Token-2022 permanent delegate and extension authority EOA",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "none",
+        "deploymentRefs": [
+          "solana:CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH"
+        ],
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Can move or burn any holder balance as Token-2022 permanent delegate. It cannot mint.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 484804050,
         "failureDomainKeys": [
           "solana:E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw"
         ],
@@ -122,7 +153,38 @@
             "url": "https://explorer.solana.com/address/BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm"
           }
         ],
-        "evidence": "At the cutoff, Bridge GlobalConfig named this on-curve funded system account as governance. It can immediately transfer governance, grant or revoke minter and recipient roles, reset allowances, change per-transaction and maximum-allowance limits, and pause minting. The same address is the CASH permanent-delegate, mint-close, and confidential-transfer authority; separate token-extension authorities do not add mint capability."
+        "evidence": "At finalized Solana slot 484804050, the CASH Token-2022 mint names this wallet as permanent delegate, mint-close authority, confidential-transfer authority and metadata authority. None of these extension authorities adds mint capability."
+      },
+      {
+        "chain": "solana",
+        "address": "G7z7vtk8sWj91Fc1JPT2zqtem3szdMU7UgfYWdKSByg",
+        "label": "CASH Bridge native minter wallet",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "solana:CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH"
+        ],
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds a Bridge minter allowance with 8,991,730.05 CASH remaining at Solana slot 484788108; Bridge governance can reset it.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 484788108,
+        "failureDomainKeys": [
+          "solana:G7z7vtk8sWj91Fc1JPT2zqtem3szdMU7UgfYWdKSByg"
+        ],
+        "sources": [
+          {
+            "label": "Solana RPC",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Solana Bridge program",
+            "url": "https://explorer.solana.com/address/BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm"
+          }
+        ],
+        "evidence": "At finalized Solana slot 484788108, the Bridge program recorded this single-key wallet as an active CASH minter with 8,991,730.05 CASH of remaining allowance."
       },
       {
         "chain": "solana",

@@ -5,7 +5,7 @@
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
     "headline": "Immutable Ethereum token with EOA EIP-712 minter, two-day role-grant delay, and issuer-gated ERC-3643 vault collateral.",
-    "summary": "GDLR is an immutable, non-proxy Ethereum TokenContract whose mint() path accepts EIP-712 signatures from a single EOA holding MINTER_ROLE, locking ERC-3643 GReserve collateral inside the registered VaultContract. Post-deployment role grants on both TokenContract and VaultContract enforce a 2-day (172,800s) ROLE_GRANT_DELAY, but single EOAs hold DEFAULT_ADMIN_ROLE on both contracts, can immediately register vaults or whitelist collateral tokens, and control the upgradeable EIP-1822 GReserve supply with no independent reserve attestation.",
+    "summary": "GDLR is an immutable, non-proxy Ethereum TokenContract whose mint() path accepts EIP-712 signatures from a single EOA holding MINTER_ROLE, locking ERC-3643 GReserve collateral inside the registered VaultContract. Post-deployment role grants on both TokenContract and VaultContract enforce a 2-day (172,800s) ROLE_GRANT_DELAY, but single EOAs hold DEFAULT_ADMIN_ROLE on both contracts and can immediately register vaults or whitelist collateral tokens. The upgradeable EIP-1822 GReserve collateral is controlled by separate single keys: owner EOA 0x8d2d9a0db9aebd39a86f31ca902d46e3109e8bf4 appoints agents, and agent EOA 0xac8336b103cdee338b2a6391b4f7a5d70618cb66 can mint, burn or force-transfer GReserve. There is no independent reserve attestation.",
     "upgradeability": {
       "model": "immutable",
       "deploymentRefs": [

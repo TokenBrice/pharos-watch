@@ -16,7 +16,7 @@
   "variantKind": "pure-wrapper",
   "pegReferenceId": "m-m0",
   "collateral": "M0 M tokens held 1:1 by the USDhl HyperEVM MExtension contract; the parent M token provides the Treasury-backed issuance and custody layer.",
-  "pegMechanism": "Non-blacklisted holders can wrap M into USDhl or unwrap USDhl back into M 1:1 with zero fee directly on the USDhl MExtension contract, and bridge between Ethereum Wrapped M and HyperEVM USDhl via M0's Hyperlane Portal Lite. Accrued M yield above outstanding USDhl supply is claimable to Felix's yieldRecipient rather than distributed to token balances.",
+  "pegMechanism": "Non-blacklisted holders can wrap M into USDhl or unwrap USDhl back into M 1:1 with zero fee directly on the USDhl MExtension contract, and bridge between Ethereum Wrapped M and HyperEVM USDhl via M0's Portal, using its Hyperlane bridge adapter. Accrued M yield above outstanding USDhl supply is claimable to Felix's yieldRecipient rather than distributed to token balances.",
   "mechanismArchetype": "tbill",
   "geckoId": "hyper-usd",
   "detailProvider": "coingecko",

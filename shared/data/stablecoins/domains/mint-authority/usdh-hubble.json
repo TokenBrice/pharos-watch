@@ -54,7 +54,7 @@
         "address": "AkzcmXAWWmGnVmyEfW5eeaHdUUrE9yxGaS2GmtV5UEMq",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "present",
-        "capDescription": "Current documentation describes collateral-dependent LTV limits, from 97% for kTokens to 80% or lower for volatile assets; exact deployed branch limits require same-slot verification. Hubble DAO governance can replace the program logic.",
+        "capDescription": "New borrowing is blocked in GlobalConfig since 2026-12-18 (blockBorrow and blockDepositAndBorrow true). New USDH enters through the Peg Stability Module (maxCapacity 4,000,000 USDC, mint fee 0), alongside stability-fee accrual on existing vaults. The borrowing markets require 125% (markets 0 and 1) and 103% (market 2) collateral ratios. Hubble DAO governance can lift the blocks or replace the program logic.",
         "observedAt": "2026-07-13",
         "observedBlock": 432742753,
         "sources": [
@@ -64,6 +64,10 @@
           },
           {
             "label": "Solana RPC getAccountInfo",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Solana slot 484807145, 2026-12-23T00:57:31Z; GlobalConfig, PSM reserve and borrowing-market accounts",
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],

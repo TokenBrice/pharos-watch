@@ -232,11 +232,33 @@
           "protocol:circle-xreserve",
           "contract:ethereum:0xdb5d7133002ee1134a97fc857315a0662f09cbbb",
           "contract:ethereum:0x0093a77b14fee8593cc5e381fd674948cf84df13",
-          "eoa:ethereum:0xd7e22951de7af453aac5400d6e072e3b63beb7e2"
+          "safe:ethereum:0xd7e22951de7af453aac5400d6e072e3b63beb7e2"
         ],
-        "authorityType": "eoa",
-        "threshold": 2,
-        "signerCount": 4,
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 7,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x1da2ed7e5828352bf0e188179cd9d0e15f84006b",
+            "0x450ba32bf877280403d556a4a40aa03be9349a4d",
+            "0x82153abfc66883acf303534b34f5e27e0ff0db72",
+            "0x8bc3c3e914ace9a0e73a3e39a669148435de8bbf",
+            "0x944907f1fb2afa7abea02b929df496d09567c640",
+            "0x9467cdcaafe8502b1e805a7844fac465d08ec5b3",
+            "0xfdee343d9fa0d1c6fee0e763e59d628bfb656fa8"
+          ],
+          "threshold": 3,
+          "enabledModules": [
+            "0x1348284dab671cf106f6b36c5a0a4b3e009becea"
+          ],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
+          "observedBlock": 26689550,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
         "canRaiseCap": "unknown",
         "bypassSurfaces": [
           "The registered remote-domain depositor is the validation and attestation control plane for remote mint and withdrawal admission.",
@@ -248,8 +270,8 @@
           "signingModel": "The domain authority 0xd7e22951de7af453aac5400d6e072e3b63beb7e2 governs the registered RemoteDomainDepositor attestation machinery; the exact off-chain operator identities remain unresolved.",
           "rateLimits": "The current RemoteDomainDepositor read reports a 50,400-block persistent-signature buffer delay; no aggregate route cap was established by the reviewed reads."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770561,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689550,
         "sources": [
           {
             "label": "Verified RemoteDomainDepositor proxy",
@@ -266,9 +288,13 @@
           {
             "label": "Ethereum JSON-RPC endpoint for block observation",
             "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "RemoteDomainDepositor domain manager Safe",
+            "url": "https://etherscan.io/address/0xd7e22951de7af453aac5400d6e072e3b63beb7e2"
           }
         ],
-        "evidence": "At Ethereum block 25770561, the registered RemoteDomainDepositor proxy 0xdb5d7133002ee1134a97fc857315a0662f09cbbb and its verified implementation exposed the source-side attestation machinery for Movement domain 10005. The current configuration was 2-of-4 with four persistent enabled attesters and a 50,400-block persistent-signature buffer delay. This is route validation and remote mint/withdrawal admission, not independent native USDCx issuance; exact operator identities were not established by the verified reads."
+        "evidence": "At Ethereum block 25770561, the registered RemoteDomainDepositor proxy 0xdb5d7133002ee1134a97fc857315a0662f09cbbb and its verified implementation exposed the source-side attestation machinery for Movement domain 10005. The current configuration was 2-of-4 with four persistent enabled attesters and a 50,400-block persistent-signature buffer delay. This is route validation and remote mint/withdrawal admission, not independent native USDCx issuance; exact operator identities were not established by the verified reads. At block 26689550 its domain manager and pauser is Safe 0xd7e22951de7af453aac5400d6e072e3b63beb7e2 (3 of 7), which can enable or disable attesters, set the signature threshold (minimum 2) and change the pauser. Module 0x1348284dab671cf106f6b36c5a0a4b3e009becea is a Zodiac Roles modifier owned by the Safe: it assigns separate accounts a \"bridge_pause\" role scoped to setDomainPauseState on xReserve and setPeer on other contracts; RemoteDomainDepositor is not a target."
       },
       {
         "id": "movement-usdcx-xreserve-attester",
@@ -317,7 +343,7 @@
       },
       {
         "id": "movement-usdcx-admin-attester-package-owner",
-        "label": "Movement USDCx 3-of-6 admin, attester, and package-owner multisig",
+        "label": "Movement USDCx 3-of-5 admin, attester, and package-owner multisig",
         "routeRefs": [
           "movement:0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e"
         ],
@@ -339,25 +365,25 @@
         ],
         "authorityType": "multisig",
         "threshold": 3,
-        "signerCount": 6,
+        "signerCount": 5,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
         "canRaiseCap": true,
         "capDescription": "ConcurrentSupply.current.max_value is the uint128 maximum rather than a useful economic cap. The admin can replace attesters, change route policy, pause bridge mint/burn, or upgrade compatible function bodies without an observed delay; xReserve attestations and collateral reconciliation remain the practical route boundary.",
         "bypassSurfaces": [
-          "The 3-of-6 account is both usdcx::Roles.admin and ObjectCore.owner of the compatible-policy package.",
+          "The 3-of-5 account is both usdcx::Roles.admin and ObjectCore.owner of the compatible-policy package.",
           "PackageRegistry publishes source and a source_digest; bytecode-to-source equivalence was not independently established."
         ],
         "routeChecks": {
-          "signingModel": "At Movement ledger version 220370475, account 0x98ebb7985c84a89972022edf391bdaa7d95f061d9742efb3703de368413431e1 was a native 0x1::multisig_account::MultisigAccount with threshold 3 and six ordinary account owners.",
+          "signingModel": "At Movement ledger version 220370475, account 0x98ebb7985c84a89972022edf391bdaa7d95f061d9742efb3703de368413431e1 was a native 0x1::multisig_account::MultisigAccount with threshold 3 and six ordinary account owners. At block 109986655 on 2026-12-22 it had five owners and still required three signatures.",
           "attestorQuorum": "get_attesters() returned two current attester keys; the same view returned eight pausers and is_paused() = false.",
           "trustedPeerOrRemote": "get_domain() returned 10005, the Circle xReserve remote domain for Movement; the current usdcx ABI exposes domain and signed mint/burn state.",
           "rateLimits": "get_min_burn_size() returned 5,000,000 base units (5 USDCx). This is a minimum burn size, not a native collateral cap or proof of aggregate supply conservation.",
           "caps": "ConcurrentSupply.current.max_value is the uint128 maximum; current supply was 752,546.308411 USDCx at ledger version 220370475.",
           "pausersAdminsUpgraders": "The multisig is the current usdcx::Roles.admin and actual package ObjectCore.owner. Package policy 1 permits compatible upgrades; no additional timelock was established. PackageRegistry reports upgrade_number 0 and source_digest 780F94E9BB25259CB190418FB9D76BE1CBC8E0DB4353BD8E671A3456CF4E864B, with published source."
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 97379184,
+        "observedAt": "2026-12-22",
+        "observedBlock": 109986655,
         "sources": [
           {
             "label": "Current Movement USDCx admin multisig resources",
@@ -380,7 +406,7 @@
             "url": "https://legacy.aptos.dev/move/move-on-aptos/modules-on-aptos/"
           }
         ],
-        "evidence": "At Movement ledger version 220370475 and block height 97379184, account 0x98ebb7985c84a89972022edf391bdaa7d95f061d9742efb3703de368413431e1 requires 3-of-6 signatures and controls Roles.admin and ObjectCore.owner of actual package 0x4989d2b05833820092401455cb689460b861e7f34b761f58b07a4910bd847f83. Its owners are 0xe409dcf645fed5437e8d824853846c997bbc603864062a3ef58da467e705a09f, 0x49ca66964d9932cac56acd3fe4a06fc614dfc3dfa2469cdb172d2e9ae0b8157a, 0x174e145e4551ba3ea573aaa26e29b2ba5e25691d3fabd87eb5c46ca068ce8ffd, 0xb11304cd9e2c2c292a67f88f138630c84d3742d2ce1654b69da295558cc8fe7a, 0xc9153e132398b925c78aac2edafd5c0f4b701b3e58244a5163434cb7596b6321, and 0x318b667284cd9e0e8aa04f0df96f5a3fdf52a4ccbb57df60b9d82e4b55dcae28. Token resources show two attesters, eight pausers, domain 10005, minimum burn size 5,000,000 base units, and paused false. PackageRegistry has policy 1, upgrade_number 0, published source, and source_digest 780F94E9BB25259CB190418FB9D76BE1CBC8E0DB4353BD8E671A3456CF4E864B. The previously cited package address returns no resources and module_not_found; its source_digest-null claim was not evidence about this token's package. Historical 4-of-6 findings are superseded by this current 3-of-6 observation."
+        "evidence": "At Movement ledger version 220370475 and block height 97379184, account 0x98ebb7985c84a89972022edf391bdaa7d95f061d9742efb3703de368413431e1 requires 3-of-6 signatures and controls Roles.admin and ObjectCore.owner of actual package 0x4989d2b05833820092401455cb689460b861e7f34b761f58b07a4910bd847f83. Its owners are 0xe409dcf645fed5437e8d824853846c997bbc603864062a3ef58da467e705a09f, 0x49ca66964d9932cac56acd3fe4a06fc614dfc3dfa2469cdb172d2e9ae0b8157a, 0x174e145e4551ba3ea573aaa26e29b2ba5e25691d3fabd87eb5c46ca068ce8ffd, 0xb11304cd9e2c2c292a67f88f138630c84d3742d2ce1654b69da295558cc8fe7a, 0xc9153e132398b925c78aac2edafd5c0f4b701b3e58244a5163434cb7596b6321, and 0x318b667284cd9e0e8aa04f0df96f5a3fdf52a4ccbb57df60b9d82e4b55dcae28. Token resources show two attesters, eight pausers, domain 10005, minimum burn size 5,000,000 base units, and paused false. PackageRegistry has policy 1, upgrade_number 0, published source, and source_digest 780F94E9BB25259CB190418FB9D76BE1CBC8E0DB4353BD8E671A3456CF4E864B. The previously cited package address returns no resources and module_not_found; its source_digest-null claim was not evidence about this token's package. Historical 4-of-6 findings are superseded by this current 3-of-6 observation. At Movement block height 109986655 on 2026-12-22 the account required 3 of 5 signatures, with five owners instead of the six listed above."
       }
     ]
   }

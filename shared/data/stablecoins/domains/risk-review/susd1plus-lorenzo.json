@@ -74,7 +74,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "opaque-or-unknown",
-    "summary": "sUSD1+ has one reviewed native BNB Chain strategy-vault deployment. Lorenzo's official bridge UI maps sUSD1+ to an Ethereum (chain ID 1) ↔ BNB Chain (chain ID 56) Interport route, but no Ethereum token contract or bridge escrow, liquidity, mint/burn authority, caps, pause controls, or peers were verified. The Interport path remains an unresolved route lead; no bridge controller is inferred or counted as native Mint Authority.",
+    "summary": "sUSD1+ is issued natively by the BNB Chain strategy vault. Chainlink CCIP 1.5.1 burn-and-mint pools connect it with copies on Ethereum and Plume, both at 0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972. A single externally owned account owns all three pools and can repoint their routers and remote pools; the BNB Chain pool has its rate limits disabled. The copies held about 132.86 sUSD1+ on Ethereum and 5.47 on Plume on 2026-12-23.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint-bridge-boundary migration",
     "confidence": "manual-review",
@@ -86,39 +86,22 @@
         "bridgeTypes": [
           "unknown"
         ],
-        "note": "The official Lorenzo bridge page lists sUSD1+ and warns that cross-chain operations redirect externally; it does not expose the Ethereum token or bridge contracts."
+        "note": "The official Lorenzo bridge page lists sUSD1+ and warns that cross-chain operations redirect externally; it does not expose the remote token or bridge contracts."
       },
       {
-        "source": "manual",
-        "name": "Interport sUSD1+ route lead",
-        "url": "https://app.interport.fi/bridge/1/56/sUSD1+/sUSD1+",
+        "source": "docs",
+        "name": "Chainlink CCIP",
+        "url": "https://docs.chain.link/api/ccip/v1/tokens?environment=mainnet",
         "bridgeTypes": [
-          "unknown"
+          "crossChainToken"
         ],
-        "note": "The route URL supplied by Lorenzo identifies Ethereum chain ID 1 ↔ BNB Chain chain ID 56 and the sUSD1+ token label, but it is a bridge UI rather than verified contract or authority evidence."
-      },
-      {
-        "source": "manual",
-        "name": "Lorenzo historical app bundle sUSD1+ route mapping",
-        "url": "https://app.lorenzo-protocol.xyz/_next/static/chunks/pages/_app-b4d9e8782993d9b8.js",
-        "bridgeTypes": [
-          "unknown"
-        ],
-        "note": "The bundle captured in the prior route review mapped sUSD1+ to the Interport Ethereum-to-BNB route. The URL returned HTTP 404 on 2026-10-01; no current remote token, escrow, liquidity, or mint authority was verified."
+        "note": "The CCIP token directory lists sUSD1+ burn-and-mint pools on BNB Chain, Ethereum and Plume."
       }
     ],
     "sources": [
       {
         "label": "Lorenzo official bridge page",
         "url": "https://app.lorenzo-protocol.xyz/bridge"
-      },
-      {
-        "label": "Lorenzo historical app bundle observed during 2026-08-16 route review",
-        "url": "https://app.lorenzo-protocol.xyz/_next/static/chunks/pages/_app-b4d9e8782993d9b8.js"
-      },
-      {
-        "label": "Interport sUSD1+ route",
-        "url": "https://app.interport.fi/bridge/1/56/sUSD1+/sUSD1+"
       },
       {
         "label": "BscScan sUSD1+ proxy",
@@ -131,6 +114,10 @@
       {
         "label": "Lorenzo Protocol repository",
         "url": "https://github.com/Lorenzo-Protocol/lorenzo"
+      },
+      {
+        "label": "Chainlink CCIP token directory",
+        "url": "https://docs.chain.link/api/ccip/v1/tokens?environment=mainnet"
       }
     ],
     "routes": [
@@ -146,7 +133,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified at BNB Chain block 116357653 on 2026-08-16: the only authored deployment is the Lorenzo sUSD1+ strategy-vault share token proxy; underlying() returns BSC USD1 and the wrapper is locally manager-controlled. No bridge endpoint, remote peer, escrow, or bridge-specific mint controller was verified on this deployment.",
+        "reviewNote": "Verified at BNB Chain block 116357653 on 2026-08-16: this deployment is the Lorenzo sUSD1+ strategy-vault share token proxy; underlying() returns BSC USD1 and the wrapper is locally manager-controlled. A CCIP burn/mint pool 0xa58b73a340f3c0d9d65be8caab6c5efb9331f775 also holds the vault MINTER role (BSC block 140930104).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "observedBlock": 116357653,
@@ -160,6 +147,150 @@
             "url": "https://bscscan.com/address/0xaafe784a51f119d38e57717fd8a00f844bd86f13#code"
           }
         ]
+      },
+      {
+        "id": "ethereum:0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972",
+        "sourceChain": "bsc",
+        "destinationChain": "ethereum",
+        "canonicalChain": "bsc",
+        "contractAddress": "0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972",
+        "protocol": "Chainlink CCIP BurnMintTokenPool 1.5.1",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At ethereum block 26689701 (2026-12-23T01:03:47Z), sUSD1+ had 18 decimals and pool 0xbe4fbd980712a800f5e0e7c15a70e097efacd331 held its minter role. The pool reports BurnMintTokenPool 1.5.1 and is owned by externally owned account 0x604e486a415c4516c225f26023b425459673e643.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x604e486a415c4516c225f26023b425459673e643",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:ethereum:0xbe4fbd980712a800f5e0e7c15a70e097efacd331",
+          "eoa:ethereum:0x604e486a415c4516c225f26023b425459673e643"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 26689701,
+        "sources": [
+          {
+            "label": "Chainlink CCIP token directory",
+            "url": "https://docs.chain.link/api/ccip/v1/tokens?environment=mainnet"
+          },
+          {
+            "label": "sUSD1+ ethereum token",
+            "url": "https://etherscan.io/address/0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972"
+          }
+        ]
+      },
+      {
+        "id": "plume:0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972",
+        "sourceChain": "bsc",
+        "destinationChain": "plume",
+        "canonicalChain": "bsc",
+        "contractAddress": "0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972",
+        "protocol": "Chainlink CCIP BurnMintTokenPool 1.5.1",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At plume block 114115243 (2026-12-23T01:04:28Z), sUSD1+ had 18 decimals and pool 0xff36edf970d1dc4504f608bb02d0ae0a8a80312a held its minter role. The pool reports BurnMintTokenPool 1.5.1 and is owned by externally owned account 0x604e486a415c4516c225f26023b425459673e643.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "plume",
+        "controllerAddress": "0x604e486a415c4516c225f26023b425459673e643",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:plume:0xff36edf970d1dc4504f608bb02d0ae0a8a80312a",
+          "eoa:plume:0x604e486a415c4516c225f26023b425459673e643"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 114115243,
+        "sources": [
+          {
+            "label": "Chainlink CCIP token directory",
+            "url": "https://docs.chain.link/api/ccip/v1/tokens?environment=mainnet"
+          },
+          {
+            "label": "sUSD1+ plume token",
+            "url": "https://explorer.plume.org/address/0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972"
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "susd1plus-ethereum-ccip-pool-owner",
+        "label": "sUSD1+ Ethereum CCIP pool owner key",
+        "routeRefs": [
+          "ethereum:0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "peer-config",
+          "rate-limit"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x604e486a415c4516c225f26023b425459673e643",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "eoa:ethereum:0x604e486a415c4516c225f26023b425459673e643"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "Pool 0xbe4fbd980712a800f5e0e7c15a70e097efacd331 owner() returned this account. The owner can change the router, remote pools and rate limits."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 26689701,
+        "sources": [
+          {
+            "label": "Chainlink CCIP token directory",
+            "url": "https://docs.chain.link/api/ccip/v1/tokens?environment=mainnet"
+          }
+        ],
+        "evidence": "At ethereum block 26689701 (2026-12-23T01:03:47Z), CCIP pool 0xbe4fbd980712a800f5e0e7c15a70e097efacd331 owner() returned 0x604e486a415c4516c225f26023b425459673e643 and the pool held the minter role on 0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972."
+      },
+      {
+        "id": "susd1plus-plume-ccip-pool-owner",
+        "label": "sUSD1+ Plume CCIP pool owner key",
+        "routeRefs": [
+          "plume:0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "peer-config",
+          "rate-limit"
+        ],
+        "controllerChain": "plume",
+        "controllerAddress": "0x604e486a415c4516c225f26023b425459673e643",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "eoa:plume:0x604e486a415c4516c225f26023b425459673e643"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "Pool 0xff36edf970d1dc4504f608bb02d0ae0a8a80312a owner() returned this account. The owner can change the router, remote pools and rate limits."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 114115243,
+        "sources": [
+          {
+            "label": "Chainlink CCIP token directory",
+            "url": "https://docs.chain.link/api/ccip/v1/tokens?environment=mainnet"
+          }
+        ],
+        "evidence": "At plume block 114115243 (2026-12-23T01:04:28Z), CCIP pool 0xff36edf970d1dc4504f608bb02d0ae0a8a80312a owner() returned 0x604e486a415c4516c225f26023b425459673e643 and the pool held the minter role on 0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972."
       }
     ]
   }

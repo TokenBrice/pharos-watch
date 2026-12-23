@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USDGLO is issuer-native on six EVM chains and Stellar; every reviewed deployment is a canonical native-issuance route, not a bridge representation. The six GloDollarV3 UUPS proxies consolidate MINTER_ROLE, DEFAULT_ADMIN_ROLE, PAUSER_ROLE, and UPGRADER_ROLE in one Brale-operated EOA with no on-chain cap; the Stellar issuer account independently retains revocable and clawback-enabled authorization. Brale operates the 1:1 issuance backend and publishes monthly reserve reports. No bridge-only authority is included in Mint Authority.",
+    "summary": "USDGLO is issuer-native on six EVM chains, VeChain and Stellar; every reviewed deployment is a canonical native-issuance route, not a bridge representation. The six GloDollarV3 UUPS proxies consolidate MINTER_ROLE, DEFAULT_ADMIN_ROLE, PAUSER_ROLE, and UPGRADER_ROLE in one Brale-operated EOA with no on-chain cap; VeChain roles sit with separate EOAs, not that operator; the Stellar issuer account independently retains revocable and clawback-enabled authorization. Brale operates the 1:1 issuance backend and publishes monthly reserve reports. No bridge-only authority is included in Mint Authority.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -123,6 +123,28 @@
           }
         ],
         "evidence": "At Horizon ledger 63861135, the USDGLO issuer has one signer of weight 1, thresholds all zero, and account flags auth_revocable=true and auth_clawback_enabled=true. Stellar credit-asset issuance has no numeric protocol cap; the issuer signer can authorize balances and claw them back directly."
+      },
+      {
+        "chain": "vechain",
+        "address": "0x195f06f37ec43ec3803326da274b723fc664d0c1",
+        "deploymentRefs": [
+          "vechain:0x29c630cce4ddb23900f5fe66ab55e488c15b9f5e"
+        ],
+        "label": "USDGLO VeChain minter and admin EOA",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26744940,
+        "sources": [
+          {
+            "label": "USDGLO on VeChain explorer",
+            "url": "https://explore.vechain.org/accounts/0x29c630cce4ddb23900f5fe66ab55e488c15b9f5e"
+          }
+        ],
+        "evidence": "At VeChain block 26744940, this address holds MINTER_ROLE and DEFAULT_ADMIN_ROLE; EOA 0x21424efd92a972a345079466f65dacee42659d0a also holds DEFAULT_ADMIN_ROLE. Neither holds UPGRADER_ROLE or PAUSER_ROLE, which the admin can grant. DENYLISTER_ROLE is held by EOA 0x7f40b5454eedb70ad9102d68fa5c3a50a188d1a2. Glo ended VeChain support on 2026-01-01."
       }
     ],
     "reconciliation": "periodic",

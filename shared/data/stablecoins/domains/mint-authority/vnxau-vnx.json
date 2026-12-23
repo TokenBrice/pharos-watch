@@ -70,7 +70,7 @@
             "url": "https://gitlab.com/vnx/smart-contracts/ethereum-contracts/-/blob/947c79a7/contracts/rbac.sol"
           }
         ],
-        "evidence": "At Ethereum block 25526129 (hash 0xd2eca668433c517ab710c73c244a2545203f12b35a83e4fb521595be762bdc3f), role-0 bearers were 0x7b0c15f39cd987a7d3f5d8d10b57ac6d633e9403, 0xacc56ebcc391108a725f269fdd82d6cbe65b311a, and 0x45a149f42ff0b77d148d05904dd7577df36a545a; role-1 bearer was 0xacc5...311a. Supply-controller and asset-protection role IDs were both 0."
+        "evidence": "At Ethereum block 25526129 (hash 0xd2eca668433c517ab710c73c244a2545203f12b35a83e4fb521595be762bdc3f), role-0 bearers were 0x7b0c15f39cd987a7d3f5d8d10b57ac6d633e9403, 0xacc56ebcc391108a725f269fdd82d6cbe65b311a, and 0x45a149f42ff0b77d148d05904dd7577df36a545a; role-1 bearer was 0xacc5...311a. Supply-controller and asset-protection role IDs were both 0. At block 26689212, 0x45a1...545a no longer held role 0."
       },
       {
         "chain": "ethereum",
@@ -101,36 +101,6 @@
           }
         ],
         "evidence": "At Ethereum block 25526129 this code-empty account was a role-0 bearer and the existing role-1 upgrader. It could mint any amount with one signature. On-chain data does not establish whether the issuer uses MPC or HSM custody."
-      },
-      {
-        "chain": "ethereum",
-        "address": "0x45a149f42ff0b77d148d05904dd7577df36a545a",
-        "deploymentRefs": [
-          "ethereum:0x6d57b2e05f26c26b549231c866bdd39779e4a488"
-        ],
-        "label": "VNXAU Ethereum direct minter 0x45a1...545a",
-        "role": "direct-minter",
-        "authorityType": "eoa",
-        "directMintAbility": "direct",
-        "threshold": 1,
-        "signerCount": 1,
-        "timelockDelaySec": 0,
-        "capDescription": "Role 0 can call increaseSupply() for an arbitrary amount; no global supply cap was found.",
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-07-13",
-        "observedBlock": 25526129,
-        "failureDomainKeys": [
-          "issuer:vnx",
-          "eoa:0x45a149f42ff0b77d148d05904dd7577df36a545a"
-        ],
-        "sources": [
-          {
-            "label": "Ethereum role-0 bearer",
-            "url": "https://eth.blockscout.com/address/0x45a149f42ff0b77d148d05904dd7577df36a545a"
-          }
-        ],
-        "evidence": "At Ethereum block 25526129 this code-empty account was a role-0 bearer and could mint any amount with one signature. It could also self-grant role 1 immediately. On-chain data does not establish whether the issuer uses MPC or HSM custody."
       },
       {
         "chain": "base",
@@ -166,7 +136,7 @@
             "url": "https://gitlab.com/vnx/smart-contracts/ethereum-contracts/-/blob/947c79a7/contracts/rbac.sol"
           }
         ],
-        "evidence": "At Base block 48592766 (hash 0xa99a4dae34debb8307285b94373592fafc63005a817dbf45d54d48607a821872), role-0 bearers were 0xd63052e09af164cef57695d3b96043ea848b051f, 0xacc56ebcc391108a725f269fdd82d6cbe65b311a, and 0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6; role-1 bearer was 0xd630...051f. Supply-controller and asset-protection role IDs were both 0."
+        "evidence": "At Base block 48592766 (hash 0xa99a4dae34debb8307285b94373592fafc63005a817dbf45d54d48607a821872), role-0 bearers were 0xd63052e09af164cef57695d3b96043ea848b051f, 0xacc56ebcc391108a725f269fdd82d6cbe65b311a, and 0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6; role-1 bearer was 0xd630...051f. Supply-controller and asset-protection role IDs were both 0. At block 73958225, 0xb65a...09c6 no longer held role 0."
       },
       {
         "chain": "base",
@@ -224,36 +194,6 @@
           {
             "label": "Base role-0 bearer",
             "url": "https://base.blockscout.com/address/0xacc56ebcc391108a725f269fdd82d6cbe65b311a"
-          }
-        ],
-        "evidence": "At Base block 48592766 this code-empty account was a role-0 bearer and could mint any amount with one signature or self-grant role 1. On-chain data does not establish whether the issuer uses MPC or HSM custody."
-      },
-      {
-        "chain": "base",
-        "address": "0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6",
-        "deploymentRefs": [
-          "base:0xac3fe22294beaed9d1fd752323a6d06d12ff3098"
-        ],
-        "label": "VNXAU Base direct minter 0xb65a...09c6",
-        "role": "direct-minter",
-        "authorityType": "eoa",
-        "directMintAbility": "direct",
-        "threshold": 1,
-        "signerCount": 1,
-        "timelockDelaySec": 0,
-        "capDescription": "Role 0 can call increaseSupply() for an arbitrary amount; no global supply cap was found.",
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-07-13",
-        "observedBlock": 48592766,
-        "failureDomainKeys": [
-          "issuer:vnx",
-          "eoa:0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6"
-        ],
-        "sources": [
-          {
-            "label": "Base role-0 bearer",
-            "url": "https://base.blockscout.com/address/0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6"
           }
         ],
         "evidence": "At Base block 48592766 this code-empty account was a role-0 bearer and could mint any amount with one signature or self-grant role 1. On-chain data does not establish whether the issuer uses MPC or HSM custody."
@@ -388,7 +328,7 @@
             "url": "https://gitlab.com/vnx/smart-contracts/ethereum-contracts/-/blob/947c79a7/contracts/rbac.sol"
           }
         ],
-        "evidence": "At Etherlink block 48196648 (hash 0x921eee47831143a0374020ffe2015a8e172fee01de3baae7c31f1eaf692cd97a), role-0 bearers were 0x21f5727b19051a0a483f05ce3c379202daa559c1, 0xacc56ebcc391108a725f269fdd82d6cbe65b311a, and 0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6; role 1 was empty. Supply-controller and asset-protection role IDs were both 0."
+        "evidence": "At Etherlink block 48196648 (hash 0x921eee47831143a0374020ffe2015a8e172fee01de3baae7c31f1eaf692cd97a), role-0 bearers were 0x21f5727b19051a0a483f05ce3c379202daa559c1, 0xacc56ebcc391108a725f269fdd82d6cbe65b311a, and 0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6; role 1 was empty. Supply-controller and asset-protection role IDs were both 0. At block 61040041, 0xb65a...09c6 no longer held role 0."
       },
       {
         "chain": "etherlink",
@@ -451,38 +391,8 @@
         "evidence": "At Etherlink block 48196648 this code-empty account was a role-0 bearer and could mint any amount with one signature or self-grant role 1. On-chain data does not establish whether the issuer uses MPC or HSM custody."
       },
       {
-        "chain": "etherlink",
-        "address": "0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6",
-        "deploymentRefs": [
-          "etherlink:0x93f5475da60143c50e8be3fed10c143b0cf8b9e9"
-        ],
-        "label": "VNXAU Etherlink direct minter 0xb65a...09c6",
-        "role": "direct-minter",
-        "authorityType": "eoa",
-        "directMintAbility": "direct",
-        "threshold": 1,
-        "signerCount": 1,
-        "timelockDelaySec": 0,
-        "capDescription": "Role 0 can call increaseSupply() for an arbitrary amount; no global supply cap was found.",
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-07-13",
-        "observedBlock": 48196648,
-        "failureDomainKeys": [
-          "issuer:vnx",
-          "eoa:0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6"
-        ],
-        "sources": [
-          {
-            "label": "Etherlink role-0 bearer",
-            "url": "https://explorer.etherlink.com/address/0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6"
-          }
-        ],
-        "evidence": "At Etherlink block 48196648 this code-empty account was a role-0 bearer and could mint any amount with one signature or self-grant role 1. On-chain data does not establish whether the issuer uses MPC or HSM custody."
-      },
-      {
         "chain": "solana",
-        "address": "51b5UJs8hyyDunrZMWL6ACDXY8FQc1hLLA3M54UksxaY",
+        "address": "9GpoNWNZ8ZLEh8rKKQ358bngFWHmc6nKVcQ9SzCfvRmw",
         "deploymentRefs": [
           "solana:9TPL8droGJ7jThsq4momaoz6uhTcvX2SeMqipoPmNa8R"
         ],
@@ -496,11 +406,11 @@
         "capDescription": "Classic SPL Token mint authority; no supply cap or mint allowance is enforced.",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-07-13",
-        "observedBlock": 432714278,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484780866,
         "failureDomainKeys": [
           "issuer:vnx",
-          "solana:51b5UJs8hyyDunrZMWL6ACDXY8FQc1hLLA3M54UksxaY"
+          "solana:9GpoNWNZ8ZLEh8rKKQ358bngFWHmc6nKVcQ9SzCfvRmw"
         ],
         "bypassSurfaces": [
           "The authority can rotate the mint and freeze authorities without a timelock."
@@ -515,7 +425,7 @@
             "url": "https://explorer.solana.com/address/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
           }
         ],
-        "evidence": "At finalized Solana slot 432714278 (block height 410782389, hash 2zmgf9eoeHxnc8cU4jzyYSRPi8RkxAXhPWutQwR9w9ZS), this on-curve System Program account was both mint and freeze authority. One signature can mint without an on-chain cap. All 60 later mint-address transactions through the audit cutoff were checked and contained no authority mutation, so the state projects back to the exact slot. On-chain data does not establish whether the issuer uses MPC or HSM custody."
+        "evidence": "At finalized Solana slot 484780866 this System Program account was both mint and freeze authority; it replaced the previously recorded authority 51b5...UksxaY. One signature can mint without an on-chain cap. On-chain data does not establish whether the issuer uses MPC or HSM custody."
       },
       {
         "chain": "tezos",
@@ -637,7 +547,7 @@
         "authorityType": "issuer-backend",
         "directMintAbility": "upgrade-only",
         "threshold": 1,
-        "signerCount": 8,
+        "signerCount": 6,
         "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
@@ -646,9 +556,7 @@
           "issuer:vnx",
           "eoa:0x7b0c15f39cd987a7d3f5d8d10b57ac6d633e9403",
           "eoa:0xacc56ebcc391108a725f269fdd82d6cbe65b311a",
-          "eoa:0x45a149f42ff0b77d148d05904dd7577df36a545a",
           "eoa:0xd63052e09af164cef57695d3b96043ea848b051f",
-          "eoa:0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6",
           "eoa:0x21f5727b19051a0a483f05ce3c379202daa559c1",
           "eoa:0x88f239d6629e98d6828fdba8f8f415d4b903af4a",
           "tezos:tz1Rk3U91orsqw15gD4a2LyWLvGq5Exadsm3"
@@ -685,7 +593,7 @@
             "url": "https://api.tzkt.io/v1/contracts/KT1LSH97386CURN9FgRNqdQJoHaHY6e1vxUv/storage?level=14047971"
           }
         ],
-        "evidence": "At the exact cutoff, Ethereum role 1 was held by 0xacc5...311a and role 0 by 0x7b0c...9403, 0xacc5...311a, and 0x45a1...545a; proxy-admin owner was 0x7b0c...9403. Base role 1 and proxy-admin ownership were held by 0xd630...051f, while role 0 also included 0xacc5...311a and 0xb65a...09c6. Polygon role 1 was held by 0xacc5...311a, role 0 also included 0x7b0c...9403, and proxy-admin owner was 0x88f2...af4a. Etherlink role 1 was empty, role 0 included 0x21f5...59c1, 0xacc5...311a, and 0xb65a...09c6, and proxy-admin owner was 0x21f5...59c1. Any one listed EVM principal can reach an upgrade path immediately. Tezos owner tz1Rk3...dsm3 can replace implementation KT1SU44cZ3Jobc4tVA87TZa5JZVVY8CrdmXd or RBAC KT1KL1zq1BG4UHSagHDqXDhRuNtYnCY6u3qd."
+        "evidence": "At the exact cutoff, Ethereum role 1 was held by 0xacc5...311a and role 0 by 0x7b0c...9403, 0xacc5...311a, and 0x45a1...545a; proxy-admin owner was 0x7b0c...9403. Base role 1 and proxy-admin ownership were held by 0xd630...051f, while role 0 also included 0xacc5...311a and 0xb65a...09c6. Polygon role 1 was held by 0xacc5...311a, role 0 also included 0x7b0c...9403, and proxy-admin owner was 0x88f2...af4a. Etherlink role 1 was empty, role 0 included 0x21f5...59c1, 0xacc5...311a, and 0xb65a...09c6, and proxy-admin owner was 0x21f5...59c1. Any one listed EVM principal can reach an upgrade path immediately. Tezos owner tz1Rk3...dsm3 can replace implementation KT1SU44cZ3Jobc4tVA87TZa5JZVVY8CrdmXd or RBAC KT1KL1zq1BG4UHSagHDqXDhRuNtYnCY6u3qd. Later reads found that 0x45a1...545a on Ethereum and 0xb65a...09c6 on Base and Etherlink no longer hold role 0."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -738,7 +646,7 @@
           "url": "https://register.fma-li.li/search?searchText=VNX"
         }
       ],
-      "evidence": "Exact-cutoff state at 2026-07-13T20:34:40Z was reconstructed from Ethereum block 25526129 (hash 0xd2eca668433c517ab710c73c244a2545203f12b35a83e4fb521595be762bdc3f), Base block 48592766 (0xa99a4dae34debb8307285b94373592fafc63005a817dbf45d54d48607a821872), Polygon block 90179923 (0x64a5f7f3fc10d6571c92d89894aac431fb8a523db7eaeba33787b9604a0d34d4), Etherlink block 48196648 (0x921eee47831143a0374020ffe2015a8e172fee01de3baae7c31f1eaf692cd97a), finalized Solana slot 432714278 and block height 410782389 (2zmgf9eoeHxnc8cU4jzyYSRPi8RkxAXhPWutQwR9w9ZS), Tezos level 14047971 (BM9Cp1cVnVAa15NFHehSBPLonuNVh91MfZX4G5ggKhDtvd3YBJW), and Stellar ledger 63463325 (abd18d4cad6e6a0baf1bd42f9f95f4657fae28ac2a773a98a2a7640438730a1). Storage, role membership, EIP-1967 implementation/admin/beacon slots, code status, owners, program authorities, Tezos exact-level storage, and Stellar signers/flags were checked. All seven independent mint paths and every immediate authorization or upgrade bypass are represented above. No Safe or other on-chain multisig, timelock, guard, or cap was found; off-chain MPC/HSM custody remains unknown. Mint-tier review (2026-07-15): AREVA General Auditing and Trust Company Limited performs recurring annual agreed-upon procedures; the latest VNXAU report covers 2025-12-31 and was published 2026-03-23, reconciling each chain's supply to allocated physical gold. Liechtenstein FMA's register matches VNX Commodities AG only as a TT Service Provider, not a prudential ART issuer. Economic-posture fields reviewed 2026-08-15: multiple chain-local EOAs can mint without caps or timelocks and can reach immediate upgrade paths; existing periodic reconciliation and attestation-only supervision remain supported.",
+      "evidence": "Exact-cutoff state at 2026-07-13T20:34:40Z was reconstructed from Ethereum block 25526129 (hash 0xd2eca668433c517ab710c73c244a2545203f12b35a83e4fb521595be762bdc3f), Base block 48592766 (0xa99a4dae34debb8307285b94373592fafc63005a817dbf45d54d48607a821872), Polygon block 90179923 (0x64a5f7f3fc10d6571c92d89894aac431fb8a523db7eaeba33787b9604a0d34d4), Etherlink block 48196648 (0x921eee47831143a0374020ffe2015a8e172fee01de3baae7c31f1eaf692cd97a), finalized Solana slot 432714278 and block height 410782389 (2zmgf9eoeHxnc8cU4jzyYSRPi8RkxAXhPWutQwR9w9ZS), Tezos level 14047971 (BM9Cp1cVnVAa15NFHehSBPLonuNVh91MfZX4G5ggKhDtvd3YBJW), and Stellar ledger 63463325 (abd18d4cad6e6a0baf1bd42f9f95f4657fae28ac2a773a98a2a7640438730a1). Storage, role membership, EIP-1967 implementation/admin/beacon slots, code status, owners, program authorities, Tezos exact-level storage, and Stellar signers/flags were checked. All seven independent mint paths and every immediate authorization or upgrade bypass are represented above. No Safe or other on-chain multisig, timelock, guard, or cap was found; off-chain MPC/HSM custody remains unknown. Mint-tier review (2026-07-15): AREVA General Auditing and Trust Company Limited performs recurring annual agreed-upon procedures; the latest VNXAU report covers 2025-12-31 and was published 2026-03-23, reconciling each chain's supply to allocated physical gold. Liechtenstein FMA's register matches VNX Commodities AG only as a TT Service Provider, not a prudential ART issuer. Economic-posture fields reviewed 2026-08-15: multiple chain-local EOAs can mint without caps or timelocks and can reach immediate upgrade paths; existing periodic reconciliation and attestation-only supervision remain supported. Later on-chain reads found the Solana mint and freeze authority rotated from 51b5UJs8hyyDunrZMWL6ACDXY8FQc1hLLA3M54UksxaY to 9GpoNWNZ8ZLEh8rKKQ358bngFWHmc6nKVcQ9SzCfvRmw, and role 0 removed from 0x45a149f42ff0b77d148d05904dd7577df36a545a on Ethereum and from 0xb65a7f02ce38efc0b6978c4167ed8f8d5d7209c6 on Base and Etherlink.",
       "reviewer": "Codex SOL-V mint-tier research; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15"
     },

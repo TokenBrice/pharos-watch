@@ -458,7 +458,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       notes: [
         "Sonic's public page describes a broader upstream supported-USD-asset set, but the deployed direct holder route is the USSD BrandedCustodian. At Sonic block 77432523 its custodianTkn() returned Sonic frxUSD (0x80Eede496655FB9047dd39d9f418d5483ED600df).",
         "Fresh reserve telemetry reads the BrandedCustodian's totalAssets() (its frxUSD balance) as the live executable exit bound; when the read is unavailable the route is left unrated instead of assuming full-supply immediacy.",
-        "Re-read 2026-08-12 at Sonic block 77432523: totalAssets() and frxUSD.balanceOf(custodian) both returned 2,081,316.47, confirming the escrow read measures the asset the redemption pays out; redeemFee() was still 0 and paused() reverts, so the verified source exposes no pause surface.",
+        "Re-read 2026-08-12 at Sonic block 77432523: totalAssets() and frxUSD.balanceOf(custodian) both returned 2,081,316.47, confirming the escrow read measures the asset the redemption pays out; redeemFee() was still 0. The custodian has no pause function, but the USSD token admin Safe can pause transfers or freeze an account, which blocks the burn that redemption requires.",
       ],
     }),
     "reusd-resupply": defineLiveCollateralConfig({
@@ -750,14 +750,14 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         ),
         sourceRef(
           "Verified EURC StablecoinBridge deployment",
-          "https://eth.blockscout.com/address/0xB4fF7412f08C22d7381885e8BdA9EE9825092fd1?tab=contract",
+          "https://eth.blockscout.com/address/0xdcc4835b34b4c05eb28b8defac4d03d00842c2df?tab=contract",
           ["route", "capacity", "fees", "settlement"],
         ),
       ],
       notes: [
         "The modeled holder exit is the permissionless StablecoinBridge burn rail, not position collateral: each bridge burns dEURO and atomically transfers its configured Euro stablecoin after decimal conversion.",
-        "Live reserve sync identity-gates all nine registry bridges against their exact underlying token, underlying decimals, the tracked dEURO contract, and dEURO isMinter(bridge), then sums idle underlying inventory. Any failed read or identity mismatch withholds the entire redemption telemetry block; there is no supply-ratio or fixed-USD fallback.",
-        "Verified at Ethereum block 25737329: EURT 0; EURS 0.51; VEUR 0; EURC 456,236.347273; EURR 0; EUROP 0; EURI 0.121078948117731513; EURE 56.444074572681000575; EURA 0.013878229134009314. All eur() and dEURO() identities, token decimals, and isMinter checks passed; total idle inventory was 456,293.436304749932741402 EUR.",
+        "Live reserve sync identity-gates the nine bridges in the live basket (the documented registry, with the replacement EURC bridge 0xdcc4835b34b4c05eb28b8defac4d03d00842c2df in place of the emptied 0xB4fF7412f08C22d7381885e8BdA9EE9825092fd1) against their exact underlying token, underlying decimals, the tracked dEURO contract, and dEURO isMinter(bridge), then sums idle underlying inventory. Any failed read or identity mismatch withholds the entire redemption telemetry block; there is no supply-ratio or fixed-USD fallback.",
+        "Verified at Ethereum block 25737329: EURT 0; EURS 0.51; VEUR 0; EURC 456,236.347273; EURR 0; EUROP 0; EURI 0.121078948117731513; EURE 56.444074572681000575; EURA 0.013878229134009314. All eur() and dEURO() identities, token decimals, and isMinter checks passed; total idle inventory was 456,293.436304749932741402 EUR. This reading omits the replacement EURC bridge 0xdcc4835b34b4c05eb28b8defac4d03d00842c2df, which held a further 27,694.045373 EURC at the same block.",
         "Capacity is stored in USD as required by reserve-sync metadata. The adapter derives EUR/USD from the same dEURO price payload as price.usd / price.eur, avoiding a false 1 EUR = 1 USD assumption; the live review reference was 1.150811321981997 USD/EUR ($525,107.65 capacity).",
         "The basket remains unresolved under the July 2026 completeness rule. EURS, EURC, EURR, EUROP, and EURI map to exact tracked deployments; EURT, VEUR, EURA, and the legacy Ethereum EURE token at 0x3231...273f do not, so publishing only the five tracked members would falsely resolve the nine-member route.",
         "Blockscout verified six bridge deployments as StablecoinBridge with the fee-free burn path; Sourcify exact runtime/creation matches verified the three deployments absent from Blockscout source (EURR, EUROP, EURA).",
@@ -786,7 +786,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         ),
       ],
       notes: [
-        "On-chain redemption redeems 1 CJPY for 1 JPY worth of ETH from the riskiest pledge, providing a permissionless hard floor",
+        "On-chain redemption pays 1 JPY worth of ETH per CJPY, but only from pledges below the 130% minimum collateral ratio, lowest first; when no pledge is below it, nothing is redeemable",
       ],
     }),
     "uusd-youves": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
@@ -892,7 +892,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
     }),
     "usdn-smardex": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
       outputAssets: ["asset:wsteth"],
-      settlementModel: "days",
+      settlementModel: "same-day",
       executionModel: "rules-based-nav",
       outputAssetType: "bluechip-collateral",
       costModel: fixedFee(

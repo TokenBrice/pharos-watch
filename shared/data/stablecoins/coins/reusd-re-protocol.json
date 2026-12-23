@@ -11,7 +11,7 @@
     "navToken": true
   },
   "collateral": "Onchain stablecoins and offchain reinsurance capital support the senior tranche. The instant redemption buffer is sized from 50% of the deposit high-water mark but can draw down; token holders have no direct legal claim on Section 114 trust assets and obtain offchain exposure through principal-at-risk notes.",
-  "pegMechanism": "NAV-based token price recalculated daily at UTC 00:00 from a blend of the offchain SOFR-based return and the onchain trailing sUSDe basis rate, plus 250 bps; instant redemptions are liquidity-limited and fall back to a pro rata queue when the buffer is below 1% of supply",
+  "pegMechanism": "NAV-based token price recalculated daily at UTC 00:00 from a blend of the offchain SOFR-based return and the onchain trailing sUSDe basis rate, plus 250 bps; instant redemptions are liquidity-limited; the issuer describes a pro rata queue when the buffer is below 1% of supply, but a protocol administrator has to open it onchain",
   "mechanismArchetype": "rwa-credit-fund",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

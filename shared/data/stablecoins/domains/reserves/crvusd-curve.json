@@ -71,13 +71,17 @@
       {
         "label": "Curve crvUSD markets overview",
         "url": "https://www.curve.finance/crvusd/"
+      },
+      {
+        "label": "Curve sreUSD LlamaLend market (block 26689577, 2026-12-23)",
+        "url": "https://etherscan.io/address/0xc32b0cf36e06c790a568667a17de80cba95a5aad"
       }
     ],
     "rationale": "The prior per-market debt-share rows (WBTC, wstETH, tBTC, WETH, sfrxETH, cbBTC, weETH) never matched the live crvusd reserve adapter, which buckets on-chain LLAMMA band balances plus the Yield Basis collateral leg into four canonical exposures, so the v9 classification overlay could not attach. The envelope is restated on the adapter's exact bucket identities and 2026-07-19 captured weights; the adapter refreshes weights at runtime and each bucket now carries a complete failure-domain identity. PegKeeper counterassets remain stabilization-pool counterparties, not proportional collateral.",
     "compositionBasis": "Live crvusd reserve adapter bucket identities and weights captured 2026-07-19 from Curve ControllerFactory/LLAMMA band balances and the Yield Basis on-chain collateral leg",
     "compositionAsOf": "2026-07-19",
     "scope": "full-composition",
-    "knownUnknownExposure": "All four live collateral buckets are identified; per-market constituents inside each bucket (e.g. WBTC vs cbBTC vs LBTC) change with market usage and are aggregated by design.",
+    "knownUnknownExposure": "All four live collateral buckets are identified; per-market constituents inside each bucket (e.g. WBTC vs cbBTC vs LBTC) change with market usage and are aggregated by design. These buckets do not cover crvUSD minted by CurveLendOperator into the sreUSD LlamaLend market 0xc32b0cf36e06c790a568667a17de80cba95a5aad. At Ethereum block 26689577 (2026-12-23) it had minted 60,000,000 crvUSD, of which about 18.3 million was lent against sreUSD and 41.9 million sat idle.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {

@@ -13,7 +13,7 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
-  "collateral": "USDC lender positions in one Morpho market secured by custodial cirBTC on Arc; borrower defaults and cirBTC custody risk can impair the lending claim.",
+  "collateral": "USDC held idle in the vault or lent into one Morpho market secured by custodial cirBTC on Arc; borrower defaults and cirBTC custody risk can impair the lending claim.",
   "pegMechanism": "ERC-4626 shares accrue lending interest and realize losses against USDC; direct redemption uses idle USDC and a configured liquidity adapter, subject to market liquidity. A separate in-kind redemption route retains underlying lending-position exposure; forceDeallocate itself withdraws available cash to the vault. VaultV2 maxWithdraw and maxRedeem deliberately return zero as conservative underestimates, not measurements of available exit liquidity. At the reviewed pin, the current adapter's force-deallocation penalty is 0% of assets deallocated; this separate route still requires market liquidity and is not an ordinary withdrawal fee.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,

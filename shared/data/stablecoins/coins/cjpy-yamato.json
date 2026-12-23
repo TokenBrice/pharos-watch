@@ -10,7 +10,7 @@
     "governance": "decentralized"
   },
   "collateral": "ETH only; 130% minimum collateralization ratio (MCR) at issuance; pledges below the 130% health-rate threshold become redeemable through Yamato's non-forced redemption mechanism; one-time borrowing fee with no accrued interest",
-  "pegMechanism": "Overcollateralized ETH CDPs (pledges) with game-theory peg maintenance: (1) hard floor via on-chain redemption of 1 CJPY for 1 JPY worth of ETH from the riskiest pledge; (2) subrogation mechanism uses accumulated protocol fees to automatically repay positions below 100% health rate; (3) non-forced liquidation where any user can redeem debt positions below 130% using market-purchased CJPY",
+  "pegMechanism": "Overcollateralized ETH CDPs (pledges) with game-theory peg maintenance: (1) on-chain redemption of 1 CJPY for 1 JPY worth of ETH, available only against pledges below the 130% collateral ratio, lowest first, so there is no redemption floor while no pledge is below it; (2) subrogation, where anyone can trigger the use of accumulated protocol fees to repay debt left on a pledge after its collateral has been fully redeemed",
   "mechanismArchetype": "cdp",
   "infrastructures": [
     "liquity-v1"

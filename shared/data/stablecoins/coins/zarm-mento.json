@@ -10,8 +10,8 @@
     "pegCurrency": "ZAR",
     "governance": "centralized-dependent"
   },
-  "collateral": "Shared Mento Reserve: ZARm is reserve-backed rather than CDP-backed. Its backing is the protocol's diversified, dynamically managed reserve (AUSD, sUSDS, USDT, CELO, EUROP, EURC, stETH and smaller positions via the Mento reserve dashboard), not USDm locked in a ZARm-specific trove.",
-  "pegMechanism": "ZARm is issued and retired through Mento V2's oracle-priced USDm/ZARm Broker/BiPoolManager constant-sum pool: a USDm-to-ZARm swap burns incoming USDm and mints outgoing ZARm, and the reverse burns ZARm, priced off the ZAR/USD oracle with spread, trading-limit, freshness and BreakerBox checks; Mento proposal MGP-18 put V2 in wind-down with per-token trading limits capped at outstanding supply plus 10%; Celo Governance has owned the Broker and its pools since November 2026.",
+  "collateral": "Shared Mento Reserve: ZARm is reserve-backed rather than CDP-backed. Its backing is the protocol's diversified, dynamically managed reserve (AUSD, sfrxUSD, USDT, EUROP, CELO, EURC, stETH and smaller positions via the Mento reserve dashboard), not USDm locked in a ZARm-specific trove.",
+  "pegMechanism": "ZARm is issued and retired through Mento V2's oracle-priced USDm/ZARm Broker/BiPoolManager constant-sum pool: a USDm-to-ZARm swap burns incoming USDm and mints outgoing ZARm, and the reverse burns ZARm, priced off the ZAR/USD oracle with spread, trading-limit, freshness and BreakerBox checks; Mento proposal MGP-18 put V2 in wind-down with a net-flow trading limit per token; Celo Governance has owned the Broker and its pools since November 2026.",
   "mechanismArchetype": "shared-reserve",
   "mechanismArchetypeReview": {
     "disposition": "resolved",
@@ -104,8 +104,8 @@
     {
       "type": "info",
       "title": "Mento V2 Broker wind-down caps supply growth",
-      "message": "Mento proposal MGP-18 (August 2026) places V2 Broker pools in wind-down with trading limits capped at 110% of outstanding supply. Direct redemption into USDm stays open with no sunset deadline during the V3 transition.",
-      "asOf": "2026-11-26",
+      "message": "Mento proposal MGP-18 (August 2026) places V2 Broker pools in wind-down, replacing time-windowed trading limits with a single net-flow limit per token. For ZARm that limit is 165,362 ZARm, many times the circulating supply. Direct redemption into USDm stays open with no sunset deadline during the V3 transition.",
+      "asOf": "2026-12-22",
       "sources": [
         {
           "label": "Celo Forum: MGP-18",

@@ -2,8 +2,22 @@
   "id": "usdu-usdu-finance",
   "reserves": [
     {
+      "name": "Curve LP in USDU/EURU and USDU/CHFU pools (CurveSeedAdapterV1)",
+      "pct": 85.127454,
+      "risk": "medium",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Curve USDU/EURU and USDU/CHFU pools",
+      "riskFactors": [
+        "liquidity",
+        "market",
+        "smart-contract",
+        "counterparty"
+      ],
+      "liquidityHorizon": "one-day"
+    },
+    {
       "name": "Morpho USDU Core vault shares",
-      "pct": 60.631121482729164,
+      "pct": 14.871601,
       "risk": "medium",
       "assetClass": "protocol-position",
       "issuerOrObligor": "USDU Finance Morpho USDU Core vault and underlying borrowers",
@@ -16,44 +30,32 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "USDU constituent of Curve USDU/USDC LP backing",
-      "pct": 31.567378611731222,
-      "risk": "medium",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Curve USDU/USDC pool",
-      "riskFactors": [
-        "liquidity",
-        "market",
-        "smart-contract",
-        "counterparty"
-      ],
-      "liquidityHorizon": "one-day"
-    },
-    {
-      "name": "USDC constituent of Curve USDU/USDC LP backing",
-      "pct": 7.801499905538726,
+      "name": "USDC Morpho vault shares (swap module)",
+      "pct": 0.000519,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Circle Internet Financial, Inc.",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Morpho USDC vault and Circle USDC",
       "riskFactors": [
         "counterparty",
         "custody",
         "liquidity",
         "smart-contract"
       ],
-      "liquidityHorizon": "one-day"
+      "liquidityHorizon": "unknown"
     },
     {
-      "name": "TermMax USDU vault shares (Core and RWA)",
-      "pct": 8.903320967043069e-13,
-      "risk": "medium",
+      "name": "USDT Morpho vault shares (swap module)",
+      "pct": 0.000426,
+      "risk": "low",
+      "coinId": "usdt-tether",
+      "depType": "collateral",
       "assetClass": "protocol-position",
-      "issuerOrObligor": "TermMax Core and RWA vaults and underlying borrowers",
+      "issuerOrObligor": "Morpho USDT vault and Tether USDT",
       "riskFactors": [
-        "credit",
         "counterparty",
+        "custody",
         "liquidity",
         "smart-contract"
       ],
@@ -61,13 +63,21 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-20",
-    "reviewer": "OpenAI Codex #2150 pinned reserve review",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos on-chain re-read 2026-12-23",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Historical USDU backing API captured 2026-10-27T08:46:51Z (retired endpoint)",
-        "url": "https://usdu.finance/wp-json/usdu-transparency/v1/backing-snapshot"
+        "label": "USDU supply and module debt reads at Ethereum block 26689615 (2026-12-23T00:46:23Z)",
+        "url": "https://etherscan.io/block/26689615"
+      },
+      {
+        "label": "CurveSeedAdapterV1",
+        "url": "https://etherscan.io/address/0x6bc3f741263561d1ad826a4e18e316127721e0ff"
+      },
+      {
+        "label": "Morpho USDU adapter",
+        "url": "https://etherscan.io/address/0xfb46481a9819e068af0eb64a2c2824fcecaaaa45"
       },
       {
         "label": "USDU issuer contract registry, including the historical Morpho, Curve and TermMax adapters",
@@ -78,45 +88,32 @@
         "url": "https://github.com/usdu-finance/usdu-core/blob/1bdbd46e743deab00ca06c3fc4bb589fa828ca28/exports/address.config.ts"
       },
       {
-        "label": "Ethereum block 26282914 (2026-10-27T08:41:47Z)",
-        "url": "https://etherscan.io/block/26282914"
-      },
-      {
         "label": "Curve USDC/USDU pool",
         "url": "https://etherscan.io/address/0x6c5ff8dce52be77b4ece6b51996018f0c1713ba9"
       }
     ],
-    "rationale": "Pinned re-verification on 2026-11-20 reproduced the original 2026-10-27 issuer-reported denominator. The Morpho Core adapter held 34,797.7236130591 shares convertible to 34,939.6221153417 USDU. The Curve adapter held 22,651.3315938697 shares out of 50,012.3898532764. Multiplying by the pool virtual price 1.001571384277983263 reproduces the issuer's 22,686.9255402117 USDU-equivalent LP amount. Allocate that carrying value by the pool balances of 40,176.2393622052 USDU and 9,929.076831 USDC. That yields 18,191.1904792984 USDU-equivalent of own exposure. TermMax Core and RWA convert to 0.000000000512067650 and 0.000000000001 USDU. Yield held zero vault shares. The derived total of 57,626.5476555539 agrees with the issuer's 57,626.54765566666 within 0.000001 USDU. The October 27 observation sets the date of the scoped book. The November 20 review establishes the revised scope and TermMax classification.",
-    "compositionBasis": "Historical issuer Morpho, Curve and TermMax backing denominator, reproduced by Ethereum block 26282914 (2026-10-27T08:41:47Z).",
-    "compositionAsOf": "2026-10-27",
-    "scope": "selected-slices",
-    "scopedWeights": true,
-    "knownUnknownExposure": "The denominator covers the issuer's dated Morpho Core, USDC/USDU Curve and TermMax report only. The token supply at the same block was 257,635.9173632263 USDU. The separate CurveSeed module had 200,000 USDU of combined debt in USDU/EURU and USDU/CHFU LPs. The two swap bridges held 12.497327 USDC and 1.005377 USDT in Morpho vaults. Their values do not reconcile into the reported denominator, so no composition share or own-liability mark is assigned to them. This is a dated reserve report and does not establish current or full-supply backing.",
+    "rationale": "At Ethereum block 26689615 (2026-12-23T00:46:23Z), USDU supply was 234,941.830862. The module ledgers add up to that supply. CurveSeedAdapterV1 0x6bc3f741263561d1ad826a4e18e316127721e0ff had 100,000 USDU of debt in the USDU/EURU pool and 100,000 USDU in the USDU/CHFU pool, and holds all LP of both pools. The Morpho adapter 0xfb46481a9819e068af0eb64a2c2824fcecaaaa45 had 34,939.610824 USDU minted into the Morpho USDU Core vault. The two swap modules had minted 1.220038 USDU against USDC and 1 USDU against USDT. The Curve USDU/USDC position was fully unwound by 2026-11-29 and that adapter holds no LP tokens. EURU and CHFU are minted by the same protocol and almost all of their supply sits in the seeded pools, so both LP positions are treated as own exposure.",
+    "compositionBasis": "USDU debt by minting module over total supply at Ethereum block 26689615 (2026-12-23T00:46:23Z). This is a split of issued USDU, not a market valuation of the positions.",
+    "compositionAsOf": "2026-12-23",
+    "scope": "full-composition",
+    "knownUnknownExposure": "Every minting module with outstanding USDU debt is included. The issuer no longer publishes a backing report, and no market value is assigned to the LP positions.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "Morpho USDU Core vault shares",
-        "pct": 60.631121482729164,
+        "reserveName": "Curve LP in USDU/EURU and USDU/CHFU pools (CurveSeedAdapterV1)",
+        "pct": 85.127454,
         "disposition": "self-reserve",
-        "rationale": "The Morpho vault represents lending positions denominated in the subject USDU asset and cannot create a dependency edge to itself.",
+        "rationale": "The pools hold USDU against EURU and CHFU, which the same protocol mints, so this is self exposure rather than an upstream stablecoin dependency.",
         "ownLiability": true
       },
       {
         "reserveIndex": 1,
-        "reserveName": "USDU constituent of Curve USDU/USDC LP backing",
-        "pct": 31.567378611731222,
+        "reserveName": "Morpho USDU Core vault shares",
+        "pct": 14.871601,
         "disposition": "self-reserve",
-        "rationale": "The subject-token leg of the Curve LP is self exposure rather than an upstream stablecoin dependency.",
+        "rationale": "The Morpho vault holds the subject USDU asset, unlent, and cannot create a dependency edge to itself.",
         "ownLiability": true
-      },
-      {
-        "reserveIndex": 3,
-        "reserveName": "TermMax USDU vault shares (Core and RWA)",
-        "pct": 8.903320967043069e-13,
-        "disposition": "self-reserve",
-        "ownLiability": true,
-        "rationale": "Both vaults return the subject USDU contract from asset(). The combined converted holdings are positive dust."
       }
     ]
   },
@@ -127,7 +124,7 @@
         "role": "other"
       },
       {
-        "name": "Morpho USDU Core vault and Curve USDU/USDC pool",
+        "name": "Morpho USDU Core vault and Curve USDU/EURU and USDU/CHFU pools",
         "role": "other"
       }
     ],

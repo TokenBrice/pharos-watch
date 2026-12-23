@@ -2,11 +2,11 @@
   "id": "lisusd-lista",
   "reserves": [
     {
-      "name": "slisBNB (Lista BNB LST) GemJoin",
-      "pct": 97.994239,
+      "name": "slisBNB-backed Lista Lending loans",
+      "pct": 94.32,
       "risk": "high",
       "assetClass": "cryptoasset",
-      "issuerOrObligor": "Lista DAO slisBNB staking protocol",
+      "issuerOrObligor": "Lista Lending borrowers against slisBNB",
       "riskFactors": [
         "market",
         "liquidity",
@@ -17,194 +17,55 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "BTCB GemJoin",
-      "pct": 1.347291,
+      "name": "USDT in the lisUSD PSM vault (Venus adapter)",
+      "pct": 4.41,
       "risk": "medium",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "Binance BTCB",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Tether USDT supplied to Venus by the Lista PSM vault",
       "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "counterparty",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "wBETH (Binance ETH LST) GemJoin",
-      "pct": 0.551576,
-      "risk": "medium",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "Binance wBETH staking protocol",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "counterparty",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "sUSDX (Stables Labs staked USDX) GemJoin",
-      "pct": 0.039299,
-      "risk": "high",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "Stables Labs (usdx.money) sUSDX staking vault",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "counterparty",
         "credit",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "cewBETH (Ceros CeETHVault receipt) GemJoin",
-      "pct": 0.030235,
-      "risk": "medium",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "Ceros CeETHVault (wBETH held for cewBETH holders)",
-      "riskFactors": [
-        "market",
         "liquidity",
-        "custody",
         "counterparty",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "ezETH (Renzo ETH LRT) GemJoin",
-      "pct": 0.016529,
-      "risk": "medium",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "Renzo Protocol",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "counterparty",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "wstETH (Lido wrapped stETH) GemJoin",
-      "pct": 0.011624,
-      "risk": "low",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "Lido",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "solvBTC GemJoin",
-      "pct": 0.005324,
-      "risk": "medium",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "Solv Protocol",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "counterparty",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "mCAKE (Cakepie staked CAKE) GemJoin",
-      "pct": 0.002211,
-      "risk": "high",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "Cakepie (Magpie)",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "counterparty",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "STONE (StakeStone ETH LST) GemJoin",
-      "pct": 0.001126,
-      "risk": "medium",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "StakeStone",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "counterparty",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "FDUSD GemJoin",
-      "pct": 0.000449,
-      "risk": "low",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "First Digital Labs",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "counterparty",
-        "legal",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown",
-      "coinId": "fdusd-first-digital",
-      "depType": "collateral"
-    },
-    {
-      "name": "weETH (Ether.fi ETH LRT) GemJoin",
-      "pct": 0.000078,
-      "risk": "low",
-      "assetClass": "cryptoasset",
-      "issuerOrObligor": "Ether.fi",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "counterparty",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "USDT GemJoin",
-      "pct": 0.000019,
-      "risk": "low",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Tether",
-      "riskFactors": [
-        "market",
-        "liquidity",
-        "custody",
-        "counterparty",
-        "legal",
         "smart-contract"
       ],
       "liquidityHorizon": "unknown",
       "coinId": "usdt-tether",
       "depType": "collateral"
+    },
+    {
+      "name": "BTCB-backed Lista Lending loans",
+      "pct": 1.26,
+      "risk": "medium",
+      "assetClass": "cryptoasset",
+      "issuerOrObligor": "Lista Lending borrowers against Binance BTCB",
+      "riskFactors": [
+        "market",
+        "liquidity",
+        "custody",
+        "counterparty",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "unknown"
+    },
+    {
+      "name": "wBETH and BNB-backed Lista Lending loans",
+      "pct": 0.01,
+      "risk": "medium",
+      "assetClass": "cryptoasset",
+      "issuerOrObligor": "Lista Lending borrowers against wBETH and BNB",
+      "riskFactors": [
+        "market",
+        "liquidity",
+        "custody",
+        "counterparty",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-09-05",
-    "reviewer": "Kimi U6 Lista GemJoin census closeout review (live feed withdrawn pending exact valuation coverage)",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos on-chain re-read 2026-12-23",
     "confidence": "probable",
     "sources": [
       {
@@ -224,114 +85,42 @@
         "url": "https://lista.org/borrow-lisusd"
       },
       {
-        "label": "DefiLlama current-price feed (valuation source for quoted branches)",
-        "url": "https://coins.llama.fi/prices/current"
+        "label": "Lista PSM VaultManager and Lending reads at BSC block 140926358",
+        "url": "https://bscscan.com/block/140926358"
       },
       {
-        "label": "slisBNB BSC contract",
-        "url": "https://bscscan.com/token/0xb0b84d294e0c75a6abe60171b70edeb2efd14a1b"
-      },
-      {
-        "label": "BTCB BSC contract",
-        "url": "https://bscscan.com/token/0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c"
-      },
-      {
-        "label": "wBETH BSC contract",
-        "url": "https://bscscan.com/token/0xa2e3356610840701bdf5611a53974510ae27e2e1"
-      },
-      {
-        "label": "sUSDX BSC contract (ERC-4626 vault over USDX)",
-        "url": "https://bscscan.com/token/0x7788a3538c5fc7f9c7c8a74eac4c898fc8d87d92"
-      },
-      {
-        "label": "cewBETH BSC contract (Ceros CeToken)",
-        "url": "https://bscscan.com/token/0x6c813d1d114d0cabf3f82f9e910bc29fe7f96451"
+        "label": "lisUSD Lending vault",
+        "url": "https://bscscan.com/address/0xe03d86e5baa3509ac4a059a41737baa8169b6529"
       }
     ],
-    "rationale": "The 2026-09-05 census resolves gem(), decimals(), and symbol() for all 21 issuer-listed GemJoins. At BSC block 120072693 (2026-09-05T07:44:06Z), priced positions total $140,660,590.14 using DefiLlama quotes fetched 22 seconds later. The table normalizes that selected subset, not all collateral or liabilities. slisBNB contributes $137,839,274.93, BTCB $1,895,107.07, and wBETH $775,850.18. The cewBETH position uses the same-block CeETHVault's 15.694329 wBETH balance: its GemJoin holds the entire 17.360440 receipt-token supply; additional strategy claims are not included. sUSDX uses a cross-chain market valuation assumption: the Ethereum deployment's quote combined with the measured BSC vault rate, not Lista's materially higher USDT-based collateral oracle. The two vault rates are close but not identical. Positive cemBTC (0.09363448) and BBTC (0.00325254) lack supported market quotes and remain outside the denominator; BTC parity would imply roughly $7.8k combined, but that scenario is not a proven valuation bound. The liveReservesConfig was removed because the existing adapter cannot value every positive branch exactly. Omitting those branches or assigning wBETH's unit price to cewBETH would defeat its fail-closed valuation contract. The full census and reactivation prerequisites are retained in agents/u6-lista-closeout/capture-evidence.json. No full-composition assurance, complete liability coverage, or live feed is claimed.",
-    "compositionBasis": "Selected priced-position composition, not complete backing: percentages normalize only the measured $140,660,590.14 subset. Same-checkpoint BSC block 120072693 (2026-09-05T07:44:06Z) balances, cewBETH backing, and sUSDX rate; DefiLlama prices fetched 22 seconds later. Unpriced cemBTC/BBTC and unverified strategy claims are outside this denominator. Not a live adapter feed.",
-    "compositionAsOf": "2026-09-05",
+    "rationale": "The lisUSD CDP was caged on 2026-12-03 and its GemJoins no longer hold the book: at BSC block 140926358 (2026-12-23) the slisBNB join holds 0.244 slisBNB, the BTCB join holds none, and about 708 lisUSD of CDP debt remains. Located backing is lisUSD lent through Lista Lending against slisBNB (35,744,909), BTCB (477,381), and wBETH and BNB (3,600), plus 1,671,326 USDT in the PSM vault. Loans are counted at borrowed lisUSD, not at collateral value. No complete backing valuation is claimed.",
+    "compositionBasis": "Selected located positions, not complete backing: percentages of 37,897,216 lisUSD of Lista Lending loans plus PSM USDT at BSC block 140926358 (2026-12-23). About 7.1M lisUSD of circulating supply has no located asset and is outside this denominator.",
+    "compositionAsOf": "2026-12-23",
     "scope": "selected-slices",
     "scopedWeights": true,
-    "knownUnknownExposure": "The zero structured unresolved-disposition percentage describes only the selected priced slices, whose asset identities are classified. It does not mean the complete collateral inventory has zero unknown exposure. Unpriced cemBTC and BBTC, unverified cewBETH strategy claims, and the sUSDX cross-chain quote assumption prevent a complete backing valuation. The roughly $7.8k BTC-parity scenario for the two unpriced tokens is an assumption, not a measured value or proven upper bound. Sol curation campaign 2026-10-09 (Lane54Enosys), observed 2026-10-09T10:30:34Z: current issuer contract and oracle registries disclose GemJoin, receipt-token and feed identities, including new mCake, mwBETH, USDF and asUSDF branches, but no dated whole-book market-value composition reconciled to lisUSD liabilities. The standard-collateral oracle table explicitly uses USDT pricing for sUSDX CDP collateral and BTCB pricing for mBTC; these are protocol valuation rules, not independent market realizations. The prior selected-slice denominator remains incomplete and is not refreshed. Public raw contracts remain research leads; the C classification concerns the missing complete valued composition, not concealment of the contracts.",
+    "knownUnknownExposure": "The zero percentage describes only the located positions above. About 7.1M lisUSD of circulating supply, out of roughly 45.0M excluding PSM stock and idle vault liquidity, has no located asset. 4,955,913 sUSDX still sits in its GemJoin against 660 lisUSD of debt; it is user collateral, not backing.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "slisBNB (Lista BNB LST) GemJoin",
-        "pct": 97.994239,
+        "reserveName": "slisBNB-backed Lista Lending loans",
+        "pct": 94.32,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "slisBNB is a Lista liquid-staking token, not a tracked stablecoin or wrapper with a canonical dependency ID."
-      },
-      {
-        "reserveIndex": 1,
-        "reserveName": "BTCB GemJoin",
-        "pct": 1.347291,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "BTCB is collateral exposure rather than a tracked stablecoin dependency."
+        "rationale": "The loans are secured by slisBNB, a Lista liquid-staking token, not a tracked stablecoin."
       },
       {
         "reserveIndex": 2,
-        "reserveName": "wBETH (Binance ETH LST) GemJoin",
-        "pct": 0.551576,
+        "reserveName": "BTCB-backed Lista Lending loans",
+        "pct": 1.26,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "wBETH is a liquid-staking collateral exposure rather than a tracked stablecoin dependency."
+        "rationale": "The loans are secured by BTCB, not a tracked stablecoin."
       },
       {
         "reserveIndex": 3,
-        "reserveName": "sUSDX (Stables Labs staked USDX) GemJoin",
-        "pct": 0.039299,
+        "reserveName": "wBETH and BNB-backed Lista Lending loans",
+        "pct": 0.01,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "sUSDX is a Stables Labs yield-bearing vault share over the USDX synthetic dollar; USDX is not a Pharos-tracked coin, so no dependency edge exists."
-      },
-      {
-        "reserveIndex": 4,
-        "reserveName": "cewBETH (Ceros CeETHVault receipt) GemJoin",
-        "pct": 0.030235,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "cewBETH is a Ceros vault receipt token over Binance wBETH, not a tracked stablecoin or wrapper."
-      },
-      {
-        "reserveIndex": 5,
-        "reserveName": "ezETH (Renzo ETH LRT) GemJoin",
-        "pct": 0.016529,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "ezETH is a Renzo liquid-restaking token held as collateral rather than a tracked stablecoin dependency."
-      },
-      {
-        "reserveIndex": 6,
-        "reserveName": "wstETH (Lido wrapped stETH) GemJoin",
-        "pct": 0.011624,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "wstETH is a Lido liquid-staking collateral exposure rather than a tracked stablecoin dependency."
-      },
-      {
-        "reserveIndex": 7,
-        "reserveName": "solvBTC GemJoin",
-        "pct": 0.005324,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "solvBTC is a Solv BTC wrapper held as collateral rather than a tracked stablecoin dependency."
-      },
-      {
-        "reserveIndex": 8,
-        "reserveName": "mCAKE (Cakepie staked CAKE) GemJoin",
-        "pct": 0.002211,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "mCAKE is a Cakepie staked-CAKE wrapper held as collateral rather than a tracked stablecoin dependency."
-      },
-      {
-        "reserveIndex": 9,
-        "reserveName": "STONE (StakeStone ETH LST) GemJoin",
-        "pct": 0.001126,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "STONE is a StakeStone liquid-staking collateral exposure rather than a tracked stablecoin dependency."
-      },
-      {
-        "reserveIndex": 11,
-        "reserveName": "weETH (Ether.fi ETH LRT) GemJoin",
-        "pct": 0.000078,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "weETH is an Ether.fi liquid-restaking collateral exposure rather than a tracked stablecoin dependency."
+        "rationale": "The loans are secured by wBETH and BNB, not tracked stablecoins."
       }
     ]
   }

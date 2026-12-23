@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "IUSD user issuance is receipt-token accounting, but Core GOVERNOR can grant RECEIPT_TOKEN_MINTER to an arbitrary address whose ReceiptToken.mint call checks no collateral or durable supply ceiling. At Ethereum block 26113561, GOVERNOR includes the seven-day timelock and FluidRewardsClaimer; the timelock's sole Core proposer is the admin Safe (re-observed 4-of-7 at Ethereum finalized block 26507042 on 2026-11-27, down from 4-of-8 in August 2026). The Safe root fails governed issuance qualification even though its delay exceeds two days; continuous reconciliation yields unbounded-reconciled.",
+    "summary": "IUSD user issuance is receipt-token accounting, but Core GOVERNOR can grant RECEIPT_TOKEN_MINTER to an arbitrary address whose ReceiptToken.mint call checks no collateral or durable supply ceiling. At Ethereum block 26113561, GOVERNOR includes the seven-day timelock and FluidRewardsClaimer; the timelock's sole Core proposer is the admin Safe (re-observed 4-of-7 at Ethereum finalized block 26507042 on 2026-11-27, down from 4-of-8 in August 2026). Separately, the Base and Monad OutlandVaults mint iUSD to match supplies reported by outpost contracts that the same Safe controls with no timelock, and on Ethereum a 3-hour Short Timelock can queue outpost messages, so the seven-day delay does not bound these paths. The Safe root fails governed issuance qualification; continuous reconciliation yields unbounded-reconciled.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -124,26 +124,26 @@
         "signerCount": 7,
         "safe": {
           "owners": [
-            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
-            "0x7a823623b18335a9c1284ac45315fe89972fd421",
-            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7",
             "0x6dfa1a32604088eb969242aaffb92420f78373f6",
-            "0xd53ffb2db125015ab4d461bad3fa959ef1a1e685",
-            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa",
-            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7"
+            "0x7a823623b18335a9c1284ac45315fe89972fd421",
+            "0x7d9d48d577e64a8cc8ff8b8c3328c27d8ab697f3",
+            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
+            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa"
           ],
           "threshold": 4,
           "enabledModules": [],
           "guard": null,
           "fallbackHandler": null,
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 26507042,
-          "observedAt": "2026-11-27",
+          "observedBlock": 26689483,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "observedAt": "2026-08-16",
         "observedBlock": 25771089,
-        "evidence": "At Ethereum block 25771089, RECEIPT_TOKEN_MINTER's admin was GOVERNOR. Safe 0x80608f852d152024c0a2087b16939235fec2400c had MINOR_ROLES_MANAGER but not GOVERNOR; direct Safe grantRole/revokeRole calls reverted requiring GOVERNOR, and ReceiptToken.setCore reverted UNAUTHORIZED. Timelock 0x3d18480cc32b6ab3b833dcabd80e76cfd41c48a9 held GOVERNOR, had getMinDelay() = 604800, and the admin Safe was its sole proposer. Re-observed at Ethereum finalized block 26507042 (2026-11-27, hash 0x6bbf043d3be19b4192d9ef9ce204cbb5f0fd79b2d3e39b382c2c51e9d28d4f95): Safe getThreshold() = 4 and getOwners() = 7 (former owner 0xa9bdbeb17c81677cb1830b74b1832c16ec5cef61 removed). Core role enumeration listed the four native protocol minters plus OutlandVault 0xf0d0f1fdee5595628de17b37e4134a5bac4441c3; OutlandVault's portal reconciliation is bridge machinery and is therefore excluded from native Mint Authority scoring. YieldSharing ProxyAdmin 0x094227ee5e9c3877860ac212f1e5218441e5b4eb was owned by that Timelock; a direct Safe upgrade call reverted as unauthorized.",
+        "evidence": "At Ethereum block 25771089, RECEIPT_TOKEN_MINTER's admin was GOVERNOR. Safe 0x80608f852d152024c0a2087b16939235fec2400c had MINOR_ROLES_MANAGER but not GOVERNOR; direct Safe grantRole/revokeRole calls reverted requiring GOVERNOR, and ReceiptToken.setCore reverted UNAUTHORIZED. Timelock 0x3d18480cc32b6ab3b833dcabd80e76cfd41c48a9 held GOVERNOR, had getMinDelay() = 604800, and the admin Safe was its sole proposer. Re-observed at Ethereum finalized block 26507042 (2026-11-27, hash 0x6bbf043d3be19b4192d9ef9ce204cbb5f0fd79b2d3e39b382c2c51e9d28d4f95): Safe getThreshold() = 4 and getOwners() = 7 (former owner 0xa9bdbeb17c81677cb1830b74b1832c16ec5cef61 removed). At block 26689483 it was still 4-of-7, with owner 0xd53ffb2db125015ab4d461bad3fa959ef1a1e685 replaced by 0x7d9d48d577e64a8cc8ff8b8c3328c27d8ab697f3. Core role enumeration listed the four native protocol minters plus OutlandVaults 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 (Base) and 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea (Monad); their portal reconciliation is assessed under Bridge Risk. YieldSharing ProxyAdmin 0x094227ee5e9c3877860ac212f1e5218441e5b4eb was owned by that Timelock; a direct Safe upgrade call reverted as unauthorized.",
         "sources": [
           {
             "label": "infiniFi Core verified source",
