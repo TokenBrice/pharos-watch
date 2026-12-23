@@ -4,6 +4,7 @@ import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-s
 import { fetchFluidPools } from "../dex-liquidity/fetch-fluid";
 import { fetchOrcaPools } from "../dex-liquidity/fetch-orca";
 import { fetchRaydiumPools } from "../dex-liquidity/fetch-raydium";
+import { loadIndependentTokenPrices } from "../dex-liquidity/independent-pool-value";
 import { jsonResponse, mockFetch as createFetchMock } from "@shared/test-utils/mock-fetch";
 import {
   fetchDirectApiFixture,
@@ -311,7 +312,6 @@ describe("fetchRaydiumPools", () => {
     expect(requested).toEqual({ concentrated: expectedPages, standard: [1] });
     expect(result.pools.map((pool) => pool.poolAddress)).toEqual([...eligiblePages.map((page) => `page-${page}-row-0`), "standard"]);
     expect(result.degraded).toBe(false);
-    // A clean ranked read down to the floor is a census of every pool at or above it.
     expect(result.physicalPoolCensus).toEqual({
       exactPoolKeys: result.pools.map((pool) => `solana:${pool.poolAddress}`), incompleteChains: [],
     });
@@ -426,6 +426,8 @@ describe("direct API pool value", () => {
       expect(await read()).toEqual(valued);
     }
     vi.setSystemTime(Date.now() + 4 * 3_600_000);
+    coins = { "a:b": quote };
+    await loadIndependentTokenPrices(db, new Set(["a:b"]));
     for (coins of [{}, null]) expect(await read()).toEqual({ failed: ["raydium-api"], tvl: [], confirmed: [] });
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:raydium-api'").get()).toEqual({ value: expect.stringContaining('"consecutiveFailures":0') });
   });

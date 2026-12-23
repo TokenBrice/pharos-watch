@@ -678,7 +678,7 @@ describe("analyzeDexLiquidityPostScoring", () => {
     ["", OLD, 1, false, []],
     ["", OLD, 0.5, true, []],
     ["7.68", ["7.68", ...OLD.slice(1)], 1, false, []],
-    ["7.68", ["7.68", ...OLD.map(() => "7.6")], 0.5, true, ["major-tvl-cliff:usdt-tether"]],
+    ["7.68", OLD.map(() => "7.6"), 0.5, true, ["major-tvl-cliff:usdt-tether"]],
     ["7.68", OLD.map(() => "7.68"), 1, false, ["chain-tvl-drop:ethereum", "source-family-drop:cg_onchain"]],
   ])("compares only on one TVL basis: published %s, runs %j, %d of the corrected value", async (published, runs, share, tripped, drift) => {
     const values = (version?: string) => version === "7.68" ? [3_768_778_235, 4_421_177_000] : [version ? 5e9 : 7_620_332_554, 8_183_276_000];

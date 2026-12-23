@@ -137,20 +137,24 @@ export async function loadIndependentTokenPrices(
   if (keys.size === 0) return new Map();
   const nowSec = Math.floor(Date.now() / 1000);
   const cached = await getCache(db, LAST_GOOD_PRICES_CACHE_KEY, signal);
-  const stored = LastGoodPricesSchema.catch({}).parse(tryParseJson(cached?.value, "dex independent token prices"));
-  const lastGood = new Map(Object.entries(stored)
-    .filter(([, [, readAtSec]]) => nowSec - readAtSec <= LAST_GOOD_PRICES_MAX_AGE_SEC));
-  // An expired price still proves that an empty answer is not a finding about the token.
-  const current = await fetchIndependentTokenPrices(keys, (key) => stored[key]?.[0] != null, signal);
+  // An expired price is not used, but it still proves that an empty answer is no finding about its token.
+  const lastGood = new Map(Object.entries(
+    LastGoodPricesSchema.catch({}).parse(tryParseJson(cached?.value, "dex independent token prices")),
+  ).filter(([, [, readAtSec]]) => nowSec - readAtSec <= 30 * LAST_GOOD_PRICES_MAX_AGE_SEC));
+  const usable = (key: string) => {
+    const entry = lastGood.get(key);
+    return entry && nowSec - entry[1] <= LAST_GOOD_PRICES_MAX_AGE_SEC ? entry : null;
+  };
+  const current = await fetchIndependentTokenPrices(keys, (key) => lastGood.get(key)?.[0] != null, signal);
   if (current) {
     for (const key of keys) {
       const priceUsd = current.get(key);
-      if (priceUsd !== undefined || lastGood.get(key)?.[0] == null) lastGood.set(key, [priceUsd ?? null, nowSec]);
+      if (priceUsd !== undefined || usable(key)?.[0] == null) lastGood.set(key, [priceUsd ?? null, nowSec]);
     }
     await setCache(db, LAST_GOOD_PRICES_CACHE_KEY, JSON.stringify(Object.fromEntries(lastGood)), signal);
   }
   return new Map([...keys].map((key) => {
-    const entry = lastGood.get(key);
+    const entry = usable(key);
     if (!entry) throw new Error("independent-token-prices-unavailable");
     return [key, entry[0]];
   }));

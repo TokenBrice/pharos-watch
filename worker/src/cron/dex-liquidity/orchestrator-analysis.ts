@@ -672,10 +672,10 @@ export async function analyzeDexLiquidityPostScoring(params: {
   const persistedSourceIncomplete = persistedRun != null && isSourceIncompleteMetadata(persistedRun.metadata);
   const sourceCompleteRuns = parsedPreviousCronRows
     .filter((row) => isProductiveCronRow(row) && isSourceCompleteMetadata(row.metadata));
-  // A restated total is an estimate, so it stops counting once a run was measured on the current basis.
+  // A restated total is an estimate, so it stops counting once a run or the published row is on the current basis.
   const currentBasisRuns = sourceCompleteRuns.filter((row) => isCurrentTvlBasis(row.metadata.methodologyVersion));
   const trailingSourceCompleteGlobalTvl = medianOfRecentRuns(
-    (currentBasisRuns.length > 0 ? currentBasisRuns : sourceCompleteRuns)
+    (currentBasisRuns.length > 0 || isCurrentTvlBasis(previousGlobalRow?.methodology_version) ? currentBasisRuns : sourceCompleteRuns)
       .map((row) => restatePreV768Tvl(
         row.metadata.sourceCoverage.currentGlobalTvl!, row.metadata.methodologyVersion, V768_GLOBAL_TVL_RATIO,
       )),

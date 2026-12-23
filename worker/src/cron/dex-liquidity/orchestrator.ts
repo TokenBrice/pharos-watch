@@ -624,7 +624,7 @@ function getPersistenceSkipReason([source]: string[]): string | null {
 }
 
 /**
- * A failed direct source normally falls back on its remembered rows. Until it has
+ * A failed or partial direct source normally falls back on its remembered rows. Until it has
  * written one with the v7.68 value marker those rows are all rejected, so the
  * failure would publish the coverage loss as liquidity. The accepted generation
  * stands instead, for as long as the old rows would still count in full.
@@ -880,7 +880,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   // Preserve the established primary/subgraph/direct diagnostic ordering even
   // though direct sources now execute first to bound peak memory.
   failedSources.push(...directApiPhase.failedSources);
-  for (const source of directApiPhase.failedSources) {
+  for (const source of [...directApiPhase.failedSources, ...directApiPhase.degradedSources]) {
     if (await hasOnlyUnvaluedDirectRows(ctx.db, source, ctx.syncStartSec)) criticalSourceFailures.push(source);
   }
   fallbackSignals.push(...directApiPhase.fallbackSignals);

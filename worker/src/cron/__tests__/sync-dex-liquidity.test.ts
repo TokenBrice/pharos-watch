@@ -578,10 +578,10 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect(persistScores).toHaveBeenCalledOnce(); expect(markConsumed).toHaveBeenCalledOnce(); expect(ref).toHaveBeenCalledOnce();
   });
 
-  it.each([["old", "degraded", "raydium-api-unavailable"], ["direct-pool-v2", "ok", null]])("holds the accepted generation when Raydium fails and its remembered rows are all %s", async (identityReviewVersion, status, reason) => {
+  it.each([["old", "degraded", "raydium-api-unavailable"], ["old", "degraded", "raydium-api-unavailable", true], ["direct-pool-v2", "ok", null]])("holds the accepted generation when Raydium fails and its remembered rows are all %s", async (identityReviewVersion, status, reason, ok = false) => {
     const refreshedAt = sSlot - 7200;
     await regPersist.upsertStagedPools(h.db, [stagedPool({ poolId: "solana:pool", source: "direct_api", chain: "solana", poolType: "raydium-clmm", rawJson: js({ identityReviewVersion }), refreshedAt })]);
-    vm(fetchRay).mockResolvedValueOnce(apiRes([], { ok: false, degraded: true, errors: ["down"] }));
+    vm(fetchRay).mockResolvedValueOnce(apiRes([], { ok, degraded: true, errors: ["down"] }));
     await stageHr(); const res = await consume();
     expect([res.status, readMeta(res).persistence.skippedReason]).toEqual([status, reason]);
   });
@@ -832,7 +832,6 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
   it("prefers a healthy exact-address direct pool", () => {
     const { primary, direct } = makeOrcaPair();
     expect(filterPools([{ ...primary, pool: direct.poolAddress }], [direct])).toMatchObject({ filteredPools: [], skippedByExactIdentity: 1, skippedByUniqueDerivedIdentity: 0, skippedByOptionalWildcardIdentity: 0 });
-    // A coin that only the DefiLlama token list names must not lose the pool.
     const wider = { ...primary, pool: direct.poolAddress, underlyingTokens: [...primary.underlyingTokens!, USDS_MINT] };
     expect(filterPools([wider], [direct], solMap)).toMatchObject({ filteredPools: [wider], skippedByExactIdentity: 0 });
     // A direct value lowered at independent prices ends the DefiLlama row, even without volume and below the floor.

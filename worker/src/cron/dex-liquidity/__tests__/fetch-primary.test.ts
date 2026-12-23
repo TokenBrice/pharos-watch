@@ -338,6 +338,7 @@ describe("fetchDataSources", () => {
     const lookups = { symbolToChainScopedIds: new Map(), chainAddressToId: new Map([
       [`solana:${ray.underlyingTokens[1]}`, "usdc-circle"], [`robinhood:${fables.underlyingTokens[1]}`, "usdg-paxos"], [`ethereum:${v4.underlyingTokens[0]}`, "pyusd-paypal"],
     ]) };
+    vi.mocked(getCache).mockResolvedValueOnce({ value: '{"unlisted":"pool"}', updatedAt: 1 });
     const result = await fetchPrimary(lookups);
     expect(result!.pools.map((pool) => [pool.pool, pool.tvlUsd]))
       .toEqual([[poolOld.ray, 5_333_055], [orca.pool, 14_984_128], [poolOld.v4, 100_125_999], ["lending-row", 1e6]]);
@@ -352,7 +353,7 @@ describe("fetchDataSources", () => {
     const outage = await fetchPrimary(lookups);
     expect(outage!.pools).toEqual(result!.pools);
     expect(outage!.poolIdentityFailedProjects).toEqual(["uniswap-v4", "raydium-amm", "orca-dex"]);
-    expect(saved()).toHaveLength(1);
+    expect(saved()).toEqual([expect.stringContaining('"unlisted"')]);
   });
 
   it("attaches Curve poolsPro identities and reports ok/partial/unavailable", async () => {

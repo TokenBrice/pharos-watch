@@ -50,6 +50,7 @@ import {
 import { resolveTrackedStablecoinId } from "../../lib/dex-liquidity-token-resolution";
 import { tryParseJson } from "../../lib/json-parse";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { isRecord } from "@shared/lib/type-guards";
 import { resolveLlamaPoolStablecoinMatches } from "./pool-match-resolution";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { shouldRetainCurveCompositePoolIdentity } from "@shared/lib/curve-composite-policies";
@@ -76,6 +77,7 @@ const PRIMARY_SOURCE_JSON_TIMEOUT_MS = 30_000;
 const POOL_IDENTITY_PHASE_BUDGET_MS = 30_000;
 /** DeFiLlama pool UUID → physical pool id. The pair never changes, so an entry has no expiry. */
 const POOL_IDENTITIES_CACHE_KEY = "dex-defillama-pool-identities";
+const POOL_IDENTITIES_CACHE_LIMIT = 10_000;
 const PoolIdentitiesSchema = z.record(z.string(), z.string());
 
 /**
@@ -201,13 +203,14 @@ async function attachRemainingPoolIdentities(
   let attachedPoolCount = 0;
   const read = await mapWithConcurrency(projects, DEX_CURVE_FETCH_CONCURRENCY, async (project) => {
     if (Date.now() >= deadlineMs) return false;
-    const identities = await fetchJsonWithRetry<{ data?: unknown }>(
+    const identities = await fetchJsonWithRetry<unknown>(
       defiLlamaPoolIdentitiesUrl(project),
       { headers: { "User-Agent": USER_AGENT }, signal },
       0,
       { timeoutMs: 10_000, maxResponseBytes: DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES },
     );
-    if (!identities?.response.ok || !Array.isArray(identities.body?.data) || identities.body.data.length === 0) return false;
+    const rows = isRecord(identities?.body) ? identities.body.data : null;
+    if (!identities?.response.ok || !Array.isArray(rows) || rows.length === 0) return false;
     attachedPoolCount += attachDefiLlamaPoolIdentities(pools, project, identities.body);
     return true;
   });
@@ -233,19 +236,22 @@ async function recallPoolIdentities(
 ): Promise<void> {
   const cached = await getCache(db, POOL_IDENTITIES_CACHE_KEY, signal);
   const known = PoolIdentitiesSchema.catch({}).parse(tryParseJson(cached?.value, "dex pool identities"));
-  const current: Record<string, string> = {};
+  const current = new Map<string, string>();
   let changed = false;
   pools.forEach((pool, index) => {
     const uuid = uuids[index]!;
     if (pool.pool === uuid) pool.pool = known[uuid] ?? uuid;
     // Curve has its own join and outage hold.
     if (pool.pool === uuid || pool.project === "curve-dex") return;
-    current[uuid] = pool.pool;
+    current.set(uuid, pool.pool);
     changed ||= known[uuid] !== pool.pool;
   });
   if (!changed) return;
   try {
-    await setCache(db, POOL_IDENTITIES_CACHE_KEY, JSON.stringify(current), signal);
+    await setCache(db, POOL_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries([
+      // A pool can leave the listing for some runs, so names stay until newer ones need the room.
+      ...Object.entries(known).filter(([uuid]) => !current.has(uuid)), ...current,
+    ].slice(-POOL_IDENTITIES_CACHE_LIMIT))), signal);
   } catch (cacheError) {
     if (signal?.aborted) throw cacheError;
     // Non-critical: this run already has the names it needs, and the next one writes again.

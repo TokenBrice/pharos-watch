@@ -261,7 +261,6 @@ describe("integrateDirectApiLiquidityPhase", () => {
     expect(usdcMetrics.pools.map((pool) => [pool.source, pool.tvlUsd])).toEqual([["dl", 4_000_000]]);
     // DefiLlama gave no 24h volume, so the direct row's measured one is not lost with it.
     expect(usdcMetrics.pools[0]?.volumeReading).toMatchObject({ volume24hUsd: 100_000, volume7dUsd: 238.24268 });
-    // The retained row credits only USDC, so USDT keeps the direct row.
     expect(metrics.get("usdt-tether")?.pools.map((pool) => [pool.source, pool.tvlUsd])).toEqual([["direct_api", 4_000_000]]);
     expect(usdcMetrics.pools[0]?.extra?.ammExecutionModel).toMatchObject({
       invariant: "constant-product",

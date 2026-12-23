@@ -302,7 +302,6 @@ describe("DefiLlama exact UUID identity", () => {
       return buildPrimaryPoolKey(chain, target.pool, project);
     };
     expect(attach("ekubo-USDC-STRK")).toBe(buildPrimaryPoolKey(chain, registryId, project));
-    // Two provider rows naming one pool prove neither.
     expect(attach(source.pool_old)).toContain("defillama");
   });
 
