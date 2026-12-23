@@ -891,7 +891,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
       rationale:
-        "The Base UTY vault identifies USDC and a current 604800-second minimum unlock delay, not a guaranteed completion deadline. Claiming still requires a funded on-chain USDC buffer; the existing 30% capacity heuristic and undisclosed-reviewed fee do not establish executable same-notional capacity or an all-in cost bound.",
+        "The Base UTY vault identifies USDC and a current 604800-second minimum unlock delay, not a guaranteed completion deadline. Claiming still requires a funded on-chain USDC buffer; the existing 30% capacity heuristic does not establish executable same-notional capacity, and the zero vault fee does not bound the all-in cost for holders who must bridge to Base.",
       reviewedAt: "2026-10-02",
       docs: [
         sourceRef(

@@ -751,6 +751,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
   }),
   "aid-gaib": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
+    accessModel: "whitelisted-onchain",
     outputAssets: ["usdc-circle"],
     capacityModel: { kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" },
     costModel: fixedFee(
