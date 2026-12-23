@@ -31,7 +31,7 @@
       "metricApplicability": {
         "weightedAverageMaturityDays": {
           "state": "unavailable",
-          "rationale": "The balance sheet mixes money-market positions, Morpho and prime vaults, and a dated Pendle PT without an issuer-published portfolio WAM. The material Sentora PRIME and Agua Global Carry sleeves publish no maturity profile, so undated sleeves cannot honestly be assigned a zero-day maturity.",
+          "rationale": "The balance sheet is mainly Curvance and Morpho lending vaults with smaller Hastra real-world credit positions, without an issuer-published portfolio WAM. Undated sleeves cannot honestly be assigned a zero-day maturity.",
           "sourceUrl": "https://docs.reservoir.xyz/products/proof-of-reserves"
         }
       },

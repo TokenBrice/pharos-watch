@@ -78,7 +78,7 @@
         "address": "0xa28b90d48101a19745c7e0f98dced6a3581b59aa"
       },
       {
-        "label": "Telcoin DEFAULT_ADMIN + MINTER_ROLE Safe (5/2)",
+        "label": "Telcoin DEFAULT_ADMIN + MINTER_ROLE Safe (7/2)",
         "role": "minter-admin",
         "authorityType": "safe",
         "directMintAbility": "direct",
@@ -107,7 +107,7 @@
           "observedAt": "2026-10-01",
           "source": "onchain"
         },
-        "evidence": "At Polygon block 94755383 on 2026-10-01, this Safe retained DEFAULT_ADMIN_ROLE and MINTER_ROLE. getThreshold() returned 2 and getOwners() returned seven owners, adding 0x728d9f079b6430fb5653197ab54c57d3215f18dd and 0x1ead523d6f03f407ea6216421f6bbcc7a408d74b to the previously recorded five. VERSION() returned 1.4.1; no enabled modules or guard were found; the fallback handler was 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The stable control label retains its historical 5/2 annotation.",
+        "evidence": "At Polygon block 94755383 on 2026-10-01, this Safe retained DEFAULT_ADMIN_ROLE and MINTER_ROLE. getThreshold() returned 2 and getOwners() returned seven owners, adding 0x728d9f079b6430fb5653197ab54c57d3215f18dd and 0x1ead523d6f03f407ea6216421f6bbcc7a408d74b to the previously recorded five. VERSION() returned 1.4.1; no enabled modules or guard were found; the fallback handler was 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99.",
         "sources": [
           {
             "label": "eMXN contract on Polygonscan",

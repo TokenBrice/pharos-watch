@@ -185,7 +185,7 @@
         ],
         "bypassSurfaces": [
           "setPeer on the token is whitelisted: the 4-of-8 Safe executes it without the 24-hour delay, and messages from a peer it chooses mint USDm once LayerZero verifies them.",
-          "addToBlacklist on the token, and on USDmMinting disableMintRedeem, the role removals, benefactor additions and removals and transferToCustody, are also whitelisted and execute without delay."
+          "On USDmMinting, disableMintRedeem, the role removals, benefactor additions and removals and transferToCustody are also whitelisted and execute without delay. addToBlacklist on the token is whitelisted too but has no effect, because the timelock is not a blacklister; the 4-of-8 Safe blacklists directly."
         ],
         "observedAt": "2026-12-22",
         "observedBlock": 26688710,

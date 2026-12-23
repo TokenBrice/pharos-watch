@@ -19,9 +19,9 @@
         "threshold": 3,
         "signerCount": 5,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095802,
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691842,
         "safe": {
           "threshold": 3,
           "owners": [
@@ -49,7 +49,7 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Ethereum block 25770699 (2026-08-16), the KRWQ TransparentUpgradeableProxy implementation 0x350b6b5cf2bda130a9bee0a3cda86ec88e71dcca exposes minterMint(address,uint256) only to addresses in the minters mapping; the token function itself has no token-level cap, and addMinter/removeMinter are owner-only. The two active minters are KRWTCustodianWithOracle proxies 0x5573b8db24043bee020c36ee0df32694dffef04c and 0x7e88ac6a9c2dad21fea4de6b54c764ca4d99c05d, both owned by this 3-of-5 Safe. Each custodian uses deposit/custodian-asset and oracle-freshness checks and currently reports mintCap = 1,500,000,000e18; the Safe can raise those caps, add or remove minters, and owns the Ethereum mint-critical ProxyAdmins. getModules() returned empty, while current guard/fallback reads reverted, so guard state is not claimed absent.",
+        "evidence": "At Ethereum block 25770699 (2026-08-16), the KRWQ TransparentUpgradeableProxy implementation 0x350b6b5cf2bda130a9bee0a3cda86ec88e71dcca exposes minterMint(address,uint256) only to addresses in the minters mapping; the token function itself has no token-level cap, and addMinter/removeMinter are owner-only. The two active minters are KRWTCustodianWithOracle proxies 0x5573b8db24043bee020c36ee0df32694dffef04c and 0x7e88ac6a9c2dad21fea4de6b54c764ca4d99c05d, both owned by this 3-of-5 Safe. Each custodian uses deposit/custodian-asset and oracle-freshness checks and currently reports mintCap = 1,500,000,000e18; the Safe can raise those caps, add or remove minters, and owns the Ethereum mint-critical ProxyAdmins. At block 26691842 (2026-12-23) getModules() returned empty and the guard storage slot was zero.",
         "capDescription": "Current custodian minters enforce deposit/oracle checks and 1.5 billion KRWQ caps, but owner-only addMinter can authorize any nonzero address. Token minterMint checks only authorization, not collateral or a token-level cap; D14 root issuance is economically unbounded."
       },
       {

@@ -220,7 +220,7 @@ describe("redemption backstop config consistency", () => {
     ["usdd-tron-dao-reserve", "psm-swap", "reserve-sync-metadata", "fee-bps"],
     ["honey-berachain", "basket-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
     ["eusd-electronic-usd", "basket-redeem", "reserve-sync-metadata", "fee-bps"],
-    ["usde-ethena", "stablecoin-redeem", "reserve-sync-metadata", "fee-bps"],
+    ["usde-ethena", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
     ["ousd-origin-protocol", "stablecoin-redeem", "supply-full", "fee-bps"],
     ["frxusd-frax", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
     ["nusd-nexus", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],

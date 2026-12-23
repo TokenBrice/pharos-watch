@@ -2,7 +2,7 @@
   "id": "ussd-sonic-labs",
   "name": "US Sonic Dollar",
   "symbol": "USSD",
-  "oneLiner": "USSD is Sonic Labs's permissionless 1:1 dollar directly backed by Sonic frxUSD and therefore inherits Frax's upstream reserve exposure.",
+  "oneLiner": "USSD is a Sonic-branded, permissionless 1:1 dollar issued through Frax contracts and backed by Sonic frxUSD, so it inherits Frax's upstream reserve exposure.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized",

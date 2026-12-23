@@ -47,7 +47,7 @@
     "compositionBasis": "Gold Token SA December 6 live registry matches all three catalog deployments to seven allocated PAMP gold bars totalling 2817.189 fine troy ounces; the dated MKS PAMP November 30 inventory corroborates bar identity without refreshing report dates",
     "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
-    "knownUnknownExposure": "All three active network entries report token supply matched to allocated PAMP bar weight with zero gaps at their December 6 reconciliation checkpoints. Independent physical-vault verification and independently audited reserve-to-liability assurance remain unestablished; the affiliated custodian's November 30 inventory is not independent assurance.",
+    "knownUnknownExposure": "All three active network entries report token supply matched to allocated PAMP bar weight with zero gaps at their December 6 reconciliation checkpoints. Grant Thornton AG physically counted the six bars held on September 28, 2026 and matched them to tokens in circulation, without expressing assurance; the seventh bar, added in November, is outside that count. Independently audited reserve-to-liability assurance remains unestablished; the affiliated custodian's November 30 inventory is not independent assurance.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {

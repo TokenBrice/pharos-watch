@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "StraitsX XUSD uses Circle-style MasterMinter paths on Ethereum, BNB Chain and Monad with chain-local 3/5 owner and master-minter Safes. Direct minters are three allowance-capped wallets on Ethereum (two 2/9 Safes and a 2/5 legacy multisig), a 2/9 Safe on BNB Chain and a 2/8 Safe on Monad, and Chainlink CCIP burn/mint pools on Ethereum and Monad also hold capped allowances. All three tokens are upgradeable proxies with no delay: Ethereum and Monad have 3/5 Safe proxy admins and BNB Chain a separate 3/5 Safe proxy admin. The Solana mint/freeze authority is a 3/11 SPL Token multisig.",
+    "summary": "StraitsX XUSD uses Circle-style MasterMinter paths on Ethereum, BNB Chain and Monad with chain-local 3/5 owner and master-minter Safes. Direct minters are three allowance-capped wallets on Ethereum (two 2/9 Safes and a 2/5 legacy multisig), a 2/9 Safe on BNB Chain and a 2/8 Safe on Monad, and Chainlink CCIP burn/mint pools on Ethereum and Monad also hold capped allowances. All three tokens are upgradeable proxies with no delay: Ethereum and Monad have 3/5 Safe proxy admins and BNB Chain a separate 3/5 Safe proxy admin. The Solana mint/freeze authority is a 3/11 SPL Token multisig. A Polygon deployment holding 1 XUSD has its own 3/5 owner and master-minter Safes; its minters and proxy admin are not yet reviewed.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [

@@ -995,7 +995,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on Berachain at block 23753621: NECT token 0x1ce0a25d13ce4d52071ae7e02cf1f6606f4c79d3 (symbol NECT). Minting is whitelisted via registered Beraborrow branch (Den) contracts controlled by the Registry owner (4-of-7 Beraborrow Safe behind a 3-day timelock) per the verified mint-authority review. Native single-chain deployment; no bridge mints this token.",
+        "reviewNote": "Verified on Berachain at block 23753621: NECT token 0x1ce0a25d13ce4d52071ae7e02cf1f6606f4c79d3 (symbol NECT). The 4-of-7 Beraborrow Safe whitelists minters on the NECT token directly, without a timelock. Native single-chain deployment; no bridge mints this token.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "observedBlock": 23753621,

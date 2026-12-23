@@ -154,7 +154,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "EURQ on Algorand is ASA 2768422954 ('Quantoz EURQ', 6 decimals; mainnet-idx.algonode.cloud, 2026-07-20): manager UALFRIYMF7HTTWPGJCBEKJ2AIROCAQR57SO7ZK7LW2SFXQF6346PSDDU2M, reserve/freeze/clawback 3PJ3E3D6XI7YWMJAUX6WDCHWZ4GC2WHTAQIWJBYVJ326LM2I6NSMSLGCDY. Quantoz's EURQ page lists this ASA as the official Algorand issuance; ASA supply is controlled by the manager address by design.",
+        "reviewNote": "EURQ on Algorand is ASA 2768422954 ('Quantoz EURQ', 6 decimals; mainnet-idx.algonode.cloud, 2026-07-20): manager UALFRIYMF7HTTWPGJCBEKJ2AIROCAQR57SO7ZK7LW2SFXQF6346PSDDU2M, reserve/freeze/clawback 3PJ3E3D6XI7YWMJAUX6WDCHWZ4GC2WHTAQIWJBYVJ326LM2I6NSMSLGCDY. Quantoz's EURQ page lists this ASA as the official Algorand issuance; the ASA total is fixed, the reserve account releases supply by transfer, and the manager can replace the role addresses.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sourceChain": "ethereum",

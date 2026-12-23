@@ -35,7 +35,7 @@
       }
     ]
   },
-  "collateral": "A senior (AA) tranche claim on a single-obligor FalconX credit facility curated by M11 Credit. USDC is sent to the borrower's wallet rather than held as collateral, so the vault's asset is the FalconX receivable. Issuers cite overcollateralized loans and transaction-level collateral; the loan tape is unpublished.",
+  "collateral": "A senior (AA) tranche claim on a single-obligor FalconX credit facility curated by M11 Credit. USDC is sent to the borrower's wallet rather than held as collateral, so the vault's asset is the FalconX receivable. Issuers cite overcollateralized loans and transaction-level collateral; the loan tape is unpublished. No junior tranche is funded beneath it: the vault's BB tranche had zero supply on December 23, 2026.",
   "pegMechanism": "NAV-style credit vault token with monthly redemption mechanics; not a Falcon Finance USDf or MEV Capital strategy token.",
   "mechanismArchetype": "rwa-credit-fund",
   "archetypeOverride": true,

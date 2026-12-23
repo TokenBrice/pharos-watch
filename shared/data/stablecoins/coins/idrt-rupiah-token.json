@@ -127,6 +127,18 @@
           "url": "https://help.wirexapp.com/article/non-compliant-mica-tokens-delisted-1479"
         }
       ]
+    },
+    {
+      "type": "info",
+      "title": "Issuer sign-up page points to exchanges",
+      "message": "Rupiah Token's register and sign-in pages offer no account form and send individual users to exchange partners such as Pintu. Pharos could not confirm that direct redemption with the issuer is open.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Rupiah Token register page",
+          "url": "https://rupiahtoken.com/register"
+        }
+      ]
     }
   ],
   "launchDate": "2019-04-10"

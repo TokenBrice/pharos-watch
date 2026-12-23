@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "rUSD issuance runs through Reservoir PSMs and the Credit Enforcer. Both the PSM and Credit Enforcer share the same DEFAULT_ADMIN_ROLE holder: Reservoir EOA 0xb7570e32.",
+    "summary": "Eleven Ethereum contracts hold the rUSD minter role: the USDC, USDT and USD1 PSMs, the srUSD Saving Module, the wsrUSD Savingcoin, the trUSD term issuer, four rolling bond vaults and a Morpho adapter that mints rUSD directly into a lending vault. That vault accepted no deposits on 2026-12-23. Public minting runs through the Credit Enforcer into the USDC PSM. A 3-of-5 Safe (0x4e8a4894275780f571AaD53122e641D9f50Ff04f) holds the operating roles, and Reservoir EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 holds DEFAULT_ADMIN_ROLE on rUSD, the PSMs and the Credit Enforcer.",
     "upgradeability": {
       "model": "immutable",
       "canChangeMintLogic": false,
@@ -67,7 +67,7 @@
         "modulesOrGuardsStatus": "not-applicable",
         "observedAt": "2026-10-01",
         "observedBlock": 26095942,
-        "capDescription": "Credit Enforcer enforces solvency, debt limits, and operational constraints on PSM minting.",
+        "capDescription": "Public mint path into the USDC PSM. Its debt limit (500,000,000 USDC) bounds the PSM balance at each mint, not cumulative issuance, and the asset, equity and liquidity ratio floors are set to zero.",
         "sources": [
           {
             "label": "Reservoir contract addresses",
@@ -101,6 +101,45 @@
           }
         ],
         "evidence": "At Ethereum block 25295029, eth_getCode returned 0x (EOA). hasRole(DEFAULT_ADMIN_ROLE, this) = True on both PSM and Credit Enforcer. Deployer EOA 0x6ed13690 revoked at blocks 20564175/20564179."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x4e8a4894275780f571AaD53122e641D9f50Ff04f",
+        "deploymentRefs": [
+          "ethereum:0x09d4214c03d01f49544c0448dbe3a27f768f2b34"
+        ],
+        "label": "Reservoir operations Safe (3/5)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": true,
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691862,
+        "capDescription": "CONTROLLER on the USDC, USDT and USD1 PSMs and on the Morpho rUSD adapter, and MANAGER on the Credit Enforcer, where it sets the debt limits. PSM mints need matching stablecoins; adapter mints are limited by the vault deposit cap. No timelock.",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x5d2DDd8F998f95EAa77742907744149A7b16f9A7",
+            "0xf8E42F2cF5Beea920D7e7A71ca30b62F978CA8d5",
+            "0xA295fDB1d6a1107d99fbC7E489fB5D7E96F99ff1",
+            "0x9E2C1dEFDa18E17e9E68Fb64914027D5d584b98D",
+            "0x33c3EeA787Cd02f23d14E1481558A6E5A3298b3e"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 26691862,
+          "source": "onchain"
+        },
+        "sources": [
+          {
+            "label": "Reservoir operations Safe on Etherscan",
+            "url": "https://etherscan.io/address/0x4e8a4894275780f571AaD53122e641D9f50Ff04f"
+          }
+        ]
       }
     ],
     "review": {

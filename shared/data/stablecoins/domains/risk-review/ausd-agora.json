@@ -706,7 +706,7 @@
           "lockboxOrEscrow": "At Plasma block 29979305, the adapter's token() and minterBurner() both returned the Plasma AUSD0 proxy; inbound LayerZero delivery invokes this adapter to mint the representation and outbound transfers burn it.",
           "trustedPeerOrRemote": "At Plasma block 29979305, the adapter endpoint() returned LayerZero Endpoint V2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b and owner() returned OneSig 0x5a139ae4cc0c79f29f42ed4bda16422ba6a51589; this owner controls peer/delegate configuration.",
           "attestorQuorum": "The adapter is LayerZero-delivery gated; the endpoint's DVN/verification quorum remains a separate external failure domain and is not collapsed into the OneSig identity.",
-          "pausersAdminsUpgraders": "The Plasma AUSD0 proxy's EIP-1967 implementation was 0xce8d6e32789fb340267523113280a9ec156a6a62 and admin slot held OneSig 0x80322ed132359bd1aa5a373cd348520cf045817c at block 29979305; the adapter owner is independently 3-of-5 OneSig.",
+          "pausersAdminsUpgraders": "At Plasma block 29979305 the AUSD0 proxy's EIP-1967 implementation was 0xce8d6e32789fb340267523113280a9ec156a6a62 and its admin slot held ProxyAdmin 0x80552c7001532d6c11ab8c8a57c733630a5596e0, owned by the same 3-of-5 OneSig 0x5a139ae4cc0c79f29f42ed4bda16422ba6a51589 that owns the adapter.",
           "onchainAmountBounds": "The verified adapter source calls the token's mint/burn interface only on authenticated LayerZero delivery. No adapter-local numeric cap was exposed; route conservation therefore depends on the canonical AUSD lock/mint accounting and LayerZero validation."
         },
         "observedAt": "2026-08-16",

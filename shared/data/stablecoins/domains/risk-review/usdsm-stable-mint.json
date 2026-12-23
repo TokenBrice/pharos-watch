@@ -121,7 +121,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Official four-chain issuer roster and exact-contract RPC pin USDSM with 18 decimals; observed implementation 7089856110b005a40e8d16da1da31313b0f60561. Native mint privilege is reviewed in Mint Authority; cross-chain transfer operations are not independent reserve backing.",
+        "reviewNote": "Official four-chain issuer roster and exact-contract RPC pin USDSM with 18 decimals; observed implementation 0x7089856110b005a40e8d16da1da31313b0f60561 at the pinned block; the proxy was upgraded to 0x985572bf88d45849b9c35bb8712f9b5ac050978f on December 16, 2026. Native mint privilege is reviewed in Mint Authority; cross-chain transfer operations are not independent reserve backing.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-15",
         "observedBlock": 55662309,

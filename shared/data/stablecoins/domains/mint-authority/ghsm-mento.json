@@ -101,10 +101,10 @@
         "label": "Celo Validators (GHSm-authorized mint address)",
         "role": "direct-minter",
         "authorityType": "contract",
-        "directMintAbility": "can-authorize",
-        "canRaiseCap": true,
-        "observedAt": "2026-10-05",
-        "observedBlock": 79301985,
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-23",
+        "observedBlock": 86113849,
         "sources": [
           {
             "label": "GHSm StableTokenV2 verified onlyMinter authorization",
@@ -131,7 +131,7 @@
             "url": "https://celo.blockscout.com/block/79301985"
           }
         ],
-        "evidence": "At Celo block 79301985 (hash 0x14e025b0199a6cfb75e97f1645b92a85fa791b2e423d4fbf341c9aaeec2bd217), GHSm.validators() returned this proxy. Its implementation was 0x13b0b89f3242f815c1fc6c9cf56e1ab5aea4dc58; both ValidatorsProxy._getOwner() and Registry.owner() returned Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972, independently of Mento governance. The verified proxy exposes owner-only _setImplementation(address), accepting any deployed contract. The verified Registry exposes owner-only setAddressFor(string,address), so Celo Governance can retarget StableToken from observed USDm 0x765de816845861e75a25fca122bb6898b8b1282a to GHSm. Current mintStableToEpochManager(amount) is restricted to the registry's EpochManager 0xf424b5e85b290b66ac20f8a9eab75e25a526725e and currently mints USDm, not GHSm. Governance implementation 0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a executes arbitrary proposal destinations/data only after proposal approval, passing support and Execution stage; its hotfix route requires both approver and securityCouncil approval and an execution window, whose configured duration was zero at the pin. This resolves the separate upgrade/retarget authorization path, not a currently callable public GHSm mint. Replacement code at the already token-authorized Validators address can invoke GHSm.mint(to,value), whose verified onlyMinter gate imposes no economic ceiling. The can-authorize/raiseable finding is conservative latent issuance reach; no complete execution-scope certificate or governor-only issuance closure is claimed."
+        "evidence": "At Celo block 86113849, GHSm validators() returned this proxy, which StableTokenV2 onlyMinter admits. Its implementation 0x13b0b89f3242f815c1fc6c9cf56e1ab5aea4dc58 only mints Registry StableToken (USDm) to the calling EpochManager, so it cannot currently mint GHSm. Celo Governance owns the proxy and the Registry and can change that; the power is recorded on the Celo Governance control."
       }
     ],
     "economicCapSemantics": "unbounded",

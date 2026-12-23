@@ -58,7 +58,7 @@ describe("getRedemptionBackstopConfig", () => {
 
   it.each([
     ["mantrausd-mantra", "issuer-api", "whitelisted-primary"],
-    ["usdm-moneta", "manual", "whitelisted-primary"],
+    ["usdm-moneta", "manual", "verified-customer"],
     ["usdrf-realfi", "manual", "whitelisted-primary"],
   ] as const)("keeps %s documentary access separate from executable capacity and complete costs", (id, access, eligibility) => {
     const config = getRedemptionBackstopConfig(id)!;
@@ -71,38 +71,37 @@ describe("getRedemptionBackstopConfig", () => {
     expect(costs(config)).toEqual([null, null, null]);
   });
 
-  it("withholds BRZ's unrevalidated historical 1% fee and full-supply terms", () => {
+  it("records BRZ's zero issuer fee and withholds capacity, settlement and all-in cost", () => {
     const config = getRedemptionBackstopConfig("brz-transfero")!;
     expect(config.capacityModel).toEqual({ kind: "unquantified" });
-    expect(config.costModel).toMatchObject({
-      kind: "dynamic-or-unclear",
-      confidence: "undisclosed-reviewed",
-      feeModelKind: "undisclosed-reviewed",
-    });
-    expect(config.costModel).not.toHaveProperty("feeBps");
+    expect(config.costModel).toMatchObject({ feeBps: 0 });
     expect(config.v9RouteReviewTerms).toMatchObject({
       scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "cost", "settlement"],
-      reviewedAt: "2026-10-14",
+      missingScoringFields: ["capacity", "settlement", "cost"],
+      reviewedAt: "2026-12-23",
     });
-    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBeNull();
+    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBe(0);
   });
 
   it.each([
     ["zaru-blocktower", "whitelisted-primary"], ["frnt-wyoming", "whitelisted-primary"],
     ["jltxx-jpmorgan", "verified-customer"], ["mxnt-tether", "verified-customer"],
-    ["copm-minteo", "verified-customer"], ["rcusd-r25", "verified-customer"],
+    ["copm-minteo", "verified-customer"], ["rcusd-r25", "whitelisted-primary"],
   ])("keeps %s entitlement eventual-only with executable terms withheld", (id, eligibility) => {
     const config = cfg(id);
-    expect(config.capacityModel).toEqual({ kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" });
+    expect(config.capacityModel).toEqual({ kind: "supply-full", confidence: "documented-bound",
+      ...(id === "rcusd-r25" ? {} : { basis: "issuer-term-redemption" }) });
     expect(resolveCapacitySemantics(config.capacityModel)).toBe("eventual-only");
     expect(config.holderEligibility).toBe(eligibility);
-    expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
     if (id === "rcusd-r25") {
+      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement"]);
       expect(config.outputAssets).toEqual(["usdc-circle"]);
-      expect(config.accessModel).toBe("issuer-api");
-      expect(costs(config)).toEqual([null, null, null]);
-    } else expect(config.outputAssets).toBeUndefined();
+      expect(config).toMatchObject({ routeFamily: "queue-redeem", accessModel: "whitelisted-onchain" });
+      expect(costs(config)).toEqual([0, 0, 0]);
+    } else {
+      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
+      expect(config.outputAssets).toBeUndefined();
+    }
     expect(config.v9RouteReviewTerms?.scoringDisposition).toBe("bounded-terms-gap");
     noTerms(config);
   });
@@ -431,7 +430,7 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
     },
   );
 
-  it.each(["tusd-trueusd", "sofid-sofi", "usat-tether"])(
+  it.each(["tusd-trueusd", "sofid-sofi"])(
     "keeps %s completed-payout and all-in cost gaps independently of issuer fee", (id) => {
       const config = getRedemptionBackstopConfig(id)!;
       expect(config.settlementModel).toBe("days");
@@ -444,11 +443,22 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
     },
   );
 
-  it.each(["sofid-sofi", "usat-tether"])("does not turn %s fee authority or an omitted schedule into numeric fee zero", (id) => {
+  it.each(["sofid-sofi"])("does not turn %s fee authority or an omitted schedule into numeric fee zero", (id) => {
     const config = getRedemptionBackstopConfig(id)!;
     expect(resolveRedemptionCostBpsAtNotional(config.costModel, 100_000)).toBeNull();
     expect(config.costModel).not.toHaveProperty("feeBps");
     expect(config.costModel).not.toHaveProperty("feeBpsMax");
+  });
+
+  it("carries USAT's published 10 bps fee while its completed payout stays unbounded", () => {
+    const config = getRedemptionBackstopConfig("usat-tether")!;
+    expect(resolveRedemptionCostBpsAtNotional(config.costModel, 100_000)).toBe(10);
+    expect(config.v9RouteReviewTerms).toMatchObject({ scoringDisposition: "bounded-terms-gap", missingScoringFields: ["settlement"] });
+    const reviewedAtSec = Date.parse(`${config.v9RouteReviewTerms!.reviewedAt}T00:00:00Z`) / 1000;
+    const admittedClock = Date.parse("2026-12-25T12:00:00Z") / 1000;
+    expect(reviewedAtSec).toBeLessThan(admittedClock);
+    expect(admittedClock - reviewedAtSec).toBeLessThanOrEqual(365 * 86_400);
+    expect(resolveReviewedRedemptionSettlementDelay(config.v9RouteReviewTerms, admittedClock)).toBeUndefined();
   });
 
   it.each(["usdc-circle", "eurc-circle"])("retains %s conservative 5 bps tier ceiling without assuming an allowance or credit", (id) => {

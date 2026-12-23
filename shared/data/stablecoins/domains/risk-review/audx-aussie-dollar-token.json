@@ -38,6 +38,30 @@
     "reviewedAt": "2026-07-28",
     "reviewer": "Grok Safety Score V9 wave-8 controls research",
     "confidence": "verified",
+    "nativeExternalTransferReviews": [
+      {
+        "id": "audx-chainlink-ccip",
+        "routeRefs": [
+          "ethereum:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "base:0xd687759f35bb747a29246a4b9495c8f52c49e00c",
+          "ink:0xd687759f35bb747a29246a4b9495c8f52c49e00c"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-23T08:51:28Z",
+        "reviewer": "Pharos bridge route review 2026-12-23",
+        "rationale": "AUDX uses Chainlink CCIP burn-and-mint pools between Ethereum, Base and Ink. Pinned reads show each BurnMintTokenPool 2.0.0 holding MINTER_ROLE on the native AUDX token, with Ethereum connected to both other chains. All three pools share the owner 0xc9d8603bcf23d148a56980e6a7e3e0d375ea3e28. This review establishes the transfer tier only.",
+        "sources": [
+          {
+            "label": "AUDX CCIP pool on Ethereum",
+            "url": "https://etherscan.io/address/0xbb3cbf248152753444c135e9ee41a98031bb4f08"
+          },
+          {
+            "label": "AUDX CCIP pool on Base",
+            "url": "https://basescan.org/address/0xbe3865c3d9291ad3ce0a7a7db922b2e6e2e2680d"
+          }
+        ]
+      }
+    ],
     "sources": [
       {
         "label": "AUDX website (12+ chains supported)",

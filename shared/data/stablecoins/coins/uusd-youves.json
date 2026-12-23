@@ -40,6 +40,20 @@
   ],
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "governanceQuality": "multisig",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Tether is ending USDt on Tezos",
+      "message": "Tether stopped issuing USDt on Tezos on December 18, 2026, and eligible customers can redeem it until December 18, 2027. USDt is one of the collateral types behind uUSD.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Tether announcement (2026-12-18)",
+          "url": "https://tether.io/news/tether-announces-strategic-transition-to-discontinue-usdt-support-on-tezos-and-kava/"
+        }
+      ]
+    }
+  ],
   "liveReservesConfig": {
     "adapter": "youves-tezos",
     "version": 1,

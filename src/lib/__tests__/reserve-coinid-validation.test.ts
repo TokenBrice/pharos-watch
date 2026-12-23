@@ -233,10 +233,6 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
     "APACX identifies apcxUSDT as an eligible collateral wrapper but does not establish its current PHT balance or reconcile the wrapper to underlying USDT reserves.",
   ],
   [
-    "iusd-indigo-protocol::USDCx held in the Indigo iUSD peg-stability module::USDC",
-    "USDCx is a Cardano bridge representation of USDC; no usdc-circle link is asserted until the bridge backing is reviewed (nonLinkDispositions: insufficient-evidence).",
-  ],
-  [
     "frax-frax::EREBOR_USD (Erebor Bank frxUSD reserve account)::FRXUSD",
     "Erebor Bank deposit account holding frxUSD reserve cash; a banking relationship, not a holding of the frxUSD token itself.",
   ],

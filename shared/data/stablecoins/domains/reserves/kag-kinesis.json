@@ -20,8 +20,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-08-08",
-    "reviewer": "PoR verification sweep 2026-08 (lockstep coherent refresh: report and composition review updated together from the same artefact)",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos reserve review 2026-12-23 (report and composition review updated together from the same audit)",
     "confidence": "verified",
     "sources": [
       {
@@ -29,8 +29,8 @@
         "url": "https://kinesis.money/trust-security/"
       },
       {
-        "label": "Kinesis April 2026 audit page",
-        "url": "https://kinesis.money/audit-april-2026/"
+        "label": "Kinesis October 2026 audit page",
+        "url": "https://kinesis.money/audit-october-2026/"
       },
       {
         "label": "KMS Labs binding ERC-20 terms: native-token reserve and holder rights",
@@ -41,9 +41,9 @@
         "url": "https://kmslabs.money/"
       }
     ],
-    "rationale": "Bureau Veritas (Inspectorate International) April 2026 cycle (artefact read this pass): silver 3,688,827.985 ozt fine equivalent as at ledger date 20 April 2026 vs 3,683,448.057 KAG per the issuer cover letter (excess matches the five ~1000ozt reserve bars). The BV report reconciles physical holdings to vault records only; the token comparison is the issuer's own cover-letter assertion. Rechecked the exact ERC-20 terms on 2026-10-02: section 8(a) identifies native KAG, not allocated bullion, as the immediate reserve; section 8(e) denies holder title to that reserve and section 3 denies obligations of the native issuer to ERC-20 holders. The immediate reserve is therefore an external native-token claim, classified consistently with KAU rather than as directly allocated silver. This adverse identity correction does not refresh the historical composition or verify current wrapper reserve quantities.",
-    "compositionBasis": "KMS Labs binding ERC-20 terms section 8 identifies native KAG as the immediate reserve; April 2026 physical audit is downstream bullion context only",
-    "compositionAsOf": "2026-04-20",
+    "rationale": "Bureau Veritas October 2026 cycle: silver 3,677,235.278 ozt fine equivalent as at 26 October 2026 vs 3,672,140.447 KAG per the issuer cover letter; the BV report reconciles physical holdings to vault records only. Rechecked the exact ERC-20 terms on 2026-10-02: section 8(a) identifies native KAG, not allocated bullion, as the immediate reserve; section 8(e) denies holder title to that reserve and section 3 denies obligations of the native issuer to ERC-20 holders. The immediate reserve is therefore an external native-token claim, classified consistently with KAU rather than as directly allocated silver. This adverse identity correction does not refresh the historical composition or verify current wrapper reserve quantities.",
+    "compositionBasis": "KMS Labs binding ERC-20 terms section 8 identifies native KAG as the immediate reserve; October 2026 physical audit is downstream bullion context only",
+    "compositionAsOf": "2026-10-26",
     "scope": "full-composition",
     "knownUnknownExposure": "KMS Labs terms describe the Ethereum token's immediate reserve as native KAG held in segregated issuer-maintained wallets. The issuer homepage identifies GAJ6XIVDKRHVMYF5ZUDDJCX755F25JXGIAWX4JO2OUHC4B2XHVTA6ERC as the KMS Labs native KAG reserve wallet; a live native-chain account read on 2026-10-02 returned 35,000.0990400 KAG. This balance is an observation, not an independently reconciled current reserve envelope or a refreshed composition. Physical silver remains downstream backing; the issuer says independent ERC-20 reserve verification will be disclosed separately.",
     "knownUnknownExposurePct": 0,

@@ -78,12 +78,16 @@
     {
       "type": "warning",
       "title": "Legacy Avalanche UTY replaced by V2",
-      "message": "YieldPoint replaced its legacy Avalanche UTY contract with a Base-hub V2 deployment created in March 2026. Current documentation lists only V2 contracts, and Pharos has not confirmed whether legacy Avalanche migration remains open.",
-      "asOf": "2026-11-26",
+      "message": "Current YieldPoint documentation lists only the Base-hub V2 deployment created in March 2026, and Pharos has not confirmed whether legacy Avalanche migration remains open. About 21 million legacy tokens still existed on Avalanche on December 23, 2026, and they are not included in the supply or reserves shown here.",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "YieldPoint: V2 contracts",
           "url": "https://docs.yieldpoint.io/protocol/architecture/contracts"
+        },
+        {
+          "label": "Snowtrace: legacy Avalanche UTY",
+          "url": "https://snowtrace.io/token/0xDBc5192A6B6FfEe7451301bb4ec312f844F02B4A"
         }
       ]
     }

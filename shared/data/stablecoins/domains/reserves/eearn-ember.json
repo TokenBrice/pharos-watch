@@ -34,7 +34,7 @@
       },
       {
         "label": "Current verified EmberVault implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
       },
       {
         "label": "Current verified EmberVaultValidator implementation",
@@ -42,7 +42,7 @@
       },
       {
         "label": "Current verified EmberProtocolConfig implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x540db273e41587a748365f01f35adb095b58bfeb"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf65f23f12810b934e7d561c51ebf959b89c73d70"
       },
       {
         "label": "Ethereum PublicNode RPC",
@@ -111,7 +111,7 @@
       },
       {
         "label": "Current verified EmberVault implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
       },
       {
         "label": "Ethereum PublicNode RPC",

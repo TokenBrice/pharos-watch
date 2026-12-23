@@ -1,7 +1,7 @@
 {
   "id": "moveusd-cfx",
   "blacklistabilityReview": {
-    "reviewedStatus": "possible",
+    "reviewedStatus": true,
     "sources": [
       {
         "label": "Solana mainnet RPC: MOVEUSD mint",
@@ -16,12 +16,12 @@
         "url": "https://idl-one.vercel.app/api/idl?programId=EmiytJ3zWX9koH3emPsWDEs9RqNm6NNFp4CkMLoiA1KC&cluster=mainnet-beta"
       }
     ],
-    "evidence": "Solana is the sole material deployment. The mint keeps freezeAuthority at its own program-derived address, and upgradeable program EmiytJ3zWX9koH3emPsWDEs9RqNm6NNFp4CkMLoiA1KC signs for it. The program exposes freeze_token_account and thaw_token_account, so an issuer key with permission can freeze a holder token account. Issuer key H8e2NAcg9TjgVjDiW2oj1HkKYf8Nxty1qMFMa15uUawk used it twice on 2026-12-16 (slots 482308869 and 482308877), and both accounts were still frozen at slot 484766170. pause_token and unpause_token stop the program's own operations, not wallet-to-wallet SPL transfers. ProgramData names 6fTsNdopg4K5nFBFoBhfiU7GnaEkVa3cvxHoVc1Q9Rw1 as upgrade authority.",
-    "reviewer": "FreezeWatch full-dataset review 2026-10-19",
-    "reviewedAt": "2026-10-19"
+    "evidence": "Solana is the sole material deployment. The mint keeps freezeAuthority at its own program-derived address, and upgradeable program EmiytJ3zWX9koH3emPsWDEs9RqNm6NNFp4CkMLoiA1KC signs for it. The program exposes freeze_token_account and thaw_token_account, so an issuer key with permission can freeze a holder token account. Issuer key H8e2NAcg9TjgVjDiW2oj1HkKYf8Nxty1qMFMa15uUawk used it twice on 2026-12-16 (slots 482308869 and 482308877), and both accounts were still frozen at slot 484938511. pause_token and unpause_token stop the program's own operations, not wallet-to-wallet SPL transfers. ProgramData names 6fTsNdopg4K5nFBFoBhfiU7GnaEkVa3cvxHoVc1Q9Rw1 as upgrade authority.",
+    "reviewer": "FreezeWatch full-dataset review 2026-10-19; freeze controls re-read 2026-12-23",
+    "reviewedAt": "2026-12-23"
   },
   "bridgeRouteRisk": {
-    "tier": "opaque-or-unknown",
+    "tier": "single-chain-or-native",
     "summary": "Solana is the only native MOVEUSD issuance deployment found. The Wormhole NTT route to Base is retired: the 3.11 MOVEUSD held by the Solana manager was burned on 2026-12-10, manager program ntt1Pkd8r2VXFWsrQzzwRa1aLAQEJzLjh83XHuCAVg5 was closed on 2026-12-11, and the Base manager 0x4ebc4934F9D9EdF4915efe4ecBb16eb7251e7963 is paused. Base token 0x5C578919b8dE7389EF7Ff105092a6bf5d6dA70EA has its minter set to the dead address with 3.11 MOVEUSD outstanding. CFX and Wormhole also announced Ethereum, but the Base manager has no Ethereum peer and no Ethereum token was found.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint/bridge boundary migration",

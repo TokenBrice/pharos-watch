@@ -77,7 +77,7 @@
     {
       "type": "warning",
       "title": "Synthetic MXN debt-note, aggregate PoR only, and thin DEX liquidity",
-      "message": "tMXN is an unsecured Tenbin AssetCo (BVI) SPC debt-note backed by USDC and hedged with CME MXN futures, redeemable only in USDC under KYC rather than fiat Mexican pesos. No asset-specific independent reserve attestation is published; Tenbin's Base Chainlink Proof of Reserve feed reports one combined off-chain reserve figure across all Tenbin assets. Public on-chain AMM liquidity is minimal, with near-zero DEX trading volume.",
+      "message": "tMXN is an unsecured Tenbin AssetCo (BVI) SPC debt-note backed by USDC-denominated vault positions and off-chain margin, hedged with CME MXN futures, redeemable only in USDC under KYC rather than fiat Mexican pesos. No asset-specific independent reserve attestation is published; Tenbin's Base Chainlink Proof of Reserve feed reports one combined off-chain reserve figure across all Tenbin assets. Public on-chain AMM liquidity is minimal, with near-zero DEX trading volume.",
       "asOf": "2026-11-27",
       "sources": [
         {

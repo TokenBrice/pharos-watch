@@ -170,6 +170,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   },
   "cadc-cad-coin": {
     ...issuerBase,
+    holderEligibility: "whitelisted-primary",
     settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: fixedFee(
@@ -181,8 +182,16 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       sourceRef("Loon website", "https://loon.finance/", ["route"]),
       sourceRef("Loon support centre (reviewed 2026-10-03)", "https://loon.finance/support-centre/", ["fees"]),
       sourceRef("Loon Terms of Service section 17(j) on order timing", "https://loon.finance/terms-of-service", ["settlement"]),
+      sourceRef(
+        "OSC decision on CADC Reserve Trust and Loon Payments (October 22, 2026)",
+        "https://www.osc.ca/en/securities-law/orders-rulings-decisions/cadc-reserve-trust-and-loon-payments-inc",
+        ["route", "access"],
+      ),
     ],
-    notes: ["Loon executes accepted orders as soon as commercially reasonable and allows for payment-system and compliance delays."],
+    notes: [
+      "Loon executes accepted orders as soon as commercially reasonable and allows for payment-system and compliance delays.",
+      "Only Authorized Participants approved by Loon can redeem directly from CADC Reserve Trust; other holders redeem through an Authorized Participant.",
+    ],
   },
   "vgbp-vnx": {
     ...vnxGitbookBase,
@@ -317,6 +326,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     ...issuerBase,
     settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
+    routeStatus: "unknown",
     costModel: {
       ...documentedVariableFee(
         "Issuer redemption fee is 0.5% plus an IDR 6,500 bank-transfer charge when applicable",
@@ -347,11 +357,13 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
         "https://rupiahtoken.com/faq/apakah-layanan-pencairan-idrt-aktif-24-jam",
         ["settlement"],
       ),
+      sourceRef("Rupiah Token sign-in page, no account form (read 2026-12-23)", "https://rupiahtoken.com/signin", ["access"]),
     ],
     notes: [
       "Rupiah Token estimates bank receipt in under one working hour depending on the queue, with withdrawals limited to 08:00-17:00 on weekdays excluding national holidays.",
       "Re-reviewed 2026-10-09: the issuer fee FAQ binds 0.5% plus IDR 6,500 for a bank transfer when applicable. The component conservatively includes that conditional charge for one transfer; it does not assert that every scored request uses exactly one payout.",
       "The retained 50 bps minimum is a floor, not an all-in ceiling. No feeBpsMax, minFeeUsd or gasOrBridgeCostUsd is invented. Captured IDR/USD conversion is supported, but payout cardinality, charge applicability and any remaining bank charges are not bound; cost stays unresolved. Capacity and holder eligibility are unchanged.",
+      "On 2026-12-23 the issuer's register and sign-in pages offered no account form and sent individual users to exchange partners. The FAQ still describes withdrawals for verified customers, so whether direct redemption is open is not established.",
     ],
   },
   "idrx-idrx": {
@@ -392,39 +404,36 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
   "mxnb-juno": {
     ...issuerBase,
     ...reviewedIssuerApiExpansionSupplyFull,
-    outputAssetType: "stable-basket",
-    outputAssets: ["usdc-circle", "usdt-tether"],
+    reviewedAt: "2026-12-23",
+    unresolvedOutputAssetKeys: ["fiat:MXN"],
+    unresolvedOutputDisposition: "reviewed-external",
     holderEligibility: "verified-customer",
     settlementModel: "days",
     costModel: undisclosedReviewedFee(
-      "Juno documents quote-based MXNB conversions into USDC or USDT with pair-specific min/max limits, but it does not publish a fixed redemption or conversion fee schedule",
+      "The issuer's May 2026 disclosure charges no fee for ordinary 1:1 redemption into Mexican pesos, but says bank transfer charges may apply without stating an amount",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
       rationale:
-        "Juno documents quote-specific MXNB conversion limits, but no dated public terms establish the scored notional's executable limit, settlement SLA, or conversion cost.",
-      reviewedAt: "2026-08-24",
+        "Juno documents 1:1 MXNB redemption for Mexican pesos with a 100 MXNB minimum and account-specific withdrawal limits, but no public terms establish the scored notional's executable limit, a bank-receipt deadline or the all-in cost with bank charges.",
+      reviewedAt: "2026-12-23",
       docs: [
-        sourceRefRouteCapacityFees(
-          "Juno MXNB and USD stablecoin conversions",
-          "https://docs.bitso.com/juno/docs/conversions-between-mxnb-and-usd-stablecoins",
-        ),
+        sourceRef("Juno MXNB redemption guide (updated 2026-12-18)", "https://docs.bitso.com/juno/docs/redeem-your-mxnb-tokens", ["route", "access"]),
       ],
     },
     docs: [
-      sourceRefRouteCapacityFees(
-        "Juno MXNB and USD stablecoin conversions",
-        "https://docs.bitso.com/juno/docs/conversions-between-mxnb-and-usd-stablecoins",
-      ),
+      sourceRef("Juno MXNB redemption guide (updated 2026-12-18)", "https://docs.bitso.com/juno/docs/redeem-your-mxnb-tokens", ["route", "access"]),
+      sourceRef("MXNB whitepaper: 1:1 peso redemption for onboarded businesses", "https://assets-prod.mxnb.mx/commons/whitepaper.pdf", ["route", "capacity", "access"]),
+      sourceRef("Juno MXNB and USD stablecoin conversions", "https://docs.bitso.com/juno/docs/conversions-between-mxnb-and-usd-stablecoins", ["route"]),
+      sourceRef("MXNB issuer disclosure (May 5, 2026): redemption terms and costs, pages 36-38", "https://buildwithjuno.com/Nvio_El%20Salvador_DIR_%2005.05.2026.pdf", ["route", "fees", "settlement", "access"]),
       sourceRef("MXNB transparency", "https://mxnb.mx/transparency", ["capacity"]),
       sourceRef("Juno production access for KYC-approved businesses", "https://docs.bitso.com/juno/docs/getting-started-stablecoin-operations", ["access"]),
     ],
     notes: [
-      "Only businesses with an approved KYC assessment and a funded Juno production account can use the conversion API.",
-      "Payout identity reviewed 2026-09-30 against Juno's conversion guide (updated 2026-03-14): the modeled MXNB conversion pairs pay USDC or USDT, not a bank-wire payout.",
-      "Modeled as the documented Juno issuer conversion rail between MXNB and USDC/USDT rather than as a separate fiat bank-wire redemption flow",
-      "The published conversion pairs expose explicit per-quote and per-pair min/max limits, which establish reviewed route availability without separately publishing a deterministic fixed-fee schedule",
+      "Only businesses that pass Juno's KYC and AML checks can redeem.",
+      "Juno redeems MXNB 1:1 for Mexican pesos by SPEI transfer to an external bank account or by Bitso Transfer. The minimum is 100 MXNB and account withdrawal limits apply. The burn runs on Arbitrum by default, or on Arc for accounts where it is enabled.",
+      "A separate quoted conversion service pays USDC or USDT. It is not the modeled redemption route.",
     ],
   },
   "europ-schuman": {
@@ -551,7 +560,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: {
-      ...documentedVariableFee("Swap from Cash account into other stablecoins on Solana (USDT, USDG, PYUSD): 0.85%", "documented-variable"),
+      ...documentedVariableFee("Phantom Cash: standard ACH withdrawal to a US bank account at 1:1 is free (US except New York) and Fast ACH costs $1.00 plus 0.75%. Swaps from Cash into USDC are free; into USDT, USDG or PYUSD on Solana they cost 0.85%.", "documented-variable"),
       feeBpsMax: 85,
     },
     docs: [
@@ -569,14 +578,14 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     holderEligibility: "verified-customer",
     settlementModel: "days",
     costModel: documentedVariableFee(
-      "Brale publishes 0 bps on standard money movement and bank-payout usage fees of $0.25 per ACH, $2 per RTP and $20 per wire. Onchain transfers cost actual gas plus 20%. The Business User Agreement retains account-specific fees and discretionary pricing changes; no uniform all-in basis-point fee or maximum is established",
+      "Brale publishes bank-payout usage fees of $0.50 per standard ACH, $1 per same-day ACH, $2 per FedNow, $20 per wire and $25 per international wire. Onchain transfers cost actual gas plus 20%. The Business User Agreement retains account-specific fees and discretionary pricing changes; no uniform all-in basis-point fee or maximum is established",
       "formula",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
       rationale:
-        "Brale's Business User Agreement (updated 2026-05-27), sections 3.2 and 3.5, permits discretionary redemption delays and account transaction limits. Current public pricing discloses ACH/RTP/wire fees and actual gas plus 20%, but the reviewed materials do not establish scored-notional capacity, an end-to-end settlement SLA or a complete payout cost ceiling.",
+        "Brale's Business User Agreement (updated 2026-05-27), sections 3.2 and 3.5, permits discretionary redemption delays and account transaction limits. Current public pricing discloses ACH/FedNow/wire fees and actual gas plus 20%, but the reviewed materials do not establish scored-notional capacity, an end-to-end settlement SLA or a complete payout cost ceiling.",
       reviewedAt: "2026-10-09",
       docs: [
         sourceRef("Brale business user agreement (updated 2026-05-27)", "https://brale.xyz/legal/business-user-agreement", ["route", "capacity", "access", "settlement", "fees"]),
@@ -661,7 +670,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       "MetaMask USD is issued 1:1 by Bridge on top of M0 reserve infrastructure; public redemption fees are not disclosed",
     ),
     docs: [
-      sourceRefRouteCapacity("MetaMask USD introduction", "https://musd.to/blog"),
+      sourceRefRouteCapacity("MetaMask USD announcement", "https://metamask.io/news/introducing-metamask-usd-your-dollar-your-wallet"),
       sourceRefRouteCapacityFees("Bridge issuance FAQ", "https://apidocs.bridge.xyz/platform/issuance/faq"),
       sourceRef("Bridge Stablecoin Terms section 3 on redemption processing", "https://bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc", ["settlement"]),
       sourceRef("M0 FAQ", "https://www.m0.org/faq", ["capacity", "access"]),

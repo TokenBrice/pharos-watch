@@ -243,9 +243,17 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       sourceFilePath: SOURCE_FILE_PATH,
     },
   ),
-  ...defineBatch(["chfm-mento"], mentoFpmmPoolRedeemConfig, {
-    sourceFilePath: SOURCE_FILE_PATH,
-  }),
+  ...defineBatch(
+    ["chfm-mento"],
+    {
+      ...mentoFpmmPoolRedeemConfig,
+      notes: [
+        ...(mentoFpmmPoolRedeemConfig.notes ?? []),
+        "CHFm can also be redeemed for USDm directly through the Mento CDP CollateralRegistry, at a 0.5% base fee that rises with the share of supply redeemed (read 2026-12-23), and a USDm/CHFm pool trades on Monad. Neither is counted: the scored route is the cheaper Celo FPMM.",
+      ],
+    },
+    { sourceFilePath: SOURCE_FILE_PATH },
+  ),
   ...defineBatch(
     ["audm-mento", "brlm-mento", "cadm-mento", "copm-mento", "ghsm-mento", "kesm-mento", "zarm-mento"],
     mentoBrokerPoolRedeemConfig,
@@ -376,7 +384,10 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
     }),
     "nect-beraborrow": defineLiveCollateralConfig({
       reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-      costModel: documentedVariableFee(LIQUITY_STYLE_REDEMPTION_FEE, "formula"),
+      costModel: documentedVariableFee(
+        "Decaying baseRate plus a floor set per branch: 50 bps on most branches, 200 bps on the WETH, uniBTC, beraETH and original Kodiak Island branches, and 30 to 100 bps on a few others. Sunsetting branches charge no fee.",
+        "formula",
+      ),
       docs: [
         sourceRefRouteCapacityFees(
           "Beraborrow NECT peg docs",
@@ -385,6 +396,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
       notes: [
         "Fresh live reserve metadata reads Beraborrow's Liquity v2-style ActivePool branch debt as the current direct redemption-capacity bound; if that on-chain snapshot is unavailable, the route is left unrated instead of using a full-supply fallback",
+        "The capacity read covers only the 13 configured branches, about 4% of NECT debt on 2026-12-23. The two permissioned positions, about 61% of debt, charge a 100% fee and cannot be redeemed. The largest unlisted redeemable branch is eNECT-uniBTC.",
       ],
     }),
     "fxusd-f-x-protocol": defineLiveCollateralConfig({
@@ -534,6 +546,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
       notes: [
         "Output declared 2026-07-19: Parallel V3 docs state stablecoins can be burnt at oracle value for any asset in the backing (or redeemed pro-rata across it), and the implementation page lists the current per-chain backing set — frxUSD, sfrxUSD, USDe, sUSDe (Ethereum); USDS, sUSDS, USDC (Base); USDe, sUSDe (HyperEVM); USDC and the ygamiUSDC Silo Vault (Avalanche). The declared set is the full documented backing including the untracked ygamiUSDC vault token; the set is DAO-mutable.",
+        "Redemption is per chain: each Parallelizer can redeem only up to the USDp it issued, and only Ethereum, Base, HyperEVM and Avalanche have one. On December 23, 2026 about 94% of redeemable issuance was on HyperEVM and only about 1,421 USDp on Ethereum, where about 54,000 USDp circulate, so most holders elsewhere must bridge first.",
       ],
     }),
     "hyusd-hylo": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
@@ -886,8 +899,9 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
       notes: [
         "Zephyr implements a Djed-inspired native reserve where users can mint or redeem ZSD against ZEPH base-coin collateral, with oracle and reserve-ratio rules governing execution",
-        "Modeled as protocol collateral redemption into ZEPH rather than issuer fiat redemption; Pharos does not currently have native Zephyr-chain reserve telemetry, so capacity remains source-reviewed documented-bound",
+        "Modeled as protocol collateral redemption into ZEPH rather than issuer fiat redemption; reserve and supply readings come from Zephyr's own self-reported scanner, so capacity remains source-reviewed documented-bound",
         "Fee bound declared 2026-08-12: the pinned source computes `conversion_fee = exchange_128 / 1000` in the REDEEM_STABLE branch, a fixed 10 bps deduction enforced by consensus rather than a governance-settable parameter. The branch is gated on `hf_version >= HF_VERSION_V5` (5) and Zephyr mainnet has run hard fork 11 since block 536000 (June 2025), so 10 bps is the fee in force today; the pre-HF5 200 bps path is unreachable. This mirrors the ZYS bound shipped in v4.33 from the same consensus source.",
+        "The conversion rate is the less favorable of the spot rate and the 720-block (about 24-hour) moving average, so redemption can return less than $1 of ZEPH while ZEPH is falling.",
         "The fee bound is separate from the reserve-ratio haircut: below full collateralization the protocol keeps redemption enabled but pays out at reserve divided by circulating ZSD, which the capacity model rather than the cost model represents.",
       ],
     }),
@@ -965,6 +979,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "supply-full is the eventual system bound, not a guaranteed hot buffer: same-block capacity depends on current open Troves and their collateral.",
         "Capacity scope reviewed 2026-10-07: entire-system debt and TCR/MCR establish liabilities and a system gate, not immediately redeemable net debt. Below-MCR troves, gas compensation, minimum-net-debt constraints and partial-redemption termination prevent using system debt as executable capacity. The configured HBAR route remains supply-full/documented-bound eventual-only until an exact eligible-trove or request observer exists.",
         "Fee ceiling reviewed 2026-10-07: the registry identifies HCHF token 0.0.6070123 and source version 30f7253f635f6015267b0fcdb5554d259b76e5db; _calcRedemptionRate caps the dynamic protocol charge at 100%. This adverse ceiling does not claim a current fee or include Hedera network costs.",
+        "Reviewed 2026-12-23: because open allowances to HLiquity's contracts can be swept, a safe redemption by an ordinary account needs the approval and the redemption in one atomic batch. Hedera plans to stop supporting contract calls inside batches in March 2027, so re-review this route before then.",
       ],
     }),
     "jpydf-deltaforesight": defineReviewedCollateralConfig("2026-11-27", {

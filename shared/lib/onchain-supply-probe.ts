@@ -1003,6 +1003,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       // Reviewed 2026-11-01: Monad's LayerZero OFT held 16,640,244.562356 sUSDe
       // (MonadScan), previously absorbed by the unattributed escrow residual.
       supplyProbeChain("monad"),
+      // Reviewed 2026-12-23: Ink's LayerZero OFT held 636,587.008477 sUSDe and
+      // is peered both ways with the Ethereum adapter.
+      supplyProbeChain("ink"),
     ],
     canonicalSupplyChain: "ethereum",
     // The unprobed TON jetton and Aptos fungible asset are not proven to draw
@@ -1052,13 +1055,14 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "ethereum",
   },
-  // yUSD is native on Ethereum with LayerZero OFT burn/mint representations on
-  // nine chains, so no leg escrows another and the reviewed deployments sum.
-  // Verified 2026-07-29: CoinGecko circulating 10,877,090.58638517 is the exact
-  // sum of the seven deployments it indexes, and the three it omits (BSC,
-  // Avalanche, Plasma) add 35,462.36 more. Sonic, Plume, Katana and Plasma have
-  // no chain-registry RPC, so pin reviewed public endpoints; any unreadable leg
-  // still fails the whole aggregate closed.
+  // yUSD is canonical on Ethereum. Shares minted on the other nine chains are
+  // mirrored into the Ethereum LockBox 0x659b5bc7F2F888dB3D5901b78Cdb34DF270E2231
+  // (its sync() source), so Ethereum totalSupply already contains them and they
+  // are reallocated, not added. Verified 2026-12-23: the LockBox held
+  // 4,454,832.57 yUSD at block 26692010 against 199,409.85 on the nine chains;
+  // the residual keeps the unmatched stock out of Ethereum free float.
+  // Sonic, Plume, Katana and Plasma have no chain-registry RPC, so pin reviewed
+  // public endpoints; any unreadable leg still fails the whole aggregate closed.
   "yusd-yieldfi": {
     aggregateContracts: [
       ...plainDeployments("ethereum", "arbitrum", "base", "optimism"),
@@ -1066,6 +1070,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
       ...plainDeployments("bsc", "avalanche"),
       supplyProbeChain("plasma"),
     ],
+    canonicalSupplyChain: "ethereum",
+    escrowResidual: {
+      escrowAddress: "0x659b5bc7f2f888db3d5901b78cdb34df270e2231",
+      unattributedChainLabel: "yUSD unattributed LockBox escrow",
+    },
   },
   // savUSD is Avant's Avalanche-native staking vault mirrored by Chainlink CCIP
   // BurnMint pools. Verified 2026-07-29: the Avalanche CCIP LockRelease pool
@@ -1515,9 +1524,10 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "plasma",
   },
-  // IDRT is minted natively on Ethereum, BSC and Polygon: each is a
-  // non-upgradeable Ownable ERC-20 whose owner() is the same PT Rupiah Token
-  // Indonesia 4-of-6 Safe, so no leg escrows another and the deployments sum.
+  // IDRT is minted natively on Ethereum, BSC and Polygon: each is an
+  // upgradeable Ownable ERC-20 whose owner() is a chain-local PT Rupiah Token
+  // Indonesia Safe with the same six signers, so no leg escrows another and the
+  // deployments sum.
   // Historical four-ledger verification, 2026-09-01: Ethereum 44,876,696,516.00 (block
   // 25881782) + BSC 31,739,108,295.00 (block 119325993) + Polygon
   // 14,040,000,000.000000 (block 93035233) + Harmony 1,201,000.00 (block 93230607)

@@ -48,13 +48,13 @@
         "url": "https://rpc.gnosischain.com"
       }
     ],
-    "evidence": "Re-reviewed 2026-10-19. WPEN supply totals 142,600.05 WPEN: World Chain 120,674.14 (84.62%), Ethereum 4,911.07 (3.44%), Polygon 4,172.50 (2.93%), Base 4,171.17 (2.93%), BSC 4,171.17 (2.93%), Gnosis 3,900.05 (2.73%), Celo 599.95 (0.42%). All tracked proxies resolve implementation 0x9d6266a9167f17ff3dd20f63a474812d0cd47969; two revisions share that address. Material World Chain runs the pause-only LatamStable revision: PAUSER_ROLE is held by Ripio EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and paused() returned false at block 36527669. The EOA can halt every holder transfer, a direct Possible control. The compliance revision with COMPLIANCE_ROLE-gated blockUser/unblockUser/setEnforceBlocklist exists only on Polygon, BSC, Gnosis and Celo, whose combined share is 9.01%, below the 10% threshold; those peripheral controls are disclosed but do not set the verdict. No holder-selective denylist or other Yes control exists on a material deployment, so the status is Possible.",
+    "evidence": "Re-reviewed 2026-10-19. WPEN supply totals 142,600.05 WPEN: World Chain 120,674.14 (84.62%), Ethereum 4,911.07 (3.44%), Polygon 4,172.50 (2.93%), Base 4,171.17 (2.93%), BSC 4,171.17 (2.93%), Gnosis 3,900.05 (2.73%), Celo 599.95 (0.42%). All tracked proxies resolve implementation 0x9d6266a9167f17ff3dd20f63a474812d0cd47969; two revisions share that address. Material World Chain runs the pause-only LatamStable revision: PAUSER_ROLE is held by Ripio EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and paused() returned false at block 36527669. The EOA can halt every holder transfer, a direct Possible control. The compliance revision with COMPLIANCE_ROLE-gated blockUser/unblockUser/setEnforceBlocklist exists only on Polygon, BSC, Gnosis, Celo, Arc and HyperEVM, whose combined share is 9.01%, below the 10% threshold; those peripheral controls are disclosed but do not set the verdict. No holder-selective denylist or other Yes control exists on a material deployment, so the status is Possible.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "Ripio issues wPEN natively on the reviewed deployments. Its separate wFIAT Bridge burns source WPEN through BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and fulfills destination minting through LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. The operator supplies the source transaction, recipient and amount without an on-chain proof of the burn. On December 12, 2026, BridgeDeposit on Ethereum, Base, World Chain, BSC, Polygon, Gnosis, Celo allowed either the continuing 0xbc924f70 account or a 2-of-2 Safe at 0xb7747743 to fulfill transfers. The adapter limit was 18,500 WPEN per day on each. The 4-of-7 administrator Safe still included 0x5ca3f8ee as one owner.",
+    "summary": "Ripio issues wPEN natively on the reviewed deployments. Its separate wFIAT Bridge burns source WPEN through BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and fulfills destination minting through LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. The operator supplies the source transaction, recipient and amount without an on-chain proof of the burn. On December 12, 2026, BridgeDeposit on Ethereum, Base, World Chain, BSC, Polygon, Gnosis, Celo allowed either the continuing 0xbc924f70 account or a 2-of-2 Safe at 0xb7747743 to fulfill transfers. The adapter limit was 18,500 WPEN per day on each. The 4-of-7 administrator Safe still included 0x5ca3f8ee as one owner. On December 23, 2026, Arc had the same operators and daily limit. On Tempo, the 4-of-7 Safe and the 2-of-2 Safe could fulfill transfers through Tip20BridgeDeposit, with the same daily limit.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint-bridge-boundary migration wpen-ripio",
     "confidence": "verified",
@@ -354,6 +354,76 @@
           {
             "label": "Ripio local stablecoins",
             "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+          }
+        ]
+      },
+      {
+        "id": "arc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+        "destinationChain": "arc",
+        "canonicalChain": "arc",
+        "contractAddress": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+        "protocol": "Ripio LatamStable issuer-native deployment",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "controllerChain": "arc",
+        "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Arc block 37842324 (2026-12-23), the issuer-listed wPEN proxy resolves to LatamStable implementation 0x9d6266a9167f17ff3dd20f63a474812d0cd47969 and Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds MINTER_ROLE and UPGRADER_ROLE. totalSupply was 349.95 wPEN with 18 decimals and paused() was false. Local mint creates supply directly. LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 also holds MINTER_ROLE; that rail is assessed in the structured Bridge Risk controls.",
+        "mappingVersion": "bridge-route-facts-v2",
+        "observedAt": "2026-12-23",
+        "observedBlock": 37842324,
+        "sources": [
+          {
+            "label": "Ripio local stablecoins (issuer deployment list)",
+            "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+          },
+          {
+            "label": "Ripio issuer deployment and bridge directory",
+            "url": "https://bridge.ripio.com/developers"
+          },
+          {
+            "label": "Arc role and configuration reads at 37842324",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ]
+      },
+      {
+        "id": "tempo:0x20c0000000000000000000003f814455136426e3",
+        "destinationChain": "tempo",
+        "canonicalChain": "tempo",
+        "contractAddress": "0x20c0000000000000000000003f814455136426e3",
+        "protocol": "Ripio Tempo TIP-20 issuer-native deployment with issuer-operated burn/mint bridge",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "controllerChain": "tempo",
+        "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Tempo block 55228155 (2026-12-23), the issuer-listed TIP-20 wPEN has 6 decimals, zero supply and paused() false. Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds DEFAULT_ADMIN_ROLE. ISSUER_ROLE is held by the fixed-destination minter 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d, Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc and Tip20LimitedMinterBridge 0x854e404902a24557d9a2aadc8e05b2c502c12fd8. The Base route is enabled in both directions. Zero supply does not exclude the deployment.",
+        "mappingVersion": "bridge-route-facts-v2",
+        "observedAt": "2026-12-23",
+        "observedBlock": 55228155,
+        "sources": [
+          {
+            "label": "Ripio current issuer deployment roster",
+            "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+          },
+          {
+            "label": "Tempo TIP-20 native mint/burn and role specification",
+            "url": "https://tempo.xyz/developers/docs/protocol/tip20/spec"
+          },
+          {
+            "label": "Verified Tip20LimitedMinter source on Tempo",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+          },
+          {
+            "label": "Tempo role and configuration reads at 55228155",
+            "url": "https://rpc.tempo.xyz"
           }
         ]
       }
@@ -773,7 +843,8 @@
           "bsc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
           "polygon:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
           "gnosis:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
-          "celo:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+          "celo:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+          "arc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
         ],
         "capabilities": [
           "bridge-mint"
@@ -793,7 +864,7 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
           }
         ],
-        "evidence": "This account can independently call fulfillBridgeMint. getRoleMembers lists it alongside the operator Safe. It has no code and held neither bridge admin role nor the adapter mint role. Pinned at Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010, Celo 85174977."
+        "evidence": "This account can independently call fulfillBridgeMint. getRoleMembers lists it alongside the operator Safe. It has no code and held neither bridge admin role nor the adapter mint role. Pinned at Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010, Celo 85174977. On Arc it held the same operator role at block 37842324. It is not an operator on Tempo."
       },
       {
         "id": "wpen-bridge-operator-b77477",
@@ -805,7 +876,9 @@
           "bsc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
           "polygon:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
           "gnosis:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
-          "celo:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+          "celo:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+          "arc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+          "tempo:0x20c0000000000000000000003f814455136426e3"
         ],
         "capabilities": [
           "bridge-mint"
@@ -819,7 +892,9 @@
           "safe:bsc:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
           "safe:polygon:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
           "safe:gnosis:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
-          "safe:celo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+          "safe:celo:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "safe:arc:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "safe:tempo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "safe",
         "threshold": 2,
@@ -872,7 +947,393 @@
             "url": "https://polygonscan.com/tx/0x986b7bdcd0cef5e297520477b0282ccf61ca9cb3e434406aff67fedf65c9239f"
           }
         ],
-        "evidence": "The Safe block field identifies the Ethereum read. The operator Safe has two owners and a signature threshold of two for ordinary transactions. Each chain returned the same getOwners, getThreshold, VERSION, singleton, fallback handler, empty getModulesPaginated page and zero guard slot. The other operator can act independently. Neither operator held the adapter mint role or a bridge admin role. Key custody remains unknown. Pinned at Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010, Celo 85174977. BridgeDeposit receipts show 0x5ca3f8ee relinquishing BRIDGE_OPERATOR_ROLE on November 3, 2026. The admin Safe granted the role to this Safe on November 30 on World Chain and December 2 on BSC and Polygon."
+        "evidence": "The Safe block field identifies the Ethereum read. The operator Safe has two owners and a signature threshold of two for ordinary transactions. Each chain returned the same getOwners, getThreshold, VERSION, singleton, fallback handler, empty getModulesPaginated page and zero guard slot. The other operator can act independently. Neither operator held the adapter mint role or a bridge admin role. Key custody remains unknown. Pinned at Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010, Celo 85174977. BridgeDeposit receipts show 0x5ca3f8ee relinquishing BRIDGE_OPERATOR_ROLE on November 3, 2026. The admin Safe granted the role to this Safe on November 30 on World Chain and December 2 on BSC and Polygon. It held the same operator role at Arc 37842324 and Tempo 55228155. On Tempo the other operator is the 4-of-7 administrator Safe."
+      },
+      {
+        "id": "wpen-arc-limited-minter-bridge",
+        "label": "Ripio WPEN Arc LimitedMinterBridge",
+        "routeRefs": [
+          "arc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "admin",
+          "pause"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+        "failureDomainKeys": [
+          "protocol:ripio-limited-minter-bridge",
+          "contract:arc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:arc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "eoa:arc:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "eoa:arc:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "safe:arc:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:arc:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:arc:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "caps": "Token administrators can change the 18,500 WPEN daily limit. The adapter cannot constrain direct native minting.",
+          "trustedPeerOrRemote": "getRoleMembers(MINTER_ROLE) returned BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and direct caller 0x5ca3f8eeba12d83408fc097c2dad79212456f20f.",
+          "pausersAdminsUpgraders": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f and 0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer adapter roles and pause. Only the external token administrator can change registration and limits."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 37842324,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Arc role and configuration reads at 37842324",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "WPEN granted MINTER_ROLE to this unpaused adapter. tokenConfigs returned a registered daily limit of 18,500 WPEN. Pinned at Arc 37842324.",
+        "capDescription": "Token administrators can change the 18,500 WPEN daily limit. The adapter cannot constrain direct native minting.",
+        "canRaiseCap": true
+      },
+      {
+        "id": "wpen-arc-bridge-deposit",
+        "label": "Ripio WPEN Arc BridgeDeposit",
+        "routeRefs": [
+          "arc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-bridge-deposit",
+          "contract:arc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:arc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "eoa:arc:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "eoa:arc:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "safe:arc:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:arc:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:arc:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. Both 0xbc924f707ca021f9b220088afe56c85b9cb43085 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE.",
+          "onchainAmountBounds": "depositForBridge burns the source principal. fulfillBridgeMint checks replay and routes the mint through the daily limit. The operator supplies the transaction, recipient and amount without an on-chain proof of the burn.",
+          "pausersAdminsUpgraders": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f and 0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer BridgeDeposit and can change operators, peers, the adapter and pause state. The fee manager set includes all three administrators."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 37842324,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Arc role and configuration reads at 37842324",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "BridgeDeposit was unpaused and held MINTER_ROLE on LimitedMinterBridge. getRoleMembers returned two operators. 0x5ca3f8eeba12d83408fc097c2dad79212456f20f was absent from that role. Pinned at Arc 37842324."
+      },
+      {
+        "id": "wpen-arc-bridge-admin-466c02",
+        "label": "Ripio WPEN Arc bridge administrator",
+        "routeRefs": [
+          "arc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+        ],
+        "capabilities": [
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+        "failureDomainKeys": [
+          "eoa:arc:0x466c02e2cc67b81a696af5afdb61605c41fe247b"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-23",
+        "observedBlock": 37842324,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Arc role and configuration reads at 37842324",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "The issuer administers the token and both bridge contracts. It can change the limit and route configuration. It was absent from the adapter minter and BridgeDeposit operator sets. Pinned at Arc 37842324."
+      },
+      {
+        "id": "wpen-arc-bridge-admin-eoa",
+        "label": "Ripio WPEN Arc adapter minter and bridge administrator",
+        "routeRefs": [
+          "arc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+        "failureDomainKeys": [
+          "eoa:arc:0x5ca3f8eeba12d83408fc097c2dad79212456f20f"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-23",
+        "observedBlock": 37842324,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Arc role and configuration reads at 37842324",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "This account can mint directly through the adapter, change roles, pause both contracts, set fees and replace the adapter. It lacked BRIDGE_OPERATOR_ROLE and token DEFAULT_ADMIN_ROLE. Its adapter role alone cannot raise the token limit. Pinned at Arc 37842324."
+      },
+      {
+        "id": "wpen-arc-bridge-admin-safe",
+        "label": "Ripio WPEN Arc bridge administrator Safe",
+        "routeRefs": [
+          "arc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+        ],
+        "capabilities": [
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "failureDomainKeys": [
+          "safe:arc:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-23",
+          "observedBlock": 37842324
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-23",
+        "observedBlock": 37842324,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Arc role and configuration reads at 37842324",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "This 4-of-7 Safe administers BridgeDeposit and LimitedMinterBridge. Its token administrator role permits changes to the daily limit. Pinned at Arc 37842324."
+      },
+      {
+        "id": "wpen-tempo-bridge-deposit",
+        "label": "Ripio WPEN Tempo Tip20BridgeDeposit burn and fulfillment rail",
+        "routeRefs": [
+          "tempo:0x20c0000000000000000000003f814455136426e3"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+        "failureDomainKeys": [
+          "protocol:ripio-bridge-deposit",
+          "contract:tempo:0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+          "contract:tempo:0x854e404902a24557d9a2aadc8e05b2c502c12fd8",
+          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "safe:tempo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "routeChecks": {
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x854e404902a24557d9a2aadc8e05b2c502c12fd8. The 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE. The Base route is enabled and the Ethereum route is disabled.",
+          "onchainAmountBounds": "The operator supplies the source transaction, recipient and amount without an on-chain proof of the burn. Fulfillment mints through the daily limit of the adapter.",
+          "pausersAdminsUpgraders": "The 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 is the only administrator and fee manager."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 55228155,
+        "sources": [
+          {
+            "label": "Verified Tip20BridgeDeposit source on Tempo",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0xba370290e94af389284fca4afc5dc6fcdbf3a2fc"
+          },
+          {
+            "label": "Tempo role and configuration reads at 55228155",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ],
+        "evidence": "Tip20BridgeDeposit was unpaused, held ISSUER_ROLE on Tempo WPEN and MINTER_ROLE on Tip20LimitedMinterBridge. The Base route fee was 0.05 WPEN. Pinned at Tempo 55228155."
+      },
+      {
+        "id": "wpen-tempo-limited-minter-bridge",
+        "label": "Ripio WPEN Tempo Tip20LimitedMinterBridge destination adapter",
+        "routeRefs": [
+          "tempo:0x20c0000000000000000000003f814455136426e3"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "admin",
+          "pause"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0x854e404902a24557d9a2aadc8e05b2c502c12fd8",
+        "failureDomainKeys": [
+          "protocol:ripio-limited-minter-bridge",
+          "contract:tempo:0x854e404902a24557d9a2aadc8e05b2c502c12fd8",
+          "contract:tempo:0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "safe:tempo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The 4-of-7 Safe can change the 18,500 WPEN daily limit. The adapter cannot constrain other ISSUER_ROLE holders.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "caps": "tokenConfigs returned a daily limit of 18,500 WPEN.",
+          "trustedPeerOrRemote": "getRoleMember(MINTER_ROLE) returned the Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 and Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc.",
+          "pausersAdminsUpgraders": "The 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 is the only administrator and limit administrator."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 55228155,
+        "sources": [
+          {
+            "label": "Verified Tip20LimitedMinterBridge source on Tempo",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0x854e404902a24557d9a2aadc8e05b2c502c12fd8"
+          },
+          {
+            "label": "Tempo role and configuration reads at 55228155",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ],
+        "evidence": "Tip20LimitedMinterBridge was unpaused and held ISSUER_ROLE on Tempo WPEN. Pinned at Tempo 55228155."
+      },
+      {
+        "id": "wpen-tempo-bridge-admin-safe",
+        "label": "Ripio WPEN Tempo bridge administrator Safe",
+        "routeRefs": [
+          "tempo:0x20c0000000000000000000003f814455136426e3"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "failureDomainKeys": [
+          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-23",
+          "observedBlock": 55228155
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-23",
+        "observedBlock": 55228155,
+        "sources": [
+          {
+            "label": "Verified Tip20BridgeDeposit source on Tempo",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0xba370290e94af389284fca4afc5dc6fcdbf3a2fc"
+          },
+          {
+            "label": "Verified Tip20LimitedMinterBridge source on Tempo",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0x854e404902a24557d9a2aadc8e05b2c502c12fd8"
+          },
+          {
+            "label": "Tempo role and configuration reads at 55228155",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ],
+        "evidence": "This 4-of-7 Safe administers Tip20BridgeDeposit and Tip20LimitedMinterBridge and sets the daily limit. It also holds BRIDGE_OPERATOR_ROLE and the adapter MINTER_ROLE, so it can mint through the adapter up to the daily limit. Pinned at Tempo 55228155."
       }
     ]
   }

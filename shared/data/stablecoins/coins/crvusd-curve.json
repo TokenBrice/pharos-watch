@@ -9,7 +9,7 @@
     "governance": "centralized-dependent"
   },
   "collateral": "WBTC, cbBTC (majority), tBTC, ETH, wstETH, sfrxETH and weETH. Most of this value sits in Yield Basis leveraged BTC/crvUSD and ETH/crvUSD liquidity positions; the rest secures LLAMMA (Lending-Liquidating AMM) borrow markets, where collateral is converted gradually and can still be hard liquidated. A separate Curve DAO allocation lends crvUSD against sreUSD. WBTC/cbBTC custody by BitGo/Coinbase introduces centralized dependency",
-  "pegMechanism": "Peg Stability Reserve (PegKeeper) contracts deposit or withdraw pre-minted crvUSD into Curve pools paired with USDC, USDT, PYUSD, frxUSD, and GHO to restore the peg; borrow rate adjusts dynamically, rising when crvUSD trades below $1 to incentivize repayments",
+  "pegMechanism": "Peg Stability Reserve (PegKeeper) contracts deposit or withdraw pre-minted crvUSD into Curve pools paired with USDC, USDT, PYUSD, and frxUSD to restore the peg; borrow rate adjusts dynamically, rising when crvUSD trades below $1 to incentivize repayments",
   "mechanismArchetype": "cdp",
   "llamaId": "110",
   "detailProvider": "defillama",

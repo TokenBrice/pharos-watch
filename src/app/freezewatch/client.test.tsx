@@ -460,7 +460,7 @@ describe("static FreezeWatch routes", () => {
     expect(ids.sort()).toEqual([
       "bold-liquity", "buck-bucket-protocol", "fusd-freedom-dollar", "hchf-hedera-swiss-franc",
       "invusd-inverse-finance", "iusd-indigo-protocol", "lusd-liquity", "nusd-nexus", "nxusd-nereus",
-      "swanusd-swan", "usdaf-asymmetry", "usdn-smardex", "usdu-unitas",
+      "usdaf-asymmetry", "usdn-smardex", "usdu-unitas",
     ]);
     const generation = health.acceptedPublicationGenerationId;
     expect(page.textContent).toContain("C (57/100) · provisional");

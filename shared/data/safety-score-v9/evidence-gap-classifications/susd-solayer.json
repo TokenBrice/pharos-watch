@@ -1,40 +1,6 @@
 {
   "entries": [
     {
-      "_order": 309,
-      "id": "uw-susd-solayer-d218a65b490a4880",
-      "assetId": "susd-solayer",
-      "scope": {
-        "componentKey": "reserve-exposure",
-        "exposureId": "reserve:6837588c618552d18f5a5234",
-        "factorKey": "liquidity",
-        "pillar": "backing",
-        "requiredDatum": "liquidityHorizon",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:01:38Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R27)",
-      "sourcesRefs": [
-        "source:af4237d8eb623f220fc6f776",
-        "source:08d1c2c6beb24283e3d2a55d"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:4c875f4388de59304f6bd2f5",
-        "surface:db677e33b9839d3580c3c457",
-        "surface:5763536e2beb34cd8726511f",
-        "surface:edc371ba228d81ffc4a6a07b",
-        "surface:3621b5ecd6a4dd7ac6a87867",
-        "surface:05aa2d2a455078d9c92ac211",
-        "surface:45ec59ce7a7725129cff1bff",
-        "surface:5fae7133a9a69a2ddbd96c0c",
-        "surface:41331eef6edf079b9d90445d",
-        "surface:eedf6064d99247e94139da63"
-      ],
-      "rationale": "No maximum entire-cUSDO-position cash-realization horizon is disclosed across Solayer QLP/withdrawal terms and OpenEden redemption/user agreement. Normal two-business-day processing is conditional, measured from acceptance and not a full-position guarantee. The current issuer sunset notice additionally says post-Dec31 manual withdrawals take longer without bounding that delay. cUSDO-to-USDO conversion is not cash settlement."
-    },
-    {
       "_order": 310,
       "id": "rs-040-susd-solayer-exit-cost-20261029",
       "assetId": "susd-solayer",
@@ -70,30 +36,6 @@
     }
   ],
   "sourceObservations": [
-    {
-      "_order": 362,
-      "id": "source:af4237d8eb623f220fc6f776",
-      "value": {
-        "url": "https://t.me/s/solayer_announcements/229",
-        "observedAt": "2026-10-03T22:58:52Z",
-        "datumAsOf": "2026-07-22",
-        "location": "Issuer sunset notice / post 229",
-        "excerpt": "After Dec 31, withdrawals will be processed manually and will take longer",
-        "assertion": "The sunset introduces manual withdrawals with no numerical outer settlement bound."
-      }
-    },
-    {
-      "_order": 363,
-      "id": "source:08d1c2c6beb24283e3d2a55d",
-      "value": {
-        "url": "https://docs.solayer.org/susd/tutorials/withdraw.md",
-        "observedAt": "2026-10-03T22:56:26Z",
-        "datumAsOf": null,
-        "location": "What to Expect / Processing Time",
-        "excerpt": "Up to 2 business days (T+1) to process via Solayer’s partners",
-        "assertion": "Normal partner processing is not an unconditional deadline for realizing the whole cUSDO reserve position."
-      }
-    },
     {
       "_order": 2294,
       "id": "source:b8cbf57f08fc701284af63bb",
@@ -143,39 +85,9 @@
       "value": "https://docs.solayer.org/susd/tutorials/withdraw.md"
     },
     {
-      "_order": 890,
-      "id": "surface:5763536e2beb34cd8726511f",
-      "value": "https://docs.solayer.org/susd/decentralized-rfq-protocol/stakeholders.md"
-    },
-    {
-      "_order": 891,
-      "id": "surface:edc371ba228d81ffc4a6a07b",
-      "value": "https://docs.solayer.org/susd/protocol-info/transparency%26security.md"
-    },
-    {
       "_order": 892,
       "id": "surface:3621b5ecd6a4dd7ac6a87867",
       "value": "https://solayer.org/terms"
-    },
-    {
-      "_order": 893,
-      "id": "surface:05aa2d2a455078d9c92ac211",
-      "value": "https://t.me/s/solayer_announcements/229"
-    },
-    {
-      "_order": 894,
-      "id": "surface:45ec59ce7a7725129cff1bff",
-      "value": "https://docs.openeden.com/usdo/cusdo-token.md"
-    },
-    {
-      "_order": 896,
-      "id": "surface:41331eef6edf079b9d90445d",
-      "value": "https://docs.openeden.com/usdo/usdo-token/reserve-assets.md"
-    },
-    {
-      "_order": 897,
-      "id": "surface:eedf6064d99247e94139da63",
-      "value": "https://docs.openeden.com/usdo/legal/user-agreement.md"
     },
     {
       "_order": 898,

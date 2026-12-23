@@ -44,21 +44,23 @@
         "threshold": 2,
         "signerCount": 3,
         "timelockDelaySec": 0,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The unchanged implementation retains its reserve check; the DEFAULT_ADMIN controller can alter the constraint.",
         "safe": {
           "owners": [
             "0x53c54134420051b57736a06df7a7c8c2a6fb9725",
             "0x44a208b5f879ac93ad3387cc1aa6a250b5cefa30",
-            "0x603b2673d9bc6458fcc0fad8041876241d08add9"
+            "0x9be9291efc3e396f70f0760c2a00de7363e8052a"
           ],
           "threshold": 2,
-          "observedBlock": 52024954,
-          "observedAt": "2026-10-01",
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 73911037,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 52024954,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
         "failureDomainKeys": [
           "base:0xaab923eefe8f3264d08b4610c6969d6d98104165"
         ],
@@ -68,7 +70,7 @@
             "url": "https://base.blockscout.com/address/0xaab923eefe8f3264d08b4610c6969d6d98104165"
           }
         ],
-        "evidence": "At pinned Base block 52024954, token TREASURY_ROLE() returned 0xe1dcbdb91df27212a29bc27177c840cf2f819ecf2187432e1fac86c2dd5dfca9, hasRole for this Safe returned true, getOwners() returned the three listed addresses and getThreshold() returned 2. The role was granted at block 51364256. Legacy treasury EOA 0x889133442bf36e4291c0b2e23b35b260309cb0fe and prior treasury Safe 0x655f31f9136d54bc319c00dd43009104646b0951 both returned false for this role. Modules and guard remain unverified in this observation."
+        "evidence": "At pinned Base block 52024954, token TREASURY_ROLE() returned 0xe1dcbdb91df27212a29bc27177c840cf2f819ecf2187432e1fac86c2dd5dfca9, hasRole for this Safe returned true, getOwners() returned three addresses and getThreshold() returned 2. The role was granted at block 51364256. Legacy treasury EOA 0x889133442bf36e4291c0b2e23b35b260309cb0fe and prior treasury Safe 0x655f31f9136d54bc319c00dd43009104646b0951 both returned false for this role. At Base block 73911037 on 2026-12-22 the Safe remains 2-of-3 and holds TREASURY_ROLE; owner 0x603b2673d9bc6458fcc0fad8041876241d08add9 was replaced by 0x9be9291efc3e396f70f0760c2a00de7363e8052a at block 59652008. No modules; guard slot zero."
       },
       {
         "chain": "base",
@@ -81,22 +83,24 @@
         "threshold": 3,
         "signerCount": 5,
         "timelockDelaySec": 0,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
-            "0xa46095af6184ef50e977b8de2ca69cedd518ebc6",
-            "0xd1c7c93062c7ea452282ac68b72b50f19196dfee",
             "0x44a208b5f879ac93ad3387cc1aa6a250b5cefa30",
-            "0x603b2673d9bc6458fcc0fad8041876241d08add9",
-            "0x53c54134420051b57736a06df7a7c8c2a6fb9725"
+            "0x53c54134420051b57736a06df7a7c8c2a6fb9725",
+            "0x6d22dd1109024f5d3f9b6a72c099fb4d31e25380",
+            "0x9be9291efc3e396f70f0760c2a00de7363e8052a",
+            "0xd36829a51599ec9e64259f7283ced54f589e1e7a"
           ],
           "threshold": 3,
-          "observedBlock": 52024954,
-          "observedAt": "2026-10-01",
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 73911037,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 52024954,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
         "failureDomainKeys": [
           "base:0x05ed6826524ebe9f3df837b06803ff797f4e2130"
         ],
@@ -106,7 +110,7 @@
             "url": "https://base.blockscout.com/address/0x05ed6826524ebe9f3df837b06803ff797f4e2130"
           }
         ],
-        "evidence": "At pinned Base block 52024954, DEFAULT_ADMIN_ROLE() returned zero, hasRole for this Safe returned true and hasRole for legacy admin EOA 0x9625c15f7b305680c1690cd41103870e2050028d returned false. Safe getOwners() returned the five listed addresses and getThreshold() returned 3. The proxy implementation remains 0xd3a66bf0ecbf910afcc91bd2af3e724656448cb5. Modules and guard remain unverified in this observation."
+        "evidence": "At pinned Base block 52024954, DEFAULT_ADMIN_ROLE() returned zero, hasRole for this Safe returned true and hasRole for legacy admin EOA 0x9625c15f7b305680c1690cd41103870e2050028d returned false. Safe getOwners() returned five addresses and getThreshold() returned 3. The proxy implementation remains 0xd3a66bf0ecbf910afcc91bd2af3e724656448cb5. At Base block 73911037 on 2026-12-22 the Safe remains 3-of-5 and holds DEFAULT_ADMIN_ROLE; three of five owners were replaced on 2026-11-16. No modules; guard slot zero."
       }
     ],
     "economicCapSemantics": "unbounded",

@@ -9,7 +9,7 @@
     "governance": "centralized"
   },
   "collateral": "Japanese yen deposits and Japanese government bonds (100% backed)",
-  "pegMechanism": "Direct 1:1 redemption for JPY through JPYC Inc. via the JPYC EX platform; issuance and redemption via bank transfer after KYC; JPYC Inc. holds a Type II Funds Transfer Service Provider license under Japan's Payment Services Act",
+  "pegMechanism": "Direct 1:1 redemption for JPY through JPYC Inc. via the JPYC EX platform; issuance and redemption via bank transfer after KYC, usable only from within Japan by Japanese residents, with each redemption by an ordinary user limited to between JPY 3,000 and JPY 1,000,000; JPYC Inc. holds a Type II Funds Transfer Service Provider license under Japan's Payment Services Act",
   "mechanismArchetype": "fiat-cash",
   "llamaId": "355",
   "detailProvider": "coingecko",

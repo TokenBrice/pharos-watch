@@ -244,7 +244,10 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
         docs: DOCUMENTED_BOUND_SOURCE_REFS["audx-aussie-dollar-token"],
         costModel: fixedFee(100, "AUDX Terms of Token Sale specify a 1% redemption fee"),
         v9RouteReviewTerms: { settlementModel: "days" },
-        notes: ["Section 6 of the Terms of Token Sale allows several business days to complete AUDX redemption."],
+        notes: [
+          "Section 6 of the Terms of Token Sale allows several business days to complete AUDX redemption.",
+          "Direct redemption needs a verified account and at least 100,000 AUDX (AUD 100,000), per section 6 of the Terms of Token Sale and White Paper v1.8 (read 2026-12-23).",
+        ],
       },
       "brl1-brl1": {
         ...nonUsdDocumentedBoundBase,

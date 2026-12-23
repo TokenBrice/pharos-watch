@@ -238,7 +238,7 @@
         "label": "Metronome Optimism PoolRegistry governor Safe (3-of-5)",
         "role": "governor",
         "authorityType": "safe",
-        "directMintAbility": "parameter-only",
+        "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "threshold": 3,
         "signerCount": 5,
@@ -247,12 +247,12 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 155656872,
-          "observedAt": "2026-08-16",
+          "observedBlock": 161207963,
+          "observedAt": "2026-12-23",
           "source": "onchain"
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 155656872,
+        "observedAt": "2026-12-23",
+        "observedBlock": 161207963,
         "sources": [
           {
             "label": "Optimism PoolRegistry",
@@ -263,7 +263,7 @@
             "url": "https://optimistic.etherscan.io/address/0xe01df4ac1e1e57266900e62c37f12c986495a618"
           }
         ],
-        "evidence": "The Optimism PoolRegistry 0xe7C65eAEb1Ca920f0DB73cDFb4915Dd31472a6a1 returns governor 0xe01df4ac1e1e57266900e62c37f12c986495a618. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock."
+        "evidence": "The Optimism PoolRegistry 0xe7C65eAEb1Ca920f0DB73cDFb4915Dd31472a6a1 returns governor 0xe01df4ac1e1e57266900e62c37f12c986495a618. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock. At Optimism block 161207963, verified SyntheticToken implementation 0xb9d3b12bd206afa3044b1c34fb709c07826aa548 let this governor set the AMO address and its supply cap (updateAmo and updateMaxAmoSupply), and the AMO address can mint msUSD. The Safe can therefore authorize a new minter."
       },
       {
         "chain": "base",
@@ -274,7 +274,7 @@
         "label": "Metronome Base PoolRegistry governor Safe (3-of-5)",
         "role": "governor",
         "authorityType": "safe",
-        "directMintAbility": "parameter-only",
+        "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "threshold": 3,
         "signerCount": 5,
@@ -283,12 +283,12 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 50061586,
-          "observedAt": "2026-08-16",
+          "observedBlock": 74121668,
+          "observedAt": "2026-12-23",
           "source": "onchain"
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 50061586,
+        "observedAt": "2026-12-23",
+        "observedBlock": 74121668,
         "sources": [
           {
             "label": "Base PoolRegistry",
@@ -299,7 +299,7 @@
             "url": "https://basescan.org/address/0xe01df4ac1e1e57266900e62c37f12c986495a618"
           }
         ],
-        "evidence": "The Base PoolRegistry 0x4372A2b9304296c06197a823f25Cf03119d2Fd82 returns governor 0xe01df4ac1e1e57266900e62c37f12c986495a618. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock."
+        "evidence": "The Base PoolRegistry 0x4372A2b9304296c06197a823f25Cf03119d2Fd82 returns governor 0xe01df4ac1e1e57266900e62c37f12c986495a618. Current Safe reads show a 3-of-5 Safe with five owners, no enabled modules, zero guard, and no timelock. At Base block 74121668, verified SyntheticToken implementation 0x700cf3d3fffe0d907f814f7107ebaa43bd5877f1 let this governor set the AMO address and its supply cap (updateAmo and updateMaxAmoSupply), and the AMO address can mint msUSD. The Safe can therefore authorize a new minter."
       },
       {
         "chain": "hemi",

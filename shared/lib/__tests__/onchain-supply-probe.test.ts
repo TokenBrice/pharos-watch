@@ -305,6 +305,7 @@ describe("curated on-chain supply paths", () => {
   it.each([
     { id: "apyusd-apyx", escrow: "0x0f1bac2ea0311130da778c1ca287204338739f73" },
     { id: "susn-noon", escrow: "0xe24a3dc889621612422a64e6388927901608b91d" },
+    { id: "yusd-yieldfi", escrow: "0x659b5bc7f2f888db3d5901b78cdb34df270e2231" },
   ])("keeps $id custody beyond observed satellites unattributed", ({ id, escrow }) => {
     const residual = CURATED_AGGREGATE_ESCROW_RESIDUALS[id];
     expect(residual?.escrowAddress).toBe(escrow);
@@ -374,7 +375,7 @@ describe("curated on-chain supply paths", () => {
   });
 
   it.each([
-    { id: "yusd-yieldfi", chains: ["ethereum", "arbitrum", "base", "optimism", "sonic", "plume", "katana", "bsc", "avalanche", "plasma"] },
+    { id: "yusd-yieldfi", chains: ["ethereum", "arbitrum", "base", "optimism", "sonic", "plume", "katana", "bsc", "avalanche", "plasma"], canonical: "ethereum" },
     { id: "savusd-avant", chains: ["avalanche", "ethereum", "linea", "plasma", "berachain", "bsc", "monad", "katana", "megaeth", "sei"],
       canonical: "avalanche", zero: ["katana"], endpoints: { megaeth: "https://mainnet.megaeth.com/rpc" } },
     { id: "cusdo-openeden", chains: ["ethereum", "base", "bsc", "solana", "klaytn"], mint: "BnANu5CtUogLqcvBNByJuwaRvRxNtVuDcAytwjsUUtqs" },

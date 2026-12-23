@@ -84,6 +84,7 @@
         "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The same multisig is also an enabled operator of the JupUSD program with every role the program defines. Without an upgrade it can change mint and redeem limits, manage vaults, including their custodian, and withdraw vault collateral to that custodian.",
         "observedAt": "2026-12-22",
         "observedBlock": 484795748,
         "sources": [

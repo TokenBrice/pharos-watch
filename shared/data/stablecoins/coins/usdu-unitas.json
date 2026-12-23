@@ -2,7 +2,7 @@
   "id": "usdu-unitas",
   "name": "Unitas",
   "symbol": "USDU",
-  "oneLiner": "USDU is Unitas's delta-neutral synthetic dollar; direct USDC mint/redeem is whitelist-restricted, while most users acquire USDu on secondary markets.",
+  "oneLiner": "USDU is Unitas's delta-neutral synthetic dollar; direct USDT or USDC mint/redeem is whitelist-restricted, while most users acquire USDu on secondary markets.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"

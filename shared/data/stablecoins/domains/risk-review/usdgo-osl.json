@@ -18,7 +18,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "USDGO's issuer-listed Solana, Ethereum and Morph deployments are native issuer claims, connected by a LayerZero OFT burn/mint rail. The EVM adapters require two DVNs (LayerZero Labs and Anchorage, no optional DVN). Issuer account 0xd93826bb299765c87d13aeba2a7e5d9b27a03956 is their default admin and LayerZero delegate and owns their proxy admins. On Solana the OFT store is one of two signers that can each mint alone, and its program is upgradeable by 8N2NFYQ5VMaoDGMAcUbfzdeJqvok6LQs2E9BxDK6mMAE; the Solana-side verifier configuration has not been reviewed. Native authorities are recorded in Mint Authority; this does not claim independent signer custody or remove their unbounded upgrade and cap-raising power.",
+    "summary": "USDGO's issuer-listed Solana, Ethereum and Morph deployments are native issuer claims, connected by a LayerZero OFT burn/mint rail. The EVM adapters require two DVNs (LayerZero Labs and Anchorage, no optional DVN). Issuer account 0xd93826bb299765c87d13aeba2a7e5d9b27a03956 is their default admin and LayerZero delegate and owns their proxy admins. On Solana the OFT store is one of two signers that can each mint alone, and its program is upgradeable by 8N2NFYQ5VMaoDGMAcUbfzdeJqvok6LQs2E9BxDK6mMAE; the Solana side requires the same two DVNs in both directions. Native authorities are recorded in Mint Authority; this does not claim independent signer custody or remove their unbounded upgrade and cap-raising power.",
     "reviewedAt": "2026-10-03",
     "reviewer": "Unknown wave W1R09 pinned native-deployment review",
     "confidence": "manual-review",
@@ -115,6 +115,30 @@
           ,
           {"label":"AnchorageTokenV2 verified implementation","url":"https://eth.blockscout.com/address/0xd8e25d31606e3f5b722396a936c76c028a8a72ab?tab=contract"},
           {"label":"Morph pinned RPC","url":"https://rpc.morphl2.io"}
+        ]
+      }
+    ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "usdgo-layerzero-oft",
+        "routeRefs": [
+          "solana:72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu",
+          "ethereum:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5",
+          "morph-l2:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-23",
+        "reviewer": "Pharos bridge route review 2026-12-23",
+        "rationale": "USDGO moves between its native Solana, Ethereum and Morph deployments over a LayerZero OFT burn/mint rail. Reads on December 23, 2026 confirmed peers in every direction and two required DVNs, LayerZero Labs and Anchorage, for messages from Solana and Morph to Ethereum and from both EVM chains to Solana. This review covers the transfer rail only. Issuance stays native, and the mint rights are recorded in Mint Authority.",
+        "sources": [
+          {
+            "label": "USDGO Ethereum LayerZero OFT adapter",
+            "url": "https://etherscan.io/address/0xd0c3a7d0d90adffddf97ed25d0e430e9b2e0b162"
+          },
+          {
+            "label": "USDGO Solana OFT store",
+            "url": "https://solscan.io/account/3kBCBhjX1NvT89h9Pkb1Emz2rgKVwE6BcSHHqEe95f14"
+          }
         ]
       }
     ]

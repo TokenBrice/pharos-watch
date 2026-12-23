@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "concentrated-admin",
     "confidence": "probable",
-    "summary": "Replacement USDv is minted by the Chancery program PDA through permissioned collateral settlement with raiseable rates and flow limits, not an immutable supply ceiling. Live governance and operational Squads quorums permit one signature; program upgrades retain the separately reviewed three-of-seven voting quorum and two-day delay. The current principal, pathway, migration and reserve-destination inventory is enumerated.",
+    "summary": "Replacement USDv is minted by the Chancery program PDA through permissioned collateral settlement with raiseable rates and flow limits, not an immutable supply ceiling. Live governance and operational Squads quorums permit one signature; program upgrades retain the separately reviewed three-of-seven voting quorum and two-day delay. Mint and redeem permissions are time-limited per-wallet records that governance renews, so the set of permitted principals changes over time.",
     "upgradeability": {
       "model": "custom",
       "proxyAddresses": [

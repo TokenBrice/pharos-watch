@@ -205,7 +205,7 @@
             "url": "https://eth.drpc.org"
           }
         ],
-        "evidence": "At Ethereum block 25711751, this 86,400-second TimelockController was USDe owner(), held EthenaMinting V2's DEFAULT_ADMIN_ROLE, and could change mint caps and role membership or call owner-only setMinter(address). The 5-of-10 Ethena Safe held its proposer, canceller, and executor roles."
+        "evidence": "At Ethereum block 25711751, this 86,400-second TimelockController was USDe owner(), held EthenaMinting V2's DEFAULT_ADMIN_ROLE, and could change mint caps and role membership or call owner-only setMinter(address). The 5-of-10 Ethena Safe held its proposer, canceller, and executor roles. The delay does not cover every function: at block 26691897 the timelock whitelists transferToCustody, revokeRole, addWhitelistedBenefactor, removeWhitelistedBenefactor and the emergency shutdown and role-removal functions on EthenaMinting, so the Safe can call these with no delay. setMinter, grantRole and mint-cap changes are not whitelisted and still wait 86,400 seconds."
       },
       {
         "chain": "ethereum",

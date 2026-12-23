@@ -101,7 +101,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "Cap docs describe cUSD as always redeemable against the underlying reserve basket, with dynamic interest rates preventing full utilization so withdrawals remain atomic",
-      "At Ethereum block 26481069 (2026-11-23T23:17:35Z; hash 0x3b55da302cb4986b9fc9d5915a9033434709f06086a050f4c5ebddb66abd2386), the cUSD vault assets() list contained only USDC (0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48); WTGXX (0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c) is no longer in assets() and reads totalSupplies=0, availableBalance=0. USDC reads totalSupplies=54,106,129.038321, totalBorrows=46,862,287.729207, availableBalance=7,243,841.309114, paused()=false, getRedeemFee()=0.",
+      "At Ethereum block 26481069 (2026-11-23T23:17:35Z; hash 0x3b55da302cb4986b9fc9d5915a9033434709f06086a050f4c5ebddb66abd2386), the cUSD vault assets() list contained only USDC (0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48); WTGXX (0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c) is no longer in assets() and reads totalSupplies=0, availableBalance=0. USDC reads totalSupplies=54,106,132.708337, totalBorrows=46,862,291.661367, availableBalance=7,243,841.046970, paused()=false, getRedeemFee()=0.",
     ],
   },
   "honey-berachain": {
@@ -180,7 +180,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     ],
     notes: [
       "XOFm's legacy Mento Broker route is a permissionless atomic XOFm -> USDm swap, rather than the CDP collateral-redemption route used by Mento's CDP-backed FX assets.",
-      "Fresh Mento telemetry enumerates the XOFm/USDm BiPoolManager exchange on Celo each run and uses its USDm counter bucket as the live direct capacity bound; the adapter fails closed if the exchange identity, counter bucket, or spread cannot be read.",
+      "Fresh Mento telemetry enumerates the XOFm/USDm BiPoolManager exchange on Celo each run and bounds live direct capacity by the Broker trading limits, breaker and oracle state and an executable quote; the adapter fails closed if any of these reads fail.",
       "USDm is tracked as cusd-celo, so the direct Broker output is a scoreable stablecoin output without asserting a fiat or reserve-basket redemption.",
     ],
   },
@@ -306,6 +306,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     notes: [
       "Immediate capacity is sourced from live tracked mainnet GSM backing and excludes frozen or seized modules at runtime",
       "When reserve sync is degraded only because residual GHO issuance remains outside configured GSM modules, redemption still uses the tracked swappable GSM backing as a conservative live lower bound instead of dropping the route entirely",
+      "The mainnet modules pay out Aave wrapper shares (waEthUSDC and waEthUSDT). Turning them into USDC or USDT takes a second withdrawal that depends on available Aave liquidity. At Ethereum block 26692367 (2026-12-23) that liquidity covered the full wrapper balance of both modules.",
     ],
   },
   "usdd-tron-dao-reserve": {
@@ -516,6 +517,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       "asset:xpr-network:xtokens:XUSDC",
       "asset:xpr-network:xtokens:XPYUSD",
       "asset:xpr-network:xtokens:XPAX",
+      "asset:xpr-network:mpd.token:MPD",
     ],
     unresolvedOutputDisposition: "reviewed-external",
     reviewedAt: "2026-12-22",
@@ -523,7 +525,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     outputAssetType: "stable-basket",
     costModel: fixedFee(
       0,
-      "Metal Dollar materials describe 1:1 redemption into supported basket stablecoins with no slippage, AMM dependency, or trading spread; no separate protocol redemption fee was identified",
+      "XPR Network treasury: zero mint and redemption fee, 1:1. The smaller Ethereum treasury charges a flat 1 XMD mint fee and a flat 1 token redemption fee and prices each asset at its Chainlink feed.",
     ),
     holderEligibility: "any-holder",
     routeExitCorrelation: "same-stablecoin-pool-backing",

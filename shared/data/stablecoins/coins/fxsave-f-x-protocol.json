@@ -2,7 +2,7 @@
   "id": "fxsave-f-x-protocol",
   "name": "f(x) USD Saving",
   "symbol": "fxSAVE",
-  "oneLiner": "fxSAVE is the yield-bearing vault receipt over f(x) Protocol's fxUSD savings strategy, inheriting fxUSD's WBTC and wstETH CDP collateral risk.",
+  "oneLiner": "fxSAVE is the yield-bearing receipt over f(x) Protocol's Stability Pool, a changing mix of USDC and fxUSD that inherits fxUSD's WBTC and wstETH CDP risk.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",

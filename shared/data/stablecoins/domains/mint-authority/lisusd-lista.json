@@ -1,7 +1,7 @@
 {
   "id": "lisusd-lista",
   "mintAuthority": {
-    "mintPath": "user-collateralized-governed",
+    "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
     "summary": "lisUSD uses Maker-style wards(): role 1 mints, 2 manages, 3 admins. The CDP is caged (Vat.live = 0) and HayJoin no longer holds the minter role. The 24h timelock is DEFAULT_ADMIN, a role-1 minter that can mint directly up to the supply cap, and owns the ProxyAdmin. The 3-of-6 manager Safe (role 2) sets only the supply cap and domain separator, never minting. onlyAdmin also admits role-3 wards of unverified membership.",

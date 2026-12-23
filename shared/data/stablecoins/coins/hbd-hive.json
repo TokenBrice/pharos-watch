@@ -64,9 +64,9 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Protocol haircut activates above 30% debt ratio",
-      "message": "HBD-to-HIVE protocol conversions apply a haircut whenever HBD debt exceeds 30% of Hive's combined market capitalization, paying less than $1 worth of HIVE per HBD during severe HIVE drawdowns.",
-      "asOf": "2026-11-26",
+      "title": "HBD conversions pay less than $1",
+      "message": "Hive's debt ratio is above its 30% limit, so on December 23, 2026 converting HBD paid about $0.91 of HIVE per HBD. The payout changes with the HIVE price and returns to $1 when the ratio falls below 30%.",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "Hive: HBD overview",

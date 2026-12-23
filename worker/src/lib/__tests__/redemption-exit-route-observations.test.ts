@@ -193,7 +193,7 @@ describe("issuer payout identity", () => {
     const observation = build({
       stablecoinId: "zaru-blocktower",
       config: getRedemptionBackstopConfig("zaru-blocktower")!,
-      now: Date.UTC(2026, 9, 12) / 1_000,
+      now: Date.UTC(2026, 11, 24) / 1_000,
     })!;
     expect(observation.output).toEqual({ kind: "fiat", currency: "ZAR" });
     expect(observation.scoreEligible).toBe(false);

@@ -223,7 +223,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Canonical home deployment: the GLDT ICRC-1 ledger canister 6c7su-kiaaa-aaaar-qaira-cai is the native issuance; its icrc1 minting account is the GLDT swap canister 6f6ua-hqaaa-aaaar-qairq-cai (minting-account read via the ICRC API 2026-07-20), whose sole controller is the Gold DAO SNS root tw2vt-hqaaa-aaaaq-aab6a-cai (ic-api canister read). GLDT mints only when GLD NFT gold certificates are locked in the swap canister.",
+        "reviewNote": "Canonical home deployment: the GLDT ICRC-1 ledger canister 6c7su-kiaaa-aaaar-qaira-cai is the native issuance; its icrc1 minting account is the GLDT swap canister 6f6ua-hqaaa-aaaar-qairq-cai (minting-account read via the ICRC API 2026-07-20), whose sole controller is the ORIGYN SNS root leu43-oiaaa-aaaaq-aadgq-cai (ic-api canister read 2026-12-23). The Gold DAO whitepaper describes minting 100 GLDT per gram of GLD NFT gold certificates locked in the swap canister; the live canister code that would enforce this is not bound to verified source.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [

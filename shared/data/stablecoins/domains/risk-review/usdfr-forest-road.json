@@ -30,7 +30,7 @@
         "url": "https://forestroadvault.com/docs/security"
       }
     ],
-    "evidence": "ComplianceRegistry sanctions/jurisdiction blocks are checked on every USDfr transfer and prevent blocked senders and recipients from minting or redeeming. Primary KYC gates are separate from this holder blocklist. Underlying USDC adds freeze exposure. The security page separately discloses external-wrapper composability limitations, not a token blacklist absence."
+    "evidence": "ComplianceRegistry sanctions/jurisdiction blocks are checked on every USDfr transfer and prevent blocked senders and recipients from minting or redeeming. Primary KYC gates are separate from this holder blocklist. Underlying USDC adds freeze exposure. The security page separately discloses external-wrapper composability limitations, not a token blacklist absence. The token's burn function also lets a MINTER_ROLE holder burn any balance without an allowance; only the mint and redeem controller holds that role, and granting it to another address takes the two-day governance timelock."
   },
   "oracleRisk": {
     "tier": "privileged-internal-pricing",

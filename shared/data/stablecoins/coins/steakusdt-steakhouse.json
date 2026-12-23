@@ -58,7 +58,7 @@
       "decimals": 18
     }
   ],
-  "collateralQuality": "rwa",
+  "collateralQuality": "alt-lst-bridged-or-mixed",
   "custodyModel": "onchain",
   "governanceQuality": "wrapper",
   "yieldConfig": {

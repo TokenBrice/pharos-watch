@@ -322,12 +322,12 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(e.routeStatusReason).toBeUndefined();
   });
 
-  it.each([[[USDT], null], [undefined, 2_500]] as const)("never replaces a stale srUSD payout contradiction with fallback capacity (%j)", async (keys, cap) => {
+  it.each([[[USDT]], [undefined]] as const)("never replaces a stale srUSD read with static capacity (%j)", async (keys) => {
     const s = snapNA("srusd-reservoir", { outputAssetKeys: keys, capacityUsd: 9e5, capacityKind: "live-direct", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 1 });
     s.fetchedAt = now - 72 * 3600;
     const e = await runCfg("srusd-reservoir", 1e6, { reserveSnapshotMetadata: s });
-    expect(e).toMatchObject({ immediateCapacityUsd: cap, capacityRejectionReason: "stale" });
-    expect(e.provider === "reserve-sync-fallback").toBe(cap != null);
+    expect(e).toMatchObject({ immediateCapacityUsd: null, capacityRejectionReason: "stale" });
+    expect(e.provider).not.toBe("reserve-sync-fallback");
   });
 
   it("names an unavailable fiat cost reference in capsApplied", async () => {
@@ -468,7 +468,7 @@ describe("buildRedemptionBackstopEntry", () => {
     const e = await buildEntryFixture(buildEnt, { db: d1(), stablecoinId: id, route: cfg(id), supplyUsd: 1e8,
       dexScore: null, nowSec: utc(2026, 11, 19), options: { exitExecutionReviews: [] } });
     expect(e).toMatchObject({
-      settlementModel: "days",
+      settlementModel: id === "rcusd-r25" ? "queued" : "days",
       modelConfidence: "medium", resolutionState: "resolved", capacitySemantics: "eventual-only",
       score: null, immediateCapacityUsd: null, capacityProfile: { eventualUsd: 1e8, scoringUsd: null },
     });

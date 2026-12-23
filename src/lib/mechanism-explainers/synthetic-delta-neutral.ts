@@ -59,7 +59,7 @@ export const content: ArchetypeContent = {
     },
     {
       coinId: "ftusd-flying-tulip",
-      note: "Borrow-and-stake example. Stablecoin collateral is lent on Ethereum and Sonic, native assets are borrowed and staked into matched exposure, ftUSD remains non-yielding, and sftUSD is the opt-in yield wrapper. Flying Tulip indexes the feed, while the underlying reserve balances are publicly verifiable on-chain.",
+      note: "Borrow-and-stake example. Stablecoin collateral is lent on Ethereum, Sonic and BNB Smart Chain, native assets are borrowed and staked into matched exposure, ftUSD remains non-yielding, and sftUSD is the opt-in yield wrapper. Flying Tulip indexes the feed, while the underlying reserve balances are publicly verifiable on-chain.",
     },
     {
       coinId: "usr-resolv",
@@ -149,7 +149,7 @@ export const content: ArchetypeContent = {
       name: "Stream Finance xUSD",
       date: "2025-11",
       obituary:
-        "Yield-bearing synthetic dollar that collapsed when an external fund manager disclosed a $93M loss. xUSD plunged from $1 to $0.26, freezing ~$160M in user deposits, and the same loss propagated to deUSD and Stables Labs USDX. A single off-chain counterparty took three coins down at once.",
+        "Yield-bearing synthetic dollar that collapsed when an external fund manager disclosed a $93M loss. xUSD fell from about $1.26 to an initial 24-hour low near $0.26 and about $0.24 by November 5, freezing ~$160M in user deposits, and the same loss propagated to deUSD and Stables Labs USDX. A single off-chain counterparty took three coins down at once.",
       coinId: "xusd-stream-finance-xusd-2025-11",
     },
     {

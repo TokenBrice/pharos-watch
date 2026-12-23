@@ -416,6 +416,33 @@
         ],
         "evidence": "At Monad block 133142000, owner() on CCIP pool 0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc returned this address, a 3-of-7 Safe v1.4.1 with no enabled modules and a zero guard. It can change the pool's lanes and rate limits with no timelock. It cannot raise the pool's minter allowance, which the Monad MasterMinter Safe sets."
       }
+    ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "xsgd-ccip-ethereum-monad-rail",
+        "routeRefs": [
+          "ethereum:0x70e8de73ce538da2beed35d14187f6959a8eca96",
+          "monad:0x63681558c1b680e43bbcadc0ced21075854bba87"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-23",
+        "reviewer": "CCIP transfer rail review 2026-12-23",
+        "rationale": "Chainlink CCIP burn/mint pools 0xf545802e523c0caa3aaaf8449870a0aeb13b6a69 on Ethereum and 0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc on Monad move XSGD between the two native deployments. Reads on 2026-12-23 (Ethereum blocks 26691883 to 26691886, Monad blocks 133252260 to 133252342) show each pool naming the other as its only remote pool, holding a capped minter allowance and applying a 100,000 XSGD rate limit in each direction. The same 3-of-7 Safe owns both pools. Chainlink's Committee Verifier network, outside the issuer, validates the messages. This records the transport tier only, not a census of the validators or an amount bound.",
+        "sources": [
+          {
+            "label": "XSGD CCIP pool on Ethereum",
+            "url": "https://etherscan.io/address/0xf545802e523c0caa3aaaf8449870a0aeb13b6a69"
+          },
+          {
+            "label": "XSGD CCIP pool on Monad",
+            "url": "https://monadscan.com/address/0x8af51d46d4ce8dd69c82bc06a56339f2e521eccc"
+          },
+          {
+            "label": "Chainlink CCIP architecture",
+            "url": "https://docs.chain.link/ccip/concepts/architecture"
+          }
+        ]
+      }
     ]
   }
 }

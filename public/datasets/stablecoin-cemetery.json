@@ -7,11 +7,11 @@
   "jsonUrl": "https://pharos.watch/datasets/stablecoin-cemetery.json",
   "csvUrl": "https://pharos.watch/datasets/stablecoin-cemetery.csv",
   "sourceDataPath": "shared/lib/cemetery-merged.ts",
-  "sourceChecksum": "sha256:d95ef1fce960b2c1af425ca5633529709afb9b094860218cdf1c87d872b566cd",
+  "sourceChecksum": "sha256:524b61277b5e2b911b54f2532f90b0c4adc73ebe47f41c5ebc0f1fdf080eddc9",
   "sourceData": [
     {
       "path": "shared/data/dead-stablecoins.json",
-      "checksum": "sha256:94292369d43208129e1cc1c2cfd0eba3884eb6b952c70c737eaf0d760c6e0821",
+      "checksum": "sha256:bb82964ac25aa9df52f26a369af2093982fc46c39cf1347ecc2ca20552ff8c87",
       "role": "Curated dead-stablecoin metadata."
     },
     {
@@ -1230,11 +1230,11 @@
       "causeLabel": "Abandoned",
       "deathDate": "2026-05",
       "deathDatePrecision": "month",
-      "peakMcapUsd": 1700000,
+      "peakMcapUsd": 1610000,
       "epitaph": "Quiet exit on Arbitrum: no new supply since January, only small trades",
-      "obituary": "The Fedz launched FUSD as a synthetic dollar on Arbitrum (contract 0x894341be568eae3697408c420f1d0acfce6e55f9) and traded near peg through late 2025. By May 2026 the protocol's homepage no longer resolved, no DefiLlama TVL was indexed, and 24h on-DEX volume had collapsed to ~$100 against ~$1.5M circulating. No exploit or formal wind-down announcement was made. Pharos categorizes this as abandonment based on the loss of project infrastructure and the ~7% sustained depeg with no redemption path.",
+      "obituary": "The Fedz launched FUSD as a synthetic dollar on Arbitrum (contract 0x894341be568eae3697408c420f1d0acfce6e55f9) and traded near peg through late 2025. No FUSD has been issued since January 25, 2026. In May 2026 the protocol's homepage did not resolve, no DefiLlama TVL was indexed, and 24h on-DEX volume had fallen to ~$100 against ~$1.5M circulating. The site was reachable again in December 2026, but FUSD still traded about 6% below $1 on small volume. No exploit or formal wind-down announcement was made. Pharos categorizes this as abandonment based on the end of issuance and a sustained depeg with no redemption path.",
       "sourceUrl": "https://www.coingecko.com/en/coins/fusd-by-the-fedz",
-      "sourceLabel": "CoinGecko (issuer site offline)",
+      "sourceLabel": "CoinGecko",
       "archivedDataAvailable": false,
       "contracts": [],
       "pharosUrl": "https://pharos.watch/cemetery/#fusd-fedz-2026-05",
@@ -1557,7 +1557,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": 188000000,
       "epitaph": "DeFi's first Euro, last out",
-      "obituary": "Launched in late 2021 as agEUR, the first fully decentralized euro stablecoin, it briefly held the #1 spot among euro stablecoins with about 166 million tokens in circulation (~$188M). Tether's EURT overtook it in January 2022, and four years of slow erosion followed. A rebrand to EURA in March 2024 barely registered. By the time the team called it, EURA had fallen 98% to under $4M, ranking 10th among euro stablecoins. AIP-112 passed with just four voters (one casting 98% of the votes), a final measure of how few were still watching. The Angle team has moved on to Merkl, their DeFi incentive platform. Holders can redeem 1:1 for EURC until March 1, 2027.",
+      "obituary": "Launched in late 2021 as agEUR, the first fully decentralized euro stablecoin, it briefly held the #1 spot among euro stablecoins with about 166 million tokens in circulation (~$188M). Tether's EURT overtook it in January 2022, and four years of slow erosion followed. A rebrand to EURA in March 2024 barely registered. By the time the team called it, EURA had fallen 98% to under $4M, ranking 10th among euro stablecoins. AIP-112 passed with just four voters (one casting 98% of the votes), a final measure of how few were still watching. The Angle team has moved on to Merkl, their DeFi incentive platform. Holders can redeem 1:1 for EURC until March 1, 2027 while the redemption contract's EURC lasts; on December 23, 2026 it held less than the outstanding supply.",
       "sourceUrl": "https://www.dlnews.com/articles/markets/angle-to-shutter-euro-stablecoin-eura/",
       "sourceLabel": "DL News",
       "archivedDataAvailable": false,
@@ -1647,7 +1647,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": null,
       "epitaph": "Late arrival, early exit",
-      "obituary": "Launched in April 2024 as Angle's yield-bearing USD stablecoin, backed by T-bills and DeFi lending, USDA arrived just as yield-bearing stablecoins became a commodity. It never found meaningful adoption. Wound down alongside EURA via AIP-112 in March 2026; holders can redeem 1:1 for USDC through the Angle Transmuter until March 1, 2027.",
+      "obituary": "Launched in April 2024 as Angle's USD stablecoin, with yield paid through the stUSD savings vault, backed by T-bills and DeFi lending, USDA arrived just as yield-bearing stablecoins became a commodity. It never found meaningful adoption. Wound down alongside EURA via AIP-112 in March 2026; holders can redeem 1:1 for USDC through the Angle Transmuter until March 1, 2027.",
       "sourceUrl": "https://blockonomi.com/angle-protocol-winds-down-eura-and-usda-stablecoins-after-community-governance-vote/",
       "sourceLabel": "Blockonomi",
       "archivedDataAvailable": false,
@@ -1809,33 +1809,6 @@
       "recordedAt": "2026-05-11"
     },
     {
-      "id": "pusd-palm-usd-2026-01",
-      "name": "Palm USD",
-      "symbol": "PUSD",
-      "llamaId": null,
-      "logoUrl": "https://pharos.watch/logos/cemetery/pusd-palm.png",
-      "pegCurrency": "USD",
-      "causeOfDeath": "liquidity-drain",
-      "causeLabel": "Liquidity Drain",
-      "deathDate": "2026-01",
-      "deathDatePrecision": "month",
-      "peakMcapUsd": 26000000,
-      "epitaph": "$2.8B promised. Little released",
-      "obituary": "Palm USD promised to bridge Islamic finance and crypto with a Shariah-compliant, un-freezeable stablecoin backed by Gulf currencies. Despite announcing a $2.8B purchase agreement, the $26M reported as circulating in November 2025 sat in wallets run by the minting signer. The billions sit perpetually 'unreleased.'",
-      "sourceUrl": "https://www.theblock.co/press-releases/378989/palm-usd-launches-pusd-a-global-free-stablecoin-backed-by-aed-and-sar",
-      "sourceLabel": "The Block",
-      "archivedDataAvailable": false,
-      "contracts": [
-        {
-          "chain": "ethereum",
-          "address": "0xFAF0cEe6B20e2Aaa4B80748a6AF4CD89609a3d78"
-        }
-      ],
-      "pharosUrl": "https://pharos.watch/cemetery/#pusd-palm-usd-2026-01",
-      "mechanismArchetype": "fiat-cash",
-      "recordedAt": "2026-02-12"
-    },
-    {
       "id": "d-saga-dollar-2026-01",
       "name": "Saga Dollar",
       "symbol": "D",
@@ -1883,6 +1856,33 @@
       "pharosUrl": "https://pharos.watch/cemetery/#syusd-synnax-stablecoin-2026-01",
       "mechanismArchetype": "cdp",
       "recordedAt": "2026-03-25"
+    },
+    {
+      "id": "pusd-palm-usd-2026-01",
+      "name": "Palm USD",
+      "symbol": "PUSD",
+      "llamaId": null,
+      "logoUrl": "https://pharos.watch/logos/cemetery/pusd-palm.png",
+      "pegCurrency": "USD",
+      "causeOfDeath": "liquidity-drain",
+      "causeLabel": "Liquidity Drain",
+      "deathDate": "2026-01",
+      "deathDatePrecision": "month",
+      "peakMcapUsd": null,
+      "epitaph": "$2.8B promised. Little released",
+      "obituary": "Palm USD promised to bridge Islamic finance and crypto with a Shariah-compliant, un-freezeable stablecoin backed by Gulf currencies. Despite announcing a $2.8B purchase agreement, the $26M reported as circulating in November 2025 sat in wallets run by the minting signer. The billions sit perpetually 'unreleased.'",
+      "sourceUrl": "https://www.theblock.co/press-releases/378989/palm-usd-launches-pusd-a-global-free-stablecoin-backed-by-aed-and-sar",
+      "sourceLabel": "The Block",
+      "archivedDataAvailable": false,
+      "contracts": [
+        {
+          "chain": "ethereum",
+          "address": "0xFAF0cEe6B20e2Aaa4B80748a6AF4CD89609a3d78"
+        }
+      ],
+      "pharosUrl": "https://pharos.watch/cemetery/#pusd-palm-usd-2026-01",
+      "mechanismArchetype": "fiat-cash",
+      "recordedAt": "2026-02-12"
     },
     {
       "id": "usdl-lift-dollar-2025-12",
@@ -1950,8 +1950,8 @@
       "deathDate": "2025-11",
       "deathDatePrecision": "month",
       "peakMcapUsd": 683659291,
-      "epitaph": "Founder drained the pool",
-      "obituary": "Synthetic USD backed by delta-neutral positions across exchanges. A Balancer V2 security flaw drained $1M, then contagion from Stream Finance's $93M loss accelerated a full collapse. USDX crashed 64% to $0.35 as founder Flex Yang's wallet was linked to addresses draining liquidity. Now trades at $0.01 to $0.04 with Discord shut down.",
+      "epitaph": "Lost its liquidity and its peg",
+      "obituary": "Synthetic USD backed by delta-neutral positions across exchanges. A Balancer V2 security flaw drained $1M, then contagion from Stream Finance's $93M loss accelerated a full collapse. USDX crashed 64% to $0.35 as founder Flex Yang's wallet was linked to addresses draining liquidity. Now trades at about $0.01 or less with Discord shut down.",
       "sourceUrl": "https://www.theblock.co/post/377917/synthetic-stablecoin-usdx-depegs-pancakeswap-lista",
       "sourceLabel": "The Block",
       "archivedDataAvailable": false,
@@ -1962,6 +1962,33 @@
         }
       ],
       "pharosUrl": "https://pharos.watch/cemetery/#usdx-stables-labs-usdx-2025-11",
+      "mechanismArchetype": "synthetic-delta-neutral",
+      "recordedAt": "2026-02-19"
+    },
+    {
+      "id": "xusd-stream-finance-xusd-2025-11",
+      "name": "Stream Finance xUSD",
+      "symbol": "xUSD",
+      "llamaId": null,
+      "logoUrl": "https://pharos.watch/logos/cemetery/xusd.png",
+      "pegCurrency": "USD",
+      "causeOfDeath": "counterparty-failure",
+      "causeLabel": "Counterparty Failure",
+      "deathDate": "2025-11",
+      "deathDatePrecision": "month",
+      "peakMcapUsd": 434000000,
+      "epitaph": "$93M loss broke three coins",
+      "obituary": "Yield-bearing stablecoin that collapsed when an external fund manager disclosed a $93M loss. xUSD plunged about 80% from $1.26 to $0.24, freezing ~$160M in user deposits. The collapse exposed $285M in interconnected DeFi debt and caused cascading contagion that also toppled deUSD and Stables Labs USDX.",
+      "sourceUrl": "https://finance.yahoo.com/news/stream-finance-loses-93-million-225557903.html",
+      "sourceLabel": "Yahoo Finance",
+      "archivedDataAvailable": false,
+      "contracts": [
+        {
+          "chain": "ethereum",
+          "address": "0xe2fc85bfb48c4cf147921fbe110cf92ef9f26f94"
+        }
+      ],
+      "pharosUrl": "https://pharos.watch/cemetery/#xusd-stream-finance-xusd-2025-11",
       "mechanismArchetype": "synthetic-delta-neutral",
       "recordedAt": "2026-02-19"
     },
@@ -1991,33 +2018,6 @@
       "pharosUrl": "https://pharos.watch/cemetery/#deusd-elixir-deusd-2025-11",
       "mechanismArchetype": "synthetic-delta-neutral",
       "recordedAt": "2026-02-11"
-    },
-    {
-      "id": "xusd-stream-finance-xusd-2025-11",
-      "name": "Stream Finance xUSD",
-      "symbol": "xUSD",
-      "llamaId": null,
-      "logoUrl": "https://pharos.watch/logos/cemetery/xusd.png",
-      "pegCurrency": "USD",
-      "causeOfDeath": "counterparty-failure",
-      "causeLabel": "Counterparty Failure",
-      "deathDate": "2025-11",
-      "deathDatePrecision": "month",
-      "peakMcapUsd": 160000000,
-      "epitaph": "$93M loss broke three coins",
-      "obituary": "Yield-bearing stablecoin that collapsed when an external fund manager disclosed a $93M loss. xUSD plunged 74% from $1 to $0.26, freezing ~$160M in user deposits. The collapse exposed $285M in interconnected DeFi debt and caused cascading contagion that also toppled deUSD and Stables Labs USDX.",
-      "sourceUrl": "https://finance.yahoo.com/news/stream-finance-loses-93-million-225557903.html",
-      "sourceLabel": "Yahoo Finance",
-      "archivedDataAvailable": false,
-      "contracts": [
-        {
-          "chain": "ethereum",
-          "address": "0xe2fc85bfb48c4cf147921fbe110cf92ef9f26f94"
-        }
-      ],
-      "pharosUrl": "https://pharos.watch/cemetery/#xusd-stream-finance-xusd-2025-11",
-      "mechanismArchetype": "synthetic-delta-neutral",
-      "recordedAt": "2026-02-19"
     },
     {
       "id": "yu-yu-2025-11",
@@ -2165,9 +2165,9 @@
       "causeLabel": "Abandoned",
       "deathDate": "2025-08",
       "deathDatePrecision": "month",
-      "peakMcapUsd": 154580000,
+      "peakMcapUsd": 156120000,
       "epitaph": "Acquired into oblivion",
-      "obituary": "Mountain Protocol USDM was a regulated, yield-bearing stablecoin backed by U.S. Treasuries, earning an S&P stability assessment and peaking at $154.6M across Ethereum and Optimism. Anchorage Digital acquired Mountain Protocol in May 2025 and immediately began a three-phase wind-down: minting ceased May 12, yield dropped to zero June 11, and primary market redemption closed August 22. The remaining reserves were deposited as USDC into a wUSDM/USDC Uniswap v4 pool on Ethereum for secondary market exit. The team and tech were absorbed; the stablecoin was not.",
+      "obituary": "Mountain Protocol USDM was a regulated, yield-bearing stablecoin backed by U.S. Treasuries, earning an S&P stability assessment and peaking at $156.1M, about $154.6M of it on Ethereum. Anchorage Digital acquired Mountain Protocol in May 2025 and immediately began a three-phase wind-down: minting ceased May 12, yield dropped to zero June 11, and primary market redemption closed August 22. The remaining reserves were deposited as USDC into a wUSDM/USDC Uniswap v4 pool on Ethereum for secondary market exit. The team and tech were absorbed; the stablecoin was not.",
       "sourceUrl": "https://docs.mountainprotocol.com/wind-down-documentation/usdm-wind-down-overview",
       "sourceLabel": "Mountain Protocol Docs",
       "archivedDataAvailable": false,
@@ -2194,7 +2194,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": 19075074,
       "epitaph": "Zero users, zero supply",
-      "obituary": "GMO Trust's NYDFS-regulated stablecoin failed to gain market share despite expansions to Solana and Bitstamp listing. Supply dwindled to essentially zero while GMO's JPY stablecoin (GYEN) continues.",
+      "obituary": "GMO Trust's NYDFS-regulated stablecoin failed to gain market share despite expansions to Solana and Bitstamp listing. Supply dwindled to essentially zero in August 2025, and GMO Trust announced the wind-down of both ZUSD and its JPY stablecoin GYEN in May 2026.",
       "sourceUrl": "https://support.stablecoin.z.com/hc/en-us/articles/57881757618969-Wind-down-of-GYEN-and-ZUSD-stablecoin-issuance",
       "sourceLabel": "GMO Trust",
       "archivedDataAvailable": false,
@@ -2319,7 +2319,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": 32700000,
       "epitaph": "PulseChain sank",
-      "obituary": "A Liquity V1 fork on PulseChain where users minted USDL against PLS collateral at 110% minimum ratio. As PulseChain's ecosystem collapsed with PLS price down over 90%, USDL supply followed, from a $33M peak to under $1M. The immutable contracts still technically work, but with PulseChain abandoned by mainstream DeFi, nobody is using them.",
+      "obituary": "A Liquity V1 fork on PulseChain where users minted USDL against PLS collateral at 110% minimum ratio. As PulseChain's ecosystem collapsed with PLS price down over 90%, USDL supply followed, from a $33M peak to under $1M. The immutable contracts still technically work, but with PulseChain abandoned by mainstream DeFi, few people still use them.",
       "sourceUrl": "https://defillama.com/stablecoin/liquid-loans-usdl",
       "sourceLabel": "DefiLlama",
       "archivedDataAvailable": false,
@@ -2478,7 +2478,7 @@
       "causeLabel": "Abandoned",
       "deathDate": "2025-02",
       "deathDatePrecision": "month",
-      "peakMcapUsd": 34600000,
+      "peakMcapUsd": 35972139,
       "epitaph": "Immutable. Unfixable",
       "obituary": "The first casualty of Liquity's own immutability principle. Legacy BOLD launched as the flagship of Liquity V2: overcollateralized, decentralized, and permanently unchangeable. A Stability Pool vulnerability surfaced weeks after launch. The contracts couldn't be patched, so the team redeployed everything from scratch.",
       "sourceUrl": "https://www.liquity.org/blog/liquity-v2-redeployment",
@@ -2532,7 +2532,7 @@
       "causeLabel": "Liquidity Drain",
       "deathDate": "2024-12",
       "deathDatePrecision": "month",
-      "peakMcapUsd": 14696384,
+      "peakMcapUsd": 15609711,
       "epitaph": "Overnight went dark",
       "obituary": "Overnight Finance's yield-bearing DAI wrapper declined from $15M to near zero as the broader protocol wound down. CoinGecko reports circulating supply at zero.",
       "sourceUrl": "https://defillama.com/stablecoin/dai+",
@@ -2702,7 +2702,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": 25000000,
       "epitaph": "Mimo went quiet",
-      "obituary": "Born from the ashes of TenX, Mimo Protocol launched PAR as one of the first decentralized Euro stablecoins in early 2021, peaking at $25M during DeFi summer. But the euro-pegged CDP model never found product-market fit, and the team quietly pivoted to KUMA Protocol, tokenizing Swiss government bonds instead of minting synthetic euros. By late 2024, PAR's supply had fallen about 80% from its peak, the governance forum went dark, and the MIMO token flatlined at $0.003 with zero daily volume.",
+      "obituary": "Born from the ashes of TenX, Mimo Protocol launched PAR as one of the first decentralized Euro stablecoins in late 2020, peaking at $25M in May 2021. But the euro-pegged CDP model never found product-market fit, and the team quietly pivoted to KUMA Protocol, tokenizing Swiss government bonds instead of minting synthetic euros. By late 2024, PAR's supply had fallen about 80% from its peak and the MIMO token had flatlined at $0.003 with zero daily volume. In April 2026 the Parallel DAO approved a proposal to start PAR's sunset.",
       "sourceUrl": "https://gov.parallel.best/t/pip-66-l-sunset-par-the-parallel-v2-eur-stablecoin-phase-i/535",
       "sourceLabel": "Parallel Forum",
       "archivedDataAvailable": false,
@@ -2816,7 +2816,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": 975000,
       "epitaph": "Last place",
-      "obituary": "Nostra's grand ambition to build Starknet's first native stablecoin went live in March 2024 and reached about $975K of hope by the end of that month. It proceeded to lose 96% of its supply in a slow, silent hemorrhage. Initially pitched as an overcollateralized crypto stablecoin, then quietly rebranded to fiat-backed (1:1 USDC), UNO found itself answering a question nobody on Starknet was asking: why hold a wrapper when you can just hold USDC? Nostra pivoted to its NSTR governance token and scrubbed UNO from the main site.",
+      "obituary": "Nostra's grand ambition to build Starknet's first native stablecoin went live in March 2024 and reached about $975K of hope by the end of that month. It proceeded to lose 98% of its supply in a slow, silent hemorrhage. Initially pitched as an overcollateralized crypto stablecoin, then quietly rebranded to fiat-backed (1:1 USDC), UNO found itself answering a question nobody on Starknet was asking: why hold a wrapper when you can just hold USDC? Nostra pivoted to its NSTR governance token and scrubbed UNO from the main site.",
       "sourceUrl": "https://defillama.com/stablecoin/uno",
       "sourceLabel": "DefiLlama",
       "archivedDataAvailable": false,
@@ -2827,7 +2827,7 @@
         }
       ],
       "pharosUrl": "https://pharos.watch/cemetery/#uno-nostra-uno-2024-07",
-      "mechanismArchetype": "cdp",
+      "mechanismArchetype": "fiat-cash",
       "recordedAt": "2026-02-13"
     },
     {
@@ -3009,6 +3009,10 @@
         {
           "chain": "polygon",
           "address": "0x80487b4f8f70e793a81a42367c225ee0b94315df"
+        },
+        {
+          "chain": "polygon",
+          "address": "0x5D066D022EDE10eFa2717eD3D79f22F949F8C175"
         }
       ],
       "pharosUrl": "https://pharos.watch/cemetery/#cash-stabl-fi-cash-2024-06",
@@ -3036,6 +3040,14 @@
         {
           "chain": "polygon",
           "address": "0xC19669A405067927865B40Ea045a2baabbbe57f5"
+        },
+        {
+          "chain": "arbitrum",
+          "address": "0xC19669A405067927865B40Ea045a2baabbbe57f5"
+        },
+        {
+          "chain": "base",
+          "address": "0xC19669A405067927865B40Ea045a2baabbbe57f5"
         }
       ],
       "pharosUrl": "https://pharos.watch/cemetery/#star-preon-star-2024-06",
@@ -3053,7 +3065,7 @@
       "causeLabel": "Abandoned",
       "deathDate": "2024-06",
       "deathDatePrecision": "month",
-      "peakMcapUsd": 600000,
+      "peakMcapUsd": 645142,
       "epitaph": "Too immutable to evolve",
       "obituary": "The original DYAD stablecoin launched in December 2023 as an overcollateralized CDP with an immutable contract design. When the team needed to add flash-loan protection and the XP/Kerosene incentive mechanism, v1's immutability made upgrades impossible. In June 2024 they deployed an entirely new v2 contract set, a bold-style migration that left v1 holders to manually migrate their collateral. Most of the roughly 645K DYAD minted on v1 was burned, mostly in June 2024; about 9K DYAD remains outstanding.",
       "sourceUrl": "https://github.com/code-423n4/2024-04-dyad",
@@ -3080,7 +3092,7 @@
       "causeLabel": "Algorithmic Failure",
       "deathDate": "2024-05",
       "deathDatePrecision": "month",
-      "peakMcapUsd": 104825609,
+      "peakMcapUsd": 49361663,
       "epitaph": "Second planting failed too",
       "obituary": "The original Beanstalk was drained of $182M in a flash-loan governance attack in April 2022. Undeterred, the team relaunched on Ethereum with a credit-based model where soil demand and adjustable interest rates (Temperature) were supposed to keep BEAN at $1. It didn't. BEAN slipped below peg in mid-2024 and never came back, even after moving to Arbitrum later that year, proving the design flaw was in the algorithm, not the security. Even Pinto, the community fork that tried the same model on Base, met the same fate.",
       "sourceUrl": "https://medium.com/@pintodotmoney/gm-7a97943c0336",
@@ -3090,6 +3102,10 @@
         {
           "chain": "ethereum",
           "address": "0xBEA0000029AD1c77D3d5D23Ba2D8893dB9d1Efab"
+        },
+        {
+          "chain": "arbitrum",
+          "address": "0xBEA0005B8599265D41256905A9B3073D397812E4"
         }
       ],
       "pharosUrl": "https://pharos.watch/cemetery/#bean-bean-2024-05",
@@ -3137,7 +3153,7 @@
       "deathDatePrecision": "day",
       "peakMcapUsd": null,
       "epitaph": "Deprecated after its liquidity never scaled",
-      "obituary": "SiloDAO deprecated XAI after the stablecoin failed to scale DEX liquidity and repeatedly traded below its peg. Governance raised borrowing rates to force repayment, burned XAI credit lines across 17 silos, and announced it would retire the mint module, although the token contract remains mintable by its owner, a 3-of-4 Safe. The token nevertheless retains 5,358,653.23 XAI of residual supply, verified on Ethereum at block 25,627,256, most of it unborrowed XAI held by the protocol's own Silo module rather than a live stablecoin system.",
+      "obituary": "SiloDAO deprecated XAI after the stablecoin failed to scale DEX liquidity and repeatedly traded below its peg. Governance raised borrowing rates to force repayment, burned XAI credit lines across 16 silos in April 2024, and announced it would retire the mint module, although the token contract remains mintable by its owner, a 3-of-4 Safe. The token nevertheless retains 5,358,653.23 XAI of residual supply, verified on Ethereum at block 25,627,256, most of it unborrowed XAI held by the protocol's own Silo module rather than a live stablecoin system.",
       "sourceUrl": "https://gov.silo.finance/t/a-plan-to-deprecate-xai-stablecoin/443",
       "sourceLabel": "SiloDAO governance",
       "archivedDataAvailable": false,
@@ -3238,7 +3254,7 @@
       "causeLabel": "Liquidity Drain",
       "deathDate": "2023-12",
       "deathDatePrecision": "month",
-      "peakMcapUsd": 50369497,
+      "peakMcapUsd": 58400000,
       "epitaph": "Iron Bank froze solid",
       "obituary": "Liquidity pools drained after Iron Bank's lending markets froze, leaving no clear path to repeg. Still trades at a fraction of face value.",
       "sourceUrl": "https://www.coindesk.com/business/2023/12/19/crashed-stablecoin-iron-bank-euro-ibeur-lacks-clear-repeg-path",
@@ -3265,7 +3281,7 @@
       "causeLabel": "Counterparty Failure",
       "deathDate": "2023-11",
       "deathDatePrecision": "month",
-      "peakMcapUsd": 32900000,
+      "peakMcapUsd": 33252164,
       "epitaph": "Adrift",
       "obituary": "Allowed minting R stablecoin against wstETH and rETH collateral. A smart contract exploit drained $3.3M in ETH, though the hacker lost money due to a slippage error, netting only ~$1.6M. Raft halted minting, offered a 42% recovery plan, and was abandoned.",
       "sourceUrl": "https://rekt.news/raft-rekt/",
@@ -3665,8 +3681,8 @@
       "deathDate": "2023-02",
       "deathDatePrecision": "month",
       "peakMcapUsd": 25100000,
-      "epitaph": "9.7B minted from thin air",
-      "obituary": "Sperax promised auto-yield just from holding its stablecoin on Arbitrum, no staking required. Then a rebasing bug let someone mint 9.7 billion tokens out of thin air. The funds came back, but user trust didn't. Backed by Alameda at peak hubris, USDs survived its exploit only to bleed out slowly.",
+      "epitaph": "9.8B out of thin air",
+      "obituary": "Sperax promised auto-yield just from holding its stablecoin on Arbitrum, no staking required. Then a rebasing bug handed someone a balance of 9.8 billion tokens out of thin air, without a single mint. The funds came back, but user trust didn't. Backed by Alameda at peak hubris, USDs survived its exploit only to bleed out slowly.",
       "sourceUrl": "https://crypto.news/sperax-usd-stablecoin-reportedly-hacked-for-250000/",
       "sourceLabel": "Crypto News",
       "archivedDataAvailable": false,
@@ -3774,7 +3790,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": 18000000,
       "epitaph": "Lost its flavor",
-      "obituary": "A partially algorithmic stablecoin on Avalanche from the Spice Trade DEX ecosystem. Launched in May 2022 into the post-UST wreckage, it never gained meaningful adoption. The peg broke almost immediately, sliding to $0.07, and the anonymous team abandoned the project. About $18M in ghost supply sits unredeemable, roughly $14M of it on Avalanche and the rest on BNB Chain, Polygon and Ethereum.",
+      "obituary": "A partially algorithmic stablecoin on Avalanche from the Spice Trade DEX ecosystem. Launched in late April 2022, weeks before UST collapsed, it never gained meaningful adoption. The peg held near $1 until August 2022, broke that autumn and slid to about $0.07 by late 2023, and the anonymous team abandoned the project. About $18M in ghost supply sits unredeemable, roughly $14M of it on Avalanche and the rest on BNB Chain, Polygon and Ethereum.",
       "sourceUrl": "https://www.coingecko.com/en/coins/spiceusd",
       "sourceLabel": "CoinGecko",
       "archivedDataAvailable": false,
@@ -3823,7 +3839,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": 20100000,
       "epitaph": "Inflation-proof wasn't",
-      "obituary": "The first CPI-pegged stablecoin promised inflation protection via yields from Rari Fuse lending markets. When the $80M Fuse exploit wiped out those markets, VOLT lost its yield engine. The Tribe DAO dissolution four months later removed the last collateral backstop; the team pivoted to Ethereum Credit Guild.",
+      "obituary": "The first CPI-pegged stablecoin promised inflation protection via yields from Rari Fuse lending markets. When the $80M Fuse exploit wiped out those markets, VOLT lost its yield engine. After the Tribe DAO dissolved four months later, the team pivoted to Ethereum Credit Guild, though a contract redeeming VOLT for DAI was still open in December 2026.",
       "sourceUrl": "https://medium.com/volt-protocol/volt-floating-rate-update-8ac996782425",
       "sourceLabel": "Volt Protocol Blog",
       "archivedDataAvailable": false,
@@ -4227,7 +4243,7 @@
       "deathDatePrecision": "month",
       "peakMcapUsd": null,
       "epitaph": "The first to try",
-      "obituary": "One of the first stablecoins ever created (2014), NuBits held its peg for two years before collapsing when holders dumped it to chase Bitcoin gains. A pioneering cautionary tale about algorithmic pegs backed by volatile assets. (Excluded from timeline view due to early date.)",
+      "obituary": "One of the first stablecoins ever created (2014), NuBits held its peg for two years before collapsing when holders dumped it to chase Bitcoin gains. A pioneering cautionary tale about algorithmic pegs backed by volatile assets.",
       "sourceUrl": "https://www.ecb.europa.eu/pub/pdf/scpops/ecb.op230~d57946be3b.en.pdf",
       "sourceLabel": "ECB Occasional Paper",
       "archivedDataAvailable": false,

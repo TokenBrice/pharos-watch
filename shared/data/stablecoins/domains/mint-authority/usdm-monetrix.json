@@ -110,6 +110,53 @@
           }
         ],
         "evidence": "At block 40308120, the Monetrix ACL reports this timelock holds GOVERNOR and the timelock reports getMinDelay() = 86400 seconds."
+      },
+      {
+        "chain": "hyperevm",
+        "address": "0x73a964d19e409e390628afb1b5b42dde130f45ee",
+        "label": "Monetrix timelock proposer and executor Safe",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 172800,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "threshold": 2,
+          "owners": [
+            "0x7acdfaac414a35b53105b49030c5736c37e20176",
+            "0xae3ac83087e03e30804d0b462153ab92127b2c62",
+            "0xd34c87fcd179763f38b5824b18d66c9c5dd0dc49"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 54654606,
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 54652976,
+        "failureDomainKeys": [
+          "operator:monetrix-governance",
+          "safe:hyperevm:0x73a964d19e409e390628afb1b5b42dde130f45ee"
+        ],
+        "sources": [
+          {
+            "label": "48-hour upgrade timelock",
+            "url": "https://hyperevmscan.io/address/0xDe54E1F99752062ef448Dcc6C7636f90214C789e"
+          },
+          {
+            "label": "24-hour governor timelock",
+            "url": "https://hyperevmscan.io/address/0x6f00b0Fbc805a8319b4837BB152F4FE700A329BF"
+          },
+          {
+            "label": "Safe",
+            "url": "https://hyperevmscan.io/address/0x73a964d19e409e390628afb1b5b42dde130f45ee"
+          }
+        ],
+        "evidence": "At HyperEVM block 54652976 this Safe held the proposer, executor and default admin roles on both Monetrix timelocks, so it schedules and runs mint-logic upgrades after 172800 seconds and parameter changes after 86400 seconds. At block 54652594 it had threshold 2 of 3 owners, no modules and no guard (v1.4.1), and execution on the timelocks was not open to everyone."
       }
     ],
     "economicCapSemantics": "raiseable",

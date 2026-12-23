@@ -350,7 +350,7 @@
         },
         "observedAt": "2026-08-16",
         "observedBlock": 92142756,
-        "capDescription": "Current token minter allowance: 200,000,000 XSGD. The minter cannot raise its own allowance; the separate Polygon MasterMinter can reconfigure it.",
+        "capDescription": "Configured with a 200,000,000 XSGD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate Polygon MasterMinter can reconfigure it.",
         "sources": [
           {
             "label": "XSGD Polygon token",
@@ -539,7 +539,7 @@
         },
         "observedAt": "2026-08-16",
         "observedBlock": 495281539,
-        "capDescription": "Current token minter allowance: 200,000,000 XSGD. The minter cannot raise its own allowance; the separate Arbitrum MasterMinter can reconfigure it.",
+        "capDescription": "Configured with a 200,000,000 XSGD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate Arbitrum MasterMinter can reconfigure it.",
         "sources": [
           {
             "label": "XSGD Arbitrum token",
@@ -740,7 +740,7 @@
         },
         "observedAt": "2026-08-16",
         "observedBlock": 92979593,
-        "capDescription": "Current token minter allowance: 200,000,000 XSGD. The minter cannot raise its own allowance; the separate Avalanche MasterMinter can reconfigure it.",
+        "capDescription": "Configured with a 200,000,000 XSGD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate Avalanche MasterMinter can reconfigure it.",
         "sources": [
           {
             "label": "XSGD Avalanche token",
@@ -989,7 +989,7 @@
         },
         "observedAt": "2026-08-16",
         "observedBlock": 50064941,
-        "capDescription": "Current token minter allowance: 200,000,000 XSGD. The minter cannot raise its own allowance; the separate Base MasterMinter can reconfigure it.",
+        "capDescription": "Configured with a 200,000,000 XSGD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate Base MasterMinter can reconfigure it.",
         "sources": [
           {
             "label": "XSGD Base token",
@@ -1800,7 +1800,7 @@
           "url": "https://monadscan.com/address/0x63681558c1b680e43bbcadc0ced21075854bba87"
         }
       ],
-      "evidence": "Fresh fixed-block reads on 2026-08-16 cover all eight authored native deployments. Ethereum block 25770602 retains the legacy Zeppelinos proxy, MasterMinter, owner, and two active minter surfaces; Polygon block 92142756 has one configured 200,000,000 XSGD minter; Arbitrum block 495281539 has one configured 200,000,000 XSGD minter; Avalanche block 92979593 has configured 200,000,000 and 20,000,000 XSGD minters; and Base block 50064941 has one configured 200,000,000 XSGD minter. The four omitted EVM event replays found no MinterRemoved events in the reviewed token logs. The EVM MasterMinter and owner controls can reconfigure native minters, and the five proxy admins can replace mint logic without a recorded delay, so the aggregate economic cap remains unbounded. Finalized Solana slot 439728047 reports a 3-of-10 SPL Token multisig as mint and freeze authority; Hedera Mirror Node metadata for token 0.0.1985922 still reports a 2-of-5 supply key and 2-of-7 admin key; W08 (2026-08-18) decoded those protobufs to ED25519 shares, matched them to issuer-created accounts, and bound them to memo-labeled StraitsX role accounts XSGDSupplyAccount (0.0.1985919) and XSGDAdminAccount (0.0.1985917) created in the TOKENCREATION session. Hedera mint/burn is submitted by StraitsX operator 0.0.2048269. XRPL validated ledger 106342527 identifies the live XSGD issuing account. The StraitsX archive publishes independent reserve examinations on a semi-monthly cadence, and the MAS directory identifies StraitsX SGD Issuance Pte. Ltd. as a Major Payment Institution. The Arbitrum, Avalanche and Base proxy admins are each 3-of-5 Safes. Hedera key custody is now attributed to StraitsX issuer operations. Reads on 2026-12-22 found the Ethereum and Polygon proxy admins reassigned to 3-of-5 Safes, one 2-of-9 Safe and one Chainlink CCIP burn/mint pool as the only Ethereum minters, and an eleventh native deployment on Monad with its own 2-of-8 minter Safe, CCIP pool and 3-of-5 admin Safes.",
+      "evidence": "Fresh fixed-block reads on 2026-08-16 cover all eight authored native deployments. Ethereum block 25770602 retains the legacy Zeppelinos proxy, MasterMinter, owner, and two active minter surfaces; Polygon block 92142756 has a configured 200,000,000 XSGD minter and a second legacy minter, 0x18265094a7bff07d1bb0747649f57b9b05d94fbc, which was removed at block 98214327; Arbitrum block 495281539 has one configured 200,000,000 XSGD minter; Avalanche block 92979593 has configured 200,000,000 and 20 XSGD minters; and Base block 50064941 has one configured 200,000,000 XSGD minter. The four omitted EVM event replays found no MinterRemoved events in the reviewed token logs. The EVM MasterMinter and owner controls can reconfigure native minters, and the five proxy admins can replace mint logic without a recorded delay, so the aggregate economic cap remains unbounded. Finalized Solana slot 439728047 reports a 3-of-10 SPL Token multisig as mint and freeze authority; Hedera Mirror Node metadata for token 0.0.1985922 still reports a 2-of-5 supply key and 2-of-7 admin key; W08 (2026-08-18) decoded those protobufs to ED25519 shares, matched them to issuer-created accounts, and bound them to memo-labeled StraitsX role accounts XSGDSupplyAccount (0.0.1985919) and XSGDAdminAccount (0.0.1985917) created in the TOKENCREATION session. Hedera mint/burn is submitted by StraitsX operator 0.0.2048269. XRPL validated ledger 106342527 identifies the live XSGD issuing account. The StraitsX archive publishes independent reserve examinations on a semi-monthly cadence, and the MAS directory identifies StraitsX SGD Issuance Pte. Ltd. as a Major Payment Institution. The Arbitrum, Avalanche and Base proxy admins are each 3-of-5 Safes. Hedera key custody is now attributed to StraitsX issuer operations. Reads on 2026-12-22 found the Ethereum and Polygon proxy admins reassigned to 3-of-5 Safes, one 2-of-9 Safe and one Chainlink CCIP burn/mint pool as the only Ethereum minters, and an eleventh native deployment on Monad with its own 2-of-8 minter Safe, CCIP pool and 3-of-5 admin Safes.",
       "reviewer": "W08 Hedera key-custody review (on C05 2026-08-16 control inventory)",
       "reviewedAt": "2026-08-18"
     }

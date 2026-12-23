@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "eUSD is issued by Telcoin Digital Asset Bank under a Nebraska Digital Asset Depository charter. The token is a BeaconProxy (Stablecoin contract); MINTER_ROLE and DEFAULT_ADMIN_ROLE are held by a Gnosis Safe 1.4.1 (6/3 multisig, no modules/guard); beacon upgrades controlled by a separate Safe 1.4.1 (7/2).",
+    "summary": "eUSD is issued by Telcoin Digital Asset Bank under a Nebraska Digital Asset Depository charter. The token is a BeaconProxy (Stablecoin contract). DEFAULT_ADMIN_ROLE and MINTER_ROLE are held by a 3-of-6 Safe 1.4.1; on Polygon a single-key account also holds MINTER_ROLE. Beacon upgrades are controlled by a separate 2-of-7 Safe 1.4.1.",
     "controls": [
       {
         "chain": "ethereum",
@@ -291,6 +291,28 @@
             "url": "https://polygonscan.com/address/0x14913815bcfde78baead2111f463d038ac9c2949"
           }
         ]
+      },
+      {
+        "chain": "polygon",
+        "address": "0x6bc27021c5098ac3eba70f2dac9ea11dc7c5d64f",
+        "deploymentRefs": [
+          "polygon:0x14913815bcfde78baead2111f463d038ac9c2949"
+        ],
+        "label": "Telcoin eUSD polygon MINTER_ROLE EOA",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 99539323,
+        "evidence": "Pinned polygon block 99539323: hasRole(MINTER_ROLE, this) returns true and the account has no code. The 3-of-6 Safe also holds MINTER_ROLE. On Polygon BURNER_ROLE is held by the 3-of-6 Safe and by EOA 0x6dab1321c7de45e3b4e88231fe43808a9f504bd7.",
+        "sources": [
+          {
+            "label": "eUSD polygon deployment explorer",
+            "url": "https://polygonscan.com/address/0x14913815bcfde78baead2111f463d038ac9c2949"
+          }
+        ]
       }
     ],
     "upgradeability": {
@@ -329,7 +351,7 @@
     "reconciliation": "unknown",
     "supervision": "prudential",
     "review": {
-      "evidence": "Verified at Ethereum block 25295081. eUSD on Ethereum/Base is a BeaconProxy (Stablecoin contract impl); beacon 0xe7a6d045 owned by Safe 1.4.1 (7/2, no modules/guard). MINTER_ROLE + DEFAULT_ADMIN held by Safe 1.4.1 (6/3, no modules/guard); previous EOA minter revoked block 25197170. Solana mintAuthority DyJseFw… is a System Program account (non-multisig EOA-equivalent). EVM controls fully confirmed on-chain; Solana remains issuer-backend with non-multisig authority. Telcoin Digital Asset Bank holds Nebraska Digital Asset Depository Institution Charter No. 001 granted by the Nebraska Department of Banking and Finance on 2025-11-12 (a granted state bank charter, not a pending application), so the issuer is prudentially supervised. But no dated independent third-party reserve attestation for eUSD was found: Telcoin states monthly reports will be published, and the eUSD bank page names no auditor and notes deposits are not FDIC-insured, so reconciliation is unknown, which caps eUSD at critical despite the charter. Economic-posture fields reviewed 2026-08-15: issuer Safes and the Solana authority can mint without a firm cap, Nebraska DBF supervises the chartered bank, and promised monthly attestations have not produced a qualifying whole-supply report.",
+      "evidence": "Verified at Ethereum block 25295081. eUSD on Ethereum/Base is a BeaconProxy (Stablecoin contract impl); beacon 0xe7a6d045 owned by Safe 1.4.1 (7/2, no modules/guard). MINTER_ROLE + DEFAULT_ADMIN held by Safe 1.4.1 (6/3, no modules/guard); previous EOA minter revoked on Ethereum at block 25197170 and on Base, but still a minter on Polygon. Solana mintAuthority DyJseFw… is a System Program account (non-multisig EOA-equivalent). EVM controls fully confirmed on-chain; Solana remains issuer-backend with non-multisig authority. Telcoin Digital Asset Bank holds Nebraska Digital Asset Depository Institution Charter No. 001 granted by the Nebraska Department of Banking and Finance on 2025-11-12 (a granted state bank charter, not a pending application), so the issuer is prudentially supervised. But no dated independent third-party reserve attestation for eUSD was found: Telcoin states monthly reports will be published, and the eUSD bank page names no auditor and notes deposits are not FDIC-insured, so reconciliation is unknown, which caps eUSD at critical despite the charter. Economic-posture fields reviewed 2026-08-15: issuer Safes and the Solana authority can mint without a firm cap, Nebraska DBF supervises the chartered bank, and promised monthly attestations have not produced a qualifying whole-supply report.",
       "reviewer": "Claude Phase 0c continuation; Claude SOL-V mint-tier mop-up; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15",
       "sources": [

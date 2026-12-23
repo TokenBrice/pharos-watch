@@ -90,16 +90,20 @@
     ],
     "segregation": "segregated",
     "bankruptcyRemoteness": "contractual-only",
-    "rehypothecation": "unknown",
-    "reviewedAt": "2026-12-08",
-    "reviewer": "Pharos live-reserve attestation refresh 2026-12-08",
+    "rehypothecation": "prohibited",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos reserve re-read 2026-12-23",
     "confidence": "verified",
     "sources": [
       {
         "label": "William Buck AUDD Agreed-Upon Procedures Report - November 2026",
         "url": "https://www.audd.digital/documents/assurance/2026-11-agreed-upon-procedures.pdf"
+      },
+      {
+        "label": "AUDD transparency page (read 2026-12-23)",
+        "url": "https://www.audd.digital/transparency/"
       }
     ],
-    "uncertainty": "The Westpac reserve is held under an AMAL bare trust, while the report describes the Banking Circle balance as an AUDC Reserve Account. The source does not establish statutory bankruptcy remoteness for the complete reserve or disclose rehypothecation terms."
+    "uncertainty": "The Westpac reserve is held under an AMAL bare trust, while the report describes the Banking Circle balance as an AUDC Reserve Account. The report does not establish statutory bankruptcy remoteness for the complete reserve. The issuer states that reserves are never re-hypothecated or lent against; the report does not test this."
   }
 }

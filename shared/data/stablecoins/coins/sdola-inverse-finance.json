@@ -2,7 +2,7 @@
   "id": "sdola-inverse-finance",
   "name": "Inverse Staked DOLA",
   "symbol": "sDOLA",
-  "oneLiner": "sDOLA is Inverse Finance's ERC-4626 DOLA savings wrapper, compounding FiRM lending revenue into a rising DOLA exchange rate.",
+  "oneLiner": "sDOLA is Inverse Finance's ERC-4626 DOLA savings wrapper, compounding DBR rewards auctioned into DOLA into a rising DOLA exchange rate.",
   "mechanismArchetype": "cdp",
   "flags": {
     "backing": "crypto-backed",
@@ -14,7 +14,7 @@
   "variantKind": "savings-passthrough",
   "pegReferenceId": "dola-inverse-finance",
   "collateral": "DOLA deposited into Inverse Finance's ERC-4626 sDOLA wrapper around the DOLA Savings Account; DOLA remains in the smart contract while FiRM DBR revenue is auctioned into DOLA and distributed through the exchange rate",
-  "pegMechanism": "Deposit DOLA to mint sDOLA at the current vault exchange rate; the DOLA:sDOLA exchange rate rises as FiRM lending revenue is converted into DOLA, and holders can unwrap back to DOLA without a lock-up",
+  "pegMechanism": "Deposit DOLA to mint sDOLA at the current vault exchange rate; the DOLA:sDOLA exchange rate rises as DBR rewards are auctioned into DOLA, and holders can unwrap back to DOLA without a lock-up",
   "detailProvider": "coingecko",
   "geckoId": "sdola",
   "links": [
@@ -67,7 +67,7 @@
   "governanceQuality": "wrapper",
   "liveReservesConfig": {
     "adapter": "erc4626-single-asset",
-    "version": 1,
+    "version": 2,
     "semantics": "single-asset",
     "breakerScope": "sdola-inverse-finance",
     "display": {
@@ -88,6 +88,11 @@
         "coinId": "dola-inverse-finance",
         "depType": "wrapper",
         "expectedAssetAddress": "0x865377367054516e17014ccded1e7d814edc9ce4"
+      },
+      "deployedExposure": {
+        "basis": "At Ethereum block 26691853 (2026-12-23T08:18:47Z), sDOLA held no idle DOLA. savings() returned the DOLA Savings Account 0xe5f24791e273cb96a1f8e5b67bc2397f0ad9b8b4, whose balanceOf(sDOLA) was 18,169,862.56 DOLA. The verified totalAssets() is that balance less undistributed weekly revenue and returned 18,151,481.27 DOLA.",
+        "reviewedAt": "2026-12-23",
+        "sourceUrl": "https://etherscan.io/address/0xb45ad160634c528Cc3D2926d9807104FA3157305#code"
       },
       "redemptionLiquidity": {
         "source": "atomic-full-backing"

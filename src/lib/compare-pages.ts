@@ -165,17 +165,18 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     ],
   },
   "brla-brla-digital-vs-brz-transfero": {
-    updatedAt: "2026-12-03",
-    sourcesCheckedAt: "2026-12-03",
+    updatedAt: "2026-12-23",
+    sourcesCheckedAt: "2026-12-23",
     intro: "Avenia's BRLA and Transfero's BRZ both target one Brazilian real. Avenia documents payouts through PIX, while Transfero describes BRZ redemption through regulated partners.",
-    answer: "Avenia's terms describe verified-customer access and PIX payouts to matching account-holder details for BRLA. Transfero describes a partner-based redemption route for BRZ. The reviewed BRZ materials do not establish a current fee or a maximum end-to-end fiat payout time.",
+    answer: "Avenia's terms describe verified-customer access and PIX payouts to matching account-holder details for BRLA. Transfero describes a partner-based redemption route for BRZ. BRZ's holder terms set no issuer redemption fee, but give no maximum end-to-end fiat payout time.",
     sections: [
       {
         question: "What can a holder verify about cashing out to reais?",
-        answer: "Avenia's terms describe normal settlement within two business days, with exceptions for external delays. Transfero's BRZ page describes the redemption channel through partners. Pharos's October 14, 2026 review did not revalidate the historical BRZ tariff as current.",
+        answer: "Avenia's terms describe normal settlement within two business days, with exceptions for external delays. Transfero's BRZ page describes the redemption channel through partners. BRZ's holder terms, effective December 15, 2026, set no issuer redemption fee; other distributors may charge their own.",
         sources: [
           { label: "Avenia: platform terms and PIX payouts", href: "https://app.avenia.io/Avenia-TC.pdf" },
           { label: "Transfero: BRZ backing and redemption", href: "https://transfero.com/brz-stablecoin" },
+          { label: "BRZ Holder Terms v1.0", href: "https://framerusercontent.com/assets/liBuAfH3bbfKKLQtqzlgsZJQ8.pdf" },
         ],
       },
     ],
@@ -385,18 +386,19 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     ],
   },
   "usd1-world-liberty-financial-vs-usdt-tether": {
-    updatedAt: "2026-12-07",
-    sourcesCheckedAt: "2026-12-07",
+    updatedAt: "2026-12-23",
+    sourcesCheckedAt: "2026-12-23",
     intro: "World Liberty Financial's USD1 and Tether's USDT both target one US dollar through centralized issuance. BitGo Bank & Trust issues and custodies USD1 under a U.S. national trust bank charter, while Tether International issues USDT from El Salvador.",
     answer: "USD1 reserves are restricted to U.S. government money-market funds, Treasury bills and dollar deposits, examined monthly by KPMG alongside a Chainlink Proof of Reserve page. Tether reports a broader reserve mix including precious metals, Bitcoin and secured loans in quarterly BDO Italia attestations. Both issuers restrict direct redemption to verified institutional or platform accounts and retain direct on-chain freeze controls.",
     sections: [
       {
         question: "How do the redemption terms and settlement commitments compare?",
-        answer: "BitGo limits direct USD1 minting and redemption to registered clients in good standing; its reviewed terms treat two-business-day processing as a target estimate rather than a binding settlement commitment and do not publish a public client fee schedule. Tether publishes a US$100,000 minimum direct redemption size and a 0.10% fee with a US$1,000 floor for verified customers. Holders without a direct issuer account rely on secondary-market venues for either token.",
+        answer: "BitGo limits direct USD1 minting and redemption to registered clients in good standing; its reviewed terms treat two-business-day processing as a target estimate rather than a binding settlement commitment. BitGo charges a standard 0.30% USD1 redemption fee since December 21, 2026, which may change and excludes network charges. Tether publishes a US$100,000 minimum direct redemption size and a 0.10% fee with a US$1,000 floor for verified customers. Holders without a direct issuer account rely on secondary-market venues for either token.",
         sources: [
           { label: "World Liberty Financial: USD1 overview", href: "https://docs.worldlibertyfinancial.com/usd1-token/what-is-usd1" },
           { label: "BitGo: USD1 reserve attestations", href: "https://www.bitgo.com/usd1/attestations/" },
           { label: "BitGo: minting and redemption terms", href: "https://www.bitgo.com/legal/bitgo-coin-minting-services-terms/" },
+          { label: "BitGo: Additional Terms", href: "https://www.bitgo.com/legal/bitgo-additional-terms/" },
           { label: "Tether: redemption minimum and fees", href: "https://tether.to/en/fees/" },
         ],
       },

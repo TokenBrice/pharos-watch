@@ -28,12 +28,8 @@
         "url": "https://docs.pareto.credit/product/credit-vaults/live-vaults"
       },
       {
-        "label": "Current verified IdleCDOEpochVariant implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xdd596250f838af8862d30e9c78a143356894a18d"
-      },
-      {
         "label": "Current verified CDO implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x67f839a44e8b6d2cd403d9cb14f3862f2b85e9f8"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbebfc61f871555f846d1f9adeffb9f9d80d13422"
       },
       {
         "label": "CDO ProxyAdmin verified source",

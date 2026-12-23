@@ -10,7 +10,7 @@
     "rwa": true
   },
   "collateral": "South African rand cash and equivalents held in the Old Mutual Wealth Trust Company account and ZARP's Standard Bank accounts, tested by Kempen Audit under ISRS 4400 agreed-upon procedures.",
-  "pegMechanism": "Mint/burn 1:1 with ZAR through ZARP Stablecoin (Pty) Ltd issuing partners; reserves may not be used for any purpose other than redemption",
+  "pegMechanism": "Inves Capital (Pty) Ltd issues ZARP and operates its mint and burn keys; tokens are minted and burned 1:1 with ZAR through approved partners of ZARP Stablecoin (Pty) Ltd, which holds the reserve accounts; reserves may not be used for any purpose other than redemption",
   "mechanismArchetype": "fiat-cash",
   "detailProvider": "coingecko",
   "geckoId": "zarp-stablecoin",

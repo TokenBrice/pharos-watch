@@ -89,7 +89,7 @@
   ],
   "collateralQuality": "exotic",
   "custodyModel": "unknown",
-  "governanceQuality": "multisig",
+  "governanceQuality": "single-entity",
   "yieldConfig": {
     "yieldSource": "YieldFi yUSD strategies",
     "yieldType": "nav-appreciation"

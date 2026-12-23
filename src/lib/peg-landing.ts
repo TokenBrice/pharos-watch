@@ -67,7 +67,7 @@ export const PEG_INTRO: Partial<Record<PegCurrency, string>> = {
 
   CLP: `Chilean peso stablecoins target one CLP per token. The peg measures how closely the token follows the peso, while the issuer's terms determine who can redeem it for local currency.`,
 
-  PEN: `Peruvian sol stablecoins target one sol per token. Ripio describes wPEN as backed by local-currency liquid instruments. The reviewed disclosure does not provide a token-specific reserve certification.`,
+  PEN: `Peruvian sol stablecoins target one sol per token. Ripio describes wPEN as backed by local-currency liquid instruments. It publishes a token-specific accountant certification, which is not an audit or review.`,
 
   JPY: `Japanese Yen stablecoins provide on-chain JPY exposure for Asian DeFi markets. With Japan's progressive crypto regulation, JPY pegs are an important bridge between traditional finance and decentralized protocols. Pharos tracks their peg stability and market metrics.`,
 

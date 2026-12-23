@@ -90,6 +90,10 @@
             "url": "https://sourcify.dev/server/v2/contract/42220/0x49912f84f43d2675d99941b7f21a5d9ed2eab71e?fields=sources"
           },
           {
+            "label": "Verified Celo USAT implementation since 2026-10-07, read 2026-12-23",
+            "url": "https://sourcify.dev/server/v2/contract/42220/0xdcc9e86b559d04dae816caba1e44481fe7903e59?fields=sources"
+          },
+          {
             "label": "Verified Celo OFT implementation",
             "url": "https://sourcify.dev/server/v2/contract/42220/0x338d020881b6c1fca8bb07b659f28f0c3efbdfce?fields=sources"
           },
@@ -280,11 +284,15 @@
             "url": "https://sourcify.dev/server/v2/contract/42220/0x49912f84f43d2675d99941b7f21a5d9ed2eab71e?fields=sources"
           },
           {
+            "label": "USAT Celo verified token implementation since 2026-10-07, read 2026-12-23",
+            "url": "https://sourcify.dev/server/v2/contract/42220/0xdcc9e86b559d04dae816caba1e44481fe7903e59?fields=sources"
+          },
+          {
             "label": "USAT Celo verified OFT implementation",
             "url": "https://sourcify.dev/server/v2/contract/42220/0x338d020881b6c1fca8bb07b659f28f0c3efbdfce?fields=sources"
           }
         ],
-        "evidence": "Pinned Celo block 78972418: required()=3, getOwners()=five signers; token owner(), OFT owner(), endpoint delegates(OFT), token ProxyAdmin 0x407cea8bc0b1c42a72a1f38e3c8e60a3929f7422 owner(), and OFT ProxyAdmin 0xbfd99c067ceb2e048bf627e039d388e4d22d8b80 owner() all resolve to this wallet. Token oftContract() identifies the reviewed OFT. The five signers match the Ethereum owner's signer set; source has no mandatory execution delay."
+        "evidence": "Pinned Celo block 78972418: required()=3, getOwners()=five signers; token owner(), OFT owner(), endpoint delegates(OFT), token ProxyAdmin 0x407cea8bc0b1c42a72a1f38e3c8e60a3929f7422 owner(), and OFT ProxyAdmin 0xbfd99c067ceb2e048bf627e039d388e4d22d8b80 owner() all resolve to this wallet. Token oftContract() identifies the reviewed OFT. The five signers match the Ethereum owner's signer set; source has no mandatory execution delay. Since Celo block 79489836 (2026-10-07) the token implementation is 0xdcc9e86b559d04dae816caba1e44481fe7903e59, under the same ProxyAdmin and owner (read 2026-12-23)."
       },
       {
         "id": "usat-ethereum-oft-owner",

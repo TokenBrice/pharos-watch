@@ -1,100 +1,36 @@
 {
   "entries": [
     {
-      "_order": 2133,
-      "id": "rcusd-r25-offchain-issuer-exit-cost-20261123",
+      "_order": 2134,
+      "id": "rcusd-r25-queue-redeem-exit-settlement-20261223",
       "assetId": "rcusd-r25",
       "scope": {
         "pillar": "exit",
         "componentKey": "exit-route",
-        "factorKey": "cost",
-        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:rcusd-r25:offchain-issuer",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:rcusd-r25:queue-redeem",
         "exposureId": null,
-        "requiredDatum": "cost"
+        "requiredDatum": "settlement"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-11-24T01:08:00Z",
-      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-0)",
+      "reviewedAt": "2026-12-23T10:07:20Z",
+      "reviewer": "Pharos rcUSD redemption route review 2026-12-23",
       "sourcesRefs": [
-        "source:7fbcbd8e9f1715d25ace5654",
-        "source:15d798055f321a0bd1da3791",
-        "source:6e30d9698d71ace4b91c814c"
+        "source:55a151176757b21cdb491f5b",
+        "source:af60e198f7f47153af50caa9"
       ],
       "searchedSurfacesRefs": [
         "surface:a8b47224b1897784e9f2bda3",
         "surface:5fbeb5f8469393aac09bc5d2",
         "surface:b98712132888a956514512c6",
         "surface:29f1b4b086dab3e52afee54f",
-        "surface:b0ed14ab5ecd66497f72a37c"
+        "surface:279ecf8cb3727c10be0cc820"
       ],
-      "rationale": "No numeric redemption fee schedule, USD/USDC exchange-rate bound, or all-in same-notional redemption cost ceiling is published for R25 rcUSD. The governing rcUSD Redemption Agreement (dated 2025-10-15, Sections 1.1–1.3 and 6.7) specifies payment in USDC 'at the USD/USDC exchange rate published by IssuerCo' without stating a fee rate, zero-fee covenant, or spread ceiling, and allows unilateral amendment at any time. The R25 Terms of Use (updated 2026-08-25, Sections 8.1–8.2) authorize service-indicated fees and holder-borne gas fees with no rcUSD tariff, and the R25 documentation portal (v1.1, updated 2026-10-21), Management Fee Policy, and Risk Disclaimer publish no rcUSD redemption cost ceiling."
-    },
-    {
-      "_order": 2134,
-      "id": "rcusd-r25-offchain-issuer-exit-settlement-20261123",
-      "assetId": "rcusd-r25",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "settlement",
-        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:rcusd-r25:offchain-issuer",
-        "exposureId": null,
-        "requiredDatum": "settlement"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-11-24T01:08:00Z",
-      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-0)",
-      "sourcesRefs": [
-        "source:55a151176757b21cdb491f5b"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:a8b47224b1897784e9f2bda3",
-        "surface:5fbeb5f8469393aac09bc5d2",
-        "surface:b98712132888a956514512c6",
-        "surface:29f1b4b086dab3e52afee54f"
-      ],
-      "rationale": "No completed-payout deadline, T+N business-day maximum, or settlement SLA is published for R25 rcUSD redemptions. The governing rcUSD Redemption Agreement (dated 2025-10-15, Sections 1.2, 1.3 and 6.3 Force Majeure) conditions USDC payment on token delivery and KYC due diligence to RiftWriter Company Limited's satisfaction in its sole discretion without specifying any settlement timeframe or maximum elapsed duration, and R25 documentation, Terms of Use (updated 2026-08-25), and Risk Disclaimer publish no redemption settlement SLA."
+      "rationale": "R25's Sui vault matures claim tickets at 07:00 UTC the next day, or a day later for requests made at or after 07:00 UTC, but payment depends on vault funding, and the redemption agreement (dated 2025-10-15) binds no payout deadline."
     }
   ],
   "sourceObservations": [
-    {
-      "_order": 3043,
-      "id": "source:7fbcbd8e9f1715d25ace5654",
-      "value": {
-        "url": "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/3.%20rcUSD%20Redemption%20Agreement.pdf",
-        "observedAt": "2026-11-23T23:17:00Z",
-        "datumAsOf": "2025-10-15",
-        "location": "rcUSD Redemption Agreement (Last Updated: October 15, 2025), Sections 1.1, 1.3 and 6.7",
-        "excerpt": "IssuerCo shall pay the Aggregate Redemption Payment to Holder in the form of USDC at the USD/USDC exchange rate published by IssuerCo to Holder's digital wallet address provided by Holder via the Portal ... Any provision of this Redemption Agreement and the R25 T&C may be amended, waived or modified by IssuerCo at any time.",
-        "assertion": "The governing rcUSD Redemption Agreement delegates payout conversion to an issuer-published USD/USDC exchange rate and publishes no numeric redemption fee schedule, spread cap, or all-in cost ceiling."
-      }
-    },
-    {
-      "_order": 3044,
-      "id": "source:15d798055f321a0bd1da3791",
-      "value": {
-        "url": "https://docs.r25.xyz/docs",
-        "observedAt": "2026-11-24T01:07:40Z",
-        "datumAsOf": "2026-10-21",
-        "location": "R25 Curator Studio - User Manual (v1.1, Last Updated: October 21, 2026), 'About This Guide'",
-        "excerpt": "This guide provides instructions for using Curator Studio to create, configure, manage, and monitor Vaults. It covers the key workflows and features available to Curators, including Vault creation, asset selection, portfolio allocation, backtesting, deployment, and rebalancing.",
-        "assertion": "The R25 documentation portal (v1.1) covers Curator Studio vault workflows and vault management/performance fee policies and publishes no rcUSD redemption fee tariff or USD/USDC exchange-rate ceiling."
-      }
-    },
-    {
-      "_order": 3045,
-      "id": "source:6e30d9698d71ace4b91c814c",
-      "value": {
-        "url": "https://docs.r25.xyz/docs/security/terms-of-use",
-        "observedAt": "2026-11-24T01:07:40Z",
-        "datumAsOf": "2026-08-25",
-        "location": "R25 Vault Protocol Terms of Use Agreement (Last Updated Date: August 25, 2026), Sections 8.1 (Fees) and 8.2 (Gas Fees)",
-        "excerpt": "Access to certain Services may be free. However, R25 charges fees (\"Fees\") in connection with your use of certain Services from time to time, including without limitation Fees based on the Rewards generated through use of the Protocol and any protocol fees or other fees as indicated on the applicable Service. ... \"Gas Fees\" are transaction fees determined by market conditions on the applicable Supported Blockchain, and are not determined, set, or charged by R25.",
-        "assertion": "The R25 Terms of Use authorize service-indicated protocol and other fees plus holder-borne gas fees without publishing any rcUSD redemption fee schedule or all-in cost ceiling."
-      }
-    },
     {
       "_order": 3046,
       "id": "source:55a151176757b21cdb491f5b",
@@ -105,6 +41,18 @@
         "location": "rcUSD Redemption Agreement (Last Updated: October 15, 2025), Sections 1.2, 1.3 and 6.3",
         "excerpt": "Subject to (i) the terms and conditions of this Redemption Agreement and the R25 T&C, (ii) receipt of the Redeemed Tokens delivered to IssuerCo in accordance with Section 1.2 hereof to the satisfaction of IssuerCo in its sole discretion and (iii) completion of all due diligence ('know your client') checks on Holder to the satisfaction of IssuerCo in its sole discretion, IssuerCo shall pay the Aggregate Redemption Payment to Holder",
         "assertion": "The governing rcUSD Redemption Agreement conditions payout on token delivery and KYC checks 'to the satisfaction of IssuerCo in its sole discretion' and omits any maximum payout deadline, T+N business-day limit, or completion SLA."
+      }
+    },
+    {
+      "_order": 3292,
+      "id": "source:af60e198f7f47153af50caa9",
+      "value": {
+        "url": "https://suiscan.xyz/mainnet/object/0xa3e3a3b7d65a72aeb89f49547d770f0320e4fc3c61e03915c258f3efc489202c",
+        "observedAt": "2026-12-23T10:04:30Z",
+        "datumAsOf": "2026-12-23T10:04:30Z",
+        "location": "R25 Sui whitelist vault; package 0x4dea4916aa61f522aca69c4e7265b8e3bdd65d3947f4fb9aaa6d87e0dfac35fd, module whitelist_vault_inner, functions is_claim_ready and claim, read at Sui checkpoint 359051991",
+        "excerpt": "public(friend) is_claim_ready(Arg0: u64, Arg1: u64): bool",
+        "assertion": "A claim ticket becomes ready at 07:00 UTC the next day, or a day later for requests made at or after 07:00 UTC. Payment also requires enough USDC in the vault, otherwise the claim call aborts, and the code sets no deadline for funding it."
       }
     }
   ],
@@ -130,9 +78,9 @@
       "value": "https://docs.r25.xyz/docs/security/risk-disclaimer"
     },
     {
-      "_order": 3708,
-      "id": "surface:b0ed14ab5ecd66497f72a37c",
-      "value": "https://docs.r25.xyz/docs/management-fee"
+      "_order": 3900,
+      "id": "surface:279ecf8cb3727c10be0cc820",
+      "value": "https://suiscan.xyz/mainnet/object/0xa3e3a3b7d65a72aeb89f49547d770f0320e4fc3c61e03915c258f3efc489202c"
     }
   ]
 }

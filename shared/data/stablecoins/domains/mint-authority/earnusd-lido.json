@@ -109,8 +109,8 @@
         "signerCount": 8,
         "safe": {
           "threshold": 5,
-          "observedBlock": 26196064,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "owners": [
             "0xea685f0af4a0bf5e7d6729b2c63edf574d3ee27f",
@@ -120,7 +120,7 @@
             "0x185111c113d9b19ea4c424d3cd8628a1ee09be6a",
             "0x06c3992a6067bea8fb3af7f004edebc13656761f",
             "0x44a388bbd782ae1d7f4542aeb6c3569e2cfdf5a1",
-            "0x8888843c607f4bbd6ad72128f478085256bdd15d"
+            "0x0c61c2a0ddd48c499e2732fe9d91ce56c195dbc3"
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
@@ -197,7 +197,7 @@
           "threshold": 5,
           "owners": [
             "0x912e21cda3d7012146da4df33309d860a9eb0beb",
-            "0x75d95ff8d48e2ca5c4235322a8ac8e52a76124cd",
+            "0x7a63a5cc7f6a6352d0ae1fe175d745bce5d75657",
             "0x73b254db9cb71a129c4e73af087d71ac7d34a8d7",
             "0xfb864c1127ff77215d0a8e652bb632f526a4a89f",
             "0x9777af8c6727d57f74f7d381ad47eb4a65f042ff",
@@ -207,8 +207,8 @@
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26196064,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         },
@@ -227,7 +227,7 @@
             "url": "https://docs.lido.fi/earn/deployment-contracts"
           }
         ],
-        "evidence": "Exact supported-role census binds this Safe to [{\"role\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"label\":\"DEFAULT_ADMIN_ROLE\",\"admin\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"},{\"role\":\"0x79abe62d91dbd05fcda41b212f4c8c1f1d8be54ccddf859de3ccd1361b71fcb6\",\"label\":\"SET_SECURITY_PARAMS_ROLE\",\"admin\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"}]. Safe owner roster/quorum, terminating empty modules, zero guard and fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99 independently read. DEFAULT_ADMIN can grant/revoke roles; no immutable economic-cap or blanket timelock guarantee is inferred. Human/key independence and fallback noninterference remain unestablished."
+        "evidence": "Exact supported-role census binds this Safe to [{\"role\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"label\":\"DEFAULT_ADMIN_ROLE\",\"admin\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"},{\"role\":\"0x79abe62d91dbd05fcda41b212f4c8c1f1d8be54ccddf859de3ccd1361b71fcb6\",\"label\":\"SET_SECURITY_PARAMS_ROLE\",\"admin\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"}]. Safe owner roster/quorum, terminating empty modules, zero guard and fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99 independently read. DEFAULT_ADMIN can grant/revoke roles; no immutable economic-cap or blanket timelock guarantee is inferred. Human/key independence and fallback noninterference remain unestablished. At Ethereum block 26688430 (2026-12-22) the vault had 16 supported roles and this Safe also held SET_SYNC_REDEEM_PARAMS_ROLE (0x688ee03c1800634f817b5121121cb9400d41810aec63e2d50755ddf1af5d2ae4), granted on 2026-12-03, which sets the instant redemption limit; all other role holders were unchanged."
       },
       {
         "chain": "ethereum",
@@ -249,7 +249,7 @@
           "owners": [
             "0x78eb634731be1957d370becbbd254f427af5d13b",
             "0x5fa3b054d91af2e1dc76124d7e774044697b942e",
-            "0xe49384e6aca6a26c82eaa161a9211fa60feee3ef",
+            "0xd7345bcd09b1b22936c10c2a8dc3d67bbbfc509c",
             "0x185111c113d9b19ea4c424d3cd8628a1ee09be6a",
             "0x06c3992a6067bea8fb3af7f004edebc13656761f",
             "0x44a388bbd782ae1d7f4542aeb6c3569e2cfdf5a1",
@@ -258,8 +258,8 @@
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26196064,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         },

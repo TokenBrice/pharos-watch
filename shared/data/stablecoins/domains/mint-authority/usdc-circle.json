@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USDC is issuer-minted by Circle. Ethereum's MinterAdmin, token owner, proxy admin and implementation were rechecked at block 26095807 on 2026-10-01; native X Layer's equivalent paths were rechecked at block 72068661. The recorded addresses are unchanged. These observations establish current addressed paths, not exhaustive minter coverage, exact deployed-source equivalence, or off-chain key custody.",
+    "summary": "USDC is issuer-minted by Circle. On Ethereum, Circle's cross-chain contracts are also minters with capped allowances: the CCTP TokenMinter (0xc4922d64a24675e16e1586e3e3aa56c06fabe907), TokenMinterV2 (0xfd78ee919681417d192449715b2594ab58f5d002) and the Gateway Minter (0x2222222d7164433c4c09b0b0d809a9b52c04c205). Ethereum's MinterAdmin, token owner, proxy admin and implementation were rechecked at block 26095807 on 2026-10-01; native X Layer's equivalent paths were rechecked at block 72068661. The recorded addresses are unchanged. These observations establish current addressed paths, not exhaustive minter coverage, exact deployed-source equivalence, or off-chain key custody.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [

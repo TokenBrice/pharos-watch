@@ -85,7 +85,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native rUSD issuance on Ethereum (4,585-byte token, no LayerZero endpoint; DefiLlama marks Ethereum supply as issued). totalSupply $311M read 2026-07-20.",
+        "reviewNote": "Native rUSD issuance on Ethereum (4,585-byte token, no LayerZero endpoint; DefiLlama marks Ethereum supply as issued). totalSupply about 311,000 rUSD read 2026-07-20.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [
@@ -113,7 +113,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -154,7 +154,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -195,7 +195,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -236,7 +236,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -277,7 +277,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -318,7 +318,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -359,7 +359,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -400,7 +400,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -441,7 +441,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -482,7 +482,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -523,7 +523,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -564,7 +564,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -605,7 +605,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -646,7 +646,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "NativeOFT rUSD: the token contract itself is the LayerZero OFT (12,275-byte code, endpoint() = the chain's LZ V2 endpoint, read 2026-07-20) with owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 on every chain. DefiLlama records this chain's rUSD as bridgedFromETH; the OFT burns/mints under LayerZero verification.",
@@ -687,7 +687,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "rUSD SPL mint Ejqkht2dyN1BaaEtK92zBKY6S8HbVH8APB5sDK9Rmokt (supply 200,030,000 raw at 9 decimals, read 2026-07-20 via Solana RPC) has mintAuthority Ac1YJtKZpkLh2ukJoLcmhPsa4bKsMFWz2bsUX3CJKyP7, a program-owned PDA (owner program GYdh9iATa8RUVBHSyoxuWyP17v8bmL6VYsM7P4qMFCVq) consistent with the LayerZero OFT mint-authority account; freezeAuthority is unset.",
@@ -728,7 +728,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "DefiLlama's 'Hyperliquid L1' chain label denotes the HyperEVM deployment: the rUSD NativeOFT lives at 0x866d66f64fb81461903e1e38d998e747ecf35e78 on HyperEVM (chainId 999), the same contract recorded on this profile's hyperevm route row. endpoint() = HyperEVM LZ V2 endpoint 0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9, owner() = Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602, read 2026-07-20.",
@@ -769,7 +769,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "Reservoir's official contract registry lists 'rUSD OFT adapter' 0xc593478d188259eaf3706b070fb8c17cf00b25b8 and 'rUSD TIP20' 0x20c0000000000000000000007f7ba549dd0251b9 on Tempo, resolving this route as Reservoir's own LayerZero wiring (DefiLlama's old 'Stargate Hydra' label no longer appears in its current reservoir-stablecoin config, and Stargate Hydra only wraps USDC/USDT/WETH). At Tempo block 32485354: the TIP-20 preinstall (1-byte precompile code, name 'Reservoir Stablecoin', 6 decimals, totalSupply 10 raw units of dust) granted DEFAULT_ADMIN_ROLE at creation to Reservoir operations EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 (block 12113547) and ISSUER_ROLE to the OFT adapter (block 16478140, granted by 0xb7570e32); the adapter returns token() = the TIP-20 and endpoint() = 0x20bb7c2e2f4e5ca2b4c57060d1ae2615245dcc9c (eid 30410) whose delegates(adapter) = 0xb7570e32, and the adapter's proxy admin 0xbccbc2a5cdef7d85184c97284ccea0a3de9b05db has owner() = 0x0, locking the implementation. On Ethereum at block 25689424 the canonical rUSD OFT adapter 0xf0e9f6d9ba5d1b3f76e0f82f9dcdb9ebeef4b4da returns token() = native rUSD and peers(30410) = the Tempo adapter, so rUSD mint/burn on Tempo runs only through LayerZero-verified messages between Reservoir's adapter pair (the Tempo-side peers(30101) entry is not yet set).",
@@ -815,7 +815,7 @@
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
-        "semantics": "burn-mint",
+        "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "reviewNote": "Reservoir's official deployment registry lists this Pharos rUSD NativeOFT. At Pharos block 12917021, the contract returned name 'Reservoir Stablecoin', symbol 'rUSD', 18 decimals, zero current supply, owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602, and the Pharos LayerZero V2 endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b; deployed bytecode was 12,275 bytes.",
@@ -840,6 +840,111 @@
           {
             "label": "LayerZero on L2BEAT",
             "url": "https://l2beat.com/interop/protocols/layerzero"
+          }
+        ]
+      },
+      {
+        "id": "plasma:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "sourceChain": "ethereum",
+        "destinationChain": "plasma",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "protocol": "LayerZero NativeOFT (Reservoir)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Reservoir's official contract registry lists this rUSD OFT. At block 41037833 it returned symbol rUSD, 18 decimals, owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and Ethereum peer 0xf0e9f6d9ba5d1b3f76e0f82f9dcdb9ebeef4b4da. Supply was below 2 rUSD.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "observedBlock": 41037833,
+        "controllerChain": "plasma",
+        "controllerAddress": "0xb7570e32ded63b25163369d5eb4d8e89e70e5602",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "contract:plasma:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+          "eoa:plasma:0xb7570e32ded63b25163369d5eb4d8e89e70e5602"
+        ],
+        "sources": [
+          {
+            "label": "Reservoir official contract addresses",
+            "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses"
+          },
+          {
+            "label": "plasma RPC reads",
+            "url": "https://rpc.plasma.to"
+          }
+        ]
+      },
+      {
+        "id": "megaeth:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "sourceChain": "ethereum",
+        "destinationChain": "megaeth",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "protocol": "LayerZero NativeOFT (Reservoir)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Reservoir's official contract registry lists this rUSD OFT. At block 35217328 it returned symbol rUSD, 18 decimals, owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and Ethereum peer 0xf0e9f6d9ba5d1b3f76e0f82f9dcdb9ebeef4b4da. Supply was below 2 rUSD.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "observedBlock": 35217328,
+        "controllerChain": "megaeth",
+        "controllerAddress": "0xb7570e32ded63b25163369d5eb4d8e89e70e5602",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "contract:megaeth:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+          "eoa:megaeth:0xb7570e32ded63b25163369d5eb4d8e89e70e5602"
+        ],
+        "sources": [
+          {
+            "label": "Reservoir official contract addresses",
+            "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses"
+          },
+          {
+            "label": "megaeth RPC reads",
+            "url": "https://mainnet.megaeth.com/rpc"
+          }
+        ]
+      },
+      {
+        "id": "xdc:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "sourceChain": "ethereum",
+        "destinationChain": "xdc",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+        "protocol": "LayerZero NativeOFT (Reservoir)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Reservoir's official contract registry lists this rUSD OFT. At block 110659931 it returned symbol rUSD, 18 decimals, owner 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 and Ethereum peer 0xf0e9f6d9ba5d1b3f76e0f82f9dcdb9ebeef4b4da. Supply was below 2 rUSD.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "observedBlock": 110659931,
+        "controllerChain": "xdc",
+        "controllerAddress": "0xb7570e32ded63b25163369d5eb4d8e89e70e5602",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "contract:xdc:0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+          "eoa:xdc:0xb7570e32ded63b25163369d5eb4d8e89e70e5602"
+        ],
+        "sources": [
+          {
+            "label": "Reservoir official contract addresses",
+            "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses"
+          },
+          {
+            "label": "xdc RPC reads",
+            "url": "https://rpc.xinfin.network"
           }
         ]
       }

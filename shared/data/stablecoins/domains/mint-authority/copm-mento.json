@@ -49,17 +49,21 @@
         "role": "direct-minter",
         "authorityType": "contract",
         "directMintAbility": "direct",
-        "canRaiseCap": "unknown",
+        "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 78936860,
+        "observedAt": "2026-12-23",
+        "observedBlock": 86113965,
         "sources": [
           {
             "label": "COPm token broker() on-chain read",
             "url": "https://celo.blockscout.com/address/0x8a567e2ae79ca692bd748ab832081c45de4041ea"
+          },
+          {
+            "label": "Mento Broker verified implementation",
+            "url": "https://sourcify.dev/server/v2/contract/42220/0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37?fields=abi,metadata,sources"
           }
         ],
-        "evidence": "At Celo block 78936860, COPm.broker() returned this Broker address. The Broker implementation remained 0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37 and its canonical EIP-1967 admin slot returned Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147."
+        "evidence": "At Celo block 86113965, COPm broker() returned this Broker address. The Broker implementation remained 0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37, and its owner() and EIP-1967 admin slot returned Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972. The verified Broker source makes configureTradingLimit onlyOwner, and owner() is Celo Governance, so the Broker cannot raise its own limits; that power is recorded on the Celo Governance control."
       },
       {
         "chain": "celo",

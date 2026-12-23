@@ -107,7 +107,7 @@
           "owners": [
             "0x477fba4f877feb7b21467a5a1e6e5290ba7cb742",
             "0x4503d863ee8c57689e564904520c161986d1ab1a",
-            "0xd731e32f50ebb32df54cb95326b93ef7475f1d92"
+            "0x2f737f1fc57aa31626761c5cce54639b3b1fb8a1"
           ],
           "threshold": 2,
           "enabledModules": [],
@@ -115,8 +115,8 @@
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 26197300,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "observedAt": "2026-10-15",
@@ -147,7 +147,7 @@
             "url": "https://etherscan.io/address/0x3f32bc09d41ee699844f8296e806417d6bf61bba"
           }
         ],
-        "evidence": "At Ethereum block 26197300 (2026-10-15T10:25:11Z), this Safe is owner, curator and sentinel, but isAllocator is false. It is 2-of-3 with the enumerated owners, no enabled modules (pagination ends at the sentinel), zero guard and module guard, and the standard compatibility fallback handler. addAdapter, increaseAbsoluteCap and increaseRelativeCap have 259200-second timelocks; allocator and fee setters have zero delay. All share-transfer and asset-exit gate setters, and setAdapterRegistry, are abdicated. The deposit gate setter remains callable. Current registry is 0x3696c5eae4a7ffd04ea163564571e9cd8ed9364e. The adapter-wide absolute allocation cap is uint128 maximum and relative cap 20%; each current market/collateral relative cap is 10%. PT-sUSDS absolute market/collateral caps are 5 million USDS; the other current absolute caps are uint128 maximum. These are adjustable allocation caps, not native issuance limits. forceDeallocatePenalty is 0.2%, with a 604800-second setter delay; adapter burnShares and setSkimRecipient have 259200-second delays. Pending executable proposals and signer independence are not established by getter reads. Pinned RPC: https://eth-mainnet.g.alchemy.com/v2/."
+        "evidence": "At Ethereum block 26197300 (2026-10-15T10:25:11Z), this Safe is owner, curator and sentinel, but isAllocator is false. It is 2-of-3 with the enumerated owners, no enabled modules (pagination ends at the sentinel), zero guard and module guard, and the standard compatibility fallback handler. addAdapter, increaseAbsoluteCap and increaseRelativeCap have 259200-second timelocks; allocator and fee setters have zero delay. All share-transfer and asset-exit gate setters, and setAdapterRegistry, are abdicated. The deposit gate setter remains callable. Current registry is 0x3696c5eae4a7ffd04ea163564571e9cd8ed9364e. The adapter-wide absolute allocation cap is uint128 maximum and relative cap 20%; each current market/collateral relative cap is 10%. PT-sUSDS absolute market/collateral caps are 5 million USDS; the other current absolute caps are uint128 maximum. These are adjustable allocation caps, not native issuance limits. forceDeallocatePenalty is 0.2%, with a 604800-second setter delay; adapter burnShares and setSkimRecipient have 259200-second delays. Pending executable proposals and signer independence are not established by getter reads. Pinned RPC: https://eth-mainnet.g.alchemy.com/v2/. On 2026-11-23 (block 26479528) owner 0xd731e32f50ebb32df54cb95326b93ef7475f1d92 was replaced by 0x2f737f1fc57aa31626761c5cce54639b3b1fb8a1; the threshold stayed 2-of-3."
       },
       {
         "chain": "ethereum",
@@ -166,7 +166,7 @@
           "owners": [
             "0x8672b6c94b0c370b0d1315c9ccaaa77ab71ed785",
             "0x1060277caec1db39b40b6592fd331fc9f64cd72a",
-            "0xd4351069bbbb2f73a850100ecb655e9fca0b7829"
+            "0xf79ef6e5f2e553fa4f155d99c156d46d33aefbfd"
           ],
           "threshold": 1,
           "enabledModules": [],
@@ -174,8 +174,8 @@
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 26197300,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "observedAt": "2026-10-15",
@@ -198,7 +198,7 @@
             "url": "https://raw.githubusercontent.com/soterlabs/morpho-allocator-bots/8e7fdea1bfed9be334fd0fcdb45244420056e907/README.md"
           }
         ],
-        "evidence": "Morpho's indexed role roster identifies this allocator, independently confirmed by isAllocator=true and isSentinel=false at Ethereum block 26197300 (2026-10-15T10:25:11Z). Safe getter/storage reads show 1-of-3 signing, no enabled modules, zero guard/module guard and the standard compatibility fallback handler. The allocator can allocate and deallocate within approved adapters and caps, set maxRate and change liquidityAdapter/data without a timelock; it cannot raise caps or mint arbitrary native shares. liquidityAdapter is currently zero, so ordinary redeem/withdraw uses idle USDS unless a separate deallocation occurs. Offchain signer custody, independence and a historical permission/pending-operation census are not established. Pinned RPC: https://eth-mainnet.g.alchemy.com/v2/. Additional source research on 2026-10-20: Soter Labs' operator-published repository at revision 8e7fdea1bfed9be334fd0fcdb45244420056e907 identifies this exact allocator Safe and its already-enumerated owner 0xd4351069bbbb2f73a850100ecb655e9fca0b7829 as the autonomous bot signer; the signing key is described as a sealed Railway environment variable. This is a disclosed software-signing workflow, not an HSM/MPC/hardware-wallet attestation, signer-independence proof or a new on-chain observation. Existing October 15 pins and review start are retained."
+        "evidence": "Morpho's indexed role roster identifies this allocator, independently confirmed by isAllocator=true and isSentinel=false at Ethereum block 26197300 (2026-10-15T10:25:11Z). Safe getter/storage reads show 1-of-3 signing, no enabled modules, zero guard/module guard and the standard compatibility fallback handler. The allocator can allocate and deallocate within approved adapters and caps, set maxRate and change liquidityAdapter/data without a timelock; it cannot raise caps or mint arbitrary native shares. liquidityAdapter is currently zero, so ordinary redeem/withdraw uses idle USDS unless a separate deallocation occurs. Offchain signer custody, independence and a historical permission/pending-operation census are not established. Pinned RPC: https://eth-mainnet.g.alchemy.com/v2/. Additional source research on 2026-10-20: Soter Labs' operator-published repository at revision 8e7fdea1bfed9be334fd0fcdb45244420056e907 identified this exact allocator Safe and named its then owner 0xd4351069bbbb2f73a850100ecb655e9fca0b7829 as the autonomous bot signer, with the signing key described as a sealed Railway environment variable. On 2026-10-22 (block 26247570) that owner was replaced by EOA 0xf79ef6e5f2e553fa4f155d99c156d46d33aefbfd, which has sent the latest Safe executions. The repository still listed the removed address on 2026-12-23, so key storage for the new owner is not disclosed. This is a disclosed software-signing workflow, not an HSM/MPC/hardware-wallet attestation, signer-independence proof or a new on-chain observation. Existing October 15 pins and review start are retained."
       }
     ],
     "review": {

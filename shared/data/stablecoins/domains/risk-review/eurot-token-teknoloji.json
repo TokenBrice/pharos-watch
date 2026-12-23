@@ -12,7 +12,7 @@
         "url": "https://polygonscan.com/address/0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c#code"
       }
     ],
-    "evidence": "Verified StableCoin source exposes freeze(address) and unfreeze(address) to the compliance manager or owner, and transfer checks reject frozen accounts. At Ethereum block 26095946, Avalanche block 96512784, and Polygon block 94756151, owner() and supplyManager() matched the recorded issuer EOAs; paused() returned false. The existence of the owner-controlled per-account freeze surface supports Yes regardless of the current global pause state.",
+    "evidence": "Verified StableCoin source exposes freeze(address) and unfreeze(address) to the compliance manager or owner, and transfer checks reject frozen accounts. The same source exposes wipe(address,uint256) to the enforcement manager or owner, which burns an account's balance without a prior freeze; it was used on Avalanche at block 78443257 on 2026-02-19 to remove 160,000 EUROT from 0xa79d886d7794a4919d4c9ead7dc9f8b6b63121b1. At Ethereum block 26095946, Avalanche block 96512784, and Polygon block 94756151, owner() and supplyManager() matched the recorded issuer EOAs; paused() returned false. The existence of the owner-controlled per-account freeze surface supports Yes regardless of the current global pause state.",
     "reviewer": "Sol curation pass 2026-10-01 (CurM01ZCHF)",
     "reviewedAt": "2026-10-01"
   },
@@ -179,7 +179,7 @@
           "trustedPeerOrRemote": "externalTransfer and externalTransferFrom accept arbitrary networkURI strings and externalAddress bytes; no on-chain peer or source-chain allowlist is verified.",
           "attestorQuorum": "No validator, DVN, signer set, or attestor quorum is present in the verified StableCoin source.",
           "rateLimits": "No aggregate, per-call, or route-level rate limit is present in the verified external-transfer path.",
-          "pausersAdminsUpgraders": "The chain-local owner or supply manager controls external transfers and can pause or unpause the token; owner can replace supplyManager. The StableCoin deployment is immutable, so no bridge upgrade admin is present.",
+          "pausersAdminsUpgraders": "The chain-local owner or supply manager controls external transfers; the owner or the compliance manager (EOA 0xd61c0129f6c35a675db6e2a067b31e75b2573077) can pause or unpause the token; owner can replace supplyManager. The StableCoin deployment is immutable, so no bridge upgrade admin is present.",
           "onchainAmountBounds": "externalTransfer burns only after a user-approved external allowance and balance check; externalTransferFrom mints an arbitrary amount to the supply manager without verified source-burn, lock, or conservation accounting.",
           "unsupportedReason": "The exact live external-transfer protocol, networkURI values, destination mapping, and route accounting are unresolved; no replay or conservation protection is verified."
         },
@@ -223,7 +223,7 @@
           "trustedPeerOrRemote": "externalTransfer and externalTransferFrom accept arbitrary networkURI strings and externalAddress bytes; no on-chain peer or source-chain allowlist is verified.",
           "attestorQuorum": "No validator, DVN, signer set, or attestor quorum is present in the verified StableCoin source.",
           "rateLimits": "No aggregate, per-call, or route-level rate limit is present in the verified external-transfer path.",
-          "pausersAdminsUpgraders": "The chain-local owner or supply manager controls external transfers and can pause or unpause the token; owner can replace supplyManager. The StableCoin deployment is immutable, so no bridge upgrade admin is present.",
+          "pausersAdminsUpgraders": "The chain-local owner or supply manager controls external transfers; the owner, which is also the compliance manager on Polygon, can pause or unpause the token; owner can replace supplyManager. The StableCoin deployment is immutable, so no bridge upgrade admin is present.",
           "onchainAmountBounds": "externalTransfer burns only after a user-approved external allowance and balance check; externalTransferFrom mints an arbitrary amount to the supply manager without verified source-burn, lock, or conservation accounting.",
           "unsupportedReason": "The exact live external-transfer protocol, networkURI values, destination mapping, and route accounting are unresolved; no replay or conservation protection is verified."
         },
@@ -267,7 +267,7 @@
           "trustedPeerOrRemote": "externalTransfer and externalTransferFrom accept arbitrary networkURI strings and externalAddress bytes; no on-chain peer or source-chain allowlist is verified.",
           "attestorQuorum": "No validator, DVN, signer set, or attestor quorum is present in the verified StableCoin source.",
           "rateLimits": "No aggregate, per-call, or route-level rate limit is present in the verified external-transfer path.",
-          "pausersAdminsUpgraders": "The chain-local owner or supply manager controls external transfers and can pause or unpause the token; owner can replace supplyManager. The StableCoin deployment is immutable, so no bridge upgrade admin is present.",
+          "pausersAdminsUpgraders": "The chain-local owner or supply manager controls external transfers; the owner or the compliance manager (EOA 0xd61c0129f6c35a675db6e2a067b31e75b2573077) can pause or unpause the token; owner can replace supplyManager. The StableCoin deployment is immutable, so no bridge upgrade admin is present.",
           "onchainAmountBounds": "externalTransfer burns only after a user-approved external allowance and balance check; externalTransferFrom mints an arbitrary amount to the supply manager without verified source-burn, lock, or conservation accounting.",
           "unsupportedReason": "The exact live external-transfer protocol, networkURI values, destination mapping, and route accounting are unresolved; no replay or conservation protection is verified."
         },

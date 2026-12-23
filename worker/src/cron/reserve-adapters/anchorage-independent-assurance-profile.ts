@@ -78,7 +78,7 @@ export const USDPT_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
       risk: "low",
       assetClass: "money-market-fund",
       issuerOrObligor:
-        "Money market fund identified only by CUSIP 09250C572 in Deloitte Schedule II (fund manager not named in report)",
+        "BlackRock Select Treasury Based Liquidity Fund, OnChain Shares (DOLXX; CUSIP 09250C572; the report lists the CUSIP only)",
       riskFactors: ["credit", "duration", "liquidity", "custody", "counterparty"],
       liquidityHorizon: "one-day",
     },

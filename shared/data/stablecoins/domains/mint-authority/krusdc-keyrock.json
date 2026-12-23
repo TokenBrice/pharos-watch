@@ -87,7 +87,7 @@
             "url": "https://blue-api.morpho.org/graphql"
           }
         ],
-        "evidence": "At Arc block 26080279 (2026-10-15T10:44:09Z), owner()=0x3ab74ecc34760c0a81f55e0001be6068dcf1cc04 and eth_getCode(owner)=0x. The owner can replace the curator and appoint/remove sentinels, but has no direct arbitrary mint entrypoint. RPC confirms seven-day delays for addAdapter, removeAdapter, increaseAbsoluteCap, increaseRelativeCap, increaseTimelock and abdicate; fee setters, fee recipients, allocator setter, deposit-gate setter and penalty setter have zero configured delay. Fee rates remain zero. Three transfer/withdrawal gate setters and setAdapterRegistry are abdicated. No multisignature or exact-key custody attestation is established.",
+        "evidence": "At Arc block 26080279 (2026-10-15T10:44:09Z), owner()=0x3ab74ecc34760c0a81f55e0001be6068dcf1cc04 and eth_getCode(owner)=0x. The owner can replace the curator and appoint/remove sentinels, but has no direct arbitrary mint entrypoint. RPC confirms seven-day delays for addAdapter, removeAdapter, increaseAbsoluteCap, increaseRelativeCap, increaseTimelock and abdicate; fee setters, fee recipients, allocator setter, deposit-gate setter and penalty setter have zero configured delay. Fee rates were zero at that block; a 1% annual management fee has applied since block 27119684 (2026-10-21), and the performance fee is still zero. Three transfer/withdrawal gate setters and setAdapterRegistry are abdicated. No multisignature or exact-key custody attestation is established.",
         "failureDomainKeys": [
           "eoa:arc:0x3ab74ecc34760c0a81f55e0001be6068dcf1cc04"
         ],
@@ -117,7 +117,7 @@
             "url": "https://rpc.mainnet.arc.io"
           }
         ],
-        "evidence": "At Arc block 26080279 (2026-10-15T10:44:09Z), curator()=0x26a17b96e9ca28d84c4e78f22b83a1ccea28ad21, isAllocator(curator)=true and eth_getCode(curator)=0x. The Morpho API listed this as the sole allocator at that read; a Morpho Midnight adapter contract received the role on 2026-12-18. Allocation/deallocation, liquidity-adapter configuration and maxRate remain within reviewed contract permissions; no arbitrary share mint or parent USDC mint is exposed. The curator submits adapter, cap, fee, gate and allocator changes and may reduce caps/revoke pending changes. addAdapter and cap-increase delays=604800 seconds; fee and force-deallocation-penalty setters=0 seconds. Current adapter/collateral/market caps are uint128-max absolute and 100% relative; they are allocation controls, not fixed total-supply limits. Three transfer/withdrawal gate setters and the adapter-registry setter are abdicated; deposit gating remains mutable. Current force-deallocation penalty=5000000000000000 WAD (0.5%)."
+        "evidence": "At Arc block 26080279 (2026-10-15T10:44:09Z), curator()=0x26a17b96e9ca28d84c4e78f22b83a1ccea28ad21, isAllocator(curator)=true and eth_getCode(curator)=0x. The Morpho API listed this as the sole allocator at that read; the Morpho BluePublicAllocator received the role on 2026-12-16 and a Morpho Midnight adapter contract on 2026-12-18. Allocation/deallocation, liquidity-adapter configuration and maxRate remain within reviewed contract permissions; no arbitrary share mint or parent USDC mint is exposed. The curator submits adapter, cap, fee, gate and allocator changes and may reduce caps/revoke pending changes. addAdapter and cap-increase delays=604800 seconds; fee and force-deallocation-penalty setters=0 seconds. Current adapter/collateral/market caps are uint128-max absolute and 100% relative; they are allocation controls, not fixed total-supply limits. Three transfer/withdrawal gate setters and the adapter-registry setter are abdicated; deposit gating remains mutable. Current force-deallocation penalty=5000000000000000 WAD (0.5%)."
       },
       {
         "chain": "arc",
@@ -144,6 +144,32 @@
           }
         ],
         "evidence": "At Arc block 37787334 (2026-12-23T00:47:02Z), isAllocator(address)=true and parentVault() returned the Keyrock Prime USDC vault. The role was granted at block 37020926 on 2026-12-18. An allocator may allocate, deallocate and set the liquidity adapter and maxRate within the configured caps; it cannot mint shares. The contract is not yet a registered adapter: adaptersLength()=1, and its pending addAdapter call becomes executable at 2026-12-25T14:20:17Z."
+      },
+      {
+        "chain": "arc",
+        "address": "0x4c2ff4d792d0a03a0e461e4b9b00bc812a0147c2",
+        "deploymentRefs": [
+          "arc:0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123"
+        ],
+        "label": "Keyrock Prime USDC Morpho BluePublicAllocator with allocator role",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 37842342,
+        "sources": [
+          {
+            "label": "Arc block 37842342, 2026-12-23; allocator role and public reallocation limits",
+            "url": "https://rpc.mainnet.arc.io"
+          },
+          {
+            "label": "BluePublicAllocator on Arc",
+            "url": "https://explorer.arc.io/address/0x4c2ff4d792d0a03a0e461e4b9b00bc812a0147c2"
+          }
+        ],
+        "evidence": "isAllocator(address)=true since block 36634886 (2026-12-16). At Arc block 37842342 (2026-12-23), vaultData(vault) returned canPullFromIdle=true and penalty=0, and the cirBTC market had a public allocation cap of 75,000,000 USDC against 33,008,712 USDC allocated. Any address can therefore move idle vault USDC into that market until the cap is reached. canPullFromMarket is false for it, so the public path cannot move funds out of the market. The contract cannot mint shares."
       },
       {
         "chain": "arc",

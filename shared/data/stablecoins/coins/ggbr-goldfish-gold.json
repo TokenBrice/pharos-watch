@@ -10,7 +10,7 @@
     "rwa": true
   },
   "collateral": "The issuer states that each GGBR represents 1/1000th of a troy ounce and that the GGBR Trust holds 1,000,000 troy ounces of in-situ Happy 2 gold in Pinal County, Arizona for token-holder beneficiaries. It claims NI 43-101 / S-K 1300 verification and roughly 40:1 coverage against 25,000,000 tokens; the underlying dated geological report, trust deed and title/lien records were not obtained from the reviewed public pages.",
-  "pegMechanism": "Issuer-targeted gold spot exposure at 1/1000th of a troy ounce per GGBR, supported by advertised oracle price feeds, managed liquidity and arbitrage. The issuer advertises physical gold with an 8,287 GGBR minimum, 3% fee, KYC, and 5-7 business days of processing; the minimum and fee were confirmed at Ethereum block 26689381 on 2026-12-22. Shipping and insurance may cost extra, and processing is not a final delivery or USD-cashout guarantee. GGBR minting is issuer-controlled through the GoldfishTokenFactory; the deployed factory's gold-reserve verification and allocation checks are commented out, so its mint path does not enforce those reserve checks.",
+  "pegMechanism": "Issuer-targeted gold spot exposure at 1/1000th of a troy ounce per GGBR, supported by advertised oracle price feeds, managed liquidity and arbitrage. The issuer advertises physical gold with an 8,287 GGBR minimum, 3% fee, KYC, and 5-7 business days of processing; the minimum and fee were confirmed at Ethereum block 26689381 on 2026-12-22. Shipping and insurance may cost extra, and processing is not a final delivery or USD-cashout guarantee. GGBR minting is issuer-controlled through the GoldfishTokenFactory, and the deployed factory contains no gold-reserve verification or allocation check, so its mint path does not enforce reserves.",
   "mechanismArchetype": "commodity-claim",
   "commodityOunces": 0.001,
   "detailProvider": "commodity",
@@ -56,12 +56,12 @@
   "launchDate": "2025-10-21",
   "mechanismArchetypeReview": {
     "disposition": "resolved",
-    "reviewedAt": "2026-08-09",
+    "reviewedAt": "2026-12-23",
     "reviewer": "Claude v9.14 commodity-claim phase-2 migration",
-    "rationale": "GGBR is a commodity claim rather than a fiat-cash claim: the whitepaper and collateral disclosure state that each token represents 1/1000th of a troy ounce of LBMA-priced gold, over-collateralized up to 5:1 by a segregated portion of I-ON Digital Corp's ION.au treasury with a perfected UCC-1 lien on the underlying mineral asset rights. Migrated to commodity-claim under methodology v9.14. The claim chain is indirect (GGBR to ION.au security to an in-situ gold lien), which the title and allocation component grades; the archetype records what the token references, not how well.",
+    "rationale": "GGBR is a commodity claim rather than a fiat-cash claim: the issuer states that each token represents 1/1000th of a troy ounce of gold, and its current disclosure describes the backing as 1,000,000 troy ounces of unmined gold in the Happy 2 claims in Arizona, held by the GGBR Trust for token holders. Earlier disclosures described ION.au backing. Migrated to commodity-claim under methodology v9.14. The claim is on unmined gold, which the title and allocation component grades; the archetype records what the token references, not how well.",
     "sources": [
       {
-        "label": "Goldfish collateral disclosure (ION.au backing, published on-chain reserve wallets)",
+        "label": "Goldfish backing disclosure (GGBR Trust, Happy 2 claims)",
         "url": "https://goldfishgold.com/collateral"
       }
     ]

@@ -635,15 +635,15 @@
         "signerCount": 5,
         "safe": {
           "owners": [
-            "0x57d1b1d5271390e161155a4594657facf05ccc7c",
-            "0x8be3eb3c4f748f0ec660b996ef7e1d44f5d89736",
             "0x4024b08d3ffef9f7bced48c820e53edbc983307b",
-            "0xf5703815842e06ce68940fa64eaa5bf36817d827",
-            "0x7371da5ac817c05547da65a84eacd72d653027af"
+            "0x48d5db41f6fb04d2ff5fd28a07fa9e4578db3e65",
+            "0x83bf7dfe279902aa28f9d31114c58faa40b5d365",
+            "0x8be3eb3c4f748f0ec660b996ef7e1d44f5d89736",
+            "0xf5703815842e06ce68940fa64eaa5bf36817d827"
           ],
           "threshold": 3,
           "enabledModules": [],
-          "observedAt": "2026-08-16",
+          "observedAt": "2026-12-23",
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
@@ -674,7 +674,7 @@
             "url": "https://github.com/maple-labs/address-registry/blob/main/contracts/MapleAddressRegistryETH.sol"
           }
         ],
-        "evidence": "Fresh Ethereum review identified MapleCCIPReceiver proxy 0x02B6A75c5D1F430F0614dc5AC8aD5F9D35fbA2c4 with verified UUPS implementation 0x23CEF2965Db19f67A996371F9Cb1A2F33D2b4821 and the fixed Ethereum CCIP Router 0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D. RoleGranted logs identify DEFAULT_ADMIN_ROLE account 0xce1ce7c7f436dcc4e28bc8bf86115514d3dc34e8; the Safe is 3-of-5 with the five owners recorded above and no enabled module. The verified receiver source gives this admin chain-type, fee, deposit/redemption, rescue, withdrawal, and UUPS-upgrade powers."
+        "evidence": "Fresh Ethereum review identified MapleCCIPReceiver proxy 0x02B6A75c5D1F430F0614dc5AC8aD5F9D35fbA2c4 with verified UUPS implementation 0x23CEF2965Db19f67A996371F9Cb1A2F33D2b4821 and the fixed Ethereum CCIP Router 0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D. RoleGranted logs identify DEFAULT_ADMIN_ROLE account 0xce1ce7c7f436dcc4e28bc8bf86115514d3dc34e8; the Safe is 3-of-5 with the five owners recorded above and no enabled module. The verified receiver source gives this admin chain-type, fee, deposit/redemption, rescue, withdrawal, and UUPS-upgrade powers. At Ethereum block 26691915 (2026-12-23) the Safe is still 3-of-5 with no module or guard; two owners were replaced since the August review and the list above is current."
       },
       {
         "id": "syrupusdc-base-burn-mint-token-pool",
@@ -747,7 +747,7 @@
         "capDescription": "The Base pool owner timelock can change remote-pool, router/RMN, and rate-limit configuration after three hours; the configured ManyChainMultiSig bypasser is recorded below.",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "ManyChainMultiSig 0x68c38b653535daAF7E067CBC814cD34E88280CfE is the Base bypasser; its live configuration has 69 signers and a 3-of-3 top quorum group.",
+          "ManyChainMultiSig 0x68c38b653535daAF7E067CBC814cD34E88280CfE is the Base bypasser; its live configuration has 66 signers and a 3-of-3 top quorum group.",
           "Current remote-pool and rate-limit state was not fully enumerated."
         ],
         "observedAt": "2026-08-16",
@@ -766,7 +766,7 @@
             "url": "https://base-rpc.publicnode.com"
           }
         ],
-        "evidence": "At the fresh Base review, the BurnMintTokenPool owner was RBACTimelock 0x7b0328745a01634c32efaf041d91432a075b308d with current delay 10,800 seconds; its Router was 0x881e3A65B4d4a04dD529061dd0071cf975F58bCD, RMN proxy 0xC842c69d54F83170C42C4d556B4F6B2ca53Dd3E8, rate-limit admin 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9, and supported Ethereum selector 5009297550715157269. ManyChainMultiSig bypasser 0x68c38b653535daAF7E067CBC814cD34E88280CfE has 69 signers and a 3-of-3 top quorum group."
+        "evidence": "At the fresh Base review, the BurnMintTokenPool owner was RBACTimelock 0x7b0328745a01634c32efaf041d91432a075b308d with current delay 10,800 seconds; its Router was 0x881e3A65B4d4a04dD529061dd0071cf975F58bCD, RMN proxy 0xC842c69d54F83170C42C4d556B4F6B2ca53Dd3E8, rate-limit admin 0xdd2d33f35d4d46c5ec6e6351907964a6ecd49ec9, and supported Ethereum selector 5009297550715157269. At Base block 74121730 (2026-12-23), ManyChainMultiSig bypasser 0x68c38b653535daAF7E067CBC814cD34E88280CfE has 66 signers and a 3-of-3 top quorum group."
       },
       {
         "id": "syrupusdc-base-cct-default-admin-timelock",

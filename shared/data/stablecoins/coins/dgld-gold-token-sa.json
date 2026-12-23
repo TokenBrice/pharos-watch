@@ -18,7 +18,7 @@
   "proofOfReserves": {
     "type": "real-time",
     "url": "https://explorer.dgld.ch/",
-    "provider": "Gold Token SA live bar registry (issuer-maintained; reconciles per-chain token supply to named PAMP bar serials with zero gap, verified via the registry API 2026-08-08; MKS PAMP is custodian/refiner, not an attestor, and no third-party audit is published - the litepaper's 'independent audit framework' has no artefact)",
+    "provider": "Gold Token SA live bar registry (issuer-maintained; reconciles per-chain token supply to named PAMP bar serials with zero gap, verified via the registry API 2026-08-08; MKS PAMP is custodian/refiner, not an attestor). Grant Thornton AG published a separate agreed-upon procedures report (Swiss Auditing Standard 920, signed 2026-10-22): on 2026-09-28 it counted all six bars at MKS PAMP and matched 2,411.955 fine troy ounces to 2,411.955 tokens in circulation. It is one point in time, not an audit or review, and expresses no assurance",
     "attestorTier": "self",
     "cadence": "real-time",
     "attestorJurisdiction": "Switzerland"

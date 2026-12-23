@@ -79,7 +79,7 @@
         "authorityType": "contract",
         "directMintAbility": "direct",
         "capDescription": "The Broker mints through owner-configured exchange providers, reserve pools, and trading limits, but USDm has no immutable token-level numeric supply ceiling; its configuration and upgrade path are governed by Celo Governance.",
-        "canRaiseCap": true,
+        "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "contract:celo:0x777a8255ca72412f0d706dc03c9d1987306b4cad",
@@ -105,7 +105,7 @@
             "url": "https://forno.celo.org"
           }
         ],
-        "evidence": "At Celo block 86074848, USDm isMinter(0x777a8255ca72412f0d706dc03c9d1987306b4cad) returned true. The Broker owner and proxy admin are Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972, and the Broker implementation slot returned 0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37. The verified Broker source mints through transferOut() after owner-configured exchange-provider, reserve, and trading-limit checks, but no immutable token-level numeric supply ceiling was found."
+        "evidence": "At Celo block 86074848, USDm isMinter(0x777a8255ca72412f0d706dc03c9d1987306b4cad) returned true. The Broker owner and proxy admin are Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972, and the Broker implementation slot returned 0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37. The verified Broker source mints through transferOut() after owner-configured exchange-provider, reserve, and trading-limit checks, but no immutable token-level numeric supply ceiling was found. At Celo block 86113849 (2026-12-23), the verified Broker source makes configureTradingLimit onlyOwner, and owner() is Celo Governance, so the Broker cannot raise its own limits; that power is recorded on the Celo Governance control."
       },
       {
         "chain": "celo",

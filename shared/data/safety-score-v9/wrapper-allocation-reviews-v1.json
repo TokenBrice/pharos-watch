@@ -6640,11 +6640,11 @@
     },
     {
       "assetId": "xgld-unitas",
-      "reviewer": "Sol curation campaign 2026-10-11 (K5WrapperNonPure)",
-      "reviewedAt": "2026-10-10T23:38:14Z",
-      "observedAtSec": 1791675494,
-      "expiresAtSec": 1794267494,
-      "rationale": "Issuer documentation states whitelisted redemption with a 0.1% fee, but verified XGLDRedeemer 0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C on BNB Chain lets any XGLD holder redeem for XAUt with a seven-day delay and no on-chain fee (block 140913202). BNB native redemption terms do not certify bridged-chain routes, settlement SLA or cash/XAUt capacity.",
+      "reviewer": "Pharos Unitas XGLD redemption review",
+      "reviewedAt": "2026-12-23T10:03:06Z",
+      "observedAtSec": 1798020186,
+      "expiresAtSec": 1800612186,
+      "rationale": "Issuer documentation states whitelisted redemption with a 0.1% fee, but verified XGLDRedeemer 0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C on BNB Chain lets any XGLD holder redeem for XAUt with a seven-day delay and no on-chain fee (block 141005404). BNB native redemption terms do not certify bridged-chain routes, settlement SLA or cash/XAUt capacity.",
       "sources": [
         {
           "label": "Primary source",
@@ -6662,7 +6662,7 @@
         },
         {
           "sourceUrl": "https://sourcify.dev/server/v2/contract/56/0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C?fields=sources,abi",
-          "description": "Verified redeemer has no holder whitelist and deducts no fee; redemption delay is seven days."
+          "description": "Verified redeemer has no holder whitelist and deducts no fee; at BSC block 141005404 redemptionDelay() was 604800 seconds and paused() was false."
         }
       ],
       "identity": {
@@ -6680,20 +6680,19 @@
         {
           "routeKey": "xgld-unitas:published:native-bnb-redemption",
           "deploymentKey": "bsc:0xe60106a5cab7e7c64830919d36ab20caaf50ac91",
-          "sourceUrl": "https://docs.unitas.so/overview/xgld.md",
+          "sourceUrl": "https://sourcify.dev/server/v2/contract/56/0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C?fields=sources,abi",
           "outputAssetIds": [
             "xaut-tether"
           ],
-          "holderAccess": "allowlisted",
+          "holderAccess": "permissionless",
           "executionModel": "queued",
           "cooldownSec": 604800,
           "settlementBoundSec": null,
           "fee": {
             "kind": "fixed-bps",
-            "bps": 10
+            "bps": 0
           },
           "prerequisites": [
-            "whitelisting",
             "strategy-exposure-reduced-as-needed",
             "manual-claim-after-eligibility"
           ]

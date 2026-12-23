@@ -108,7 +108,7 @@
         "canRaiseCap": true,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "Immutable VaultContract holding 243.214439 troy oz of ERC-3643 GReserve (188.448585 troy oz locked against 586,140.620019 GDLR). Its DEFAULT_ADMIN_ROLE EOA (0xcb4519738b2e6deb4a86a97658992b3f40cf0f32) can immediately whitelist up to 15 ERC-3643 tokens and conversion rates via addWhitelistedToken.",
+        "capDescription": "Immutable VaultContract holding the ERC-3643 GReserve receipts that back GDLR (1 GReserve = 1 troy oz = 3,110.35 GDLR); at block 26506037 (2026-11-27) it held 243.214439 troy oz, of which 188.448585 troy oz were locked against 586,140.620019 GDLR. Its DEFAULT_ADMIN_ROLE EOA (0xcb4519738b2e6deb4a86a97658992b3f40cf0f32) can immediately whitelist up to 15 ERC-3643 tokens and conversion rates via addWhitelistedToken.",
         "observedAt": "2026-11-27",
         "observedBlock": 26506037,
         "failureDomainKeys": [

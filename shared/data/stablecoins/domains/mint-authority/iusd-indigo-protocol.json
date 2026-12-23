@@ -2,7 +2,7 @@
   "id": "iusd-indigo-protocol",
   "mintAuthority": {
     "mintPath": "user-collateralized-governed",
-    "authorityPosture": "bounded-admin",
+    "authorityPosture": "partially-bounded-admin",
     "confidence": "verified",
     "summary": "iUSD is minted on Cardano through Indigo's overcollateralized CDPs and its documented 1:1 Peg Stabilization Module swaps against approved stable collateral. INDY token holders govern collateral onboarding, parameters and PSM pairs, including enabling or disabling minting and redemption directions.",
     "controls": [
@@ -61,7 +61,7 @@
       "delaySec": 7200
     },
     "review": {
-      "evidence": "2026-07-20 re-review. Koios script_info confirms the iUSD minting policy f66d78b4a3cb3d37afa0ec36461e51ecbde00f26c8f0a68f94b69880 is a plutusV2 script (1189 bytes, creation tx 99329591f444f68ed4a33ed664c146fbf278cf9202067974cfa1a26d09a34107): no privileged owner or minter address, with minting enforced by CDP collateral logic. The iUSD minting policy hash is fixed, but it authorizes any transaction spending a CDP auth token, and INDY governance can move that token to new validators (as in the October 2026 upgrade). The INDY DAO on-chain governance surface named in Indigo's official mainnet V3 system parameters (GOV_NFT 2fccae8b..., poll manager 2c64c712..., gov execute 0e764163..., treasury 46ffe1d1..., UPGRADE ca72f111..., VERSION_RECORD d626ddf3...) was verified on-chain via Koios: all six scripts exist (plutusV2/plutusV3). Governance authority therefore covers parameters and, through the upgrade-token mechanism, the validators that authorize minting. Economic cap semantics: bounded, iUSD mints only against overcollateralized CDP collateral.",
+      "evidence": "2026-07-20 re-review. Koios script_info confirms the iUSD minting policy f66d78b4a3cb3d37afa0ec36461e51ecbde00f26c8f0a68f94b69880 is a plutusV2 script (1189 bytes, creation tx 99329591f444f68ed4a33ed664c146fbf278cf9202067974cfa1a26d09a34107): no privileged owner or minter address, with minting enforced by CDP collateral logic. The iUSD minting policy hash is fixed, but it authorizes any transaction spending a CDP auth token, and INDY governance can move that token to new validators (as in the October 2026 upgrade). The INDY DAO on-chain governance surface named in Indigo's official mainnet V3 system parameters (GOV_NFT 2fccae8b..., poll manager 2c64c712..., gov execute 0e764163..., treasury 46ffe1d1..., UPGRADE ca72f111..., VERSION_RECORD d626ddf3...) was verified on-chain via Koios: all six scripts exist (plutusV2/plutusV3). Governance authority therefore covers parameters and, through the upgrade-token mechanism, the validators that authorize minting. Economic cap semantics: raiseable. iUSD mints against overcollateralized CDP collateral and, through peg-stability modules, 1:1 against approved stablecoins, but an INDY vote can replace the validators that enforce this after 5 days plus 2 hours.",
       "reviewer": "P2 mint-free cohort",
       "reviewedAt": "2026-07-20",
       "disposition": "scoreable",
@@ -80,7 +80,7 @@
         }
       ]
     },
-    "economicCapSemantics": "bounded",
+    "economicCapSemantics": "raiseable",
     "reconciliation": "not-applicable",
     "supervision": "none"
   }

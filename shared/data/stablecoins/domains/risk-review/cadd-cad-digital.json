@@ -14,9 +14,13 @@
       {
         "label": "CADD Base public RPC",
         "url": "https://base-rpc.publicnode.com"
+      },
+      {
+        "label": "CADD Solana Token-2022 mint",
+        "url": "https://solscan.io/token/Az9eyxEaiZD9AX4j5nP19Cm79eyfNriTuddMSQmLNEBm"
       }
     ],
-    "evidence": "At Ethereum block 25540162 and Base block 48677278, canonical proxy 0x16f93ebc5320c89efc8701577efe49d14a276a06 resolves to the full-match verified ERC20F implementation 0x0f25045d15c163478bb67c56c5d9d602628f4f62. Current hasRole reads confirm 0x47a5059be8e1876346f4b854377baaa3c0e0d4eb holds PAUSER_ROLE on both chains. Its pause() function is PAUSER_ROLE-gated and every token transfer passes whenNotPaused; transfer and transferFrom also query the active nonzero access registry for both sender and receiver, while recoverTokens can transfer from an account without access. Direct global and holder-level transfer control therefore exists.",
+    "evidence": "At Ethereum block 25540162 and Base block 48677278, canonical proxy 0x16f93ebc5320c89efc8701577efe49d14a276a06 resolves to the full-match verified ERC20F implementation 0x0f25045d15c163478bb67c56c5d9d602628f4f62. Current hasRole reads confirm 0x47a5059be8e1876346f4b854377baaa3c0e0d4eb holds PAUSER_ROLE on both chains. Its pause() function is PAUSER_ROLE-gated and every token transfer passes whenNotPaused; transfer and transferFrom also query the active nonzero access registry for both sender and receiver, while recoverTokens can transfer from an account without access. Direct global and holder-level transfer control therefore exists. At Solana slot 484933503 on 2026-12-23, the CADD Token-2022 mint returned wallet 8of6bngvXeTW17TR9EgYEi3kJMX1FAd2Uj4b375YyoU2 as freeze, permanent-delegate and pause authority, so it can freeze accounts, move or burn holder balances and pause transfers there.",
     "reviewer": "Codex Safety Score V9 access review",
     "reviewedAt": "2026-07-15"
   },

@@ -20,8 +20,8 @@
     "rationale": "GLDT references physical gold through the GLD NFT deed structure, so it belongs with the direct commodity claims rather than with fiat-cash. The archetype placement is not an endorsement of the claim: Gold DAO's binding terms expressly state that GLDT is not legal ownership of gold and that Gold DAO does not guarantee redemption or conversion, and a holder must first reverse-swap GLDT into a GLD NFT, which alone is described as a deed to a bar. Migrated under methodology v9.14; that documented disclaimer is graded in the commodity components, where the September 2025 KPMG factual-findings report naming Loomis Schweiz AG, Kloten anchors custody.",
     "sources": [
       {
-        "label": "Gold DAO binding terms of service",
-        "url": "https://docs.gold-dao.org/legal/terms-of-service"
+        "label": "Gold DAO binding terms of service (archived 2026-08-12)",
+        "url": "https://web.archive.org/web/20260812015519/https://docs.gold-dao.org/legal/terms-of-service"
       },
       {
         "label": "Gold DAO physical redemption documentation",
@@ -62,7 +62,7 @@
     },
     {
       "label": "Twitter",
-      "url": "https://x.com/TheGoldDAO"
+      "url": "https://x.com/gldtorg"
     },
     {
       "label": "Bity Gold and GLD NFTs",

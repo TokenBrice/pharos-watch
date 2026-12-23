@@ -6,7 +6,7 @@
       "pct": 100,
       "risk": "high",
       "assetClass": "other",
-      "issuerOrObligor": "Ripio-affiliated wFIAT issuer and undisclosed Peruvian reserve institutions",
+      "issuerOrObligor": "Ripio-affiliated wFIAT issuer and an unnamed reserve institution in Colombia",
       "riskFactors": [
         "counterparty",
         "custody",
@@ -33,12 +33,16 @@
       {
         "label": "Ripio wFIAT whitepaper",
         "url": "https://www.ripio.com/en/assets/wars/whitepaper"
+      },
+      {
+        "label": "wPEN certification as of 2026-09-30, signed 2026-10-16",
+        "url": "https://statics.ripio.com/wfiat-attestations/Token%20wPEN%2009.30.2026%20Certification.pdf"
       }
     ],
-    "rationale": "Re-opened 2026-08-29: Ripio's wFIAT and local-stablecoins pages describe wPEN as a wrapped Peruvian-sol token minted 1:1 from local-currency deposits held in regulated liquid instruments. The current wFIAT attestation archive publishes March 31, 2026 certifications for wARS, wBRL, wCOP, and wMXN, but no wPEN-specific certificate, reserve report, bank balance, or instrument split. Sibling-token attestations cannot be transferred to wPEN. The reserve therefore remains identified only as a Peruvian-sol cash and liquid-instrument envelope.",
-    "compositionBasis": "Ripio wFIAT local-stablecoin framework applied to wPEN; no wPEN-specific dated reserve report",
+    "rationale": "Re-opened 2026-08-29: Ripio's wFIAT and local-stablecoins pages describe wPEN as a wrapped Peruvian-sol token minted 1:1 from local-currency deposits held in regulated liquid instruments. Ripio's attestation index, read 2026-12-23, links a wPEN accountant certification as of 2026-09-30, signed 2026-10-16, reconciling 132,950.00 wPEN to 134,559.76 in soles at an unnamed institution in Colombia. It states that it is not an audit or review and gives no instrument split. The reserve envelope and its original review date are retained.",
+    "compositionBasis": "Ripio wFIAT local-stablecoin framework applied to wPEN; the September 30, 2026 wPEN certification gives a total balance only",
     "scope": "full-composition",
-    "knownUnknownExposure": "The reserve currency and broad instrument class are identified, but current balances, instrument weights, bank identities, and token-specific attestation evidence are unavailable.",
+    "knownUnknownExposure": "The reserve currency and a total certified balance are identified, but instrument weights and bank identities are unavailable.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
@@ -53,9 +57,9 @@
   "custodyProfile": {
     "providers": [
       {
-        "name": "Undisclosed Peruvian reserve institutions",
+        "name": "Unnamed reserve institution in Colombia",
         "role": "bank",
-        "jurisdiction": "Peru"
+        "jurisdiction": "Colombia"
       },
       {
         "name": "Ripio-affiliated wFIAT issuer",
@@ -76,6 +80,10 @@
       {
         "label": "Ripio wFIAT whitepaper",
         "url": "https://www.ripio.com/en/assets/wars/whitepaper"
+      },
+      {
+        "label": "wPEN certification as of 2026-09-30, signed 2026-10-16",
+        "url": "https://statics.ripio.com/wfiat-attestations/Token%20wPEN%2009.30.2026%20Certification.pdf"
       }
     ],
     "uncertainty": "The public wFIAT materials do not identify the wPEN reserve bank, custody legal structure, provider shares, or rehypothecation terms."

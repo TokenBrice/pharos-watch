@@ -581,7 +581,7 @@
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
-        "evidence": "At Ethereum block 26689032, LockReleaseTokenPool 1.6.1 0x0f1bac2ea0311130da778c1ca287204338739f73 returned owner() = this Safe and getRebalancer() = zero. It escrowed 5,119,297 apyUSD backing the Base, BNB Chain, Monad and Solana representations.",
+        "evidence": "At Ethereum block 26689032, LockReleaseTokenPool 1.6.1 0x0f1bac2ea0311130da778c1ca287204338739f73 returned owner() = this Safe and getRebalancer() = zero. It escrowed 5,119,297 apyUSD backing the Base, BNB Chain, Monad and Solana representations. The owner Safe can name a rebalancer, which may withdraw the escrowed tokens, and can add or change remote pools, with no enforced delay.",
         "observedAt": "2026-12-22",
         "observedBlock": 26689032,
         "failureDomainKeys": [

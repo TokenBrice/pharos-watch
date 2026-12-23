@@ -127,7 +127,7 @@
           "threshold": 4,
           "enabledModules": [],
           "guard": null,
-          "fallbackHandler": null,
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
           "observedBlock": 26689483,
           "observedAt": "2026-12-22",

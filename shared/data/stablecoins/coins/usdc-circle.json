@@ -578,6 +578,25 @@
           "url": "https://www.circle.com/blog/circle-is-discontinuing-support-for-usdc-and-cctp-v1-on-noble"
         }
       ]
+    },
+    {
+      "type": "info",
+      "title": "TRON USDC is redemption-only",
+      "message": "Circle stopped minting USDC on TRON on February 21, 2024, and supports only redemptions there. Holders without a Circle account can move it through an exchange that supports USDC on TRON.",
+      "chains": [
+        "tron"
+      ],
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Circle: TRON discontinuation",
+          "url": "https://www.circle.com/multi-chain-usdc/tron"
+        },
+        {
+          "label": "Circle USDC examination, November 2026",
+          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20November%2026.pdf"
+        }
+      ]
     }
   ]
 }

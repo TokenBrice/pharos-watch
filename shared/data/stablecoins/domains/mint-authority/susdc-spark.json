@@ -164,8 +164,8 @@
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
         "capDescription": "SPARK_EXECUTOR holds the Avalanche vault's DEFAULT_ADMIN_ROLE and receives authorized governance actions through Spark's LayerZero receiver.",
-        "observedAt": "2026-07-21",
-        "observedBlock": 90859314,
+        "observedAt": "2026-12-23",
+        "observedBlock": 103874413,
         "sources": [
           {
             "label": "Spark address registry",
@@ -180,7 +180,7 @@
             "url": "https://snowscan.xyz/address/0xd905be48983D405C6fD7f5a983D2351fb61C691F"
           }
         ],
-        "evidence": "At Avalanche block 90859314, hasRole(DEFAULT_ADMIN_ROLE, 0x7566DEbC906C17338524A414343fA61BcA26A843) on the spUSDC vault returned true. The Spark registry identifies that contract as SPARK_EXECUTOR and 0xd905be48983D405C6fD7f5a983D2351fb61C691F as its LayerZero governance receiver."
+        "evidence": "At Avalanche block 90859314, hasRole(DEFAULT_ADMIN_ROLE, 0x7566DEbC906C17338524A414343fA61BcA26A843) on the spUSDC vault returned true. The Spark registry identifies that contract as SPARK_EXECUTOR and 0xd905be48983D405C6fD7f5a983D2351fb61C691F as its LayerZero governance receiver. At Avalanche block 103874413 the Executor's delay() was 259200 seconds and it was the only DEFAULT_ADMIN_ROLE member."
       },
       {
         "chain": "ethereum",
@@ -245,9 +245,10 @@
         "authorityType": "contract",
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
+        "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-20",
-        "observedBlock": 73621689,
+        "observedAt": "2026-12-23",
+        "observedBlock": 79245670,
         "sources": [
           {
             "label": "Official X Layer Executor identity, retrieved 2026-10-20",
@@ -262,7 +263,7 @@
             "url": "https://rpc.xlayer.tech"
           }
         ],
-        "evidence": "At X Layer block 73621689 (hash 0xc9b913e415700edec90708aeacc6b06ef6454535784a9a626be7720cfb820cbc, 2026-10-19T06:18:45Z), getRoleMemberCount(DEFAULT_ADMIN_ROLE)=1 and getRoleMember(DEFAULT_ADMIN_ROLE,0)=this Executor on the exact spUSDC vault. The official XLayer.sol registry agrees. SparkVault gates _authorizeUpgrade and setDepositCap to DEFAULT_ADMIN_ROLE. The controller can replace native share logic and raise the local cap. No current all-path execution delay, complete execution scope, key custody or independent signing quorum is inferred from the contract identity."
+        "evidence": "At X Layer block 73621689 (hash 0xc9b913e415700edec90708aeacc6b06ef6454535784a9a626be7720cfb820cbc, 2026-10-19T06:18:45Z), getRoleMemberCount(DEFAULT_ADMIN_ROLE)=1 and getRoleMember(DEFAULT_ADMIN_ROLE,0)=this Executor on the exact spUSDC vault. The official XLayer.sol registry agrees. SparkVault gates _authorizeUpgrade and setDepositCap to DEFAULT_ADMIN_ROLE. The controller can replace native share logic and raise the local cap. At X Layer block 79245670 the Executor's delay() was 0, so a queued action can run at once. Complete execution scope, key custody and an independent signing quorum are not inferred from the contract identity."
       }
     ],
     "economicCapSemantics": "raiseable",
