@@ -1413,6 +1413,15 @@ describe("sUSDe diagnostic escrow observation", () => {
     });
   });
 
+  it("blocks a live hub peer that the catalogue does not list", async () => {
+    const f = setup(), meta = ACTIVE_META_BY_ID.get("susde-ethena")!;
+    const lookup = vi.spyOn(ACTIVE_META_BY_ID, "get")
+      .mockReturnValue({ ...meta, contracts: meta.contracts!.filter(d => d.chain !== "stellar") });
+    const result = await f.run();
+    lookup.mockRestore();
+    expect(result.blockers).toContain("uncatalogued-peer:stellar");
+  });
+
   it("retains independent stock on peer or census failure", async () => {
     const f = setup();
     f.signals.table = HASH;

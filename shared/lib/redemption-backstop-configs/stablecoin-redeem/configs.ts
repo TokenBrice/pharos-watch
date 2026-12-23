@@ -787,6 +787,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "Output re-reviewed 2026-08-27: the terms define Eligible Assets as issuer-approved assets that may include USD, certain stablecoins, and other assets designated over time. They permit United Stables to satisfy a redemption with any eligible reserve asset, including cash, at its sole discretion. The terms do not name a complete guaranteed output set, so outputAssets is intentionally unset.",
+      "Settlement re-reviewed 2026-12-22: redemption is a request the issuer processes, not a same-transaction contract payout. Where the terms publish no timeframe they promise only a reasonable period, so no payout maximum is claimed.",
     ],
   }),
   "usx-solstice": defineReviewedStablecoinRedeemConfig("2026-10-07", {

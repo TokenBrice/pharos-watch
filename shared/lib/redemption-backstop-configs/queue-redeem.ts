@@ -1066,9 +1066,8 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     accessModel: "whitelisted-onchain",
     settlementModel: "days",
     capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "strategy-buffer" },
-    costModel: documentedVariableFee(
-      "Documented variable fee: 0 bps at current on-chain settings for USDCx redemptions through minting-auto-v1-2/v1-3 (2026-12-22); Hermetica sets a per-wallet price slippage, capped on chain at 1,000 bps, which is the holder's cost.",
-      "documented-variable",
+    costModel: undisclosedReviewedFee(
+      "The documented approved-participant USDC/USDT redemption route has no published fixed or all-in same-notional fee bound. Generic platform fees may change. The deployed minting-otc-v1-1 source discloses configurable fee arithmetic for a BTC-address payout flow, not verified fee terms for this stablecoin payout rail.",
     ),
     reviewedAt: "2026-04-16",
     docs: [
@@ -1077,7 +1076,6 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Hermetica approved-participant stablecoin redemptions", "https://docs.hermetica.fi/usdh/how-it-works/mint", ["route", "access"]),
       sourceRef("Hermetica fee discretion, Terms of Service section 8.2", "https://docs.hermetica.fi/resources/legal/terms-of-service.md", ["fees"]),
       sourceRef("Exact deployed Hermetica OTC source; BTC-address payout is a distinct flow", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-otc-v1-1", ["fees"]),
-      sourceRef("Exact deployed Hermetica USDCx mint and redemption source", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-auto-v1-2", ["fees"]),
     ],
     notes: [
       "KYC-gated, whitelist-only mint and redeem on Stacks; backing is a mixed book of preferred shares, STRCx, unitemized Copper positions and a small USDC reserve, reported monthly",
@@ -1261,7 +1259,8 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   }),
   "busd0-usual": defineReviewedQueueRedeemConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
     settlementModel: "queued",
-    costModel: undisclosedReviewedFee(
+    costModel: fixedFee(
+      0,
       "Verified Usd0PP code charges no fee on maturity redemption or on recombination with rt-bUSD0. Before maturity bUSD0 can also be redeemed 1:1 for USD0 without rt-bUSD0 by paying a governance-set USUAL fee (2.147 USUAL per bUSD0 on December 22, 2026)",
     ),
     v9RouteReviewTerms: {
