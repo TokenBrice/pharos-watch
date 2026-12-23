@@ -4,7 +4,7 @@
     "mintPath": "facilitator-bucket-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "GHO has economically unbounded native issuance authority. Core/Lido/Horizon mintAndSupply prefunds a fixed first-hop pool on behalf of the minter, not a caller-chosen recipient; downstream lending/configuration/upgrade reach is not fully closed. The independent 2-of-3 Risk Council retains deposit-free, chosen-recipient GSMs Mainnet mint and maximum 2x Bucket Steward increases per facilitator after strictly more than 86400 seconds. That repeat cooldown is not public notice or a finite lifetime budget: the Council route remains zero-delay and independent of governance. The reviewed ordinary Level-1 payload-visible lower bound is 345603 seconds (1 + 259201 + 86401); global closure and D32 voting census remain incomplete. GHO retains its adverse mint posture; no active mint compromise is alleged. Removing the Council's chosen-recipient mint permission, restricting that mint to the reserve, or imposing a finite aggregate token-governed budget would let ordinary D29 assess GHO, subject to complete execution, authority and D32 voting evidence. None of these changes is established by this review.",
+    "summary": "GHO has economically unbounded native issuance authority. Core/Lido/Horizon mintAndSupply prefunds a fixed first-hop pool on behalf of the minter, not a caller-chosen recipient; downstream lending/configuration/upgrade reach is not fully closed. The independent 2-of-3 Risk Council retains deposit-free, chosen-recipient mint at the GSMs Mainnet and Aave Institutional facilitators and maximum 2x Bucket Steward increases per facilitator after strictly more than 86400 seconds. That repeat cooldown is not public notice or a finite lifetime budget: the Council route remains zero-delay and independent of governance. The reviewed ordinary Level-1 payload-visible lower bound is 345603 seconds (1 + 259201 + 86401); global closure and D32 voting census remain incomplete. GHO retains its adverse mint posture; no active mint compromise is alleged. Removing the Council's chosen-recipient mint permission, restricting that mint to the reserve, or imposing a finite aggregate token-governed budget would let ordinary D29 assess GHO, subject to complete execution, authority and D32 voting evidence. None of these changes is established by this review.",
     "upgradeability": {
       "model": "immutable",
       "implementationAddresses": [
@@ -2712,6 +2712,60 @@
           }
         },
         "evidence": "Execution-scope renewal at Ethereum block 26559395 (0x2cd2e7742e511ce79a66846e73209a11e459873d3ec7557aa10ee42333ae10e9, 2026-12-04T21:10:47Z): all 23 reads behind executionCertificates gho-council-20261106-00 through -22 were repeated at this pin. Twenty-two return byte-identical results: the Safe proxy, Safe singleton, GhoDirectFacilitator, GhoBucketSteward, CompatibilityFallbackHandler and GhoToken runtimes keep their recorded SHA-256 identities; getThreshold() is 2, VERSION() is 1.4.1, module pagination terminates empty, the singleton slot is unchanged and the guard slot is zero; hasRole(MINTER_ROLE,council), RISK_COUNCIL(), GHO_TOKEN(), owner(), MINIMUM_DELAY(), getControlledFacilitators(), the steward's BUCKET_MANAGER_ROLE, getFacilitatorsList() and the direct facilitator bucket are unchanged. getOwners() differs: two of the three signers were rotated on 2026-11-18 through Safe swapOwner executions (tx 0xdbd17bd6fe83c2dafe87940dc8ce086845beea40c80b0aee28a33464545802bc at block 26444030 replaced 0xb291232f480f41c75802c4a60f1d2ac03404afef with 0x0341f189e9a56bd146e6fc4f6295ced38b6a8e3c; tx 0xdaf47cd79622775689961281d58971123c4e68a4744f04f93ddde4d033ecc952 at block 26445286 replaced 0x4b752551fc6345a7de82f76fd7a5015ca16d1a74 with 0x2b99790c35a401be873fa7eb514d9220736bb1ca). The Safe's returned logs from block 26356956 to the pin contain the approvals and executions of these two swaps plus one further Council execution at block 26542851 (a MultiSendCallOnly batch of stataUSDC GSM parameter updates, no owner, threshold, module or guard event); returned logs are not an absence proof; the pinned threshold, module, guard, singleton and fallback reads themselves show no change. The 2-of-3 threshold and the conservative maximal adverse execution envelope are unchanged, and the new signer identity grants no signer-independence credit. Previous review: At Ethereum block 26112822 (hash 0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a), full RoleGranted/RoleRevoked reconstruction and hasRole(MINTER_ROLE,council) identify this independent live minter at mainnet GhoDirectFacilitator 0xe9ac5231faecb633da0fe85fcb2785b8363427d2. Verified bytecode-matched mint(account,amount) checks only MINTER_ROLE before calling GHO_TOKEN.mint; it requires no asset deposit. getThreshold() is 2, getOwners() returns three owners, VERSION() is 1.4.1, the pinned singleton is 0x41675c099f32341bf84bfc5382af534df5c7461a, module pagination terminates empty and guard/module-guard slots are zero. Pinned eth_call from this Council to Bucket Steward.updateFacilitatorBucketCapacity(mainnetGSM,311000000e18) succeeded against the current 310000000e18 capacity. This is a positive non-governor unbacked issuance route, not an allegation of compromise. The partial executionScope does not certify the entire Safe/upstream closure. Campaign adverse-path refresh at Ethereum block 26118754 (hash 0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10, 2026-10-04T11:41:11Z): 0xe9ac5231faecb633da0fe85fcb2785b8363427d2 hasRole(MINTER_ROLE,Council) 0x91d14854 and verified mint(account,amount) 0x40c10f19 retain a chosen-recipient, deposit-free path independent of ordinary governance. 0x46aa1063e5265b43663e81329333b47c517a5409 updateFacilitatorBucketCapacity(address,uint128) 0x5e107b9c remains Council-only, maximum 2x capacity per already-eligible update with per-facilitator elapsed time strictly >86400 seconds. This limits repeat growth, not prospective notice or lifetime stock; Council route delay remains zero. See executionCertificates proofs gho-council-gsm-mint / gho-council-bucket-growth and their pinned raw reads/source locations."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x647bf6b636ed76ce44d33eebf9c86d96dfd004e9",
+        "deploymentRefs": [
+          "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+        ],
+        "label": "GhoDirectFacilitator Aave Institutional",
+        "role": "facilitator",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "25M GHO bucket observed, unused",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689018,
+        "sources": [
+          {
+            "label": "GHO facilitator registry and bucket state on Ethereum",
+            "url": "https://etherscan.io/address/0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f#readContract"
+          },
+          {
+            "label": "GhoDirectFacilitator Aave Institutional on Etherscan",
+            "url": "https://etherscan.io/address/0x647bf6b636ed76ce44d33eebf9c86d96dfd004e9"
+          }
+        ],
+        "evidence": "At Ethereum block 26689018 the facilitator bucket was 0 of 25,000,000 GHO. It is a non-proxy contract whose mint(account, amount) checks only MINTER_ROLE. MINTER_ROLE and BURNER_ROLE are held by the ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and the 2-of-3 Risk Council Safe 0x8513e6f37dbc52de87b166980fa3f50639694b60; DEFAULT_ADMIN_ROLE is held by the executor. The Council can mint to a recipient of its choice with no delay, and the facilitator is in the Bucket Steward list, so the Council can also raise its capacity."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x207b377b904d5e227337f7e708e27dfa34f6381a",
+        "deploymentRefs": [
+          "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+        ],
+        "label": "GhoDirectFacilitator GSM Avalanche",
+        "role": "facilitator",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "65M GHO bucket observed",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689018,
+        "sources": [
+          {
+            "label": "GHO facilitator registry and bucket state on Ethereum",
+            "url": "https://etherscan.io/address/0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f#readContract"
+          },
+          {
+            "label": "GhoDirectFacilitator GSM Avalanche on Etherscan",
+            "url": "https://etherscan.io/address/0x207b377b904d5e227337f7e708e27dfa34f6381a"
+          }
+        ],
+        "evidence": "At Ethereum block 26689018 the facilitator bucket was full at 65,000,000 of 65,000,000 GHO. It is a non-proxy contract; MINTER_ROLE, BURNER_ROLE and DEFAULT_ADMIN_ROLE are held by the ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a, the Risk Council holds none of them, and the facilitator is not in the Bucket Steward list."
       }
     ],
     "economicCapSemantics": "unbounded",

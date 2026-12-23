@@ -69,7 +69,7 @@
         "surface:6821314a6728763af4c346cc",
         "surface:6bff1587810dbd2010c76967"
       ],
-      "rationale": "The datum is custody/signing/approval policy of Robinhood supervisor-owner EOA 0x337fefe49514fb901eb455a501b8be76cdef7660, not user wallets or the distinct 3-of-7 curator Safe. No public official page, legal term, audit or exact-address disclosure binds this EOA to MPC/HSM custody, independent operators or an approval/recovery policy. Canonical five-key owner governance cannot be applied to this expressly exceptional integration. On-chain address and software trust assumptions do not disclose off-chain key custody."
+      "rationale": "The datum is custody/signing/approval policy of Robinhood supervisor-owner EOA 0x337fefe49514fb901eb455a501b8be76cdef7660, not user wallets or the distinct 3-of-6 curator Safe. No public official page, legal term, audit or exact-address disclosure binds this EOA to MPC/HSM custody, independent operators or an approval/recovery policy. Canonical five-key owner governance cannot be applied to this expressly exceptional integration. On-chain address and software trust assumptions do not disclose off-chain key custody."
     },
     {
       "_order": 1181,

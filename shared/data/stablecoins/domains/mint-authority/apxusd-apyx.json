@@ -4,7 +4,7 @@
     "mintPath": "offchain-attested-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "Ethereum is the only native issuance deployment. Its MinterV0 and OZ AccessManager path requires beneficiary-signed orders, maximum-mint and rolling-rate checks, and a four-hour token-mint delay; the 4/7 operator Safe can raise the native cap after one day and replace mint logic after three days. Base and BSC are CCIP bridge representations: their pool-gated mint/burn, caps, pool rotation, pause, and UUPS controls are assessed only in Bridge Risk and do not expand native Mint Authority. The Ethereum native mint remains economically unbounded, periodically reconciled, and attestation-supervised.",
+    "summary": "Ethereum is the only native issuance deployment. Its MinterV0 and OZ AccessManager path requires beneficiary-signed orders, maximum-mint and rolling-rate checks, and a four-hour token-mint delay; the 4/7 operator Safe can raise the native cap after one day and replace mint logic after three days. A separate 4/6 admin Safe, whose owners all also sit on the operator Safe, administers the AccessManager and can grant mint rights or reassign these permissions after three days. Base, BSC, Monad and Solana are CCIP bridge representations: their mint/burn, caps, pool rotation, pause, and upgrade or SPL authority controls are assessed only in Bridge Risk and do not expand native Mint Authority. The Ethereum native mint remains economically unbounded, periodically reconciled, and attestation-supervised.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -50,7 +50,7 @@
         "modulesOrGuardsStatus": "none-detected",
         "observedAt": "2026-08-16",
         "observedBlock": 25770531,
-        "evidence": "At Ethereum block 25770531, apxUSD.mint() resolved to AccessManager role 4 and MinterV0 held that role with a 14,400-second delay. MinterV0 requestMint() and executeMint() resolved to role 2, held by Safe 0xf9862efc with zero caller delay; its native order path enforces the configured maximum-mint and rolling-rate checks. setSupplyCap() resolved to role 23 (Safe delay 86,400 seconds) and upgradeToAndCall() to role 24 (Safe delay 259,200 seconds). hasRole(0) was false for both the initial deployer and Safe, while AccessManager administration selectors remained assigned to role 0.",
+        "evidence": "At Ethereum block 25770531, apxUSD.mint() resolved to AccessManager role 4 and MinterV0 held that role with a 14,400-second delay. MinterV0 requestMint() and executeMint() resolved to role 2, held by Safe 0xf9862efc with zero caller delay; its native order path enforces the configured maximum-mint and rolling-rate checks. setSupplyCap() resolved to role 23 (Safe delay 86,400 seconds) and upgradeToAndCall() to role 24 (Safe delay 259,200 seconds). hasRole(0) was false for both the initial deployer and Safe, while AccessManager administration selectors remained assigned to role 0. At block 26689027, role 0 was held by the separate 4-of-6 Safe 0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96 with zero execution delay (also its holder at block 25770531); new role-4 members activate after 259200 seconds and token function mappings change after a 259200-second target admin delay.",
         "sources": [
           {
             "label": "apxUSD AccessManager on Etherscan",
@@ -113,8 +113,8 @@
           "enabledModules": [],
           "guard": null,
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 25770531,
-          "observedAt": "2026-08-16",
+          "observedBlock": 26689196,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "observedAt": "2026-10-01",
@@ -122,7 +122,7 @@
         "failureDomainKeys": [
           "operator:apyx-4-of-7-safe"
         ],
-        "evidence": "Historical August 16 Safe metadata is retained in the nested safe object. At Ethereum block 26095802 on October 1, getOwners() confirmed the same seven owners, getThreshold() returned 4, getModulesPaginated() returned no modules, and the Safe guard slot was zero. AccessManager hasRole(2,Safe) returned true with zero caller delay, while hasRole(4,Safe) returned false: the Safe authorizes MinterV0 requests and executions rather than minting the native token directly. MinterV0 retained role 4 with a 14,400-second delay. Safe-held cap role 23 retained an 86,400-second delay and upgrade role 24 retained 259,200 seconds.",
+        "evidence": "The nested safe object records the composition read at block 26689196; the Safe was 3-of-6 until block 25877561 (2026-08-31). At Ethereum block 26095802 on October 1, getOwners() confirmed the same seven owners, getThreshold() returned 4, getModulesPaginated() returned no modules, and the Safe guard slot was zero. AccessManager hasRole(2,Safe) returned true with zero caller delay, while hasRole(4,Safe) returned false: the Safe authorizes MinterV0 requests and executions rather than minting the native token directly. MinterV0 retained role 4 with a 14,400-second delay. Safe-held cap role 23 retained an 86,400-second delay and upgrade role 24 retained 259,200 seconds.",
         "sources": [
           {
             "label": "Apyx ROLE_MINTER Safe on Etherscan",
@@ -142,15 +142,15 @@
         ],
         "threshold": 4,
         "signerCount": 7,
-        "timelockDelaySec": 0,
+        "timelockDelaySec": 86400,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "none-detected",
         "failureDomainKeys": [
           "ethereum:0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770531,
-        "evidence": "At Ethereum block 25770531, the native proxy had a nonzero EIP-1967 implementation slot, no proxy-admin or beacon slot, and an implementation returning the UUPS proxiable UUID. Ethereum role 24 was held by the Safe with a 259,200-second delay and role 23 controlled the native cap with an 86,400-second delay. Base/BSC representation upgrade, cap, pause, and pool-rotation facts are retained in Bridge Risk controls.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689196,
+        "evidence": "At Ethereum block 26689196, the native proxy had a nonzero EIP-1967 implementation slot, no proxy-admin or beacon slot, and an implementation returning the UUPS proxiable UUID. Ethereum role 24 was held by the Safe with a 259,200-second delay and role 23 controlled the native cap with an 86,400-second delay. Base/BSC representation upgrade, cap, pause, and pool-rotation facts are retained in Bridge Risk controls.",
         "sources": [
           {
             "label": "Apyx ApxUSD source",
@@ -158,6 +158,55 @@
           },
           {
             "label": "Ethereum apxUSD AccessManager",
+            "url": "https://etherscan.io/address/0xe167330e2eac88666de253e9607c6d9ae0ca2824"
+          }
+        ]
+      },
+      {
+        "label": "Apyx AccessManager admin Safe (role 0) - 4/6 Safe",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "chain": "ethereum",
+        "address": "0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96",
+        "deploymentRefs": [
+          "ethereum:0x98a878b1cd98131b271883b390f68d2c90674665"
+        ],
+        "canRaiseCap": true,
+        "threshold": 4,
+        "signerCount": 6,
+        "timelockDelaySec": 259200,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x5db416bcfc1a8b5b921f55c1e078d1f39194e99f",
+            "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
+            "0xb98cd8c868cf00cea934977dbe4ac090e808fb87",
+            "0xcfcf3c9ed3d97db54c99bdd197e59952a0973f6e",
+            "0xd66a0fc924fab7476d35afe5941856ef76ba0839",
+            "0xd6bb3f9718d4f30ed2851c713275def7529d1411"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": null,
+          "version": "1.4.1",
+          "observedBlock": 26688796,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688796,
+        "failureDomainKeys": [
+          "ethereum:0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+        ],
+        "evidence": "At Ethereum block 26688796, AccessManager 0xe167330e2eac88666de253e9607c6d9ae0ca2824 returned hasRole(0, 0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96) = (true, 0), making this 4-of-6 Safe its only admin (held since block 24721241). It can grant any role and remap any function: a new role-4 minter activates after the 259200-second grant delay, and the token and MinterV0 function mappings (cap and upgrade included) can be changed after the 259200-second target admin delay. Its six owners are all also owners of the 4-of-7 operator Safe.",
+        "sources": [
+          {
+            "label": "Apyx admin Safe on Etherscan",
+            "url": "https://etherscan.io/address/0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+          },
+          {
+            "label": "Apyx AccessManager on Etherscan",
             "url": "https://etherscan.io/address/0xe167330e2eac88666de253e9607c6d9ae0ca2824"
           }
         ]
@@ -197,7 +246,7 @@
           "url": "https://github.com/apyx-labs/evm-contracts/blob/main/src/bridge/BridgedApyxToken.sol"
         }
       ],
-      "evidence": "Current fixed-block reads on 2026-08-16 resolved Ethereum's native UUPS implementation 0xdd71fd677fde2ed2579a3c45204f41a11016ccb4, AccessManager 0xe167330e2eac88666de253e9607c6d9ae0ca2824, 750,000,000 native cap, and MinterV0 delayed mint path at block 25770531. Base block 50064463 and BSC block 116350114 resolved their separate bridged-token implementations, AccessManagers, configured CCIP pools, and destination caps; those token-level mint/burn and upgrade/cap/pause controls are Bridge Risk representations, not native issuance. The Ethereum Safe remains 4-of-7 with no enabled modules, and the one-day cap delay plus three-day upgrade delay leave native issuance economically unbounded. Apyx's periodic Wolf & Company attestations and the BVI service-entity model support periodic reconciliation under attestation-only supervision.",
+      "evidence": "Current fixed-block reads on 2026-08-16 resolved Ethereum's native UUPS implementation 0xdd71fd677fde2ed2579a3c45204f41a11016ccb4, AccessManager 0xe167330e2eac88666de253e9607c6d9ae0ca2824, 750,000,000 native cap, and MinterV0 delayed mint path at block 25770531. Base block 50064463 and BSC block 116350114 resolved their separate bridged-token implementations, AccessManagers, configured CCIP pools, and destination caps; those token-level mint/burn and upgrade/cap/pause controls are Bridge Risk representations, not native issuance. The Ethereum operator Safe was 3-of-6 at that observation and has been 4-of-7 since block 25877561 (2026-08-31), with no enabled modules; a separate 4-of-6 Safe holds the AccessManager admin role. The one-day cap delay plus three-day upgrade delay leave native issuance economically unbounded. Apyx's periodic Wolf & Company attestations and the BVI service-entity model support periodic reconciliation under attestation-only supervision.",
       "reviewer": "OpenAI Codex control review / SOL-IV calibration",
       "reviewedAt": "2026-08-16"
     }

@@ -54,9 +54,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "JTRSY is native on Ethereum (Centrifuge V3 hub chain): the share token's wards are Root, BalanceSheet, and Spoke (all verified =1 on-chain), with the Anemoy/Janus Henderson issuer rail covered by the mint-authority review.",
+        "reviewNote": "JTRSY is native on Ethereum (Centrifuge hub chain). JTRSY on Ethereum at block 26688430 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. The Anemoy/Janus Henderson issuer rail is covered by the mint-authority review.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Centrifuge V3 docs",
@@ -77,11 +78,12 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "controllerChain": "base",
-        "controllerAddress": "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab",
+        "controllerAddress": "0x40528a15450a9347e4459cdce8fa79ef08eed4b4",
         "reviewDisposition": "reviewed",
-        "reviewNote": "JTRSY share token on base: wards(Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) = 1 verified on-chain at 2026-07-20 and the Spoke contract carries live bytecode on base; shares mint on hub-authorized Centrifuge messages.",
+        "reviewNote": "JTRSY on Base at block 73911037 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Cross-chain transfers use Gateway 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and MultiAdapter 0x108a78487c9A2D5fd4435B64392D806392Bc0B92, 2 of 2 with LayerZero adapter 0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac and Chainlink CCIP adapter 0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249. Shares are burned at the source and minted here (burn and mint).",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
         "sources": [
           {
             "label": "Centrifuge V3 docs",
@@ -90,7 +92,7 @@
         ],
         "failureDomainKeys": [
           "protocol:centrifuge-v3",
-          "contract:base:0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab"
+          "contract:base:0x40528a15450a9347e4459cdce8fa79ef08eed4b4"
         ]
       },
       {
@@ -106,11 +108,12 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "controllerChain": "arbitrum",
-        "controllerAddress": "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab",
+        "controllerAddress": "0x40528a15450a9347e4459cdce8fa79ef08eed4b4",
         "reviewDisposition": "reviewed",
-        "reviewNote": "JTRSY share token on arbitrum: wards(Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) = 1 verified on-chain at 2026-07-20 and the Spoke contract carries live bytecode on arbitrum; shares mint on hub-authorized Centrifuge messages.",
+        "reviewNote": "JTRSY on Arbitrum at block 535775677 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Cross-chain transfers use Gateway 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and MultiAdapter 0x108a78487c9A2D5fd4435B64392D806392Bc0B92, 2 of 2 with LayerZero adapter 0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac and Chainlink CCIP adapter 0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249. Shares are burned at the source and minted here (burn and mint).",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535775677,
         "sources": [
           {
             "label": "Centrifuge V3 docs",
@@ -119,7 +122,7 @@
         ],
         "failureDomainKeys": [
           "protocol:centrifuge-v3",
-          "contract:arbitrum:0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab"
+          "contract:arbitrum:0x40528a15450a9347e4459cdce8fa79ef08eed4b4"
         ]
       },
       {
@@ -135,11 +138,12 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "controllerChain": "avalanche",
-        "controllerAddress": "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab",
+        "controllerAddress": "0x40528a15450a9347e4459cdce8fa79ef08eed4b4",
         "reviewDisposition": "reviewed",
-        "reviewNote": "JTRSY share token on avalanche: wards(Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) = 1 verified on-chain at 2026-07-20 and the Spoke contract carries live bytecode on avalanche; shares mint on hub-authorized Centrifuge messages.",
+        "reviewNote": "JTRSY on Avalanche at block 103830826 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Cross-chain transfers use Gateway 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and MultiAdapter 0x108a78487c9A2D5fd4435B64392D806392Bc0B92, 2 of 2 with LayerZero adapter 0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac and Chainlink CCIP adapter 0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249. Shares are burned at the source and minted here (burn and mint).",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103830826,
         "sources": [
           {
             "label": "Centrifuge V3 docs",
@@ -148,7 +152,7 @@
         ],
         "failureDomainKeys": [
           "protocol:centrifuge-v3",
-          "contract:avalanche:0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab"
+          "contract:avalanche:0x40528a15450a9347e4459cdce8fa79ef08eed4b4"
         ]
       },
       {
@@ -164,11 +168,12 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "controllerChain": "plume",
-        "controllerAddress": "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab",
+        "controllerAddress": "0x40528a15450a9347e4459cdce8fa79ef08eed4b4",
         "reviewDisposition": "reviewed",
-        "reviewNote": "JTRSY share token on plume: wards(Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) = 1 verified on-chain at 2026-07-20 and the Spoke contract carries live bytecode on plume; shares mint on hub-authorized Centrifuge messages.",
+        "reviewNote": "JTRSY on Plume at block 114081583 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Cross-chain transfers use Gateway 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and MultiAdapter 0x108a78487c9A2D5fd4435B64392D806392Bc0B92, 2 of 2 with LayerZero adapter 0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac and Chainlink CCIP adapter 0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249. Shares are burned at the source and minted here (burn and mint).",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 114081583,
         "sources": [
           {
             "label": "Centrifuge V3 docs",
@@ -177,7 +182,7 @@
         ],
         "failureDomainKeys": [
           "protocol:centrifuge-v3",
-          "contract:plume:0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab"
+          "contract:plume:0x40528a15450a9347e4459cdce8fa79ef08eed4b4"
         ]
       },
       {
@@ -193,11 +198,12 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "controllerChain": "bsc",
-        "controllerAddress": "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab",
+        "controllerAddress": "0x40528a15450a9347e4459cdce8fa79ef08eed4b4",
         "reviewDisposition": "reviewed",
-        "reviewNote": "JTRSY share token on bsc: wards(Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) = 1 verified on-chain at 2026-07-20 and the Spoke contract carries live bytecode on bsc; shares mint on hub-authorized Centrifuge messages.",
+        "reviewNote": "JTRSY on BSC at block 140899642 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Cross-chain transfers use Gateway 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and MultiAdapter 0x108a78487c9A2D5fd4435B64392D806392Bc0B92, 2 of 2 with LayerZero adapter 0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac and Chainlink CCIP adapter 0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249. Shares are burned at the source and minted here (burn and mint).",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140899642,
         "sources": [
           {
             "label": "Centrifuge V3 docs",
@@ -206,7 +212,7 @@
         ],
         "failureDomainKeys": [
           "protocol:centrifuge-v3",
-          "contract:bsc:0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab"
+          "contract:bsc:0x40528a15450a9347e4459cdce8fa79ef08eed4b4"
         ]
       },
       {
@@ -222,11 +228,12 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "controllerChain": "monad",
-        "controllerAddress": "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab",
+        "controllerAddress": "0x40528a15450a9347e4459cdce8fa79ef08eed4b4",
         "reviewDisposition": "reviewed",
-        "reviewNote": "JTRSY share token on monad: wards(Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) = 1 verified on-chain at 2026-07-20 and the Spoke contract carries live bytecode on monad; shares mint on hub-authorized Centrifuge messages.",
+        "reviewNote": "JTRSY on Monad at block 133113891 (2026-12-22): token wards() returns 1 for Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Cross-chain transfers use Gateway 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and MultiAdapter 0x108a78487c9A2D5fd4435B64392D806392Bc0B92, 2 of 2 with LayerZero adapter 0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac and Chainlink CCIP adapter 0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249. Shares are burned at the source and minted here (burn and mint).",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133113891,
         "sources": [
           {
             "label": "Centrifuge V3 docs",
@@ -235,7 +242,7 @@
         ],
         "failureDomainKeys": [
           "protocol:centrifuge-v3",
-          "contract:monad:0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab"
+          "contract:monad:0x40528a15450a9347e4459cdce8fa79ef08eed4b4"
         ]
       },
       {
@@ -295,10 +302,10 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Review jtrsy-pharos-route-20261104. Lead-supplied number-pinned reads at Pharos block 22133080 (0x151b958), bracketed by matching hash 0x6e2fb16cbc6eb5fb1a58737eaaef3678a1623491b298e3018aae4f3d46ced03a, bind Spoke shareTokenDetails(token) to poolId 0x0001000000000006 and scId 0x00010000000000060000000000000001, with the reverse shareToken(poolId,scId) returning this exact JTRSY token. PoolId encodes Ethereum hub centrifugeId 1; localCentrifugeId is 12. The observed Spoke gateway 0x19a524d03aa94ecee41a80341537bcfcb47d3172 binds MultiAdapter 0x35c837f0a54b715a23d193e1476bfc9bc30073be, whose pool adapter count is 2: LayerZero 0xd517bc7ba17271a8d87be7355b2523bf5c750295 and Chainlink CCIP 0x39cf679eb0ac9075cfb5f94930a367ba1557d955. quorum=2 is the adapter count, not a verified confirmation threshold; threshold and recoveryIndex were not supplied. Release-pinned Spoke/HubHandler source burns origin shares, transfers equal hub per-chain issuance, and mints destination shares: burn/mint, not escrow-backed lock/mint. Earlier block 22124683 independently binds token runtime, six decimals and wards(Spoke)=1. This is the provider rail, consistent with ACRDX spoke routes; it does not establish signer independence, caps, active transport security configuration or no-known-incident. Content-addressed source observations and exact provenance are retained in the Worker infrastructure appendix review record. Source observations: source:baa2cb8d0e6ee8d8cc92b5e6, source:3df61c28982ee3dce6edf6b3, source:11403f1b15fc3d9a25e82a6b.",
+        "reviewNote": "JTRSY on Pharos at block 26301512 (2026-12-22): token wards() returns 1 for Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Cross-chain transfers use Gateway 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and MultiAdapter 0x108a78487c9A2D5fd4435B64392D806392Bc0B92, 2 of 2 with LayerZero adapter 0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac and Chainlink CCIP adapter 0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249. Shares are burned at the source and minted here (burn and mint). Review jtrsy-pharos-route-20261104 at Pharos block 22133080 (0x151b958), bracketed by matching hash 0x6e2fb16cbc6eb5fb1a58737eaaef3678a1623491b298e3018aae4f3d46ced03a, bound the token to poolId 0x0001000000000006 and scId 0x00010000000000060000000000000001 in both directions. PoolId encodes Ethereum hub centrifugeId 1; localCentrifugeId is 12. Release-pinned Spoke/HubHandler source burns origin shares, transfers equal hub per-chain issuance, and mints destination shares: burn/mint, not escrow-backed lock/mint. Earlier block 22124683 independently binds token runtime and six decimals. This is the provider rail, consistent with ACRDX spoke routes; it does not establish signer independence, caps, active transport security configuration or no-known-incident. Content-addressed source observations and exact provenance are retained in the Worker infrastructure appendix review record. Source observations: source:baa2cb8d0e6ee8d8cc92b5e6, source:3df61c28982ee3dce6edf6b3, source:11403f1b15fc3d9a25e82a6b.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-11-04",
-        "observedBlock": 22133080,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26301512,
         "sources": [
           {
             "label": "Centrifuge exact JTRSY deployment registry",
@@ -340,14 +347,14 @@
         "sourceChain": "ethereum",
         "canonicalChain": "ethereum",
         "controllerChain": "pharos",
-        "controllerAddress": "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab",
+        "controllerAddress": "0x40528a15450a9347e4459cdce8fa79ef08eed4b4",
         "providerKeys": [
           "layerzero",
           "chainlink-ccip"
         ],
         "failureDomainKeys": [
           "protocol:centrifuge-v3",
-          "contract:pharos:0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab"
+          "contract:pharos:0x40528a15450a9347e4459cdce8fa79ef08eed4b4"
         ]
       },
       {
@@ -363,16 +370,16 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "controllerChain": "xlayer",
-        "controllerAddress": "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab",
+        "controllerAddress": "0x40528a15450a9347e4459cdce8fa79ef08eed4b4",
         "providerKeys": [
           "layerzero",
           "chainlink-ccip"
         ],
         "reviewDisposition": "reviewed",
-        "reviewNote": "Review jtrsy-xlayer-route-20261108 by ops. Official Centrifuge JTRSY deployments identify this exact token. Pinned xlayer block 75356629, hash 0xd6c675c60245bd7da58e0e36e38e90b0ebd1290d2c4773fedc06e463dbe99e99, timestamp 2026-11-08T08:14:25.000Z; observed 2026-11-08T08:36:54.494Z: 7448-byte runtime, name Janus Henderson Treasury Fund, symbol JTRSY, six decimals, totalSupply 0, wards(Spoke)=1 and wards(BalanceSheet)=1. Spoke shareTokenDetails(token) returns Ethereum-hub poolId 0x0001000000000006 and scId 0x00010000000000060000000000000001; shareToken(poolId,scId) returns this token. Gateway localCentrifugeId=13; its adapter is MultiAdapter 0x35c837f0a54b715a23d193e1476bfc9bc30073be. For Ethereum centrifugeId 1 and this pool, quorum=2 (adapter count), threshold=2 and recoveryIndex=2; adapters are LayerZero 0xd517bc7ba17271a8d87be7355b2523bf5c750295 and Chainlink CCIP 0x39cf679eb0ac9075cfb5f94930a367ba1557d955. Release-pinned Spoke burns source shares before HubHandler transfers conserved per-chain issuance and destination minting: additive burn/mint stock, not Ethereum-escrow-backed lock/mint. Hash-pinned Multicall3 supply succeeds; the independent dRPC endpoint agrees on chain ID, block hash/time and zero supply. These observations establish deployment/route identity, not exhaustive signer, cap, upgrade, recovery or incident closure. Stellar CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O is outside this EVM rail; issuer metadata labels Ethereum holder 0x528d8682856e201f014eb63eee519d489dfaf25d as Stellar Escrow JTRSY. That stock stays inside Ethereum totalSupply and must never be added again.",
+        "reviewNote": "JTRSY on X Layer at block 79203562 (2026-12-22): token wards() returns 1 for Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Cross-chain transfers use Gateway 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and MultiAdapter 0x108a78487c9A2D5fd4435B64392D806392Bc0B92, 2 of 2 with LayerZero adapter 0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac and Chainlink CCIP adapter 0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249. Shares are burned at the source and minted here (burn and mint). Review jtrsy-xlayer-route-20261108 by ops. Official Centrifuge JTRSY deployments identify this exact token. At xlayer block 75356629, hash 0xd6c675c60245bd7da58e0e36e38e90b0ebd1290d2c4773fedc06e463dbe99e99, timestamp 2026-11-08T08:14:25.000Z; observed 2026-11-08T08:36:54.494Z: 7448-byte runtime, name Janus Henderson Treasury Fund, symbol JTRSY, six decimals, totalSupply 0. Spoke shareTokenDetails(token) returned Ethereum-hub poolId 0x0001000000000006 and scId 0x00010000000000060000000000000001; shareToken(poolId,scId) returned this token. Gateway localCentrifugeId=13. Release-pinned Spoke burns source shares before HubHandler transfers conserved per-chain issuance and destination minting: additive burn/mint stock, not Ethereum-escrow-backed lock/mint. Hash-pinned Multicall3 supply succeeds; the independent dRPC endpoint agrees on chain ID, block hash/time and zero supply. These observations establish deployment/route identity, not exhaustive signer, cap, upgrade, recovery or incident closure. Stellar CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O is outside this EVM rail; issuer metadata labels Ethereum holder 0x528d8682856e201f014eb63eee519d489dfaf25d as Stellar Escrow JTRSY. That stock stays inside Ethereum totalSupply and must never be added again.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-11-08",
-        "observedBlock": 75356629,
+        "observedAt": "2026-12-22",
+        "observedBlock": 79203562,
         "sources": [
           {
             "label": "Centrifuge exact JTRSY deployment registry",
@@ -405,7 +412,7 @@
         ],
         "failureDomainKeys": [
           "protocol:centrifuge-v3",
-          "contract:xlayer:0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab"
+          "contract:xlayer:0x40528a15450a9347e4459cdce8fa79ef08eed4b4"
         ]
       },
       {
@@ -421,16 +428,16 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "controllerChain": "arc",
-        "controllerAddress": "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab",
+        "controllerAddress": "0x40528a15450a9347e4459cdce8fa79ef08eed4b4",
         "providerKeys": [
           "layerzero",
           "chainlink-ccip"
         ],
         "reviewDisposition": "reviewed",
-        "reviewNote": "Review jtrsy-arc-route-20261108 by ops. Official Centrifuge JTRSY deployments identify this exact token. Pinned arc block 30150643, hash 0xaae8e457a390fee0f3305e4c717a7875223eab3f6def5e4409af3a84d8276f83, timestamp 2026-11-08T08:35:16.000Z; observed 2026-11-08T08:36:55.646Z: 7448-byte runtime, name Janus Henderson Treasury Fund, symbol JTRSY, six decimals, totalSupply 0, wards(Spoke)=1 and wards(BalanceSheet)=1. Spoke shareTokenDetails(token) returns Ethereum-hub poolId 0x0001000000000006 and scId 0x00010000000000060000000000000001; shareToken(poolId,scId) returns this token. Gateway localCentrifugeId=14; its adapter is MultiAdapter 0x35c837f0a54b715a23d193e1476bfc9bc30073be. For Ethereum centrifugeId 1 and this pool, quorum=2 (adapter count), threshold=2 and recoveryIndex=2; adapters are LayerZero 0xd517bc7ba17271a8d87be7355b2523bf5c750295 and Chainlink CCIP 0x39cf679eb0ac9075cfb5f94930a367ba1557d955. Release-pinned Spoke burns source shares before HubHandler transfers conserved per-chain issuance and destination minting: additive burn/mint stock, not Ethereum-escrow-backed lock/mint. Hash-pinned Multicall3 supply succeeds; the independent dRPC endpoint agrees on chain ID, block hash/time and zero supply. These observations establish deployment/route identity, not exhaustive signer, cap, upgrade, recovery or incident closure. Stellar CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O is outside this EVM rail; issuer metadata labels Ethereum holder 0x528d8682856e201f014eb63eee519d489dfaf25d as Stellar Escrow JTRSY. That stock stays inside Ethereum totalSupply and must never be added again.",
+        "reviewNote": "JTRSY on Arc at block 37758850 (2026-12-22): token wards() returns 1 for Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Cross-chain transfers use Gateway 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and MultiAdapter 0x108a78487c9A2D5fd4435B64392D806392Bc0B92, 2 of 2 with LayerZero adapter 0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac and Chainlink CCIP adapter 0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249. Shares are burned at the source and minted here (burn and mint). Review jtrsy-arc-route-20261108 by ops. Official Centrifuge JTRSY deployments identify this exact token. At arc block 30150643, hash 0xaae8e457a390fee0f3305e4c717a7875223eab3f6def5e4409af3a84d8276f83, timestamp 2026-11-08T08:35:16.000Z; observed 2026-11-08T08:36:55.646Z: 7448-byte runtime, name Janus Henderson Treasury Fund, symbol JTRSY, six decimals, totalSupply 0. Spoke shareTokenDetails(token) returned Ethereum-hub poolId 0x0001000000000006 and scId 0x00010000000000060000000000000001; shareToken(poolId,scId) returned this token. Gateway localCentrifugeId=14. Release-pinned Spoke burns source shares before HubHandler transfers conserved per-chain issuance and destination minting: additive burn/mint stock, not Ethereum-escrow-backed lock/mint. Hash-pinned Multicall3 supply succeeds; the independent dRPC endpoint agrees on chain ID, block hash/time and zero supply. These observations establish deployment/route identity, not exhaustive signer, cap, upgrade, recovery or incident closure. Stellar CBHOEKLWTB6HR2A3IXHIIMQG5FOXWXS6EG4Q5YJDRPMXPCX7M24CYR2O is outside this EVM rail; issuer metadata labels Ethereum holder 0x528d8682856e201f014eb63eee519d489dfaf25d as Stellar Escrow JTRSY. That stock stays inside Ethereum totalSupply and must never be added again.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-11-08",
-        "observedBlock": 30150643,
+        "observedAt": "2026-12-22",
+        "observedBlock": 37758850,
         "sources": [
           {
             "label": "Centrifuge exact JTRSY deployment registry",
@@ -463,7 +470,7 @@
         ],
         "failureDomainKeys": [
           "protocol:centrifuge-v3",
-          "contract:arc:0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab"
+          "contract:arc:0x40528a15450a9347e4459cdce8fa79ef08eed4b4"
         ]
       }
     ],

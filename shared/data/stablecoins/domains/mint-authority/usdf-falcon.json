@@ -111,6 +111,57 @@
           }
         ],
         "evidence": "At Ethereum block 25770829 on 2026-08-16, MINTER_ROLE on the USDf proxy remained held by PreCollateralizedMinter 0x3a4f41dac6000a59b79669b9356b5eb71bf4cc59. Its verified preCollateralizedMint path checks a collateral reference, amount, recipient, expiry, nonce, and issuer signature before calling USDF.mint, but it does not escrow collateral, check collateral balances, enforce on-chain OCR, or impose a supply cap."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x6CbF64Be2aF1faF2041c34c877EEa7dC2c135Dd9",
+        "deploymentRefs": [
+          "ethereum:0xfa2b947eec368f42195f24f36d2af29f7c24cec2"
+        ],
+        "label": "USDf PreCollateralizedMinter signer",
+        "role": "backend-signer",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "sources": [
+          {
+            "label": "Ethereum verified PreCollateralizedMinter",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3a4f41dac6000a59b79669b9356b5eb71bf4cc59"
+          },
+          {
+            "label": "Ethereum JSON-RPC role reads at block 26688430",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Ethereum block 26688430 on 2026-12-22, this address has no code and holds MINTER_ROLE on PreCollateralizedMinter 0x3a4f41dac6000a59b79669b9356b5eb71bf4cc59. preCollateralizedMint accepts a single signature from that role and mints USDf with no on-chain collateral check, cap or delay. The 4-of-6 Safe 0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7 is the minter DEFAULT_ADMIN and can change the signer."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x4873f9aCff54BdFa97B5F4a7276627DCe88c6fDD",
+        "deploymentRefs": [
+          "ethereum:0xfa2b947eec368f42195f24f36d2af29f7c24cec2"
+        ],
+        "label": "USDf burner",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "none",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "sources": [
+          {
+            "label": "Ethereum USDf contract",
+            "url": "https://etherscan.io/address/0xfa2B947eEc368f42195f24F36d2aF29f7c24CeC2#code"
+          },
+          {
+            "label": "Ethereum JSON-RPC role reads at block 26688430",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Ethereum block 26688430 on 2026-12-22, this address has no code and holds BURNER_ROLE on the USDf proxy 0xfa2b947eec368f42195f24f36d2af29f7c24cec2. burn(from, amount) can destroy any holder balance without allowance. The role was granted by the 4-of-6 Safe at block 22152246."
       }
     ],
     "economicCapSemantics": "unbounded",

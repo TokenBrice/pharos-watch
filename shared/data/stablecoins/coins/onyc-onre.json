@@ -3,7 +3,7 @@
   "name": "Onchain Yield Coin",
   "symbol": "ONyc",
   "brand": "OnRe",
-  "oneLiner": "ONYC is a Solana-based NAV-accreting yield token backed by OnRe-managed structured insurance and reinsurance positions; not a hard $1 peg.",
+  "oneLiner": "ONYC is a NAV-accreting yield token on Solana and Ethereum backed by OnRe-managed structured insurance and reinsurance positions; not a hard $1 peg.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized",
@@ -46,6 +46,11 @@
     {
       "chain": "solana",
       "address": "5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5",
+      "decimals": 9
+    },
+    {
+      "chain": "ethereum",
+      "address": "0xad6cbfc79da040713bffb939f16927c15badc837",
       "decimals": 9
     }
   ],

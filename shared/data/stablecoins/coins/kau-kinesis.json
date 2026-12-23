@@ -10,7 +10,7 @@
     "governance": "centralized",
     "rwa": true
   },
-  "collateral": "1:1 reserves of Kinesis-native KAU held by KMS Labs S.A. (Panama); native KAU is in turn backed 1:1 by allocated physical gold in ABX vaults.",
+  "collateral": "Kinesis-native KAU held by KMS Labs S.A. (Panama), which its terms commit to keep 1:1 with ERC-20 KAU minted; on 2026-12-22 the disclosed reserve wallet held 380,132 KAU against 382,040 minted. Native KAU is in turn backed 1:1 by allocated physical gold in ABX vaults.",
   "pegMechanism": "KMS Labs may offer discretionary 1:1 redemption of ERC-20 KAU for Kinesis-native KAU after compliance onboarding, without guaranteed availability or processing time; physical gold redemption then follows Kinesis Cayman terms. ERC-20 holders have no legal, equitable, or beneficial title to the reserves.",
   "mechanismArchetype": "commodity-claim",
   "commodityOunces": 0.03215074656862798,

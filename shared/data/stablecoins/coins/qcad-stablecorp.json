@@ -155,6 +155,11 @@
       "chain": "solana",
       "address": "EeBX9JLdvsp4HnBbMgC1HnAjBkBQxgxtWxspcCLtT6ci",
       "decimals": 2
+    },
+    {
+      "chain": "arc",
+      "address": "0xd70c2fa4232e054b373efaea98e4138511c2a309",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",

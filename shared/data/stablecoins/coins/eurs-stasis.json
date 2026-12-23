@@ -76,6 +76,14 @@
       "chain": "gnosis",
       "address": "0x9ee40742182707467f78344f6b287be8704f27e2",
       "decimals": 2
+    },
+    {
+      "chain": "xrpl",
+      "address": "4555525300000000000000000000000000000000.rs5hzzF7RzdV2Ub7Fv14Z1ShjuCrnL7FEX",
+      "decimals": null,
+      "amountEncoding": {
+        "kind": "xrpl-issued-currency"
+      }
     }
   ],
   "custodyModel": "institutional-regulated",

@@ -4,13 +4,16 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "probable",
-    "headline": "RealFi signers approve all USDrf issuance; three of five can mint without on-chain collateral, and five of seven can replace the mint logic instantly.",
-    "summary": "USDrf (Cardano asset name USDr) is minted under an immutable Plutus policy that defers every mint and burn to whichever stake validator one on-chain configuration record names. That record sits behind a RealFi five-of-seven native multisig with no time lock, which can swap the validator, the signer roles, the eligible collateral and its ratio, and has swapped the validator three times since June 2026. The current validator checks off-chain signatures against role multisigs: one backend key approves deposit mints and redemptions, which every observed transaction matched one-for-one in USDCx; three of five keys approve weekly yield mints with no on-chain collateral; and five of seven keys hold the administrative mint role, which under the previous validator minted 4.9 million USDr to a chosen address in August 2026 before it was burned. Deposited USDCx is swept to a RealFi three-of-five multisig and off-chain reserves, issuance reconciliation is an issuer ledger process, and the issuer states USDrf is not a regulated instrument.",
+    "headline": "Three-of-five RealFi signers can mint USDrf without on-chain collateral on Cardano and Ethereum; five of seven can replace Cardano mint logic instantly.",
+    "summary": "USDrf (Cardano asset name USDr) is minted under an immutable Plutus policy that defers every mint and burn to whichever stake validator one on-chain configuration record names. That record sits behind a RealFi five-of-seven native multisig with no time lock, which can swap the validator, the signer roles, the eligible collateral and its ratio, and has swapped the validator three times since June 2026. The current validator checks off-chain signatures against role multisigs: one backend key approves deposit mints and redemptions, which every observed transaction matched one-for-one in USDCx; three of five keys approve weekly yield mints with no on-chain collateral; and five of seven keys hold the administrative mint role, which under the previous validator minted 4.9 million USDr to a chosen address in August 2026 before it was burned. Deposited USDCx is swept to a RealFi three-of-five multisig and off-chain reserves, issuance reconciliation is an issuer ledger process, and the issuer states USDrf is not a regulated instrument. On Ethereum, USDrf is issued natively: allowlisted accounts mint against USDC at par with no RealFi signature, a three-of-five Safe can mint without USDC and change the 20,000,000 per day issuance limit without delay, and contract upgrades wait three days in a timelock controlled by a five-of-seven Safe.",
     "controls": [
       {
         "chain": "cardano",
         "address": "2430e30b1b595fdd6d8e248b4125a9e84cded4b449e293576403c10e",
         "label": "RealFi config multisig",
+        "deploymentRefs": [
+          "cardano:7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472"
+        ],
         "role": "minter-admin",
         "authorityType": "multisig",
         "threshold": 5,
@@ -50,6 +53,9 @@
         "chain": "cardano",
         "address": "7b5d4f9cb7209596c776aafce45a15c9faba1e88bb11d96e16c96f01",
         "label": "RealFi role-signed issuance approvals",
+        "deploymentRefs": [
+          "cardano:7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472"
+        ],
         "role": "direct-minter",
         "authorityType": "multisig",
         "threshold": 3,
@@ -83,6 +89,78 @@
           }
         ],
         "evidence": "Approvals stake validator 7b5d4f9cb7209596c776aafce45a15c9faba1e88bb11d96e16c96f01 (PlutusV3, 7,232 bytes, created in d840f742…; hash recomputed from Koios bytes) is the validator the current config names, so every USDr mint or burn must withdraw from it. Its decoded parameters are the config policy and four action validators (6f62eb15…, aadd6ebe…, 6f1a5f04…, 01dc62d1…); its body rebuilds a CIP-8 COSE Signature1 structure over the blake2b-256 hash of the serialized action, verifies each Ed25519 key whose blake2b-224 hash matches a config role member, and pairs each action constructor with one action validator and one role field. The pinned config roles are aicone AtLeast sets of Signature keys: role 0 one of eight (deposit mint), role 1 one of seven (redemption), role 2 three of five (treasury USDCx withdrawal), role 3 three of five (yield distribution), roles 4 and 5 one of six (staking and unstaking sUSDr), role 6 five of seven (administrative mint), role 7 one of seven (administrative burn), role 8 three of five (never exercised) and role 9 Before 0 (disabled). A census of all 70 USDr mint and burn transactions (first 94964988… at block 13569215, 2026-06-19; last 1e157673… at block 14180061, 2026-11-09T22:30:23Z) matches every action's signer set to that role: 31 deposit mints of 5,535,330.300787 USDr, each paired with an equal USDCx deposit into the treasury script; 9 redemptions of 268.69 USDr, each releasing equal USDCx; 9 yield or vault-adjustment actions netting +50,399.297742 USDr with no matching USDCx deposit, the 7 under the current validator each signed by three role-3 keys; 16 administrative mints of 4,900,335 USDr with no USDCx; and 5 administrative burns of 4,900,092.03 USDr. These reconcile exactly to total supply 5,585,703.878529 USDr, and the treasury datum counter moved by exactly each minted or burned amount. Under the current validator, role 3 mints USDr with no on-chain collateral to the staking vault and to the fee address the config names, currently RealFi's three-of-five native script 4aaa620e…, whose five keys all belong to the config multisig. Staking actions (roles 4 and 5) minted only sUSDr, which shares this policy."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x0206a90901ab21f6e6ac6efc946766a65fbae089",
+        "deploymentRefs": [
+          "ethereum:0xd75647217206052f6090678905026aa374431563"
+        ],
+        "label": "RealFi Ethereum mint Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x111bc840462206059b0050212648c2359e2cfaee",
+            "0x505f36c6b7463052f0466ca8feece68c3016e953",
+            "0xa8a6fd0bc04e69e1a75a112abcd76407c211cec8",
+            "0xc30dbda3ed998e1fa2897b7e66a0643e9a161a63",
+            "0xef0994cb4ecbc3486b233df875455ff55696607b"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "observedBlock": 26689146,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "capDescription": "Issuance through the issuer contract is limited to 20,000,000 USDrf per 86,400 seconds, but this Safe holds the roles that change the mint threshold and rate limit, so the cap does not bind it.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689146,
+        "sources": [
+          {
+            "label": "RealFi mint Safe",
+            "url": "https://etherscan.io/address/0x0206a90901ab21f6e6ac6efc946766a65fbae089"
+          },
+          {
+            "label": "Ethereum pinned RPC role, Safe and timelock reads at block 26689146",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Ethereum block 26689146 this Safe is three-of-five with no modules and no guard. It holds DIRECT_MINTER_ROLE on 0x1a4c017a948728b156ef4d3377e7959fb7d9e783, which mints USDrf without a USDC deposit, and MINT_THRESHOLD_ROLE and RATE_LIMIT_MANAGER_ROLE on issuer 0xc482a65802075c9770b4c8e0f37c271c263155b0. Its five owners are also owners of the five-of-seven Safe that proposes to the RealFi Ethereum timelock."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x95a105c9cde6f1a5f37b5ddab95731fe12f803f7",
+        "deploymentRefs": [
+          "ethereum:0xd75647217206052f6090678905026aa374431563"
+        ],
+        "label": "RealFi Ethereum admin timelock",
+        "role": "minter-admin",
+        "authorityType": "timelock",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "timelockDelaySec": 259200,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds the default admin role of the token, controller and issuer, so it can upgrade them and lift any issuance limit after a 259,200 second delay.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689146,
+        "sources": [
+          {
+            "label": "RealFi TimelockController",
+            "url": "https://etherscan.io/address/0x95a105c9cde6f1a5f37b5ddab95731fe12f803f7"
+          },
+          {
+            "label": "Ethereum pinned RPC role, Safe and timelock reads at block 26689146",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Ethereum block 26689146 this TimelockController has a 259,200 second minimum delay and holds DEFAULT_ADMIN_ROLE on the USDrf token, controller and issuer, including UUPS upgrades, and also DIRECT_MINTER_ROLE. Its proposer is Safe 0x7ee6e885704fdd1e0e6a619a6806b47882e308a0, five-of-seven over 0x111bc840462206059b0050212648c2359e2cfaee, 0x505f36c6b7463052f0466ca8feece68c3016e953, 0xa8a6fd0bc04e69e1a75a112abcd76407c211cec8, 0xc30dbda3ed998e1fa2897b7e66a0643e9a161a63, 0xef0994cb4ecbc3486b233df875455ff55696607b, 0x86e843f5c87f92ec995affb40b1c9640f8481bbf and 0xefa61850af69b26d00ca962f107c706f4596aee4. Its canceller is the three-of-five Safe 0x0206a90901ab21f6e6ac6efc946766a65fbae089 and execution is open. Proposer and executor roles were read from role logs."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -90,6 +168,9 @@
     "supervision": "none",
     "upgradeability": {
       "model": "custom",
+      "deploymentRefs": [
+        "cardano:7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472"
+      ],
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "RealFi config multisig",

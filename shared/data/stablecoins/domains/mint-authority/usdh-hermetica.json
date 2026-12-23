@@ -4,13 +4,16 @@
     "mintPath": "offchain-attested-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "USDh's sole authored Stacks deployment is the canonical native-issuance route. Mints require a two-step backend attestation: a KYC-whitelisted minter calls request-mint and deposits BTC, then Hermetica's trader opens the delta-neutral hedge off-chain and calls confirm-mint to release USDh, making supply gated by Hermetica's off-chain operator. No bridge representation or bridge administrator is evidenced, so bridge machinery is outside Mint Authority. D14 review 2026-10-03 reuses pinned owner evidence at Stacks height 9106999 (index hash 0x6211b0574e113e7ae2cdb5d4c8bf08caec41aab7c9829483e20e2c8b214b5c36), which establishes the owner as 2-of-3. The owner can authorize a replacement minting contract after 1008 burn blocks rather than only increase deposit-backed OTC capacity; the current OTC window is not a hard economic supply bound. Economic semantics are unbounded with periodic reconciliation. Multisig/backend roots do not qualify for D29 token governance.",
+    "summary": "USDh's sole Stacks deployment is the canonical native-issuance route. Whitelisted wallets mint and redeem atomically through minting-auto-v1-2 and minting-auto-v1-3 against USDCx at par or sBTC at a Pyth price, each contract limited to 500,000 USDh minted per 600 seconds. controller-v1-1 lets a registered rewarder key (SP3XKQ4GD9PSEP8QEYX6KFY4XPE12ME7CFAQQ456V on 2026-12-22) mint yield, at most 10 bps of supply per 84 burn blocks; Hermetica can raise that to 20 bps per 36 burn blocks. The older OTC confirm-mint route has no active trader. The hq-v1 owner is a 2-of-3 multisig that can authorize new minting contracts after 1,008 burn blocks and change mint parameters and the whitelist without delay. Economic semantics are unbounded with periodic reconciliation.",
     "upgradeability": {
       "model": "custom",
       "implementationAddresses": [
         "SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.usdh-token-v1",
         "SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.hq-v1",
-        "SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.minting-otc-v1-1"
+        "SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.minting-otc-v1-1",
+        "SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.minting-auto-v1-2",
+        "SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.minting-auto-v1-3",
+        "SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.controller-v1-1"
       ],
       "adminAddresses": [
         "SMJSVT0J9K2DKM8QWXSHXPVTYPJBV4CC5P1ZXAW0"
@@ -18,8 +21,8 @@
       "canChangeMintLogic": true,
       "delaySec": 604800,
       "controlRef": "hq-v1 owner (SMJSVT0J9K2DKM8QWXSHXPVTYPJBV4CC5P1ZXAW0)",
-      "observedAt": "2026-10-01",
-      "observedBlock": 9101379,
+      "observedAt": "2026-12-22",
+      "observedBlock": 9791587,
       "sources": [
         {
           "label": "Hiro API: usdh-token-v1 Clarity source",
@@ -48,7 +51,7 @@
         "chain": "stacks",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "evidence": "Hiro API read of hq-v1 minting-contracts map: two contracts are currently active, minting-otc-v1-1 (burn-block-height=some(927047)) and emergency-recover-v1 (burn-block-height=some(862013)), both deployed by SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG (Hermetica deployer). minting-otc-v1-1 is the primary OTC minting route; emergency-recover-v1 is an emergency recovery contract. minting-auto-v1-1 was deactivated 2026-03-23 and removed. No permissionless mint path exists. Native issuance route checks retained from the former routeChecks block: signingModel = \"USDh minting is two-step: KYC-whitelisted minter request/deposit first, then Hermetica confirm-mint operators release USDh after off-chain hedge execution.\"; onchainAmountBounds = \"hq-v1 minting-contracts map limits active mint routes to reviewed contracts; no permissionless mint path exists.\"; pausersAdminsUpgraders = \"New minting contracts and owner changes are subject to the hq-v1 1008-block timelock.\" These checks govern Stacks-native issuance, not a bridge route.",
+        "evidence": "Hiro API read of the hq-v1 minting-contracts map at Stacks block 9791587: five active minting contracts can mint USDh: SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.minting-auto-v1-2, SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.minting-auto-v1-3, SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.controller-v1-1, SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.minting-otc-v1-1 (no trader enabled) and SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.emergency-recover-v1 (burn and re-mint). staking-v1-1 is also registered but mints only sUSDh. minting-auto-v1-1 was deactivated 2026-03-23 and removed. No permissionless mint path exists. Native issuance route checks retained from the former routeChecks block: signingModel = \"Whitelisted wallets mint in one transaction through minting-auto-v1-2 and minting-auto-v1-3; the older two-step OTC request-mint and confirm-mint route has no active trader.\"; onchainAmountBounds = \"hq-v1 minting-contracts map limits active mint routes to reviewed contracts; no permissionless mint path exists.\"; pausersAdminsUpgraders = \"New minting contracts and owner changes are subject to the hq-v1 1008-block timelock.\" These checks govern Stacks-native issuance, not a bridge route.",
         "sources": [
           {
             "label": "Hermetica minting contract docs",
@@ -57,16 +60,27 @@
           {
             "label": "Hiro API: hq-v1 minting-contracts map",
             "url": "https://api.hiro.so/v2/map_entry/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/hq-v1/minting-contracts"
+          },
+          {
+            "label": "Hiro API: minting-auto-v1-2 Clarity source",
+            "url": "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-auto-v1-2"
+          },
+          {
+            "label": "Hiro API: controller-v1-1 Clarity source",
+            "url": "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/controller-v1-1"
           }
         ],
-        "capDescription": "minting-otc-v1-1 confirm-mint is bounded by a rolling mint-limit (live: 1,000,000 USDh per 1,200s window); set-mint-limit asserts new-limit <= the max-mint-limit constant (1,000,000 USDh), so the confirm-mint operators cannot raise the ceiling.",
+        "capDescription": "minting-auto-v1-2 and minting-auto-v1-3 each mint at most 500,000 USDh per 600 second window; each contract accepts settings up to 1,000,000 USDh per window of at least 60 seconds, changeable only by an active protocol member such as the hq-v1 owner. controller-v1-1 reward mints are capped at 10 bps of supply per 84 burn blocks. minting-otc-v1-1 has a separate 1,000,000 USDh limit but no active trader.",
         "failureDomainKeys": [
           "stacks:SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.minting-otc-v1-1",
           "stacks:SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.emergency-recover-v1",
+          "stacks:SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.minting-auto-v1-2",
+          "stacks:SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.minting-auto-v1-3",
+          "stacks:SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG.controller-v1-1",
           "issuer:hermetica"
         ],
-        "observedAt": "2026-07-14",
-        "observedBlock": 8546734
+        "observedAt": "2026-12-22",
+        "observedBlock": 9791587
       },
       {
         "label": "hq-v1 owner (SMJSVT0J9K2DKM8QWXSHXPVTYPJBV4CC5P1ZXAW0)",
@@ -90,7 +104,7 @@
             "url": "https://api.hiro.so/extended/v1/tx/0xa40e4a5c61e6f14b8e618f61c653abf2f32ef37e442bbe72b064e473799c4409/raw"
           }
         ],
-        "capDescription": "hq-v1 owner can register and activate a new minting contract with any cap (1,008 burn-block timelock) and can set-contract-active a protocol contract that calls minting-otc-v1-1.set-mint-limit, so the effective mint ceiling is owner-raiseable.",
+        "capDescription": "The hq-v1 owner (2-of-3 multisig SMJSVT0J9K2DKM8QWXSHXPVTYPJBV4CC5P1ZXAW0) can add a new minting contract with any cap after 1,008 burn blocks. As an active admin and protocol member it can also, without delay, activate protocol contracts, whitelist wallets, add a collateral asset (accepted at 1:1 when no price feed is set) and raise each minting-auto limit to 1,000,000 USDh per window as short as 60 seconds, so the effective mint ceiling is owner-raiseable.",
         "observedAt": "2026-10-02",
         "observedBlock": 9106999
       },

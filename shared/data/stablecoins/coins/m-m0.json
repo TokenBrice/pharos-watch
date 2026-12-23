@@ -11,7 +11,7 @@
   "infrastructures": [
     "m0"
   ],
-  "collateral": "Eligible cash, Treasury, and token collateral reported by M0's protocol API; static category, token, and minter weights remain unresolved and are supplied dynamically by the configured live-reserve adapter",
+  "collateral": "Eligible cash, Treasury, and token collateral reported by M0's protocol API as one aggregate total; the split by category and token is not published",
   "pegMechanism": "Permissioned Minters pledge eligible collateral; Validators attest collateral sufficiency before on-chain minting, while POWER token holders govern eligible collateral and Minter/Validator permissions",
   "mechanismArchetype": "tbill",
   "llamaId": "213",

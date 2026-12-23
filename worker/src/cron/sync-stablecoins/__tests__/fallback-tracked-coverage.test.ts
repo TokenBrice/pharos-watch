@@ -210,6 +210,13 @@ describe("DefiLlama outage publication with a complete previous publication", ()
     expect(written.has(recovered.id)).toBe(false);
     for (const meta of RESTORABLE) expect(written.get(meta.id), meta.id).toBe(10_000_000);
 
+    // Native readers do not depend on DefiLlama. Without them every preferred coin is withheld and the
+    // snapshot refuses the day as a systemic gap before it reaches the rows under test.
+    vi.mocked(onchain.fetchCuratedAggregateOnChainMcap).mockImplementation(async (meta) => prefersOnChainSupplyMcap(meta) ? {
+      mcap: 5_000_000, nativeSupply: 5_000_000, supplySource: "onchain-total-supply",
+      observedAt: MAIN_SEC + 870, observedAtKind: "pinned-state",
+      chainCirculating: { Ethereum: { chainId: "ethereum", current: 5_000_000 } },
+    } : null);
     const outage = await runOutage(db, MAIN_SEC + 900);
     expect(parseStablecoinsCapabilities(outage).stablecoinsCache).toBe(false);
     await snapshotSupply(db, undefined, { nowSec: MAIN_SEC + 960, minStablecoinsCacheUpdatedAtSec: MAIN_SEC + 900 });

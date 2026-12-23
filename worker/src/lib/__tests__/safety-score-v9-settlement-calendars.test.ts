@@ -107,7 +107,7 @@ describe("business-calendar settlement consumers", () => {
   it("retains APY's reviewed funded-claim maturity rather than treating every queue as unbounded", () => {
     const assetId = "apyusd-apyx";
     const row = makeSupplyFullRedemption({ stablecoinId: assetId, routeFamily: "queue-redeem", settlementModel: "queued" });
-    const clockSec = Date.parse("2026-10-10T12:00:00Z") / 1000;
+    const clockSec = Date.parse("2026-12-23T12:00:00Z") / 1000;
     expect(buildSafetyScoreV9RouteReviews(fixed(row, clockSec), assetId)[0])
       .toMatchObject({ settlementModel: "queued", settlementSlaSec: 259200 });
   });

@@ -119,9 +119,17 @@
       {
         "label": "Falcon transparency API",
         "url": "https://api.falcon.finance/api/v1/transparency"
+      },
+      {
+        "label": "Pinned Ethereum balances of the disclosed insurance wallets at block 26688430: 5,000,000 FDUSD",
+        "url": "https://etherscan.io/address/0x8724fA4D1820d13A4702c1E3333BEcBb3b31B619"
+      },
+      {
+        "label": "Pinned Ethereum balances of the disclosed insurance wallets at block 26688430: 5,000,000 USDT",
+        "url": "https://etherscan.io/address/0x9BC7C51079851a71059E598D49E40bc2ECE10400"
       }
     ],
-    "rationale": "Historical weights remain from the issuer transparency API snapshot 2026-08-07T10:33:01Z; this review does not renew that book. Insurance-fund classification reviewed 2026-10-03: issuer links wallet 0x432CDcc4516B21302985b639Ef9a7853727A4e49, complete explorer inventory lists 10 million USD1 plus 1256 USDf, and pinned Ethereum block 26115225 confirms USD1.balanceOf(wallet)=10000000000000000000000000. This reconciles the API's $10m insurance amount to stablecoin principal, unlike the earlier three-token-only census which omitted USD1. No scalar maturity zero or liquidity guarantee is inferred.",
+    "rationale": "Historical weights remain from the issuer transparency API snapshot 2026-08-07T10:33:01Z; this review does not renew that book. Insurance-fund classification reviewed 2026-10-03: issuer links wallet 0x432CDcc4516B21302985b639Ef9a7853727A4e49, complete explorer inventory lists 10 million USD1 plus 1256 USDf, and pinned Ethereum block 26115225 confirms USD1.balanceOf(wallet)=10000000000000000000000000. This reconciles the API's $10m insurance amount to stablecoin principal, unlike the earlier three-token-only census which omitted USD1. No scalar maturity zero or liquidity guarantee is inferred. At Ethereum block 26688430 the insurance fund Falcon discloses is 5,000,000 FDUSD at 0x8724fA4D1820d13A4702c1E3333BEcBb3b31B619 and 5,000,000 USDT at 0x9BC7C51079851a71059E598D49E40bc2ECE10400; the earlier wallet 0x432CDcc4516B21302985b639Ef9a7853727A4e49 no longer holds the USD1.",
     "compositionBasis": "Falcon transparency API per-asset USD breakdown at snapshot 2026-08-07T10:33:01Z",
     "compositionAsOf": "2026-08-07",
     "scope": "full-composition",

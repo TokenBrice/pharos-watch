@@ -3,7 +3,7 @@
   "name": "swanUSD",
   "symbol": "swanUSD",
   "brand": "Swan",
-  "oneLiner": "swanUSD is SwanDAO's wstETH-backed dollar, minted in an Inverse Finance Monolith CDP with 1:1 USDS swaps and borrower-specific collateral redemptions.",
+  "oneLiner": "swanUSD is SwanDAO's dollar on an Inverse Finance Monolith Lender, minted against wstETH or 1:1 against USDS, with borrower-specific collateral redemptions.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"

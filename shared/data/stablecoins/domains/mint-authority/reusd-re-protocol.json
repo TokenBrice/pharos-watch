@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "Native deposit ICLs on Ethereum, Avalanche, Arbitrum and Base hold MINTER_ROLE on their local reUSD token and remain upgradeable. Checked token admin/upgrader roles are held by each chain's two-day timelock, not the 3-of-5 Safe. The Avalanche and Arbitrum Safes additionally retain ICL DEFAULT_ADMIN_ROLE, an immediate authorization bypass; checked Ethereum and Base Safe ICL admin/upgrader roles are false. The Ethereum Safe's historical direct token-admin assignment was revoked on 2026-08-12. CCIP pool mint authority remains under Bridge Risk; the reviewed native paths retain unbounded economic-cap semantics and non-exhaustive role-inventory caveats.",
+    "summary": "Native deposit ICLs on Ethereum, Avalanche, Arbitrum and Base hold MINTER_ROLE on their local reUSD token and remain upgradeable. Checked token admin/upgrader roles are held by each chain's two-day timelock, not the 3-of-5 Safe. The same timelocks hold the ICL admin/upgrader roles; the Safe's former ICL DEFAULT_ADMIN_ROLE on Avalanche and Arbitrum was revoked on 2026-10-27. The Safe proposes on the timelocks and can pause the ICLs without delay. The Ethereum Safe's historical direct token-admin assignment was revoked on 2026-08-12. CCIP pool mint authority remains under Bridge Risk. On Solana, a 3-of-5 Squads vault with a two-day time lock can also mint directly. The reviewed native paths retain unbounded economic-cap semantics and non-exhaustive role-inventory caveats.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -193,7 +193,7 @@
             "url": "https://docs.re.xyz/products/smart-contracts.md"
           }
         ],
-        "evidence": "The issuer identifies this address as the Avalanche deposit ICL. Pinned MINTER_ROLE is true on local reUSD. Its implementation slot is 0x981389b691e14659a334473379152d559c1cf990. Both the timelock and Safe hold ICL DEFAULT_ADMIN_ROLE; the timelock holds UPGRADER_ROLE. No economically binding total mint cap or exhaustive role-holder inventory is verified."
+        "evidence": "The issuer identifies this address as the Avalanche deposit ICL. Pinned MINTER_ROLE is true on local reUSD. Its implementation slot is 0x981389b691e14659a334473379152d559c1cf990. The timelock holds ICL DEFAULT_ADMIN_ROLE and UPGRADER_ROLE; the Safe holds neither, its DEFAULT_ADMIN_ROLE having been revoked on 2026-10-27 (block 98704483). No economically binding total mint cap or exhaustive role-holder inventory is verified."
       },
       {
         "chain": "arbitrum",
@@ -214,7 +214,7 @@
             "url": "https://docs.re.xyz/products/smart-contracts.md"
           }
         ],
-        "evidence": "The issuer identifies this address as the Arbitrum deposit ICL. Pinned MINTER_ROLE is true on local reUSD. Its implementation slot is 0xfb38c1cc24e4152a790c7c91fd39759a8a796002. Both the timelock and Safe hold ICL DEFAULT_ADMIN_ROLE; the timelock holds UPGRADER_ROLE. No economically binding total mint cap or exhaustive role-holder inventory is verified."
+        "evidence": "The issuer identifies this address as the Arbitrum deposit ICL. Pinned MINTER_ROLE is true on local reUSD. Its implementation slot is 0xfb38c1cc24e4152a790c7c91fd39759a8a796002. The timelock holds ICL DEFAULT_ADMIN_ROLE and UPGRADER_ROLE; the Safe holds neither, its DEFAULT_ADMIN_ROLE having been revoked on 2026-10-27 (block 518788356). No economically binding total mint cap or exhaustive role-holder inventory is verified."
       },
       {
         "chain": "base",
@@ -257,7 +257,7 @@
             "url": "https://docs.re.xyz/products/smart-contracts.md"
           }
         ],
-        "evidence": "Pinned getMinDelay() is 172800 seconds. DEFAULT_ADMIN_ROLE and UPGRADER_ROLE are true for this timelock on both the token and ICL. The token implementation slot is 0x34bdd8d872f847bc8ca76e3a139604ba06fc7141. The Safe's separate ICL admin assignment means this delay does not cover all ICL authorization paths."
+        "evidence": "Pinned getMinDelay() is 172800 seconds. DEFAULT_ADMIN_ROLE and UPGRADER_ROLE are true for this timelock on both the token and ICL. The token implementation slot is 0x34bdd8d872f847bc8ca76e3a139604ba06fc7141. The Safe's former ICL admin assignment was revoked on 2026-10-27, so the Safe can now change ICL admin or upgrade settings only through this two-day delay."
       },
       {
         "chain": "arbitrum",
@@ -279,7 +279,7 @@
             "url": "https://docs.re.xyz/products/smart-contracts.md"
           }
         ],
-        "evidence": "Pinned getMinDelay() is 172800 seconds. DEFAULT_ADMIN_ROLE and UPGRADER_ROLE are true for this timelock on both the token and ICL. The token implementation slot is 0x2828298ea649c18be72610a8772337673758c3e4. The Safe's separate ICL admin assignment means this delay does not cover all ICL authorization paths."
+        "evidence": "Pinned getMinDelay() is 172800 seconds. DEFAULT_ADMIN_ROLE and UPGRADER_ROLE are true for this timelock on both the token and ICL. The token implementation slot is 0x2828298ea649c18be72610a8772337673758c3e4. The Safe's former ICL admin assignment was revoked on 2026-10-27, so the Safe can now change ICL admin or upgrade settings only through this two-day delay."
       },
       {
         "chain": "base",
@@ -309,12 +309,13 @@
         "deploymentRefs": [
           "avalanche:0x180af87b47bf272b2df59dccf2d76a6eafa625bf"
         ],
-        "label": "reUSD Avalanche Safe ICL authorization bypass",
-        "role": "minter-admin",
+        "label": "reUSD Avalanche governance Safe (timelock proposer)",
+        "role": "governor",
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "threshold": 3,
         "signerCount": 5,
+        "timelockDelaySec": 172800,
         "safe": {
           "version": "1.4.1",
           "owners": [
@@ -327,27 +328,21 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
-          "observedAt": "2026-10-01",
-          "observedBlock": 96511192,
+          "observedAt": "2026-12-22",
+          "observedBlock": 103839042,
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
-        "observedAt": "2026-10-01",
-        "observedBlock": 96511192,
+        "observedAt": "2026-12-22",
+        "observedBlock": 103839042,
         "sources": [
-          {
-            "label": "Re Protocol: ICL administrator bypass disclosure",
-            "url": "https://docs.re.xyz/transparency-and-data-show-me-the-receipts/audits-attestations-custody-structure.md"
-          },
           {
             "label": "Verified SafeL2 source; deployed code matches on Avalanche and Arbitrum",
             "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x29fcb43b46531bca003ddc8fcb67ffe91900c762"
           }
         ],
-        "evidence": "Pinned Safe calls return threshold 3, five owners, version 1.4.1 and an empty enabled-module list; the verified guard slot is zero. Both local SafeL2 mastercopies have matching deployed code. ICL DEFAULT_ADMIN_ROLE is true for the Safe while ICL UPGRADER_ROLE is false; token DEFAULT_ADMIN_ROLE and UPGRADER_ROLE are both false. The issuer describes ICL admin as capable of granting upgrade authority. This separate ICL authorization route is not protected by the token timelock."
+        "evidence": "The Safe's ICL DEFAULT_ADMIN_ROLE on 0xb22a8533e6cd81598f82514a42f0b3161745fbe1 was revoked on 2026-10-27 (Avalanche block 98704483); its ICL and token admin and upgrader reads are false. It holds PROPOSER_ROLE and EXECUTOR_ROLE on the two-day timelock 0x99c83ef05f249247312e95653764794728c63467, which holds those roles, and it can pause the ICL without delay. Pinned Safe calls return threshold 3, five owners, version 1.4.1, no enabled modules and a zero guard."
       },
       {
         "chain": "arbitrum",
@@ -355,12 +350,13 @@
         "deploymentRefs": [
           "arbitrum:0x76ce01f0ef25aa66cc5f1e546a005e4a63b25609"
         ],
-        "label": "reUSD Arbitrum Safe ICL authorization bypass",
-        "role": "minter-admin",
+        "label": "reUSD Arbitrum governance Safe (timelock proposer)",
+        "role": "governor",
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "threshold": 3,
         "signerCount": 5,
+        "timelockDelaySec": 172800,
         "safe": {
           "version": "1.4.1",
           "owners": [
@@ -373,27 +369,21 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
-          "observedAt": "2026-10-01",
-          "observedBlock": 510584234,
+          "observedAt": "2026-12-22",
+          "observedBlock": 535802328,
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
-        "observedAt": "2026-10-01",
-        "observedBlock": 510584234,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535802328,
         "sources": [
-          {
-            "label": "Re Protocol: ICL administrator bypass disclosure",
-            "url": "https://docs.re.xyz/transparency-and-data-show-me-the-receipts/audits-attestations-custody-structure.md"
-          },
           {
             "label": "Verified SafeL2 source; deployed code matches on Avalanche and Arbitrum",
             "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x29fcb43b46531bca003ddc8fcb67ffe91900c762"
           }
         ],
-        "evidence": "Pinned Safe calls return threshold 3, five owners, version 1.4.1 and an empty enabled-module list; the verified guard slot is zero. Both local SafeL2 mastercopies have matching deployed code. ICL DEFAULT_ADMIN_ROLE is true for the Safe while ICL UPGRADER_ROLE is false; token DEFAULT_ADMIN_ROLE and UPGRADER_ROLE are both false. The issuer describes ICL admin as capable of granting upgrade authority. This separate ICL authorization route is not protected by the token timelock."
+        "evidence": "The Safe's ICL DEFAULT_ADMIN_ROLE on 0x802edbb1ec20548a4388abc337e4011718eb0291 was revoked on 2026-10-27 (Arbitrum block 518788356); its ICL and token admin and upgrader reads are false. It holds PROPOSER_ROLE and EXECUTOR_ROLE on the two-day timelock 0x98bdded5056c1aa6a2532f006a3c45986eaee9e9, which holds those roles, and it can pause the ICL without delay. Pinned Safe calls return threshold 3, five owners, version 1.4.1, no enabled modules and a zero guard."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -454,7 +444,7 @@
           "url": "https://storage.googleapis.com/re-files-production/docs/token_agreement_reUSD_v2.pdf"
         }
       ],
-      "evidence": "Historical Ethereum review through block 25712112 found the ICL and burn-only InstantRedemption roles plus a direct Safe token-admin assignment; indexed RoleRevoked at block 25739457 removed that Safe assignment. Pinned current reads verify native deposit ICL MINTER_ROLE on Ethereum, Avalanche, Arbitrum and Base. Each checked token admin/upgrader assignment is held by a two-day timelock, not the Safe. The Avalanche and Arbitrum Safes still hold ICL DEFAULT_ADMIN_ROLE, retaining the documented authorization bypass; checked Ethereum and Base Safe ICL admin/upgrader reads are false. Native controls and local proxy implementation slots are recorded above, but no exhaustive role-holder inventory, universal timelock protection or hard economic cap is claimed. Daily TNF observations cover aggregate offchain reserve balances; the historical 2025-10-31 full AUP expressly excludes token backing and NAV reconciliation. Those observations do not prove a reUSD-specific offchain denominator. The binding purchase agreement identifies Resilience (BVI) Ltd as token issuer, distinct from the Cayman foundation operating the protocol and the regulated reinsurer. Round-2 recheck at Avalanche block 96542871 reads Chainlink reader 0xc79a363a3f849d8b3f6a1932f748ea9d4fb2f607 as Re Offchain Reserves, decimals 8, answer 18318445738007966 ($183,184,457.38007966). Current issuer oracle documentation calls this an aggregate offchain reserve and Section 114 trust balance feed. Current metrics expose reusd/reusde onchain numerators but aggregate offchain capital. Neither the feed, metrics, current custody documentation nor the full AUP establishes a recurring reconciliation of reUSD liabilities to attributable backing; reconciliation remains unknown, not a positively established absence. Primary documents independently verified on 2026-10-04 rejected attestation-only: The Network Firm's full AUP, signed 17 December 2025 for the 31 October 2025 17:00 EDT snapshot, page 2 expressly excludes reUSD/reUSDe tokens, 1:1 reserve backing and token valuations and disclaims an examination/review opinion or conclusion. It covers management-designated Supporting Assets only, not token liabilities or operating effectiveness. The issuer's current custody/attestations page still calls this the most recent full report and describes daily AUP only over offchain reserve balances and custody ownership. That page attributes Cayman CIMA Class B(iii) supervision to Cover Reinsurance SPC, Ltd., not to token issuer Resilience (BVI) Ltd.; the AUP footnote independently names Resilience (BVI) Ltd. as issuer. Supervision-specific review on 2026-10-05 additionally locates the March 16 2026 issuer PPM, PDF page 51 (printed page 31), under Absence of Regulatory Oversight: 'None of the Resilience Entities nor the Tokens are expected to be registered under the securities laws of any country.' It further states that none of those entities will be registered as an investment company under the Company Act or required to adhere to its restrictions and requirements. The binding reUSD Token Purchase Agreement, page 1, identifies Resilience (BVI) Ltd as issuer and states that the tokens have not been and will not be registered under U.S. state or non-U.S. securities laws. These positive issuer disclosures establish supervision none for the token-issuing entity, not absence of all applicable laws, AML obligations or possible enforcement. CIMA supervision of the separate reinsurer is not issuer supervision; the supporting-assets AUP is not token/mint assurance. Reconciliation remains unknown. No earlier on-chain observation or execution-scope claim is refreshed by this supervision-only review.",
+      "evidence": "Historical Ethereum review through block 25712112 found the ICL and burn-only InstantRedemption roles plus a direct Safe token-admin assignment; indexed RoleRevoked at block 25739457 removed that Safe assignment. Pinned current reads verify native deposit ICL MINTER_ROLE on Ethereum, Avalanche, Arbitrum and Base. Each checked token admin/upgrader assignment is held by a two-day timelock, not the Safe. On 2026-10-27 the Avalanche and Arbitrum Safe ICL DEFAULT_ADMIN_ROLE assignments were revoked (blocks 98704483 and 518788356). Safe ICL admin and upgrader reads are now false on Ethereum, Avalanche, Arbitrum and Base, and each chain's two-day timelock holds both roles. Native controls and local proxy implementation slots are recorded above, but no exhaustive role-holder inventory, universal timelock protection or hard economic cap is claimed. Daily TNF observations cover aggregate offchain reserve balances; the historical 2025-10-31 full AUP expressly excludes token backing and NAV reconciliation. Those observations do not prove a reUSD-specific offchain denominator. The binding purchase agreement identifies Resilience (BVI) Ltd as token issuer, distinct from the Cayman foundation operating the protocol and the regulated reinsurer. Round-2 recheck at Avalanche block 96542871 reads Chainlink reader 0xc79a363a3f849d8b3f6a1932f748ea9d4fb2f607 as Re Offchain Reserves, decimals 8, answer 18318445738007966 ($183,184,457.38007966). Current issuer oracle documentation calls this an aggregate offchain reserve and Section 114 trust balance feed. Current metrics expose reusd/reusde onchain numerators but aggregate offchain capital. Neither the feed, metrics, current custody documentation nor the full AUP establishes a recurring reconciliation of reUSD liabilities to attributable backing; reconciliation remains unknown, not a positively established absence. Primary documents independently verified on 2026-10-04 rejected attestation-only: The Network Firm's full AUP, signed 17 December 2025 for the 31 October 2025 17:00 EDT snapshot, page 2 expressly excludes reUSD/reUSDe tokens, 1:1 reserve backing and token valuations and disclaims an examination/review opinion or conclusion. It covers management-designated Supporting Assets only, not token liabilities or operating effectiveness. The issuer's current custody/attestations page still calls this the most recent full report and describes daily AUP only over offchain reserve balances and custody ownership. That page attributes Cayman CIMA Class B(iii) supervision to Cover Reinsurance SPC, Ltd., not to token issuer Resilience (BVI) Ltd.; the AUP footnote independently names Resilience (BVI) Ltd. as issuer. Supervision-specific review on 2026-10-05 additionally locates the March 16 2026 issuer PPM, PDF page 51 (printed page 31), under Absence of Regulatory Oversight: 'None of the Resilience Entities nor the Tokens are expected to be registered under the securities laws of any country.' It further states that none of those entities will be registered as an investment company under the Company Act or required to adhere to its restrictions and requirements. The binding reUSD Token Purchase Agreement, page 1, identifies Resilience (BVI) Ltd as issuer and states that the tokens have not been and will not be registered under U.S. state or non-U.S. securities laws. These positive issuer disclosures establish supervision none for the token-issuing entity, not absence of all applicable laws, AML obligations or possible enforcement. CIMA supervision of the separate reinsurer is not issuer supervision; the supporting-assets AUP is not token/mint assurance. Reconciliation remains unknown. No earlier on-chain observation or execution-scope claim is refreshed by this supervision-only review.",
       "reviewer": "Sol v10.06 availability-invariant campaign (BEvidence); R15 issuer-supervision review",
       "reviewedAt": "2026-10-05",
       "disposition": "scoreable"

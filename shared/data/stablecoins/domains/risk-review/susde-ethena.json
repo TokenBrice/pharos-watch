@@ -408,7 +408,7 @@
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-22",
         "observedBlock": 29174069,
-        "reviewNote": "Pinned berachain block 29174069 (hash 0x24ff5966a7450163d5ae88698413c517a8ec417f1e4ae4db5aae2741027a7230, 2026-11-22T15:54:14.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26471602); owner()=delegate()=0x7f2315418c2bbdbab0bd325ab7b0e5a791a7683b (5-of-10 Safe 0x093d3f4785149a3d2600cb10d63afa14f9b09364 (modules=[], guard=0x0) holding PROPOSER_ROLE, EXECUTOR_ROLE and WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0x7f2315418c2bbdbab0bd325ab7b0e5a791a7683b (owner migrated from Safe 0x093d3f47... to Timelock since 2026-10-01; getMinDelay()=86400s; setPeer and updateBlackList whitelisted for zero-delay bypass)); blackList(self)=false; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 requires 2 required DVNs (LayerZero Labs + Canary Subsidized: 0x2649bfeb5e1f115b3ba744262a65cb8da794a37d, 0x282b3386571f7f794450d5789911a9804fa346b4) + 2-of-3 optional DVNs (Horizen, StablecoinX, Twinstake: 0xdd7b5e1db4aafd5c8ec3b764efb8ed265aa5445b, 0xecbaa45c33ce6fa284995e5f8314f5bc7f1c2008, 0xeefa0163c1f25a074bfb2a582e9854ec169aded1); runtimeCodeSha256=66a521a96f9ae46973fa2d42baf974e5a24a6a83aca15102005a9146950b662b. Signer custody independence and full supply reconciliation (TON/Aptos/Tempo OFT escrow residual) remain unresolved.",
+        "reviewNote": "Pinned berachain block 29174069 (hash 0x24ff5966a7450163d5ae88698413c517a8ec417f1e4ae4db5aae2741027a7230, 2026-11-22T15:54:14.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26471602); owner()=delegate()=0x7f2315418c2bbdbab0bd325ab7b0e5a791a7683b (5-of-10 Safe 0x093d3f4785149a3d2600cb10d63afa14f9b09364 (modules=[], guard=0x74abe7805541c28f31953b3cda9711dc96278d29) holding PROPOSER_ROLE, EXECUTOR_ROLE and WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0x7f2315418c2bbdbab0bd325ab7b0e5a791a7683b (owner migrated from Safe 0x093d3f47... to Timelock since 2026-10-01; getMinDelay()=86400s; setPeer and updateBlackList whitelisted for zero-delay bypass)); blackList(self)=false; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 requires 2 required DVNs (LayerZero Labs + Canary Subsidized: 0x2649bfeb5e1f115b3ba744262a65cb8da794a37d, 0x282b3386571f7f794450d5789911a9804fa346b4) + 2-of-3 optional DVNs (Horizen, StablecoinX, Twinstake: 0xdd7b5e1db4aafd5c8ec3b764efb8ed265aa5445b, 0xecbaa45c33ce6fa284995e5f8314f5bc7f1c2008, 0xeefa0163c1f25a074bfb2a582e9854ec169aded1); runtimeCodeSha256=66a521a96f9ae46973fa2d42baf974e5a24a6a83aca15102005a9146950b662b. Signer custody independence and full supply reconciliation (TON/Aptos/Tempo OFT escrow residual) remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -587,7 +587,7 @@
             "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "reviewNote": "Pinned xlayer block 76592366 (hash 0xbe6f3130f41dba6f900aa7239454f2be5130a5a575c0f0d8ad3683e184f6efe3, 2026-11-22T15:30:02.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26471602); owner()=delegate()=0xa179d46706d78a8bb24bd36bfb6472d4a0e15569 (5-of-10 Safe 0xce2f77841a8b974ce8e79157bccbecf17599f0e8 (modules=[], guard=0x0) holding PROPOSER_ROLE, EXECUTOR_ROLE and WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0xa179d46706d78a8bb24bd36bfb6472d4a0e15569 (getMinDelay()=86400s; setPeer and updateBlackList whitelisted for zero-delay bypass)); blackList(self)=false; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 requires 2 required DVNs (LayerZero Labs + Canary Subsidized: 0x1176b42a5c76b41e0895705af028ff8a75c08156, 0x9c061c9a4782294eef65ef28cb88233a987f4bdd) + 2-of-3 optional DVNs (Horizen, StablecoinX, Twinstake: 0x28af4dadbc5066e994986e8bb105240023dc44b6, 0x47fe112e334f5f766db3c44f7c1813468240ede9, 0xdd7b5e1db4aafd5c8ec3b764efb8ed265aa5445b); runtimeCodeSha256=068726ce833e7e12ef90562c2abac2b3246e2e71889576643a33d9e61da3f9a1. Signer custody independence and full supply reconciliation (TON/Aptos/Tempo OFT escrow residual) remain unresolved.",
+        "reviewNote": "Pinned xlayer block 76592366 (hash 0xbe6f3130f41dba6f900aa7239454f2be5130a5a575c0f0d8ad3683e184f6efe3, 2026-11-22T15:30:02.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26471602); owner()=delegate()=0xa179d46706d78a8bb24bd36bfb6472d4a0e15569 (5-of-10 Safe 0xce2f77841a8b974ce8e79157bccbecf17599f0e8 (modules=[], guard=0x74abe7805541c28f31953b3cda9711dc96278d29) holding PROPOSER_ROLE, EXECUTOR_ROLE and WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0xa179d46706d78a8bb24bd36bfb6472d4a0e15569 (getMinDelay()=86400s; setPeer and updateBlackList whitelisted for zero-delay bypass)); blackList(self)=false; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 requires 2 required DVNs (LayerZero Labs + Canary Subsidized: 0x1176b42a5c76b41e0895705af028ff8a75c08156, 0x9c061c9a4782294eef65ef28cb88233a987f4bdd) + 2-of-3 optional DVNs (Horizen, StablecoinX, Twinstake: 0x28af4dadbc5066e994986e8bb105240023dc44b6, 0x47fe112e334f5f766db3c44f7c1813468240ede9, 0xdd7b5e1db4aafd5c8ec3b764efb8ed265aa5445b); runtimeCodeSha256=068726ce833e7e12ef90562c2abac2b3246e2e71889576643a33d9e61da3f9a1. Signer custody independence and full supply reconciliation (TON/Aptos/Tempo OFT escrow residual) remain unresolved.",
         "controllerChain": "xlayer",
         "controllerAddress": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
         "failureDomainKeys": [
@@ -616,7 +616,7 @@
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-22",
         "observedBlock": 60857252,
-        "reviewNote": "Pinned base block 60857252 (hash 0x3aa4cead948c024883a14020a3a5a2d4c72f1a7a7e9df116ce6d0881d7975de5, 2026-11-22T15:37:06.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26471602); owner()=delegate()=0xd896f26f76ed089a1711284a00af497b19d65171 (5-of-10 Safe 0xbc89d10eb486b6591583f218acb9545087dbf293 (modules=[], guard=0x0) holding PROPOSER_ROLE, EXECUTOR_ROLE and WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0xd896f26f76ed089a1711284a00af497b19d65171 (getMinDelay()=86400s; setPeer and updateBlackList whitelisted for zero-delay bypass)); blackList(self)=false; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 requires 2 required DVNs (LayerZero Labs + Canary Subsidized: 0x9e059a54699a285714207b43b055483e78faac25, 0xdcacd7e37f392ffad4b2703a21f6a0c8e2451e96) + 2-of-3 optional DVNs (Horizen, StablecoinX, Twinstake: 0x8b4874a130d7f1f702d59115f6d31bcc3e0972c3, 0xa7b5189bca84cd304d8553977c7c614329750d99, 0xcd37ca043f8479064e10635020c65ffc005d36f6); runtimeCodeSha256=068726ce833e7e12ef90562c2abac2b3246e2e71889576643a33d9e61da3f9a1. Signer custody independence and full supply reconciliation (TON/Aptos/Tempo OFT escrow residual) remain unresolved.",
+        "reviewNote": "Pinned base block 60857252 (hash 0x3aa4cead948c024883a14020a3a5a2d4c72f1a7a7e9df116ce6d0881d7975de5, 2026-11-22T15:37:06.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26471602); owner()=delegate()=0xd896f26f76ed089a1711284a00af497b19d65171 (5-of-10 Safe 0xbc89d10eb486b6591583f218acb9545087dbf293 (modules=[], guard=0x74abe7805541c28f31953b3cda9711dc96278d29) holding PROPOSER_ROLE, EXECUTOR_ROLE and WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0xd896f26f76ed089a1711284a00af497b19d65171 (getMinDelay()=86400s; setPeer and updateBlackList whitelisted for zero-delay bypass)); blackList(self)=false; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 requires 2 required DVNs (LayerZero Labs + Canary Subsidized: 0x9e059a54699a285714207b43b055483e78faac25, 0xdcacd7e37f392ffad4b2703a21f6a0c8e2451e96) + 2-of-3 optional DVNs (Horizen, StablecoinX, Twinstake: 0x8b4874a130d7f1f702d59115f6d31bcc3e0972c3, 0xa7b5189bca84cd304d8553977c7c614329750d99, 0xcd37ca043f8479064e10635020c65ffc005d36f6); runtimeCodeSha256=068726ce833e7e12ef90562c2abac2b3246e2e71889576643a33d9e61da3f9a1. Signer custody independence and full supply reconciliation (TON/Aptos/Tempo OFT escrow residual) remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -674,7 +674,7 @@
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-22",
         "observedBlock": 135106545,
-        "reviewNote": "Pinned bsc block 135106545 (hash 0x0b7617c3fc1b6e00b3656c6e1585e94d1b2961406bb1ffc3eed012d30354f537, 2026-11-22T15:54:17.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26471602); owner()=delegate()=0x89bad41d3307072cfd3118b5fd08101e23b2e129 (5-of-10 Safe 0xc9647361742eb964965b461c44bdf5c4bc3c406d (modules=[], guard=0x0) holding PROPOSER_ROLE, EXECUTOR_ROLE and WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0x89bad41d3307072cfd3118b5fd08101e23b2e129 (getMinDelay()=86400s; setPeer and updateBlackList whitelisted for zero-delay bypass)); blackList(self)=false; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 requires 2 required DVNs (LayerZero Labs + Canary Subsidized: 0x165bcb144efe79a955c608a3d69e08e21c91c79d, 0xfd6865c841c2d64565562fcc7e05e619a30615f0) + 2-of-3 optional DVNs (Horizen, StablecoinX, Twinstake: 0x0cea5a94f8cd3330c4f84944bf4500f8dacd440c, 0x247624e2143504730aec22912ed41f092498bef2, 0x31f748a368a893bdb5abb67ec95f232507601a73); runtimeCodeSha256=2da6bcb00483ea5635346e919cd93f40d4b34377ff96e0858175ab970c208a26. Signer custody independence and full supply reconciliation (TON/Aptos/Tempo OFT escrow residual) remain unresolved.",
+        "reviewNote": "Pinned bsc block 135106545 (hash 0x0b7617c3fc1b6e00b3656c6e1585e94d1b2961406bb1ffc3eed012d30354f537, 2026-11-22T15:54:17.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26471602); owner()=delegate()=0x89bad41d3307072cfd3118b5fd08101e23b2e129 (5-of-10 Safe 0xc9647361742eb964965b461c44bdf5c4bc3c406d (modules=[], guard=0x74abe7805541c28f31953b3cda9711dc96278d29) holding PROPOSER_ROLE, EXECUTOR_ROLE and WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0x89bad41d3307072cfd3118b5fd08101e23b2e129 (getMinDelay()=86400s; setPeer and updateBlackList whitelisted for zero-delay bypass)); blackList(self)=false; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 requires 2 required DVNs (LayerZero Labs + Canary Subsidized: 0x165bcb144efe79a955c608a3d69e08e21c91c79d, 0xfd6865c841c2d64565562fcc7e05e619a30615f0) + 2-of-3 optional DVNs (Horizen, StablecoinX, Twinstake: 0x0cea5a94f8cd3330c4f84944bf4500f8dacd440c, 0x247624e2143504730aec22912ed41f092498bef2, 0x31f748a368a893bdb5abb67ec95f232507601a73); runtimeCodeSha256=2da6bcb00483ea5635346e919cd93f40d4b34377ff96e0858175ab970c208a26. Signer custody independence and full supply reconciliation (TON/Aptos/Tempo OFT escrow residual) remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -732,7 +732,7 @@
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-22",
         "observedBlock": 30245115,
-        "reviewNote": "Pinned morph-l2 block 30245115 (hash 0xb5c98867985b191fc2ba21581d2e6336652950961076968bab6f9030725fcda9, 2026-11-22T15:35:40.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26471602); owner()=delegate()=0xc2d078399e05a59b52d92550fc44f9221e48c2c2 (5-of-10 Safe 0x2a07237ebe1abf114f35c876c3673e2f5229e567 (modules=[], guard=0x0) holding PROPOSER_ROLE, EXECUTOR_ROLE and WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0xc2d078399e05a59b52d92550fc44f9221e48c2c2 (owner migrated from Safe 0x2a07237e... to Timelock since 2026-10-01; getMinDelay()=86400s; setPeer and updateBlackList whitelisted for zero-delay bypass)); blackList(self)=false; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 requires 2 required DVNs (LayerZero Labs + Canary Subsidized: 0x6788f52439aca6bff597d3eec2dc9a44b8fee842, 0xc4df7f3f230aee0a8cca85b44817f53e56ce524d) + 2-of-3 optional DVNs (Horizen, StablecoinX, Twinstake: 0x6c5f923b63fdd52fb9c45daefa8695fa6b55a935, 0xdd779aaad20e62275457af91b123bb13dd5afd0b, 0xdf30c9f6a70ce65a152c5bd09826525d7e97ba49); runtimeCodeSha256=66a521a96f9ae46973fa2d42baf974e5a24a6a83aca15102005a9146950b662b. Signer custody independence and full supply reconciliation (TON/Aptos/Tempo OFT escrow residual) remain unresolved.",
+        "reviewNote": "Pinned morph-l2 block 30245115 (hash 0xb5c98867985b191fc2ba21581d2e6336652950961076968bab6f9030725fcda9, 2026-11-22T15:35:40.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26471602); owner()=delegate()=0xc2d078399e05a59b52d92550fc44f9221e48c2c2 (5-of-10 Safe 0x2a07237ebe1abf114f35c876c3673e2f5229e567 (modules=[], guard=0x74abe7805541c28f31953b3cda9711dc96278d29) holding PROPOSER_ROLE, EXECUTOR_ROLE and WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0xc2d078399e05a59b52d92550fc44f9221e48c2c2 (owner migrated from Safe 0x2a07237e... to Timelock since 2026-10-01; getMinDelay()=86400s; setPeer and updateBlackList whitelisted for zero-delay bypass)); blackList(self)=false; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 requires 2 required DVNs (LayerZero Labs + Canary Subsidized: 0x6788f52439aca6bff597d3eec2dc9a44b8fee842, 0xc4df7f3f230aee0a8cca85b44817f53e56ce524d) + 2-of-3 optional DVNs (Horizen, StablecoinX, Twinstake: 0x6c5f923b63fdd52fb9c45daefa8695fa6b55a935, 0xdd779aaad20e62275457af91b123bb13dd5afd0b, 0xdf30c9f6a70ce65a152c5bd09826525d7e97ba49); runtimeCodeSha256=66a521a96f9ae46973fa2d42baf974e5a24a6a83aca15102005a9146950b662b. Signer custody independence and full supply reconciliation (TON/Aptos/Tempo OFT escrow residual) remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -1541,6 +1541,174 @@
           "layerzero"
         ],
         "observedBlock": 124474981
+      },
+      {
+        "id": "ink:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+        "sourceChain": "ethereum",
+        "destinationChain": "ink",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+        "protocol": "LayerZero OFT",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "LayerZero OFT copy of sUSDe, minted against sUSDe locked in the Ethereum OFT adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, which has a peer set for Ink (EID 30339). The deployment was confirmed on 2026-12-22. Its owner, delegate, DVN set and rate limits are not yet reviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64479527,
+        "sources": [
+          {
+            "label": "sUSDe deployment on Ink",
+            "url": "https://explorer.inkonchain.com/token/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
+          },
+          {
+            "label": "Ethereum sUSDe OFT adapter peers",
+            "url": "https://etherscan.io/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2#readContract"
+          }
+        ]
+      },
+      {
+        "id": "stellar:SUSDE-GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47",
+        "sourceChain": "ethereum",
+        "destinationChain": "stellar",
+        "canonicalChain": "ethereum",
+        "contractAddress": "SUSDE-GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47",
+        "protocol": "LayerZero OFT",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "LayerZero OFT copy of sUSDe, minted against sUSDe locked in the Ethereum OFT adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, which has a peer set for Stellar (EID 30600). The deployment was confirmed on 2026-12-22. Its owner, delegate, DVN set and rate limits are not yet reviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 66137438,
+        "sources": [
+          {
+            "label": "sUSDe deployment on Stellar",
+            "url": "https://horizon.stellar.org/assets?asset_code=SUSDE&asset_issuer=GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47"
+          },
+          {
+            "label": "Ethereum sUSDe OFT adapter peers",
+            "url": "https://etherscan.io/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2#readContract"
+          }
+        ]
+      },
+      {
+        "id": "tempo:0x20c000000000000000000000bd95bfb69fbe6ce3",
+        "sourceChain": "ethereum",
+        "destinationChain": "tempo",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x20c000000000000000000000bd95bfb69fbe6ce3",
+        "protocol": "LayerZero OFT",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "LayerZero OFT copy of sUSDe, minted against sUSDe locked in the Ethereum OFT adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, which has a peer set for Tempo (EID 30410). The deployment was confirmed on 2026-12-22. Its owner, delegate, DVN set and rate limits are not yet reviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 55160240,
+        "sources": [
+          {
+            "label": "sUSDe deployment on Tempo",
+            "url": "https://docs.ethena.fi/solution-design/key-addresses"
+          },
+          {
+            "label": "Ethereum sUSDe OFT adapter peers",
+            "url": "https://etherscan.io/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2#readContract"
+          }
+        ]
+      },
+      {
+        "id": "megaeth:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+        "sourceChain": "ethereum",
+        "destinationChain": "megaeth",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+        "protocol": "LayerZero OFT",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "LayerZero OFT copy of sUSDe, minted against sUSDe locked in the Ethereum OFT adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, which has a peer set for MegaETH (EID 30398). The deployment was confirmed on 2026-12-22. Its owner, delegate, DVN set and rate limits are not yet reviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 35180926,
+        "sources": [
+          {
+            "label": "sUSDe deployment on MegaETH",
+            "url": "https://mega.etherscan.io/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
+          },
+          {
+            "label": "Ethereum sUSDe OFT adapter peers",
+            "url": "https://etherscan.io/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2#readContract"
+          }
+        ]
+      },
+      {
+        "id": "robinhood:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+        "sourceChain": "ethereum",
+        "destinationChain": "robinhood",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
+        "protocol": "LayerZero OFT",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "LayerZero OFT copy of sUSDe, minted against sUSDe locked in the Ethereum OFT adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, which has a peer set for Robinhood Chain (EID 30416). The deployment was confirmed on 2026-12-22. Its owner, delegate, DVN set and rate limits are not yet reviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144431145,
+        "sources": [
+          {
+            "label": "sUSDe deployment on Robinhood Chain",
+            "url": "https://robinhoodchain.blockscout.com/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
+          },
+          {
+            "label": "Ethereum sUSDe OFT adapter peers",
+            "url": "https://etherscan.io/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2#readContract"
+          }
+        ]
+      },
+      {
+        "id": "tron:TRJXXjh9Tj7rnarawCL4xcmKBz25WUq9j6",
+        "sourceChain": "ethereum",
+        "destinationChain": "tron",
+        "canonicalChain": "ethereum",
+        "contractAddress": "TRJXXjh9Tj7rnarawCL4xcmKBz25WUq9j6",
+        "protocol": "LayerZero OFT",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "LayerZero OFT copy of sUSDe, minted against sUSDe locked in the Ethereum OFT adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, which has a peer set for Tron (EID 30420). The deployment was confirmed on 2026-12-22. Its owner, delegate, DVN set and rate limits are not yet reviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 89101212,
+        "sources": [
+          {
+            "label": "sUSDe deployment on Tron",
+            "url": "https://tronscan.org/#/token20/TRJXXjh9Tj7rnarawCL4xcmKBz25WUq9j6"
+          },
+          {
+            "label": "Ethereum sUSDe OFT adapter peers",
+            "url": "https://etherscan.io/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2#readContract"
+          }
+        ]
       }
     ]
   }

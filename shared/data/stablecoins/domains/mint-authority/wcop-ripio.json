@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "unknown",
-    "summary": "WCOP has seven reviewed independent native issuance deployments on Ethereum, Base, Worldchain, BSC, Polygon, Gnosis and Celo, with separate issuer-operated burn/mint transfer machinery. The first six retain the reviewed issuer EOA and Safe controls. On Celo the 4-of-7 Safe directly holds native MINTER, DEFAULT_ADMIN and UPGRADER roles, while the native LimitedMinter supplies a separately raiseable daily-limited facility. Celo native issuance is not a conserved bridge-only representation; LimitedMinterBridge and BridgeDeposit capabilities remain exclusively in Bridge Risk. Ripio also lists wCOP on Arc and HyperEVM at 0x8a1d45e102e886510e891d2ec656a708991e2d76 and on Tempo at 0x20c000000000000000000000e96cb1de9791e2e8; their issuance controls remain unreviewed, so these seven reviewed deployments are not a complete asset-wide census.",
+    "summary": "WCOP has seven reviewed independent native issuance deployments on Ethereum, Base, Worldchain, BSC, Polygon, Gnosis and Celo, with separate issuer-operated burn/mint transfer machinery. The first six retain the reviewed issuer EOA and Safe controls. On Celo the 4-of-7 Safe directly holds native MINTER, DEFAULT_ADMIN and UPGRADER roles, while the native LimitedMinter supplies a separately raiseable daily-limited facility. Celo native issuance is not a conserved bridge-only representation; LimitedMinterBridge and BridgeDeposit capabilities remain exclusively in Bridge Risk. Ripio also lists wCOP on Arc and HyperEVM at 0x8a1d45e102e886510e891d2ec656a708991e2d76 and on Tempo at 0x20c000000000000000000000e96cb1de9791e2e8. At Arc block 37772723 the 4-of-7 Safe 0x2b839174 holds admin, mint, upgrade and pause roles there, the issuer EOA 0x466c02e2 holds DEFAULT_ADMIN_ROLE, and the LimitedMinter and LimitedMinterBridge hold MINTER_ROLE. HyperEVM and Tempo controls remain unreviewed. None of the three is among the seven reviewed deployments, so they are not a complete asset-wide census.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -92,7 +92,7 @@
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
-            "0x067823401127ca6647481c68011805b90d42231e",
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
             "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
             "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
             "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
@@ -105,26 +105,31 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "version": "1.4.1",
-          "observedBlock": 25295015,
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "evidence": "At Ethereum block 25295015, hasRole(DEFAULT_ADMIN_ROLE) returned true. getOwners() returned 7 owners; getThreshold() returned 4. getModulesPaginated returned empty array (no modules). slot0 masterCopy = 0x41675c...61a (Safe v1.4.1 singleton). fallbackHandler = 0xfd0732...ec99 (standard CompatibilityFallbackHandler). getGuard() reverted (no guard)."
       },
       {
-        "chain": "ethereum",
+        "chain": "multichain",
         "address": "0xD168CFbBE260D48cd119497a9a2eE8482080C5E7",
         "deploymentRefs": [
-          "ethereum:0x8a1d45e102e886510e891d2ec656a708991e2d76"
+          "ethereum:0x8a1d45e102e886510e891d2ec656a708991e2d76",
+          "bsc:0x8a1d45e102e886510e891d2ec656a708991e2d76",
+          "polygon:0x8a1d45e102e886510e891d2ec656a708991e2d76",
+          "gnosis:0x8a1d45e102e886510e891d2ec656a708991e2d76"
         ],
         "label": "Ripio WCOP Ethereum minter-router contract",
         "role": "direct-minter",
         "authorityType": "contract",
-        "directMintAbility": "direct",
-        "canRaiseCap": "unknown",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": true,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095942,
-        "evidence": "At Ethereum block 26095942 on 2026-10-01, hasRole(MINTER_ROLE, 0xd168cfbbe260d48cd119497a9a2ee8482080c5e7) returned true on WCOP and eth_getCode on the router returned nonempty bytecode. Historical review at block 25295015 additionally established AccessControl administration by issuer EOA 0x466c02e2 and Safe 0x2b839174, and no Base deployment; those historical details were not re-dated."
+        "capDescription": "Daily limit, resetting at 00:00 UTC: 140,000,000 wCOP on each of Ethereum, BSC, Polygon and Gnosis. Mint destination is fixed to 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807. Token DEFAULT_ADMIN_ROLE holders can change the limit and the destination with no timelock.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689009,
+        "evidence": "At the 2026-12-22 reads LimitedMinter 0xd168cfbbe260d48cd119497a9a2ee8482080c5e7 holds the wCOP MINTER_ROLE on Ethereum, BSC, Polygon and Gnosis; it has no code on Base or World Chain. Celo has its own record. The LimitedMinter MINTER_ROLE, which triggers a mint, is held on these four chains by issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and EOA 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b, and on Ethereum also by EOA 0xa5970b0b35f2c1facf55c08bd2be936cdfbfddc2. Issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer it."
       },
       {
         "chain": "celo",
@@ -210,7 +215,7 @@
         "role": "direct-minter",
         "authorityType": "contract",
         "directMintAbility": "cap-limited",
-        "canRaiseCap": false,
+        "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
         "capDescription": "Pinned daily limit is 140000000 WCOP to fixed destination 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807; the separate Safe administrator can change it.",
         "observedAt": "2026-10-05",
@@ -229,7 +234,7 @@
     "review": {
       "disposition": "unresolved",
       "unresolvedQuestions": [
-        "Ripio lists wCOP on Arc, HyperEVM and Tempo; establish native-versus-representation issuance, mint and upgrade authorities, and liability census on each before claiming complete asset-wide coverage."
+        "Arc wCOP (0x8a1d45e102e886510e891d2ec656a708991e2d76) has a known address and known role holders, while HyperEVM and Tempo controls are unread; reconcile Arc issuance between native mints and bridge fulfillments, establish the HyperEVM and Tempo authorities, and decide whether each joins the reviewed deployments before claiming complete asset-wide coverage."
       ],
       "sources": [
         {

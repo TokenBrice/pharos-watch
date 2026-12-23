@@ -268,7 +268,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
       },
       {
         question: "Who can exit directly at par, and into what asset?",
-        answer: "Only whitelisted primary-market participants can redeem USDe directly with Ethena for USDT or USDC under Ethena's terms, which cite a 10 bps reimbursement fee and off-chain pricing discretion. Any USDS holder can swap on-chain into USDC through Sky's LitePSM wrapper and DAI converter at zero protocol fee, subject to the shared USDC balance. Neither route pays out bank dollars directly without a subsequent issuer redemption step.",
+        answer: "Only whitelisted primary-market participants can redeem USDe directly with Ethena for stablecoins such as USDT or USDC under Ethena's terms, which pass through gas and execution costs and leave off-chain pricing discretion; the redemption fee varies by asset and account. Any USDS holder can swap on-chain into USDC through Sky's LitePSM wrapper and DAI converter at zero protocol fee, subject to the shared USDC balance. Neither route pays out bank dollars directly without a subsequent issuer redemption step.",
         sources: [
           { label: "Ethena: peg arbitrage mechanism", href: "https://docs.ethena.fi/solution-overview/peg-arbitrage-mechanism" },
           { label: "Ethena: USDe terms and conditions", href: "https://docs.ethena.fi/resources/usde-terms-and-conditions" },
@@ -281,11 +281,11 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     updatedAt: "2026-12-07",
     sourcesCheckedAt: "2026-12-07",
     intro: "Tether's USDT and Ethena's USDe both target one US dollar through distinct reserve architectures. Tether holds a centralized balance sheet led by U.S. Treasury bills, while Ethena combines stablecoin and lending allocations with delta-hedged crypto collateral.",
-    answer: "Verified Tether customers can request direct fiat redemption under Tether's published minimum and fee schedule. Ethena limits direct USDe redemption to whitelisted primary-market participants settling in USDT or USDC rather than bank wire. USDT carries direct issuer freeze controls on-chain, whereas Ethereum USDe relies on upstream backing custody and derivatives venues.",
+    answer: "Verified Tether customers can request direct fiat redemption under Tether's published minimum and fee schedule. Ethena limits direct USDe redemption to whitelisted primary-market participants settling in stablecoins such as USDT or USDC rather than bank wire. USDT carries direct issuer freeze controls on-chain, whereas Ethereum USDe relies on upstream backing custody and derivatives venues.",
     sections: [
       {
         question: "What distinguishes Tether's fiat exit from Ethena's primary market?",
-        answer: "Tether publishes a US$100,000 minimum for direct USD redemption alongside a 0.10% fee with a US$1,000 floor, supported by quarterly BDO Italia reserve reports. Ethena's direct mint and redemption route is closed to retail holders and settles into stablecoins through whitelisted market makers under a 10 bps fee in reviewed terms. Secondary-market holders of either token depend on exchange or DEX depth when sizing an exit.",
+        answer: "Tether publishes a US$100,000 minimum for direct USD redemption alongside a 0.10% fee with a US$1,000 floor, supported by quarterly BDO Italia reserve reports. Ethena's direct mint and redemption route is closed to retail holders and settles into stablecoins through whitelisted market makers at a fee that varies by output asset and account. Secondary-market holders of either token depend on exchange or DEX depth when sizing an exit.",
         sources: [
           { label: "Tether: redemption minimum and fees", href: "https://tether.to/en/fees/" },
           { label: "Tether: reserve disclosures", href: "https://tether.to/en/transparency" },
@@ -478,7 +478,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     updatedAt: "2026-12-07",
     sourcesCheckedAt: "2026-12-07",
     intro: "Ripple USD (RLUSD) and Ethena's USDe both target one US dollar using fundamentally different reserve designs. Ripple issues RLUSD under an NYDFS trust charter against cash and U.S. Treasuries, while Ethena backs USDe with liquid-cash strategies and delta-hedged crypto.",
-    answer: "RLUSD offers direct 1:1 USD redemption through Ripple Mint for verified customers under its Customer Agreement, supported by monthly Deloitte examinations and BNY Mellon custody. USDe limits primary-market redemption to whitelisted participants settling in USDT or USDC through Ethena's off-chain RFQ service. RLUSD has direct issuer freeze controls on Ethereum and XRPL, while Ethereum USDe carries upstream custodian and stablecoin freeze exposure.",
+    answer: "RLUSD offers direct 1:1 USD redemption through Ripple Mint for verified customers under its Customer Agreement, supported by monthly Deloitte examinations and BNY Mellon custody. USDe limits primary-market redemption to whitelisted participants settling in stablecoins such as USDT or USDC through Ethena's off-chain RFQ service. RLUSD has direct issuer freeze controls on Ethereum and XRPL, while Ethereum USDe carries upstream custodian and stablecoin freeze exposure.",
     sections: [
       {
         question: "How do custody, assurance and exit rails compare?",
@@ -532,11 +532,11 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     updatedAt: "2026-12-07",
     sourcesCheckedAt: "2026-12-07",
     intro: "Ethena's USDe and Falcon Finance's USDf are both BVI-domiciled synthetic dollars using delta-neutral hedging across centralized venues and off-exchange custodians. They differ in collateral composition, redemption cooldowns and token-level freeze controls.",
-    answer: "Ethena backs USDe primarily with a Liquid Cash basket plus hedged BTC and ETH, restricting direct redemption to whitelisted market makers on an immediate RFQ basis with a 10 bps fee in reviewed terms. Falcon backs USDf heavily with BTC alongside stablecoins and altcoins, requiring whitelisted redeemers to clear a $10,000 minimum and a 7-day cooldown. Unlike Ethereum USDe, Ethereum USDf exposes direct address-restriction functions.",
+    answer: "Ethena backs USDe primarily with a Liquid Cash basket plus hedged BTC and ETH, restricting direct redemption to whitelisted market makers on an immediate RFQ basis with a fee that varies by output asset and account. Falcon backs USDf heavily with BTC alongside stablecoins and altcoins, requiring whitelisted redeemers to clear a $10,000 minimum and a 7-day cooldown. Unlike Ethereum USDe, Ethereum USDf exposes direct address-restriction functions.",
     sections: [
       {
         question: "How do redemption timing, pricing discretion and freeze powers differ?",
-        answer: "Ethena's off-chain RFQ service sets whitelisted mint and redemption quotes using exchange data plus Pyth and RedStone checks, settling into USDT or USDC. Falcon's terms make its internally calculated Spot Price authoritative, impose a 7-day account-credit cooldown on redemptions above $10,000, and separate wallet withdrawal fees from the zero protocol-specific redemption charge. Falcon's Ethereum contract also includes owner-controlled address restrictions, whereas Ethereum USDe carries upstream custody and stablecoin freeze exposure.",
+        answer: "Ethena's off-chain RFQ service sets whitelisted mint and redemption quotes using exchange data plus Pyth and RedStone checks, settling into stablecoins such as USDT or USDC. Falcon's terms make its internally calculated Spot Price authoritative, impose a 7-day account-credit cooldown on redemptions above $10,000, and separate wallet withdrawal fees from the zero protocol-specific redemption charge. Falcon's Ethereum contract also includes owner-controlled address restrictions, whereas Ethereum USDe carries upstream custody and stablecoin freeze exposure.",
         sources: [
           { label: "Ethena: peg arbitrage mechanism", href: "https://docs.ethena.fi/solution-overview/peg-arbitrage-mechanism" },
           { label: "Ethena: USDe terms and conditions", href: "https://docs.ethena.fi/resources/usde-terms-and-conditions" },
@@ -681,7 +681,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     sections: [
       {
         question: "How do primary redemption access and fees differ?",
-        answer: "USDe restricts direct minting and redemption to whitelisted primary-market participants, citing a 10 bps fee for USDT or USDC settlement under USDe terms. Anchorage Digital Bank gates USDtb primary redemption to onboarded customers and publishes zero Covered Stablecoin Service Fees, excluding network gas. Non-whitelisted holders of either token rely on secondary markets.",
+        answer: "USDe restricts direct minting and redemption to whitelisted primary-market participants, with a redemption fee that varies by output asset and account. Anchorage Digital Bank gates USDtb primary redemption to onboarded customers and publishes zero Covered Stablecoin Service Fees, excluding network gas. Non-whitelisted holders of either token rely on secondary markets.",
         sources: [
           { label: "Ethena: peg arbitrage mechanism", href: "https://docs.ethena.fi/solution-overview/peg-arbitrage-mechanism" },
           { label: "Ethena: USDe terms and conditions", href: "https://docs.ethena.fi/resources/usde-terms-and-conditions" },
@@ -846,7 +846,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
       },
       {
         question: "What constraints apply when exiting apyUSD versus apxUSD?",
-        answer: "Unwrapping apyUSD into apxUSD uses UnlockReceipt escrow with a 10 bps upfront vault fee and a time-decaying receipt fee up to 3.4% (observed in October 2026 as a three-day minimum claim delay and a 20-day zero-fee target, configurable up to 90 days). Direct apxUSD redemption into USDC is restricted to whitelisted participants, with preferred-share liquidation spreads reflected in the settlement price; non-whitelisted holders exit on secondary pools.",
+        answer: "Unwrapping apyUSD into apxUSD uses UnlockReceipt escrow with a 10 bps upfront vault fee and a time-decaying receipt fee up to 2.5% (observed in December 2026 as a three-day minimum claim delay and a 20-day zero-fee target, configurable up to 90 days). Direct apxUSD redemption into USDC is restricted to whitelisted participants, with preferred-share liquidation spreads reflected in the settlement price; non-whitelisted holders exit on secondary pools.",
         sources: [
           { label: "Apyx: how Apyx works", href: "https://docs.apyx.fi/apyx-overview/how-apyx-works" },
           { label: "Apyx: third-party attestations", href: "https://docs.apyx.fi/collateral-and-custody/third-party-attestation" },

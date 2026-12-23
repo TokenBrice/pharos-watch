@@ -67,6 +67,16 @@
       "chain": "arc",
       "address": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
       "decimals": 18
+    },
+    {
+      "chain": "xlayer",
+      "address": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
+      "decimals": 18
+    },
+    {
+      "chain": "ink",
+      "address": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
+      "decimals": 18
     }
   ],
   "collateralQuality": "exotic",

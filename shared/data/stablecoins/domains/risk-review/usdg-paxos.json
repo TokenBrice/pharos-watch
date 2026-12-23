@@ -20,13 +20,13 @@
         "url": "https://www.oklink.com/xlayer/address/0x4ae46a509f6b1d9056937ba4500cb143933d2dc8"
       }
     ],
-    "evidence": "Paxos USD Stablecoin Terms section 3.5 gives Paxos freeze, seizure and destruction powers over all holders, and the verified PaxosTokenV2 implementation exposes freeze(address), freezeBatch, unfreeze and wipeFrozenAddress under ASSET_PROTECTION_ROLE. On the material Solana deployment, the USDG mint 2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH retained freezeAuthority 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk at slot 458731257 (2026-10-19; supply 623,596,849.996690, 6dp), an active holder-freeze control on 20.59% of reported supply. The materiality scoping uses the 2026-10-19 Pharos supply observation: X Layer 43.6573%, Robinhood Chain 23.0045%, Solana 20.5909%, Ethereum 9.4711%, Ink 2.1298%, Arbitrum 1.0858% and smaller deployments. X Layer's token 0x4ae46a509f6b1d9056937ba4500cb143933d2dc8 exposes the same freeze/wipe selectors and its DEFAULT_ADMIN_ROLE 0x9a74BEc7b416fc907dB9ea9cB2b9619B89bee5d4 can grant ASSET_PROTECTION_ROLE, but the role is not currently assigned there; that deployment is disclosed as an admin-grantable surface rather than the verdict basis. Robinhood Chain and Ethereum deployments were not independently pinned in this review. The active Solana freeze authority is sufficient for Yes.",
+    "evidence": "Paxos USD Stablecoin Terms section 3.5 gives Paxos freeze, seizure and destruction powers over all holders, and the verified PaxosTokenV2 implementation exposes freeze(address), freezeBatch, unfreeze and wipeFrozenAddress under ASSET_PROTECTION_ROLE. On the material Solana deployment, the USDG mint 2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH retained freezeAuthority 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk at slot 458731257 (2026-10-19; supply 623,596,849.996690, 6dp), an active holder-freeze control on 20.59% of reported supply. The materiality scoping uses the 2026-10-19 Pharos supply observation: X Layer 43.6573%, Robinhood Chain 23.0045%, Solana 20.5909%, Ethereum 9.4711%, Ink 2.1298%, Arbitrum 1.0858% and smaller deployments. X Layer's token 0x4ae46a509f6b1d9056937ba4500cb143933d2dc8 exposes the same freeze/wipe selectors, and Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds ASSET_PROTECTION_ROLE there and on the Ethereum, Arbitrum, Ink, Robinhood Chain and Mantle tokens, so holder freeze and wipe are live on every native EVM deployment. The active Solana freeze authority is sufficient for Yes.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "USDG is Paxos-issued and Paxos's official USDG mainnet documentation lists native deployments on Ethereum, Solana, Ink, X Layer, Arbitrum, Robinhood Chain, and Mantle, each with a Paxos-operated SupplyControl contract. USDG on Hyperliquid is USDG0, the omnichain representation issued by Paxos Labs over LayerZero OFT, not a native Paxos deployment. Native routes are reviewed as issuer-native multichain issuance/redemption; the Hyperliquid USDG0 route is reviewed as an issuer-affiliated LayerZero OFT representation. Pinned totalSupply reads on 2026-07-21 sum to 3,244,471,126.287402 USDG across the six native deployments reviewed at that time. X Layer holds 1,852,539,363.075967 USDG, or 57.09834642% of that native supply, so the chain:xlayer common-mode exposure is measured and remains above the 10% materiality threshold. USDG0 is excluded from this denominator because it is a representation rather than additional Paxos-native issuance.",
+    "summary": "USDG is Paxos-issued and Paxos's official USDG mainnet documentation lists native deployments on Ethereum, Solana, Ink, X Layer, Arbitrum, Robinhood Chain, and Mantle, each with a Paxos-operated SupplyControl contract. USDG on Hyperliquid is USDG0, the omnichain representation issued by Paxos Labs over LayerZero OFT, not a native Paxos deployment. Native routes are reviewed as issuer-native multichain issuance/redemption. Transfers between native deployments also run through Paxos-owned LayerZero wrappers and the Paxos PATH messenger. Both hold mint and burn rights on the native tokens, rate-limited by SupplyControl on the EVM chains. The Hyperliquid USDG0 route is reviewed as an issuer-affiliated LayerZero OFT representation. Pinned totalSupply reads on 2026-07-21 sum to 3,244,471,126.287402 USDG across the six native deployments reviewed at that time. X Layer holds 1,852,539,363.075967 USDG, or 57.09834642% of that native supply, so the chain:xlayer common-mode exposure is measured and remains above the 10% materiality threshold. USDG0 is excluded from this denominator because it is a representation rather than additional Paxos-native issuance.",
     "reviewedAt": "2026-07-21",
     "reviewer": "Codex bridge route review; Kimi rescue lane 1c (2026-07-19); SOL-KEYSTONE supply attribution (2026-07-21)",
     "confidence": "verified",
@@ -268,6 +268,40 @@
         ]
       },
       {
+        "id": "hyperevm:0x9522133c663ba8c2a8a7b4f63dd2ac8dccce1505",
+        "sourceChain": "ethereum",
+        "destinationChain": "hyperevm",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x9522133c663ba8c2a8a7b4f63dd2ac8dccce1505",
+        "protocol": "USDG0 omnichain (Paxos Labs, LayerZero OFT)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0x9522133c663ba8c2a8a7b4f63dd2ac8dccce1505",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "USDG0 on HyperEVM is a LayerZero representation of USDG. At HyperEVM block 54618054 (2026-12-22) the token had 6 decimals and a supply of 899,472.254377, exactly the USDG balance locked in Ethereum adapter 0xa755782a71bb7ae05ce9b74646ddb52206b96a65, whose approvalRequired() is true; peers match in both directions. Its supply is not additional native USDG.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 54618054,
+        "sources": [
+          {
+            "label": "Paxos Labs USDG0 addresses",
+            "url": "https://developers.paxoslabs.com/v0.5.3/intro/products/usdg0/addresses"
+          },
+          {
+            "label": "USDG0 Ethereum adapter",
+            "url": "https://etherscan.io/address/0xa755782a71bb7ae05ce9b74646ddb52206b96a65"
+          }
+        ],
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:hyperevm:0x9522133c663ba8c2a8a7b4f63dd2ac8dccce1505"
+        ]
+      },
+      {
         "id": "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086",
         "destinationChain": "mantle",
         "contractAddress": "0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086",
@@ -296,6 +330,619 @@
             "url": "https://api-mantle-mainnet.n.dwellir.com"
           }
         ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "usdg-ethereum-layerzero-wrapper",
+        "label": "USDG Ethereum LayerZero wrapper",
+        "routeRefs": [
+          "ethereum:0xe343167631d89b6ffc58b88d6b7fb0228795491d"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:ethereum:0x147bde4f997f0d4c7544ed0c55eacf1e5e6bf9c4",
+          "eoa:ethereum:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 225,000,000 USDG rolling capacity with a 2,604 USDG-per-second refill for the wrapper at Ethereum block 26689039, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "Peers are set to Arbitrum, Solana, Mantle, X Layer, Ink and Robinhood Chain. The DVN configuration was not read.",
+          "rateLimits": "At Ethereum block 26689039, the wrapper had a 225,000,000 USDG rolling capacity with a 2,604 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Ethereum block 26689039, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is not upgradeable."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689039,
+        "sources": [
+          {
+            "label": "USDG Ethereum LayerZero wrapper",
+            "url": "https://etherscan.io/address/0x147BdE4F997f0d4C7544ED0C55eAcf1E5E6bf9c4"
+          },
+          {
+            "label": "Paxos USDG contract specification",
+            "url": "https://github.com/paxosglobal/usdg-contract"
+          }
+        ],
+        "evidence": "At Ethereum block 26689039 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x147BdE4F997f0d4C7544ED0C55eAcf1E5E6bf9c4 as a supply controller with a 225,000,000 USDG rolling capacity with a 2,604 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "usdg-arbitrum-layerzero-wrapper",
+        "label": "USDG Arbitrum LayerZero wrapper",
+        "routeRefs": [
+          "arbitrum:0x004b506865409877c9fa29bfb1eba929984b9bbc"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:arbitrum:0xc3274ec3f772d8534575eaad5231cf250a48b6b6",
+          "eoa:arbitrum:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 25,000,000 USDG rolling capacity with a 290 USDG-per-second refill for the wrapper at Arbitrum block 535795316, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The Ethereum wrapper has a peer set for this chain. The DVN configuration was not read.",
+          "rateLimits": "At Arbitrum block 535795316, the wrapper had a 25,000,000 USDG rolling capacity with a 290 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Arbitrum block 535795316, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is a proxy that this EOA can upgrade immediately."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 535795316,
+        "sources": [
+          {
+            "label": "USDG Arbitrum LayerZero wrapper",
+            "url": "https://arbiscan.io/address/0xC3274Ec3f772D8534575EaAd5231cf250a48b6b6"
+          },
+          {
+            "label": "Paxos USDG contract specification",
+            "url": "https://github.com/paxosglobal/usdg-contract"
+          }
+        ],
+        "evidence": "At Arbitrum block 535795316 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0xC3274Ec3f772D8534575EaAd5231cf250a48b6b6 as a supply controller with a 25,000,000 USDG rolling capacity with a 290 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "usdg-ink-layerzero-wrapper",
+        "label": "USDG Ink LayerZero wrapper",
+        "routeRefs": [
+          "ink:0xe343167631d89b6ffc58b88d6b7fb0228795491d"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "ink",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:ink:0x9e12c058a20c5b0eebaa00e44a712ec54b838971",
+          "eoa:ink:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 25,000,000 USDG rolling capacity with a 290 USDG-per-second refill for the wrapper at Ink block 64479269, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The Ethereum wrapper has a peer set for this chain. The DVN configuration was not read.",
+          "rateLimits": "At Ink block 64479269, the wrapper had a 25,000,000 USDG rolling capacity with a 290 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Ink block 64479269, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is not upgradeable."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 64479269,
+        "sources": [
+          {
+            "label": "USDG Ink LayerZero wrapper",
+            "url": "https://explorer.inkonchain.com/address/0x9E12C058a20C5b0eEbAA00E44a712EC54b838971"
+          },
+          {
+            "label": "Paxos USDG contract specification",
+            "url": "https://github.com/paxosglobal/usdg-contract"
+          }
+        ],
+        "evidence": "At Ink block 64479269 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x9E12C058a20C5b0eEbAA00E44a712EC54b838971 as a supply controller with a 25,000,000 USDG rolling capacity with a 290 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "usdg-xlayer-layerzero-wrapper",
+        "label": "USDG X Layer LayerZero wrapper",
+        "routeRefs": [
+          "xlayer:0x4ae46a509f6b1d9056937ba4500cb143933d2dc8"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:xlayer:0x9a7164112029b81c07636ab7b59fa813e0883bbf",
+          "eoa:xlayer:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 50,000,000 USDG rolling capacity with a 579 USDG-per-second refill for the wrapper at X Layer block 79208651, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The Ethereum wrapper has a peer set for this chain. The DVN configuration was not read.",
+          "rateLimits": "At X Layer block 79208651, the wrapper had a 50,000,000 USDG rolling capacity with a 579 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At X Layer block 79208651, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is not upgradeable."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 79208651,
+        "sources": [
+          {
+            "label": "USDG X Layer LayerZero wrapper",
+            "url": "https://www.oklink.com/xlayer/address/0x9a7164112029b81c07636AB7b59fA813E0883BBF"
+          },
+          {
+            "label": "Paxos USDG contract specification",
+            "url": "https://github.com/paxosglobal/usdg-contract"
+          }
+        ],
+        "evidence": "At X Layer block 79208651 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x9a7164112029b81c07636AB7b59fA813E0883BBF as a supply controller with a 50,000,000 USDG rolling capacity with a 579 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "usdg-robinhood-layerzero-wrapper",
+        "label": "USDG Robinhood Chain LayerZero wrapper",
+        "routeRefs": [
+          "robinhood:0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:robinhood:0x0d54755f5106bfdb43f7a35f5d49a23f940628d1",
+          "eoa:robinhood:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 200,000,000 USDG rolling capacity with a 2,315 USDG-per-second refill for the wrapper at Robinhood Chain block 144428951, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The Ethereum wrapper has a peer set for this chain. The DVN configuration was not read.",
+          "rateLimits": "At Robinhood Chain block 144428951, the wrapper had a 200,000,000 USDG rolling capacity with a 2,315 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Robinhood Chain block 144428951, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is a proxy that this EOA can upgrade immediately."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 144428951,
+        "sources": [
+          {
+            "label": "USDG Robinhood Chain LayerZero wrapper",
+            "url": "https://robinhoodchain.blockscout.com/address/0x0d54755f5106BfdB43f7a35f5D49a23F940628d1"
+          },
+          {
+            "label": "Paxos USDG contract specification",
+            "url": "https://github.com/paxosglobal/usdg-contract"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144428951 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x0d54755f5106BfdB43f7a35f5D49a23F940628d1 as a supply controller with a 200,000,000 USDG rolling capacity with a 2,315 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "usdg-mantle-layerzero-wrapper",
+        "label": "USDG Mantle LayerZero wrapper",
+        "routeRefs": [
+          "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "mantle",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:mantle:0x397dfb068f773022e25a28bb934cf4c8cf78dc45",
+          "eoa:mantle:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 50,000,000 USDG rolling capacity with a 579 USDG-per-second refill for the wrapper at Mantle block 104923700, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The Ethereum wrapper has a peer set for this chain. The DVN configuration was not read.",
+          "rateLimits": "At Mantle block 104923700, the wrapper had a 50,000,000 USDG rolling capacity with a 579 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Mantle block 104923700, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is a proxy that this EOA can upgrade immediately."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 104923700,
+        "sources": [
+          {
+            "label": "USDG Mantle LayerZero wrapper",
+            "url": "https://mantlescan.xyz/address/0x397dfb068F773022e25A28bb934CF4C8CF78dC45"
+          },
+          {
+            "label": "Paxos USDG contract specification",
+            "url": "https://github.com/paxosglobal/usdg-contract"
+          }
+        ],
+        "evidence": "At Mantle block 104923700 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x397dfb068F773022e25A28bb934CF4C8CF78dC45 as a supply controller with a 50,000,000 USDG rolling capacity with a 579 USDG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "usdg-solana-layerzero-oft-store",
+        "label": "USDG Solana LayerZero OFT store",
+        "routeRefs": [
+          "solana:2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "75sq4xbQ1snnWKmwZ9sDZjzaLxgiZedPcegXwCCQ2bnp",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:solana:75sq4xbQ1snnWKmwZ9sDZjzaLxgiZedPcegXwCCQ2bnp",
+          "contract:solana:paxosVkYuJBKUQoZGAidRA47Qt4uidqG5fAt5kmr1nR"
+        ],
+        "authorityType": "contract",
+        "capDescription": "OFT mint/burn is ungated at the Token-2022 mint (threshold-one multisig, six signers).",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The DVN configuration was not read.",
+          "signingModel": "The store is one of six signers of the threshold-one mint multisig 8kC6WyMQvcKynL3oXxJdH1aH6sEpuL4KQHX2tY8nDkwy and can mint alone."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 484772538,
+        "sources": [
+          {
+            "label": "USDG Solana LayerZero OFT store",
+            "url": "https://solscan.io/account/75sq4xbQ1snnWKmwZ9sDZjzaLxgiZedPcegXwCCQ2bnp"
+          },
+          {
+            "label": "USDG Solana mint",
+            "url": "https://solscan.io/token/2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH"
+          }
+        ],
+        "evidence": "At Solana slot 484772538 (2026-12-22), the USDG mint authority was the threshold-one Token-2022 multisig 8kC6WyMQvcKynL3oXxJdH1aH6sEpuL4KQHX2tY8nDkwy, and LayerZero OFT store 75sq4xbQ1snnWKmwZ9sDZjzaLxgiZedPcegXwCCQ2bnp was one of its six signers."
+      },
+      {
+        "id": "usdg-ethereum-path-messenger",
+        "label": "USDG Ethereum Paxos PATH messenger",
+        "routeRefs": [
+          "ethereum:0xe343167631d89b6ffc58b88d6b7fb0228795491d"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xdd05d7769c622ab60aed26318b2a5b0308b77683",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:ethereum:0x40d16a860e295fb4e096cdb5e99c32721194add4",
+          "eoa:ethereum:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+          "contract:ethereum:0xdd05d7769c622ab60aed26318b2a5b0308b77683"
+        ],
+        "authorityType": "contract",
+        "timelockDelaySec": 86400,
+        "capDescription": "SupplyControl recorded a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill for the messenger at Ethereum block 26689039, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds PAUSE_ROLE on the messenger and, as SupplyControl manager, can change its USDG limits immediately; the 24h delay covers only upgrades and signer changes."
+        ],
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Ethereum block 26689039, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Ethereum the default admin and signer manager is TimelockController 0xdd05d7769c622ab60aed26318b2a5b0308b77683 (24h; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller), so upgrades and signer changes wait 24h. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689039,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Ethereum",
+            "url": "https://etherscan.io/address/0x40D16A860e295fb4E096Cdb5e99C32721194add4"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Ethereum block 26689039 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x40D16A860e295fb4E096Cdb5e99C32721194add4 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "usdg-arbitrum-path-messenger",
+        "label": "USDG Arbitrum Paxos PATH messenger",
+        "routeRefs": [
+          "arbitrum:0x004b506865409877c9fa29bfb1eba929984b9bbc"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:arbitrum:0x9db353112a0b78cc12aead618f792c826d5c679a",
+          "eoa:arbitrum:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill for the messenger at Arbitrum block 535795316, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Arbitrum block 535795316, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Arbitrum the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 535795316,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Arbitrum",
+            "url": "https://arbiscan.io/address/0x9DB353112A0b78cC12aEAD618f792c826D5C679A"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Arbitrum block 535795316 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x9DB353112A0b78cC12aEAD618f792c826D5C679A as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "usdg-ink-path-messenger",
+        "label": "USDG Ink Paxos PATH messenger",
+        "routeRefs": [
+          "ink:0xe343167631d89b6ffc58b88d6b7fb0228795491d"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "ink",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:ink:0x9a9165ebd450ac4c20f11e29bda5cbe141458058",
+          "eoa:ink:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill for the messenger at Ink block 64479269, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Ink block 64479269, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Ink the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 64479269,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Ink",
+            "url": "https://explorer.inkonchain.com/address/0x9a9165Ebd450ac4C20f11e29bdA5CBe141458058"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Ink block 64479269 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x9a9165Ebd450ac4C20f11e29bdA5CBe141458058 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "usdg-xlayer-path-messenger",
+        "label": "USDG X Layer Paxos PATH messenger",
+        "routeRefs": [
+          "xlayer:0x4ae46a509f6b1d9056937ba4500cb143933d2dc8"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:xlayer:0xbd600eb915d96830584833f722a7803b43575481",
+          "eoa:xlayer:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill for the messenger at X Layer block 79208651, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At X Layer block 79208651, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On X Layer the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 79208651,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on X Layer",
+            "url": "https://www.oklink.com/xlayer/address/0xbD600eb915D96830584833F722a7803b43575481"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At X Layer block 79208651 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xbD600eb915D96830584833F722a7803b43575481 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "usdg-robinhood-path-messenger",
+        "label": "USDG Robinhood Chain Paxos PATH messenger",
+        "routeRefs": [
+          "robinhood:0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:robinhood:0xb1d84e3fe81ed394677fda105bf966288287d656",
+          "eoa:robinhood:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill for the messenger at Robinhood Chain block 144428951, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Robinhood Chain block 144428951, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Robinhood Chain the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 144428951,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Robinhood Chain",
+            "url": "https://robinhoodchain.blockscout.com/address/0xB1d84E3fE81Ed394677FDa105bF966288287d656"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144428951 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xB1d84E3fE81Ed394677FDa105bF966288287d656 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "usdg-mantle-path-messenger",
+        "label": "USDG Mantle Paxos PATH messenger",
+        "routeRefs": [
+          "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "mantle",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:mantle:0x42891c42f12252e3667b06576af1ef1b457f92f1",
+          "eoa:mantle:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill for the messenger at Mantle block 104923700, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Mantle block 104923700, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Mantle the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 104923700,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Mantle",
+            "url": "https://mantlescan.xyz/address/0x42891c42f12252e3667B06576Af1eF1b457F92F1"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Mantle block 104923700 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x42891c42f12252e3667B06576Af1eF1b457F92F1 as a USDG supply controller with a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "usdg-solana-path-messenger",
+        "label": "USDG Solana Paxos PATH messenger",
+        "routeRefs": [
+          "solana:2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:solana:PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y",
+          "authority:solana:2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "PATH mint is ungated at the Token-2022 mint (threshold-one multisig, six signers).",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Program PDA E6ZSahbyZhgat4f2UCVvErurgJbC2LjKH9jPTcG1FKbv signs the threshold-one mint multisig 8kC6WyMQvcKynL3oXxJdH1aH6sEpuL4KQHX2tY8nDkwy alone. The Solana witness and attestor settings were not decoded.",
+          "pausersAdminsUpgraders": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk can upgrade program PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y without delay."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 484772538,
+        "sources": [
+          {
+            "label": "Paxos PATH program on Solana",
+            "url": "https://solscan.io/account/PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y"
+          },
+          {
+            "label": "USDG Solana mint",
+            "url": "https://solscan.io/token/2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Solana slot 484772538 (2026-12-22), PATH messenger PDA E6ZSahbyZhgat4f2UCVvErurgJbC2LjKH9jPTcG1FKbv was one of the six signers of the threshold-one USDG mint multisig. It signed mints in PATH CompleteSend (slot 484673315)."
       }
     ]
   }
