@@ -292,7 +292,7 @@ function retainedPoolKey(stablecoinId: string, exactPoolKey: string): string {
 
 /**
  * Register every live-lane pool's exact identity for its coin and return the
- * pools that carry no volume reading, keyed by (stablecoin, exact pool key), so
+ * pools that carry no 24h volume, keyed by (stablecoin, exact pool key), so
  * a dedup-skipped registry view of the same pool can hand them its reading.
  */
 function registerRetainedPoolExactStablecoins(
@@ -311,7 +311,7 @@ function registerRetainedPoolExactStablecoins(
       if (identity.exactPoolKey) knownPoolIndex.exactKeys.add(identity.exactPoolKey);
       registerKnownPoolExactStablecoin(knownPoolIndex, identity, stablecoinId);
       const reading = pool.volumeReading;
-      if (identity.exactPoolKey && reading?.volume24hUsd == null && reading?.volume7dUsd == null) {
+      if (identity.exactPoolKey && reading?.volume24hUsd == null) {
         const key = retainedPoolKey(stablecoinId, identity.exactPoolKey);
         if (!unreadLivePools.has(key)) unreadLivePools.set(key, pool);
       }
@@ -379,13 +379,17 @@ function buildRegistryVolumeReading(view: RegistryPoolView, deadPoolSignature: b
   };
 }
 
-/** The dead-pool predicate evaluated at the merge clock, as scoring will evaluate it. */
-function isDeadRegistryPool(reading: DexPoolVolumeReading, tvlUsd: number, nowSec: number): boolean {
-  const status = classifyDexPoolVolumeObservation(
+/** Whether scoring will count this 24h reading at the merge clock. */
+function isMeasuredReading(reading: DexPoolVolumeReading, nowSec: number): boolean {
+  return classifyDexPoolVolumeObservation(
     { volumeUsd: reading.volume24hUsd, observedAtSec: reading.observedAtSec },
     { asOfSec: nowSec, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC },
-  );
-  return isDeadPool({ tvlUsd, volumeUsd1d: status === "measured" ? reading.volume24hUsd : null, volumeReading: reading });
+  ) === "measured";
+}
+
+/** The dead-pool predicate evaluated at the merge clock, as scoring will evaluate it. */
+function isDeadRegistryPool(reading: DexPoolVolumeReading, tvlUsd: number, nowSec: number): boolean {
+  return isDeadPool({ tvlUsd, volumeUsd1d: isMeasuredReading(reading, nowSec) ? reading.volume24hUsd : null, volumeReading: reading });
 }
 
 interface StagedPoolEntry {
@@ -1069,8 +1073,16 @@ export async function mergeStagedPools(
         ? retainedPoolKey(stagedPool.stablecoinId, identity.exactPoolKey)
         : null;
       const unreadLivePool = unreadKey ? unreadLivePools.get(unreadKey) : undefined;
-      if (unreadKey && unreadLivePool && view.volume) {
-        unreadLivePool.volumeReading = registryReading;
+      // DeFiLlama lists a quiet pool with its week and no day. Such a row takes only
+      // an in-window zero, which no turnover or size guard can act on. Its week keeps
+      // its own clock, and the pool never takes the dead-pool signature.
+      const week = unreadLivePool?.volumeReading?.volume7dUsd == null ? null : unreadLivePool.volumeReading;
+      const usable = !week || (registryReading.volume24hUsd === 0 && isMeasuredReading(registryReading, registryEvaluatedAtSec));
+      if (unreadKey && unreadLivePool && view.volume && usable) {
+        unreadLivePool.volumeReading = !week ? registryReading : {
+          volume24hUsd: 0, volume7dUsd: week.volume7dUsd, observedAtSec: registryReading.observedAtSec,
+          volume7dObservedAtSec: week.observedAtSec,
+        };
         unreadLivePool.volumeUsd1d = registryReading.volume24hUsd;
         unreadLivePools.delete(unreadKey);
         if (fallbackCounters) fallbackCounters.stagedLiveVolumeBackfill++;

@@ -188,6 +188,8 @@ export interface DexPoolVolumeReading {
   volume24hUsd: number | null;
   volume7dUsd: number | null;
   observedAtSec: number | null;
+  /** Clock of the 7d value when a held 24h reading replaced the row's own (v7.69); absent means `observedAtSec`. */
+  volume7dObservedAtSec?: number | null;
   /**
    * Liquidity v6.92 dead-pool signature, stamped only by the staged merge: this
    * 24h reading is a trade-verified zero (a usable zero from a

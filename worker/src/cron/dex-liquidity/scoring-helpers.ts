@@ -42,6 +42,11 @@ export type DexVolumeClock = Parameters<typeof summarizeDexVolumeWindow>[2];
 
 const MISSING_VOLUME_READING: DexPoolVolumeReading = { volume24hUsd: null, volume7dUsd: null, observedAtSec: null };
 
+const weekObservation = (reading: DexPoolVolumeReading | undefined) => ({
+  volumeUsd: reading?.volume7dUsd,
+  observedAtSec: reading?.volume7dObservedAtSec === undefined ? reading?.observedAtSec : reading.volume7dObservedAtSec,
+});
+
 /**
  * DEC-19 eligibility pass. Classifies each pool's raw readings against the run
  * clock, keeps only in-window values in `volumeUsd1d` / `volumeUsd7d` (an aged
@@ -53,7 +58,7 @@ export function applyPoolVolumeEligibility(pools: readonly PoolEntry[], clock: D
     const reading = pool.volumeReading ?? MISSING_VOLUME_READING;
     const observedAtSec = reading.observedAtSec;
     const status24h = classifyDexPoolVolumeObservation({ volumeUsd: reading.volume24hUsd, observedAtSec }, clock);
-    const status7d = classifyDexPoolVolumeObservation({ volumeUsd: reading.volume7dUsd, observedAtSec }, clock);
+    const status7d = classifyDexPoolVolumeObservation(weekObservation(reading), clock);
     pool.volumeUsd1d = status24h === "measured" ? reading.volume24hUsd : null;
     pool.volumeUsd7d = status7d === "measured" ? reading.volume7dUsd : null;
     pool.volumeObservation = {
@@ -92,7 +97,7 @@ export function summarizeRetainedPoolVolume(
     clock,
   );
   const window7d = summarizeDexVolumeWindow(
-    pools.map(({ reading, tvlUsd }) => ({ volumeUsd: reading?.volume7dUsd, observedAtSec: reading?.observedAtSec, tvlUsd })),
+    pools.map(({ reading, tvlUsd }) => ({ ...weekObservation(reading), tvlUsd })),
     "7d",
     clock,
   );

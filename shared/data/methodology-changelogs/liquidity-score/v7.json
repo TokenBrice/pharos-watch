@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.69",
+    "title": "Keep a pool's own zero-volume day when DeFiLlama lists only its week",
+    "date": "2026-12-23",
+    "effectiveAt": 1798012800,
+    "summary": "Liquidity v7.69 fills one gap left by v7.68. When DeFiLlama lists a pool with a 7-day volume but no 24-hour volume, and Pharos holds a recent reading of that exact pool with no trades in 24 hours, that zero now counts.",
+    "impact": [
+      "Since v7.68 a pool reported by two sources counts once. For quiet Orca pools the DeFiLlama row could stay without a 24-hour volume, although Orca had reported a real zero. The coin then lost its liquidity score until Orca's list reached the pool again.",
+      "Only a zero that is recent enough to count is used, and each volume keeps its own observation time. TVL, component weights and the pools that count do not change.",
+      "In a replay of the 2026-12-23 07:10 UTC data, three coins get a score back: MXNe 60, ZARSC 46 and MOVEUSD 45. No other score moves."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.68",
     "title": "Value pools at prices their own source did not supply",
     "date": "2026-12-23",
