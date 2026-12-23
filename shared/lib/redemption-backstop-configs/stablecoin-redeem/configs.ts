@@ -146,12 +146,12 @@ const RESERVOIR_REDEEM_CONFIGS = defineConfigFamily(
 // Compact semantic projection of the reviewed USDe fee description.
 export const USDE_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
   compactFeeBasis: {
-    feeBasis: "Per-asset Ethena redemption fee that changes over time",
+    feeBasis: "10 bps for USDT/USDC redemption under the reviewed USDe terms",
     termsClock: "config",
   },
   config: defineStablecoinRedeemConfig({
     outputAssetType: "stable-basket",
-    outputAssets: ["usdt-tether", "usdc-circle", "usdtb-ethena", "pyusd-paypal", "usdg-paxos", "rlusd-ripple", "usat-tether"],
+    outputAssets: ["usdt-tether", "usdc-circle"],
     accessModel: "whitelisted-onchain",
     settlementModel: "immediate",
     capacityModel: {
@@ -159,9 +159,9 @@ export const USDE_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
       fallbackRatio: 0.005,
       basis: "hot-buffer",
     },
-    costModel: documentedVariableFee(
-      "Ethena's public fees API sets redemption fees per output asset and account, and the rates change over time; the USDe terms pass through gas and execution costs and name no fixed rate",
-      "documented-variable",
+    costModel: fixedFee(
+      10,
+      "Ethena's public fees API reports mint_fee_bps/redeem_fee_bps = 10 for USDT/USDC benefactors, and the USDe terms and conditions cite a reimbursement charge of 10 basis points",
     ),
     reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
     docs: [
