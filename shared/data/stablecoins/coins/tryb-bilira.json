@@ -8,7 +8,7 @@
     "pegCurrency": "TRY",
     "governance": "centralized"
   },
-  "collateral": "Turkish lira cash reserves held 1:1 by BiLira; issuer materials describe full fiat backing for minted TRYB across supported chains",
+  "collateral": "Turkish lira cash reserves held 1:1 by BiLira; issuer materials describe full fiat backing for TRYB issued and in circulation across supported chains, which excludes minted tokens BiLira holds as unreleased inventory",
   "pegMechanism": "Direct 1:1 issuance and redemption through BiLira; issuer-managed native deployments extend TRYB across multiple chains",
   "proofOfReserves": {
     "type": "independent-audit",

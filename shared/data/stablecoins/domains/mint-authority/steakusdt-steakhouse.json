@@ -12,7 +12,7 @@
     "upgradeability": {
       "model": "immutable",
       "canChangeMintLogic": false,
-      "controlRef": "steakUSDT MetaMorpho vault",
+      "controlRef": "steakUSDT Morpho Vault V2 (immutable, asset-backed shares)",
       "observedAt": "2026-10-01",
       "observedBlock": 26095798,
       "sources": [
@@ -30,7 +30,7 @@
       {
         "chain": "ethereum",
         "address": "0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9",
-        "label": "steakUSDT MetaMorpho vault",
+        "label": "steakUSDT Morpho Vault V2 (immutable, asset-backed shares)",
         "role": "wrapper",
         "authorityType": "contract",
         "directMintAbility": "none",
@@ -53,21 +53,21 @@
       {
         "chain": "ethereum",
         "address": "0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd",
-        "label": "Steakhouse vault owner chain — 5-of-10 Safe (parameter control)",
+        "label": "Steakhouse vault owner chain: 5-of-9 Safe (parameter control)",
         "role": "governor",
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "threshold": 5,
-        "signerCount": 10,
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095798,
+        "signerCount": 9,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "failureDomainKeys": [
           "ethereum:0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd"
         ],
         "sources": [
           {
-            "label": "steakUSDT MetaMorpho vault (owner() chain, read 2026-07-20)",
+            "label": "steakUSDT Morpho Vault V2 (owner() chain, read 2026-07-20)",
             "url": "https://etherscan.io/address/0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9"
           },
           {
@@ -75,31 +75,35 @@
             "url": "https://etherscan.io/address/0x4d7bd498bb24098ca281c05519629c605407f71d"
           },
           {
-            "label": "5-of-10 owner Safe",
+            "label": "Steakhouse owner Safe",
             "url": "https://etherscan.io/address/0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "Pinned Ethereum block 26095798 on 2026-10-01: the vault owner remains 0x4d7bd498bb24098ca281c05519629c605407f71d, whose owner() remains Safe 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd. getThreshold() is 5 and getOwners() returns 10 owners, nine of which differ from the July record. getModulesPaginated(0x1,100) returned an empty module list and sentinel next pointer; the Safe guard storage slot was zero. The Safe controls the owner chain and curator appointment, not native USDT issuance. V2 curator powers include adapter, allocation-cap, and fee configuration; fee accrual can mint fee shares outside user deposits, so the previous blanket no-share-mint-outside-deposit statement was incorrect.",
+        "evidence": "Pinned Ethereum block 26688800 (2026-12-22T22:02:47Z): the vault owner remains 0x4d7bd498bb24098ca281c05519629c605407f71d, whose owner() remains Safe 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd. getThreshold() is 5 and getOwners() returns 9 owners; 0xbc27046213d34d4a153cf57a48c74d74239e8968 was removed on 2026-12-08. getModulesPaginated(0x1,100) returned an empty module list and sentinel next pointer; the Safe guard storage slot was zero. The Safe controls the owner chain and curator appointment, not native USDT issuance. V2 curator powers include adapter, allocation-cap, and fee configuration; fee accrual can mint fee shares outside user deposits, so the previous blanket no-share-mint-outside-deposit statement was incorrect.",
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
-            "0xc04f9610694a9e07e0d6a361bec53abeadf9cf9e",
             "0x005398827d00c2951ffb52bd91164ef402bcf105",
-            "0x2e8c25a6f7f7f34666b998813abf97d8b617f111",
-            "0x5571a6fef340a9d26f1428684b9e893ea84b46ac",
-            "0x32e5cb1a68761a0cff88d4baa21e398422b5166e",
             "0x21c1e5be991bf1544ca9759a601f66dc60083f7d",
-            "0x9a86713145f38cd688969c0ecc87b314b23254b2",
-            "0xbc27046213d34d4a153cf57a48c74d74239e8968",
+            "0x2e8c25a6f7f7f34666b998813abf97d8b617f111",
+            "0x32e5cb1a68761a0cff88d4baa21e398422b5166e",
             "0x394e6ef80c6f4ad14a891a3987d8bd1387afa0b1",
-            "0x86bd534a95fb2cc36d526ba149464c4477315c32"
+            "0x5571a6fef340a9d26f1428684b9e893ea84b46ac",
+            "0x86bd534a95fb2cc36d526ba149464c4477315c32",
+            "0x9a86713145f38cd688969c0ecc87b314b23254b2",
+            "0xc04f9610694a9e07e0d6a361bec53abeadf9cf9e"
           ],
           "threshold": 5,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26095798,
-          "observedAt": "2026-10-01",
-          "source": "onchain"
+          "observedBlock": 26688800,
+          "observedAt": "2026-12-22",
+          "source": "onchain",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         }
       }
     ],
@@ -116,9 +120,13 @@
         {
           "label": "steakUSDT vault owner chain reads (2026-07-20)",
           "url": "https://etherscan.io/address/0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd"
+        },
+        {
+          "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+          "url": "https://etherscan.io/block/26688800"
         }
       ],
-      "evidence": "Current exact-deployment review at Ethereum block 26095798 confirms immutable Morpho V2 code with USDT as asset and the same owner chain leading to a 5-of-10 Safe. The Safe owner set changed and is refreshed above; no enabled module or guard was observed. Native USDT issuance remains inherited. The wrapper can mint fee shares during accrual under configured fee parameters, even though both fee rates are zero at this observation. This review does not establish wrapper-specific reserve reconciliation, prudential supervision, or key-custody attestation.",
+      "evidence": "Current exact-deployment review at Ethereum block 26095798 confirms immutable Morpho V2 code with USDT as asset and the same owner chain leading to a 5-of-9 Safe (re-read at Ethereum block 26688800). The Safe owner set changed and is refreshed above; no enabled module or guard was observed. Native USDT issuance remains inherited. The wrapper can mint fee shares during accrual under configured fee parameters, even though both fee rates are zero at this observation. This review does not establish wrapper-specific reserve reconciliation, prudential supervision, or key-custody attestation.",
       "reviewer": "Sol curation pass 2026-10-01 (CurA49sDAI)",
       "reviewedAt": "2026-10-01",
       "disposition": "scoreable"

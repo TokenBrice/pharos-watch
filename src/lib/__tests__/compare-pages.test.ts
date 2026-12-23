@@ -167,7 +167,7 @@ const REDEMPTION_FACTS: Record<
   "usde-ethena": {
     eligibility: "Whitelisted primary-market participants (reviewed 2026-03-23)",
     minimum: null,
-    feeBasis: "10 bps for USDT/USDC redemption under the reviewed USDe terms (reviewed 2026-03-23)",
+    feeBasis: "Per-asset Ethena redemption fee that changes over time (reviewed 2026-03-23)",
   },
   "usds-sky": { eligibility: "Not recorded", minimum: null, feeBasis: null },
 };

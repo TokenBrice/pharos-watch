@@ -29,7 +29,7 @@
       }
     ],
     "sourceFreeRationale": "Resolved from Pharos stablecoin metadata by the blacklistability resolver; no separate manual override source is attached.",
-    "evidence": "USTB resolves Yes on a direct holder-targeted allowlist. The 2026-10-19 census and measured on-chain supply put 98.4538% of circulating supply on Ethereum; Plume (1.2271%) and Solana (0.3191%) are below the 10% materiality threshold but carry the same controls. At Ethereum block 26224780 (2026-10-19T06:18:11Z, 0x9076bf82c0ff881700033ffa57572090f362c3b3df43d90ac3ce2ef31172a97d), USTB 0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e is a TransparentUpgradeableProxy over verified FundToken 0xB3ac55dd09aA70E9BfBb12F45CD38A1F1597588C. owner()=0xad309BB6f13074128b4F23EF9EA2fe8552AfCA83 (pendingOwner zero), allowlist()=0xBcBC2b4FB2AbE1C598C9ea91E0b03338e4728D1f with allowlist owner()=0x7747940aDBc7191f877a9B90596E0DA4f8deb2Fe, isPublicInstrument()=false, paused()=false. The verified transfer and transferFrom overrides require isAllowed(sender) and isAllowed(recipient), and adminBurn(src,amount) is auth-gated, so the issuer can de-list any holder and burn its balance. The Plume proxy 0xe4fa682f94610ccd170680cc3b045d77d9e528a8 uses the same allowlist and owner. The Solana mint CCz3SGVziFeLYk2xfEstkiqJfYkjaSWb2GCABYsVcjo2 is Token-2022 with freeze authority and permanent delegate 2Yq4T3mPNfjtEyTxSbRjRKqLf1pwbTasuCQrWe6QpM7x and default-frozen accounts. Reserves are 100% short-duration U.S. Treasury securities, which would also qualify as upstream exposure, but the direct allowlist control decides.",
+    "evidence": "USTB resolves Yes on a direct holder-targeted allowlist. The 2026-10-19 census and measured on-chain supply put 98.4538% of circulating supply on Ethereum; Plume (1.2271%) and Solana (0.3191%) are below the 10% materiality threshold but carry the same controls. At Ethereum block 26224780 (2026-10-19T06:18:11Z, 0x9076bf82c0ff881700033ffa57572090f362c3b3df43d90ac3ce2ef31172a97d), USTB 0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e is a TransparentUpgradeableProxy over verified FundToken 0xB3ac55dd09aA70E9BfBb12F45CD38A1F1597588C. owner()=0xad309BB6f13074128b4F23EF9EA2fe8552AfCA83 (pendingOwner zero), allowlist()=0xBcBC2b4FB2AbE1C598C9ea91E0b03338e4728D1f with allowlist owner()=0x7747940aDBc7191f877a9B90596E0DA4f8deb2Fe, isPublicInstrument()=false, paused()=false. The verified transfer and transferFrom overrides require isAllowed(sender) and isAllowed(recipient), and adminBurn(src,amount) is auth-gated, so the issuer can de-list any holder and burn its balance. The Plume proxy 0xe4fa682f94610ccd170680cc3b045d77d9e528a8 has the same token owner and its own AllowlistV4 deployment at 0x2E55171f6ebEbbD1EA7ac2e8C97B50557F27d88c under the same allowlist owner. The Solana mint CCz3SGVziFeLYk2xfEstkiqJfYkjaSWb2GCABYsVcjo2 is Token-2022 with freeze authority and permanent delegate 2Yq4T3mPNfjtEyTxSbRjRKqLf1pwbTasuCQrWe6QpM7x and default-frozen accounts. Reserves are 100% short-duration U.S. Treasury securities, which would also qualify as upstream exposure, but the direct allowlist control decides.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -62,7 +62,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "Superstate's current fund documentation identifies the same USTB fund-share claim issued on Ethereum, Plume and Solana, with subscriptions and tokenization available on all three. The issuer explicitly defines the Ethereum-Plume bridge as burning source tokens and delivering the specified destination tokens, not retaining canonical USTB in escrow; Solana bridging is unsupported and cross-chain relocation requires redemption and a new purchase. This exhaustive native/direct-burn roster supports complete transfer-census eligibility without a bridge escrow plan. Plume remains a conservatively modeled bridge representation, with issuer-controlled destination minting, pause, peer configuration and upgrade powers unchanged; no external validator, DVN, rate-limit committee or timelock is credited. Book-entry fund shares are not an additional registered token deployment.",
+    "summary": "Superstate's current fund documentation identifies the same USTB fund-share claim issued on Ethereum, Plume and Solana, with subscriptions and tokenization available on all three. The issuer explicitly defines the Ethereum-Plume bridge as burning source tokens and delivering the specified destination tokens, not retaining canonical USTB in escrow; Solana bridging is unsupported and cross-chain relocation requires redemption and a new purchase. This exhaustive native/direct-burn roster supports complete transfer-census eligibility without a bridge escrow plan. Plume remains a conservatively modeled bridge representation, with issuer-controlled destination minting, pause, peer configuration and upgrade powers unchanged; no external validator, DVN or rate-limit committee is credited, and a 48-hour timelock covers proxy upgrades but not minting. Book-entry fund shares are not an additional registered token deployment.",
     "reviewedAt": "2026-10-09",
     "reviewer": "Sol curation campaign 2026-10-09 (W4T10Saturn)",
     "confidence": "verified",
@@ -123,7 +123,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Ethereum is a documented native USTB issuance network. The token proxy owner and ProxyAdmin owner are the issuer EOA; the separate Plume-to-Ethereum burn/mint capability is reviewed as a bridge route and does not change this native classification.",
+        "reviewNote": "Ethereum is a documented native USTB issuance network. The token proxy owner is the issuer EOA and the ProxyAdmin is owned by a 48-hour timelock proposed and executed by the same EOA; the separate Plume-to-Ethereum burn/mint capability is reviewed as a bridge route and does not change this native classification.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-01",
         "observedBlock": 26095796,
@@ -244,18 +244,19 @@
           "eoa:plume:0xad309bb6f13074128b4f23ef9ea2fe8552afca83",
           "contract:plume:0xe4fa682f94610ccd170680cc3b045d77d9e528a8",
           "contract:plume:0xa5df717b304a50838c72cd310c8df636b1aecfa3",
-          "contract:ethereum:0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e"
+          "contract:ethereum:0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e",
+          "contract:plume:0xbc43f8e66166ebe5d05ee8a25e9885ff5a8623ca"
         ],
         "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "lockboxOrEscrow": "Superstate documents bridge() as a source burn followed by delivery of the specified amount on a supported EVM destination; no separate escrow or external lockbox was evidenced.",
           "trustedPeerOrRemote": "Ethereum supportedChainIds(98866) returned true at block 26095796, and Plume supportedChainIds(1) returned true at block 96620648; the issuer-controlled chain-support mapping binds the reviewed EVM rail to both deployments.",
-          "rateLimits": "No external validator, DVN, rate-limit committee, or timelock was evidenced for this issuer-native route.",
+          "rateLimits": "No external validator, DVN or rate-limit committee was evidenced for this issuer-native route; the 48-hour timelock covers proxy upgrades only.",
           "caps": "The same issuer EOA can mint the destination token and the reviewed path exposes no independent bridge cap or delay.",
-          "pausersAdminsUpgraders": "The issuer EOA owns the Plume USTB token and ProxyAdmin 0xa5df717b304a50838c72cd310c8df636b1aecfa3; owner-only mint, bulkMint, accountingPause, setChainIdSupport, and the ProxyAdmin path can authorize representation supply, pause the rail, change supported destinations, and replace the Plume mint/bridge implementation without an observed timelock."
+          "pausersAdminsUpgraders": "The issuer EOA owns the Plume USTB token; owner-only mint, bulkMint, accountingPause and setChainIdSupport can authorize representation supply, pause the rail and change supported destinations without delay. ProxyAdmin 0xa5df717b304a50838c72cd310c8df636b1aecfa3 is owned by TimelockController 0xbc43F8E66166eBE5d05Ee8a25e9885FF5a8623cA (48-hour delay, issuer EOA as proposer, executor and canceller), so replacing the Plume mint/bridge implementation is delayed 48 hours."
         },
-        "capDescription": "Issuer-native Ethereum-Plume burn/mint has no separately evidenced validator, rate-limit, or timelock bound; the issuer EOA's direct Plume mint authority is treated as bridge-representation minting rather than independent native issuance.",
+        "capDescription": "Issuer-native Ethereum-Plume burn/mint has no separately evidenced validator or rate-limit bound and no timelock on minting; the issuer EOA's direct Plume mint authority is treated as bridge-representation minting rather than independent native issuance.",
         "canRaiseCap": true,
         "observedAt": "2026-10-01",
         "observedBlock": 96620648,
@@ -281,7 +282,7 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Plume block 96620648, the USTB proxy 0xe4fa682f94610ccd170680cc3b045d77d9e528a8 returned owner 0xad309bb6f13074128b4f23ef9ea2fe8552afca83, implementation 0x2151706cb4763c20381a8860e25a713f6e1e3b93, and ProxyAdmin 0xa5df717b304a50838c72cd310c8df636b1aecfa3. ProxyAdmin owner() returned the same address and eth_getCode for that owner returned 0x. At this Plume block, supportedChainIds(1) returned true; at Ethereum block 26095796, supportedChainIds(98866) returned true. The issuer documents source burn and destination delivery. These pinned reads confirm the current controller and supported rail, but do not independently establish rate limits, key custody, or historical mint provenance; the Plume deployment remains conservatively modeled as an Ethereum-issued bridge representation."
+        "evidence": "At Plume block 96620648, the USTB proxy 0xe4fa682f94610ccd170680cc3b045d77d9e528a8 returned owner 0xad309bb6f13074128b4f23ef9ea2fe8552afca83, implementation 0x2151706cb4763c20381a8860e25a713f6e1e3b93, and ProxyAdmin 0xa5df717b304a50838c72cd310c8df636b1aecfa3. eth_getCode for that owner returned 0x. ProxyAdmin owner() returned the same address at that block and has been the 48-hour TimelockController 0xbc43F8E66166eBE5d05Ee8a25e9885FF5a8623cA since block 111196341. At this Plume block, supportedChainIds(1) returned true; at Ethereum block 26095796, supportedChainIds(98866) returned true. The issuer documents source burn and destination delivery. These pinned reads confirm the current controller and supported rail, but do not independently establish rate limits, key custody, or historical mint provenance; the Plume deployment remains conservatively modeled as an Ethereum-issued bridge representation."
       }
     ]
   }

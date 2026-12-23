@@ -13,7 +13,7 @@
   "variantOf": "pyusd-paypal",
   "variantKind": "strategy-vault",
   "pegReferenceId": "pyusd-paypal",
-  "collateral": "PYUSD lending positions against cbBTC, WBTC, LBTC, syrupUSDC, wstETH, weETH, sUSDe, kBTC. Allocations change under curator controls; borrower collateral is distinct from the underlying deposited token.",
+  "collateral": "PYUSD lending positions against cbBTC, WBTC, LBTC, syrupUSDC, wstETH, weETH, sUSDe, USDe, kBTC. Allocations change under curator controls; borrower collateral is distinct from the underlying deposited token.",
   "pegMechanism": "ERC-4626 deposit/mint and withdraw/redeem exchange shares for PYUSD at the current asset conversion rate. Lending interest, fees and realized losses change NAV. At Ethereum block 26197398 (2026-10-15), liquidityAdapter() is zero, so ordinary cash redemption uses idle PYUSD unless assets are first deallocated. Holder-initiated forceDeallocate through the current adapter calls Morpho.withdraw and charges a 0.01% penalty on assets deallocated; it still requires market cash liquidity. This exact adapter does not directly transfer lender positions to the holder. VaultV2 maxWithdraw and maxRedeem deliberately return zero as conservative underestimates, not measurements of available exit liquidity.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,

@@ -65,7 +65,7 @@
         "surface:f1a5993514e15d7bf79c86e7",
         "surface:d6c3d51e6880b527a6634575"
       ],
-      "rationale": "Exact key storage/provider and signer independence for 3-of-9 curator Safe 0x827e860… and 5-of-10 Supervisor owner Safe 0x0a0e559… are undisclosed. Generic five-person owner coordination and code audits do not attest these exact key arrangements. Noncustodial deposits describe user assets, not controller private keys. Keep typed questions; do not infer independence from Safe topology. Current threshold and changed curator roster independently re-pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z); the historical nondisclosure sources retain their original access dates. This does not attest independent humans or key custody."
+      "rationale": "Exact key storage/provider and signer independence for 3-of-8 curator Safe 0x827e860… and 5-of-9 Supervisor owner Safe 0x0a0e559… are undisclosed. Generic five-person owner coordination and code audits do not attest these exact key arrangements. Noncustodial deposits describe user assets, not controller private keys. Keep typed questions; do not infer independence from Safe topology. Current thresholds and rosters re-read at Ethereum block 26688800 (2026-12-22T22:02:47Z); the historical nondisclosure sources retain their original access dates. This does not attest independent humans or key custody."
     },
     {
       "_order": 992,
@@ -98,7 +98,7 @@
         "surface:f1a5993514e15d7bf79c86e7",
         "surface:d6c3d51e6880b527a6634575"
       ],
-      "rationale": "Exact key storage/provider and signer independence for 3-of-9 curator Safe 0x827e860… and 5-of-10 Supervisor owner Safe 0x0a0e559… are undisclosed. Generic five-person owner coordination and code audits do not attest these exact key arrangements. Noncustodial deposits describe user assets, not controller private keys. Keep typed questions; do not infer independence from Safe topology. Current threshold and changed curator roster independently re-pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z); the historical nondisclosure sources retain their original access dates. This does not attest independent humans or key custody."
+      "rationale": "Exact key storage/provider and signer independence for 3-of-8 curator Safe 0x827e860… and 5-of-9 Supervisor owner Safe 0x0a0e559… are undisclosed. Generic five-person owner coordination and code audits do not attest these exact key arrangements. Noncustodial deposits describe user assets, not controller private keys. Keep typed questions; do not infer independence from Safe topology. Current thresholds and rosters re-read at Ethereum block 26688800 (2026-12-22T22:02:47Z); the historical nondisclosure sources retain their original access dates. This does not attest independent humans or key custody."
     }
   ],
   "sourceObservations": [

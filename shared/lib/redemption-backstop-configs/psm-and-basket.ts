@@ -22,7 +22,6 @@ import {
 } from "./review-dates";
 
 const REVIEWED_BASKET_REDEMPTION_AT = REVIEWED_FIRST_WAVE_AT;
-const REVIEWED_ROUTE_TUNING_AT = "2026-04-04";
 const REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT = "2026-07-19";
 const REVIEWED_MENTO_XOFM_PSM_AT = "2026-07-27";
 const reviewedBasketRedemptionSupplyFull = documentedBoundSupplyFull(REVIEWED_BASKET_REDEMPTION_AT);
@@ -112,7 +111,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     outputAssets: ["usdc-circle", "usdt-tether", "pyusd-paypal", "usde-ethena"],
     costModel: {
       ...documentedVariableFee(
-        "Normal redemptions are asset-specific: 0 bps for USDT/byUSD and 5 bps for USDC/USDe; stress Basket Mode returns a proportional collateral basket instead. The current collateral-specific fee table (reviewed 2026-10-03) caps the redemption fee at 5 bps; gas and live redeem-rate constraints remain", "documented-variable",
+        "Normal redemptions are asset-specific: 0 bps for USDC.e, USD₮0 and BYUSD and 5 bps for USDe; stress Basket Mode returns a proportional collateral basket instead. On-chain redeemRates() (read 2026-12-22) put the highest redemption fee at 5 bps, although Berachain's published fee table also lists 5 bps for USDC; gas and live redeem-rate constraints remain", "documented-variable",
       ),
       feeBpsMin: 0,
       feeBpsMax: 5,
@@ -129,7 +128,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       "Modeled against Basket Mode because the stress-state redemption path turns exits into proportional basket withdrawals when collateral becomes unstable",
       "Capacity became live-direct 2026-08-12: the gated probe enumerates the HoneyFactory's registered assets and their collateral vaults, verifying the factory's own `honey()` resolves to the tracked token before reading vault holdings, so the documented full-supply model is replaced by what the vaults actually hold.",
       "The documented asset-specific fee schedule above is now bounded by live telemetry as well: the probe reads each asset's `redeemRates()` and takes the least favourable as the route's max fee.",
-      "Verified at Berachain block 24750999: `honey()` resolved to the tracked token, `isBasketModeEnabled()` was false for both mint and redeem, all four registered assets read `isPegged()` true, and the vaults held 7,831,557.70 against a HONEY supply of 7,831,365.98. Live `redeemRates()` were 0 bps on three assets and exactly 5 bps on the fourth, matching the documented schedule.",
+      "Verified at Berachain block 24750999: `honey()` resolved to the tracked token, `isBasketModeEnabled()` was false for both mint and redeem, all four registered assets read `isPegged()` true, and the vaults held 7,831,557.70 against a HONEY supply of 7,831,365.98. Live `redeemRates()` were 0 bps on USDC.e, BYUSD and USD₮0 and exactly 5 bps on USDe.",
     ],
   },
   "dai-makerdao": {
@@ -296,10 +295,10 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     outputAssets: ["usdc-circle", "usdt-tether"],
     capacityModel: { kind: "reserve-sync-metadata" },
     costModel: fixedFee(
-      10,
-      "Fresh live mainnet GSM telemetry uses the current worst tracked buy fee; the reviewed fallback bound is 10 bps when telemetry is unavailable",
+      15,
+      "Fresh live mainnet GSM telemetry uses the current worst tracked buy fee; the reviewed fallback bound is 15 bps when telemetry is unavailable",
     ),
-    reviewedAt: REVIEWED_ROUTE_TUNING_AT,
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRef("Aave Stability Module", "https://aave.com/help/gho-stablecoin/stability-module", ["route", "fees"]),
     ],

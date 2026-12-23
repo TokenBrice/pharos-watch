@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "PYUSD is natively issued on Ethereum, Arbitrum, Stable, Solana, Stellar, Polygon, X Layer and Ink; this review's controls cover the first five, and the Polygon, X Layer and Ink controllers have not yet been reviewed here. Ethereum, Arbitrum, and Stable use Paxos SupplyControl-listed issuer controllers with rolling limits and administrator paths that can change controllers, caps, SupplyControl, and token logic; Solana uses a Paxos-controlled 1-of-6 Token-2022 mint multisig, while Stellar uses the Paxos issuer account without an observed protocol supply cap. LayerZero OFTWrapper ingress/egress is bridge machinery reviewed separately under Bridge Risk and is not counted as native Mint Authority.",
+    "summary": "PYUSD is natively issued on Ethereum, Arbitrum, Stable, Solana, Stellar, Polygon, X Layer and Ink; this review's controls cover all of them except Polygon and Ink, whose controllers have not yet been reviewed here. Ethereum, Arbitrum, X Layer and Stable use Paxos SupplyControl-listed issuer controllers with rolling limits and administrator paths that can change controllers, caps, SupplyControl, and token logic; Solana uses a Paxos-controlled 1-of-6 Token-2022 mint multisig, while Stellar uses the Paxos issuer account without an observed protocol supply cap. LayerZero OFTWrapper and Paxos PATH messenger mint/burn is bridge machinery reviewed separately under Bridge Risk and is not counted as native Mint Authority.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -356,7 +356,7 @@
             "url": "https://arb1.arbitrum.io/rpc"
           }
         ],
-        "evidence": "At Arbitrum block 495275061, the PYUSD proxy implementation was 0x9ce23fc2c05034a878411ebbf926664670f1c831 and its legacy proxy-admin slot resolved to this EOA. The current SupplyControl 0x19ed5c631edd34ac776368c377a855c42bc1876a used this EOA as DEFAULT_ADMIN_ROLE and its implementation was 0xb071515976bcfc69ca1f57babbb8f974b2c6867e; the former implementation 0xfab5891ed867a1195303251912013b92c4fc3a1d retains a stale SUPPLY_CONTROLLER_ROLE grant that remains an explicit anomaly, not an active EOA mint control."
+        "evidence": "At Arbitrum block 495275061, the PYUSD proxy implementation was 0x9ce23fc2c05034a878411ebbf926664670f1c831 and its legacy proxy-admin slot resolved to this EOA. The current SupplyControl 0x19ed5c631edd34ac776368c377a855c42bc1876a used this EOA as DEFAULT_ADMIN_ROLE and its implementation was 0xb071515976bcfc69ca1f57babbb8f974b2c6867e. At Arbitrum block 535803790 (2026-12-22), 0xfab5891ed867a1195303251912013b92c4fc3a1d is a Paxos-owned LayerZero OFTWrapper (the same address is the SupplyControl implementation on Ethereum) and a live supply controller with 200,000,000 PYUSD capacity, 2,315 PYUSD/s refill and any mint/burn address; it is assessed under Bridge Risk."
       },
       {
         "chain": "solana",
@@ -427,11 +427,11 @@
         "deploymentRefs": [
           "ethereum:0x6c3ea9036406852006290770bedfcaba0e23a0e8"
         ],
-        "capDescription": "Rolling capacity 10 PYUSD with a 0.002777 PYUSD-per-second refill; the mint-recipient whitelist contains 0x264bd8291fae1d75db2c5f573b07faa6715997b5.",
+        "capDescription": "Rolling capacity 30,000,000 PYUSD with an 8,333 PYUSD-per-second refill; the mint-recipient whitelist contains 0x264bd8291fae1d75db2c5f573b07faa6715997b5.",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095810,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689040,
         "sources": [
           {
             "label": "Paxos SupplyControl specification",
@@ -442,7 +442,7 @@
             "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
           }
         ],
-        "evidence": "At Ethereum block 26095810, SupplyControl 0x31d9bdea6f104606c954f8fe6ba614f1bd347ec3 listed this code-less EOA and hasRole confirmed SUPPLY_CONTROLLER_ROLE but not SUPPLY_CONTROLLER_MANAGER_ROLE. getSupplyControllerConfig returned capacity 10000000 raw units, refill 2777 raw units per second and the sole recipient 0x264bd8291fae1d75db2c5f573b07faa6715997b5."
+        "evidence": "At Ethereum block 26689040 (2026-12-22), getSupplyControllerConfig returned a 30,000,000 PYUSD capacity, an 8,333.33 PYUSD-per-second refill and the sole recipient 0x264bd8291fae1d75db2c5f573b07faa6715997b5. At Ethereum block 26095810 (2026-10-01), SupplyControl 0x31d9bdea6f104606c954f8fe6ba614f1bd347ec3 listed this code-less EOA and hasRole confirmed SUPPLY_CONTROLLER_ROLE but not SUPPLY_CONTROLLER_MANAGER_ROLE. getSupplyControllerConfig returned capacity 10000000 raw units, refill 2777 raw units per second and the sole recipient 0x264bd8291fae1d75db2c5f573b07faa6715997b5."
       },
       {
         "chain": "arbitrum",
@@ -454,11 +454,11 @@
         "deploymentRefs": [
           "arbitrum:0x46850ad61c2b7d64d08c9c754f45254596696984"
         ],
-        "capDescription": "Rolling capacity 10 PYUSD with a 0.002777 PYUSD-per-second refill; the mint-recipient whitelist contains 0x264bd8291fae1d75db2c5f573b07faa6715997b5.",
+        "capDescription": "Rolling capacity 30,000,000 PYUSD with an 8,333 PYUSD-per-second refill; the mint-recipient whitelist contains 0x264bd8291fae1d75db2c5f573b07faa6715997b5.",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 510584725,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535803790,
         "sources": [
           {
             "label": "Paxos SupplyControl specification",
@@ -469,7 +469,7 @@
             "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "At Arbitrum block 510584725, SupplyControl 0x19ed5c631edd34ac776368c377a855c42bc1876a listed this code-less EOA and hasRole confirmed SUPPLY_CONTROLLER_ROLE but not SUPPLY_CONTROLLER_MANAGER_ROLE. getSupplyControllerConfig returned capacity 10000000 raw units, refill 2777 raw units per second and the sole recipient 0x264bd8291fae1d75db2c5f573b07faa6715997b5. The existing stale role grant to 0xfab5891ed867a1195303251912013b92c4fc3a1d remains recorded and was not removed."
+        "evidence": "At Arbitrum block 535803790 (2026-12-22), getSupplyControllerConfig returned a 30,000,000 PYUSD capacity, an 8,333.33 PYUSD-per-second refill and the sole recipient 0x264bd8291fae1d75db2c5f573b07faa6715997b5. At Arbitrum block 510584725 (2026-10-01), SupplyControl 0x19ed5c631edd34ac776368c377a855c42bc1876a listed this code-less EOA and hasRole confirmed SUPPLY_CONTROLLER_ROLE but not SUPPLY_CONTROLLER_MANAGER_ROLE. getSupplyControllerConfig returned capacity 10000000 raw units, refill 2777 raw units per second and the sole recipient 0x264bd8291fae1d75db2c5f573b07faa6715997b5. 0xfab5891ed867a1195303251912013b92c4fc3a1d on Arbitrum is a Paxos-owned LayerZero OFTWrapper (the same address is the SupplyControl implementation on Ethereum) and a live supply controller with 200,000,000 PYUSD capacity, 2,315 PYUSD/s refill and any mint/burn address; it is assessed under Bridge Risk."
       },
       {
         "chain": "stable",
@@ -535,37 +535,6 @@
       },
       {
         "chain": "stable",
-        "address": "0x2eb79387fa1a6ef6dc8e25401c8fdc291cc542c7",
-        "label": "PYUSD Stable allowlisted supply controller contract 0x2eb7",
-        "role": "direct-minter",
-        "authorityType": "contract",
-        "directMintAbility": "cap-limited",
-        "deploymentRefs": [
-          "stable:0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f"
-        ],
-        "capDescription": "Stable SupplyControl enforces a 100,000,000 PYUSD rolling limitCapacity with 1,158 PYUSD/s refillPerSecond (~86,355s / ~24h full refill) and allowAnyMintAndBurnAddress=true.",
-        "canRaiseCap": false,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-11-27",
-        "observedBlock": 48449828,
-        "sources": [
-          {
-            "label": "Stablescan native PYUSD token",
-            "url": "https://stablescan.xyz/token/0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f"
-          },
-          {
-            "label": "Sourcify verified SupplyControl on Stable (chain 988)",
-            "url": "https://sourcify.dev/server/v2/contract/988/0xa7694d2404e1794e2ee20c6d76aaf09d1ab364eb?fields=all"
-          },
-          {
-            "label": "Stable block 48449828 pinned RPC census",
-            "url": "https://rpc.stable.xyz"
-          }
-        ],
-        "evidence": "At Stable block 48449828 (initial census block 48443477), eth_getCode(0x2eb79387fa1a6ef6dc8e25401c8fdc291cc542c7) returned 708 bytes (contract, not EOA), and SupplyControl 0x4fa5f914c132bef506bc3afb583186211a3c0ea2 getSupplyControllerConfig returned limitCapacity=100,000,000,000,000 (100,000,000 PYUSD), refillPerSecond=1,158,000,000 (1,158 PYUSD/s; ~86,355s refill), allowAnyMintAndBurnAddress=true, mintAddressWhitelist=[0x0000000000000000000000000000000000000000]."
-      },
-      {
-        "chain": "stable",
         "address": "0xe9c7cc2da8ce6efee8015c9322e5f9891312ea07",
         "label": "PYUSD Stable UUPS default administrator",
         "role": "minter-admin",
@@ -575,10 +544,10 @@
           "stable:0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f"
         ],
         "canRaiseCap": true,
-        "timelockDelaySec": 10800,
-        "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-11-27",
-        "observedBlock": 48443477,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 51586618,
         "sources": [
           {
             "label": "Stablescan native PYUSD token",
@@ -593,7 +562,225 @@
             "url": "https://rpc.stable.xyz"
           }
         ],
-        "evidence": "At Stable block 48443477, native Stable PYUSD 0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f (Sourcify exact PYUSDUUPS implementation 0xe13878e40f845253d06b24e7cd086af347f7c446) returned defaultAdmin()=0xe9c7cc2da8ce6efee8015c9322e5f9891312ea07 (6,754-byte contract) with defaultAdminDelay()=10800 seconds, controlling token UUPS upgrades and SupplyControl administration."
+        "evidence": "At Stable block 48443477, native Stable PYUSD 0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f (Sourcify exact PYUSDUUPS implementation 0xe13878e40f845253d06b24e7cd086af347f7c446) returned defaultAdmin()=0xe9c7cc2da8ce6efee8015c9322e5f9891312ea07 (6,754-byte contract) with defaultAdminDelay()=10800 seconds, controlling token UUPS upgrades and SupplyControl administration. At Stable block 51586618 (2026-12-22), getMinDelay() on this contract returned 86400: it is a self-administered TimelockController with a 24h minimum delay, 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b as proposer, executor and canceller and no open executor. The token's 10800-second defaultAdminDelay() applies only to default-admin transfer."
+      },
+      {
+        "chain": "xlayer",
+        "address": "0x2fb074fa59c9294c71246825c1c9a0c7782d41a4",
+        "label": "PYUSD X Layer allowlisted supply controller 0x2fb0",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "xlayer:0x87b4a8176b3df6b71e26cc095edcaf4db07506b4"
+        ],
+        "capDescription": "Rolling capacity 1,000,000,000 PYUSD with a 277,777 PYUSD-per-second refill; the mint-recipient whitelist contains only this controller.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 79210858,
+        "sources": [
+          {
+            "label": "Paxos PYUSD mainnet addresses (X Layer token and SupplyControl)",
+            "url": "https://docs.paxos.com/guides/stablecoin/pyusd/mainnet"
+          },
+          {
+            "label": "PYUSD X Layer SupplyControl",
+            "url": "https://www.oklink.com/xlayer/address/0x22474b19cee9131879619644e970a1127969c99e"
+          },
+          {
+            "label": "Supply controller address",
+            "url": "https://www.oklink.com/xlayer/address/0x2fb074fa59c9294c71246825c1c9a0c7782d41a4"
+          }
+        ],
+        "evidence": "At X Layer block 79210858 (2026-12-22), SupplyControl 0x22474b19cee9131879619644e970a1127969c99e listed this EOA as a supply controller with a 1,000,000,000 PYUSD capacity. Only the SupplyControl manager can change its limits."
+      },
+      {
+        "chain": "xlayer",
+        "address": "0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7",
+        "label": "PYUSD X Layer allowlisted supply controller 0xf845",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "xlayer:0x87b4a8176b3df6b71e26cc095edcaf4db07506b4"
+        ],
+        "capDescription": "Rolling capacity 500,000,000 PYUSD with a 138,888 PYUSD-per-second refill; the mint-recipient whitelist contains 0x264bd8291fae1d75db2c5f573b07faa6715997b5.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 79210858,
+        "sources": [
+          {
+            "label": "Paxos PYUSD mainnet addresses (X Layer token and SupplyControl)",
+            "url": "https://docs.paxos.com/guides/stablecoin/pyusd/mainnet"
+          },
+          {
+            "label": "PYUSD X Layer SupplyControl",
+            "url": "https://www.oklink.com/xlayer/address/0x22474b19cee9131879619644e970a1127969c99e"
+          },
+          {
+            "label": "Supply controller address",
+            "url": "https://www.oklink.com/xlayer/address/0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7"
+          }
+        ],
+        "evidence": "At X Layer block 79210858 (2026-12-22), SupplyControl 0x22474b19cee9131879619644e970a1127969c99e listed this EOA as a supply controller with a 500,000,000 PYUSD capacity. Only the SupplyControl manager can change its limits."
+      },
+      {
+        "chain": "xlayer",
+        "address": "0x835e20da02d830d6074ca2341e2928f438121691",
+        "label": "PYUSD X Layer allowlisted supply controller 0x835e",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "xlayer:0x87b4a8176b3df6b71e26cc095edcaf4db07506b4"
+        ],
+        "capDescription": "Rolling capacity 30,000,000 PYUSD with an 8,333 PYUSD-per-second refill; the mint-recipient whitelist contains 0x264bd8291fae1d75db2c5f573b07faa6715997b5.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 79210858,
+        "sources": [
+          {
+            "label": "Paxos PYUSD mainnet addresses (X Layer token and SupplyControl)",
+            "url": "https://docs.paxos.com/guides/stablecoin/pyusd/mainnet"
+          },
+          {
+            "label": "PYUSD X Layer SupplyControl",
+            "url": "https://www.oklink.com/xlayer/address/0x22474b19cee9131879619644e970a1127969c99e"
+          },
+          {
+            "label": "Supply controller address",
+            "url": "https://www.oklink.com/xlayer/address/0x835e20da02d830d6074ca2341e2928f438121691"
+          }
+        ],
+        "evidence": "At X Layer block 79210858 (2026-12-22), SupplyControl 0x22474b19cee9131879619644e970a1127969c99e listed this EOA as a supply controller with a 30,000,000 PYUSD capacity. Only the SupplyControl manager can change its limits."
+      },
+      {
+        "chain": "xlayer",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "label": "PYUSD X Layer controller-manager EOA",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "deploymentRefs": [
+          "xlayer:0x87b4a8176b3df6b71e26cc095edcaf4db07506b4"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 79210858,
+        "sources": [
+          {
+            "label": "Paxos PYUSD mainnet addresses (X Layer token and SupplyControl)",
+            "url": "https://docs.paxos.com/guides/stablecoin/pyusd/mainnet"
+          },
+          {
+            "label": "PYUSD X Layer SupplyControl",
+            "url": "https://www.oklink.com/xlayer/address/0x22474b19cee9131879619644e970a1127969c99e"
+          },
+          {
+            "label": "Paxos controller-manager EOA on X Layer",
+            "url": "https://www.oklink.com/xlayer/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At X Layer block 79210858 (2026-12-22), this EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0x22474b19cee9131879619644e970a1127969c99e, which allows immediate controller and limit changes."
+      },
+      {
+        "chain": "xlayer",
+        "address": "0x65145dd3adcc58c2432235ae13a55fabbd03d30e",
+        "label": "PYUSD X Layer token and SupplyControl DEFAULT_ADMIN (TimelockController, 24h delay)",
+        "role": "minter-admin",
+        "authorityType": "contract",
+        "directMintAbility": "can-authorize",
+        "deploymentRefs": [
+          "xlayer:0x87b4a8176b3df6b71e26cc095edcaf4db07506b4"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "bypassSurfaces": [
+          "Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds SUPPLY_CONTROLLER_MANAGER_ROLE and changes controllers and limits immediately; the 24h delay does not bound issuance."
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 79210858,
+        "sources": [
+          {
+            "label": "Paxos PYUSD mainnet addresses (X Layer token and SupplyControl)",
+            "url": "https://docs.paxos.com/guides/stablecoin/pyusd/mainnet"
+          },
+          {
+            "label": "PYUSD X Layer SupplyControl",
+            "url": "https://www.oklink.com/xlayer/address/0x22474b19cee9131879619644e970a1127969c99e"
+          },
+          {
+            "label": "PYUSD X Layer default-admin TimelockController",
+            "url": "https://www.oklink.com/xlayer/address/0x65145dd3adcc58c2432235ae13a55fabbd03d30e"
+          }
+        ],
+        "evidence": "At X Layer block 79210858 (2026-12-22), the token and SupplyControl DEFAULT_ADMIN was this TimelockController; getMinDelay() returned 86400. The full role log contains only the constructor grants: EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller, the contract administers itself, and there is no open executor."
+      },
+      {
+        "chain": "xlayer",
+        "address": "0x9cb0bdad51dcdcef7e89c55f233b80d8a8e25c0e",
+        "label": "PYUSD X Layer token proxy admin (TimelockController, 24h delay)",
+        "role": "proxy-admin",
+        "authorityType": "contract",
+        "directMintAbility": "upgrade-only",
+        "deploymentRefs": [
+          "xlayer:0x87b4a8176b3df6b71e26cc095edcaf4db07506b4"
+        ],
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "bypassSurfaces": [
+          "Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds SUPPLY_CONTROLLER_MANAGER_ROLE and changes controllers and limits immediately; the 24h delay does not bound issuance."
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 79210858,
+        "sources": [
+          {
+            "label": "Paxos PYUSD mainnet addresses (X Layer token and SupplyControl)",
+            "url": "https://docs.paxos.com/guides/stablecoin/pyusd/mainnet"
+          },
+          {
+            "label": "PYUSD X Layer SupplyControl",
+            "url": "https://www.oklink.com/xlayer/address/0x22474b19cee9131879619644e970a1127969c99e"
+          },
+          {
+            "label": "PYUSD X Layer proxy-admin TimelockController",
+            "url": "https://www.oklink.com/xlayer/address/0x9cb0bdad51dcdcef7e89c55f233b80d8a8e25c0e"
+          }
+        ],
+        "evidence": "At X Layer block 79210858 (2026-12-22), the token proxy admin was this TimelockController; getMinDelay() returned 86400. The full role log contains only the constructor grants: EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller, the contract administers itself, and there is no open executor."
+      },
+      {
+        "chain": "stable",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "label": "PYUSD Stable controller-manager EOA",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "deploymentRefs": [
+          "stable:0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 51586618,
+        "sources": [
+          {
+            "label": "PYUSD Stable SupplyControl",
+            "url": "https://stablescan.xyz/address/0x4fa5f914c132bef506bc3afb583186211a3c0ea2"
+          },
+          {
+            "label": "Paxos controller-manager EOA on Stable",
+            "url": "https://stablescan.xyz/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          }
+        ],
+        "evidence": "At Stable block 51586618 (2026-12-22), this code-less EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0x4fa5f914c132bef506bc3afb583186211a3c0ea2, which allows immediate controller and limit changes."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -658,7 +845,7 @@
           "url": "https://rpc.stable.xyz"
         }
       ],
-      "evidence": "PYUSD has five reviewed native issuance surfaces. Ethereum (block 25770471, 2026-08-16): Paxos controls the token and SupplyControl administrator path while two issuer EOAs remain rolling-capacity-limited SupplyControl controllers; the Ethereum OFTWrapper is bridge ingress/egress and is excluded from Mint Authority. Arbitrum (block 495275061, 2026-08-16): the same two issuer EOAs held SUPPLY_CONTROLLER_ROLE, Paxos held SUPPLY_CONTROLLER_MANAGER_ROLE, the token implementation was 0x9ce23fc2c05034a878411ebbf926664670f1c831, and current SupplyControl 0x19ed5c631edd34ac776368c377a855c42bc1876a used implementation 0xb071515976bcfc69ca1f57babbb8f974b2c6867e; the former implementation's stale role grant remains an explicit anomaly. Solana (finalized block height 417773444, 2026-08-16): Token-2022 PYUSD mint authority was a 1-of-4 Paxos-controlled multisig. Stellar (ledger 63985979, 2026-08-16): the Paxos issuer account was the native asset authority with no observed numeric supply cap. Stable (blocks 48443477 and 48449828, 2026-11-27): native Paxos PYUSDUUPS proxy 0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f (Sourcify exact implementation 0xe13878e40f845253d06b24e7cd086af347f7c446) is administered by 6,754-byte contract 0xe9c7cc2da8ce6efee8015c9322e5f9891312ea07 with a 10,800-second defaultAdminDelay, and SupplyControl proxy 0x4fa5f914c132bef506bc3afb583186211a3c0ea2 (implementation 0xa7694d2404e1794e2ee20c6d76aaf09d1ab364eb) governs three active cap-limited controllers: two EOAs (0x2fb0... with 1B PYUSD / 277,777 PYUSD/s cap and 0xf845... with 500M PYUSD / 138,888 PYUSD/s cap) and one 708-byte contract controller (0x2eb7... with 100M PYUSD / 1,158 PYUSD/s cap and allowAnyMintAndBurnAddress=true). The resolved 2025 incident remains bound to the primary mint and burn transactions and Paxos's statement. KPMG's monthly PYUSD examination reconciles reserve assets and token liabilities, supporting periodic reconciliation, while OCC and NYDFS records support prudential supervision of the issuer path.",
+      "evidence": "PYUSD has six reviewed native issuance surfaces. Ethereum (block 25770471, 2026-08-16): Paxos controls the token and SupplyControl administrator path while two issuer EOAs remain rolling-capacity-limited SupplyControl controllers; the Ethereum OFTWrapper is bridge ingress/egress and is excluded from Mint Authority. Arbitrum (block 495275061, 2026-08-16): the same two issuer EOAs held SUPPLY_CONTROLLER_ROLE, Paxos held SUPPLY_CONTROLLER_MANAGER_ROLE, the token implementation was 0x9ce23fc2c05034a878411ebbf926664670f1c831, and current SupplyControl 0x19ed5c631edd34ac776368c377a855c42bc1876a used implementation 0xb071515976bcfc69ca1f57babbb8f974b2c6867e. 0xfab5891ed867a1195303251912013b92c4fc3a1d on Arbitrum is a Paxos-owned LayerZero OFTWrapper (the same address is the SupplyControl implementation on Ethereum) and a live supply controller with 200,000,000 PYUSD capacity, 2,315 PYUSD/s refill and any mint/burn address; it is assessed under Bridge Risk. Solana (finalized block height 417773444, 2026-08-16): Token-2022 PYUSD mint authority was a 1-of-4 Paxos-controlled multisig. Stellar (ledger 63985979, 2026-08-16): the Paxos issuer account was the native asset authority with no observed numeric supply cap. Stable (blocks 48443477 and 48449828, 2026-11-27): native Paxos PYUSDUUPS proxy 0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f (Sourcify exact implementation 0xe13878e40f845253d06b24e7cd086af347f7c446) is administered by TimelockController 0xe9c7cc2da8ce6efee8015c9322e5f9891312ea07 with a 24h minimum delay (the token defaultAdminDelay of 10,800 seconds applies only to admin handover), and SupplyControl proxy 0x4fa5f914c132bef506bc3afb583186211a3c0ea2 (implementation 0xa7694d2404e1794e2ee20c6d76aaf09d1ab364eb) governs three active cap-limited controllers: two EOAs (0x2fb0... with 1B PYUSD / 277,777 PYUSD/s cap and 0xf845... with 500M PYUSD / 138,888 PYUSD/s cap) and one LayerZero OFTWrapper controller (0x2eb7... with 100M PYUSD / 1,158 PYUSD/s cap and allowAnyMintAndBurnAddress=true). X Layer (block 79210858, 2026-12-22): SupplyControl 0x22474b19cee9131879619644e970a1127969c99e lists three cap-limited issuer EOAs, controller-manager EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b can change them immediately, and separate 24h TimelockControllers hold the default-admin and token proxy-admin roles. The resolved 2025 incident remains bound to the primary mint and burn transactions and Paxos's statement. KPMG's monthly PYUSD examination reconciles reserve assets and token liabilities, supporting periodic reconciliation, while OCC and NYDFS records support prudential supervision of the issuer path.",
       "reviewer": "OpenAI Codex C01 control review; migration FIX2-14; Stable native PYUSD reconciliation 2026-11-27",
       "reviewedAt": "2026-11-27",
       "disposition": "scoreable"

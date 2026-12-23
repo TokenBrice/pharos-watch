@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "PUSD has one authored Polygon-native UUPS-proxy ERC-20 deployment. The reviewed wrapper contracts deposit USDC or USDC.e before minting; three upgradeable market modules hold its separate minter role and mint against position-claim settlement in their current implementations. A 3-of-7 Safe controls the 12-hour Timelock. The newly identified PermissionedRamp holds wrapper role 2 and requires witness signatures. The token and all three module implementations have changed since the July observation. External transfer rails remain separately reviewed under Bridge Risk; PUSD does not create base USDC supply. D14 review 2026-10-03: verified CollateralToken implementation 0xce84e053301a82937f90ee2c2c1889cab1db25de exposes owner-only addMinter(address) and role-only mint(address,uint256) with no collateral transfer or cap check. The Safe can authorize an arbitrary recipient minter through its 43200-second timelock; deposit-backed ramps do not bound that independent token-local path. Economic semantics are unbounded; no token-governor D29 qualification is claimed.",
+    "summary": "PUSD has one authored Polygon-native UUPS-proxy ERC-20 deployment. The reviewed wrapper contracts deposit USDC or USDC.e before minting; four upgradeable market modules (Binary, NegRisk, Combinatorial and Directional) hold its separate minter role and mint against position-claim settlement in their current implementations. A 3-of-7 Safe controls the 12-hour Timelock. The newly identified PermissionedRamp holds wrapper role 2 and requires witness signatures. The token and the Binary, NegRisk and Combinatorial module implementations have changed since the July observation. External transfer rails remain separately reviewed under Bridge Risk; PUSD does not create base USDC supply. D14 review 2026-10-03: verified CollateralToken implementation 0xce84e053301a82937f90ee2c2c1889cab1db25de exposes owner-only addMinter(address) and role-only mint(address,uint256) with no collateral transfer or cap check. The Safe can authorize an arbitrary recipient minter through its 43200-second timelock; deposit-backed ramps do not bound that independent token-local path. Economic semantics are unbounded; no token-governor D29 qualification is claimed.",
     "inheritedFrom": "usdc-circle",
     "upgradeability": {
       "model": "uups",
@@ -15,13 +15,15 @@
         "0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb",
         "0x1000008dd9001b968442c1000017eae6e0da00ba",
         "0x200000900045e3b6259600682756002200028933",
-        "0x30000034706c7d8e12009dab006be20000c031a8"
+        "0x30000034706c7d8e12009dab006be20000c031a8",
+        "0x40000000b663c3e8ca632c0d41ec05a4da668763"
       ],
       "implementationAddresses": [
         "0xce84e053301a82937f90ee2c2c1889cab1db25de",
-        "0xf6428c0b5fa9361c0708cddb95468cf54c56e9a2",
-        "0x39a5b01a100edf811f2748aa37b1313715ded70e",
-        "0xf96968a44022b17240b42c557693e7c383d2d8a3"
+        "0xa4af3f5f6d397fe812ef1e135948eeddb5a7f827",
+        "0xe841bd5cf14b7b6146264ea511567bb8608ab14f",
+        "0xf96968a44022b17240b42c557693e7c383d2d8a3",
+        "0x03e006966205a63c52418aaa031ca57278a49fce"
       ],
       "adminAddresses": [
         "0x47ebfac3353314c788b96cdcbf41daadfe03629c",
@@ -30,8 +32,8 @@
       "canChangeMintLogic": true,
       "delaySec": 43200,
       "controlRef": "Polymarket governance Safe through 12-hour Timelock",
-      "observedAt": "2026-10-01",
-      "observedBlock": 94755001,
+      "observedAt": "2026-12-22",
+      "observedBlock": 99515066,
       "sources": [
         {
           "label": "Polygon Blockscout - PUSD token",
@@ -48,6 +50,10 @@
         {
           "label": "Polygon Blockscout - CombinatorialModule proxy",
           "url": "https://polygon.blockscout.com/address/0x30000034706c7d8e12009dab006be20000c031a8"
+        },
+        {
+          "label": "Polygon Blockscout - DirectionalModule proxy",
+          "url": "https://polygon.blockscout.com/address/0x40000000b663c3e8ca632c0d41ec05a4da668763"
         }
       ]
     },
@@ -173,10 +179,10 @@
           },
           {
             "label": "Polygon Blockscout - BinaryModule implementation",
-            "url": "https://polygon.blockscout.com/address/0xf6428c0b5fa9361c0708cddb95468cf54c56e9a2"
+            "url": "https://polygon.blockscout.com/address/0xa4af3f5f6d397fe812ef1e135948eeddb5a7f827"
           }
         ],
-        "evidence": "At Polygon block 94755001, rolesOf(module) returned 1, owner() returned the Timelock, and the current implementation was 0xf6428c0b5fa9361c0708cddb95468cf54c56e9a2. Verified BaseModule source mints PUSD and burns corresponding position claims in the same transaction. Its separately permissioned mintFromBridge() creates position claims; the bridge-role census and conservation boundary require separate review."
+        "evidence": "At Polygon block 94755001, rolesOf(module) returned 1, owner() returned the Timelock, and the implementation was 0xf6428c0b5fa9361c0708cddb95468cf54c56e9a2. At Polygon block 99515066 (2026-12-22) the implementation was 0xa4af3f5f6d397fe812ef1e135948eeddb5a7f827, whose verified source still mints only against burned claims. Verified BaseModule source mints PUSD and burns corresponding position claims in the same transaction. Its separately permissioned mintFromBridge() creates position claims; the bridge-role census and conservation boundary require separate review."
       },
       {
         "label": "Polymarket NegRiskModule",
@@ -200,10 +206,10 @@
           },
           {
             "label": "Polygon Blockscout - NegRiskModule implementation",
-            "url": "https://polygon.blockscout.com/address/0x39a5b01a100edf811f2748aa37b1313715ded70e"
+            "url": "https://polygon.blockscout.com/address/0xe841bd5cf14b7b6146264ea511567bb8608ab14f"
           }
         ],
-        "evidence": "At Polygon block 94755001, rolesOf(module) returned 1, owner() returned the Timelock, and the current implementation was 0x39a5b01a100edf811f2748aa37b1313715ded70e. Verified source burns corresponding position claims when it mints PUSD. Its separately permissioned mintFromBridge() creates position claims; the bridge-role census and conservation boundary require separate review."
+        "evidence": "At Polygon block 94755001, rolesOf(module) returned 1, owner() returned the Timelock, and the implementation was 0x39a5b01a100edf811f2748aa37b1313715ded70e. At Polygon block 99515066 (2026-12-22) the implementation was 0xe841bd5cf14b7b6146264ea511567bb8608ab14f, whose verified source still mints only against burned claims. Verified source burns corresponding position claims when it mints PUSD. Its separately permissioned mintFromBridge() creates position claims; the bridge-role census and conservation boundary require separate review."
       },
       {
         "label": "Polymarket CombinatorialModule",
@@ -310,13 +316,86 @@
           }
         ],
         "evidence": "At Polygon block 94755001, PUSD rolesOf(PermissionedRamp) returned 2, owner() returned the Timelock, and correct EIP-1967 implementation/admin slots were zero. Verified PermissionedRamp source gates wrap/unwrap on per-asset pause state and an EIP-712 witness signature, then transfers collateral before wrapping. The witness-role census remains unverified; the signature gate is not represented as an independent protective multisig."
+      },
+      {
+        "label": "Polymarket DirectionalModule",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "chain": "polygon",
+        "address": "0x40000000b663c3e8ca632c0d41ec05a4da668763",
+        "deploymentRefs": [
+          "polygon:0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb"
+        ],
+        "capDescription": "Current implementation mints only when merging or redeeming position claims, including a directional ABOVE/BELOW pair, with the corresponding claims burned.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99515066,
+        "sources": [
+          {
+            "label": "Polygon Blockscout - DirectionalModule proxy",
+            "url": "https://polygon.blockscout.com/address/0x40000000b663c3e8ca632c0d41ec05a4da668763"
+          },
+          {
+            "label": "Sourcify - DirectionalModule implementation",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x03e006966205a63c52418aaa031ca57278a49fce"
+          }
+        ],
+        "evidence": "At Polygon block 99515066, rolesOf(module) returned 1, owner() returned the Timelock 0x47ebfac3353314c788b96cdcbf41daadfe03629c (12 hour delay, controlled by the 3-of-7 Safe 0x3dce0a29139a851da1dfca56af8e8a6440b4d952), and the UUPS implementation was 0x03e006966205a63c52418aaa031ca57278a49fce, which the owner can upgrade. MINTER_ROLE was granted at block 98693994. Verified source burns corresponding position claims when it mints PUSD. It inherits BaseModule mintFromBridge(), which creates position claims; the bridge-role census and conservation boundary require separate review."
+      },
+      {
+        "label": "Polymarket CTF collateral adapter, earlier deployment",
+        "role": "wrapper",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "chain": "polygon",
+        "address": "0xada100874d00e3331d00f2007a9c336a65009718",
+        "deploymentRefs": [
+          "polygon:0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb"
+        ],
+        "capDescription": "Wraps only USDC.e returned by position settlement and transfers the same amount into PUSD before minting.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99515066,
+        "sources": [
+          {
+            "label": "Polygon Blockscout - Polymarket CTF collateral adapter, earlier deployment",
+            "url": "https://polygon.blockscout.com/address/0xada100874d00e3331d00f2007a9c336a65009718"
+          }
+        ],
+        "evidence": "At Polygon blocks 90551185 and 99515066, token rolesOf(adapter) returned 2 and the EIP-1967 implementation slot was zero. Verified source moves USDC.e into PUSD before calling wrap() for that amount."
+      },
+      {
+        "label": "Polymarket NegRisk collateral adapter, earlier deployment",
+        "role": "wrapper",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "chain": "polygon",
+        "address": "0xada200001000ef00d07553cee7006808f895c6f1",
+        "deploymentRefs": [
+          "polygon:0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb"
+        ],
+        "capDescription": "Wraps only USDC.e returned by position settlement and transfers the same amount into PUSD before minting.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99515066,
+        "sources": [
+          {
+            "label": "Polygon Blockscout - Polymarket NegRisk collateral adapter, earlier deployment",
+            "url": "https://polygon.blockscout.com/address/0xada200001000ef00d07553cee7006808f895c6f1"
+          }
+        ],
+        "evidence": "At Polygon blocks 90551185 and 99515066, token rolesOf(adapter) returned 2 and the EIP-1967 implementation slot was zero. Verified source moves USDC.e into PUSD before calling wrap() for that amount."
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "not-applicable",
     "supervision": "unknown",
     "review": {
-      "evidence": "Pinned Polygon block 94755001 confirms changed token and module implementations, unchanged Timelock ownership, four previously authored wrapper holders plus PermissionedRamp with wrapper role 2, and three market modules with minter role 1. Each Timelock role returns the same Safe and minDelay() remains 43200. Polygon block 94755196 shows the Safe is now 3-of-7 with a nonzero fallback handler. Current verified source retains collateral-backed wrapping and position-claim settlement, but this session did not establish a complete token role history, PermissionedRamp witness census, or module bridge-role conservation boundary; no exhaustive authority claim is inferred. D14 review 2026-10-03: verified CollateralToken implementation 0xce84e053301a82937f90ee2c2c1889cab1db25de exposes owner-only addMinter(address) and role-only mint(address,uint256) with no collateral transfer or cap check. The Safe can authorize an arbitrary recipient minter through its 43200-second timelock; deposit-backed ramps do not bound that independent token-local path. Economic semantics are unbounded; no token-governor D29 qualification is claimed. The transparency page distinguishes the CFTC-regulated US venue from this international pUSD deployment; no exact pUSD prudential mandate or affirmative absence of every supervisory regime is established, so supervision is unknown rather than none.",
+      "evidence": "Pinned Polygon block 94755001 confirms changed token and module implementations, unchanged Timelock ownership, four previously authored wrapper holders plus PermissionedRamp with wrapper role 2, and three market modules with minter role 1. At Polygon block 99515066 a fourth market module, DirectionalModule, and two earlier collateral adapters also hold the minter and wrapper roles respectively. Each Timelock role returns the same Safe and minDelay() remains 43200. Polygon block 94755196 shows the Safe is now 3-of-7 with a nonzero fallback handler. Current verified source retains collateral-backed wrapping and position-claim settlement, but this session did not establish a complete token role history, PermissionedRamp witness census, or module bridge-role conservation boundary; no exhaustive authority claim is inferred. D14 review 2026-10-03: verified CollateralToken implementation 0xce84e053301a82937f90ee2c2c1889cab1db25de exposes owner-only addMinter(address) and role-only mint(address,uint256) with no collateral transfer or cap check. The Safe can authorize an arbitrary recipient minter through its 43200-second timelock; deposit-backed ramps do not bound that independent token-local path. Economic semantics are unbounded; no token-governor D29 qualification is claimed. The transparency page distinguishes the CFTC-regulated US venue from this international pUSD deployment; no exact pUSD prudential mandate or affirmative absence of every supervisory regime is established, so supervision is unknown rather than none.",
       "reviewer": "Sol v10.02 D14/D29 sweep (U8SafeRootedFloorB)",
       "reviewedAt": "2026-10-03",
       "sources": [

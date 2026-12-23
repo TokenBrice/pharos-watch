@@ -91,6 +91,11 @@
       "decimals": 8
     },
     {
+      "chain": "hyperevm",
+      "address": "0x9522133c663ba8c2a8a7b4f63dd2ac8dccce1505",
+      "decimals": 6
+    },
+    {
       "chain": "mantle",
       "address": "0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086",
       "decimals": 6

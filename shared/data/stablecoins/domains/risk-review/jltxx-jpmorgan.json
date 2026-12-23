@@ -9,7 +9,7 @@
       { "label": "Pinned restriction facet, ACCOUNT_ADMIN role and owner reads at Ethereum block 26197393, 2026-10-15T10:43:47Z", "url": "https://api-ethereum-mainnet.n.dwellir.com" },
       { "label": "Pinned finalized Solana Token-2022 mint extension reads at slot 474455032, 2026-11-27T06:47:39Z", "url": "https://solana-rpc.publicnode.com" }
     ],
-    "evidence": "Ethereum: at block 26197393 (0xecbf2725b507c952ede92d3161c1eed163f3e2adf32cc70b0e541f381ad82cbb; 2026-10-15T10:43:47Z), facetAddress(0xcfd5c5d1) on 0x09864f52b035ae22ee739dfa5c748fa080d07bd8 returns StopCodesFacet 0x996440281f77b4d664878b0b14a10e909fc3310b, where ACCOUNT_ADMIN LightAccount 0x20aab6c346ac47f6b7f8c5d76f1f85d7367197d8 (owner 0x09d3a27bc30cf916ccfaa80a878b3e46098b8147) sets per-address subscription, transfer and redemption stop codes. Solana: at finalized slot 474455032 (2026-11-27T06:47:39Z), Token-2022 mint J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz enforces DefaultAccountState Frozen (state 2) and binds freezeAuthority, PermanentDelegate, Pausable authority, and TransferHook authority (program HAfaMsQFvoDYNSBdHUhkEHLWxcTnmWCXE6nk2aMufVmD) to 32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT.",
+    "evidence": "Ethereum: at block 26197393 (0xecbf2725b507c952ede92d3161c1eed163f3e2adf32cc70b0e541f381ad82cbb; 2026-10-15T10:43:47Z), facetAddress(0xcfd5c5d1) on 0x09864f52b035ae22ee739dfa5c748fa080d07bd8 returns StopCodesFacet 0x996440281f77b4d664878b0b14a10e909fc3310b, where ACCOUNT_ADMIN LightAccount 0x20aab6c346ac47f6b7f8c5d76f1f85d7367197d8 (owner 0x09d3a27bc30cf916ccfaa80a878b3e46098b8147) sets per-address subscription, transfer and redemption stop codes. Solana: at finalized slot 474455032 (2026-11-27T06:47:39Z), Token-2022 mint J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz enforces DefaultAccountState Frozen (state 2) and binds freezeAuthority, PermanentDelegate, PermissionedBurn authority, and TransferHook authority (program HAfaMsQFvoDYNSBdHUhkEHLWxcTnmWCXE6nk2aMufVmD) to 32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT, a program-derived address of issuer program 9rdASsDUnrw2EsDARtfqjabqcjfXYFKu45kZ31wF74dg.",
     "reviewer": "Batch64 primary-source and pinned-RPC review; 2026-11-27 Solana Token-2022 pin",
     "reviewedAt": "2026-11-27"
   },
@@ -65,11 +65,11 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At finalized Solana slot 474454152 (2026-11-27T06:44:28Z), SPL Token-2022 mint J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz reported 677,799,970.75 shares at 2 decimals with single-keypair mint/freeze/permanent-delegate/pausable/transfer-hook authority 32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT. Native issuer-operated register per SEC Form 497 supplement; no bridge representation.",
+        "reviewNote": "At finalized Solana slot 474454152 (2026-11-27T06:44:28Z), SPL Token-2022 mint J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz reported 677,799,970.75 shares at 2 decimals with mint/freeze/permanent-delegate/permissioned-burn/transfer-hook authority 32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT, a program-derived address of issuer program 9rdASsDUnrw2EsDARtfqjabqcjfXYFKu45kZ31wF74dg. Native issuer-operated register per SEC Form 497 supplement; no bridge representation.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "solana",
         "controllerAddress": "32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT",
-        "failureDomainKeys": ["jpmorgan-morgan-money-fact-token-control", "eoa:solana:32E9ipXM6YoC7n12auPtXL4Z1STBposTmVuvt3btMdmT"],
+        "failureDomainKeys": ["jpmorgan-morgan-money-fact-token-control", "program:solana:9rdASsDUnrw2EsDARtfqjabqcjfXYFKu45kZ31wF74dg"],
         "observedAt": "2026-11-27",
         "observedBlock": 474454152,
         "sources": [

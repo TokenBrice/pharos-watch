@@ -20,7 +20,7 @@
         "url": "https://ethereum-rpc.publicnode.com"
       }
     ],
-    "evidence": "TRYB's largest deployment is Ethereum 0x2c537e5624e4af88a7ae4060c022609376c8d0eb at 35.9963% of supply; Plasma 31.9306% and Polygon 11.8215% are also material, while Solana 5.6421% is not. At Ethereum block 26224768 (2026-10-19T06:15:47Z), the legacy proxy implementation slot resolves to verified FiatTokenV2 0x5f88d1a517b670a14ded5d0cf8b3d37e554d977b. The token exposes blacklist(address)/unBlacklist(address) and seize(address) over its blacklisted mapping, with blacklister() = 0x8cb445F6bD3AB1513e43500Ec41E01bD969f79CE, pauser() = 0x56C747A9A8C828274249E55d3Cb3172B075C740A and paused() = false; nine Blacklisted(address) events have been emitted. An active, non-zero blacklister can therefore block a named holder's transfers on a material deployment. The previously cited Solana mint freezeAuthority 2HSrubRZSb63hjvhjE8bg4JCbCbCgjM9xJ2crKfjSGqP (finalized slot 452213543) remains disclosed as a sub-threshold control.",
+    "evidence": "TRYB's largest deployment is Ethereum 0x2c537e5624e4af88a7ae4060c022609376c8d0eb at 35.9963% of supply; Plasma 31.9306% and Polygon 11.8215% are also material, while Solana 5.6421% is not. At Ethereum block 26224768 (2026-10-19T06:15:47Z), the legacy proxy implementation slot resolves to verified FiatTokenV2 0x5f88d1a517b670a14ded5d0cf8b3d37e554d977b. The token exposes blacklist(address)/unBlacklist(address) over its blacklisted mapping and an owner-only seize(from, to, value) that can move any balance, blacklisted or not, with blacklister() = 0x8cb445F6bD3AB1513e43500Ec41E01bD969f79CE, pauser() = 0x56C747A9A8C828274249E55d3Cb3172B075C740A and paused() = false; nine Blacklisted(address) events have been emitted. An active, non-zero blacklister can therefore block a named holder's transfers on a material deployment. The previously cited Solana mint freezeAuthority 2HSrubRZSb63hjvhjE8bg4JCbCbCgjM9xJ2crKfjSGqP (finalized slot 452213543) remains disclosed as a sub-threshold control.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -275,9 +275,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Circle's StableFX supported-currency table lists this exact Arc contract as TRYB issued by Bilira, and Arc Blockscout shows a verified FiatTokenV2_2 proxy at 18 decimals with 4,428,178.09 TRYB, so it is chain-local FiatToken issuance rather than a bridge representation. The Arc masterMinter/owner and minter roles were not read, and BiLira's own product page does not yet name Arc.",
+        "reviewNote": "Circle's StableFX supported-currency table lists this exact Arc contract as TRYB issued by Bilira, and Arc Blockscout shows a verified FiatTokenV2_2 proxy at 18 decimals with 4,428,178.09 TRYB, so it is chain-local FiatToken issuance rather than a bridge representation. At Arc block 37772757 on 2026-12-22, owner() and the proxy admin were 2-of-5 Safe 0x4b0395f67a7610c6b3e88145e50a8b4db1e4bcda, masterMinter() was contract 0x10b3f225167e970881d9329e66731fbb59f3a0a8 owned by that Safe, and BiLira wallet 0x25e7862fa32d95bd0a8598248b450e1f6d613fd1 was a minter. At the October 30 review, BiLira's own product page did not yet name Arc.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-30",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Circle StableFX supported currencies (TRYB on Arc)",

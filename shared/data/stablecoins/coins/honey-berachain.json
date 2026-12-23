@@ -7,7 +7,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "1:1 basket of USDC.e, USDt0, BYUSD, and USDe on Berachain",
+  "collateral": "USDC.e, USDT0, BYUSD and USDe are the registered collateral on Berachain; as of December 2026 the vaults hold almost entirely USDe",
   "pegMechanism": "Direct 1:1 mint/redeem against centralized stablecoin collateral with Basket Mode safety",
   "llamaId": "231",
   "detailProvider": "defillama",
