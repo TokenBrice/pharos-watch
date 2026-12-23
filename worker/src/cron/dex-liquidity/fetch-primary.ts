@@ -207,7 +207,7 @@ async function attachRemainingPoolIdentities(
       0,
       { timeoutMs: 10_000, maxResponseBytes: DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES },
     );
-    if (!identities?.response.ok || !Array.isArray(identities.body?.data)) return false;
+    if (!identities?.response.ok || !Array.isArray(identities.body?.data) || identities.body.data.length === 0) return false;
     attachedPoolCount += attachDefiLlamaPoolIdentities(pools, project, identities.body);
     return true;
   });
@@ -221,15 +221,14 @@ async function attachRemainingPoolIdentities(
 }
 
 /**
- * Name the pools of a failed identity read from the last good join, so they do not
- * count again beside their direct or remembered rows. `uuids` holds the provider id
- * each row arrived with. The row is written only when a listed pool is new or changed.
+ * Name the pools this run's identity reads left out from the last good join, so they
+ * do not count again beside their direct or remembered rows. `uuids` holds the provider
+ * id each row arrived with. The row is written only when a listed pool is new or changed.
  */
 async function recallPoolIdentities(
   db: D1Database,
   pools: LlamaPool[],
   uuids: readonly string[],
-  failedProjects: ReadonlySet<string>,
   signal?: AbortSignal,
 ): Promise<void> {
   const cached = await getCache(db, POOL_IDENTITIES_CACHE_KEY, signal);
@@ -238,7 +237,7 @@ async function recallPoolIdentities(
   let changed = false;
   pools.forEach((pool, index) => {
     const uuid = uuids[index]!;
-    if (pool.pool === uuid && failedProjects.has(pool.project)) pool.pool = known[uuid] ?? uuid;
+    if (pool.pool === uuid) pool.pool = known[uuid] ?? uuid;
     // Curve has its own join and outage hold.
     if (pool.pool === uuid || pool.project === "curve-dex") return;
     current[uuid] = pool.pool;
@@ -597,7 +596,7 @@ export async function fetchDataSources(
   }
 
   poolIdentityFailedProjects.push(...await attachRemainingPoolIdentities(pools, dexProjects, signal));
-  await recallPoolIdentities(db, pools, uuids, new Set(poolIdentityFailedProjects), signal);
+  await recallPoolIdentities(db, pools, uuids, signal);
 
   // DeFiLlama bodies are consumed before Curve opens its bounded request batch.
   let curvePayloads: (CurveApiPayload | null)[];

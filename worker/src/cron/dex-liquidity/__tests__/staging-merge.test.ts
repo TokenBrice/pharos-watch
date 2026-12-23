@@ -491,7 +491,7 @@ describe("mergeStagedPools", () => {
     const { usd1, uusd, ousd } = REGISTRY_FEE_CAPTURES;
     const row = (overrides: Partial<StagedPoolRow>) => staged({ source: "cg_onchain", fee_tier: null, is_stable: null, ...overrides });
     const { metrics } = await runMerge([
-      row({ ...usd1, pool_type: "cg-concentrated" }), row({ ...usd1, stablecoin_id: "usd1-world-liberty-financial", source: "gecko_terminal" }), row(uusd), row(ousd),
+      row({ ...usd1, pool_type: "cg-concentrated" }), row({ ...usd1, stablecoin_id: "usd1-world-liberty-financial", source: "gecko_terminal", symbol: "USD1/USDT", fee_tier: 1 }), row(uusd), row(ousd),
     ], { tracked: new Map([[`base:${ousd.base_token}`, "ousd-open-standard"], [`base:${ousd.quote_token}`, USDC_ID]]) });
     const read = (id: string) => metrics.get(id)?.pools.map(({ poolType, extra }) => [poolType, extra?.feeTier, extra?.qualityAdjustedTvl, extra?.pairQuality]);
 

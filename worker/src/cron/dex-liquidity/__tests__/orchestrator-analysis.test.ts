@@ -675,13 +675,13 @@ describe("analyzeDexLiquidityPostScoring", () => {
   const OLD = Array<string | undefined>(6).fill(undefined);
   // Published by the last v7.67 run, and the same inputs under v7.68: global TVL, then the top ten.
   it.each<[string, Array<string | undefined>, number, boolean, string[]]>([
-    ["7.67", OLD, 1, false, []],
-    ["7.67", OLD, 0.5, true, []],
+    ["", OLD, 1, false, []],
+    ["", OLD, 0.5, true, []],
     ["7.68", ["7.68", ...OLD.slice(1)], 1, false, []],
-    ["7.68", ["7.68", ...OLD.slice(1)], 0.5, true, ["major-tvl-cliff:usdt-tether"]],
+    ["7.68", ["7.68", ...OLD.map(() => "7.6")], 0.5, true, ["major-tvl-cliff:usdt-tether"]],
     ["7.68", OLD.map(() => "7.68"), 1, false, ["chain-tvl-drop:ethereum", "source-family-drop:cg_onchain"]],
   ])("compares only on one TVL basis: published %s, runs %j, %d of the corrected value", async (published, runs, share, tripped, drift) => {
-    const values = (version?: string) => version === "7.68" ? [3_768_778_235, 4_421_177_000] : [7_620_332_554, 8_183_276_000];
+    const values = (version?: string) => version === "7.68" ? [3_768_778_235, 4_421_177_000] : [version ? 5e9 : 7_620_332_554, 8_183_276_000];
     const analysis = await analyzeDexLiquidityPostScoring({ ...makeAnalysisInput({
       globalAgg: { ...BASE_GLOBAL_AGG, totalTvl: values("7.68")[0]! * share, chainTvl: { ethereum: 1e9 } },
       scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: values("7.68")[1]! * share, effectiveTvl: values("7.68")[1]! * share }]]),

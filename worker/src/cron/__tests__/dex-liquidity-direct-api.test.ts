@@ -426,7 +426,7 @@ describe("direct API pool value", () => {
       expect(await read()).toEqual(valued);
     }
     vi.setSystemTime(Date.now() + 4 * 3_600_000);
-    expect(await read()).toEqual({ failed: ["raydium-api"], tvl: [], confirmed: [] });
+    for (coins of [{}, null]) expect(await read()).toEqual({ failed: ["raydium-api"], tvl: [], confirmed: [] });
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:raydium-api'").get()).toEqual({ value: expect.stringContaining('"consecutiveFailures":0') });
   });
 });

@@ -127,9 +127,12 @@ function toStagedPool(row: StagedPoolRow): StagedPool {
   const horizonMarketClock = row.source === "horizon" ? getHorizonValuationAt(row.raw_json, refreshedAt) : null;
   const poolId = canonicalExitRouteScopedKey(row.chain, row.pool_id);
   // Remembered rows are classed again from the pool name, which carries the fee even
-  // where the endpoint omitted it, so every row of one pool has the current class.
+  // where the endpoint omitted it, or else from the stored basis points, so every row
+  // of one pool has the current class.
   const reclassified = row.source === "cg_onchain" || row.source === "gecko_terminal"
-    ? classifyCgPool({ dexId: row.dex_id ?? row.protocol, poolName: row.symbol }, {})
+    ? classifyCgPool({ dexId: row.dex_id ?? row.protocol, poolName: row.symbol }, {
+        pool_fee_percentage: row.fee_tier == null || row.symbol.endsWith("%") ? undefined : String(row.fee_tier / 100),
+      })
     : null;
   const cgProfile = row.source === "cg_onchain" && row.fee_tier == null ? reclassified : null;
   const withholdTezosRatioPrice = row.source === "tezos" && (

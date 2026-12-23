@@ -348,7 +348,7 @@ describe("fetchDataSources", () => {
 
     const saved = () => vi.mocked(setCache).mock.calls.filter(([, key]) => key === "dex-defillama-pool-identities").map(([, , value]) => value);
     vi.mocked(getCache).mockResolvedValueOnce({ value: saved()[0]!, updatedAt: 1 });
-    mockPrimaryFeeds(feeds());
+    mockPrimaryFeeds({ ...feeds(), identities: { "raydium-amm": { data: [] } } });
     const outage = await fetchPrimary(lookups);
     expect(outage!.pools).toEqual(result!.pools);
     expect(outage!.poolIdentityFailedProjects).toEqual(["uniswap-v4", "raydium-amm", "orca-dex"]);
