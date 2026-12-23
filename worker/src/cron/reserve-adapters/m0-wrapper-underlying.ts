@@ -193,9 +193,10 @@ export const fetchM0WrapperUnderlyingReserves: AdapterFn = async (coin, config, 
   let routeStatusReason: string | undefined =
     params.mode === "m-extension" ? undefined : "No same-run wrapped-M redemption route gate was observed";
   // Wrapped-M mode reads no access gate, so it repeats the reviewed route terms.
-  const holderEligibility = params.mode === "m-extension"
+  const holderEligibility = params.mode === "m-extension" ||
+    REDEMPTION_BACKSTOP_CONFIGS[coin.id]?.holderEligibility === "whitelisted-primary"
     ? "whitelisted-primary"
-    : REDEMPTION_BACKSTOP_CONFIGS[coin.id]?.holderEligibility ?? "any-holder";
+    : "any-holder";
 
   if (params.mode === "m-extension") {
     const swapFacilityRaw = await onchain.raw(
