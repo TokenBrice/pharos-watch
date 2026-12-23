@@ -568,9 +568,11 @@ On `https://api.pharos.watch`, these routes require `X-API-Key` unless marked `A
 
 `GET /api/stablecoin/{stablecoinId}` supply-history/stablecoins-cache fallbacks publish `_meta`: newest served token source time, response assessment time, 72-hour history budgets and stale floor `detail-history-fallback`. They emit `Warning: 110`, `Cache-Control: no-store`, and neither enqueue detail-cache publication nor renew old rows. Invalid/missing history clocks stay null/unknown with the timestamp-admission reason. Stale external history without fresher D1 rescue uses this same contract. The site-only live-summary projection forwards that machine reason in `X-Data-Freshness-Reason`; the stale floor means "not a live detail snapshot", so readers age the served row against the published 72-hour budget instead of reading every fallback as past it.
 
-DefiLlama detail history is admitted only with a required `tokens` array, valid observation dates within the shared 60-second future-skew allowance, and at least one finite nonnegative observed supply bucket per checkpoint. Either USD or native observations suffice; both are not required. Malformed/missing history tries admitted D1 supply history and retained detail cache before returning an unavailable error. Empty or obsolete upstream history also uses the shared fallback path; it never becomes a newly fresh detail-cache publication. Legitimate provider passthrough fields survive admitted responses.
+DefiLlama detail history is admitted only with a required `tokens` array, valid observation dates within the shared 60-second future-skew allowance, and at least one finite nonnegative observed supply bucket per checkpoint. USD or native observations suffice. Malformed/missing history tries admitted D1 supply history and retained detail cache before an unavailable error. Empty or obsolete upstream history uses the same fallback and is never cached as fresh. Legitimate provider passthrough fields survive admitted responses.
 
-For all peg currencies, including USD, native `circulating` aliases normalize to `totalCirculating`, while observed `totalCirculatingUSD` and native buckets remain independent. Missing unit representations stay unavailable: today's detail price and nominal peg parity never revalue historical observations or fill their gaps. Canonical current-list supply enrichment is unchanged.
+`tokensSource` names the `tokens[]` series: `defillama`, `defillama-protocol-tvl`, `coingecko-market-cap`, `supply-history` or `stablecoins-cache`. A provider series can count another quantity than `currentCirculatingUSD`.
+
+For all peg currencies, including USD, native `circulating` aliases normalize to `totalCirculating`, while observed `totalCirculatingUSD` and native buckets remain independent. Missing unit representations stay unavailable: today's detail price and nominal peg parity never revalue historical observations or fill their gaps.
 
 `GET /api/mint-burn-flows` aggregate/per-coin `_meta` preserves the confirmed-output lookup verdict through cached fallbacks. Missing/failed lookup cannot substitute attempt/event-hour clocks for `sync.lastSuccessfulSyncAt`; unavailable metadata and headers retain their machine-readable reason.
 
@@ -1171,7 +1173,7 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.72",
+  "currentVersion": "8.73",
   "methodologyVersion": "10.70"
 }
 ```
@@ -1190,7 +1192,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.72"
+  "methodologyVersion": "8.73"
 }
 ```
 
@@ -1208,8 +1210,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.72",
-  "methodologyVersion": "8.72"
+  "currentVersion": "8.73",
+  "methodologyVersion": "8.73"
 }
 ```
 

@@ -1,5 +1,21 @@
 [
   {
+    "version": "8.73",
+    "title": "Vault-owned source TVL, 7-day share-price returns, FalconX settlements and staked yBOLD",
+    "date": "2026-12-23",
+    "effectiveAt": 1798005600,
+    "summary": "Reads source TVL from the vault's own assets before any pinned DeFiLlama pool, publishes the 7-day share-price return as `apy7d` for on-chain rate sources, stops measuring the monthly-settled FalconX tranche over rolling windows, and reads yBOLD's rates from Yearn's Kong API as the staked vault's 7-day and 30-day returns.",
+    "impact": [
+      "Every ERC-4626 rate config now reads `totalAssets` in the existing rate batches and values it at the underlying asset's observed USD price. That figure wins over the pinned DeFiLlama pool, which stays the fallback. A fallback figure is not compared with the vault's earlier size, so it raises no outflow warning, and a vault that reads zero publishes zero. sGHO drops its pin to the legacy stkGHO Safety Module pool (`ff2a68af-030c-4697-b0a1-b62a738eaef0`): its source TVL moves from $7.8M to about $204M. sfrxUSD moves from $21.3M to about $29.8M and siUSD from $45.0M to about $48.2M. sDAI, sUSDx, steakEURCV, svZCHF and yoUSD gain a measured TVL, so DAI, USDx and ZCHF now list them as deposit opportunities under the unchanged size rules. steakEURCV is pinned to the pool EURCV already lists, so that vault keeps one EURCV row.",
+      "Three coins change their headline source. USDC moves from 3Jane USD3 (6.84%) to Pareto FalconX (8.07%), whose whole-epoch pool was hidden behind the removed reader. USDx gets its first row, 11.98% from sUSDx, now that the vault's size is measured. yBOLD moves from DeFiLlama's pool to Yearn's own figures. Both USDC and USDx follow existing selection rules, and no other headline source changes.",
+      "`apy7d` on an on-chain rate source is now its annualized share-price return over the last 7 days (`currentApy`) instead of the average of a week of such samples, which described about 14 days. thBILL moves from 39.18% to 1.81% and stUSDS from 39.87% to 35.12%. Stability, variance, warnings and PYS keep their inputs. The daily digest's yield cooling trigger keeps the 7-day sample average as its baseline, read from `yield_history`.",
+      "Removes the `virtualPrice(AA)` reader for `aa-falconx-mev-capital` and excludes the coin from price-derived returns. Its share price moves only when a monthly epoch settles, so a 7-day window read about 0% between settlements and would read about 39% after one. The DeFiLlama pool that measures whole epochs (8.07%) is its only return source.",
+      "The yBOLD reader moves from Yearn's retired ydaemon host to its Kong API, publishes the staked vault's 7-day return as the current rate (13.9% instead of a 30-day 38.7%) and its 30-day return (38.2%) as `apy30d`, with Yearn's own observation time, labels it as staked yBOLD because unstaked yBOLD earns 0%, and reports every unusable response as a failed source. A reviewed hold covers yBOLD's DeFiLlama 30-day quote and price-derived fallback. The new source has no PYS until its second day of observations; on 2026-12-23 figures it then scores 100, as before, and ranks third instead of first because equal scores are ordered by current rate. PYS weights and freshness budgets are unchanged. Provisional activation is 2026-12-23 12:00:00 UTC (1798027200)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.72",
     "title": "JLTXX multi-day distribution normalization, Enosys Flare RPC, Metal X Hyperion failover and anchor-only TVL bypass",
     "date": "2026-12-19",

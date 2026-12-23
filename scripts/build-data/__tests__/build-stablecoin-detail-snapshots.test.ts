@@ -468,7 +468,7 @@ describe("stablecoin detail snapshot generator", () => {
     vi.stubEnv("PHAROS_DETAIL_SNAPSHOT_SOURCE", "per-coin");
     const sourceClock = 1_799_999_900;
     const day = 86_400;
-    const detail = { price: 1, priceSource: "coingecko",
+    const detail = { price: 1, priceSource: "coingecko", tokensSource: "defillama",
       currentSupplyObservedAt: sourceClock, currentCirculatingUSD: { peggedUSD: 200 }, currentCirculatingNative: 200, tokens: [[33, 50], [30, 80], [10, 100], [7, 140], [3, 160]].map(([days, supply]) => ({
         date: sourceClock - days * day, totalCirculatingUSD: { peggedUSD: supply }, totalCirculating: { peggedUSD: supply },
       })) };

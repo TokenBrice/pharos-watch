@@ -3,6 +3,7 @@ import type { ApiMetaEnvelope } from "@pharos/contracts/api-meta";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { parseDetailSnapshotSourceClock } from "@shared/lib/detail-snapshot-inputs";
 import { projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summary";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { StablecoinDetailResponseSchema } from "@shared/types/supply";
 import { buildFreshnessMeta } from "../lib/api-freshness";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
@@ -27,7 +28,9 @@ export async function handleStablecoinLiveSummary(
   }
   const parsed = StablecoinDetailResponseSchema.safeParse(response.detail);
   if (!parsed.success) return errorResponse(502, "Invalid stablecoin detail data", { noStore: true });
-  const summary = projectStablecoinLiveSummary(parsed.data, id, Math.floor(Date.now() / 1000));
+  const summary = projectStablecoinLiveSummary(
+    parsed.data, id, Math.floor(Date.now() / 1000), WORKER_TRACKED_META_BY_ID.get(id)?.detailProvider,
+  );
   const headers = new Headers(response.headers);
   headers.delete("Content-Length");
   const sourceClock = headers.get("X-Data-Updated-At");

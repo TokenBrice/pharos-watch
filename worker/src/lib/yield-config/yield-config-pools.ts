@@ -111,11 +111,10 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   "susdc-spark": "c5c74dd1-995c-4445-9d84-3e710bad7d52",
   // spUSDT - spark-savings USDT vault, Ethereum, $1.18B TVL, ~2.50% APY
   "susdt-spark": "a5d67f7e-5b51-4a9d-969d-caf051a7f5a4",
-  // sGHO - aave-v3 Safety Module staked GHO, Ethereum, $264M TVL, ~5.49% APY
-  "sgho-aave": "ff2a68af-030c-4697-b0a1-b62a738eaef0",
   // yBOLD - yearn-finance Liquity wrapper, Ethereum, $5.5M TVL, ~7.0% APY.
-  //         Retained as the corroborating DeFiLlama row; the selected source is
-  //         the first-party Yearn reader (`protocol-api:yearn:ybold`).
+  //         Pinned only to keep the pool reserved. It quotes the staked vault's
+  //         30-day return, so yield-opportunity-exclusions.ts holds it and only
+  //         the first-party reader (`protocol-api:yearn:ybold`) publishes.
   "ybold-yearn": "4c29f645-12db-461f-a1d7-16900d624271",
   // yvUSDC - yearn-finance USDC vault, Ethereum, $29M TVL, ~3.43% APY
   "yvusdc-yearn": "7d89af7a-24c9-4292-aa38-7c71b05fbd6d",
@@ -137,7 +136,8 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   "fxsave-f-x-protocol": "ee0b7069-f8f3-4aa2-a415-728f13e6cc3d",
   // Pareto FalconX credit vault (USDC deposit, poolMeta "FalconX"), Ethereum,
   // $139.0M TVL = IdleCDO getContractValue() 139016998776231 USDC at block
-  // 26574616. TVL for the virtualPrice(AA) Tier-1 reader and its DL alternative.
+  // 26574616. The only return source: virtualPrice(AA) moves only at monthly
+  // settlements, so a rolling window on it misses or overcounts one.
   "aa-falconx-mev-capital": "2eb2bdf8-c3e3-5b30-8d49-8d5232294184",
   // srUSD - reservoir-protocol savings vault, Ethereum, $0.6M TVL. The share
   //         exposes no ERC-4626/exchange-rate selector at block 26574616.
@@ -162,4 +162,8 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   //             at Base block 67056570; the sibling Base STEAKUSDC pools
   //             81ae8812-... ($92.5M) and 7820bd3c-... ($7.8M) do not match.
   "steakusdc-steakhouse-base": "ba68527f-8ec2-4c55-827a-8f4673ae047c",
+  // steakEURCV - Steakhouse EURCV Morpho vault, Ethereum, $164.6M TVL. EURCV's
+  //              lending override lists the same pool, so the shared UUID keeps
+  //              the vault's on-chain row from adding a second EURCV row.
+  "steakeurcv-steakhouse": "d3b28212-a46b-4db8-8bb7-2c946b3cbe76",
 };

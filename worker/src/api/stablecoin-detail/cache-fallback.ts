@@ -1,7 +1,7 @@
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { getCirculatingRawOrNull, projectUsdMarketCapBaselineBuckets } from "@shared/lib/supply";
-import type { StablecoinData } from "@shared/types/supply";
+import type { DetailTokensSource, StablecoinData } from "@shared/types/supply";
 import { loadStablecoinsCache } from "../../lib/stablecoins-cache";
 import { buildNativeSupplyBuckets, getLatestDetailTokenDate, type DetailResponseHelpers } from "./shared";
 
@@ -74,5 +74,6 @@ export async function handleCacheBackedDetail(
     return detail.staleCacheOrError(404, `Stablecoin ${config.stablecoinId} has no historical detail source yet`);
   }
 
-  return detail.createFallbackResponseFromTokens(tokens, getLatestDetailTokenDate(tokens));
+  return detail.createFallbackResponseFromTokens(tokens, getLatestDetailTokenDate(tokens),
+    { tokensSource: "stablecoins-cache" satisfies DetailTokensSource });
 }

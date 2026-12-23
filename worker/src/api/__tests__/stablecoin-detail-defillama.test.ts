@@ -141,7 +141,7 @@ function makeDetailHelpers(): DetailResponseHelpers {
     createFreshResponseFromTokens: vi.fn((tokens) => jsonTextResponse({ tokens })),
     createFallbackResponseFromTokens: vi.fn((tokens) => jsonTextResponse({ tokens })),
     createResponseFromResolvedTokens: vi.fn((history, body) => jsonTextResponse({ ...body, tokens: history.tokens })),
-    resolveTokensWithSupplyHistoryFallback: vi.fn(async (tokens) => ({ tokens, observedAt: null, fallback: false })),
+    resolveTokensWithSupplyHistoryFallback: vi.fn(async (tokens, { tokensSource }) => ({ tokens, tokensSource, observedAt: null, fallback: false })),
     staleCacheOrError: vi.fn((status: number, message: string) => jsonTextResponse({ error: message }, status)),
     trySupplyHistoryFallback: vi.fn(async () => null),
     serveWrapperHistory: async () => Response.json({ tokens: [] }),

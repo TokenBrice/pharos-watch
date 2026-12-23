@@ -136,6 +136,7 @@ export async function handleCoinGeckoOnlyDetail(
 
   try {
     const tokens = await detail.resolveTokensWithSupplyHistoryFallback(upstreamTokens, {
+      tokensSource: "coingecko-market-cap",
       emptyReason: "coingecko-history-empty",
       staleReason: "coingecko-history-stale",
     });

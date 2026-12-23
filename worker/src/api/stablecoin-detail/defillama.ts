@@ -233,6 +233,7 @@ async function fetchAndNormalizeDefiLlamaDetail(
 
   try {
     const history = await detail.resolveTokensWithSupplyHistoryFallback(normalized.tokens, {
+      tokensSource: "defillama",
       emptyReason: "defillama-history-empty",
       staleReason: "defillama-history-stale",
     });

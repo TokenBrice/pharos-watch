@@ -94,16 +94,17 @@ The adapter manifest lists held strategies as quarantined with their reviewed re
 
 The Worker keys edge responses for detailed, summary and coin rankings and yield history by the active yield methodology version so cached responses from before activation cannot bypass the hold. When rankings serve a prior generation, `methodology.version` and `methodology.asOf` keep the producer's values, and `currentVersion`, `currentVersionLabel` and `isCurrent` reflect the Worker version at read time.
 
-The first five holds began on **2026-11-07**. The formally sunset Radiant and legacy TrueFi holds were re-reviewed by `ops` on **2026-12-06** on a thirty-day owner window and are due for re-review on **2027-01-05 00:00 UTC**; that renewal is not a permanent retirement. Loopscale remains due on **2026-12-30 00:00 UTC** after the Dec 16 review. On **2026-12-19**, ops rechecked the Sovryn and Blend holds and the K3 sBOLD hold that began on **2026-11-18**. All three are due on **2027-01-02 00:00 UTC**, or earlier on the evidence below. A hold never expires into eligibility. At the deadline, the next `sync-yield-data` run adds `yield-opportunity-exclusion-review-due:<project>` to `metadata.quality.reasons` with `quality.degraded: true`, using the run's start clock. Existing cron findings and Yield Health surface the overdue review without reader warnings, a failed execution or a publication veto. Re-review updates the evidence/date fields or removes a hold only after its scoped recovery is verified.
+The first five holds began on **2026-11-07**. The sunset Radiant and legacy TrueFi holds were re-reviewed on **2026-12-06** on a thirty-day owner window and are due on **2027-01-05**; that renewal is not a permanent retirement. Loopscale is due on **2026-12-30**. The Sovryn, Blend and K3 sBOLD holds were rechecked on **2026-12-19** and are due on **2027-01-02**. The yBOLD hold (**2026-12-23**) is due on **2027-01-06**. Deadlines fall at 00:00 UTC, or earlier on the evidence below. A hold never expires into eligibility. At the deadline, the next `sync-yield-data` run adds `yield-opportunity-exclusion-review-due:<project>` to `metadata.quality.reasons` with `quality.degraded: true`, using the run's start clock. Existing cron findings and Yield Health surface the overdue review without reader warnings, a failed execution or a publication veto. Re-review updates the evidence/date fields or removes a hold only after its scoped recovery is verified.
 
 | Hold | Earlier review trigger |
 | --- | --- |
 | Radiant | A supported lending deployment resumes with verified borrowing/withdrawal state. |
 | Sovryn | Reconciled losses, independently reviewed repairs and verified reopening. |
-| Legacy TrueFi | Legacy settlement/withdrawal evidence changes, or a separately identified replacement pool becomes available. |
+| Legacy TrueFi | Legacy settlement/withdrawal evidence changes, or a replacement pool appears. |
 | Blend incumbent V2 | Adapter deployment/reserve identities change, or incumbent backing and operations recover. |
 | Loopscale | Genesis functions and withdrawals are restored with reconciled incident evidence. |
 | K3 sBOLD | Review on K3's next recovery update. Remove only after verified vault reopening, reconciled backing and a current exact-vault holder rate. The hold covers the K3-tagged Yearn/Kong source family, the price-derived fallback and the known former pool identities for sBOLD. [K3 post-mortem and recovery plan](https://x.com/i/article/2123376353923764224) |
+| yBOLD | DeFiLlama's pool states its return window and the staked vault. |
 
 ### Reviewed source-family boundaries
 
@@ -189,7 +190,7 @@ When a lifecycle review date comes due and the adapter stays quarantined or inte
 
 `ON_CHAIN_RATE_CONFIGS`, `RATE_DERIVED_CONFIGS`, and typed lifecycle gaps in [yield-config-rate-sources.ts](../worker/src/lib/yield-config/yield-config-rate-sources.ts), native/variant pool registries, and per-coin `yieldConfig` own current coverage. Configured paths do not imply a published APY or Safety Score eligibility.
 
-- ERC-4626 reads use one whole share in share decimals, decode asset decimals, and preserve rate history before annualizing. Only USD-underlying `totalAssets` is USD TVL; EURCV is not.
+- ERC-4626 reads use one whole share in share decimals, decode asset decimals, and preserve rate history before annualizing. `totalAssets` is valued at the underlying's observed USD price and precedes the pinned pool's TVL.
 - Aave targets inherit tracked-coin USD price evidence from the existing `stablecoins` cache without another upstream request. Cache time uses `STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC`; original `priceObservedAt` (legacy `priceUpdatedAt` only when absent) independently uses `validateCompositePricingSourceFreshness` and its source-registry budgets. Neither cache nor sync time renews a quote. Future/nominal evidence rejects; missing valuation withholds the row with `usd-price-unavailable`. Decimal admission, target rotation and the three-call RPC ceiling are unchanged.
 - Saturn sUSDat NAV includes preferred-credit valuation as well as income: gains/losses do not certify a cash savings rate. The USDat parent remains non-yield-bearing.
 - Axis's selector/padded-call evidence is in `worker/src/lib/yield-config/yield-config-rate-sources.ts:95` (block `26108099`); Steakhouse USDG's exact native UUID and Robinhood transport rationale are at `YIELD_POOL_MAP["steakusdg-steakhouse"]` in `worker/src/lib/yield-config/yield-config-pools.ts`.

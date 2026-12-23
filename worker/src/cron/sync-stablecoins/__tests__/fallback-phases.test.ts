@@ -87,7 +87,7 @@ async function evaluateFallbackStalenessFixture(input: {
 const cacheDb = (row: Record<string, unknown>) =>
   mockD1([{ match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [], ...row }]);
 const cRows = (entries: Array<[string, string, number]>) =>
-  Object.fromEntries(entries.map(([k, chainId, current]) => [k, { chainId, current }]));
+  Object.fromEntries(entries.map(([k, chainId, current]) => [k, { chainId, current, circulatingPrevMonth: null }]));
 
 describe("CoinGecko fallback phases", () => {
   beforeEach(() => { fallbackMocks.runDepegPipeline.mockClear(); fallbackMocks.queueTrackedAdditionsNotice.mockClear(); });
@@ -172,7 +172,7 @@ describe("CoinGecko fallback phases", () => {
     const base = makeAsset({ id: "jltxx-jpmorgan", name: "JLTXX", symbol: "JLTXX", circulating: { peggedUSD: 1_234_567 }, supplySource: "coingecko-fallback", supplyObservedAt: nowSec - 60 });
     const native: typeof base = {
       ...base, supplySource: "onchain-total-supply", circulating: { peggedUSD: 700 }, circulatingNative: 700, valuationPriceUsd: 1,
-      chainCirculating: { Ethereum: { chainId: "ethereum", current: 100 }, Solana: { chainId: "solana", current: 600 } }, chains: ["Ethereum", "Solana"],
+      chainCirculating: cRows([["Ethereum", "ethereum", 100], ["Solana", "solana", 600]]), chains: ["Ethereum", "Solana"],
     };
     const injected = [{ ...base }];
     await overlayFallbackCuratedAggregateSupply(injected, undefined, undefined, undefined, new Map([["jltxx-jpmorgan", { ...base, supplySource: "defillama" }]]));

@@ -889,7 +889,7 @@ describe("market and risk collectors", () => {
   });
 
   function yieldRow(stablecoin_id: string, symbol: string, warnings: string[]) {
-    return { stablecoin_id, symbol, current_apy: 10, apy_7d: 5, apy_30d: 4, warning_signals: js(warnings) };
+    return { stablecoin_id, symbol, source_key: "pool", current_apy: 10, apy_7d: 5, apy_30d: 4, warning_signals: js(warnings) };
   }
 
   function yieldContext(rows: Row[]) {
@@ -897,12 +897,22 @@ describe("market and risk collectors", () => {
   }
 
   it("filters yield anomalies and caps the result", async () => {
-    const rows = ["USDT", "USDC", "DAI"].map((s, i) => ({ stablecoin_id: s === "USDT" ? USDT_ID : s === "USDC" ? USDC_ID : "dai-makerdao", symbol: s, current_apy: 8 + i, apy_7d: 4, apy_30d: 3, warning_signals: js(i === 2 ? [] : ["spike"]) }));
+    const rows = ["USDT", "USDC", "DAI"].map((s, i) => ({ stablecoin_id: s === "USDT" ? USDT_ID : s === "USDC" ? USDC_ID : "dai-makerdao", symbol: s, source_key: "pool", current_apy: 8 + i, apy_7d: 4, apy_30d: 3, warning_signals: js(i === 2 ? [] : ["spike"]) }));
     expect((await colYield(yieldContext(rows))).value?.map(({ symbol }) => symbol)).toEqual(["USDT", "USDC"]);
     const ctx = yieldContext(Array.from({ length: 8 }, (_, i) => yieldRow(`coin-${i}`, `C${i}`, ["spike"])));
     for (let i = 0; i < 8; i++) ctx.mcapById.set(`coin-${i}`, 20e9);
     expect((await colYield(ctx)).value).toHaveLength(5);
     expect((await colYield(yieldContext([{ ...rows[0], warning_signals: "[]" }]))).value).toBeUndefined();
+  });
+
+  it("measures the cooling baseline from the 7-day samples when the published 7d figure is a return", async () => {
+    const row = { ...yieldRow("coin-0", "C0", ["yield-spike"]), current_apy: 39.87, apy_7d: 39.87, source_key: "onchain:coin-0", data_source: "onchain", exchange_rate: 1.2, apy_reward: null };
+    for (const [samples, average, reasons] of [[[{ stablecoin_id: "coin-0", average: 20.004 }], 20, []], [[], null, []], [null, null, ["yield-average-query"]]] as const) {
+      const ctx = ctxFor([{ match: "FROM yield_data", rows: [row] }, { match: "yield-7d-average", rows: [...samples ?? []], ...(samples ? {} : { throwError: new Error("down") }) }]);
+      ctx.mcapById.set("coin-0", 20e9);
+      const result = await colYield(ctx);
+      expect(result.value?.[0]).toMatchObject({ apy7d: 39.87, apy7dAverage: average }); expectReasons(result, reasons);
+    }
   });
 
   it("drops operational advisories before the yield anomaly top-N cut", async () => {

@@ -284,7 +284,7 @@ function hasReconciledPinnedNativeSharesPacket(
     if (!expectedChainId || !row || row.chainId !== expectedChainId) return false;
     if (typeof row.current !== "number" || !Number.isFinite(row.current) || row.current <= 0) return false;
     for (const hist of [row.circulatingPrevDay, row.circulatingPrevWeek, row.circulatingPrevMonth]) {
-      if (hist !== undefined && (typeof hist !== "number" || !Number.isFinite(hist) || hist < 0)) return false;
+      if (hist != null && (typeof hist !== "number" || !Number.isFinite(hist) || hist < 0)) return false;
     }
     chainSum += row.current;
   }
@@ -348,7 +348,7 @@ export function hasReconciledStrictNativeSupplyPacket(
     if (typeof row.current !== "number" || !Number.isFinite(row.current)) return false;
     if (expected.allowZeroSupply ? row.current < 0 : row.current <= 0) return false;
     for (const hist of [row.circulatingPrevDay, row.circulatingPrevWeek, row.circulatingPrevMonth]) {
-      if (hist !== undefined && (typeof hist !== "number" || !Number.isFinite(hist) || hist < 0)) return false;
+      if (hist != null && (typeof hist !== "number" || !Number.isFinite(hist) || hist < 0)) return false;
     }
     chainSum += row.current;
   }

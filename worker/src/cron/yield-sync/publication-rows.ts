@@ -48,7 +48,7 @@ export function buildYieldStorageRows(input: {
       apy_base: null,
       apy_reward: null,
       exchange_rate: seed.exchangeRate,
-      source_tvl_usd: seed.sourceTvlUsd,
+      source_tvl_usd: seed.sourceTvlFromPool ? null : seed.sourceTvlUsd,
       data_source: seed.dataSource,
       warning_signals: null,
       yield_source: seed.yieldSource ?? null,
@@ -125,7 +125,8 @@ export function buildYieldStorageRows(input: {
       apy_base: source.apyBase,
       apy_reward: source.apyReward,
       exchange_rate: source.exchangeRate,
-      source_tvl_usd: source.sourceTvlUsd,
+      // A pool figure must not become the size a later vault read is compared with.
+      source_tvl_usd: source.sourceTvlFromPool ? null : source.sourceTvlUsd,
       data_source: source.dataSource,
       warning_signals: warningSignalsJson,
       yield_source: source.yieldSource,

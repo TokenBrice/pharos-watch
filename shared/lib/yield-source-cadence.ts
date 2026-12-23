@@ -88,8 +88,8 @@ export const OPTIONAL_YIELD_SOURCES = {
   ybold: {
     stablecoinId: "ybold-yearn",
     sourceKey: "protocol-api:yearn:ybold",
-    manifestLabel: "Yearn yBOLD Stability Pool vault",
-    yieldSource: "Yearn yBOLD Stability Pool vault",
+    manifestLabel: "Yearn staked yBOLD (ysyBOLD)",
+    yieldSource: "Yearn staked yBOLD (ysyBOLD); unstaked yBOLD earns 0%",
     yieldType: "lending-vault",
     venueProtocol: "yearn",
     standalone: false,
