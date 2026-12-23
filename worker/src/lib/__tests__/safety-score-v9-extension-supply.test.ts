@@ -465,7 +465,7 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
   });
 
   it("preserves the measured pool and emits one lapsed row when a representation-group member is retired", () => {
-    const clockSec = Date.parse("2026-12-07T11:18:04Z") / 1_000;
+    const clockSec = Date.parse("2026-12-23T11:18:04Z") / 1_000;
     const retired = structuredClone(xautProfile);
     const member = retired.routes!.find((route) => route.representationId === "xaut0-omnichain")!;
     Object.assign(member, { reviewDisposition: "retired", retiredReason: "Retired member route for pooled lapse parity", scope: "unknown", routeClass: "unknown", issuanceModel: "unknown", semantics: "unknown", riskTier: "opaque-or-unknown" });

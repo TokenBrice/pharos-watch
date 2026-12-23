@@ -328,6 +328,15 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedChainUsdRange: [1_250_000, 1_400_000],
     evidenceUrl: "https://horizon.stellar.org/transactions/c04ea2897a840782c65ce47002ddd27fcd3d6680a51cfc0a3d475e36f95511e2",
   },
+  // 2026-12-23 08:28 UTC: Sui checkpoint 359028621 confirms 3,582,528.11 FDUSD (6 decimals),
+  // matching the list's $3.574M rather than the held $23.513M baseline. Ethereum minted
+  // 19,999,999.8 FDUSD at each of blocks 26677901 and 26683496; no matched migration is claimed.
+  {
+    assetId: "fdusd-first-digital", chainId: "sui",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-23T08:28:50Z") / 1000,
+    evidenceUrl: "https://suiscan.xyz/mainnet/coin/0xf16e6b723f242ec745dfd7634ad072c42d5c1d9ac9d62a39c381303eaa57693a::fdusd::FDUSD",
+  },
   // GHO, 2026-11-13: not a dropout. DefiLlama peggedassets-server PR #987 (merged 2026-11-12
   // 08:05 UTC) reports GHO pre-minted into Aave's GhoReserve contracts and unborrowed
   // GhoDirectMinter liquidity as unreleased. Recomputed from chain state at Ethereum block 26404723,

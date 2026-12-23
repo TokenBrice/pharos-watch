@@ -238,7 +238,7 @@ const SUSDE_OFT = "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2";
 const SUSDE_REPRESENTATION_CHAINS = [
   "plasma", "linea", "fraxtal", "hyperevm", "berachain", "zircuit", "metis", "xlayer",
   "base", "bsc", "morph-l2", "scroll", "kava", "swellchain", "mode", "mantle",
-  "arbitrum", "manta", "optimism", "zksync", "avalanche", "solana", "monad",
+  "arbitrum", "manta", "optimism", "zksync", "avalanche", "solana", "monad", "ink",
 ];
 const makeSusdeMeta = () => makeMeta({ id: "susde-ethena", name: "Staked USDe", symbol: "sUSDe", flags: YIELD_NAV_FLAGS, contracts: [
   { chain: "ethereum", address: "0x9d39a5de30e57443bff2a8307a4256c8797a3497", decimals: 18 },
@@ -452,7 +452,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
 
   it("splits sUSDe's canonical row into free float and an unattributed escrow remainder", async () => {
     mockSusdeLegs();
-    // 23 live representations consume 230 of 300. Stranded Blast stock stays in escrow.
+    // 24 live representations consume 240 of 300. Stranded Blast stock stays in escrow.
     fetchOnchainUint256Mock.mockResolvedValue(300n * 10n ** 18n);
 
     const result = await fetchCuratedAggregateOnChainMcap(makeSusdeMeta(), 1);
@@ -461,7 +461,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(result?.chainCirculating?.Ethereum?.current).toBe(700);
     expect(result?.chainCirculating?.Monad?.current).toBe(10);
     expect(result?.chainCirculating).not.toHaveProperty("Blast");
-    expect(result?.chainCirculating?.["sUSDe unattributed OFT escrow"]?.current).toBe(70);
+    expect(result?.chainCirculating?.["sUSDe unattributed OFT escrow"]?.current).toBe(60);
     const published = Object.values(result?.chainCirculating ?? {}).reduce((sum, value) => sum + value.current, 0);
     expect(published).toBeCloseTo(1_000, 6);
     const joinedCalls = vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls;
@@ -646,6 +646,7 @@ describe("curation-expanded complete supply rosters", () => {
     { id: "uty-xsy", canonical: "base", supplies: { base: 100, avalanche: 10, katana: 20 } },
     { id: "mxne-real-mxn", supplies: { base: 100, celo: 20, polygon: 5, solana: 10, stellar: 0 } },
     { id: "strusd-tori", canonical: "ethereum", supplies: { ethereum: 100, monad: 10, pharos: 5, arbitrum: 0, solana: 0 } },
+    { id: "yusd-yieldfi", canonical: "ethereum", supplies: { ethereum: 100, arbitrum: 5, base: 5, optimism: 5, sonic: 5, plume: 5, katana: 5, bsc: 5, avalanche: 5, plasma: 5 } },
   ];
 
   beforeEach(() => {
