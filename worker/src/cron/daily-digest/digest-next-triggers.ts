@@ -254,9 +254,12 @@ function yieldTrigger(
   candidateId?: string,
 ): DigestNextTrigger | null {
   const symbol = anomaly.symbol.toUpperCase();
-  const threshold = Math.round(anomaly.apy7d * 1.2 * 10) / 10;
+  // A published 7-day return equals the current APY, so its baseline is the separate sample average.
+  const average = anomaly.apy7dAverage === undefined ? anomaly.apy7d : anomaly.apy7dAverage;
+  if (average == null) return null;
+  const threshold = Math.round(average * 1.2 * 10) / 10;
   // Never arm a pre-satisfied cooling trigger when APY is already at or below 1.2x its 7d average.
-  if (!(anomaly.apy7d > 0) || !(anomaly.currentApy > threshold)) return null;
+  if (!(average > 0) || !(anomaly.currentApy > threshold)) return null;
   return withDetail({
     id: `trigger:yield:${(anomaly.stablecoinId ?? symbol).toLowerCase()}`,
     ...(anomaly.stablecoinId != null ? { stablecoinId: anomaly.stablecoinId } : {}),

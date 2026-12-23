@@ -392,13 +392,11 @@ describe("Wave 3B custom Tier-1 readers and reviewed native pools", () => {
     });
     const rates = new Map([
       ["fxsave-f-x-protocol", { sourceObservedAt: START_SEC, rate: 1.135097512685157128, sourceTvlUsd: null }],
-      ["aa-falconx-mev-capital", { sourceObservedAt: START_SEC, rate: 1.129614, sourceTvlUsd: null }],
       ["asusdf-astherus", { sourceObservedAt: START_SEC, rate: 1.07324500978628294 }],
       ["susd1plus-lorenzo", { sourceObservedAt: START_SEC, rate: 1.03559329 }],
     ]);
     const previousRates = [
       { stablecoin_id: "fxsave-f-x-protocol", exchange_rate: 1.1348705, recorded_at: START_SEC - 7 * DAY_SECONDS },
-      { stablecoin_id: "aa-falconx-mev-capital", exchange_rate: 1.1295, recorded_at: START_SEC - 7 * DAY_SECONDS },
       { stablecoin_id: "asusdf-astherus", exchange_rate: 1.0731, recorded_at: START_SEC - 7 * DAY_SECONDS },
       { stablecoin_id: "susd1plus-lorenzo", exchange_rate: 1.0354, recorded_at: START_SEC - 7 * DAY_SECONDS },
     ];
@@ -415,14 +413,9 @@ describe("Wave 3B custom Tier-1 readers and reviewed native pools", () => {
     });
     expect(fxsaveRow?.observationKind).toBeUndefined();
     expect(hasSource(resolved, "fxsave-f-x-protocol", fxsavePool.pool)).toBe(true);
-    expect(resolved.find((entry) => entry.id === "aa-falconx-mev-capital" && entry.yield?.dataSource === "onchain")?.yield)
-      .toMatchObject({
-        exchangeRate: 1.129614,
-        currentApy: computeApyFromRate(1.129614, 1.1295, 7),
-        sourceTvlUsd: 138_989_108,
-        sourcePool: falconxPool.pool,
-      });
-    expect(hasSource(resolved, "aa-falconx-mev-capital", falconxPool.pool)).toBe(true);
+    // FalconX settles monthly, so its reviewed pool is the only return source.
+    expect(resolved.filter((entry) => entry.id === "aa-falconx-mev-capital").map((entry) => entry.yield?.sourceKey))
+      .toEqual([falconxPool.pool]);
 
     // Readers without a pinned pool keep venue TVL unavailable, never zero.
     for (const [id, rate, previous] of [
@@ -438,21 +431,18 @@ describe("Wave 3B custom Tier-1 readers and reviewed native pools", () => {
         });
     }
 
-    // A measured DeFiLlama row exists for the two joined readers, so their
-    // price-derived fallback is not consulted this run.
+    // A measured DeFiLlama row exists for both coins, so their price-derived
+    // fallback is not consulted this run.
     for (const id of ["fxsave-f-x-protocol", "aa-falconx-mev-capital"]) {
       expect(vi.mocked(getPriceDerivedApy).mock.calls.some(([, calledId]) => calledId === id), id).toBe(false);
     }
 
-    // Tier-1 onchain rows must retain their reviewed venue attribution rather
-    // than dropping to unknown / PYS-neutral.
-    const evaluated = (await evaluate(resolved, ["fxsave-f-x-protocol", "aa-falconx-mev-capital"])).evaluatedSources;
+    // Rows must retain their reviewed venue attribution rather than dropping
+    // to unknown / PYS-neutral.
+    const evaluated = (await evaluate(resolved, ["fxsave-f-x-protocol"])).evaluatedSources;
     const fxsaveSource = evaluated.find((s) => s.id === "fxsave-f-x-protocol" && s.dataSource === "onchain")!;
-    const falconxSource = evaluated.find((s) => s.id === "aa-falconx-mev-capital" && s.dataSource === "onchain")!;
     expect(buildYieldSourceRisk({ source: fxsaveSource, provenance: { sourceAgeSeconds: 300 }, isBest: true }))
       .toMatchObject({ venueProtocol: "fx-protocol", venueRiskTier: "medium" });
-    expect(buildYieldSourceRisk({ source: falconxSource, provenance: { sourceAgeSeconds: 300 }, isBest: true }))
-      .toMatchObject({ venueProtocol: "pareto-credit", venueRiskTier: "high" });
   });
 
   it("publishes ftUSD Ethereum sftUSD staking via EXPLICIT_YIELD_SOURCE_POOL_MAP while keeping ftUSD non-yield-bearing", async () => {

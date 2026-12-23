@@ -34,57 +34,75 @@ import {
 import { buildMorphoFilters, resolveMorphoTrackedAsset } from "./optional-source-identity";
 import type { ResolvedYield, ResolvedYieldCandidate } from "./types";
 
-const YdaemonVaultSchema = z.object({
+const KongYboldVaultFields = {
   address: z.string(),
-  /** ydaemon exposes the vault's underlying deposit token as `token`. */
-  token: z.object({ address: z.string().nullable().optional() }).nullable().optional(),
-  tvl: z.object({ tvl: z.number().nullable().optional() }).nullable().optional(),
-  apr: z.object({ netAPR: z.number().nullable().optional() }).nullable().optional(),
-  info: z.object({ isRetired: z.boolean().nullable().optional() }).nullable().optional(),
+  asset: z.object({ address: z.string() }),
+  meta: z.object({ isRetired: z.boolean() }),
+};
+const KongYboldResponseSchema = z.object({
+  data: z.object({
+    ybold: z.object({ ...KongYboldVaultFields, tvl: z.object({ close: z.number() }) }),
+    staked: z.object({
+      ...KongYboldVaultFields,
+      apy: z.object({ weeklyNet: z.number(), blockTime: z.string().regex(/^[0-9]+$/) }),
+    }),
+  }),
 });
 
 const YEARN_YBOLD_VAULT = "0x9f4330700a36b29952869fac9b33f45eedd8a3d8";
 const YEARN_YSYBOLD_VAULT = "0x23346b04a7f55b8760e5860aa5a77383d63491cd";
 const LIQUITY_BOLD_TOKEN = "0x6440f144b7e50d6a8439336510312d2f54beb01d";
-const YDAEMON_ETHEREUM_VAULT_URL = "https://ydaemon.yearn.fi/1/vaults/";
 const YEARN_YBOLD_MIN_TVL_USD = 100_000;
 const YEARN_YBOLD_MAX_APY_PERCENT = 100;
 
 /**
- * Yearn's first-party yBOLD numbers, read from ydaemon.
+ * Yearn's first-party yBOLD numbers, read from its Kong API.
  *
  * yBOLD itself holds a flat 1.0 price-per-share: Yearn routes the Liquity V2
  * Stability Pool return to holders who stake yBOLD into `ysyBOLD`, so the
- * advertised yBOLD yield is the staked vault's net APR. TVL stays the yBOLD
- * vault's own TVL. The adapter fails closed unless yBOLD still wraps BOLD and
- * ysyBOLD still wraps the tracked yBOLD vault, so a Yearn restructure cannot
- * silently publish an unrelated vault's return under yBOLD.
+ * published yield is the staked vault's and unstaked yBOLD earns nothing.
+ * `weeklyNet` is the staked share price's 7-day return; Kong's `net` repeats
+ * the 30-day one. TVL stays the yBOLD vault's own TVL.
+ *
+ * Every unusable answer throws, so the run records the source as failed. The
+ * identity checks stop a Yearn restructure from publishing an unrelated
+ * vault's return under yBOLD.
  */
-export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
-  const yboldResult = await fetchProtocolJson(`${YDAEMON_ETHEREUM_VAULT_URL}${YEARN_YBOLD_VAULT}`, signal);
-  if (!yboldResult?.response.ok) return null;
-  const yboldPayload = YdaemonVaultSchema.safeParse(yboldResult.body);
-  if (!yboldPayload.success) return null;
-  const ybold = yboldPayload.data;
-  if (ybold.address.toLowerCase() !== YEARN_YBOLD_VAULT || ybold.info?.isRetired) return null;
-  if (ybold.token?.address?.toLowerCase() !== LIQUITY_BOLD_TOKEN) return null;
+export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<ResolvedYield> {
+  const result = await fetchJsonWithRetry<unknown>(
+    "https://kong.yearn.fi/api/gql",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
+      body: JSON.stringify({
+        query: `query($chainId: Int!, $ybold: String!, $staked: String!) {
+  ybold: vault(chainId: $chainId, address: $ybold) { address asset { address } tvl { close } meta { isRetired } }
+  staked: vault(chainId: $chainId, address: $staked) { address asset { address } apy { weeklyNet blockTime } meta { isRetired } }
+}`,
+        variables: { chainId: 1, ybold: YEARN_YBOLD_VAULT, staked: YEARN_YSYBOLD_VAULT },
+      }),
+      signal,
+    },
+    0,
+    { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
+  );
+  if (!result?.response.ok) throw new Error(`Yearn Kong yBOLD request failed (${result?.response.status ?? "no response"})`);
+  const payload = KongYboldResponseSchema.safeParse(result.body);
+  if (!payload.success) throw new Error("Yearn Kong yBOLD response is malformed or incomplete");
+  const { ybold, staked } = payload.data.data;
+  if (
+    ybold.address.toLowerCase() !== YEARN_YBOLD_VAULT || ybold.asset.address.toLowerCase() !== LIQUITY_BOLD_TOKEN
+    || staked.address.toLowerCase() !== YEARN_YSYBOLD_VAULT || staked.asset.address.toLowerCase() !== YEARN_YBOLD_VAULT
+  ) throw new Error("Yearn Kong yBOLD vault identity changed");
+  if (ybold.meta.isRetired || staked.meta.isRetired) throw new Error("Yearn retired a yBOLD vault");
 
-  const sourceTvlUsd = getFiniteNumber(ybold.tvl?.tvl);
-  if (sourceTvlUsd == null || sourceTvlUsd < YEARN_YBOLD_MIN_TVL_USD) return null;
-
-  const stakedResult = await fetchProtocolJson(`${YDAEMON_ETHEREUM_VAULT_URL}${YEARN_YSYBOLD_VAULT}`, signal);
-  if (!stakedResult?.response.ok) return null;
-  const stakedPayload = YdaemonVaultSchema.safeParse(stakedResult.body);
-  if (!stakedPayload.success) return null;
-  const staked = stakedPayload.data;
-  if (staked.address.toLowerCase() !== YEARN_YSYBOLD_VAULT || staked.info?.isRetired) return null;
-  if (staked.token?.address?.toLowerCase() !== YEARN_YBOLD_VAULT) return null;
-
-  const netApr = getFiniteNumber(staked.apr?.netAPR);
-  if (netApr == null) return null;
-
-  const apy = netApr * 100;
-  if (apy <= 0 || apy > YEARN_YBOLD_MAX_APY_PERCENT) return null;
+  const sourceTvlUsd = ybold.tvl.close;
+  if (sourceTvlUsd < YEARN_YBOLD_MIN_TVL_USD) throw new Error(`Yearn yBOLD TVL ${sourceTvlUsd} is below the publication floor`);
+  const apy = staked.apy.weeklyNet * 100;
+  if (apy < 0 || apy > YEARN_YBOLD_MAX_APY_PERCENT) throw new Error(`Yearn staked yBOLD 7-day return ${apy}% is outside the accepted range`);
+  const sourceFetchedAt = Math.floor(Date.now() / 1000);
+  const sourceObservedAt = Number(staked.apy.blockTime);
+  if (sourceObservedAt <= 0 || sourceObservedAt > sourceFetchedAt) throw new Error("Yearn staked yBOLD observation time is invalid");
 
   return {
     currentApy: apy,
@@ -97,8 +115,8 @@ export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<Resol
     sourceKey: OPTIONAL_YIELD_SOURCES.ybold.sourceKey,
     yieldSource: OPTIONAL_YIELD_SOURCES.ybold.yieldSource,
     yieldType: OPTIONAL_YIELD_SOURCES.ybold.yieldType,
-    sourceObservedAt: null,
-    sourceFetchedAt: Math.floor(Date.now() / 1000),
+    sourceObservedAt,
+    sourceFetchedAt,
     comparisonAnchorObservedAt: null,
   };
 }

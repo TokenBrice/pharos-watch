@@ -5,7 +5,7 @@ import type { ResolvedYield } from "./types";
 import { type YieldHistorySnapshotRow } from "./history-repository";
 import { weightedMedian } from "@shared/lib/stats";
 import { DAY_SECONDS, THIRTY_DAYS_SECONDS } from "@shared/lib/time-constants";
-import { isOnChainBootstrapYieldSeed } from "../../lib/yield-utils";
+import { isOnChainBootstrapYieldSeed, isTrailingSevenDayReturn } from "../../lib/yield-utils";
 import type { YieldSourceFreshness } from "../../lib/yield-ranking-helpers";
 import { computeApyFromRate, computeYieldStability, isDeterministicApyWithinSanityBounds } from "../yield-helpers";
 import { requiresYieldProviderObservationClock } from "./family-registry";
@@ -105,7 +105,7 @@ export function computeYieldCandidateStatistics(
     apy7dSamples.push(y.currentApy);
   }
 
-  const apy7d = apy7dSamples.reduce((sum, value) => sum + value, 0) / apy7dSamples.length;
+  const apy7d = isTrailingSevenDayReturn(y) ? y.currentApy : apy7dSamples.reduce((sum, value) => sum + value, 0) / apy7dSamples.length;
   // Warnings, the zero-yield rejection and the standard deviation keep the
   // sample mean, so a share-price figure never changes what they compare.
   const apy30dSampleMean = samples.reduce((sum, value) => sum + value, 0) / samples.length;

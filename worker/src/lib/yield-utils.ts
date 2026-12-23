@@ -1,5 +1,6 @@
 import { logWorkerEventArgs } from "./structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 export function buildOnChainSourceKey(stablecoinId: string): string {
   return `onchain:${stablecoinId}`;
 }
@@ -26,6 +27,21 @@ export function isOnChainBootstrapYieldSeed(row: OnChainBootstrapYieldSeedRow): 
   return row.exchange_rate != null
     && row.apy === 0
     && row.apy_base == null;
+}
+
+/**
+ * True where a row's current APY already is the return over the last 7 days:
+ * the on-chain share-price lane and Yearn's staked yBOLD figure. Averaging
+ * those observations would describe about 14 days and lag the share price.
+ */
+export function isTrailingSevenDayReturn(row: {
+  dataSource: string;
+  exchangeRate: number | null;
+  apyReward: number | null;
+  sourceKey: string;
+}): boolean {
+  return (row.dataSource === "onchain" && row.exchangeRate != null && !row.apyReward)
+    || row.sourceKey.replace(/^linked-variant:[^:]+:/, "") === OPTIONAL_YIELD_SOURCES.ybold.sourceKey;
 }
 
 /** The publisher stores empty warnings as SQL NULL in yield_data and yield_history; null output means malformed evidence. */

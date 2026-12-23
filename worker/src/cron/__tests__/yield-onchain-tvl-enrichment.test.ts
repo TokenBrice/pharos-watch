@@ -169,14 +169,20 @@ describe("on-chain measured TVL enrichment", () => {
     vi.restoreAllMocks();
   });
 
-  it("joins pinned DeFiLlama pool TVL onto on-chain rate candidates", async () => {
+  it.each([
+    // sGHO on 2026-12-22.
+    ["the vault's own assets over a contradicting pool", 7_770_000, 203_890_000, 203_890_000],
+    ["the pinned pool when the vault read failed", 7_770_000, null, 7_770_000],
+    ["null when neither is measured", null, null, null],
+  ] as const)("publishes %s", async (_label, poolTvlUsd, onChainTvlUsd, expected) => {
     const nowSec = Math.floor(Date.now() / 1000);
     const result = await resolveTrackedYieldSources({
       db: makeDb(),
       startSec: nowSec,
       sevenDaysAgoSec: nowSec - 7 * 86_400,
-      dlPools: [makeDlPool({ pool: "pool-susde-native", tvlUsd: 3_500_000_000 })],
-      onChainRates: new Map([["susde-ethena", { rate: 1.001, sourceObservedAt: nowSec - 60, sourceTvlUsd: 999 }]]),
+      dlPools: [makeDlPool(poolTvlUsd == null
+        ? { pool: "unrelated-pool", tvlUsd: 99_000_000 } : { pool: "pool-susde-native", tvlUsd: poolTvlUsd })],
+      onChainRates: new Map([["susde-ethena", { rate: 1.001, sourceObservedAt: nowSec - 60, sourceTvlUsd: onChainTvlUsd }]]),
       safetyScores: new Map(),
       riskFreeRates: {} as never,
     });
@@ -186,35 +192,12 @@ describe("on-chain measured TVL enrichment", () => {
     );
     expect(entry?.yield).toMatchObject({
       sourcePool: "pool-susde-native",
-      sourceTvlUsd: 3_500_000_000,
+      sourceTvlUsd: expected,
       dataSource: "onchain",
+      sourceObservedAt: nowSec - 60,
+      comparisonAnchorObservedAt: nowSec - 8 * 86_400,
     });
     expect(entry?.yield?.currentApy).toBeGreaterThan(0);
-    expect(entry?.yield?.sourceObservedAt).toBe(nowSec - 60);
-    expect(Number.isFinite(entry?.yield?.comparisonAnchorObservedAt)).toBe(true);
-    expect(entry?.yield?.comparisonAnchorObservedAt).toBe(nowSec - 8 * 86_400);
-  });
-
-  it("keeps sourceTvlUsd null when the pinned pool is missing from the DL snapshot", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    const result = await resolveTrackedYieldSources({
-      db: makeDb(),
-      startSec: nowSec,
-      sevenDaysAgoSec: nowSec - 7 * 86_400,
-      dlPools: [makeDlPool({ pool: "unrelated-pool", tvlUsd: 99_000_000 })],
-      onChainRates: new Map([["susde-ethena", { rate: 1.001, sourceObservedAt: nowSec }]]),
-      safetyScores: new Map(),
-      riskFreeRates: {} as never,
-    });
-
-    const entry = result.resolved.find(
-      (row) => row.id === "susde-ethena" && row.yield?.dataSource === "onchain",
-    );
-    expect(entry?.yield).toMatchObject({
-      sourcePool: "pool-susde-native",
-      sourceTvlUsd: null,
-      dataSource: "onchain",
-    });
   });
 
   it("uses on-chain tvlRead residual when no pinned DL pool is available", async () => {

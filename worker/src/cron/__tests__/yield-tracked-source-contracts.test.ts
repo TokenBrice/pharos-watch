@@ -425,13 +425,13 @@ describe("tracked holder source contracts", () => {
         pool: YIELD_POOL_MAP["susde-ethena"], symbol: "sUSDe", apy: -5, apyBase: -5,
       });
       const { resolved } = await resolvePools([native], onOutcome);
-      expect(onOutcome.mock.calls).toEqual(mode === "throw" ? [[{ label: "Yearn yBOLD source", outcome: "failed" }]] : []);
+      expect(onOutcome.mock.calls).toEqual([[{ label: "Yearn yBOLD source", outcome: "failed" }]]);
       const failures = warn.mock.calls.map(([line]) => JSON.parse(line))
         .filter((record) => record.event === "optional_yield_source_failed");
-      expect(failures).toHaveLength(mode === "throw" ? 1 : 0);
-      if (mode === "throw") expect(failures[0]).toMatchObject({
-        source: "Yearn yBOLD source", errorMessage: "Yearn unavailable",
-      });
+      expect(failures).toMatchObject([{
+        source: "Yearn yBOLD source",
+        errorMessage: mode === "throw" ? "Yearn unavailable" : expect.stringContaining("malformed"),
+      }]);
       expect(resolved.filter((source) => source.id === "ybold-yearn" && source.yield != null)).toEqual([]);
       const holder = resolved.find((entry) => entry.id === "susde-ethena");
       expect(holder?.yield).toMatchObject({ currentApy: -5 });

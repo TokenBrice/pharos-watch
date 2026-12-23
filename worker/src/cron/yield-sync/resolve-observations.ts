@@ -39,16 +39,17 @@ function resolveMeasuredSourceTvlUsd(params: {
   dlPoolByPoolId: Map<string, DlPool>;
   onChainTvlUsd?: number | null;
 }): number | null {
+  // The vault's own assets win: a pinned pool can describe another product or a slice of this one.
+  const onChainTvl = params.onChainTvlUsd;
+  if (typeof onChainTvl === "number" && Number.isFinite(onChainTvl) && onChainTvl > 0) {
+    return onChainTvl;
+  }
   if (params.nativePoolId) {
     const pinned = params.dlPoolByPoolId.get(params.nativePoolId);
     const pinnedTvl = pinned?.tvlUsd;
     if (typeof pinnedTvl === "number" && Number.isFinite(pinnedTvl) && pinnedTvl > 0) {
       return pinnedTvl;
     }
-  }
-  const onChainTvl = params.onChainTvlUsd;
-  if (typeof onChainTvl === "number" && Number.isFinite(onChainTvl) && onChainTvl > 0) {
-    return onChainTvl;
   }
   return null;
 }
