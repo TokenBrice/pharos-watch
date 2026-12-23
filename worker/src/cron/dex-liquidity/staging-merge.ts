@@ -14,6 +14,7 @@ import {
   stagedPoolConfidence,
   stagedPoolMaturityDays,
 } from "../dex-discovery/types";
+import { CG_ONCHAIN_MIN_RESERVE_USD } from "../../lib/coingecko-onchain";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
 import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
 import { QUALITY_MULTIPLIERS, STAGED_POOL_PRICE_MAX_AGE_HOURS } from "../../lib/dex-cron-constants";
@@ -93,6 +94,7 @@ export type StagedPoolSkipReason =
   | "unreviewed_direct_value"
   | "shared_exchange_balance"
   | "invalid_tvl"
+  | "below_reserve_floor"
   | "invalid_price"
   | "stale_confidence_zero"
   | "legacy_lowercase_identity_superseded"
@@ -227,6 +229,31 @@ function collapsePairViews(observations: StagedPool[], nowSec: number): StagedPo
   const dropped: StagedPool[] = [];
   removeBlockedRows(observations, (pool) => {
     if (!pairViews.has(pool) || best.get(key(pool)) === pool) return false;
+    dropped.push(pool);
+    return true;
+  });
+  return dropped;
+}
+
+/**
+ * CoinGecko's reading below its reserve floor ends the pool: neither that row nor
+ * any older row of it counts, for any coin, unless this run read the pool itself.
+ * Returns the dropped rows.
+ */
+function dropPoolsBelowReserveFloor(observations: StagedPool[], knownPoolIndex: KnownPoolIdentityIndex): StagedPool[] {
+  const isBelow = (pool: StagedPool) =>
+    pool.source === "cg_onchain" && pool.tvlUsd != null && pool.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD;
+  const readAtByPoolId = new Map<string, number>();
+  for (const pool of observations) {
+    if (isBelow(pool)) readAtByPoolId.set(pool.poolId, Math.max(readAtByPoolId.get(pool.poolId) ?? 0, pool.refreshedAt));
+  }
+  const dropped: StagedPool[] = [];
+  if (readAtByPoolId.size === 0) return dropped;
+  removeBlockedRows(observations, (pool) => {
+    const pairOf = resolvePairViewPoolId(pool.chain, pool.poolId, pool.baseToken, pool.quoteToken);
+    const poolId = pairOf ? canonicalExitRouteScopedKey(pool.chain, pairOf) : pool.poolId;
+    const superseded = pool.refreshedAt <= (readAtByPoolId.get(poolId) ?? 0) && !knownPoolIndex.exactKeys.has(poolId);
+    if (!isBelow(pool) && !superseded) return false;
     dropped.push(pool);
     return true;
   });
@@ -805,6 +832,10 @@ export async function mergeStagedPools(
   const observedThisRun = captureObservedPoolPrices({ metrics, priceObservations: livePriceObservations }, syncStartSec);
   const unreadLivePools = registerRetainedPoolExactStablecoins(knownPoolIndex, metrics);
   const tradeIndexedChains = collectTradeIndexedChains(observations, registryEvaluatedAtSec);
+  for (const pool of dropPoolsBelowReserveFloor(observations, knownPoolIndex)) {
+    skippedCount++;
+    incrementSkipDimension(skipDimensions, "below_reserve_floor", pool, { threshold: CG_ONCHAIN_MIN_RESERVE_USD });
+  }
   for (const pool of collapsePairViews(observations, registryEvaluatedAtSec)) {
     skippedCount++;
     exactIdentitySkipped++;

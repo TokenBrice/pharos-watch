@@ -110,7 +110,8 @@ export function normalizeDexApiPoolsForMerge(pools: DexApiPool[]): DexApiPoolNor
   let skippedInvalidUnitCount = 0;
 
   for (const pool of pools) {
-    const tvlUsd = toPositiveFiniteNumberOrNull(pool.tvlUsd);
+    // A pool bounded to zero stays, so that its id keeps older rows out.
+    const tvlUsd = pool.valueBounded ? pool.tvlUsd : toPositiveFiniteNumberOrNull(pool.tvlUsd);
     if (tvlUsd == null) {
       skippedInvalidUnitCount++;
       continue;

@@ -244,7 +244,8 @@ describe("integrateDirectApiLiquidityPhase", () => {
       chain: "Solana",
       tvlUsd: 4_000_000,
       symbol: "USDT-USDC",
-      volumeUsd1d: 100_000,
+      volumeUsd1d: null,
+      volumeReading: { volume24hUsd: null, volume7dUsd: 238.24268, observedAtSec: 1_797_984_632 },
       poolType: "raydium-amm",
       source: "dl",
     });
@@ -258,6 +259,8 @@ describe("integrateDirectApiLiquidityPhase", () => {
 
     expect(result.directApiDedupSkippedByAddress).toBe(1);
     expect(usdcMetrics.pools.map((pool) => [pool.source, pool.tvlUsd])).toEqual([["dl", 4_000_000]]);
+    // DefiLlama gave no 24h volume, so the direct row's measured one is not lost with it.
+    expect(usdcMetrics.pools[0]?.volumeReading).toMatchObject({ volume24hUsd: 100_000, volume7dUsd: 238.24268 });
     // The retained row credits only USDC, so USDT keeps the direct row.
     expect(metrics.get("usdt-tether")?.pools.map((pool) => [pool.source, pool.tvlUsd])).toEqual([["direct_api", 4_000_000]]);
     expect(usdcMetrics.pools[0]?.extra?.ammExecutionModel).toMatchObject({

@@ -29,6 +29,8 @@ function physicalPoolId(project: string, chain: string, poolOld: string): string
     const match = /^(0x[0-9a-f]{64})-([a-z0-9]+)-uniswap-v4$/i.exec(poolOld);
     return match && canonicalExitRouteChain(match[2]!) === chain ? match[1]!.toLowerCase() : null;
   }
+  // BNB Chain rows of this project hold only the farm-staked share of the pool.
+  if (project === "pancakeswap-amm" && chain === "bsc") return null;
   if (chain === "solana") return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(poolOld) ? poolOld : null;
   if (chain === "sui") return /^0x[0-9a-f]{64}$/i.test(poolOld) ? suiObjectId(poolOld) : null;
   if (chain === "ton") {

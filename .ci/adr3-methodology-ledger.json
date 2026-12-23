@@ -46,8 +46,8 @@
       "semanticDigest": "sha256:421bac4fb092a305c4337f9d70b945bf11c4692ac94d7ed24edb7f4d24c9adb9"
     },
     "liquidity-score": {
-      "version": "v7.67",
-      "semanticDigest": "sha256:58532c242145b911e2cf1bd507ee30c18d3cdf3804dbb8302c3ccca5ddf8c3cd"
+      "version": "v7.68",
+      "semanticDigest": "sha256:75e09100359670eec86510582aaa87556c22ce6ed06803e27e35cd0c1606f3fe"
     }
   }
 }

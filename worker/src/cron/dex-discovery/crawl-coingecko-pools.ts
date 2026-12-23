@@ -186,34 +186,43 @@ export function admitCgOnchainPool({
   const volume24h = cgPoolVolume24hReading(pool.attributes);
   if (volume24h != null && tvlUsd > 0 && volume24h / tvlUsd > 50) return { reason: "turnover-ceiling" };
   if (valueUsd === null) return { reason: "value-unavailable" };
+  return {
+    pool: buildCgStagedPool({ pool, parsed, poolId, chain, context }, {
+      tvlUsd: valueUsd ?? tvlUsd,
+      volume24h,
+      priceUsd: hasUsablePrice ? priceRaw : null,
+    }),
+  };
+}
+
+export function buildCgStagedPool(
+  { pool, parsed, poolId, chain, context }: Pick<CgOnchainPoolAdmissionInput, "pool" | "parsed" | "poolId" | "chain" | "context">,
+  reading: Pick<StagedPool, "tvlUsd" | "volume24h" | "priceUsd">,
+): StagedPool {
   const { qualityMultiplier, poolType, feePercentage, lockedLiquidityPct, balanceRatio } = classifyCgPool(
     parsed,
     pool.attributes,
   );
   const dexId = parsed.dexId;
-  return {
-    pool: toStagedPool(context, {
-      poolId,
-      source: "cg_onchain",
-      chain,
-      protocol: normalizeProtocol(dexId),
-      dexId,
-      symbol: parsed.poolName,
-      tvlUsd: valueUsd ?? tvlUsd,
-      volume24h,
-      qualityMultiplier,
-      poolType,
-      feeTier: feePercentage != null ? Math.round(feePercentage * 100) : null,
-      balanceRatio,
-      isStable: null,
-      baseToken: parsed.baseTokenAddress,
-      quoteToken: parsed.quoteTokenAddress,
-      quoteSymbol: null,
-      priceUsd: hasUsablePrice ? priceRaw : null,
-      lockedLiqPct: lockedLiquidityPct,
-      rawJson: null,
-    }),
-  };
+  return toStagedPool(context, {
+    poolId,
+    source: "cg_onchain",
+    chain,
+    protocol: normalizeProtocol(dexId),
+    dexId,
+    symbol: parsed.poolName,
+    qualityMultiplier,
+    poolType,
+    feeTier: feePercentage != null ? Math.round(feePercentage * 100) : null,
+    balanceRatio,
+    isStable: null,
+    baseToken: parsed.baseTokenAddress,
+    quoteToken: parsed.quoteTokenAddress,
+    quoteSymbol: null,
+    lockedLiqPct: lockedLiquidityPct,
+    rawJson: null,
+    ...reading,
+  });
 }
 
 /** The token-pools endpoint has no balances, so its large pools are read again by address, with composition. */

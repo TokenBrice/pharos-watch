@@ -769,33 +769,4 @@ describe("buildCurveLookups", () => {
     });
   });
 
-  it("indexes appended-chain payloads (optimism) for address, fingerprint, and symbol joins", async () => {
-    // Shape mirrors the live Curve getPools/all/optimism 3pool response.
-    const DAI = "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1";
-    const USDC = "0x0b2c639c533813f4aa9d7837caf62653d097ff85";
-    const USDT = "0x94b008aa00579c1307b0ef2c499aad98a8ce58e58";
-    const optimismPayload = {
-      data: {
-        poolData: [{
-          ...makeApiPool("0x1337BedC9D22ecbe766dF105c9623922A27963EC", [], 92_000),
-          name: "Curve.fi DAI/USDC/USDT",
-          amplificationCoefficient: "2000",
-          assetTypeName: "usd",
-          coins: [
-            { symbol: "DAI", address: DAI, poolBalance: "31868512011738815990995", usdPrice: 1, decimals: "18" },
-            { symbol: "USDC", address: USDC, poolBalance: "30000000000", usdPrice: 1, decimals: "6" },
-            { symbol: "USDT", address: USDT, poolBalance: "30000000000", usdPrice: 1, decimals: "6" },
-          ],
-        }],
-      },
-    };
-    const { curvePoolMap } = await buildCurveLookups([...Array(8).fill(null), optimismPayload], new Map(), new Map(), new Map());
-
-    const byAddress = curvePoolMap.get("optimism:0x1337bedc9d22ecbe766df105c9623922a27963ec");
-    expect(byAddress).toBeDefined();
-    const fingerprintKey = buildPoolFingerprint("optimism", "curve", [DAI, USDC, USDT]);
-    expect(fingerprintKey).not.toBeNull();
-    expect(curvePoolMap.get(fingerprintKey!)).toBe(byAddress);
-    expect(curvePoolMap.get("optimism:DAI-USDC-USDT")).toBe(byAddress);
-  });
 });

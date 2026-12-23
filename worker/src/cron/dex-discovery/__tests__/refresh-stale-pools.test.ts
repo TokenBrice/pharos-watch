@@ -177,6 +177,31 @@ describe("refreshStaleRegistryPools", () => {
     expect(await read(true)).toEqual({ transport: 0, tempo: 1, tvl: [13_052_143, 137, 5_000_000] });
   });
 
+  it("records a reserve below the floor and ignores a zero that its own balances contradict", async () => {
+    const { sqlite, db } = fixtures.open();
+    // CoinGecko pools/multi rows recorded 2026-12-23: address, tracked token, other token, reserve, balances, tracked price.
+    const recorded = [
+      ["robinhood", "0xdbf45b6369ed6d0a31156ebca6ddf5d31caf878360972b89fea603c03ef40fd3", "0x5fc5360d0400a0fd4f2af552add042d716f1d168", "0xbeab932cf167c4e1e72d3655f5f23411265229e3", "0.0", "0.0", "1.0016141683"],
+      ["robinhood", "0xa5620c013c8bd1f01d03c08f783f92295ca7ea290041a592c71af0947dd56f8f", "0x5fc5360d0400a0fd4f2af552add042d716f1d168", "0xc8a7d9eb15d4ff437a21dd7fd2469b30b82e918c", "32.5283", "17.269545", "1.00063859841491"],
+      ["rise", "0xcbc0c0d2782f97077a6309e28b9b70dc73a934d2", "0xe436820ba0c69702c1d3e601d421c0ef38262739", "0x62b7f5a5be488ea58f660c5aff465647213bc6e9", "0.0", "3969981.432831", "0.934509866258757"],
+      ["rise", addr("ad", 1), "0xe436820ba0c69702c1d3e601d421c0ef38262739", addr("ee", 1), null, "0.0", "1"],
+    ] as const;
+    await seed(db, recorded.map(([chain, pool]) => ({ poolId: `${chain}:${pool}`, chain, tvlUsd: 5_000_000, refreshedAt: NOW - 30 * HOUR })));
+    const summary = await refreshStaleRegistryPools({
+      db, cgApiKey: "key", nowSec: NOW, deadlineMs: Date.now() + 60_000,
+      stablecoins: [{ id: "usdc-circle", contracts: recorded.map(([chain, , address]) => ({ chain, address })) }],
+      dependencies: makeDeps(async (_network, addresses) => ({ transportOk: true, schemaDegraded: false, pools: recorded
+        .filter(([, address]) => addresses.includes(address)).map(([, address, baseToken, quoteToken, reserve, held, basePrice]) => {
+          const pool = coinGeckoPool({ address, baseToken, quoteToken, basePrice, volume: "0.0" });
+          Object.assign(pool.attributes, { reserve_in_usd: reserve, base_token_balance: held, quote_token_balance: held });
+          return pool as CgPool;
+        }) })),
+    });
+    expect(summary).toMatchObject({ rowsWritten: 2, failures: { minTvl: 4 } });
+    expect(new Map(registryRows(sqlite).map((row) => Object.values(row as object)).map(([id, , tvl]) => [id, tvl])))
+      .toEqual(new Map(recorded.map(([chain, pool], index) => [`${chain}:${pool}`, [0, 32.5283, 5_000_000, 5_000_000][index]])));
+  });
+
   it("refreshes direct Aero rows on CoinGecko networks and leaves Arc unsupported", async () => {
     const { db } = fixtures.open();
     const a = (index: number) => addr("ae", index);
@@ -214,7 +239,7 @@ describe("refreshStaleRegistryPools", () => {
       schemaDegraded: false,
       pools: [
         usdcPool("ethereum", q(1)),
-        usdcPool("ethereum", q(2), { reserve: "500" }),
+        usdcPool("ethereum", q(2), { reserve: "0" }),
         { ...usdcPool("ethereum", q(3)), attributes: { ...usdcPool("ethereum", q(3)).attributes, base_token_price_quote_token: "1.2" } } as CgPool,
         usdcPool("ethereum", q(4), { basePrice: "1.6" }),
         // q(5) is not returned by the provider; q(6) comes back without a DEX id.

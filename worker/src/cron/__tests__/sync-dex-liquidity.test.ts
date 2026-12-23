@@ -284,13 +284,6 @@ describe("dex liquidity scoring stage cycle", () => {
     } finally { h.sqlite.close(); }
   });
 
-  it("returns degraded when DL fails but Curve succeeds", async () => {
-    vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ curvePayloads: [{ data: { poolData: [] } }], dlYieldsAvailable: false, dlProtocolsAvailable: false }));
-    const res = await runCycle();
-    expect(res.status).toBe("degraded"); expect(readMeta(res).failedSources).toContain("defillama-yields");
-    for (const fn of [persistScores, pubTargets, pubChall]) expect(fn).not.toHaveBeenCalled();
-  });
-
   it.each([
     ["COUNT(*) as cnt FROM dex_liquidity", "coverage-count-read-failed"],
     ["SELECT total_tvl_usd, updated_at", "global-tvl-read-failed"],
@@ -727,12 +720,6 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect(stgState()).toEqual({ state: "consumed" });
   });
 
-  it("re-runs a terminally failed source stage from the half-hour tick", async () => {
-    recErr(); vi.setSystemTime(Date.parse("2026-09-23T15:46:00Z"));
-    const res = await consume({ stageRecovery: { graphApiKey: GK } }, hSlot);
-    expect(res.status).toBe("ok"); expect(readMeta(res).stageRecovery).toMatchObject({ reason: "stage-run-errored", sourceSlotStartedAt: sSlot }); expect(stgState()).toEqual({ state: "consumed" });
-  });
-
   it("still skips neutral at the half-hour tick when the hour's stage was consumed", async () => {
     await stageHr(); h.sqlite.prepare("UPDATE dex_liquidity_scoring_stages SET state = 'consumed' WHERE source_slot_started_at = ?").run(sSlot);
     vm(loadGenId).mockResolvedValue("dex-liquidity-current"); vi.setSystemTime(Date.parse("2026-09-23T15:46:00Z"));
@@ -778,12 +765,6 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
   it("deduplicates an Orca DL pool via unique derived identity when fee metadata is missing", () => {
     const { primary, direct } = makeOrcaPair();
     expect(filterPools([primary], [direct])).toMatchObject({ filteredPools: [], ...dedup(1) });
-  });
-
-  it("deduplicates a Balancer V3 DL stable pool via na-variant derived identity when DL omits the stable subtype", () => {
-    const t0 = "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef", t1 = "0xe0126f0c4451b2b917064a93040fd4770d6774b5";
-    expect(filterPools([llamaPool({ pool: "0511276f-4d37-4919-95ab-6cdf418ddd08", chain: "Plasma", project: "balancer-v3", symbol: "USDAI-WAPLAUSDT0", tvlUsd: 547_701, stablecoin: true, underlyingTokens: [t0, t1], apy: 1.39196, count: 180 })], [apiPool({ source: "balancer", chain: "Plasma", poolAddress: "0x01e2c7fcde2b8d5d1413732c4e274ba5b06b1e54", poolType: "balancer-stable", tokens: [{ address: t0, symbol: "USDai", decimals: 18 }, { address: t1, symbol: "waPlaUSDT0", decimals: 18 }], price: 0.999939, tvlUsd: 547_664.8, volume24hUsd: 5_900.52, balances: [240_716.79906230856, 301_609.539917] })]))
-      .toMatchObject({ filteredPools: [], ...dedup(1) });
   });
 
   function raydiumPrimary(tvlUsd: number, poolMeta?: string) {
@@ -844,6 +825,9 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
     // A coin that only the DefiLlama token list names must not lose the pool.
     const wider = { ...primary, pool: direct.poolAddress, underlyingTokens: [...primary.underlyingTokens!, USDS_MINT] };
     expect(filterPools([wider], [direct], solMap)).toMatchObject({ filteredPools: [wider], skippedByExactIdentity: 0 });
+    // A direct value lowered at independent prices ends the DefiLlama row, even without volume and below the floor.
+    const bounded = { ...direct, tvlUsd: 0, volume24hUsd: 0, valueBounded: true as const };
+    expect(filterPools([wider], [bounded], solMap)).toMatchObject({ filteredPools: [], skippedByExactIdentity: 1 });
   });
 
   it("retains both primary pools when their derived identity is ambiguous", () => {

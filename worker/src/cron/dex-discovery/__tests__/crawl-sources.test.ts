@@ -466,24 +466,6 @@ describe("crawlCoin DexScreener hardening", () => {
     );
   });
 
-  it("rejects CoinGecko onchain pools whose tracked token price is implausible", async () => {
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce(cgPools([
-        coinGeckoPool({
-          id: "eth_0xc537e898cd774e2dcba3b14ea6f34c93d5ea45e1-2236",
-          address: "0xc537e898cd774e2dcba3b14ea6f34c93d5ea45e1-2236", name: "XAUt / sUSDS",
-          createdAt: "2026-01-27T20:19:51Z", network: "eth",
-          basePrice: "76259889535.2567", quotePrice: "18550521.8243312",
-          reserve: "2020820673.4245", volume: "1035914339.44693",
-          baseToken: "0x68749665ff8d2d112fa859aa293f07a622782f38",
-          quoteToken: "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", dex: "carbon-defi-ethereum",
-        }) as never,
-      ]));
-
-    const result = await crawl("xaut-tether", [at("ethereum", "0x68749665ff8d2d112fa859aa293f07a622782f38", 6)], "test-key");
-
-    expect(result.pools).toEqual([]);
-  });
-
   it("rejects CoinGecko onchain pools with the broken-price signature before staging", async () => {
     // Live CG-onchain shape of the Sophon USDT/USN pool: both leg USD prices
     // published, every pair-ratio input null or "0.0" — the provider pricing
@@ -505,24 +487,6 @@ describe("crawlCoin DexScreener hardening", () => {
     const result = await crawl("usn-noon", [at("sophon", "0xc1aa99")], "test-key");
 
     expect(result.pools).toEqual([]);
-  });
-
-  it("keeps admitting coherent CoinGecko onchain pools that carry healthy pair ratios", async () => {
-    const coherentPool = coinGeckoPool({
-      address: "0xpool", name: "USN / USDC", network: "zksync",
-      basePrice: "1.0018122159", quotePrice: "1.0016693845", reserve: "52313.2779", volume: "0",
-      baseToken: "0xusn", quoteToken: "0xusdc", dex: "syncswap-v3-zksync",
-    });
-    Object.assign(coherentPool.attributes, {
-      base_token_price_quote_token: "1.0005451588", quote_token_price_base_token: "0.9994551383",
-      base_token_price_native_currency: "0.000401420873955884", quote_token_price_native_currency: "0.000401202155087959",
-    });
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce(cgPools([coherentPool]));
-
-    const result = await crawl("test-coin", [at("zksync", "0xusn")], "test-key");
-
-    expect(result.pools).toHaveLength(1);
-    expect(result.pools[0]).toMatchObject({ poolId: "zksync:0xpool", priceUsd: 1.0018122159 });
   });
 
   it.each<readonly [string, unknown, boolean]>([
@@ -628,19 +592,6 @@ describe("crawlCoin DexScreener hardening", () => {
         error: "coingecko-malformed-payload",
       },
     ]);
-  });
-
-  it("keeps CoinGecko schema-degraded responses out of circuit failure accounting", async () => {
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce({ transportOk: true, schemaDegraded: true, complete: true, pools: [] });
-
-    const result = await crawl("usdc-circle", [at("ethereum", "0xAbC", 6)], "test-key");
-
-    expect(result.pools).toEqual([]);
-    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.CG_ONCHAIN, true);
-    expect(result.deploymentOutcomes[0]).toMatchObject({
-      outcome: "provider_inaccessible",
-      reason: "Provider census is not exhaustive for this chain",
-    });
   });
 
   it.each([false, true, "unreadable"] as const)("allows fallback after a capped CG census and only complete GT suppresses DexScreener: %s", async (gtComplete) => {

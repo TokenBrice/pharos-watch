@@ -912,6 +912,16 @@ function retainExactDuplicatePoolEvidence(
       );
       if (!existingPool || !isCompatibleExactDuplicateEvidence(existingPool, pool)) continue;
 
+      // PancakeSwap duplicates do not carry their own volume window clock.
+      if (existingPool.volumeReading?.volume24hUsd == null && pool.volume24hUsd != null && pool.dexId !== "pancakeswap") {
+        existingPool.volumeReading = {
+          volume24hUsd: pool.volume24hUsd,
+          volume7dUsd: existingPool.volumeReading?.volume7dUsd ?? null,
+          observedAtSec: pool.volumeObservedAtSec ?? null,
+        };
+        existingPool.volumeUsd1d = pool.volume24hUsd;
+      }
+
       if (!(typeof existingPool.price === "number" && existingPool.price > 0)) {
         // An exact private candidate can survive even when the public pool mark is still provisional.
         if (pool.priceCounterparty && pool.priceObservedAt != null) {

@@ -8,6 +8,7 @@ import { CG_CHAIN_MAP } from "../../lib/chain-registry";
 import { AERO_CHAINS } from "@shared/lib/dex-aero-deployments";
 import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import {
+  CG_ONCHAIN_MIN_RESERVE_USD,
   CG_ONCHAIN_MULTI_POOL_MAX_ADDRESSES,
   fetchCgPoolsByAddressesWithStatus,
   fitsCgPoolBatch,
@@ -28,11 +29,12 @@ import {
 } from "../dex-liquidity/pool-price-coherence";
 import {
   admitCgOnchainPool,
+  buildCgStagedPool,
   classifyCoinGeckoResult,
   classifyCoinGeckoThrownError,
   type CgOnchainPoolRejectReason,
 } from "./crawl-coingecko-pools";
-import type { CgPoolValuer, CgPoolValues } from "./coingecko-pool-value";
+import { cgTokenBalance, type CgPoolValuer, type CgPoolValues } from "./coingecko-pool-value";
 import { hasValidStagedPoolTvl, isValidStagedPoolId, upsertStagedPools } from "./persistence";
 import { buildStageSignal, DISCOVERY_STAGE_TIMEOUT_MS } from "./staged-pool";
 import {
@@ -622,10 +624,26 @@ export async function refreshStaleRegistryPools({
 }
 
 /**
+ * CoinGecko read the pool and put its reserve below the floor. It also reports
+ * zero for a pool it could not price, so the tracked side's own balance must
+ * agree. A missing reserve is no reading.
+ */
+function isBelowFloorReading({ attributes }: CgPool, parsed: ParsedPool, trackedAddress: string): boolean {
+  if (!(parsed.tvlUsd >= 0 && parsed.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD)) return false;
+  const [held, priceUsd] = trackedAddress === parsed.baseTokenAddress
+    ? [cgTokenBalance(attributes.base_token_balance), parsed.baseTokenPriceUsd]
+    : [cgTokenBalance(attributes.quote_token_balance), parsed.quoteTokenPriceUsd];
+  if (Number.isNaN(held)) return parsed.tvlUsd > 0;
+  return held === 0 || (priceUsd > 0 && held * priceUsd < CG_ONCHAIN_MIN_RESERVE_USD);
+}
+
+/**
  * Match one `/pools/multi` answer back to its requested candidates and run each
  * returned pool through parse, pool-id key, tracked-leg and admission checks.
  * Every candidate gets exactly one outcome; admitted rows that
  * `upsertStagedPools` would drop count as `invalidRow`, never as refreshed.
+ * A reading below the floor stays a `minTvl` refusal, but its row is written once
+ * so that the merge stops counting the older value.
  * `absentOutcome` labels a requested pool missing from the answer.
  */
 function classifyRefreshBatch(
@@ -691,6 +709,13 @@ function classifyRefreshBatch(
       });
       if (!("pool" in admission)) {
         failure = furtherFailure(failure, FAILURE_BY_ADMISSION_REJECT[admission.reason]);
+        if (admission.reason === "min-tvl" && candidate.tvlUsd >= CG_ONCHAIN_MIN_RESERVE_USD &&
+          isBelowFloorReading(pool, parsed, trackedAddress)) {
+          staged.push(buildCgStagedPool(
+            { pool, parsed, poolId: candidate.poolId, chain: candidate.chain, context: { stablecoinId, nowSec, references } },
+            { tvlUsd: parsed.tvlUsd, volume24h: null, priceUsd: null },
+          ));
+        }
       } else if (!isValidStagedPoolId(admission.pool.poolId) || !hasValidStagedPoolTvl(admission.pool)) {
         failure = furtherFailure(failure, "invalidRow");
       } else {

@@ -319,6 +319,11 @@ describe("DefiLlama exact UUID identity", () => {
     expect(attach(source.pool_old)).toContain("defillama");
   });
 
+  it("keeps a BNB Chain PancakeSwap v2 farm row, $297,702 staked of a $12.3M pool, off that pool's id", () => {
+    const farm = { ...row, project: "pancakeswap-amm", chain: "BSC", pool_old: "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae" };
+    expect(attachDefiLlamaPoolIdentities([{ ...pool(), ...farm }], farm.project, { data: [farm] })).toBe(0);
+  });
+
   it("recovers the real 5-pip PYUSD/USDS identity without interpreting rounded fee metadata", () => {
     const pools = [pool()];
     expect(attachDefiLlamaPoolIdentities(pools, "uniswap-v4", { data: [{ ...row, tvlUsd: 1 }] })).toBe(1);

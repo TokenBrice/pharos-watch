@@ -133,6 +133,11 @@ export function filterPrimaryPoolsPreferDirectApi(
   for (const pool of eligibleDirectApiPools) {
     registerKnownPoolIdentity(directApiKnown, buildDirectApiPoolIdentity(pool, chainAddressToId));
   }
+  // A value this run had to lower also ends the DefiLlama row of that exact pool,
+  // even without volume or below the floor.
+  const boundedKeys = new Set(directApiPools.filter((pool) => pool.valueBounded)
+    .map((pool) => buildPrimaryPoolKey(pool.chain, pool.poolAddress, pool.source)));
+  for (const key of boundedKeys) directApiKnown.exactKeys.add(key);
 
   const primaryIdentities = pools.map((pool) => {
     const tokenAddrs = pool.underlyingTokens ?? [];
@@ -172,11 +177,12 @@ export function filterPrimaryPoolsPreferDirectApi(
     primaryIdentityCounts,
     {
       exact: (pool) => {
-        const directTokens = directTokensByKey.get(buildPrimaryPoolKey(pool.chain, pool.pool, pool.project));
+        const poolKey = buildPrimaryPoolKey(pool.chain, pool.pool, pool.project);
+        const directTokens = directTokensByKey.get(poolKey);
         const uncredited = (pool.underlyingTokens ?? [])
           .map((token) => buildChainAddressKey(pool.chain, token))
           .some((key) => chainAddressToId?.has(key) && !directTokens?.has(key));
-        if (uncredited) partlyCredited.push(pool);
+        if (uncredited && !boundedKeys.has(poolKey)) partlyCredited.push(pool);
         else skippedByExactIdentity++;
       },
       derived_unique: () => { skippedByUniqueDerivedIdentity++; },

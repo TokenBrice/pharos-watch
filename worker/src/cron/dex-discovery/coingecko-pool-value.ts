@@ -28,7 +28,7 @@ export function needsCgPoolValue(chain: string, parsed: Pick<ParsedPool, "dexId"
 export type CgPoolValues = ReadonlyMap<string, number | null>;
 export type CgPoolValuer = (chain: string, pools: readonly CgPool[], signal?: AbortSignal) => Promise<CgPoolValues>;
 
-function balance(value: unknown): number {
+export function cgTokenBalance(value: unknown): number {
   return typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
 }
 
@@ -45,8 +45,8 @@ export function createCgPoolValuer(
       const parsed = parseCgPool(pool, chain);
       if (!parsed || !needsCgPoolValue(chain, parsed)) continue;
       const sides = [
-        [parsed.baseTokenAddress, balance(pool.attributes.base_token_balance)],
-        [parsed.quoteTokenAddress, balance(pool.attributes.quote_token_balance)],
+        [parsed.baseTokenAddress, cgTokenBalance(pool.attributes.base_token_balance)],
+        [parsed.quoteTokenAddress, cgTokenBalance(pool.attributes.quote_token_balance)],
       ] as const;
       if (!sides.every(([, amount]) => Number.isFinite(amount) && amount >= 0)) continue;
       const trackedPrices = await loadTrackedPrices();

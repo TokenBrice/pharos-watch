@@ -172,5 +172,9 @@ export async function capDirectApiPoolValues(
     for (const key of independentPriceKeys(pool.tvlUsd, legs)) keys.add(key);
   }
   const prices = await loadIndependentTokenPrices(db, keys, signal);
-  for (const { pool, legs } of valued) pool.tvlUsd = capPoolValueUsd(pool.tvlUsd, legs, prices);
+  for (const { pool, legs } of valued) {
+    const valueUsd = capPoolValueUsd(pool.tvlUsd, legs, prices);
+    if (valueUsd < pool.tvlUsd) pool.valueBounded = true;
+    pool.tvlUsd = valueUsd;
+  }
 }

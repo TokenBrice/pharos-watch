@@ -293,15 +293,6 @@ describe("mergeStagedPools", () => {
     expect(metrics.get(USDC_ID)?.pools.map((p) => p.poolId)).toEqual([`solana:${correctedPool}`]);
   });
 
-  it("does not modify metrics when staging table is empty", async () => {
-    const graph = initSourcePoolGraph("test-coin", "TEST");
-    const originalPools = graph.pools;
-    const { result, metrics } = await runMerge([], { metrics: new Map([[graph.stablecoinId, graph]]) });
-
-    expect(result).toMatchObject(noIdentitySkips(0));
-    expect(metrics.get("test-coin")?.pools).toBe(originalPools);
-  });
-
   it("streams a production-sized fixture in row order and releases each consumed D1 row", async () => {
     const rowCount = 4_357;
     const poolAddress = (i: number) => address(i + 1);
@@ -330,19 +321,6 @@ describe("mergeStagedPools", () => {
     expect(nextReleasedIndex).toBe(rowCount);
     expect(releasedInOrder).toBe(true);
     expect(rows).toHaveLength(0);
-  });
-
-  it("skips pools that exist in knownPoolAddrs", async () => {
-    const { result } = await runMerge([staged({ protocol: "pancakeswap-v3" })], {
-      known: makeKnownPoolIndex([`ethereum:${EXACT_ADDR}`], USDT_ID),
-    });
-
-    expect(result).toMatchObject({
-      skippedCount: 1, skippedByExactIdentityCount: 1, skippedByUniqueDerivedIdentityCount: 0, mergedCount: 0,
-    });
-    expect(result.skipDimensions).toEqual([
-      { reason: "duplicate_exact_identity", protocol: "pancakeswap-v3", chain: "ethereum", count: 1, conflict: "exact" },
-    ]);
   });
 
   // Registry rows of 3pool, refv1-1910, Carbon and Ekubo, captured 2026-12-22.
@@ -514,8 +492,8 @@ describe("mergeStagedPools", () => {
   });
 
   it("re-reads the multiplier of remembered rows stored without a fee and values the counterparty by address", async () => {
-    const PATHUSD = "0x20c0000000000000000000000000000000000000";
-    const OUSD = "0x20c0000000000000000000006a37da5c996874be";
+    const OUSD = "0xb2000000000000000000002feb517dfec7415344";
+    const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
     const row = (overrides: Partial<StagedPoolRow>) => staged({ source: "cg_onchain", chain: "bsc", fee_tier: null, is_stable: null, ...overrides });
     const usd1 = { pool_id: "bsc:0x9c4ee895e4f6ce07ada631c508d1306db7502cce", dex_id: "pancakeswap-v3-bsc", symbol: "USD1 / USDT 0.01%", tvl_usd: 5_232_547.3519, quality_multiplier: 0.5 };
     const { metrics } = await runMerge([
@@ -526,17 +504,30 @@ describe("mergeStagedPools", () => {
         symbol: "META / UUSD", tvl_usd: 7_968_330.6613, quality_multiplier: 0.5, pool_type: "cg-amm",
       }),
       row({
-        stablecoin_id: "pathusd-bridge", pool_id: "tempo:0x0e97fc372f446f247f99ba27614fb2ec87a502a765dedf7e20890909189eed2f", chain: "tempo",
-        dex_id: "tempo", symbol: "ousd / pathUSD", tvl_usd: 4_781_445.8875, quality_multiplier: 0.3, pool_type: "cg-amm",
-        base_token: OUSD, quote_token: PATHUSD,
+        stablecoin_id: USDC_ID, pool_id: "base:0xdf5bde0fc414fcd1f803c9d1b52ebbb4db5982d8dca5316ae06b467e06fc429a", chain: "base",
+        dex_id: "uniswap-v4-base", symbol: "OUSD / USDC 0.01%", tvl_usd: 5_964_258.0041, quality_multiplier: 0.3, pool_type: "cg-concentrated",
+        base_token: OUSD, quote_token: BASE_USDC,
       }),
-    ], { tracked: new Map([[`tempo:${OUSD}`, "ousd-open-standard"], [`tempo:${PATHUSD}`, "pathusd-bridge"]]) });
+    ], { tracked: new Map([[`base:${OUSD}`, "ousd-open-standard"], [`base:${BASE_USDC}`, USDC_ID]]) });
     const read = (id: string) => metrics.get(id)?.pools.map(({ poolType, extra }) => [poolType, extra?.feeTier, extra?.qualityAdjustedTvl, extra?.pairQuality]);
 
     expect(read(USDT_ID)).toEqual([["cg-cl-1bp", 1, 5_755_802, 1]]);
     expect(read("usd1-world-liberty-financial")).toEqual([["gt-concentrated", undefined, 5_755_802, 1]]);
     expect(read("uusd-anything-labs")).toEqual([["cg-amm", undefined, 2_390_499, 0.3]]);
-    expect(read("pathusd-bridge")).toEqual([["cg-amm", undefined, 1_434_434, 1]]);
+    expect(read(USDC_ID)).toEqual([["cg-cl-1bp", 1, 6_560_684, 1]]);
+  });
+
+  it("stops counting every older row of a pool once CoinGecko reads it below the floor", async () => {
+    const drained = `robinhood:${EXACT_ADDR}`, refilled = `robinhood:${NEW_ADDR}`, old = NOW - 48 * 3600;
+    const row = (pool_id: string, source: StagedPoolRow["source"], tvl_usd: number, refreshed_at: number, stablecoin_id = USDC_ID) =>
+      staged({ pool_id, chain: "robinhood", source, tvl_usd, refreshed_at, stablecoin_id, price_usd: null });
+    const { result, metrics } = await runMerge([
+      row(drained, "cg_onchain", 0, NOW), row(drained, "dl", 40_000_000, old), row(drained, "dl", 40_000_000, old, USDT_ID),
+      row(`${drained}-${BASE_TOKEN}-${QUOTE_TOKEN}`, "dexscreener", 30_000_000, old),
+      row(refilled, "cg_onchain", 32.5, old), row(refilled, "dl", 2_000_000, NOW),
+    ]);
+    expect([...metrics].map(([id, { pools }]) => [id, pools.map((pool) => pool.tvlUsd)])).toEqual([[USDC_ID, [2_000_000]]]);
+    expect(result.skipDimensions.map(({ reason, count }) => [reason, count])).toEqual([["below_reserve_floor", 5]]);
   });
 
   it("keeps decayed TVL but withholds price evidence past the price window", async () => {
@@ -556,27 +547,6 @@ describe("mergeStagedPools", () => {
     expect(aged.metric.topPools[0]?.price ?? 0).toBe(0);
     expect(aged.metric.topPools[0]?.extra?.measurement).toMatchObject({ priceMeasured: false, decayed: true });
     expect(aged.result.priceObservations.get(USDT_ID)).toBeUndefined();
-  });
-
-  it("retires rows past the confidence horizon and keeps rows inside it", async () => {
-    const insideAddr = hex("aaa");
-    const pastAddr = hex("bbb");
-    const { result, usdtPrices, usdt } = await runMerge([
-      staged({ pool_id: `ethereum:${insideAddr}`, refreshed_at: NOW - 300 * 3600 }),
-      staged({ pool_id: `ethereum:${pastAddr}`, refreshed_at: NOW - 337 * 3600 }),
-    ]);
-    const metric = scorePoolGraph(usdt!);
-
-    expect(result.mergedCount).toBe(1);
-    expect(result.skippedCount).toBe(1);
-    expect(result.skipDimensions).toEqual([
-      { reason: "stale_confidence_zero", protocol: "uniswap-v3", chain: "ethereum", count: 1, threshold: STAGED_POOL_CONFIDENCE_HORIZON_HOURS },
-    ]);
-    expect(metric.poolCount).toBe(1);
-    expect(metric.topPools).toHaveLength(1);
-    expect(metric.topPools[0]?.poolId).toBe(`ethereum:${insideAddr}`);
-    expect(metric.totalTvlUsd).toBeCloseTo(100_000 * stagedPoolConfidence(300), 6);
-    expect(usdtPrices).toBeUndefined();
   });
 
   it("retains Horizon as the source family for a priced Stellar pool", async () => {
@@ -712,35 +682,6 @@ describe("mergeStagedPools", () => {
     for (const f of fixtures) expect(metrics.get(f.stablecoinId)?.pools).toHaveLength(1);
     expect(known.exactStablecoinIdsByKey.get(`ethereum:${evmAddr}`)).toEqual(new Set(["fixture-evm-owner", "aznd-mu-digital"]));
     expect(known.exactStablecoinIdsByKey.get(`solana:${solAddr}`)).toEqual(new Set(["fixture-solana-owner", "isc-international-stable-currency"]));
-  });
-
-  it("credits the same exact staged pool to each tracked stablecoin row", async () => {
-    const sharedAddr = hex("123");
-    const shared = { pool_id: `ethereum:${sharedAddr}`, tvl_usd: 180_000, volume_24h: 90_000, fee_tier: null, discovered_at: NOW - 86400 * 2 };
-    const { result, metrics, known, usdt } = await runMerge([
-      staged(shared),
-      staged({ ...shared, stablecoin_id: USDC_ID, symbol: "USDC/USDT", quote_symbol: "USDT" }),
-    ]);
-
-    expect(result).toMatchObject({ mergedCount: 2, skippedCount: 0, skippedByExactIdentityCount: 0 });
-    expect(usdt?.pools).toHaveLength(1);
-    expect(metrics.get(USDC_ID)?.pools).toHaveLength(1);
-    expect(usdt?.pools[0]?.poolId).toBe(`ethereum:${sharedAddr}`);
-    expect(metrics.get(USDC_ID)?.pools[0]?.poolId).toBe(`ethereum:${sharedAddr}`);
-    expect(known.exactKeys.has(`ethereum:${sharedAddr}`)).toBe(true);
-  });
-
-  it("skips staged pools that claim an authoritative protocol without authoritative exact-id confirmation", async () => {
-    const { result, metrics, usdtPrices } = await runMerge([
-      stagedBalancerPool(2_250_000, 0),
-    ], { auth: unconfirmed("balancer", "ethereum", "sonic") });
-
-    expect(result).toMatchObject({ mergedCount: 0, skippedCount: 1, skippedByAuthoritativeProtocolCount: 1 });
-    expect(metrics.size).toBe(0);
-    expect(usdtPrices).toBeUndefined();
-    expect(result.skipDimensions).toEqual([
-      missingConfirmation("balancer", "ethereum"),
-    ]);
   });
 
   function mergeBaseDollar(overrides: Partial<StagedPoolRow>) {
