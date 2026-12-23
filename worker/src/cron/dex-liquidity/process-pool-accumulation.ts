@@ -49,7 +49,7 @@ export function accumulatePoolMetrics(
   const balanceRatio =
     (enrichment.hasMeasuredBalance ? curveData?.balanceRatioById?.[stablecoinId] : undefined) ??
     enrichment.balanceRatio;
-  const pairQuality = computePoolPairQuality(poolSymbols, meta.symbol);
+  const pairQuality = computePoolPairQuality(poolSymbols, meta.symbol, stablecoinId, identity.matchedIds);
   // computePoolQualityContribution runs its optimistic balanceHealth=1 path when
   // no measured Curve balance data exists for this pool.
   if (fallbackCounters && !enrichment.hasMeasuredBalance) fallbackCounters.unmeasuredBalanceOptimistic++;

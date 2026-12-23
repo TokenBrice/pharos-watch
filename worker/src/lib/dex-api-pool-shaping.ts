@@ -554,15 +554,11 @@ export function convertToGtNewPools(
       trackedStablecoinPrices,
     );
     const feeTierBps = derivePoolFeeTierBps(pool.feeRate);
+    const tokenIds = pool.tokens.map((token) =>
+      resolveStablecoinIdForDexApiToken(pool.chain, token, chainAddressToId, symbolToChainScopedIds));
 
     for (let i = 0; i < pool.tokens.length; i++) {
-      const token = pool.tokens[i];
-      const stablecoinId = resolveStablecoinIdForDexApiToken(
-        pool.chain,
-        token,
-        chainAddressToId,
-        symbolToChainScopedIds,
-      );
+      const stablecoinId = tokenIds[i];
       if (!stablecoinId) continue;
 
       const qualityMultiplier = QUALITY_MULTIPLIERS[pool.poolType] ?? QUALITY_MULTIPLIERS.generic!;
@@ -598,6 +594,7 @@ export function convertToGtNewPools(
         priceObservedAt: admittedPrice?.observedAt ?? null,
         ...(admittedPrice?.counterpartyPrice ? { priceCounterparty: admittedPrice.counterpartyPrice } : {}),
         symbol: symbolStr,
+        tokenIds,
         poolType: pool.poolType,
         sourceFamily: "direct_api",
         ...(balanceMetrics

@@ -487,6 +487,8 @@ export interface GtNewPool {
   priceCounterparty?: DexPriceObs["counterpartyPrice"];
   /** Pool symbol (e.g., "USDC / USDT") */
   symbol: string;
+  /** Tracked coin of each pool token, resolved by address; undefined entries are untracked tokens. */
+  tokenIds?: readonly (string | null | undefined)[];
   /** Discovery/source-specific pool type used for quality weighting */
   poolType: string;
   /**

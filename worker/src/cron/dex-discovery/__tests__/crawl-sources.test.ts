@@ -154,7 +154,7 @@ describe("crawlCoin DexScreener hardening", () => {
         ["0xbadpool", undefined, "Broken Token", "BROKE", 12_000, 60_000],
         ["0xgoodpool", "0xabc", "Test USD", "TUSD", 15_000, 75_000],
       ].map(([pairAddress, address, name, symbol, volume, liquidity]) => ({
-        chainId: "ethereum", dexId: "uniswap-v3", pairAddress, labels: ["V3"],
+        chainId: "ethereum", dexId: "uniswap-v3", pairAddress, labels: ["v3"],
         baseToken: { address, name, symbol },
         quoteToken: { address: "0xquote", name: "USD Coin", symbol: "USDC" }, priceUsd: "1.00",
         volume: { h24: volume, h6: 0, h1: 0, m5: 0 },
@@ -165,7 +165,7 @@ describe("crawlCoin DexScreener hardening", () => {
     const result = await crawlFixtureCoin();
 
     expect(result.pools).toHaveLength(1);
-    expect(result.pools[0]?.poolId).toBe("ethereum:0xgoodpool");
+    expect(result.pools[0]).toMatchObject({ poolId: "ethereum:0xgoodpool", poolType: "ds-concentrated" });
     expect("priceObs" in result).toBe(false);
     expect(fetchDsTokenPairsWithStatus).toHaveBeenCalledTimes(1);
     expect(fetchDsTokenPoolsWithStatus).not.toHaveBeenCalled();
@@ -185,7 +185,7 @@ describe("crawlCoin DexScreener hardening", () => {
       chainId: "ethereum",
       dexId: "uniswap-v3",
       pairAddress,
-      labels: ["V3"],
+      labels: ["v3"],
       baseToken: { address: "0xabc", name: "Test USD", symbol: "TUSD" },
       quoteToken: { address: "0xquote", name: "USD Coin", symbol: "USDC" },
       priceUsd: "1.00",
@@ -208,7 +208,7 @@ describe("crawlCoin DexScreener hardening", () => {
     const pair = {
       chainId: "ethereum",
       dexId: "uniswap-v3",
-      labels: ["V3"],
+      labels: ["v3"],
       baseToken: { address: "0xabc", name: "Test USD", symbol: "TUSD" },
       quoteToken: { address: "0xquote", name: "USD Coin", symbol: "USDC" },
       priceUsd: "1.00",

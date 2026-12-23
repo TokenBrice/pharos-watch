@@ -117,6 +117,19 @@ describe("CoinGecko onchain shared helpers", () => {
     expect(classified.balanceRatio).toBeNull();
   });
 
+  // CoinGecko 2026-12-23: /pools/multi returns pool_fee_percentage, /tokens/{address}/pools omits it.
+  it.each([
+    ["pancakeswap-v3-bsc", "USD1 / USDT 0.01%", "0.01", 1.1, "cg-cl-1bp"],
+    ["kumbaya", "stcUSD / USDm 0.05%", "0.05", 0.85, "cg-cl-5bp"],
+    ["uniswap-v4-unichain", "⨎₤¥ / USD0 99.9%", "99.9", 0.3, "cg-wide-fee"],
+    ["pancakeswap_v2", "META / UUSD", null, 0.3, "cg-amm"],
+  ])("classifies %s %s alike from both endpoints", (dexId, name, fee, qualityMultiplier, poolType) => {
+    const parsed = parseCgPool(makeCgPool({ dexId, name }) as never, "bsc")!;
+    const multi = classifyCgPool(parsed, { pool_fee_percentage: fee });
+    expect(multi).toMatchObject({ qualityMultiplier, poolType });
+    expect(classifyCgPool(parsed, {})).toEqual(multi);
+  });
+
   it("drops invalid numeric fields instead of emitting NaN", () => {
     const parsed = parseCgPool(
       makeCgPool({

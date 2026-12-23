@@ -30,11 +30,17 @@ export function parseCgPool(pool: CgPool, chain: string): ParsedPool | null {
   );
 }
 
+/**
+ * `/tokens/{address}/pools` omits `pool_fee_percentage` while `/pools/multi`
+ * returns it; the pool name ("USD1 / USDT 0.01%") carries the same fee in both,
+ * so one pool gets one class whichever endpoint wrote it.
+ */
 export function classifyCgPool(
-  parsed: Pick<ParsedPool, "dexId">,
+  parsed: Pick<ParsedPool, "dexId" | "poolName">,
   rawAttrs: Pick<CgPoolAttributes, "pool_fee_percentage" | "locked_liquidity_percentage">,
 ): CgPoolClassification {
-  const feePercentage = parseOptionalFiniteNumber(rawAttrs.pool_fee_percentage);
+  const feePercentage = parseOptionalFiniteNumber(rawAttrs.pool_fee_percentage)
+    ?? parseOptionalFiniteNumber(/\s([\d.]+)%$/.exec(parsed.poolName)?.[1]);
   const lockedLiquidityPct = parseOptionalFiniteNumber(rawAttrs.locked_liquidity_percentage);
 
   if (feePercentage != null) {

@@ -54,7 +54,7 @@ export const QUALITY_MULTIPLIERS: Record<string, number> = {
   "orderbook": 0.6,
 };
 
-/** Quality multipliers for GT-only pools, keyed by DEX ID prefix */
+/** Quality multipliers for GT-only pools, keyed by DEX ID prefix. First match wins: list a longer prefix before its shorter one. */
 export const GT_DEX_QUALITY: [string, number][] = [
   ["balancer", 0.7],
   ["velodrome", 0.7],
@@ -63,12 +63,13 @@ export const GT_DEX_QUALITY: [string, number][] = [
   ["aero-slipstream", 0.7],
   ["meteora", 0.7],
   ["pancakeswap-v3", 0.5],
+  ["pancakeswap-v2", 0.3],
+  ["pancakeswap_v2", 0.3], // CoinGecko and GeckoTerminal spelling on BNB Chain
   ["pancakeswap", 0.5],
   ["trader-joe", 0.5],
   ["sushiswap-v3", 0.5],
   ["camelot-v3", 0.5],
   ["maverick", 0.5],
   ["ambient", 0.5],
-  ["pancakeswap-v2", 0.3],
   ["sushiswap", 0.3],
 ];

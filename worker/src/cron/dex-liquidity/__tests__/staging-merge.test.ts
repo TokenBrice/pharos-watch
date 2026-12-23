@@ -487,6 +487,32 @@ describe("mergeStagedPools", () => {
     expect(metric.topPools[0]).toMatchObject({ source: "gecko_terminal", poolId: "bsc:0xpool1" });
   });
 
+  it("re-reads the multiplier of remembered rows stored without a fee and values the counterparty by address", async () => {
+    const PATHUSD = "0x20c0000000000000000000000000000000000000";
+    const OUSD = "0x20c0000000000000000000006a37da5c996874be";
+    const row = (overrides: Partial<StagedPoolRow>) => staged({ source: "cg_onchain", chain: "bsc", fee_tier: null, is_stable: null, ...overrides });
+    const usd1 = { pool_id: "bsc:0x9c4ee895e4f6ce07ada631c508d1306db7502cce", dex_id: "pancakeswap-v3-bsc", symbol: "USD1 / USDT 0.01%", tvl_usd: 5_232_547.3519, quality_multiplier: 0.5 };
+    const { metrics } = await runMerge([
+      row({ ...usd1, pool_type: "cg-concentrated" }),
+      row({ ...usd1, stablecoin_id: "usd1-world-liberty-financial", source: "gecko_terminal" }),
+      row({
+        stablecoin_id: "uusd-anything-labs", pool_id: "bsc:0xa56961d2ea267b318640d9407be5bee7a600b8dc", dex_id: "pancakeswap_v2",
+        symbol: "META / UUSD", tvl_usd: 7_968_330.6613, quality_multiplier: 0.5, pool_type: "cg-amm",
+      }),
+      row({
+        stablecoin_id: "pathusd-bridge", pool_id: "tempo:0x0e97fc372f446f247f99ba27614fb2ec87a502a765dedf7e20890909189eed2f", chain: "tempo",
+        dex_id: "tempo", symbol: "ousd / pathUSD", tvl_usd: 4_781_445.8875, quality_multiplier: 0.3, pool_type: "cg-amm",
+        base_token: OUSD, quote_token: PATHUSD,
+      }),
+    ], { tracked: new Map([[`tempo:${OUSD}`, "ousd-open-standard"], [`tempo:${PATHUSD}`, "pathusd-bridge"]]) });
+    const read = (id: string) => metrics.get(id)?.pools.map(({ poolType, extra }) => [poolType, extra?.feeTier, extra?.qualityAdjustedTvl, extra?.pairQuality]);
+
+    expect(read(USDT_ID)).toEqual([["cg-cl-1bp", 1, 5_755_802, 1]]);
+    expect(read("usd1-world-liberty-financial")).toEqual([["gt-concentrated", undefined, 5_755_802, 1]]);
+    expect(read("uusd-anything-labs")).toEqual([["cg-amm", undefined, 2_390_499, 0.3]]);
+    expect(read("pathusd-bridge")).toEqual([["cg-amm", undefined, 1_434_434, 1]]);
+  });
+
   it("keeps decayed TVL but withholds price evidence past the price window", async () => {
     const mergeAtAge = async (ageHours: number) => {
       const { result, metrics } = await runMerge([staged({ refreshed_at: NOW - ageHours * 3600 })]);

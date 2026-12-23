@@ -249,9 +249,10 @@ export async function crawlDexScreenerPoolsStage({
             volume24h: vol24h,
             qualityMultiplier: getGtDexQuality(dexId),
             poolType:
-              pair.labels?.includes("CLMM") || pair.labels?.includes("V3")
+              // The API returns both "v3" and "V3".
+              pair.labels?.some((label) => /^(?:clmm|v3)$/i.test(label))
                 ? "ds-concentrated"
-                : pair.labels?.includes("StableSwap")
+                : pair.labels?.some((label) => /^stableswap$/i.test(label))
                   ? "ds-stableswap"
                   : "ds-amm",
             feeTier: null,

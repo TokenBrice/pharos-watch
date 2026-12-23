@@ -21,6 +21,7 @@ import type { PriceValidationReferences } from "../../lib/price-validation";
 import { mergeCgPools, mergeGtPools } from "./fetch-crawlers";
 import { buildCgTickerPriceObservations } from "./coingecko-tickers-shared";
 import type { AuthoritativeStagedPoolConfirmationIndex } from "./orchestrator-phases/authoritative";
+import { classifyCgPool } from "./coingecko-onchain-shared";
 import { getGtDexQuality, normalizeProtocol, parsePoolSymbols } from "./pool-helpers";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import type {
@@ -115,6 +116,12 @@ function toStagedPool(row: StagedPoolRow): StagedPool {
   const refreshedAt = coerceFiniteNumber(row.refreshed_at) ?? 0;
   const horizonMarketClock = row.source === "horizon" ? getHorizonValuationAt(row.raw_json, refreshedAt) : null;
   const poolId = canonicalExitRouteScopedKey(row.chain, row.pool_id);
+  // Rows remembered from an endpoint without the fee field are classed again from the
+  // pool name, so they agree with the rows of the same pool that carry the fee.
+  const reclassified = row.fee_tier == null && (row.source === "cg_onchain" || row.source === "gecko_terminal")
+    ? classifyCgPool({ dexId: row.dex_id ?? row.protocol, poolName: row.symbol }, {})
+    : null;
+  const cgProfile = row.source === "cg_onchain" ? reclassified : null;
   const withholdTezosRatioPrice = row.source === "tezos" && (
     row.pool_type === "tezos-flat-curve" ||
     (poolId.startsWith("tezos:") && isReviewedYouvesPoolAddress(poolId.slice("tezos:".length)))
@@ -129,9 +136,11 @@ function toStagedPool(row: StagedPoolRow): StagedPool {
     symbol: row.symbol,
     tvlUsd: row.source === "horizon" && horizonMarketClock == null ? null : coerceFiniteNumber(row.tvl_usd),
     volume24h: coerceFiniteNumber(row.volume_24h),
-    qualityMultiplier: coerceFiniteNumber(row.quality_multiplier),
-    poolType: row.pool_type,
-    feeTier: coerceFiniteNumber(row.fee_tier),
+    qualityMultiplier: reclassified?.qualityMultiplier ?? coerceFiniteNumber(row.quality_multiplier),
+    poolType: cgProfile?.poolType ?? row.pool_type,
+    feeTier: cgProfile?.feePercentage != null
+      ? Math.round(cgProfile.feePercentage * 100)
+      : coerceFiniteNumber(row.fee_tier),
     balanceRatio: coerceFiniteNumber(row.balance_ratio),
     isStable: toBoolean(row.is_stable),
     baseToken: row.base_token,
@@ -1025,6 +1034,8 @@ export async function mergeStagedPools(
       price: priceEligible ? stagedPool.priceUsd ?? 0 : 0,
       priceObservedAt: priceEligible ? priceObservedAt : null,
       symbol: stagedPool.symbol,
+      tokenIds: [stagedPool.baseToken, stagedPool.quoteToken].map((token) =>
+        token ? trackedDeployments.get(buildChainAddressKey(stagedPool.chain, token)) : undefined),
       sourceFamily: Object.prototype.hasOwnProperty.call(STAGED_SOURCE_FAMILY, stagedPool.source)
         ? STAGED_SOURCE_FAMILY[stagedPool.source]
         : "gecko_terminal",
