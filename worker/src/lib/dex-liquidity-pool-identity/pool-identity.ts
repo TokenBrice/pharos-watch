@@ -122,8 +122,42 @@ export function clearKnownPoolIdentityIndex(known: KnownPoolIdentityIndex): void
   known.concreteFeeVariantKeys.clear();
 }
 
+/** Only V4 pools have a 32-byte id; DexScreener labels them plain `uniswap`. */
 function isUniswapV4PoolId(poolId: string, protocol?: string | null): boolean {
-  return normalizeProtocol(protocol ?? "") === "uniswap-v4" && /^0x[a-f0-9]{64}$/i.test(poolId);
+  return normalizeProtocol(protocol ?? "").startsWith("uniswap-") && /^0x[a-f0-9]{64}$/i.test(poolId);
+}
+
+/** Exact non-EVM-address ids, in the one spelling every source is compared in. */
+function canonicalNativePoolId(chain: string, protocol: string, poolId: string): string | null {
+  if (chain === "sui") return /^0x[a-f0-9]{64}$/i.test(poolId) ? suiObjectId(poolId) : null;
+  // DefiLlama publishes TON addresses lowercased.
+  if (chain === "ton") return /^[\w-]{48}$/.test(poolId) ? poolId.toLowerCase() : null;
+  if (chain === "near") return /^refv1-\d+$/.test(poolId) ? poolId : null;
+  if (normalizeProtocol(protocol) === "ekubo") return /^0x[a-f0-9]{40}-0x[a-f0-9]{64}$/i.test(poolId) ? poolId.toLowerCase() : null;
+  return null;
+}
+
+/**
+ * DexScreener lists a multi-token pool once per token pair (`0xPOOL-0xA-0xB`)
+ * and Ref Finance pools appear as `refv1-N:k`. Returns the physical pool id,
+ * or null unless both suffixes are the row's own two tokens: Ekubo
+ * (`core-poolId`) and Carbon (`controller-pairId`) ids are distinct pools.
+ */
+export function resolvePairViewPoolId(
+  chain: string,
+  poolId: string,
+  baseToken: string | null | undefined,
+  quoteToken: string | null | undefined,
+): string | null {
+  const id = canonicalizeExactPoolId(poolId, chain);
+  if (canonicalExitRouteChain(chain) === "near") return /^(refv1-\d+):\d+$/.exec(id)?.[1] ?? null;
+  const parts = id.split("-").map((part) => canonicalEvmAddress(part));
+  const [pool, ...suffixes] = parts;
+  const tokens = [canonicalEvmAddress(baseToken), canonicalEvmAddress(quoteToken)];
+  return parts.length === 3 && pool && !parts.includes(null) && suffixes[0] !== suffixes[1] &&
+    suffixes.every((token) => tokens.includes(token))
+    ? pool
+    : null;
 }
 
 function isTrustworthyOrderbookPoolId(poolId: string): boolean {
@@ -226,11 +260,9 @@ export function buildPoolIdentity(input: {
   const chain = canonicalExitRouteChain(input.chain);
   const sourcePoolId = input.poolAddressOrId ? canonicalizeExactPoolId(input.poolAddressOrId, chain) : "";
   const suiFamily = chain === "sui" ? suiClmmFamily(normalizeProtocol(input.protocol)) : null;
-  const suiPoolId = suiFamily && /^0x[a-f0-9]{64}$/i.test(sourcePoolId)
-    ? suiObjectId(sourcePoolId)
-    : null;
-  const exactPoolId = suiPoolId ?? sourcePoolId;
-  const exactPoolKey = suiPoolId != null || isTrustworthyExactPoolId(exactPoolId, input.protocol)
+  const nativePoolId = canonicalNativePoolId(chain, input.protocol, sourcePoolId);
+  const exactPoolId = nativePoolId ?? sourcePoolId;
+  const exactPoolKey = nativePoolId != null || isTrustworthyExactPoolId(exactPoolId, input.protocol)
     ? canonicalExitRouteScopedKey(chain, exactPoolId)
     : null;
 

@@ -8,6 +8,7 @@ import { CG_CHAIN_MAP } from "../../lib/chain-registry";
 import { AERO_CHAINS } from "@shared/lib/dex-aero-deployments";
 import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import {
+  CG_ONCHAIN_MIN_RESERVE_USD,
   CG_ONCHAIN_MULTI_POOL_MAX_ADDRESSES,
   fetchCgPoolsByAddressesWithStatus,
   fitsCgPoolBatch,
@@ -28,10 +29,12 @@ import {
 } from "../dex-liquidity/pool-price-coherence";
 import {
   admitCgOnchainPool,
+  buildCgStagedPool,
   classifyCoinGeckoResult,
   classifyCoinGeckoThrownError,
   type CgOnchainPoolRejectReason,
 } from "./crawl-coingecko-pools";
+import { cgTokenBalance, type CgPoolValuer, type CgPoolValues } from "./coingecko-pool-value";
 import { hasValidStagedPoolTvl, isValidStagedPoolId, upsertStagedPools } from "./persistence";
 import { buildStageSignal, DISCOVERY_STAGE_TIMEOUT_MS } from "./staged-pool";
 import {
@@ -108,6 +111,7 @@ const STALE_POOL_REFRESH_FAILURE_REASONS = [
   "poolIdMismatch",
   "untrackedToken",
   "blockedDex",
+  "sharedExchangeBalance",
   "minTvl",
   "incoherentPrice",
   "implausiblePrice",
@@ -119,11 +123,13 @@ export type StalePoolRefreshFailureReason = (typeof STALE_POOL_REFRESH_FAILURE_R
 
 const FAILURE_BY_ADMISSION_REJECT: Readonly<Record<CgOnchainPoolRejectReason, StalePoolRefreshFailureReason>> = {
   "blocked-dex": "blockedDex",
+  "shared-exchange-balance": "sharedExchangeBalance",
   "untracked-leg": "untrackedToken",
   "min-tvl": "minTvl",
   "incoherent-price": "incoherentPrice",
   "implausible-price": "implausiblePrice",
   "turnover-ceiling": "turnoverCeiling",
+  "value-unavailable": "transport",
 };
 
 function furtherFailure(
@@ -272,6 +278,7 @@ interface RefreshStalePoolsOptions {
   deadlineMs: number;
   signal?: AbortSignal;
   references?: PriceValidationReferences;
+  valuePools?: CgPoolValuer;
   dependencies?: StalePoolRefreshDependencies;
 }
 
@@ -444,6 +451,7 @@ export async function refreshStaleRegistryPools({
   deadlineMs,
   signal,
   references,
+  valuePools,
   dependencies = defaultDependencies,
 }: RefreshStalePoolsOptions): Promise<StalePoolRefreshSummary> {
   const policy = STALE_POOL_REFRESH_POLICY;
@@ -558,6 +566,7 @@ export async function refreshStaleRegistryPools({
           const classified = classifyRefreshBatch(
             batch,
             result.pools,
+            await valuePools?.(batch.candidates[0]!.chain, result.pools, signal),
             result.schemaDegraded ? "transport" : "notReturned",
             deployments,
             nowSec,
@@ -615,15 +624,33 @@ export async function refreshStaleRegistryPools({
 }
 
 /**
+ * CoinGecko read the pool and put its reserve below the floor, and the tracked
+ * side's own balance agrees. It also reports zero for a pool it could not price,
+ * so a zero needs both sides to agree. A missing reserve is no reading.
+ */
+function isBelowFloorReading({ attributes }: CgPool, parsed: ParsedPool, trackedAddress: string): boolean {
+  if (!(parsed.tvlUsd >= 0 && parsed.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD)) return false;
+  const base = [cgTokenBalance(attributes.base_token_balance), parsed.baseTokenPriceUsd];
+  const quote = [cgTokenBalance(attributes.quote_token_balance), parsed.quoteTokenPriceUsd];
+  const sides = parsed.tvlUsd === 0 ? [base, quote] : [trackedAddress === parsed.baseTokenAddress ? base : quote];
+  if (sides.some(([held]) => Number.isNaN(held))) return parsed.tvlUsd > 0;
+  const heldUsd = sides.reduce((sum, [held, priceUsd]) => sum + (held === 0 ? 0 : priceUsd! > 0 ? held! * priceUsd! : Infinity), 0);
+  return heldUsd < CG_ONCHAIN_MIN_RESERVE_USD;
+}
+
+/**
  * Match one `/pools/multi` answer back to its requested candidates and run each
  * returned pool through parse, pool-id key, tracked-leg and admission checks.
  * Every candidate gets exactly one outcome; admitted rows that
  * `upsertStagedPools` would drop count as `invalidRow`, never as refreshed.
+ * A reading below the floor stays a `minTvl` refusal, but its row is written once
+ * so that the merge stops counting the older value.
  * `absentOutcome` labels a requested pool missing from the answer.
  */
 function classifyRefreshBatch(
   batch: StalePoolRefreshBatch,
   pools: readonly CgPool[],
+  values: CgPoolValues | undefined,
   absentOutcome: "notReturned" | "transport",
   deployments: ReadonlyMap<string, ReadonlySet<string>>,
   nowSec: number,
@@ -655,6 +682,12 @@ function classifyRefreshBatch(
       continue;
     }
     const { pool, parsed } = hit;
+    const valueUsd = values?.get(parsed.poolAddress);
+    if (valueUsd === null) {
+      // A failed independent price read says nothing about the pool: retry it next run.
+      outcomes.set(candidate.poolId, "transport");
+      continue;
+    }
     let failure: StalePoolRefreshFailureReason = "untrackedToken";
     let admitted = false;
     for (const stablecoinId of candidate.stablecoinIds) {
@@ -673,9 +706,17 @@ function classifyRefreshBatch(
         trackedAddress,
         context: { stablecoinId, nowSec, references },
         coherence,
+        valueUsd,
       });
       if (!("pool" in admission)) {
         failure = furtherFailure(failure, FAILURE_BY_ADMISSION_REJECT[admission.reason]);
+        if (admission.reason === "min-tvl" && candidate.tvlUsd >= CG_ONCHAIN_MIN_RESERVE_USD &&
+          isBelowFloorReading(pool, parsed, trackedAddress)) {
+          staged.push(buildCgStagedPool(
+            { pool, parsed, poolId: candidate.poolId, chain: candidate.chain, context: { stablecoinId, nowSec, references } },
+            { tvlUsd: parsed.tvlUsd, volume24h: null, priceUsd: null },
+          ));
+        }
       } else if (!isValidStagedPoolId(admission.pool.poolId) || !hasValidStagedPoolTvl(admission.pool)) {
         failure = furtherFailure(failure, "invalidRow");
       } else {

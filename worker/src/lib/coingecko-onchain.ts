@@ -25,6 +25,9 @@ export interface CgPoolAttributes {
   base_token_price_usd?: string | null;
   quote_token_price_usd?: string | null;
   reserve_in_usd?: string | null;
+  /** Decimal-adjusted token amounts, present only with `include_composition`; null for pools of three or more tokens. */
+  base_token_balance?: unknown;
+  quote_token_balance?: unknown;
   h24_volume_usd?: string | null;
   pool_fee_percentage?: string | null;
   locked_liquidity_percentage?: string | null;
@@ -80,7 +83,7 @@ export const CG_ONCHAIN_MULTI_POOL_MAX_PATH_LENGTH = 1_800;
 export const CG_ONCHAIN_MIN_RESERVE_USD = 1_000;
 
 function cgPoolsMultiPath(network: string, addresses: readonly string[]): string {
-  return `/onchain/networks/${network}/pools/multi/${addresses.map(encodeURIComponent).join(",")}?include=base_token,quote_token`;
+  return `/onchain/networks/${network}/pools/multi/${addresses.map(encodeURIComponent).join(",")}?include=base_token,quote_token&include_composition=true`;
 }
 
 export function fitsCgPoolBatch(network: string, addresses: readonly string[]): boolean {

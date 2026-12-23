@@ -47,7 +47,8 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 // v14 (7.65): staged concentrated pools dedupe against DefiLlama by fee tier in this capture.
 // v15 (7.66): include direct Elysium Aero Slipstream and basic pools from this capture.
 // v16 (7.67): older captures can hide blocked staged pools under generic protocol names.
-const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 16;
+// v17 (7.68): older captures carry pool values priced by the pool's own spot price.
+const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 17;
 export const DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES = 192 * 1024;
 export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
 const DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE = 4;

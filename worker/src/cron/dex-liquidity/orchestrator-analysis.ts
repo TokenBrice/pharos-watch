@@ -20,6 +20,8 @@ import {
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { DexLiquidityBaselineReadFailure } from "@shared/types/status/yield-liquidity";
 import { LiquiditySourceMixSchema, type LiquiditySourceMix } from "@shared/types/dex-liquidity";
+import { liquidityTvlBasisEpoch } from "@shared/lib/dex-liquidity-evidence";
+import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import {
   DexLiquidityCronHistoryInconclusiveError,
   isProductiveCronRow,
@@ -46,6 +48,7 @@ type TopCoverageRow = {
 type PreviousCoinTvlRow = {
   generation_id: string;
   coverage_class: string | null;
+  methodology_version: string | null;
   stablecoin_id: string;
   total_tvl_usd: number;
   protocol_tvl_json: string | null;
@@ -59,6 +62,19 @@ type CoverageClasses = {
   legacy: number;
   unobserved: number;
 };
+
+/** Source: replay of the stage captured at 1797984600 under v7.67 and v7.68 rules; global and top-ten TVL in $M. */
+const V768_GLOBAL_TVL_RATIO = 3_768.8 / 7_620.3;
+const V768_TOP_TEN_TVL_RATIO = 4_421.2 / 8_183.3;
+
+/** Keeps the value guards armed across the v7.68 correction; a row without a version predates it. */
+function restatePreV768Tvl(tvlUsd: number, methodologyVersion: string | null | undefined, ratio: number): number {
+  return liquidityTvlBasisEpoch(methodologyVersion) < liquidityTvlBasisEpoch("7.68") ? tvlUsd * ratio : tvlUsd;
+}
+
+function isCurrentTvlBasis(methodologyVersion: string | null | undefined): boolean {
+  return liquidityTvlBasisEpoch(methodologyVersion) === liquidityTvlBasisEpoch(LIQUIDITY_METHODOLOGY_VERSION);
+}
 
 const MAJOR_COVERAGE_GUARD_RAW_TVL_MIN_USD = 100_000_000;
 const MAJOR_COVERAGE_GUARD_MIN_EFFECTIVE_RATIO = 0.02;
@@ -96,6 +112,11 @@ function isObservedBaselineRow(
 }
 
 const REJECTION_BASELINE_WALKBACK_CHUNK_SIZE = 50;
+
+/** A total measured on another TVL basis proves no loss, so the series restarts from zero as at bootstrap. */
+function rejectionBaselineTvl(row: Pick<PreviousCoinTvlRow, "methodology_version" | "total_tvl_usd">): number {
+  return isCurrentTvlBasis(row.methodology_version) ? row.total_tvl_usd : 0;
+}
 
 function computeMajorCoverageGuardTvl(totalTvl: number, effectiveTvl: number | null | undefined): number {
   if (!isFinitePositive(totalTvl)) return 0;
@@ -178,9 +199,11 @@ function readLatestProductiveDexLiquidityBaseline(rows: ParsedPreviousCronRow[])
         row.metadata.sourceCoverage.weakCoverageCoins,
       ].every((value) => typeof value === "number" && Number.isFinite(value)),
   );
+  const metadata = isCurrentTvlBasis(latestProductiveRow?.metadata.methodologyVersion)
+    ? latestProductiveRow!.metadata : null;
   return {
-    summary: readPreviousDexLiquiditySummary(latestProductiveRow?.metadata ?? null),
-    candidates: readPreviousDexLiquidityDriftCandidates(latestProductiveRow?.metadata ?? null),
+    summary: readPreviousDexLiquiditySummary(metadata),
+    candidates: readPreviousDexLiquidityDriftCandidates(metadata),
   };
 }
 
@@ -358,9 +381,14 @@ export async function analyzeDexLiquidityPostScoring(params: {
       .first<{ cnt: number }>(),
     params.db
       .prepare(
-        `SELECT total_tvl_usd, updated_at, chain_tvl_json FROM dex_liquidity WHERE stablecoin_id = '__global__' AND ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}`,
+        `SELECT total_tvl_usd, updated_at, chain_tvl_json, methodology_version FROM dex_liquidity WHERE stablecoin_id = '__global__' AND ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}`,
       )
-      .first<{ total_tvl_usd: number | null; chain_tvl_json: string | null; updated_at: number | null }>(),
+      .first<{
+        total_tvl_usd: number | null;
+        chain_tvl_json: string | null;
+        updated_at: number | null;
+        methodology_version: string | null;
+      }>(),
     params.db
       .prepare(
         `SELECT coverage_class, COUNT(*) as cnt
@@ -403,7 +431,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
       }>(),
     params.db
       .prepare(
-        `SELECT r.stablecoin_id, r.total_tvl_usd, r.protocol_tvl_json, r.source_mix_json, r.generation_id, r.coverage_class
+        `SELECT r.stablecoin_id, r.total_tvl_usd, r.protocol_tvl_json, r.source_mix_json, r.generation_id, r.coverage_class, r.methodology_version
          FROM dex_liquidity_run_rows r
          JOIN dex_liquidity_publication_generations g ON g.generation_id = r.generation_id
          WHERE g.state = 'published' AND r.stablecoin_id != '__global__'
@@ -443,9 +471,18 @@ export async function analyzeDexLiquidityPostScoring(params: {
   const previousCoverageClassRows = classesRead.status === "fulfilled" ? classesRead.value.results : null;
   const previousTopCoverageRows = topTenRead.status === "fulfilled" ? topTenRead.value.results : null;
   const parsedPreviousCronRows = historyRead.status === "fulfilled" ? historyRead.value : [];
-  const previousWatchlistRows = watchlistRead.status === "fulfilled" ? watchlistRead.value.results : [];
-  const previousCoinTvlRows = coinTvlRead.status === "fulfilled" ? coinTvlRead.value.results : [];
-  const coinTvlStepBaselineUnavailable = coinTvlRead.status === "rejected";
+  // A correction of the TVL basis is not a loss: drift series restart after one instead of comparing across it.
+  // Cohort series never rebaseline, so they also wait until every run read here is on the current basis:
+  // remembered pools reach the new basis only as discovery reads them again.
+  const previousOnCurrentBasis = previousGlobalRow == null || isCurrentTvlBasis(previousGlobalRow.methodology_version);
+  const cohortsComparable = previousOnCurrentBasis &&
+    parsedPreviousCronRows.every((row) => isCurrentTvlBasis(row.metadata.methodologyVersion));
+  const previousWatchlistRows = previousOnCurrentBasis && watchlistRead.status === "fulfilled"
+    ? watchlistRead.value.results : [];
+  const publishedCoinTvlRows = coinTvlRead.status === "fulfilled" ? coinTvlRead.value.results : [];
+  const previousCoinTvlRows = publishedCoinTvlRows.filter((row) => isCurrentTvlBasis(row.methodology_version));
+  const coinTvlStepBaselineUnavailable = coinTvlRead.status === "rejected" ||
+    previousCoinTvlRows.length < publishedCoinTvlRows.length;
   const previousCoinIds = new Set((previousCoinTvlRows ?? []).map((row) => row.stablecoin_id));
   let previousSourceMixById: Map<string, LiquiditySourceMix> | null =
     coinTvlRead.status === "fulfilled" && coinTvlRead.value.success &&
@@ -476,23 +513,24 @@ export async function analyzeDexLiquidityPostScoring(params: {
   }
 
   const previousProductive = parsedPreviousCronRows.find(isProductiveCronRow)?.metadata;
+  const rejectionAnchorsComparable = isCurrentTvlBasis(previousProductive?.methodologyVersion);
   const previousRejectionCoverage = previousProductive?.sourceCoverage.poolRejectionCoverage;
   const nowMs = Date.now();
   const carriedRejectionCoverage = previousRejectionCoverage == null || (previousRejectionCoverage.reason === null
     && Object.keys(previousRejectionCoverage.baselineTvlUsdByCoin).length === 0) ? undefined : {
     ...previousRejectionCoverage,
     baselineTvlUsdByCoin: Object.fromEntries(Object.entries(previousRejectionCoverage.baselineTvlUsdByCoin)
-      .filter(([id]) => WORKER_ACTIVE_IDS.has(id))),
+      .filter(([id]) => rejectionAnchorsComparable && WORKER_ACTIVE_IDS.has(id))),
   };
   const rejectionBaselineBeforeSec = carriedRejectionCoverage?.baselineBeforeSec ?? Math.floor(nowMs / 1000);
   let isBootstrapBaseline = coinTvlRead.status === "fulfilled" && coinTvlRead.value.success
-    && (previousCoinTvlRows?.length ?? 0) === 0
+    && publishedCoinTvlRows.length === 0
     && globalRead.status === "fulfilled" && previousGlobalRow == null;
   let walkbackBeforeSec: number | null = null;
   let rejectionBaseline: Map<string, number> | null = coinTvlRead.status === "fulfilled" && coinTvlRead.value.success
-    && (previousCoinTvlRows ?? []).every((row) => isFiniteNonNegative(row.total_tvl_usd))
-    && ((previousCoinTvlRows?.length ?? 0) > 0 || isBootstrapBaseline)
-    ? new Map((previousCoinTvlRows ?? []).filter(isObservedBaselineRow).map((row) => [row.stablecoin_id, row.total_tvl_usd]))
+    && publishedCoinTvlRows.every((row) => isFiniteNonNegative(row.total_tvl_usd))
+    && (publishedCoinTvlRows.length > 0 || isBootstrapBaseline)
+    ? new Map(publishedCoinTvlRows.filter(isObservedBaselineRow).map((row) => [row.stablecoin_id, rejectionBaselineTvl(row)]))
     : null;
   const rejectionCandidates = getDexPoolRejectionCandidates(params.poolRejections ?? []);
   const attributedRejections = rejectionCandidates.some((row) => Object.keys(row.tvlUsdByStablecoin ?? {}).length > 0);
@@ -506,7 +544,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
     walkbackBeforeSec = rejectionBaselineBeforeSec;
     try {
       const clean = await runWithOverloadRetry(() => params.db.prepare(
-        `SELECT r.stablecoin_id, r.total_tvl_usd, r.coverage_class, g.started_at AS generation_started_at
+        `SELECT r.stablecoin_id, r.total_tvl_usd, r.coverage_class, r.methodology_version, g.started_at AS generation_started_at
          FROM dex_liquidity_run_rows r
          JOIN dex_liquidity_publication_generations g ON g.generation_id = r.generation_id
          WHERE r.stablecoin_id != '__global__' AND r.generation_id = (
@@ -526,6 +564,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
         stablecoin_id: string;
         total_tvl_usd: number;
         coverage_class: string | null;
+        methodology_version: string | null;
         generation_started_at?: number | null;
       }>());
       if (clean.success && clean.results.length > 0 && clean.results.every((row) => isFiniteNonNegative(row.total_tvl_usd))) {
@@ -533,7 +572,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
         if (typeof cleanStartedAt === "number" && Number.isFinite(cleanStartedAt)) {
           walkbackBeforeSec = Math.min(rejectionBaselineBeforeSec, cleanStartedAt);
         }
-        rejectionBaseline = new Map(clean.results.filter(isObservedBaselineRow).map((row) => [row.stablecoin_id, row.total_tvl_usd]));
+        rejectionBaseline = new Map(clean.results.filter(isObservedBaselineRow).map((row) => [row.stablecoin_id, rejectionBaselineTvl(row)]));
       }
     } catch (err) {
       logWorkerEventArgs("handler", "warn", "[dex-liquidity] rejection coverage baseline unavailable:", toErrorMessage(err));
@@ -553,9 +592,9 @@ export async function analyzeDexLiquidityPostScoring(params: {
         for (let offset = 0; offset < walkbackIds.length; offset += REJECTION_BASELINE_WALKBACK_CHUNK_SIZE) {
           const chunk = walkbackIds.slice(offset, offset + REJECTION_BASELINE_WALKBACK_CHUNK_SIZE);
           const walkback = await runWithOverloadRetry(() => params.db.prepare(
-            `SELECT stablecoin_id, total_tvl_usd
+            `SELECT stablecoin_id, total_tvl_usd, methodology_version
              FROM (
-               SELECT r.stablecoin_id, r.total_tvl_usd,
+               SELECT r.stablecoin_id, r.total_tvl_usd, r.methodology_version,
                       ROW_NUMBER() OVER (PARTITION BY r.stablecoin_id ORDER BY g.started_at DESC, g.generation_id DESC) AS rn
                FROM dex_liquidity_run_rows r
                JOIN dex_liquidity_publication_generations g ON g.generation_id = r.generation_id
@@ -573,13 +612,13 @@ export async function analyzeDexLiquidityPostScoring(params: {
             walkbackBeforeSec,
             walkbackBeforeSec,
             JSON.stringify(chunk),
-          ).all<{ stablecoin_id: string; total_tvl_usd: number }>());
+          ).all<{ stablecoin_id: string; total_tvl_usd: number; methodology_version: string | null }>());
           if (!walkback.success || !walkback.results.every((row) => isFiniteNonNegative(row.total_tvl_usd))) {
             rejectionBaseline = null;
             break;
           }
           for (const row of walkback.results) {
-            rejectionBaseline.set(row.stablecoin_id, row.total_tvl_usd);
+            rejectionBaseline.set(row.stablecoin_id, rejectionBaselineTvl(row));
           }
         }
       } catch (err) {
@@ -631,16 +670,22 @@ export async function analyzeDexLiquidityPostScoring(params: {
     persistedGlobalTvl,
   );
   const persistedSourceIncomplete = persistedRun != null && isSourceIncompleteMetadata(persistedRun.metadata);
+  const sourceCompleteRuns = parsedPreviousCronRows
+    .filter((row) => isProductiveCronRow(row) && isSourceCompleteMetadata(row.metadata));
+  // A restated total is an estimate, so it stops counting once a run or the published row is on the current basis.
+  const currentBasisRuns = sourceCompleteRuns.filter((row) => isCurrentTvlBasis(row.metadata.methodologyVersion));
   const trailingSourceCompleteGlobalTvl = medianOfRecentRuns(
-    parsedPreviousCronRows
-      .filter((row) => isProductiveCronRow(row) && isSourceCompleteMetadata(row.metadata))
-      .map((row) => row.metadata.sourceCoverage.currentGlobalTvl!),
+    (currentBasisRuns.length > 0 || isCurrentTvlBasis(previousGlobalRow?.methodology_version) ? currentBasisRuns : sourceCompleteRuns)
+      .map((row) => restatePreV768Tvl(
+        row.metadata.sourceCoverage.currentGlobalTvl!, row.metadata.methodologyVersion, V768_GLOBAL_TVL_RATIO,
+      )),
   );
   const valueBaseline = selectValueBaseline({
     // Keep the table guard diagnostic when the SQL read succeeded but its metadata was inconclusive.
     persistedGlobalTvl: globalRead.status === "fulfilled" &&
-      (historyRead.status === "fulfilled" || historyRead.reason instanceof DexLiquidityCronHistoryInconclusiveError)
-      ? persistedGlobalTvl : null,
+      (historyRead.status === "fulfilled" || historyRead.reason instanceof DexLiquidityCronHistoryInconclusiveError) &&
+      persistedGlobalTvl != null
+      ? restatePreV768Tvl(persistedGlobalTvl, previousGlobalRow?.methodology_version, V768_GLOBAL_TVL_RATIO) : null,
     persistedSourceIncomplete,
     trailingSourceCompleteGlobalTvl: globalRead.status === "fulfilled" && historyRead.status === "fulfilled"
       ? trailingSourceCompleteGlobalTvl : null,
@@ -652,8 +697,10 @@ export async function analyzeDexLiquidityPostScoring(params: {
   const hardValueGuard =
     previousGlobalTvl != null && previousGlobalTvl >= 10_000_000 && currentGlobalTvl < previousGlobalTvl * 0.6;
 
+  const restateTopTen = (tvlUsd: number) => previousGlobalRow == null ? tvlUsd
+    : restatePreV768Tvl(tvlUsd, previousGlobalRow.methodology_version, V768_TOP_TEN_TVL_RATIO);
   const previousTop10CoveredTvl = previousTopCoverageRows?.reduce(
-    (sum, row) => sum + row.total_tvl_usd,
+    (sum, row) => sum + restateTopTen(row.total_tvl_usd),
     0,
   ) ?? null;
   const currentTop10CoveredTvl = previousTopCoverageRows?.reduce(
@@ -661,7 +708,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
     0,
   ) ?? null;
   const previousTop10GuardTvl = previousTopCoverageRows?.reduce(
-    (sum, row) => sum + computeMajorCoverageGuardTvl(row.total_tvl_usd, row.effective_tvl_usd),
+    (sum, row) => sum + restateTopTen(computeMajorCoverageGuardTvl(row.total_tvl_usd, row.effective_tvl_usd)),
     0,
   ) ?? null;
   const currentTop10GuardTvl = previousTopCoverageRows?.reduce((sum, row) => {
@@ -865,12 +912,13 @@ export async function analyzeDexLiquidityPostScoring(params: {
     previousMajorTvlById: new Map(
       // Material coins remain monitored after leaving the top ten or accepting
       // a lasting cliff. The prior published generation owns the new baseline.
-      [...(previousTopCoverageRows ?? []), ...(previousCoinTvlRows ?? [])]
+      [...(previousOnCurrentBasis ? previousTopCoverageRows ?? [] : []), ...previousCoinTvlRows]
         .map((row) => [row.stablecoin_id, row.total_tvl_usd]),
     ),
-    previousChainTvl: parsePreviousChainTvl(previousGlobalRow?.chain_tvl_json),
+    previousChainTvl: cohortsComparable ? parsePreviousChainTvl(previousGlobalRow?.chain_tvl_json) : null,
     currentChainTvl: params.globalAgg.chainTvl,
-    previousSourceFamilyPools: previousDriftBaseline.summary?.retainedPoolCountBySourceFamily ?? null,
+    previousSourceFamilyPools: cohortsComparable
+      ? previousDriftBaseline.summary?.retainedPoolCountBySourceFamily ?? null : null,
     currentSourceFamilyPools: retainedPoolCountBySourceFamily,
     previousSourceMixById,
   });

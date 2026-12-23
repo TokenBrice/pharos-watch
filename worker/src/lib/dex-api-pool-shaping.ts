@@ -110,7 +110,8 @@ export function normalizeDexApiPoolsForMerge(pools: DexApiPool[]): DexApiPoolNor
   let skippedInvalidUnitCount = 0;
 
   for (const pool of pools) {
-    const tvlUsd = toPositiveFiniteNumberOrNull(pool.tvlUsd);
+    // A pool bounded to zero stays, so that its id keeps older rows out.
+    const tvlUsd = pool.valueBounded ? pool.tvlUsd : toPositiveFiniteNumberOrNull(pool.tvlUsd);
     if (tvlUsd == null) {
       skippedInvalidUnitCount++;
       continue;
@@ -554,15 +555,11 @@ export function convertToGtNewPools(
       trackedStablecoinPrices,
     );
     const feeTierBps = derivePoolFeeTierBps(pool.feeRate);
+    const tokenIds = pool.tokens.map((token) =>
+      resolveStablecoinIdForDexApiToken(pool.chain, token, chainAddressToId, symbolToChainScopedIds));
 
     for (let i = 0; i < pool.tokens.length; i++) {
-      const token = pool.tokens[i];
-      const stablecoinId = resolveStablecoinIdForDexApiToken(
-        pool.chain,
-        token,
-        chainAddressToId,
-        symbolToChainScopedIds,
-      );
+      const stablecoinId = tokenIds[i];
       if (!stablecoinId) continue;
 
       const qualityMultiplier = QUALITY_MULTIPLIERS[pool.poolType] ?? QUALITY_MULTIPLIERS.generic!;
@@ -598,6 +595,7 @@ export function convertToGtNewPools(
         priceObservedAt: admittedPrice?.observedAt ?? null,
         ...(admittedPrice?.counterpartyPrice ? { priceCounterparty: admittedPrice.counterpartyPrice } : {}),
         symbol: symbolStr,
+        tokenIds,
         poolType: pool.poolType,
         sourceFamily: "direct_api",
         ...(balanceMetrics

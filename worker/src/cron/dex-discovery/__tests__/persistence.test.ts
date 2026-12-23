@@ -14,7 +14,7 @@ import {
   upsertStagedPools,
   writeDiscoveryRunCheckpoint,
 } from "../persistence";
-import { STAGED_POOL_CONFIDENCE_HORIZON_HOURS, STAGED_POOL_MAX_TVL_USD, TEZOS_POOL_IDENTITY_REVIEW_VERSION, SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION, type DiscoveryRunCheckpoint } from "../types";
+import { STAGED_POOL_CONFIDENCE_HORIZON_HOURS, STAGED_POOL_MAX_TVL_USD, TEZOS_POOL_IDENTITY_REVIEW_VERSION, CG_POOL_REVIEW_VERSION, DIRECT_POOL_REVIEW_VERSION, type DiscoveryRunCheckpoint } from "../types";
 import { makeNoopD1, makeRunCountingNoopD1 } from "../../../test-helpers/noop-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -330,7 +330,9 @@ describe("discovery persistence D1 retry coverage", () => {
 
   it.each([
     { source: "tezos", chain: "tezos", protocol: "quipuswap", poolType: "amm", version: TEZOS_POOL_IDENTITY_REVIEW_VERSION },
-    { source: "direct_api", chain: "base", protocol: "aerodrome", poolType: "aerodrome-slipstream-1bp", version: SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION },
+    { source: "direct_api", chain: "base", protocol: "aerodrome", poolType: "aerodrome-slipstream-1bp", version: DIRECT_POOL_REVIEW_VERSION },
+    { source: "direct_api", chain: "base", protocol: "raydium", poolType: "raydium-clmm", version: DIRECT_POOL_REVIEW_VERSION },
+    { source: "cg_onchain", chain: "base", protocol: "uniswap-v3", poolType: "cg-cl-1bp", version: CG_POOL_REVIEW_VERSION },
   ] as const)("keeps reviewed $source pools mergeable after raw payload expiry", async ({ source, chain, protocol, poolType, version }) => {
     const { sqlite, db } = fixtures.open();
     const now = 1_710_000_000;

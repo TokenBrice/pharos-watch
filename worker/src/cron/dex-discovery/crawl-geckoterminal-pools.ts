@@ -6,7 +6,7 @@ import { RATE_LIMITS } from "../../lib/rate-limit";
 import { crawlTokenPools, type CrawlToken } from "../dex-liquidity/crawl-helpers";
 import { fetchGtTokenPools, getGtPoolType, parseGtPool } from "../dex-liquidity/geckoterminal-shared";
 import type { GtNewPool, DexPriceObs } from "../dex-liquidity/types";
-import { getGtDexQuality } from "../dex-liquidity/pool-normalization";
+import { classifyCgPool } from "../dex-liquidity/coingecko-onchain-shared";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { DISCOVERY_STAGE_TIMEOUT_MS, buildStageSignal, type CrawlStageContext, toStagedPool } from "./staged-pool";
@@ -121,7 +121,7 @@ export async function crawlGeckoTerminalPoolsStage({
       name: parsed.poolName,
       tvlUsd: parsed.tvlUsd,
       volume24hUsd: parsed.volume24hUsd,
-      qualityMultiplier: getGtDexQuality(parsed.dexId),
+      qualityMultiplier: classifyCgPool(parsed, {}).qualityMultiplier,
       maturityDays,
       poolType: getGtPoolType(parsed.dexId),
       price,

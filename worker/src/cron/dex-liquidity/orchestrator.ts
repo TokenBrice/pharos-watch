@@ -17,6 +17,7 @@ import { createD1CostTracker } from "../../lib/d1-cost";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { loadPriceValidationReferences } from "../../lib/price-validation";
 import { upsertStagedPools } from "../dex-discovery/persistence";
+import { DIRECT_POOL_REVIEW_VERSION, STAGED_POOL_FRESH_HOURS } from "../dex-discovery/types";
 import {
   STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC,
 } from "./staged-pool-writeback";
@@ -69,6 +70,7 @@ import { loadTrackedStablecoinMaps, type TrackedStablecoinMaps } from "./orchest
 import { mergeDexPriceObservationMap } from "./subgraph-helpers";
 import {
   buildPoolIdentity,
+  buildPrimaryPoolKey,
   clearKnownPoolIdentityIndex,
   countPoolIdentityKeys,
   createKnownPoolIdentityIndex,
@@ -114,7 +116,13 @@ import { DEX_D1_COST_EXCLUSIONS } from "./lifecycle/d1-cost";
 import type { DexLiquidityStageRecoveryOutcome } from "./lifecycle/recovery";
 import { dexLiquidityStageReadyDeadlineMs } from "./lifecycle/source-slot";
 
-const DEX_LIQUIDITY_PERSISTENCE_BLOCKING_FAILURES = new Set(["defillama-yields", "defillama-protocols"]);
+/** Direct sources whose remembered rows count only with the v7.68 value marker, by `pool_type` GLOB. */
+const REVIEWED_DIRECT_POOL_TYPES: Readonly<Record<string, string>> = {
+  [CIRCUIT_SOURCE.RAYDIUM_API]: "raydium-*",
+  [CIRCUIT_SOURCE.AERODROME_SLIPSTREAM_API]: "aerodrome-slipstream-*",
+  [CIRCUIT_SOURCE.AERO_SLIPSTREAM_API]: "aero-slipstream-*",
+  [CIRCUIT_SOURCE.AERO_BASIC_API]: "aero-[sv][^l]*",
+};
 const CronMetadataRecordSchema = z.record(z.string(), z.unknown());
 
 export function filterPrimaryPoolsPreferDirectApi(
@@ -132,6 +140,11 @@ export function filterPrimaryPoolsPreferDirectApi(
   for (const pool of eligibleDirectApiPools) {
     registerKnownPoolIdentity(directApiKnown, buildDirectApiPoolIdentity(pool, chainAddressToId));
   }
+  // A value this run had to lower also ends the DefiLlama row of that exact pool,
+  // even without volume or below the floor.
+  const boundedKeys = new Set(directApiPools.filter((pool) => pool.valueBounded)
+    .map((pool) => buildPrimaryPoolKey(pool.chain, pool.poolAddress, pool.source)));
+  for (const key of boundedKeys) directApiKnown.exactKeys.add(key);
 
   const primaryIdentities = pools.map((pool) => {
     const tokenAddrs = pool.underlyingTokens ?? [];
@@ -153,6 +166,14 @@ export function filterPrimaryPoolsPreferDirectApi(
   });
   const primaryIdentityCounts = countPoolIdentityKeys(primaryIdentities);
 
+  // An exact match removes the DeFiLlama row only when the direct row credits every
+  // coin the DeFiLlama row credits; token lists can differ for one contract.
+  const directTokensByKey = new Map(eligibleDirectApiPools.map((pool) => [
+    buildPrimaryPoolKey(pool.chain, pool.poolAddress, pool.source),
+    new Set(pool.tokens.map((token) => buildChainAddressKey(pool.chain, token.address))),
+  ]));
+  const partlyCredited: LlamaPool[] = [];
+
   let skippedByExactIdentity = 0;
   let skippedByUniqueDerivedIdentity = 0;
   let skippedByOptionalWildcardIdentity = 0;
@@ -162,12 +183,22 @@ export function filterPrimaryPoolsPreferDirectApi(
     directApiKnown,
     primaryIdentityCounts,
     {
-      exact: () => { skippedByExactIdentity++; },
+      exact: (pool) => {
+        const poolKey = buildPrimaryPoolKey(pool.chain, pool.pool, pool.project);
+        const directTokens = directTokensByKey.get(poolKey);
+        const uncredited = (pool.underlyingTokens ?? [])
+          .map((token) => buildChainAddressKey(pool.chain, token))
+          .some((key) => chainAddressToId?.has(key) && !directTokens?.has(key));
+        if (uncredited && !boundedKeys.has(poolKey)) partlyCredited.push(pool);
+        else skippedByExactIdentity++;
+      },
       derived_unique: () => { skippedByUniqueDerivedIdentity++; },
       derived_optional_wildcard: () => { skippedByOptionalWildcardIdentity++; },
     },
     { allowOptionalWildcard: true },
   );
+
+  filteredPools.push(...partlyCredited);
 
   clearKnownPoolIdentityIndex(directApiKnown);
   primaryIdentities.length = 0;
@@ -572,6 +603,7 @@ function buildDexLiquidityScoringSourceState(
         (chain) => `${CIRCUIT_SOURCE.CURVE_LIQUIDITY_API}:${chain}`,
       ),
       ...(curveIdentityDegraded ? ["defillama-curve-identities"] : []),
+      ...(sourceState.dataSources.poolIdentityFailedProjects ?? []).map((project) => `defillama-pool-identities:${project}`),
     ],
     ...(curveIdentityAttachment ? { curveIdentityAttachment } : {}),
     uniV3CandidateCarryForward: sourceState.subgraphEnrichment.uniV3CandidateCarryForward,
@@ -587,13 +619,25 @@ function buildDexLiquidityScoringSourceState(
   };
 }
 
-function getPersistenceSkipReason(criticalSourceFailures: string[]): string | null {
-  for (const source of criticalSourceFailures) {
-    if (DEX_LIQUIDITY_PERSISTENCE_BLOCKING_FAILURES.has(source)) {
-      return `${source}-unavailable`;
-    }
-  }
-  return null;
+function getPersistenceSkipReason([source]: string[]): string | null {
+  return source ? `${source}-unavailable` : null;
+}
+
+/**
+ * A failed or partial direct source normally falls back on its remembered rows. Until it has
+ * written one with the v7.68 value marker those rows are all rejected, so the
+ * failure would publish the coverage loss as liquidity. The accepted generation
+ * stands instead, for as long as the old rows would still count in full.
+ */
+async function hasOnlyUnvaluedDirectRows(db: D1Database, source: string, nowSec: number): Promise<boolean> {
+  const poolTypes = REVIEWED_DIRECT_POOL_TYPES[source];
+  if (!poolTypes) return false;
+  const rows = await db.prepare(
+    `SELECT COUNT(*) AS remembered, COALESCE(SUM(instr(raw_json, ?) > 0), 0) AS valued
+       FROM dex_pool_registry WHERE source = 'direct_api' AND pool_type GLOB ? AND refreshed_at >= ?`,
+  ).bind(DIRECT_POOL_REVIEW_VERSION, poolTypes, nowSec - STAGED_POOL_FRESH_HOURS * 3600)
+    .first<{ remembered: number; valued: number }>();
+  return rows != null && rows.remembered > 0 && rows.valued === 0;
 }
 
 function logDirectApiSourceSummary(
@@ -836,6 +880,9 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   // Preserve the established primary/subgraph/direct diagnostic ordering even
   // though direct sources now execute first to bound peak memory.
   failedSources.push(...directApiPhase.failedSources);
+  for (const source of [...directApiPhase.failedSources, ...directApiPhase.degradedSources]) {
+    if (await hasOnlyUnvaluedDirectRows(ctx.db, source, ctx.syncStartSec)) criticalSourceFailures.push(source);
+  }
   fallbackSignals.push(...directApiPhase.fallbackSignals);
 
   mergeDexPriceObservationMap(priceObservations, subgraphEnrichment.uniV3PriceObs);

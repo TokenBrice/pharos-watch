@@ -138,6 +138,14 @@ export function isBlockedDexId(dexId: string | null | undefined): boolean {
 }
 
 /**
+ * CoinGecko reports the whole Tempo exchange balance as every pair's reserve,
+ * and no other reader gives the pair's own depth, so its TVL is withheld.
+ */
+export function isSharedExchangeBalance(chain: string, dexId: string | null | undefined): boolean {
+  return chain === "tempo" && dexId === "tempo";
+}
+
+/**
  * Balance ratio seen from the tracked coin's side (v7.2). A pool holding no
  * more than its target share of the coin scores 1: extra counter-asset is
  * more exit depth, not less. Above target, it is the rest of the pool's

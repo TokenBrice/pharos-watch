@@ -8,7 +8,9 @@ import { isDexMeasuredExecutionTargetScoreEligible } from "../../measured-execut
 import type { PoolEntry, LlamaPool } from "../types";
 import { createSlotDeadline } from "../../../lib/cron-timeouts";
 import type { EvmRpcOptions } from "../../../lib/evm-rpc";
-import { attachDefiLlamaV4PoolIdentities } from "../defillama-v4-identity";
+import { attachDefiLlamaPoolIdentities } from "../defillama-v4-identity";
+import { DEFILLAMA_POOL_OLD_CAPTURES } from "./fixtures/pool-value-captures";
+import { buildPrimaryPoolKey } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import type { DexExecutionTargetFactoryInput } from "../execution-target-registry";
 import { buildUniswapV4RegisteredExecutionTarget } from "../execution-targets/uniswap-v4";
 import { buildUniswapV4ExecutionCandidateKey, buildUniswapV4MeasuredExecutionTarget, type UniswapV4ExecutionCandidate } from "../../measured-execution/inventory";
@@ -291,26 +293,37 @@ function pool(): LlamaPool {
   return { ...row, poolMeta: "0.00%", tvlUsd: 100125999 } as unknown as LlamaPool;
 }
 
-describe("DefiLlama V4 exact UUID identity", () => {
+describe("DefiLlama exact UUID identity", () => {
+  it.each(DEFILLAMA_POOL_OLD_CAPTURES)("names the registry's own pool for %s on %s", (project, chain, template, rawId, registryId = rawId) => {
+    const source = { ...row, project, chain, pool_old: template.replace("$", rawId) };
+    const attach = (otherOld: string) => {
+      const target = { ...pool(), project, chain };
+      attachDefiLlamaPoolIdentities([target], project, { data: [source, { ...source, pool: "other", pool_old: otherOld }] });
+      return buildPrimaryPoolKey(chain, target.pool, project);
+    };
+    expect(attach("ekubo-USDC-STRK")).toBe(buildPrimaryPoolKey(chain, registryId, project));
+    expect(attach(source.pool_old)).toContain("defillama");
+  });
+
+  it("keeps a BNB Chain PancakeSwap v2 farm row, $297,702 staked of a $12.3M pool, off that pool's id", () => {
+    const farm = { ...row, project: "pancakeswap-amm", chain: "BSC", pool_old: "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae" };
+    expect(attachDefiLlamaPoolIdentities([{ ...pool(), ...farm }], farm.project, { data: [farm] })).toBe(0);
+  });
+
   it("recovers the real 5-pip PYUSD/USDS identity without interpreting rounded fee metadata", () => {
     const pools = [pool()];
-    expect(attachDefiLlamaV4PoolIdentities(pools, { data: [{ ...row, tvlUsd: 1 }] })).toBe(1);
+    expect(attachDefiLlamaPoolIdentities(pools, "uniswap-v4", { data: [{ ...row, tvlUsd: 1 }] })).toBe(1);
     expect(pools[0]).toMatchObject({ pool: POOL, poolMeta: "0.00%", tvlUsd: 100125999 });
-  });
-  it.each(["Unichain", "Tempo"])("recovers %s identities without promoting chain eligibility", (chain) => {
-    const pools = [{ ...pool(), chain }];
-    expect(attachDefiLlamaV4PoolIdentities(pools, { data: [{ ...row, chain, pool_old: `${POOL}-${chain.toLowerCase()}-uniswap-v4` }] })).toBe(1);
-    expect(pools[0]!.pool).toBe(POOL);
   });
   it.each([{ ...row, pool: "another-uuid" }, { ...row, chain: "Base" }, { ...row, project: "uniswap-v3" }, { ...row, pool_old: `${POOL}-base-uniswap-v4` }, { ...row, underlyingTokens: [TOKENS[0], TOKENS[0]] }, { ...row, underlyingTokens: [TOKENS[0], TOKEN0] }])("rejects mismatched source identity %#", (invalid) => {
     const pools = [pool()];
-    expect(attachDefiLlamaV4PoolIdentities(pools, { data: [invalid] })).toBe(0);
+    expect(attachDefiLlamaPoolIdentities(pools, "uniswap-v4", { data: [invalid] })).toBe(0);
     expect(pools[0]!.pool).toBe(UUID);
   });
   it("fails closed on duplicate UUIDs and malformed or over-budget payloads", () => {
-    for (const payload of [{ data: [row, row] }, { data: Array(2001).fill(row) }, { data: null }, null]) {
+    for (const payload of [{ data: [row, row] }, { data: Array(8001).fill(row) }, { data: null }, null]) {
       const pools = [pool()];
-      expect(attachDefiLlamaV4PoolIdentities(pools, payload)).toBe(0);
+      expect(attachDefiLlamaPoolIdentities(pools, "uniswap-v4", payload)).toBe(0);
       expect(pools[0]!.pool).toBe(UUID);
     }
   });

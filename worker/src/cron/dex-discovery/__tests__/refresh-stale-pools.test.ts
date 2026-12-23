@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type { CgPool } from "../../../lib/coingecko-onchain";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
+import { createCgPoolValuer } from "../coingecko-pool-value";
 import { upsertStagedPools } from "../persistence";
 import {
   planStalePoolRefreshBatches,
@@ -11,6 +12,7 @@ import {
   type StalePoolRefreshDependencies,
 } from "../refresh-stale-pools";
 import { coinGeckoPool, stagedPool } from "./discovery.test-support";
+import { COINGECKO_FLOOR_CAPTURES, COINGECKO_VALUE_CAPTURES } from "../../dex-liquidity/__tests__/fixtures/pool-value-captures";
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); });
@@ -137,6 +139,54 @@ describe("refreshStaleRegistryPools", () => {
     expect(rows).not.toContainEqual(expect.objectContaining({ pool_id: `optimism:${b(4)}`, source: "cg_onchain" }));
   });
 
+  it("stores what the balances are worth at independent prices and withholds Tempo exchange pairs", async () => {
+    const { sqlite, db } = fixtures.open();
+    const read = async (pricesUp: boolean) => {
+      await seed(db, COINGECKO_VALUE_CAPTURES.map(({ chain, pool }) => ({
+        poolId: `${chain}:${pool}`, chain, stablecoinId: "usdt-tether", tvlUsd: 5_000_000, refreshedAt: NOW - 30 * HOUR,
+      })));
+      vi.stubGlobal("fetch", vi.fn(async () => pricesUp ? Response.json({ coins: Object.fromEntries(COINGECKO_VALUE_CAPTURES.map(({ chain, other, price }) =>
+        [`${chain}:${other}`, { decimals: 18, symbol: "T", price, timestamp: NOW, confidence: 0.99 }])) }) : new Response("", { status: 404 })));
+      const { failures } = await refreshStaleRegistryPools({
+        db, cgApiKey: "key", nowSec: NOW, deadlineMs: Date.now() + 60_000,
+        stablecoins: [{ id: "usdt-tether", contracts: COINGECKO_VALUE_CAPTURES.map(({ chain, usdt }) => ({ chain, address: usdt })) }],
+        valuePools: createCgPoolValuer(db, async () => new Map([["usdt-tether", 1]]),
+          new Map(COINGECKO_VALUE_CAPTURES.map(({ chain, usdt }) => [`${chain}:${usdt}`, "usdt-tether"]))),
+        dependencies: makeDeps(async (_network, [address]) => {
+          const row = COINGECKO_VALUE_CAPTURES.find(({ pool }) => pool === address)!;
+          const pool = coinGeckoPool({ address, baseToken: row.usdt, quoteToken: row.other, reserve: row.reserve, volume: "0", dex: row.dex });
+          Object.assign(pool.attributes, { base_token_balance: row.balances[0], quote_token_balance: row.balances[1] });
+          return { transportOk: true, schemaDegraded: false, pools: [pool as CgPool] };
+        }),
+      });
+      vi.unstubAllGlobals();
+      return { transport: failures.transport, tempo: failures.sharedExchangeBalance,
+        tvl: registryRows(sqlite).map((row) => Math.round((row as { tvl_usd: number }).tvl_usd)) };
+    };
+
+    expect(await read(false)).toEqual({ transport: 2, tempo: 1, tvl: [5_000_000, 5_000_000, 5_000_000] });
+    sqlite.exec("DELETE FROM kv_config");
+    expect(await read(true)).toEqual({ transport: 0, tempo: 1, tvl: [13_052_143, 137, 5_000_000] });
+  });
+
+  it("records a reserve below the floor and ignores a zero that either side's balance contradicts", async () => {
+    const { sqlite, db } = fixtures.open();
+    await seed(db, COINGECKO_FLOOR_CAPTURES.map(([chain, pool]) => ({ poolId: `${chain}:${pool}`, chain, tvlUsd: 5_000_000, refreshedAt: NOW - 30 * HOUR })));
+    const summary = await refreshStaleRegistryPools({
+      db, cgApiKey: "key", nowSec: NOW, deadlineMs: Date.now() + 60_000,
+      stablecoins: [{ id: "usdc-circle", contracts: COINGECKO_FLOOR_CAPTURES.map(([chain, , address]) => ({ chain, address })) }],
+      dependencies: makeDeps(async (_network, addresses) => ({ transportOk: true, schemaDegraded: false, pools: COINGECKO_FLOOR_CAPTURES
+        .filter(([, address]) => addresses.includes(address)).map(([, address, baseToken, quoteToken, reserve, held, basePrice]) => {
+          const pool = coinGeckoPool({ address, baseToken, quoteToken, basePrice, volume: "0.0" });
+          Object.assign(pool.attributes, { reserve_in_usd: reserve, base_token_balance: held[0], quote_token_balance: held[1] });
+          return pool as CgPool;
+        }) })),
+    });
+    expect(summary).toMatchObject({ rowsWritten: 2, failures: { minTvl: 5 } });
+    expect(new Map(registryRows(sqlite).map((row) => Object.values(row as object)).map(([id, , tvl]) => [id, tvl])))
+      .toEqual(new Map(COINGECKO_FLOOR_CAPTURES.map(([chain, pool], index) => [`${chain}:${pool}`, [0, 32.5283][index] ?? 5_000_000])));
+  });
+
   it("refreshes direct Aero rows on CoinGecko networks and leaves Arc unsupported", async () => {
     const { db } = fixtures.open();
     const a = (index: number) => addr("ae", index);
@@ -174,7 +224,7 @@ describe("refreshStaleRegistryPools", () => {
       schemaDegraded: false,
       pools: [
         usdcPool("ethereum", q(1)),
-        usdcPool("ethereum", q(2), { reserve: "500" }),
+        usdcPool("ethereum", q(2), { reserve: "0" }),
         { ...usdcPool("ethereum", q(3)), attributes: { ...usdcPool("ethereum", q(3)).attributes, base_token_price_quote_token: "1.2" } } as CgPool,
         usdcPool("ethereum", q(4), { basePrice: "1.6" }),
         // q(5) is not returned by the provider; q(6) comes back without a DEX id.

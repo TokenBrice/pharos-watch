@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import { makeCompleteVolumeAvailability } from "../../__tests__/dex-liquidity-persistence.test-support";
+import { makeCompleteVolumeAvailability, onCurrentTvlBasis } from "../../__tests__/dex-liquidity-persistence.test-support";
 import { matchFirst, matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { analyzeDexLiquidityPostScoring } from "../orchestrator-analysis";
 import type { DexLiquidityDriftCandidate } from "../orchestrator-drift";
@@ -80,7 +80,7 @@ function mockStrictAnalysisDb(
 ) {
   return mockD1([
     { match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: count },
-    matchFirst("SELECT total_tvl_usd, updated_at, chain_tvl_json FROM dex_liquidity WHERE stablecoin_id = '__global__'", global),
+    matchFirst("SELECT total_tvl_usd, updated_at", global),
     { match: "GROUP BY coverage_class", rows: [] },
     { match: "ORDER BY total_tvl_usd DESC", rows: topTen },
     { match: "FROM cron_runs", rows: cronHistory },
@@ -88,9 +88,9 @@ function mockStrictAnalysisDb(
   ], { assertMatchesUsed: true });
 }
 
-function makeAnalysisInput(overrides: Partial<Parameters<typeof analyzeDexLiquidityPostScoring>[0]> = {}) {
+function makeAnalysisInput({ db, ...overrides }: Partial<Parameters<typeof analyzeDexLiquidityPostScoring>[0]> = {}) {
   return {
-    db: mockAnalysisDb(),
+    db: onCurrentTvlBasis(db ?? mockAnalysisDb()),
     scoreResults: new Map([["usdt-tether", BASE_SCORE_RESULT]]),
     globalAgg: BASE_GLOBAL_AGG,
     retainedPoolsByStablecoin: new Map(),
@@ -670,6 +670,33 @@ describe("analyzeDexLiquidityPostScoring", () => {
     expect(analysis.sourceCoverage.ignoredPersistedGlobalTvl).toBeNull();
     expect(analysis.hardValueGuard).toBe(true);
     expect(analysis.requiredBaselineUnavailable).toBe(!parseable);
+  });
+
+  const OLD = Array<string | undefined>(6).fill(undefined);
+  // Published by the last v7.67 run, and the same inputs under v7.68: global TVL, then the top ten.
+  it.each<[string, Array<string | undefined>, number, boolean, string[]]>([
+    ["", OLD, 1, false, []],
+    ["", OLD, 0.5, true, []],
+    ["7.68", ["7.68", ...OLD.slice(1)], 1, false, []],
+    ["7.68", OLD.map(() => "7.6"), 0.5, true, ["major-tvl-cliff:usdt-tether"]],
+    ["7.68", OLD.map(() => "7.68"), 1, false, ["chain-tvl-drop:ethereum", "source-family-drop:cg_onchain"]],
+  ])("compares only on one TVL basis: published %s, runs %j, %d of the corrected value", async (published, runs, share, tripped, drift) => {
+    const values = (version?: string) => version === "7.68" ? [3_768_778_235, 4_421_177_000] : [version ? 5e9 : 7_620_332_554, 8_183_276_000];
+    const analysis = await analyzeDexLiquidityPostScoring({ ...makeAnalysisInput({
+      globalAgg: { ...BASE_GLOBAL_AGG, totalTvl: values("7.68")[0]! * share, chainTvl: { ethereum: 1e9 } },
+      scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: values("7.68")[1]! * share, effectiveTvl: values("7.68")[1]! * share }]]),
+    }), db: mockAnalysisDb([
+      matchFirst("SELECT total_tvl_usd, updated_at", { total_tvl_usd: values(published)[0], methodology_version: published, chain_tvl_json: '{"ethereum":2e9}' }),
+      { match: "ORDER BY total_tvl_usd DESC", rows: [{ stablecoin_id: "usdt-tether", total_tvl_usd: values(published)[1], effective_tvl_usd: values(published)[1] }] },
+      matchRows("FROM cron_runs", runs.map((methodologyVersion) => {
+        const metadata = JSON.parse(makeCronMetadata({ dlProtocolsAvailable: true, currentGlobalTvl: values(methodologyVersion)[0]!, currentCoverage: 1,
+          stagedPoolsMerged: 0, stagedPoolsSkipped: 0, priceObservationCoins: 0, measuredBalanceCoveragePct: 0, weakCoverageCoins: 0 }));
+        metadata.sourceCoverage.retainedPoolCountBySourceFamily = { cg_onchain: 7_298 };
+        return { started_at: 1, status: "ok", metadata: JSON.stringify({ ...metadata, methodologyVersion }) };
+      })),
+    ]) });
+    expect([analysis.hardValueGuard, analysis.nearValueGuard, analysis.hardMajorCoverageGuard, analysis.nearMajorCoverageGuard]).toEqual(Array(4).fill(tripped));
+    expect(analysis.sourceCoverage.qualityDriftCandidates.map(({ flag }) => flag)).toEqual(drift);
   });
 
   it("measures the coverage guard against the trailing median, not the row it just overwrote", async () => {

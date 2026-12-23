@@ -322,9 +322,19 @@ export const VOLATILE_PAIR_QUALITY: Record<string, number> = {
   CBBTC: 0.6,
 };
 
-export const SYMBOL_GOVERNANCE = new Map<string, string>();
+export function governancePairQuality(governance: string): number {
+  if (governance === "centralized") return 1.0;
+  if (governance === "decentralized") return 0.9;
+  if (governance === "centralized-dependent") return 0.8;
+  return 0.7;
+}
+
+/** Lowest pair quality among the active coins sharing a symbol: a bare symbol cannot say which one it is. */
+export const SYMBOL_PAIR_QUALITY = new Map<string, number>();
 for (const meta of WORKER_ACTIVE_STABLECOINS) {
-  SYMBOL_GOVERNANCE.set(meta.symbol.toUpperCase(), meta.governance);
+  const symbol = meta.symbol.toUpperCase();
+  const quality = governancePairQuality(meta.governance);
+  SYMBOL_PAIR_QUALITY.set(symbol, Math.min(quality, SYMBOL_PAIR_QUALITY.get(symbol) ?? quality));
 }
 
 export const CG_TICKERS_RATE_MS = 2500; // conservative: ~24 req/min well under free-tier limit

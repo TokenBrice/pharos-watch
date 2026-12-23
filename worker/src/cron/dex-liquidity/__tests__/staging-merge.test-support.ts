@@ -1,4 +1,5 @@
 import type { StagedPoolRow } from "../staging-merge";
+import { CG_POOL_REVIEW_VERSION } from "../../dex-discovery/types";
 
 export function makeStagedPoolRow(
   overrides: Partial<StagedPoolRow> = {},
@@ -23,7 +24,8 @@ export function makeStagedPoolRow(
     quote_symbol: "USDC",
     price_usd: 1,
     locked_liq_pct: null,
-    raw_json: null,
+    // CoinGecko fixtures are rows written with a value read, unless a test says otherwise.
+    raw_json: overrides.source === "cg_onchain" ? JSON.stringify({ identityReviewVersion: CG_POOL_REVIEW_VERSION }) : null,
     discovered_at: 1_709_913_600,
     refreshed_at: 1_710_000_000,
     ...overrides,

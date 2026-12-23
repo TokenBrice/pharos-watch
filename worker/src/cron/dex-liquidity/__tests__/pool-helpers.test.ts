@@ -117,6 +117,7 @@ describe("normalizeProtocol and classifyPoolType", () => {
 
     expect(getGtDexQuality("balancer-v2")).toBe(0.7);
     expect(getGtDexQuality("pancakeswap-v3-arbitrum")).toBe(0.5);
+    for (const dexId of ["pancakeswap_v2", "pancakeswap-v2-arbitrum"]) expect(getGtDexQuality(dexId)).toBe(0.3);
     expect(getGtDexQuality("unknown-dex")).toBe(0.3);
   });
 });
@@ -343,6 +344,10 @@ describe("dex-liquidity pool identity and lookup helpers", () => {
     expect(getPairQuality("USDe")).toBe(0.8);
     expect(getPairQuality("WETH")).toBe(0.65);
     expect(getPairQuality("UNKNOWN")).toBe(0.3);
+    // Namesakes: the resolved coin decides; a bare symbol takes the lowest value.
+    expect(["OUSD", "PUSD", "FUSD"].map(getPairQuality)).toEqual([0.8, 0.8, 0.9]);
+    const ousdPair = (id?: string) => computePoolPairQuality(["OUSD", "PATHUSD"], "pathUSD", "pathusd-bridge", ["pathusd-bridge", id]);
+    expect([ousdPair("ousd-open-standard"), ousdPair("ousd-origin-protocol"), ousdPair()]).toEqual([1, 0.8, 0.8]);
 
     expect(parsePoolSymbols("3pool")).toEqual(["DAI", "USDC", "USDT"]);
     expect(parsePoolSymbols("fraxbp-base")).toEqual(["FRAX", "USDC"]);

@@ -10,6 +10,7 @@ import { mockCircuitOutcomeRecord } from "../../../test-helpers/cron";
 import { crawlDexScreenerPoolsStage, createDexScreenerDiscoveryRunState } from "../crawl-dexscreener-pools";
 import { classifyDexDeploymentOutcomes } from "../deployment-outcomes";
 import { discoveryContext } from "./discovery.test-support";
+import { CURVE_THREE_POOL } from "../../dex-liquidity/__tests__/fixtures/pool-value-captures";
 import type { DexDeploymentProviderCheck } from "../types";
 
 // Real parser -> crawler -> classifier: only the HTTP transport is mocked.
@@ -34,6 +35,7 @@ const MILLION = { usd: 1_000_000, base: 500_000, quote: 500_000 };
 async function censusFor(rows: unknown[], siblingChecks: DexDeploymentProviderCheck[] = []) {
   vi.mocked(fetchWithRetry).mockResolvedValueOnce(new Response(JSON.stringify(rows)));
   const { value: context } = discoveryContext("test-coin");
+  const pools = context.pools;
   const { providerChecks } = await crawlDexScreenerPoolsStage({
     db: {} as D1Database,
     targets: [[DEPLOYMENT.chain, DEPLOYMENT.address]],
@@ -50,7 +52,7 @@ async function censusFor(rows: unknown[], siblingChecks: DexDeploymentProviderCh
     stablecoinId: "test-coin", deployments: [DEPLOYMENT], pools: context.pools, nowSec: 1_800_000_000,
     providerChecks: [...siblingChecks, ...providerChecks],
   });
-  return { outcome, providerChecks };
+  return { outcome, providerChecks, pools };
 }
 
 describe("DexScreener census completeness", () => {
@@ -64,6 +66,25 @@ describe("DexScreener census completeness", () => {
     const { outcome, providerChecks } = await censusFor([pair(), malformed]);
     expect(providerChecks).toEqual([expect.objectContaining({ provider: "dexscreener", status: "degraded", observedPoolCount: 0 })]);
     expect(outcome).toMatchObject({ outcome: "provider_inaccessible", observedPoolCount: 0 });
+  });
+
+  it("counts the three-token 3pool once at its whole value and leaves other dashed ids alone", async () => {
+    // Pair rows of 0xbebc... captured 2026-12-23; DefiLlama values the pool at $161.3M.
+    const { THREE_POOL: POOL, USDC, USDT } = CURVE_THREE_POOL;
+    const view = (quote: string, liquidity: object, priceUsd: string, h24: number) => pair({
+      dexId: "curve", pairAddress: `${POOL}-${DEPLOYMENT.address}-${quote}`, quoteToken: { address: quote, name: "q", symbol: "Q" },
+      liquidity, priceUsd, volume: { h24, h6: 0, h1: 0, m5: 0 },
+    });
+    const carbon = "0x6619871118d144c1c28ec3b23036fc1f0829ed3a-2046";
+    const foreign = `${POOL}-${USDC}-${USDT}`;
+    const { pools, outcome } = await censusFor([
+      view(USDT, { usd: 136_558_498.71, base: 24_625_628, quote: 111_912_682 }, "1.00081", 109_566.33),
+      view(USDC, { usd: 49_359_892.98, base: 24_625_628, quote: 24_728_800 }, "1.00022", 31_820.13),
+      pair({ pairAddress: carbon, liquidity: MILLION }), pair({ pairAddress: foreign, liquidity: MILLION }),
+    ]);
+    expect(outcome).toMatchObject({ observedPoolCount: 3 });
+    expect(pools.map((pool) => pool.poolId)).toEqual([`base:${carbon}`, `base:${foreign}`, `base:${POOL}`]);
+    expect(pools[2]).toMatchObject({ tvlUsd: expect.closeTo(161_287_345, -1), volume24h: expect.closeTo(141_386.46, 2) });
   });
 
   it("keeps a positive survivor observed beside a rejected row", async () => {

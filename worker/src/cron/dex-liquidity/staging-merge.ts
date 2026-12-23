@@ -5,15 +5,20 @@ import type { StagedPool } from "../dex-discovery/types";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
+import { CG_POOL_VALUE_MIN_RESERVE_USD } from "../dex-discovery/coingecko-pool-value";
 import {
+  CG_POOL_REVIEW_VERSION,
   TEZOS_POOL_IDENTITY_REVIEW_VERSION,
-  SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION,
+  DIRECT_POOL_REVIEW_VERSION,
+  REVIEWED_DIRECT_POOL_TYPE_PATTERN,
   STAGED_POOL_CONFIDENCE_HORIZON_HOURS,
+  STAGED_POOL_FRESH_HOURS,
   STAGED_POOL_MAX_TVL_USD,
   stagedPoolConfidence,
   stagedPoolMaturityDays,
 } from "../dex-discovery/types";
-import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, isBlockedDexId } from "../../lib/dex-cron-constants";
+import { CG_ONCHAIN_MIN_RESERVE_USD } from "../../lib/coingecko-onchain";
+import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
 import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
 import { QUALITY_MULTIPLIERS, STAGED_POOL_PRICE_MAX_AGE_HOURS } from "../../lib/dex-cron-constants";
 import { coerceFiniteNumber, readRecord } from "@shared/lib/type-guards";
@@ -21,6 +26,7 @@ import type { PriceValidationReferences } from "../../lib/price-validation";
 import { mergeCgPools, mergeGtPools } from "./fetch-crawlers";
 import { buildCgTickerPriceObservations } from "./coingecko-tickers-shared";
 import type { AuthoritativeStagedPoolConfirmationIndex } from "./orchestrator-phases/authoritative";
+import { classifyCgPool } from "./coingecko-onchain-shared";
 import { getGtDexQuality, normalizeProtocol, parsePoolSymbols } from "./pool-helpers";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import type {
@@ -41,6 +47,7 @@ import {
   getIdentityDedupReason,
   matchConcentratedFeeTier,
   parseTrailingFeePips,
+  resolvePairViewPoolId,
   registerKnownPoolExactStablecoin,
   registerKnownPoolIdentity,
   type ConcentratedFeeTierIndex,
@@ -87,7 +94,11 @@ export type StagedPoolSkipReason =
   | "future_observation"
   | "blocked_dex"
   | "malformed_identity"
+  | "unreviewed_direct_value"
+  | "shared_exchange_balance"
+  | "unvalued_reserve"
   | "invalid_tvl"
+  | "below_reserve_floor"
   | "invalid_price"
   | "stale_confidence_zero"
   | "legacy_lowercase_identity_superseded"
@@ -115,6 +126,15 @@ function toStagedPool(row: StagedPoolRow): StagedPool {
   const refreshedAt = coerceFiniteNumber(row.refreshed_at) ?? 0;
   const horizonMarketClock = row.source === "horizon" ? getHorizonValuationAt(row.raw_json, refreshedAt) : null;
   const poolId = canonicalExitRouteScopedKey(row.chain, row.pool_id);
+  // Remembered rows are classed again from the pool name, which carries the fee even
+  // where the endpoint omitted it, or else from the stored basis points, so every row
+  // of one pool has the current class.
+  const reclassified = row.source === "cg_onchain" || row.source === "gecko_terminal"
+    ? classifyCgPool({ dexId: row.dex_id ?? row.protocol, poolName: row.symbol }, {
+        pool_fee_percentage: row.fee_tier == null || row.symbol.endsWith("%") ? undefined : String(row.fee_tier / 100),
+      })
+    : null;
+  const cgProfile = row.source === "cg_onchain" && row.fee_tier == null ? reclassified : null;
   const withholdTezosRatioPrice = row.source === "tezos" && (
     row.pool_type === "tezos-flat-curve" ||
     (poolId.startsWith("tezos:") && isReviewedYouvesPoolAddress(poolId.slice("tezos:".length)))
@@ -129,9 +149,11 @@ function toStagedPool(row: StagedPoolRow): StagedPool {
     symbol: row.symbol,
     tvlUsd: row.source === "horizon" && horizonMarketClock == null ? null : coerceFiniteNumber(row.tvl_usd),
     volume24h: coerceFiniteNumber(row.volume_24h),
-    qualityMultiplier: coerceFiniteNumber(row.quality_multiplier),
-    poolType: row.pool_type,
-    feeTier: coerceFiniteNumber(row.fee_tier),
+    qualityMultiplier: reclassified?.qualityMultiplier ?? coerceFiniteNumber(row.quality_multiplier),
+    poolType: cgProfile?.poolType ?? row.pool_type,
+    feeTier: cgProfile?.feePercentage != null
+      ? Math.round(cgProfile.feePercentage * 100)
+      : coerceFiniteNumber(row.fee_tier),
     balanceRatio: coerceFiniteNumber(row.balance_ratio),
     isStable: toBoolean(row.is_stable),
     baseToken: row.base_token,
@@ -187,6 +209,63 @@ function collectSupersededLegacyLowercaseRows(rows: readonly (StagedPoolRow | un
   return supersededRows;
 }
 
+
+/**
+ * Remembered rows of a multi-token pool can each cover one token pair. Name the
+ * physical pool, then keep its whole-pool rows for the coin; when only pair rows
+ * exist, keep the largest, a lower bound, instead of summing overlapping pairs.
+ * Returns the dropped rows.
+ */
+function collapsePairViews(observations: StagedPool[], nowSec: number): StagedPool[] {
+  const pairViews = new Set<StagedPool>();
+  const best = new Map<string, StagedPool>();
+  const decayedTvl = (pool: StagedPool) => (pool.tvlUsd ?? 0) * stagedPoolConfidence((nowSec - pool.refreshedAt) / 3600);
+  const key = (pool: StagedPool) => `${pool.stablecoinId}\u0000${pool.poolId}`;
+  for (const pool of observations) {
+    const poolId = resolvePairViewPoolId(pool.chain, pool.poolId, pool.baseToken, pool.quoteToken);
+    if (!poolId) continue;
+    pool.poolId = canonicalExitRouteScopedKey(pool.chain, poolId);
+    pairViews.add(pool);
+  }
+  if (pairViews.size === 0) return [];
+  for (const pool of observations) {
+    const kept = best.get(key(pool));
+    const whole = !pairViews.has(pool) && decayedTvl(pool) > 0;
+    if (whole || !kept || (pairViews.has(kept) && decayedTvl(pool) > decayedTvl(kept))) best.set(key(pool), pool);
+  }
+  const dropped: StagedPool[] = [];
+  removeBlockedRows(observations, (pool) => {
+    if (!pairViews.has(pool) || best.get(key(pool)) === pool) return false;
+    dropped.push(pool);
+    return true;
+  });
+  return dropped;
+}
+
+/**
+ * CoinGecko's reading below its reserve floor ends the pool: neither that row nor
+ * any older row of it counts, for any coin, unless this run read the pool itself.
+ * Returns the dropped rows.
+ */
+function dropPoolsBelowReserveFloor(observations: StagedPool[], knownPoolIndex: KnownPoolIdentityIndex): StagedPool[] {
+  const isBelow = (pool: StagedPool) =>
+    pool.source === "cg_onchain" && pool.tvlUsd != null && pool.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD;
+  const readAtByPoolId = new Map<string, number>();
+  for (const pool of observations) {
+    if (isBelow(pool)) readAtByPoolId.set(pool.poolId, Math.max(readAtByPoolId.get(pool.poolId) ?? 0, pool.refreshedAt));
+  }
+  const dropped: StagedPool[] = [];
+  if (readAtByPoolId.size === 0) return dropped;
+  removeBlockedRows(observations, (pool) => {
+    const pairOf = resolvePairViewPoolId(pool.chain, pool.poolId, pool.baseToken, pool.quoteToken);
+    const poolId = pairOf ? canonicalExitRouteScopedKey(pool.chain, pairOf) : pool.poolId;
+    const superseded = pool.refreshedAt <= (readAtByPoolId.get(poolId) ?? 0) && !knownPoolIndex.exactKeys.has(poolId);
+    if (!isBelow(pool) && !superseded) return false;
+    dropped.push(pool);
+    return true;
+  });
+  return dropped;
+}
 
 function pushPool<T>(poolMap: Map<string, T[]>, stablecoinId: string, pool: T): void {
   const existing = poolMap.get(stablecoinId) ?? [];
@@ -383,18 +462,27 @@ function resolveStagedPoolProfile(stagedPool: StagedPool): {
   };
 }
 
+function hasReviewVersion(pool: StagedPool, version: string): boolean {
+  try {
+    return readRecord(JSON.parse(pool.rawJson ?? "null"))?.identityReviewVersion === version;
+  } catch {
+    return false;
+  }
+}
+
 function hasUnreviewedPoolIdentity(pool: StagedPool): boolean {
   const expectedVersion = pool.source === "tezos"
     ? TEZOS_POOL_IDENTITY_REVIEW_VERSION
-    : pool.source === "direct_api" && pool.poolType?.includes("slipstream")
-      ? SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION
+    : pool.source === "direct_api" && REVIEWED_DIRECT_POOL_TYPE_PATTERN.test(pool.poolType ?? "")
+      ? DIRECT_POOL_REVIEW_VERSION
       : null;
-  if (!expectedVersion) return false;
-  try {
-    return readRecord(JSON.parse(pool.rawJson ?? "null"))?.identityReviewVersion !== expectedVersion;
-  } catch {
-    return true;
-  }
+  return expectedVersion != null && !hasReviewVersion(pool, expectedVersion);
+}
+
+/** A large CoinGecko row from before the v7.68 value read counts for the one day in which discovery reads it again. */
+function isUnvaluedReserve(pool: StagedPool, nowSec: number): boolean {
+  return pool.source === "cg_onchain" && (pool.tvlUsd ?? 0) >= CG_POOL_VALUE_MIN_RESERVE_USD &&
+    nowSec - pool.refreshedAt > STAGED_POOL_FRESH_HOURS * 3600 && !hasReviewVersion(pool, CG_POOL_REVIEW_VERSION);
 }
 
 function hasInvalidTvl(stagedPool: StagedPool): boolean {
@@ -657,6 +745,7 @@ export async function mergeStagedPools(
   const stagedIdentityCountsByStablecoin = new Map<string, StagedPoolIdentityCounts>();
   const observations: StagedPool[] = [];
   const blockedPoolIds = new Set<string>();
+  const unreviewedDirectPoolIds = new Set<string>();
 
   for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
     const row = rows[rowIndex];
@@ -674,8 +763,19 @@ export async function mergeStagedPools(
     }
     const stagedPool = toStagedPool(row);
     if (!stagedPool.poolId || !stagedPool.stablecoinId?.trim() || hasUnreviewedPoolIdentity(stagedPool)) {
+      if (stagedPool.source === "direct_api") unreviewedDirectPoolIds.add(stagedPool.poolId);
       skippedCount++;
       incrementSkipDimension(skipDimensions, "malformed_identity", row);
+      continue;
+    }
+    if (isSharedExchangeBalance(stagedPool.chain, stagedPool.dexId)) {
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "shared_exchange_balance", stagedPool);
+      continue;
+    }
+    if (isUnvaluedReserve(stagedPool, registryEvaluatedAtSec)) {
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "unvalued_reserve", stagedPool, { threshold: CG_POOL_VALUE_MIN_RESERVE_USD });
       continue;
     }
     const ticker = stagedPool.source === "cg_tickers";
@@ -716,6 +816,16 @@ export async function mergeStagedPools(
     observations.push(stagedPool);
   }
   rows.length = 0;
+  // Without this run's own read, another provider's row for a pool whose direct
+  // value was never bounded can be just as inflated, so the whole pool waits.
+  if (unreviewedDirectPoolIds.size) {
+    removeBlockedRows(observations, (pool) => {
+      if (!unreviewedDirectPoolIds.has(pool.poolId) || knownPoolIndex.exactKeys.has(pool.poolId)) return false;
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "unreviewed_direct_value", pool);
+      return true;
+    });
+  }
   // A higher-trust alias can hide the blocked slug. Match only the same chain-scoped ID, across assets and sources.
   if (blockedPoolIds.size) {
     removeBlockedRows(observations, (pool) => {
@@ -743,6 +853,15 @@ export async function mergeStagedPools(
   const observedThisRun = captureObservedPoolPrices({ metrics, priceObservations: livePriceObservations }, syncStartSec);
   const unreadLivePools = registerRetainedPoolExactStablecoins(knownPoolIndex, metrics);
   const tradeIndexedChains = collectTradeIndexedChains(observations, registryEvaluatedAtSec);
+  for (const pool of dropPoolsBelowReserveFloor(observations, knownPoolIndex)) {
+    skippedCount++;
+    incrementSkipDimension(skipDimensions, "below_reserve_floor", pool, { threshold: CG_ONCHAIN_MIN_RESERVE_USD });
+  }
+  for (const pool of collapsePairViews(observations, registryEvaluatedAtSec)) {
+    skippedCount++;
+    exactIdentitySkipped++;
+    incrementSkipDimension(skipDimensions, "duplicate_exact_identity", pool, { conflict: "pair_view" });
+  }
   const views: Array<RegistryPoolView | undefined> = resolveRegistryPools(observations, registryEvaluatedAtSec);
   observations.length = 0;
   let registryMultiSourcePools = 0;
@@ -1025,6 +1144,8 @@ export async function mergeStagedPools(
       price: priceEligible ? stagedPool.priceUsd ?? 0 : 0,
       priceObservedAt: priceEligible ? priceObservedAt : null,
       symbol: stagedPool.symbol,
+      tokenIds: [stagedPool.baseToken, stagedPool.quoteToken].map((token) =>
+        token ? trackedDeployments.get(buildChainAddressKey(stagedPool.chain, token)) : undefined),
       sourceFamily: Object.prototype.hasOwnProperty.call(STAGED_SOURCE_FAMILY, stagedPool.source)
         ? STAGED_SOURCE_FAMILY[stagedPool.source]
         : "gecko_terminal",

@@ -66,6 +66,8 @@ export function addSecondaryPoolContribution(
       : computePoolPairQuality(
           parsePoolSymbols(pool.symbol ?? ""),
           stablecoinSymbol,
+          stablecoinId,
+          pool.tokenIds,
         );
   const { qualityAdjustedTvl, effectiveTvl } = computePoolQualityContribution({
     qualityTvlUsd: pool.tvlUsd,
