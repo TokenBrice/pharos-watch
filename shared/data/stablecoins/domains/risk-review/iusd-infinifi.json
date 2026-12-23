@@ -109,7 +109,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "infiniFi's Ethereum ReceiptToken is the only canonical native-issuance route. BNB's InfiniFiOFT is a LayerZero burn/mint representation, while Tempo's TIP-20 IUSD and OFT Adapter are a lock/mint representation; their bridge contracts, issuer Safe administration, DVN/peer configuration, and Outland portal reconciliation are assessed here rather than in Mint Authority. The bridge review is source-enriched but blocked from clearance on the Outland path: message-authentication authority, complete destination outpost set, reconciliation cadence, and supply-conservation proof remain unresolved, so no cleared conservation claim is made. The Ethereum adapter and Outland portal mint paths have no verified immutable numeric ceiling, so their bridge-mint cap semantics are conservatively raiseable. The Tempo route remains the weakest documented durable route, so the profile uses external-lock-mint. The issuer-listed Plasma address is excluded because pinned on-chain metadata identifies it as iUSDT rather than iUSD. At Ethereum block 26095983, RECEIPT_TOKEN_MINTER enumerated six members, including the two verified OutlandVault contracts 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 and 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea. This observation does not resolve their complete destination inventory or conservation checks.",
+    "summary": "infiniFi's Ethereum ReceiptToken is the only canonical native-issuance route. BNB's InfiniFiOFT is a LayerZero burn/mint representation, while Tempo's TIP-20 IUSD and OFT Adapter are a lock/mint representation; their bridge contracts, issuer Safe administration, DVN/peer configuration, and Outland portal reconciliation are assessed here rather than in Mint Authority. On the Outland path, PortalHub registers Base and Monad outposts, accepts messages from its Chainlink CCIP connectors and from a governance override on a 3-hour timelock, and mirrors reported supplies with no on-chain cap. The 4-of-7 Safe controls the outpost contracts with no timelock, so no cleared conservation claim is made. The Ethereum adapter and Outland portal mint paths have no verified immutable numeric ceiling, so their bridge-mint cap semantics are conservatively raiseable. The Tempo route remains the weakest documented durable route, so the profile uses external-lock-mint. The issuer-listed Plasma address is excluded because pinned on-chain metadata identifies it as iUSDT rather than iUSD. At Ethereum block 26095983, RECEIPT_TOKEN_MINTER enumerated six members, including the two verified OutlandVault contracts 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 and 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea.",
     "reviewedAt": "2026-08-28",
     "reviewer": "Codex bridge route review; RELOC-07 mint/bridge boundary migration; BRDG cap-semantics review 2026-08-28",
     "confidence": "verified",
@@ -264,14 +264,14 @@
         "destinationChain": "base",
         "canonicalChain": "ethereum",
         "contractAddress": "0xf007ba6d86a46ca9170c387dd316c58d1c457751",
-        "protocol": "infiniFi Outland portal (message authentication unresolved)",
+        "protocol": "infiniFi Outland portal (Chainlink CCIP connectors)",
         "issuanceModel": "unknown",
         "routeClass": "unknown",
         "riskTier": "opaque-or-unknown",
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "At Ethereum block 26688777, PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 mapped iUSD on this chain to this token. Its total supply of 655.797175 iUSD equalled the iUSD held by OutlandVault 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 on Ethereum, so these units are already inside Ethereum totalSupply. Portal messages, not holder deposits, keep the two balances matched, and the message-authentication authority remains unresolved.",
+        "reviewNote": "At Ethereum block 26688777, PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 mapped iUSD on this chain to this token. Its total supply of 655.797175 iUSD equalled the iUSD held by OutlandVault 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 on Ethereum, so these units are already inside Ethereum totalSupply. Portal messages, not holder deposits, keep the two balances matched. Messages arrive through Chainlink CCIP connectors, with a governance override on a 3-hour timelock.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-12-22",
         "observedBlock": 73931703,
@@ -288,14 +288,14 @@
         "destinationChain": "monad",
         "canonicalChain": "ethereum",
         "contractAddress": "0x127066e1982940c33fdc882d9c138296ab15f97f",
-        "protocol": "infiniFi Outland portal (message authentication unresolved)",
+        "protocol": "infiniFi Outland portal (Chainlink CCIP connectors)",
         "issuanceModel": "unknown",
         "routeClass": "unknown",
         "riskTier": "opaque-or-unknown",
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "At Ethereum block 26688777, PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 mapped iUSD on this chain to this token. Its total supply of 260.873012 iUSD equalled the iUSD held by OutlandVault 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea on Ethereum, so these units are already inside Ethereum totalSupply. Portal messages, not holder deposits, keep the two balances matched, and the message-authentication authority remains unresolved.",
+        "reviewNote": "At Ethereum block 26688777, PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 mapped iUSD on this chain to this token. Its total supply of 260.873012 iUSD equalled the iUSD held by OutlandVault 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea on Ethereum, so these units are already inside Ethereum totalSupply. Portal messages, not holder deposits, keep the two balances matched. Messages arrive through Chainlink CCIP connectors, with a governance override on a 3-hour timelock.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-12-22",
         "observedBlock": 133127540,
@@ -332,25 +332,24 @@
         ],
         "authorityType": "safe",
         "threshold": 4,
-        "signerCount": 8,
+        "signerCount": 7,
         "safe": {
           "owners": [
-            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
-            "0x7a823623b18335a9c1284ac45315fe89972fd421",
-            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
-            "0xa9bdbeb17c81677cb1830b74b1832c16ec5cef61",
+            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7",
             "0x6dfa1a32604088eb969242aaffb92420f78373f6",
-            "0xd53ffb2db125015ab4d461bad3fa959ef1a1e685",
-            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa",
-            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7"
+            "0x7a823623b18335a9c1284ac45315fe89972fd421",
+            "0x7d9d48d577e64a8cc8ff8b8c3328c27d8ab697f3",
+            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
+            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa"
           ],
           "threshold": 4,
           "enabledModules": [],
           "guard": null,
           "fallbackHandler": null,
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 25771089,
-          "observedAt": "2026-08-16",
+          "observedBlock": 26689483,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
@@ -445,36 +444,35 @@
         ],
         "authorityType": "safe",
         "threshold": 4,
-        "signerCount": 8,
+        "signerCount": 7,
         "safe": {
           "owners": [
-            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
-            "0x7a823623b18335a9c1284ac45315fe89972fd421",
-            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
-            "0xa9bdbeb17c81677cb1830b74b1832c16ec5cef61",
+            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7",
             "0x6dfa1a32604088eb969242aaffb92420f78373f6",
+            "0x7a823623b18335a9c1284ac45315fe89972fd421",
+            "0xa9bdbeb17c81677cb1830b74b1832c16ec5cef61",
             "0xd53ffb2db125015ab4d461bad3fa959ef1a1e685",
-            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa",
-            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7"
+            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa"
           ],
           "threshold": 4,
           "enabledModules": [],
           "guard": null,
           "fallbackHandler": null,
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 25771089,
-          "observedAt": "2026-08-16",
+          "observedBlock": 140927739,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "At BNB block 116365166, owner() and the endpoint delegate were the infiniFi Safe; the owner-controlled peer for Ethereum EID 30101 was the canonical Ethereum OFTAdapter.",
-          "pausersAdminsUpgraders": "The 4-of-8 infiniFi Safe administers the BNB OFT's bridge configuration and endpoint delegate. Its current Safe topology was read at Ethereum block 25771089; representation-side module and guard state was not independently refreshed."
+          "pausersAdminsUpgraders": "The 4-of-7 infiniFi Safe (BNB Chain read, no modules or guard) administers the BNB OFT's bridge configuration and endpoint delegate."
         },
         "capDescription": "The issuer Safe is a common-mode BNB bridge administration domain and can change the OFT's peer/delegate configuration; it is not the canonical ReceiptToken minter.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 116365166,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140928589,
         "sources": [
           {
             "label": "BNB verified InfiniFiOFT source",
@@ -489,7 +487,7 @@
             "url": "https://app.safe.global/home?safe=eth:0x80608f852d152024c0a2087b16939235fec2400c"
           }
         ],
-        "evidence": "At BNB block 116365166, the InfiniFiOFT owner and LayerZero endpoint delegate resolved to infiniFi Safe 0x80608f852d152024c0a2087b16939235fec2400c. The Safe's current Ethereum read is 4-of-8 with no enabled modules; representation-chain Safe modules, guards, and complete signer state remain an evidence gap."
+        "evidence": "At BNB block 140928589, the InfiniFiOFT owner and LayerZero endpoint delegate are infiniFi Safe 0x80608f852d152024c0a2087b16939235fec2400c, 4-of-7 on BNB Chain with no modules or guard."
       },
       {
         "id": "iusd-tempo-tip20-issuer-adapter",
@@ -564,32 +562,32 @@
         "signerCount": 7,
         "safe": {
           "owners": [
-            "0x7a823623b18335a9c1284ac45315fe89972fd421",
-            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
-            "0xa9bdbeb17c81677cb1830b74b1832c16ec5cef61",
+            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7",
             "0x6dfa1a32604088eb969242aaffb92420f78373f6",
+            "0x7a823623b18335a9c1284ac45315fe89972fd421",
+            "0xa9bdbeb17c81677cb1830b74b1832c16ec5cef61",
             "0xd53ffb2db125015ab4d461bad3fa959ef1a1e685",
-            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa",
-            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7"
+            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa"
           ],
           "threshold": 4,
           "enabledModules": [],
           "guard": null,
           "fallbackHandler": null,
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 25771089,
-          "observedAt": "2026-08-16",
+          "observedBlock": 55173850,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "At Tempo block 35115025, the adapter peer for Ethereum EID 30101 was the canonical Ethereum OFTAdapter; the infiniFi Safe was owner() and the LayerZero endpoint delegate.",
-          "pausersAdminsUpgraders": "The 4-of-8 infiniFi Safe administers the Tempo adapter's bridge configuration and endpoint delegate. The TIP-20 DEFAULT_ADMIN_ROLE and transfer-policy/pause powers remain in the separate blacklistability review and are not double-counted here."
+          "pausersAdminsUpgraders": "The 4-of-7 infiniFi Safe administers the Tempo adapter's bridge configuration and endpoint delegate. The TIP-20 DEFAULT_ADMIN_ROLE and transfer-policy/pause powers remain in the separate blacklistability review and are not double-counted here."
         },
         "capDescription": "The issuer Safe is a common-mode Tempo bridge administration domain and can change adapter peer/delegate configuration; it is not the canonical ReceiptToken minter.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 35115025,
+        "observedAt": "2026-12-22",
+        "observedBlock": 55174567,
         "sources": [
           {
             "label": "Tempo verified IUSD OFT Adapter",
@@ -604,11 +602,11 @@
             "url": "https://app.safe.global/home?safe=eth:0x80608f852d152024c0a2087b16939235fec2400c"
           }
         ],
-        "evidence": "At Tempo block 35115025, the IUSD OFT Adapter owner and LayerZero endpoint delegate resolved to infiniFi Safe 0x80608f852d152024c0a2087b16939235fec2400c. The Safe's current Ethereum read is 4-of-8 with no enabled modules; Tempo-side module and guard state remains an evidence gap."
+        "evidence": "At Tempo block 55174567, the IUSD OFT Adapter owner is infiniFi Safe 0x80608f852d152024c0a2087b16939235fec2400c, 4-of-7 on Tempo with no modules or guard."
       },
       {
         "id": "iusd-ethereum-outland-vault-portal-mirror",
-        "label": "IUSD Ethereum OutlandVault portal mirror",
+        "label": "IUSD Base OutlandVault portal mirror",
         "routeRefs": [
           "ethereum:0x48f9e38f3070ad8945dfeae3fa70987722e3d89c"
         ],
@@ -617,9 +615,9 @@
           "bridge-burn"
         ],
         "controllerChain": "ethereum",
-        "controllerAddress": "0xf0d0f1fdee5595628de17b37e4134a5bac4441c3",
+        "controllerAddress": "0x4197f2adfce9fdeb36b02e96737ddf646c841e45",
         "failureDomainKeys": [
-          "contract:ethereum:0xf0d0f1fdee5595628de17b37e4134a5bac4441c3",
+          "contract:ethereum:0x4197f2adfce9fdeb36b02e96737ddf646c841e45",
           "contract:ethereum:0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61",
           "protocol:outland-portal",
           "contract:ethereum:0x48f9e38f3070ad8945dfeae3fa70987722e3d89c"
@@ -628,18 +626,18 @@
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "lockboxOrEscrow": "Verified OutlandVault source describes a portal-controlled cross-chain vault with portalDeposit, portalWithdraw, portalBridgeWithdraw, and share/liquidity synchronization functions; the route is canonical-side bridge accounting.",
-          "trustedPeerOrRemote": "Core OUTLAND_PORTAL was PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 at the reviewed Ethereum block. The destination outpost addresses and complete message/authentication path were not fully reconstructed.",
-          "onchainAmountBounds": "OutlandVault reconciliation compares portal-reported receipt-token and siUSD supplies and can call ReceiptToken.mint() when reported remote supply exceeds the Ethereum-side amount, mirroring remote supply. A complete conservation invariant and reconciliation cadence for every outpost were not established.",
-          "pausersAdminsUpgraders": "At Ethereum block 25771089, OutlandVault 0xf0d0f1fdee5595628de17b37e4134a5bac4441c3 was the fifth current RECEIPT_TOKEN_MINTER. Its verified cross-chain portal reconciliation capability is retained here and excluded from native Mint Authority posture."
+          "trustedPeerOrRemote": "PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 registers this vault with the Base outpost 0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b.",
+          "onchainAmountBounds": "portalUpdate compares the reported receipt-token and siUSD supplies with the Ethereum-side amounts and calls ReceiptToken.mint() when the reported supply is larger. No on-chain cap bounds the reported supply.",
+          "pausersAdminsUpgraders": "At Ethereum block 26689483, OutlandVaults 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 (Base) and 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea (Monad) are two of six RECEIPT_TOKEN_MINTER members. portalUpdate mints or burns canonical iUSD to the supply reported by the outpost, with no on-chain cap."
         },
-        "capDescription": "OutlandVault can mint/burn canonical IUSD through portal reconciliation to mirror remote supply; destination authentication, outpost inventory, and a complete conservation bound remain unresolved.",
+        "capDescription": "Mints and burns canonical IUSD to match the Base outpost's reported supply, with no on-chain cap.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 25771089,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689483,
         "sources": [
           {
             "label": "Ethereum verified OutlandVault",
-            "url": "https://eth.blockscout.com/address/0xf0d0f1fdee5595628de17b37e4134a5bac4441c3#code"
+            "url": "https://eth.blockscout.com/address/0x4197f2adfce9fdeb36b02e96737ddf646c841e45#code"
           },
           {
             "label": "infiniFi Core verified source",
@@ -650,7 +648,7 @@
             "url": "https://ethereum.publicnode.com/"
           }
         ],
-        "evidence": "At Ethereum block 25771089 on 2026-08-16, Core role enumeration listed OutlandVault 0xf0d0f1fdee5595628de17b37e4134a5bac4441c3 as a fifth RECEIPT_TOKEN_MINTER. The verified source exposes portalUpdate and portalBridgeWithdraw reconciliation paths that compare remote receipt-token/siUSD supplies and call ReceiptToken.mint() to mirror remote supply. The finding did not fully reconstruct destination outposts, message authentication, or reconciliation cadence, so the route remains adverse and conservatively unresolved on supply conservation."
+        "evidence": "At Ethereum block 26689483, OutlandVaults 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 (Base) and 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea (Monad) are two of six RECEIPT_TOKEN_MINTER members. portalUpdate mints or burns canonical iUSD to the supply reported by the outpost, with no on-chain cap. The Base vault has no EIP-1967 proxy slots, so its code is immutable, and paused() was false."
       },
       {
         "id": "iusd-ethereum-outland-portalhub",
@@ -667,20 +665,21 @@
         "controllerAddress": "0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61",
         "failureDomainKeys": [
           "contract:ethereum:0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61",
-          "contract:ethereum:0xf0d0f1fdee5595628de17b37e4134a5bac4441c3",
+          "contract:ethereum:0x4197f2adfce9fdeb36b02e96737ddf646c841e45",
+          "contract:ethereum:0x77776f422b7eb0a95ccd35fbd088a5957d4408ea",
           "protocol:outland-portal"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "trustedPeerOrRemote": "At Ethereum block 25771089, Core OUTLAND_PORTAL was held by PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61, authorizing the portal-controlled OutlandVault path. Destination outpost addresses and the complete message/authentication path remain an evidence gap.",
-          "onchainAmountBounds": "PortalHub is part of the path by which OutlandVault portalUpdate reconciliation can mirror remote receipt-token and siUSD supplies into canonical IUSD; the available source does not prove a complete conservation invariant for every outpost.",
+          "trustedPeerOrRemote": "PortalHub registers Base (vault 0x4197f2adfce9fdeb36b02e96737ddf646c841e45, outpost 0x5855e6B9b3cD6960FA3E751A87353c3e40401b9B) and Monad (vault 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea, outpost 0x7092A43aE5407666C78dBEA657a1891f42b3dFcc). It queues messages only from connectors 0x65805D838a3504d283B92a623081E4b8c5583502 and 0x3373784A7a52A07F9339aA8F60403420cC602c52; OUTLAND_KEEPER processes them.",
+          "onchainAmountBounds": "No on-chain bound limits reported supplies.",
           "pausersAdminsUpgraders": "The PortalHub OUTLAND_PORTAL relationship is bridge administration and cross-chain authorization, not an additional ordinary native minter. It is recorded separately so the Outland bridge controller is not lost from scoring."
         },
-        "capDescription": "PortalHub is the reviewed portal authorization domain for OutlandVault's canonical-side bridge mint/burn reconciliation; route authentication and destination conservation remain unresolved.",
+        "capDescription": "PortalHub authorizes the Base and Monad OutlandVaults to mint and burn canonical IUSD to the supplies their outposts report, with no on-chain bound.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 25771089,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689483,
         "sources": [
           {
             "label": "infiniFi Core verified source",
@@ -695,7 +694,7 @@
             "url": "https://ethereum.publicnode.com/"
           }
         ],
-        "evidence": "At Ethereum block 25771089, Core's OUTLAND_PORTAL role holder was PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61, while OutlandVault 0xf0d0f1fdee5595628de17b37e4134a5bac4441c3 held the fifth RECEIPT_TOKEN_MINTER role. This controller relationship is preserved as Bridge Risk; the complete portal message/authentication and outpost supply-conservation evidence remains unresolved."
+        "evidence": "At Ethereum block 26689483, Core's OUTLAND_PORTAL role holder was PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61, which registered OutlandVault 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 for Base and 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea for Monad."
       },
       {
         "id": "iusd-outland-portal-validation-domain",
@@ -708,20 +707,21 @@
         ],
         "failureDomainKeys": [
           "protocol:outland-portal",
-          "contract:ethereum:0xf0d0f1fdee5595628de17b37e4134a5bac4441c3",
+          "contract:ethereum:0x4197f2adfce9fdeb36b02e96737ddf646c841e45",
+          "contract:ethereum:0x77776f422b7eb0a95ccd35fbd088a5957d4408ea",
           "contract:ethereum:0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61"
         ],
         "authorityType": "validator-quorum",
         "routeChecks": {
-          "attestorQuorum": "Outland portal message authentication is an external route failure domain. The exact attestor, signature, validator authority, quorum, and emergency override configuration were not reconstructed; no threshold or custody claim is made.",
-          "trustedPeerOrRemote": "The reviewed Ethereum records identify PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 as Core's OUTLAND_PORTAL holder and OutlandVault 0xf0d0f1fdee5595628de17b37e4134a5bac4441c3 as the portal delivery/reconciliation contract, but the complete destination outpost set and message-authentication path were not established. These delivery identities do not establish validator authority.",
-          "unsupportedReason": "The evidence identifies the OutlandVault and PortalHub delivery contracts and portal reconciliation entry points, but does not establish message-authentication authority, the complete outpost inventory, reconciliation cadence, or a conservation proof for every outpost."
+          "attestorQuorum": "Inbound messages come from Chainlink CCIP connectors 0x65805D838a3504d283B92a623081E4b8c5583502 (Base) and 0x3373784A7a52A07F9339aA8F60403420cC602c52 (Monad), which check the router and the configured peer. Governance holding PROTOCOL_PARAMETERS, including a 3-hour timelock, can also queue messages through govReceive, and the outpost contracts are controlled by the 4-of-7 Safe with no timelock.",
+          "trustedPeerOrRemote": "The registered outposts are Base and Monad.",
+          "unsupportedReason": "No on-chain cap proves supply conservation."
         },
-        "observedAt": "2026-08-28",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Ethereum verified OutlandVault",
-            "url": "https://eth.blockscout.com/address/0xf0d0f1fdee5595628de17b37e4134a5bac4441c3#code"
+            "url": "https://eth.blockscout.com/address/0x4197f2adfce9fdeb36b02e96737ddf646c841e45#code"
           },
           {
             "label": "infiniFi Core verified source",
@@ -732,7 +732,211 @@
             "url": "https://docs.infinifi.xyz/dev-docs/contracts.md"
           }
         ],
-        "evidence": "The reviewed Ethereum records identify OutlandVault 0xf0d0f1fdee5595628de17b37e4134a5bac4441c3 as a portal-controlled delivery/reconciliation contract and PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 as Core's OUTLAND_PORTAL holder. Their contract identities and portal entry points are known, but the evidence does not resolve the message-authentication authority, complete destination outpost set, reconciliation cadence, or conservation proof for every outpost. The delivery contracts remain in separate controls while this validator/conservation control stays unknown; no contract identity is treated as a validator. Reclassified 2026-09-01 under AUTHORITY-LADDER 9.46: the controlling party for this control is the external Outland portal message-authentication validation quorum itself, a rotating protocol-scoped operator set with no single controllerAddress to record. Its authority model is therefore validator-quorum, known but weak, graded no higher than a named issuer backend and never above a named multisig, rather than unknown. The unresolved roster, quorum, override and peer facts recorded above are unchanged; only the authority classification moved."
+        "evidence": "Inbound messages come from Chainlink CCIP connectors 0x65805D838a3504d283B92a623081E4b8c5583502 (Base) and 0x3373784A7a52A07F9339aA8F60403420cC602c52 (Monad), which check the router and the configured peer. Governance holding PROTOCOL_PARAMETERS, including a 3-hour timelock, can also queue messages through govReceive, and the outpost contracts are controlled by the 4-of-7 Safe with no timelock. The registered outposts are Base and Monad. No on-chain cap proves supply conservation. Reclassified 2026-09-01 under AUTHORITY-LADDER 9.46: the controlling party for this control is the external Outland portal message-authentication validation quorum itself, a rotating protocol-scoped operator set with no single controllerAddress to record. Its authority model is therefore validator-quorum, known but weak, graded no higher than a named issuer backend and never above a named multisig, rather than unknown."
+      },
+      {
+        "id": "iusd-ethereum-outland-vault-monad",
+        "label": "IUSD Monad OutlandVault portal mirror",
+        "routeRefs": [
+          "ethereum:0x48f9e38f3070ad8945dfeae3fa70987722e3d89c"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x77776f422b7eb0a95ccd35fbd088a5957d4408ea",
+        "failureDomainKeys": [
+          "contract:ethereum:0x77776f422b7eb0a95ccd35fbd088a5957d4408ea",
+          "contract:ethereum:0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61",
+          "protocol:outland-portal",
+          "contract:ethereum:0x48f9e38f3070ad8945dfeae3fa70987722e3d89c"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "onchainAmountBounds": "portalUpdate compares the reported receipt-token and siUSD supplies with the Ethereum-side amounts and calls ReceiptToken.mint() when the reported supply is larger. No on-chain cap bounds the reported supply.",
+          "trustedPeerOrRemote": "PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 registers this vault with the Monad outpost 0x7092a43ae5407666c78dbea657a1891f42b3dfcc."
+        },
+        "capDescription": "Mints and burns canonical IUSD to match the Monad outpost's reported supply, with no on-chain cap.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689483,
+        "sources": [
+          {
+            "label": "Ethereum verified OutlandVault",
+            "url": "https://eth.blockscout.com/address/0x77776f422b7eb0a95ccd35fbd088a5957d4408ea#code"
+          },
+          {
+            "label": "infiniFi Core verified source",
+            "url": "https://eth.blockscout.com/address/0xf6d48735eccf12bdc1df2674b1ce3fcb3bd25490"
+          },
+          {
+            "label": "Ethereum JSON-RPC fixed-block reads",
+            "url": "https://ethereum.publicnode.com/"
+          }
+        ],
+        "evidence": "At Ethereum block 26689483, OutlandVaults 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 (Base) and 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea (Monad) are two of six RECEIPT_TOKEN_MINTER members. portalUpdate mints or burns canonical iUSD to the supply reported by the outpost, with no on-chain cap. The Monad vault has no EIP-1967 proxy slots, so its code is immutable, and paused() was false."
+      },
+      {
+        "id": "iusd-ethereum-outland-short-timelock",
+        "label": "infiniFi Short Timelock (outpost message replay)",
+        "routeRefs": [
+          "ethereum:0x48f9e38f3070ad8945dfeae3fa70987722e3d89c"
+        ],
+        "capabilities": [
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x4b174afbed7b98ba01f50e36109eee5e6d327c32",
+        "failureDomainKeys": [
+          "contract:ethereum:0x4b174afbed7b98ba01f50e36109eee5e6d327c32",
+          "safe:ethereum:0x80608f852d152024c0a2087b16939235fec2400c",
+          "protocol:outland-portal"
+        ],
+        "authorityType": "contract",
+        "timelockDelaySec": 10800,
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "It can call govReceive on connectors 0x65805d838a3504d283b92a623081e4b8c5583502 and 0x3373784a7a52a07f9339aa8f60403420cc602c52, add or reconfigure connectors and set vaults.",
+          "pausersAdminsUpgraders": "Its proposer and canceller is the 4-of-7 infiniFi Safe 0x80608f852d152024c0a2087b16939235fec2400c. Core EXECUTOR_ROLE members are the Safe, 0x383965940c950008a4b67bfaa477fdf6ac91a7f7, 0x6dfa1a32604088eb969242aaffb92420f78373f6, 0xdadb38219425c761dd0f3a4d684fc36f533af7bd, 0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa and 0xce96fe7eb7186e9f894de7703b4df8ea60e2dd77. It also holds ORACLE_MANAGER, FARM_MANAGER and OUTLAND_KEEPER."
+        },
+        "capDescription": "Can queue outpost messages after a three-hour delay; the vaults then mint canonical IUSD to the reported supply with no on-chain cap.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689483,
+        "sources": [
+          {
+            "label": "infiniFi Short Timelock verified source",
+            "url": "https://eth.blockscout.com/address/0x4b174afbed7b98ba01f50e36109eee5e6d327c32"
+          },
+          {
+            "label": "infiniFi Core verified source",
+            "url": "https://eth.blockscout.com/address/0xf6d48735eccf12bdc1df2674b1ce3fcb3bd25490"
+          },
+          {
+            "label": "Ethereum JSON-RPC fixed-block reads",
+            "url": "https://ethereum.publicnode.com/"
+          }
+        ],
+        "evidence": "At Ethereum block 26689483, getMinDelay() was 10800 and this OpenZeppelin TimelockController read its roles from Core. govReceive was accepted when called by it and rejected for other callers."
+      },
+      {
+        "id": "iusd-base-outland-outpost-owner-safe",
+        "label": "infiniFi Safe (Base Outland outpost GOVERNOR and proxy admin)",
+        "routeRefs": [
+          "base:0xf007ba6d86a46ca9170c387dd316c58d1c457751"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x80608f852d152024c0a2087b16939235fec2400c",
+        "failureDomainKeys": [
+          "safe:base:0x80608f852d152024c0a2087b16939235fec2400c",
+          "protocol:outland-portal"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7",
+            "0x6dfa1a32604088eb969242aaffb92420f78373f6",
+            "0x7a823623b18335a9c1284ac45315fe89972fd421",
+            "0x7d9d48d577e64a8cc8ff8b8c3328c27d8ab697f3",
+            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
+            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 73974262,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "onchainAmountBounds": "An upgrade or role grant on the outpost can inflate the reported supply, which the Ethereum OutlandVault mirrors by minting IUSD without a cap.",
+          "pausersAdminsUpgraders": "The Safe is the only GOVERNOR of Core 0x73ab24e6b1e4e106cf95f0ffd393f39365c88861 and owns the ProxyAdmins of PortalOutpost 0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b, IUSD 0xf007ba6d86a46ca9170c387dd316c58d1c457751 and siUSD 0xa7845e48995a974bd1d130f4ca8c61fa47fb4107, with no timelock."
+        },
+        "capDescription": "Controls the Base outpost whose reported supply sets canonical IUSD minting, with no timelock and no on-chain cap.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73974262,
+        "sources": [
+          {
+            "label": "Base Outland Core",
+            "url": "https://basescan.org/address/0x73ab24e6b1e4e106cf95f0ffd393f39365c88861"
+          },
+          {
+            "label": "Base PortalOutpost",
+            "url": "https://basescan.org/address/0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b"
+          }
+        ],
+        "evidence": "At Base block 73974262, Safe 0x80608f852d152024c0a2087b16939235fec2400c was 4-of-7 with no modules or guard, was the only Core GOVERNOR and owned every outpost ProxyAdmin read."
+      },
+      {
+        "id": "iusd-monad-outland-outpost-owner-safe",
+        "label": "infiniFi Safe (Monad Outland outpost GOVERNOR and proxy admin)",
+        "routeRefs": [
+          "monad:0x127066e1982940c33fdc882d9c138296ab15f97f"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x80608f852d152024c0a2087b16939235fec2400c",
+        "failureDomainKeys": [
+          "safe:monad:0x80608f852d152024c0a2087b16939235fec2400c",
+          "protocol:outland-portal"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7",
+            "0x6dfa1a32604088eb969242aaffb92420f78373f6",
+            "0x7a823623b18335a9c1284ac45315fe89972fd421",
+            "0x7d9d48d577e64a8cc8ff8b8c3328c27d8ab697f3",
+            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
+            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 133155754,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "onchainAmountBounds": "An upgrade or role grant on the outpost can inflate the reported supply, which the Ethereum OutlandVault mirrors by minting IUSD without a cap.",
+          "pausersAdminsUpgraders": "The Safe is the only GOVERNOR of Core 0xd8e9ce4e36b09d09596e8ec1b8aeed94d8b84ae5 and owns the ProxyAdmins of PortalOutpost 0x7092a43ae5407666c78dbea657a1891f42b3dfcc, IUSD 0x127066e1982940c33fdc882d9c138296ab15f97f and siUSD 0x5855e6b9b3cd6960fa3e751a87353c3e40401b9b, with no timelock."
+        },
+        "capDescription": "Controls the Monad outpost whose reported supply sets canonical IUSD minting, with no timelock and no on-chain cap.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133155754,
+        "sources": [
+          {
+            "label": "Monad Outland Core",
+            "url": "https://monadscan.com/address/0xd8e9ce4e36b09d09596e8ec1b8aeed94d8b84ae5"
+          },
+          {
+            "label": "Monad PortalOutpost",
+            "url": "https://monadscan.com/address/0x7092a43ae5407666c78dbea657a1891f42b3dfcc"
+          }
+        ],
+        "evidence": "At Monad block 133155754, Safe 0x80608f852d152024c0a2087b16939235fec2400c was 4-of-7 with no modules or guard, was the only Core GOVERNOR and owned every outpost ProxyAdmin read."
       }
     ]
   }

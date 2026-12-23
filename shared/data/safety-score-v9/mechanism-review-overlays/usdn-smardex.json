@@ -27,11 +27,11 @@
           "url": "https://ethereum.publicnode.com"
         }
       ],
-      "notes": "Measured at finalized Ethereum block 25538539 (hash 0xb330fef131b2811db58627e67624839127f565a1e03de3390f69f4b2f289ff50, timestamp 1784124335). The funding-adjusted vault held 285.681881329567891017 wstETH, long trading exposure was 296.792858771543458157 wstETH, and long first-loss equity was 247.721653681560338748 wstETH against 667,726.0499027995 USDN supply. Protocol custody reconciled to stored vault plus long exposure and fees within 0.0000003 wstETH. Hedge coverage is 0.9611784610 and long first-loss equity represents 0.8655346378 of the funding-adjusted vault. Raw solvency was 0.9981669345190698 and raw reserve-surplus percentage was -0.1833065481%. Correction reviewed 2026-10-20 without renewing the July 15 pin: flooring that reserve-surplus percentage at zero does not measure current margin/liquidation headroom, so marginBufferPct is unavailable. The original raw ratio and percentage are retained as historical analogous diagnostics, not silently clamped or erased. The single onchain venue and pinned balance equations support the unchanged custody, hedge reconciliation, margin/liquidation and loss-absorption component reviews. Funding stress and unwind capacity remain limited because both depend on one wstETH market, one Ethereum deployment, oracle execution, and protocol-managed imbalance controls.",
+      "notes": "Measured at finalized Ethereum block 25538539 (hash 0xb330fef131b2811db58627e67624839127f565a1e03de3390f69f4b2f289ff50, timestamp 1784124335). The funding-adjusted vault held 285.681881329567891017 wstETH, long trading exposure was 296.792858771543458157 wstETH, and long first-loss equity was 247.721653681560338748 wstETH against 667,726.0499027995 USDN supply. Protocol custody reconciled to stored vault plus long exposure and fees within 0.0000003 wstETH. Hedge coverage is 0.9611784610 and long first-loss equity represents 0.8655346378 of the funding-adjusted vault. Raw solvency was 0.9981669345190698 and raw reserve-surplus percentage was -0.1833065481%. Correction reviewed 2026-10-20 without renewing the July 15 pin: flooring that reserve-surplus percentage at zero does not measure current margin/liquidation headroom, so marginBufferPct is unavailable. The original raw ratio and percentage are retained as historical analogous diagnostics, not silently clamped or erased. The single onchain venue and pinned balance equations support the unchanged custody, hedge reconciliation, margin/liquidation and loss-absorption component reviews. Funding stress and unwind capacity remain limited because both depend on one wstETH market, one Ethereum deployment, oracle execution, and protocol-managed imbalance controls. Fresh partial measurement at Ethereum block 26688430 (2026-12-22): long first-loss equity of 109.605090 wstETH against 303.794107 wstETH in the vault and 565,631.538 USDN of supply gives lossAbsorptionShare 0.3555968776 and rawSolvencyRatio 0.9856133155. Hedge coverage and net delta keep their July 15 values and the component ratings are unchanged.",
       "metrics": {
         "hedgeCoverageRatio": 0.961178461,
         "marginBufferPct": null,
-        "lossAbsorptionShare": 0.8655346378
+        "lossAbsorptionShare": 0.3555968776
       },
       "metricApplicability": {
         "hedgeCoverageRatio": {
@@ -47,8 +47,8 @@
         }
       },
       "analogousMetrics": {
-        "rawSolvencyRatio": 0.9981669345190698,
-        "rawMarginPct": -0.1833065481,
+        "rawSolvencyRatio": 0.9856133155,
+        "rawMarginPct": -1.43866845,
         "netDeltaShare": 0.038821539
       },
       "venueShares": [

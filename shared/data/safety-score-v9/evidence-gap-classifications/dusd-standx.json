@@ -138,11 +138,11 @@
       "assetId": "dusd-standx",
       "scope": {
         "pillar": "control",
-        "componentKey": "control:bridge-meta:dusd-standx:c5ee0b77abdb05f674bd",
+        "componentKey": "control:bridge-meta:dusd-standx:5df82b72ff8d0d074615",
         "factorKey": null,
         "routeKey": null,
         "exposureId": null,
-        "requiredDatum": "control:bridge-meta:dusd-standx:c5ee0b77abdb05f674bd"
+        "requiredDatum": "control:bridge-meta:dusd-standx:5df82b72ff8d0d074615"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
@@ -169,7 +169,7 @@
       "assetId": "dusd-standx",
       "scope": {
         "pillar": "control",
-        "componentKey": "control:bridge-meta:dusd-standx:c5ee0b77abdb05f674bd",
+        "componentKey": "control:bridge-meta:dusd-standx:5df82b72ff8d0d074615",
         "factorKey": "incidentState",
         "routeKey": null,
         "exposureId": null,

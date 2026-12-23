@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "lvUSD is minted inside LeverUp's VMMV trading engine on Monad when traders open lvUSD positions against USDC collateral; the token's issuer() and owner() resolve to the UUPS engine 0x135951057cfccca7e8ef87ee41318d670f723f68, whose owner is the 3-of-5 Safe 0xf9bd99a8e5be72adf687b304ed0e0234e0ebccba with no enabled modules observed. The token itself is not upgradeable, but the engine controlling issuance is upgradeable by that Safe.",
+    "summary": "lvUSD is minted inside LeverUp's VMMV trading engine on Monad when traders open lvUSD positions against USDC collateral; the engine can also mint without collateral when the operator key 0x9f61b30f5607f71ad9e5288c8d9b648da9076eb4 files a liquidity request and the engine owner executes it (500,000 lvUSD on 2025-11-20). The token's issuer() and owner() resolve to the UUPS engine 0x135951057cfccca7e8ef87ee41318d670f723f68, whose owner is the 3-of-5 Safe 0xf9bd99a8e5be72adf687b304ed0e0234e0ebccba with no enabled modules observed. The token itself is not upgradeable, but the engine controlling issuance is upgradeable by that Safe.",
     "upgradeability": {
       "model": "uups",
       "proxyAddresses": [
@@ -39,12 +39,12 @@
         "label": "LeverUp VMMV trading-engine (minter)",
         "role": "direct-minter",
         "authorityType": "contract",
-        "directMintAbility": "cap-limited",
+        "directMintAbility": "direct",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
         "observedAt": "2026-07-20",
-        "capDescription": "lvUSD is auto-minted by the LeverUp trading engine when a trader opens a position using USDC collateral, so minting is economically bounded by collateral inflow; the engine contract itself cannot raise that bound. MON collateral mints the separate LVMON token, not lvUSD.",
-        "evidence": "2026-07-20 on-chain: lvUSD 0xfd44b35139ae53fff7d8f2a9869c503d987f00d1 issuer() = owner() = this contract (170-byte EIP-1967 proxy, implementation 0x1d4bcd07f4779e25b4d2f58dfaf91614b932e7ba), whose owner() = the 3/5 Safe 0xf9bd99a8e5be72adf687b304ed0e0234e0ebccba. LeverUp docs state the system automatically mints lvUSD when a trader opens a position with USDC collateral; MON collateral backs the separate LVMON token."
+        "capDescription": "lvUSD is auto-minted by the LeverUp trading engine when a trader opens a position with USDC collateral. The engine also has a discretionary liquidity mint that takes no collateral: the operator key 0x9f61b30f5607f71ad9e5288c8d9b648da9076eb4 files requestAddLiquidity(amount) and the engine owner, the 3-of-5 Safe 0xf9bd99a8e5be72adf687b304ed0e0234e0ebccba, executes it (selector 0x97ac88c5), minting lvUSD into the trading contract 0xea1b8e4ab7f14f7dca68c5b214303b13078fc5ec. 500,000 lvUSD was minted this way on 2025-11-20. Minting is therefore not bounded by collateral inflow. MON collateral mints the separate LVMON token, not lvUSD.",
+        "evidence": "2026-07-20 on-chain: lvUSD 0xfd44b35139ae53fff7d8f2a9869c503d987f00d1 issuer() = owner() = this contract (170-byte EIP-1967 proxy, implementation 0x1d4bcd07f4779e25b4d2f58dfaf91614b932e7ba), whose owner() = the 3/5 Safe 0xf9bd99a8e5be72adf687b304ed0e0234e0ebccba. LeverUp docs state the system automatically mints lvUSD when a trader opens a position with USDC collateral; MON collateral backs the separate LVMON token. Monad block 36829519 (2025-11-20) shows supply moving from 443 to 500,443 lvUSD with no USDC transfer in the same transaction. The operator-only request and owner-only execution were reproduced by simulation; the engine implementation source is not verified."
       },
       {
         "chain": "monad",

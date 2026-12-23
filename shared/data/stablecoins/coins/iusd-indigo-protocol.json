@@ -4,13 +4,13 @@
   "detailProvider": "defillama",
   "name": "Indigo iUSD",
   "symbol": "iUSD",
-  "oneLiner": "iUSD is Indigo Protocol's decentralized synthetic dollar on Cardano, minted against overcollateralized CDP vaults of Cardano-native assets.",
+  "oneLiner": "iUSD is Indigo's decentralized synthetic dollar on Cardano, minted against overcollateralized CDP vaults and against stablecoins through peg-stability modules.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "decentralized"
   },
   "collateral": "Overcollateralized Indigo Protocol CDP vaults using ADA or DAO-whitelisted Cardano native tokens, plus stablecoins deposited through governed iUSD peg-stability modules",
-  "pegMechanism": "Overcollateralized multi-collateral CDP synthetic dollar with per-iAsset Stability Pools, collateral redemptions, DAO-set interest and collateral parameters, and governed peg-stability modules that can mint or redeem iUSD against approved stablecoins",
+  "pegMechanism": "Overcollateralized multi-collateral CDP synthetic dollar with per-iAsset Stability Pools, collateral redemptions gated by an Indigo Foundation signer, DAO-set interest and collateral parameters, and governed peg-stability modules that can mint or redeem iUSD against approved stablecoins",
   "mechanismArchetype": "cdp",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

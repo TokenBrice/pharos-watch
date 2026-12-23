@@ -2,7 +2,7 @@
   "id": "iusd-initia",
   "name": "Initia iUSD",
   "symbol": "iUSD",
-  "oneLiner": "Initia's iUSD wraps USDC bridged from Injective. The December 16, 2026 chain halt left current backing and redemption unverified.",
+  "oneLiner": "Initia's iUSD wraps USDC bridged from Injective; a December 16, 2026 exploit drained its vault, leaving almost no collateral behind the supply.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized-dependent"
@@ -51,7 +51,7 @@
       }
     ]
   },
-  "collateral": "At Initia block 24,024,871 on November 28, 2026, the vault held one USDC.inj per iUSD outstanding. USDC.inj represents Circle USDC bridged from Injective over IBC channel-113. Current vault coverage is unverified.",
+  "collateral": "An exploit on December 16, 2026 moved 1,449,025 USDC.inj out of the iUSD vault at Initia block 24,692,571. At the halt block 24,692,814, the vault held 590 USDC.inj against 1,449,615 iUSD outstanding, about 0.04% coverage. USDC.inj represents Circle USDC bridged from Injective over IBC channel-113.",
   "pegMechanism": "The vault is designed to exchange iUSD and USDC.inj one for one. Minting and redemption require Initia to process transactions. The USDC price shown for iUSD cannot confirm vault balances or whether holders can redeem.",
   "mechanismArchetype": "fiat-cash",
   "implementationLaunchDate": "2026-01-19",
@@ -143,10 +143,10 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Initia halt leaves iUSD backing and redemption unverified",
-      "message": "Initia halted on December 16, 2026 at 12:56:45 UTC. On December 19, Polkachu still showed block 24,692,814. Pharos last checked the vault successfully at 12:14:10 UTC on December 16, before the halt. That snapshot is stale. Pharos cannot verify how much USDC.inj backs iUSD or whether holders can redeem.",
+      "title": "iUSD vault drained before Initia halt",
+      "message": "Initia halted on December 16, 2026 at 12:56:45 UTC. Ten minutes earlier, an exploit moved 1,449,025 USDC.inj out of the iUSD vault and sent it to Injective. At the halt block 24,692,814, the vault held 590 USDC.inj against 1,449,615 iUSD, about 0.04% coverage. Holders cannot redeem while the chain is halted.",
       "kind": "paused",
-      "asOf": "2026-12-19",
+      "asOf": "2026-12-22",
       "sources": [
         {
           "label": "Initia: December 16 halt",

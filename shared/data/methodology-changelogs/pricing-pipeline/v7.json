@@ -3,7 +3,7 @@
     "version": "7.67",
     "title": "Complete the native supply rosters of sixteen multi-chain coins",
     "date": "2026-12-23",
-    "effectiveAt": 1797993600,
+    "effectiveAt": 1797992880,
     "summary": "Reviewed native supply plans now cover every issuer-listed deployment of sixteen coins. Published totals change for EURC, yoUSD, sUSDai, PAXG, WTGXX, USDSC, MXNe and USDX. USAT, USDat and syrupUSDC keep their totals and show bridged stock on the chain that holds it.",
     "impact": [
       "`eurc-circle` adds Ink as a tenth issuer-native chain: 20,201,621.82 EURC at Ink block 64476216, about 4.3% more units. The complete roster then matches Circle's API total of 490,375,864.26 EURC.",

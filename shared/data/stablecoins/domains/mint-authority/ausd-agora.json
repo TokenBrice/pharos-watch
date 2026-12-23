@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "AUSD native issuance is governed by Agora's EVM MINTER_ROLE family and the Solana Token-2022 mint authority; the EVM LayerZero BRIDGE_MINTER_ROLE/adapter is bridge-only and is reviewed under bridgeRouteRisk. Agora EOAs separately hold EVM role-administration, rate-limit management, and custom transparent-proxy upgrade authority; no multisig was found on these reviewed native paths. Checkpoint 328966924 Sui GraphQL additionally locates the native AUSD TreasuryCap within shared ManagedTreasury 0x640da8eca8a239a9e26ea9a5c84e4ca526fd6c89a74218aef8672faff3a7baa5. Its typed role table records AdminRole 0x7261eebea7234185a08d14ca9a4c48075c2296196a030acd73e6a41f9401524a with time_locked=false and MinterRole 0x8954386b62c0ae248b1765f3f011a51f3b79431e044c1286e49437d2b29267a0 with the raw configuration values mint_limit=20000000000000 and duration_ms=434000000. That minter address also has PauserRole and FreezerRole. These state records do not establish private-key scheme/custody or deployed-package upgrade authority; do not infer a multisig or immutable cap.",
+    "summary": "AUSD native issuance is governed by Agora's EVM MINTER_ROLE family, the Solana Token-2022 mint authority and a single-key token-factory admin on Injective; the EVM LayerZero BRIDGE_MINTER_ROLE/adapter is bridge-only and is reviewed under bridgeRouteRisk. Agora EOAs separately hold EVM role-administration, rate-limit management, and custom transparent-proxy upgrade authority; no multisig was found on these reviewed native paths. Checkpoint 328966924 Sui GraphQL additionally locates the native AUSD TreasuryCap within shared ManagedTreasury 0x640da8eca8a239a9e26ea9a5c84e4ca526fd6c89a74218aef8672faff3a7baa5. Its typed role table records AdminRole 0x7261eebea7234185a08d14ca9a4c48075c2296196a030acd73e6a41f9401524a with time_locked=false and MinterRole 0x8954386b62c0ae248b1765f3f011a51f3b79431e044c1286e49437d2b29267a0 with the raw configuration values mint_limit=20000000000000 and duration_ms=434000000. That minter address also has PauserRole and FreezerRole. These state records do not establish private-key scheme/custody or deployed-package upgrade authority; do not infer a multisig or immutable cap.",
     "upgradeability": {
       "model": "transparent-proxy",
       "proxyAddresses": [
@@ -163,6 +163,33 @@
           }
         ],
         "evidence": "At finalized Solana slot 438046518, getAccountInfo for the AUSD Token-2022 mint returned mintAuthority EARe2Bbuv3y8K1tvmGfjxTTjE6cXKSkR96kM4RURLgbP, freezeAuthority 6QZAZqTmvvSCNLsJvwtkvk4FjbxstS7p2TQR9duwPSuH, and permanent delegate 6HAFLav8Qn2QfeSRVPLwtmPKHMm8f93uWSQMp2n1MyoU."
+      },
+      {
+        "label": "AUSD Injective token-factory admin",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "address": "inj1dzyckalt7764mj529e3ddlt5jkdzjv8zd9x2wm",
+        "chain": "injective",
+        "deploymentRefs": [
+          "injective:factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd"
+        ],
+        "directMintAbility": "direct",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The token-factory admin can mint AUSD on Injective without a cap and, because admin_burn_allowed is true, can also burn holder balances.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 197195268,
+        "sources": [
+          {
+            "label": "Agora AUSD issuance metrics",
+            "url": "https://api.agora.finance/v0/metrics"
+          },
+          {
+            "label": "Injective explorer: AUSD token-factory admin",
+            "url": "https://explorer.injective.network/account/inj1dzyckalt7764mj529e3ddlt5jkdzjv8zd9x2wm"
+          }
+        ],
+        "evidence": "At Injective block 197195268 the admin of denom factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd was this account, a single secp256k1 key, admin_burn_allowed was true and bank supply was 55,762.619261 AUSD."
       }
     ],
     "economicCapSemantics": "unbounded",

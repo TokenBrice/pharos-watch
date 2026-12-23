@@ -2,13 +2,13 @@
   "id": "usdrif-rif",
   "name": "RIF US Dollar",
   "symbol": "USDRIF",
-  "oneLiner": "USDRIF is RIF On Chain's dollar token on Rootstock, minted against RIF token collateral via overcollateralized CDP-style positions.",
+  "oneLiner": "USDRIF is RIF On Chain's dollar token on Rootstock, minted and redeemed at the oracle price against pooled RIF collateral that RIFPro holders overcollateralize.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
   "collateral": "RIF tokens and DOC (Dollar on Chain) V3 multi-collateral reserves.",
-  "pegMechanism": "USDRIF is minted through RIF on Chain using RIF and DOC V3 collateral, with the peg supported by a multi-collateral CDP/redemption design rather than a fiat reserve account.",
+  "pegMechanism": "USDRIF is minted through RIF on Chain using RIF and DOC V3 collateral, with the peg supported by oracle-priced minting and redemption against pooled collateral rather than a fiat reserve account.",
   "mechanismArchetype": "cdp",
   "llamaId": "159",
   "detailProvider": "defillama",

@@ -5,7 +5,7 @@
     "authorityPosture": "partially-bounded-admin",
     "confidence": "verified",
     "inheritedFrom": "usdt-tether",
-    "summary": "syrupUSDT is Maple's ERC-4626 strategy-vault receipt for USDT lent to institutional borrowers; shares are minted against USDT deposits and do not create base USDT supply. The token itself is immutable, but native share pricing and mint eligibility depend on an upgradeable PoolManager. Its factory-approved upgrade path is controlled by the scheduled pool delegate or security admin. Underlying Tether issuance remains a separate inherited dependency.",
+    "summary": "syrupUSDT is Maple's ERC-4626 strategy-vault receipt for USDT lent to institutional borrowers; shares are minted against USDT deposits and do not create base USDT supply. The token itself is immutable, but native share pricing and mint eligibility depend on an upgradeable PoolManager. Its factory-approved upgrade path is controlled by the security admin alone, with no on-chain delay, along versions the governor enables. Underlying Tether issuance remains a separate inherited dependency.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -15,16 +15,16 @@
         "0x0cda32e08b48bfddbc7ee96b44b09cf286f9e21a"
       ],
       "implementationAddresses": [
-        "0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
+        "0x47feaa096efe5d44ed9378a29705c47c60ffc3b5"
       ],
       "adminAddresses": [
-        "0x93aa06f8a7bb4da3eb0dd5a5a38c01a7eb35501a",
         "0x6b1a78c1943b03086f7ee53360f9b0672bd60818"
       ],
+      "delaySec": 0,
       "canChangeMintLogic": true,
       "controlRef": "Maple syrupUSDT upgradeable PoolManager",
-      "observedAt": "2026-10-20",
-      "observedBlock": 26236800,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26689470,
       "sources": [
         {
           "label": "Verified immutable MaplePool delegates share pricing and mint eligibility to PoolManager",
@@ -32,15 +32,11 @@
         },
         {
           "label": "Verified current MaplePoolManager upgrade and accounting implementation",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5"
         },
         {
           "label": "Verified Maple PoolManager factory upgrade admission",
           "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe463cd473ecc1d1a4ecf20b62624d84dd20a8339"
-        },
-        {
-          "label": "Exact syrupUSDT manager, implementation, factory, delegate and global admin reads; Ethereum block 26236800, hash 0xda3a69656ed26cce35220ce6575c32ca59074c2a6112038f73f00474da4e2d61, 2026-10-20T22:31:11Z; observed 2026-10-20T22:31:37Z to 22:33:43Z",
-          "url": "https://api-ethereum-mainnet.n.dwellir.com"
         }
       ]
     },
@@ -60,7 +56,7 @@
         "capDescription": "syrupUSDT shares are minted/burned by the Maple ERC-4626 vault against USDT deposits and FIFO-queued withdrawals; this share accounting cannot create or destroy base USDT supply.",
         "observedAt": "2026-10-01",
         "observedBlock": 26095800,
-        "evidence": "At Ethereum block 26095800 (2026-10-01), name() is Syrup USDT, symbol() is syrupUSDT, decimals() is 6 and asset() is USDT 0xdac17f958d2ee523a2206206994597c13d831ec7. Correct EIP-1967 implementation, admin (0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103) and beacon slots are zero; deployed bytecode is 11660 bytes; owner() and admin() revert. The Pool token is immutable, but manager() is 0x0cda32e08b48bfddbc7ee96b44b09cf286f9e21a, whose implementation() is 0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8 and factory() is 0xe463cd473ecc1d1a4ecf20b62624d84dd20a8339. Maple documents state-changing Pool calls as gated by PoolManager.canCall; token immutability does not establish immutable protocol permissions."
+        "evidence": "At Ethereum block 26095800 (2026-10-01), name() is Syrup USDT, symbol() is syrupUSDT, decimals() is 6 and asset() is USDT 0xdac17f958d2ee523a2206206994597c13d831ec7. Correct EIP-1967 implementation, admin (0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103) and beacon slots are zero; deployed bytecode is 11660 bytes; owner() and admin() revert. The Pool token is immutable, but manager() is 0x0cda32e08b48bfddbc7ee96b44b09cf286f9e21a, whose factory() is 0xe463cd473ecc1d1a4ecf20b62624d84dd20a8339. Maple documents state-changing Pool calls as gated by PoolManager.canCall; token immutability does not establish immutable protocol permissions."
       },
       {
         "chain": "ethereum",
@@ -106,9 +102,9 @@
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "unknown",
-        "capDescription": "MaplePool delegates share-mint eligibility, liquidity limits and totalAssets accounting to this upgradeable manager. A scheduled pool-delegate call or security-admin call may request an enabled factory-approved upgrade. This affects the Maple share rather than base USDT monetary issuance; the immutable deposited-asset transfer requirement and D14 bounded economics are unchanged.",
-        "observedAt": "2026-10-20",
-        "observedBlock": 26236800,
+        "capDescription": "MaplePool delegates share-mint eligibility, liquidity limits and totalAssets accounting to this upgradeable manager. Only the security admin (Safe 3-of-6 0x6b1a78c1943b03086f7ee53360f9b0672bd60818) may request an enabled factory-approved upgrade, without delay. This affects the Maple share rather than base USDT monetary issuance; the immutable deposited-asset transfer requirement and D14 bounded economics are unchanged.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689470,
         "sources": [
           {
             "label": "Verified MaplePool manager-dependent native share issuance",
@@ -116,18 +112,14 @@
           },
           {
             "label": "Verified MaplePoolManager upgrade implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x47feaa096efe5d44ed9378a29705c47c60ffc3b5"
           },
           {
             "label": "Verified Maple PoolManager factory",
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe463cd473ecc1d1a4ecf20b62624d84dd20a8339"
-          },
-          {
-            "label": "Pinned manager and administrator reads at Ethereum block 26236800, 2026-10-20T22:31:11Z; observed 2026-10-20T22:31:37Z to 22:33:43Z",
-            "url": "https://api-ethereum-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "Source-scoped correction. Review 2026-10-20: token immutability was incorrectly generalized to the entire mint-critical path. At Ethereum block 26236800 (hash 0xda3a69656ed26cce35220ce6575c32ca59074c2a6112038f73f00474da4e2d61, 2026-10-20T22:31:11Z), token manager() is this address; manager implementation() is 0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8, factory() is 0xe463cd473ecc1d1a4ecf20b62624d84dd20a8339, poolDelegate() is 0x93aa06f8a7bb4da3eb0dd5a5a38c01a7eb35501a and globals() is 0x804a6f5f667170f545bf14e5ddb48c70b788390c. That globals securityAdmin() is 0x6b1a78c1943b03086f7ee53360f9b0672bd60818. Verified MaplePool mint/deposit calls depend on manager canCall and totalAssets; verified manager upgrade admits scheduled pool-delegate or security-admin calls through the factory's enabled upgrade path. No exhaustive enabled-version, signing-custody or protective-delay claim is made. The historical July 21 block 25579746 token-immutability observation and October 1 block 26095800 manager observation remain valid for their narrower scopes; the original aggregate review start is retained."
+        "evidence": "At Ethereum block 26689470, manager implementation() was 0x47feaa096efe5d44ed9378a29705c47c60ffc3b5. upgrade() admits only Globals securityAdmin 0x6b1a78c1943b03086f7ee53360f9b0672bd60818, a 3-of-6 Safe, through the factory's enabled upgrade path. Verified MaplePool mint/deposit calls depend on manager canCall and totalAssets. No exhaustive enabled-version or signing-custody claim is made."
       }
     ],
     "economicCapSemantics": "bounded",

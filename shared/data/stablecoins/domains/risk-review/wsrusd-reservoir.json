@@ -1608,13 +1608,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 52183937,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73947091,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1625,7 +1625,7 @@
             "url": "https://api-base-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At base block 52183937, hash 0xf1fd2bccbda43dd6212911b7798cd1d227583a365df51275390984098cc03032, timestamp 2026-10-04T23:40:21.000Z, observed 2026-10-09T11:57:32.242Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0xa0392d116d71ed3b75086194aba6de3cd1e39b7e; owner runtime text SHA256 bce9fe6179f5526d9c23604bc1c5adb832b7a42d933eda7eb9e73a31e19739b7 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30184, nonce=548. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At base block 52183937, hash 0xf1fd2bccbda43dd6212911b7798cd1d227583a365df51275390984098cc03032, timestamp 2026-10-04T23:40:21.000Z, observed 2026-10-09T11:57:32.242Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0xa0392d116d71ed3b75086194aba6de3cd1e39b7e; owner runtime text SHA256 bce9fe6179f5526d9c23604bc1c5adb832b7a42d933eda7eb9e73a31e19739b7 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30184, nonce=548. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at base block 73947091: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-berachain-layerzero-endpoint-owner",
@@ -1645,13 +1645,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 27071251,
+        "observedAt": "2026-12-22",
+        "observedBlock": 30482535,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1662,7 +1662,7 @@
             "url": "https://api-berachain-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At berachain block 27071251, hash 0xc8846baa4858233817837764a7157cfa0de9aa7fb8b437713005ac065e0a0e9c, timestamp 2026-10-04T23:40:18.000Z, observed 2026-10-09T11:57:32.008Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0x5ab51e3fa70538d01e9579add517e732abe582ad; owner runtime text SHA256 c58b65d24275b56ff73dd285b73079dd74830d48a1d78957dd9a2dfa8eb5ffc0 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30362, nonce=282. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At berachain block 27071251, hash 0xc8846baa4858233817837764a7157cfa0de9aa7fb8b437713005ac065e0a0e9c, timestamp 2026-10-04T23:40:18.000Z, observed 2026-10-09T11:57:32.008Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0x5ab51e3fa70538d01e9579add517e732abe582ad; owner runtime text SHA256 c58b65d24275b56ff73dd285b73079dd74830d48a1d78957dd9a2dfa8eb5ffc0 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30362, nonce=282. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at berachain block 30482535: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-sonic-layerzero-endpoint-owner",
@@ -1682,13 +1682,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 80359387,
+        "observedAt": "2026-12-22",
+        "observedBlock": 84480577,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1699,7 +1699,7 @@
             "url": "https://api-sonic-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At sonic block 80359387, hash 0x7bce4e8c08b07d3de6e8f5cad6472f95a8a02d9a24066527064965341eaacaaf, timestamp 2026-10-04T23:40:18.000Z, observed 2026-10-09T11:57:32.490Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0x802563fb3e5be9f388d4a73fd4992da4d53c2cb0; owner runtime text SHA256 ce050b77f5002d7e0edcf22f89e03690f3ff1ff527a3a23703ac925c4d2b0bb4 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30332, nonce=257. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At sonic block 80359387, hash 0x7bce4e8c08b07d3de6e8f5cad6472f95a8a02d9a24066527064965341eaacaaf, timestamp 2026-10-04T23:40:18.000Z, observed 2026-10-09T11:57:32.490Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0x802563fb3e5be9f388d4a73fd4992da4d53c2cb0; owner runtime text SHA256 ce050b77f5002d7e0edcf22f89e03690f3ff1ff527a3a23703ac925c4d2b0bb4 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30332, nonce=257. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at sonic block 84480577: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-arbitrum-layerzero-endpoint-owner",
@@ -1719,13 +1719,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 511755845,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535803411,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1736,7 +1736,7 @@
             "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At arbitrum block 511755845, hash 0xdfbe50d6ce9aac9fe72c7eb4c3a9c9ca907103860faee4739cdf7b0812595926, timestamp 2026-10-04T23:40:21.000Z, observed 2026-10-09T11:57:34.113Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0x9a3ce220d17a92dd4df9766cee48fdd0c448ba4f; owner runtime text SHA256 4517dbd8f53b919f04001e0894ca403596730fa386d751e52f86f7f204254b59 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30110, nonce=542. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At arbitrum block 511755845, hash 0xdfbe50d6ce9aac9fe72c7eb4c3a9c9ca907103860faee4739cdf7b0812595926, timestamp 2026-10-04T23:40:21.000Z, observed 2026-10-09T11:57:34.113Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0x9a3ce220d17a92dd4df9766cee48fdd0c448ba4f; owner runtime text SHA256 4517dbd8f53b919f04001e0894ca403596730fa386d751e52f86f7f204254b59 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30110, nonce=542. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at arbitrum block 535803411: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-bsc-layerzero-endpoint-owner",
@@ -1756,13 +1756,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 126631667,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140915666,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1773,7 +1773,7 @@
             "url": "https://api-bsc-mainnet-full.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At bsc block 126631667, hash 0x761005ccb7199df21790c7b0f6e7248e5b053dda1a70f6eac817a1f958ca64f3, timestamp 2026-10-09T11:57:07.000Z, observed 2026-10-09T11:57:34.841Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0xefaccec3b9661b5ff62418243c013f2f58ce1350; owner runtime text SHA256 e47971d9d83e1760c7071ecec36f2c95e13a279953a31d7cd9f5379ab35cde06 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30102, nonce=519. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At bsc block 126631667, hash 0x761005ccb7199df21790c7b0f6e7248e5b053dda1a70f6eac817a1f958ca64f3, timestamp 2026-10-09T11:57:07.000Z, observed 2026-10-09T11:57:34.841Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0xefaccec3b9661b5ff62418243c013f2f58ce1350; owner runtime text SHA256 e47971d9d83e1760c7071ecec36f2c95e13a279953a31d7cd9f5379ab35cde06 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30102, nonce=519. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at bsc block 140915666: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-avalanche-layerzero-endpoint-owner",
@@ -1793,13 +1793,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 96768961,
+        "observedAt": "2026-12-22",
+        "observedBlock": 103839352,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1810,7 +1810,7 @@
             "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At avalanche block 96768961, hash 0x0ce417f8aa6ac43d51d49b334d0de24cfd6eca7dc8bc602704027e44ee01a94d, timestamp 2026-10-04T23:40:16.000Z, observed 2026-10-09T11:57:35.105Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0xd486d534f4c937c81b9bedf748ba4f3d0dd5b83e; owner runtime text SHA256 5fb6ac6cb45f30c915826ae7324427663cdbd3cf0992d8abd76cf16c96d85779 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30106, nonce=399. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At avalanche block 96768961, hash 0x0ce417f8aa6ac43d51d49b334d0de24cfd6eca7dc8bc602704027e44ee01a94d, timestamp 2026-10-04T23:40:16.000Z, observed 2026-10-09T11:57:35.105Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0xd486d534f4c937c81b9bedf748ba4f3d0dd5b83e; owner runtime text SHA256 5fb6ac6cb45f30c915826ae7324427663cdbd3cf0992d8abd76cf16c96d85779 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30106, nonce=399. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at avalanche block 103839352: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-unichain-layerzero-endpoint-owner",
@@ -1830,13 +1830,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 60408862,
+        "observedAt": "2026-12-22",
+        "observedBlock": 67231442,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1847,7 +1847,7 @@
             "url": "https://api-unichain-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At unichain block 60408862, hash 0xd5cae1fb938918308cce1c1ef1f528ff4adcd9ce3b5cdf633f18737ca2afdc6b, timestamp 2026-10-04T23:40:21.000Z, observed 2026-10-09T11:57:34.361Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0x32b323efc09d5812510b6510b242647c603947ab; owner runtime text SHA256 b4f51ffa5bc781ee0e8f0586d86cc60a3870c1fac820fe9437228e4afc5d3267 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30320, nonce=194. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At unichain block 60408862, hash 0xd5cae1fb938918308cce1c1ef1f528ff4adcd9ce3b5cdf633f18737ca2afdc6b, timestamp 2026-10-04T23:40:21.000Z, observed 2026-10-09T11:57:34.361Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0x32b323efc09d5812510b6510b242647c603947ab; owner runtime text SHA256 b4f51ffa5bc781ee0e8f0586d86cc60a3870c1fac820fe9437228e4afc5d3267 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30320, nonce=194. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at unichain block 67231442: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-plume-layerzero-endpoint-owner",
@@ -1867,13 +1867,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 98345627,
+        "observedAt": "2026-12-22",
+        "observedBlock": 114094939,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1884,7 +1884,7 @@
             "url": "https://rpc.plume.org"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At plume block 98345627, hash 0x74c3c674393efd2834db2e17c8f486a3e67c0c1dba3ce8d6d76ca36a3c7c744d, timestamp 2026-10-09T11:43:16Z, observed 2026-10-09T11:57:32.918947Z, EndpointV2 0xc1b15d3b262beec0e3565c11c9e0f6134bdacb36 owner() = 0x4d95e5c86f2c35adecb5e498f37e156c28706bfa; owner runtime text SHA256 7f2831985ec70de6830c9ab904427b11f2edb805f04510fe33284ef813553ff2 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30370, nonce=160. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At plume block 98345627, hash 0x74c3c674393efd2834db2e17c8f486a3e67c0c1dba3ce8d6d76ca36a3c7c744d, timestamp 2026-10-09T11:43:16Z, observed 2026-10-09T11:57:32.918947Z, EndpointV2 0xc1b15d3b262beec0e3565c11c9e0f6134bdacb36 owner() = 0x4d95e5c86f2c35adecb5e498f37e156c28706bfa; owner runtime text SHA256 7f2831985ec70de6830c9ab904427b11f2edb805f04510fe33284ef813553ff2 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30370, nonce=160. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at plume block 114094939: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-sei-layerzero-endpoint-owner",
@@ -1904,13 +1904,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 236599865,
+        "observedAt": "2026-12-22",
+        "observedBlock": 250289457,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1921,7 +1921,7 @@
             "url": "https://evm-rpc.sei-apis.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At sei block 236599865, hash 0x14efb2518b79f649dc8e2d3cae561eb0806611c999db6095113464dbdbde9cbf, timestamp 2026-10-09T11:43:16Z, observed 2026-10-09T11:57:31.760716Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0xd9194759d1c22c997441d05ecacd384133a8da68; owner runtime text SHA256 571a1e48c51d492e07929121fd648d381fc9561da2c63cf15b64620f079d2564 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30280, nonce=213. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At sei block 236599865, hash 0x14efb2518b79f649dc8e2d3cae561eb0806611c999db6095113464dbdbde9cbf, timestamp 2026-10-09T11:43:16Z, observed 2026-10-09T11:57:31.760716Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0xd9194759d1c22c997441d05ecacd384133a8da68; owner runtime text SHA256 571a1e48c51d492e07929121fd648d381fc9561da2c63cf15b64620f079d2564 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30280, nonce=213. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at sei block 250289457: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-worldchain-layerzero-endpoint-owner",
@@ -1941,13 +1941,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 35910791,
+        "observedAt": "2026-12-22",
+        "observedBlock": 39322080,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1958,7 +1958,7 @@
             "url": "https://api-worldchain-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At worldchain block 35910791, hash 0x5c6a11ae3e3d6329dd38ae021493fabd66fce5bc98a74fa57e6e4e489dce20d5, timestamp 2026-10-04T23:40:21.000Z, observed 2026-10-09T11:57:33.889Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xcda599ac989e1478a4f5dda4d108fbca668ecc85; owner runtime text SHA256 624940d5734aed1eed1b8965afecec6cf939b3b9fa448ed4193324bba3f84721 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30319, nonce=145. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At worldchain block 35910791, hash 0x5c6a11ae3e3d6329dd38ae021493fabd66fce5bc98a74fa57e6e4e489dce20d5, timestamp 2026-10-04T23:40:21.000Z, observed 2026-10-09T11:57:33.889Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xcda599ac989e1478a4f5dda4d108fbca668ecc85; owner runtime text SHA256 624940d5734aed1eed1b8965afecec6cf939b3b9fa448ed4193324bba3f84721 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30319, nonce=145. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at worldchain block 39322080: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-katana-layerzero-endpoint-owner",
@@ -1978,13 +1978,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 44803386,
+        "observedAt": "2026-12-22",
+        "observedBlock": 51236991,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -1995,7 +1995,7 @@
             "url": "https://rpc.katanarpc.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At katana block 44803386, hash 0xf597e628b254502767e2dd14b6fad05e5678b0e6fa17ebea1fa7c1a3fefe38ba, timestamp 2026-10-09T11:43:17Z, observed 2026-10-09T11:57:32.888521Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xe590a6730d7a8790e99ce3db11466acb644c3942; owner runtime text SHA256 cae8b96729ba5eb3cda5cf910fc3eeac741ff5f2f651ceb75daa16846f8c0359 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30375, nonce=145. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At katana block 44803386, hash 0xf597e628b254502767e2dd14b6fad05e5678b0e6fa17ebea1fa7c1a3fefe38ba, timestamp 2026-10-09T11:43:17Z, observed 2026-10-09T11:57:32.888521Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xe590a6730d7a8790e99ce3db11466acb644c3942; owner runtime text SHA256 cae8b96729ba5eb3cda5cf910fc3eeac741ff5f2f651ceb75daa16846f8c0359 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30375, nonce=145. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at katana block 51236991: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-hyperevm-layerzero-endpoint-owner",
@@ -2015,13 +2015,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 47682292,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54617951,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -2032,7 +2032,7 @@
             "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At hyperevm block 47682292, hash 0x6ce70812a617e6a3bf314eb9c26a01a67c10d589aeffd1e542be6dba425e0b90, timestamp 2026-10-04T23:40:20.000Z, observed 2026-10-09T11:57:32.962Z, EndpointV2 0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9 owner() = 0x2554a6cf53d5ad7803eeebf7774fdd058c3edc73; owner runtime text SHA256 1ea33c2a844566c4161d33416f8d44b1839f9a5e741b679a6c8369ab0b44d700 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30367, nonce=200. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At hyperevm block 47682292, hash 0x6ce70812a617e6a3bf314eb9c26a01a67c10d589aeffd1e542be6dba425e0b90, timestamp 2026-10-04T23:40:20.000Z, observed 2026-10-09T11:57:32.962Z, EndpointV2 0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9 owner() = 0x2554a6cf53d5ad7803eeebf7774fdd058c3edc73; owner runtime text SHA256 1ea33c2a844566c4161d33416f8d44b1839f9a5e741b679a6c8369ab0b44d700 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30367, nonce=200. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at hyperevm block 54617951: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-linea-layerzero-endpoint-owner",
@@ -2052,13 +2052,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 32232705,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32965514,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -2069,7 +2069,7 @@
             "url": "https://api-linea-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At linea block 32232705, hash 0xe8da3bba9a58dc635cef4a9fa7f61b2e42fd704f36a168745b21a5cbd1bde4b9, timestamp 2026-10-04T23:40:16.000Z, observed 2026-10-09T11:57:32.717Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0x34ee86f14fd32868407d42cf14dfad503317354c; owner runtime text SHA256 4b5c41e674af3de035949a9ac8b45e69f55f12eeffea134ae916f8e533fea2f3 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30183, nonce=435. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At linea block 32232705, hash 0xe8da3bba9a58dc635cef4a9fa7f61b2e42fd704f36a168745b21a5cbd1bde4b9, timestamp 2026-10-04T23:40:16.000Z, observed 2026-10-09T11:57:32.717Z, EndpointV2 0x1a44076050125825900e736c501f859c50fe728c owner() = 0x34ee86f14fd32868407d42cf14dfad503317354c; owner runtime text SHA256 4b5c41e674af3de035949a9ac8b45e69f55f12eeffea134ae916f8e533fea2f3 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30183, nonce=435. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at linea block 32965514: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-monad-layerzero-endpoint-owner",
@@ -2089,13 +2089,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 110599874,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133137797,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -2106,7 +2106,7 @@
             "url": "https://api-monad-mainnet-full.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At monad block 110599874, hash 0xec56cc7e25c7b4ff7e2fc6c09b04e9adf0b91fe5d27f240ea6ee1d9ca8401655, timestamp 2026-10-04T23:40:21.000Z, observed 2026-10-09T11:57:33.570Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xe590a6730d7a8790e99ce3db11466acb644c3942; owner runtime text SHA256 1c74085a1ded4d572fc90d2fc937bd9009c44e025b78b0ffd8fcdeb9fbc76606 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30390, nonce=562. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At monad block 110599874, hash 0xec56cc7e25c7b4ff7e2fc6c09b04e9adf0b91fe5d27f240ea6ee1d9ca8401655, timestamp 2026-10-04T23:40:21.000Z, observed 2026-10-09T11:57:33.570Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xe590a6730d7a8790e99ce3db11466acb644c3942; owner runtime text SHA256 1c74085a1ded4d572fc90d2fc937bd9009c44e025b78b0ffd8fcdeb9fbc76606 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30390, nonce=562. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at monad block 133137797: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-pharos-layerzero-endpoint-owner",
@@ -2126,13 +2126,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 19793959,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26308784,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -2143,7 +2143,7 @@
             "url": "https://api.zan.top/public/pharos-mainnet"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At pharos block 19793959, hash 0xe0abdc7b4e6f93f128fb19918c911bae88f6ae78a07d7994384cca0d2da77eae, timestamp 2026-10-09T11:43:14Z, observed 2026-10-09T11:57:35.871431Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xa0bfdc1b3eab5db2106eaf81b2c68b8fd6ae47b1; owner runtime text SHA256 2d78508f76f3d87ab9639d426877bbcbb38af5d603875e13aa0128a1931f5cab source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30407, nonce=178. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At pharos block 19793959, hash 0xe0abdc7b4e6f93f128fb19918c911bae88f6ae78a07d7994384cca0d2da77eae, timestamp 2026-10-09T11:43:14Z, observed 2026-10-09T11:57:35.871431Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xa0bfdc1b3eab5db2106eaf81b2c68b8fd6ae47b1; owner runtime text SHA256 2d78508f76f3d87ab9639d426877bbcbb38af5d603875e13aa0128a1931f5cab source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30407, nonce=178. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at pharos block 26308784: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-plasma-layerzero-endpoint-owner",
@@ -2163,13 +2163,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 34216261,
+        "observedAt": "2026-12-22",
+        "observedBlock": 41003303,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -2180,7 +2180,7 @@
             "url": "https://api-plasma-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At plasma block 34216261, hash 0x17e0a9ca50d7220502903ce3a27403b53c72f5ec4110cea4f519c15d9ef000c1, timestamp 2026-10-04T23:44:30.000Z, observed 2026-10-09T11:57:33.195Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xa0bfdc1b3eab5db2106eaf81b2c68b8fd6ae47b1; owner runtime text SHA256 9d49cb3202ab655ef9df6283de039406c207d11c2616b181227710f0089e8156 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30383, nonce=268. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At plasma block 34216261, hash 0x17e0a9ca50d7220502903ce3a27403b53c72f5ec4110cea4f519c15d9ef000c1, timestamp 2026-10-04T23:44:30.000Z, observed 2026-10-09T11:57:33.195Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xa0bfdc1b3eab5db2106eaf81b2c68b8fd6ae47b1; owner runtime text SHA256 9d49cb3202ab655ef9df6283de039406c207d11c2616b181227710f0089e8156 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30383, nonce=268. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at plasma block 41003303: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-megaeth-layerzero-endpoint-owner",
@@ -2200,13 +2200,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 28360459,
+        "observedAt": "2026-12-22",
+        "observedBlock": 35182798,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -2217,7 +2217,7 @@
             "url": "https://api-megaeth-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At megaeth block 28360459, hash 0x501cecb5deffc3af520468280e04bb0eab67e71e8605a1d6eac939a7724a5c49, timestamp 2026-10-04T23:44:30.000Z, observed 2026-10-09T11:57:33.418Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xa0bfdc1b3eab5db2106eaf81b2c68b8fd6ae47b1; owner runtime text SHA256 117e24dd6e89a9ff470e549dd98def005302750883f872e61f1f5240f740d3c5 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30398, nonce=765. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At megaeth block 28360459, hash 0x501cecb5deffc3af520468280e04bb0eab67e71e8605a1d6eac939a7724a5c49, timestamp 2026-10-04T23:44:30.000Z, observed 2026-10-09T11:57:33.418Z, EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b owner() = 0xa0bfdc1b3eab5db2106eaf81b2c68b8fd6ae47b1; owner runtime text SHA256 117e24dd6e89a9ff470e549dd98def005302750883f872e61f1f5240f740d3c5 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30398, nonce=765. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at megaeth block 35182798: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       },
       {
         "id": "wsrusd-xdc-layerzero-endpoint-owner",
@@ -2237,13 +2237,13 @@
         ],
         "authorityType": "multisig",
         "threshold": 5,
-        "signerCount": 7,
+        "signerCount": 9,
         "routeChecks": {
           "pausersAdminsUpgraders": "Pinned EndpointV2 owner() independently equals this exact OneSig. Executable code matches the verified OneSig reference after only compiler-declared ONE_SIG_ID offsets at bytes 1084/2814 (32 bytes each) and compiler CBOR metadata normalization. OneSig executes threshold-authorized arbitrary CALL targets/data; setThreshold/setSigner/executor/seed setters are onlySelfCall. This threshold is not a restriction on the independently authorized Reservoir OApp owner or Endpoint delegate.",
           "unsupportedReason": "OneSig executable/signing identity and stored threshold are known. Complete endpoint/library/DVN/executor downstream administration, other reachable controller paths and economic liability/bypass closure remain unestablished; no complete executionScope, independent-human/key-custody credit or incident-negative claim is made."
         },
-        "observedAt": "2026-10-09",
-        "observedBlock": 108008335,
+        "observedAt": "2026-12-22",
+        "observedBlock": 110646199,
         "sources": [
           {
             "label": "Verified exact-match OneSig source and compiler immutable offsets",
@@ -2254,7 +2254,7 @@
             "url": "https://api-xdc-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At xdc block 108008335, hash 0xcce99af8cd393a97d79e8f6208530fa7d6dfe2df733a4c91810634e9b54507d7, timestamp 2026-10-04T23:44:30.000Z, observed 2026-10-09T11:57:34.609Z, EndpointV2 0xcb566e3b6934fa77258d68ea18e931fa75e1aaaa owner() = 0xc4eb60e973b057f21471208ba18e487ca7aef513; owner runtime text SHA256 45e69e26ff0be3055ee980039379ee2f444e82e26eaebad809aa3ed6169d3b93 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30365, nonce=197. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates."
+        "evidence": "Reviewed 2026-10-09T11:58:58Z by Sol curation campaign 2026-10-09 (W2L01Reservoir). At xdc block 108008335, hash 0xcce99af8cd393a97d79e8f6208530fa7d6dfe2df733a4c91810634e9b54507d7, timestamp 2026-10-04T23:44:30.000Z, observed 2026-10-09T11:57:34.609Z, EndpointV2 0xcb566e3b6934fa77258d68ea18e931fa75e1aaaa owner() = 0xc4eb60e973b057f21471208ba18e487ca7aef513; owner runtime text SHA256 45e69e26ff0be3055ee980039379ee2f444e82e26eaebad809aa3ed6169d3b93 source-equivalent to the exact-match OneSig executable; threshold=5, totalSigners=7, executorRequired=true, ONE_SIG_ID=30365, nonce=197. getSigners() complete returned roster [\"0x0cb72c1f6a36c225a7e2b21712e8853a4a1acc47\",\"0x5bc6aa6ad117a8b50abf9e1658971f5da1968c5c\",\"0x73e9c017ad37e2113e709d8070cc9e1b28180e1e\",\"0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e\",\"0xe67db04d7eff4e9ec282ed929632d4ff058112d7\",\"0xdfe4027209c795b84d39ffbff86bf73572571bad\",\"0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552\"]; getExecutors() returned [\"0x39f86ecef62c5bce23428d6b7c7050d9ecb0e346\"]. No owner key custody, human independence, zero-loss guarantee, full execution inventory or supply materiality is inferred. Source timestamps remain the stated individual pin dates. Re-read 2026-12-22 at xdc block 110646199: threshold=5, totalSigners=9, complete getSigners() roster 0x67d4d42ceb2144c7cb92e820ca74000910563b23, 0xf215c7478359a9150261ca877d9094a17e5d4aae, 0x67898c4420e25e83c90dc247cf20aa27afb9b53a, 0x771dcacb96024d1e55fd21fe8a8187aa7ec9e77e, 0xd144dad189f060bf6fda615cca60479329dd9e35, 0xdfe4027209c795b84d39ffbff86bf73572571bad, 0x2be094f1c9aaf76ad3a789ea4f047bbe7d1db552, 0xff68e4635fd0bb2685da6c6553b33a6b7f6188d9, 0xaefd7fc77cc80532b5ef4ce786b8f0c6d93d5f33."
       }
     ]
   }

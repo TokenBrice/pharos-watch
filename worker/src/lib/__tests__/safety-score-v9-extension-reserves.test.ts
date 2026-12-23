@@ -75,11 +75,11 @@ it("uses Saturn classifications without granting a static book any scoring weigh
 
 it.each([
   ["frax-frax", /^(Legacy FRAX \(|sFRAX$|LFRAX$)/],
-  ["usdu-usdu-finance", /^(Morpho USDU Core|USDU constituent|TermMax)/],
+  ["usdu-usdu-finance", /^(Curve LP in USDU|Morpho USDU Core)/],
 ] as const)("marks only the reconciled own-liability rows for %s", (id, ownName) => {
   const meta = TRACKED_META_BY_ID.get(id)!;
   const rows = meta.reserves!;
-  const classifications = reviewedClassifications(rows, meta, Date.UTC(2026, 10, 20) / 1_000, undefined, true);
+  const classifications = reviewedClassifications(rows, meta, Date.UTC(2026, 11, 23) / 1_000, undefined, true);
   const marked = new Set(classifications.filter(row => row.trackedAssetDisposition === "own-liability").map(row => row.exposureKey));
   const own = rows.filter(row => marked.has(computeSafetyScoreV9ReserveExposureKey(row)));
   expect(own.length).toBeGreaterThan(0);

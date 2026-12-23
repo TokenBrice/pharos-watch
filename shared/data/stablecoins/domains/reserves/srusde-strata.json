@@ -17,7 +17,7 @@
         "counterparty",
         "basis"
       ],
-      "liquidityHorizon": "seven-days"
+      "liquidityHorizon": "immediate"
     }
   ],
   "reserveReview": {

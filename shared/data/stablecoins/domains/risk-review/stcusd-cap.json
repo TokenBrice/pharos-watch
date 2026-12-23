@@ -79,7 +79,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Ethereum stcUSD is a native ERC-4626 vault share (45,519,930.72 shares at block 26574050). MegaETH stcUSD (1,254,154.21 shares at block 33798200) is a LayerZero V2 OFT representation backed by the Ethereum OFTLockboxUpgradeable (0x983aeaaa0d0426839158435c43725ea7f45d4137, holding 1,280,829.27 stcUSD across OFT peers). Both sides enforce 3-of-3 required DVNs (15 confirmations), and both OFT owners are 86,400-second TimelockControllers controlled by the 3-of-5 Cap Safe (zero modules, zero guard), while the MegaETH LayerZero Endpoint delegate is the 3-of-5 Cap Safe directly with zero timelock delay.",
+    "summary": "Ethereum stcUSD is a native ERC-4626 vault share (45,519,930.72 shares at block 26574050). MegaETH stcUSD (1,254,154.21 shares at block 33798200) is a LayerZero V2 OFT representation backed by the Ethereum OFTLockboxUpgradeable (0x983aeaaa0d0426839158435c43725ea7f45d4137, holding 1,280,829.27 stcUSD across OFT peers). Both sides enforce 3-of-3 required DVNs (15 confirmations), and both OFT owners are 86,400-second TimelockControllers controlled by the 3-of-5 Cap Safe (zero modules, zero guard), while the MegaETH LayerZero Endpoint delegate is the 3-of-5 Cap Safe directly with zero timelock delay. Katana stcUSD (89,950.97 shares at block 51244934, 2026-12-23) is a second LayerZero V2 OFT representation of the same Ethereum lockbox, with the same timelock and Safe control pattern and 3-of-3 required DVNs toward Ethereum.",
     "reviewedAt": "2026-12-06",
     "reviewer": "Codex bridge route review; Wave 2B bridge-route review 2026-12-06",
     "confidence": "verified",
@@ -209,6 +209,48 @@
           {
             "label": "Pinned Ethereum Dwellir RPC reads at block 26574050 (2026-12-06T22:08:11Z)",
             "url": "https://api-ethereum-mainnet.n.dwellir.com"
+          }
+        ]
+      },
+      {
+        "id": "katana:0x88887be419578051ff9f4eb6c858a951921d8888",
+        "sourceChain": "ethereum",
+        "destinationChain": "katana",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x88887be419578051ff9f4eb6c858a951921d8888",
+        "protocol": "LayerZero OFT V2",
+        "providerKeys": [
+          "layerzero"
+        ],
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Read at Katana block 51244934 (2026-12-23T01:02:25Z) on two RPC operators: symbol() stcUSD, totalSupply() 89,950.971683, EIP-1967 implementation 0xdf784f64f0498e5d671cd6c50d2ded402959d306 with a zero admin slot, endpoint() 0x6f475642a6e85809b1c36fa62763669b1b48dd5b (EID 30375) and peers(30101) = Ethereum OFTLockboxUpgradeable 0x983aeaaa0d0426839158435c43725ea7f45d4137. The owner is the 86,400-second TimelockController 0x0000000035a7744f94e6949431ce20ea77312a55, whose proposer is the 3-of-5 Cap Safe; the Endpoint delegate is that Safe with no delay. Send and receive libraries both require 3 of 3 DVNs with 15 confirmations toward Ethereum. This supply is already locked in the Ethereum lockbox. Implementation source and rate limits were not reviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "katana",
+        "controllerAddress": "0x0000000035a7744f94e6949431ce20ea77312a55",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "protocol:layerzero-dvns",
+          "contract:ethereum:0x983aeaaa0d0426839158435c43725ea7f45d4137",
+          "contract:katana:0x88887be419578051ff9f4eb6c858a951921d8888",
+          "timelock:katana:0x0000000035a7744f94e6949431ce20ea77312a55",
+          "safe:katana:0xb8fc49402df3ee4f8587268fb89fda4d621a8793",
+          "cap-governance-safe"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 51244934,
+        "sources": [
+          {
+            "label": "Cap contract addresses",
+            "url": "https://docs.cap.app/developers/addresses"
+          },
+          {
+            "label": "Pinned Katana RPC reads at block 51244934 (2026-12-23T01:02:25Z)",
+            "url": "https://rpc.katana.network"
           }
         ]
       }
@@ -410,6 +452,126 @@
           }
         ],
         "evidence": "At Ethereum block 26574050 (2026-12-06T22:08:11Z, hash 0x8ceb13724421436158b629797fdb4fbf7d73fbe88952b2056100bfe94fc68363), Ethereum OFTLockboxUpgradeable 0x983aeaaa0d0426839158435c43725ea7f45d4137 (impl 0x168f23cc84e59ad4ff22eb82d4babfffe8689e65) locked 1,280,829.27 stcUSD, enforced 3-of-3 required DVNs for MegaETH EID 30398, and had both owner() and EndpointV2.delegates() set to Cap's 86,400-second Ethereum TimelockController 0xd8236031d8279d82e615af2bfab5fc0127a329ab (controlled by 3-of-5 Cap Safe 0xb8fc4940...)."
+      },
+      {
+        "id": "stcusd-katana-oft-timelock",
+        "label": "Cap Katana stcUSD OFT owner TimelockController",
+        "routeRefs": [
+          "katana:0x88887be419578051ff9f4eb6c858a951921d8888"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "katana",
+        "controllerAddress": "0x0000000035a7744f94e6949431ce20ea77312a55",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "protocol:layerzero-dvns",
+          "contract:katana:0x88887be419578051ff9f4eb6c858a951921d8888",
+          "timelock:katana:0x0000000035a7744f94e6949431ce20ea77312a55",
+          "safe:katana:0xb8fc49402df3ee4f8587268fb89fda4d621a8793",
+          "cap-governance-safe"
+        ],
+        "authorityType": "timelock",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 86400,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0xdd30a4712e6b34926d4f5aa99c1881573407538c",
+            "0xdf466fa3ddd0042d990fa9a023e040884cbad439",
+            "0x7c29f6a93df60bcd3b20f03b57a2f9e698fd4128",
+            "0x62d0b3c0a77be77eab2060266a95ffad9e6a3f51",
+            "0xa62f87a9d4b5ee1f83cb644ea076832a396101b8"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 51244934,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Katana block 51244934, peers(30101) = 0x983aeaaa0d0426839158435c43725ea7f45d4137.",
+          "attestorQuorum": "At Katana block 51244934, send library 0xc39161c743d0307eb9bcc9fef03eeb9dc4802de7 and receive library 0xe1844c5d63a9543023008d332bd3d2e6f1fe1043 both require 3 of 3 DVNs (0x282b3386571f7f794450d5789911a9804fa346b4, 0x53ff818a1c492e667e2cd0b5afe0fc82c66d33c7, 0xacde1f22eeab249d3ca6ba8805c8fee9f52a16e7) with 15 confirmations and no optional DVN.",
+          "pausersAdminsUpgraders": "owner() is TimelockController 0x0000000035a7744f94e6949431ce20ea77312a55 (getMinDelay() = 86400 seconds); PROPOSER_ROLE is held by the 3-of-5 Cap Safe 0xb8fc49402df3ee4f8587268fb89fda4d621a8793 with no modules and a zero guard."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 51244934,
+        "evidence": "At Katana block 51244934 (2026-12-23T01:02:25Z), owner() of stcUSD 0x88887be419578051ff9f4eb6c858a951921d8888 returned TimelockController 0x0000000035a7744f94e6949431ce20ea77312a55 with getMinDelay() 86400, and hasRole(PROPOSER_ROLE) returned true for the 3-of-5 Cap Safe.",
+        "sources": [
+          {
+            "label": "Cap contract addresses",
+            "url": "https://docs.cap.app/developers/addresses"
+          },
+          {
+            "label": "Pinned Katana RPC reads at block 51244934 (2026-12-23T01:02:25Z)",
+            "url": "https://rpc.katana.network"
+          }
+        ]
+      },
+      {
+        "id": "stcusd-katana-oft-delegate-safe",
+        "label": "Cap Katana stcUSD LayerZero Endpoint delegate Safe (zero delay)",
+        "routeRefs": [
+          "katana:0x88887be419578051ff9f4eb6c858a951921d8888"
+        ],
+        "capabilities": [
+          "admin",
+          "validator"
+        ],
+        "controllerChain": "katana",
+        "controllerAddress": "0xb8fc49402df3ee4f8587268fb89fda4d621a8793",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft-v2",
+          "protocol:layerzero-dvns",
+          "contract:katana:0x88887be419578051ff9f4eb6c858a951921d8888",
+          "safe:katana:0xb8fc49402df3ee4f8587268fb89fda4d621a8793",
+          "cap-governance-safe"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 0,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0xdd30a4712e6b34926d4f5aa99c1881573407538c",
+            "0xdf466fa3ddd0042d990fa9a023e040884cbad439",
+            "0x7c29f6a93df60bcd3b20f03b57a2f9e698fd4128",
+            "0x62d0b3c0a77be77eab2060266a95ffad9e6a3f51",
+            "0xa62f87a9d4b5ee1f83cb644ea076832a396101b8"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 51244934,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "attestorQuorum": "At Katana block 51244934, EndpointV2 delegates(stcUSD) returned the Cap Safe directly, so the 3-of-5 Safe can change LayerZero libraries and DVN settings without the timelock."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 51244934,
+        "evidence": "At Katana block 51244934 (2026-12-23T01:02:25Z), LayerZero EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b delegates(0x88887be419578051ff9f4eb6c858a951921d8888) returned 0xb8fc49402df3ee4f8587268fb89fda4d621a8793, a 3-of-5 Safe 1.4.1 with no modules and a zero guard.",
+        "sources": [
+          {
+            "label": "Cap contract addresses",
+            "url": "https://docs.cap.app/developers/addresses"
+          },
+          {
+            "label": "Pinned Katana RPC reads at block 51244934 (2026-12-23T01:02:25Z)",
+            "url": "https://rpc.katana.network"
+          }
+        ]
       }
     ]
   },

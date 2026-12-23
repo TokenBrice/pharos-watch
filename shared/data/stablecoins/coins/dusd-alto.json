@@ -2,13 +2,13 @@
   "id": "dusd-alto",
   "name": "Alto DUSD",
   "symbol": "DUSD",
-  "oneLiner": "DUSD is Alto's overcollateralized USD stablecoin minted from isolated on-chain markets backed by ETH, BTC, and yield-bearing variants, with a capped USDC PSM.",
+  "oneLiner": "DUSD is Alto's overcollateralized USD stablecoin, minted mainly through a Convex credit line on a frxUSD/DUSD Curve LP and through frxUSD stability modules.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
   "collateral": "On-chain collateral and fixed-price issuance routes on Ethereum. The current issuer snapshot lists active mint markets for frxUSD, wstETH, WETH, rETH, sUSDe and syrupUSDC; a live Convex credit line mints DUSD against a frxUSD/DUSD Curve LP. Deprecated markets and peg-stability routes differ; limits and fees need review.",
-  "pegMechanism": "Collateralized mint markets create new DUSD; borrow markets redistribute existing DUSD. The documented public USDC PSM quotes 1:1 before a 0.20% fee in either direction and a 5M-USDC exposure cap, with redemption limited by actual USDC inventory. An Owner Multisig controls parameter changes through a timelock; a separate emergency multisig can freeze swaps.",
+  "pegMechanism": "Collateralized mint markets create new DUSD; borrow markets redistribute existing DUSD. The public USDC PSM was closed on May 18, 2026. Holders can swap DUSD for frxUSD through a frxUSD stability module at a 0.05% fee, limited by the frxUSD it holds (about 4,200 frxUSD on December 22, 2026). An Owner Multisig controls parameter changes through a timelock; a 4-of-7 emergency Safe with the same seven signers can freeze swaps, and any one of those signers can also freeze swaps or pause DUSD minting and burning through the EmergencyController.",
   "mechanismArchetype": "cdp",
   "detailProvider": "coingecko",
   "geckoId": "alto-dusd",

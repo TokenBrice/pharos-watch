@@ -11,8 +11,8 @@
     "governance": "centralized-dependent",
     "rwa": false
   },
-  "collateral": "1:1 Paxos USDG held in the eUSD PSM, concentrated-liquidity USDG/eUSD and frxUSD/eUSD Fables LP vaults managed by EUSDLiquidityManager, plus overcollateralized WETH and legacy tokenized S&P 500 (eSPY) CDP positions on Robinhood Chain.",
-  "pegMechanism": "Holders swap USDG and eUSD 1:1 with 0 bps fee through EUSDPsm (cannot pause redemptions up to available USDG reserves, 1,000,000 eUSD cap), or redeem eUSD permissionlessly against the riskiest CDP or LP positions at oracle price (50 bps fee on EUSDLiquidityManager, 100 bps on Managers A and B, 200 bps on Managers C and D). Overcollateralized positions pay 6% to 8% annual stability fees and face permissionless liquidation with a 5% bonus.",
+  "collateral": "1:1 Paxos USDG held in the eUSD PSM, plus overcollateralized legacy tokenized S&P 500 (eSPY) CDP positions on Robinhood Chain; Fables LP vaults and WETH and stock-token CDP managers are further mint paths whose share changes as positions open and close.",
+  "pegMechanism": "Holders swap USDG and eUSD 1:1 with 0 bps fee through EUSDPsm (cannot pause redemptions up to available USDG reserves, 1,000,000 eUSD cap), or redeem eUSD permissionlessly at oracle price against the riskiest CDP positions (100 bps fee on Managers A and B, 200 bps on Managers C and D, no fee on the legacy eSPY manager) or against eligible SPY/eUSD LP positions (50 bps); LP redemption is switched off on the USDG and frxUSD liquidity manager. Overcollateralized positions pay annual stability fees of 5% to 8% and face permissionless liquidation with a 5% bonus.",
   "mechanismArchetype": "cdp",
   "llamaId": "484",
   "geckoId": "own-eusd",

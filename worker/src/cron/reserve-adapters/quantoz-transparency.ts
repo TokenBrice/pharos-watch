@@ -181,7 +181,7 @@ export function adaptQuantozTransparency(html: string, token: string): AdapterRe
     // the adapter fails closed only past that gate's own error tolerance.
     slices: slicesFromPercentages([
       { sourceKey: "quantoz-transparency:cash", name: "Cash deposits at Tier 1 European banks", pct: cashPct, risk: "very-low" },
-      { sourceKey: "quantoz-transparency:government-bonds", name: "Government bonds (Netherlands, Germany, and US)", pct: governmentBondPct, risk: "very-low" },
+      { sourceKey: "quantoz-transparency:government-bonds", name: token === "USDQ" ? "US Treasuries" : "Government bonds (Netherlands and Germany)", pct: governmentBondPct, risk: "very-low" },
     ], { context: `Quantoz ${token} reserve allocation`, tolerancePct: PCT_SUM_ERROR_TOLERANCE }),
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {

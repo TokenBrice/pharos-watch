@@ -348,10 +348,10 @@ describe("wave-3 redemption handoff uptake", () => {
 });
 
 describe("PKT-12 bounded holder conversion terms", () => {
-  it.each(["uusd-youves", "susd-solayer", "usd-dinari"])("does not promote %s conversion rights into full-supply capacity", (id) => {
-    const c = cfg(id);
+  it.each([["uusd-youves", ["capacity", "settlement", "cost"]], ["susd-solayer", ["capacity", "settlement"]], ["usd-dinari", ["capacity", "settlement", "cost"]]])("does not promote %s conversion rights into full-supply capacity", (id, missing) => {
+    const c = cfg(id as string);
     parseOk(c); noSla(c); unq(c);
-    expect(c.v9RouteReviewTerms?.missingScoringFields).toEqual(expect.arrayContaining(["capacity", "settlement", "cost"]));
+    expect(c.v9RouteReviewTerms?.missingScoringFields).toEqual(expect.arrayContaining(missing as string[]));
     expect(c.v9RouteCostTerms?.publishedFeeSchedule).toBeUndefined();
   });
 
@@ -359,10 +359,10 @@ describe("PKT-12 bounded holder conversion terms", () => {
     expect(cfg("uusd-youves")).toMatchObject({ outputAssetType: "mixed-collateral", outputAssets: ["asset:xtz", "asset:tzbtc", "asset:sirs", "asset:usdt"], costModel: { kind: "fee-bps", feeBps: 625 }, settlementModel: "days" });
   });
 
-  it("keeps Solayer's QLP-dependent USDC payout non-atomic and eligibility unresolved", () => {
+  it("keeps Solayer's operator-batched sunset USDC payout non-atomic and eligibility unresolved", () => {
     const c = cfg("susd-solayer");
-    expect(c).toMatchObject({ outputAssets: ["usdc-circle"], settlementModel: "queued", holderEligibility: "unknown", costModel: { kind: "dynamic-or-unclear" } });
-    expect(cost1m(c)).toBeNull();
+    expect(c).toMatchObject({ outputAssets: ["usdc-circle"], settlementModel: "queued", holderEligibility: "unknown", costModel: { kind: "fee-bps", feeBps: 0 } });
+    expect(cost1m(c)).toBe(0);
   });
 
   it.each(["wars-argentine-peso", "hyusd-hylo"])("keeps %s's explicitly unmeasured capacity unquantified", (id) => {

@@ -1482,6 +1482,49 @@
           "layerzero"
         ],
         "observedBlock": 484387633
+      },
+      {
+        "id": "robinhood:0x00000000d61733e7a393a10a5b48c311abe8f1e5",
+        "sourceChain": "ethereum",
+        "destinationChain": "robinhood",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x00000000d61733e7a393a10a5b48c311abe8f1e5",
+        "protocol": "LayerZero OFT (FraxZero)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-lock-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Robinhood Chain block 144523427 (2026-12-23T01:04:26Z): symbol()=\"frxUSD\", totalSupply()=197,076.246878, endpoint()=0x6f475642a6e85809b1c36fa62763669b1b48dd5b, peers(30255) resolves to Fraxtal lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4 and peers(30101) is zero. EIP-1967 implementation 0x05b4a311aac6658c0fa1e0247be898aae8a8581f and ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428; both token owner() and ProxyAdmin owner() return the chain-local 3-of-6 Frax Safe 0xfa1224add725eb2708ba4d15f627f4027dafcede. The Fraxtal lockbox held no frxUSD, so this is LayerZero burn-and-mint supply rather than a lock-and-mint copy.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "robinhood",
+        "controllerAddress": "0xfa1224add725eb2708ba4d15f627f4027dafcede",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:robinhood:0x00000000d61733e7a393a10a5b48c311abe8f1e5",
+          "safe:robinhood:0xfa1224add725eb2708ba4d15f627f4027dafcede",
+          "contract:robinhood:0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428"
+        ],
+        "observedAt": "2026-12-23",
+        "sources": [
+          {
+            "label": "Frax frxUSD contract addresses",
+            "url": "https://docs.frax.com/frxusd/frxusd-contracts"
+          },
+          {
+            "label": "Robinhood Chain RPC (block 144523427)",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "frxUSD Robinhood Chain OFT explorer",
+            "url": "https://robinhoodchain.blockscout.com/address/0x00000000d61733e7a393a10a5b48c311abe8f1e5"
+          }
+        ],
+        "providerKeys": [
+          "layerzero"
+        ],
+        "observedBlock": 144523427
       }
     ],
     "controls": [
@@ -2606,6 +2649,73 @@
           }
         ],
         "evidence": "At pinned movement ledger version 243137385 (block 108621972, 2026-12-06T22:21:24.986Z), OFT module account 0xe067037681385b86d8344e6b7746023604c6ac90ddc997ba3c58396c258ad17b hosts OftImpl/OftStore holding mint_ref and burn_ref for metadata 0xe4354602aa4311f36240dd57f3f3435ffccdbd0cd2963f1a69da39a2dbcd59b5 (freeze_fungible_store_enabled=true). ObjectCore.owner, OAppStore.admin, and OAppStore.delegate all equal 0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3. The admin is a native 3-of-5 multisig; key custody and DVN settings are not certified."
+      },
+      {
+        "id": "robinhood-frxusd-oft-admin",
+        "label": "Robinhood Chain frxUSD OFT and ProxyAdmin owner Safe",
+        "routeRefs": [
+          "robinhood:0x00000000d61733e7a393a10a5b48c311abe8f1e5"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0xfa1224add725eb2708ba4d15f627f4027dafcede",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 6,
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e",
+            "0x381e2495e683868f693aa5b1414f712f21d34b40",
+            "0x6e74053a3798e0fc9a9775f7995316b27f21c4d2",
+            "0x8d8290d49e88d16d81c6adf6c8774ed88762274a",
+            "0x8da4e997e051605878c9c0b793c496556eacc2c0",
+            "0xcbc616d595d38483e6adc45c7e426f44bf230928"
+          ],
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 144523560,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:robinhood:0x00000000d61733e7a393a10a5b48c311abe8f1e5",
+          "safe:robinhood:0xfa1224add725eb2708ba4d15f627f4027dafcede",
+          "contract:robinhood:0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428"
+        ],
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Robinhood Chain block 144523427, peers(30255)=0x96a394058e2b84a89bac9667b19661ed003cf5d4 (Fraxtal frxUSD lockbox), and peers(30101)=zero.",
+          "pausersAdminsUpgraders": "Token owner() and ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 owner() both returned this 3-of-6 Safe at block 144523427.",
+          "rateLimits": "No independent rate-limit or DVN certificate is asserted by this control inventory."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 144523427,
+        "sources": [
+          {
+            "label": "Frax frxUSD contract addresses",
+            "url": "https://docs.frax.com/frxusd/frxusd-contracts"
+          },
+          {
+            "label": "Robinhood Chain RPC (block 144523427)",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "frxUSD Robinhood Chain OFT explorer",
+            "url": "https://robinhoodchain.blockscout.com/address/0x00000000d61733e7a393a10a5b48c311abe8f1e5"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144523427 (2026-12-23T01:04:26Z), the frxUSD proxy and its ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 both returned this Safe as owner. Safe reads at block 144523560 returned version 1.4.1, threshold 3, six owners and no enabled modules or guard. Key custody is not certified."
       }
     ]
   }

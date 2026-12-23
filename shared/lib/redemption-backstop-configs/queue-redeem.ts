@@ -25,7 +25,6 @@ import {
 const REVIEWED_QUEUE_REDEMPTION_AT = REVIEWED_FIRST_WAVE_AT;
 const REVIEWED_WRAPPER_QUEUE_AT = REVIEWED_WRAPPER_WAVE_AT;
 const REVIEWED_PHASE_4_COVERAGE_AT = "2026-05-10";
-const REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT = "2026-07-19";
 
 const {
   define: defineQueueRedeemConfig,
@@ -562,7 +561,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   }),
   "syrupusdt-maple": erc4626ReserveTelemetryQueueConfig({
     reviewedAt: REVIEWED_QUEUE_REDEMPTION_AT,
-    accessModel: "whitelisted-onchain",
+    accessModel: "permissionless-onchain",
     costModel: fixedFee(
       0,
       "Maple docs state syrupUSDC and syrupUSDT are redeemed at the smart-contract exchange rate with no slippage and no separate protocol redemption fee (mirrors syrupUSDC)",
@@ -587,7 +586,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     capacityModel: { kind: "unquantified" },
     reviewedAt: "2026-12-18",
     costModel: documentedVariableFee(
-      "Re Protocol publishes a 6 bps redemption fee. Gas and third-party charges remain separate, leaving the all-in cost unbounded.",
+      "Instant redemption fee read onchain on Ethereum: 25 bps, raised from 6 bps on 21 December 2026. Issuer documentation still states 6 bps. Gas and third-party charges remain separate, leaving the all-in cost unbounded.",
       "formula",
     ),
     v9RouteReviewTerms: {
@@ -606,7 +605,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
     notes: [
       "Eligible KYC-approved holders can redeem instantly subject to available liquidity and chain, wallet and transaction limits. Aggregate vault balances do not establish executable capacity.",
-      "When the buffer falls below 1% of reUSD supply, requests enter a pro rata queue with no guaranteed payout date.",
+      "The issuer describes a pro rata queue with no guaranteed payout date once the buffer falls below 1% of reUSD supply, but the contracts do not switch to it automatically: a protocol administrator must open the queue window, and none had been opened on Ethereum as of 23 December 2026.",
     ],
   }),
   "susdai-usd-ai": defineReviewedQueueRedeemConfig("2026-04-04", {
@@ -660,7 +659,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
   }),
   "susd1plus-lorenzo": defineQueueRedeemConfig({
-    reviewedAt: "2026-10-09",
+    reviewedAt: "2026-12-22",
     settlementModel: "days",
     executionModel: "rules-based-nav",
     outputAssetType: "stable-single",
@@ -677,7 +676,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Lorenzo sUSD1+ OTF Redemption Guide (March 27, 2026)", "https://lorenzo-protocol.ghost.io/susd1-otf-redemption-guide/", ["route", "access", "settlement", "fees"]),
     ],
     notes: [
-      "The March 27, 2026 redemption guide permits requests at any time and describes bulk settlement in the next NAV cycle, normally 3-6 days. Large withdrawals or network congestion may extend processing; this is not a hard maximum or business-calendar settlement SLA.",
+      "The March 27, 2026 redemption guide describes bulk settlement in the next NAV cycle, normally 3-6 days. On chain, no Unit NAV has been posted since November 6, 2026 (checked December 22, 2026), so requests made since November 3, 2026 cannot be claimed, and the vault held about 570 USD1 to pay claims.",
       "Requested shares remain visible but unusable while pending and burn at settlement; holders receive USD1 at settlement-day Unit NAV. The request-screen USD1 amount is an estimate, not a fixed payout quote.",
       "The guide discloses 35% management/performance fees separately from withdrawal fees and a non-exhaustive, mutable geographical exclusion list. No unrestricted access, committed full-supply capacity, or measured stress-notional unwind is inferred.",
     ],
@@ -859,7 +858,8 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   "cgusd-cygnus-finance": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
     outputAssets: ["usdc-circle"],
     settlementModel: "days",
-    costModel: fixedFee(35, "Cygnus docs list a 35 bps withdrawal fee on cgUSD / wcgUSD -> USDC withdrawals"),
+    reviewedAt: "2026-12-22",
+    costModel: fixedFee(0, "The Base withdrawal queue charges no fee (getWithdrawFeeRate() is 0 and no fee collector is set); the Cygnus withdrawals FAQ still quotes 35 bps, and the owner can set up to 100 bps."),
     docs: [
       sourceRef(
         "Cygnus cgUSD redemption",
@@ -878,7 +878,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       ),
     ],
     notes: [
-      "Cygnus docs describe a request-and-claim withdrawal queue represented by NFTs, with normal completion in 5-7 days and no published min/max withdrawal size",
+      "Cygnus docs describe a request-and-claim withdrawal queue represented by NFTs, with normal completion in 5-7 days and no published min/max withdrawal size. On chain, requests are finalized only when an oracle report is posted; the last report was on 2026-10-05 and requests made since then were still pending on 2026-12-22.",
     ],
   }),
   "uty-xsy": defineQueueRedeemConfig({
@@ -971,26 +971,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "The conditional waiting period is not an independently proven maximum to completed same-notional output. V9 retains an explicit settlement gap",
     ],
   }),
-  "usdu-unitas": defineQueueRedeemConfig({
-    accessModel: "whitelisted-onchain",
-    settlementModel: "same-day",
-    outputAssetType: "mixed-collateral",
-    unresolvedOutputDisposition: "issuer-undisclosed",
-    capacityModel: { kind: "unquantified" },
-    costModel: fixedFee(0, "Unitas docs list a 0% redemption fee"),
-    reviewedAt: REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT,
-    docs: [
-      sourceRefRouteCapacityAccess("Unitas minting USDu", "https://docs.unitas.so/solution-design/minting-usdu"),
-      sourceRef("Unitas overview", "https://docs.unitas.so/", ["route", "fees"]),
-      sourceRef("Unitas off-exchange settlement", "https://docs.unitas.so/off-exchange-settlement", ["settlement"]),
-      sourceRef("Unitas terms of service", "https://docs.unitas.so/resources/terms-of-service", ["route"]),
-      sourceRefRouteCapacity("Unitas delta-neutral stability", "https://docs.unitas.so/solution-overview/delta-neutral-stability"),
-    ],
-    notes: [
-      "Direct USDu minting and redemption are restricted to whitelisted participants, while docs describe on-demand redemption flows supported by Unitas's OES settlement rails",
-      "Current terms describe pro-rata underlying collateral subject to protocol rules and throttles without a complete payout-identity commitment.",
-    ],
-  }),
+
   "yzusd-yuzu": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
     accessModel: "whitelisted-onchain",
     outputAssets: ["usdt-tether"],
@@ -1085,7 +1066,14 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   "usdrif-rif": defineReviewedQueueRedeemConfig(REVIEWED_PHASE_4_COVERAGE_AT, {
     outputAssets: ["asset:rif"],
     outputAssetType: "mixed-collateral",
-    costModel: fixedFee(25, "RIF On Chain FAQ lists a 0.25% mint/redeem fee paid in RIF for USDRIF"),
+    reviewedAt: "2026-12-22",
+    costModel: {
+      ...documentedVariableFee(
+        "RIF bucket USDRIF redemption charges a 0.20% protocol fee, plus a 0.10% vendor markup when a redemption names the marked-up vendor address (0.30% total), deducted from the RIF paid out; paying the protocol fee in MOC reduces that part by one third.",
+        "documented-variable",
+      ),
+      feeBpsMax: 30,
+    },
     docs: [
       sourceRef(
         "Legacy RIF On Chain USDRIF redemption docs",
@@ -1107,6 +1095,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "Settlement review 2026-10-07: at Rootstock block 9304993 (2026-10-07T15:41:38Z), legacy MoCSettlement getters revert because the protocol migrated to V2; its old 90-day target is not a current USDRIF payout maximum.",
       "The RIF bucket queue 0x47f5014115d3bb29b20b5168ee75050d6f8c3bf1 at the same block uses implementation 0x8d7a31357ba29fecd3e6ce5b6110a2a28f619c97 and min/max operation waits of 1/6 blocks. These are execution-eligibility thresholds, not deadlines: guarded batch execution and failed operations leave final payout unbounded. Keyless pinned RPC: https://public-node.rsk.co.",
+      "The RIF bucket flux capacitor limits redemption size: on 2026-12-22 (Rootstock block 9519451) mint and redeem volume shared a 2,000,000 RIF allowance that decays over 24 hours (about 72,000 USDRIF at that RIF price), and a larger single redemption reverts. Governance can change the limit. Redemption also reverts if bucket coverage is at or below the 2x protected threshold.",
     ],
   }),
   "apyusd-apyx": defineReviewedQueueRedeemConfig("2026-12-22", {
@@ -1213,48 +1202,26 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
     notes: [
       "Strata's FAQ states that anyone can mint and redeem through the fully permissionless protocol, subject to jurisdiction compliance; the any-holder cohort does not waive those restrictions.",
-      "Holder-selected sUSDe and USDe payouts are mutually exclusive, not a basket. A successful sUSDe withdrawal can be atomic only when the same-run senior strategy cooldown is zero; USDe instead unstakes through Ethena and has no proven final-completion SLA. Neither the FAQ's seven days nor a current Ethena cooldown is a request-to-final-claim bound.",
+      "Holder-selected sUSDe and USDe payouts are mutually exclusive, not a basket. Both currently settle in the redeeming transaction: the senior sUSDe cooldown is zero, and Ethena's sUSDe cooldown has been zero since 2026-11-26, so Strata redeems sUSDe for USDe directly. If Ethena restores a cooldown, the USDe payout returns to a request and claim flow.",
       "Separate output-bound executable observations must retain their shared Strata resources. The existing idle underlying telemetry is not a two-output basket quote and must not establish a branch's settlement or capacity.",
     ],
   }),
-  "scusd-rings": defineReviewedQueueRedeemConfig(REVIEWED_YIELD_COVERAGE_WAVE_AT, {
-    outputAssetType: "stable-basket",
-    outputAssets: ["usdc-circle", "usdt-tether", "dai-makerdao"],
-    settlementModel: "days",
-    costModel: documentedVariableFee("Rings docs describe scAsset redemption after a three-day cooldown", "documented-variable"),
-    reviewedAt: "2026-07-27",
+
+  "hbusdt-hyperbeat": defineReviewedQueueRedeemConfig("2026-12-23", {
+    settlementModel: "queued",
+    executionModel: "rules-based-nav",
+    outputAssetType: "nav",
+    unresolvedOutputAssetKeys: ["asset:hyperevm:masterusd"],
+    unresolvedOutputDisposition: "reviewed-external",
+    costModel: fixedFee(0, "Hyperbeat's withdrawal contract charged no instant-withdrawal fee when read on 2026-12-23; its admin can set one"),
     docs: [
-      sourceRefFull("Rings backing", "https://docs.rings.money/backing"),
-      sourceRef("Rings docs", "https://docs.rings.money/", ["route", "settlement"]),
-      sourceRef("Rings minting tutorial (archived)", "https://web.archive.org/web/20250206125740/https://docs.rings.money/tutorials/minting", [
-        "route",
-        "settlement",
-      ]),
+      sourceRef("Hyperbeat retired products", "https://docs.hyperbeat.org/resources/retired-products", ["route"]),
+      sourceRef("Hyperbeat WithdrawalQueueMultiAsset contract", "https://hyperevmscan.io/address/0xa5aaed97162dea2ddd1f33144bba94a12a4bc16c#code", ["route", "access", "fees", "settlement"]),
+      sourceRef("Hyperbeat addresses", "https://docs.hyperbeat.org/resources/addresses", ["route"]),
     ],
     notes: [
-      "Rings documents 1:1 scAsset redemption into a user-selected underlying stablecoin after a multi-day cooldown; the conservative redeemable set is USDC, USDT, and DAI per the archived issuer tutorial (2026-07-27 review, Kimi data review applied by coordinator).",
-      "Secondary sources also list GHO and USDS as collateral; both are excluded pending primary confirmation because docs.rings.money renders as an unreadable GitBook shell to non-browser clients (re-verified 2026-07-27).",
-    ],
-  }),
-  "hbusdt-hyperbeat": defineReviewedQueueRedeemConfig(REVIEWED_YIELD_COVERAGE_WAVE_AT, {
-    settlementModel: "days",
-    executionModel: "rules-based-nav",
-    costModel: fixedFee(0, "The Hyperbeat Midas integration documents no fee for classic requests; its 48-hour processing description is not a current unconditional end-to-end settlement maximum"),
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["settlement"],
-      rationale: "The older Midas integration states that classic requests are processed within 48 hours and assets are sent automatically upon processing. The current hbUSDT app instead displays an up-to-one-day withdrawal period and Hyperbeat Core infrastructure for the same token proxy. Hyperbeat's governing terms retain liquidity-related execution delays. These sources do not establish one unconditional current end-to-end maximum to completed USDT0 receipt or reconcile current app infrastructure with the older classic route; neither advertised period is authored as a final settlement bound.",
-      reviewedAt: "2026-10-09",
-      docs: [
-        sourceRef("Hyperbeat USDT vault", "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault", ["route", "settlement"]),
-        sourceRef("Hyperbeat USDT Midas integration", "https://docs.hyperbeat.org/hyperbeat-builder-codes/vaults/hyperbeat-usdt", ["route", "settlement"]),
-        sourceRef("Current Hyperbeat USDT app", "https://hyperbeat.org/dapp/vaults/usdt", ["route", "settlement"]),
-        sourceRef("Hyperbeat terms: liquidity-related delays", "https://hyperbeat.org/terms", ["settlement"]),
-      ],
-    },
-    docs: [
-      sourceRefFull("Hyperbeat USDT vault", "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault"),
-      sourceRef("Hyperbeat addresses", "https://docs.hyperbeat.org/resources/addresses", ["route"]),
+      "Since November 18, 2026 holders call instantWithdraw on Hyperbeat's WithdrawalQueueMultiAsset (0xa5aaed97162dea2ddd1f33144bba94a12a4bc16c, HyperEVM), which burns hbUSDT and pays Hyperbeat USD+ (masterUSD, 0x9065e3153b1393bb5f76520cdc1e08e49eb04b03) at the hbUSDT share rate. USD+ is then withdrawn to USDC through its own queue, so the route stays queued until USDC arrives and no maximum delay is documented.",
+      "Queued hbUSDT requests are disabled and the earlier Midas redemption contract 0xC898a5cbDb81F260bd5306D9F9B9A893D0FdF042 is paused, so USDT0 is not a current output.",
     ],
   }),
   "busd0-usual": defineReviewedQueueRedeemConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
@@ -1345,11 +1312,12 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "USDM requestRedeem transfers USDM to the vault, records a 1:1 escrow obligation and stores request-specific cooldownEnd. claimRedeem burns the transferred USDM and calls escrow payOut after that request's cooldown; a later config change does not rewrite its stored cooldownEnd.",
       "HyperEVM block 47935956 (2026-10-07T20:58:46Z), observed 2026-10-07T21:00:18.938Z via https://api-hyperliquid-mainnet-evm.n.dwellir.com, records redeemCooldown() of 172800 seconds (two days), not the guide's three-day text. This mutable minimum is not a completion maximum.",
       "At that pinned block, escrow owed 46,899.380174 USDC but held 45,946.339767 USDC, a 953.040407 USDC shortfall. Fresh observer balances and obligations are diagnostics only: operator funding, existing requests and separate user/operator pause flags prevent a new-holder capacity or completion guarantee. No 10%-ratio fallback or blanket closed-route claim is inferred.",
+      "A separate InstantRedeem contract (0xaa556b9755C249F9B6b98F89dd20C5D4997B8F32, implementation 0xf90624991d13ed3b66470d5a0babc7f78a7c4ae4) lets any holder exchange USDM for USDC atomically for a 30 bps fee (governor-adjustable up to 1,000 bps), minimum 100 USDM, only up to the USDC held in its buffer (3,002 USDC at HyperEVM block 54617993). It is a small buffer-limited shortcut, not capacity for the full supply.",
     ],
   }),
   "usdv-delpho": defineQueueRedeemConfig({
     outputAssetType: "mixed-collateral",
-    outputAssets: ["asset:usdc", "asset:usdt", "asset:whype", "asset:khype"],
+    outputAssets: ["asset:usdc", "asset:usdt"],
     settlementModel: "days",
     executionModel: "rules-based-nav",
     capacityModel: { kind: "unquantified" },
@@ -1361,7 +1329,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       feeBpsMin: 20,
       feeBpsMax: 50,
     },
-    reviewedAt: "2026-11-27",
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRef("Delpho redemptions and the peg documentation", "https://delpho.gitbook.io/delpho-docs/how-delpho-works/redemptions-and-the-peg", [
         "route",
@@ -1377,7 +1345,8 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
     notes: [
       "Any USDV holder may queue direct market redemptions on a 24-hour epoch cycle; requests in the final 12 hours of an epoch settle in the next epoch (up to ~48 hours).",
-      "Per-24h caps apply (Stablecoin market: 5 to 50,000 USDV/tx, 150,000/wallet, 250,000 global; HYPE market: 100 to 10,000 USDV/tx, 50,000/wallet and global). A separate USDC PSM (25 bps) serves instant exits only up to its idle HyperEVM buffer (~$20.9K at review).",
+      "Per-24h caps apply (Stablecoin market: 5 to 50,000 USDV/tx, 150,000/wallet, 250,000 global; HYPE market: 100 to 10,000 USDV/tx, 50,000/wallet and global). A separate USDC PSM (25 bps) serves instant exits only up to its idle HyperEVM buffer (~$20.9K at the 2026-11-27 review).",
+      "Redemption fills only against positions in the chosen market; the HYPE/kHYPE market had no borrowers at the 2026-12-22 check, so no WHYPE or kHYPE could be redeemed.",
     ],
   }),
 };

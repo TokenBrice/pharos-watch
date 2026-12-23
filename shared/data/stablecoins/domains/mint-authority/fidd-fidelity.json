@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "FIDD is issuer-operated by Fidelity Digital Assets. The Ethereum token is a UUPS proxy with three DEFAULT_ADMIN_ROLE EOAs, five MINTER_ROLE EOAs, and one separate UPGRADER_ROLE EOA. There is no ProxyAdmin or timelock.",
+    "summary": "FIDD is issuer-operated by Fidelity Digital Assets. The Ethereum token is a UUPS proxy with three DEFAULT_ADMIN_ROLE EOAs, one MINT_ALLOCATOR_ROLE EOA that sets each minter allowance without an on-chain ceiling, five MINTER_ROLE EOAs that can mint only within that allowance, and one separate UPGRADER_ROLE EOA. There is no ProxyAdmin or timelock.",
     "upgradeability": {
       "model": "uups",
       "proxyAddresses": [
@@ -97,6 +97,27 @@
           }
         ],
         "evidence": "At Ethereum block 25526837, getRoleMemberCount(UPGRADER_ROLE) returned 1 and getRoleMember(...,0) returned this address; eth_getCode returned empty bytecode. Verified MintableToken source restricts _authorizeUpgrade() to UPGRADER_ROLE, so this single EOA can replace mint logic immediately."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x4f9f7ce32d2be561705f1245131ee16de124f1f2",
+        "label": "FIDD MINT_ALLOCATOR_ROLE holder",
+        "role": "cap-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Can set any minter allowance with increaseMintAllocation and decreaseMintAllocation while the token is not paused; there is no on-chain ceiling.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689364,
+        "sources": [
+          {
+            "label": "FIDD token on Etherscan",
+            "url": "https://etherscan.io/address/0x7C135549504245B5eAe64fc0E99Fa5ebabb8e35D"
+          }
+        ],
+        "evidence": "At Ethereum block 26689364, this address is the holder of MINT_ALLOCATOR_ROLE and eth_getCode is empty. Verified MintableToken source gates increaseMintAllocation and decreaseMintAllocation with that role."
       }
     ],
     "economicCapSemantics": "unbounded",

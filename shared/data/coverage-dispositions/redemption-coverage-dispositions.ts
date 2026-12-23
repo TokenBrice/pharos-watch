@@ -255,7 +255,7 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     disposition: "hard-reject",
     reasonCode: "documentation-insufficient",
     blocker:
-      "Alpha Partner publishes no verifiable reserves, mint/redeem process, holder eligibility, fees, capacity, or settlement terms.",
+      "Alpha Partner publishes no verifiable reserves, holder eligibility, capacity or settlement terms. Its APChain swap pays only an issuer-minted USDT token from a finite inventory, and reaching BNB Smart Chain USDT depends on an operator-run bridge.",
     rationale:
       "Issuer marketing claims and owner-controlled mint/burn permissions do not create a holder redemption right.",
     evidenceNeeded: "Audited reserve evidence and binding official redemption terms backed by a live route.",
@@ -267,7 +267,7 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     disposition: "defer",
     reasonCode: "capacity-unpublished",
     blocker:
-      "At Ethereum block 26658459 (2026-12-18T16:34:23Z), both SwapBridgeMorphoV1 modules passed checkValidModule. Their totalAssets were 1.223623 and 1.010305 nominal units respectively, but both Morpho vaults returned zero maxWithdraw for their module.",
+      "At Ethereum block 26658459 (2026-12-18T16:34:23Z), both SwapBridgeMorphoV1 modules passed checkValidModule, but swapOut cannot exceed what each module has issued: about 1.22 USDU for the USDC module and 1.00 USDU for the USDT module.",
     rationale:
       "Permissionless swapOut burns USDU for USDC or USDT independently of Curve. Neither module accounting nor a one-time withdrawal limit proves current executable depth.",
     evidenceNeeded: "Bind each module and its current authorization to a same-block vault withdrawal, exact swapOut payout, fee, gas and fresh output valuation.",

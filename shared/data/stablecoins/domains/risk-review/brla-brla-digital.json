@@ -26,7 +26,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "The historical 2026-07-20 review classified BRLA as an issuer-native multichain token with mint() gated by Avenia's OPERATOR_ROLE (0x97667070c54ef182b0f5858b034beac1b6f3089aa2d3188bb1e8929f4fa9b929), and reported only issuer-affiliated role holders and no third-party bridge minters. The 2026-10-01 pinned RPC checks reconfirmed all 26 previously authored operator memberships and their functional mint permissions. Completeness of the current holder set, exclusive issuer affiliation, and ownership of backend proxies were not re-established; the failed wide-range role-event queries do not prove that no additional or third-party holders exist.",
+    "summary": "BRLA is an issuer-native multichain token with mint() gated by Avenia's OPERATOR_ROLE (0x97667070c54ef182b0f5858b034beac1b6f3089aa2d3188bb1e8929f4fa9b929). Pinned reads on December 22, 2026 show that on Polygon, Gnosis and Celo the holders found are the operator EOA 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and the Avenia backend proxy 0xa5e1a81738259256181f9a0e478188553062d340, after new role keys replaced the former deployer and operator wallets. Moonbeam still shows its five earlier holders at its latest public block (August 10, 2026). No third-party bridge minter holds the role.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-8 (lead usdy-ondo-finance)",
     "confidence": "verified",
@@ -62,9 +62,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on-chain 2026-07-20 (block 90539985): issuer-direct native deployment. mint() is gated solely by OPERATOR_ROLE (0x97667070…; functional eth_call test). Its 12 current holders are the BRLA Digital deployer EOA 0x08abf5f6, operator EOA 0xb35fdcb2, and 10 issuer-owned mint-executor/backend contracts (all owned by 0x08abf5f6 or Avenia backend proxies), enumerated from the complete RoleGranted history with no outstanding revocations. No bridge or third-party contract holds mint rights; cross-chain BRLA movement is issuer-run mint/redeem, not a public bridge.",
+        "reviewNote": "Verified on-chain 2026-12-22 (block 99514691): issuer-direct native deployment. mint() is gated solely by OPERATOR_ROLE (0x97667070…). The two holders found at that block are the operator EOA 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and the Avenia backend proxy 0xa5e1a81738259256181f9a0e478188553062d340. Upgrade authority (OWNER_ROLE) is held by EOA 0x876d38fcdab0ec06e7c2cb86c3a8689376bb4521. No bridge or third-party contract holds mint rights; cross-chain BRLA movement is issuer-run mint/redeem, not a public bridge.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "BRLA Polygon contract",
@@ -84,9 +84,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on-chain 2026-07-20 (block 47292620): issuer-direct native deployment. mint() is gated solely by OPERATOR_ROLE (0x97667070…; functional eth_call test from 0x19df6878). Its 5 current holders are the deployer EOA 0x08abf5f6, operator EOAs 0x19df6878 and 0xbb6878b9, and Avenia backend proxies 0xca0402fb and 0xa5e1a817, enumerated from the complete RoleGranted history with no revocations. No bridge or third-party contract holds mint rights.",
+        "reviewNote": "Verified on-chain 2026-12-22 (block 49926598): issuer-direct native deployment. mint() is gated solely by OPERATOR_ROLE (0x97667070…). The two holders found at that block are the operator EOA 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and the Avenia backend proxy 0xa5e1a81738259256181f9a0e478188553062d340. Upgrade authority (OWNER_ROLE) is held by EOA 0x876d38fcdab0ec06e7c2cb86c3a8689376bb4521. No bridge or third-party contract holds mint rights.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "BRLA Gnosis contract",
@@ -106,9 +106,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on-chain 2026-07-20 (block 72615641): issuer-direct native deployment holding the majority of supply. mint() is gated solely by OPERATOR_ROLE (0x97667070…; functional eth_call tests from 0x08abf5f6 and 0xa5e1a817). Its 4 current holders are the deployer EOA 0x08abf5f6, operator EOAs 0x19df6878 and 0xbb6878b9 (granted in the event-less initializer at deployment block 31056500), and the Avenia backend proxy 0xa5e1a817. No bridge or third-party contract holds mint rights.",
+        "reviewNote": "Verified on-chain 2026-12-22 (block 86076804): issuer-direct native deployment holding the majority of supply. mint() is gated solely by OPERATOR_ROLE (0x97667070…). The two holders found at that block are the operator EOA 0xb2afd836ce2aaa3951b9a2df44e893bccd1f0fc8 and the Avenia backend proxy 0xa5e1a81738259256181f9a0e478188553062d340. Upgrade authority (OWNER_ROLE) is held by EOA 0x876d38fcdab0ec06e7c2cb86c3a8689376bb4521. No bridge or third-party contract holds mint rights.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "BRLA Celo contract",

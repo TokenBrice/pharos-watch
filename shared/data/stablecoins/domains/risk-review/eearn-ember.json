@@ -34,9 +34,13 @@
       {
         "label": "Current EmberProtocolConfig implementation",
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x540db273e41587a748365f01f35adb095b58bfeb"
+      },
+      {
+        "label": "EmberVault implementation v2.7.0, verified source",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
       }
     ],
-    "evidence": "Ethereum eEARN (26.5658%, material) retains an always-enforced owner/receiver exit blacklist through assigned ProtocolConfig guardian 0x819dc332ed395500a1fa4bc421876c367af1e03b and owner 0x12917e06b55995e7a5d73681ce491774c73b7c6a at Ethereum block 26224922. Current source EmberVault.sol redeemShares:1183-1187 rejects blacklisted existing owners/receivers, while _processRequest:2064-2118 checks again during settlement and returns shares instead of paying assets when listed. The earlier helper name _processWithdrawalRequest is not the current implementation name. The guardian writes the deny flag directly without an intermediate role grant. This is an active holder-exit control: a redemption gate that actively blocks named existing holders is a Yes control; no actual currently blacklisted eEARN holder is asserted here. Ordinary token transfers remain distinct from the redemption and bridge-burn checks.",
+    "evidence": "Ethereum eEARN (26.5658%, material) retains an always-enforced owner/receiver exit blacklist through assigned ProtocolConfig guardian 0x819dc332ed395500a1fa4bc421876c367af1e03b and owner 0x12917e06b55995e7a5d73681ce491774c73b7c6a at Ethereum block 26224922. Current source EmberVault.sol redeemShares:1183-1187 rejects blacklisted existing owners/receivers, while _processRequest:2064-2118 checks again during settlement and returns shares instead of paying assets when listed. The earlier helper name _processWithdrawalRequest is not the current implementation name. The guardian writes the deny flag directly without an intermediate role grant. This is an active holder-exit control: a redemption gate that actively blocks named existing holders is a Yes control; no actual currently blacklisted eEARN holder is asserted here. Ordinary token transfers remain distinct from the redemption and bridge-burn checks. The current Ethereum implementation 0xd0ac2cd802604702df874bc45aee88e8884b896d also lets the vault operator, an externally owned account 0x71da2342b11ae27af0a7e2507ecef6cc89572738 with no delay, maintain a withdrawal allow-list: once it is non-empty, redemption requests and queued settlements require both owner and receiver to be listed. The list was empty at Ethereum block 26689444. The Sui vault keeps its own blacklist.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },

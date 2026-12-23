@@ -4,13 +4,13 @@
   "detailProvider": "defillama",
   "name": "Tenbin Mexican Peso",
   "symbol": "tMXN",
-  "oneLiner": "tMXN is Tenbin's synthetic Mexican peso token on Ethereum, backed by USDC reserves hedged with CME MXN futures under KYC-gated USDC mint and redemption.",
+  "oneLiner": "tMXN is Tenbin's synthetic Mexican peso token on Ethereum, backed by USDC vault positions and CME peso futures margin, with KYC-gated USDC mint and redemption.",
   "flags": {
     "backing": "crypto-backed",
     "pegCurrency": "MXN",
     "governance": "centralized"
   },
-  "collateral": "Synthetic Mexican peso exposure, not Mexican peso bank deposits: each token represents an unsecured Tenbin AssetCo (BVI) SPC Ltd. segregated-portfolio debt-note (a UCC Article 12 controllable electronic record) referencing the USD value of one Mexican peso at the spot price. Backed by Circle USDC held on-chain in a Steakhouse USDC Morpho V2 vault (451,180.52 USDC at Ethereum block 26505955) and off-chain at prime broker Ripple Prime and FCM accounts margining CME Mexican peso futures hedges.",
+  "collateral": "Synthetic Mexican peso exposure, not Mexican peso bank deposits: each token represents an unsecured Tenbin AssetCo (BVI) SPC Ltd. segregated-portfolio debt-note (a UCC Article 12 controllable electronic record) referencing the USD value of one Mexican peso at the spot price. Backed on-chain by Tenbin's own USDC-denominated Morpho V2 vault, which allocates mainly to Steakhouse Prime USDC and to Spark's USDC vault (held as Sky sUSDS), with a small Aave USDC position, and off-chain at prime broker Ripple Prime and FCM accounts margining CME Mexican peso futures hedges.",
   "pegMechanism": "KYC-gated mint and redemption through the immutable Ethereum Controller contract using EIP-712 orders signed by approved participants and cosigned by a Tenbin backend HSM minter key in standard (backend-executed) or cosigned (user-executed) modes. Redemptions burn tMXN and settle atomically on-chain in USDC once Tenbin's backend approves and cosigns the order (approval timing is discretionary and unbounded on-chain) at the MXN/USD reference value rather than fiat pesos, subject to a Chainlink MXN/USD 8% backstop tolerance, a 300,000,000 tMXN per-block limit, and pass-through execution costs plus a conditional market adjustment fee.",
   "mechanismArchetype": "synthetic-delta-neutral",
   "mechanismArchetypeReview": {

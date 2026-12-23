@@ -656,13 +656,13 @@ describe("Stablecoin detail client coin gating", () => {
   });
 
   describe("buildStablecoinDetailClientCoin display gating", () => {
-    it("preserves USDU's three reviewed self-referential claim labels across the server boundary", () => {
+    it("preserves USDU's two reviewed self-referential claim labels across the server boundary", () => {
       const c = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("usdu-usdu-finance")!);
       expect(c.reserves?.map((row) => row.name)).toEqual([
+        "Self-referential claim (Curve LP in USDU/EURU and USDU/CHFU pools (CurveSeedAdapterV1))",
         "Self-referential claim (Morpho USDU Core vault shares)",
-        "Self-referential claim (USDU constituent of Curve USDU/USDC LP backing)",
-        "USDC constituent of Curve USDU/USDC LP backing",
-        "Self-referential claim (TermMax USDU vault shares (Core and RWA))",
+        "USDC Morpho vault shares (swap module)",
+        "USDT Morpho vault shares (swap module)",
       ]);
       expect(c).not.toHaveProperty("reserveReview");
     });

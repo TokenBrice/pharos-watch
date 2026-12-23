@@ -143,6 +143,6 @@
         "url": "https://www.coinbase.com/cbbtc"
       }
     ],
-    "uncertainty": "The complete current immediate inventory is held by onchain vault/adapter/Morpho contracts. USDC is intentionally lent to borrowers. This identifies operational position custody, not legal segregation, borrower-collateral whole-book custody, signer independence or insolvency priority. The aggregate custodyModel is mixed: the cbBTC market (66.716% of lender assets) is backed by BTC in Coinbase custody alongside onchain contract positions; no all-onchain claim is made. Lending deployment is intentional strategy reuse; it does not establish custodians' contractual rights to repledge collateral, which remain unknown."
+    "uncertainty": "The complete current immediate inventory is held by onchain vault/adapter/Morpho contracts. USDC is intentionally lent to borrowers. This identifies operational position custody, not legal segregation, borrower-collateral whole-book custody, signer independence or insolvency priority. The aggregate custodyModel is mixed: most lending is against Coinbase-wrapped collateral (80.5% of lender assets on 22 December 2026, of which cbBTC 12.9%) backed by assets in Coinbase custody alongside onchain contract positions; no all-onchain claim is made. Lending deployment is intentional strategy reuse; it does not establish custodians' contractual rights to repledge collateral, which remain unknown."
   }
 }
