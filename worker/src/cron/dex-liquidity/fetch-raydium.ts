@@ -61,6 +61,7 @@ async function fetchPoolType(
   const malformedRowsByPage = new Map<number, number>();
   const physicalPoolKeys = new Set<string>();
   let censusIncomplete = false;
+  let readToTvlFloor = false;
 
   const result = await runPaginatedDirectApiFetch<DexApiPool>({
     source: poolType,
@@ -80,12 +81,12 @@ async function fetchPoolType(
     },
     mapRow: (rawPool, { page }) => {
       const id = isDexApiRecord(rawPool) && typeof rawPool.id === "string" ? rawPool.id.trim() : "";
-      if (id) physicalPoolKeys.add(`solana:${id}`);
-      else censusIncomplete = true;
+      if (!id) censusIncomplete = true;
       // Unknown economics cannot prove this liquidity-sorted page is below the floor.
       if (!isDexApiRecord(rawPool) || typeof rawPool.tvl !== "number" ||
           !Number.isFinite(rawPool.tvl) || rawPool.tvl >= DIRECT_API_POOL_MIN_TVL_USD) {
         pageHasEligiblePool.set(page, true);
+        if (id) physicalPoolKeys.add(`solana:${id}`);
       }
       if (!id || !isRaydiumPool(rawPool)) {
         malformedRowsByPage.set(page, (malformedRowsByPage.get(page) ?? 0) + 1);
@@ -134,6 +135,7 @@ async function fetchPoolType(
             `[fetch-raydium] ${poolType} stopped after ${consecutiveFullPagesWithoutEligiblePools} ` +
               `full page(s) below TVL threshold; resumeFromPage=${page + 1}`,
           );
+          readToTvlFloor = true;
           return "stop";
         }
       } else {
@@ -154,7 +156,10 @@ async function fetchPoolType(
     }),
     physicalPoolCensus: {
       exactPoolKeys: [...physicalPoolKeys],
-      incompleteChains: censusIncomplete || !result.completed ? ["solana"] : [],
+      // The list is ranked by liquidity, so a clean read down to the floor lists
+      // every pool at or above it. A list without any such pool proves nothing.
+      incompleteChains: censusIncomplete || physicalPoolKeys.size === 0 || !(result.completed || readToTvlFloor)
+        ? ["solana"] : [],
     },
   };
 }

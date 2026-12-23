@@ -4,7 +4,7 @@ import {
 } from "@shared/types/exit-route-identity";
 import type { LiquidityPoolSourceFamily } from "@shared/types/dex-liquidity";
 import { isValidStagedPoolId } from "../dex-discovery/persistence";
-import { SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION, type StagedPool } from "../dex-discovery/types";
+import { DIRECT_POOL_REVIEW_VERSION, REVIEWED_DIRECT_POOL_TYPE_PATTERN, type StagedPool } from "../dex-discovery/types";
 import { getQualityMultiplier, normalizeProtocol } from "./pool-helpers";
 import { isTrustworthyExactPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import {
@@ -121,8 +121,8 @@ export function buildStagedPoolWriteback(
         ...(priceUsd != null && curvePriceObservedAtSec != null ? { curvePriceObservedAtSec } : {}),
         ...(curveBasePoolOverlap ? { curveBasePoolOverlap } : {}),
         ...(volume24h != null && pancakeV3VolumeWindowEndSec != null ? { pancakeV3VolumeWindowEndSec } : {}),
-        ...(entry.source === "direct_api" && entry.poolType.includes("slipstream")
-          ? { identityReviewVersion: SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION } : {}),
+        ...(entry.source === "direct_api" && REVIEWED_DIRECT_POOL_TYPE_PATTERN.test(entry.poolType)
+          ? { identityReviewVersion: DIRECT_POOL_REVIEW_VERSION } : {}),
       };
       pools.push({
         poolId,

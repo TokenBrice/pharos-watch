@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
   TEZOS_POOL_IDENTITY_REVIEW_VERSION,
-  SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION,
+  DIRECT_POOL_REVIEW_VERSION,
   STAGED_POOL_CONFIDENCE_HORIZON_HOURS,
   STAGED_POOL_MAX_TVL_USD,
   stagedPoolConfidence,
@@ -57,7 +57,7 @@ const SECOND_ADDR = hex("def");
 const NEW_ADDR = hex("fed");
 const BASE_TOKEN = hex("b1");
 const QUOTE_TOKEN = hex("c2");
-const slipstreamReview = { identityReviewVersion: SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION };
+const directReview = { identityReviewVersion: DIRECT_POOL_REVIEW_VERSION };
 const ORDERBOOK_RAW = JSON.stringify({ orderbookTvlBasis: "coingecko-depth-2pct-capped-by-volume", orderbookDepthUsd: 500_000, orderbookDepthUpUsd: 700_000 });
 const confidenceCases = [[0, 1], [24, 1], [180, 0.5], [336, 0], [400, 0], [-5, 1]] as const;
 const maturityCases = [[86400 * 10, 10], [86400 * 60, 30], [-1000, 0]] as const;
@@ -649,13 +649,33 @@ describe("mergeStagedPools", () => {
 
   it.each([
     null, "{}", "{",
-    JSON.stringify({ nested: slipstreamReview }),
-    JSON.stringify(slipstreamReview),
-  ])("only replays factory-reviewed Slipstream writeback: %s", async (raw_json) => {
-    const { result } = await runMerge([staged({
-      source: "direct_api", protocol: "aerodrome", pool_type: "aerodrome-slipstream-1bp", raw_json,
-    })]);
-    expect(result.mergedCount).toBe(raw_json === JSON.stringify(slipstreamReview) ? 1 : 0);
+    JSON.stringify({ nested: directReview }),
+    JSON.stringify(directReview),
+  ])("only replays reviewed Slipstream and Raydium writeback: %s", async (raw_json) => {
+    const { result } = await runMerge([
+      staged({ source: "direct_api", protocol: "aerodrome", pool_type: "aerodrome-slipstream-1bp", raw_json }),
+      staged({ pool_id: `ethereum:${SECOND_ADDR}`, source: "direct_api", protocol: "raydium", pool_type: "raydium-clmm", raw_json }),
+    ]);
+    expect(result.mergedCount).toBe(raw_json === JSON.stringify(directReview) ? 2 : 0);
+  });
+
+  it("withholds other rows of an unreviewed direct pool and Tempo pairs that carry the whole exchange balance", async () => {
+    // Registry rows recorded 2026-12-23: UGR/USDC holds about $21k, ousd/USDC.e shares one exchange balance.
+    const ugr = {
+      pool_id: "solana:2uFEGLtjzyHoGXqVsZb4HmM7RZre2pSUdtzKPMfUYibX", stablecoin_id: USDC_ID, chain: "solana",
+      protocol: "raydium", symbol: "UGR / USDC",
+    };
+    const tempo = { source: "cg_onchain" as const, chain: "tempo", stablecoin_id: USDC_ID };
+    const { result, metrics } = await runMerge([
+      staged({ ...ugr, source: "direct_api", dex_id: "raydium", pool_type: "raydium-clmm", tvl_usd: 21_086.21 }),
+      staged({ ...ugr, source: "cg_onchain", dex_id: "raydium-clmm", tvl_usd: 9_999_000_000 }),
+      staged({ ...tempo, pool_id: `tempo:${hex("f1")}`, protocol: "tempo", dex_id: "tempo", tvl_usd: 4_811_326 }),
+      staged({ ...tempo, pool_id: `tempo:${hex("f2")}`, protocol: "uniswap-v4", dex_id: "uniswap-v4-tempo", tvl_usd: 1_009_962 }),
+    ]);
+    expect(metrics.get(USDC_ID)?.pools.map((pool) => pool.tvlUsd)).toEqual([1_009_962]);
+    expect(result.skipDimensions.map(({ reason, chain }) => [reason, chain])).toEqual([
+      ["malformed_identity", "solana"], ["shared_exchange_balance", "tempo"], ["unreviewed_direct_value", "solana"],
+    ]);
   });
 
   it("retains exact pool attribution for cross-asset fixtures", async () => {
@@ -1083,7 +1103,7 @@ describe("mergeStagedPools dead-pool floor (v6.92)", () => {
       stablecoin_id: USDC_ID, source: "direct_api" as const, chain: "base", protocol: "aerodrome",
       dex_id: "aerodrome", pool_type: "aerodrome-slipstream-100bp", volume_24h: null, base_token: null,
       quote_token: null, refreshed_at: DEAD_NOW - 600,
-      raw_json: JSON.stringify(slipstreamReview),
+      raw_json: JSON.stringify(directReview),
     };
 
     const { result } = await runMerge([
@@ -1262,7 +1282,7 @@ describe("buildStagedPoolWriteback", () => {
   it("marks only fresh live Slipstream observations as factory-reviewed", () => {
     const fresh = makeWritebackPoolEntry({ source: "direct_api", project: "aerodrome", poolType: "aerodrome-slipstream-1bp" });
     const metrics = usdcMetrics(fresh);
-    expect(JSON.parse(writebackAtNow(metrics).pools[0]!.rawJson!)).toEqual({ identityReviewVersion: SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION });
+    expect(JSON.parse(writebackAtNow(metrics).pools[0]!.rawJson!)).toEqual({ identityReviewVersion: DIRECT_POOL_REVIEW_VERSION });
     fresh.extra = { measurement: { decayed: true } };
     expect(writebackAtNow(metrics).pools).toEqual([]);
   });

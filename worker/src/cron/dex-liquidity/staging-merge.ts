@@ -7,13 +7,14 @@ import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import {
   TEZOS_POOL_IDENTITY_REVIEW_VERSION,
-  SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION,
+  DIRECT_POOL_REVIEW_VERSION,
+  REVIEWED_DIRECT_POOL_TYPE_PATTERN,
   STAGED_POOL_CONFIDENCE_HORIZON_HOURS,
   STAGED_POOL_MAX_TVL_USD,
   stagedPoolConfidence,
   stagedPoolMaturityDays,
 } from "../dex-discovery/types";
-import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, isBlockedDexId } from "../../lib/dex-cron-constants";
+import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
 import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
 import { QUALITY_MULTIPLIERS, STAGED_POOL_PRICE_MAX_AGE_HOURS } from "../../lib/dex-cron-constants";
 import { coerceFiniteNumber, readRecord } from "@shared/lib/type-guards";
@@ -89,6 +90,8 @@ export type StagedPoolSkipReason =
   | "future_observation"
   | "blocked_dex"
   | "malformed_identity"
+  | "unreviewed_direct_value"
+  | "shared_exchange_balance"
   | "invalid_tvl"
   | "invalid_price"
   | "stale_confidence_zero"
@@ -428,8 +431,8 @@ function resolveStagedPoolProfile(stagedPool: StagedPool): {
 function hasUnreviewedPoolIdentity(pool: StagedPool): boolean {
   const expectedVersion = pool.source === "tezos"
     ? TEZOS_POOL_IDENTITY_REVIEW_VERSION
-    : pool.source === "direct_api" && pool.poolType?.includes("slipstream")
-      ? SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION
+    : pool.source === "direct_api" && REVIEWED_DIRECT_POOL_TYPE_PATTERN.test(pool.poolType ?? "")
+      ? DIRECT_POOL_REVIEW_VERSION
       : null;
   if (!expectedVersion) return false;
   try {
@@ -699,6 +702,7 @@ export async function mergeStagedPools(
   const stagedIdentityCountsByStablecoin = new Map<string, StagedPoolIdentityCounts>();
   const observations: StagedPool[] = [];
   const blockedPoolIds = new Set<string>();
+  const unreviewedDirectPoolIds = new Set<string>();
 
   for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
     const row = rows[rowIndex];
@@ -716,8 +720,14 @@ export async function mergeStagedPools(
     }
     const stagedPool = toStagedPool(row);
     if (!stagedPool.poolId || !stagedPool.stablecoinId?.trim() || hasUnreviewedPoolIdentity(stagedPool)) {
+      if (stagedPool.source === "direct_api") unreviewedDirectPoolIds.add(stagedPool.poolId);
       skippedCount++;
       incrementSkipDimension(skipDimensions, "malformed_identity", row);
+      continue;
+    }
+    if (isSharedExchangeBalance(stagedPool.chain, stagedPool.dexId)) {
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "shared_exchange_balance", stagedPool);
       continue;
     }
     const ticker = stagedPool.source === "cg_tickers";
@@ -758,6 +768,16 @@ export async function mergeStagedPools(
     observations.push(stagedPool);
   }
   rows.length = 0;
+  // Without this run's own read, another provider's row for a pool whose direct
+  // value was never bounded can be just as inflated, so the whole pool waits.
+  if (unreviewedDirectPoolIds.size) {
+    removeBlockedRows(observations, (pool) => {
+      if (!unreviewedDirectPoolIds.has(pool.poolId) || knownPoolIndex.exactKeys.has(pool.poolId)) return false;
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "unreviewed_direct_value", pool);
+      return true;
+    });
+  }
   // A higher-trust alias can hide the blocked slug. Match only the same chain-scoped ID, across assets and sources.
   if (blockedPoolIds.size) {
     removeBlockedRows(observations, (pool) => {

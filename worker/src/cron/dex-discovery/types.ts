@@ -5,7 +5,12 @@ import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitive
 
 /** Producer-owned admission marker; legacy Tezos staging requires a fresh identity review. */
 export const TEZOS_POOL_IDENTITY_REVIEW_VERSION = "tezos-reviewed-v1";
-export const SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION = "slipstream-factory-v1";
+/**
+ * Factory-read identity plus the independent pool value of liquidity v7.68.
+ * Remembered rows of these direct families without it can carry a spot-priced TVL.
+ */
+export const DIRECT_POOL_REVIEW_VERSION = "direct-pool-v2";
+export const REVIEWED_DIRECT_POOL_TYPE_PATTERN = /slipstream|^raydium-|^aero-/;
 
 /**
  * Raw pool observation written to dex_pool_registry, one row per (stablecoin, pool, source). Discovery owns its own families;

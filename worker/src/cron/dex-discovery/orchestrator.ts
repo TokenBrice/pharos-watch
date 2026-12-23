@@ -21,6 +21,8 @@ import {
   classifyStoredDexCensusState,
   isCurrentDexCensusStateComplete,
 } from "../../lib/dex-census-state-machine";
+import { buildSymbolLookups } from "../dex-liquidity/pool-helpers";
+import { createCgPoolValuer } from "./coingecko-pool-value";
 import { crawlCoin } from "./crawl-sources";
 import type { CurveCensusRunCache } from "./crawl-curve-pools";
 import { createSundaeSwapAdaUsdLoader } from "./crawl-sundaeswap-pools";
@@ -580,9 +582,10 @@ export async function syncDexDiscovery(
       .then(({ loadTrackedStablecoinMaps }) => loadTrackedStablecoinMaps(db, Math.floor(Date.now() / 1000)))
       .then(({ stablecoinPriceById }) => stablecoinPriceById)
       .catch((err) => {
-        logWorkerEventArgs("handler", "warn", "Horizon market marks unavailable", toErrorMessage(err));
+        logWorkerEventArgs("handler", "warn", "DEX market marks unavailable", toErrorMessage(err));
         return undefined;
       });
+    const valuePools = createCgPoolValuer(loadMarketPrices, buildSymbolLookups().chainAddressToId);
     deploymentOutcomesWritten += await upsertDexDeploymentOutcomes(
       db,
       buildStaticInaccessibleDeploymentOutcomes(nowSec),
@@ -724,6 +727,7 @@ export async function syncDexDiscovery(
         deadlineMs: deadlineMs - DEX_DISCOVERY_FINALIZATION_TAIL_BUDGET_MS,
         signal,
         references: validationReferences,
+        valuePools,
       });
       refreshPending = false;
     }
@@ -815,6 +819,7 @@ export async function syncDexDiscovery(
           loadMarketPrices,
           sundaeSwapAdaUsdLoader.load,
           curveCensusCache,
+          valuePools,
         );
         const discoveredPools = result.pools.filter((pool) => pool.source !== "cg_tickers");
         const discoveredPoolCount = discoveredPools.length;

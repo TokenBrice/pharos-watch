@@ -393,6 +393,25 @@ describe("crawlCoin DexScreener hardening", () => {
     );
   });
 
+  it("reads large pools again with their composition and keeps the retained row when that read fails", async () => {
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue(cgPools([
+      coinGeckoPool({ address: "0xLarge", reserve: "4712969.3671" }), coinGeckoPool({ address: "0xSmall", reserve: "52313" }),
+    ]));
+    const stage = async (transportOk: boolean) => {
+      const context = createCoinGeckoStageContext();
+      const fetchCgPoolsByAddressesWithStatus = vi.fn(async () => ({ transportOk, schemaDegraded: false, pools: [] }));
+      await crawlCoinGeckoPoolsStage({
+        db: createMockDb(), coinTargets: [at("ethereum", "0xabc", 6)], cgApiKey: "test-key", context,
+        valuePools: async () => new Map([["0xlarge", 137]]),
+        dependencies: { shouldAttemptFetch, recordOutcome, fetchCgTokenPoolsWithStatus, fetchCgPoolsByAddressesWithStatus, sleepWithSignal: async () => {} },
+      });
+      expect(fetchCgPoolsByAddressesWithStatus.mock.calls).toEqual([["eth", ["0xlarge"], expect.any(AbortSignal), "test-key", expect.any(Object)]]);
+      return context.pools.map((pool) => [pool.poolId, pool.tvlUsd]);
+    };
+    expect(await stage(true)).toEqual([["ethereum:0xlarge", 137], ["ethereum:0xsmall", 52_313]]);
+    expect(await stage(false)).toEqual([["ethereum:0xsmall", 52_313]]);
+  });
+
   it("preserves non-EVM CoinGecko pool and token identities from provider ingress", async () => {
     vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce(cgPools([
         coinGeckoPool({

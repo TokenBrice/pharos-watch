@@ -24,6 +24,7 @@ import { fetchSlipstreamPools } from "../fetch-slipstream";
 import { AERO_CHAINS, fetchAeroBasicPools, fetchAeroSlipstreamPools } from "../fetch-aero";
 import { fetchUniswapV3BscShadowPools } from "../fetch-uniswap-v3-bsc";
 import { mergeGtPools } from "../fetch-crawlers";
+import { capDirectApiPoolValues } from "../independent-pool-value";
 import { normalizeProtocol, parsePoolSymbols } from "../pool-helpers";
 import { buildDirectApiPoolIdentity } from "../direct-source-helpers";
 import {
@@ -208,8 +209,11 @@ function compactDirectApiProviderEntry(
 
   for (const rawPool of rawPools) {
     if (authoritativeExactPoolKeys) {
+      // Published TVL admits a pool to the raw census; its capped value decides
+      // whether the pool may still confirm a remembered row at or above the floor.
       const exactPoolKey = buildDirectApiPoolIdentity(rawPool).exactPoolKey;
-      if (exactPoolKey) authoritativeExactPoolKeys.add(exactPoolKey);
+      if (exactPoolKey && rawPool.tvlUsd >= DIRECT_API_POOL_MIN_TVL_USD) authoritativeExactPoolKeys.add(exactPoolKey);
+      else if (exactPoolKey) authoritativeExactPoolKeys.delete(exactPoolKey);
     }
     if (
       (rawPool.source === "pancakeswap" ||
@@ -336,6 +340,7 @@ export function buildDexDirectApiFetchers(params: {
       normalizedProtocol: "aerodrome",
       poolSource: "aerodrome-slipstream",
       supportedChains: ["base"],
+      // Other live Aerodrome factories exist beside the one Sugar enumerates.
       // `fetchSugarPools` keeps only pools holding a tracked token, and
       // `fetchSlipstreamPools` then drops any pool with a one-sided reserve or
       // an underivable USD price. A tick-spacing-1 CL pool sitting entirely on
@@ -402,7 +407,16 @@ export function buildDexDirectApiFetchers(params: {
         }),
     },
   ];
-  return adapters;
+  return adapters.map((adapter) => ({
+    ...adapter,
+    fn: async (signal) => {
+      const result = await adapter.fn(signal);
+      // Shadow pools never publish a TVL.
+      if (adapter.normalizedProtocol === "uniswap-v3-shadow") return result;
+      await capDirectApiPoolValues(params.db, result.pools, params, params.stablecoinPriceById, signal);
+      return result;
+    },
+  }));
 }
 
 export async function runDirectApiFetchPhase(

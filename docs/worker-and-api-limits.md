@@ -396,9 +396,10 @@ The calibration table below records repository-query response shapes, not produc
 | DeFiLlama Protocols | `GET /protocols` | 8,911,702 B / 8,339 rows | `12 MiB` (≈1.4x) | `DEFILLAMA_PROTOCOLS_MAX_RESPONSE_BYTES` (`fetch-primary.ts`) |
 | DeFiLlama pool identities | `GET /poolsPro?project=:project`, 4 at a time | 4,326,916 B / 4,207 rows (raydium-amm, largest of 73 projects, 2026-12-23) | `8 MiB` (≈1.9x) | `DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES` (`defillama-v4-identity.ts`) |
 | Curve `getPools/all/:chain` | 13 chain bodies, 4 at a time | 4,806,780 B (ethereum, largest) | `8 MiB` (≈1.75x) | `CURVE_MAX_RESPONSE_BYTES` (`fetch-primary.ts`) |
-| Uni V3 / Uniswap V4 / PancakeSwap subgraph pages | `first: 1000` pool page | measured 2026-09-27 with `GRAPH_API_KEY` against the pinned Base deployments: Uni V3 574,513-574,539 B, Uniswap V4 462,509 B per 1,000-pool page (2026-09-23 estimate of 0.5-1 MB confirmed) | `8 MiB` (≈14x) | `SUBGRAPH_PAGE_MAX_RESPONSE_BYTES` (`constants.ts`) |
+| Uni V3 / Uniswap V4 / PancakeSwap subgraph pages | `first: 1000` pool page | measured 2026-09-27 on Base: Uni V3 574,513-574,539 B, Uniswap V4 462,509 B per 1,000-pool page | `8 MiB` (≈14x) | `SUBGRAPH_PAGE_MAX_RESPONSE_BYTES` (`constants.ts`) |
 | Direct-API paginated runner default | any paginated provider | Raydium `pageSize=1000` 2,138,442 B; Meteora `page_size=500` 995,192 B | `8 MiB` (≈3.9x) | `DIRECT_API_DEFAULT_MAX_RESPONSE_BYTES` (`direct-api-policy.ts`) |
 | Raydium `pools/info/list` | `pageSize=1000` | 2,138,442 B (standard), 2,013,086 B (concentrated) | `8 MiB` (≈3.7x) | `RAYDIUM_MAX_RESPONSE_BYTES` (`fetch-raydium.ts`) |
+| DefiLlama token prices | `GET /prices/current/:ids` | 100 ids | `1 MiB` | `INDEPENDENT_PRICE_MAX_RESPONSE_BYTES` (`independent-pool-value.ts`) |
 | Meteora `dlmm.datapi.meteora.ag/pools` | `page_size=500` | 995,192 B / 500 rows | `4 MiB` (≈4x) | `METEORA_MAX_RESPONSE_BYTES` (`fetch-meteora.ts`) |
 | Orca `api.orca.so/v2/solana/pools` | `size=200` | 671,680 B / 200 rows (declared `162,596 B` compressed) | `4 MiB` (≈6x) | `ORCA_MAX_RESPONSE_BYTES` (`fetch-orca.ts`) |
 | Fluid tickers | `GET /v2/:chainId/dexes/stats/tickers` | 15,029 B (ethereum, largest of six chains) | `256 KiB` (≈17x) | `FLUID_MAX_RESPONSE_BYTES` (`fetch-fluid.ts`) |

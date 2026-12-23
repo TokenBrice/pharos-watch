@@ -82,6 +82,7 @@ vi.mock("../dex-liquidity/fetch-pancakeswap", () => ({ fetchPancakeSwapPools: vi
 vi.mock("../dex-liquidity/fetch-slipstream", () => ({ fetchSlipstreamPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-aero", async (io) => ({ ...(await io<typeof import("../dex-liquidity/fetch-aero")>()), fetchAeroSlipstreamPools: vi.fn(async () => directRes()), fetchAeroBasicPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-uniswap-v3-bsc", () => ({ fetchUniswapV3BscShadowPools: vi.fn(async () => directRes()) }));
+vi.mock("../dex-liquidity/independent-pool-value", () => ({ capDirectApiPoolValues: vi.fn(async () => {}) }));
 vi.mock("../../lib/stablecoins-cache", async () => ({ ...(await vi.importActual<typeof import("../../lib/stablecoins-cache")>("../../lib/stablecoins-cache")), loadStablecoinsCache: vi.fn(async () => fx.current.stablecoinsCache) }));
 vi.mock("../../lib/dex-api-pool-shaping", async () => ({ ...(await vi.importActual<typeof import("../../lib/dex-api-pool-shaping")>("../../lib/dex-api-pool-shaping")), convertToGtNewPools: vi.fn(() => new Map()), extractPriceObservations: vi.fn(() => new Map()) }));
 
@@ -588,12 +589,12 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect((await consume(undefined, hSlot)).status).toBe("skipped_neutral"); expect(persistScores).toHaveBeenCalledOnce();
   });
 
-  it("skips the preceding v15 stage before publication", async () => {
+  it("skips the preceding v16 stage before publication", async () => {
     await stageHr();
-    h.sqlite.exec("UPDATE dex_liquidity_scoring_stage_chunks SET payload_json = replace(payload_json, '\"schemaVersion\":16', '\"schemaVersion\":15') WHERE chunk_index = 0;");
+    h.sqlite.exec("UPDATE dex_liquidity_scoring_stage_chunks SET payload_json = replace(payload_json, '\"schemaVersion\":17', '\"schemaVersion\":16') WHERE chunk_index = 0;");
     const res = await consume();
     expect(res.status).toBe("skipped_neutral");
-    expect(readMeta(res)).toMatchObject({ reason: "scoring-stage-payload-version-mismatch", payloadVersion: 15, persistence: { generationId: null, skipped: true, publicationStarted: false } });
+    expect(readMeta(res)).toMatchObject({ reason: "scoring-stage-payload-version-mismatch", payloadVersion: 16, persistence: { generationId: null, skipped: true, publicationStarted: false } });
     expect(persistScores).not.toHaveBeenCalled(); expect(markConsumed).not.toHaveBeenCalled();
   });
 

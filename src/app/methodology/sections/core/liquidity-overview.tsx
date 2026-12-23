@@ -54,6 +54,14 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.68 values pools at prices that do not come from the pool itself. Direct-API pools and large
+          CoinGecko onchain pools count for no more than their balances are worth at independent token prices, and a
+          token without one adds at most the value of the priced side. Raydium pools that leave the provider&apos;s
+          list stop counting. Tempo exchange pairs are withheld because the provider credits each pair with the whole
+          exchange balance. A pool reported by two sources counts once and keeps one quality class. TVL comparisons
+          start a new period so the correction does not look like a withdrawal.
+        </p>
+        <p>
           Liquidity v7.67 checks staged reports for blocked venues before combining them. A valid observation within
           the 14-day retention window can exclude the same pool across sources. Balancer v3 requires an exact
           pool address and matching chain. This also excludes Ethereum’s paused Balancer v3 Vault. Beets on Sonic and Balancer v2

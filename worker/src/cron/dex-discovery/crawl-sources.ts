@@ -3,6 +3,7 @@ import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { crawlCoinGeckoPoolsStage } from "./crawl-coingecko-pools";
+import type { CgPoolValuer } from "./coingecko-pool-value";
 import { crawlGeckoTerminalPoolsStage } from "./crawl-geckoterminal-pools";
 import {
   createDexScreenerDiscoveryRunState,
@@ -86,6 +87,7 @@ export async function crawlCoin(
   loadMarketPrices?: () => Promise<DexValuationPrices | undefined>,
   loadAdaUsdReference?: SundaeSwapAdaUsdLoader,
   curveCensusCache?: CurveCensusRunCache,
+  valuePools?: CgPoolValuer,
 ): Promise<CrawlResult> {
   const dexScreenerRunState = sharedDexScreenerRunState ?? createDexScreenerDiscoveryRunState();
   const finalizeOwnRun = async (result: CrawlResult): Promise<CrawlResult> => {
@@ -114,7 +116,7 @@ export async function crawlCoin(
     unresolvedChains?: string[];
   };
   const providerLeaves: Record<DexDiscoveryCrawlerLeafId, () => Promise<ProviderStageResult>> = {
-    coingecko: () => crawlCoinGeckoPoolsStage({ db, coinTargets, cgApiKey, context }),
+    coingecko: () => crawlCoinGeckoPoolsStage({ db, coinTargets, cgApiKey, context, valuePools }),
     geckoterminal: () => crawlGeckoTerminalPoolsStage({
       coinTargets,
       // Only a completed CoinGecko pool query may suppress GeckoTerminal.

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type { CgPool } from "../../../lib/coingecko-onchain";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
+import { createCgPoolValuer } from "../coingecko-pool-value";
 import { upsertStagedPools } from "../persistence";
 import {
   planStalePoolRefreshBatches,
@@ -135,6 +136,45 @@ describe("refreshStaleRegistryPools", () => {
     ]));
     expect(rows).not.toContainEqual(expect.objectContaining({ pool_id: `base:${b(3)}`, source: "cg_onchain" }));
     expect(rows).not.toContainEqual(expect.objectContaining({ pool_id: `optimism:${b(4)}`, source: "cg_onchain" }));
+  });
+
+  it("stores what the balances are worth at independent prices and withholds Tempo exchange pairs", async () => {
+    const { sqlite, db } = fixtures.open();
+    // CoinGecko pools/multi rows and DefiLlama prices recorded 2026-12-23.
+    const recorded = [
+      { chain: "bsc", usdt: "0x55d398326f99059ff775485246999027b3197955", other: "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c", dex: "pancakeswap-v3-bsc",
+        pool: "0x46cf1cf8c69595804ba91dfdd8d6b960c9b0a7c4", reserve: "13052142.5926", balances: ["2187381.68812248", "229.270719633418"], price: 47_678.3261354414 },
+      { chain: "celo", usdt: "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e", other: "0xc5ebea9984c485ec5d58ca5a2d376620d93af871", dex: "uniswap_v3_celo",
+        pool: "0x899f68521196b4db5e3525e8ce1695efa9b05533", reserve: "4712969.3671", balances: ["70.991335", "56.819510132438"], price: 1.1585263380690185 },
+      { chain: "tempo", usdt: "0x20c0000000000000000000000000000000000000", other: "0x20c0000000000000000000006a37da5c996874be", dex: "tempo",
+        pool: "0x0e97fc372f446f247f99ba27614fb2ec87a502a765dedf7e20890909189eed2f", reserve: "4781613.2659", balances: ["631169.530644", "4150655.143102"], price: 1 },
+    ];
+    const read = async (pricesUp: boolean) => {
+      await seed(db, recorded.map(({ chain, pool }) => ({
+        poolId: `${chain}:${pool}`, chain, stablecoinId: "usdt-tether", tvlUsd: 5_000_000, refreshedAt: NOW - 30 * HOUR,
+      })));
+      vi.stubGlobal("fetch", vi.fn(async () => pricesUp ? Response.json({ coins: Object.fromEntries(recorded.map(({ chain, other, price }) =>
+        [`${chain}:${other}`, { decimals: 18, symbol: "T", price, timestamp: NOW, confidence: 0.99 }])) }) : new Response("", { status: 404 })));
+      const { failures } = await refreshStaleRegistryPools({
+        db, cgApiKey: "key", nowSec: NOW, deadlineMs: Date.now() + 60_000,
+        stablecoins: [{ id: "usdt-tether", contracts: recorded.map(({ chain, usdt }) => ({ chain, address: usdt })) }],
+        valuePools: createCgPoolValuer(async () => new Map([["usdt-tether", 1]]),
+          new Map(recorded.map(({ chain, usdt }) => [`${chain}:${usdt}`, "usdt-tether"]))),
+        dependencies: makeDeps(async (_network, [address]) => {
+          const row = recorded.find(({ pool }) => pool === address)!;
+          const pool = coinGeckoPool({ address, baseToken: row.usdt, quoteToken: row.other, reserve: row.reserve, volume: "0", dex: row.dex });
+          Object.assign(pool.attributes, { base_token_balance: row.balances[0], quote_token_balance: row.balances[1] });
+          return { transportOk: true, schemaDegraded: false, pools: [pool as CgPool] };
+        }),
+      });
+      vi.unstubAllGlobals();
+      return { transport: failures.transport, tempo: failures.sharedExchangeBalance,
+        tvl: registryRows(sqlite).map((row) => Math.round((row as { tvl_usd: number }).tvl_usd)) };
+    };
+
+    expect(await read(false)).toEqual({ transport: 2, tempo: 1, tvl: [5_000_000, 5_000_000, 5_000_000] });
+    sqlite.exec("DELETE FROM kv_config");
+    expect(await read(true)).toEqual({ transport: 0, tempo: 1, tvl: [13_052_143, 137, 5_000_000] });
   });
 
   it("refreshes direct Aero rows on CoinGecko networks and leaves Arc unsupported", async () => {

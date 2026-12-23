@@ -32,6 +32,7 @@ import {
   classifyCoinGeckoThrownError,
   type CgOnchainPoolRejectReason,
 } from "./crawl-coingecko-pools";
+import type { CgPoolValuer, CgPoolValues } from "./coingecko-pool-value";
 import { hasValidStagedPoolTvl, isValidStagedPoolId, upsertStagedPools } from "./persistence";
 import { buildStageSignal, DISCOVERY_STAGE_TIMEOUT_MS } from "./staged-pool";
 import {
@@ -108,6 +109,7 @@ const STALE_POOL_REFRESH_FAILURE_REASONS = [
   "poolIdMismatch",
   "untrackedToken",
   "blockedDex",
+  "sharedExchangeBalance",
   "minTvl",
   "incoherentPrice",
   "implausiblePrice",
@@ -119,11 +121,13 @@ export type StalePoolRefreshFailureReason = (typeof STALE_POOL_REFRESH_FAILURE_R
 
 const FAILURE_BY_ADMISSION_REJECT: Readonly<Record<CgOnchainPoolRejectReason, StalePoolRefreshFailureReason>> = {
   "blocked-dex": "blockedDex",
+  "shared-exchange-balance": "sharedExchangeBalance",
   "untracked-leg": "untrackedToken",
   "min-tvl": "minTvl",
   "incoherent-price": "incoherentPrice",
   "implausible-price": "implausiblePrice",
   "turnover-ceiling": "turnoverCeiling",
+  "value-unavailable": "transport",
 };
 
 function furtherFailure(
@@ -272,6 +276,7 @@ interface RefreshStalePoolsOptions {
   deadlineMs: number;
   signal?: AbortSignal;
   references?: PriceValidationReferences;
+  valuePools?: CgPoolValuer;
   dependencies?: StalePoolRefreshDependencies;
 }
 
@@ -444,6 +449,7 @@ export async function refreshStaleRegistryPools({
   deadlineMs,
   signal,
   references,
+  valuePools,
   dependencies = defaultDependencies,
 }: RefreshStalePoolsOptions): Promise<StalePoolRefreshSummary> {
   const policy = STALE_POOL_REFRESH_POLICY;
@@ -558,6 +564,7 @@ export async function refreshStaleRegistryPools({
           const classified = classifyRefreshBatch(
             batch,
             result.pools,
+            await valuePools?.(batch.candidates[0]!.chain, result.pools, signal),
             result.schemaDegraded ? "transport" : "notReturned",
             deployments,
             nowSec,
@@ -624,6 +631,7 @@ export async function refreshStaleRegistryPools({
 function classifyRefreshBatch(
   batch: StalePoolRefreshBatch,
   pools: readonly CgPool[],
+  values: CgPoolValues | undefined,
   absentOutcome: "notReturned" | "transport",
   deployments: ReadonlyMap<string, ReadonlySet<string>>,
   nowSec: number,
@@ -655,6 +663,12 @@ function classifyRefreshBatch(
       continue;
     }
     const { pool, parsed } = hit;
+    const valueUsd = values?.get(parsed.poolAddress);
+    if (valueUsd === null) {
+      // A failed independent price read says nothing about the pool: retry it next run.
+      outcomes.set(candidate.poolId, "transport");
+      continue;
+    }
     let failure: StalePoolRefreshFailureReason = "untrackedToken";
     let admitted = false;
     for (const stablecoinId of candidate.stablecoinIds) {
@@ -673,6 +687,7 @@ function classifyRefreshBatch(
         trackedAddress,
         context: { stablecoinId, nowSec, references },
         coherence,
+        valueUsd,
       });
       if (!("pool" in admission)) {
         failure = furtherFailure(failure, FAILURE_BY_ADMISSION_REJECT[admission.reason]);
