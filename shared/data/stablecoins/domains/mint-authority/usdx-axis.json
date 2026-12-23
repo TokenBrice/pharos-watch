@@ -4,7 +4,7 @@
     "mintPath": "offchain-attested-minter",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "Canonical Ethereum USDx has two live MARKET_ROLE holders: USDxMarket and the 3-of-5 governance Safe. The Safe can call token mint directly without market capacity or collateral checks, as well as administer roles, routes and capacity. Proxy upgrades separately require a two-day timelock whose proposer and executor are the same Safe. Offchain reconciliation and key independence remain unverified.",
+    "summary": "\"Canonical Ethereum USDx has two live MARKET_ROLE holders, USDxMarket and the 3-of-6 governance Safe, and one BRIDGE_ROLE holder, a Chainlink CCIP gateway that can mint back only what was bridged out. The Safe can call token mint directly without market capacity or collateral checks, as well as administer roles, routes and capacity. Proxy upgrades separately require a two-day timelock whose proposer and executor are the same Safe. Offchain reconciliation and key independence remain unverified.\"",
     "headline": "A governance Safe can mint USDx directly without collateral checks; proxy upgrades have a separate two-day delay.",
     "controls": [
       {
@@ -56,27 +56,31 @@
         "authorityType": "safe",
         "directMintAbility": "direct",
         "threshold": 3,
-        "signerCount": 5,
+        "signerCount": 6,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197360,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "safe": {
-          "owners": ["0xae89fd944a412a3e1f6a8dec586f9a040e8d69a3", "0x79170f93ca5d2d3cb56c3cdff84015960259c41a", "0x5cf29d864b929f4388ae1bdef5aef0e10c0c639e", "0xf43778acc624f04bbb3499f13694e9d1b728ac57", "0x73a50922f75a2e4a7cdb949489738f23251b7fb7"],
+          "owners": ["0x18417ee98f4b46c15e324ba1e0a4f2cb9fad0013", "0x5cf29d864b929f4388ae1bdef5aef0e10c0c639e", "0x73a50922f75a2e4a7cdb949489738f23251b7fb7", "0x79170f93ca5d2d3cb56c3cdff84015960259c41a", "0xae89fd944a412a3e1f6a8dec586f9a040e8d69a3", "0xf43778acc624f04bbb3499f13694e9d1b728ac57"],
           "threshold": 3,
           "enabledModules": [],
           "guard": null,
-          "observedBlock": 26297271,
-          "observedAt": "2026-10-29",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "sources": [
           { "label": "Axis risk-up governance and role administration", "url": "https://docs.axis.to/reference/access-control.md" },
           { "label": "Governance Safe", "url": "https://etherscan.io/address/0xdeb538917b1c1ae6b81550a6c42a66d818cc6d6d" },
           { "label": "Pinned complete role census and Safe observation, 2026-10-15T10:37:11Z", "url": "https://etherscan.io/block/26197360" },
-          { "label": "Verified USDx direct-mint implementation", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7c4ba7477f180b0370338f722c3717b3fbfda1c6" }
+          { "label": "Verified USDx direct-mint implementation", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7c4ba7477f180b0370338f722c3717b3fbfda1c6" },
+          {
+            "label": "Six-owner Safe observation, 2026-12-22",
+            "url": "https://etherscan.io/block/26688430"
+          }
         ],
-        "evidence": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), complete token role history and hasRole identify the Safe as sole token admin and an uncapped direct MARKET_ROLE minter. Fresh getters reproduce the same 3-of-5 owners, complete empty module list ending at the sentinel and zero guard. Slot zero identifies Safe 1.4.1 implementation 0x41675c099f32341bf84bfc5382af534df5c7461a; the handler remains standard CompatibilityFallbackHandler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Both pinned runtimes equal verified source. Signature methods require Safe validation, receiver methods do not mint, and simulateAndRevert rolls back simulated effects. FallbackManager CALLs rather than delegates to the handler, appending the original caller. No persistent issuance bypass was identified. Signed arbitrary CALL/DELEGATECALL and self-authorized permission/module/handler changes remain unbounded governance reach; signer independence remains unverified. RPC: https://api-ethereum-mainnet.n.dwellir.com."
+        "evidence": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), complete token role history and hasRole identify the Safe as sole token admin and an uncapped direct MARKET_ROLE minter. Fresh getters reproduce the same 3-of-5 owners, complete empty module list ending at the sentinel and zero guard. Slot zero identifies Safe 1.4.1 implementation 0x41675c099f32341bf84bfc5382af534df5c7461a; the handler remains standard CompatibilityFallbackHandler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Both pinned runtimes equal verified source. Signature methods require Safe validation, receiver methods do not mint, and simulateAndRevert rolls back simulated effects. FallbackManager CALLs rather than delegates to the handler, appending the original caller. No persistent issuance bypass was identified. Signed arbitrary CALL/DELEGATECALL and self-authorized permission/module/handler changes remain unbounded governance reach; signer independence remains unverified. RPC: https://api-ethereum-mainnet.n.dwellir.com. At Ethereum block 26688430 on 2026-12-22, the Safe was 3-of-6 after a sixth owner was added, with no modules and a zero guard."
       },
       {
         "chain": "ethereum",

@@ -5,7 +5,7 @@
     "authorityPosture": "bounded-admin",
     "confidence": "verified",
     "inheritedFrom": "avusd-avant",
-    "summary": "savUSD has one canonical native issuance route on Avalanche: immutable, deposit-only StakedAvUSDV2 share minting is bounded by deposited avUSD, while base avUSD issuance is the separately reviewed cap-limited AvantMintingV2 path. Cross-chain CCIP and LayerZero representation machinery is Bridge Risk only and is not counted as canonical Mint Authority.",
+    "summary": "savUSD has one canonical native issuance route on Avalanche: immutable, deposit-only StakedAvUSDV2 share minting is bounded by deposited avUSD, while base avUSD issuance is the separately reviewed AvantMintingV2 path, capped per block but replaceable by the avUSD token owner. Cross-chain CCIP and LayerZero representation machinery is Bridge Risk only and is not counted as canonical Mint Authority.",
     "upgradeability": {
       "model": "immutable",
       "canChangeMintLogic": false,
@@ -81,7 +81,7 @@
         "deploymentRefs": [
           "avalanche:0x06d47f3fb376649c3a9dafe069b3d6e35572219e"
         ],
-        "label": "Inherited avUSD gateway cap administrator",
+        "label": "Inherited avUSD token owner and gateway cap administrator",
         "role": "minter-admin",
         "authorityType": "eoa",
         "threshold": 3,
@@ -102,7 +102,7 @@
             }
           ]
         },
-        "capDescription": "DEFAULT_ADMIN_ROLE can set maxMintPerBlock without a fixed upper bound on the inherited avUSD gateway; changing this parent cap does not bypass savUSD deposit-backed share issuance.",
+        "capDescription": "Owns avUSD and can appoint any address as a minter with setMinter, with no on-chain cap, and holds DEFAULT_ADMIN_ROLE on AvantMintingV2, which can set maxMintPerBlock without a fixed upper bound. Neither power bypasses savUSD deposit-backed share issuance.",
         "observedAt": "2026-10-01",
         "observedBlock": 96542832,
         "failureDomainKeys": [

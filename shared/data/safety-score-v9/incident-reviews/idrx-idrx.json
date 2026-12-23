@@ -39,7 +39,12 @@
         "source:49905ef6546704ec22d813a2",
         "source:d3043d3ea37c8e0ec63a32ef",
         "source:1f30dd98bbdc4397f1d2921d"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "IDRX control correction 2026-12-22",
+        "reason": "The control set changed: legacy minter EOA 0x71275e8fd8249109fb9bf318d4e6dbbf6f08b6d6 lost MINTER_ROLE at Polygon block 96821127 (2026-11-06), and Safe minters idrx-polygon-minter-safe-d and idrx-polygon-minter-safe-e were added on 2026-11-20. The new Safes were not part of this search, so no successor review is claimed."
+      }
     },
     {
       "_order": 315,
@@ -77,7 +82,12 @@
         "source:82418935d890f34c42a692c4",
         "source:77f320dbca0bbafa7fb58134",
         "source:1f30dd98bbdc4397f1d2921d"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "IDRX control correction 2026-12-22",
+        "reason": "The control set changed: ElevatedMinterBurner 0xfe328208da684e2da63dc27837869e33507dd0ae lost its token roles at Base block 53731327 (2026-11-06), and Safe minters idrx-base-minter-safe-d and idrx-base-minter-safe-e were added on 2026-11-20. The new Safes were not part of this search, so no successor review is claimed."
+      }
     },
     {
       "_order": 316,
@@ -297,7 +307,12 @@
         "source:ea5f75a5aa8cae3bc0322f40",
         "source:b2a200257a08d38962eecfd8",
         "source:d4aa8cad83b27814fef0c0e0"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "IDRX control correction 2026-12-22",
+        "reason": "The control set changed: the Kaia review covered two controls, and the corrected record lists six, including the Safe minters, the admin and the upgrade timelock read at Kaia block 235766617. The added controls were not part of this search."
+      }
     },
     {
       "_order": 774,

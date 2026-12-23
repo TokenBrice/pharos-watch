@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "Base is the sole native UTY issuance chain: the UUPS ERC-7540 vault accepts Base USDC through collateralized deposit()/mint() and has a mutable maxTotalAssets cap. The Base owner is a 3-of-4 Safe with no observed modules or guard; any of the three Base MANAGER_ROLE members can also raise the cap without delay. Avalanche and Katana are LayerZero OFT bridge representations and their bridge administration is assessed under Bridge Risk.",
+    "summary": "Base is the sole native UTY issuance chain: the UUPS ERC-7540 vault accepts Base USDC through collateralized deposit()/mint() and has a mutable maxTotalAssets cap. The Base owner is a 3-of-4 Safe with no observed modules or guard; any of the three Base MANAGER_ROLE members can also raise the cap without delay, and one of them, a single key, can also pause and unpause Base minting and redemption. Avalanche and Katana are LayerZero OFT bridge representations and their bridge administration is assessed under Bridge Risk.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -125,8 +125,8 @@
         ],
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-08-16",
-        "observedBlock": 50066315,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73972693,
         "failureDomainKeys": [
           "eoa:base:0xa695bb4b9a86daf0581233031f273697135e3016"
         ],
@@ -136,7 +136,7 @@
             "url": "https://base.blockscout.com/address/0xf2f6e1a62d3d1f0efb01c28e485f1dc8b173ce2b"
           }
         ],
-        "evidence": "At Base block 50066315, getRoleMembers(MANAGER_ROLE) included this EOA. The verified implementation permits any MANAGER_ROLE member to call setMaxTotalAssets() independently; this manager power is native Base cap administration, separate from the Safe's owner and bridge powers."
+        "evidence": "At Base block 50066315, getRoleMembers(MANAGER_ROLE) included this EOA. The verified implementation permits any MANAGER_ROLE member to call setMaxTotalAssets() independently; this manager power is native Base cap administration, separate from the Safe's owner and bridge powers. At block 73972693 the same EOA 0xa695bb4b9a86daf0581233031f273697135e3016 was the only PAUSER_ROLE and EMERGENCY_ROLE member and can halt and resume Base deposits, mints, redemption requests and withdrawals on its own."
       },
       {
         "label": "UTY Base MANAGER_ROLE member 0x7387",

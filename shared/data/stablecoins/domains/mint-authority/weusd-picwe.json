@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "WEUSD has independent native issuance on BSC, Base, Arbitrum, Plume, and Movement. The PicWe admin EOA is an uncapped EVM native minter/admin across the four EVM deployments, while the Movement package publisher controls the native mint/redeem modules and their undelayed compatible upgrades. PicWe's self-built burn/mint bridge contract, relayer, and bridge-module upgrade surface are assessed separately under bridgeRouteRisk.",
+    "summary": "WEUSD has independent native issuance on BSC, Base, Arbitrum, Plume, and Movement. The PicWe admin EOA is an uncapped EVM native minter/admin across the four EVM deployments, while the Movement package publisher controls the native mint/redeem modules and their undelayed compatible upgrades. PicWe's self-built burn/mint bridge contract, relayer, and bridge-module upgrade surface are assessed separately under bridgeRouteRisk. About 95% of supply is a legacy Movement token, 0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0, from an older package. A single key, 0xed805e77c40d7e6ac5cd3e67514c485176621a2aa21e860cd515121d44a2f83d, can upgrade that package without delay (read December 23, 2026).",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [

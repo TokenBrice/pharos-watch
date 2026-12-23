@@ -4,7 +4,7 @@
   "detailProvider": "defillama",
   "name": "Monetrix USD",
   "symbol": "USDM",
-  "oneLiner": "USDM is Monetrix's USDC-backed dollar token on HyperEVM; sUSDM staking adds yield through a separate wrapper.",
+  "oneLiner": "USDM is Monetrix's dollar token on HyperEVM, minted with USDC and backed by a hedged Hyperliquid portfolio; sUSDM staking adds yield through a separate wrapper.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"

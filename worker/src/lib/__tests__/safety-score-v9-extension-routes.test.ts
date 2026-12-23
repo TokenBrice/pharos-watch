@@ -622,10 +622,10 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(result.diversificationBonus).toBe(0);
   });
 
-  it.each([0, 1])("charges the reviewed lisUSD fee on legacy points with %s bp payout loss", loss => {
+  it.each([0, 1])("charges the reviewed lisUSD fee on legacy points with %s bp payout loss", loss => withCfg("lisusd-lista", { reviewedAt: "2026-07-01" }, () => {
     const id = "lisusd-lista", config = getCfg(id)!;
     const row = mkFull({ stablecoinId: id, routeFamily: config.routeFamily, accessModel: config.accessModel,
-      executionModel: config.executionModel, outputAssetType: "stable-basket", feeBps: null, holderEligibility: "any-holder" });
+      executionModel: config.executionModel, outputAssetType: config.outputAssetType, feeBps: null, holderEligibility: "any-holder" });
     const capacityProfile = row.capacityProfile = { ...row.capacityProfile!, scoringUsd: 5e5,
       scoringHorizon: "daily" as const, modeledExitSizeUsd: 1e6 };
     const obs = buildRedObs({ ...row, config, capacityProfile, scoringCapacityUsd: 5e5,
@@ -642,7 +642,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(trace.included).toBe(loss === 0);
     if (!loss) expect(trace).toMatchObject({ costEvidence: "measured", components: { cost: 0 } });
     for (const p of route.capacityCurve) expect(p.allInCostBps).toBeCloseTo(200 + loss);
-  });
+  }));
 
   function deuro(lossBps: number, feeBps: number | null, delayed: boolean, basis: "gross-input" | "valued-output", inventory = 10_150) {
     const id = "deuro-deuro", config = getCfg(id)!, retention = 1 - lossBps / 10_000;

@@ -42,7 +42,7 @@
     "reserveDisclosureUrl": "https://attestation.solstice.finance/",
     "redemptionPolicyPresent": true,
     "monthlyAttestationPresent": false,
-    "notes": "The whitepaper names USX Ltd as the issuance vehicle. Solstice Foundation operates the platform. Institutional redemptions primarily return USDG. The Accountable dashboard provides continuous disclosure. No independent monthly reserve attestation was identified.",
+    "notes": "The whitepaper names USX Ltd as the issuance vehicle. Solstice Foundation operates the platform. Issuer documentation names USDG as the primary redemption asset, while on-chain redemptions are paid in USDC. The Accountable dashboard provides continuous disclosure. No independent monthly reserve attestation was identified.",
     "references": [
       {
         "label": "GENIUS Act enacted text (Public Law 119-27): payment stablecoin and digital asset service provider definitions",

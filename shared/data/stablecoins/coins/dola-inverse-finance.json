@@ -79,12 +79,16 @@
     {
       "type": "warning",
       "title": "Unsupported legacy Multichain bridge tokens",
-      "message": "The BSC, Fantom, and Avalanche DOLA contracts are unsupported legacy bridge tokens stranded since Multichain's July 2023 collapse, and Fantom Opera shut down on June 30, 2026. Inverse Finance recognizes only canonical Ethereum DOLA and native L2 bridges, with no compensation approved for legacy IOUs.",
-      "asOf": "2026-11-26",
+      "message": "The BSC, Fantom, and Avalanche DOLA contracts are unsupported legacy bridge tokens stranded since Multichain's July 2023 collapse. Sonic Labs dropped a planned June 30, 2026 shutdown of Fantom Opera and said on June 23, 2026 that it stays live until at least the end of 2026. Inverse Finance recognizes only canonical Ethereum DOLA and native L2 bridges, with no compensation approved for legacy IOUs.",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "Inverse: DOLA bridges",
           "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/dola-cross-chain-guide"
+        },
+        {
+          "label": "Sonic Labs: Fantom Opera stays",
+          "url": "https://www.soniclabs.com/blog/the-first-1/"
         }
       ]
     },
@@ -103,9 +107,9 @@
     {
       "type": "info",
       "title": "April 2022 Frontier oracle exploit",
-      "message": "On April 2, 2022, an oracle-manipulation exploit on Inverse Finance's Frontier market drained roughly $15.6M and created legacy DOLA bad debt that Inverse continues repaying from protocol revenue.",
+      "message": "On April 2, 2022, an oracle-manipulation exploit on Inverse Finance's Frontier market drained roughly $15.6M and created legacy DOLA bad debt. About 2.77M DOLA was still outstanding in December 2026, and Inverse's records show no Frontier DOLA repayment from the DAO since February 2026.",
       "kind": "history",
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "Inverse: Frontier legacy",

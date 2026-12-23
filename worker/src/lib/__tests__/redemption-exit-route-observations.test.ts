@@ -19,7 +19,9 @@ import { liveSnapshot } from "./redemption-backstop-sources.test-support";
 it("limits unproven atomic exceptions to full-supply atomic routes", () => {
   for (const id of UNPROVEN_ATOMIC_SUPPLY_ROUTES) {
     const route = getRedemptionBackstopConfig(id);
-    expect(route, id).toMatchObject({ settlementModel: "atomic", capacityModel: { kind: "supply-full" } });
+    // WEUSD's verified capacity is now a fixed cap; retained supply-full rows still need the exception.
+    const kind = id === "weusd-picwe" ? "fixed-usd" : "supply-full";
+    expect(route, id).toMatchObject({ settlementModel: "atomic", capacityModel: { kind } });
     expect(route?.v9RouteReviewTerms?.settlementModel ?? route?.settlementModel, id).toBe("atomic");
   }
 });
@@ -696,7 +698,7 @@ describe("derived supply-model route observations", () => {
     });
   });
 
-  it.each(["weusd-picwe", "hchf-hedera-swiss-franc"])(
+  it.each(["hchf-hedera-swiss-franc"])(
     "does not project eventual %s supply into an atomic fill", async (id) => {
       const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!,
         100_000_000, null, Date.UTC(2026, 11, 18) / 1000, { reserveSnapshotMetadata: null, exitExecutionReviews: [] });
@@ -903,7 +905,7 @@ describe("derived supply-model route observations", () => {
     expect(buildConfigured("ussd-sonic-labs")?.output).toEqual(trackedOutput(["frxusd-frax"]));
     expect(buildConfigured("cusd-celo")?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
     expect(buildConfigured("ceur-celo")?.output).toEqual(trackedOutput(["cusd-celo"]));
-    expect(buildConfigured("ftusd-flying-tulip")?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
+    expect(buildConfigured("ftusd-flying-tulip")?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether", "crvusd-curve", "usde-ethena", "usdg-paxos", "ussd-sonic-labs"]));
     expect(buildConfigured("usd0-usual")?.output).toEqual({
       kind: "collateral",
       assetKeys: ["asset:usyc", "asset:m", "asset:ustbl"],
@@ -1028,7 +1030,7 @@ describe("derived supply-model route observations", () => {
       outputAssetType: "stable-single",
       resolutionState: "missing-capacity",
       immediateCapacityUsd: null,
-      feeModelKind: "undisclosed-reviewed",
+      feeModelKind: "fixed-bps",
       capacityProfile: {
         immediateUsd: null,
         eventualUsd: null,

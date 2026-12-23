@@ -61,11 +61,11 @@ describe("StablecoinDetailSeoContent", () => {
     expect(jsonLd.mainEntity[2].acceptedAnswer.text).toBe(answer);
   });
 
-  it("qualifies the USDU denominator and unresolved allocations in FAQ JSON-LD", () => {
+  it("dates the USDU composition and qualifies unresolved allocations in FAQ JSON-LD", () => {
     const { jsonLd, unmount } = renderFaqJsonLd(buildStablecoinFaqItems(TRACKED_META_BY_ID.get("usdu-usdu-finance")!));
-    const answer = screen.getByText(/60\.6% Self-referential claim \(Morpho USDU Core vault shares\)/).textContent;
-    expect(answer).toContain("shares of USDU's scoped reserve report as of Oct 27, 2026");
-    expect(answer).toMatch(/31\.6% Self-referential claim \(USDU constituent.*7\.8% USDC constituent/);
+    const answer = screen.getByText(/85\.1% Self-referential claim \(Curve LP in USDU\/EURU and USDU\/CHFU pools/).textContent;
+    expect(answer).toContain("Pharos records USDU's reserves as of Dec 23, 2026");
+    expect(answer).toMatch(/14\.9% Self-referential claim \(Morpho USDU Core vault shares\)/);
     expect(jsonLd.mainEntity[2].acceptedAnswer.text).toBe(answer);
     unmount();
 
@@ -78,7 +78,7 @@ describe("StablecoinDetailSeoContent", () => {
 
   it.each([
     ["alusd-alchemix", /scoped reserve report.*37\.3% InfiniFi siUSD position/],
-    ["lisusd-lista", /scoped reserve report.*98% slisBNB/],
+    ["lisusd-lista", /scoped reserve report.*94\.3% slisBNB/],
     ["nusd-nexus", /nominal pool balances for NUSD.*56\.7% USDT in the Ethereum Synapse nexus pool/],
     ["satusd-river", /gross product deposits for satUSD.*62\.5% Prime Vault custodial BTC collateral/],
     ["xo-exodus", /XO's reserve review findings.*Unresolved whole-token reserve composition/],

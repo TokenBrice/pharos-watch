@@ -23,5 +23,227 @@
     "evidence": "The pinned GoldfishToken implementation 0x35fef16fea897dd6ca2e28041dbfb8d56e2978d6 behind proxy 0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a exposes FREEZER_ROLE freezeAccount/unfreezeAccount and DEFAULT_ADMIN_ROLE setBlacklisted and forceTransfer; _update rejects frozen or blacklisted senders, recipients and spenders. At Ethereum block 26224768 (2026-10-19T06:15:47Z), FREEZER_ROLE is held by the 2-of-3 Safe 0xd0022c3ed6a11bf6791ba2c9d0b394021a6096e4 (owners 0x69E91940154bBDBAbca6CA0B0eC3cb2a59AEBF2b, 0xdFbB0b971A9f1915A083D5555ce20a36DD0B7aeB and 0x19a1fD04761c9a0b873BEC440caF02aB0dBa056E), while DEFAULT_ADMIN_ROLE was revoked from that Safe and is now held by TimelockController 0xe7a2eb2ad0a168ec287c5dec64b333adafa587c5 (getMinDelay 172800 seconds). Both paths remain active: the Safe can freeze a holder immediately and the timelocked admin can blacklist or force-transfer after its delay. Cyfrin's October 10, 2025 report independently describes administrator seizure powers and excludes centralization risks from its audit scope.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
+  },
+  "bridgeRouteRisk": {
+    "tier": "external-validated-network",
+    "summary": "GGBR is issued natively on Ethereum. Base GGBR is a Chainlink CCIP representation: Ethereum tokens are locked in a lock box and minted on Base by a token pool. The 2-of-3 Goldfish Safe owns both pools and administers the Base token with no delay. Base supply was zero at the December 23, 2026 read.",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos on-chain review 2026-12-23",
+    "confidence": "verified",
+    "protocols": [
+      {
+        "source": "l2beat",
+        "name": "Chainlink CCIP",
+        "slug": "ccip",
+        "providerKey": "chainlink-ccip",
+        "url": "https://l2beat.com/interop/protocols/ccip",
+        "bridgeTypes": [
+          "messaging",
+          "burnAndMint",
+          "lockAndMint"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "label": "GGBR token on Ethereum",
+        "url": "https://etherscan.io/address/0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a"
+      },
+      {
+        "label": "GGBR CCIP LockReleaseTokenPool on Ethereum",
+        "url": "https://etherscan.io/address/0x1bb0eeeeed34545ba5f7fe8f05aac23676c88e13"
+      },
+      {
+        "label": "GGBR token on Base",
+        "url": "https://basescan.org/address/0x5dbd99fd4e8159afc468f016de2cd473cc1189a1"
+      },
+      {
+        "label": "GGBR CCIP BurnMintTokenPool on Base",
+        "url": "https://basescan.org/address/0x882e192cd959896a8f726e3f0966b190ddf0ffe6"
+      }
+    ],
+    "routes": [
+      {
+        "id": "ethereum:0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a",
+        "destinationChain": "ethereum",
+        "contractAddress": "0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a",
+        "protocol": "Goldfish GGBR",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Canonical issuance through the GoldfishTokenFactory. At Ethereum block 26689478, CCIP LockReleaseTokenPool 2.0.0 0x1bb0eeeeed34545ba5f7fe8f05aac23676c88e13 names the Base token as its remote token and lock box 0xed010a45cc2dfc65e509ed3539bf8f1ad357619d held 0 GGBR.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "observedBlock": 26689478,
+        "sources": [
+          {
+            "label": "GGBR token on Ethereum",
+            "url": "https://etherscan.io/address/0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a"
+          },
+          {
+            "label": "GGBR CCIP LockReleaseTokenPool on Ethereum",
+            "url": "https://etherscan.io/address/0x1bb0eeeeed34545ba5f7fe8f05aac23676c88e13"
+          }
+        ]
+      },
+      {
+        "id": "base:0x5dbd99fd4e8159afc468f016de2cd473cc1189a1",
+        "sourceChain": "ethereum",
+        "destinationChain": "base",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x5dbd99fd4e8159afc468f016de2cd473cc1189a1",
+        "protocol": "Chainlink CCIP",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Base representation of Ethereum GGBR, minted and burned by CCIP BurnMintTokenPool 2.0.0 0x882e192cd959896a8f726e3f0966b190ddf0ffe6, whose only supported chain is Ethereum. At Base block 73974013 totalSupply() was 0. Any Base supply is backed by GGBR locked on Ethereum and is not additional supply. CCIP rate limits and hooks were not read.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "base",
+        "controllerAddress": "0xd0022c3ed6a11bf6791ba2c9d0b394021a6096e4",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:base:0x882e192cd959896a8f726e3f0966b190ddf0ffe6",
+          "safe:base:0xd0022c3ed6a11bf6791ba2c9d0b394021a6096e4"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 73974013,
+        "sources": [
+          {
+            "label": "GGBR token on Base",
+            "url": "https://basescan.org/address/0x5dbd99fd4e8159afc468f016de2cd473cc1189a1"
+          },
+          {
+            "label": "GGBR CCIP BurnMintTokenPool on Base",
+            "url": "https://basescan.org/address/0x882e192cd959896a8f726e3f0966b190ddf0ffe6"
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "ggbr-base-ccip-pool-safe",
+        "label": "Goldfish Safe, Base GGBR admin and CCIP pool owner",
+        "routeRefs": [
+          "base:0x5dbd99fd4e8159afc468f016de2cd473cc1189a1"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0xd0022c3ed6a11bf6791ba2c9d0b394021a6096e4",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:base:0x882e192cd959896a8f726e3f0966b190ddf0ffe6",
+          "safe:base:0xd0022c3ed6a11bf6791ba2c9d0b394021a6096e4"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x19a1fd04761c9a0b873bec440caf02ab0dba056e",
+            "0x69e91940154bbdbabca6ca0b0ec3cb2a59aebf2b",
+            "0xdfbb0b971a9f1915a083d5555ce20a36dd0b7aeb"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 73974013,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Base block 73974013, pool 0x882e192cd959896a8f726e3f0966b190ddf0ffe6 supports only Ethereum and getRemoteToken() returns 0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a. At Ethereum block 26689478 the Ethereum pool returns the Base token as its remote.",
+          "rateLimits": "CCIP pool rate limits were not read.",
+          "caps": "The Base token has no maximum supply (maxSupply() is 0).",
+          "pausersAdminsUpgraders": "The Safe is owner of the pool, default admin of the token with zero delay, and CCIP admin. The Base token is not a proxy. As default admin the Safe can grant mint and burn roles at once; the current minter and burner is the pool."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 73974013,
+        "evidence": "At Base block 73974013 (2026-12-23T00:19:38Z), owner() of pool 0x882e192cd959896a8f726e3f0966b190ddf0ffe6 and defaultAdmin() and getCCIPAdmin() of token 0x5dbd99fd4e8159afc468f016de2cd473cc1189a1 return this 2-of-3 Safe with no modules and a zero guard.",
+        "sources": [
+          {
+            "label": "GGBR token on Base",
+            "url": "https://basescan.org/address/0x5dbd99fd4e8159afc468f016de2cd473cc1189a1"
+          },
+          {
+            "label": "GGBR CCIP BurnMintTokenPool on Base",
+            "url": "https://basescan.org/address/0x882e192cd959896a8f726e3f0966b190ddf0ffe6"
+          }
+        ]
+      },
+      {
+        "id": "ggbr-ethereum-ccip-lock-safe",
+        "label": "Goldfish Safe, Ethereum CCIP lock pool owner",
+        "routeRefs": [
+          "base:0x5dbd99fd4e8159afc468f016de2cd473cc1189a1"
+        ],
+        "capabilities": [
+          "escrow",
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xd0022c3ed6a11bf6791ba2c9d0b394021a6096e4",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:ethereum:0x1bb0eeeeed34545ba5f7fe8f05aac23676c88e13",
+          "contract:ethereum:0xed010a45cc2dfc65e509ed3539bf8f1ad357619d",
+          "safe:ethereum:0xd0022c3ed6a11bf6791ba2c9d0b394021a6096e4"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x19a1fd04761c9a0b873bec440caf02ab0dba056e",
+            "0x69e91940154bbdbabca6ca0b0ec3cb2a59aebf2b",
+            "0xdfbb0b971a9f1915a083d5555ce20a36dd0b7aeb"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 26689478,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "lockboxOrEscrow": "At Ethereum block 26689478, lock box 0xed010a45cc2dfc65e509ed3539bf8f1ad357619d held 0 GGBR.",
+          "trustedPeerOrRemote": "getRemoteToken() for Base returns 0x5dbd99fd4e8159afc468f016de2cd473cc1189a1.",
+          "rateLimits": "CCIP pool rate limits were not read."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 26689478,
+        "evidence": "At Ethereum block 26689478, owner() of LockReleaseTokenPool 2.0.0 0x1bb0eeeeed34545ba5f7fe8f05aac23676c88e13 returns this 2-of-3 Safe.",
+        "sources": [
+          {
+            "label": "GGBR token on Ethereum",
+            "url": "https://etherscan.io/address/0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a"
+          },
+          {
+            "label": "GGBR CCIP LockReleaseTokenPool on Ethereum",
+            "url": "https://etherscan.io/address/0x1bb0eeeeed34545ba5f7fe8f05aac23676c88e13"
+          }
+        ]
+      }
+    ]
   }
 }

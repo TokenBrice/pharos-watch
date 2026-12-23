@@ -21,14 +21,18 @@
         {
           "label": "Injective escrow pin 193762443",
           "url": "https://sentry.tm.injective.network/block?height=193762443"
+        },
+        {
+          "label": "Initia block 24692814",
+          "url": "https://rpc.initia.xyz/block?height=24692814"
         }
       ],
-      "notes": "Initia height 24024871 measures 1,671,035.379486 USDC.inj in the iUSD vault against equal iUSD supply. The two registered base tokens are USDC.inj and legacy AUSD0, with zero AUSD0 in the vault. The IBC trace identifies Injective native Circle USDC. Technical vault custody and this balance comparison leave legal segregation, custody continuity, independent reconciliation and verified holder redemption limited.",
+      "notes": "Initia height 24692814 measures 589.999349 USDC.inj in the iUSD vault against 1,449,615.039066 iUSD supply after the December 16 drain at height 24692571. At height 24024871 the vault held 1,671,035.379486 USDC.inj against equal supply. The two registered base tokens are USDC.inj and legacy AUSD0, with zero AUSD0 in the vault. The IBC trace identifies Injective native Circle USDC. Technical vault custody and this balance comparison leave legal segregation, custody continuity, independent reconciliation and verified holder redemption limited.",
       "metrics": {},
       "analogousMetrics": {
-        "vaultUsdcInj": 1671035.379486,
-        "iusdSupply": 1671035.379486,
-        "wrapperCoverageRatio": 1
+        "vaultUsdcInj": 589.999349,
+        "iusdSupply": 1449615.039066,
+        "wrapperCoverageRatio": 0.000407
       },
       "components": {
         "claimAndSegregation": {

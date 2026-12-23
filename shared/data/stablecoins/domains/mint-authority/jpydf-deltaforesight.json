@@ -69,7 +69,7 @@
         "authorityType": "timelock",
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
-        "timelockDelaySec": 172800,
+        "timelockDelaySec": 43200,
         "modulesOrGuardsStatus": "not-applicable",
         "capDescription": "Holds JpydfToken.bridgeAdmin(); can propose and, after the 48-hour BRIDGE_MINTER_TIMELOCK (172800s) plus 12-hour TimelockController delay (43200s), confirm any contract as a bridgeMinter authorized to call uncapped bridgeMint(). Currently bridgeMinterCount() = 0 and proposedBridgeMinter() = 0x0.",
         "observedAt": "2026-11-27",
@@ -107,7 +107,7 @@
         "canRaiseCap": true,
         "threshold": 2,
         "signerCount": 3,
-        "timelockDelaySec": 172800,
+        "timelockDelaySec": 43200,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "version": "1.4.1",

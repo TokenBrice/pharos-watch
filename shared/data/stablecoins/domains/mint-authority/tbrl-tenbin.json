@@ -85,7 +85,7 @@
       },
       {
         "chain": "ethereum",
-        "address": "0xcc5e557169033933c99a2ade24092f4297797f98",
+        "address": "0x865db36e951a56572a0dbeb8a59222f86b9284fb",
         "deploymentRefs": [
           "ethereum:0x4c1b46adb8877e389171ec6ef67b385094c0afad"
         ],
@@ -96,8 +96,8 @@
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
         "capDescription": "Executes KYC-signed EIP-712 mint orders through Controller (0x0ef47cc8e244dbc8628fdeffd4ee4dd747d14081), bounded on-chain by blockMintLimit (50,000,000 tBRL per block) and an 8% Chainlink BRL/USD oracle tolerance. Also holds MULTICALLER_ROLE on MultiCall (0x5399170161af5f8f769cb6b185034579a00c8765), which likewise holds MINTER_ROLE.",
-        "observedAt": "2026-11-27",
-        "observedBlock": 26505955,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Tenbin contracts: deployments.json",
@@ -112,7 +112,7 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At finalized Ethereum block 26505955, AssetToken.minter() returned Controller 0x0ef47cc8e244dbc8628fdeffd4ee4dd747d14081, and Controller.hasRole(MINTER_ROLE) returned true for EOA 0xcc5e557169033933c99a2ade24092f4297797f98 (eth_getCode = 0x) and MultiCall 0x5399170161af5f8f769cb6b185034579a00c8765. Controller.blockMintLimit() returned 50,000,000 tBRL and pauseStatus() returned 0."
+        "evidence": "At Ethereum block 26688430, Controller.hasRole(MINTER_ROLE) returned true for EOA 0x865db36e951a56572a0dbeb8a59222f86b9284fb (eth_getCode = 0x) and MultiCall 0x5399170161af5f8f769cb6b185034579a00c8765, and false for the previous backend EOA 0xcc5e557169033933c99a2ade24092f4297797f98, which the Owner Safe replaced at block 26637772 (2026-12-15)."
       },
       {
         "chain": "ethereum",
@@ -191,7 +191,7 @@
           "url": "https://ethereum-rpc.publicnode.com"
         }
       ],
-      "evidence": "Pinned Ethereum reads at finalized block 26505955 (hash 0xa50e54c6703eaed980d65280d5d8eb0d0bda24f104ed8f48d94814aafedd0767, 2026-11-27T10:30:47Z) and verified Blockscout source confirm that tBRL AssetToken (0x4c1b46adb8877e389171ec6ef67b385094c0afad) and Controller (0x0ef47cc8e244dbc8628fdeffd4ee4dd747d14081) are non-proxy immutable contracts (zero EIP-1967 implementation slots). AssetToken.minter() is the Controller, while AssetToken.owner() and Controller.DEFAULT_ADMIN_ROLE are held by the 3-of-5 Owner Safe v1.4.1 (0x698c6d3726846c4ad4dc9331862b92cd80d2fb99, no modules or guards), which can appoint a new minter or raise blockMintLimit (currently 50,000,000 tBRL per block, ~19x circulating supply) with zero delay. Operational minting runs through the backend EOA (0xcc5e557169033933c99a2ade24092f4297797f98) and MultiCall, and the 2-of-6 Dev Safe (0x48fa008bd2660974d55ee9b7a9eca1ce61347614, no modules or guards) manages whitelisted order signers. Economic posture is unbounded with unknown reconciliation and no prudential supervision because Base Chainlink PoR publishes only one aggregate off-chain total across all Tenbin assets and no independent financial audit is published.",
+      "evidence": "Pinned Ethereum reads at finalized block 26505955 (hash 0xa50e54c6703eaed980d65280d5d8eb0d0bda24f104ed8f48d94814aafedd0767, 2026-11-27T10:30:47Z) and verified Blockscout source confirm that tBRL AssetToken (0x4c1b46adb8877e389171ec6ef67b385094c0afad) and Controller (0x0ef47cc8e244dbc8628fdeffd4ee4dd747d14081) are non-proxy immutable contracts (zero EIP-1967 implementation slots). AssetToken.minter() is the Controller, while AssetToken.owner() and Controller.DEFAULT_ADMIN_ROLE are held by the 3-of-5 Owner Safe v1.4.1 (0x698c6d3726846c4ad4dc9331862b92cd80d2fb99, no modules or guards), which can appoint a new minter or raise blockMintLimit (currently 50,000,000 tBRL per block, ~19x circulating supply) with zero delay. Operational minting runs through the backend EOA (0x865db36e951a56572a0dbeb8a59222f86b9284fb, which replaced 0xcc5e557169033933c99a2ade24092f4297797f98 on 2026-12-15) and MultiCall, and the 2-of-6 Dev Safe (0x48fa008bd2660974d55ee9b7a9eca1ce61347614, no modules or guards) manages whitelisted order signers. Economic posture is unbounded with unknown reconciliation and no prudential supervision because Base Chainlink PoR publishes only one aggregate off-chain total across all Tenbin assets and no independent financial audit is published.",
       "reviewer": "Pharos Listing Policy v2 PR-2 mint-authority review",
       "reviewedAt": "2026-11-27",
       "disposition": "scoreable"

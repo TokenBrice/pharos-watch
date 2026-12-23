@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USTBL has eight independently native issuance deployments on Ethereum, Arbitrum, Polygon, Base, Etherlink, Starknet, Stellar, and Solana. Mint and burn remain permission-gated on each native deployment: EVM PermissionManager controls, the Starknet 3-of-5 Argent multisig, and the Stellar single-key owner/admin are native issuance controls. Announced CCIP interoperability is reviewed separately in Bridge Risk and is not included in this canonical mint inventory. Solana finalized slot 452345677 resolves the minter admin vault to a 1-of-1 Squads path with zero timelock; the sole member also retains the BPF program upgrade authority. The reviewed source and independent program audit confirm that pending-mint approval bypasses the daily operational limit.",
+    "summary": "USTBL has eight independently native issuance deployments on Ethereum, Arbitrum, Polygon, Base, Etherlink, Starknet, Stellar, and Solana. Mint and burn remain permission-gated on each native deployment: EVM PermissionManager controls, the Starknet 3-of-5 Argent multisig, and the Stellar single-key owner/admin are native issuance controls. Announced CCIP interoperability is reviewed separately in Bridge Risk and is not included in this canonical mint inventory. On Solana the minter admin is a 2-of-6 Squads vault with zero timelock, and the minter program upgrade authority is a 3-of-6 Squads vault with the same six members and zero timelock. The reviewed source and independent program audit confirm that pending-mint approval bypasses the daily operational limit.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -470,8 +470,8 @@
         "deploymentRefs": [
           "solana:3E2qphMMBQtH3HZH2ZSg7CkbF8gSLePuoy7yVpkDxHGn"
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 452345677,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484795748,
         "sources": [
           {
             "label": "Spiko Solana mainnet minter and authorities",
@@ -491,15 +491,15 @@
         "role": "minter-admin",
         "authorityType": "multisig",
         "directMintAbility": "can-authorize",
-        "threshold": 1,
-        "signerCount": 1,
+        "threshold": 2,
+        "signerCount": 6,
         "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
-          "solana:key:GhRFGntEPkDi3ass8HYPqdqWMZQ4F4hs8a3QfNtT622h"
+          "multisig:solana:CqexeLYpGafaLfX7Nb3tD8ShLmWP1mmap16iR9M59u1A"
         ],
-        "evidence": "Finalized slot 452345677: issuer-published parent Squads v4 account CqexeLYpGafaLfX7Nb3tD8ShLmWP1mmap16iR9M59u1A has threshold 1, one member GhRFGntEPkDi3ass8HYPqdqWMZQ4F4hs8a3QfNtT622h with permission mask 7 (initiate, vote, execute), zero time_lock and zero config_authority. This is a one-signature governance path, not an independent quorum. The configured vault can approve pending mints without a daily-limit check, change limits and nominate admin/initiator authority."
+        "evidence": "Finalized slot 484795748: Squads v4 account CqexeLYpGafaLfX7Nb3tD8ShLmWP1mmap16iR9M59u1A has threshold 2, six members each able to vote, zero time_lock and zero config_authority; the previous sole member GhRFGntEPkDi3ass8HYPqdqWMZQ4F4hs8a3QfNtT622h is no longer a member. The configured vault can approve pending mints without a daily-limit check, change limits and nominate admin/initiator authority."
       },
       {
         "chain": "solana",
@@ -537,8 +537,8 @@
         "deploymentRefs": [
           "solana:3E2qphMMBQtH3HZH2ZSg7CkbF8gSLePuoy7yVpkDxHGn"
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 452345677,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484795748,
         "sources": [
           {
             "label": "Spiko Solana mainnet minter and authorities",
@@ -553,17 +553,20 @@
             "url": "https://solana-rpc.publicnode.com"
           }
         ],
-        "label": "USTBL Solana minter program upgrade authority",
-        "address": "GhRFGntEPkDi3ass8HYPqdqWMZQ4F4hs8a3QfNtT622h",
+        "label": "USTBL Solana minter program upgrade authority (Squads v4 vault, 3-of-6)",
+        "address": "7xL7gZkupoGS4EXpAWaq2srxRaGe2hrcsX6rXqKHWQhN",
         "role": "proxy-admin",
-        "authorityType": "eoa",
+        "authorityType": "multisig",
         "directMintAbility": "upgrade-only",
+        "threshold": 3,
+        "signerCount": 6,
+        "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
-          "solana:key:GhRFGntEPkDi3ass8HYPqdqWMZQ4F4hs8a3QfNtT622h"
+          "multisig:solana:GpyeUsDq9qBtxhggfVZ7pjaDaxjyAaLSY8TMQQrUPfxn"
         ],
-        "evidence": "Finalized slot 452345677: BPF upgradeable-loader program 8CVKFptWa13Z43e82tYufueoWH7tqJfsNQXB33g1WeVw points to ProgramData Gc8oYdqWg3PrgA7ioCXKY53vsB9vy6XHNWJyDcGaaWJe; parsed ProgramData authority is this key, last deployed at slot 443429864. It can replace the native mint program and is also the sole admin-Squads member. The audit confirms that program replacement can override all on-chain mint rules. No protective custody claim is inferred."
+        "evidence": "Finalized slot 484795748: BPF upgradeable-loader program 8CVKFptWa13Z43e82tYufueoWH7tqJfsNQXB33g1WeVw points to ProgramData Gc8oYdqWg3PrgA7ioCXKY53vsB9vy6XHNWJyDcGaaWJe; parsed ProgramData authority is this address, last deployed at slot 443429864. It is vault 0 of Squads v4 multisig GpyeUsDq9qBtxhggfVZ7pjaDaxjyAaLSY8TMQQrUPfxn, which requires 3 of 6 members (the same six as the minter admin) and has zero time_lock and zero config_authority. It can replace the native mint program. The audit confirms that program replacement can override all on-chain mint rules. No protective custody claim is inferred."
       }
     ],
     "economicCapSemantics": "unbounded",

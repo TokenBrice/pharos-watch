@@ -4,7 +4,7 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USX mint and freeze authority remain with the Solstice program-owned account Ze3CQhTMi6... at finalized Solana slot 452212332. ProgramData retains the system-owned, non-executable upgrade authority BzMuMbtah9.... Public documentation claims multisig governance and the product page claims non-upgradeability, but neither description matches the observed on-chain upgrade-authority account; its off-chain key custody is not established by the RPC read.",
+    "summary": "USX mint and freeze authority remain with the Solstice program-owned account Ze3CQhTMi6... at finalized Solana slot 452212332. The USX program is upgradeable and its upgrade authority BzMuMbtah9... is a Squads V4 vault controlled by a 3-of-7 multisig with a 24 hour timelock, which matches the documented multisig governance but not the product page claim that the program is non-upgradeable.",
     "controls": [
       {
         "chain": "solana",
@@ -31,13 +31,16 @@
       {
         "chain": "solana",
         "address": "BzMuMbtah9bqN4HERkPo2PsVoaQKD2xfvYq1xfDCFwEb",
-        "label": "Solstice USX program upgrade authority (EOA)",
+        "label": "Solstice USX program upgrade authority (Squads 3-of-7 vault)",
         "role": "proxy-admin",
-        "authorityType": "eoa",
+        "authorityType": "multisig",
         "directMintAbility": "upgrade-only",
-        "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "observedBlock": 452212332,
+        "threshold": 3,
+        "signerCount": 7,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484766004,
         "sources": [
           {
             "label": "Solstice USX program",
@@ -46,9 +49,13 @@
           {
             "label": "Solana RPC getAccountInfo",
             "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Squads V4 multisig AEb1u8FK...dJGf",
+            "url": "https://solscan.io/account/AEb1u8FK8EuXLcPtprCy8s4NkqBNoP5mfbuEEop2dJGf"
           }
         ],
-        "evidence": "At finalized Solana slot 452212332, ProgramData 3P5mNf86DSd2CNu1DToPBxbvqQL4V2kNwAQjErCwZxMq lists BzMuMbtah9bqN4HERkPo2PsVoaQKD2xfvYq1xfDCFwEb as upgrade authority (last deployment slot 441672563). The authority account is System Program-owned, non-executable, with 92087740 lamports and zero data bytes. Historical slot 425778559 also identified this account. RPC establishes a single on-chain account, not its off-chain signer custody or threshold."
+        "evidence": "At finalized Solana slot 484766004, ProgramData 3P5mNf86DSd2CNu1DToPBxbvqQL4V2kNwAQjErCwZxMq lists BzMuMbtah9bqN4HERkPo2PsVoaQKD2xfvYq1xfDCFwEb as upgrade authority (last deployment slot 441672563). That address is a program-derived address: vault 0 of Squads V4 multisig AEb1u8FK8EuXLcPtprCy8s4NkqBNoP5mfbuEEop2dJGf, which at slot 484766156 had threshold 3 of 7 members, an 86400 second timelock and no config authority. The deployment at slot 441672563 was executed through this vault."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -85,7 +92,7 @@
           "url": "https://docs.solstice.finance/legal-documents/attestations-and-proof-of-solvency.md"
         }
       ],
-      "evidence": "Finalized Solana slot 452212332 reconfirms the USX mint/freeze authority Ze3CQhTMi6... as program-owned, and ProgramData 3P5mNf86... retains upgrade authority BzMuMbtah9..., a System Program-owned non-executable account. The historical authority identities are unchanged. The smart-contract documentation's multisig assertion and the USX product page's non-upgradeable assertion conflict with this observed BPF upgrade path; no off-chain quorum attestation was verified. Source-scoped correction, 2026-10-20: issuer proof-of-solvency documentation commits weekly Accountable verification of all outstanding USX against entity-wide assets and liabilities. The dashboard API retrieved 2026-10-20T22:29:41.601Z still has data.ts 1791555362082 and a last reserve/supply timeline point dated 2026-10-09 ($213,223,802.57 reserves versus $210,694,003.63 supply), outside the weekly cadence. The October 17 cryptographic snapshot timestamp does not supply a newer matched reserve/supply report. Current dashboard, USX product and proof-of-solvency pages were searched; no newer dated whole-book report was established. The separately timestamped October 17 cryptographic snapshot remains distinct from the compared $213,223,802.57 reserves and $210,694,003.63 supply.",
+      "evidence": "Finalized Solana slot 452212332 reconfirms the USX mint/freeze authority Ze3CQhTMi6... as program-owned. At slot 484766004 ProgramData 3P5mNf86... has upgrade authority BzMuMbtah9..., which is vault 0 of Squads V4 multisig AEb1u8FK8EuXLcPtprCy8s4NkqBNoP5mfbuEEop2dJGf (3 of 7, 86400 second timelock, no config authority). The historical authority identities are unchanged. This confirms the smart-contract documentation's multisig statement. The USX product page's non-upgradeable statement conflicts with the live BPF upgrade path. Source-scoped correction, 2026-10-20: issuer proof-of-solvency documentation commits weekly Accountable verification of all outstanding USX against entity-wide assets and liabilities. The dashboard API retrieved 2026-10-20T22:29:41.601Z still has data.ts 1791555362082 and a last reserve/supply timeline point dated 2026-10-09 ($213,223,802.57 reserves versus $210,694,003.63 supply), outside the weekly cadence. The October 17 cryptographic snapshot timestamp does not supply a newer matched reserve/supply report. Current dashboard, USX product and proof-of-solvency pages were searched; no newer dated whole-book report was established. The separately timestamped October 17 cryptographic snapshot remains distinct from the compared $213,223,802.57 reserves and $210,694,003.63 supply.",
       "reviewer": "Sol curation pass 2026-10-01 (CurA11USYC)",
       "reviewedAt": "2026-10-01",
       "disposition": "scoreable"
@@ -96,9 +103,10 @@
         "BzMuMbtah9bqN4HERkPo2PsVoaQKD2xfvYq1xfDCFwEb"
       ],
       "canChangeMintLogic": true,
-      "controlRef": "Solstice USX program upgrade authority (EOA)",
-      "observedAt": "2026-10-01",
-      "observedBlock": 452212332,
+      "delaySec": 86400,
+      "controlRef": "Solstice USX program upgrade authority (Squads 3-of-7 vault)",
+      "observedAt": "2026-12-22",
+      "observedBlock": 484766004,
       "sources": [
         {
           "label": "Solstice USX program",
@@ -115,6 +123,10 @@
         {
           "label": "USX Solscan token",
           "url": "https://solscan.io/token/6FrrzDk5mQARGc1TDYoyVnSyRdds1t4PbtohCD6p3tgG"
+        },
+        {
+          "label": "Squads V4 multisig AEb1u8FK...dJGf",
+          "url": "https://solscan.io/account/AEb1u8FK8EuXLcPtprCy8s4NkqBNoP5mfbuEEop2dJGf"
         }
       ]
     }

@@ -11,7 +11,7 @@
     "rwa": true
   },
   "collateral": "Malaysian ringgit cash deposits at undisclosed banks (66.68%) and Halogen Shariah MYR Liquid Fund (33.32%) in the August 2026 reserve examination; bank identities, provider concentration and legal account safeguards remain undisclosed",
-  "pegMechanism": "1:1 mint and redemption against Malaysian Ringgit via Malaysian banking rails (FPX). Eligibility requires Malaysian eKYC (MyKad) and a linked Malaysian bank account; mint authority on each chain is restricted to a Blox-controlled key.",
+  "pegMechanism": "1:1 mint and redemption against Malaysian Ringgit via Malaysian banking rails (FPX). Eligibility requires BLOX eKYC (MyKad or passport) and a linked Malaysian bank account; mint authority is held by a 2-of-3 Safe on Ethereum, Arbitrum and Base and by a 2-of-4 Squads multisig on Solana.",
   "mechanismArchetype": "fiat-cash",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

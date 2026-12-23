@@ -149,6 +149,54 @@
           }
         ],
         "evidence": "At Base block 48,621,794: UPGRADER_ROLE has never been granted on the Base DepositManager (0x0eab9d…), and DEFAULT_ADMIN_ROLE is currently held by EOA 0x5642c7c728b10c0ddb258783e242833871b5352b (granted at block 45,594,302; the earlier holder 0xc584ac10… was revoked at block 45,594,338, hasRole confirms only 0x5642… is current). getRoleAdmin(UPGRADER_ROLE)=DEFAULT_ADMIN_ROLE, so this EOA can self-grant UPGRADER_ROLE and replace implementation 0xf3b4eaaa9660143712fa3b3ebf5f460e3e8ea2cb. Upgrade-only: it holds no role on the JPYT token itself."
+      },
+      {
+        "chain": "optimism",
+        "address": "0x3ee25fb2cf8e8c1fce1f7ed2672c95d6af85d208",
+        "deploymentRefs": [
+          "optimism:0xc47da4cb96ce65a96844a01bfae509f9d5454534"
+        ],
+        "label": "JPYT DepositManager operator, Optimism",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds OPERATOR_ROLE on the DepositManager, which sets its parameters.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 161193897,
+        "sources": [
+          {
+            "label": "JPYT DepositManager (Optimism)",
+            "url": "https://optimistic.etherscan.io/address/0x77c1e40f5e7bb19c34d81f986fb13fe655f23cd9"
+          }
+        ],
+        "evidence": "At Optimism block 161,193,897, hasRole(OPERATOR_ROLE) on DepositManager 0x77c1e40f5e7bb19c34d81f986fb13fe655f23cd9 returns true for this address and eth_getCode is empty, so it is a single key with no multisig or timelock."
+      },
+      {
+        "chain": "base",
+        "address": "0x2bcb2b4fb8110f2960403f0d9011a6e1d2d6b218",
+        "deploymentRefs": [
+          "base:0xc47da4cb96ce65a96844a01bfae509f9d5454534"
+        ],
+        "label": "JPYT DepositManager operator, Base",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds OPERATOR_ROLE on the DepositManager, which sets its parameters.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73980806,
+        "sources": [
+          {
+            "label": "JPYT DepositManager (Base)",
+            "url": "https://basescan.org/address/0x0eab9d66adb8527cd7c0e7e7c1782580431ec276"
+          }
+        ],
+        "evidence": "At Base block 73,980,806, hasRole(OPERATOR_ROLE) on DepositManager 0x0eab9d66adb8527cd7c0e7e7c1782580431ec276 returns true for this address and eth_getCode is empty, so it is a single key with no multisig or timelock."
       }
     ],
     "upgradeability": {

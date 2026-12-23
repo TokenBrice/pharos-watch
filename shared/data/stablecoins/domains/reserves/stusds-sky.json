@@ -3,7 +3,7 @@
   "reserves": [
     {
       "sourceKey": "erc4626-single-asset:ethereum:0xdc035d45d973e3ec169d2276ddab16f1e407384f",
-      "name": "Staked USDS idle underlying",
+      "name": "USDS held in the stUSDS vault (first-loss capital for SKY-backed loans)",
       "pct": 99.9996520188603,
       "risk": "high",
       "coinId": "usds-sky",

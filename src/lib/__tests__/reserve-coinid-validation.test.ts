@@ -217,10 +217,6 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
     RE_POOLED_ATTRIBUTION_WITHHELD,
   ],
   [
-    "usdu-usdu-finance::USDU constituent of Curve USDU/USDC LP backing::USDC",
-    "The named USDU leg is subject self exposure; the separate USDC leg carries the dependency link.",
-  ],
-  [
     "vndc-jade-labs::Issuer-disclosed VNDC 2.0 USDT/USDC collateral pools::USDC",
     "VNDC reports this as a mixed issuer-disclosed USDT/USDC collateral pool without stablecoin-level weights, so no single tracked coinId is representative.",
   ],
@@ -237,8 +233,8 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
     "APACX identifies apcxUSDT as an eligible collateral wrapper but does not establish its current PHT balance or reconcile the wrapper to underlying USDT reserves.",
   ],
   [
-    "iusd-indigo-protocol::USDrf/USDCx PSM collateral and other indexer-uncovered issuance::USDC",
-    "The residual bucket aggregates USDrf and USDCx PSM collateral; no single coinId applies and no per-constituent split is asserted.",
+    "iusd-indigo-protocol::USDCx held in the Indigo iUSD peg-stability module::USDC",
+    "USDCx is a Cardano bridge representation of USDC; no usdc-circle link is asserted until the bridge backing is reviewed (nonLinkDispositions: insufficient-evidence).",
   ],
   [
     "frax-frax::EREBOR_USD (Erebor Bank frxUSD reserve account)::FRXUSD",

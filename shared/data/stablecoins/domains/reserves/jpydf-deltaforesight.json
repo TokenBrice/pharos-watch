@@ -132,6 +132,6 @@
         "url": "https://ethereum-rpc.publicnode.com"
       }
     ],
-    "uncertainty": "Underlying collateral is held in upgradeable ERC-1967 CollateralVault and Strategy proxies administered by the 12-hour TimelockController (2-of-3 Governance Safe) and operated by a 2-of-5 Safe (0xc89592b3); 96.7% of dUSDC principal is deployed into Aave V3 and Gauntlet Morpho Vault V2, which lend assets to borrowers. No off-chain segregated trust or bankruptcy-remoteness legal opinion applies."
+    "uncertainty": "Underlying collateral is held in upgradeable ERC-1967 CollateralVault and Strategy proxies administered by the 12-hour TimelockController (2-of-3 Governance Safe), operated by a 2-of-3 Safe (0x34b8Edd6E6B8032cCDb930722486edd2Ac9134B5) with the same three signers, and pausable by a 2-of-5 guardian Safe (0xC89592b35278B6Bbba2b710acd463E7A3C8D0Eb0); 96.7% of dUSDC principal is deployed into Aave V3 and Gauntlet Morpho Vault V2, which lend assets to borrowers. No off-chain segregated trust or bankruptcy-remoteness legal opinion applies."
   }
 }
