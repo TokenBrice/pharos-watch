@@ -479,6 +479,7 @@ export const BLACKLIST_SECTION_CONTENT = defineMethodologySectionContent({
   markdownParagraphs: [
     "The blacklist tracker monitors issuer-controlled freeze, blocklist, account-pause, and token-destruction events across supported centralized stablecoin contracts.",
     "For GDLR, SDLR and STT on Ethereum, FreezeWatch counts only blocklist additions and releases with an indexed account. It excludes STT forced transfers from all event counts.",
+    "Every explorer or TronGrid event scan also reads the 24 hours before its saved position again, so an event the index listed late is still recorded.",
     "A blocked Ethereum USDT address remains eligible for dated balance refresh after a wipe. Historical destruction and active balances use their own evidence.",
     "Events are normalized by chain, stablecoin, action type, native amount, USD amount, and amount-status provenance. Recoverable amount gaps are queued for repair, while permanently unavailable rows remain auditable without polluting public aggregates.",
     "Amountless EVM freezes and releases require complete same-block transfers to reconcile exactly with balances before and after the block. Replaying transfers before the target log proves its amount; ambiguous positions, negative intermediate balances and failed reconciliation leave it unavailable. Recovered zero cannot trigger EURC mirror suppression, which requires emitted event-time zero. Previously unproved EVM freeze and release amounts receive bounded re-review without changing suppressed history or destroy-event proof.",

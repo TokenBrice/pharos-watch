@@ -2,7 +2,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import type { ContractEventConfig } from "../../../lib/blacklist-contracts";
+import { getBlacklistConfigByKey, type ContractEventConfig } from "../../../lib/blacklist-contracts";
 
 vi.mock("../../../lib/evm-logs", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../../lib/evm-logs")>();
@@ -160,6 +160,37 @@ describe("EVM blacklist contiguous coverage", () => {
       expect(result).toMatchObject({ rows: [], scannedToBlock: 99, coverageOutcome: "incomplete",
         failureSamples: ["invalid-log-identity"] });
     }
+  });
+
+  it("admits USDT freeze 0x7cb9f8e6 from a later read after an empty explorer answer let the cursor pass block 25368241", async () => {
+    const config = getBlacklistConfigByKey("ethereum-0xdac17f958d2ee523a2206206994597c13d831ec7")!;
+    const freeze = { address: config.contractAddress, data: "0x", logIndex: "0x171", blockNumber: "0x18316b1",
+      topics: [config.events[0]!.topicHash, "0x00000000000000000000000080b40a60d5d706b7964a9a06960b34f937789c20"],
+      timeStamp: "0x6a3843df", transactionHash: "0x7cb9f8e6d729f46162c96b58be38dfeb5194aa9da8770cb581e25b68b7a0fbc5" };
+    const missed = await scanExplorer(config, 25_367_900, 25_368_400);
+    expect(missed).toMatchObject({ rows: [], coverageOutcome: "quiet", scannedToBlock: 25_368_325, providerCalls: 3 });
+
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(async (_chain, _address, topic, _key, from, to) => ({
+      ...emptyPageThrough(to), logs: topic === freeze.topics[0] && from <= 25_368_241 ? [freeze] : [],
+    }));
+    const later = await scanExplorer(config, 25_368_326, 25_370_200);
+    expect(later).toMatchObject({ scannedToBlock: 25_370_125, providerCalls: 3, rows: [{
+      id: `ethereum-${freeze.transactionHash}-0x171`, block_number: 25_368_241, timestamp: 1_782_072_287,
+      address: "0x80b40a60d5d706b7964a9a06960b34f937789c20" }] });
+    // An unusable copy of it does not hold back the blocks ahead of the cursor.
+    freeze.timeStamp = "0x0";
+    expect(await scanExplorer(config, 25_368_326, 25_370_200)).toMatchObject({ scannedToBlock: 25_370_125, rows: [] });
+    // The overlap is one day of nominal blocks, never below the deployment block.
+    expect(vi.mocked(fetchEvmLogsForTopicWithCompleteness).mock.calls.at(-1)![4]).toBe(25_368_326 - 7_200);
+    await scanExplorer({ ...config, startBlock: 25_368_000 }, 25_368_326, 25_370_200);
+    expect(vi.mocked(fetchEvmLogsForTopicWithCompleteness).mock.calls.at(-1)![4]).toBe(25_368_000);
+
+    // An overlap past the result cap is not split: the blocks ahead of the cursor are read alone.
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(async (_chain, _address, _topic, _key, from, to, depth) =>
+      from < 25_368_326 ? { ...emptyPageThrough(from - 1), complete: false, maxDepth: depth + 1, failureReason: "max-recursion-depth" }
+        : { ...emptyPageThrough(to), maxDepth: 2 });
+    expect(await scanExplorer(config, 25_368_326, 25_370_200))
+      .toMatchObject({ scannedToBlock: 25_370_125, coverageOutcome: "quiet", providerCalls: 6, maxSplitDepth: 2 });
   });
 
   it("advances Avalanche fallback faster than a moving six-hour safe head without exceeding per-call caps", async () => {
@@ -399,9 +430,9 @@ describe("EVM blacklist contiguous coverage", () => {
       expect.any(String),
       TOPIC_A,
       "key",
-      fromBlock,
+      fromBlock - 345_600, // One day of 0.25 s blocks.
       expectedToBlock,
-      0,
+      8, // The widened request does not split.
       limiter,
       expect.any(Object),
       undefined, undefined, undefined, expect.any(Number),
@@ -437,7 +468,7 @@ describe("EVM blacklist contiguous coverage", () => {
         complete: false,
         scannedToBlock: 110,
         calls: 3,
-        maxDepth: 2,
+        maxDepth: 8,
         failureReason: "provider-timeout",
       });
 
@@ -449,17 +480,17 @@ describe("EVM blacklist contiguous coverage", () => {
       topicCount: 2,
       coveredTopicCount: 2,
       providerCalls: 4,
-      maxSplitDepth: 2, failureSamples: ["provider-timeout"],
+      maxSplitDepth: 0, failureSamples: ["provider-timeout"],
     });
   });
 
   it("checkpoints bootstrap windows across budget stops and provider gaps", async () => {
-    const config = { ...makeConfig("ethereum", [TOPIC_A, TOPIC_B]), bootstrapWindows: [[100, 199], [200, 299]] as const };
+    const config = { ...makeConfig("ethereum", [TOPIC_A, TOPIC_B]), startBlock: 100, bootstrapWindows: [[100, 199], [200, 299]] as const };
     const scan = (fromBlock: number, budget = makeBudget()) =>
       fetchEvmEventsIncremental(mockD1(), config, "key", fromBlock, new Map(), budget, limiter, undefined, undefined, 10_000);
     const ranges = () => vi.mocked(fetchEvmLogsForTopicWithCompleteness).mock.calls.map((call) => `${call[4]}-${call[5]}`);
     expect(await scan(150)).toMatchObject({ scannedToBlock: 9_550, coverageOutcome: "quiet", incomplete: false, providerCalls: 6 });
-    expect(ranges()).toEqual(["150-199", "150-199", "200-299", "200-299", "300-9550", "300-9550"]);
+    expect(ranges()).toEqual(["100-199", "100-199", "200-299", "200-299", "300-9550", "300-9550"]);
 
     vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockClear();
     const tight = { ...makeBudget(), minimumConfigWindowMs: 600_000 };

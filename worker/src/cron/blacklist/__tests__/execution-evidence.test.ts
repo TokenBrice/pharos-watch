@@ -35,6 +35,7 @@ describe("blacklist execution evidence", () => {
       etherscanApiKey: null, drpcApiKey: null, trongridApiKey: null,
       etherscanLimiter: async (fn) => fn(), tronLimiter: async (fn) => fn(),
       runBudget: { subrequestBudget: { count: 0, limit: 10 }, deadlineMs: Date.now() + 10_000, minimumConfigWindowMs: 0 },
+      previousCursor: 0,
     });
     const balances = sqlite.prepare("SELECT amount_native, source FROM blacklist_current_balances").all();
     expect(result.currentBalanceCacheCounters.updated).toBe(chain === "tron" ? 0 : 1);
