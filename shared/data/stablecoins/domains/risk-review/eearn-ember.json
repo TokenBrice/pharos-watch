@@ -28,12 +28,8 @@
         "url": "https://graphql.mainnet.sui.io/graphql"
       },
       {
-        "label": "Current EmberVault implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
-      },
-      {
         "label": "Current EmberProtocolConfig implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x540db273e41587a748365f01f35adb095b58bfeb"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf65f23f12810b934e7d561c51ebf959b89c73d70"
       },
       {
         "label": "EmberVault implementation v2.7.0, verified source",
@@ -61,7 +57,7 @@
         },
         {
           "label": "Verified current EmberVault implementation: updateVaultRate gated by onlyRateManager and rate-based ERC-4626 conversions",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
         }
       ]
     },
@@ -79,7 +75,7 @@
       },
       {
         "label": "Verified current EmberVault implementation: no oracle interface; updateVaultRate, rateUpdateInterval and maxRateChangePerUpdate define the internal pricing path",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
       }
     ]
   },
@@ -100,11 +96,11 @@
       },
       {
         "label": "Current verified EmberVault implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
       },
       {
         "label": "Current verified Ember ProtocolConfig implementation",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x540db273e41587a748365f01f35adb095b58bfeB"
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf65f23f12810b934e7d561c51ebf959b89c73d70"
       },
       {
         "label": "Current verified CTGOneGovernance admin timelock",
@@ -148,11 +144,11 @@
           },
           {
             "label": "Current verified EmberVault implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
           },
           {
             "label": "Current verified Ember ProtocolConfig implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x540db273e41587a748365f01f35adb095b58bfeB"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf65f23f12810b934e7d561c51ebf959b89c73d70"
           },
           {
             "label": "Ethereum fixed-block JSON-RPC reads",
@@ -218,7 +214,7 @@
           "pausersAdminsUpgraders": "ProtocolConfig setVaultBridgeAdapter and setVaultBridgeLimits pass the original caller to the vault; the eEARN roles.admin check resolves to this 12-hour CTG One Governance timelock.",
           "unsupportedReason": "The adapter is disabled, so there is no live bridge endpoint or route-level conservation check to assess."
         },
-        "capDescription": "This timelock can authorize a nonzero bridge adapter and configure bridge amount limits through the vault's admin-gated path; adapter-only bridgeMint and bridgeBurn are latent and not currently active.",
+        "capDescription": "This timelock can authorize a nonzero bridge adapter and configure bridge amount limits through the vault's admin-gated path; adapter-only bridgeMint and bridgeBurn are latent and not currently active. It can also reconcile the vault netBridgedOutShares counter added on the current implementation, which changes the room left under the deposit cap.",
         "canRaiseCap": true,
         "bypassSurfaces": [
           "ProtocolConfig forwarding functions are permissionless, but the vault's roles.admin check remains the effective authorization."
@@ -228,7 +224,7 @@
         "sources": [
           {
             "label": "Current verified Ember ProtocolConfig implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x540db273e41587a748365f01f35adb095b58bfeB"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf65f23f12810b934e7d561c51ebf959b89c73d70"
           },
           {
             "label": "Current verified CTGOneGovernance admin timelock",
@@ -261,7 +257,7 @@
         "controllerAddress": "0x1dc4836e5a0a95105bee1899e3b6bbb1714480fb",
         "failureDomainKeys": [
           "contract:ethereum:0x1dc4836e5a0a95105bee1899e3b6bbb1714480fb",
-          "implementation:ethereum:0x540db273e41587a748365f01f35adb095b58bfeb",
+          "implementation:ethereum:0xf65f23f12810b934e7d561c51ebf959b89c73d70",
           "contract:ethereum:0x9be9294722f8aad37b11a9792be2c782182cafa2",
           "contract:ethereum:0x3bcbdee23b83a05464cb8c9bef63862aa282790c"
         ],
@@ -272,12 +268,12 @@
           "unsupportedReason": "This is a forwarding surface, not a live route controller; no active bridge endpoint or configured limit was evidenced."
         },
         "capDescription": "ProtocolConfig forwards bridge adapter and bridge limit calls into eEARN; the forwarding entry points are permissionless, but only the vault's configured roles.admin can authorize the state change.",
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770499,
+        "observedAt": "2026-12-23",
+        "observedBlock": 26692009,
         "sources": [
           {
             "label": "Current verified Ember ProtocolConfig implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x540db273e41587a748365f01f35adb095b58bfeB"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf65f23f12810b934e7d561c51ebf959b89c73d70"
           },
           {
             "label": "Current eEARN proxy",
@@ -288,7 +284,7 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Ethereum block 25770499, eEARN protocolConfig() returned 0x1dc4836e5a0a95105bee1899e3b6bbb1714480fb and the verified ProtocolConfig implementation was 0x540db273e41587a748365f01f35adb095b58bfeB. Its setVaultBridgeAdapter and setVaultBridgeLimits functions are permissionless forwarders that preserve the original caller, so the vault roles.admin at CTG One Governance timelock 0x3bcbdee23b83a05464cb8c9bef63862aa282790c is the effective authorization. bridgeAdapter() remained zero at the observation block."
+        "evidence": "At Ethereum block 26692009 (2026-12-23), eEARN protocolConfig() returned 0x1dc4836e5a0a95105bee1899e3b6bbb1714480fb and the verified ProtocolConfig implementation was 0xf65f23f12810b934e7d561c51ebf959b89c73d70, which replaced the 0x540db273e41587a748365f01f35adb095b58bfeB implementation observed at block 25770499. Its setVaultBridgeAdapter and setVaultBridgeLimits functions are permissionless forwarders that preserve the original caller, so the vault roles.admin at CTG One Governance timelock 0x3bcbdee23b83a05464cb8c9bef63862aa282790c is the effective authorization. bridgeAdapter() remained zero at the observation block."
       },
       {
         "id": "eearn-uups-bridge-impacting-upgrader",
@@ -317,12 +313,12 @@
         },
         "capDescription": "The eEARN UUPS owner can replace local share and latent bridge-mint/burn logic after the one-day governance delay; this is the same owner path retained in native Mint Authority for local implementation control.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770499,
+        "observedAt": "2026-12-23",
+        "observedBlock": 26692009,
         "sources": [
           {
             "label": "Current verified EmberVault implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
           },
           {
             "label": "eEARN UUPS owner timelock",
@@ -333,7 +329,7 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Ethereum block 25770499, the eEARN proxy's EIP-1967 implementation slot resolved to 0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e, admin and beacon slots were zero, and owner() returned CTGOneGovernance 0x12917e06b55995e7a5d73681ce491774c73b7c6a. The verified implementation gates bridgeMint and bridgeBurn with onlyBridgeAdapter, while bridgeAdapter() is zero. This native UUPS owner path is retained in Mint Authority for local share logic and is separately represented here only for its potential to replace the latent bridge surface."
+        "evidence": "At Ethereum block 26692009 (2026-12-23), the eEARN proxy's EIP-1967 implementation slot resolved to 0xd0ac2cd802604702df874bc45aee88e8884b896d, which replaced the 0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e implementation observed at block 25770499, admin and beacon slots were zero, and owner() returned CTGOneGovernance 0x12917e06b55995e7a5d73681ce491774c73b7c6a. The verified implementation gates bridgeMint and bridgeBurn with onlyBridgeAdapter, while bridgeAdapter() is zero. This native UUPS owner path is retained in Mint Authority for local share logic and is separately represented here only for its potential to replace the latent bridge surface."
       }
     ]
   }

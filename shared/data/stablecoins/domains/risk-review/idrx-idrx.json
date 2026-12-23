@@ -957,7 +957,7 @@
       },
       {
         "id": "idrx-bsc-minter-safe-d",
-        "label": "IDRX BSC bridge-mint Safe D (2-of-6, Safe 1.5.0)",
+        "label": "IDRX BSC bridge-mint Safe D (2-of-7, Safe 1.5.0)",
         "routeRefs": [
           "bsc:0x649a2da7b28e0d54c13d5eff95d3a660652742cc"
         ],
@@ -971,16 +971,17 @@
         ],
         "authorityType": "safe",
         "threshold": 2,
-        "signerCount": 6,
+        "signerCount": 7,
         "safe": {
           "version": "1.5.0",
           "owners": [
-            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
-            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
-            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01",
-            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
             "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
-            "0x5515be1db2a513888f5cf375bf5c7956ee93c779"
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x5515be1db2a513888f5cf375bf5c7956ee93c779",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
           ],
           "threshold": 2,
           "enabledModules": [],
@@ -988,8 +989,8 @@
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0x3efcbb83a4a7afcb4f68d501e2c2203a38be77f4",
           "masterCopy": "0xedd160febbd92e350d4d398fb636302fccd67c7e",
-          "observedBlock": 136126254,
-          "observedAt": "2026-11-27",
+          "observedBlock": 140992462,
+          "observedAt": "2026-12-23",
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
@@ -1018,7 +1019,7 @@
             "url": "https://api-bsc-mainnet-full.n.dwellir.com"
           }
         ],
-        "evidence": "Granted MINTER_ROLE by DEFAULT_ADMIN EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779 at BSC block 134627818 (2026-11-20T04:02:32Z, tx 0x026fa4a4391ed7305741fb35d6e9707fde501c0d06933eafefa1bd95293c0b1a). Re-verified at pinned BSC block 136126254 (hash 0xcadffc7dea5776189be5832eaf2be8a8ac3dbd8a293df987c33d4a86bd32546b, 2026-11-27T23:25:58Z): hasRole(MINTER_ROLE) = true and the other five token roles false. Safe VERSION 1.5.0, singleton slot 0xedd160febbd92e350d4d398fb636302fccd67c7e (Sourcify exact-match SafeL2), getThreshold = 2, getOwners = 6, getModulesPaginated(0x1,10) empty with terminal 0x1, guard and module-guard storage slots zero, fallbackHandler 0x3efcbb83a4a7afcb4f68d501e2c2203a38be77f4 (Sourcify exact-match CompatibilityFallbackHandler), nonce 1. At BSC block 136126635 (hash 0xff33515f2a4bdab98c7f26fbf0d7642b64cff9e9f596ec6bad8539729de0019c) the 123-byte proxy runtime hashed to sha256 65cedaa2f11564271df8dc0c105817ad693d119253dd50eb8ca2b232e97f7b7f and the singleton slot was unchanged. No role event was emitted in [135641119,136126254] (98 pinned ranges; empty results are not lifetime proof). No signer independence, key custody or execution-scope closure is asserted."
+        "evidence": "Granted MINTER_ROLE by DEFAULT_ADMIN EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779 at BSC block 134627818 (2026-11-20T04:02:32Z, tx 0x026fa4a4391ed7305741fb35d6e9707fde501c0d06933eafefa1bd95293c0b1a). Re-verified at pinned BSC block 136126254 (hash 0xcadffc7dea5776189be5832eaf2be8a8ac3dbd8a293df987c33d4a86bd32546b, 2026-11-27T23:25:58Z): hasRole(MINTER_ROLE) = true and the other five token roles false. Safe VERSION 1.5.0, singleton slot 0xedd160febbd92e350d4d398fb636302fccd67c7e (Sourcify exact-match SafeL2), getThreshold = 2, getOwners = 6, getModulesPaginated(0x1,10) empty with terminal 0x1, guard and module-guard storage slots zero, fallbackHandler 0x3efcbb83a4a7afcb4f68d501e2c2203a38be77f4 (Sourcify exact-match CompatibilityFallbackHandler), nonce 1. At BSC block 136126635 (hash 0xff33515f2a4bdab98c7f26fbf0d7642b64cff9e9f596ec6bad8539729de0019c) the 123-byte proxy runtime hashed to sha256 65cedaa2f11564271df8dc0c105817ad693d119253dd50eb8ca2b232e97f7b7f and the singleton slot was unchanged. No role event was emitted in [135641119,136126254] (98 pinned ranges; empty results are not lifetime proof). No signer independence, key custody or execution-scope closure is asserted. At BSC block 140992462 (2026-12-23) getOwners = 7 and getThreshold = 2; 0x49b8342e23abeb8d497967c9216714586b521a8c was added on 2026-12-14."
       },
       {
         "id": "idrx-bsc-minter-safe-e",

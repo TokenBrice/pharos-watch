@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "DUSD is a non-proxy token owned by AltoTimelockController. At Ethereum block 26236654 the timelock minimum delay is 86,400 seconds and the historically reviewed governance Safe still requires four signatures. Minters have ceilings, but owner-only minter admission and ceiling changes can authorize arbitrary addresses without token-level collateral checks. Root native issuance remains economically unbounded; the one-day multisig timelock does not establish token-governance process qualification.",
+    "summary": "DUSD is a non-proxy token owned by AltoTimelockController. At Ethereum block 26236654 the timelock minimum delay is 86,400 seconds and the historically reviewed governance Safe still requires four signatures. Minters have ceilings, but owner-only minter admission and ceiling changes can authorize arbitrary addresses without token-level collateral checks. Root native issuance remains economically unbounded; the one-day multisig timelock does not establish token-governance process qualification. The token is also a LayerZero OFT: the same owner can register a peer whose messages mint DUSD outside the minter list and its ceilings. No peer was set for the common endpoints at Ethereum block 26691858.",
     "upgradeability": {
       "model": "immutable",
       "implementationAddresses": [
@@ -286,6 +286,7 @@
         "chain": "ethereum",
         "address": "0xfae841679dc1a93d225ecc827e4bbf3e8d703f86",
         "canRaiseCap": true,
+        "capDescription": "The same timelock administers both frxUSD stability modules (0xeb7518311543fb6152f31f3c5075cfcb835c95c7 and 0x1bd08b43d1579881cfad0a35aeea5b547dbe4c91): after its 24-hour delay it can upgrade them and seize their reserves.",
         "timelockDelaySec": 86400,
         "observedAt": "2026-10-20",
         "observedBlock": 26236654,
@@ -350,7 +351,7 @@
         "directMintAbility": "cap-limited",
         "chain": "ethereum",
         "address": "0x6b3458c87cd38aefa6a5d059eb19f609420dd852",
-        "capDescription": "At Ethereum block 26096016: minted counter 999000000000000000000000 raw DUSD units; ceiling 1166666666666666666666666 raw DUSD units (18 decimals). This is a token-level limit, not a verified collateral ratio.",
+        "capDescription": "At Ethereum block 26096016: minted counter 999000000000000000000000 raw DUSD units; ceiling 1166666666666666666666666 raw DUSD units (18 decimals). This is a token-level limit, not a verified collateral ratio. This minter is a credit line whose only permitted borrower is Safe 0xA1148A1b94262540994Cf9Aa431A13ad39764228, a 4-of-7 Safe with the same seven owners as the governance Safe. At Ethereum block 26691888 its minted counter was 1,497,104.86 DUSD of a 1,750,000 ceiling, about 87% of total supply.",
         "canRaiseCap": false,
         "observedAt": "2026-10-01",
         "observedBlock": 26096016,

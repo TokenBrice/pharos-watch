@@ -226,11 +226,15 @@
             "url": "https://sourcify.dev/server/v2/contract/42220/0x49912f84f43d2675d99941b7f21a5d9ed2eab71e?fields=sources"
           },
           {
+            "label": "Verified Celo USAT implementation since 2026-10-07, read 2026-12-23",
+            "url": "https://sourcify.dev/server/v2/contract/42220/0xdcc9e86b559d04dae816caba1e44481fe7903e59?fields=sources"
+          },
+          {
             "label": "Verified Celo owner multisig",
             "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x8cad90b6d336930881cd43657c9e0f28fccbe1bc"
           }
         ],
-        "evidence": "At Celo block 78972418, token owner() and token ProxyAdmin 0x407cea8bc0b1c42a72a1f38e3c8e60a3929f7422 owner() return this wallet. required()=3; getOwners() has the same five addresses as the Ethereum owner's roster. Verified CeloOFTExtension inherits TetherToken's owner-only mint(address,uint256), independent of OFTExtension's authorized crosschainMint. Token implementation is 0x49912f84f43d2675d99941b7f21a5d9ed2eab71e. The legacy wallet has no mandatory execution delay or Safe modules."
+        "evidence": "At Celo block 78972418, token owner() and token ProxyAdmin 0x407cea8bc0b1c42a72a1f38e3c8e60a3929f7422 owner() return this wallet. required()=3; getOwners() has the same five addresses as the Ethereum owner's roster. Verified CeloOFTExtension inherits TetherToken's owner-only mint(address,uint256), independent of OFTExtension's authorized crosschainMint. Token implementation was 0x49912f84f43d2675d99941b7f21a5d9ed2eab71e at that block; since block 79489836 (2026-10-07) it is the verified CeloOFTExtension 0xdcc9e86b559d04dae816caba1e44481fe7903e59, under the same ProxyAdmin and owner. The legacy wallet has no mandatory execution delay or Safe modules."
       }
     ],
     "economicCapSemantics": "unbounded",

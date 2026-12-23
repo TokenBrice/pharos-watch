@@ -533,22 +533,22 @@
         "controllerAddress": "8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh",
         "failureDomainKeys": [
           "program:solana:STANDjrnkxme4tKsZSnW3WUQ9iKxbhJQj33dbW2F9sZ",
-          "program-data:solana:5FB9Xq8Sj755Vzrveq3vHjJrucKH12CEzRfk8WdB3RhM",
+          "program-data:solana:Di7W2yLiFmicRQhYRmy7SFuLPEWSidggZtX1bGZrr6Qi",
           "eoa:solana:8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh"
         ],
         "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "pausersAdminsUpgraders": "At finalized Solana slot 439740037, Highway program data 5FB9Xq8Sj755Vzrveq3vHjJrucKH12CEzRfk8WdB3RhM reported upgrade authority 8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh. That authority can replace Highway route logic, including custody and acknowledgement behavior.",
+          "pausersAdminsUpgraders": "At Solana slot 484939598, Highway program data Di7W2yLiFmicRQhYRmy7SFuLPEWSidggZtX1bGZrr6Qi reported upgrade authority 8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh. That authority can replace Highway route logic, including custody and acknowledgement behavior.",
           "unsupportedReason": "The public state does not establish a timelock, multisig threshold, or decoded validator/peer configuration for this upgrade authority."
         },
         "capDescription": "The Solana Highway program upgrade authority can replace the issuer-operated transfer-rail logic and potentially change route custody or message-validation behavior.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 439740037,
+        "observedAt": "2026-12-23",
+        "observedBlock": 484939598,
         "sources": [
           {
-            "label": "Solana public RPC (Highway program data, 2026-08-16)",
+            "label": "Solana public RPC (Highway program data, 2026-12-23)",
             "url": "https://api.mainnet-beta.solana.com"
           },
           {
@@ -556,7 +556,45 @@
             "url": "https://github.com/standx-labs/stand_audit/blob/main/WatchPug_StandX_Highway_SVM_Audit.pdf"
           }
         ],
-        "evidence": "At finalized slot 439740037, Highway program data 5FB9Xq8Sj755Vzrveq3vHjJrucKH12CEzRfk8WdB3RhM reported current upgrade authority 8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh. This is a live bridge-route upgrade surface even though the authority account is system-owned and non-executable."
+        "evidence": "At slot 484939598, Highway program data Di7W2yLiFmicRQhYRmy7SFuLPEWSidggZtX1bGZrr6Qi reported current upgrade authority 8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh. This is a live bridge-route upgrade surface even though the authority account is system-owned and non-executable."
+      },
+      {
+        "id": "dusd-solana-gateway-upgrade-authority",
+        "label": "StandX Solana Gateway program upgrade authority",
+        "routeRefs": [
+          "solana:DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh",
+        "failureDomainKeys": [
+          "program:solana:STANDuMpNNVwurxY9WdaDD4Ngo192Bngyi4Ne62Re4D",
+          "program-data:solana:5FB9Xq8Sj755Vzrveq3vHjJrucKH12CEzRfk8WdB3RhM",
+          "eoa:solana:8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "pausersAdminsUpgraders": "At Solana slot 484931795, Gateway program data 5FB9Xq8Sj755Vzrveq3vHjJrucKH12CEzRfk8WdB3RhM reported upgrade authority 8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh. That authority can replace Gateway route logic.",
+          "unsupportedReason": "The public state does not establish a timelock or multisig threshold for this upgrade authority."
+        },
+        "capDescription": "The Solana Gateway program upgrade authority can replace the issuer-operated Gateway logic. It is the same address that can upgrade the Highway and Settler programs.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-23",
+        "observedBlock": 484931795,
+        "sources": [
+          {
+            "label": "Solana public RPC (Gateway program data, 2026-12-23)",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "StandX key addresses",
+            "url": "https://docs.standx.com/docs/dusd-solutions/key-addresses"
+          }
+        ],
+        "evidence": "At slot 484931795, Gateway program data 5FB9Xq8Sj755Vzrveq3vHjJrucKH12CEzRfk8WdB3RhM reported current upgrade authority 8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh, a system-owned, non-executable account. StandX lists STANDuMpNNVwurxY9WdaDD4Ngo192Bngyi4Ne62Re4D as its Solana Gateway program."
       },
       {
         "id": "dusd-offchain-highway-backend",

@@ -691,7 +691,7 @@
           "contract:near:factory.bridge.near"
         ],
         "reviewDisposition": "reviewed",
-        "reviewNote": "Validation 2026-10-01 at NEAR block 218030517 (G9f7MSBLqYV1rMoZyxw6wbWXjYoufoPnbAhxKAtHCAp9): ft_metadata returns Dai Stablecoin, DAI and 18 decimals; ft_total_supply returns 836861403263946681389107 raw units. get_controller and get_owner return MethodNotFound. Rainbow connector source requires the stored controller to call mint, but the current stored controller and factory privileges were not independently established by these reads. Historical route posture and observation date remain unchanged.",
+        "reviewNote": "Validation 2026-10-01 at NEAR block 218030517 (G9f7MSBLqYV1rMoZyxw6wbWXjYoufoPnbAhxKAtHCAp9): ft_metadata returns Dai Stablecoin, DAI and 18 decimals; ft_total_supply returns 836861403263946681389107 raw units. get_controller and get_owner return MethodNotFound. Rainbow connector source requires the stored controller to call mint, but the current stored controller and factory privileges were not independently established by these reads. Historical route posture and observation date remain unchanged. At Ethereum block 26691856 (2026-12-23) the Omni Bridge contract 0xe00c629aFaCCb0510995A2B95560E446A24c85B9 held 810,817 DAI against 810,421 DAI on NEAR at block 230303128, so the locked DAI now sits in Omni Bridge.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-14",
         "sources": [

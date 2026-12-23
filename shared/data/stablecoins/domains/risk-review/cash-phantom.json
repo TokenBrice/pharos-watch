@@ -478,8 +478,8 @@
         "canRaiseCap": true,
         "capDescription": "The TokenAuthority administrator can grant roles and raise the inner CASH maximum supply; inner CASH had a 1-billion-CASH maximum at the fixed review.",
         "routeChecks": {
-          "caps": "At HyperEVM block 43368230, inner CASH had a 1-billion-CASH maximum and TokenAuthority was its MINTER_ROLE holder.",
-          "pausersAdminsUpgraders": "Two EOAs each hold DEFAULT_ADMIN_ROLE on TokenAuthority and inner CASH and MINT_RATE_LIMIT_SETTER_ROLE; either can create source CASH for the bridge route.",
+          "caps": "At HyperEVM block 43368230, inner CASH had a 1-billion-CASH maximum and granted MINTER_ROLE to TokenAuthority and to its TokenAuthority-only reserve-ledger handler 0x8140bb96a1b9828d7176adef493d5b0e907671d5.",
+          "pausersAdminsUpgraders": "Two EOAs each hold DEFAULT_ADMIN_ROLE on TokenAuthority and inner CASH and MINT_RATE_LIMIT_SETTER_ROLE; either can create source CASH for the bridge route. At HyperEVM block 54652604, inner CASH PAUSER_ROLE was held by EOAs 0x68c2d41351573766500ac4fee85ec8cc164146a3 and 0xa8d3031ef23feeb2a25129ecc39e2fb095eb1a14, and UNPAUSER_ROLE by EOAs 0x35c94ebf4e9dd2d8cd8cba3747551ab27c036eb0 and 0xa8262ddbaf9fc5deb029381f7380694d73b5c8a6; each acts alone, and the token was not paused.",
           "trustedPeerOrRemote": "Source creation is not canonical issuance: the valid OFT burns source CASH and routes it through LayerZero to the Solana OFTStore."
         },
         "observedAt": "2026-12-22",

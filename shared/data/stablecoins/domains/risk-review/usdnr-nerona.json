@@ -766,6 +766,95 @@
           }
         ],
         "evidence": "At Fluent block 13144952, Mailbox defaultIsm() returned 0x3d4b33d1841db83518fe6da91c633fdc73927a91 and moduleType() returned 2. The clone arguments encoded a threshold-2 aggregation including the PausableIsm 0xab37d331f5f862e45a20137069f8374cf43b00d8, which was unpaused and owned by 0xa7eccdb9be08178f896c26b7bbd8c3d4e844d9ba; the other module's implementation 0x12ed1bba182cbc63692f813651bd493b7445c874 remains unverified. Re-read 2026-12-22: At Fluent block 24207103, Mailbox defaultIsm() is aggregation 0x866af84d9940aeef5b79703a247e3c5c62690f7d (2 of 2): routing ISM 0x147b4686866e09cee3cb4260f4585ad6ed973a42 and PausableIsm 0x8ca1bcaa47048b5f705422681a8f83277315baf2. For Ethereum origin the routing ISM selects 1-of-2 aggregation 0xf1c25e03c9783793d4bc50f8f8710de8136edb87 over multisigs 0x355714589856158336f18b1eea6364c9f51ec3ea and 0xd8dedc491db97e489cb8ebdc59ea9fcc1ab61410, each requiring six of the same nine validators. The PausableIsm was unpaused and is owned by the externally owned account 0x60cc386c85717cb51c2827a75e14826883df5da4, which can halt inbound messages but cannot approve them."
+      },
+      {
+        "id": "usdnr-ethereum-portal-operator-safe",
+        "label": "Ethereum Portal OPERATOR Safe",
+        "routeRefs": [
+          "ethereum:0xd48e565561416de59da1050ed70b8d75e8ef28f9"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "safe:ethereum:0xcfb72f136102559008e960aa33b94b2da94f3f88",
+          "contract:ethereum:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:ethereum:0xfcc1d596ad6cab0b5394eaa447d8626813180f32"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 8,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-23",
+          "observedBlock": 26691885
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the hub Portal releases locked M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691885,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Ethereum HubPortal",
+            "url": "https://eth.blockscout.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd"
+          }
+        ],
+        "evidence": "At Ethereum block 26691885, OPERATOR_ROLE on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd and on adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 was held by this Safe. It returned threshold 3, eight owners, no enabled modules and a zero guard."
+      },
+      {
+        "id": "usdnr-ethereum-portal-pauser",
+        "label": "Ethereum M0 Portal pauser EOA",
+        "routeRefs": [
+          "ethereum:0xd48e565561416de59da1050ed70b8d75e8ef28f9"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "eoa:ethereum:0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+          "contract:ethereum:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native USDnr issuer.",
+        "routeChecks": {
+          "pausersAdminsUpgraders": "PAUSER_ROLE on the Portal is held by this address. Its signer policy was not established."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691885,
+        "sources": [
+          {
+            "label": "Ethereum HubPortal",
+            "url": "https://eth.blockscout.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd"
+          }
+        ],
+        "evidence": "At Ethereum block 26691885, this address held PAUSER_ROLE and not OPERATOR_ROLE on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd."
       }
     ]
   },

@@ -25,7 +25,7 @@
     "reviewedAt": "2026-07-30"
   },
   "bridgeRouteRisk": {
-    "tier": "opaque-or-unknown",
+    "tier": "single-chain-or-native",
     "summary": "KGST has a reviewed issuer-native BSC deployment and a verified TRON deployment with observed token/admin ownership and native multisignature permissions. TRON supply is issuer-native. All but 1,000 KGST of it was moved from BSC in May 2026 by matched issuer burns and mints; reserve reconciliation is not established. No bridge security, supply partition or financial assurance is inferred.",
     "reviewedAt": "2026-10-02",
     "reviewer": "Sol NR wave 2026-10-02 (VNrKgst)",
@@ -95,7 +95,7 @@
         "protocol": "KGST issuer-direct mint",
         "issuanceModel": "native-issuance",
         "routeClass": "native",
-        "riskTier": "opaque-or-unknown",
+        "riskTier": "single-chain-or-native",
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",

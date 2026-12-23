@@ -248,6 +248,7 @@ export const DONOR_KEY_QUALIFYING_STABLECOINS: readonly DonorKeyQualifyingStable
     stablecoinId: "xusd-straitsx",
     contracts: {
       ethereum: "0xc08e7e23c235073c6807c2efe7021304cb7c2815",
+      polygon: "0x5c3552f94a322c4e8d4d4c627a3badf8257d1499",
     },
   },
   {

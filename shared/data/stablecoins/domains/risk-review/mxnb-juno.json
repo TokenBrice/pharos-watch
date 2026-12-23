@@ -478,6 +478,37 @@
           }
         ]
       }
+    ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "mxnb-layerzero-oft-rail",
+        "routeRefs": [
+          "ethereum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "polygon:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "arbitrum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "avalanche:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "base:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "arc:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-23",
+        "reviewer": "Pharos bridge transfer review 2026-12-23",
+        "rationale": "A LayerZero mint/burn OFT adapter holds minter rights on each of the six EVM MXNB deployments: 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 on Ethereum, Polygon, Arbitrum, Base and Arc, and 0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e on Avalanche. Read on 2026-12-23 at Ethereum block 26691844, Polygon 99538889, Arbitrum 535921907, Avalanche 103872566, Base 74117445 and Arc 37841415. Later reads the same day show all six adapters peered with each other. One EOA, 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, owns every adapter. LayerZero verifiers validate the messages. This records the transport tier only, not the verifier set, rate limits, an amount bound or a full chain census.",
+        "sources": [
+          {
+            "label": "MXNB OFT adapter on Ethereum",
+            "url": "https://etherscan.io/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          },
+          {
+            "label": "MXNB OFT adapter on Avalanche",
+            "url": "https://snowtrace.io/address/0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e"
+          },
+          {
+            "label": "LayerZero OFT documentation",
+            "url": "https://docs.layerzero.network/v2/developers/evm/oft/quickstart"
+          }
+        ]
+      }
     ]
   }
 }

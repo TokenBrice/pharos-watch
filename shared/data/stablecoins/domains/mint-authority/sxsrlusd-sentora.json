@@ -213,7 +213,7 @@
         "signerCount": 2,
         "canRaiseCap": false,
         "timelockDelaySec": 604800,
-        "capDescription": "Adapter and cap increases wait 604800 seconds; existing allocations remain dynamic. Fees can mint protocol fee shares, not arbitrary asset-unbacked issuance."
+        "capDescription": "Adapter and cap increases wait 604800 seconds; existing allocations remain dynamic. Fees can mint protocol fee shares, not arbitrary asset-unbacked issuance. Since November 2026 the curator can appoint allocators and change the force-deallocation penalty without delay."
       },
       {
         "chain": "ethereum",

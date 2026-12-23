@@ -291,6 +291,55 @@
         "deploymentRefs": [
           "ethereum:0xad6cbfc79da040713bffb939f16927c15badc837"
         ]
+      },
+      {
+        "chain": "ethereum",
+        "deploymentRefs": [
+          "ethereum:0xad6cbfc79da040713bffb939f16927c15badc837"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691895,
+        "sources": [
+          {
+            "label": "OnRe token configuration: Ethereum contracts",
+            "url": "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md"
+          },
+          {
+            "label": "ONyc Ethereum kill switch Safe",
+            "url": "https://etherscan.io/address/0xe8ee0b6fdd6f0a0aac9419de475e0aad937af8d3"
+          }
+        ],
+        "address": "0xe8ee0b6fdd6f0a0aac9419de475e0aad937af8d3",
+        "label": "ONyc Ethereum kill switch Safe (2-of-5)",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "none",
+        "threshold": 2,
+        "signerCount": 5,
+        "timelockDelaySec": 0,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x14e23ee28e503d557c0f651f8bb6aaf8d647dc1b",
+            "0x74c4b1e8e860498a272844a12333fa2f843c0a4e",
+            "0xb713d7e78a53ec3a88e409e5eaffa37dfbe05c1c",
+            "0xc59ac9868697556a3af9baa255d23c363d6457e9",
+            "0xe245d474edd238d14a8b2fc0880af40cba581329"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 26691895,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "capDescription": "Can activate the kill switch that stops Ethereum minting and burning.",
+        "failureDomainKeys": [
+          "safe:ethereum:0xe8ee0b6fdd6f0a0aac9419de475e0aad937af8d3"
+        ],
+        "evidence": "At Ethereum block 26691895 (2026-12-23), this 2-of-5 Safe had no modules and no guard. It holds ONRE_ADMIN_ROLE on the OnRe Diamond 0xf199fc4f70a020745c41aa452a0dc43db9a2ca2d, which is the token kill switch controller."
       }
     ],
     "economicCapSemantics": "unbounded",

@@ -163,6 +163,54 @@
           }
         ],
         "evidence": "At finalized Ethereum block 26505955, Controller.hasRole(SIGNER_MANAGER_ROLE, 0x48fa008bd2660974d55ee9b7a9eca1ce61347614) returned true and CollateralManager.hasRole(CAP_ADJUSTER_ROLE, 0x48fa008bd2660974d55ee9b7a9eca1ce61347614) returned true. Safe reads confirmed VERSION() = 1.4.1, getThreshold() = 2, 6 owners, empty getModulesPaginated(), zero guard and moduleGuard slots, fallbackHandler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99, and masterCopy 0x41675c099f32341bf84bfc5382af534df5c7461a."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xe6eb534f33a635e8d867414af32f766d221f30d1",
+        "deploymentRefs": [
+          "ethereum:0x8d015afcb6f437010653352eb1e58152c4e23734"
+        ],
+        "label": "Tenbin Admin Safe (Controller ADMIN_ROLE)",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x154c3f210c48fd36cbb465dc682832d2c09a0a73",
+            "0x461e33caa914ce6944db1a71d58e17aa3a65bd73",
+            "0x5720883d376b36d8d4b6dea60b98b434bdf5b638",
+            "0x9171e63920cf21df0beca8d343de3223496c81f0",
+            "0x9923063937951bd7355600f6657300bc265a272b"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
+          "observedBlock": 26691882,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "capDescription": "Can change the mint price-check tolerance (currently 8%, contract maximum 100%), replace or remove the oracle adapter, and set the off-chain custody ratio, all without a timelock. Cannot mint or change blockMintLimit.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691882,
+        "sources": [
+          {
+            "label": "tMXN Controller verified source on Blockscout",
+            "url": "https://eth.blockscout.com/address/0xb5ebdec6da02119dd7beb4782c181261f8bfecc2"
+          },
+          {
+            "label": "Ethereum PublicNode RPC",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Ethereum block 26691876, Controller.hasRole(ADMIN_ROLE, 0xe6eb534f33a635e8d867414af32f766d221f30d1) returned true. Verified source gates setOracleTolerance, setOracleAdapter, setRatio and rescueToken with ADMIN_ROLE. Safe reads returned VERSION() = 1.4.1, threshold 3, 5 owners, no modules and a zero guard slot."
       }
     ],
     "economicCapSemantics": "unbounded",

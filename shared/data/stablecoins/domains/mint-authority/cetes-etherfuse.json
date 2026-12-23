@@ -2,7 +2,7 @@
   "id": "cetes-etherfuse",
   "mintAuthority": {
     "mintPath": "issuer-direct-mint",
-    "authorityPosture": "concentrated-admin",
+    "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
     "summary": "CETES has native issuer-controlled issuance on Solana and Stellar. Solana Token-2022 minting sits behind a 1-of-2 multisig whose signers are accounts of Etherfuse's Stablebond program and its LayerZero OFT program, both upgradeable by a 3-of-5 Squads multisig with no time lock, while the Stellar CETES asset is issued by its 3-of-5 classic Stellar issuer account with clawback enabled. Etherfuse's issuer backend supports the native subscription/redemption process; Base, Polygon, Monad, and Avalanche are LayerZero V2 OFT representations whose owner, rate-limit, peer, and proxy-upgrade powers are reviewed separately under Bridge Risk.",
     "upgradeability": {

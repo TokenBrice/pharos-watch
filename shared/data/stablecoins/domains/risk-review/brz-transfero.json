@@ -853,6 +853,33 @@
         ],
         "evidence": "This address is vault 0 of Squads V4 multisig HJYzkK3uG7yUYkH4UYzS6ZKx71NMupaNgeuyV79dtcR7, which returned a threshold of 2, five voting members and no time lock at Solana slot 484770842 on 2026-12-22. It is the owner in the BRZ NTT config and the upgrade authority of the NTT program, so two members can replace the program that mints BRZ."
       }
+    ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "brz-wormhole-ntt",
+        "routeRefs": [
+          "polygon:0x4ed141110f6eeeaba9a1df36d8c26f684d2475dc",
+          "bsc:0x0295afd3d7e86068050d64509e515f2db71b4914",
+          "base:0xe9185ee218cae427af7b9764a011bb89fea761b4",
+          "arbitrum:0xa8940698fda5a07abaef4a5ccdf2f1bb525b47a2",
+          "avalanche:0x05539f021b66fd01d1fb1ff8e167cdd09bf7c2d0",
+          "solana:BRZbFNQDcWLfcdHmAkqEVnLHCAWKTRf6eHyEaWdZp3JN"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-23",
+        "reviewer": "Pharos on-chain re-read 2026-12-23",
+        "rationale": "Transfero operates a Wormhole NTT burn-and-mint path between native BRZ deployments. Pinned reads show the NTT manager 0x8469783edd405210a5438a4568ea4d0dbcc9cf7f as a BRZ minter in burning mode on Polygon, BNB Chain, Base, Arbitrum and Avalanche, with one transceiver and an attestation threshold of one. On Solana the NTT program's token authority is one of the two signers of the 1-of-2 mint authority.",
+        "sources": [
+          {
+            "label": "BRZ NTT manager on Polygon",
+            "url": "https://polygonscan.com/address/0x8469783edd405210a5438a4568ea4d0dbcc9cf7f"
+          },
+          {
+            "label": "BRZ mint on Solana",
+            "url": "https://solscan.io/token/BRZbFNQDcWLfcdHmAkqEVnLHCAWKTRf6eHyEaWdZp3JN"
+          }
+        ]
+      }
     ]
   }
 }

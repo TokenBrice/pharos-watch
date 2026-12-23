@@ -764,7 +764,7 @@
             "url": "https://docs.base.org/specifications/b20/concepts/policies"
           }
         ],
-        "evidence": "At Base block 73940000 (2026-12-22) this account has no code and holds SEIZE_ROLE on Base OUSD. With seizeWithMemo it can move the balance of an account blocked under policy 122 to a destination permitted by receiver policy 72057594037928075, whose administrator is 0x2c46751ede29c2180dc1e31d567a64344d857079. It cannot mint."
+        "evidence": "At Base block 73940000 (2026-12-22) this account has no code and holds SEIZE_ROLE on Base OUSD. With seizeWithMemo it can move the balance of an account blocked under policy 122 to a destination permitted by receiver policy 72057594037928075, whose administrator is the externally owned account 0x2c46751ede29c2180dc1e31d567a64344d857079. It cannot mint."
       },
       {
         "chain": "base",
@@ -793,7 +793,7 @@
             "url": "https://docs.base.org/specifications/b20/concepts/policies"
           }
         ],
-        "evidence": "At Base block 73940000 (2026-12-22) this account has no code and holds SEIZE_ROLE on Base OUSD. With seizeWithMemo it can move the balance of an account blocked under policy 122 to a destination permitted by receiver policy 72057594037928075, whose administrator is 0x2c46751ede29c2180dc1e31d567a64344d857079. It cannot mint."
+        "evidence": "At Base block 73940000 (2026-12-22) this account has no code and holds SEIZE_ROLE on Base OUSD. With seizeWithMemo it can move the balance of an account blocked under policy 122 to a destination permitted by receiver policy 72057594037928075, whose administrator is the externally owned account 0x2c46751ede29c2180dc1e31d567a64344d857079. It cannot mint."
       }
     ],
     "upgradeability": {

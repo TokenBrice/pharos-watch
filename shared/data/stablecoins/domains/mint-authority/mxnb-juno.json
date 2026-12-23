@@ -7,48 +7,92 @@
     "summary": "MXNB uses an upgradeable FiatToken fork on six EVM chains and a Token-2022 mint on Solana. One EOA is owner and master minter on all six EVM chains and another is proxy admin. The owner EOA also controls LayerZero OFT adapters that hold minter rights on all six, and on Polygon, Avalanche, Base and Arc a hardcoded function lets it take ownership back at any time. Minter allowances and implementation replacement have no on-chain bound, and on Arbitrum a minter can burn blacklisted balances. On Solana one wallet can mint, freeze and move or burn any balance.",
     "controls": [
       {
-        "label": "MXNB masterMinter / owner (Ethereum, Arbitrum — EOA)",
+        "label": "MXNB masterMinter / owner (Ethereum, Polygon, Arbitrum, Avalanche and Base, EOA)",
         "role": "minter-admin",
         "authorityType": "eoa",
         "directMintAbility": "can-authorize",
         "chain": "ethereum",
         "address": "0xcf3783abaf4a11da1382f0c49748fa87a1b6b739",
         "deploymentRefs": [
-          "ethereum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          "ethereum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "polygon:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "arbitrum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "avalanche:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "base:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
         ],
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095938,
+        "observedAt": "2026-12-23",
+        "observedBlock": 26692366,
         "sources": [
           {
             "label": "MXNB whitepaper (FiatToken fork, masterMinter)",
             "url": "https://mxnb.mx/whitepaper.pdf"
+          },
+          {
+            "label": "MXNB Ethereum proxy",
+            "url": "https://etherscan.io/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          },
+          {
+            "label": "MXNB Polygon proxy",
+            "url": "https://polygonscan.com/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          },
+          {
+            "label": "MXNB Arbitrum proxy",
+            "url": "https://arbiscan.io/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          },
+          {
+            "label": "MXNB Avalanche proxy",
+            "url": "https://snowtrace.io/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          },
+          {
+            "label": "MXNB Base proxy",
+            "url": "https://basescan.org/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
           }
         ],
-        "evidence": "At Ethereum block 25295171, masterMinter() = 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739; owner() = same address. eth_getCode = 0x (EOA confirmed on both Ethereum and Arbitrum). At Arbitrum block 472412264, masterMinter() and owner() also return 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739."
+        "evidence": "At Ethereum block 25295171, masterMinter() = 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739; owner() = same address. eth_getCode = 0x (EOA confirmed on both Ethereum and Arbitrum). At Arbitrum block 472412264, masterMinter() and owner() also return 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739. On 2026-12-23 owner() and masterMinter() returned this address on Ethereum (block 26692366), Polygon (99538889), Arbitrum (535943690), Avalanche (103872566) and Base (74117445). The implementations on Polygon, Avalanche and Base contain superSetOwner(address), which lets this address take ownership back."
       },
       {
-        "label": "MXNB proxy admin (Ethereum and Arbitrum — EOA)",
+        "label": "MXNB proxy admin (Ethereum, Polygon, Arbitrum, Avalanche and Base, EOA)",
         "role": "minter-admin",
         "authorityType": "eoa",
         "directMintAbility": "can-authorize",
         "chain": "ethereum",
         "address": "0x4d64a2ccfed1a162c8b1d7a3d8fffeccab3305ca",
         "deploymentRefs": [
-          "ethereum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          "ethereum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "polygon:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "arbitrum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "avalanche:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+          "base:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
         ],
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095938,
+        "observedAt": "2026-12-23",
+        "observedBlock": 26692366,
         "sources": [
           {
             "label": "MXNB Ethereum proxy",
             "url": "https://etherscan.io/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          },
+          {
+            "label": "MXNB Polygon proxy",
+            "url": "https://polygonscan.com/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          },
+          {
+            "label": "MXNB Arbitrum proxy",
+            "url": "https://arbiscan.io/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          },
+          {
+            "label": "MXNB Avalanche proxy",
+            "url": "https://snowtrace.io/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+          },
+          {
+            "label": "MXNB Base proxy",
+            "url": "https://basescan.org/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
           }
         ],
-        "evidence": "At Ethereum block 25295171, custom proxy admin slot (0x10d6a5...) = 0x4d64a2ccfed1a162c8b1d7a3d8fffeccab3305ca; eth_getCode = 0x (EOA confirmed). Same address in Arbitrum block 472412264 proxy admin slot."
+        "evidence": "At Ethereum block 25295171, custom proxy admin slot (0x10d6a5...) = 0x4d64a2ccfed1a162c8b1d7a3d8fffeccab3305ca; eth_getCode = 0x (EOA confirmed). Same address in Arbitrum block 472412264 proxy admin slot. On 2026-12-23 the admin slot held this address on Ethereum (block 26692366), Polygon (99538902), Arbitrum (535943690), Avalanche (103872592) and Base (74117537)."
       },
       {
         "label": "MXNB Arc owner / masterMinter and hardcoded owner-reset authority",
@@ -298,7 +342,7 @@
         "0x4d64a2ccfed1a162c8b1d7a3d8fffeccab3305ca"
       ],
       "canChangeMintLogic": true,
-      "controlRef": "MXNB proxy admin (Ethereum and Arbitrum — EOA)",
+      "controlRef": "MXNB proxy admin (Ethereum, Polygon, Arbitrum, Avalanche and Base, EOA)",
       "observedAt": "2026-12-22",
       "observedBlock": 26689374,
       "sources": [

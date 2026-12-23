@@ -1,7 +1,7 @@
 {
   "id": "busd0-usual",
   "blacklistabilityReview": {
-    "reviewedStatus": "possible",
+    "reviewedStatus": true,
     "sources": [
       {
         "label": "Usual bUSD0 fact sheet",
@@ -10,11 +10,19 @@
       {
         "label": "Usual USD0 token technical documentation",
         "url": "https://tech.usual.money/smart-contracts/token-contracts/usd0"
+      },
+      {
+        "label": "Verified bUSD0 (Usd0PP) implementation",
+        "url": "https://etherscan.io/address/0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b#code"
+      },
+      {
+        "label": "USD0 RegistryAccess and BLACKLIST_ROLE",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0d374775e962c3608b8f0a4b8b10567df739bb56"
       }
     ],
-    "evidence": "Usual's official bUSD0 materials identify the token as a bond wrapper over USD0, while the USD0 technical documentation describes issuer or DAO-controlled minting and blacklist checks on the underlying token. A separate deployment-wide holder-freeze inventory for bUSD0 was not established, so the explicit Possible status is retained.",
-    "reviewer": "SONG Safety Score V9 access review",
-    "reviewedAt": "2026-07-14"
+    "evidence": "Usual's official bUSD0 materials identify the token as a bond wrapper over USD0, while the USD0 technical documentation describes issuer or DAO-controlled minting and blacklist checks on the underlying token. The verified bUSD0 implementation 0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b reverts a transfer when USD0 lists the sender or the recipient as blacklisted. At Ethereum block 26691920, hasRole(BLACKLIST_ROLE) on RegistryAccess 0x0d374775e962c3608b8f0a4b8b10567df739bb56 returned true for 0xd327773e970c1561db68cbdcd8055200f39904f0 and 0xfbae315cfb0a6c770a397bd6e597d245ba858648, so a current role can stop an individual bUSD0 holder from transferring.",
+    "reviewer": "Pharos on-chain re-read 2026-12-23",
+    "reviewedAt": "2026-12-23"
   },
   "oracleRisk": {
     "tier": "privileged-internal-pricing",

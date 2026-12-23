@@ -483,7 +483,7 @@
           "observedBlock": 14077021,
           "observedAt": "2026-12-22"
         },
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "routeChecks": {
           "trustedPeerOrRemote": "The shared Safe owns the three NTT managers and can set their peers and transceivers. The reviewed peers are Mezo↔Ethereum (Wormhole chains 50↔2), Mezo↔Base (50↔30), and the corresponding Ethereum↔Base bindings.",
           "attestorQuorum": "Each manager currently has one enabled Wormhole transceiver and an attestation threshold of 1; the Safe can change the configured transceiver and threshold.",
@@ -508,7 +508,7 @@
             "url": "https://github.com/wormhole-foundation/native-token-transfers/blob/main/evm/src/NttManager/ManagerBase.sol"
           }
         ],
-        "evidence": "At Mezo block 14077021 on 2026-12-22, the shared Safe returned threshold 4 and 7 owners with no enabled modules; Ethereum block 26688900 and Base block 73939155 returned the same threshold and owner count. Earlier observation: At Ethereum block 25770834 on 2026-08-16, owner() of the MUSD deployment was 0x98D8899c3030741925BE630C710A98B57F397C7a on Ethereum, Base, and Mezo; the owner was a 5-of-9 Safe. The same Safe owns all three Wormhole NTT managers. Empty Safe module pagination was observed, but getGuard() reverted, so guard status remains unresolved and is recorded as unknown. This shared controller's bridge administration is scored here; the canonical Mezo arbitrary-minter surface remains separately represented in Mint Authority."
+        "evidence": "At Mezo block 14077021 on 2026-12-22, the shared Safe returned threshold 4 and 7 owners with no enabled modules; Ethereum block 26688900 and Base block 73939155 returned the same threshold and owner count. Earlier observation: At Ethereum block 25770834 on 2026-08-16, owner() of the MUSD deployment was 0x98D8899c3030741925BE630C710A98B57F397C7a on Ethereum, Base, and Mezo; the owner was a 5-of-9 Safe. The same Safe owns all three Wormhole NTT managers. Module pagination is empty and the Safe guard storage slot is zero on Mezo, Ethereum and Base. This shared controller's bridge administration is scored here; the canonical Mezo arbitrary-minter surface remains separately represented in Mint Authority."
       },
       {
         "id": "meusd-wormhole-transceiver-guardian-validation",

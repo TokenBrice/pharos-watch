@@ -97,7 +97,7 @@
         },
         "observedAt": "2026-10-01",
         "observedBlock": 26911429,
-        "evidence": "At Berachain block 26911429, the Safe retained the same five owners, threshold 3, no enabled modules, version 1.3.0, zero guard, and fallback handler 0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4. hasRole(DEFAULT_ADMIN_ROLE, Safe) returned true on both the BUSD token and HoneyFactory. The historical block 23484618 observations remain consistent.",
+        "evidence": "At Berachain block 26911429, the Safe retained the same five owners, threshold 3, no enabled modules, version 1.3.0, zero guard, and fallback handler 0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4. hasRole(DEFAULT_ADMIN_ROLE, Safe) returned true on both the BUSD token and HoneyFactory. The historical block 23484618 observations remain consistent. At Berachain block 30500660 the Safe could also put any collateral vault that is not already in custody mode into that mode, which moves the vault's balance to an address it names, and it owned the beacon 0x09af854466dce010f562986f12b0634ab6ebea0d that upgrades the vaults. Neither action has a delay.",
         "sources": [
           {
             "label": "HoneyFactory on Berachain explorer",

@@ -229,7 +229,7 @@
             "url": "https://arb1.arbitrum.io/rpc"
           }
         ],
-        "evidence": "EIP-1967 proxy whose implementation matches the Ethereum PermissionManager code. At Arbitrum block 485896559 getRequirements(token, mint(address,uint256)) returns mask 0x05 (ADMIN group 0 plus operator group 2), getRequirements(token, burn(address,uint256)) returns 0x11 (group 0 plus group 4), and getRequirements for upgradeToAndCall on both the token and this PermissionManager returns 0x01 (ADMIN only). getGroupAdmins(0) returns 0x01. Group-0 membership resolves to exactly one account, the 3-of-6 Safe 0x7843225ba488cf780a4fe2c842b5dc2abcf8a03e; getGroups() confirms deployer 0xed608cf38968c0ba09676843d90b33dd59dd7375 holds no group. Current operator group 2 holds six contract accounts (0x4640a8bf08d5917dcaef42edb14d3e06e1b23f39 plus 0x7430d9d142d811f61b4a2d90d6f3a70a8500bbb7, 0x2f284a29054449eb59ffc7d28f5b7ab7f0d187ed, 0x7ba5d85d9f7460fcaf514ae2553296905cb91423, 0x308f38bca540e1a34fcfa185ae1ac54c254e2370 and 0xc9d26a02bfb80e177af352c3defe68ef5ea924fb), each verified by getGroups().",
+        "evidence": "EIP-1967 proxy whose implementation matches the Ethereum PermissionManager code. At Arbitrum block 485896559 getRequirements(token, mint(address,uint256)) returns mask 0x05 (ADMIN group 0 plus operator group 2), getRequirements(token, burn(address,uint256)) returns 0x11 (group 0 plus group 4), and getRequirements for upgradeToAndCall on both the token and this PermissionManager returns 0x01 (ADMIN only). getGroupAdmins(0) returns 0x01. Group-0 membership resolves to exactly one account, the 3-of-6 Safe 0x7843225ba488cf780a4fe2c842b5dc2abcf8a03e; getGroups() confirms deployer 0xed608cf38968c0ba09676843d90b33dd59dd7375 holds no group. Current operator group 2 holds six contract accounts (0x4640a8bf08d5917dcaef42edb14d3e06e1b23f39 plus 0x7430d9d142d811f61b4a2d90d6f3a70a8500bbb7, 0x2f284a29054449eb59ffc7d28f5b7ab7f0d187ed, 0x7ba5d85d9f7460fcaf514ae2553296905cb91423, 0x308f38bca540e1a34fcfa185ae1ac54c254e2370 and 0xc9d26a02bfb80e177af352c3defe68ef5ea924fb), each verified by getGroups(). At Arbitrum block 535929659 (December 23, 2026) only 0x4640a8bf08d5917dcaef42edb14d3e06e1b23f39 of those six still held operator group 2.",
         "observedAt": "2026-07-20",
         "observedBlock": 485896559
       },
@@ -567,6 +567,144 @@
           "multisig:solana:GpyeUsDq9qBtxhggfVZ7pjaDaxjyAaLSY8TMQQrUPfxn"
         ],
         "evidence": "Finalized slot 484795748: BPF upgradeable-loader program 8CVKFptWa13Z43e82tYufueoWH7tqJfsNQXB33g1WeVw points to ProgramData Gc8oYdqWg3PrgA7ioCXKY53vsB9vy6XHNWJyDcGaaWJe; parsed ProgramData authority is this address, last deployed at slot 443429864. It is vault 0 of Squads v4 multisig GpyeUsDq9qBtxhggfVZ7pjaDaxjyAaLSY8TMQQrUPfxn, which requires 3 of 6 members (the same six as the minter admin) and has zero time_lock and zero config_authority. It can replace the native mint program. The audit confirms that program replacement can override all on-chain mint rules. No protective custody claim is inferred."
+      },
+      {
+        "chain": "polygon",
+        "address": "0xa4196f06fe948b8ca81d3dc77110d3f83d10abd9",
+        "deploymentRefs": [
+          "polygon:0xe4880249745eac5f1ed9d8f7df844792d560e750"
+        ],
+        "label": "Spiko PermissionManager ADMIN Safe (Polygon)",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 6,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Member of the PermissionManager ADMIN group on Polygon: can mint directly, grant the operator mint group, and upgrade both the token and the PermissionManager.",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x4896f23ff83242d8d4eb5fa1dedf8c57e9145949",
+            "0x4d1d9c5b5d9ca448194313d799de374f362bd460",
+            "0x75e0092e7d2c8d854fcf5334f95554852d62746a",
+            "0xa6e06dfe42064b7cd6dc902a62e74ca5bb574011",
+            "0xd01046472371168721e45dc357296683f026d6b8",
+            "0xda47bd72438f11bef7cc54f18cd02426dd86a5a2"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 99538907,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 99538907,
+        "sources": [
+          {
+            "label": "Polygon mainnet RPC",
+            "url": "https://polygon-bor-rpc.publicnode.com"
+          },
+          {
+            "label": "Blockscout PermissionManager source",
+            "url": "https://eth.blockscout.com/address/0xd3f5f1524e1a472b51374a3ff41b8936eb5b658e"
+          }
+        ],
+        "evidence": "At Polygon block 99538907 this Safe v1.4.1 returned six owners, threshold 3, no modules and a zero guard. At block 99538979 the token's authority() was PermissionManager 0x344278aff344d6fb960705dc18a4912221608472, whose getGroups(Safe) included ADMIN group 0 and whose getGroupAdmins(0) named group 0 itself. The six owners match the Ethereum and Arbitrum ADMIN Safes."
+      },
+      {
+        "chain": "base",
+        "address": "0x4eaa52b6280593a8820c45ce38f974290ae52cea",
+        "deploymentRefs": [
+          "base:0xe4880249745eac5f1ed9d8f7df844792d560e750"
+        ],
+        "label": "Spiko PermissionManager ADMIN Safe (Base)",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 6,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Member of the PermissionManager ADMIN group on Base: can mint directly, grant the operator mint group, and upgrade both the token and the PermissionManager.",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x4896f23ff83242d8d4eb5fa1dedf8c57e9145949",
+            "0x4d1d9c5b5d9ca448194313d799de374f362bd460",
+            "0x75e0092e7d2c8d854fcf5334f95554852d62746a",
+            "0xa6e06dfe42064b7cd6dc902a62e74ca5bb574011",
+            "0xd01046472371168721e45dc357296683f026d6b8",
+            "0xda47bd72438f11bef7cc54f18cd02426dd86a5a2"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 74118115,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 74118115,
+        "sources": [
+          {
+            "label": "Base mainnet RPC",
+            "url": "https://mainnet.base.org"
+          },
+          {
+            "label": "Blockscout PermissionManager source",
+            "url": "https://eth.blockscout.com/address/0xd3f5f1524e1a472b51374a3ff41b8936eb5b658e"
+          }
+        ],
+        "evidence": "At Base block 74118115 this Safe v1.4.1 returned six owners, threshold 3, no modules and a zero guard. At block 74118114 the token's authority() was PermissionManager 0x344278aff344d6fb960705dc18a4912221608472, whose getGroups(Safe) included ADMIN group 0 and whose getGroupAdmins(0) named group 0 itself. The six owners match the Ethereum and Arbitrum ADMIN Safes."
+      },
+      {
+        "chain": "etherlink",
+        "address": "0x09991fbf6b16741f6fde3b1c16e8e4d95a5e5538",
+        "deploymentRefs": [
+          "etherlink:0xe4880249745eac5f1ed9d8f7df844792d560e750"
+        ],
+        "label": "Spiko PermissionManager ADMIN Safe (Etherlink)",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 6,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Member of the PermissionManager ADMIN group on Etherlink: can mint directly, grant the operator mint group, and upgrade both the token and the PermissionManager.",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x4896f23ff83242d8d4eb5fa1dedf8c57e9145949",
+            "0x4d1d9c5b5d9ca448194313d799de374f362bd460",
+            "0x75e0092e7d2c8d854fcf5334f95554852d62746a",
+            "0xa6e06dfe42064b7cd6dc902a62e74ca5bb574011",
+            "0xd01046472371168721e45dc357296683f026d6b8",
+            "0xda47bd72438f11bef7cc54f18cd02426dd86a5a2"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 61076696,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 61076696,
+        "sources": [
+          {
+            "label": "Etherlink mainnet RPC",
+            "url": "https://node.mainnet.etherlink.com"
+          },
+          {
+            "label": "Blockscout PermissionManager source",
+            "url": "https://eth.blockscout.com/address/0xd3f5f1524e1a472b51374a3ff41b8936eb5b658e"
+          }
+        ],
+        "evidence": "At Etherlink block 61076696 this Safe v1.4.1 returned six owners, threshold 3, no modules and a zero guard. At block 61076696 the token's authority() was PermissionManager 0x344278aff344d6fb960705dc18a4912221608472, whose getGroups(Safe) included ADMIN group 0 and whose getGroupAdmins(0) named group 0 itself. The six owners match the Ethereum and Arbitrum ADMIN Safes."
       }
     ],
     "economicCapSemantics": "unbounded",

@@ -303,6 +303,122 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ]
+      },
+      {
+        "label": "UnitasProxy (BSC order submitter with minter role)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "chain": "bsc",
+        "address": "0xe9e8573bb351da16c6ee7ddac0cbc70b7f9784ae",
+        "deploymentRefs": [
+          "bsc:0xea953ea6634d55dac6697c436b1e81a679db5882"
+        ],
+        "canRaiseCap": false,
+        "observedAt": "2026-12-23",
+        "observedBlock": 140991937,
+        "capDescription": "Mints only by submitting signed orders to UnitasMintingV2, whose per-asset and global per-block limits apply.",
+        "evidence": "At BSC block 140991937, UnitasMintingV2 returned true for hasRole(MINTER_ROLE) on this contract, and it also held REDEEMER_ROLE at block 140991513. It is an upgradeable proxy with implementation 0x8d5e94c1eaae7d71ed4fcba2402e6b03380354f8. Verified source restricts mintAndStake and the redeem path to caller roles granted by its default admin.",
+        "sources": [
+          {
+            "label": "Verified UnitasProxy implementation source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x8d5e94c1eaae7d71ed4fcba2402e6b03380354f8?fields=sources,abi"
+          },
+          {
+            "label": "UnitasProxy on BscScan, state read at BSC block 140991937",
+            "url": "https://bscscan.com/address/0xe9e8573bb351da16c6ee7ddac0cbc70b7f9784ae"
+          }
+        ]
+      },
+      {
+        "label": "UnitasProxy upgrade admin - Safe 3-of-5",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "chain": "bsc",
+        "address": "0xa53dd0a0ea9959eb4fa5eab9406de3fc43821784",
+        "deploymentRefs": [
+          "bsc:0xea953ea6634d55dac6697c436b1e81a679db5882"
+        ],
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-23",
+        "observedBlock": 140991937,
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x2010161b0ecf277908beac2ff80538cda9b4090b",
+            "0x01444f55dd8d6b5ac61e0676b7c9476e52f069c6",
+            "0x4334c72283c03215706ff4a5a0604c2ea82cb1ae",
+            "0xb17ec02641cbb05932041853ffec86a7191e91cc",
+            "0x276dbda1cccbd41e83ef37a4ce9ef0961c8c9f2b"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 140991937,
+          "source": "onchain"
+        },
+        "evidence": "At BSC block 140991937, the UnitasProxy admin slot held ProxyAdmin 0x5d00747c5281c8df4e852ab335c31551344e0794, whose owner() is this Safe. The Safe can replace the proxy implementation without an on-chain delay. Threshold 3 of 5, no enabled modules and a zero guard slot; the signers match the other Unitas BSC Safes.",
+        "sources": [
+          {
+            "label": "Verified UnitasProxy implementation source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x8d5e94c1eaae7d71ed4fcba2402e6b03380354f8?fields=sources,abi"
+          },
+          {
+            "label": "UnitasProxy on BscScan, state read at BSC block 140991937",
+            "url": "https://bscscan.com/address/0xe9e8573bb351da16c6ee7ddac0cbc70b7f9784ae"
+          }
+        ]
+      },
+      {
+        "label": "UnitasProxy role admin - Safe 3-of-5",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "chain": "bsc",
+        "address": "0x25f9f26f954ed5f8907df2a5f69776ad8564792c",
+        "deploymentRefs": [
+          "bsc:0xea953ea6634d55dac6697c436b1e81a679db5882"
+        ],
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-23",
+        "observedBlock": 140991937,
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0xb17ec02641cbb05932041853ffec86a7191e91cc",
+            "0x276dbda1cccbd41e83ef37a4ce9ef0961c8c9f2b",
+            "0x2010161b0ecf277908beac2ff80538cda9b4090b",
+            "0x01444f55dd8d6b5ac61e0676b7c9476e52f069c6",
+            "0x4334c72283c03215706ff4a5a0604c2ea82cb1ae"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 140991937,
+          "source": "onchain"
+        },
+        "evidence": "At BSC block 140991935, UnitasProxy.hasRole(DEFAULT_ADMIN_ROLE) returned true for this Safe. Verified source lets that role grant the mint and redeem caller roles. At block 140991937 the threshold was 3 of 5, with no enabled modules and a zero guard slot.",
+        "sources": [
+          {
+            "label": "Verified UnitasProxy implementation source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x8d5e94c1eaae7d71ed4fcba2402e6b03380354f8?fields=sources,abi"
+          },
+          {
+            "label": "UnitasProxy on BscScan, state read at BSC block 140991937",
+            "url": "https://bscscan.com/address/0xe9e8573bb351da16c6ee7ddac0cbc70b7f9784ae"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",

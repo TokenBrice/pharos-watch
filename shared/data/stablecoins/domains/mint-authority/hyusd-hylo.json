@@ -38,7 +38,7 @@
         "directMintAbility": "cap-limited",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The SPL mint authority remains the exchange-program PDA. Published Hylo V2 issuance includes SOL-LST, cbBTC, HYPE, and direct USDC pools; the USDC pool is documented as one-for-one conversion subject to a Pyth USDC/USD tolerance. The earlier LST-only mint-path description was a V1 observation. This review does not certify an exhaustive current instruction inventory or replace the existing economic-cap annotation.",
+        "capDescription": "The SPL mint authority remains the exchange-program PDA. Hylo V2 issuance includes SOL-LST, cbBTC, HYPE, ZEC, ONYC, and direct USDC pools; the USDC pool is documented as one-for-one conversion subject to a Pyth USDC/USD tolerance. The earlier LST-only mint-path description was a V1 observation. This review does not certify an exhaustive current instruction inventory or replace the existing economic-cap annotation.",
         "observedAt": "2026-07-14",
         "observedBlock": 432851514,
         "sources": [
@@ -110,6 +110,28 @@
           }
         ],
         "evidence": "At finalized Solana slot 452213587, exchange ProgramData BA5b6FzvZ77m7MZbsMEVSCFW1x86f7jM98wjcecVwzYN and router ProgramData GCsBXReXttZUUfG1JVxiXMvWPHbWikS3FVdZPy1hjXjM both name upgrade authority GzyhwK4y7EKPEevAMc2TEpgi1Y3znwj14FUzkHmCMiNP; their last deployment slots are 447625876 and 439863765. Transaction 2HPScPw3pcKxgFmUC9qkWWXYtgtayWRjB9ts1BHJyJURkTwczxGSSDooKXUyZx3aWwvBwGMNmo475VwwR3kGQNvd at slot 450122381 links that vault to Squads account 14Ajz35nKp4KUkHaLxucKfwCEKUeXaRCCuDYXqzK5NJm. At finalized slot 452214410 that account decodes to threshold 3, time_lock 21600, eight members and four Vote-permission holders. July's separate DLkcqeNNX8nRQgD87DN7LjHkcLQd9K2wuqaCbhkERJxL authority and untimelocked quorum are historical. At slot 484795748 on 2026-12-22 the account decoded to threshold 3, time_lock 21600, nine members and five Vote-permission holders; the fifth voter was added at slot 471946173 on 2026-11-21."
+      },
+      {
+        "chain": "solana",
+        "address": "H6qRPNvLnuQSZHAWzKDwv2bokBBupC99aJMV4u5FpCC5",
+        "label": "Hylo pause authority (Squads v4 multisig vault, 2-of-4)",
+        "role": "other",
+        "authorityType": "multisig",
+        "directMintAbility": "none",
+        "threshold": 2,
+        "signerCount": 4,
+        "timelockDelaySec": 0,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Can pause the protocol and individual pools with no timelock; it cannot unpause, mint, or move holder balances.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484791099,
+        "sources": [
+          {
+            "label": "Hylo pause-authority Squads multisig",
+            "url": "https://explorer.solana.com/address/FxEXLYqiGMm9NTVRWVJJNo5fGx6BtrRHSkG7vnisoKaJ"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",

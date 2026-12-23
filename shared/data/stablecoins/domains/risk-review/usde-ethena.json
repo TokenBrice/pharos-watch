@@ -945,7 +945,7 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "LayerZero OFT registry (queried 2026-07-20) lists the Solana USDe OFT: mint DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT, OFT program 9S6fwN8gZsr3ikUH38QWPDbLzyJTYcQd5GtrEWzoS2y9, mintAuthority = OFT store PDA 4x3oQtX4MhjTKGBeXDZbtTSLZ9cUWo5waN2UChAuthtS. Mint/burn of the Solana representation is driven by LayerZero-verified messages against the Ethereum OFT adapter 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 escrowing canonical USDe.",
+        "reviewNote": "LayerZero OFT registry (queried 2026-07-20) lists the Solana USDe OFT: mint DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT, OFT program 9S6fwN8gZsr3ikUH38QWPDbLzyJTYcQd5GtrEWzoS2y9, mintAuthority = OFT store PDA 4x3oQtX4MhjTKGBeXDZbtTSLZ9cUWo5waN2UChAuthtS. Mint/burn of the Solana representation is driven by LayerZero-verified messages against the Ethereum OFT adapter 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 escrowing canonical USDe. At slot 484932662 (read 2026-12-23) the OFT store 4x3oQtX4MhjTKGBeXDZbtTSLZ9cUWo5waN2UChAuthtS has vault EWZCJs2JRo3tMKgDt8FGx7MccD8sKv4QEcdsY9ZhVKZA as admin and pauser, and the same vault is the upgrade authority of OFT program 9S6fwN8gZsr3ikUH38QWPDbLzyJTYcQd5GtrEWzoS2y9. It is vault 0 of Squads multisig 7AyrFeSL72DCB98knQh33hHre1sUmBAQodwmHfX5qP7D, which needs 4 of 10 members and has no time lock.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sourceChain": "ethereum",
@@ -1939,6 +1939,93 @@
           }
         ],
         "evidence": "At Tempo block 55166169, OFT 0xf8b6aa0cee4e1ad87ee259dab5e556eb62297d7f DEFAULT_ADMIN_ROLE and its LayerZero delegate are this EthenaTimelockController (getMinDelay 86400 seconds, self-administered). The 5-of-10 Safe 0x8c0abe5527e0f3a0296ebacb26055b060ae9e51b is proposer, canceller, executor and whitelisted executor; EOA 0x352040dc5f272563a2d6e0ef7abcd567a7440e8f and 3-of-6 Safe 0xa07591b02fbd07d03df21ed9a574f058bf45c344 are also executors. The delay is not universal: setPeer is whitelisted, so the Safe can change OFT peers with no delay, and the same Safe owns the OFT ProxyAdmin 0x4371714e061d4b1e800cf93795d0ca3f62a70e36 and can upgrade the OFT without this timelock."
+      },
+      {
+        "id": "ethereum-usde-oft-adapter-timelock",
+        "routeRefs": [
+          "ethereum:0x4c9edd5852cd905f086c759e8383e09bff1e68b3"
+        ],
+        "capabilities": [
+          "admin",
+          "rate-limit"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xe8dc0fab349ea169283c48ccfd09d797e6db7c94",
+        "label": "Ethereum USDe OFT adapter owner timelock",
+        "authorityType": "timelock",
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "failureDomainKeys": [
+          "ethereum:0x3b0aaf6e6fcd4a7ceef8c92c32dfea9e64dc1862"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691898,
+        "sources": [
+          {
+            "label": "Ethena timelock verified source with whitelisted-function execution",
+            "url": "https://etherscan.io/address/0xe8dc0fab349ea169283c48ccfd09d797e6db7c94#code"
+          },
+          {
+            "label": "USDe OFT adapter verified source",
+            "url": "https://etherscan.io/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34#code"
+          }
+        ],
+        "evidence": "At Ethereum block 26691898, USDe OFT adapter 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34, which escrows the USDe behind the bridged copies, has this EthenaTimelockController as owner() and LayerZero delegate; getMinDelay() is 86400 seconds. The delay is not universal: isWhitelisted(adapter, setPeer) is true, while setDelegate, setEnforcedOptions, setRateLimits, setRateLimiter and transferOwnership are not whitelisted."
+      },
+      {
+        "id": "ethereum-usde-oft-adapter-peer-safe",
+        "routeRefs": [
+          "ethereum:0x4c9edd5852cd905f086c759e8383e09bff1e68b3"
+        ],
+        "capabilities": [
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x3b0aaf6e6fcd4a7ceef8c92c32dfea9e64dc1862",
+        "label": "Ethereum USDe OFT adapter peer-setting Safe",
+        "authorityType": "safe",
+        "threshold": 5,
+        "signerCount": 10,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "owners": [
+            "0x18d32b1ab042b5e9a3430e77fde8b4783a019234",
+            "0x54d0d64f7326b128959bf37ed7b5f2510656a471",
+            "0x66096e581863ec2682e4e317da41b80510a274f6",
+            "0x66892c66711b2640360c3123e6c23c0cfa50550f",
+            "0x980742edea6b0df3566c19ff4945c57e95449a13",
+            "0x99682f56f4cccf61bd7e449924f2f62d395e1e45",
+            "0xb93c042c688f1cf038bab03c4f832f2630bb7d8f",
+            "0xe3f95f2e1adec092337fb5d93c1fe87558658b11",
+            "0xe5ca87da3a209ad85fdcbb515e1bd92644e9e1a6",
+            "0xe987e14b2e204fdf5827a3cfca7d476e8df6a99e"
+          ],
+          "threshold": 5,
+          "enabledModules": [],
+          "guard": "0x74abe7805541c28f31953b3cda9711dc96278d29",
+          "observedBlock": 26691898,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "canRaiseCap": false,
+        "failureDomainKeys": [
+          "ethereum:0x3b0aaf6e6fcd4a7ceef8c92c32dfea9e64dc1862"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691898,
+        "sources": [
+          {
+            "label": "Ethena timelock verified source with whitelisted-function execution",
+            "url": "https://etherscan.io/address/0xe8dc0fab349ea169283c48ccfd09d797e6db7c94#code"
+          },
+          {
+            "label": "Ethena governance Safe",
+            "url": "https://etherscan.io/address/0x3b0aaf6e6fcd4a7ceef8c92c32dfea9e64dc1862"
+          }
+        ],
+        "evidence": "At Ethereum block 26691898 this 5-of-10 Safe (no modules, guard 0x74abe7805541c28f31953b3cda9711dc96278d29) is the only holder of WHITELISTED_EXECUTOR_ROLE on EthenaTimelockController 0xe8dc0fab349ea169283c48ccfd09d797e6db7c94. setPeer on the USDe OFT adapter is whitelisted there, so the Safe can change the adapter's LayerZero peers with no delay."
       }
     ]
   }

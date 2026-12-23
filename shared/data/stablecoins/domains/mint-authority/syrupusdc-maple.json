@@ -5,7 +5,7 @@
     "authorityPosture": "partially-bounded-admin",
     "confidence": "verified",
     "inheritedFrom": "usdc-circle",
-    "summary": "syrupUSDC is Maple's ERC-4626 strategy-vault receipt for USDC lent to institutional borrowers; Ethereum is the sole canonical native-issuance deployment, where shares are minted against USDC deposits and do not create base USDC supply, so durable mint authority is inherited from USDC (usdc-circle). Base, Arbitrum, and Solana are CCIP bridge representations assessed under Bridge Risk, not additional Mint Authority deployments.",
+    "summary": "syrupUSDC is Maple's ERC-4626 strategy-vault receipt for USDC lent to institutional borrowers; Ethereum is the sole canonical native-issuance deployment, where shares are minted against USDC deposits and do not create base USDC supply, so durable mint authority is inherited from USDC (usdc-circle). Base, Arbitrum, Ink, Monad, Robinhood, Tempo, Arc, X Layer, and Solana are CCIP bridge representations assessed under Bridge Risk, not additional Mint Authority deployments.",
     "controls": [
       {
         "chain": "ethereum",

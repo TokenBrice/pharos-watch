@@ -179,18 +179,19 @@
           "masterCopy": "0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552",
           "threshold": 3,
           "owners": [
-            "0x98f3Ae9569F88513cf260b850730d42d9470CFe2",
-            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
             "0x02C4D14022F7779e5f1eD4224a4BDE3e166E35F0",
+            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
+            "0x99F2F9a81F9E38Bb0B91d23603D8ECC2d0CfFD28",
             "0xcb124a864489382d072aaA19F715C4CD836e57bE",
-            "0x63bD39AC130879203766663D0408da306C553263",
-            "0x26338dc69fC608719F444d5B8726f7Fd2c7a4787"
+            "0xEb063c49b09221C3567ce3924Ddf727f4ec3d9B2",
+            "0xeBa38f2deb4F14Db1A4801d32c10E9554557518A"
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xf48f2B2d2a534e402487b3ee7C18c33Aec0Fe5e4",
-          "observedBlock": 25770440,
-          "source": "safe-api"
+          "observedBlock": 26691881,
+          "source": "onchain",
+          "observedAt": "2026-12-23"
         },
         "sources": [
           {
@@ -204,7 +205,7 @@
         ],
         "observedAt": "2026-10-01",
         "observedBlock": 26095812,
-        "evidence": "At Ethereum block 25770440, EURe owner() returned 0x5591a6495d726c7efafb9a9dad32695d137b4d9f and the EIP-1967 implementation slot was nonzero while the transparent-admin slot was zero. The current Safe service reports threshold 3, six owners, no enabled modules, and a zero guard. Monerium Token.sol makes owner() the UUPS upgrade and system/admin-role authority; no on-chain timelock was evidenced."
+        "evidence": "At Ethereum block 25770440, EURe owner() returned 0x5591a6495d726c7efafb9a9dad32695d137b4d9f and the EIP-1967 implementation slot was nonzero while the transparent-admin slot was zero. The current Safe service reports threshold 3, six owners, no enabled modules, and a zero guard. Monerium Token.sol makes owner() the UUPS upgrade and system/admin-role authority; no on-chain timelock was evidenced. At Ethereum block 26691881 on 2026-12-23, the Safe returned threshold 3, the six owners recorded here, no enabled modules and a zero guard."
       },
       {
         "chain": "gnosis",
@@ -223,18 +224,19 @@
         "capDescription": "The Monerium owner Safe authorizes UUPS mint-logic replacement, sets the maximum mint allowance, and adds or removes system/admin accounts for the Gnosis native deployment; no on-chain timelock was evidenced.",
         "safe": {
           "owners": [
-            "0x98f3Ae9569F88513cf260b850730d42d9470CFe2",
-            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
             "0x02C4D14022F7779e5f1eD4224a4BDE3e166E35F0",
+            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
+            "0x99F2F9a81F9E38Bb0B91d23603D8ECC2d0CfFD28",
             "0xcb124a864489382d072aaA19F715C4CD836e57bE",
-            "0x63bD39AC130879203766663D0408da306C553263",
-            "0x26338dc69fC608719F444d5B8726f7Fd2c7a4787"
+            "0xEb063c49b09221C3567ce3924Ddf727f4ec3d9B2",
+            "0xeBa38f2deb4F14Db1A4801d32c10E9554557518A"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 47761298,
-          "source": "onchain"
+          "observedBlock": 49933747,
+          "source": "onchain",
+          "observedAt": "2026-12-23"
         },
         "bypassSurfaces": [
           "The Safe can replace the Gnosis UUPS implementation with no on-chain timelock.",
@@ -252,7 +254,7 @@
             "url": "https://gnosis-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Gnosis block 47761298, EURe owner() returned 0x8001ea269cb9715bf7acff89c664ffc134a519ec, the implementation slot was nonzero, and the transparent-admin slot was zero. Current reads returned threshold 3; the existing Safe evidence records six owners, no enabled modules, and a zero guard. Monerium Token.sol makes this owner the UUPS upgrade and system/admin-role authority."
+        "evidence": "At Gnosis block 47761298, EURe owner() returned 0x8001ea269cb9715bf7acff89c664ffc134a519ec, the implementation slot was nonzero, and the transparent-admin slot was zero. Current reads returned threshold 3; the existing Safe evidence records six owners, no enabled modules, and a zero guard. Monerium Token.sol makes this owner the UUPS upgrade and system/admin-role authority. At Gnosis block 49933747 on 2026-12-23, the Safe returned threshold 3, the six owners recorded here, no enabled modules and a zero guard."
       },
       {
         "chain": "base",
@@ -271,18 +273,19 @@
         "capDescription": "The Monerium owner Safe authorizes UUPS mint-logic replacement, sets the maximum mint allowance, and adds or removes system/admin accounts for the Base native deployment; no on-chain timelock was evidenced.",
         "safe": {
           "owners": [
-            "0x98f3Ae9569F88513cf260b850730d42d9470CFe2",
-            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
             "0x02C4D14022F7779e5f1eD4224a4BDE3e166E35F0",
+            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
+            "0x99F2F9a81F9E38Bb0B91d23603D8ECC2d0CfFD28",
             "0xcb124a864489382d072aaA19F715C4CD836e57bE",
-            "0x63bD39AC130879203766663D0408da306C553263",
-            "0x26338dc69fC608719F444d5B8726f7Fd2c7a4787"
+            "0xEb063c49b09221C3567ce3924Ddf727f4ec3d9B2",
+            "0xeBa38f2deb4F14Db1A4801d32c10E9554557518A"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 50063923,
-          "source": "onchain"
+          "observedBlock": 74119641,
+          "source": "onchain",
+          "observedAt": "2026-12-23"
         },
         "bypassSurfaces": [
           "The Safe can replace the Base UUPS implementation with no on-chain timelock.",
@@ -300,7 +303,7 @@
             "url": "https://base-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Base block 50063923, EURe owner() returned 0x8001ea269cb9715bf7acff89c664ffc134a519ec, the implementation slot was nonzero, and the transparent-admin slot was zero. Current reads returned threshold 3; the existing Safe evidence records six owners, no enabled modules, and a zero guard. Monerium Token.sol makes this owner the UUPS upgrade and system/admin-role authority."
+        "evidence": "At Base block 50063923, EURe owner() returned 0x8001ea269cb9715bf7acff89c664ffc134a519ec, the implementation slot was nonzero, and the transparent-admin slot was zero. Current reads returned threshold 3; the existing Safe evidence records six owners, no enabled modules, and a zero guard. Monerium Token.sol makes this owner the UUPS upgrade and system/admin-role authority. At Base block 74119641 on 2026-12-23, the Safe returned threshold 3, the six owners recorded here, no enabled modules and a zero guard."
       },
       {
         "chain": "linea",
@@ -319,18 +322,19 @@
         "capDescription": "The Monerium owner Safe authorizes UUPS mint-logic replacement, sets the maximum mint allowance, and adds or removes system/admin accounts for the Linea native deployment; no on-chain timelock was evidenced.",
         "safe": {
           "owners": [
-            "0x98f3Ae9569F88513cf260b850730d42d9470CFe2",
-            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
             "0x02C4D14022F7779e5f1eD4224a4BDE3e166E35F0",
+            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
+            "0x99F2F9a81F9E38Bb0B91d23603D8ECC2d0CfFD28",
             "0xcb124a864489382d072aaA19F715C4CD836e57bE",
-            "0x63bD39AC130879203766663D0408da306C553263",
-            "0x26338dc69fC608719F444d5B8726f7Fd2c7a4787"
+            "0xEb063c49b09221C3567ce3924Ddf727f4ec3d9B2",
+            "0xeBa38f2deb4F14Db1A4801d32c10E9554557518A"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 31737321,
-          "source": "onchain"
+          "observedBlock": 32968420,
+          "source": "onchain",
+          "observedAt": "2026-12-23"
         },
         "bypassSurfaces": [
           "The Safe can replace the Linea UUPS implementation with no on-chain timelock.",
@@ -348,7 +352,7 @@
             "url": "https://linea-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Linea block 31737321, EURe owner() returned 0x8001ea269cb9715bf7acff89c664ffc134a519ec, the implementation slot was nonzero, and the transparent-admin slot was zero. Current reads returned threshold 3; the existing Safe evidence records six owners, no enabled modules, and a zero guard. Monerium Token.sol makes this owner the UUPS upgrade and system/admin-role authority."
+        "evidence": "At Linea block 31737321, EURe owner() returned 0x8001ea269cb9715bf7acff89c664ffc134a519ec, the implementation slot was nonzero, and the transparent-admin slot was zero. Current reads returned threshold 3; the existing Safe evidence records six owners, no enabled modules, and a zero guard. Monerium Token.sol makes this owner the UUPS upgrade and system/admin-role authority. At Linea block 32968420 on 2026-12-23, the Safe returned threshold 3, the six owners recorded here, no enabled modules and a zero guard."
       },
       {
         "chain": "scroll",
@@ -415,18 +419,19 @@
         "capDescription": "The Monerium owner Safe authorizes UUPS mint-logic replacement, sets the maximum mint allowance, and adds or removes system/admin accounts for the Arbitrum native deployment; no on-chain timelock was evidenced.",
         "safe": {
           "owners": [
-            "0x98f3Ae9569F88513cf260b850730d42d9470CFe2",
-            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
             "0x02C4D14022F7779e5f1eD4224a4BDE3e166E35F0",
+            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
+            "0x99F2F9a81F9E38Bb0B91d23603D8ECC2d0CfFD28",
             "0xcb124a864489382d072aaA19F715C4CD836e57bE",
-            "0x63bD39AC130879203766663D0408da306C553263",
-            "0x26338dc69fC608719F444d5B8726f7Fd2c7a4787"
+            "0xEb063c49b09221C3567ce3924Ddf727f4ec3d9B2",
+            "0xeBa38f2deb4F14Db1A4801d32c10E9554557518A"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 495273806,
-          "source": "onchain"
+          "observedBlock": 535923427,
+          "source": "onchain",
+          "observedAt": "2026-12-23"
         },
         "bypassSurfaces": [
           "The Safe can replace the Arbitrum UUPS implementation with no on-chain timelock.",
@@ -444,7 +449,7 @@
             "url": "https://arbitrum-one-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Arbitrum block 495273806, EURe owner() returned 0xd4d43a82708261f2995f7ba65319d8664b992a96, the implementation slot was nonzero, and the transparent-admin slot was zero. Current reads returned threshold 3; the existing Safe evidence records six owners, no enabled modules, and a zero guard. Monerium Token.sol makes this owner the UUPS upgrade and system/admin-role authority."
+        "evidence": "At Arbitrum block 495273806, EURe owner() returned 0xd4d43a82708261f2995f7ba65319d8664b992a96, the implementation slot was nonzero, and the transparent-admin slot was zero. Current reads returned threshold 3; the existing Safe evidence records six owners, no enabled modules, and a zero guard. Monerium Token.sol makes this owner the UUPS upgrade and system/admin-role authority. At Arbitrum block 535923427 on 2026-12-23, the Safe returned threshold 3, the six owners recorded here, no enabled modules and a zero guard."
       },
       {
         "chain": "polygon",
@@ -463,18 +468,19 @@
         "capDescription": "The Monerium owner Safe authorizes UUPS mint-logic replacement, sets the maximum mint allowance, and adds or removes system/admin accounts for the Polygon native deployment; no on-chain timelock was evidenced.",
         "safe": {
           "owners": [
-            "0x98f3Ae9569F88513cf260b850730d42d9470CFe2",
-            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
             "0x02C4D14022F7779e5f1eD4224a4BDE3e166E35F0",
+            "0x431d580632d95804Ccb74B4F2DFA22ef58eCF027",
+            "0x99F2F9a81F9E38Bb0B91d23603D8ECC2d0CfFD28",
             "0xcb124a864489382d072aaA19F715C4CD836e57bE",
-            "0x63bD39AC130879203766663D0408da306C553263",
-            "0x26338dc69fC608719F444d5B8726f7Fd2c7a4787"
+            "0xEb063c49b09221C3567ce3924Ddf727f4ec3d9B2",
+            "0xeBa38f2deb4F14Db1A4801d32c10E9554557518A"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 92141470,
-          "source": "onchain"
+          "observedBlock": 99539186,
+          "source": "onchain",
+          "observedAt": "2026-12-23"
         },
         "bypassSurfaces": [
           "The Safe can replace the Polygon UUPS implementation with no on-chain timelock.",
@@ -492,7 +498,7 @@
             "url": "https://polygon-bor-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Polygon block 92141470, EURe owner() returned 0x8001ea269cb9715bf7acff89c664ffc134a519ec, the implementation slot was nonzero, and the transparent-admin slot was zero. Current reads returned threshold 3; the existing Safe evidence records six owners, no enabled modules, and a zero guard. Monerium Token.sol makes this owner the UUPS upgrade and system/admin-role authority."
+        "evidence": "At Polygon block 92141470, EURe owner() returned 0x8001ea269cb9715bf7acff89c664ffc134a519ec, the implementation slot was nonzero, and the transparent-admin slot was zero. Current reads returned threshold 3; the existing Safe evidence records six owners, no enabled modules, and a zero guard. Monerium Token.sol makes this owner the UUPS upgrade and system/admin-role authority. At Polygon block 99539186 on 2026-12-23, the Safe returned threshold 3, the six owners recorded here, no enabled modules and a zero guard."
       },
       {
         "chain": "noble",

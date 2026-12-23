@@ -193,7 +193,7 @@
             "url": "https://docs.re.xyz/products/smart-contracts.md"
           }
         ],
-        "evidence": "The issuer identifies this address as the Avalanche deposit ICL. Pinned MINTER_ROLE is true on local reUSD. Its implementation slot is 0x981389b691e14659a334473379152d559c1cf990. The timelock holds ICL DEFAULT_ADMIN_ROLE and UPGRADER_ROLE; the Safe holds neither, its DEFAULT_ADMIN_ROLE having been revoked on 2026-10-27 (block 98704483). No economically binding total mint cap or exhaustive role-holder inventory is verified."
+        "evidence": "The issuer identifies this address as the Avalanche deposit ICL. Pinned MINTER_ROLE is true on local reUSD. Its implementation slot is 0x981389b691e14659a334473379152d559c1cf990. The timelock holds ICL DEFAULT_ADMIN_ROLE and UPGRADER_ROLE; the Safe holds neither, its DEFAULT_ADMIN_ROLE having been revoked on 2026-10-27 (block 98704483). No economically binding total mint cap or exhaustive role-holder inventory is verified. At Avalanche block 103872705 (2026-12-23) the InstantRedemption contract 0x9c75c979e61f65f7a1c516e6fd6bf14b7a48b63d also holds MINTER_ROLE on local reUSD; its verified, non-upgradeable source only burns shares it has received and has no mint call."
       },
       {
         "chain": "arbitrum",

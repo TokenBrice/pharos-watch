@@ -40,7 +40,7 @@
     ]
   },
   "blacklistabilityReview": {
-    "reviewedStatus": "inherited",
+    "reviewedStatus": true,
     "sources": [
       {
         "label": "M0 Solana docs",
@@ -73,11 +73,15 @@
       {
         "label": "Solana mainnet RPC, finalized slot 458730689",
         "url": "https://api.mainnet-beta.solana.com"
+      },
+      {
+        "label": "M0 Solana earn program recover instruction",
+        "url": "https://github.com/m0-foundation/solana-m/blob/main/programs/earn/src/instructions/admin/recover.rs"
       }
     ],
-    "evidence": "M remains Upstream on its full eligible-collateral category, not a currently measured97.9% UMB allocation. The M0 API retrieval2026-10-19 reports $193,516,539.864742 collateral with source date2026-09-21T15:32:11Z; the protocol documents offchain approved collateral held through eligible custody structures. Internal cash/Treasury/token and provider weights are unavailable, so100% is categorical custody exposure, not a fresh constituent-level audit. Ethereum MToken0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b is immutable, mint/burn restricted to immutable MinterGateway0xf7f9638cb444d65e5a40bf5ff98ebe4ff319f04e; gateway burnM burns caller tokens, not arbitrary holders. Sources https://eth.blockscout.com/api/v2/smart-contracts/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b and https://raw.githubusercontent.com/m0-platform/protocol/main/src/MinterGateway.sol. Solana mint mzerokyEX9TNDoK4o2YZQBDmMzjokAeN6M2g2S3pLJo at finalized458738579 has freezeAuthority=null and no default frozen-state extension; transferHook has null program but retained update authority. Solana7.4146% and Monad8.721% are sub-material under the census; their dormant hook/upgrade surfaces do not set the asset verdict. Ethereum M has no direct holder-control surface. The current Solana M mint mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH was not covered by this census: it has a freeze authority and a permanent delegate, both held by the earn program, accounts default to frozen, and the program's recover_m instruction is callable by its 3-of-5 admin vault 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW. Its status is under review. No declared parent; full collateral category qualifies upstream. Exact historical UMB concentration is not refreshed.",
-    "reviewer": "FreezeWatch full-dataset review 2026-10-19",
-    "reviewedAt": "2026-10-19"
+    "evidence": "M's reserves are a full eligible-collateral category, not a currently measured97.9% UMB allocation. The M0 API retrieval2026-10-19 reports $193,516,539.864742 collateral with source date2026-09-21T15:32:11Z; the protocol documents offchain approved collateral held through eligible custody structures. Internal cash/Treasury/token and provider weights are unavailable, so100% is categorical custody exposure, not a fresh constituent-level audit. Ethereum MToken0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b is immutable, mint/burn restricted to immutable MinterGateway0xf7f9638cb444d65e5a40bf5ff98ebe4ff319f04e; gateway burnM burns caller tokens, not arbitrary holders. Sources https://eth.blockscout.com/api/v2/smart-contracts/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b and https://raw.githubusercontent.com/m0-platform/protocol/main/src/MinterGateway.sol. Solana mint mzerokyEX9TNDoK4o2YZQBDmMzjokAeN6M2g2S3pLJo at finalized458738579 has freezeAuthority=null and no default frozen-state extension; transferHook has null program but retained update authority. Solana7.4146% and Monad8.721% are sub-material under the census; their dormant hook/upgrade surfaces do not set the asset verdict. Ethereum M has no direct holder-control surface. The current Solana M mint mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH holds about 42.7% of M (110.9M of 259.7M at Solana slot 484932879 and Ethereum block 26691910). It has a freeze authority and a permanent delegate, both held by the earn program, accounts default to frozen, and the program's recover_m instruction is callable by its 3-of-5 admin vault 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW. This is a current holder-targeted control on a material deployment, so the status is Yes. Exact historical UMB concentration is not refreshed.",
+    "reviewer": "Pharos on-chain review 2026-12-23",
+    "reviewedAt": "2026-12-23"
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",

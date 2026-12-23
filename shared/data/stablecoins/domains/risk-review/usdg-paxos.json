@@ -332,6 +332,34 @@
         ]
       }
     ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "usdg-layerzero-oft-wrappers",
+        "routeRefs": [
+          "ethereum:0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+          "arbitrum:0x004b506865409877c9fa29bfb1eba929984b9bbc",
+          "solana:2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+          "ink:0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+          "xlayer:0x4ae46a509f6b1d9056937ba4500cb143933d2dc8",
+          "robinhood:0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+          "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-23",
+        "reviewer": "Pharos bridge route review 2026-12-23",
+        "rationale": "Paxos-owned LayerZero wrappers burn and mint native USDG for transfers between its native chains. Reads on December 23, 2026 found the wrapper among the supply controllers on Ethereum, Arbitrum, Ink, X Layer, Robinhood Chain and Mantle, and the Ethereum wrapper peered with those chains and with the Solana OFT store. Mint and burn there depend on LayerZero message validation. This review covers that transfer rail only. Issuance stays native, and the Paxos PATH messenger is recorded separately as a control. Messages to Ethereum from each of these six chains, and from Ethereum to Solana, need three DVNs: LayerZero Labs, Paxos and Canary. Verifier sets for the other destination chains were not reviewed.",
+        "sources": [
+          {
+            "label": "USDG Ethereum LayerZero wrapper",
+            "url": "https://etherscan.io/address/0x147BdE4F997f0d4C7544ED0C55eAcf1E5E6bf9c4"
+          },
+          {
+            "label": "Paxos USDG main network deployments",
+            "url": "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+          }
+        ]
+      }
+    ],
     "controls": [
       {
         "id": "usdg-ethereum-layerzero-wrapper",

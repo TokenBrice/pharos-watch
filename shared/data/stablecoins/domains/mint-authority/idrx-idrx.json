@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "IDRX uses direct issuer-controlled minting. As of 2026-12-22, MINTER_ROLE on Polygon, BSC, Base, Celo and Kaia is held only by issuer Safe multisigs, each with a threshold of 2 signatures. On 2026-11-06 the issuer revoked the legacy Polygon minter EOA, the Base ElevatedMinterBurner and the minter role of the 2-of-3 Safe on Polygon, Base and World Chain, and on 2026-11-20 it added two Safe 1.5.0 minters. Gnosis, Etherlink and World Chain are paused on chain and no longer on the issuer's supported-chain list. DEFAULT_ADMIN_ROLE, which can grant and revoke MINTER_ROLE and UPGRADER_ROLE, is held by the issuer ops EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779, alongside a 2-of-3 Safe on Polygon, Base, BSC, World Chain and Etherlink, a 2-of-2 Safe on Celo and a 1-of-1 Safe owned by the ops EOA on Gnosis; on Kaia the EOA is the only admin found. Monad is also a canonical issuer deployment, but its role holders are not yet mapped here. UUPS upgrades route through UPGRADER_ROLE on per-chain TimelockController contracts (48 h minimum delay except 1 s on BSC), but DEFAULT_ADMIN can reconfigure the role set without delay. On Solana, the current mint is controlled by a single System-Program key (Bpqui7hhcjfHoxwbkK4dw1GBB86Rt1DHEjQu8Mr7g8Tn), while the officially deprecated mint's authority is an autonomous Squads v4 2-of-3 multisig (CxFQVMMLzjXgN3eRXUr7mtyBGWxKPeWYJuX6Q97tEy5o) that cannot mint through standard Squads v4 flows; its residual ~77.85M IDRX supply sits outside the June 2026 attestation's Solana figure even though the issuer still honors 1:1 redemption.",
+    "summary": "IDRX uses direct issuer-controlled minting. As of 2026-12-22, MINTER_ROLE on Polygon, BSC, Base, Celo and Kaia is held only by issuer Safe multisigs, each with a threshold of 2 signatures. On 2026-11-06 the issuer revoked the legacy Polygon minter EOA, the Base ElevatedMinterBurner and the minter role of the 2-of-3 Safe on Polygon, Base and World Chain, and on 2026-11-20 it added two Safe 1.5.0 minters. Gnosis, Etherlink and World Chain are paused on chain and no longer on the issuer's supported-chain list. DEFAULT_ADMIN_ROLE, which can grant and revoke MINTER_ROLE and UPGRADER_ROLE, is held by the issuer ops EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779, alongside a 2-of-3 Safe on Polygon, Base, BSC and World Chain, a Safe address with no code on Etherlink, a 2-of-2 Safe on Celo and a 1-of-1 Safe owned by the ops EOA on Gnosis; on Kaia the EOA is the only admin found. On Monad, also a canonical issuer deployment, four issuer Safes with 2-signature thresholds hold MINTER_ROLE, and the ops EOA and a 1-of-1 Safe it owns hold DEFAULT_ADMIN_ROLE (read 2026-12-23). UUPS upgrades route through UPGRADER_ROLE on per-chain TimelockController contracts (48 h minimum delay except 1 s on BSC), but DEFAULT_ADMIN can reconfigure the role set without delay. On Solana, the current mint is controlled by a single System-Program key (Bpqui7hhcjfHoxwbkK4dw1GBB86Rt1DHEjQu8Mr7g8Tn), while the officially deprecated mint's authority is an autonomous Squads v4 2-of-3 multisig (CxFQVMMLzjXgN3eRXUr7mtyBGWxKPeWYJuX6Q97tEy5o) that cannot mint through standard Squads v4 flows; its residual ~77.85M IDRX supply sits outside the June 2026 attestation's Solana figure even though the issuer still honors 1:1 redemption.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -14,7 +14,9 @@
         "klaytn:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
         "gnosis:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
         "etherlink:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
-        "worldchain:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        "worldchain:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "monad:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
       ],
       "proxyAddresses": [
         "0x649a2da7b28e0d54c13d5eff95d3a660652742cc",
@@ -33,6 +35,10 @@
         {
           "label": "Base IDRX proxy and implementation",
           "url": "https://base.blockscout.com/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        },
+        {
+          "label": "Monad IDRX proxy (implementation 0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693 at block 133271513, 2026-12-23)",
+          "url": "https://monadscan.com/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
         }
       ]
     },
@@ -264,6 +270,28 @@
         ],
         "observedAt": "2026-07-20",
         "observedBlock": 48887752
+      },
+      {
+        "chain": "base",
+        "address": "0x30d940c7b4a21e10f3fcaf4faabe8fe826a5b92d",
+        "deploymentRefs": [
+          "base:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "label": "IDRX UPGRADER_ROLE TimeLock (Base)",
+        "role": "timelock",
+        "authorityType": "timelock",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "timelockDelaySec": 172800,
+        "evidence": "At Base block 74119935 (2026-12-23): hasRole(UPGRADER_ROLE) = true and getMinDelay = 172800 s. The issuer ops EOA and the 2-of-3 admin Safe hold the timelock's proposer and executor roles. DEFAULT_ADMIN_ROLE administers UPGRADER_ROLE without a delay, so no route-wide delay is credited.",
+        "sources": [
+          {
+            "label": "Base IDRX proxy",
+            "url": "https://base.blockscout.com/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 74119935
       },
       {
         "chain": "polygon",
@@ -656,23 +684,24 @@
         "deploymentRefs": [
           "bsc:0x649a2da7b28e0d54c13d5eff95d3a660652742cc"
         ],
-        "label": "IDRX MINTER_ROLE Safe (BSC, 2-of-6)",
+        "label": "IDRX MINTER_ROLE Safe (BSC, 2-of-7, 0x74fc)",
         "role": "direct-minter",
         "authorityType": "safe",
         "directMintAbility": "direct",
         "canRaiseCap": true,
         "threshold": 2,
-        "signerCount": 6,
+        "signerCount": 7,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "version": "1.5.0",
           "owners": [
-            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
-            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
-            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01",
-            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
             "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
-            "0x5515be1db2a513888f5cf375bf5c7956ee93c779"
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x5515be1db2a513888f5cf375bf5c7956ee93c779",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
           ],
           "threshold": 2,
           "enabledModules": [],
@@ -680,10 +709,10 @@
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0x3efcbb83a4a7afcb4f68d501e2c2203a38be77f4",
           "masterCopy": "0xedd160febbd92e350d4d398fb636302fccd67c7e",
-          "observedBlock": 135641119,
+          "observedBlock": 140992462,
           "source": "onchain"
         },
-        "evidence": "Granted MINTER_ROLE by DEFAULT_ADMIN EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779 at BSC block 134627818 (2026-11-20T04:02:32Z, hash 0x5cff01dbefedee2f8153597fbd73b67d7f49996849132cbcd487503b60a6dc6c, tx 0x026fa4a4391ed7305741fb35d6e9707fde501c0d06933eafefa1bd95293c0b1a). Verified at pinned BSC block 135641119 (hash 0x00aa4f88e8f13d8abc7ecade467ea244f499c8a5068d6884bf3259f534931520, 2026-11-25T10:45:26Z): hasRole(MINTER_ROLE) = true (all other five roles false). Safe 1.5.0 proxy (123-byte proxy runtime sha256 65cedaa2f11564271df8dc0c105817ad693d119253dd50eb8ca2b232e97f7b7f; Sourcify exact-match SafeL2 singleton 0xedd160febbd92e350d4d398fb636302fccd67c7e; CompatibilityFallbackHandler 0x3efcbb83a4a7afcb4f68d501e2c2203a38be77f4; getThreshold = 2, getOwners = 6 including ops EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779, getModulesPaginated empty, guard and moduleGuard storage slots zero, nonce 1).",
+        "evidence": "Granted MINTER_ROLE by DEFAULT_ADMIN EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779 at BSC block 134627818 (2026-11-20T04:02:32Z, hash 0x5cff01dbefedee2f8153597fbd73b67d7f49996849132cbcd487503b60a6dc6c, tx 0x026fa4a4391ed7305741fb35d6e9707fde501c0d06933eafefa1bd95293c0b1a). Verified at pinned BSC block 135641119 (hash 0x00aa4f88e8f13d8abc7ecade467ea244f499c8a5068d6884bf3259f534931520, 2026-11-25T10:45:26Z): hasRole(MINTER_ROLE) = true (all other five roles false). Safe 1.5.0 proxy (123-byte proxy runtime sha256 65cedaa2f11564271df8dc0c105817ad693d119253dd50eb8ca2b232e97f7b7f; Sourcify exact-match SafeL2 singleton 0xedd160febbd92e350d4d398fb636302fccd67c7e; CompatibilityFallbackHandler 0x3efcbb83a4a7afcb4f68d501e2c2203a38be77f4; getThreshold = 2, getOwners = 6 including ops EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779, getModulesPaginated empty, guard and moduleGuard storage slots zero, nonce 1). At BSC block 140992462 (2026-12-23) getOwners = 7 and getThreshold = 2; 0x49b8342e23abeb8d497967c9216714586b521a8c was added on 2026-12-14.",
         "sources": [
           {
             "label": "BSC IDRX proxy",
@@ -702,8 +731,8 @@
             "url": "https://bnb-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "observedAt": "2026-11-25",
-        "observedBlock": 135641119
+        "observedAt": "2026-12-23",
+        "observedBlock": 140992462
       },
       {
         "chain": "bsc",
@@ -1796,6 +1825,251 @@
         ],
         "observedAt": "2026-12-22",
         "observedBlock": 86071817
+      },
+      {
+        "chain": "monad",
+        "address": "0x942ca56d502c08e5f2d5de7097d4fa667fbc6c5f",
+        "deploymentRefs": [
+          "monad:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "label": "IDRX MINTER_ROLE Safe (Monad, 2-of-8)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 8,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x2034824ddf96337935973d0e1529e7eddc611491",
+            "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
+            "0x617b0c161b53c67eaffa6b1531e161dd0d848954",
+            "0x92a02b8a3ab6b4de7e27e31b2ded22a25771af77",
+            "0xb37e212507427f8820414d08dc67c2d7629db6e8",
+            "0xbbb20420b988dc118ad7028f4182acdb8a6fd9c7",
+            "0xc4dd013030d26977ed377550ffc91b0b79a77ea7",
+            "0xcff892903d12d42fb68bf851fab542cbe1cafb1e"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 133271513,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "evidence": "At Monad block 133271513 (2026-12-23): hasRole(MINTER_ROLE) = true. Safe 1.3.0, getThreshold = 2, getOwners = 8, no modules and a zero guard.",
+        "sources": [
+          {
+            "label": "Monad IDRX proxy",
+            "url": "https://monadscan.com/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 133271513
+      },
+      {
+        "chain": "monad",
+        "address": "0x3274da26046eed0d315a81050507ff07d3993eb4",
+        "deploymentRefs": [
+          "monad:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "label": "IDRX MINTER_ROLE Safe (Monad, 2-of-4)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 4,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0x2034824ddf96337935973d0e1529e7eddc611491",
+            "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
+            "0x617b0c161b53c67eaffa6b1531e161dd0d848954",
+            "0x92a02b8a3ab6b4de7e27e31b2ded22a25771af77"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 133271513,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "evidence": "At Monad block 133271513 (2026-12-23): hasRole(MINTER_ROLE) = true. Safe 1.3.0, getThreshold = 2, getOwners = 4, no modules and a zero guard.",
+        "sources": [
+          {
+            "label": "Monad IDRX proxy",
+            "url": "https://monadscan.com/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 133271513
+      },
+      {
+        "chain": "monad",
+        "address": "0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2",
+        "deploymentRefs": [
+          "monad:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "label": "IDRX MINTER_ROLE Safe (Monad, 2-of-7, 0x74fc)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 7,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x5515be1db2a513888f5cf375bf5c7956ee93c779",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 133271513,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "evidence": "At Monad block 133271513 (2026-12-23): hasRole(MINTER_ROLE) = true. Safe 1.5.0, getThreshold = 2, getOwners = 7, no modules and a zero guard.",
+        "sources": [
+          {
+            "label": "Monad IDRX proxy",
+            "url": "https://monadscan.com/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 133271513
+      },
+      {
+        "chain": "monad",
+        "address": "0x691e35e2c120f0bb5df572ff6be59aff5950802a",
+        "deploymentRefs": [
+          "monad:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "label": "IDRX MINTER_ROLE Safe (Monad, 2-of-7, 0x691e)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 2,
+        "signerCount": 7,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x3678718d01e37bfee1423f727e6238597a02c3d5",
+            "0x3cd8edab9b98cfcba432e0993cf7d7650fa0c7b5",
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 133271513,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "evidence": "At Monad block 133271513 (2026-12-23): hasRole(MINTER_ROLE) = true. Safe 1.5.0, getThreshold = 2, getOwners = 7, no modules and a zero guard.",
+        "sources": [
+          {
+            "label": "Monad IDRX proxy",
+            "url": "https://monadscan.com/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 133271513
+      },
+      {
+        "chain": "monad",
+        "address": "0x5515be1db2a513888f5cf375bf5c7956ee93c779",
+        "deploymentRefs": [
+          "monad:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "label": "IDRX DEFAULT_ADMIN EOA (Monad; role admin; can reconfigure upgrade authority)",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "evidence": "At Monad block 133271513 (2026-12-23): hasRole(DEFAULT_ADMIN_ROLE) = true. DEFAULT_ADMIN can grant or revoke MINTER_ROLE and UPGRADER_ROLE without delay.",
+        "sources": [
+          {
+            "label": "Monad IDRX proxy",
+            "url": "https://monadscan.com/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 133271513
+      },
+      {
+        "chain": "monad",
+        "address": "0x12b08704313298de699baee867e903222b5facf3",
+        "deploymentRefs": [
+          "monad:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "label": "IDRX DEFAULT_ADMIN Safe (Monad, 1-of-1)",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 1,
+        "signerCount": 1,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x5515be1db2a513888f5cf375bf5c7956ee93c779"
+          ],
+          "threshold": 1,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 133271513,
+          "observedAt": "2026-12-23",
+          "source": "onchain"
+        },
+        "evidence": "At Monad block 133271513 (2026-12-23): hasRole(DEFAULT_ADMIN_ROLE) = true. Safe 1.4.1, getThreshold = 1, getOwners = 1, no modules and a zero guard. Its only owner is the issuer ops EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779.",
+        "sources": [
+          {
+            "label": "Monad IDRX proxy",
+            "url": "https://monadscan.com/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 133271513
+      },
+      {
+        "chain": "monad",
+        "address": "0x30d940c7b4a21e10f3fcaf4faabe8fe826a5b92d",
+        "deploymentRefs": [
+          "monad:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "label": "IDRX UPGRADER_ROLE TimeLock (Monad)",
+        "role": "timelock",
+        "authorityType": "timelock",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "timelockDelaySec": 172800,
+        "evidence": "At Monad block 133271513 (2026-12-23): hasRole(UPGRADER_ROLE) = true and getMinDelay = 172800 s. The issuer ops EOA and the 1-of-1 admin Safe it owns hold the timelock's proposer and executor roles. DEFAULT_ADMIN_ROLE administers UPGRADER_ROLE without a delay, so no route-wide delay is credited.",
+        "sources": [
+          {
+            "label": "Monad IDRX proxy",
+            "url": "https://monadscan.com/address/0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+          }
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 133271513
       },
       {
         "chain": "solana",

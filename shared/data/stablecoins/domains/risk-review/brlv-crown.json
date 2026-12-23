@@ -82,6 +82,14 @@
       {
         "label": "Issuer newsroom searched for bridge incidents",
         "url": "https://www.crown-brlv.com/en/newsroom/"
+      },
+      {
+        "label": "Verified Ethereum bridgedBRLV implementation, live since December 14, 2026",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xd2047ebdb205ee6862b69ae9fb3501652cc97d36?fields=sources"
+      },
+      {
+        "label": "Verified Tempo bridgedBRLVRouter implementation, live since December 14, 2026",
+        "url": "https://contracts.tempo.xyz/v2/contract/4217/0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5?fields=all"
       }
     ],
     "routes": [
@@ -127,7 +135,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Ethereum is not an independent native BRLV issuer. The verified bridgedBRLV implementation is a remote-chain representation coordinated with Base by an off-chain relayer; mint() is gated by MINTER_ROLE and checks the canonical domain and processed canonical transaction hash. Its burn/mint and administrator controls are represented below.",
+        "reviewNote": "Ethereum is not an independent native BRLV issuer. The verified bridgedBRLV implementation is a remote-chain representation coordinated with Base by an off-chain relayer; mint() is gated by MINTER_ROLE and checks the canonical domain and the processed pair of canonical transaction hash and log index. Its burn/mint and administrator controls are represented below.",
         "mappingVersion": "bridge-route-facts-v2",
         "observedAt": "2026-08-16",
         "sourceChain": "base",
@@ -151,6 +159,10 @@
           {
             "label": "Crown BRLV whitepaper",
             "url": "https://docs.crown-brlv.com/whitepaper.md"
+          },
+          {
+            "label": "Verified Ethereum bridgedBRLV implementation, live since December 14, 2026",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xd2047ebdb205ee6862b69ae9fb3501652cc97d36?fields=sources"
           }
         ]
       },
@@ -559,7 +571,7 @@
         ],
         "authorityType": "eoa",
         "routeChecks": {
-          "trustedPeerOrRemote": "bridgedBRLV mint() requires the supplied canonical domain to equal the configured Base canonical domain and rejects a processed canonical transaction hash.",
+          "trustedPeerOrRemote": "bridgedBRLV mint() requires the supplied canonical domain to equal the configured Base canonical domain and rejects a processed pair of canonical transaction hash and log index.",
           "rateLimits": "The verified mint path has no aggregate or per-call mint ceiling; canonical-domain and replay checks are the on-chain route constraints.",
           "pausersAdminsUpgraders": "The relayer is an EIP-7702 delegated EOA; DEFAULT_ADMIN_ROLE can grant or revoke its MINTER_ROLE."
         },
@@ -579,6 +591,10 @@
           {
             "label": "Ethereum bridgedBRLV RoleGranted history",
             "url": "https://eth.blockscout.com/api/v2/addresses/0xd7ca0e2c36d647446b782d1b72308e598373e2f5/logs?topic=0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d"
+          },
+          {
+            "label": "Verified Ethereum bridgedBRLV implementation, live since December 14, 2026",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xd2047ebdb205ee6862b69ae9fb3501652cc97d36?fields=sources"
           }
         ],
         "evidence": "At Ethereum block 25771220, the bridgedBRLV proxy resolves to implementation 0x57323db6d883811c17877d075e05ad9e2ed41519 and MINTER_ROLE is held by relayer EOA 0x039b419dafc801c3e375046efabd00813b0c48b6. The verified mint function checks the canonical domain and processed canonical transaction hash but is not an Ethereum native reserve/deposit mint."
@@ -641,7 +657,7 @@
         "routeChecks": {
           "trustedPeerOrRemote": "DEFAULT_ADMIN_ROLE controls the bridgedBRLV canonical-domain configuration used by the off-chain relayer route.",
           "rateLimits": "No aggregate or per-call mint ceiling is enforced by the verified bridgedBRLV mint path.",
-          "pausersAdminsUpgraders": "At Ethereum block 25771220, DEFAULT_ADMIN_ROLE is held by 0x239d4a; it can grant UPGRADE_ROLE, PAUSE_ROLE, BLOCKLIST_ROLE, MINTER_ROLE, or BURNER_ROLE immediately. No current UPGRADE_ROLE or PAUSE_ROLE holder was observed, so their absence is not a durable control guarantee."
+          "pausersAdminsUpgraders": "DEFAULT_ADMIN_ROLE is held by 0x239d4a, which also holds UPGRADE_ROLE since December 14, 2026 (Ethereum block 26630059) and can grant PAUSE_ROLE, BLOCKLIST_ROLE, MINTER_ROLE or BURNER_ROLE immediately. The implementation was upgraded to 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36 at block 26630568."
         },
         "capDescription": "The zero-delay default administrator can replace bridgedBRLV implementation logic or grant the representation's mint, burn, pause, and upgrade roles; the route has no reserve or per-call mint cap.",
         "canRaiseCap": true,
@@ -659,6 +675,10 @@
           {
             "label": "Ethereum bridgedBRLV RoleGranted history",
             "url": "https://eth.blockscout.com/api/v2/addresses/0xd7ca0e2c36d647446b782d1b72308e598373e2f5/logs?topic=0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d"
+          },
+          {
+            "label": "Verified Ethereum bridgedBRLV implementation, live since December 14, 2026",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xd2047ebdb205ee6862b69ae9fb3501652cc97d36?fields=sources"
           }
         ],
         "evidence": "At Ethereum block 25771220, the bridgedBRLV proxy resolves to implementation 0x57323db6d883811c17877d075e05ad9e2ed41519, with MINTER_ROLE held by relayer EOA 0x039b419dafc801c3e375046efabd00813b0c48b6, BURNER_ROLE held by 0x161247c7c1b01715b1a3cc32f5036999c559a754, and DEFAULT_ADMIN_ROLE held by 0x239d4a24efa36a8987b86184c080ace26b3a8968. The default admin can grant UPGRADE_ROLE, PAUSE_ROLE, or BLOCKLIST_ROLE immediately; this is an off-chain relayer/common-admin bridge failure domain, not an Ethereum native mint authority."
@@ -735,10 +755,14 @@
           {
             "label": "Exact verified bridgedBRLVRouter implementation",
             "url": "https://contracts.tempo.xyz/v2/contract/4217/0x3b3f2e2aa07460a9ba95ffd06ad9597398bbbab7?fields=all"
+          },
+          {
+            "label": "Verified Tempo bridgedBRLVRouter implementation, live since December 14, 2026",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5?fields=all"
           }
         ],
         "routeChecks": {
-          "trustedPeerOrRemote": "Router canonicalDomain is 0xe8eb88c6847b62e777aa5059619780b9bdb9a0c545c067ac1486a4e01029e17e, matching Base gateway; mint requires that domain and a previously unused canonical transaction hash. The router does not verify Base receipts or enforce 18-to-6 amount conversion.",
+          "trustedPeerOrRemote": "Router canonicalDomain is 0xe8eb88c6847b62e777aa5059619780b9bdb9a0c545c067ac1486a4e01029e17e, matching Base gateway; mint requires that domain and a previously unused pair of canonical transaction hash and log index. The router does not verify Base receipts or enforce 18-to-6 amount conversion.",
           "rateLimits": "No per-call or aggregate economic rate limit is enforced in router mint. TIP-20 supplyCap is the mutable uint128 maximum controlled by its separate DEFAULT_ADMIN.",
           "pausersAdminsUpgraders": "Router DEFAULT_ADMIN EOA 0x239d4a can grant UPGRADE_ROLE, MINTER_ROLE, BURNER_ROLE, BLOCKLIST_ROLE and PAUSE_ROLE without delay. TIP-20 DEFAULT_ADMIN is the separate 0x6eebaf EOA and can replace the router's token-level roles."
         },
@@ -768,8 +792,8 @@
         "modulesOrGuardsStatus": "not-applicable",
         "canRaiseCap": true,
         "capDescription": "The router administrator can authorize arbitrary minters or grant UPGRADE_ROLE and replace the implementation immediately; token supply-cap administration remains separately held.",
-        "observedAt": "2026-10-05",
-        "observedBlock": 42696190,
+        "observedAt": "2026-12-23",
+        "observedBlock": 55227441,
         "sources": [
           {
             "label": "Exact router access/UUPS source",
@@ -778,22 +802,26 @@
           {
             "label": "Complete router role history and live role/code reads",
             "url": "https://rpc.tempo.xyz"
+          },
+          {
+            "label": "Verified Tempo bridgedBRLVRouter implementation, live since December 14, 2026",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5?fields=all"
           }
         ],
-        "evidence": "Complete RoleGranted/RoleRevoked census from router creation block 22227651 through 42696190 identifies the sole DEFAULT_ADMIN. hasRole is true and code is empty. All role admins read DEFAULT_ADMIN; source _authorizeUpgrade requires UPGRADE_ROLE, which this EOA can grant immediately. Absence of a current upgrader does not remove this latent unbounded authority."
+        "evidence": "Complete RoleGranted/RoleRevoked census from router creation block 22227651 through 42696190 identifies the sole DEFAULT_ADMIN. hasRole is true and code is empty. All role admins read DEFAULT_ADMIN; source _authorizeUpgrade requires UPGRADE_ROLE, which this EOA can grant immediately. On December 14, 2026 (Tempo block 53829741) this EOA granted itself UPGRADE_ROLE, which it still holds, and the router was upgraded to 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5 at block 53850872."
       }
     ]
   },
   "oracleRisk": {
     "tier": "privileged-internal-pricing",
-    "summary": "BRLV is an ERC-20 wrapper of Crown's rebasing BRLY. There is no external market price feed in the documented issuance, redemption or rebase path: clients mint and redeem 1:1 at par through the issuer's KYC onboarding and off-chain reserve operations, and BRLY's daily rebase is set to an administered Threshold rate (a predefined fraction of CDI) gated by an automated collateralization-ratio check. The economically effective price is therefore issuer-administered rather than oracle-derived, and there is no borrower, collateral or liquidation branch that a feed could trigger. This review relies on the issuer's published architecture; token bytecode was not re-verified for this profile.",
+    "summary": "Since its December 14, 2026 upgrade, BRLV on Base mints and burns directly under issuer roles and no longer wraps Crown's rebasing BRLY. There is no external market price feed in the documented issuance, redemption or rebase path: clients mint and redeem 1:1 at par through the issuer's KYC onboarding and off-chain reserve operations, and BRLY's daily rebase is set to an administered Threshold rate (a predefined fraction of CDI) gated by an automated collateralization-ratio check. The economically effective price is therefore issuer-administered rather than oracle-derived, and there is no borrower, collateral or liquidation branch that a feed could trigger. The token's mint and burn functions were read on Base at block 74118323 on December 23, 2026; the rest of this October 30 review relies on the issuer's published architecture.",
     "role": "coin-price-feed",
     "branchModel": "single-path",
     "branchApplicability": {
       "disposition": "top-level-only",
       "reviewedAt": "2026-10-30",
       "reviewer": "RS2-029 research sprint 2026-10-30",
-      "rationale": "BRLV has one price-sensitive path: the issuer's par mint/redemption and the BRLY rebase that redirects reserve accrual into the Rewards Pool. The whitepaper describes that rebase as the Threshold rate, a predefined fraction of the CDI rate, executed only when an automated check confirms the collateralization ratio exceeds 100 percent, and describes redemptions as issuer-side reserve liquidation followed by a bank transfer. No borrower debt, collateral ratio per position, liquidation auction or oracle-triggered branch exists, so there is no branch inventory to model; the administered rate authority is captured at the top-level profile.",
+      "rationale": "BRLV has one price-sensitive path: the issuer's par mint/redemption. The whitepaper also describes a BRLY rebase that directs reserve accrual into the Rewards Pool at the Threshold rate, a predefined fraction of the CDI rate, executed only when an automated check confirms the collateralization ratio exceeds 100 percent, and describes redemptions as issuer-side reserve liquidation followed by a bank transfer. No borrower debt, collateral ratio per position, liquidation auction or oracle-triggered branch exists, so there is no branch inventory to model; the administered rate authority is captured at the top-level profile.",
       "sources": [
         {
           "label": "BRLV Whitepaper (last update March 2026; read 2026-10-30): BRLY rebase to the Threshold rate, automated >100% collateralization check, issuer KYC mint/redeem at 1 BRL, no price feed or liquidation mechanism",
@@ -824,6 +852,10 @@
       {
         "label": "Crown monthly attestation, September 2026",
         "url": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_9_2026_b6d73237cb.pdf"
+      },
+      {
+        "label": "Verified Base BRLV implementation, live since December 14, 2026 (read 2026-12-23)",
+        "url": "https://base.blockscout.com/address/0xd133fda5de4b5b8adcd7300e24e09cb03d7d37cb"
       }
     ]
   }

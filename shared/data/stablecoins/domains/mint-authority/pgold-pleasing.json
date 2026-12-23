@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "Arbitrum is PGOLD's only canonical native-issuance deployment. The proxy owner EOA 0x142a96da can call mint() directly, and the separate zero-delay ProxyAdmin 0x50ead2d2 is owned by EOA 0x7e5cc9bb and can replace mint logic. Ethereum, Pharos, and ApeChain token and pool controls are bridge representations assessed separately in Bridge Risk.",
+    "summary": "Arbitrum is PGOLD's only canonical native-issuance deployment. The proxy owner EOA 0x142a96da can call mint() directly and can burn any holder's balance without an allowance, and the separate zero-delay ProxyAdmin 0x50ead2d2 is owned by EOA 0x7e5cc9bb and can replace mint logic. Ethereum, Pharos, and ApeChain token and pool controls are bridge representations assessed separately in Bridge Risk.",
     "controls": [
       {
         "chain": "arbitrum",
@@ -18,11 +18,15 @@
         ],
         "observedAt": "2026-10-01",
         "observedBlock": 510584516,
-        "evidence": "At Arbitrum block 510584516, owner() on proxy 0x3e76bb02286bfeaa89dd35f11253f2cbce634f91 returned 0x142a96da210dec495a76e56058563549ac12bab4 and eth_getCode on that owner returned 0x. The EIP-1967 implementation remained 0xd81ea1e2179c983a45aa95929f189c2bd59788d7. A pinned eth_call of mint(address,uint256) from the owner succeeded, while the identical call from an unrelated address reverted with Ownable: caller is not the owner. These simulations do not submit transactions or alter supply.",
+        "evidence": "At Arbitrum block 510584516, owner() on proxy 0x3e76bb02286bfeaa89dd35f11253f2cbce634f91 returned 0x142a96da210dec495a76e56058563549ac12bab4 and eth_getCode on that owner returned 0x. The EIP-1967 implementation remained 0xd81ea1e2179c983a45aa95929f189c2bd59788d7. A pinned eth_call of mint(address,uint256) from the owner succeeded, while the identical call from an unrelated address reverted with Ownable: caller is not the owner. These simulations do not submit transactions or alter supply. At Arbitrum block 535936263 (2026-12-23), the owner and implementation were unchanged. The verified implementation restricts burnFrom(address,uint256) to the owner and checks no allowance, so this key can also burn any holder's balance on Arbitrum.",
         "sources": [
           {
             "label": "PGOLD Arbitrum proxy",
             "url": "https://arbiscan.io/address/0x3e76bb02286bfeaa89dd35f11253f2cbce634f91"
+          },
+          {
+            "label": "Verified PGOLDToken implementation",
+            "url": "https://sourcify.dev/server/v2/contract/42161/0xd81ea1e2179c983a45aa95929f189c2bd59788d7?fields=sources,abi"
           }
         ]
       },

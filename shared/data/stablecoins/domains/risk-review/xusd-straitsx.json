@@ -31,7 +31,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "XUSD is issuer-minted natively by StraitsX on Ethereum, BNB Chain, Monad and Solana: the EVM deployments use the Circle-style MasterMinter pattern with chain-local 3-of-5 owner and master-minter Safes, and the Solana mint/freeze authority is a 3-of-11 SPL multisig. Separate proxy admins can replace the EVM token implementations. Chainlink CCIP burn/mint pools, owned by a 3-of-7 Safe with 100,000 XUSD rate limits and capped minter allowances, carry XUSD between Ethereum and Monad.",
+    "summary": "XUSD is issuer-minted natively by StraitsX on Ethereum, BNB Chain, Polygon, Monad and Solana: the EVM deployments use the Circle-style MasterMinter pattern with chain-local 3-of-5 owner and master-minter Safes, and the Solana mint/freeze authority is a 3-of-11 SPL multisig. Separate proxy admins can replace the EVM token implementations. Chainlink CCIP burn/mint pools, owned by a 3-of-7 Safe with 100,000 XUSD rate limits and capped minter allowances, carry XUSD between Ethereum and Monad.",
     "reviewedAt": "2026-10-01",
     "reviewer": "Sol curation pass 2026-10-01 (CurB13XUSD)",
     "confidence": "verified",
@@ -104,6 +104,29 @@
           {
             "label": "BNB Chain XUSD token",
             "url": "https://bscscan.com/address/0xf81ac2e1a0373dde1bce01e2fe694a9b7e3bfcb9"
+          }
+        ]
+      },
+      {
+        "id": "polygon:0x5c3552f94a322c4e8d4d4c627a3badf8257d1499",
+        "destinationChain": "polygon",
+        "canonicalChain": "polygon",
+        "contractAddress": "0x5c3552f94a322c4e8d4d4c627a3badf8257d1499",
+        "protocol": "StraitsX native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "owner()=0x0abf5f8cf954e174310b63bd1571ef6ae64cd5c4 and masterMinter()=0xf53bc5edce13b29800ecb4282d490bca4b4bb544, both 3-of-5 Safes, read at Polygon block 99539221 on 2026-12-23; supply was 1 XUSD. The issuer's 31 October 2026 reserve report names Polygon as a chain it uses to issue and redeem XUSD.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "observedBlock": 99539221,
+        "sources": [
+          {
+            "label": "Polygon XUSD token",
+            "url": "https://polygonscan.com/address/0x5c3552f94a322c4e8d4d4c627a3badf8257d1499"
           }
         ]
       },
@@ -266,6 +289,33 @@
           }
         ],
         "evidence": "At Monad block 133142000, owner() on CCIP pool 0x3bcd717632d8e309d0208d9f0d8e4373a53fe79b returned this address, a 3-of-7 Safe v1.4.1 with no enabled modules and a zero guard. It can change the pool's lanes and rate limits with no timelock. It cannot raise the pool's minter allowance, which the Monad MasterMinter Safe sets."
+      }
+    ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "xusd-ccip-ethereum-monad-rail",
+        "routeRefs": [
+          "ethereum:0xc08e7e23c235073c6807c2efe7021304cb7c2815",
+          "monad:0x53f13b7be518589169efa98170e19554f91e8e5c"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-23",
+        "reviewer": "CCIP transfer rail review 2026-12-23",
+        "rationale": "Chainlink CCIP burn/mint pools 0xbf9661c40b9462400f81b0d8fde5941e2137be28 on Ethereum and 0x3bcd717632d8e309d0208d9f0d8e4373a53fe79b on Monad move XUSD between the two native deployments. Reads on 2026-12-23 (Ethereum blocks 26691883 to 26691886, Monad blocks 133252260 to 133252342) show each pool naming the other as its only remote pool, holding a capped minter allowance and applying a 100,000 XUSD rate limit in each direction. The same 3-of-7 Safe owns both pools. Chainlink's Committee Verifier network, outside the issuer, validates the messages. This records the transport tier only, not a census of the validators or an amount bound.",
+        "sources": [
+          {
+            "label": "XUSD CCIP pool on Ethereum",
+            "url": "https://etherscan.io/address/0xbf9661c40b9462400f81b0d8fde5941e2137be28"
+          },
+          {
+            "label": "XUSD CCIP pool on Monad",
+            "url": "https://monadscan.com/address/0x3bcd717632d8e309d0208d9f0d8e4373a53fe79b"
+          },
+          {
+            "label": "Chainlink CCIP architecture",
+            "url": "https://docs.chain.link/ccip/concepts/architecture"
+          }
+        ]
       }
     ]
   }

@@ -17,8 +17,8 @@
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
-    "tier": "external-lock-mint",
-    "summary": "AUDF has six issuer-native deployments on Ethereum, Polygon, Avalanche, Base, Redbelly, and Arc; those native issuance rows and their Admin Safe/operational EOA controls remain in Mint Authority. The StablecoinMintBurnOFTAdapters on Ethereum, Polygon and Base (0xd1ccc777949bd8c25a0c73ba0d20303c36ee6a91) and on Redbelly (0xb9005add3ad9668142416396965f768251b74de2) are a separate LayerZero OFT bridge rail, with its bridge capabilities authored here as a control over the reviewed token deployment routes. The four adapters are peered with each other; DVNs/validators, rate limits, pause/upgrade controls, and destination administrators remain unresolved, so external-lock-mint stays probable.",
+    "tier": "external-validated-network",
+    "summary": "AUDF has six issuer-native deployments on Ethereum, Polygon, Avalanche, Base, Redbelly, and Arc; those native issuance rows and their Admin Safe/operational EOA controls remain in Mint Authority. The StablecoinMintBurnOFTAdapters on Ethereum, Polygon and Base (0xd1ccc777949bd8c25a0c73ba0d20303c36ee6a91) and on Redbelly (0xb9005add3ad9668142416396965f768251b74de2) are a separate LayerZero OFT bridge rail, with its bridge capabilities authored here as a control over the reviewed token deployment routes. The four adapters are peered with each other. Each message needs the Canary verifier plus 3 of 4 others (LayerZero Labs, Horizen, Twinstake, Deutsche Telekom). The 2-of-5 Admin Safe owns the adapters and can change peers and verifiers without a timelock in the adapter; the adapter code has no rate limit or pause.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex FIX-09 mint-bridge-boundary migration",
     "confidence": "probable",
@@ -249,6 +249,35 @@
         ]
       }
     ],
+    "nativeExternalTransferReviews": [
+      {
+        "id": "audf-layerzero-oft-rail",
+        "routeRefs": [
+          "ethereum:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+          "polygon:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+          "base:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+          "redbelly:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b"
+        ],
+        "tier": "external-validated-network",
+        "reviewedAt": "2026-12-23",
+        "reviewer": "Pharos bridge review",
+        "rationale": "LayerZero mint-and-burn OFT adapters 0xd1ccc777949bd8c25a0c73ba0d20303c36ee6a91 (Ethereum, Polygon and Base) and 0xb9005add3ad9668142416396965f768251b74de2 (Redbelly) are peered with each other in both directions, use AUDF as their token and hold its MINT_ROLE. Read on 2026-12-23 at Ethereum block 26691850, Polygon block 99538937, Base block 74117803 and Redbelly block 3314395. The 2-of-5 Admin Safe 0x6929fd915b0755efdc255ea841b68a263a362c5a is owner and LayerZero delegate of each adapter. Every route pins its message libraries and requires the Canary verifier plus 3 of 4 others (LayerZero Labs, Horizen, Twinstake, Deutsche Telekom), all outside the issuer. The verified Ethereum adapter source has no rate limit, amount cap or pause, and the other three adapters run the same bytecode apart from the Redbelly endpoint address. Avalanche and Arc have no code at these adapter addresses. This records the transport tier only, not an amount bound or a complete transfer census.",
+        "sources": [
+          {
+            "label": "AUDF OFT adapter on Ethereum",
+            "url": "https://eth.blockscout.com/address/0xD1Ccc777949Bd8c25A0C73BA0D20303C36EE6A91"
+          },
+          {
+            "label": "LayerZero verifier (DVN) address registry",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          },
+          {
+            "label": "LayerZero OFT documentation",
+            "url": "https://docs.layerzero.network/v2/developers/evm/oft/quickstart"
+          }
+        ]
+      }
+    ],
     "controls": [
       {
         "id": "audf-ethereum-oft-adapter",
@@ -297,12 +326,12 @@
           "source": "onchain"
         },
         "routeChecks": {
-          "trustedPeerOrRemote": "Read 2026-12-22: the adapters on Ethereum, Polygon and Base (all 0xd1ccc777949bd8c25a0c73ba0d20303c36ee6a91) and on Redbelly (0xb9005add3ad9668142416396965f768251b74de2) are peered with each other in both directions; each holds MINT_ROLE and BURN_ROLE on AUDF and is owned by the Admin Safe (2-of-5). Avalanche (eid 30106) and Arc are not connected. DVNs and execution remain unverified.",
-          "rateLimits": "No adapter-specific bridge rate-limit state was enumerated in the reviewed primary sources.",
+          "trustedPeerOrRemote": "Read 2026-12-22: the adapters on Ethereum, Polygon and Base (all 0xd1ccc777949bd8c25a0c73ba0d20303c36ee6a91) and on Redbelly (0xb9005add3ad9668142416396965f768251b74de2) are peered with each other in both directions; each holds MINT_ROLE and BURN_ROLE on AUDF and is owned by the Admin Safe (2-of-5). Avalanche (eid 30106) and Arc are not connected. Read 2026-12-23: every route pins its message libraries and requires the Canary verifier plus 3 of 4 others (LayerZero Labs, Horizen, Twinstake, Deutsche Telekom). Execution remains unverified.",
+          "rateLimits": "The verified adapter source has no rate limit, amount cap or pause function, and the other three adapters run the same bytecode apart from the Redbelly endpoint address (read 2026-12-23).",
           "caps": "At Ethereum block 25881779 on 2026-09-01, adapter 0xd1ccc777949bd8c25a0c73ba0d20303c36ee6a91 exposed no cap(), maxSupply(), mintCap(), supplyCap(), or mintingLimit(), and hasRole(MINT_ROLE, adapter) on AUDF 0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b returned true. The AUDF Stablecoin implementation 0xc9357d8fb84dd3041612dc5b2a2cd914d9405572 behind that proxy has no supply-cap state at all: mint(address,uint256) is gated only by MINT_ROLE, whose administrator can grant further minters. Bridge minting is not cap-limited.",
-          "pausersAdminsUpgraders": "At Ethereum block 26095831, adapter owner() remains AUDF Admin Safe 0x6929fd915b0755efdc255ea841b68a263a362c5a; its current threshold remains 2-of-5. Exact adapter pause/upgrade/emergency/DVN and destination-administrator controls were not certified."
+          "pausersAdminsUpgraders": "At Ethereum block 26095831, adapter owner() remains AUDF Admin Safe 0x6929fd915b0755efdc255ea841b68a263a362c5a; its current threshold remains 2-of-5. The adapters are not proxies and have no pause function. The same 2-of-5 Admin Safe is owner and LayerZero delegate of all four, so it can change peers, message libraries and verifiers (read 2026-12-23)."
         },
-        "capDescription": "The adapter can mint and burn AUDF as part of the cross-chain OFT path. Its route-level conservation, rate limits, and emergency controls remain unresolved and are not compiled into native Mint Authority.",
+        "capDescription": "The adapter can mint and burn AUDF as part of the cross-chain OFT path. It has no rate limit, amount cap or pause, and this capability is not compiled into native Mint Authority.",
         "canRaiseCap": true,
         "observedAt": "2026-10-01",
         "observedBlock": 26095831,

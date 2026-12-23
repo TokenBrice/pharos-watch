@@ -138,6 +138,49 @@
         "observedAt": "2026-12-22",
         "observedBlock": 26688796,
         "evidence": "At Ethereum block 26688430, ProxyAdmin 0x9ffe615c92635e5b36de004dd78a94c51aa04256 owner() returns 0x469c8fdf25d7e44c68c347ebacb1f55ebb261c4c, a 2-of-4 Safe with no modules and a zero guard. Ownership moved from the EOA 0xc07f0b4556e0cc1bfd8a076a98d43e79acd3cd33 at block 26225440 on 2026-10-19. The Safe can replace the canonical wrapper implementation without a timelock. The identical-address Fluent ProxyAdmin is owned by the same Safe address and remains reviewed separately under Bridge Risk."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x469c8fdf25d7e44c68c347ebacb1f55ebb261c4c",
+        "deploymentRefs": [
+          "ethereum:0xd48e565561416de59da1050ed70b8d75e8ef28f9"
+        ],
+        "label": "USDnr asset-cap manager Safe",
+        "role": "cap-admin",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "threshold": 2,
+        "signerCount": 4,
+        "capDescription": "The cap manager can change which assets other than M are accepted for minting USDnr, and their limits, with no delay. The USDC cap was 100 million at Ethereum block 26691886. Setting a cap alone creates no supply.",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x08cde2ce45c5446d6e6bed52d860971ed68d44ec",
+            "0x624cd730ee0f49c51a150b6e29ae833dfe2b0c9b",
+            "0x6845b3a6b1b8071944d20a797d57f4c0b8e3f99b",
+            "0xbe6d57a523a6c846ce9627af5fbbd7a7095f49bd"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-23",
+          "observedBlock": 26691885
+        },
+        "sources": [
+          {
+            "label": "Ethereum USDnr proxy",
+            "url": "https://eth.blockscout.com/address/0xd48e565561416de59da1050ed70b8d75e8ef28f9?tab=contract"
+          },
+          {
+            "label": "Verified JMIExtension implementation",
+            "url": "https://eth.blockscout.com/address/0x1028a0e146d2915c509c8e019e0e5c66d3d22ae0?tab=contract"
+          }
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 26691885,
+        "evidence": "At Ethereum block 26691885, USDnr 0xd48e565561416de59da1050ed70b8d75e8ef28f9 hasRole(ASSET_CAP_MANAGER_ROLE) is true for this 2-of-4 Safe, which received the role at block 26196064; the previous holder gave it up at block 26225563. The verified implementation gates setAssetCap to that role and enforces no delay. The same Safe owns the token ProxyAdmin."
       }
     ],
     "economicCapSemantics": "unbounded",

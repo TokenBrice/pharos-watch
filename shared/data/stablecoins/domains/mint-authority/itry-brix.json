@@ -4,8 +4,8 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unknown",
     "confidence": "verified",
-    "headline": "Brix\u2019s multisig can authorize uncapped issuance; public reserve reporting does not constrain the token\u2019s mint function.",
-    "summary": "At Ethereum block 26688430 (2026-12-22T20:47:59Z), the iTRY default administrator is a three-of-six Safe. The current iTryIssuer holds the mint role, but the administrator can authorize another minter without a collateral or numerical cap. The ordinary issuer path transfers DLF collateral before minting and maintains an internal issuance ledger; that path does not constrain an administrator-selected replacement minter. Whole-liability independent reconciliation and prudential issuer supervision remain unverified.",
+    "headline": "One wallet can mint without a collateral check, and Brix\u2019s multisig can authorize more minters; public reserve reporting does not constrain the mint function.",
+    "summary": "At Ethereum block 26688430 (2026-12-22T20:47:59Z), the iTRY default administrator is a three-of-six Safe. The current iTryIssuer holds the mint role, but the administrator can authorize another minter without a collateral or numerical cap. The key that deployed the token, a single wallet, also still holds the mint role and can mint to whitelisted addresses with no collateral check or cap. The ordinary issuer path transfers DLF collateral before minting and maintains an internal issuance ledger; that path does not constrain the deployment key or an administrator-selected replacement minter. Whole-liability independent reconciliation and prudential issuer supervision remain unverified.",
     "upgradeability": {
       "model": "immutable",
       "deploymentRefs": [
@@ -89,7 +89,35 @@
             "url": "https://etherscan.io/address/0xbdb430adf64ff1c8201c10221ddb846fa62613b6#code"
           }
         ],
-        "evidence": "Pinned owner() returned the Safe and hasRole(DEFAULT_ADMIN_ROLE, Safe) returned true. The current issuer 0x9a40dce442013e6664c308016206da4ba2a9e824 has MINTER_CONTRACT=true; the Safe itself has MINTER_CONTRACT=false. iTry.addMinter and grantRole allow the administrator to add a chosen mint-capable address; iTry.mint(address,uint256) performs _mint without a collateral check or supply ceiling. getThreshold=3 and getOwners=6 (a sixth owner was added at block 26503803); modules pagination terminated at the sentinel with no modules, the guard slot was zero, VERSION=1.4.1 and the standard fallback-handler slot was populated. Signer independence, key custody and exhaustive current minter membership were not established."
+        "evidence": "Pinned owner() returned the Safe and hasRole(DEFAULT_ADMIN_ROLE, Safe) returned true. The current issuer 0x9a40dce442013e6664c308016206da4ba2a9e824 has MINTER_CONTRACT=true; the Safe itself has MINTER_CONTRACT=false. iTry.addMinter and grantRole allow the administrator to add a chosen mint-capable address; iTry.mint(address,uint256) performs _mint without a collateral check or supply ceiling. getThreshold=3 and getOwners=6 (a sixth owner was added at block 26503803); modules pagination terminated at the sentinel with no modules, the guard slot was zero, VERSION=1.4.1 and the standard fallback-handler slot was populated. Role events from deployment through block 26692166 leave two current minters, the issuer and the deployment key. Signer independence and key custody were not established."
+      },
+      {
+        "label": "iTRY deployment key with mint role",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "chain": "ethereum",
+        "address": "0xa4edd65c28d3162e6c675437cfbce6e215b428ce",
+        "deploymentRefs": [
+          "ethereum:0xb492b4afd9658093694cf9452d5c272e8230f3b0"
+        ],
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds the mint role directly: can create iTRY for whitelisted addresses with no collateral check or supply ceiling. It cannot add minters or change the whitelist.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 26692190,
+        "sources": [
+          {
+            "label": "Verified iTRY implementation and access control",
+            "url": "https://etherscan.io/address/0x0679eaa2443e5fea70eea7ac9508fd357406fdad#code"
+          },
+          {
+            "label": "iTRY deployment key",
+            "url": "https://etherscan.io/address/0xa4edd65c28d3162e6c675437cfbce6e215b428ce"
+          }
+        ],
+        "evidence": "At Ethereum block 26692190 (2026-12-23T09:26:47Z), hasRole(MINTER_CONTRACT) returns true for this address and eth_getCode is empty, so it is a single key with no multisig or timelock. It deployed the token and received the role at initialization, in block 24637760 (2026-03-12). Its DEFAULT_ADMIN_ROLE passed to the Safe in block 24637964, but its mint role was not revoked. iTry.mint(address,uint256) checks only that role, with no collateral check or supply ceiling. While transfers are in whitelist mode, the recipient must hold WHITELISTED_ROLE, which this key does not hold and cannot assign. Role and mint events from deployment through block 26692166 show no mint sent by this key and leave two current minters, this key and the issuer contract."
       }
     ],
     "economicCapSemantics": "unbounded",

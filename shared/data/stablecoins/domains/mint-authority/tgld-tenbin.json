@@ -8,18 +8,18 @@
     "controls": [
       {
         "chain": "ethereum",
-        "address": "0xca2d7cfaa96290171c98e112c73fc87c2ae2fe9b",
+        "address": "0x232f826db0c2869ae393d67123a350584da1c36d",
         "label": "tGLD minter (Tenbin backend signer)",
         "role": "backend-signer",
         "authorityType": "issuer-backend",
         "directMintAbility": "direct",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "signingModel": "Tenbin deployments identify this backend signer as minter_role; mints use KYC-gated off-chain signed orders processed through the Controller.",
+          "signingModel": "The Controller grants this backend signer MINTER_ROLE; mints use KYC-gated off-chain signed orders processed through the Controller.",
           "caps": "Supply cap is controlled by the separate dev multisig cap_adjuster_role; signer-side hard limits were not resolved.",
           "unsupportedReason": "The custody model for the backend signing keys and any HSM/rate-limit enforcement remain unresolved."
         },
-        "evidence": "Holds minter_role on the tGLD deployment per Tenbin's deployments.json; mints execute from off-chain KYC-gated signed orders processed through the Controller (0x5e631388b24ec493619DAEEAef6fc34B33d97Dcd)."
+        "evidence": "At Ethereum block 26691882, Controller (0x5e631388b24ec493619DAEEAef6fc34B33d97Dcd) hasRole(MINTER_ROLE) returned true for this EOA and false for the previous backend EOA 0xca2d7cfaa96290171c98e112c73fc87c2ae2fe9b, which the owner multisig replaced at block 26637772 (2026-12-15). Tenbin's deployments.json still listed the previous address on 2026-12-23. Mints execute from off-chain KYC-gated signed orders processed through the Controller."
       },
       {
         "chain": "ethereum",
@@ -62,7 +62,7 @@
           "url": "https://etherscan.io/address/0x6a547b25534234bb79ce6961a23db13de154b6f4"
         }
       ],
-      "evidence": "Tenbin's public deployments.json (verified contracts repo) enumerates minter_role (backend-signer EOA 0xCa2D7CfAa96290171c98e112c73fC87c2AE2fe9B plus the protocol multicall), DEFAULT_ADMIN_ROLE (owner multisig), and cap_adjuster_role / signer_manager_role (dev multisig). Minting is gated by the Controller's off-chain signed-order flow. The multisigs' threshold and signer composition were not independently verified on-chain, so confidence is manual-review. Economic-posture fields reviewed 2026-08-15: issuer multisigs can raise the cap or replace signers without an evidenced independent timelock, and no whole-supply reconciliation or prudential supervisor is documented.",
+      "evidence": "Tenbin's public deployments.json (verified contracts repo) enumerates minter_role (backend-signer EOA 0xCa2D7CfAa96290171c98e112c73fC87c2AE2fe9B, which 0x232f826db0c2869ae393d67123a350584da1c36d replaced on 2026-12-15, plus the protocol multicall), DEFAULT_ADMIN_ROLE (owner multisig), and cap_adjuster_role / signer_manager_role (dev multisig). Minting is gated by the Controller's off-chain signed-order flow. The multisigs' threshold and signer composition were not independently verified on-chain, so confidence is manual-review. Economic-posture fields reviewed 2026-08-15: issuer multisigs can raise the cap or replace signers without an evidenced independent timelock, and no whole-supply reconciliation or prudential supervisor is documented.",
       "reviewer": "Pharos pre-launch addition; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15",
       "unresolvedQuestions": [

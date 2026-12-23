@@ -42,7 +42,7 @@
         "role": "direct-minter",
         "authorityType": "contract",
         "directMintAbility": "direct",
-        "canRaiseCap": "unknown",
+        "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
         "observedAt": "2026-10-01",
         "observedBlock": 78939406,
@@ -50,9 +50,13 @@
           {
             "label": "ZARm active StableTokenV2 verified source",
             "url": "https://sourcify.dev/server/v2/contract/42220/0x434563b0604be100f04b7ae485bcafe3c9d8850e?fields=abi,metadata,sources"
+          },
+          {
+            "label": "Mento Broker verified implementation",
+            "url": "https://sourcify.dev/server/v2/contract/42220/0x1b78f6acd05e7bcb00f74863bfd8a7c264143e37?fields=abi,metadata,sources"
           }
         ],
-        "evidence": "At Celo block 78939406, ZARm broker() returned this address. The active StableTokenV2 onlyMinter modifier permits broker, validators and exchange; exchange() returned zero. Broker owner() returned Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147. Reserve-backed Broker authorization is not an immutable BorrowerOperations CDP."
+        "evidence": "At Celo block 78939406, ZARm broker() returned this address. The active StableTokenV2 onlyMinter modifier permits broker, validators and exchange; exchange() returned zero. Broker owner() returned Mento Timelock 0x890db8a597940165901372dd7db61c9f246e2147. Reserve-backed Broker authorization is not an immutable BorrowerOperations CDP. That owner has since changed: at Celo block 86113965 (2026-12-23), the Broker owner() and proxy admin returned Celo Governance 0xd533ca259b330c7a88f74e000a3faea2d63b7972, and ZARm broker() still returned this address. The verified Broker source makes configureTradingLimit onlyOwner, and owner() is Celo Governance, so the Broker cannot raise its own limits; that power is recorded on the Celo Governance control."
       },
       {
         "chain": "celo",

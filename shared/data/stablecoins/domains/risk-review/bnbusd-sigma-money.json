@@ -157,7 +157,7 @@
         ],
         "liquidationMechanism": "By design (Sourcify exact-match PoolManager 0xa9cab826b5b471bdcae7186cfe988327fe873929 and WBNB SigmaLongPool 0xa2559504975deea4fc73ba255d28b20349c3c017), keepers invoke BnbUSDBasePool (0x2b9C1F069Ddcd873275B3363986081bDA94A3aA3, impl 0x66264e58b00e29dede4d58230e8d5d4a5a591279) which calls PoolManager.liquidate() atomically once a tick reaches 95% LTV. Although replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 no longer reverts getLiquidatePrice() (419.25794386 at block 139719167; 425.66915346 at block 139740997) and PoolManager.paused() is false at finalized BSC blocks 139740962–139741062 (2026-12-16T19:55:52Z–19:56:37Z), PoolManager.liquidate() and rebalance() require onlyRole(SP_ROLE), hasRole(SP_ROLE, fxBASE) is false, and simulated BnbUSDBasePool.liquidate() reverts with AccessControlUnauthorizedAccount(0x2b9c1f069ddcd873275b3363986081bda94a3aa3, SP_ROLE); liquidation calls via BnbUSDBasePool remain uncallable.",
         "liquidationState": "uncallable",
-        "backstop": "BnbUSDBasePool (Stability Pool holding 469,201.20 USDT and 52,603.11 bnbUSD at block 136025751) supplies rebalancing and liquidation liquidity, backed by ReservePool (0x490ed661bd1ba7d401a313fc9e60fcc1f642b0fd) before bad-debt socialisation.",
+        "backstop": "BnbUSDBasePool (Stability Pool) is meant to supply rebalancing and liquidation liquidity, backed by ReservePool (0x490ed661bd1ba7d401a313fc9e60fcc1f642b0fd) before bad-debt socialisation. At BSC block 140991393 (2026-12-23) it accounted for 469,203 USDT but held about 2 USDT and 0.5 bnbUSD; the rest is recorded in vault 0x6402d64f035e18f9834591d3b994dfe41a0f162d, from which its strategy could withdraw nothing usable (maxWithdraw returned 1 wei). A second pool, 0x1a36aaf9946e38fc770e70878c83fa5efe86a635, holds SP_ROLE but has no shares outstanding and a negligible balance, so neither pool could fund a liquidation.",
         "shutdownOrBadDebtBehavior": "If collateral plus ReservePool cannot cover a tick's debt, BasePool writes off exhausted collateral and socialises remaining bad debt across active borrowers through the pool debt index. PoolManager.setPause(true) can halt operations (paused()=false, isBorrowPaused()=false, isRedeemPaused()=false at block 139740962). Although the stale original Binance-dependent oracle is bypassed by replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 for pool price reads, BnbUSDBasePool lacks SP_ROLE on PoolManager at block 139741062, keeping Stability Pool liquidations and rebalances blocked.",
         "debtSharePct": 89.03,
         "failureDomainKeys": [
@@ -199,6 +199,10 @@
           {
             "label": "BSC evidence pin 139719167 (2026-12-16T17:12:23Z)",
             "url": "https://bscscan.com/block/139719167"
+          },
+          {
+            "label": "BSC evidence pin 140991393 (2026-12-23T08:17:59Z), backstop balances only",
+            "url": "https://bscscan.com/block/140991393"
           }
         ]
       },
@@ -253,7 +257,7 @@
         ],
         "liquidationMechanism": "By design (Sourcify exact-match PoolManager 0xa9cab826b5b471bdcae7186cfe988327fe873929 and SY-clisBNB SigmaLongPool 0x61bdf50bb95b23df497a79c6b3070517f79a9657), keepers invoke BnbUSDBasePool (0x2b9C1F069Ddcd873275B3363986081bDA94A3aA3, impl 0x66264e58b00e29dede4d58230e8d5d4a5a591279) which calls PoolManager.liquidate() atomically once a tick reaches 95% LTV. Although replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 no longer reverts getLiquidatePrice() (419.25794386 at block 139719167; 425.66915346 at block 139740997) and PoolManager.paused() is false at finalized BSC blocks 139740962–139741062 (2026-12-16T19:55:52Z–19:56:37Z), PoolManager.liquidate() and rebalance() require onlyRole(SP_ROLE), hasRole(SP_ROLE, fxBASE) is false, and simulated BnbUSDBasePool.liquidate() reverts with AccessControlUnauthorizedAccount(0x2b9c1f069ddcd873275b3363986081bda94a3aa3, SP_ROLE); liquidation calls via BnbUSDBasePool remain uncallable.",
         "liquidationState": "uncallable",
-        "backstop": "BnbUSDBasePool (Stability Pool) and ReservePool (0x490ed661bd1ba7d401a313fc9e60fcc1f642b0fd) backstop rebalancing and liquidation shortfalls before bad-debt socialisation.",
+        "backstop": "BnbUSDBasePool (Stability Pool) and ReservePool (0x490ed661bd1ba7d401a313fc9e60fcc1f642b0fd) are designed to backstop rebalancing and liquidation shortfalls before bad-debt socialisation. At BSC block 140991393 (2026-12-23) neither BnbUSDBasePool nor the second pool that holds SP_ROLE (0x1a36aaf9946e38fc770e70878c83fa5efe86a635) had usable funds.",
         "shutdownOrBadDebtBehavior": "Uncovered bad debt after ReservePool depletion is socialised across remaining borrowers via the pool debt index. PoolManager.setPause(true) halts pool operations (paused()=false, isBorrowPaused()=false, isRedeemPaused()=false at block 139740962). Although the stale original Binance-dependent oracle is bypassed by replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 for pool price reads, BnbUSDBasePool lacks SP_ROLE on PoolManager at block 139741062, keeping Stability Pool liquidations and rebalances blocked.",
         "debtSharePct": 10.97,
         "failureDomainKeys": [
@@ -296,6 +300,10 @@
           {
             "label": "BSC evidence pin 139719167 (2026-12-16T17:12:23Z)",
             "url": "https://bscscan.com/block/139719167"
+          },
+          {
+            "label": "BSC evidence pin 140991393 (2026-12-23T08:17:59Z), backstop balances only",
+            "url": "https://bscscan.com/block/140991393"
           }
         ]
       }

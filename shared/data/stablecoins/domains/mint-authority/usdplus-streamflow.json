@@ -45,6 +45,26 @@
           { "label": "Squads v4 multisig state layout", "url": "https://github.com/Squads-Protocol/v4/blob/3a39735d0c56249bf2ce4b16b3229d7be87ad55f/programs/squads_multisig_program/src/state/multisig.rs" }
         ],
         "evidence": "At exact slot 469901684, extUkDFf3HLekkxbcZ3XRUizMjbxMJgKBay3p9xGVmg used BPFLoaderUpgradeable with ProgramData 2CW4e4tjScmwtKVssYcLxiSLaNPzpX4BQEf1ocDjRQCX and upgrade authority 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW. This off-curve authority is Squads v4 vault index zero of multisig BKEgAKFUBAYee5JuTAf6HjMHAiFLqvNtAKxxZb5aay5F, verified by PDA derivation. Exact state has threshold three, five members each with permissions seven, zero external config authority and zero timelock. Upgrade authority can replace the code that signs mintTo with the mint-authority PDA; the ordinary M-deposit-before-mint path therefore supplies no immutable bound. Member beneficial ownership and independent key custody are not established. Executable payload SHA-256: 8a0b74627e5dbe1cabea8797ca4019f72935386bd1f98b83f5baf35a08e3fe21."
+      },
+      {
+        "chain": "solana",
+        "address": "EjjtqowbWktLgxStoC3oNmusD2bFgMHtiZAZQChd3FyL",
+        "deploymentRefs": ["solana:usdsfJbX78ktZUnoRC7dwvvQz7xH3WdkpGne76gdUia"],
+        "label": "USD+ extension admin wallet (yield claim)",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "timelockDelaySec": 0,
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Published source limits each yield claim to the surplus of vault M over what outstanding USD+ requires. Whether the deployed program enforces that limit is unresolved.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 484827000,
+        "sources": [
+          { "label": "Observed ClaimFees transaction", "url": "https://solscan.io/tx/RVYSMAPSrvxzFd9KW8sviPmg5QABRPWp9T7djDzKScH9TsL2hg9yC8XZm89LGoTYmJ927S6S4squy2z25bzCyPg" },
+          { "label": "M0 Solana extension claim_fees source", "url": "https://github.com/m0-foundation/solana-extensions/blob/main/programs/m_ext/src/instructions/claim_fees.rs" }
+        ],
+        "evidence": "At slot 484827000 (2026-12-23) this single wallet signed ClaimFees, which minted 126.661897 USD+ to its own token account while the M vault balance did not change. The M0 extension source lets the global admin, or a claim authority if one is configured, run this claim and limits the mint to vault M above the amount needed to cover supply. The published source was not matched to the deployed program."
       }
     ],
     "upgradeability": {

@@ -29,14 +29,14 @@
           },
           {
             "label": "Current verified EmberVault implementation",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
           },
           {
             "label": "Royco Dawn",
             "url": "https://dawn.royco.org/"
           }
         ],
-        "evidence": "At Ethereum block 25770499, asset() returned USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, totalAssets() was 3,353,532.033822 USDC, totalSupply() was 3,237,549.738082 shares, maxTVL() was 10,000,000 USDC, and pauseStatus() reported all operations unpaused. The proxy's EIP-1967 implementation slot resolved to current verified EmberVault 0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e while admin and beacon slots were zero; the current wrapper creates shares against deposited USDC rather than base USDC supply. Its bridgeMint and bridgeBurn functions are adapter-only, and bridgeAdapter() was zero at this observation, so those dormant representation capabilities are reviewed separately under Bridge Risk."
+        "evidence": "At Ethereum block 25770499, asset() returned USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, totalAssets() was 3,353,532.033822 USDC, totalSupply() was 3,237,549.738082 shares, maxTVL() was 10,000,000 USDC, and pauseStatus() reported all operations unpaused. The proxy's EIP-1967 implementation slot resolved to current verified EmberVault 0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e while admin and beacon slots were zero; the current wrapper creates shares against deposited USDC rather than base USDC supply. Its bridgeMint and bridgeBurn functions are adapter-only, and bridgeAdapter() was zero at this observation, so those dormant representation capabilities are reviewed separately under Bridge Risk. At Ethereum block 26692009 (2026-12-23) the implementation slot resolved to 0xd0ac2cd802604702df874bc45aee88e8884b896d; admin and beacon slots and bridgeAdapter() were still zero."
       },
       {
         "chain": "ethereum",
@@ -57,7 +57,7 @@
         "sources": [
           {
             "label": "eEARN UUPS implementation source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd0ac2cd802604702df874bc45aee88e8884b896d"
           },
           {
             "label": "CTG One Governance Timelock",

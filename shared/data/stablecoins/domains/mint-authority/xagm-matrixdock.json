@@ -58,7 +58,8 @@
         "observedAt": "2026-07-15",
         "observedBlock": 25535946,
         "bypassSurfaces": [
-          "ccReceiveMintBudgetManually adds local mint budget without a source-side reserve or global-budget check."
+          "ccReceiveMintBudgetManually adds local mint budget without a source-side reserve or global-budget check.",
+          "The reserve feed that increaseMintBudget checks, 0x20377b5e38e0e992bbdcf3502ec72ded6a5e28ab, is also the fallback feed, and this operator sets its value."
         ],
         "sources": [
           {

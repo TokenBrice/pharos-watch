@@ -177,7 +177,7 @@
         "chain": "ethereum",
         "observedAt": "2026-10-01",
         "observedBlock": 26095936,
-        "directMintAbility": "none",
+        "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "evidence": "At Ethereum block 26095936, ProxyAdmin owner() is Safe 0x0cc2ecc9b227f98c1628c1dbfb73bdfcab0623f2; threshold 3, five owners, VERSION 1.4.1, empty modules, zero guard/module-guard and standard fallback handler. Earlier review recorded EOA 0x840b18b93e44ded7d616a0f61aff8562f2548743; the current Safe observation supersedes that owner.",
         "sources": [
@@ -300,7 +300,7 @@
         "chain": "base",
         "observedAt": "2026-10-01",
         "observedBlock": 52024948,
-        "directMintAbility": "none",
+        "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "evidence": "At Base block 47200702, EIP-1967 admin slot on AUDD Base proxy returned 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f (ProxyAdmin contract). That ProxyAdmin's owner() returned 0x31c9cf32b2e33e1a5561c1dcf3889f574f2977fa. eth_getCode returns no bytecode → EOA.",
         "sources": [
@@ -591,7 +591,7 @@
         "chain": "xdc",
         "observedAt": "2026-12-22",
         "observedBlock": 110645408,
-        "directMintAbility": "none",
+        "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "evidence": "At XDC block 110645408, the EIP-1967 admin slot of the AUDD proxy returned ProxyAdmin 0x9b0d522c3ff7a374a284c7918b426545d0b8ffdf, whose owner() is 0x26f032e44e7093e1c5ef9b72d41ea86daafc8a38, an address with no code. This single wallet can replace the AUDD implementation, and the AUDR implementation behind the same ProxyAdmin, with no timelock.",
         "sources": [
@@ -657,7 +657,7 @@
         "chain": "redbelly",
         "observedAt": "2026-12-22",
         "observedBlock": 3313765,
-        "directMintAbility": "none",
+        "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "evidence": "At Redbelly block 3313765, the EIP-1967 admin slot of the AUDD proxy returned ProxyAdmin 0xc2c78191438f5507a06a63337907403e1803874b, whose owner() is 0x09aae15885f4c94aeeaa80a528026e6e97232506, an address with no code. This single wallet can replace the AUDD implementation, and the AUDR implementation behind the same ProxyAdmin, with no timelock.",
         "sources": [
@@ -723,7 +723,7 @@
         "chain": "arc",
         "observedAt": "2026-12-22",
         "observedBlock": 37769346,
-        "directMintAbility": "none",
+        "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "evidence": "At Arc block 37769346, the EIP-1967 admin slot of the AUDD proxy returned ProxyAdmin 0x58839c650964f2d49b0626cc0a03c0996a675121, whose owner() is 0x9090a068cfe91f3b2447536e6fcd52254e59b1b3, an address with no code. This single wallet can replace the AUDD implementation, and the AUDR implementation behind the same ProxyAdmin, with no timelock.",
         "sources": [

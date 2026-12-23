@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "EURCV Ethereum mint is restricted to SG-FORGE's immutable registrar EOA. The token is a UUPS SmartCoin V4 proxy: the immutable technical EOA executes upgrades only after the registrar has authorized the candidate implementation; there is no separate proxy-admin slot.",
+    "summary": "EURCV Ethereum mint is restricted to SG-FORGE's immutable registrar EOA. The token is a UUPS SmartCoin V4 proxy: the immutable technical EOA executes upgrades only after the registrar has authorized the candidate implementation; there is no separate proxy-admin slot. On XRPL, Stellar and Solana, SG-FORGE issues natively through one single-key authority per ledger.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -83,6 +83,91 @@
           }
         ],
         "evidence": "At pinned Ethereum block 26688430, getOperators() returned this technical address and eth_getCode returned 0x. The verified implementation 0xdd97c532fe49726111d0db1a34982128cd24a200 gates _authorizeUpgrade() with onlyTechnical and requires consumeAuthorizeImplementation() for registrar authorization. The EIP-1967 admin slot returned zero, and newImplementation() returned zero."
+      },
+      {
+        "chain": "xrpl",
+        "address": "rDr2yR3ehFf93ka57DLbf4Uef6n3TM615m",
+        "deploymentRefs": [
+          "xrpl:4555524356000000000000000000000000000000.rUNaS5sqRuxZz6V7rBGhoSaZiVYA3ut4UL"
+        ],
+        "label": "EURCV XRPL issuing key",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 109180432,
+        "sources": [
+          {
+            "label": "EURCV issued currency on XRPL",
+            "url": "https://bithomp.com/en/token/rUNaS5sqRuxZz6V7rBGhoSaZiVYA3ut4UL/4555524356000000000000000000000000000000"
+          },
+          {
+            "label": "SG-FORGE CoinVertible",
+            "url": "https://www.sgforge.com/product/coinvertible/"
+          }
+        ],
+        "evidence": "At validated XRPL ledger 109180432 on 2026-12-23, issuer account rUNaS5sqRuxZz6V7rBGhoSaZiVYA3ut4UL had its master key disabled, no signer list, and this address as its regular key. This single key can therefore issue EURCV on XRPL without a cap. This is native issuer control, not bridge authority."
+      },
+      {
+        "chain": "stellar",
+        "address": "GDWULC7IJPMLRI675MPY5ECBBJGHUMV6HLJC4MKXMASXKM52EKUIFAMI",
+        "deploymentRefs": [
+          "stellar:GCEYGIVOLAVBF2TG2RUSGTUJCIN75KEX3NGLMY4VPL4GFE5L355AXW3G"
+        ],
+        "label": "EURCV Stellar issuing key",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 66144726,
+        "sources": [
+          {
+            "label": "EURCV Stellar issuer account",
+            "url": "https://stellar.expert/explorer/public/account/GCEYGIVOLAVBF2TG2RUSGTUJCIN75KEX3NGLMY4VPL4GFE5L355AXW3G"
+          },
+          {
+            "label": "SG-FORGE CoinVertible",
+            "url": "https://www.sgforge.com/product/coinvertible/"
+          }
+        ],
+        "evidence": "At Stellar ledger 66144726 on 2026-12-23, issuer account GCEYGIVOLAVBF2TG2RUSGTUJCIN75KEX3NGLMY4VPL4GFE5L355AXW3G had master key weight 0 and this address as its only signer, with weight 1 and all thresholds 0. This single key can therefore issue EURCV on Stellar without a cap. Authorization-required, revocable and clawback flags are set. This is native issuer control, not bridge authority."
+      },
+      {
+        "chain": "solana",
+        "address": "A6r1Nrim3kH3aGaJ9BVVW2FMJcCaCW7NH9W6PNoXyUYF",
+        "deploymentRefs": [
+          "solana:DghpMkatCiUsofbTmid3M3kAbDTPqDwKiYHnudXeGG52"
+        ],
+        "label": "SG-FORGE EURCV Solana Token-2022 authority",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "bypassSurfaces": [
+          "Token-2022 freeze authority",
+          "Token-2022 permanent delegate",
+          "Token-2022 metadata/update authority",
+          "Token-2022 transfer-hook authority",
+          "Token-2022 mint close authority"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 484934620,
+        "sources": [
+          {
+            "label": "EURCV Solana Token-2022 mint",
+            "url": "https://solscan.io/token/DghpMkatCiUsofbTmid3M3kAbDTPqDwKiYHnudXeGG52"
+          },
+          {
+            "label": "SG-FORGE CoinVertible",
+            "url": "https://www.sgforge.com/product/coinvertible/"
+          }
+        ],
+        "evidence": "At Solana slot 484934620 on 2026-12-23, the EURCV Token-2022 mint DghpMkatCiUsofbTmid3M3kAbDTPqDwKiYHnudXeGG52 had 2 decimals. Its mint, freeze, permanent delegate, mint close, transfer-hook (no hook program set) and metadata/update authorities all equal this system-owned keypair wallet. This is native issuer control, not bridge authority."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -119,7 +204,7 @@
           "url": "https://web.archive.org/web/20261002200048id_/https://www.sgforge.com/product/coinvertible/"
         }
       ],
-      "evidence": "Historical Ethereum control observations remain at block 25530438, with subsequent controller observations recorded separately above; XRPL, Stellar, Solana and Canton authorities are not certified by this Ethereum control inventory. Reconciliation research on 2026-10-03 re-opened the September 30, 2026 EURCV whitepaper and issuer daily dashboard. D.10 requires the issuer to obtain collateral-custodian information daily, calculate aggregate eligible collateral value on every Business Day, and compare it to the quantity of all EURCV outstanding multiplied by one euro. C.2 expressly aggregates Ethereum, Solana, XRPL, Stellar and Canton issuance. D.10 requires publication of collateral composition, value, required value and the test result on the following Business Day. The dashboard labels its matching outstanding EURCV and reserve amount 167,013,839.02 as Last update 2/10/2026 in the Internet Archive capture of 2026-10-02T20:00Z; the 3/10 date previously recorded here is not supported by that capture and is corrected. Series re-check 2026-10-21: raw archive captures of the issuer page show Last update 26/09/2026 (167,781,048.22), 30/09/2026 (164,388,393.02) and 2/10/2026 (167,013,839.02), and the live page on 2026-10-21 shows Last update 21/10/2026 (169,091,433.55, 100% Societe Generale). White paper C.2 states 164,388,393 aggregated across Ethereum, Solana, XRPL, Stellar and Canton as of the 2026-09-30 publication date, matching the 30/09 dashboard, so the aggregate perimeter is the whole outstanding supply on every listed ledger. The 30/09 and 2/10 captures each show the one-Business-Day publication lag D.10 requires, and the amount changes between them, so this is a recurring dated series rather than a single snapshot. This supersedes the 2026-10-21 FU-EURCV withdrawal, whose series element was based on not having retrieved these captures; the D.10 test definition, the one-business-day lag and the absence of an independent examiner are unchanged. This establishes an issuer-operated periodic whole-supply-to-reserve procedure and a matching current observation, not independent assurance, continuous intraday reconciliation or audited mint-controller operation. SG-FORGE remains the ACPR-authorised EMI issuer; no new authority, cap or incident-free claim is made by this reconciliation-only research.",
+      "evidence": "Historical Ethereum control observations remain at block 25530438, with subsequent controller observations recorded separately above; the XRPL, Stellar and Solana issuing keys are listed as separate controls, observed on 2026-12-23; Canton authority is not certified by this control inventory. Reconciliation research on 2026-10-03 re-opened the September 30, 2026 EURCV whitepaper and issuer daily dashboard. D.10 requires the issuer to obtain collateral-custodian information daily, calculate aggregate eligible collateral value on every Business Day, and compare it to the quantity of all EURCV outstanding multiplied by one euro. C.2 expressly aggregates Ethereum, Solana, XRPL, Stellar and Canton issuance. D.10 requires publication of collateral composition, value, required value and the test result on the following Business Day. The dashboard labels its matching outstanding EURCV and reserve amount 167,013,839.02 as Last update 2/10/2026 in the Internet Archive capture of 2026-10-02T20:00Z; the 3/10 date previously recorded here is not supported by that capture and is corrected. Series re-check 2026-10-21: raw archive captures of the issuer page show Last update 26/09/2026 (167,781,048.22), 30/09/2026 (164,388,393.02) and 2/10/2026 (167,013,839.02), and the live page on 2026-10-21 shows Last update 21/10/2026 (169,091,433.55, 100% Societe Generale). White paper C.2 states 164,388,393 aggregated across Ethereum, Solana, XRPL, Stellar and Canton as of the 2026-09-30 publication date, matching the 30/09 dashboard, so the aggregate perimeter is the whole outstanding supply on every listed ledger. The 30/09 and 2/10 captures each show the one-Business-Day publication lag D.10 requires, and the amount changes between them, so this is a recurring dated series rather than a single snapshot. This supersedes the 2026-10-21 FU-EURCV withdrawal, whose series element was based on not having retrieved these captures; the D.10 test definition, the one-business-day lag and the absence of an independent examiner are unchanged. This establishes an issuer-operated periodic whole-supply-to-reserve procedure and a matching current observation, not independent assurance, continuous intraday reconciliation or audited mint-controller operation. SG-FORGE remains the ACPR-authorised EMI issuer; no new authority, cap or incident-free claim is made by this reconciliation-only research.",
       "reviewer": "Codex Safety Score V9 CTRL curation; Claude SOL-V mint-tier mop-up; Sol economic-posture batch 2026-08-15; W1R42 reconciliation-only research; R2 family-consistency series re-check 2026-10-21",
       "reviewedAt": "2026-10-21",
       "disposition": "scoreable"

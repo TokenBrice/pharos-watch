@@ -128,7 +128,7 @@
           "owners": [
             "0x39736ba27dae1dc551ef1593ccf53f57798ef424",
             "0x40214ae3c737cc61088b087e15a41ffcdbd5ad05",
-            "0x2e8abe537b0e8fc57f5d7d319ce315c5fb91fac0",
+            "0x7bc9e6d3eea854ba118841c42b1b4701dc308349",
             "0x818566e881e762beac64dc32f81ffc380680251a",
             "0xbdada500ef197dde58a6efb5dc8ec84989e4c2c8"
           ],
@@ -137,12 +137,12 @@
           "guard": null,
           "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
           "version": "1.3.0",
-          "observedBlock": 26504747,
+          "observedBlock": 26689138,
           "source": "onchain"
         },
-        "observedAt": "2026-11-27",
-        "observedBlock": 26504747,
-        "evidence": "At finalized Ethereum block 26504747 (2026-11-27T06:27:35Z), maintainer() on 0xdd50c053c096cb04a3e3362e2b622529ec5f2e8a returned Safe v1.3.0 0x8ec4dd2df01c188ac5a5d870029e9cbb820d5844 (4-of-5, zero modules, no guard). It holds DEFAULT_ADMIN_ROLE on controller 0x377de6729507bb0e56e0aac666bd8522e4a3fe41, proposes/executes for owner Timelock 0x6e8559afd41f8f9971828aa8b0c25b65ca6a5567, and controls totalSupplyCap (type(uint256).max).",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689138,
+        "evidence": "At finalized Ethereum block 26504747 (2026-11-27T06:27:35Z), maintainer() on 0xdd50c053c096cb04a3e3362e2b622529ec5f2e8a returned Safe v1.3.0 0x8ec4dd2df01c188ac5a5d870029e9cbb820d5844 (4-of-5, zero modules, no guard). It holds DEFAULT_ADMIN_ROLE on controller 0x377de6729507bb0e56e0aac666bd8522e4a3fe41, proposes/executes for owner Timelock 0x6e8559afd41f8f9971828aa8b0c25b65ca6a5567, and controls totalSupplyCap (type(uint256).max). At Ethereum block 26689138 (2026-12-22), one signer had been replaced; the Safe was still 4-of-5 with no modules and no guard.",
         "sources": [
           {
             "label": "TBILL contract on Etherscan",
@@ -199,7 +199,7 @@
             "0x39736ba27dae1dc551ef1593ccf53f57798ef424",
             "0x818566e881e762beac64dc32f81ffc380680251a",
             "0xbdada500ef197dde58a6efb5dc8ec84989e4c2c8",
-            "0x2e8abe537b0e8fc57f5d7d319ce315c5fb91fac0",
+            "0x7bc9e6d3eea854ba118841c42b1b4701dc308349",
             "0x40214ae3c737cc61088b087e15a41ffcdbd5ad05"
           ],
           "threshold": 4,
@@ -207,12 +207,12 @@
           "guard": null,
           "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
           "version": "1.3.0",
-          "observedBlock": 527933933,
+          "observedBlock": 535808169,
           "source": "onchain"
         },
-        "observedAt": "2026-11-27",
-        "observedBlock": 527933933,
-        "evidence": "At finalized Arbitrum block 527933933 (2026-11-27T06:24:03Z, totalSupply 0), maintainer() on 0xf84d28a8d28292842dd73d1c5f99476a80b6666a returned Safe v1.3.0 0xca7f64e77bc422b1913afb0065bfc0d8b3561bf3 (4-of-5, same five signers, zero modules, no guard). It holds DEFAULT_ADMIN_ROLE on controller 0xc6773ba1ff30cc9b14972225924a21ff7fdcd01f, proposes/executes for owner Timelock 0x93794a1c593fd22acb106232f4422b405f2b7fcd, and controls totalSupplyCap (type(uint256).max).",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535808169,
+        "evidence": "At finalized Arbitrum block 527933933 (2026-11-27T06:24:03Z, totalSupply 0), maintainer() on 0xf84d28a8d28292842dd73d1c5f99476a80b6666a returned Safe v1.3.0 0xca7f64e77bc422b1913afb0065bfc0d8b3561bf3 (4-of-5, same five signers, zero modules, no guard). It holds DEFAULT_ADMIN_ROLE on controller 0xc6773ba1ff30cc9b14972225924a21ff7fdcd01f, proposes/executes for owner Timelock 0x93794a1c593fd22acb106232f4422b405f2b7fcd, and controls totalSupplyCap (type(uint256).max). At Arbitrum block 535808169 (2026-12-22), one signer had been replaced; the Safe was still 4-of-5 with no modules and no guard.",
         "sources": [
           {
             "label": "TBILL contract on Arbiscan",
@@ -266,7 +266,7 @@
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
-            "0x2e8abe537b0e8fc57f5d7d319ce315c5fb91fac0",
+            "0x7bc9e6d3eea854ba118841c42b1b4701dc308349",
             "0xbdada500ef197dde58a6efb5dc8ec84989e4c2c8",
             "0x40214ae3c737cc61088b087e15a41ffcdbd5ad05",
             "0x39736ba27dae1dc551ef1593ccf53f57798ef424",
@@ -277,12 +277,12 @@
           "guard": null,
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "version": "1.4.1",
-          "observedBlock": 135992714,
+          "observedBlock": 140918535,
           "source": "onchain"
         },
-        "observedAt": "2026-11-27",
-        "observedBlock": 135992714,
-        "evidence": "At BSC block 135992714 (2026-11-27T06:44:04Z), maintainer() on 0x5b4681f0d7a01b817675f25892d3ad73572fd1d9 returned Safe v1.4.1 0x3ba6c5437232156baacba5c084c8a746e3217ed6 (4-of-5, sharing the exact five signers of Ethereum/Arbitrum, zero modules, no guard). It holds DEFAULT_ADMIN_ROLE on controller 0xdae70f90620bcbb7d7b3b536683bb2ba257e0fc9, proposes/executes for owner Timelock 0x60df3ffaeac48b94c0dd174eadf6fa5860da791a, and controls totalSupplyCap (type(uint256).max).",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140918535,
+        "evidence": "At BSC block 135992714 (2026-11-27T06:44:04Z), maintainer() on 0x5b4681f0d7a01b817675f25892d3ad73572fd1d9 returned Safe v1.4.1 0x3ba6c5437232156baacba5c084c8a746e3217ed6 (4-of-5, sharing the exact five signers of Ethereum/Arbitrum, zero modules, no guard). It holds DEFAULT_ADMIN_ROLE on controller 0xdae70f90620bcbb7d7b3b536683bb2ba257e0fc9, proposes/executes for owner Timelock 0x60df3ffaeac48b94c0dd174eadf6fa5860da791a, and controls totalSupplyCap (type(uint256).max). At BSC block 140918535 (2026-12-22), one signer had been replaced; the Safe was still 4-of-5 with no modules and no guard.",
         "sources": [
           {
             "label": "OpenEden TBILL smart contract addresses (BNB Chain v3)",
