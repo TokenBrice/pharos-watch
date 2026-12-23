@@ -570,7 +570,7 @@ On `https://api.pharos.watch`, these routes require `X-API-Key` unless marked `A
 
 DefiLlama detail history is admitted only with a required `tokens` array, valid observation dates within the shared 60-second future-skew allowance, and at least one finite nonnegative observed supply bucket per checkpoint. USD or native observations suffice. Malformed/missing history tries admitted D1 supply history and retained detail cache before an unavailable error. Empty or obsolete upstream history uses the same fallback and is never cached as fresh. Legitimate provider passthrough fields survive admitted responses.
 
-`tokensSource` names the `tokens[]` series: `defillama`, `defillama-protocol-tvl`, `coingecko-market-cap`, `supply-history` or `stablecoins-cache`. Provider series can count another quantity than `currentCirculatingUSD`; don't compare them.
+`tokensSource` names the `tokens[]` series: `defillama`, `defillama-protocol-tvl`, `coingecko-market-cap`, `supply-history` or `stablecoins-cache`. A provider series can count another quantity than `currentCirculatingUSD`.
 
 For all peg currencies, including USD, native `circulating` aliases normalize to `totalCirculating`, while observed `totalCirculatingUSD` and native buckets remain independent. Missing unit representations stay unavailable: today's detail price and nominal peg parity never revalue historical observations or fill their gaps.
 
