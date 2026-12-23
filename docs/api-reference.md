@@ -570,6 +570,18 @@ On `https://api.pharos.watch`, these routes require `X-API-Key` unless marked `A
 
 DefiLlama detail history is admitted only with a required `tokens` array, valid observation dates within the shared 60-second future-skew allowance, and at least one finite nonnegative observed supply bucket per checkpoint. Either USD or native observations suffice; both are not required. Malformed/missing history tries admitted D1 supply history and retained detail cache before returning an unavailable error. Empty or obsolete upstream history also uses the shared fallback path; it never becomes a newly fresh detail-cache publication. Legitimate provider passthrough fields survive admitted responses.
 
+`tokensSource` names the series in `tokens[]`:
+
+| Value | Rows |
+| --- | --- |
+| `defillama` | DefiLlama stablecoin history |
+| `defillama-protocol-tvl` | DefiLlama protocol TVL, for dedicated single-token gold protocols. XAUT rows with `nativeSupplySource` carry a Pharos native checkpoint beside the TVL |
+| `coingecko-market-cap` | CoinGecko market cap divided by its price for native units |
+| `supply-history` | Daily supply accepted by Pharos |
+| `stablecoins-cache` | Day, week and month checkpoints from the current list |
+
+A provider series can count another quantity than `currentCirculatingUSD` in the same response. On 2026-12-23 JPYC's CoinGecko history ended at $80.3M, including issuer-held tokens, beside a $14.3M headline. Do not compute a change between the two. `GET /api/supply-history` serves the supply Pharos accepted each day, with each row's source in `supplyProvenance`. The field is absent when `tokens[]` is empty and on responses cached before Pricing v7.67.
+
 For all peg currencies, including USD, native `circulating` aliases normalize to `totalCirculating`, while observed `totalCirculatingUSD` and native buckets remain independent. Missing unit representations stay unavailable: today's detail price and nominal peg parity never revalue historical observations or fill their gaps. Canonical current-list supply enrichment is unchanged.
 
 `GET /api/mint-burn-flows` aggregate/per-coin `_meta` preserves the confirmed-output lookup verdict through cached fallbacks. Missing/failed lookup cannot substitute attempt/event-hour clocks for `sync.lastSuccessfulSyncAt`; unavailable metadata and headers retain their machine-readable reason.

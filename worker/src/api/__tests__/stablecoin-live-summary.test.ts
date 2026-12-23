@@ -239,6 +239,15 @@ describe("site-only stablecoin live summary", () => {
       expect(native(source, { week: week(0, 0) })).toEqual({ current: 459_466_721, prevWeek: 0, prevMonth: null });
       expect(native(source)).toEqual({ current: 459_466_721, prevWeek: null, prevMonth: null });
     }
+    // 2026-12-23: CoinGecko counts JPYC's issuer wallets; SBC really moved.
+    for (const [tokensSource, current, week, month, last, kept] of [
+      ["coingecko-market-cap", 2_308_150_532, 14_075_482_436, 12_975_482_436, 12_975_482_436, false], // JPYC
+      ["coingecko-market-cap", 5_401_357, 5_250_357, 5_250_355, 5_250_357, true], // AUDF
+      ["defillama", 19_222_850, 8_885_239, 10_822_768, 14_254_976, true], // SBC
+    ] as const) expect(project({
+      currentCirculatingUSD: { peggedVAR: 1 }, currentCirculatingNative: current, currentSupplyObservedAt: NOW, tokensSource,
+      tokens: [[30, month], [7, week], [0, last]].map(([days, native]) => ({ date: NOW - days! * DAY, totalCirculating: { peggedVAR: native! } })),
+    }).nativeSupply).toEqual({ current, prevWeek: kept ? week : null, prevMonth: kept ? month : null });
     // Non-native provider sources carrying partial/null baselines keep same-producer token history.
     for (const source of ["defillama", "coingecko-fallback"] as const) {
       expect(native(source, { week: week(498_000_000, null), month: null })).toEqual({ current: 459_466_721, prevWeek: 455_654_193, prevMonth: 450_000_000 });
