@@ -21,7 +21,7 @@
     "authorityPosture": "none-resolved-mint",
     "confidence": "verified",
     "inheritedFrom": "yzusd-yuzu",
-    "summary": "syzUSD is Yuzu's staking wrapper of yzUSD. Plasma is the reviewed native ERC-4626 deployment, with share issuance against deposited yzUSD. Its ProxyAdmin is now owned by a 48-hour TimelockController; the previously direct 4-of-5 Safe holds proposer, executor, and canceller roles on that timelock. Satellite bridge administration remains in Bridge Risk. Parent yzUSD mint authority remains inherited through the tracked dependency.",
+    "summary": "syzUSD is Yuzu's staking wrapper of yzUSD. Plasma is the reviewed native ERC-4626 deployment, with share issuance against deposited yzUSD. Its ProxyAdmin is now owned by a 48-hour TimelockController; the previously direct 4-of-5 Safe holds proposer, executor, and canceller roles on that timelock. Satellite bridge administration remains in Bridge Risk. Parent yzUSD mint authority remains inherited through the tracked dependency. A separate 12-hour timelock holds the vault admin role over fee, redemption, pause and distribution roles.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -137,6 +137,37 @@
           }
         ],
         "evidence": "At Plasma block 33896602, ProxyAdmin 0x7392751a860a51694231c7a0b4a9c853f8169cf0 owner() and vault defaultAdmin() both return this verified TimelockController. getMinDelay() returns 172800 seconds. The 4-of-5 Safe has proposer, executor, and canceller roles; the timelock has its own default admin role, while the probed original deployer, Safe, and zero address do not. The controller can replace mint-critical implementation logic through its scheduled execution path."
+      },
+      {
+        "label": "Yuzu admin timelock (12 hours)",
+        "role": "governor",
+        "authorityType": "timelock",
+        "directMintAbility": "parameter-only",
+        "chain": "plasma",
+        "address": "0x5f3d29ef17700f8658c566dac7fbd76e0d86b78c",
+        "deploymentRefs": [
+          "plasma:0xc8a8df9b210243c55d31c73090f06787ad0a1bf6"
+        ],
+        "timelockDelaySec": 43200,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 41002030,
+        "sources": [
+          {
+            "label": "Routescan API - 12-hour manager timelock",
+            "url": "https://api.routescan.io/v2/network/mainnet/evm/9745/etherscan/api?module=contract&action=getsourcecode&address=0x5f3d29ef17700f8658c566dac7fbd76e0d86b78c"
+          },
+          {
+            "label": "Verified StakedYuzuUSDV3 source",
+            "url": "https://api.routescan.io/v2/network/mainnet/evm/9745/etherscan/api?module=contract&action=getsourcecode&address=0x4ad9f1db810146b660eb863cc6f56649e0824a6e"
+          },
+          {
+            "label": "Plasma public RPC",
+            "url": "https://rpc.plasma.to"
+          }
+        ],
+        "evidence": "At Plasma block 41002030, this TimelockController holds ADMIN_ROLE on syzUSD and getMinDelay() returns 43200. ADMIN_ROLE administers the pause, redemption, distribution, limit, price-guard, fee and exemption roles, sets the fee receiver and can rescue tokens other than yzUSD. The proposer is 3-of-5 Safe 0xe61ad2de346db42879b6ee3c7cf0c6a2cdc0530d; executors are that Safe and EOA 0x16ce19e4ee0165c481641c8bce0398c506dfa3ae; cancellers are that Safe and 0x0939dc5cc492c4ba54ba1fab0ee3b3e1b4adb60f. ADMIN_ROLE cannot mint shares without a yzUSD deposit or withdraw the yzUSD backing. Two roles act without this delay: pause and unpause are held by that Safe and EOA 0x6b7c65cfd456453aaf495c2d0f9536c308a75030, and yield distribution is run by EOA 0xceaff57fbcd0e8f095c5c1125dd09b93fc5bbf82, which can also end a distribution early and send its undistributed yzUSD to an address it chooses. Neither role can mint shares."
       }
     ],
     "economicCapSemantics": "raiseable",

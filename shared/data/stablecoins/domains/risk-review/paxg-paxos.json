@@ -22,7 +22,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "opaque-or-unknown",
-    "summary": "PAXG has reviewed issuer-native deployments on Ethereum, Solana, and Base; KPMG's September 2026 examination counts 235 Base PAXG among redeemable tokens. At Ethereum block 26095800 the LayerZero adapter retains owner 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, implementation 0xc54ca36efe594e4c774ba8463adf67ba3de1236f, and SupplyController capacity 13,320 PAXG with 0.155 PAXG-per-second refill. endpoint() and the configured peers(30168) value are observed, while the complete DVN/validator configuration and burn/mint conservation remain unresolved. Solana mint-authority attribution is confirmed by the finalized multisig read, but bridge authorization is still assessed conservatively as opaque-or-unknown.",
+    "summary": "PAXG has reviewed issuer-native deployments on Ethereum, Solana, and Base; KPMG's September 2026 examination counts 235 Base PAXG among redeemable tokens. A LayerZero adapter on Base and the Paxos PATH messenger on Ethereum, Base and Solana also hold mint and burn rights and are recorded as separate controls below. At Ethereum block 26095800 the LayerZero adapter retains owner 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, implementation 0xc54ca36efe594e4c774ba8463adf67ba3de1236f, and SupplyController capacity 13,320 PAXG with 0.155 PAXG-per-second refill. endpoint() and the configured peers(30168) value are observed, while the complete DVN/validator configuration and burn/mint conservation remain unresolved. Solana mint-authority attribution is confirmed by the finalized multisig read, but bridge authorization is still assessed conservatively as opaque-or-unknown.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex FIX-09 mint-bridge-boundary migration",
     "confidence": "manual-review",
@@ -113,7 +113,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Paxos calls this a Solana-native Token-2022 deployment and the official PAXG site links the mint. W07 (2026-08-18, slot 440115731) confirmed independent native issuance: mint authority is a 1-of-4 Token-2022 multisig with Paxos admin 2apBGM…, two 177k/50s Paxos minter-controller PDAs, and LayerZero OFT store CdxPHbQ…. Native MintToken without LayerZero is observed; OFT LzReceive is an additional burn/mint transfer rail already covered by structured bridge controls. issuanceModel stays native-issuance. Remaining bridge opacity is peer/DVN/current rate-limit state, not mint-authority attribution.",
+        "reviewNote": "Paxos calls this a Solana-native Token-2022 deployment and the official PAXG site links the mint. W07 (2026-08-18, slot 440115731) confirmed independent native issuance. As of 2026-12-22 the mint authority is the 1-of-5 Token-2022 multisig vrmi2ELTKnUYZnNMiv6nkZv5SKptA2uu9nFSYrehgj1: Paxos admin 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk, two 177k/50s Paxos minter-controller PDAs, LayerZero OFT store CdxPHbQjNbxyaDBjA92Bbka3YFC9t3JVyQ2cA1mSbNBR and Paxos PATH messenger PDA 6R6zRZFntspps31cCJEFwWuM6o8G9exMSDbkt5tbFGoV. Native MintToken without LayerZero is observed; OFT LzReceive is an additional burn/mint transfer rail already covered by structured bridge controls. issuanceModel stays native-issuance. Remaining bridge opacity is peer/DVN/current rate-limit state, not mint-authority attribution.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "observedBlock": 439713418,
@@ -143,7 +143,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Base Blockscout resolves this exact contract as Paxos Gold (PAXG), 18 decimals, an EIP-1967 AdminUpgradeabilityProxy over a verified implementation named PAXG in Paxos's AdminUpgradeabilityProxy architecture (2026-10-30). KPMG's September 30, 2026 PAXG redemption-assets examination reconciles 435,306 redeemable PAXG including 235 on Base against allocated gold, so Base supply is issuer-recognized native issuance rather than a third-party bridge representation. No bridge mint path or controller review exists for this chain.",
+        "reviewNote": "Base Blockscout resolves this exact contract as Paxos Gold (PAXG), 18 decimals, an EIP-1967 AdminUpgradeabilityProxy over a verified implementation named PAXG in Paxos's AdminUpgradeabilityProxy architecture (2026-10-30). KPMG's September 30, 2026 PAXG redemption-assets examination reconciles 435,306 redeemable PAXG including 235 on Base against allocated gold, so Base supply is issuer-recognized native issuance rather than a third-party bridge representation. Base PAXG also has two bridge mint paths, a LayerZero OFTWrapper (0x32528Dd09114763Af13692C311e865F28Fc5CAEf, 4,440 PAXG capacity) and the Paxos PATH messenger (0x3FA5458C54e5A40923552bC6FE2992FFd803fC75, 7,500 PAXG capacity).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-30",
         "sources": [
@@ -168,7 +168,8 @@
         "label": "PAXG Ethereum LayerZero adapter SupplyController",
         "routeRefs": [
           "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
-          "solana:5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW"
+          "solana:5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW",
+          "base:0xe904aea5e1b110c9174728fa2effc8aed19e98ef"
         ],
         "capabilities": [
           "bridge-mint",
@@ -240,7 +241,7 @@
           "rateLimits": "The OFT store is a threshold-one mint-authority signer and has no Token-2022 supply cap. Ethereum-side adapter capacity 13,320 PAXG / 0.155-per-second remains on paxg-ethereum-layerzero-adapter. Aave reported an inbound bound of about 4,440 PAXG per 24 hours as of 2026-07-17; that bound was not re-read on 2026-08-18.",
           "pausersAdminsUpgraders": "OFT program paxosVkYuJBKUQoZGAidRA47Qt4uidqG5fAt5kmr1nR programData Gvgyba4eLM2hqC8GUZoMsfWRSpe3SzNbXwHDmLERLj1p reports upgrade authority None (immutable) at slot 440115731. Store account data contains mint 5GgRAE… and Paxos admin 2apBGM…. No on-chain OFT pause was enumerated."
         },
-        "capDescription": "OFT mint/burn is ungated at the Token-2022 mint (1-of-4). Ethereum adapter capacity and refill stay on the existing adapter control.",
+        "capDescription": "OFT mint/burn is ungated at the Token-2022 mint (threshold-one multisig, five signers). Ethereum adapter capacity and refill stay on the existing adapter control.",
         "canRaiseCap": true,
         "observedAt": "2026-08-18",
         "observedBlock": 440115731,
@@ -267,6 +268,188 @@
           }
         ],
         "evidence": "At slot 421037033 the paxosVkYu program executed InitOft and RegisterOapp, creating store CdxPHbQ… and an escrow token account for mint 5GgRAE… on LayerZero endpoint 76y77prsi…. At slot 439966894 an LzReceive on paxosVkYu cleared a message via that endpoint and mintTo'd 4.505618 PAXG with only CdxPHbQ as the Token-2022 multisig signer. PayPal's PYUSD LayerZero guide uses the same program-id paxosVkYu… for lz:oft:solana:send. This is destination-side OFT machinery on a native Token-2022 mint, not the only Solana issuance path."
+      },
+      {
+        "id": "paxg-base-layerzero-adapter",
+        "label": "PAXG Base LayerZero adapter SupplyController",
+        "routeRefs": [
+          "base:0xe904aea5e1b110c9174728fa2effc8aed19e98ef",
+          "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:layerzero-stargate-paxg",
+          "contract:base:0x32528dd09114763af13692c311e865f28fc5caef",
+          "eoa:base:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 4,440 PAXG rolling capacity with a 0.052 PAXG-per-second refill for the adapter at Base block 73948430, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Base block 73948430, peers(30101) is the Ethereum adapter 0xd09ede557ef195983c9544a5724046fbd6e8a3c6, whose peers(30184) is this adapter. The DVN configuration was not read.",
+          "rateLimits": "At Base block 73948430, the adapter had a 4,440 PAXG rolling capacity with a 0.052 PAXG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Base block 73948430, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The adapter is a proxy that this EOA can upgrade immediately."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 73948430,
+        "sources": [
+          {
+            "label": "PAXG Base LayerZero adapter",
+            "url": "https://basescan.org/address/0x32528Dd09114763Af13692C311e865F28Fc5CAEf"
+          },
+          {
+            "label": "Paxos token and SupplyControl source",
+            "url": "https://github.com/paxosglobal/paxos-token-contracts"
+          }
+        ],
+        "evidence": "At Base block 73948430 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x32528Dd09114763Af13692C311e865F28Fc5CAEf as a supply controller with a 4,440 PAXG rolling capacity with a 0.052 PAXG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "paxg-ethereum-path-messenger",
+        "label": "PAXG Ethereum Paxos PATH messenger",
+        "routeRefs": [
+          "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xdd05d7769c622ab60aed26318b2a5b0308b77683",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:ethereum:0x40d16a860e295fb4e096cdb5e99c32721194add4",
+          "eoa:ethereum:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+          "contract:ethereum:0xdd05d7769c622ab60aed26318b2a5b0308b77683"
+        ],
+        "authorityType": "contract",
+        "timelockDelaySec": 86400,
+        "capDescription": "SupplyControl recorded a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second for the messenger at Ethereum block 26689039, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds PAUSE_ROLE on the messenger and, as SupplyControl manager, can change its PAXG limits immediately; the 24h delay covers only upgrades and signer changes."
+        ],
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Ethereum block 26689039, the messenger had a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Ethereum the default admin and signer manager is TimelockController 0xdd05d7769c622ab60aed26318b2a5b0308b77683 (24h; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller), so upgrades and signer changes wait 24h. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689039,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Ethereum",
+            "url": "https://etherscan.io/address/0x40D16A860e295fb4E096Cdb5e99C32721194add4"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Ethereum block 26689039 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x40D16A860e295fb4E096Cdb5e99C32721194add4 as a PAXG supply controller with a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "paxg-base-path-messenger",
+        "label": "PAXG Base Paxos PATH messenger",
+        "routeRefs": [
+          "base:0xe904aea5e1b110c9174728fa2effc8aed19e98ef"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:base:0x3fa5458c54e5a40923552bc6fe2992ffd803fc75",
+          "eoa:base:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second for the messenger at Base block 73947596, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Base block 73947596, the messenger had a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Base the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 73947596,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Base",
+            "url": "https://basescan.org/address/0x3FA5458C54e5A40923552bC6FE2992FFd803fC75"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Base block 73947596 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x3FA5458C54e5A40923552bC6FE2992FFd803fC75 as a PAXG supply controller with a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "paxg-solana-path-messenger",
+        "label": "PAXG Solana Paxos PATH messenger",
+        "routeRefs": [
+          "solana:5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:solana:PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y",
+          "authority:solana:2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "PATH mint is ungated at the Token-2022 mint (threshold-one multisig, five signers).",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Program PDA 6R6zRZFntspps31cCJEFwWuM6o8G9exMSDbkt5tbFGoV signs the threshold-one mint multisig vrmi2ELTKnUYZnNMiv6nkZv5SKptA2uu9nFSYrehgj1 alone. The Solana witness and attestor settings were not decoded.",
+          "pausersAdminsUpgraders": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk can upgrade program PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y without delay."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 484772538,
+        "sources": [
+          {
+            "label": "Paxos PATH program on Solana",
+            "url": "https://solscan.io/account/PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y"
+          },
+          {
+            "label": "PAXG Solana mint",
+            "url": "https://solscan.io/token/5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Solana slot 484772538 (2026-12-22), PATH messenger PDA 6R6zRZFntspps31cCJEFwWuM6o8G9exMSDbkt5tbFGoV was one of the five signers of the threshold-one PAXG mint multisig. It signed PAXG mints in PATH CompleteSend (slot 484756396)."
       }
     ]
   }

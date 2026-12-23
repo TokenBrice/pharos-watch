@@ -77,7 +77,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "bUSD0 has a reviewed Ethereum native bond-wrapper route and a distinct Ethereum-to-Arbitrum LayerZero V2 burn/mint representation route. The immutable Ethereum L1OFTAdapter locks/releases canonical bUSD0 (2,839.12 bUSD0 locked at block 26574050, matching Arbitrum supply 2,839.12 bUSD0 at block 530910750, 0.00059% of 483.32M total supply), while the Arbitrum OFTMintAndBurnAdapter is the authenticated local token minter/burner. Both sides enforce 2-of-2 required DVNs and 5,000,000 bUSD0 / 86,400s outbound rate limits, and all three adapter/ProxyAdmin Safes (8-of-15 on Ethereum, two 5-of-9 Safes on Arbitrum) have zero enabled modules and zero guards. Inherited USD0 routes are not substituted for bUSD0 evidence.",
+    "summary": "bUSD0 has a reviewed Ethereum native bond-wrapper route and a distinct Ethereum-to-Arbitrum LayerZero V2 burn/mint representation route. The immutable Ethereum L1OFTAdapter locks/releases canonical bUSD0 (2,839.12 bUSD0 locked at block 26574050, matching Arbitrum supply 2,839.12 bUSD0 at block 530910750, 0.00059% of 483.32M total supply), while the Arbitrum OFTMintAndBurnAdapter is the authenticated local token minter/burner. Both sides enforce 2-of-2 required DVNs and 5,000,000 bUSD0 / 86,400s outbound rate limits, and all three adapter/ProxyAdmin Safes (8-of-15 on Ethereum, two 5-of-9 Safes on Arbitrum) have zero enabled modules and zero guards. Inherited USD0 routes are not substituted for bUSD0 evidence. A second LayerZero V2 route reaches TAC: Ethereum adapter 0x8cc230fc8d736bf3fbe911a17c6c59d522f85ff4 (owner and delegate Safe 0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7, 8-of-15) held 137,712.60 bUSD0 on 2026-12-22, and its Ethereum configuration requires two DVNs in each direction. The TAC-side controls are not yet reviewed.",
     "reviewedAt": "2026-12-06",
     "reviewer": "Codex busd0-usual mint/bridge boundary review; Wave 2B bridge-route review 2026-12-06",
     "confidence": "verified",
@@ -230,6 +230,38 @@
           {
             "label": "Pinned Arbitrum Dwellir Archive RPC reads at block 530910750 (2026-12-06T22:13:53Z)",
             "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
+          }
+        ]
+      },
+      {
+        "id": "tac:0x1791baff6a5e2f2a1340e8b7c1ea2b0c1e2dd1ea",
+        "sourceChain": "ethereum",
+        "destinationChain": "tac",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x1791baff6a5e2f2a1340e8b7c1ea2b0c1e2dd1ea",
+        "protocol": "LayerZero V2 / Usual bUSD0 adapter",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "TAC explorer data at block 30689463 on 2026-12-22 shows 137,712.58 bUSD0, minted against bUSD0 locked in Ethereum adapter 0x8cc230fc8d736bf3fbe911a17c6c59d522f85ff4. The TAC DVN set, rate limits, adapter owner and ProxyAdmin are not yet reviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 30689463,
+        "sources": [
+          {
+            "label": "Usual contract deployments",
+            "url": "https://tech.usual.money/smart-contracts/contract-deployments"
+          },
+          {
+            "label": "Ethereum bUSD0 adapter for TAC",
+            "url": "https://etherscan.io/address/0x8cc230fc8d736bf3fbe911a17c6c59d522f85ff4"
+          },
+          {
+            "label": "TAC bUSD0 token",
+            "url": "https://explorer.tac.build/token/0x1791baff6a5e2f2a1340e8b7c1ea2b0c1e2dd1ea"
           }
         ]
       }

@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "WARS has seven reviewed native issuer deployments: Ethereum, Base, World Chain, BSC, Polygon, Gnosis and HyperEVM. The shared issuer EOA 0x466c02e2 holds DEFAULT_ADMIN, MINTER_ROLE, UPGRADER_ROLE and PAUSER_ROLE on the first six; the 4-of-7 Safe 0x2b839174 holds HyperEVM mint authority and can authorize native minters; the Ethereum LimitedMinter 0xd168cfbb is a separate fixed-destination native facility. The BridgeDeposit/LimitedMinterBridge rail is assessed only in Bridge Risk. Celo is reviewed separately as a bridge representation in Bridge Risk, outside this native scope.",
+    "summary": "WARS has nine reviewed native issuer deployments: Ethereum, Base, World Chain, BSC, Polygon, Gnosis, HyperEVM, Arc and Tempo. The shared issuer EOA 0x466c02e2 holds DEFAULT_ADMIN, MINTER_ROLE, UPGRADER_ROLE and PAUSER_ROLE on the first six. On HyperEVM and Arc the 4-of-7 Safe 0x2b839174 itself holds all four roles, and on Arc the issuer EOA also holds DEFAULT_ADMIN, which lets it grant itself the others. On Tempo the Safe administers the token and a separate daily-capped contract mints. The fixed-destination LimitedMinter 0xd168cfbb is a daily-capped native minter on Ethereum, BSC, Polygon, Gnosis, HyperEVM and Arc. The BridgeDeposit/LimitedMinterBridge rail is assessed only in Bridge Risk. Celo is reviewed there as a bridge representation, although the Safe and the LimitedMinter can also mint on Celo directly.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -13,7 +13,9 @@
         "worldchain:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
         "bsc:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
         "polygon:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
-        "gnosis:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+        "gnosis:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+        "hyperevm:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+        "arc:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
       ],
       "proxyAddresses": [
         "0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
@@ -105,8 +107,7 @@
           "worldchain:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
           "bsc:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
           "polygon:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
-          "gnosis:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
-          "hyperevm:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+          "gnosis:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
         ],
         "label": "Ripio WARS Safe multisig (DEFAULT_ADMIN_ROLE)",
         "role": "minter-admin",
@@ -115,7 +116,7 @@
         "canRaiseCap": true,
         "threshold": 4,
         "signerCount": 7,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
             "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
@@ -131,11 +132,12 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "version": "1.4.1",
-          "observedBlock": 25770925,
+          "observedBlock": 26689009,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 25771188,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689009,
         "sources": [
           {
             "label": "Ripio Safe multisig",
@@ -146,22 +148,28 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "The current WARS Safe is 4-of-7 with the reviewed owners and remains the shared DEFAULT_ADMIN_ROLE authority able to authorize native minters and upgrades on the seven authored deployments. The token exposes no supply cap, so mint authorized by this Safe is unbounded. Safe module and guard state was not fully re-enumerated after the current owner read and remains explicitly unknown here. This does not change the native posture. HyperEVM MINTER_ROLE for this Safe was read at block 48090420 on 2026-10-09."
+        "evidence": "This Safe is 4-of-7 and holds DEFAULT_ADMIN_ROLE on Ethereum, Base, World Chain, BSC, Polygon and Gnosis, so it can authorize native minters and upgraders there. The token exposes no supply cap, so mint authorized by this Safe is unbounded. On 2026-12-22 (Ethereum block 26689009) module pagination was empty and the guard slot was zero on every deployment chain. HyperEVM and Arc, where the Safe mints directly, have their own records."
       },
       {
-        "chain": "ethereum",
+        "chain": "multichain",
         "address": "0xd168cfbbe260d48cd119497a9a2ee8482080c5e7",
         "deploymentRefs": [
-          "ethereum:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+          "ethereum:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "bsc:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "polygon:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "gnosis:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "hyperevm:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+          "arc:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
         ],
-        "label": "Ripio WARS Ethereum minter-router contract",
+        "label": "Ripio WARS native LimitedMinter contract",
         "role": "direct-minter",
         "authorityType": "contract",
-        "directMintAbility": "direct",
+        "directMintAbility": "cap-limited",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-08-16",
-        "observedBlock": 25771188,
+        "capDescription": "Daily limits, resetting at 00:00 UTC: Ethereum 1,500,000,000 wARS; BSC, Polygon and Gnosis 50,000,000; HyperEVM 800,000,000; Arc 500,000,000. Mint destination is fixed to 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807. Token DEFAULT_ADMIN_ROLE holders can change the limit and the destination with no timelock.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689009,
         "sources": [
           {
             "label": "Ripio LimitedMinter source",
@@ -172,7 +180,183 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "The verified Ethereum LimitedMinter 0xd168cfbb remains a separate issuer-operated fixed-destination minter with a daily cap; its source does not implement cross-chain recipient fulfillment. It is retained as a native controlled mint facility, while the arbitrary-recipient LimitedMinterBridge is assessed only in Bridge Risk."
+        "evidence": "At the 2026-12-22 reads LimitedMinter 0xd168cfbbe260d48cd119497a9a2ee8482080c5e7 holds the wARS MINTER_ROLE on Ethereum, BSC, Polygon, Gnosis, Celo, HyperEVM and Arc; it has no code on Base or World Chain. The LimitedMinter MINTER_ROLE, which triggers a mint, is held by EOA 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b on every chain listed, by issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b on Ethereum, BSC, Polygon, Gnosis and Arc, by Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 on Celo, HyperEVM and Arc, and by EOA 0xa5970b0b35f2c1facf55c08bd2be936cdfbfddc2 on Ethereum. Its source mints only to the fixed destination and does not implement cross-chain fulfillment. The Celo deployment, with a 100,000,000 wARS daily limit, is reviewed in Bridge Risk. The arbitrary-recipient LimitedMinterBridge is also assessed only in Bridge Risk."
+      },
+      {
+        "chain": "hyperevm",
+        "address": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "deploymentRefs": [
+          "hyperevm:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+        ],
+        "label": "Ripio WARS Safe multisig (HyperEVM direct MINTER_ROLE and UPGRADER_ROLE)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 4,
+        "signerCount": 7,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x067823401127ca6647481c68011805b90d42231e",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 54617661,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 54617661,
+        "sources": [
+          {
+            "label": "HyperEVM pinned role and Safe reads at block 54617661",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          }
+        ],
+        "evidence": "At HyperEVM block 54617661 this 4-of-7 Safe holds DEFAULT_ADMIN_ROLE, MINTER_ROLE, UPGRADER_ROLE and PAUSER_ROLE on the wARS token, and the issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds none of them. The Safe can mint without a cap, upgrade the token and authorize further minters with no timelock."
+      },
+      {
+        "chain": "arc",
+        "address": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "deploymentRefs": [
+          "arc:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+        ],
+        "label": "Ripio WARS Safe multisig (Arc direct MINTER_ROLE and UPGRADER_ROLE)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 4,
+        "signerCount": 7,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 37772723,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 37772723,
+        "sources": [
+          {
+            "label": "Arc pinned role and Safe reads at block 37772723",
+            "url": "https://api-arc-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "At Arc block 37772723 this 4-of-7 Safe holds DEFAULT_ADMIN_ROLE, MINTER_ROLE, UPGRADER_ROLE and PAUSER_ROLE on the wARS token. It can mint without a cap, upgrade the token and authorize further minters with no timelock."
+      },
+      {
+        "chain": "arc",
+        "address": "0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+        "deploymentRefs": [
+          "arc:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d"
+        ],
+        "label": "Ripio issuer EOA (Arc DEFAULT_ADMIN_ROLE)",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37772723,
+        "sources": [
+          {
+            "label": "Arc pinned role reads at block 37772723",
+            "url": "https://api-arc-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "At Arc block 37772723 this single key holds DEFAULT_ADMIN_ROLE on the wARS token but not MINTER_ROLE or UPGRADER_ROLE. It can grant itself either role in one transaction with no timelock. It also holds MINTER_ROLE on the LimitedMinter."
+      },
+      {
+        "chain": "tempo",
+        "address": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "deploymentRefs": [
+          "tempo:0x20c0000000000000000000009ebea3d43a08bad1"
+        ],
+        "label": "Ripio WARS Safe multisig (Tempo DEFAULT_ADMIN_ROLE)",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "threshold": 4,
+        "signerCount": 7,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.4.1",
+          "observedBlock": 55166375,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 55166375,
+        "sources": [
+          {
+            "label": "Tempo pinned role and Safe reads at block 55166375",
+            "url": "https://api-tempo-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "The Safe holds DEFAULT_ADMIN_ROLE on the Tempo wARS token and does not hold ISSUER_ROLE itself; it can grant ISSUER_ROLE with no timelock."
+      },
+      {
+        "chain": "tempo",
+        "address": "0xfbab5dcb1647787ec8402a6509add256fa6c7f9d",
+        "deploymentRefs": [
+          "tempo:0x20c0000000000000000000009ebea3d43a08bad1"
+        ],
+        "label": "Ripio WARS Tempo native minter contract",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Daily limit 100,000,000 wARS to the fixed destination 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807; the 4-of-7 Safe is the only administrator.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 55166375,
+        "sources": [
+          {
+            "label": "Tempo pinned role and limit reads at block 55166375",
+            "url": "https://api-tempo-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "This contract holds ISSUER_ROLE on the Tempo wARS token. Its only MINTER_ROLE holder is EOA 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b, and its only administrator is Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68. Its source is not verified."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -209,7 +393,7 @@
           "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/LimitedMinter.sol"
         }
       ],
-      "evidence": "On 2026-08-16, current fixed reads verified the shared issuer EOA's direct MINTER_ROLE, UPGRADER_ROLE, and PAUSER_ROLE on the six authored native WARS deployments: Ethereum block 25771188, Base 50068421, World Chain 33795277, BSC 116367712, Polygon 92147450, and Gnosis 47763061. The Safe's HyperEVM MINTER_ROLE was read at block 48090420 on 2026-10-09. The EOA is empty-code on Ethereum; the WARS Safe remains 4-of-7 and can authorize native minters and upgrades. The Ethereum LimitedMinter is a fixed-destination native facility. The separate BridgeDeposit plus LimitedMinterBridge arbitrary-recipient burn/mint rail, its operators, route configuration, fees, pause, and daily limit are deliberately excluded from Mint Authority and preserved in bridgeRouteRisk. The seven native paths remain uncapped, periodically reconciled, and subject only to attestation-style reserve supervision. Celo is a live official-network deployment but remains explicitly unlisted pending catalog-owner adjudication.",
+      "evidence": "On 2026-08-16, current fixed reads verified the shared issuer EOA's direct MINTER_ROLE, UPGRADER_ROLE, and PAUSER_ROLE on the six authored native WARS deployments: Ethereum block 25771188, Base 50068421, World Chain 33795277, BSC 116367712, Polygon 92147450, and Gnosis 47763061. The Safe's HyperEVM MINTER_ROLE was read at block 48090420 on 2026-10-09. The EOA is empty-code on Ethereum; the WARS Safe remains 4-of-7 and can authorize native minters and upgrades. The LimitedMinter is a fixed-destination native facility. The separate BridgeDeposit plus LimitedMinterBridge arbitrary-recipient burn/mint rail, its operators, route configuration, fees, pause, and daily limit are deliberately excluded from Mint Authority and preserved in bridgeRouteRisk. The nine native deployments remain without a token-level supply cap, periodically reconciled, and subject only to attestation-style reserve supervision. Celo is catalogued; its token grants MINTER_ROLE and UPGRADER_ROLE to the 4-of-7 Safe 0x2b839174 and MINTER_ROLE to the LimitedMinter 0xd168cfbb and LimitedMinterBridge 0x46167cb0.",
       "reviewer": "Codex mint/bridge boundary migration; verified Ripio native issuance review",
       "reviewedAt": "2026-08-16"
     }

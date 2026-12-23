@@ -146,12 +146,12 @@ const RESERVOIR_REDEEM_CONFIGS = defineConfigFamily(
 // Compact semantic projection of the reviewed USDe fee description.
 export const USDE_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
   compactFeeBasis: {
-    feeBasis: "10 bps for USDT/USDC redemption under the reviewed USDe terms",
+    feeBasis: "Per-asset Ethena redemption fee that changes over time",
     termsClock: "config",
   },
   config: defineStablecoinRedeemConfig({
     outputAssetType: "stable-basket",
-    outputAssets: ["usdt-tether", "usdc-circle"],
+    outputAssets: ["usdt-tether", "usdc-circle", "usdtb-ethena", "pyusd-paypal", "usdg-paxos", "rlusd-ripple", "usat-tether"],
     accessModel: "whitelisted-onchain",
     settlementModel: "immediate",
     capacityModel: {
@@ -159,9 +159,9 @@ export const USDE_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
       fallbackRatio: 0.005,
       basis: "hot-buffer",
     },
-    costModel: fixedFee(
-      10,
-      "Ethena's public fees API reports mint_fee_bps/redeem_fee_bps = 10 for USDT/USDC benefactors, and the USDe terms and conditions cite a reimbursement charge of 10 basis points",
+    costModel: documentedVariableFee(
+      "Ethena's public fees API sets redemption fees per output asset and account, and the rates change over time; the USDe terms pass through gas and execution costs and name no fixed rate",
+      "documented-variable",
     ),
     reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
     docs: [
@@ -276,7 +276,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
         id: "susdc-spark-v1",
         outputAsset: "usdc-circle",
         sourceUrl: "https://eth.blockscout.com/api/v2/smart-contracts/0xf943Cb8D5f06f2bBF352878ebEF3Ec5C537A20bA",
-        note: "This config covers only UsdcVault redeem into USDC through sUSDS redemption and the PSM. The alternate exit() payout in sUSDS is not registered or conflated with this endpoint; current PSM fees, enablement and USDC liquidity must be measured.",
+        note: "This config covers only UsdcVault redeem into USDC through sUSDS redemption and the PSM. The alternate exit() payout in sUSDS is not registered or conflated with this endpoint; current PSM fees, enablement and USDC liquidity must be measured. On Optimism and Unichain direct USDC redemption ended with Spark's November 23, 2026 deprecation, and only exit() into local sUSDS remains there.",
       },
       {
         id: "svzchf-frankencoin",
@@ -438,7 +438,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "Route remodeled 2026-08-12 from the same-day fiat issuer rail to the on-chain rail the live adapter already measures: Superstate's smart-contract docs describe the USTB RedemptionIdle `redeem` function burning USTB and returning USDC in one transaction, and the fund page states USDC proceeds are delivered immediately including on non-business days, subject to available liquidity.",
-      "Access stays whitelisted rather than permissionless because every holder must sit on Superstate's AllowlistV3 contract, which only admits addresses that cleared KYC and the investment agreement.",
+      "Access stays whitelisted rather than permissionless because every holder must be allowed on Superstate's AllowlistV4 contract, which admits investors that cleared KYC and the investment agreement, plus audited DeFi protocols at Superstate's discretion.",
       "Fresh live reserve telemetry uses the on-chain USDC balance of Superstate's RedemptionIdle contract as the bounded current direct capacity, with the liquidity API's Circle USD availability kept as context",
       "NAV/AUM remains reserve evidence only and is not used as immediate redemption capacity",
     ],
@@ -529,7 +529,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "sDAI is the Dai Savings Rate wrapper: holders exit at the live ERC-4626 exchange rate into DAI rather than through a queued or discretionary process",
-      "Fresh ERC-4626 reserve telemetry reads the vault's idle DAI balance as current direct wrapper capacity; downstream par-exit quality is inherited from DAI's own PSM-backed redemption surface.",
+      "Fresh ERC-4626 reserve telemetry counts the vault's full totalAssets() as current direct wrapper capacity, because the DAI sits in the Dai Savings Rate Pot and redemption pulls it out atomically (the vault holds almost no idle DAI); downstream par-exit quality is inherited from DAI's own PSM-backed redemption surface.",
     ],
   }),
   "sdola-inverse-finance": erc4626InstantConfig({
@@ -775,6 +775,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
   "u-united-stables": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
     reviewedAt: "2026-08-27",
     accessModel: "whitelisted-onchain",
+    settlementModel: "days",
     outputAssetType: "stable-basket",
     unresolvedOutputDisposition: "issuer-undisclosed",
     costModel: documentedVariableFee(
@@ -789,17 +790,17 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
   }),
   "usx-solstice": defineReviewedStablecoinRedeemConfig("2026-10-07", {
-    outputAssets: ["usdg-paxos"],
+    outputAssets: ["usdc-circle"],
     accessModel: "whitelisted-onchain",
     costModel: undisclosedReviewedFee(
-      "KYC'd institutional partners mint USX with USDC, USDG or USDT and redeem for USDG as the primary output; the current no-spread statement does not disclose a numeric redemption fee schedule",
+      "KYC'd institutional partners mint USX with USDC, USDG or USDT; on-chain redemptions are paid in USDC, although Solstice docs name USDG as the primary output. The current no-spread statement does not disclose a numeric redemption fee schedule",
     ),
     docs: [
       sourceRef("Solstice current USX institutional redemption terms (reviewed 2026-10-07)", "https://docs.solstice.finance/solstice-for-users/usx", ["route", "access", "fees", "settlement"]),
     ],
     notes: [
       "Retail users access USX primarily through DEX liquidity or the Solstice platform, while the primary mint/redeem rail is institution-only",
-      "Reviewed 2026-10-07: current Solstice docs identify USDG as the primary redemption asset. Deposited USDC/USDT and a no-spread statement do not establish alternative redemption outputs, a numeric fee ceiling or completed settlement time.",
+      "Reviewed 2026-12-22: on-chain redemptions through the USX program are paid in USDC. Solstice docs name USDG as the primary redemption asset, but the program's USDG depository has held only test amounts since its 2026-04-06 setup.",
     ],
   }),
   "usd0-usual": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
@@ -1125,7 +1126,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "wrap()/unwrap() burn and mint pUSD 1:1 against a dedicated Polygon vault holding native USDC and bridged USDC.e; fresh reserve telemetry reads that vault's live USDC balance as current direct redemption capacity",
-      "The backing vault is a smart account (arbitrary execution) owned by a 12h-timelock-gated 3/6 Safe, and the pUSD token itself is UUPS-upgradeable behind the same timelock, so admin/upgrade risk is not captured by the live vault-balance ratio alone",
+      "The backing vault is a smart account (arbitrary execution) owned by a 12h-timelock-gated 3/7 Safe, and the pUSD token itself is UUPS-upgradeable behind the same timelock, so admin/upgrade risk is not captured by the live vault-balance ratio alone",
     ],
   }),
   "susd-solayer": defineReviewedStablecoinRedeemConfig(REVIEWED_MAY_BATCH_AT, {
@@ -1578,24 +1579,26 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Fee bound declared 2026-08-12: the pinned source above computes `conversion_fee = yield_coin_price / 1000` in the REDEEM_YIELD branch, a fixed 10 bps deduction enforced by consensus rather than a governance-settable parameter, so the prior undisclosed-fee marker is replaced by a fixed bound.",
     ],
   }),
-  "aa-falconx-mev-capital": defineReviewedStablecoinRedeemConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
+  "aa-falconx-mev-capital": defineReviewedStablecoinRedeemConfig("2026-12-22", {
     outputAssets: ["usdc-circle"],
     accessModel: "whitelisted-onchain",
     settlementModel: "days",
     executionModel: "rules-based-nav",
     outputAssetType: "stable-single",
-    costModel: undisclosedReviewedFee(
-      "Idle Perpetual Yield Tranches expose CDO tranche redemption mechanics; public materials reviewed do not publish one fixed senior-tranche redemption fee",
+    costModel: fixedFee(
+      0,
+      "Pareto's FalconX vault charges no separate redemption fee on a normal withdrawal; the request deducts the vault's running fees for the waiting cycle (0.2% annual management fee and 0% performance fee at the December 2026 read), which the vault owner can change",
     ),
     docs: [
-      sourceRefFull("Idle Yield Tranches methods", "https://docs.idle.finance/developers/yield-tranches/methods"),
+      sourceRefFull("Pareto live credit vaults", "https://docs.pareto.credit/product/credit-vaults/live-vaults"),
       sourceRefRouteCapacityAccess(
         "Pareto credit vault addresses",
         "https://docs.pareto.credit/developers/addresses/product/credit-vaults",
       ),
+      sourceRef("Pareto credit vault fees", "https://docs.pareto.credit/product/credit-vaults/fees", ["fees"]),
     ],
     notes: [
-      "Modeled as a NAV tranche exit to underlying USDC exposure, with whitelist and CDO-liquidity constraints rather than an issuer fiat redemption route.",
+      "Pareto epoch credit vault: allowlisted holders request USDC at vault NAV, directly between lending cycles or through Pareto's queue contract during a cycle; payment follows the next cycle and depends on borrower repayment, not on cash held in the vault.",
     ],
   }),
   "weusd-picwe": defineReviewedStablecoinRedeemConfig(REVIEWED_YIELD_COVERAGE_WAVE_AT, {

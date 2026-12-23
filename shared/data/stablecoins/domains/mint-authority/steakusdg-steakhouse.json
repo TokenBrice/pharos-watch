@@ -123,8 +123,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 89162029,
+        "observedAt": "2026-12-22",
+        "observedBlock": 144426000,
         "sources": [
           {
             "label": "Morpho exact Steakhouse USDG deployment",
@@ -141,17 +141,20 @@
           {
             "label": "Robinhood block 89162029 (2026-10-15T10:43:17Z), exact control and role census",
             "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Robinhood block 144426000, 2026-12-22T22:10:02Z; Steakhouse Safe and curator reads",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
           }
         ],
-        "evidence": "Robinhood block 89162029 (2026-10-15T10:43:17Z): curator() is this 3-of-7 Safe; getOwners/getThreshold match the recorded roster. getModulesPaginated(0x1,100) returns an empty list and terminates at 0x1. Transaction guard and module-guard storage slots are zero; fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Allocation-cap increases, adapter admission/removal and timelock increases have 604800-second delays; both fee setters and recipients have zero delays. The send-assets deposit gate is unset but remains configurable after 604800 seconds. Share transfer gates and the receive-assets withdrawal gate are unset and permanently abdicated, as is replacement of the adapter registry. Allocation limits cannot authorize arbitrary share issuance. Human independence, key custody and fallback-handler execution closure remain unproven.",
+        "evidence": "Robinhood block 144426000 (2026-12-22T22:10:02Z): curator() is this 3-of-6 Safe; getOwners/getThreshold match the recorded roster. getModulesPaginated(0x1,100) returns an empty list and terminates at 0x1. Transaction guard and module-guard storage slots are zero; fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Allocation-cap increases, adapter admission/removal and timelock increases have 604800-second delays; both fee setters and recipients have zero delays. The send-assets deposit gate is unset but remains configurable after 604800 seconds. Share transfer gates and the receive-assets withdrawal gate are unset and permanently abdicated, as is replacement of the adapter registry. Allocation limits cannot authorize arbitrary share issuance. Human independence, key custody and fallback-handler execution closure remain unproven.",
         "safe": {
           "owners": [
             "0x0d61c8b6ca9669a36f351de3ae335e9689dd9c5b",
-            "0xe3fcee6b6cd564e073346f71394f60ec9adf5120",
-            "0x8ae8ee5ad6eae89836b0070ebc47af06e3d7422b",
-            "0xf83db716a1ff12f9005f98f678d8be97b8bc81d6",
             "0x387cde8598e1cbb297fdc5baeba5e5c5c2735344",
+            "0x8ae8ee5ad6eae89836b0070ebc47af06e3d7422b",
             "0xcc771952fde840e30c6802734e5ad20479c2959f",
+            "0xf83db716a1ff12f9005f98f678d8be97b8bc81d6",
             "0xfc615395336aade67fd853a0157001a215ea1279"
           ],
           "threshold": 3,
@@ -159,12 +162,12 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "observedBlock": 89162029,
-          "observedAt": "2026-10-15",
+          "observedBlock": 144426000,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "threshold": 3,
-        "signerCount": 7
+        "signerCount": 6
       },
       {
         "chain": "robinhood",

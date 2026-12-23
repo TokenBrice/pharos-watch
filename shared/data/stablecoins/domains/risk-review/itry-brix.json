@@ -30,7 +30,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "Canonical iTRY is issued on Ethereum. The Ethereum LayerZero OFT adapter locks native tokens and the MegaETH OFT mints representations on accepted messages. Both adapter and OFT are controlled by Brix\u2019s same-address 3-of-5 Safe v1.4.1 (zero guard, empty modules, canonical CompatibilityFallbackHandler on both chains). At Ethereum block 26481235 and MegaETH block 32681089 (2026-11-23 UTC), an exhaustive 188-EID LayerZero V2 scan confirms sole reciprocal Ethereum (30101) \u2194 MegaETH (30398) peers using custom SendLib/RecvLib, 0 required + 3-of-5 optional DVNs (LayerZero Labs, P2P, Horizen, Twinstake, USDT0), and a mutable built-in 250,000,000 iTRY / 3,600 s rate limit on each side. Satellite balances are representations of locked canonical liabilities, not an additional reserve asset.",
+    "summary": "Canonical iTRY is issued on Ethereum. The Ethereum LayerZero OFT adapter locks native tokens and the MegaETH OFT mints representations on accepted messages. Both adapter and OFT are controlled by Brix\u2019s same-address 3-of-6 Safe v1.4.1 (zero guard, empty modules, canonical CompatibilityFallbackHandler on both chains). At Ethereum block 26481235 and MegaETH block 32681089 (2026-11-23 UTC), an exhaustive 188-EID LayerZero V2 scan confirms sole reciprocal Ethereum (30101) \u2194 MegaETH (30398) peers using custom SendLib/RecvLib, 0 required + 3-of-5 optional DVNs (LayerZero Labs, P2P, Horizen, Twinstake, USDT0), and a mutable built-in 250,000,000 iTRY / 3,600 s rate limit on each side. Satellite balances are representations of locked canonical liabilities, not an additional reserve asset.",
     "reviewedAt": "2026-11-23",
     "reviewer": "Pharos Brix control review; CTRL-2 pinned LayerZero & MegaETH Safe review (2026-11-23)",
     "confidence": "verified",
@@ -163,27 +163,28 @@
         "controllerChain": "ethereum",
         "controllerAddress": "0xbdb430adf64ff1c8201c10221ddb846fa62613b6",
         "threshold": 3,
-        "signerCount": 5,
+        "signerCount": 6,
         "safe": {
           "version": "1.4.1",
           "owners": [
-            "0x56c2cfdcf0693a446c7c076179b78f97912851b1",
-            "0x53cb02e296d374bc20805c3076ae53b6681f8ec8",
-            "0x9f1868a2893ea5b6a139c0e15860c683bb486b41",
             "0x19adcd0a19dc61dd7219734fafec770564cecb70",
-            "0x38cfe4a510ea46a24c45c4783e4fb66580e489fd"
+            "0x2616977409b354c67c4623259801715ba03deaf6",
+            "0x38cfe4a510ea46a24c45c4783e4fb66580e489fd",
+            "0x53cb02e296d374bc20805c3076ae53b6681f8ec8",
+            "0x56c2cfdcf0693a446c7c076179b78f97912851b1",
+            "0x9f1868a2893ea5b6a139c0e15860c683bb486b41"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "observedAt": "2026-11-15",
-          "observedBlock": 26423424,
+          "observedAt": "2026-12-22",
+          "observedBlock": 26688430,
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-11-23",
-        "observedBlock": 26481235,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Verified iTRY Ethereum OFT adapter, owner peer configuration and rate limiter",
@@ -205,11 +206,11 @@
         "routeChecks": {
           "lockboxOrEscrow": "Ethereum adapter 0xa21819cb613c9525e31178812b665933471e5e88 locks canonical iTRY; token() returned the native deployment. Verified rescueToken rejects the underlying iTRY token.",
           "trustedPeerOrRemote": "At Ethereum finalized block 26481235, an exhaustive 188-EID LayerZero V2 scan confirmed MegaETH (EID 30398) -> 0x996ce957408804fec19237d866799d9c7076e48c is the sole configured peer.",
-          "pausersAdminsUpgraders": "Pinned owner() and EndpointV2 delegate() both return this 3-of-5 Safe; verified OFT owner powers include peer configuration, endpoint/DVN configuration and rate-limiter changes without timelock.",
+          "pausersAdminsUpgraders": "Pinned owner() and EndpointV2 delegate() both return this 3-of-6 Safe; verified OFT owner powers include peer configuration, endpoint/DVN configuration and rate-limiter changes without timelock.",
           "rateLimits": "At Ethereum block 26481235, external rateLimiter() is 0x0 and built-in rateLimits(30398) enforces 250,000,000 iTRY (250e24 wei) per 3,600 s window (mutable by owner Safe).",
           "signingModel": "Custom (non-default) SendLib 0xbb2ea70c9e858123480642cf96acbcce1372dce1 (15 conf) and RecvLib 0xc02ab410f0734efa3f14628780e6e695156024c2 (300 conf) require 0 required + 3-of-5 optional DVNs: P2P (0x0655...), Horizen (0x3802...), USDT0 (0x3b05...), LayerZero Labs (0x589d...), Twinstake (0xa59b...); executor 0x173272739bd7aa6e4e214714048a9fe699453059 (maxMessageSize 10000)."
         },
-        "evidence": "At Ethereum block 26423424 and re-verified at finalized block 26481235 (hash 0x107058a882666babc1fb4314edc9160ff5d2a4c14011612b3e3c5f3e89cbe7b2, 2026-11-23T23:50:47Z), owner() and EndpointV2 delegates(adapter) returned the 3-of-5 Brix Safe 0xbdb430adf64ff1c8201c10221ddb846fa62613b6. Verified iTRYTokenOFTAdapter/RateLimitedOFTAdapter and inherited OApp source permit owner changes to trusted peers, endpoint/DVN configuration and built-in rate limits (250,000,000 iTRY / 3,600 s; external rateLimiter=0x0). Exhaustive 188-EID scan confirmed MegaETH (30398) is the sole peer, configured with custom SendLib/RecvLib and 3-of-5 optional DVNs (P2P, Horizen, USDT0, LayerZero Labs, Twinstake). These are bridge/escrow capabilities distinct from native minter administration."
+        "evidence": "At Ethereum block 26423424 and re-verified at finalized block 26481235 (hash 0x107058a882666babc1fb4314edc9160ff5d2a4c14011612b3e3c5f3e89cbe7b2, 2026-11-23T23:50:47Z), owner() and EndpointV2 delegates(adapter) returned the 3-of-5 Brix Safe 0xbdb430adf64ff1c8201c10221ddb846fa62613b6. Verified iTRYTokenOFTAdapter/RateLimitedOFTAdapter and inherited OApp source permit owner changes to trusted peers, endpoint/DVN configuration and built-in rate limits (250,000,000 iTRY / 3,600 s; external rateLimiter=0x0). Exhaustive 188-EID scan confirmed MegaETH (30398) is the sole peer, configured with custom SendLib/RecvLib and 3-of-5 optional DVNs (P2P, Horizen, USDT0, LayerZero Labs, Twinstake). These are bridge/escrow capabilities distinct from native minter administration. The Safe has been 3-of-6 since block 26503803 (2026-11-27); owner and delegate were unchanged at block 26689041."
       },
       {
         "id": "megaeth-oft-owner-safe",
@@ -226,30 +227,31 @@
         "controllerChain": "megaeth",
         "controllerAddress": "0xbdb430adf64ff1c8201c10221ddb846fa62613b6",
         "threshold": 3,
-        "signerCount": 5,
+        "signerCount": 6,
         "safe": {
           "version": "1.4.1",
           "owners": [
+            "0x19adcd0a19dc61dd7219734fafec770564cecb70",
+            "0x2616977409b354c67c4623259801715ba03deaf6",
             "0x38cfe4a510ea46a24c45c4783e4fb66580e489fd",
             "0x53cb02e296d374bc20805c3076ae53b6681f8ec8",
             "0x56c2cfdcf0693a446c7c076179b78f97912851b1",
-            "0x9f1868a2893ea5b6a139c0e15860c683bb486b41",
-            "0x19adcd0a19dc61dd7219734fafec770564cecb70"
+            "0x9f1868a2893ea5b6a139c0e15860c683bb486b41"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
-          "observedAt": "2026-11-23",
-          "observedBlock": 32681089,
+          "observedAt": "2026-12-22",
+          "observedBlock": 35175575,
           "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "capDescription": "The owner Safe can immediately change peers, LayerZero DVN/library configuration, and the built-in 250,000,000 iTRY / 3,600 s rate limit with no timelock.",
-        "observedAt": "2026-11-23",
-        "observedBlock": 32681089,
+        "observedAt": "2026-12-22",
+        "observedBlock": 35175575,
         "sources": [
           {
             "label": "Verified iTRY MegaETH OFT and OAppReceiver source",
@@ -266,10 +268,10 @@
         ],
         "routeChecks": {
           "trustedPeerOrRemote": "At MegaETH block 32681089, an exhaustive 188-EID LayerZero V2 scan confirmed Ethereum (EID 30101) -> 0xa21819cb613c9525e31178812b665933471e5e88 is the sole configured peer.",
-          "pausersAdminsUpgraders": "Pinned owner() and EndpointV2 delegate() both return Safe 0xbdb430adf64ff1c8201c10221ddb846fa62613b6 (SafeL2 v1.4.1 masterCopy 0x29fc..., 3-of-5, empty modules, zero guard slot, canonical CompatibilityFallbackHandler 0xfd07...).",
+          "pausersAdminsUpgraders": "Pinned owner() and EndpointV2 delegate() both return Safe 0xbdb430adf64ff1c8201c10221ddb846fa62613b6 (SafeL2 v1.4.1 masterCopy 0x29fc..., 3-of-6, empty modules, zero guard slot, canonical CompatibilityFallbackHandler 0xfd07...).",
           "rateLimits": "External rateLimiter() is 0x0; built-in rateLimits(30101) enforces 250,000,000 iTRY (250e24 wei) per 3,600 s window, mutable by the owner Safe."
         },
-        "evidence": "At MegaETH block 32681089 (hash 0x7af18d4a8956868524821287c53d5d229153ae72cfdbfcd3b95210161644e070, 2026-11-23T23:55:00Z; header hash verified before and after reads), owner() and EndpointV2 delegates(oft) returned Safe 0xbdb430adf64ff1c8201c10221ddb846fa62613b6. On-chain Safe reads confirmed VERSION()='1.4.1', slot 0 masterCopy=0x29fcb43b46531bca003ddc8fcb67ffe91900c762 (canonical SafeL2 v1.4.1), getThreshold()=3, getOwners()=5 addresses matching Ethereum, getModulesPaginated(0x1,10)=([], 0x1), guard slot (0x4a20...)=0x0, and fallbackHandler slot (0x6c9a...)=0xfd0732dc9e303f09fcef3a7388ad10a83459ec99 (canonical CompatibilityFallbackHandler). Verified OFT/OApp/RateLimitedOFT source gives owner control over peers, endpoint/DVN config and built-in rate limits (250,000,000 iTRY / 3,600 s). Beneficial human signer independence and key custody remain uncertified."
+        "evidence": "At MegaETH block 32681089 (hash 0x7af18d4a8956868524821287c53d5d229153ae72cfdbfcd3b95210161644e070, 2026-11-23T23:55:00Z; header hash verified before and after reads), owner() and EndpointV2 delegates(oft) returned Safe 0xbdb430adf64ff1c8201c10221ddb846fa62613b6. On-chain Safe reads confirmed VERSION()='1.4.1', slot 0 masterCopy=0x29fcb43b46531bca003ddc8fcb67ffe91900c762 (canonical SafeL2 v1.4.1), getThreshold()=3, getOwners()=5 addresses matching Ethereum, getModulesPaginated(0x1,10)=([], 0x1), guard slot (0x4a20...)=0x0, and fallbackHandler slot (0x6c9a...)=0xfd0732dc9e303f09fcef3a7388ad10a83459ec99 (canonical CompatibilityFallbackHandler). Verified OFT/OApp/RateLimitedOFT source gives owner control over peers, endpoint/DVN config and built-in rate limits (250,000,000 iTRY / 3,600 s). Beneficial human signer independence and key custody remain uncertified. At MegaETH block 35182916 the Safe was 3-of-6 with the same six owners as on Ethereum; owner and delegate were unchanged."
       },
       {
         "id": "megaeth-layerzero-endpoint-mint",
@@ -284,7 +286,7 @@
         "controllerChain": "megaeth",
         "controllerAddress": "0x6f475642a6e85809b1c36fa62763669b1b48dd5b",
         "canRaiseCap": true,
-        "capDescription": "Built-in OFT rate limit is 250,000,000 iTRY per 3,600 s window (2.37x current canonical supply) and is mutable without delay by the 3-of-5 owner Safe; LayerZero DVN quorum (3-of-5 optional DVNs) and peers are likewise mutable by the Safe delegate.",
+        "capDescription": "Built-in OFT rate limit is 250,000,000 iTRY per 3,600 s window and is mutable without delay by the 3-of-6 owner Safe; LayerZero DVN quorum (3-of-5 optional DVNs) and peers are likewise mutable by the Safe delegate.",
         "modulesOrGuardsStatus": "not-applicable",
         "observedAt": "2026-11-23",
         "observedBlock": 32681089,
@@ -313,7 +315,7 @@
         "routeChecks": {
           "trustedPeerOrRemote": "Exhaustive 188-EID scans at Ethereum block 26481235 and MegaETH block 32681089 confirm sole reciprocal peers: MegaETH peers(30101)=Ethereum adapter 0xa21819cb613c9525e31178812b665933471e5e88 and Ethereum peers(30398)=MegaETH OFT 0x996ce957408804fec19237d866799d9c7076e48c.",
           "signingModel": "MegaETH EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b uses custom SendLib 0xc39161c743d0307eb9bcc9fef03eeb9dc4802de7 (300 conf) and RecvLib 0xe1844c5d63a9543023008d332bd3d2e6f1fe1043 (15 conf) with 0 required + 3-of-5 optional DVNs: LayerZero Labs (0x282b...), P2P (0x43b4...), Horizen (0x8ede...), Twinstake (0xeede...), USDT0 (0xefa6...); executor 0x4208d6e27538189bb48e603d6123a94b8abe0a0b (maxMessageSize 10000). Ethereum mirrors 0 required + 3-of-5 optional DVNs on the same five operators.",
-          "onchainAmountBounds": "OFT uses 18 local / 6 shared decimals. External rateLimiter() is 0x0 on both chains; built-in rateLimits enforces 250,000,000 iTRY (250e24 wei) per 3,600 s window on both Ethereum->MegaETH and MegaETH->Ethereum, mutable without delay by the 3-of-5 Safe."
+          "onchainAmountBounds": "OFT uses 18 local / 6 shared decimals. External rateLimiter() is 0x0 on both chains; built-in rateLimits enforces 250,000,000 iTRY (250e24 wei) per 3,600 s window on both Ethereum->MegaETH and MegaETH->Ethereum, mutable without delay by the 3-of-6 Safe."
         },
         "evidence": "At MegaETH block 32681089 (hash 0x7af18d4a8956868524821287c53d5d229153ae72cfdbfcd3b95210161644e070, 2026-11-23T23:55:00Z) and Ethereum finalized block 26481235 (2026-11-23T23:50:47Z), endpoint() and minter() returned 0x6f475642a6e85809b1c36fa62763669b1b48dd5b; verified OAppReceiver.lzReceive requires msg.sender=endpoint and accepted peer before _credit mints MegaETH representation units. Exhaustive 188-EID scans confirmed sole reciprocal Ethereum/MegaETH peers. Both sides use custom SendLib/RecvLib with 0 required + 3-of-5 optional DVNs (LayerZero Labs, P2P, Horizen, Twinstake, USDT0), 15 ETH / 300 MegaETH confirmations, external rateLimiter=0x0, and built-in rateLimits of 250,000,000 iTRY per 3,600 s window (mutable without delay by Safe 0xbdb4...)."
       }

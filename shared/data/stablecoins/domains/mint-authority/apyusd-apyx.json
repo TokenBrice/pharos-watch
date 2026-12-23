@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "partially-bounded-admin",
     "confidence": "verified",
-    "summary": "apyUSD is an ERC-4626-style strategy wrapper over apxUSD. The canonical Ethereum wrapper mints shares only through deposit/mint flows against apxUSD, while its UUPS mint-logic path is controlled by the Apyx AccessManager and 4/7 Safe. Durable apxUSD issuance is inherited from the reviewed apxUSD issuer authority. Accountable documents continuous parent-asset balance verification and apxUSD supply visibility; exact apyUSD reserve-to-liability reconciliation is not established.",
+    "summary": "apyUSD is an ERC-4626-style strategy wrapper over apxUSD. The canonical Ethereum wrapper mints shares only through deposit/mint flows against apxUSD, while its UUPS mint-logic path is controlled by the Apyx AccessManager: the 4/7 operator Safe can upgrade after three days, and a separate 4/6 admin Safe with overlapping owners can reassign that permission after three days. Durable apxUSD issuance is inherited from the reviewed apxUSD issuer authority. Accountable documents continuous parent-asset balance verification and apxUSD supply visibility; exact apyUSD reserve-to-liability reconciliation is not established.",
     "inheritedFrom": "apxusd-apyx",
     "controls": [
       {
@@ -73,6 +73,7 @@
         "canRaiseCap": false,
         "threshold": 4,
         "signerCount": 7,
+        "timelockDelaySec": 259200,
         "modulesOrGuardsStatus": "none-detected",
         "failureDomainKeys": [
           "ethereum:apyusd-uups"
@@ -99,6 +100,51 @@
           }
         ],
         "evidence": "At Ethereum block 25905191, the apyUSD proxy implementation slot held 0xfd616567ecc1607f61073951a1e822f7315bb112 and authority() returned 0xe167330e2eac88666de253e9607c6d9ae0ca2824. The Ethereum AccessManager maps upgradeToAndCall to role 24, and the 4/7 Safe holds that role with a 259200-second delay. The Safe added owner 0x6c927e5B7B895E7f41fBE8B35328Ad2d5E324e79 and raised its threshold from 3 to 4 in transaction 0xd7692f068fd795bae4418b828087e0e86c3cc85ad102af25a2717176f87f5aae at block 25877561. The Apyx ApyUSD source gates _authorizeUpgrade() through AccessManager's restricted modifier; Base's separate CCIP representation and AccessManager are recorded under Bridge Risk."
+      },
+      {
+        "label": "Apyx AccessManager admin Safe (role 0) - 4/6 Safe",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "chain": "ethereum",
+        "address": "0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96",
+        "deploymentRefs": [
+          "ethereum:0x38eeb52f0771140d10c4e9a9a72349a329fe8a6a"
+        ],
+        "canRaiseCap": false,
+        "threshold": 4,
+        "signerCount": 6,
+        "timelockDelaySec": 259200,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x5db416bcfc1a8b5b921f55c1e078d1f39194e99f",
+            "0xb51f89dea7df709cebb4809b40c6431361e61d0d",
+            "0xb98cd8c868cf00cea934977dbe4ac090e808fb87",
+            "0xcfcf3c9ed3d97db54c99bdd197e59952a0973f6e",
+            "0xd66a0fc924fab7476d35afe5941856ef76ba0839",
+            "0xd6bb3f9718d4f30ed2851c713275def7529d1411"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": null,
+          "version": "1.4.1",
+          "observedBlock": 26688796,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688796,
+        "failureDomainKeys": [
+          "ethereum:0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+        ],
+        "evidence": "At Ethereum block 26688796 this Safe was the only AccessManager role-0 member (execution delay 0). It can remap the apyUSD upgrade function or grant roles; apyUSD function mappings change after a 259200-second target admin delay and a new role-24 member activates after 604800 seconds. Its six owners all sit on the 4-of-7 operator Safe.",
+        "sources": [
+          {
+            "label": "Apyx admin Safe on Etherscan",
+            "url": "https://etherscan.io/address/0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
+          }
+        ]
       }
     ],
     "upgradeability": {
@@ -180,7 +226,7 @@
           "url": "https://tidresearch.com/reports/apyusd/"
         }
       ],
-      "evidence": "At Ethereum block 25905191, apyUSD is a UUPS proxy with implementation 0xfd616567ecc1607f61073951a1e822f7315bb112 and AccessManager authority 0xe167330e2eac88666de253e9607c6d9ae0ca2824. The Apyx source defines apyUSD as an ERC-4626 wrapper over apxUSD: local shares mint against deposited apxUSD, while durable apxUSD issuance remains inherited from the reviewed parent profile. The Ethereum AccessManager role 24 controls upgradeToAndCall and resolves to the same 4/7 Safe with a 259200-second delay; the Safe added owner 0x6c927e5B7B895E7f41fBE8B35328Ad2d5E324e79 and raised its threshold from 3 to 4 in transaction 0xd7692f068fd795bae4418b828087e0e86c3cc85ad102af25a2717176f87f5aae at block 25877561. The prior 2026-08-16 review credited hourly TID wrapper/backing monitoring as continuous reconciliation. On 2026-10-01, D22 review distinguishes those live totals from exact-token reserve-to-liability procedures: issuer Accountable documentation verifies parent asset balances and apxUSD supply, while the August Wolf examination covers securities at two dates. No apyUSD liability reconciliation procedure was established, so reconciliation is unknown; no cessation of internal monitoring is asserted. Wolf & Company's recurring examinations remain attestation-only supervision. Base, BNB, and Solana bridge representations and their unresolved administrative surfaces are retained under Bridge Risk rather than Mint Authority. D14 review of Sourcify-verified implementation 0xfd616567ecc1607f61073951a1e822f7315bb112: ApyUSD._deposit delegates to ERC4626Upgradeable._deposit, which safeTransferFroms apxUSD from the caller before _mint(receiver,shares). Slippage entry points delegate to the same deposit/mint flow; local administrative functions expose no privileged share mint or share-minter authorization. The inherited MinterV0/backend control issues parent apxUSD, not apyUSD shares, and is carried by the serial-claim dependency edge without charging parent issuance twice. UUPS upgrade-only authority remains outside the D14 trigger. Source-scope correction reviewed 2026-10-22: Withdraw attestation-only supervision from this apyUSD authority review. The cited Wolf & Company securities examinations and Accountable asset/supply materials cover parent apxUSD; the retained review already states that no apyUSD liability-reconciliation procedure was established. Those parent examinations do not attest the apyUSD share-liability book or separate AccessManager/UUPS authority. Reconciliation remains unknown. The original review start, authority and implementation observations, and all evidence clocks are unchanged.",
+      "evidence": "At Ethereum block 25905191, apyUSD is a UUPS proxy with implementation 0xfd616567ecc1607f61073951a1e822f7315bb112 and AccessManager authority 0xe167330e2eac88666de253e9607c6d9ae0ca2824. The Apyx source defines apyUSD as an ERC-4626 wrapper over apxUSD: local shares mint against deposited apxUSD, while durable apxUSD issuance remains inherited from the reviewed parent profile. The Ethereum AccessManager role 24 controls upgradeToAndCall and resolves to the same 4/7 Safe with a 259200-second delay; the Safe added owner 0x6c927e5B7B895E7f41fBE8B35328Ad2d5E324e79 and raised its threshold from 3 to 4 in transaction 0xd7692f068fd795bae4418b828087e0e86c3cc85ad102af25a2717176f87f5aae at block 25877561. The prior 2026-08-16 review credited hourly TID wrapper/backing monitoring as continuous reconciliation. On 2026-10-01, D22 review distinguishes those live totals from exact-token reserve-to-liability procedures: issuer Accountable documentation verifies parent asset balances and apxUSD supply, while the August Wolf examination covers securities at two dates. No apyUSD liability reconciliation procedure was established, so reconciliation is unknown; no cessation of internal monitoring is asserted. Wolf & Company's recurring examinations remain attestation-only supervision. Base, BNB, Monad, and Solana bridge representations and their administrative Safes are retained under Bridge Risk rather than Mint Authority. D14 review of Sourcify-verified implementation 0xfd616567ecc1607f61073951a1e822f7315bb112: ApyUSD._deposit delegates to ERC4626Upgradeable._deposit, which safeTransferFroms apxUSD from the caller before _mint(receiver,shares). Slippage entry points delegate to the same deposit/mint flow; local administrative functions expose no privileged share mint or share-minter authorization. The inherited MinterV0/backend control issues parent apxUSD, not apyUSD shares, and is carried by the serial-claim dependency edge without charging parent issuance twice. UUPS upgrade-only authority remains outside the D14 trigger. Source-scope correction reviewed 2026-10-22: Withdraw attestation-only supervision from this apyUSD authority review. The cited Wolf & Company securities examinations and Accountable asset/supply materials cover parent apxUSD; the retained review already states that no apyUSD liability-reconciliation procedure was established. Those parent examinations do not attest the apyUSD share-liability book or separate AccessManager/UUPS authority. Reconciliation remains unknown. The original review start, authority and implementation observations, and all evidence clocks are unchanged.",
       "reviewer": "Sol v10.02 D14/D29 sweep (U8SafeRootedFloorB)",
       "reviewedAt": "2026-10-03",
       "disposition": "scoreable"

@@ -504,7 +504,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   "usdf-falcon": defineQueueRedeemConfig({
     outputAssetType: "stable-basket",
     outputAssets: ["usdt-tether", "usdc-circle", "fdusd-first-digital"],
-    accessModel: "whitelisted-onchain",
+    accessModel: "issuer-api",
     capacityModel: { kind: "reserve-sync-metadata" },
     costModel: fixedFee(
       0,
@@ -726,7 +726,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     settlementModel: "days",
     costModel: fixedFee(
       0,
-      "Ethena staking docs and StakedUSDeV2 contract describe unstaking as burning sUSDe for proportionate USDe after cooldown, with no protocol redemption fee",
+      "Ethena staking docs and StakedUSDeV2 contract describe unstaking as burning sUSDe for proportionate USDe, after any cooldown in force (zero since 26 November 2026), with no protocol redemption fee",
     ),
     docs: [
       sourceRef("Ethena staking docs", "https://docs.ethena.fi/solution-design/staking-usde", [
@@ -1066,8 +1066,9 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     accessModel: "whitelisted-onchain",
     settlementModel: "days",
     capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "strategy-buffer" },
-    costModel: undisclosedReviewedFee(
-      "The documented approved-participant USDC/USDT redemption route has no published fixed or all-in same-notional fee bound. Generic platform fees may change. The deployed minting-otc-v1-1 source discloses configurable fee arithmetic for a BTC-address payout flow, not verified fee terms for this stablecoin payout rail.",
+    costModel: documentedVariableFee(
+      "Documented variable fee: 0 bps at current on-chain settings for USDCx redemptions through minting-auto-v1-2/v1-3 (2026-12-22); Hermetica sets a per-wallet price slippage, capped on chain at 1,000 bps, which is the holder's cost.",
+      "documented-variable",
     ),
     reviewedAt: "2026-04-16",
     docs: [
@@ -1076,9 +1077,10 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef("Hermetica approved-participant stablecoin redemptions", "https://docs.hermetica.fi/usdh/how-it-works/mint", ["route", "access"]),
       sourceRef("Hermetica fee discretion, Terms of Service section 8.2", "https://docs.hermetica.fi/resources/legal/terms-of-service.md", ["fees"]),
       sourceRef("Exact deployed Hermetica OTC source; BTC-address payout is a distinct flow", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-otc-v1-1", ["fees"]),
+      sourceRef("Exact deployed Hermetica USDCx mint and redemption source", "https://api.hiro.so/v2/contracts/source/SPN5AKG35QZSK2M8GAMR4AFX45659RJHDW353HSG/minting-auto-v1-2", ["fees"]),
     ],
     notes: [
-      "Delta-neutral BTC strategy (spot long + short perpetual) on Stacks; KYC-gated mint/redeem via the Hermetica app",
+      "KYC-gated, whitelist-only mint and redeem on Stacks; backing is a mixed book of preferred shares, STRCx, unitemized Copper positions and a small USDC reserve, reported monthly",
       "The 10% ratio is a reviewed heuristic reflecting typical delta-neutral protocol cash buffers rather than a published Hermetica-specific figure",
     ],
   }),
@@ -1109,7 +1111,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "The RIF bucket queue 0x47f5014115d3bb29b20b5168ee75050d6f8c3bf1 at the same block uses implementation 0x8d7a31357ba29fecd3e6ce5b6110a2a28f619c97 and min/max operation waits of 1/6 blocks. These are execution-eligibility thresholds, not deadlines: guarded batch execution and failed operations leave final payout unbounded. Keyless pinned RPC: https://public-node.rsk.co.",
     ],
   }),
-  "apyusd-apyx": defineReviewedQueueRedeemConfig("2026-10-07", {
+  "apyusd-apyx": defineReviewedQueueRedeemConfig("2026-12-22", {
     accessModel: "whitelisted-onchain",
     settlementModel: "queued",
     executionModel: "rules-based-nav",
@@ -1123,23 +1125,23 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     totalScoreCap: 65,
     costModel: {
       ...documentedVariableFee(
-        "At Ethereum block 26140624 (2026-10-07), apyUSD charges a 10 bps upfront vault fee and escrows apxUSD in UnlockReceipt; the receipt fee is bounded from 0 to 3.4%, with claims enabled after 259200 seconds and the fee reaching zero after 1728000 seconds. The 350 bps ceiling bounds protocol fees, not gas or a downstream apxUSD-to-fiat redemption.",
+        "At Ethereum block 26689196 (2026-12-22), apyUSD charges a 10 bps upfront vault fee and escrows apxUSD in UnlockReceipt; the receipt fee is bounded from 0 to 2.5%, with claims enabled after 259200 seconds and the fee reaching zero after 1728000 seconds. The 260 bps ceiling bounds protocol fees under this curve, not gas or a downstream apxUSD-to-fiat redemption; the contract lets the curve be reset to a receipt fee of up to 5%.",
         "formula",
       ),
       feeBpsMin: 10,
-      feeBpsMax: 350,
+      feeBpsMax: 260,
     },
     v9RouteReviewTerms: {
       settlementDelaySec: 259_200,
-      reviewedAt: "2026-10-07",
+      reviewedAt: "2026-12-22",
       docs: [
         sourceRef(
-          "apyUSD active vault, receipt pointer and unlocking fee (Ethereum block 26140624)",
+          "apyUSD active vault, receipt pointer and unlocking fee (Ethereum block 26689196)",
           "https://eth.blockscout.com/address/0x38EEb52F0771140d10c4E9A9a72349A329Fe8a6A?tab=contract",
           ["route", "settlement"],
         ),
         sourceRef(
-          "UnlockReceipt funded escrow, claim and fee curve (Ethereum block 26140624)",
+          "UnlockReceipt funded escrow, claim and fee curve (Ethereum block 26689196)",
           "https://eth.blockscout.com/address/0x9bf51f33955ec70f87c4b5c49441815589043237?tab=contract",
           ["route", "settlement"],
         ),
@@ -1260,7 +1262,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   "busd0-usual": defineReviewedQueueRedeemConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
     settlementModel: "queued",
     costModel: undisclosedReviewedFee(
-      "Usual docs describe permissionless bUSD0 redemption into USD0: early par exit requires the matching rt-bUSD0 token, while bUSD0 alone redeems at maturity; public docs reviewed do not publish a separate redemption fee",
+      "Verified Usd0PP code charges no fee on maturity redemption or on recombination with rt-bUSD0. Before maturity bUSD0 can also be redeemed 1:1 for USD0 without rt-bUSD0 by paying a governance-set USUAL fee (2.147 USUAL per bUSD0 on December 22, 2026)",
     ),
     v9RouteReviewTerms: {
       settlementModel: "queued",
@@ -1298,8 +1300,8 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       ),
     ],
     notes: [
-      "Before June 11, 2028 (Usd0PP.getEndTime() = 1844335800, 2028-06-11T11:30:00Z), par redemption requires recombining bUSD0 with rt-bUSD0; bUSD0-only redemption is modeled as documented-bound eventual capacity settling at maturity (48,943,800s from 2026-11-23T00:00Z)",
-      "Secondary-market exits and optional governance floor redemption (0.92 floor) are excluded from the modeled route",
+      "Before June 11, 2028 (Usd0PP.getEndTime() = 1844335800, 2028-06-11T11:30:00Z), 1:1 redemption requires recombining bUSD0 with rt-bUSD0 or paying the USUAL fee; bUSD0-only redemption is modeled as documented-bound eventual capacity settling at maturity (48,943,800s from 2026-11-23T00:00Z)",
+      "Secondary-market exits, the governance floor redemption (0.92 floor) and the USUAL-fee early exit are excluded from the modeled route",
     ],
   }),
   "usdm-monetrix": defineQueueRedeemConfig({

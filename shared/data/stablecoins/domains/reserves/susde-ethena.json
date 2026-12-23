@@ -19,7 +19,7 @@
         "market",
         "legal"
       ],
-      "liquidityHorizon": "one-day"
+      "liquidityHorizon": "immediate"
     }
   ],
   "reserveReview": {
@@ -36,11 +36,11 @@
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9d39a5de30e57443bff2a8307a4256c8797a3497"
       },
       {
-        "label": "Ethereum block 26114890",
-        "url": "https://eth.blockscout.com/block/26114890"
+        "label": "Ethereum block 26689149",
+        "url": "https://eth.blockscout.com/block/26689149"
       }
     ],
-    "rationale": "Ethena documents proportional USDe share redemption. At Ethereum block 26114890 (2026-10-03), asset() is USDe, cooldownDuration() is 86400 seconds and totalAssets plus unvested rewards reconciles exactly to the vault's USDe balance. cooldownShares burns shares and transfers their USDe to the immutable silo; unstake releases those assets after the recorded cooldown. The one-day liquidity classification describes current native USDe realization for unrestricted holders, not dollar sale or guaranteed future policy: administrators may change future-request cooldowns up to 90 days and blacklist powers remain. The historic composition date and 100% parent dependency are unchanged.",
+    "rationale": "Ethena documents proportional USDe share redemption. At Ethereum block 26689149 (2026-12-22), asset() is USDe, cooldownDuration() is 0 and totalAssets plus unvested rewards reconciles exactly to the vault's USDe balance. The cooldown has been zero since block 26498715 (2026-11-26), so withdraw and redeem burn shares and transfer USDe in one transaction, and the cooldown-and-silo path is disabled. The immediate liquidity classification describes current native USDe realization for unrestricted holders, not dollar sale or guaranteed future policy: administrators may restore a cooldown of up to 90 days and blacklist powers remain. The historic composition date and 100% parent dependency are unchanged.",
     "compositionBasis": "Ethena sUSDe staking documentation and the exact live ERC-4626 single-asset row",
     "compositionAsOf": "2026-07-15",
     "scope": "full-composition",

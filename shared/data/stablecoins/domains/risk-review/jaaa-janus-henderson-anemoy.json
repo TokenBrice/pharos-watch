@@ -22,7 +22,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "JAAA represents fund shares issued natively by the Janus Henderson/Anemoy/Centrifuge tokenization stack. Native issuance is distinct from cross-chain transport. The separately dated October 20 review records the documented Centrifuge EVM share-transfer messaging rail on the five already-reviewed EVM deployments; it does not certify Solana transport, an exhaustive expanded deployment census, current adapter quorum, or supply conservation. Route re-review 2026-12-06: arbitrum, X Layer and Arc were pinned-read and classified as native Centrifuge issuer-stack deployments (wards() = 1 for BalanceSheet and Spoke, zero outstanding shares at the pins) and added to the EVM share-transfer rail review; the Stellar escrow-backed deployment stays unresolved pending verified Soroban source and role-holder closure. Control re-review 2026-12-07: pinned reads across all nine reviewed EVM networks verified the Centrifuge V3 Spoke -> MessageProcessor -> Gateway (0x19a524d03aa94ecee41a80341537bcfcb47d3172) -> MultiAdapter (0x35c837f0a54b715a23d193e1476bfc9bc30073be) share-transfer rail and Ethereum MultiAdapter asset-specific pool 281474976710663 (Spoke.shareTokenDetails(JAAA)) 2-of-2 external adapter pairings (LayerZero + Axelar for Base/Arbitrum/Avalanche/BSC; LayerZero + Chainlink CCIP for Monad/Pharos/XLayer/Arc) with unbounded uint128 share-transfer execution; on Stellar, Soroban RPC getLedgerEntries at ledger 65864572 returned the live contract instance (lastModifiedLedgerSeq 64147142) with single-signer Ed25519 Admin GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U and deployed WASM 6c19d2b0... exposing mint, upgrade, pause, get_admin, and get_role_member; underlying messaging verifier independence, non-Ethereum inbound adapter quorums, and Stellar source/cap-authority semantics remain uncertified. This does not refresh the aggregate review date.",
+    "summary": "JAAA represents fund shares issued natively by the Janus Henderson/Anemoy/Centrifuge tokenization stack. Native issuance is distinct from cross-chain transport. The separately dated October 20 review records the documented Centrifuge EVM share-transfer messaging rail on the five already-reviewed EVM deployments; it does not certify Solana transport, an exhaustive expanded deployment census, current adapter quorum, or supply conservation. Route re-review 2026-12-06: arbitrum, X Layer and Arc were pinned-read and classified as native Centrifuge issuer-stack deployments (wards() = 1 for BalanceSheet and Spoke, zero outstanding shares at the pins) and added to the EVM share-transfer rail review; the Stellar escrow-backed deployment stays unresolved pending verified Soroban source and role-holder closure. Control re-review 2026-12-22: after Centrifuge's V3.3 migration, pinned reads across all nine reviewed EVM networks show the Spoke (0xFD45a51C54D9A5C96019a61664AD69480c52ee97) -> MessageDispatcher -> Gateway (0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681) -> MultiAdapter (0x108a78487c9A2D5fd4435B64392D806392Bc0B92) share-transfer rail, inbound mints through SpokeHandler and ShareTokenRegistrar, and pool 281474976710663 at 2-of-2 LayerZero + Chainlink CCIP. The destination mint has no fixed cap, while the Hub applies a per-origin-chain 24-hour limit that the pool manager can raise, override or remove after a 6-hour delay; on Stellar, Soroban RPC getLedgerEntries at ledger 65864572 returned the live contract instance (lastModifiedLedgerSeq 64147142) with single-signer Ed25519 Admin GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U and deployed WASM 6c19d2b0... exposing mint, upgrade, pause, get_admin, and get_role_member; underlying messaging verifier independence and Stellar source/cap-authority semantics remain uncertified. This does not refresh the aggregate review date.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-3 (lead usds-sky) (2026-07-20)",
     "confidence": "verified",
@@ -49,12 +49,13 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native JAAA issuance on ethereum: wards() of the JAAA token returns 1 for the Centrifuge V3 Root, BalanceSheet and Spoke contracts (the same CREATE2 addresses as the reviewed Ethereum deployment), so mint authority is the Centrifuge issuer stack (verified on-chain 2026-07-20).",
+        "reviewNote": "Native JAAA issuance on Ethereum at block 26688430 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Mint authority is the Centrifuge V3.3 issuer stack.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
-            "label": "JAAA on ethereum explorer (wards() probed 2026-07-20)",
+            "label": "JAAA on ethereum explorer (wards() read at block 26688430, 2026-12-22)",
             "url": "https://blockscout.com/search?q=0x5a0f93d040de44e78f251b03c43be9cf317dcf64"
           }
         ]
@@ -71,12 +72,13 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native JAAA issuance on base: wards() of the JAAA token returns 1 for the Centrifuge V3 Root, BalanceSheet and Spoke contracts (the same CREATE2 addresses as the reviewed Ethereum deployment), so mint authority is the Centrifuge issuer stack (verified on-chain 2026-07-20).",
+        "reviewNote": "Native JAAA issuance on Base at block 73911037 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Mint authority is the Centrifuge V3.3 issuer stack.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
         "sources": [
           {
-            "label": "JAAA on base explorer (wards() probed 2026-07-20)",
+            "label": "JAAA on base explorer (wards() read at block 73911037, 2026-12-22)",
             "url": "https://blockscout.com/search?q=0x5a0f93d040de44e78f251b03c43be9cf317dcf64"
           }
         ]
@@ -93,12 +95,13 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native JAAA issuance on bsc: wards() of the JAAA token returns 1 for the Centrifuge V3 Root, BalanceSheet and Spoke contracts (the same CREATE2 addresses as the reviewed Ethereum deployment), so mint authority is the Centrifuge issuer stack (verified on-chain 2026-07-20).",
+        "reviewNote": "Native JAAA issuance on BSC at block 140899642 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Mint authority is the Centrifuge V3.3 issuer stack.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140899642,
         "sources": [
           {
-            "label": "JAAA on bsc explorer (wards() probed 2026-07-20)",
+            "label": "JAAA on bsc explorer (wards() read at block 140899642, 2026-12-22)",
             "url": "https://blockscout.com/search?q=0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b"
           }
         ]
@@ -115,12 +118,13 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native JAAA issuance on avalanche: wards() of the JAAA token returns 1 for the Centrifuge V3 Root, BalanceSheet and Spoke contracts (the same CREATE2 addresses as the reviewed Ethereum deployment), so mint authority is the Centrifuge issuer stack (verified on-chain 2026-07-20).",
+        "reviewNote": "Native JAAA issuance on Avalanche at block 103830826 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Mint authority is the Centrifuge V3.3 issuer stack.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103830826,
         "sources": [
           {
-            "label": "JAAA on avalanche explorer (wards() probed 2026-07-20)",
+            "label": "JAAA on avalanche explorer (wards() read at block 103830826, 2026-12-22)",
             "url": "https://blockscout.com/search?q=0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b"
           }
         ]
@@ -137,12 +141,13 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native JAAA issuance on monad: wards() of the JAAA token returns 1 for the Centrifuge V3 Root, BalanceSheet and Spoke contracts (the same CREATE2 addresses as the reviewed Ethereum deployment; Root ward is 0 on Monad with Spoke/BalanceSheet still wards), so mint authority is the Centrifuge issuer stack (verified on-chain 2026-07-20).",
+        "reviewNote": "Native JAAA issuance on Monad at block 133113891 (2026-12-22): token wards() returns 1 for Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Mint authority is the Centrifuge V3.3 issuer stack.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133113891,
         "sources": [
           {
-            "label": "JAAA on monad explorer (wards() probed 2026-07-20)",
+            "label": "JAAA on monad explorer (wards() read at block 133113891, 2026-12-22)",
             "url": "https://blockscout.com/search?q=0xad48f183e586e92a591a610397ebf534609df797"
           }
         ]
@@ -192,9 +197,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native JAAA issuance on arbitrum: at arbitrum block 530579456 (hash 0xc266d18803e8f0c3f267905dd750cf8b0aa29f7273493b8b3133dda2ee857089, 2026-12-05T22:02:49Z) the exact token returns Janus Henderson AAA CLO Fund / JAAA / 6 decimals, wards() returns 1 for the Centrifuge V3 BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (17,675-byte runtime, SHA-256 8d8dfbf9c792fe53bc229d1b366f96daec165c0ad2c3017712c6d0da679df881; BalanceSheet SHA-256 7195983e7091fc2005f9b5c3dbb4ecf1e87f7055765d1ea58ea8d73a836cc190), wards(Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f) is 1 and the Root is deployed (2,618-byte runtime), and wards() is 0 for Gateway 0x19a524D03aA94ECEe41a80341537BCFCb47D3172 and Hub 0xA4A7Bb3831958463b3FE3E27A6a160F764341953, so mint authority is the Centrifuge issuer stack on the same CREATE2 identities as the reviewed Ethereum, Base, BSC, Avalanche, Monad and Pharos deployments. Observed totalSupply is 0 shares at this pin; zero is only the observed stock, not a claim of no authority. The earlier 2026-10-25 registry verification and 3,553-share observation at block 518259378 are preserved. Cross-chain share transfers are covered under jaaa-centrifuge-evm-share-transfer-rail; controller independence, adapter quorum, caps and incident history remain uncertified.",
+        "reviewNote": "Native JAAA issuance on Arbitrum at block 535775677 (2026-12-22): token wards() returns 1 for Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Mint authority is the Centrifuge V3.3 issuer stack. Observed totalSupply was 0 shares at Arbitrum block 530579456 (2026-12-05); zero is only the observed stock, not a claim of no authority. The earlier 2026-10-25 registry verification and 3,553-share observation at block 518259378 are preserved. Cross-chain share transfers are covered under jaaa-centrifuge-evm-share-transfer-rail; controller independence, adapter quorum, caps and incident history remain uncertified.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-12-05",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Centrifuge exact JAAA deployment registry (retrieved 2026-12-06: Core Spoke 0xEC3582fc…, Balance Sheet 0x12a110cE…, Admin Root 0x7Ed48C31…)",
@@ -209,11 +214,11 @@
             "url": "https://api.centrifuge.io/tokens/0x5a0f93d040de44e78f251b03c43be9cf317dcf64/total-issuance"
           },
           {
-            "label": "Pinned arbitrum wards() and share reads at block 530579456 (2026-12-05T22:02:49Z)",
+            "label": "Pinned arbitrum wards() reads at block 535775677 (2026-12-22)",
             "url": "https://arb-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "observedBlock": 530579456,
+        "observedBlock": 535775677,
         "canonicalChain": "arbitrum"
       },
       {
@@ -228,9 +233,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native JAAA issuance on pharos: at pinned Pharos block 23865000 (hash 0x7296aca1b3a1e5b1b5294a61d548e4eb9d19d6be1089a46cda3c17bb5b70ce68, 2026-11-23T20:31:46Z), totalSupply is 0 and wards() on 0xad48f183e586e92a591a610397ebf534609df797 returns 1 for Centrifuge V3 BalanceSheet (0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e) and Spoke (0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) and 0 for Root (0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f) — matching the reviewed Monad Centrifuge V3 ward pattern. Cross-chain EVM share transfers remain covered under jaaa-centrifuge-evm-share-transfer-rail; adapter quorum, controller independence, and incident history remain uncertified.",
+        "reviewNote": "Native JAAA issuance on Pharos at block 26301512 (2026-12-22): token wards() returns 1 for Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Mint authority is the Centrifuge V3.3 issuer stack. Observed totalSupply was 0 shares at Pharos block 23865000 (2026-11-23). Cross-chain EVM share transfers remain covered under jaaa-centrifuge-evm-share-transfer-rail; adapter quorum, controller independence, and incident history remain uncertified.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-11-23",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Centrifuge exact JAAA deployment registry",
@@ -245,11 +250,11 @@
             "url": "https://api.centrifuge.io/tokens/0x5a0f93d040de44e78f251b03c43be9cf317dcf64/total-issuance"
           },
           {
-            "label": "Pinned Pharos RPC wards() and totalSupply reads at block 23865000 (hash 0x7296aca1b3a1e5b1b5294a61d548e4eb9d19d6be1089a46cda3c17bb5b70ce68, 2026-11-23T20:31:46Z)",
+            "label": "Pinned Pharos RPC wards() reads at block 26301512 (2026-12-22)",
             "url": "https://api.zan.top/public/pharos-mainnet"
           }
         ],
-        "observedBlock": 23865000
+        "observedBlock": 26301512
       },
       {
         "id": "xlayer:0xad48f183e586e92a591a610397ebf534609df797",
@@ -262,9 +267,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native JAAA issuance on xlayer: at xlayer block 77791232 (hash 0xa8eb477b950bdd2656a0fdf556fdee7b8a02dd4d04fb7533839439cf23040794, 2026-12-06T12:31:08Z) the exact token returns Janus Henderson AAA CLO Fund / JAAA / 6 decimals, wards() returns 1 for the Centrifuge V3 BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (17,675-byte runtime, SHA-256 8d8dfbf9c792fe53bc229d1b366f96daec165c0ad2c3017712c6d0da679df881; BalanceSheet SHA-256 d8d1514d5956b4d434e8d70f294a34eb3432cdfd5e3ede20731f0f36042dd176), wards(Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f) is 0 and no Root contract is deployed on X Layer, matching the reviewed Monad and Pharos pattern, and wards() is 0 for Gateway 0x19a524D03aA94ECEe41a80341537BCFCb47D3172 and Hub 0xA4A7Bb3831958463b3FE3E27A6a160F764341953, so mint authority is the Centrifuge issuer stack on the same CREATE2 identities as the reviewed Ethereum, Base, BSC, Avalanche, Monad and Pharos deployments. Observed totalSupply is 0 shares at this pin; zero is only the observed stock, not a claim of no authority. The earlier 2026-10-25 registry verification and zero-share observation at block 74197064 are preserved. Cross-chain share transfers are covered under jaaa-centrifuge-evm-share-transfer-rail; controller independence, adapter quorum, caps and incident history remain uncertified.",
+        "reviewNote": "Native JAAA issuance on X Layer at block 79203562 (2026-12-22): token wards() returns 1 for Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Mint authority is the Centrifuge V3.3 issuer stack. The local Root is 0xdc9456e7e20f15029C8231Ec433a20F404b7235E (48-hour delay) and is a token ward; 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f is not deployed on X Layer. Observed totalSupply was 0 shares at X Layer block 77791232 (2026-12-06); zero is only the observed stock, not a claim of no authority. The earlier 2026-10-25 registry verification and zero-share observation at block 74197064 are preserved. Cross-chain share transfers are covered under jaaa-centrifuge-evm-share-transfer-rail; controller independence, adapter quorum, caps and incident history remain uncertified.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-12-06",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Centrifuge exact JAAA deployment registry (retrieved 2026-12-06: Core Spoke 0xEC3582fc…, Balance Sheet 0x12a110cE…, Admin Root 0x7Ed48C31…)",
@@ -279,11 +284,11 @@
             "url": "https://api.centrifuge.io/tokens/0x5a0f93d040de44e78f251b03c43be9cf317dcf64/total-issuance"
           },
           {
-            "label": "Pinned xlayer wards() and share reads at block 77791232 (2026-12-06T12:31:08Z)",
+            "label": "Pinned xlayer wards() reads at block 79203562 (2026-12-22)",
             "url": "https://rpc.xlayer.tech"
           }
         ],
-        "observedBlock": 77791232,
+        "observedBlock": 79203562,
         "canonicalChain": "xlayer"
       },
       {
@@ -297,9 +302,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native JAAA issuance on arc: at arc block 34996224 (hash 0xc23179097fe4e5345fd95b72b625871833e196948450621fc5fd70f008ff8c6b, 2026-12-06T19:28:00Z) the exact token returns Janus Henderson AAA CLO Fund / JAAA / 6 decimals, wards() returns 1 for the Centrifuge V3 BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (17,675-byte runtime, SHA-256 8d8dfbf9c792fe53bc229d1b366f96daec165c0ad2c3017712c6d0da679df881; BalanceSheet SHA-256 d8d1514d5956b4d434e8d70f294a34eb3432cdfd5e3ede20731f0f36042dd176), wards(Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f) is 0 and no Root contract is deployed on Arc, matching the reviewed Monad and Pharos pattern, and wards() is 0 for Gateway 0x19a524D03aA94ECEe41a80341537BCFCb47D3172 and Hub 0xA4A7Bb3831958463b3FE3E27A6a160F764341953, so mint authority is the Centrifuge issuer stack on the same CREATE2 identities as the reviewed Ethereum, Base, BSC, Avalanche, Monad and Pharos deployments. Observed totalSupply is 0 shares at this pin; zero is only the observed stock, not a claim of no authority. The earlier 2026-10-25 registry verification and zero-share observation at block 27863106 are preserved. Cross-chain share transfers are covered under jaaa-centrifuge-evm-share-transfer-rail; controller independence, adapter quorum, caps and incident history remain uncertified.",
+        "reviewNote": "Native JAAA issuance on Arc at block 37758850 (2026-12-22): token wards() returns 1 for Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E and ShareTokenRegistrar 0x40528a15450a9347e4459cdce8fa79ef08eed4b4, and 0 for BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and the previous Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB. The registrar takes mint and burn calls from the V3.3 Spoke 0xFD45a51C54D9A5C96019a61664AD69480c52ee97 and SpokeHandler 0x4585A2849aF9eb3038814E0b3A79c342F763D0E4. Mint authority is the Centrifuge V3.3 issuer stack. The local Root is 0xdc9456e7e20f15029C8231Ec433a20F404b7235E (48-hour delay) and is a token ward; 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f is not deployed on Arc. Observed totalSupply was 0 shares at Arc block 34996224 (2026-12-06); zero is only the observed stock, not a claim of no authority. The earlier 2026-10-25 registry verification and zero-share observation at block 27863106 are preserved. Cross-chain share transfers are covered under jaaa-centrifuge-evm-share-transfer-rail; controller independence, adapter quorum, caps and incident history remain uncertified.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-12-06",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Centrifuge exact JAAA deployment registry (retrieved 2026-12-06: Core Spoke 0xEC3582fc…, Balance Sheet 0x12a110cE…, Admin Root 0x7Ed48C31…)",
@@ -314,11 +319,11 @@
             "url": "https://api.centrifuge.io/tokens/0x5a0f93d040de44e78f251b03c43be9cf317dcf64/total-issuance"
           },
           {
-            "label": "Pinned arc wards() and share reads at block 34996224 (2026-12-06T19:28:00Z)",
+            "label": "Pinned arc wards() reads at block 37758850 (2026-12-22)",
             "url": "https://rpc.mainnet.arc.io"
           }
         ],
-        "observedBlock": 34996224,
+        "observedBlock": 37758850,
         "canonicalChain": "arc"
       },
       {
@@ -373,29 +378,29 @@
           "admin"
         ],
         "controllerChain": "ethereum",
-        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "controllerAddress": "0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "messaging:centrifuge-v3-gateway:ethereum"
         ],
         "routeChecks": {
-          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
-          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Ethereum block 26575041; Gateway is non-proxy 12,194B bytecode."
+          "onchainAmountBounds": "SpokeHandler.executeTransferShares (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4) mints the inbound uint128 amount through ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4), with no fixed transfer cap in that path. The Hub separately applies a per-origin-chain 24-hour transfer limit through BridgeCircuitBreaker 0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605, which the pool's Hub manager can raise, override or remove after a 6-hour policy delay, so it is not a fixed cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Ethereum block 26688430."
         },
-        "observedAt": "2026-12-07",
-        "observedBlock": 26575041,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Centrifuge V3 Ethereum Gateway contract",
-            "url": "https://etherscan.io/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+            "url": "https://etherscan.io/address/0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681"
           },
           {
             "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
             "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
           }
         ],
-        "evidence": "Pinned Ethereum block 26575041 (hash 0xc0441312a34e0aebdcbc26fb5cec7619ed5c175e577f91a69d38459dda732548, 2026-12-07T01:26:47Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0x5a0f93d040de44e78f251b03c43be9cf317dcf64) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=1), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards=1 on Gateway and MultiAdapter. Inbound ExecuteTransferShares mints unbounded uint128 share amounts through Spoke."
+        "evidence": "At Ethereum block 26688430 (2026-12-22): MessageDispatcher 0x2ab034887b2DbDEE325c3a423F59E8FC4710F27E gateway() = 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and multiAdapter() = 0x108a78487c9A2D5fd4435B64392D806392Bc0B92; Gateway processor() = 0xC1b889bB488829AEeaA40B12Eb833211F6bf7130, localCentrifugeId = 1. The token no longer wards Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB."
       },
       {
         "id": "jaaa-base-centrifuge-gateway",
@@ -409,29 +414,29 @@
           "admin"
         ],
         "controllerChain": "base",
-        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "controllerAddress": "0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "messaging:centrifuge-v3-gateway:base"
         ],
         "routeChecks": {
-          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
-          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Base block 67082004."
+          "onchainAmountBounds": "SpokeHandler.executeTransferShares (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4) mints the inbound uint128 amount through ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4), with no fixed transfer cap in that path. The Hub separately applies a per-origin-chain 24-hour transfer limit through BridgeCircuitBreaker 0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605, which the pool's Hub manager can raise, override or remove after a 6-hour policy delay, so it is not a fixed cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Base block 73911037."
         },
-        "observedAt": "2026-12-07",
-        "observedBlock": 67082004,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73911037,
         "sources": [
           {
             "label": "Centrifuge V3 Base Gateway contract",
-            "url": "https://basescan.org/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+            "url": "https://basescan.org/address/0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681"
           },
           {
             "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
             "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
           }
         ],
-        "evidence": "Pinned Base block 67082004 (hash 0xbc1b52ffca07f75c0323e447f8d7a8c0103a62e110f55a90059228b38d20bc31, 2026-12-07T01:26:16Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0x5a0f93d040de44e78f251b03c43be9cf317dcf64) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=2), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards=1 on Gateway and MultiAdapter."
+        "evidence": "At Base block 73911037 (2026-12-22): MessageDispatcher 0x2ab034887b2DbDEE325c3a423F59E8FC4710F27E gateway() = 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and multiAdapter() = 0x108a78487c9A2D5fd4435B64392D806392Bc0B92; Gateway processor() = 0xC1b889bB488829AEeaA40B12Eb833211F6bf7130, localCentrifugeId = 2. The token no longer wards Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB."
       },
       {
         "id": "jaaa-bsc-centrifuge-gateway",
@@ -445,29 +450,29 @@
           "admin"
         ],
         "controllerChain": "bsc",
-        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "controllerAddress": "0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "messaging:centrifuge-v3-gateway:bsc"
         ],
         "routeChecks": {
-          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
-          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at BSC block 137868604."
+          "onchainAmountBounds": "SpokeHandler.executeTransferShares (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4) mints the inbound uint128 amount through ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4), with no fixed transfer cap in that path. The Hub separately applies a per-origin-chain 24-hour transfer limit through BridgeCircuitBreaker 0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605, which the pool's Hub manager can raise, override or remove after a 6-hour policy delay, so it is not a fixed cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at BSC block 140910183."
         },
-        "observedAt": "2026-12-07",
-        "observedBlock": 137868604,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140910183,
         "sources": [
           {
             "label": "Centrifuge V3 BSC Gateway contract",
-            "url": "https://bscscan.com/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+            "url": "https://bscscan.com/address/0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681"
           },
           {
             "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
             "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
           }
         ],
-        "evidence": "Pinned BSC block 137868604 (hash 0xf6dbd641459dc777e4dcca0070f308c09a141ca595a509c9a3b466123d970c91, 2026-12-07T01:41:20Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=6), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards=1 on Gateway and MultiAdapter."
+        "evidence": "At BSC block 140910183 (2026-12-22): MessageDispatcher 0x2ab034887b2DbDEE325c3a423F59E8FC4710F27E gateway() = 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and multiAdapter() = 0x108a78487c9A2D5fd4435B64392D806392Bc0B92; Gateway processor() = 0xC1b889bB488829AEeaA40B12Eb833211F6bf7130, localCentrifugeId = 6. The token no longer wards Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB."
       },
       {
         "id": "jaaa-avalanche-centrifuge-gateway",
@@ -481,29 +486,29 @@
           "admin"
         ],
         "controllerChain": "avalanche",
-        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "controllerAddress": "0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "messaging:centrifuge-v3-gateway:avalanche"
         ],
         "routeChecks": {
-          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
-          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Avalanche block 102436199."
+          "onchainAmountBounds": "SpokeHandler.executeTransferShares (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4) mints the inbound uint128 amount through ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4), with no fixed transfer cap in that path. The Hub separately applies a per-origin-chain 24-hour transfer limit through BridgeCircuitBreaker 0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605, which the pool's Hub manager can raise, override or remove after a 6-hour policy delay, so it is not a fixed cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Avalanche block 103836442."
         },
-        "observedAt": "2026-12-07",
-        "observedBlock": 102436199,
+        "observedAt": "2026-12-22",
+        "observedBlock": 103836442,
         "sources": [
           {
             "label": "Centrifuge V3 Avalanche Gateway contract",
-            "url": "https://snowscan.xyz/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+            "url": "https://snowscan.xyz/address/0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681"
           },
           {
             "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
             "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
           }
         ],
-        "evidence": "Pinned Avalanche block 102436199 (hash 0x5dfa9b589a9213bbfd72917f610f7bfdcdb70d6b58e1dcb1f66eafed48e9488a, 2026-12-07T01:41:13Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=5), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards=1 on Gateway and MultiAdapter."
+        "evidence": "At Avalanche block 103836442 (2026-12-22): MessageDispatcher 0x2ab034887b2DbDEE325c3a423F59E8FC4710F27E gateway() = 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and multiAdapter() = 0x108a78487c9A2D5fd4435B64392D806392Bc0B92; Gateway processor() = 0xC1b889bB488829AEeaA40B12Eb833211F6bf7130, localCentrifugeId = 5. The token no longer wards Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB."
       },
       {
         "id": "jaaa-monad-centrifuge-gateway",
@@ -517,29 +522,29 @@
           "admin"
         ],
         "controllerChain": "monad",
-        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "controllerAddress": "0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "messaging:centrifuge-v3-gateway:monad"
         ],
         "routeChecks": {
-          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
-          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=0 on Monad Gateway and MultiAdapter at block 128594446; local governance wards remain unenumerated."
+          "onchainAmountBounds": "SpokeHandler.executeTransferShares (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4) mints the inbound uint128 amount through ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4), with no fixed transfer cap in that path. The Hub separately applies a per-origin-chain 24-hour transfer limit through BridgeCircuitBreaker 0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605, which the pool's Hub manager can raise, override or remove after a 6-hour policy delay, so it is not a fixed cap.",
+          "pausersAdminsUpgraders": "Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E has wards()=1 on Gateway and MultiAdapter at Monad block 133113891."
         },
-        "observedAt": "2026-12-07",
-        "observedBlock": 128594446,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133113891,
         "sources": [
           {
             "label": "Centrifuge V3 Monad Gateway contract",
-            "url": "https://monadvision.com/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+            "url": "https://monadvision.com/address/0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681"
           },
           {
             "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
             "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
           }
         ],
-        "evidence": "Pinned Monad block 128594446 (hash 0x88e7911cb6e4e35c802b9b372cede01a8073dabf36584d3043e32dfe4d2e3a93, 2026-12-07T01:41:21Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0xad48f183e586e92a591a610397ebf534609df797) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=11), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root ward is 0 on Monad Gateway and MultiAdapter."
+        "evidence": "At Monad block 133113891 (2026-12-22): MessageDispatcher 0x2ab034887b2DbDEE325c3a423F59E8FC4710F27E gateway() = 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and multiAdapter() = 0x108a78487c9A2D5fd4435B64392D806392Bc0B92; Gateway processor() = 0xC1b889bB488829AEeaA40B12Eb833211F6bf7130, localCentrifugeId = 11. The token no longer wards Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB."
       },
       {
         "id": "jaaa-pharos-centrifuge-gateway",
@@ -553,21 +558,21 @@
           "admin"
         ],
         "controllerChain": "pharos",
-        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "controllerAddress": "0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "messaging:centrifuge-v3-gateway:pharos"
         ],
         "routeChecks": {
-          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
-          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=0 on Pharos Gateway and MultiAdapter at block 25030368; local governance wards remain unenumerated."
+          "onchainAmountBounds": "SpokeHandler.executeTransferShares (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4) mints the inbound uint128 amount through ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4), with no fixed transfer cap in that path. The Hub separately applies a per-origin-chain 24-hour transfer limit through BridgeCircuitBreaker 0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605, which the pool's Hub manager can raise, override or remove after a 6-hour policy delay, so it is not a fixed cap.",
+          "pausersAdminsUpgraders": "Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E has wards()=1 on Gateway and MultiAdapter at Pharos block 26301512."
         },
-        "observedAt": "2026-12-07",
-        "observedBlock": 25030368,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26301512,
         "sources": [
           {
-            "label": "Pinned Pharos RPC Gateway and MultiAdapter reads at block 25030368 (2026-12-07T01:41:21Z)",
+            "label": "Pinned Pharos RPC Gateway and MultiAdapter reads at block 26301512 (2026-12-22)",
             "url": "https://api.zan.top/public/pharos-mainnet"
           },
           {
@@ -575,7 +580,7 @@
             "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
           }
         ],
-        "evidence": "Pinned Pharos block 25030368 (hash 0xd62ed5263b31e1730e3270362359bb829aa6a53b710c604a21993e1d5ce5c1cf, 2026-12-07T01:41:21Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0xad48f183e586e92a591a610397ebf534609df797) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=12), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root ward is 0 on Pharos Gateway and MultiAdapter."
+        "evidence": "At Pharos block 26301512 (2026-12-22): MessageDispatcher 0x2ab034887b2DbDEE325c3a423F59E8FC4710F27E gateway() = 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and multiAdapter() = 0x108a78487c9A2D5fd4435B64392D806392Bc0B92; Gateway processor() = 0xC1b889bB488829AEeaA40B12Eb833211F6bf7130, localCentrifugeId = 12. The token no longer wards Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB."
       },
       {
         "id": "jaaa-arbitrum-centrifuge-gateway",
@@ -589,29 +594,29 @@
           "admin"
         ],
         "controllerChain": "arbitrum",
-        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "controllerAddress": "0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "messaging:centrifuge-v3-gateway:arbitrum"
         ],
         "routeChecks": {
-          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
-          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Arbitrum block 530952657."
+          "onchainAmountBounds": "SpokeHandler.executeTransferShares (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4) mints the inbound uint128 amount through ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4), with no fixed transfer cap in that path. The Hub separately applies a per-origin-chain 24-hour transfer limit through BridgeCircuitBreaker 0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605, which the pool's Hub manager can raise, override or remove after a 6-hour policy delay, so it is not a fixed cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Arbitrum block 535775677."
         },
-        "observedAt": "2026-12-07",
-        "observedBlock": 530952657,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535775677,
         "sources": [
           {
             "label": "Centrifuge V3 Arbitrum Gateway contract",
-            "url": "https://arbiscan.io/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+            "url": "https://arbiscan.io/address/0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681"
           },
           {
             "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
             "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
           }
         ],
-        "evidence": "Pinned Arbitrum block 530952657 (hash 0x55af7dbc616b6d3fac60ba877c7b8c93d2f3251687658f0cd4c9a37a9ad51913, 2026-12-07T01:25:42Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=3), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards=1 on Gateway and MultiAdapter."
+        "evidence": "At Arbitrum block 535775677 (2026-12-22): MessageDispatcher 0x2ab034887b2DbDEE325c3a423F59E8FC4710F27E gateway() = 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and multiAdapter() = 0x108a78487c9A2D5fd4435B64392D806392Bc0B92; Gateway processor() = 0xC1b889bB488829AEeaA40B12Eb833211F6bf7130, localCentrifugeId = 3. The token no longer wards Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB."
       },
       {
         "id": "jaaa-xlayer-centrifuge-gateway",
@@ -625,21 +630,21 @@
           "admin"
         ],
         "controllerChain": "xlayer",
-        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "controllerAddress": "0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "messaging:centrifuge-v3-gateway:xlayer"
         ],
         "routeChecks": {
-          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
-          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=0 on X Layer Gateway and MultiAdapter at block 77837339; local governance wards remain unenumerated."
+          "onchainAmountBounds": "SpokeHandler.executeTransferShares (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4) mints the inbound uint128 amount through ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4), with no fixed transfer cap in that path. The Hub separately applies a per-origin-chain 24-hour transfer limit through BridgeCircuitBreaker 0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605, which the pool's Hub manager can raise, override or remove after a 6-hour policy delay, so it is not a fixed cap.",
+          "pausersAdminsUpgraders": "Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E has wards()=1 on Gateway and MultiAdapter at X Layer block 79203562."
         },
-        "observedAt": "2026-12-07",
-        "observedBlock": 77837339,
+        "observedAt": "2026-12-22",
+        "observedBlock": 79203562,
         "sources": [
           {
-            "label": "Pinned X Layer RPC Gateway and MultiAdapter reads at block 77837339 (2026-12-07T01:19:35Z)",
+            "label": "Pinned X Layer RPC Gateway and MultiAdapter reads at block 79203562 (2026-12-22)",
             "url": "https://rpc.xlayer.tech"
           },
           {
@@ -647,7 +652,7 @@
             "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
           }
         ],
-        "evidence": "Pinned X Layer block 77837339 (hash 0x36df71ed94a7b45eeb6fc5850335d29b2be6cf8e71d9b683509baacdc2cacb25, 2026-12-07T01:19:35Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0xad48f183e586e92a591a610397ebf534609df797) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=13), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root ward is 0 on X Layer Gateway and MultiAdapter."
+        "evidence": "At X Layer block 79203562 (2026-12-22): MessageDispatcher 0x2ab034887b2DbDEE325c3a423F59E8FC4710F27E gateway() = 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and multiAdapter() = 0x108a78487c9A2D5fd4435B64392D806392Bc0B92; Gateway processor() = 0xC1b889bB488829AEeaA40B12Eb833211F6bf7130, localCentrifugeId = 13. The token no longer wards Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB."
       },
       {
         "id": "jaaa-arc-centrifuge-gateway",
@@ -661,21 +666,21 @@
           "admin"
         ],
         "controllerChain": "arc",
-        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "controllerAddress": "0xfb6571ec53d01499bd9a3ce6b8a253eb3583f681",
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "messaging:centrifuge-v3-gateway:arc"
         ],
         "routeChecks": {
-          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
-          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=0 on Arc Gateway and MultiAdapter at block 35040497; local governance wards remain unenumerated."
+          "onchainAmountBounds": "SpokeHandler.executeTransferShares (0x4585A2849aF9eb3038814E0b3A79c342F763D0E4) mints the inbound uint128 amount through ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4), with no fixed transfer cap in that path. The Hub separately applies a per-origin-chain 24-hour transfer limit through BridgeCircuitBreaker 0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605, which the pool's Hub manager can raise, override or remove after a 6-hour policy delay, so it is not a fixed cap.",
+          "pausersAdminsUpgraders": "Root 0xdc9456e7e20f15029C8231Ec433a20F404b7235E has wards()=1 on Gateway and MultiAdapter at Arc block 37758850."
         },
-        "observedAt": "2026-12-07",
-        "observedBlock": 35040497,
+        "observedAt": "2026-12-22",
+        "observedBlock": 37758850,
         "sources": [
           {
-            "label": "Pinned Arc RPC Gateway and MultiAdapter reads at block 35040497 (2026-12-07T01:41:33Z)",
+            "label": "Pinned Arc RPC Gateway and MultiAdapter reads at block 37758850 (2026-12-22)",
             "url": "https://rpc.mainnet.arc.io"
           },
           {
@@ -683,7 +688,7 @@
             "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
           }
         ],
-        "evidence": "Pinned Arc block 35040497 (hash 0xc5e15c44d7baca20c46ba8e512be4e393c0775d24889cab9a35c272e127f6f20, 2026-12-07T01:41:33Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0xad48f183e586e92a591a610397ebf534609df797) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=14), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root ward is 0 on Arc Gateway and MultiAdapter."
+        "evidence": "At Arc block 37758850 (2026-12-22): MessageDispatcher 0x2ab034887b2DbDEE325c3a423F59E8FC4710F27E gateway() = 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 and multiAdapter() = 0x108a78487c9A2D5fd4435B64392D806392Bc0B92; Gateway processor() = 0xC1b889bB488829AEeaA40B12Eb833211F6bf7130, localCentrifugeId = 14. The token no longer wards Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB."
       },
       {
         "id": "jaaa-centrifuge-evm-multiadapter-rail",
@@ -710,23 +715,23 @@
           "messaging:centrifuge-multiadapter:jaaa"
         ],
         "routeChecks": {
-          "attestorQuorum": "Ethereum Spoke.shareTokenDetails(JAAA 0x5a0f93d040de44e78f251b03c43be9cf317dcf64) returns poolId 281474976710663 at block 26575041. Ethereum MultiAdapter (0x35c837f0a54b715a23d193e1476bfc9bc30073be) for pool 281474976710663 enforces quorum=2, threshold=2 across LayerZeroAdapter (0xd517bc7ba17271a8d87be7355b2523bf5c750295) + AxelarAdapter (0x34e904237341c3de02d4447c3ff0ca8880ca6484) for Base/Arbitrum/Avalanche/BSC (Centrifuge IDs 2/3/5/6) and LayerZeroAdapter + ChainlinkAdapter (0x39cf679eb0ac9075cfb5f94930a367ba1557d955) for Monad/Pharos/XLayer/Arc (Centrifuge IDs 11/12/13/14) at block 26575041.",
-          "signingModel": "External messaging verifier quorum via Centrifuge MultiAdapter; underlying LayerZero DVN, Axelar verifier, and Chainlink CCIP DON/RMN signer sets and non-Ethereum inbound adapter quorums are not independently certified.",
-          "onchainAmountBounds": "Inbound ExecuteTransferShares mints unbounded uint128 share amounts via Spoke.executeTransferShares."
+          "attestorQuorum": "Ethereum MultiAdapter (0x108a78487c9A2D5fd4435B64392D806392Bc0B92) for pool 281474976710663 enforces quorum 2, threshold 2 across LayerZeroAdapter (0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac) and ChainlinkAdapter (0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249) for Base, Arbitrum, Avalanche, BSC, Monad, Pharos, X Layer and Arc (Centrifuge IDs 2, 3, 5, 6, 11 to 14) at block 26688430; each of those chains shows the same pair for Ethereum.",
+          "signingModel": "External messaging verifier quorum via Centrifuge MultiAdapter; underlying LayerZero DVN and Chainlink CCIP DON/RMN signer sets are not independently certified.",
+          "onchainAmountBounds": "Inbound ExecuteTransferShares mints the uint128 share amount in the message via SpokeHandler.executeTransferShares and ShareTokenRegistrar, with no fixed cap in that path. The Hub separately applies a per-origin-chain 24-hour transfer limit through BridgeCircuitBreaker 0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605, which the pool's Hub manager can raise, override or remove after a 6-hour policy delay, so it is not a fixed cap."
         },
-        "observedAt": "2026-12-07",
-        "observedBlock": 26575041,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
             "label": "Centrifuge V3 Ethereum MultiAdapter contract",
-            "url": "https://etherscan.io/address/0x35c837f0a54b715a23d193e1476bfc9bc30073be"
+            "url": "https://etherscan.io/address/0x108a78487c9a2d5fd4435b64392d806392bc0b92"
           },
           {
             "label": "Centrifuge Gateway, pool adapters and share-transfer message specification",
             "url": "https://docs.centrifuge.io/developer/protocol/architecture/messaging/"
           }
         ],
-        "evidence": "Pinned Ethereum block 26575041 (hash 0xc0441312a34e0aebdcbc26fb5cec7619ed5c175e577f91a69d38459dda732548, 2026-12-07T01:26:47Z) and 2026-12-07 pins across all nine reviewed EVM networks confirm Gateway 0x19a524d03aa94ecee41a80341537bcfcb47d3172 delegates external message verification to MultiAdapter 0x35c837f0a54b715a23d193e1476bfc9bc30073be (7,578B runtime). Spoke.shareTokenDetails(0x5a0f93d040de44e78f251b03c43be9cf317dcf64) returns JAAA poolId=281474976710663; querying MultiAdapter for pool 281474976710663 confirms quorum=2 and threshold=2 across LayerZero + Axelar (Centrifuge IDs 2/3/5/6) and LayerZero + Chainlink CCIP (Centrifuge IDs 11/12/13/14). No underlying verifier-set independence or non-Ethereum inbound quorum closure is asserted."
+        "evidence": "At Ethereum block 26688430 (2026-12-22) and the matching pins on the eight other reviewed EVM networks, Gateway 0xFB6571EC53d01499bD9a3Ce6B8A253Eb3583f681 delegates to MultiAdapter 0x108a78487c9A2D5fd4435B64392D806392Bc0B92; pool 281474976710663 has quorum 2 and threshold 2 with LayerZero (0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac) and Chainlink CCIP (0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249) adapters. No underlying verifier-set independence is asserted."
       },
       {
         "id": "jaaa-stellar-soroban-admin",
@@ -790,7 +795,7 @@
         "tier": "external-validated-network",
         "reviewedAt": "2026-12-06",
         "reviewer": "C20 bottom-up refinement 2026-10-21; W2B-BRDG-UNRES-1 2026-12-06",
-        "rationale": "The current issuer JAAA page describes native share issuance and multichain investor support. Centrifuge's exact token deployment registry names these nine JAAA EVM identities, matching the reviewed-native routes. Its current bridge guide explicitly permits native mint-and-burn share transfers for any share token between supported EVM networks through Spoke.crosschainTransferShares. The protocol messaging specification routes cross-chain messages through Gateway and pool adapters, with configured confirmation thresholds and recovery index, and defines InitiateTransferShares/ExecuteTransferShares messages. The documented external validation rail therefore remains applicable despite native issuance. This records external-validated-network transport only, not an independently verified current JAAA adapter/validator quorum, immutable amount cap, absence of incidents, or conserved material supply. Solana is explicitly excluded as a bridge target by the guide and is outside this review. Newly listed additional JAAA networks are discovery candidates, not silently admitted routes. Sources retrieved 2026-10-20; the original route observations and aggregate review start are preserved. Re-reviewed 2026-12-06: arbitrum, xlayer and arc were added after exact-registry identity checks and pinned wards() reads at arbitrum block 530579456, xlayer block 77791232 and arc block 34996224 confirmed the same Centrifuge V3 BalanceSheet/Spoke mint pattern on these registry-listed networks; the guide's any-EVM-network share transfer rail therefore covers them on the same external-validated-network terms and with the same uncertified adapter/validator caveats.",
+        "rationale": "The current issuer JAAA page describes native share issuance and multichain investor support. Centrifuge's exact token deployment registry names these nine JAAA EVM identities, matching the reviewed-native routes. Its current bridge guide explicitly permits native mint-and-burn share transfers for any share token between supported EVM networks through Spoke.crosschainTransferShares. The protocol messaging specification routes cross-chain messages through Gateway and pool adapters, with configured confirmation thresholds and recovery index, and defines InitiateTransferShares/ExecuteTransferShares messages. The documented external validation rail therefore remains applicable despite native issuance. This records external-validated-network transport only, not an independently verified current JAAA adapter/validator quorum, immutable amount cap, absence of incidents, or conserved material supply. Solana is explicitly excluded as a bridge target by the guide and is outside this review. Newly listed additional JAAA networks are discovery candidates, not silently admitted routes. Sources retrieved 2026-10-20; the original route observations and aggregate review start are preserved. Re-reviewed 2026-12-22: after the V3.3 migration these registry-listed networks mint through ShareTokenRegistrar (0x40528a15450a9347e4459cdce8fa79ef08eed4b4), called by the V3.3 Spoke and SpokeHandler; the guide's any-EVM-network share transfer rail covers them on the same external-validated-network terms.",
         "sources": [
           {
             "label": "Anemoy JAAA native issuance and multichain access",

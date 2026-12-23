@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "EURS native issuance is reviewed on Ethereum, Algorand, Stellar, and XDC. Ethereum mint, freeze, and delegate administration is controlled by the STASIS 3-of-7 Safe; verified source resolves storage slot 3 as the fee collector, not a control. Algorand uses a fixed 3-of-5 issuer multisig as the ASA manager/reserve/freeze account, XDC uses a 2-of-5 issuer controller, and Stellar uses a 3-of-5 issuer account. Polygon, Arbitrum, and Gnosis are external representations whose bridge controls are assessed only in Bridge Risk.",
+    "summary": "EURS native issuance is reviewed on Ethereum, Algorand, Stellar, XDC, and XRPL. Ethereum mint, freeze, and delegate administration is controlled by the STASIS 3-of-7 Safe; verified source resolves storage slot 3 as the fee collector, not a control. Algorand uses a fixed 3-of-5 issuer multisig as the ASA manager/reserve/freeze account, XDC uses a 2-of-5 issuer controller, and Stellar uses a 3-of-5 issuer account. XRPL uses a 3-of-7 issuer signer list. Polygon, Arbitrum, and Gnosis are external representations whose bridge controls are assessed only in Bridge Risk.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -196,6 +196,37 @@
             "url": "https://horizon.stellar.org/accounts/GC5FGCDEOGOGSNWCCNKS3OMEVDHTE3Q5A5FEQWQKV3AXA7N6KDQ2CUZJ"
           }
         ]
+      },
+      {
+        "label": "XRPL EURS issuer account multisig",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 3,
+        "signerCount": 7,
+        "modulesOrGuardsStatus": "not-applicable",
+        "chain": "xrpl",
+        "address": "rs5hzzF7RzdV2Ub7Fv14Z1ShjuCrnL7FEX",
+        "deploymentRefs": [
+          "xrpl:4555525300000000000000000000000000000000.rs5hzzF7RzdV2Ub7Fv14Z1ShjuCrnL7FEX"
+        ],
+        "failureDomainKeys": [
+          "multisig:xrpl:rs5hzzF7RzdV2Ub7Fv14Z1ShjuCrnL7FEX"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 109171349,
+        "sources": [
+          {
+            "label": "XRPL EURS issuer account",
+            "url": "https://livenet.xrpl.org/accounts/rs5hzzF7RzdV2Ub7Fv14Z1ShjuCrnL7FEX"
+          },
+          {
+            "label": "STASIS Transparency",
+            "url": "https://stasis.net/transparency"
+          }
+        ],
+        "evidence": "At validated XRPL ledger 109171349 on 2026-12-22, account_info returned a signer list with quorum 3 and seven weight-1 signers: rssxThBw1f4rgE9f3KNahqCcN3gqRM3Jwp, r3DC7PL6XToH4K5mxPVG7h2q5onqVShh45, r3R2bYTtxQP1KEvoYjhHD2DucVdfk7mnFC, r9Arkh74cYNx8p8xRk9FBttZFrpQDhzPWZ, rDzFX8bvoTv9bT7N4SsuiYVfUieR3TeqR1, rH86xfr8nLYwgQ3bCqvJdPU8Lp3ZbfE4xE and r4tBHEmdxkrpSBACPQfdzV8Nt29tWwnNr3. The master key is disabled, no regular key is set and the account domain is stasis.net. gateway_balances showed 9,999.998 EURS outstanding. This 3-of-7 issuer account can issue EURS on XRPL without a supply cap."
       }
     ],
     "economicCapSemantics": "unbounded",

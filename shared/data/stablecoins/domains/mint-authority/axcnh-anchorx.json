@@ -255,6 +255,33 @@
             "url": "https://evm.confluxrpc.com"
           }
         ]
+      },
+      {
+        "chain": "conflux",
+        "address": "0x14ee474d9ac1d505b3b0fe6a3b0a8c646e2e9c9d",
+        "deploymentRefs": [
+          "conflux:0x70bfd7f7eadf9b9827541272589a6b2bb760ae2e"
+        ],
+        "label": "AxCNH Conflux operational minter (no standing allowance)",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Mints only up to the allowance that the 3-of-4 masterMinter multisig 0x8b26530b369f7eb499597bbde00ed8a4a77d74d0 configures. The allowance was zero at the observed block.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 163046920,
+        "evidence": "At Conflux eSpace block 163046920, isMinter() was true and minterAllowance() was zero for this externally owned account, so it had no remaining direct mint capacity. The masterMinter multisig configured a 2,645,000 AxCNH allowance at block 162724170 and this account minted that full amount at block 162724455. The masterMinter can configure a new allowance.",
+        "sources": [
+          {
+            "label": "Conflux eSpace public RPC",
+            "url": "https://evm.confluxrpc.com"
+          },
+          {
+            "label": "ConfluxScan AxCNH token",
+            "url": "https://evm.confluxscan.org/address/0x70bfd7f7eadf9b9827541272589a6b2bb760ae2e"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
