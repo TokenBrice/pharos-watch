@@ -22,7 +22,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "Circle's current EURC address registry identifies ten native issuer deployments, including Arc, Plasma, Cronos, and Ink. Native EURC burn/mint transfers through CCTP are live on Ethereum, Base, Avalanche, World Chain, Arc, and Ink, and Circle Gateway also holds EURC minter rights on the same six chains; Cronos and Plasma have no EURC CCTP minter. Polygon and Sonic are reviewed bridge representations; Optimism is a third-party LayerZero OFT representation. Tempo's Stargate escrow pool, OFT, and owner are identified, while TIP-20 local role administration remains unresolved. Cardano's outstanding Wanchain representation is identified by its minting policy and token metadata; availability of new bridge mints remains uncertain.",
+    "summary": "Circle's current EURC address registry identifies ten native issuer deployments, including Arc, Plasma, Cronos, and Ink. Read on 2026-12-22, native EURC burn/mint transfers through CCTP are live on Ethereum, Base, Avalanche, World Chain, Arc, and Ink, and Circle Gateway also holds EURC minter rights on the same six chains; Cronos and Plasma have no EURC CCTP minter. Polygon and Sonic are reviewed bridge representations; Optimism is a third-party LayerZero OFT representation. Tempo's Stargate escrow pool, OFT, and owner are identified, while TIP-20 local role administration remains unresolved. Cardano's outstanding Wanchain representation is identified by its minting policy and token metadata; availability of new bridge mints remains uncertain.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex EURC mint-bridge-boundary migration",
     "confidence": "verified",
@@ -42,6 +42,10 @@
       {
         "label": "Circle CCTP technical guide",
         "url": "https://developers.circle.com/cctp/references/technical-guide"
+      },
+      {
+        "label": "Circle Gateway supported blockchains",
+        "url": "https://developers.circle.com/crosschain-transfers/supported-blockchains#gateway"
       }
     ],
     "routes": [

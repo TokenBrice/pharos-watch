@@ -1062,29 +1062,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Config-level cap reflects that the USDSC->M unwrap does not by itself return the holder to a liquid stablecoin; the downstream M redemption rail still gates actual par exit",
     ],
   }),
-  "usdnr-nerona": defineStablecoinRedeemConfig({
-    accessModel: "whitelisted-onchain",
-    holderEligibility: "whitelisted-primary",
-    totalScoreCap: 70,
-    outputAssets: ["m-m0"],
-    settlementModel: "atomic",
-    capacityModel: { kind: "reserve-sync-metadata" },
-    costModel: fixedFee(
-      0,
-      "Nerona's fee documentation states there are no mint or redeem fees on USDnr itself at the protocol level; the 1% instant fee and the four-day unwind apply to sUSDnr, not USDnr",
-    ),
-    reviewedAt: "2026-12-22",
-    docs: [
-      sourceRef("Nerona redemptions", "https://docs.nerona.xyz/redemptions", ["route", "capacity", "settlement"]),
-      sourceRef("Nerona fees and revenue", "https://docs.nerona.xyz/fees-revenue", ["fees"]),
-    ],
-    notes: [
-      "Direct USDnr to M unwrap is limited to M0 SwapFacility M-swapper-role addresses, while any holder can swap USDnr 1:1 into wM through the SwapFacility with no issuer KYC gate, subject to pause and freeze controls; T-bill yield accrues to M0/Nerona rather than USDnr holders",
-      "Fresh live reserve metadata reads the current M balance held by the USDnr extension as the directly redeemable bound and verifies the M0 SwapFacility path is not paused; if the live snapshot is unavailable, the route is left unrated instead of using a static supply heuristic",
-      "Fee bounded 2026-08-12 at 0 bps for the modeled USDnr -> M leg, which is the leg this config scores. The docs' 0.01% figure is the Uniswap V3 pool tier on the separate downstream wM -> USDC corridor, so it is not a fee of the modeled route; a holder continuing to USDC pays it plus AMM slippage on top.",
-      "Doc citations replaced 2026-08-12: the previously cited docs.nerona.finance host no longer resolves, and the current documentation lives at docs.nerona.xyz.",
-    ],
-  }),
   "apxusd-apyx": defineReviewedStablecoinRedeemConfig(REVIEWED_DIRECT_REDEMPTION_AT, {
     accessModel: "whitelisted-onchain",
     settlementModel: "queued",

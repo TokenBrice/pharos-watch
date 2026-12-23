@@ -4,7 +4,7 @@
       "_order": 169,
       "assetId": "usdp-parallel",
       "archetype": "cdp",
-      "reviewedAt": "2026-08-08",
+      "reviewedAt": "2026-12-22",
       "sources": [
         {
           "label": "Parallelizer Module documentation",
@@ -55,7 +55,7 @@
           "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
         }
       ],
-      "notes": "Re-reviewed and re-measured 2026-08-08. The Parallelizer is a conversion basket, not a debt CDP: users mint/burn at oracle value against whitelisted assets and may redeem at any time for a proportional basket share; there are no borrower debt positions or liquidations. The live transparency page, presented as independently proven by DeBank and Octav, was updated 2026-08-08T17:44:31Z. The ratio is now measured on chain: USD 380,770 of protocol reserves against 373,177 USDp of supply, collateralizationRatio 1.0203. Measured on 2026-12-22 as on-chain balances of the four Parallelizers over summed USDp totalSupply on 23 deployments. This supersedes the 2026-07-27 and 2026-08-08 dashboard measurements while preserving the earlier fixed-block contract and cross-chain supply anchors. Whitelists, exposure targets, adaptive fees, and proportional redemption remain documented and verified enough for adequate collateralization parameters and structural redemption. The insurance fund remains discretionary, DAO/multisig administered, and small in liquid stable assets relative to backing, so backstop is limited. Below-100% redemption penalties and pause/guardian controls support limited shutdown and bad-debt handling. Separate chain contracts are documented, but no verifiable shared-token cross-chain deficit settlement or loss-isolation guarantee is published, so branch isolation remains unavailable. Component-scoped K15 review supersedes only branchIsolation: disabled isolation is a verified adverse finding; all August measurements retain their original provenance.",
+      "notes": "Mechanism reviewed 2026-08-08; ratio measured 2026-12-22. The Parallelizer is a conversion basket, not a debt CDP: users mint/burn at oracle value against whitelisted assets and may redeem at any time for a proportional basket share; there are no borrower debt positions or liquidations. The live transparency page, presented as independently proven by DeBank and Octav, was updated 2026-08-08T17:44:31Z. The ratio is now measured on chain: USD 380,770 of protocol reserves against 373,177 USDp of supply, collateralizationRatio 1.0203. Measured on 2026-12-22 as on-chain balances of the four Parallelizers over summed USDp totalSupply on 23 deployments. This supersedes the 2026-07-27 and 2026-08-08 dashboard measurements while preserving the earlier fixed-block contract and cross-chain supply anchors. Whitelists, exposure targets, adaptive fees, and proportional redemption remain documented and verified enough for adequate collateralization parameters and structural redemption. The insurance fund remains discretionary, DAO/multisig administered, and small in liquid stable assets relative to backing, so backstop is limited. Below-100% redemption penalties and pause/guardian controls support limited shutdown and bad-debt handling. Separate chain contracts are documented, but no verifiable shared-token cross-chain deficit settlement or loss-isolation guarantee is published, so branch isolation remains unavailable. Component-scoped K15 review supersedes only branchIsolation: disabled isolation is a verified adverse finding; all August measurements retain their original provenance.",
       "metrics": {
         "collateralizationRatio": 1.0203,
         "liquidationCapacityRatio": null
@@ -76,7 +76,18 @@
       },
       "components": {
         "collateralizationParameters": {
-          "quality": "adequate"
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-08-08",
+            "reviewer": "USDp mechanism review 2026-08-08",
+            "rationale": "Retained from the August 8, 2026 review. This component was not reassessed with the December 22 ratio.",
+            "sources": [
+              {
+                "label": "Parallelizer Module documentation",
+                "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+              }
+            ]
+          }
         },
         "liquidationMechanics": {
           "applicability": "not-applicable",
@@ -84,7 +95,18 @@
           "sourceUrl": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
         },
         "backstop": {
-          "quality": "limited"
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-08-08",
+            "reviewer": "USDp mechanism review 2026-08-08",
+            "rationale": "Retained from the August 8, 2026 review. This component was not reassessed with the December 22 ratio.",
+            "sources": [
+              {
+                "label": "Parallelizer Module documentation",
+                "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+              }
+            ]
+          }
         },
         "branchIsolation": {
           "quality": "weak",
@@ -109,10 +131,32 @@
           }
         },
         "shutdownAndBadDebt": {
-          "quality": "limited"
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-08-08",
+            "reviewer": "USDp mechanism review 2026-08-08",
+            "rationale": "Retained from the August 8, 2026 review. This component was not reassessed with the December 22 ratio.",
+            "sources": [
+              {
+                "label": "Parallelizer Module documentation",
+                "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+              }
+            ]
+          }
         },
         "structuralRedemption": {
-          "quality": "adequate"
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-08-08",
+            "reviewer": "USDp mechanism review 2026-08-08",
+            "rationale": "Retained from the August 8, 2026 review. This component was not reassessed with the December 22 ratio.",
+            "sources": [
+              {
+                "label": "Parallelizer Module documentation",
+                "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+              }
+            ]
+          }
         }
       }
     }
