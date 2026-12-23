@@ -758,7 +758,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       10,
       "GAIB docs currently show a 10 bps sell fee in the dApp, confirmed by the deployed redeemer's redemptionFeeBps() reading 10 on-chain; the minter and redeemer contracts carry no holder allowlist, although GAIB's AID page describes direct minting and redemption as reserved for whitelisted users and partners",
     ),
-    reviewedAt: "2026-12-22",
+    reviewedAt: REVIEWED_EXIT_CREDIT_AT,
     docs: [
       sourceRef(
         "GAIB AID acquisition and redemption guide",
