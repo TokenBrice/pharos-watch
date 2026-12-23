@@ -97,6 +97,14 @@
       {
         "name": "Morpho lending markets 0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
         "role": "other"
+      },
+      {
+        "name": "MidnightAdapter 0x9701E28ce9a92A7589CF0E9e91cB947EeaC2A7a4",
+        "role": "other"
+      },
+      {
+        "name": "Morpho Midnight fixed-term lending 0x471686c42792F93528B000beF54bC10E3aa2045f",
+        "role": "other"
       }
     ],
     "segregation": "unknown",

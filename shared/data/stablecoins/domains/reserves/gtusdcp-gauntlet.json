@@ -48,7 +48,7 @@
   "custodyProfile": {
     "providers": [
       {
-        "name": "Gauntlet USDC Prime Vault V2 on Ethereum and MetaMorpho vaults on Base and Arbitrum",
+        "name": "Gauntlet USDC Prime Vault V2 on Ethereum and Base and MetaMorpho vaults on Base and Arbitrum",
         "role": "other"
       },
       {

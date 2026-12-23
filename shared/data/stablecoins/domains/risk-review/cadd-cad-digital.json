@@ -157,7 +157,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Tetra's supported-blockchain page publishes this exact Solana mint at 6 decimals, Solscan shows the live Token-2022 mint with 82,999.13615 supply and 43 holders, and CoinGecko's Solana platform metadata matches the mint and decimals (2026-10-30). No bridge mint or representation contract is involved; this is a separate issuer mint surface. Solana mint and freeze authorities were not reviewed.",
+        "reviewNote": "Tetra's supported-blockchain page publishes this exact Solana mint at 6 decimals, Solscan shows the live Token-2022 mint with 82,999.13615 supply and 43 holders, and CoinGecko's Solana platform metadata matches the mint and decimals (2026-10-30). No bridge mint or representation contract is involved; this is a separate issuer mint surface. At Solana slot 484758288 (2026-12-22), mint, freeze, permanent-delegate and pause authority are the single wallet 8of6bngvXeTW17TR9EgYEi3kJMX1FAd2Uj4b375YyoU2.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-30",
         "sources": [
@@ -186,7 +186,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Tempo's official mainnet token list carries this exact TIP-20 CADD at 6 decimals, and explore.tempo.xyz shows an active TIP-20 'CAD Digital' token with DEFAULT_ADMIN, ISSUER (mint) and PAUSE roles alongside a native mint/burn interface (2026-10-30). The issuer's FAQ names Tempo as a supported network, so this is an issuer-native TIP-20 issuance surface, not a bridge representation. Role holders and supply were not reviewed.",
+        "reviewNote": "Tempo's official mainnet token list carries this exact TIP-20 CADD at 6 decimals, and explore.tempo.xyz shows an active TIP-20 'CAD Digital' token with DEFAULT_ADMIN, ISSUER (mint) and PAUSE roles alongside a native mint/burn interface (2026-10-30). The issuer's FAQ names Tempo as a supported network, so this is an issuer-native TIP-20 issuance surface, not a bridge representation. At Tempo block 55156941 (2026-12-22), DEFAULT_ADMIN_ROLE is 0xb3a77dd7c30cdf4f30ae515f73d96f3f41593fce, ISSUER_ROLE is 0x23bc48ebb04cfabdd09869aa28c832d57a0f174a and PAUSE_ROLE and UNPAUSE_ROLE are 0x47a5059be8e1876346f4b854377baaa3c0e0d4eb; total supply was about 29.3 million CADD.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-30",
         "sources": [

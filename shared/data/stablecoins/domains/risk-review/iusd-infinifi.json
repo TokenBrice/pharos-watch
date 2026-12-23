@@ -257,6 +257,54 @@
             "url": "https://explore.tempo.xyz/address/0xfA339b5a3AD03fd9Ff048F574636b60d0FC7538A"
           }
         ]
+      },
+      {
+        "id": "base:0xf007ba6d86a46ca9170c387dd316c58d1c457751",
+        "sourceChain": "ethereum",
+        "destinationChain": "base",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0xf007ba6d86a46ca9170c387dd316c58d1c457751",
+        "protocol": "infiniFi Outland portal (message authentication unresolved)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "At Ethereum block 26688777, PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 mapped iUSD on this chain to this token. Its total supply of 655.797175 iUSD equalled the iUSD held by OutlandVault 0x4197f2adfce9fdeb36b02e96737ddf646c841e45 on Ethereum, so these units are already inside Ethereum totalSupply. Portal messages, not holder deposits, keep the two balances matched, and the message-authentication authority remains unresolved.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73931703,
+        "sources": [
+          {
+            "label": "Outland PortalHub (per-chain vault and asset mapping)",
+            "url": "https://eth.blockscout.com/address/0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61"
+          }
+        ]
+      },
+      {
+        "id": "monad:0x127066e1982940c33fdc882d9c138296ab15f97f",
+        "sourceChain": "ethereum",
+        "destinationChain": "monad",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x127066e1982940c33fdc882d9c138296ab15f97f",
+        "protocol": "infiniFi Outland portal (message authentication unresolved)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "At Ethereum block 26688777, PortalHub 0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61 mapped iUSD on this chain to this token. Its total supply of 260.873012 iUSD equalled the iUSD held by OutlandVault 0x77776f422b7eb0a95ccd35fbd088a5957d4408ea on Ethereum, so these units are already inside Ethereum totalSupply. Portal messages, not holder deposits, keep the two balances matched, and the message-authentication authority remains unresolved.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133127540,
+        "sources": [
+          {
+            "label": "Outland PortalHub (per-chain vault and asset mapping)",
+            "url": "https://eth.blockscout.com/address/0x13025f34c1ec2a16bf68f3a3c4e986a3e85ced61"
+          }
+        ]
       }
     ],
     "controls": [

@@ -4,7 +4,6 @@ import {
   collateralRedeemBase,
   documentedBoundSupplyFull,
   documentedVariableFee,
-  undisclosedReviewedFee,
   fixedFee,
   LIQUITY_STYLE_REDEMPTION_FEE,
   MENTO_FPMM_MAX_FEE_BPS,
@@ -61,21 +60,22 @@ function defineReviewedCollateralConfig(reviewedAt: string, overrides: Partial<R
 const xgldRedemptionConfig = defineCollateralConfig({
   reviewedAt: "2026-10-09",
   capacityModel: { kind: "unquantified" },
-  accessModel: "whitelisted-onchain",
-  holderEligibility: "whitelisted-primary",
+  accessModel: "permissionless-onchain",
+  holderEligibility: "any-holder",
   settlementModel: "queued",
   executionModel: "rules-based-nav",
   outputAssetType: "stable-single",
   outputAssets: ["xaut-tether"],
-  costModel: fixedFee(10, "Published native BNB XAUt redemption fee is 0.1%; gas and any bridge costs are separate"),
+  costModel: fixedFee(0, "XGLDRedeemer deducts no fee on chain; Unitas docs state 0.1%, which the verified contract does not charge. Gas and any bridge costs are separate"),
   docs: [
     sourceRef("Unitas XGLD native redemption", "https://docs.unitas.so/overview/xgld.md", ["route", "capacity", "access", "fees", "settlement"]),
+    sourceRef("Verified XGLDRedeemer source on BNB Chain", "https://sourcify.dev/server/v2/contract/56/0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C?fields=sources,abi", ["route", "access", "fees"]),
     sourceRef("Unitas XGLD Base-to-BNB redemption prerequisite", "https://docs.unitas.so/guides/how-to-bridge-xgld.md", ["route", "access"]),
     sourceRef("Unitas XGLD primary and secondary access guide", "https://docs.unitas.so/guides/how-to-buy-xgld.md", ["route", "access"]),
   ],
   notes: [
-    "Whitelisted native BNB holders redeem to XAUt 0x21cAef8A43163Eea865baeE23b9C2E327696A3bf, not physical gold or USD. The seven-day cooldown is not an end-to-end completion SLA. Base holders must bridge to BNB. No measured funded capacity, static buffer or full-supply bound is inferred.",
-    "Primary-access whitelisting does not imply restrictions on local XGLD holder transfers. The issuer's purchase guide separately identifies LI.FI/EIP-7702 and PancakeSwap secondary access; those interfaces establish neither an exact-capable DEX model nor same-notional exit capacity. The issuer guides still name only BNB and Base; independently reviewed Ethereum and Mantle representations are not asserted to have direct native redemption.",
+    "Any native BNB holder can redeem to XAUt 0x21cAef8A43163Eea865baeE23b9C2E327696A3bf through XGLDRedeemer 0x2Ac5abD45FeA3D72AFC1c68500Ba4a677153003C, not physical gold or USD. The seven-day delay is admin-settable up to 30 days and is not an end-to-end completion SLA; claims need enough XAUt in the redeemer. Base holders must bridge to BNB. No measured funded capacity, static buffer or full-supply bound is inferred.",
+    "Whitelisting of direct minting does not imply restrictions on local XGLD holder transfers. The issuer's purchase guide separately identifies LI.FI/EIP-7702 and PancakeSwap secondary access; those interfaces establish neither an exact-capable DEX model nor same-notional exit capacity. The issuer guides still name only BNB and Base; independently reviewed Ethereum and Mantle representations are not asserted to have direct native redemption.",
   ],
 });
 const mentoFpmmImplementation = sourceRef(
@@ -360,7 +360,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         docs: [sourceRefFull("Mezo MUSD redemption guide", "https://mezo.org/docs/developers/musd/musd-redemptions")],
       },
       reviewedAt: REVIEWED_DIRECT_REDEMPTION_AT,
-      costModel: fixedFee(75, "75 bps standard; 0 bps when redeeming against your own debt"),
+      costModel: fixedFee(75, "75 bps of the BTC drawn, paid by the redeemer"),
       docs: [
         sourceRefRouteCapacityFees("Mezo MUSD overview", "https://mezo.org/docs/users/musd/"),
         sourceRef("Mezo MUSD redemption guide", "https://mezo.org/docs/developers/musd/musd-redemptions", [
@@ -397,6 +397,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       ],
       notes: [
         "Tracked metadata describes direct oracle-priced collateral redemption when fxUSD trades below peg; current model scores that primary onchain redemption rail rather than Curve secondary liquidity",
+        "PoolManager.redeem works only while fxUSD's oracle price (Curve average price times Chainlink USDC/USD) is below a protocol-set limit, $0.998 on 2026-12-22; at or near par the route is closed. Minimum 100 fxUSD.",
       ],
     }),
     "usdaf-asymmetry": defineLiveCollateralConfig({
@@ -464,7 +465,13 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       reviewedAt: REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT,
       outputAssetType: "mixed-collateral",
       outputAssets: ["asset:crvusd", "asset:frxusd"],
-      costModel: fixedFee(100, "Communal redemption model with 1% fee establishing a price floor"),
+      costModel: {
+        ...documentedVariableFee(
+          "Communal redemption at a 1% base fee, plus up to a further 1% when a single redemption exceeds 20% of a pair's debt or a pair is redeemed disproportionately, plus any crvUSD/frxUSD premium above $1. Fees are set by governance.",
+          "formula",
+        ),
+        feeBpsMin: 99,
+      },
       docs: [
         sourceRefRouteCapacityFees("Resupply stability mechanics", "https://docs.resupply.fi/resupply-protocol/stability-mechanics"),
         sourceRefRouteCapacity(
@@ -566,26 +573,6 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "Terms observed 2026-10-09T10:33:04Z by Sol curation campaign 2026-10-09 (Lane37Reservoir): V2 docs describe SOL-LST, cbBTC, HYPE and USDC pools. hyUSD USDC redemptions convert one for one less the configured fee, while volatile-pool redemption fees rise with collateral ratio and a redemption that would leave CR above the curve upper bound is not quoted.",
         "USDC redemption availability requires enough USDC and the Pyth USDC/USD price within its configured par tolerance, at most $0.001. The documentation's current 0.2% fee is mutable, so no static fee ceiling, current capacity, guaranteed settlement horizon or whole-liability coverage is authored.",
         "The official directory still labels the exchange V1 and xBTC TBD. Keep outputAssets unset until a complete identity-bound production route/output census is admitted. Documentation establishes fee mechanics, not current executable capacity; CodeExitDexProducer owns exact same-notional runtime evidence.",
-      ],
-    }),
-    "fusd-freedom-dollar": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
-      outputAssets: ["asset:zano"],
-      executionModel: "rules-based-nav",
-      outputAssetType: "bluechip-collateral",
-      costModel: undisclosedReviewedFee(
-        "Freedom Dollar materials describe protocol conversion between fUSD and ZANO at the target dollar value; public materials reviewed do not publish one fixed redemption fee",
-      ),
-      docs: [
-        sourceRefRouteCapacityAccess("Freedom Dollar overview", "https://www.freedomdollar.com/en"),
-        sourceRef("Freedom Dollar mechanics", "https://www.freedomdollar.com/how-it-works", [
-          "route",
-          "capacity",
-          "fees",
-          "settlement",
-        ]),
-      ],
-      notes: [
-        "Freedom Dollar is modeled as decentralized protocol conversion into ZANO reserve value rather than issuer fiat redemption.",
       ],
     }),
     "satusd-river": defineLiveCollateralConfig({

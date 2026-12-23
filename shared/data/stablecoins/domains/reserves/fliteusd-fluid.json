@@ -110,6 +110,6 @@
         "url": "https://ethereum-rpc.publicnode.com"
       }
     ],
-    "uncertainty": "User USDC is deposited into Fluid fUSDC and pulled by StrategyHandler into upgradeable Ethereum and cross-chain Solana, Arbitrum, and Plasma strategy contracts; StrategyHandler can swap among 18 supported stablecoins and yield-bearing tokens. Both FluidLiteVault and StrategyHandler are upgradeable via governance timelock. Legal segregation, bankruptcy remoteness, and reuse restrictions are not established."
+    "uncertainty": "User USDC is deposited into Fluid fUSDC and pulled by StrategyHandler into upgradeable Ethereum and cross-chain Solana, Arbitrum, and Plasma strategy contracts; StrategyHandler can swap among a governance-set list of supported stablecoins and yield-bearing tokens. Both FluidLiteVault and StrategyHandler are upgradeable via governance timelock. Legal segregation, bankruptcy remoteness, and reuse restrictions are not established."
   }
 }

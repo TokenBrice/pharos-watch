@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "bounded-admin",
     "confidence": "verified",
-    "summary": "gtUSDCp has three independent immutable Morpho vault deployments on Ethereum, Base and Arbitrum. Depositors receive shares for chain-local USDC, and the contracts can also mint fee shares during accrual. The inherited USDC MasterMinter remains parent exposure, not authority to mint vault shares or replace vault bytecode.",
+    "summary": "gtUSDCp has four registered independent immutable Morpho vaults: one on Ethereum, two on Base and one on Arbitrum. Depositors receive shares for chain-local USDC, and the contracts can also mint fee shares during accrual. The inherited USDC MasterMinter remains parent exposure, not authority to mint vault shares or replace vault bytecode.",
     "inheritedFrom": "usdc-circle",
     "upgradeability": {
       "model": "immutable",

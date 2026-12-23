@@ -82,6 +82,21 @@
       "chain": "polygon-zkevm",
       "address": "0x01e9a866c361ead20ab4e838287dd464dc67a50e",
       "decimals": 18
+    },
+    {
+      "chain": "mantle",
+      "address": "0xf93a85d53e4af0d62bdf3a83ccfc1ecf3eaf9f32",
+      "decimals": 18
+    },
+    {
+      "chain": "linea",
+      "address": "0x63ba74893621d3d12f13cec1e86517ec3d329837",
+      "decimals": 18
+    },
+    {
+      "chain": "starknet",
+      "address": "0x070a76fd48ca0ef910631754d77dd822147fe98a569b826ec85e3c33fde586ac",
+      "decimals": 18
     }
   ],
   "governanceQuality": "immutable-code",

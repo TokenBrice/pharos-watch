@@ -12,7 +12,7 @@
         },
         {
           "label": "Transfero March 2024 BRZ reserve report",
-          "url": "https://framerusercontent.com/assets/C3GwAo6yZKzxjtKD1yDo43k0rAg.pdf"
+          "url": "https://framerusercontent.com/assets/V47VWlW1vweuthJeGg6C3tF8WCs.pdf"
         },
         {
           "label": "Transfero BRZ whitepaper",
@@ -42,7 +42,7 @@
         "custodyContinuity": {
           "applicability": "unavailable",
           "rationale": "Reopened issuer report/whitepaper and recovered BaaSiC documentation archive on 2026-10-01. The reserve institution remains unnamed in the current linked report. BRX trade-finance bank names concern a debenture/CR workflow, not current whole-token custody, and no replacement/continuity or anti-reuse terms were established.",
-          "sourceUrl": "https://framerusercontent.com/assets/C3GwAo6yZKzxjtKD1yDo43k0rAg.pdf"
+          "sourceUrl": "https://framerusercontent.com/assets/V47VWlW1vweuthJeGg6C3tF8WCs.pdf"
         }
       }
     }

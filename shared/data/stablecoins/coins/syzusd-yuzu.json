@@ -2,7 +2,7 @@
   "id": "syzusd-yuzu",
   "name": "Staked Yuzu USD",
   "symbol": "syzUSD",
-  "oneLiner": "syzUSD is Yuzu's staking wrapper of yzUSD; share price accrues yield from overcollateralized DeFi strategies on Plasma and Monad.",
+  "oneLiner": "syzUSD is Yuzu's staking wrapper of yzUSD; share price accrues yield from overcollateralized DeFi strategies run across several chains.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",

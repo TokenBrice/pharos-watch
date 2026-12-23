@@ -127,7 +127,7 @@
         "url": "https://api.data.kava.io/cosmos/bank/v1beta1/supply/by_denom?denom=usdx"
       }
     ],
-    "rationale": "Re-reviewed 2026-09-21 for collateral identity and exact live adapter source keys against the Kava x/cdp parameters and current CDP inventory. The 2026-08-27 composition remains unchanged: HBTC 81.23%, BTCB 7.82%, XRPB 3.88%, KAVA 2.82%, BNB 2.75%, BUSD 1.34%, and USDT 0.16%. The total on-chain collateral value exceeds total USDX supply; the percentages describe the reserve portfolio allocation, not a supply-weighted debt split.",
+    "rationale": "Re-reviewed 2026-09-21 for collateral identity and exact live adapter source keys against the Kava x/cdp parameters and current CDP inventory. The 2026-08-27 composition remains unchanged: HBTC 81.23%, BTCB 7.82%, XRPB 3.88%, KAVA 2.82%, BNB 2.75%, BUSD 1.34%, and USDT 0.16%. At Kava oracle prices, which value HBTC at the bitcoin price, the total on-chain collateral value exceeds total USDX supply; the percentages describe the reserve portfolio allocation, not a supply-weighted debt split.",
     "compositionBasis": "Live Kava x/cdp CDP inventory aggregated by collateral type and valued in USDX terms at API height 22302110",
     "compositionAsOf": "2026-08-27",
     "scope": "full-composition",

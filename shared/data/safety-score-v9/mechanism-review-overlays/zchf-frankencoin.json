@@ -51,9 +51,9 @@
           "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/audits/V2/ChainSecurity_Frankencoin_Frankencoin_v2024.pdf"
         }
       ],
-      "notes": "Reviewed and remeasured at finalized Ethereum block 25,711,857 (2026-08-08T17:52:23Z). The API reported global ZCHF supply 34,126,146.591750056. Across 72 open non-denied positions, price-mapped collateral was CHF 55,795,344.788164586 against position debt 33,550,219.83931251, giving collateralizationRatio=1.634973 versus global supply and analogous positionDebtCollateralizationRatio=1.66304. Protocol TVL CHF 56,294,453.680741295 gives 1.649599 versus supply. eth_call returned Ethereum supply 30,189,644.80569522, equity 3,805,551.6447868333, and minterReserve 8,636,149.050366117; equity plus minter reserve equals 36.4580% of global supply. Documented position limits and challenge parameters, permissionless auctions, the three-layer reserve/backstop, and per-position isolation remain adequate. There is no global shutdown or unconditional recapitalization for residual bad debt, and holders have only market/soft-peg exits rather than an unconditional at-par reserve redemption, so shutdownAndBadDebt and structuralRedemption remain limited.",
+      "notes": "Mechanism reviewed 2026-08-08; figures remeasured at Ethereum block 26,688,783 (2026-12-22). The API reported global ZCHF supply 31,902,643. Across 70 open positions, price-mapped collateral was CHF 41,865,390 against position debt 30,041,882, giving collateralizationRatio=1.3123 versus global supply and analogous positionDebtCollateralizationRatio=1.3936. Protocol TVL CHF 43,149,077 gives 1.3525 versus supply. eth_call returned Ethereum supply 27,880,552, equity 3,928,488, and minterReserve 7,662,207; equity plus minter reserve equals 36.33% of global supply. Documented position limits and challenge parameters, permissionless auctions, the three-layer reserve/backstop, and per-position isolation remain adequate. There is no global shutdown or unconditional recapitalization for residual bad debt, and holders have only market/soft-peg exits rather than an unconditional at-par reserve redemption, so shutdownAndBadDebt and structuralRedemption remain limited.",
       "metrics": {
-        "collateralizationRatio": 1.634973,
+        "collateralizationRatio": 1.3123,
         "liquidationCapacityRatio": null
       },
       "metricApplicability": {
@@ -64,11 +64,11 @@
         }
       },
       "analogousMetrics": {
-        "reservePoolCoverageRatio": 0.36458,
-        "equityCoverageRatio": 0.111514,
-        "minterReserveCoverageRatio": 0.253065,
-        "positionDebtCollateralizationRatio": 1.66304,
-        "protocolTvlCollateralizationRatio": 1.649599
+        "reservePoolCoverageRatio": 0.3633,
+        "equityCoverageRatio": 0.1231,
+        "minterReserveCoverageRatio": 0.2402,
+        "positionDebtCollateralizationRatio": 1.3936,
+        "protocolTvlCollateralizationRatio": 1.3525
       },
       "components": {
         "collateralizationParameters": {

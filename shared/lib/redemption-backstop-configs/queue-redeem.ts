@@ -172,7 +172,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "The direct producer observes the actual Mellow modular-vault queues, distinct from Ember eEARN; no ERC-4626 or nonexistent live-reserves adapter is required.",
       "USDC async queue 0x9e36a74fe278906a76e7615263e46a83fc40c47f locks holder shares and claim(receiver,timestamps) pays only funded processed batches belonging to the caller. Burn pause, global lockup and account blacklisting remain applicable.",
-      "USDC sync queue 0xe0eee7e956a94bd00546d9ca07e5012f11a5059d requires a usable oracle report, liquidity and rolling-limit headroom. Its maxAge=86400 is price staleness, not settlement; the API average 216000 seconds (60 hours) is not a maximum. No full-supply, zero-capacity, fixed fee or measured-unwind credit is inferred.",
+      "USDC sync queue 0xe0eee7e956a94bd00546d9ca07e5012f11a5059d requires a usable oracle report, liquidity and rolling-limit headroom. That rolling limit was set to zero at Ethereum block 26549340 (2026-12-03) and still read zero at block 26688780 (2026-12-22), so sync redemptions revert unless the limit is raised. Its maxAge=86400 is price staleness, not settlement; the API average 216000 seconds (60 hours) is not a maximum. No full-supply, zero-capacity, fixed fee or measured-unwind credit is inferred.",
     ],
   }),
   "strusd-tori": defineQueueRedeemConfig({
@@ -197,7 +197,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
   }),
   "syrupusdg-maple": defineQueueRedeemConfig({
-    accessModel: "whitelisted-onchain",
+    accessModel: "permissionless-onchain",
     outputAssets: ["usdg-paxos"],
     capacityModel: { kind: "reserve-sync-metadata" },
     costModel: fixedFee(
@@ -212,17 +212,17 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       reviewedAt: "2026-10-05",
       docs: [
         sourceRefFull("Maple syrupUSDG withdrawal risk disclosures", "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"),
-        sourceRef("Exact syrupUSDG queue implementation (reviewed 2026-10-05)", "https://eth.blockscout.com/api/v2/smart-contracts/0xf95e5722226a1018d058cd757b75f1d10289e967", ["route", "fees"]),
+        sourceRef("Exact syrupUSDG queue implementation (reviewed 2026-12-22)", "https://eth.blockscout.com/api/v2/smart-contracts/0x9dafee2bfc8eeb46c4fa80c998bc0c7e4804c644", ["route", "fees"]),
       ],
     },
     docs: [
       sourceRefFull("Maple syrupUSDG withdrawal risk disclosures", "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md"),
       sourceRef("Maple defaults and impairments", "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-defaults-and-impairments.md", ["capacity", "settlement"]),
       sourceRef("Exact syrupUSDG deployed contract", "https://eth.blockscout.com/api/v2/smart-contracts/0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a", ["route", "access"]),
-      sourceRef("Exact syrupUSDG queue implementation (reviewed 2026-10-05)", "https://eth.blockscout.com/api/v2/smart-contracts/0xf95e5722226a1018d058cd757b75f1d10289e967", ["route", "fees"]),
+      sourceRef("Exact syrupUSDG queue implementation (reviewed 2026-12-22)", "https://eth.blockscout.com/api/v2/smart-contracts/0x9dafee2bfc8eeb46c4fa80c998bc0c7e4804c644", ["route", "fees"]),
       sourceRef("Maple Interface Terms section 1.4 (reviewed 2026-10-05)", "https://docs.maple.finance/legal/interface-terms-of-use-syrupusdc-and-syrupusdt.md", ["fees"]),
     ],
-    notes: ["Protocol permission checks and published jurisdiction restrictions apply, including exclusions for the United States and Australia. The configured erc4626-single-asset reader measures fresh idle USDG but does not infer FIFO allocation, funded processing throughput or queue completion from that balance. No holder minimum, 30-day sibling maximum, 10% queue buffer, DEX capacity or static fallback is inferred."],
+    notes: ["Deposits are permissioned on chain; redemption requests are currently open to any holder, though the pool delegate and protocol admins can gate or remove them. Published interface jurisdiction restrictions apply, including exclusions for the United States and Australia. The configured erc4626-single-asset reader measures fresh idle USDG but does not infer FIFO allocation, funded processing throughput or queue completion from that balance. No holder minimum, 10% queue buffer, DEX capacity or static fallback is inferred, and the FAQ 30-day operational maximum is not treated as a guarantee because the risk disclosures state there is no guaranteed maximum withdrawal period."],
   }),
   "susdat-saturn": defineQueueRedeemConfig({
     reviewedAt: "2026-10-07",
@@ -483,7 +483,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRefRouteCapacity("Makina DUSD strategy", "https://makina.finance/strategy/dusd"),
       sourceRef(
         "DUSD AsyncRedeemer sanctions-check implementation",
-        "https://eth.blockscout.com/address/0x49c4762ab838f2e5d8252b69b90a1e8587a74511?tab=contract",
+        "https://eth.blockscout.com/address/0x18a68a9ef93960c27894b5661b510980a6a93baf?tab=contract",
         ["route", "fees", "access", "settlement"],
       ),
       sourceRef("DUSD Machine Terms", "https://makina.finance/MeccanicoToS.pdf", [
@@ -495,7 +495,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "At Ethereum block 25899375 the DirectDepositor and AsyncRedeemer whitelists were disabled and both sanctions checks were enabled. The current on-chain route is permissionless for addresses that pass those checks, while the Risk Manager retains authority to re-enable either whitelist.",
       "The reviewed AsyncRedeemer sanctions-check implementation advances sequential request IDs and charges no redemption fee, but the Machine Terms provide no contractual queue priority and no perpetual zero-fee covenant.",
-      "A DUSD buyback request is not a contractual redemption right, may remain unfilled indefinitely, and has only a 12-hour minimum finalization delay rather than a maximum settlement SLA.",
+      "A DUSD buyback request is not a contractual redemption right, may remain unfilled indefinitely, and has only a 48-hour minimum finalization delay rather than a maximum settlement SLA.",
       "The access model records the currently executable contract path. Holder eligibility remains issuer-discretionary because the published Machine Terms retain Verified-User admission, suspension, and revocation, with no promised appeal SLA. U.S. persons and other Prohibited Persons or Jurisdictions are ineligible, and EU/EEA-originating transactions may be refused.",
       "Settlement is available only in Ethereum USDC after the operator frees accounting-token liquidity; there is no committed alternate settlement asset, and the operator may cease the Machine without notice.",
       "Fresh Makina route telemetry computes currently available queue liquidity as max(0, the Machine's idle Ethereum USDC minus the USDC liability of DUSD shares locked in the AsyncRedeemer). Because finalization is operator-batched and has no proven maximum completion bound, an open route is published as unproven settlement capacity rather than a measured zero-capacity exit. If the same-block onchain proof fails validation, the route remains missing-capacity rather than falling back to AUM, full supply, deployed positions, or a static ratio.",
@@ -542,7 +542,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   }),
   "syrupusdc-maple": erc4626ReserveTelemetryQueueConfig({
     reviewedAt: REVIEWED_QUEUE_REDEMPTION_AT,
-    accessModel: "whitelisted-onchain",
+    accessModel: "permissionless-onchain",
     costModel: fixedFee(
       0,
       "Maple WithdrawalManager processes queued shares into assets at the current exchange rate without a separate protocol redemption fee or withdrawal penalty. This zero is protocol-only; NAV impairments, gas, wallet and third-party costs remain separate.",
@@ -754,9 +754,9 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     settlementConstraint: "the live cooldownDuration() value published by reserve sync (rather than a fixed 7-day assumption)",
   }),
   "syusd-aegis": erc4626ReserveTelemetryQueueConfig({
-      reviewedAt: REVIEWED_WRAPPER_QUEUE_AT,
+      reviewedAt: "2026-12-22",
       settlementModel: "days",
-      costModel: fixedFee(0, "Aegis docs describe sYUSD staking and unstaking with 0% protocol fee"),
+      costModel: fixedFee(0, "The 7-day cooldown exit charges no protocol fee; on Ethereum, instant withdraw or redeem charges a 50-basis-point fee (on-chain read 2026-12-22; Aegis docs state 0% protocol fee)"),
       docs: [
         sourceRef("Aegis sYUSD docs", "https://docs.aegis.im/tokens/syusd-yield-bearing-token", [
           "route",
@@ -765,10 +765,11 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
           "settlement",
         ]),
         sourceRef("Aegis smart contracts", "https://docs.aegis.im/smart-contracts", ["route"]),
+        sourceRef("Verified Ethereum sYUSD source", "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources", ["route", "fees", "settlement"]),
       ],
       notes: [
         "sYUSD exits through a documented 7-day cooldown back into YUSD at the live staking-vault exchange rate",
-        "The wrapper queue is distinct from YUSD's own primary-market redemption path and does not assume a separate instant-liquidity buffer beyond the contract's cooldown release",
+        "The wrapper queue is distinct from YUSD's own primary-market redemption path. The Ethereum contract also offers an instant, fee-bearing YUSD exit from vault holdings, which this queue route does not score",
       ],
       telemetrySubject: "the staking vault's YUSD holdings",
       settlementConstraint: "the cooldown",
@@ -787,7 +788,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     },
   }),
   "witry-brix": defineQueueRedeemConfig({
-    reviewedAt: "2026-10-05",
+    reviewedAt: "2026-12-22",
     capacityModel: { kind: "unquantified" },
     outputAssets: ["itry-brix"],
     accessModel: "whitelisted-onchain",
@@ -795,7 +796,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     executionModel: "rules-based-nav",
     costModel: fixedFee(
       0,
-      "The canonical Ethereum wiTRY cooldownShares/unstake path (verified source, read at block 26114896 on 2026-10-03) withdraws the full assets from the silo with no protocol exit fee; the role-gated fast-redeem branch, gas, and cross-chain transport are separate",
+      "The canonical Ethereum wiTRY cooldownShares/unstake path withdraws the full assets from the silo with no protocol exit fee. Fast redeem skips the cooldown and is open to any wiTRY holder through the instant redeem forwarder 0x1311052a008bf737ca3d0ce749a5cf8703a7ab8f, but on Ethereum the receiver must be whitelisted for iTRY. Its fee is set by the Brix admin up to 2000 bps and was 0 bps on 2026-12-22. Gas and cross-chain transport are separate.",
     ),
     docs: [
       sourceRefFull("Brix iTRY audit scope overview", "https://hackmd.io/@EKJz7PaeT2GeAUJS83WWVw/SJPLb3QZWe"),
@@ -806,10 +807,16 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "https://sourcify.dev/server/v2/contract/1/0xe346c29b5b60ef870b9724c57ccfbbc631e47dee?fields=sources,abi",
         ["fees"],
       ),
+      sourceRef(
+        "wiTRY instant redeem forwarder verified source",
+        "https://sourcify.dev/server/v2/contract/1/0x1311052a008bf737ca3d0ce749a5cf8703a7ab8f?fields=sources",
+        ["route", "access", "fees", "settlement"],
+      ),
     ],
     notes: [
       "Canonical Ethereum cooldownShares/unstake releases iTRY subject to the request-specific cooldownEnd and sender/receiver restrictions. At reviewed block 26122489 cooldownDuration was 300 seconds and MAX_COOLDOWN_DURATION is 90 days; neither is an unconditional final USD completion SLA. A new cooldown resets the accumulated request deadline.",
-      "iTRY redemption is whitelist-gated and serviced first by the FastAccessVault DLF liquidity buffer, with custodian-managed redemption when immediate DLF liquidity is insufficient.",
+      "Fast redeem through the instant redeem forwarder 0x1311052a008bf737ca3d0ce749a5cf8703a7ab8f pays iTRY in the same transaction, without the cooldown, while the Brix admin keeps it enabled. On Ethereum the receiver must be whitelisted for iTRY. cooldownShares/unstake remains the fallback path.",
+      "iTRY redemption is whitelist-gated. On 2026-12-22 the Fast Access Vault was empty with a zero target. In that state a redemption burns iTRY onchain and emits a custodian transfer request, so payment depends on the custodian rather than the contract. The empty vault does not establish exhaustion of other issuer resources.",
       "The tracked iTRY payout is TRY-denominated. USD capacity requires a same-path valuation and executable liquidity.",
       "MegaETH redemption additionally requires the Ethereum composer and return bridge; canonical cooldown release does not bound cross-chain completion.",
     ],
@@ -878,13 +885,13 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     outputAssets: ["usdc-circle"],
     settlementModel: "days",
     capacityModel: { kind: "supply-ratio", ratio: 0.3, confidence: "heuristic", basis: "strategy-buffer" },
-    costModel: undisclosedReviewedFee(),
+    costModel: fixedFee(0, "The verified Base UTY vault charges no redemption fee and pays USDC 1:1. Holders on other chains also pay bridge costs to reach Base. The vault is upgradeable, so a fee could be added."),
     reviewedAt: "2026-10-02",
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
       rationale:
-        "The Base UTY vault identifies USDC and a current 604800-second minimum unlock delay, not a guaranteed completion deadline. Claiming still requires a funded on-chain USDC buffer; the existing 30% capacity heuristic and undisclosed-reviewed fee do not establish executable same-notional capacity or an all-in cost bound.",
+        "The Base UTY vault identifies USDC and a current 604800-second minimum unlock delay, not a guaranteed completion deadline. Claiming still requires a funded on-chain USDC buffer; the existing 30% capacity heuristic does not establish executable same-notional capacity, and the zero vault fee does not bound the all-in cost for holders who must bridge to Base.",
       reviewedAt: "2026-10-02",
       docs: [
         sourceRef(
@@ -915,13 +922,14 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         "https://xsy-1.gitbook.io/xsy-main/open-market-peg-arbitrage.md",
         ["route"],
       ),
+      sourceRef("Verified Base UTY vault source", "https://sourcify.dev/server/v2/contract/8453/0xf2f6e1a62d3d1f0efb01c28e485f1dc8b173ce2b?fields=sources", ["fees"]),
       sourceRef("XSY UTY overview", "https://xsy-1.gitbook.io/xsy-main/unity-uty-overview.md", ["route"]),
       sourceRef("XSY Accountable dashboard", "https://accountable.xsy.fi/", ["capacity"]),
     ],
     notes: [
       "Output re-reviewed 2026-10-02: current YieldPoint documentation and the Base UTY vault's asset() identify Base USDC (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) as the payout asset. UTY-to-USDC redemption is Base-only; spoke holders must bridge UTY to Base before requesting redemption.",
-      "The current getBondingPeriod() is 604800 seconds (7 days), establishing the async request's minimum unlock delay, not a guaranteed completion SLA. redeemById pays from the on-chain USDC buffer; current executable capacity and a fixed holder fee remain unverified. The small-amount instant extension does not establish a same-notional stress exit.",
-      "The 30% ratio is a reviewed heuristic reflecting delta-neutral AVAX hedge composition rather than a published instant-liquidity floor",
+      "The current getBondingPeriod() is 604800 seconds (7 days), establishing the async request's minimum unlock delay, not a guaranteed completion SLA. redeemById pays from the on-chain USDC buffer; current executable capacity remains unverified; the verified vault code charges no redemption fee. The small-amount instant extension does not establish a same-notional stress exit.",
+      "The 30% ratio is a reviewed heuristic for a managed strategy buffer, not a published instant-liquidity floor; current asset and hedge composition is not itemized",
     ],
   }),
   "avusd-avant": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
@@ -984,7 +992,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
   }),
   "yzusd-yuzu": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
-    accessModel: "issuer-api",
+    accessModel: "whitelisted-onchain",
     outputAssets: ["usdt-tether"],
     settlementModel: "days",
     costModel: fixedFee(

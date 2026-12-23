@@ -1725,6 +1725,64 @@
             "url": "https://tether.to/en/transparency/"
           }
         ]
+      },
+      {
+        "id": "stellar:CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF",
+        "destinationChain": "stellar",
+        "contractAddress": "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF",
+        "protocol": "USDT0 (LayerZero OFT)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "The USDT0 deployment registry lists Stellar as LayerZero endpoint 30600. The contract wraps classic asset USDT0:GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q. USDT is locked on Ethereum and USDT0 is minted here. The Stellar admin and issuer signers were not read.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "sourceChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "controllerChain": "stellar",
+        "controllerAddress": "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft",
+          "contract:stellar:CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF"
+        ],
+        "sources": [
+          {
+            "label": "USDT0 contract deployments",
+            "url": "https://docs.usdt0.to/technical-documentation/deployments"
+          }
+        ]
+      },
+      {
+        "id": "iota:0x25afeacdd3b0e757ae40aa4b9852261003e1dffeeb37d2c4f2904bb809807ac9::usdt0::USDT0",
+        "destinationChain": "iota",
+        "contractAddress": "0x25afeacdd3b0e757ae40aa4b9852261003e1dffeeb37d2c4f2904bb809807ac9::usdt0::USDT0",
+        "protocol": "USDT0 (LayerZero OFT)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "The USDT0 deployment registry pairs IOTA with Ethereum only. The dedicated Ethereum lockbox 0xAEf027F94008430BF4Fc27FFABB49ea6F1dd3414 held 1,734,750.82 USDT at Ethereum block 26688878. The IOTA token supply and administrator were not read.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "sourceChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "controllerChain": "iota",
+        "controllerAddress": "0x25afeacdd3b0e757ae40aa4b9852261003e1dffeeb37d2c4f2904bb809807ac9::usdt0::USDT0",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft",
+          "contract:iota:0x25afeacdd3b0e757ae40aa4b9852261003e1dffeeb37d2c4f2904bb809807ac9::usdt0::USDT0"
+        ],
+        "sources": [
+          {
+            "label": "USDT0 contract deployments",
+            "url": "https://docs.usdt0.to/technical-documentation/deployments"
+          }
+        ]
       }
     ]
   }

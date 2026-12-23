@@ -103,13 +103,32 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     docs: [
       sourceRef("iTRY Token Terms sections 5, 7 and 15", "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md", ["route", "access", "fees", "settlement"]),
       sourceRef("Brix primary-market eligibility", "https://docs.brix.money/itry/eligibility.md", ["route", "access"]),
-      sourceRef("Brix mint and redemption interface", "https://docs.brix.money/itry/mint-and-redemption.md", ["route", "access"]),
-      sourceRef("Brix collateral management: limited fast buffer and larger-redemption delays", "https://docs.brix.money/technical/collateral-management.md", ["capacity", "settlement"]),
+      sourceRef("Brix mint and redemption interface", "https://docs.brix.money/itry/mint-and-redemption.md", ["route", "access", "settlement"]),
     ],
     notes: [
       "KYC/AML approval and onchain whitelisting are required. Payout is supported digital assets at a TRY notional, not a guaranteed TRY bank payment; the complete current output set remains unknown.",
       "The Company may decline or suspend redemption for compliance, operational, risk or solvency reasons. The days category is diagnostic, not an unconditional completion bound.",
-      "The disclosed Fast Access Vault is a routine buffer, not proved whole-book capacity. Its observed zero available balance does not establish exhaustion of other issuer resources.",
+      "On 2026-12-22 the Fast Access Vault was empty with a zero target. In that state a redemption burns iTRY onchain and emits a custodian transfer request, so payment depends on the custodian rather than the contract. The empty vault does not establish exhaustion of other issuer resources.",
+    ],
+  },
+  "fusd-freedom-dollar": {
+    ...issuerBase,
+    capacityModel: { kind: "unquantified" },
+    reviewedAt: "2026-12-22",
+    holderEligibility: "any-holder",
+    settlementModel: "queued",
+    executionModel: "opaque",
+    outputAssets: ["dai-makerdao"],
+    costModel: documentedVariableFee(
+      "Freedom Swap charges about 20 bps plus payout gas on stablecoin payouts (operator buy rate 1.002 read 2026-12-22). ZANO payouts carry a 2% spread, a 0.2% exchange fee and 0.01 ZANO. The operator can change these settings.",
+      "documented-variable",
+    ),
+    docs: [
+      sourceRef("Freedom Swap API", "https://freedomswap.com/docs/freedom-swap-api.md", ["route", "access", "fees", "settlement"]),
+      sourceRef("Freedom Dollar FAQ", "https://www.freedomdollar.com/en/faq", ["route", "access"]),
+    ],
+    notes: [
+      "Exit runs through the Freedom Swap bridge service documented by Freedom Dollar: the holder sends fUSD to a supplied Zano address and the service pays DAI, USDC, USDT or other assets out of its Ethereum DAI reserve, or ZANO priced from an exchange order book. The operator sets the price and can queue or withhold payouts, and no contract on Zano enforces redemption.",
     ],
   },
   "copm-minteo": {

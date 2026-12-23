@@ -95,7 +95,7 @@
     },
     "params": {
       "slice": {
-        "name": "Fluid Lite StrategyHandler multi-strategy deployments",
+        "name": "Fluid Lite vault pooled claim (fUSDC buffer and StrategyHandler strategy deployments)",
         "risk": "high",
         "expectedAssetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
       },

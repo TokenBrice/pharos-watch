@@ -45,7 +45,7 @@
         },
         "defaultRecovery": {
           "applicability": "unavailable",
-          "rationale": "Whitelisted 7-day happy-path XAUt redemption does not document exact stressed loss allocation, default priority or funded recovery resources.",
+          "rationale": "Open 7-day happy-path XAUt redemption does not document exact stressed loss allocation, default priority or funded recovery resources.",
           "sourceUrl": "https://docs.unitas.so/overview/xgld.md"
         }
       },

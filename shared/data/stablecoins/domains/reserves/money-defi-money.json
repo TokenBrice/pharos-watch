@@ -196,10 +196,10 @@
       }
     ],
     "rationale": "Bound to the live money-llamma adapter and restated on its exact bucket identities: a 2026-09-09 multicall census of the defi.money controller across Arbitrum (block 503468467), Base (51096679), and Optimism (156691968) enumerated 12 LLAMMA market operators and read 9,853 bands, pricing bands_x/bands_y collateral through DefiLlama quotes. The former unpublished-basket envelope (ku=100) is replaced by the four measured buckets the adapter emits; weights refresh at runtime with each reserve sync. Supplemental 2026-12-01 pinned controller census (Arbitrum 529285429, Base 64877951, Optimism 160283765) enumerated the full accepted collateral roster; keyed zero-percent classification rows were added for each measured other-bucket symbol (cbETH, ARB, OP, AERO, VELO, GMX, RDNT, PENDLE) without altering the historical book or review date.",
-    "compositionBasis": "Live money-llamma adapter bucket identities and capture-time weights from the 2026-09-09 on-chain LLAMMA band census across Arbitrum, Base, and Optimism",
+    "compositionBasis": "Live money-llamma adapter bucket identities and capture-time weights from the 2026-09-09 on-chain LLAMMA band census across Arbitrum, Base, and Optimism; borrower collateral only, covering 3.8% of circulating MONEY at Arbitrum block 535796422, OP Mainnet block 161189606 and Base block 73938203 (2026-12-22)",
     "compositionAsOf": "2026-09-09",
     "scope": "full-composition",
-    "knownUnknownExposure": "All live and accepted collateral buckets are identified at the capture census; any newly added accepted symbol surfaces as an additional measured money-llamma:other-<symbol> bucket at runtime rather than hiding inside a reviewed row.",
+    "knownUnknownExposure": "All live and accepted collateral buckets are identified at the capture census; any newly added accepted symbol surfaces as an additional measured money-llamma:other-<symbol> bucket at runtime rather than hiding inside a reviewed row. The buckets cover borrower collateral only. At the same 2026-12-22 blocks, PegKeeper debt of 51,151 MONEY made up the other 96% of the 53,162.52 circulating MONEY and was placed in Curve stablecoin pools; the live adapter does not read those positions.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {

@@ -14,7 +14,7 @@
         "0x269cae7dc59803e5c596c95756faeebb6030e0af"
       ],
       "implementationAddresses": [
-        "0x2a6c613bd6288b1f7e1c02393f1cf92444eadee5"
+        "0xe636c0398af55e5c1b70ec542edc5afc20395179"
       ],
       "adminAddresses": [
         "0xb180f98037a63a3dca66b6b4ddbf250265b65110"
@@ -22,8 +22,8 @@
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "Brale MINTER_ROLE EOA — Base",
-      "observedAt": "2026-07-21",
-      "observedBlock": 48917714,
+      "observedAt": "2026-12-22",
+      "observedBlock": 73929297,
       "sources": [
         {
           "label": "MXNe Base BraleToken proxy",
@@ -32,6 +32,10 @@
         {
           "label": "Base PublicNode RPC",
           "url": "https://base-rpc.publicnode.com"
+        },
+        {
+          "label": "MXNe Base verified BraleToken implementation",
+          "url": "https://base.blockscout.com/address/0xe636c0398af55e5c1b70ec542edc5afc20395179"
         }
       ]
     },
@@ -49,7 +53,7 @@
         "canRaiseCap": true,
         "observedAt": "2026-10-01",
         "observedBlock": 52024140,
-        "evidence": "At Base block 52024140, hasRole(MINTER_ROLE, 0xb180f98037a63a3dca66b6b4ddbf250265b65110) and hasRole(DEFAULT_ADMIN_ROLE, same address) on 0x269cae7dc59803e5c596c95756faeebb6030e0af both returned true. eth_getCode on the controller returned 0x. The ERC1967 implementation remained 0x2a6c613bd6288b1f7e1c02393f1cf92444eadee5."
+        "evidence": "At Base block 52024140, hasRole(MINTER_ROLE, 0xb180f98037a63a3dca66b6b4ddbf250265b65110) and hasRole(DEFAULT_ADMIN_ROLE, same address) on 0x269cae7dc59803e5c596c95756faeebb6030e0af both returned true. eth_getCode on the controller returned 0x. The ERC1967 implementation remained 0x2a6c613bd6288b1f7e1c02393f1cf92444eadee5. The proxy was upgraded at Base block 52302536 to verified BraleToken implementation 0xe636c0398af55e5c1b70ec542edc5afc20395179."
       },
       {
         "label": "Brale mint authority keypair — Solana",

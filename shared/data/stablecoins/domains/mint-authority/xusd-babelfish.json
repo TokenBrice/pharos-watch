@@ -4,20 +4,20 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "XUSD is BabelFish's meta-stablecoin aggregator on Rootstock: any user mints XUSD 1:1 by depositing an accepted bAsset stablecoin (DLLR, USDT, USDC, DAI, DOC) and redeems back, subject to basket-balance constraints and fees. The masset manager (0x1440) is proxy-admin'd by a 2-of-5 Gnosis Safe and its owner is a 3-of-5 Gnosis Safe, together controlling the accepted-asset basket.",
+    "summary": "XUSD is BabelFish's meta-stablecoin aggregator on Rootstock. It was designed for users to mint 1:1 by depositing an accepted basket stablecoin (DLLR, USDT, USDC, DAI, DOC) and redeem back, but the November 4, 2026 ownership stop closed that route. The XUSD token is now owned directly by a 3-of-6 multisig (0xbd687d) that can mint without a deposit and burn from any holder. The masset manager (0x1440) is upgradeable by a 2-of-5 multisig, and no timelock applies to either.",
     "controls": [
       {
         "label": "BabelFish masset manager (XUSD aggregator, 0x1440)",
         "role": "direct-minter",
         "authorityType": "contract",
-        "directMintAbility": "cap-limited",
+        "directMintAbility": "none",
         "chain": "rootstock",
         "address": "0x1440d19436beeaf8517896bffb957a88ec95a00f",
         "canRaiseCap": false,
-        "capDescription": "XUSD minting is user-driven 1:1 against accepted bAsset deposits and basket-balance constraints in the masset manager, not discretionary supply creation.",
-        "observedAt": "2026-10-01",
-        "observedBlock": 9286868,
-        "evidence": "At Rootstock block 9286868 on 2026-10-01, XUSD owner() returned masset manager 0x1440d19436beeaf8517896bffb957a88ec95a00f. The manager owner() returned 0xbd687d470a7e8b36c666968bb79376904725e4dd; its EIP-1967 implementation and admin slots returned 0x92d7ad53b2d824277d22877d5299c2af479da322 and 0x37a706259f5201c03f6cb556a960f30f86842d01. The owner and admin multisigs retain five owners with required() thresholds 3 and 2, respectively.",
+        "capDescription": "The converter no longer owns the XUSD token since the November 4, 2026 stop, so its mint and burn calls revert. Before the stop, minting was user-driven 1:1 against accepted basket deposits and balance limits.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 9519445,
+        "evidence": "At Rootstock block 9519445 on 2026-12-22, XUSD owner() returned multisig 0xbd687d470a7e8b36c666968bb79376904725e4dd, and simulated mint and burn calls from this converter reverted. Earlier observation: At Rootstock block 9286868 on 2026-10-01, XUSD owner() returned masset manager 0x1440d19436beeaf8517896bffb957a88ec95a00f. The manager owner() returned 0xbd687d470a7e8b36c666968bb79376904725e4dd; its EIP-1967 implementation and admin slots returned 0x92d7ad53b2d824277d22877d5299c2af479da322 and 0x37a706259f5201c03f6cb556a960f30f86842d01. The owner and admin multisigs retain five owners with required() thresholds 3 and 2, respectively.",
         "sources": [
           {
             "label": "Rootstock explorer: XUSD masset manager",
@@ -26,15 +26,15 @@
         ]
       },
       {
-        "label": "BabelFish multisig — masset manager owner (3-of-5 Gnosis Safe, 0xbd687d)",
-        "role": "minter-admin",
+        "label": "BabelFish multisig, XUSD token owner and masset manager owner (3-of-6, 0xbd687d)",
+        "role": "direct-minter",
         "authorityType": "safe",
-        "directMintAbility": "can-authorize",
+        "directMintAbility": "direct",
         "canRaiseCap": true,
         "chain": "rootstock",
         "address": "0xbd687d470a7e8b36c666968bb79376904725e4dd",
         "threshold": 3,
-        "signerCount": 5,
+        "signerCount": 6,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
@@ -42,17 +42,20 @@
             "0x9e0816a71b53ca67201a5088df960fe90910de55",
             "0xe1a148735f07bc5fe7cfb60499d325c8380488a8",
             "0xcae473b17917c9a3cc0562389433733137f95464",
-            "0xeabb83a1cefc5f50c83bc4252c618d3294152a86"
+            "0xeabb83a1cefc5f50c83bc4252c618d3294152a86",
+            "0x78a0de7a48cce1a8759f353987731394d5c0ffa7"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0x0000000000000000000000000000000000000000",
           "version": "legacy-gnosis-multisig",
-          "observedBlock": 8935202,
+          "observedBlock": 9519445,
           "source": "onchain"
         },
-        "evidence": "At Rootstock block 8935202: getOwners() on 0xbd687d returned 5 signers; required() returned 3. This is the legacy Gnosis multisig pattern (not Safe v1.x). Controls basket composition and protocol parameters."
+        "evidence": "At Rootstock block 9519445, XUSD owner() returned this multisig, required() returned 3 and getOwners() returned six signers. Simulated mint(address,uint256) and burn(address,uint256) calls on XUSD succeed from it for an arbitrary holder and revert from other accounts. No timelock. This is the legacy Gnosis multisig pattern, so no Safe v1 module or guard check applies.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 9519445
       },
       {
         "label": "BabelFish proxy admin multisig (2-of-5 Gnosis Safe, 0x37a706)",

@@ -18,7 +18,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "ZARP issues its token natively on Ethereum, Base, Polygon, and Solana; per-chain mint/admin roles resolve to ZARP-controlled EOAs (mint-authority review 2026-07-15). No third-party bridge carries the representation.",
+    "summary": "ZARP issues its token natively on Ethereum, Base, Polygon, and Solana; EVM mint and admin roles resolve to ZARP Safes (2-of-3 minter, 3-of-4 admin) and the Solana mint authority to a single wallet (on-chain read 2026-12-22). No third-party bridge carries the representation.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-2 (lead usdc-circle)",
     "confidence": "verified",
@@ -56,9 +56,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Issuer-native deployment: the ethereum ZARP token is a proxy of ZARP's own implementation 0xe6695c23592e84ef37de8b31f24a020af82030e4 (eth_getCode 2026-07-20), and the verified mint-authority review (2026-07-15) confirms MINTER_ROLE and DEFAULT_ADMIN_ROLE on Ethereum/Base/Polygon are held only by ZARP EOAs 0x37b1af2606... and 0xf500643128.... No third-party bridge mints this deployment.",
+        "reviewNote": "Issuer-native deployment: the ethereum ZARP token is a proxy of ZARP's own implementation 0xe6695c23592e84ef37de8b31f24a020af82030e4, and an on-chain read on 2026-12-22 confirms MINTER_ROLE is held by the 2-of-3 Safe 0x9f8ae318f02a40eab41050a636b2f3fc8f8c2487 and DEFAULT_ADMIN_ROLE by the 3-of-4 Safe 0x3874c348eef612d3501db76ba405a15c51d11607. No third-party bridge mints this deployment.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688765,
         "sources": [
           {
             "label": "ZARP ethereum token",
@@ -81,9 +82,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Issuer-native deployment: the base ZARP token is a proxy of ZARP's own implementation 0xe6695c23592e84ef37de8b31f24a020af82030e4 (eth_getCode 2026-07-20), and the verified mint-authority review (2026-07-15) confirms MINTER_ROLE and DEFAULT_ADMIN_ROLE on Ethereum/Base/Polygon are held only by ZARP EOAs 0x37b1af2606... and 0xf500643128.... No third-party bridge mints this deployment.",
+        "reviewNote": "Issuer-native deployment: the base ZARP token is a proxy of ZARP's own implementation 0xe6695c23592e84ef37de8b31f24a020af82030e4, and an on-chain read on 2026-12-22 confirms MINTER_ROLE is held by the 2-of-3 Safe 0x9f8ae318f02a40eab41050a636b2f3fc8f8c2487 and DEFAULT_ADMIN_ROLE by the 3-of-4 Safe 0x3874c348eef612d3501db76ba405a15c51d11607. No third-party bridge mints this deployment.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73931020,
         "sources": [
           {
             "label": "ZARP base token",
@@ -106,9 +108,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Issuer-native deployment: the polygon ZARP token is a proxy of ZARP's own implementation 0xe6695c23592e84ef37de8b31f24a020af82030e4 (eth_getCode 2026-07-20), and the verified mint-authority review (2026-07-15) confirms MINTER_ROLE and DEFAULT_ADMIN_ROLE on Ethereum/Base/Polygon are held only by ZARP EOAs 0x37b1af2606... and 0xf500643128.... No third-party bridge mints this deployment.",
+        "reviewNote": "Issuer-native deployment: the polygon ZARP token is a proxy of ZARP's own implementation 0xe6695c23592e84ef37de8b31f24a020af82030e4, and an on-chain read on 2026-12-22 confirms MINTER_ROLE is held by the 2-of-3 Safe 0x9f8ae318f02a40eab41050a636b2f3fc8f8c2487 and DEFAULT_ADMIN_ROLE by the 3-of-4 Safe 0x3874c348eef612d3501db76ba405a15c51d11607. No third-party bridge mints this deployment.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99514050,
         "sources": [
           {
             "label": "ZARP polygon token",

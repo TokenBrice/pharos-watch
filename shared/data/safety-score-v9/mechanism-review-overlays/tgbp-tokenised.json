@@ -37,7 +37,7 @@
           "review": {
             "reviewedAt": "2026-12-12T11:30:55Z",
             "reviewer": "Codex Safety Score assurance review",
-            "rationale": "Andersen Tax Limited signed its agreed-upon procedures report on 2026-11-05. The eight network balances on page 2 sum to 19,904,615.45 tGBP in circulation on 2026-10-31. GBP 3,413,501.02 in cash accounts, 16,735,294.93 in bonds and 0.00 in money market funds total GBP 20,148,795.95, exceeding reported circulation by GBP 244,180.50 (101.23% coverage). Andersen observed reserve maintenance through October from BCP's records and expressly disclaimed any assurance opinion. These factual findings support limited quality. The schedule omits Arc, so its balance remains unknown and the report cannot establish current coverage across all deployments.",
+            "rationale": "Andersen Tax Limited signed its agreed-upon procedures report on 2026-11-05. The eight network balances on page 2 sum to 19,904,615.45 tGBP in circulation on 2026-10-31. GBP 3,413,501.02 in cash accounts, 16,735,294.93 in bonds and 0.00 in money market funds total GBP 20,148,795.95, exceeding reported circulation by GBP 244,180.50 (101.23% coverage). Andersen observed reserve maintenance through October from BCP's records and expressly disclaimed any assurance opinion. These factual findings support limited quality. The schedule omits Arc, where on-chain supply was 0.000361 tGBP at 2026-11-01T00:00:00Z; a dated report does not establish current coverage.",
             "sources": [
               {
                 "label": "Andersen Tax Limited tGBP agreed-upon procedures as of 2026-10-31, signed 2026-11-05",

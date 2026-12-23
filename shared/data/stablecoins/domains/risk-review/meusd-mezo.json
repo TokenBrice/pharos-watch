@@ -186,7 +186,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "MUSD is natively issued only on Mezo through Liquity-style BTC-backed CDP and interest paths. Wormhole NTT v1.1.0 makes Mezo the locking hub and Ethereum and Base conserved burn-mint representations: their NTT managers can mint only from guardian-attested burns, while the shared 5-of-9 Safe administers token and manager roles, upgrades, pauses, peers, and route limits. The one-transceiver/threshold-1 Wormhole attestation path and all manager controls are assessed here as external-validated bridge risk, not native issuance.",
+    "summary": "MUSD is natively issued only on Mezo through Liquity-style BTC-backed CDP and interest paths. Wormhole NTT v1.1.0 makes Mezo the locking hub and Ethereum and Base conserved burn-mint representations: their NTT managers can mint only from guardian-attested burns, while the shared 4-of-7 Safe administers token and manager roles, upgrades, pauses, peers, and route limits. The one-transceiver/threshold-1 Wormhole attestation path and all manager controls are assessed here as external-validated bridge risk, not native issuance.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex bridge route boundary correction 2026-08-16",
     "confidence": "verified",
@@ -264,7 +264,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Burning-spoke representation. At Ethereum block 25770834 (2026-08-16), mintList(0x5293158bf7a81ED05418DA497a80F7e6DBF4477E)=true on the MUSD deployment; the 209-byte Wormhole NTT manager reads token()=MUSD and mode()=1 (burning), matching the issuer's ntt-bridge-musd-mainnet deployment.json. It mints only from conserved guardian-attested NTT burn messages and is not an independent Ethereum-native MUSD liability system. The token owner is the same Mezo 5-of-9 Safe; manager upgrade, pause, peer, transceiver, and rate-limit controls are structured below.",
+        "reviewNote": "Burning-spoke representation. At Ethereum block 25770834 (2026-08-16), mintList(0x5293158bf7a81ED05418DA497a80F7e6DBF4477E)=true on the MUSD deployment; the 209-byte Wormhole NTT manager reads token()=MUSD and mode()=1 (burning), matching the issuer's ntt-bridge-musd-mainnet deployment.json. It mints only from conserved guardian-attested NTT burn messages and is not an independent Ethereum-native MUSD liability system. The token owner is the same Mezo Safe (4-of-7 on 2026-12-22); manager upgrade, pause, peer, transceiver, and rate-limit controls are structured below.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "sources": [
@@ -294,7 +294,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Burning-spoke representation. At Base block 50066278 (2026-08-16), mintList(0x3EB418BdBE95b4b9cf465ecfBD8424685ACD1Bc1)=true on the MUSD deployment; the 209-byte Wormhole NTT manager reads token()=MUSD and mode()=1 (burning), matching the issuer's ntt-bridge-musd-mainnet deployment.json. It mints only from conserved guardian-attested NTT burn messages and is not an independent Base-native MUSD liability system. The token owner is the same Mezo 5-of-9 Safe; manager upgrade, pause, peer, transceiver, and rate-limit controls are structured below.",
+        "reviewNote": "Burning-spoke representation. At Base block 50066278 (2026-08-16), mintList(0x3EB418BdBE95b4b9cf465ecfBD8424685ACD1Bc1)=true on the MUSD deployment; the 209-byte Wormhole NTT manager reads token()=MUSD and mode()=1 (burning), matching the issuer's ntt-bridge-musd-mainnet deployment.json. It mints only from conserved guardian-attested NTT burn messages and is not an independent Base-native MUSD liability system. The token owner is the same Mezo Safe (4-of-7 on 2026-12-22); manager upgrade, pause, peer, transceiver, and rate-limit controls are structured below.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "sources": [
@@ -374,7 +374,7 @@
           "trustedPeerOrRemote": "At Ethereum block 25770834, peers bind Wormhole chain 50 Mezo to 0x7efb386675d75280D39Aae42964A6776DE0ee0bD and chain 30 Base to 0x3EB418BdBE95b4b9cf465ecfBD8424685ACD1Bc1.",
           "attestorQuorum": "The manager has one enabled transceiver 0x147379A0174780570D07d70a14FB244EE5f2D786 and an NTT attestation threshold of 1; one external Wormhole transceiver/Guardian attestation is sufficient for message approval.",
           "rateLimits": "The official manifest sets 10,000,000 MUSD inbound per peer and uint64.max-scaled outbound capacity (184467440737.09551615 MUSD); current Ethereum capacities matched those configured values. These are route limits, not a global supply cap.",
-          "pausersAdminsUpgraders": "The manager owner is the shared 5-of-9 Safe. Its owner-only upgrade, peer, transceiver, threshold, and rate-limit controls, and its owner/pauser pause paths, are structured in the shared Safe control below; the manager pauser is 0x40C7b9612B394212394EA860cACd0e176CA4Ae5B."
+          "pausersAdminsUpgraders": "The manager owner is the shared 4-of-7 Safe. Its owner-only upgrade, peer, transceiver, threshold, and rate-limit controls, and its owner/pauser pause paths, are structured in the shared Safe control below; the manager pauser is 0x40C7b9612B394212394EA860cACd0e176CA4Ae5B."
         },
         "capDescription": "The NTT manager can burn source MUSD and mint the conserved destination representation after Wormhole validation; its inbound and outbound route limits reset and are not a global supply cap.",
         "canRaiseCap": false,
@@ -420,7 +420,7 @@
           "trustedPeerOrRemote": "At Base block 50066278, peers bind Wormhole chain 50 Mezo to 0x7efb386675d75280D39Aae42964A6776DE0ee0bD and chain 2 Ethereum to 0x5293158bf7a81ED05418DA497a80F7e6DBF4477E.",
           "attestorQuorum": "The manager has one enabled transceiver 0x15C465E7dF34f8cA06FDCae0569206cEDf3f4467 and an NTT attestation threshold of 1; one external Wormhole transceiver/Guardian attestation is sufficient for message approval.",
           "rateLimits": "The official manifest sets 10,000,000 MUSD inbound per peer and uint64.max-scaled outbound capacity (184467440737.09551615 MUSD); current Base capacities matched those configured values. These are route limits, not a global supply cap.",
-          "pausersAdminsUpgraders": "The manager owner is the shared 5-of-9 Safe. Its owner-only upgrade, peer, transceiver, threshold, and rate-limit controls, and its owner/pauser pause paths, are structured in the shared Safe control below; the manager pauser is 0x40C7b9612B394212394EA860cACd0e176CA4Ae5B."
+          "pausersAdminsUpgraders": "The manager owner is the shared 4-of-7 Safe. Its owner-only upgrade, peer, transceiver, threshold, and rate-limit controls, and its owner/pauser pause paths, are structured in the shared Safe control below; the manager pauser is 0x40C7b9612B394212394EA860cACd0e176CA4Ae5B."
         },
         "capDescription": "The NTT manager can burn source MUSD and mint the conserved destination representation after Wormhole validation; its inbound and outbound route limits reset and are not a global supply cap.",
         "canRaiseCap": false,
@@ -465,14 +465,12 @@
           "safe:mezo:0x98d8899c3030741925be630c710a98b57f397c7a"
         ],
         "authorityType": "safe",
-        "threshold": 5,
-        "signerCount": 9,
+        "threshold": 4,
+        "signerCount": 7,
         "safe": {
           "source": "onchain",
-          "threshold": 5,
+          "threshold": 4,
           "owners": [
-            "0x3f9bb00672ad7254eba4be9fe65860ce298a3ab8",
-            "0x7f043ff8b5ce02e543ee83fcdec94944d24ebd5d",
             "0x930b76784c1fb86335ab174dfe321b44ea0adfda",
             "0xabb0c40dbc7ff3455087888c87217064ad10a944",
             "0x9be76d5ab050aa8c77f6ad25f25f633b2cb8ed85",
@@ -482,8 +480,8 @@
             "0x6f016c33e55e40f24239fb9ab96a6e3d75059686"
           ],
           "enabledModules": [],
-          "observedBlock": 25770834,
-          "observedAt": "2026-08-16"
+          "observedBlock": 14077021,
+          "observedAt": "2026-12-22"
         },
         "modulesOrGuardsStatus": "unknown",
         "routeChecks": {
@@ -494,8 +492,8 @@
         },
         "capDescription": "The shared Safe can administer mintList on each MUSD deployment and can change NTT bridge managers, peers, transceivers, limits, and pause state. Its arbitrary-minter authority over canonical Mezo issuance is retained only in Mint Authority; this control records the same Safe's bridge scope over the three NTT routes.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770834,
+        "observedAt": "2026-12-22",
+        "observedBlock": 14077021,
         "sources": [
           {
             "label": "MUSD token on Etherscan",
@@ -510,7 +508,7 @@
             "url": "https://github.com/wormhole-foundation/native-token-transfers/blob/main/evm/src/NttManager/ManagerBase.sol"
           }
         ],
-        "evidence": "At Ethereum block 25770834 on 2026-08-16, owner() of the MUSD deployment was 0x98D8899c3030741925BE630C710A98B57F397C7a on Ethereum, Base, and Mezo; the owner is a 5-of-9 Safe with the 9 listed owners. The same Safe owns all three Wormhole NTT managers. Empty Safe module pagination was observed, but getGuard() reverted, so guard status remains unresolved and is recorded as unknown. This shared controller's bridge administration is scored here; the canonical Mezo arbitrary-minter surface remains separately represented in Mint Authority."
+        "evidence": "At Mezo block 14077021 on 2026-12-22, the shared Safe returned threshold 4 and 7 owners with no enabled modules; Ethereum block 26688900 and Base block 73939155 returned the same threshold and owner count. Earlier observation: At Ethereum block 25770834 on 2026-08-16, owner() of the MUSD deployment was 0x98D8899c3030741925BE630C710A98B57F397C7a on Ethereum, Base, and Mezo; the owner was a 5-of-9 Safe. The same Safe owns all three Wormhole NTT managers. Empty Safe module pagination was observed, but getGuard() reverted, so guard status remains unresolved and is recorded as unknown. This shared controller's bridge administration is scored here; the canonical Mezo arbitrary-minter surface remains separately represented in Mint Authority."
       },
       {
         "id": "meusd-wormhole-transceiver-guardian-validation",

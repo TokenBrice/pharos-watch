@@ -105,6 +105,11 @@
       "chain": "arc",
       "address": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
       "decimals": 18
+    },
+    {
+      "chain": "tempo",
+      "address": "0x20c000000000000000000000300f15a4e574af99",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",

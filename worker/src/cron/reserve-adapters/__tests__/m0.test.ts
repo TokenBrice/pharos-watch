@@ -64,23 +64,10 @@ describe("adaptM0Collateral", () => {
     const ctusd = { ...ctusdCoin, reserves: ctusdReserves.reserves } as unknown as StablecoinMeta;
     const usdat = { ...usdatCoin, reserves: usdatReserves.reserves } as unknown as StablecoinMeta;
 
-    expect(ctusd?.reserves).toEqual([
-      expect.objectContaining({
-        name: "M token held by Citrea USD",
-        pct: 100,
-        coinId: "m-m0",
-        depType: "wrapper",
-      }),
-    ]);
-    expect(ctusd?.liveReservesConfig).toMatchObject({
-      adapter: "m0-wrapper-underlying",
-      breakerScope: "ctusd-citrea",
-      params: {
-        mode: "m-extension",
-        expectedMTokenAddress: "0x866A2BF4E572CbcF37D5071A7a58503Bfb36be1b",
-        expectedSwapFacilityAddress: "0xB6807116b3B1B321a390594e31ECD6e0076f6278",
-      },
-    });
+    // ctUSD left M in its December 10, 2026 upgrade: no M slice and no live M read.
+    expect(ctusd?.reserves).toMatchObject([{ unclassifiedResidual: true, pct: 100 }]);
+    expect(ctusd?.reserves?.[0]?.coinId).toBeUndefined();
+    expect(ctusd?.liveReservesConfig).toBeUndefined();
 
     expect(usdat?.reserves).toMatchObject([
       { coinId: "pyusd-paypal", pct: 0, depType: "collateral", intermediary: { label: "MoonPay PYUSDx" } },

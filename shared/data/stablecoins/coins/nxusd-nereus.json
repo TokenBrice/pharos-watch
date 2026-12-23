@@ -10,7 +10,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Overcollateralized Nereus Finance lending positions, primarily Avalanche ecosystem crypto collateral",
+  "collateral": "Overcollateralized Nereus Finance lending positions, with collateral mostly Wirex Token (WXT) in one permissioned Avalanche market",
   "pegMechanism": "Borrowed stablecoin minted against overcollateralized deposits in Nereus markets and repaid or liquidated through protocol rules",
   "mechanismArchetype": "cdp",
   "geckoId": "nxusd",
@@ -34,6 +34,11 @@
     {
       "chain": "polygon",
       "address": "0xf955a6694c6f5629f5ecd514094b3bd450b59000",
+      "decimals": 18
+    },
+    {
+      "chain": "base",
+      "address": "0x6c672c3612f6b8ad686516b7657f61610f4943ab",
       "decimals": 18
     }
   ],

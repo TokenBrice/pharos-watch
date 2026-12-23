@@ -30,6 +30,10 @@ vi.mock("@shared/lib/redemption-backstop-configs", async (importOriginal) => {
       unresolvedOutputAssetKeys: undefined, unresolvedOutputDisposition: undefined,
       capacityModel: { kind: "reserve-sync-metadata" },
     },
+    "fixture-eusd-three-token": {
+      ...actual.REDEMPTION_BACKSTOP_CONFIGS["eusd-electronic-usd"],
+      outputAssets: ["usdc-circle", "usdt-tether"],
+    },
   } };
 });
 const valuationCoin = { ...coin, id: "fixture-dtf-basket" };
@@ -429,7 +433,7 @@ describe("reserve-protocol-dtf adapter", () => {
 
   it("reads eUSD's three-token basket and emits its RToken redemption throttle", async () => {
     const eusdCoin = {
-      id: "eusd-electronic-usd",
+      id: "fixture-eusd-three-token",
       symbol: "EUSD",
       contracts: [{ chain: "ethereum", address: EUSD_RTOKEN, decimals: 18 }],
     };

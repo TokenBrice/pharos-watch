@@ -2,7 +2,7 @@
   "id": "meusd-mezo",
   "reserves": [
     {
-      "name": "BTC collateral in Mezo ActivePool",
+      "name": "BTC collateral in Mezo ActivePool (Trove collateral only)",
       "pct": 100,
       "risk": "medium",
       "assetClass": "cryptoasset",
@@ -37,16 +37,16 @@
         "url": "https://explorer.mezo.org/address/0x3012C2fE1240e3754E5C200A0946bb0E07474876"
       }
     ],
-    "rationale": "The live capture reports one row, BTC collateral in Mezo ActivePool, at 100% of that pool's collateral; it is not MUSD's whole backing book. This classification-only review classifies that keyed ActivePool slice and certifies no whole-book weight or liability attribution. Mezo documents the ActivePool as the collateral account for its Liquity-style CDP path; collateral returns on repayment, is paid on redemption, or moves through the StabilityPool and DefaultPool on liquidation. MUSD is also issued through an EnclaveDebtManager path whose veBTC collateral sits in a Mezo Enclave outside the ActivePool, and that weight is not measured here.",
+    "rationale": "The live capture reports one row, BTC collateral in Mezo ActivePool (Trove collateral only), at 100% of that pool's collateral; it is not MUSD's whole backing book. This classification-only review classifies that keyed ActivePool slice and certifies no whole-book weight or liability attribution. Mezo documents the ActivePool as the collateral account for its Liquity-style CDP path; collateral returns on repayment, is paid on redemption, or moves through the StabilityPool and DefaultPool on liquidation. MUSD is also issued through an EnclaveDebtManager path whose veBTC collateral sits in a Mezo Enclave outside the ActivePool, and that weight is not included in this slice.",
     "compositionBasis": "Mezo ActivePool live-reserve capture and MUSD collateral documentation",
     "compositionAsOf": "2026-07-15",
     "scope": "classification-only",
-    "knownUnknownExposure": "MUSD issued outside the ActivePool, including the EnclaveDebtManager veBTC path, is not measured by this review; only the ActivePool slice is classified.",
+    "knownUnknownExposure": "The ActivePool slice covers only Trove debt, 0.03% of MUSD at Mezo block 14076626. The PCV bootstrap loan (debtToPay 14,945,148 MUSD, no collateral) and EnclaveDebtManager veBTC loans (4,000,000 MUSD principal) sit outside it.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "BTC collateral in Mezo ActivePool",
+        "reserveName": "BTC collateral in Mezo ActivePool (Trove collateral only)",
         "pct": 100,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The observed BTC collateral is an external cryptoasset exposure rather than a tracked stablecoin dependency."

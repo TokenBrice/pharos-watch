@@ -26,7 +26,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "FUSD's Ethereum, Avalanche, Sonic, Monad, and exSat deployments have issuer-native state and additional TokenBridgeSender transfer machinery; the four previously reviewed EVM chains also have CCIP BurnMintTokenPool controls. exSat has the same issuer EOA and immediate ProxyAdmin failure domains, but a different contract pauser whose signing topology is not established. The previously cataloged Solana mint 51tpgun58apNKgrk96xAVUCN5yC7cDzt3EHov9UjBh3Q was removed on 2026-11-25 (#2335) because pinned Metaplex metadata (FinChain Dollar LP / FUSDLP) and live DefiLlama pricing identify it as the distinct FUSDLP LP token despite FinChain's FUSD and FUSDLP pages both listing that address. External CCIP validation and shared FinChain EOA and ProxyAdmin failure domains remain reviewed at external-validated-network.",
+    "summary": "FUSD's Ethereum, Avalanche, Sonic, Monad, and exSat deployments have issuer-native state and additional TokenBridgeSender transfer machinery. Ethereum is the CCIP hub: since 2026-09-04 a FinChain-owned lock-release pool there escrows the FUSD bridged to Avalanche, Sonic and Monad, which use burn-mint pools pointing to it. The issuer EOA can appoint itself rebalancer and withdraw that escrow immediately, and rate limits are disabled on the FinChain CCIP pools. exSat has the same issuer EOA and immediate ProxyAdmin failure domains, but a different pauser, a 1-of-1 Safe owned by a signer of the sibling-chain pauser Safe. The previously cataloged Solana mint 51tpgun58apNKgrk96xAVUCN5yC7cDzt3EHov9UjBh3Q was removed on 2026-11-25 (#2335) because pinned Metaplex metadata (FinChain Dollar LP / FUSDLP) and live DefiLlama pricing identify it as the distinct FUSDLP LP token despite FinChain's FUSD and FUSDLP pages both listing that address. External CCIP validation and shared FinChain EOA and ProxyAdmin failure domains remain reviewed at external-validated-network.",
     "reviewedAt": "2026-09-21",
     "reviewer": "Claude curation campaign 2026-09-21 (Ctrl8)",
     "confidence": "verified",
@@ -84,7 +84,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Ethereum block 25770551, the same-address FUSDGateway is a live token MINTER_ROLE member and its DEFAULT_ADMIN can select the destination-zero local mint branch. The local FUSD deployment is issuer-native; CCIP pools and TokenBridgeSender are separate bridge machinery.",
+        "reviewNote": "At Ethereum block 25770551, the same-address FUSDGateway is a live token MINTER_ROLE member and its DEFAULT_ADMIN can select the destination-zero local mint branch. The local FUSD deployment is issuer-native; CCIP pools and TokenBridgeSender are separate bridge machinery. Since 2026-09-04 the CCIP pool for Ethereum is a FinChain-owned lock-release pool that escrows the FUSD represented on Avalanche, Sonic and Monad, so Ethereum totalSupply includes that bridged supply.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "observedBlock": 25770551,
@@ -111,7 +111,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Avalanche block 92978950, the same-address FUSDGateway is a live token MINTER_ROLE member and its DEFAULT_ADMIN can select the destination-zero local mint branch. The local FUSD deployment is issuer-native; CCIP pools and TokenBridgeSender are separate bridge machinery.",
+        "reviewNote": "At Avalanche block 92978950, the same-address FUSDGateway is a live token MINTER_ROLE member and its DEFAULT_ADMIN can select the destination-zero local mint branch. Since 2026-09-04, FUSD bridged to Avalanche through CCIP is backed by FUSD locked in FinChain's Ethereum lock-release pool, which the issuer EOA can withdraw. On 2026-12-22 that escrow equalled the combined Avalanche, Sonic and Monad supply. The local gateway keeps direct mint authority, and TokenBridgeSender is separate bridge machinery.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "observedBlock": 92978950,
@@ -134,7 +134,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Sonic block 77632056, the same-address FUSDGateway is a live token MINTER_ROLE member and its DEFAULT_ADMIN can select the destination-zero local mint branch. The local FUSD deployment is issuer-native; CCIP pools and TokenBridgeSender are separate bridge machinery.",
+        "reviewNote": "At Sonic block 77632056, the same-address FUSDGateway is a live token MINTER_ROLE member and its DEFAULT_ADMIN can select the destination-zero local mint branch. Since 2026-09-04, FUSD bridged to Sonic through CCIP is backed by FUSD locked in FinChain's Ethereum lock-release pool, which the issuer EOA can withdraw. On 2026-12-22 that escrow equalled the combined Avalanche, Sonic and Monad supply. The local gateway keeps direct mint authority, and TokenBridgeSender is separate bridge machinery.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "observedBlock": 77632056,
@@ -157,7 +157,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Monad block 96606403, the same-address FUSDGateway is a live token MINTER_ROLE member and its DEFAULT_ADMIN can select the destination-zero local mint branch. The local FUSD deployment is issuer-native; CCIP pools and TokenBridgeSender are separate bridge machinery.",
+        "reviewNote": "At Monad block 96606403, the same-address FUSDGateway is a live token MINTER_ROLE member and its DEFAULT_ADMIN can select the destination-zero local mint branch. Since 2026-09-04, FUSD bridged to Monad through CCIP is backed by FUSD locked in FinChain's Ethereum lock-release pool, which the issuer EOA can withdraw. On 2026-12-22 that escrow equalled the combined Avalanche, Sonic and Monad supply. The local gateway keeps direct mint authority, and TokenBridgeSender is separate bridge machinery.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "observedBlock": 96606403,
@@ -180,7 +180,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Reverified exSat block 62726859 (hash 0x4d0937eeed38b5ced7ffbc6bfc107ff89d2fe4bfc557c70ff219e5bc6c4eb8aa) on 2026-10-05 returns FinChain Dollar / FUSD, 18 decimals, and exactly two token MINTER_ROLE members: FUSDGateway and TokenBridgeSender. Token, gateway and sender runtimes exactly match their verified Ethereum implementations. Gateway DEFAULT_ADMIN local mint and MINTER_ROLE fresh-message-ID mint simulations succeed without collateral or authenticated-message proof. This is issuer-native issuance, not an independently validated CCIP representation; no current CCIP token minter is present.",
+        "reviewNote": "Reverified exSat block 62726859 (hash 0x4d0937eeed38b5ced7ffbc6bfc107ff89d2fe4bfc557c70ff219e5bc6c4eb8aa) on 2026-10-05 returns FinChain Dollar / FUSD, 18 decimals, and exactly two token MINTER_ROLE members: FUSDGateway and TokenBridgeSender. Token, gateway and sender runtimes exactly match their verified Ethereum implementations. Gateway DEFAULT_ADMIN local mint and MINTER_ROLE fresh-message-ID mint simulations succeed without collateral or authenticated-message proof. This is issuer-native issuance, not an independently validated CCIP representation; no current CCIP token minter is present. All three implementations were upgraded on 2026-11-04 (blocks 65306920 to 65307253); token minters are unchanged.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-05",
         "observedBlock": 62726859,
@@ -231,9 +231,9 @@
         "modulesOrGuardsStatus": "unknown",
         "routeChecks": {
           "lockboxOrEscrow": "The verified current sender transfers supplied tokens to the configured router or burns supplied tokens and emits a custom message for issuer-backend destination minting. It contains no native FUSD.mint call. No escrow-minus-receipts or pending-message amount is inferred.",
-          "trustedPeerOrRemote": "DEFAULT_ADMIN_ROLE can change the router, supported tokens, CCIP selectors, custom chain IDs and custom fee quoter. Full configured remote inventory and end-to-end custom message authorization remain unreviewed; code compatibility with CCIP does not establish an active or independently validated exSat CCIP route.",
+          "trustedPeerOrRemote": "DEFAULT_ADMIN_ROLE can change the router, supported tokens, CCIP selectors, custom chain IDs, custom fee quoter and custom custodian. Full configured remote inventory and end-to-end custom message authorization remain unreviewed; code compatibility with CCIP does not establish an active or independently validated exSat CCIP route.",
           "rateLimits": "No independent issuance bound is established: destination gateway mintWithMessageId checks a minter role and unused caller-supplied ID, not collateral or authenticated source-chain proof.",
-          "pausersAdminsUpgraders": "At block 62726859 the sole sender DEFAULT_ADMIN_ROLE member is the shared codeless issuer EOA 0xc61f22aa3a6469f4f90994421f4570459217c215. PAUSER_ROLE is contract 0x7854615523363bfd37bf309c7cc90572325735db, also the token/gateway pauser and distinct from sibling-chain pausers. Its threshold, owners, modules and human independence are not established. The EIP-1967 admin is the shared immediate issuer-owned ProxyAdmin."
+          "pausersAdminsUpgraders": "At block 62726859 the sole sender DEFAULT_ADMIN_ROLE member is the shared codeless issuer EOA 0xc61f22aa3a6469f4f90994421f4570459217c215. PAUSER_ROLE is 0x7854615523363bfd37bf309c7cc90572325735db, also the token and gateway pauser: a 1-of-1 Safe (v1.4.1, no modules or guard) owned by 0x66a83968ecff3e3ecf5969453c1efd550c2954ea, which is also one of two owners of the sibling-chain pauser Safe, so it is not independent of the sibling pausers. The EIP-1967 admin is the shared immediate issuer-owned ProxyAdmin."
         },
         "capDescription": "The present sender burns or transfers existing FUSD; its nominal token MINTER_ROLE does not create a current mint entrypoint. Custom destination issuance is an issuer-key path, not independent validation. Immediate implementation replacement remains a separate upgrade contingency.",
         "canRaiseCap": false,
@@ -247,9 +247,13 @@
           {
             "label": "exSat block 62726859 sender roles, runtime and proxy-slot reads",
             "url": "https://evm.exsat.network/"
+          },
+          {
+            "label": "Verified TokenBridgeSender implementation installed on 2026-11-04",
+            "url": "https://etherscan.io/address/0xad2065652bea428d22df3370534cdff6b92cc184#code"
           }
         ],
-        "evidence": "On 2026-10-05, exact exSat block 62726859 and hash 0x4d0937eeed38b5ced7ffbc6bfc107ff89d2fe4bfc557c70ff219e5bc6c4eb8aa reconfirm the sender token role and implementation 0xdce67f4154c54b72d0243218f50c253a61a6d3d2. Its runtime exactly equals the Ethereum Blockscout verified deployed_bytecode. Current burn/transfer, mutable routing and pause powers are recorded without a complete execution-scope or incident-absence claim."
+        "evidence": "On 2026-10-05, exact exSat block 62726859 and hash 0x4d0937eeed38b5ced7ffbc6bfc107ff89d2fe4bfc557c70ff219e5bc6c4eb8aa reconfirm the sender token role and implementation 0xdce67f4154c54b72d0243218f50c253a61a6d3d2. Its runtime exactly equals the Ethereum Blockscout verified deployed_bytecode. Current burn/transfer, mutable routing and pause powers are recorded without a complete execution-scope or incident-absence claim. On 2026-11-04 the implementation became 0xad2065652bea428d22df3370534cdff6b92cc184, adding an admin-set custom custodian that is unset on exSat."
       },
       {
         "id": "fusd-exsat-bridge-proxy-admin",
@@ -294,19 +298,23 @@
           "monad:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c"
         ],
         "capabilities": [
-          "bridge-burn"
+          "bridge-burn",
+          "admin",
+          "pause",
+          "peer-config"
         ],
         "controllerChain": "multichain",
         "controllerAddress": "0x2f36c915af812ff06742468f206030fcad4c4242",
         "failureDomainKeys": [
           "protocol:finchain-cross-chain",
-          "contract:multichain:0x2f36c915af812ff06742468f206030fcad4c4242"
+          "contract:multichain:0x2f36c915af812ff06742468f206030fcad4c4242",
+          "eoa:finchain:0xc61f22aa3a6469f4f90994421f4570459217c215"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "lockboxOrEscrow": "The current TokenBridgeSender implementation transfers or burns already supplied FUSD through supported custom or CCIP destinations; it is bridge transfer machinery rather than an independent native issuance path.",
-          "pausersAdminsUpgraders": "The proxy remains a token MINTER_ROLE holder, but the verified implementation contains no FUSD.mint call. The shared zero-delay ProxyAdmin can replace it with mint-capable bridge logic; that upgrade-mediated contingency remains in Mint Authority upgradeability."
+          "lockboxOrEscrow": "The TokenBridgeSender moves already supplied FUSD. From Ethereum, CCIP sends lock it in the lock-release pool and custom-route sends transfer it to the issuer EOA 0x88a7141a3dd011e85ce5e18e4c7b679a6d9cd647 (custom custodian since 2026-11-04). From Avalanche, Sonic and Monad, both routes burn it. It is bridge transfer machinery rather than an independent native issuance path.",
+          "pausersAdminsUpgraders": "The proxy remains a token MINTER_ROLE holder, but the verified implementation contains no FUSD.mint call. The shared zero-delay ProxyAdmin can replace it with mint-capable bridge logic; that upgrade-mediated contingency remains in Mint Authority upgradeability. On all four chains the sole DEFAULT_ADMIN_ROLE holder is the shared FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, and PAUSER_ROLE is 0xa7b5849cdde66c5c998252a3d4c03e11573a900d, a 1-of-2 Safe (v1.4.1, no modules or guard)."
         },
         "capDescription": "Current sender logic has no FUSD mint call; the nominal token MINTER_ROLE becomes mint-relevant only if the shared ProxyAdmin replaces the implementation.",
         "canRaiseCap": false,
@@ -320,9 +328,13 @@
           {
             "label": "Ethereum RPC proxy read",
             "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Verified TokenBridgeSender implementation installed on 2026-11-04",
+            "url": "https://etherscan.io/address/0xad2065652bea428d22df3370534cdff6b92cc184#code"
           }
         ],
-        "evidence": "At the current proxy reads on Ethereum block 25770580, Avalanche block 92979277, Sonic block 77632253, and Monad block 96607753, the same-address TokenBridgeSender proxy was a token MINTER_ROLE member on every local FUSD token. Its verified implementation only transfers or burns supplied bridge tokens and never calls FUSD.mint. The nominal mint role therefore remains bridge-route evidence with an upgrade-mediated contingency, while current native mint authority stays in the gateway and token-admin controls."
+        "evidence": "At the current proxy reads on Ethereum block 25770580, Avalanche block 92979277, Sonic block 77632253, and Monad block 96607753, the same-address TokenBridgeSender proxy was a token MINTER_ROLE member on every local FUSD token. Its verified implementation only transfers or burns supplied bridge tokens and never calls FUSD.mint. The nominal mint role therefore remains bridge-route evidence with an upgrade-mediated contingency, while current native mint authority stays in the gateway and token-admin controls. Since 2026-11-04 the implementation is 0xad2065652bea428d22df3370534cdff6b92cc184; it still has no FUSD.mint call, and on Ethereum routes custom transfers to an issuer custodian."
       },
       {
         "id": "fusd-ethereum-ccip-pool-chainlink",
@@ -347,11 +359,11 @@
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "lockboxOrEscrow": "This BurnMintTokenPool is supply-conserving CCIP burn/mint route machinery, not independent issuer-native mint authority.",
-          "trustedPeerOrRemote": "At the observed block the pool's releaseOrMint path validates the Chainlink router, configured remote pool/token, RMN state, allowlist, and inbound message route; remote pool/token inventory for every selector was not fully decoded in this review.",
-          "rateLimits": "At Ethereum block 25770565, getRateLimitAdmin() returned the zero address. The pool enforces inbound and outbound rate limits, and its owner contract 0x914d7fec6aac8cd542e72bca78b30650d45643d7 is the administrator capable of route-limit changes; its signer/control threshold was not resolved.",
+          "trustedPeerOrRemote": "No remote pool or token is configured; the pool is authorized to mint but currently inactive.",
+          "rateLimits": "No remote chain is configured on this pool (getSupportedChains is empty), so no route rate limit exists. The owner contract 0x914d7fec6aac8cd542e72bca78b30650d45643d7 could add routes and set limits; its signer threshold was not resolved.",
           "pausersAdminsUpgraders": "The pool owner is the Chainlink contract 0x914d7fec6aac8cd542e72bca78b30650d45643d7. No Safe threshold or signer identity is inferred for that contract."
         },
-        "capDescription": "Mint is constrained by authenticated inbound CCIP checks and per-route rate limits; the pool owner can reconfigure or raise route limits.",
+        "capDescription": "The pool holds token MINTER_ROLE but has no configured route; its owner can add a remote pool and choose whether to rate limit it.",
         "canRaiseCap": true,
         "observedAt": "2026-08-16",
         "observedBlock": 25770565,
@@ -391,10 +403,10 @@
         "routeChecks": {
           "lockboxOrEscrow": "This BurnMintTokenPool is supply-conserving CCIP burn/mint route machinery, not independent issuer-native mint authority.",
           "trustedPeerOrRemote": "At the observed block the pool's releaseOrMint path validates the Chainlink router, configured remote pool/token, RMN state, allowlist, and inbound message route; remote pool/token inventory for every selector was not fully decoded in this review.",
-          "rateLimits": "At Ethereum block 25770565, getRateLimitAdmin() returned the zero address. The pool enforces inbound and outbound rate limits, and FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 can raise or reconfigure its route limits.",
+          "rateLimits": "getRateLimitAdmin() is zero and every configured route has its inbound and outbound rate limiter disabled. FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 owns the pool and can enable or change limits.",
           "pausersAdminsUpgraders": "The pool owner is the shared FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, which is also the common token/gateway admin and ProxyAdmin owner."
         },
-        "capDescription": "Current token MINTER_ROLE authorization is absent for this pool. The shared FinChain EOA currently holds the role's DEFAULT_ADMIN_ROLE and can restore the pool's permission through grantRole without an implementation upgrade. Bridge-mint remains an immediately restorable capability; authenticated CCIP checks and route limits constrain the pool after authorization is restored.",
+        "capDescription": "Token MINTER_ROLE is revoked and the pool is no longer the registered CCIP pool. The shared FinChain EOA holds the token DEFAULT_ADMIN_ROLE and can restore the role immediately with grantRole, without an implementation upgrade. Only authenticated CCIP checks would then constrain minting, because the pool's rate limiters are disabled.",
         "canRaiseCap": true,
         "observedAt": "2026-08-16",
         "observedBlock": 25770565,
@@ -408,7 +420,53 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Ethereum block 25770565, this CCIP pool was a live FUSD token MINTER_ROLE holder, owned by FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, with three configured selectors. On 2026-10-01 at Ethereum block 26095806, token.hasRole(MINTER_ROLE, this pool) returned false. The pool still returned the same owner, local FUSD token 0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c, router 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d, zero getRateLimitAdmin(), and three supported selectors. At Ethereum block 26097118 on 2026-10-01, the pool's MINTER_ROLE was still absent, owner() returned the same FinChain EOA, the EOA held token DEFAULT_ADMIN_ROLE, and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE. A read-only eth_call from that EOA to token.grantRole(MINTER_ROLE,pool) succeeded with result 0x, demonstrating immediate permission restoration without an upgrade; no transaction was sent. The historical mint grant and immediately restorable capability are retained, with no safety-tier improvement."
+        "evidence": "At Ethereum block 25770565, this CCIP pool was a live FUSD token MINTER_ROLE holder, owned by FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, with three configured selectors. On 2026-10-01 at Ethereum block 26095806, token.hasRole(MINTER_ROLE, this pool) returned false. The pool still returned the same owner, local FUSD token 0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c, router 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d, zero getRateLimitAdmin(), and three supported selectors. At Ethereum block 26097118 on 2026-10-01, the pool's MINTER_ROLE was still absent, owner() returned the same FinChain EOA, the EOA held token DEFAULT_ADMIN_ROLE, and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE. A read-only eth_call from that EOA to token.grantRole(MINTER_ROLE,pool) succeeded with result 0x, demonstrating immediate permission restoration without an upgrade; no transaction was sent. The historical mint grant and immediately restorable capability are retained, with no safety-tier improvement. It was replaced as the CCIP TokenAdminRegistry pool on 2026-09-04 (block 25902989) by the lock-release pool 0x377577487e8fc7f4ccd651b0225a586ba78335d2; its rate limiters are disabled."
+      },
+      {
+        "id": "fusd-ethereum-ccip-lock-release-pool",
+        "label": "FUSD Ethereum CCIP LockReleaseTokenPool (bridge escrow)",
+        "routeRefs": [
+          "ethereum:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+          "avalanche:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+          "sonic:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+          "monad:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c"
+        ],
+        "capabilities": [
+          "escrow",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x377577487e8fc7f4ccd651b0225a586ba78335d2",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:ethereum:0x377577487e8fc7f4ccd651b0225a586ba78335d2",
+          "eoa:finchain:0xc61f22aa3a6469f4f90994421f4570459217c215"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "lockboxOrEscrow": "This pool locks FUSD on Ethereum when it is bridged to Avalanche, Sonic or Monad and releases it on return. No rebalancer is set, so only CCIP releases can move the escrow today, but the owner EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 can call setRebalancer for itself and then withdrawLiquidity for the full balance, with no delay or second approval. FUSD minted directly by the local gateways on those chains is fungible with bridged FUSD and can also be bridged back against this escrow.",
+          "trustedPeerOrRemote": "The configured remote pools are 0xc73a36ec9950530256c051b3740412a067f64589 on Avalanche, 0xff5d2c5b907ed4c88cee5b0cf1d280e4df3176fd on Sonic and 0xb496894fd559d7c923477246e384e7463c69060e on Monad. The owner EOA can change the remote pools and the CCIP router, and as the CCIP TokenAdminRegistry administrator for FUSD it can replace the pool.",
+          "rateLimits": "getRateLimitAdmin() is zero and the inbound and outbound rate limiters are disabled for all three routes. The owner EOA can enable or change them.",
+          "pausersAdminsUpgraders": "The pool is not a proxy. Its owner is the shared FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, which is also the common token and gateway admin and ProxyAdmin owner."
+        },
+        "capDescription": "Releases are bounded only by the FUSD held in the pool. No rate limit applies, and the owner EOA can withdraw the whole balance.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688700,
+        "sources": [
+          {
+            "label": "Verified FUSDLockReleaseTokenPool source",
+            "url": "https://etherscan.io/address/0x377577487e8fc7f4ccd651b0225a586ba78335d2#code"
+          },
+          {
+            "label": "CCIP TokenAdminRegistry on Ethereum",
+            "url": "https://etherscan.io/address/0xb22764f98dd05c789929716d677382df22c05cb6"
+          }
+        ],
+        "evidence": "Deployed on 2026-09-04 (Ethereum block 25902963) and registered as the FUSD pool in the CCIP TokenAdminRegistry at block 25902989, replacing burn-mint pool 0x91febcfb698cc2e653f7e053205a347957f325d1. At Ethereum block 26688700 on 2026-12-22, owner() is 0xc61f22aa3a6469f4f90994421f4570459217c215, getRebalancer() is zero, the allowlist is disabled, and the pool holds 4,137,386.92 FUSD, equal to the combined Avalanche, Sonic and Monad supply read the same day. A read-only setRebalancer call from the owner succeeds and the same call from another address reverts. With the rebalancer set to the owner in a read-only simulation, withdrawLiquidity succeeds for substantially the whole balance."
       },
       {
         "id": "fusd-avalanche-ccip-pool-chainlink",
@@ -433,11 +491,11 @@
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "lockboxOrEscrow": "This BurnMintTokenPool is supply-conserving CCIP burn/mint route machinery, not independent issuer-native mint authority.",
-          "trustedPeerOrRemote": "At the observed block the pool's releaseOrMint path validates the Chainlink router, configured remote pool/token, RMN state, allowlist, and inbound message route; remote pool/token inventory for every selector was not fully decoded in this review.",
-          "rateLimits": "At Avalanche block 92979119, getRateLimitAdmin() returned the zero address. The pool enforces route rate limits, and owner contract 0x914d7fec6aac8cd542e72bca78b30650d45643d7 is the administrator capable of route-limit changes; its signer/control threshold was not resolved.",
+          "trustedPeerOrRemote": "No remote pool or token is configured; the pool is authorized to mint but currently inactive.",
+          "rateLimits": "No remote chain is configured on this pool (getSupportedChains is empty), so no route rate limit exists. The owner contract 0x914d7fec6aac8cd542e72bca78b30650d45643d7 could add routes and set limits; its signer threshold was not resolved.",
           "pausersAdminsUpgraders": "The pool owner is the Chainlink contract 0x914d7fec6aac8cd542e72bca78b30650d45643d7. No Safe threshold or signer identity is inferred for that contract."
         },
-        "capDescription": "Mint is constrained by authenticated inbound CCIP checks and per-route rate limits; the pool owner can reconfigure or raise route limits.",
+        "capDescription": "The pool holds token MINTER_ROLE but has no configured route; its owner can add a remote pool and choose whether to rate limit it.",
         "canRaiseCap": true,
         "observedAt": "2026-08-16",
         "observedBlock": 92979119,
@@ -471,12 +529,12 @@
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "lockboxOrEscrow": "This BurnMintTokenPool is supply-conserving CCIP burn/mint route machinery, not independent issuer-native mint authority.",
+          "lockboxOrEscrow": "This BurnMintTokenPool burns and mints bridged FUSD against the Ethereum lock-release pool 0x377577487e8fc7f4ccd651b0225a586ba78335d2, which the FinChain EOA can drain by appointing a rebalancer; it is not independent issuer-native mint authority.",
           "trustedPeerOrRemote": "At the observed block the pool's releaseOrMint path validates the Chainlink router, configured remote pool/token, RMN state, allowlist, and inbound message route; remote pool/token inventory for every selector was not fully decoded in this review.",
-          "rateLimits": "At Avalanche block 92979119, getRateLimitAdmin() returned the zero address. The pool enforces route rate limits, and FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 can raise or reconfigure its route limits.",
+          "rateLimits": "getRateLimitAdmin() is zero and every configured route has its inbound and outbound rate limiter disabled. FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 owns the pool and can enable or change limits.",
           "pausersAdminsUpgraders": "The pool owner is the shared FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, which is also the common token/gateway admin and ProxyAdmin owner."
         },
-        "capDescription": "Mint is constrained by authenticated inbound CCIP checks and per-route rate limits, but the shared FinChain owner can reconfigure or raise those route limits.",
+        "capDescription": "Mint is constrained by authenticated inbound CCIP checks only; rate limiters are disabled and the shared FinChain owner controls the pool configuration.",
         "canRaiseCap": true,
         "observedAt": "2026-08-16",
         "observedBlock": 92979119,
@@ -486,7 +544,7 @@
             "url": "https://avalanche-c-chain-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Avalanche block 92979119, this CCIP pool was a live FUSD token MINTER_ROLE holder. Its owner was FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, its local token was FUSD 0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c, its router was 0xf4c7e640eda248ef95972845a62bdc74237805db, and getRateLimitAdmin() returned zero. The pool mints only through validated inbound CCIP routes and rate limits that its owner can raise."
+        "evidence": "At Avalanche block 92979119, this CCIP pool was a live FUSD token MINTER_ROLE holder. Its owner was FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, its local token was FUSD 0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c, its router was 0xf4c7e640eda248ef95972845a62bdc74237805db, and getRateLimitAdmin() returned zero. The pool mints only through validated inbound CCIP routes. Its rate limiters were disabled at that block and still disabled at Avalanche block 103836486 on 2026-12-22, when its Ethereum peer was the lock-release pool 0x377577487e8fc7f4ccd651b0225a586ba78335d2. Its owner can enable or change the limits."
       },
       {
         "id": "fusd-sonic-ccip-pool-chainlink",
@@ -511,11 +569,11 @@
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "lockboxOrEscrow": "This BurnMintTokenPool is supply-conserving CCIP burn/mint route machinery, not independent issuer-native mint authority.",
-          "trustedPeerOrRemote": "At the observed block the pool's releaseOrMint path validates the Chainlink router, configured remote pool/token, RMN state, allowlist, and inbound message route; remote pool/token inventory for every selector was not fully decoded in this review.",
-          "rateLimits": "At Sonic block 77632253, getRateLimitAdmin() returned the zero address. The pool enforces route rate limits, and owner contract 0x914d7fec6aac8cd542e72bca78b30650d45643d7 is the administrator capable of route-limit changes; its signer/control threshold was not resolved.",
+          "trustedPeerOrRemote": "No remote pool or token is configured; the pool is authorized to mint but currently inactive.",
+          "rateLimits": "No remote chain is configured on this pool (getSupportedChains is empty), so no route rate limit exists. The owner contract 0x914d7fec6aac8cd542e72bca78b30650d45643d7 could add routes and set limits; its signer threshold was not resolved.",
           "pausersAdminsUpgraders": "The pool owner is the Chainlink contract 0x914d7fec6aac8cd542e72bca78b30650d45643d7. No Safe threshold or signer identity is inferred for that contract."
         },
-        "capDescription": "Mint is constrained by authenticated inbound CCIP checks and per-route rate limits; the pool owner can reconfigure or raise route limits.",
+        "capDescription": "The pool holds token MINTER_ROLE but has no configured route; its owner can add a remote pool and choose whether to rate limit it.",
         "canRaiseCap": true,
         "observedAt": "2026-08-16",
         "observedBlock": 77632253,
@@ -549,12 +607,12 @@
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "lockboxOrEscrow": "This BurnMintTokenPool is supply-conserving CCIP burn/mint route machinery, not independent issuer-native mint authority.",
+          "lockboxOrEscrow": "This BurnMintTokenPool burns and mints bridged FUSD against the Ethereum lock-release pool 0x377577487e8fc7f4ccd651b0225a586ba78335d2, which the FinChain EOA can drain by appointing a rebalancer; it is not independent issuer-native mint authority.",
           "trustedPeerOrRemote": "At the observed block the pool's releaseOrMint path validates the Chainlink router, configured remote pool/token, RMN state, allowlist, and inbound message route; remote pool/token inventory for every selector was not fully decoded in this review.",
-          "rateLimits": "At Sonic block 77632253, getRateLimitAdmin() returned the zero address. The pool enforces route rate limits, and FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 can raise or reconfigure its route limits.",
+          "rateLimits": "getRateLimitAdmin() is zero and every configured route has its inbound and outbound rate limiter disabled. FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 owns the pool and can enable or change limits.",
           "pausersAdminsUpgraders": "The pool owner is the shared FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, which is also the common token/gateway admin and ProxyAdmin owner."
         },
-        "capDescription": "Mint is constrained by authenticated inbound CCIP checks and per-route rate limits, but the shared FinChain owner can reconfigure or raise those route limits.",
+        "capDescription": "Mint is constrained by authenticated inbound CCIP checks only; rate limiters are disabled and the shared FinChain owner controls the pool configuration.",
         "canRaiseCap": true,
         "observedAt": "2026-08-16",
         "observedBlock": 77632253,
@@ -564,7 +622,7 @@
             "url": "https://rpc.soniclabs.com"
           }
         ],
-        "evidence": "At Sonic block 77632253, this CCIP pool was a live FUSD token MINTER_ROLE holder. Its owner was FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, its local token was FUSD 0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c, its router was 0xb4e1ff7882474bb93042be9ad5e1fa387949b860, and getRateLimitAdmin() returned zero. Mint is restricted to authenticated inbound CCIP routes and configurable rate limits."
+        "evidence": "At Sonic block 77632253, this CCIP pool was a live FUSD token MINTER_ROLE holder. Its owner was FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, its local token was FUSD 0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c, its router was 0xb4e1ff7882474bb93042be9ad5e1fa387949b860, and getRateLimitAdmin() returned zero. The pool mints only through validated inbound CCIP routes. Its rate limiters were disabled at that block and still disabled at Sonic block 84477700 on 2026-12-22, when its Ethereum peer was the lock-release pool 0x377577487e8fc7f4ccd651b0225a586ba78335d2. Its owner can enable or change the limits."
       },
       {
         "id": "fusd-monad-ccip-pool-finchain",
@@ -588,12 +646,12 @@
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "lockboxOrEscrow": "This BurnMintTokenPool is supply-conserving CCIP burn/mint route machinery, not independent issuer-native mint authority.",
+          "lockboxOrEscrow": "This BurnMintTokenPool burns and mints bridged FUSD against the Ethereum lock-release pool 0x377577487e8fc7f4ccd651b0225a586ba78335d2, which the FinChain EOA can drain by appointing a rebalancer; it is not independent issuer-native mint authority.",
           "trustedPeerOrRemote": "At the observed block the pool's releaseOrMint path validates the Chainlink router, configured remote pool/token, RMN state, allowlist, and inbound message route; remote pool/token inventory for every selector was not fully decoded in this review.",
-          "rateLimits": "At Monad block 96607753, getRateLimitAdmin() returned the zero address. The pool enforces route rate limits, and FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 can raise or reconfigure its route limits.",
+          "rateLimits": "getRateLimitAdmin() is zero and every configured route has its inbound and outbound rate limiter disabled. FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215 owns the pool and can enable or change limits.",
           "pausersAdminsUpgraders": "The pool owner is the shared FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, which is also the common token/gateway admin and ProxyAdmin owner."
         },
-        "capDescription": "Mint is constrained by authenticated inbound CCIP checks and per-route rate limits, but the shared FinChain owner can reconfigure or raise those route limits.",
+        "capDescription": "Mint is constrained by authenticated inbound CCIP checks only; rate limiters are disabled and the shared FinChain owner controls the pool configuration.",
         "canRaiseCap": true,
         "observedAt": "2026-08-16",
         "observedBlock": 96607753,
@@ -603,7 +661,7 @@
             "url": "https://rpc.monad.xyz"
           }
         ],
-        "evidence": "At Monad block 96607753, this CCIP pool was a live FUSD token MINTER_ROLE holder. Its owner was FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, its local token was FUSD 0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c, its router was 0x33566fe5976aaa420f3d5c64996641fc3858cadb, and getRateLimitAdmin() returned zero. It follows the FUSD CCIP BurnMintTokenPool route model, so mint is inbound-route and rate-limit constrained while its owner can raise limits."
+        "evidence": "At Monad block 96607753, this CCIP pool was a live FUSD token MINTER_ROLE holder. Its owner was FinChain EOA 0xc61f22aa3a6469f4f90994421f4570459217c215, its local token was FUSD 0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c, its router was 0x33566fe5976aaa420f3d5c64996641fc3858cadb, and getRateLimitAdmin() returned zero. The pool mints only through validated inbound CCIP routes. Its rate limiters were disabled at that block and still disabled at Monad block 133126900 on 2026-12-22, when its Ethereum peer was the lock-release pool 0x377577487e8fc7f4ccd651b0225a586ba78335d2. Its owner can enable or change the limits."
       }
     ]
   }

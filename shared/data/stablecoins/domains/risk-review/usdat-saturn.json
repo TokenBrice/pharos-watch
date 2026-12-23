@@ -26,7 +26,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "USDat has one native MultiMint issuance route backed by PYUSDx and eligible alternative assets on Ethereum and two Chainlink CCIP burn/mint representations on Monad and BNB. Ethereum's LockReleaseTokenPool is the canonical-side escrow/egress rail, while the Monad and BNB pools mint and burn the destination representations under configured CCIP peers; representation token upgrades and token-level roles remain Bridge Risk failure domains.",
+    "summary": "USDat has one native MultiMint issuance route backed by PYUSDx and eligible alternative assets on Ethereum and three Chainlink CCIP 2.0.0 burn/mint representations on Monad, BNB and X Layer. Ethereum's LockReleaseTokenPool escrows in a dedicated ERC20LockBox as the canonical-side escrow/egress rail, while the Monad, BNB and X Layer pools mint and burn the destination representations under configured CCIP peers; representation token upgrades and token-level roles remain Bridge Risk failure domains.",
     "reviewedAt": "2026-08-16",
     "reviewer": "OpenAI Codex RELOC-12 usdat-saturn migration",
     "confidence": "verified",
@@ -78,7 +78,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Ethereum block 26095799, USDat name(), symbol() and decimals() = 6 agree with the native deployment. The current implementation is 0x496a4a33b6181f4536203488d9a05ac1429e702c, pyusdx() = 0xebdb0942ce16386ab90718c7bd10c91cdb66b14d and swapFacility() = 0x0bc305e7e13113caed3f5486849e9518a1cc4173. The July 2026 M/SwapFacility observations describe the pre-migration implementation, not current backing. Canonical-side CCIP pool 0xa0de671eb84de9dee1d311d996d25c41f63a0d86 remains LockReleaseTokenPool 1.6.1 with owner 0x44835bbba9d40deda9b64858095ecfb2693c9449 and rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c; BNB and Monad peer tokens and pools remain unchanged. This pool is bridge escrow, not a second native issuer.",
+        "reviewNote": "At Ethereum block 26095799, USDat name(), symbol() and decimals() = 6 agree with the native deployment. The current implementation is 0x496a4a33b6181f4536203488d9a05ac1429e702c, pyusdx() = 0xebdb0942ce16386ab90718c7bd10c91cdb66b14d and swapFacility() = 0x0bc305e7e13113caed3f5486849e9518a1cc4173. The July 2026 M/SwapFacility observations describe the pre-migration implementation, not current backing. At Ethereum block 26688769 (2026-12-22), canonical-side CCIP pool 0x80992fd38ba9ca5948771832956f9ffae1b30fcd is LockReleaseTokenPool 2.0.0 with ERC20LockBox 0x294c10d55e6b7580ab88dff5a873572e8db6dedc, owner 0x44835bbba9d40deda9b64858095ecfb2693c9449 and rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c. Peers are BNB pool 0xcef1a30488f1408585ab34277cdcf2675411807d, Monad pool 0xa28ffae89e61a29f3c93dd0c085f7233dc30031c and X Layer pool 0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0. The retired 1.6.1 pool 0xa0de671eb84de9dee1d311d996d25c41f63a0d86 holds no USDat. This pool is bridge escrow, not a second native issuer.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-01",
         "observedBlock": 26095799,
@@ -97,7 +97,7 @@
           },
           {
             "label": "Ethereum canonical CCIP pool",
-            "url": "https://etherscan.io/address/0xa0de671eb84de9dee1d311d996d25c41f63a0d86"
+            "url": "https://etherscan.io/address/0x80992fd38ba9ca5948771832956f9ffae1b30fcd"
           },
           {
             "label": "Ethereum public RPC",
@@ -118,13 +118,13 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Sol curation campaign 2026-10-09 (W4T10Saturn): at Monad block 111920449 (hash 0x65672fc0842b594d729874d3eee62687730dd066f183343e2058fe62fb2b33e3, 2026-10-09T14:30:21Z), a header-checked Dwellir batch binds nonempty token proxy code, EIP-1967 implementation 0x79eda68d227eaa4b6431b123aa89f31f4bc70e5d and decimals 6. Only deployment identity was refreshed; the following roles, pool and governance findings remain historical. At Monad block 109541539, the 6-decimal SaturnOFT USDat deployment resolves to implementation 0x79eda68d227eaa4b6431b123aa89f31f4bc70e5d. Its sole MINTER_ROLE and BURNER_ROLE holder is pool 0x8ab40e2dabcd24dcff0a06a68eb59990405270f0, whose current typeAndVersion() is BurnWithFromMintTokenPool 1.6.1. The Ethereum and BNB peer token/pool mappings remain the canonical USDat/Ethereum pool and the BNB USDat representation/BNB pool, respectively. The representation ProxyAdmin and token default admin remain governed by SaturnTimelock 0xf0237a1cb794ea830129966049ef99243082ff0c with a 172800-second delay. This corrects the prior pool-name typo without changing the burn/mint representation semantics.",
+        "reviewNote": "Sol curation campaign 2026-10-09 (W4T10Saturn): at Monad block 111920449 (hash 0x65672fc0842b594d729874d3eee62687730dd066f183343e2058fe62fb2b33e3, 2026-10-09T14:30:21Z), a header-checked Dwellir batch binds nonempty token proxy code, EIP-1967 implementation 0x79eda68d227eaa4b6431b123aa89f31f4bc70e5d and decimals 6. Only deployment identity was refreshed; the findings below carry their own blocks. At Monad block 109541539, the 6-decimal SaturnOFT USDat deployment resolves to implementation 0x79eda68d227eaa4b6431b123aa89f31f4bc70e5d. At Monad block 133127277 (2026-12-22), its sole MINTER_ROLE and BURNER_ROLE holder is CCIP 2.0.0 BurnWithFromMintTokenPool 0xa28ffae89e61a29f3c93dd0c085f7233dc30031c; the 1.6.1 pool 0x8ab40e2dabcd24dcff0a06a68eb59990405270f0 no longer holds the roles. Peers are Ethereum pool 0x80992fd38ba9ca5948771832956f9ffae1b30fcd, BNB pool 0xcef1a30488f1408585ab34277cdcf2675411807d and X Layer pool 0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0. The representation ProxyAdmin and token default admin remain governed by SaturnTimelock 0xf0237a1cb794ea830129966049ef99243082ff0c with a 172800-second delay.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "monad",
-        "controllerAddress": "0x8ab40e2dabcd24dcff0a06a68eb59990405270f0",
+        "controllerAddress": "0xa28ffae89e61a29f3c93dd0c085f7233dc30031c",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
-          "contract:monad:0x8ab40e2dabcd24dcff0a06a68eb59990405270f0"
+          "contract:monad:0xa28ffae89e61a29f3c93dd0c085f7233dc30031c"
         ],
         "observedAt": "2026-10-09",
         "observedBlock": 111920449,
@@ -160,7 +160,7 @@
           },
           {
             "label": "BNB CCIP pool peer",
-            "url": "https://bscscan.com/address/0x904939a965edc2efbd44fd4db223f07680510c61"
+            "url": "https://bscscan.com/address/0xcef1a30488f1408585ab34277cdcf2675411807d"
           }
         ]
       },
@@ -177,13 +177,13 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Sol curation campaign 2026-10-09 (W4T10Saturn): at BNB block 126652049 (hash 0x47d2c12a92fa8013e01706814e1b302776d50b482697038eec1e7aa6cf28a9e7, 2026-10-09T14:30:02Z), canonical hash-pinned PublicNode storage/code/decimals reads bind nonempty token proxy code, EIP-1967 implementation 0x65458213bb2398f968ca1760b806956966b9adac and decimals 6; numbered headers agree before and after the reads. Only deployment identity was refreshed; the following pool/role/governance findings remain historical. At BNB block 125055878, the 6-decimal SaturnOFT USDat deployment resolves to implementation 0x65458213bb2398f968ca1760b806956966b9adac. Its sole MINTER_ROLE and BURNER_ROLE holder is pool 0x904939a965edc2efbd44fd4db223f07680510c61, whose typeAndVersion() is BurnWithFromMintTokenPool 1.6.1. Ethereum and Monad peer mappings remain intact. The pool owner is RBACTimelock 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5 and rate-limit admin is 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c; their 10800- and 86400-second delays and owner role/bypasser roster were re-read at BNB block 125058285 after the provider pruned the earlier historical state. This remains a CCIP representation, not a second native issuer.",
+        "reviewNote": "Sol curation campaign 2026-10-09 (W4T10Saturn): at BNB block 126652049 (hash 0x47d2c12a92fa8013e01706814e1b302776d50b482697038eec1e7aa6cf28a9e7, 2026-10-09T14:30:02Z), canonical hash-pinned PublicNode storage/code/decimals reads bind nonempty token proxy code, EIP-1967 implementation 0x65458213bb2398f968ca1760b806956966b9adac and decimals 6; numbered headers agree before and after the reads. Only deployment identity was refreshed; the findings below carry their own blocks. At BNB block 125055878, the 6-decimal SaturnOFT USDat deployment resolves to implementation 0x65458213bb2398f968ca1760b806956966b9adac. At BNB block 140908652 (2026-12-22), its sole MINTER_ROLE and BURNER_ROLE holder is CCIP 2.0.0 BurnWithFromMintTokenPool 0xcef1a30488f1408585ab34277cdcf2675411807d, owned by RBACTimelock 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5 (10800s), rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c (86400s). The 1.6.1 pool 0x904939a965edc2efbd44fd4db223f07680510c61 no longer holds the roles. Peers are Ethereum pool 0x80992fd38ba9ca5948771832956f9ffae1b30fcd, Monad pool 0xa28ffae89e61a29f3c93dd0c085f7233dc30031c and X Layer pool 0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0. This remains a CCIP representation, not a second native issuer.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "bsc",
-        "controllerAddress": "0x904939a965edc2efbd44fd4db223f07680510c61",
+        "controllerAddress": "0xcef1a30488f1408585ab34277cdcf2675411807d",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
-          "contract:bsc:0x904939a965edc2efbd44fd4db223f07680510c61"
+          "contract:bsc:0xcef1a30488f1408585ab34277cdcf2675411807d"
         ],
         "observedAt": "2026-10-09",
         "observedBlock": 126652049,
@@ -207,7 +207,7 @@
           },
           {
             "label": "BNB CCIP pool",
-            "url": "https://bscscan.com/address/0x904939a965edc2efbd44fd4db223f07680510c61"
+            "url": "https://bscscan.com/address/0xcef1a30488f1408585ab34277cdcf2675411807d"
           },
           {
             "label": "Chainlink CCIP EVM token-pool documentation",
@@ -218,6 +218,40 @@
             "url": "https://bsc.publicnode.com/"
           }
         ]
+      },
+      {
+        "id": "xlayer:0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef",
+        "sourceChain": "ethereum",
+        "destinationChain": "xlayer",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef",
+        "protocol": "Chainlink CCIP BurnWithFromMintTokenPool 2.0.0",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:xlayer:0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 79207598,
+        "sources": [
+          {
+            "label": "Official exact USDat token/pool directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/USDat"
+          },
+          {
+            "label": "Pinned X Layer RPC at block 79207598",
+            "url": "https://rpc.xlayer.tech"
+          }
+        ],
+        "reviewNote": "At X Layer block 79207598 the 6-decimal USDat deployment had implementation 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c, supply 36,112,457.960074, isPaused() false and allowlistMode() 1. Its sole MINTER_ROLE and BURNER_ROLE holder is CCIP 2.0.0 pool 0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0. It is a copy of USDat locked in the Ethereum LockBox, not extra native issuance."
       }
     ],
     "controls": [
@@ -237,26 +271,27 @@
         "controllerAddress": "0x44835bbba9d40deda9b64858095ecfb2693c9449",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
-          "contract:ethereum:0xa0de671eb84de9dee1d311d996d25c41f63a0d86",
+          "contract:ethereum:0x80992fd38ba9ca5948771832956f9ffae1b30fcd",
+          "contract:ethereum:0x294c10d55e6b7580ab88dff5a873572e8db6dedc",
           "timelock:ethereum:0x44835bbba9d40deda9b64858095ecfb2693c9449",
           "rate-limit-admin:ethereum:0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c"
         ],
         "authorityType": "timelock",
         "timelockDelaySec": 10800,
         "routeChecks": {
-          "lockboxOrEscrow": "At Ethereum block 25771036, pool 0xa0de671eb84de9dee1d311d996d25c41f63a0d86 returned getToken() = canonical USDat and typeAndVersion() = LockReleaseTokenPool 1.6.1. It is the canonical-side CCIP escrow and release/egress rail; it does not create an independent native USDat liability.",
-          "trustedPeerOrRemote": "At the observed block, the pool peer for selector 11344663589394136015 was BNB pool 0x904939a965edc2efbd44fd4db223f07680510c61 and the peer for selector 8481857512324358265 was Monad pool 0x8ab40e2dabcd24dcff0a06a68eb59990405270f0. Both remote tokens were the USDat representation 0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef.",
-          "rateLimits": "getCurrentOutboundRateLimiterState / getCurrentInboundRateLimiterState at block 25783924 for selectors 11344663589394136015 (BNB) and 8481857512324358265 (Monad) both returned the 1,000,000 / 1,100,000 USDat buckets above. getRateLimitAdmin() = SaturnTimelock 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c.",
-          "pausersAdminsUpgraders": "owner() = RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449, getMinDelay() = 10800. Current roles at block 25783946: ADMIN = self; PROPOSER = ManyChainMultiSig 0xe53289f32c8e690b7173aa33affe9b6b0cb0012f, Safe 0xd6597750bf74dcaec57e0f9ad2ec998d837005bf (6-of-12, Safe 1.3.0), and 0xd9757aa52907798d1af2fda7a6c0cc733e5acf7e; EXECUTOR = 0xf3e54a1fda3d4351c8bd5065678c0f5ddd0d7bcb; CANCELLER = the three proposers plus 0xad97c0270a243270136e40278155c12ce7c7f87b and bypasser 0x117ec8ad107976e1dbcc21717ff78407bc36aadc; BYPASSER = ManyChainMultiSig 0x117ec8ad107976e1dbcc21717ff78407bc36aadc. Constructor admin EOA 0x61E5E1ea8fF9Dc840e0A549c752FA7BDe9224e99 is no longer ADMIN. Bypassers can skip the delay."
+          "lockboxOrEscrow": "At Ethereum block 26688769, pool 0x80992fd38ba9ca5948771832956f9ffae1b30fcd (LockReleaseTokenPool 2.0.0) escrows in ERC20LockBox 0x294c10d55e6b7580ab88dff5a873572e8db6dedc, owned by RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449, whose authorized callers are the pool and that timelock. It is the canonical-side CCIP escrow and release/egress rail; it does not create an independent native USDat liability.",
+          "trustedPeerOrRemote": "At Ethereum block 26688769, the pool peer for selector 11344663589394136015 was BNB pool 0xcef1a30488f1408585ab34277cdcf2675411807d, for selector 8481857512324358265 Monad pool 0xa28ffae89e61a29f3c93dd0c085f7233dc30031c and for selector 3016212468291539606 X Layer pool 0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0. All three remote tokens were the USDat representation 0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef.",
+          "rateLimits": "At Ethereum block 26688769, the outbound and inbound rate limiters for selectors 11344663589394136015 (BNB), 8481857512324358265 (Monad) and 3016212468291539606 (X Layer) all returned the 1,000,000 / 1,100,000 USDat buckets above. The rate-limit admin is SaturnTimelock 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c.",
+          "pausersAdminsUpgraders": "owner() = RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449, getMinDelay() = 10800. Roles at Ethereum block 26688773: ADMIN = self; PROPOSER = 0xe53289f32c8e690b7173aa33affe9b6b0cb0012f, 0xd9757aa52907798d1af2fda7a6c0cc733e5acf7e; EXECUTOR = 0xf3e54a1fda3d4351c8bd5065678c0f5ddd0d7bcb; CANCELLER = those two proposers plus 0xad97c0270a243270136e40278155c12ce7c7f87b and 0x117ec8ad107976e1dbcc21717ff78407bc36aadc; BYPASSER = 0x117ec8ad107976e1dbcc21717ff78407bc36aadc. Bypassers can skip the delay."
         },
-        "capDescription": "Per-lane CCIP token-bucket at Ethereum block 25783924: outbound to BNB and to Monad each enabled with capacity 1,000,000 USDat (1e12 raw, 6 decimals) and refill 277 USDat/s (277000000 raw); inbound from each lane enabled with capacity 1,100,000 USDat and refill 304.7 USDat/s (304700000 raw). SaturnTimelock rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c (minDelay 86400s, proposer EOA 0x0b10a9942F03B6F85A14D21c9fAB5Fd312fF6c64, EXECUTOR_ROLE open to address(0)) can raise these buckets without the pool-owner delay. Pool owner RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449 (minDelay 10800s) can replace the rate-limit admin, peers, and router.",
+        "capDescription": "Per-lane CCIP token bucket on the 2.0.0 pool at Ethereum block 26688769: outbound to BNB, Monad and X Layer each enabled with capacity 1,000,000 USDat and refill 277 USDat/s; inbound from each enabled with capacity 1,100,000 USDat and refill 304.7 USDat/s. SaturnTimelock rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c (minDelay 86400s, proposer EOA 0x0b10a9942F03B6F85A14D21c9fAB5Fd312fF6c64, EXECUTOR_ROLE open to address(0)) can raise these buckets without the pool-owner delay. Pool owner RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449 (minDelay 10800s) can replace the rate-limit admin, peers, and router.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-18",
-        "observedBlock": 25783924,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688769,
         "sources": [
           {
             "label": "Ethereum canonical CCIP pool",
-            "url": "https://etherscan.io/address/0xa0de671eb84de9dee1d311d996d25c41f63a0d86"
+            "url": "https://etherscan.io/address/0x80992fd38ba9ca5948771832956f9ffae1b30fcd"
           },
           {
             "label": "Chainlink CCIP EVM token-pool documentation",
@@ -267,7 +302,7 @@
             "url": "https://ethereum.publicnode.com/"
           }
         ],
-        "evidence": "At Ethereum block 25771036 (2026-08-16), the canonical USDat CCIP pool 0xa0de671eb84de9dee1d311d996d25c41f63a0d86 returned LockReleaseTokenPool 1.6.1, owner RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449 with an 10800-second delay, rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c, and live peers for BNB and Monad pools. This is canonical-side bridge escrow and administration, not independent USDat issuance."
+        "evidence": "At Ethereum block 26688769 (2026-12-22), the canonical USDat CCIP pool 0x80992fd38ba9ca5948771832956f9ffae1b30fcd returned LockReleaseTokenPool 2.0.0, owner RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449 with a 10800-second delay, rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c, and live peers for the BNB, Monad and X Layer pools. The retired 1.6.1 pool 0xa0de671eb84de9dee1d311d996d25c41f63a0d86 holds no USDat. This is canonical-side bridge escrow and administration, not independent USDat issuance."
       },
       {
         "id": "usdat-monad-ccip-burn-mint-pool",
@@ -283,23 +318,23 @@
           "admin"
         ],
         "controllerChain": "monad",
-        "controllerAddress": "0x8ab40e2dabcd24dcff0a06a68eb59990405270f0",
+        "controllerAddress": "0xa28ffae89e61a29f3c93dd0c085f7233dc30031c",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
-          "contract:monad:0x8ab40e2dabcd24dcff0a06a68eb59990405270f0"
+          "contract:monad:0xa28ffae89e61a29f3c93dd0c085f7233dc30031c"
         ],
         "authorityType": "timelock",
         "timelockDelaySec": 10800,
         "routeChecks": {
-          "onchainAmountBounds": "Live typeAndVersion() is BurnWithFromMintTokenPool 1.6.1 (sidecar previously said BurnFromMintTokenPool). Monadscan shows Exact Match verified source under that name. Sourcify has no match for this pool address; the SaturnOFT implementation 0x79EdA68D227eaA4B6431B123aa89f31F4bC70e5d remains Sourcify exact-match.",
-          "trustedPeerOrRemote": "At Monad block 96624455, Ethereum selector 5009297550715157269 resolved to canonical USDat 0x23238f20b894f29041f48d88ee91131c395aaa71 and Ethereum pool 0xa0de671eb84de9dee1d311d996d25c41f63a0d86. BNB selector 11344663589394136015 resolved to local representation USDat and BNB pool 0x904939a965edc2efbd44fd4db223f07680510c61.",
-          "rateLimits": "getCurrentOutboundRateLimiterState / inbound at block 97138917 for selectors 5009297550715157269 (Ethereum) and 11344663589394136015 (BNB) returned the same 1,000,000 / 1,100,000 USDat buckets as Ethereum. getRateLimitAdmin() = 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d.",
+          "onchainAmountBounds": "At Monad block 133127277, the pool is BurnWithFromMintTokenPool 2.0.0 with verified source. The SaturnOFT implementation 0x79EdA68D227eaA4B6431B123aa89f31F4bC70e5d remains Sourcify exact-match.",
+          "trustedPeerOrRemote": "At Monad block 133127277, the peers were Ethereum pool 0x80992fd38ba9ca5948771832956f9ffae1b30fcd (selector 5009297550715157269), BNB pool 0xcef1a30488f1408585ab34277cdcf2675411807d (selector 11344663589394136015) and X Layer pool 0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0 (selector 3016212468291539606).",
+          "rateLimits": "At Monad block 133127277, each of the three lanes (Ethereum, BNB and X Layer) returned the same 1,000,000 / 1,100,000 USDat buckets as Ethereum. The rate-limit admin is 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d.",
           "pausersAdminsUpgraders": "owner() = RBACTimelock 0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2, getMinDelay() = 10800. Current roles at Monad block 97139656: ADMIN = self; PROPOSER = 0x4620b49bcb60a9a9719b43ac1782f125e2c0754c, 0x1f128f883bb9f8facfeee04674a35fa96fa3af52; EXECUTOR = 0xffc1f98fdbaa26a647da6fc4cc110fa3e0bd9300; CANCELLER = those two proposers plus 0xfa546248c54939aa6c48279cdc1eaf9a1125c411, 0xfb8c97bd8a6bc3646a478ba9b8dba5c923a0f225, 0xe4a0145208b0a64e3fa056da896fbbfa43b19d49, 0x1912c3cfafe8a76a32a92861d815ac2837f237ca; BYPASSER = 0xfb8c97bd8a6bc3646a478ba9b8dba5c923a0f225 and 0xfa546248c54939aa6c48279cdc1eaf9a1125c411. This RBACTimelock and the RMN proxy are Sourcify-unverified; role reads used the same AccessControlEnumerable ABI as the verified Ethereum RBACTimelock."
         },
-        "capDescription": "Per-lane CCIP token-bucket at Monad block 97138917: outbound to Ethereum and to BNB each enabled with capacity 1,000,000 USDat and refill 277 USDat/s; inbound from each lane enabled with capacity 1,100,000 USDat and refill 304.7 USDat/s. SaturnTimelock rate-limit admin 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d (Sourcify exact-match SaturnTimelock, minDelay 86400s, constructor proposer EOA 0x0b10a9942F03B6F85A14D21c9fAB5Fd312fF6c64, executor address(0)) can raise these buckets. Pool owner RBACTimelock 0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2 (minDelay 10800s) can replace the admin, peers, and router after delay or via its bypassers.",
+        "capDescription": "Per-lane CCIP token bucket at Monad block 133127277: each of the three lanes (Ethereum, BNB and X Layer) has outbound capacity 1,000,000 USDat and refill 277 USDat/s, and inbound capacity 1,100,000 USDat and refill 304.7 USDat/s. SaturnTimelock rate-limit admin 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d (Sourcify exact-match SaturnTimelock, minDelay 86400s, constructor proposer EOA 0x0b10a9942F03B6F85A14D21c9fAB5Fd312fF6c64, executor address(0)) can raise these buckets. Pool owner RBACTimelock 0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2 (minDelay 10800s) can replace the admin, peers, and router after delay or via its bypassers.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-18",
-        "observedBlock": 97138917,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133127277,
         "sources": [
           {
             "label": "Monad USDat proxy",
@@ -307,7 +342,7 @@
           },
           {
             "label": "Monad CCIP pool",
-            "url": "https://monadscan.com/address/0x8ab40e2dabcd24dcff0a06a68eb59990405270f0"
+            "url": "https://monadscan.com/address/0xa28ffae89e61a29f3c93dd0c085f7233dc30031c"
           },
           {
             "label": "Sourcify exact-match SaturnOFT implementation",
@@ -322,7 +357,7 @@
             "url": "https://rpc.monad.xyz"
           }
         ],
-        "evidence": "At Monad block 109541539, pool 0x8ab40e2dabcd24dcff0a06a68eb59990405270f0 returned BurnWithFromMintTokenPool 1.6.1, owner 0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2 and rate-limit admin 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d. The owner retained its 10800-second delay and previously documented bypasser roles; the separate rate-limit administrator retained its 86400-second delay. The local representation's only minter and burner remained this pool. The correction does not remove bypass or raiseable rate-limit authority."
+        "evidence": "At Monad block 133127277 (2026-12-22), pool 0xa28ffae89e61a29f3c93dd0c085f7233dc30031c was BurnWithFromMintTokenPool 2.0.0, owner 0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2 and rate-limit admin 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d. The owner has a 10800-second delay and previously documented bypasser roles. The local representation's only minter and burner is this pool. Bypass and raiseable rate-limit authority remain."
       },
       {
         "id": "usdat-bnb-ccip-burn-mint-pool",
@@ -338,23 +373,23 @@
           "admin"
         ],
         "controllerChain": "bsc",
-        "controllerAddress": "0x904939a965edc2efbd44fd4db223f07680510c61",
+        "controllerAddress": "0xcef1a30488f1408585ab34277cdcf2675411807d",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
-          "contract:bsc:0x904939a965edc2efbd44fd4db223f07680510c61"
+          "contract:bsc:0xcef1a30488f1408585ab34277cdcf2675411807d"
         ],
         "authorityType": "timelock",
         "timelockDelaySec": 10800,
         "routeChecks": {
-          "onchainAmountBounds": "At BNB block 125055878, typeAndVersion() returned BurnWithFromMintTokenPool 1.6.1. It burns the source-side route and mints the BNB representation only through the configured CCIP path. Aggregate supply conservation remains conditional on CCIP peers and token roles; this is bridge accounting, not native USDat issuance.",
-          "trustedPeerOrRemote": "At BNB block 116363343, the Ethereum selector 5009297550715157269 resolved to canonical USDat 0x23238f20b894f29041f48d88ee91131c395aaa71 and Ethereum pool 0xa0de671eb84de9dee1d311d996d25c41f63a0d86. The BNB pool's local representation is the reciprocal route to the Monad pool for selector 11344663589394136015.",
-          "rateLimits": "Same buckets as Ethereum/Monad at BNB block 116709059. getRateLimitAdmin() = 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c.",
-          "pausersAdminsUpgraders": "owner() = RBACTimelock 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5, getMinDelay() = 10800. Current roles at BNB block 116709552: ADMIN = self; PROPOSER = 0x966a1c3dbe1ed31d976e00ab6edd4ccdea246999, 0x0fb10a4a6529615ab07dad645d8cbeac2ada200d, 0xd9757aa52907798d1af2fda7a6c0cc733e5acf7e; EXECUTOR = 0x36b484f0a13832642849a1c468344bcecef87492; CANCELLER = the three proposers plus 0x6f7e1fdfdf74b8b3fd425580fc2eb71954e29e6c and bypasser 0x07712e9618f20843ecda8e61a6ee64f6cef76ab4; BYPASSER = 0x07712e9618f20843ecda8e61a6ee64f6cef76ab4. Live typeAndVersion() is BurnWithFromMintTokenPool 1.6.1."
+          "onchainAmountBounds": "At BNB block 140908652, the pool is BurnWithFromMintTokenPool 2.0.0 with verified source. It burns the source-side route and mints the BNB representation only through the configured CCIP path. Aggregate supply conservation remains conditional on CCIP peers and token roles; this is bridge accounting, not native USDat issuance.",
+          "trustedPeerOrRemote": "At BNB block 140908652, the peers were Ethereum pool 0x80992fd38ba9ca5948771832956f9ffae1b30fcd (selector 5009297550715157269), Monad pool 0xa28ffae89e61a29f3c93dd0c085f7233dc30031c (selector 8481857512324358265) and X Layer pool 0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0 (selector 3016212468291539606).",
+          "rateLimits": "Same buckets as Ethereum/Monad on all three lanes at BNB block 140908652. The rate-limit admin is 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c.",
+          "pausersAdminsUpgraders": "owner() = RBACTimelock 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5, getMinDelay() = 10800. Roles at BNB block 140908762: ADMIN = self; PROPOSER = 0x966a1c3dbe1ed31d976e00ab6edd4ccdea246999, 0xd9757aa52907798d1af2fda7a6c0cc733e5acf7e; EXECUTOR = 0x36b484f0a13832642849a1c468344bcecef87492; CANCELLER = those two proposers plus 0x6f7e1fdfdf74b8b3fd425580fc2eb71954e29e6c and 0x07712e9618f20843ecda8e61a6ee64f6cef76ab4; BYPASSER = 0x07712e9618f20843ecda8e61a6ee64f6cef76ab4."
         },
-        "capDescription": "At BNB block 126925693, both configured peers (Ethereum selector 5009297550715157269 and Monad selector 8481857512324358265) had enabled outbound buckets with raw six-decimal capacity 1000000000000 and refill 277000000 per second, and enabled inbound capacity 1100000000000 and refill 304700000 per second. getRateLimitAdmin() remained 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c. These mutable observed buckets do not establish an immutable issuance cap or any materialSupplyShare; provider omission is not zero.",
+        "capDescription": "At BNB block 140908652, each of the three lanes (Ethereum, Monad and X Layer) has outbound capacity 1,000,000 USDat and refill 277 USDat/s, and inbound capacity 1,100,000 USDat and refill 304.7 USDat/s. The rate-limit admin remains 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c. These mutable observed buckets do not establish an immutable issuance cap or any materialSupplyShare; provider omission is not zero.",
         "canRaiseCap": true,
-        "observedAt": "2026-08-18",
-        "observedBlock": 116709059,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140908652,
         "sources": [
           {
             "label": "BNB USDat proxy/token",
@@ -362,7 +397,7 @@
           },
           {
             "label": "BNB CCIP pool",
-            "url": "https://bscscan.com/address/0x904939a965edc2efbd44fd4db223f07680510c61"
+            "url": "https://bscscan.com/address/0xcef1a30488f1408585ab34277cdcf2675411807d"
           },
           {
             "label": "Chainlink CCIP EVM token-pool documentation",
@@ -377,7 +412,49 @@
             "url": "https://bsc.publicnode.com/"
           }
         ],
-        "evidence": "At BNB block 125055878, pool 0x904939a965edc2efbd44fd4db223f07680510c61 returned BurnWithFromMintTokenPool 1.6.1 and remained the local representation's sole minter and burner. Pool owner remained 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5 and rate-limit admin remained 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c. At fresh pinned block 125058285, the owner delay was 10800 seconds, the rate-admin delay was 86400 seconds, and the previously documented proposer, executor, canceller and bypasser roster was unchanged. This corrects the pool identity, not the adverse admin and bypass assumptions."
+        "evidence": "At BNB block 140908652 (2026-12-22), pool 0xcef1a30488f1408585ab34277cdcf2675411807d was BurnWithFromMintTokenPool 2.0.0 and the local representation's sole minter and burner. Pool owner remained 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5 with a 10800-second delay, and rate-limit admin remained 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c with an 86400-second delay. The adverse admin and bypass assumptions are unchanged."
+      },
+      {
+        "id": "usdat-xlayer-ccip-burn-mint-pool",
+        "label": "USDat X Layer CCIP BurnWithFromMintTokenPool",
+        "routeRefs": [
+          "xlayer:0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "rate-limit",
+          "admin"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:xlayer:0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0",
+          "timelock:xlayer:0x17826aeeadda9e5f15917fdfe7f05dcba931ae61",
+          "rate-limit-admin:xlayer:0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 10800,
+        "canRaiseCap": true,
+        "capDescription": "Each of the three lanes (Ethereum, BNB, Monad) has an outbound bucket of 1,000,000 USDat refilling at 277 USDat/s and an inbound bucket of 1,100,000 USDat refilling at 304.7 USDat/s. Rate-limit admin 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d (86400s) or the pool owner can change them.",
+        "routeChecks": {
+          "trustedPeerOrRemote": "Ethereum pool 0x80992fd38ba9ca5948771832956f9ffae1b30fcd, BNB pool 0xcef1a30488f1408585ab34277cdcf2675411807d and Monad pool 0xa28ffae89e61a29f3c93dd0c085f7233dc30031c.",
+          "pausersAdminsUpgraders": "owner() = RBACTimelock 0x17826aeeadda9e5f15917fdfe7f05dcba931ae61, getMinDelay() = 10800. Roles at X Layer block 79207647: ADMIN = self; PROPOSER = 0xcff725ef6f1d8cc391f0a94a1aac7656142a65cd, 0x26d3681dfc9e4c8c79cfbf461adec8a21d5d73c5; EXECUTOR = 0xf40496285392aba02c14979a43cd426e87338d0e; CANCELLER = those two proposers plus 0x3237c0d7b58bec8dc17f00103b784bd6678f789e, 0x587d19ddf735d6b536aadb1a2a92938eb23b8d5c, 0xd6a6ba37faac229b9665e86739ca501401f5a940, 0x06fc836cf9839b1cd891c440a0a45242da6ae1c9; BYPASSER = 0x587d19ddf735d6b536aadb1a2a92938eb23b8d5c and 0x3237c0d7b58bec8dc17f00103b784bd6678f789e. Bypassers can skip the delay."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 79207598,
+        "sources": [
+          {
+            "label": "Official exact USDat token/pool directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/USDat"
+          },
+          {
+            "label": "Pinned X Layer RPC at block 79207598",
+            "url": "https://rpc.xlayer.tech"
+          }
+        ]
       },
       {
         "id": "usdat-representation-token-proxy-admin",
@@ -403,7 +480,7 @@
         "timelockDelaySec": 172800,
         "routeChecks": {
           "pausersAdminsUpgraders": "At BNB block 126925693 and Monad block 112328913, EIP-1967 admin remained ProxyAdmin 0xcb8384df068b55228a66ea6efab4a10fcbfa42a2; owner() remained SaturnTimelock 0xf0237a1cb794ea830129966049ef99243082ff0c with getMinDelay() 172800. Complete current token role enumeration returned sole DEFAULT_ADMIN_ROLE and UNPAUSER_ROLE = timelock, sole PAUSER_ROLE = 0x5f6a8e6a616a1b7da3fd178357a0517033a81edd and sole BLACKLISTER_ROLE/WHITELISTER_ROLE = 0x39b340a2f4794241d08a0e9dd4d8a4c331599548 on both chains. Those direct pause/list accounts had code 0x and nonce 0 on each chain; this does not establish EOA signing custody or exclude counterfactual deployment. The admin can replace representation logic and roles; complete current upstream timelock role history remains unproven.",
-          "onchainAmountBounds": "At BNB block 126925693, getRoleMembers() returned pool 0x904939a965edc2efbd44fd4db223f07680510c61 as the sole MINTER_ROLE/BURNER_ROLE; at Monad block 112328913 the sole member of both roles was pool 0x8ab40e2dabcd24dcff0a06a68eb59990405270f0. pendingDefaultAdmin() was zero, isPaused() false and allowlistMode() 1 (blacklist) on both chains. Observed unpaused state is not absence of historical incidents or future seizure/pause powers."
+          "onchainAmountBounds": "At BNB block 140908652, the sole MINTER_ROLE/BURNER_ROLE member was pool 0xcef1a30488f1408585ab34277cdcf2675411807d; at Monad block 133127277 the sole member of both roles was pool 0xa28ffae89e61a29f3c93dd0c085f7233dc30031c. At BNB block 126925693 and Monad block 112328913, pendingDefaultAdmin() was zero, isPaused() false and allowlistMode() 1 (blacklist) on both chains. Observed unpaused state is not absence of historical incidents or future seizure/pause powers."
         },
         "observedAt": "2026-10-11",
         "observedBlock": 112328913,
@@ -440,12 +517,49 @@
         "evidence": "Sol curation campaign 2026-10-11 (C13USDat), token censuses observed 2026-10-11T00:50:57.284Z (BNB) and 2026-10-11T00:51:00.751Z (Monad). BNB block 126925693, hash 0xfc5168b34cf05860069c0aedcb5bb85b35fc806c1f9a49874464f2a4610c201c, timestamp 2026-10-11T00:43:01Z; Monad block 112328913, hash 0x316684406b5ca79b106600a5f39c58a75141dbe8495d71eafdbe0043fd9c339b, timestamp 2026-10-11T00:45:29Z. Current implementation slots remain BNB 0x65458213bb2398f968ca1760b806956966b9adac and Monad 0x79eda68d227eaa4b6431b123aa89f31f4bc70e5d. Separate successful pool batches bind ProxyAdmin owner and timelock delay at those same pins. Sole pool mint/burn roles, direct pause/list authority and arbitrary token upgrade/admin reach remain bridge failure domains. SaturnTimelock's verified AccessControl ABI is non-enumerable; a complete current proposer/executor/canceller census cannot be inferred from constructor members or a reverted getRoleMembers call."
       },
       {
+        "id": "usdat-xlayer-representation-token-proxy-admin",
+        "label": "USDat X Layer representation token ProxyAdmin",
+        "routeRefs": [
+          "xlayer:0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0xcb8384df068b55228a66ea6efab4a10fcbfa42a2",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "proxy-admin:xlayer:0xcb8384df068b55228a66ea6efab4a10fcbfa42a2",
+          "timelock:xlayer:0xf0237a1cb794ea830129966049ef99243082ff0c"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 432000,
+        "routeChecks": {
+          "pausersAdminsUpgraders": "ProxyAdmin 0xcb8384df068b55228a66ea6efab4a10fcbfa42a2 is owned by SaturnTimelock 0xf0237a1cb794ea830129966049ef99243082ff0c, getMinDelay() = 432000, proposer and canceller 0x7ad1b17a468689be83a4c690fa9bf4ebe12ad78e, executor 0x59ebb7143dddd7b045de7b0bd0f99446143f1624, no open executor. DEFAULT_ADMIN_ROLE and UNPAUSER_ROLE = that timelock; PAUSER_ROLE = 0xd72ffdb6db8373e26650673d116a443a94d8c072; BLACKLISTER_ROLE and WHITELISTER_ROLE = 0x03b01dc1be2cb1f3836d4d7b5a25c32b5035f394. The proposer, executor, pauser and blacklister had no code at block 79207668.",
+          "onchainAmountBounds": "Sole MINTER_ROLE and BURNER_ROLE holder is pool 0x8941e810b7eea2b7aeee3c431eee677d27f3a2c0. isPaused() false and allowlistMode() 1 (blacklist)."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 79207598,
+        "sources": [
+          {
+            "label": "Official exact USDat token/pool directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/USDat"
+          },
+          {
+            "label": "Pinned X Layer RPC at block 79207598",
+            "url": "https://rpc.xlayer.tech"
+          }
+        ]
+      },
+      {
         "id": "usdat-ccip-rmn-validation",
         "label": "USDat Chainlink CCIP lane and RMN validation domain",
         "routeRefs": [
           "ethereum:0x23238f20b894f29041f48d88ee91131c395aaa71",
           "monad:0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef",
-          "bsc:0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef"
+          "bsc:0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef",
+          "xlayer:0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef"
         ],
         "capabilities": [
           "validator",
@@ -462,6 +576,8 @@
           "rmn:bsc:0xca659c9e6e2f54ee9d9e1e7032805e8a8f361e7c",
           "rmn:monad:0x99dfca5d88f4d9c023531f4403966b8d61562acd",
           "rmn:monad:0x45272144fa079bb81c8004f208ab2176e6fe5bed",
+          "rmn:xlayer:0x326b01f673681dad72cd386cce12fff717be32cd",
+          "rmn:xlayer:0x8e9d4cea39299323fe8eda678cad449718556c4e",
           "timelock:ethereum:0x44835bbba9d40deda9b64858095ecfb2693c9449"
         ],
         "authorityType": "contract",
@@ -469,9 +585,9 @@
         "capDescription": "RMN 2.1.0 is an emergency curse gate, not a numeric supply cap or a live blessing quorum surface: verified isBlessed() is a backward-compatibility function that always returns true, and getVersionedConfig() is hardcoded empty at version zero. The historically observed global and USDat-lane curses were false; five unrelated subjects were cursed on Ethereum RMN. The separately evidenced ARMProxy owner can replace the ARM implementation after its documented delay or through its configured bypasser. No current active-lane validator threshold is inferred from those compatibility functions.",
         "routeChecks": {
           "attestorQuorum": "The pools use CCIP RMN/ARMProxy deployments Ethereum 0x411de17f12d1a34ecc7f45f49844626267c75e81, BNB 0x9e09697842194f77d315e0907f1bda77922e8f84 and Monad 0x99dfca5d88f4d9c023531f4403966b8d61562acd. At Ethereum block 26095799, getAllAuthorizedCallers() returned 0xd9ab1714df2b5d0011b22f6d94812e7813fa5795 and newly observed 0x2ace0735c229a2cd12c86c734be48007578e1200. At Monad block 109541539, it returned 0xae458c0cc4183482d5a32c945781fe053f2592ea and the same new 0x2ace0735c229a2cd12c86c734be48007578e1200. Empty getVersionedConfig() signer arrays remain a limitation of this curse-contract surface, not proof of a current independent validator roster or adequate quorum.",
-          "trustedPeerOrRemote": "Pool peer mappings for Ethereum selector 5009297550715157269, BNB 11344663589394136015, and Monad 8481857512324358265 are unchanged from the 2026-08-16 sidecar. TokenPool 1.6.1 _validateLockOrBurn / _validateReleaseOrMint both require RMN not cursed.",
-          "signingModel": "Supplemental research 2026-10-21, without renewing the original control review/pins: header-checked Ethereum block 26238166 (2026-10-21T03:05:35Z), BNB 128863060 (03:05:40Z) and Monad 115214364 (03:05:41Z) bind the existing pools to the directory routers and their entire accepted offramp inventories. Current 2.0 offramps are Ethereum 0x408428bca0e24a25ac8baac1b70f64af257717c3, BNB 0x4914044f8d787bd5dc7528f00775d850dc54477e and Monad 0xa315658c5e11b0ca99de255f07f10e6c584e4e01. Each enabled USDat source lane has default CCV VersionedVerifierResolver 0x2caafd3b4cf606220580c885bd2b448fb93dc03b and no additional lane-mandated CCV. Its current inbound version 0xe9a05a20 resolves to CommitteeVerifier Ethereum 0x7bce1a3297604cafa601f05799b6ed98e8c01b7f, BNB 0xae458c0cc4183482d5a32c945781fe053f2592ea and Monad 0xabd7fa8f6a4a1fee853b5ae94bc404b4eb3f672e; getSignatureConfig for both peer selectors on each chain returns threshold 9 and sixteen exact keys. This is nine cryptographic signatures, not proof of sixteen independent human operators. The routers also retain legacy offramps: current 1.6 commit configs have F=5, sixteen signers and signature verification enabled, while execution configs use sixteen transmitters with signature verification disabled and still require committed roots. All six referenced 1.2/1.5 CommitStore current digests were matched to their original ConfigSet signer events, each with sixteen signers and F=5. Do not replace this mixed validation graph with the RMN compatibility getters or one global 9-of-16 label. Complete representation-timelock permission history, remaining controller execution/source correspondence and scoped incident admission are still open; no global threshold, independent custody, exhaustive execution certificate or incident absence is admitted by this supplement.",
-          "pausersAdminsUpgraders": "isCursed() and isCursed(bytes16) for the three USDat selectors and GLOBAL_CURSE_SUBJECT 0x01000000000000000000000000000001 were false at Ethereum 25783946 / BNB 116709059 / Monad 97138917. ARMProxy.owner() on each chain is the local USDat pool RBACTimelock. This is the scoreable emergency-halt surface; pools have no local pause()."
+          "trustedPeerOrRemote": "Pool peer mappings for Ethereum selector 5009297550715157269, BNB 11344663589394136015, and Monad 8481857512324358265 are unchanged from the 2026-08-16 sidecar; X Layer selector 3016212468291539606 was added by December 22, 2026. TokenPool 2.0.0 _validateLockOrBurn / _validateReleaseOrMint both require RMN not cursed.",
+          "signingModel": "Supplemental research 2026-10-21, without renewing the original control review/pins: header-checked Ethereum block 26238166 (2026-10-21T03:05:35Z), BNB 128863060 (03:05:40Z) and Monad 115214364 (03:05:41Z) bind the existing pools to the directory routers and their entire accepted offramp inventories. Current 2.0 offramps are Ethereum 0x408428bca0e24a25ac8baac1b70f64af257717c3, BNB 0x4914044f8d787bd5dc7528f00775d850dc54477e and Monad 0xa315658c5e11b0ca99de255f07f10e6c584e4e01. Each enabled USDat source lane has default CCV VersionedVerifierResolver 0x2caafd3b4cf606220580c885bd2b448fb93dc03b and no additional lane-mandated CCV. Its current inbound version 0xe9a05a20 resolves to CommitteeVerifier Ethereum 0x7bce1a3297604cafa601f05799b6ed98e8c01b7f, BNB 0xae458c0cc4183482d5a32c945781fe053f2592ea and Monad 0xabd7fa8f6a4a1fee853b5ae94bc404b4eb3f672e; getSignatureConfig for both peer selectors on each chain returns threshold 9 and sixteen exact keys. This is nine cryptographic signatures, not proof of sixteen independent human operators. The routers also retain legacy offramps: current 1.6 commit configs have F=5, sixteen signers and signature verification enabled, while execution configs use sixteen transmitters with signature verification disabled and still require committed roots. All six referenced 1.2/1.5 CommitStore current digests were matched to their original ConfigSet signer events, each with sixteen signers and F=5. Do not replace this mixed validation graph with the RMN compatibility getters or one global 9-of-16 label. Complete representation-timelock permission history, remaining controller execution/source correspondence and scoped incident admission are still open; no global threshold, independent custody, exhaustive execution certificate or incident absence is admitted by this supplement. Re-read December 22, 2026: the resolver still points to the same three CommitteeVerifiers, and getSignatureConfig returned threshold 9 with 15 signers for lanes among Ethereum, BNB and Monad, and threshold 9 with 16 signers for the X Layer source lane. The X Layer CommitteeVerifier 0xc305a03f29b9a7676159abb8dcfcc899eb9acc57 returned threshold 9 with 15 signers for all three lanes. Legacy offramp configurations were not re-read.",
+          "pausersAdminsUpgraders": "isCursed() and isCursed(bytes16) for the three USDat selectors and GLOBAL_CURSE_SUBJECT 0x01000000000000000000000000000001 were false at Ethereum 25783946 / BNB 116709059 / Monad 97138917. At X Layer block 79208004, RMN proxy 0x326b01f673681dad72cd386cce12fff717be32cd returned ARM 0x8e9d4cea39299323fe8eda678cad449718556c4e and isCursed() false. ARMProxy.owner() on each chain is the local USDat pool RBACTimelock. This is the scoreable emergency-halt surface; pools have no local pause()."
         },
         "observedAt": "2026-08-18",
         "observedBlock": 25783946,
@@ -531,7 +647,7 @@
     "scopedQuestions": [
       {
         "controlRef": "usdat-ccip-rmn-validation",
-        "question": "What complete current verifier/off-ramp signing, threshold, owner and bypass topology actually validates the Ethereum-Monad and Ethereum-BNB USDat lanes? Verified selected Ethereum RMN 2.1.0 exposes an emergency curse surface; isBlessed() always returns true for backward compatibility and getVersionedConfig() deliberately returns an empty version-zero structure, not a live signer census. Current active-lane authority closure must be independently established rather than inferred from those functions or curse-admin membership.",
+        "question": "What complete current verifier/off-ramp signing, threshold, owner and bypass topology actually validates the Ethereum-Monad, Ethereum-BNB and Ethereum-X Layer USDat lanes? Verified selected Ethereum RMN 2.1.0 exposes an emergency curse surface; isBlessed() always returns true for backward compatibility and getVersionedConfig() deliberately returns an empty version-zero structure, not a live signer census. Current active-lane authority closure must be independently established rather than inferred from those functions or curse-admin membership.",
         "subject": "authority-semantics",
         "reviewedAt": "2026-10-29",
         "reviewer": "R-SCOPE-1 renewal 2026-10-29 (pinned primary-source re-read)",

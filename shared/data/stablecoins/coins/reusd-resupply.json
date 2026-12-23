@@ -2,13 +2,13 @@
   "id": "reusd-resupply",
   "name": "Resupply USD",
   "symbol": "REUSD",
-  "oneLiner": "REUSD is Resupply's CDP stablecoin minted against Curve Lend and Fraxlend vault shares (crvUSD/frxUSD); a 1% communal-redemption fee sets a price floor.",
+  "oneLiner": "REUSD is Resupply's CDP stablecoin on Curve Lend and Fraxlend vault shares; any holder can redeem at a 1% base fee only while its oracle price is below 0.985.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
   "collateral": "crvUSD and frxUSD lending vault tokens from Curve Lend and Fraxlend",
-  "pegMechanism": "Communal redemption model with 1% fee establishing a price floor; borrow rate is the higher of half the lending rate, half the sfrxUSD rate, or 2%; underlying collateral depends on crvUSD/frxUSD ecosystems which rely on centralized stablecoin peg keepers",
+  "pegMechanism": "Communal redemption at a 1% base fee, open to any holder only while the reUSD oracle price is below 0.985 crvUSD and otherwise reserved to a protocol redemption operator; borrow rate is 62.5% of the lending rate or half the sfrxUSD rate (with a 4% reference floor), whichever reference rate is higher, never below 2%, and rises by up to a fifth when reUSD trades below peg; underlying collateral depends on crvUSD/frxUSD ecosystems which rely on centralized stablecoin peg keepers",
   "mechanismArchetype": "cdp",
   "llamaId": "256",
   "detailProvider": "defillama",
@@ -104,6 +104,50 @@
         {
           "key": "PAIR_FRAXLEND_SCRVUSD_FRXUSD",
           "address": "0x24CCBd9130ec24945916095eC54e9acC7382c864"
+        },
+        {
+          "key": "PAIR_CURVELEND_SDOLA_CRVUSD_1",
+          "address": "0x08064A8eEecf71203449228f3eaC65E462009fdF"
+        },
+        {
+          "key": "PAIR_CURVELEND_TBTC_CRVUSD_1",
+          "address": "0x22B12110f1479d5D6Fd53D0dA35482371fEB3c7e"
+        },
+        {
+          "key": "PAIR_FRAXLEND_WBTC_FRXUSD_1",
+          "address": "0x55c49c707aA0Ad254F34a389a8dFd0d103894aDb"
+        },
+        {
+          "key": "PAIR_CURVELEND_SUSDS_CRVUSD",
+          "address": "0x57E69699381a651Fb0BBDBB31888F5D655Bf3f06"
+        },
+        {
+          "key": "PAIR_CURVELEND_TBTC_CRVUSD_2",
+          "address": "0xF4A6113FbD71Ac1825751A6fe844A156f60C83EF"
+        },
+        {
+          "key": "PAIR_CURVELEND_WSTUSR_CRVUSD",
+          "address": "0x6e90c85a495d54c6d7E1f3400FEF1f6e59f86bd6"
+        },
+        {
+          "key": "PAIR_CURVELEND_FXSAVE_CRVUSD",
+          "address": "0xD42535Cda82a4569BA7209857446222ABd14A82c"
+        },
+        {
+          "key": "PAIR_CURVELEND_SREUSD_CRVUSD",
+          "address": "0x2fdD3c0a682e5774205F0F6D3eD3c9D1b9Cb9413"
+        },
+        {
+          "key": "PAIR_CURVELENDV2_SDOLA_CRVUSD",
+          "address": "0xEcceF525b3063705DA5075a1ce5De1892D24C25A"
+        },
+        {
+          "key": "PAIR_CURVELENDV2_SFRXUSD_CRVUSD",
+          "address": "0x0837E20D15585B4cA5c1a3fCedCCF8f72855Cb56"
+        },
+        {
+          "key": "PAIR_CURVELENDV2_SYRUPUSDC_CRVUSD",
+          "address": "0x09f2030BB41841ECa3cBC32a4c6478C844E274a3"
         }
       ],
       "underlyings": [

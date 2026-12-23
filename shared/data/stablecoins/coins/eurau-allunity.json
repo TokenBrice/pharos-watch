@@ -34,7 +34,8 @@
   "proofOfReserves": {
     "type": "self-reported",
     "url": "https://allunity.com/trust-center/",
-    "attestorTier": "self",
+    "provider": "AllUnity Trust Center; linked Deloitte reports not yet reviewed for EURAU",
+    "attestorTier": "undisclosed",
     "cadence": "undisclosed"
   },
   "links": [
@@ -100,7 +101,7 @@
     {
       "chain": "stellar",
       "address": "CB44W727WSLHPXJ47A6DHF5D34RKWSOZAMEDXO3CF5TEEEQ2ZX4V3VRI",
-      "decimals": 4
+      "decimals": 6
     }
   ],
   "custodyModel": "institutional-regulated",

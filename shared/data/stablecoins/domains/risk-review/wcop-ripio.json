@@ -82,7 +82,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "wCOP has seven tracked and reviewed independent native issuance deployments, including Celo, and separate issuer-operated burn/mint transfer machinery. Celo's complete issuance census distinguishes native LimitedMinter issuance from two receipt-authenticated BridgeDeposit transfers; it is not a conserved bridge-only claim. Native Safe and facility powers are recorded in Mint Authority, while bridge-adapter, operator, administration, pause and raiseable-cap powers remain here. Across is a separate liquidity/intent rail. Ripio announced WCOP live on Arc on September 16, 2026; its exact deployment identity, issuance and transfer controls, and liability census remain unresolved. This review covers the seven tracked deployments and does not establish complete asset-wide deployment coverage.",
+    "summary": "wCOP has seven reviewed independent native issuance deployments, including Celo, and separate issuer-operated burn/mint transfer machinery. Celo's complete issuance census distinguishes native LimitedMinter issuance from two receipt-authenticated BridgeDeposit transfers; it is not a conserved bridge-only claim. Native Safe and facility powers are recorded in Mint Authority, while bridge-adapter, operator, administration, pause and raiseable-cap powers remain here. Across is a separate liquidity/intent rail. Ripio also lists wCOP on Arc and HyperEVM at 0x8a1d45e102e886510e891d2ec656a708991e2d76 and on Tempo at 0x20c000000000000000000000e96cb1de9791e2e8; their issuance and transfer controls remain unreviewed. On December 22, 2026 Arc held 174,943 wCOP and HyperEVM and Tempo held none. This review covers seven deployments and does not establish complete asset-wide deployment coverage.",
     "reviewedAt": "2026-10-05",
     "reviewer": "Prior six-chain bridge reviews retained; R17 Celo native/transfer scope and incident review",
     "confidence": "unknown",
@@ -364,6 +364,72 @@
           {
             "label": "Ripio Arc mainnet expansion announcement",
             "url": "https://launchpad.ripio.com/blog/ripios-wfiat-stablecoins-go-live-on-arc-public-mainnet-from-day-one"
+          }
+        ]
+      },
+      {
+        "id": "arc:0x8a1d45e102e886510e891d2ec656a708991e2d76",
+        "destinationChain": "arc",
+        "contractAddress": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+        "protocol": "Ripio-listed deployment (transfer controls unreviewed)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Ripio lists this address. At Arc block 37769686 it read symbol wCOP, 18 decimals and a total supply of 174,943 wCOP. Issuance and transfer controls remain unreviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37769686,
+        "sources": [
+          {
+            "label": "Ripio local stablecoins: supported networks",
+            "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+          }
+        ]
+      },
+      {
+        "id": "hyperevm:0x8a1d45e102e886510e891d2ec656a708991e2d76",
+        "destinationChain": "hyperevm",
+        "contractAddress": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
+        "protocol": "Ripio-listed deployment (transfer controls unreviewed)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Ripio lists this address. At HyperEVM block 54616113 it read symbol wCOP, 18 decimals and zero supply. Issuance and transfer controls remain unreviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 54616113,
+        "sources": [
+          {
+            "label": "Ripio local stablecoins: supported networks",
+            "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+          }
+        ]
+      },
+      {
+        "id": "tempo:0x20c000000000000000000000e96cb1de9791e2e8",
+        "destinationChain": "tempo",
+        "contractAddress": "0x20c000000000000000000000e96cb1de9791e2e8",
+        "protocol": "Ripio-listed deployment (transfer controls unreviewed)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Ripio lists this TIP-20 token. At Tempo block 55160411 it read symbol wCOP, 6 decimals and zero supply. Issuance and transfer controls remain unreviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 55160411,
+        "sources": [
+          {
+            "label": "Ripio local stablecoins: supported networks",
+            "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
           }
         ]
       }

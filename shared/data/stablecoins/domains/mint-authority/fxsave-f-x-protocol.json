@@ -32,7 +32,7 @@
         "directMintAbility": "none",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "fxSAVE shares are minted/burned by the f(x) saving vault against fxUSD deposits and redemptions; this share accounting cannot create or destroy base fxUSD supply.",
+        "capDescription": "fxSAVE shares are minted/burned by the f(x) saving vault against deposits and redemptions of fxSP Stability Pool shares (or their gauge receipts); this share accounting cannot create or destroy base fxUSD supply.",
         "sources": [
           {
             "label": "f(x) Protocol docs",
@@ -43,7 +43,7 @@
             "url": "https://etherscan.io/address/0x7743e50f534a7f9f1791dde7dcd89f7783eefc39"
           }
         ],
-        "evidence": "At Ethereum block 25573280: asset() returned 0x65c9a641afceb9c0e6034e558a319488fa0fa3be (fxUSD Stability Pool); EIP-1967 implementation slot = 0xe4031e271809d20074e4bef1caeefec5f710e8a6 and admin slot = ProxyAdmin 0x9b54b7703551d9d0ced177a78367560a8b2edda4. The receipt shares are minted and burned only through the vault's fxUSD deposit and redemption accounting.",
+        "evidence": "At Ethereum block 25573280: asset() returned 0x65c9a641afceb9c0e6034e558a319488fa0fa3be (fxUSD Stability Pool); EIP-1967 implementation slot = 0xe4031e271809d20074e4bef1caeefec5f710e8a6 and admin slot = ProxyAdmin 0x9b54b7703551d9d0ced177a78367560a8b2edda4. The receipt shares are minted and burned only through the vault's fxSP deposit and redemption accounting.",
         "observedAt": "2026-07-20",
         "observedBlock": 25573280
       },
@@ -93,6 +93,57 @@
         "failureDomainKeys": [
           "asset:fxusd-f-x-protocol"
         ]
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xa0fb1b11cca5871fb0225b64308e249b97804e99",
+        "deploymentRefs": [
+          "ethereum:0x7743e50f534a7f9f1791dde7dcd89f7783eefc39"
+        ],
+        "label": "SavingFxUSD default admin Safe (no delay)",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "threshold": 6,
+        "signerCount": 9,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x18411ab626c9b3b3dd5b7356574d8ff396436744",
+            "0x38a93e70b0d8343657f802c1c3fdb06ac8f8fe99",
+            "0x74390470f4001ca85d93bd546a4ab1724359654b",
+            "0x85db62fdfa9ee6050f8b422f74d75d2069da102b",
+            "0x8ecab7b8ed8215ca52500cbf1548b9239173ef82",
+            "0xc8be49a9b1ca1a1cc654491a7cbbd27abfa06a81",
+            "0xcdf067f306e7a511ef701588afcdcff292b19282",
+            "0xe3522d85d37f55735e9327cd7a5cde3abaf28e03",
+            "0xef0ca09fbf9a5f61e657fb208b46b8685c1d4766"
+          ],
+          "threshold": 6,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
+          "masterCopy": "0xd9db270c1b5e3bd161e8c8503c55ceabee709552",
+          "version": "1.3.0",
+          "observedBlock": 26688784,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "capDescription": "Holds DEFAULT_ADMIN_ROLE on fxSAVE with no delay. It cannot mint shares or replace the implementation. It can set the fee, treasury, threshold and harvester addresses, which lets it redirect all harvested yield, and can grant roles including CLAIM_FOR_ROLE, whose holder can send an owner's pending redemption to any receiver.",
+        "evidence": "At Ethereum block 26688784, hasRole(DEFAULT_ADMIN_ROLE, this Safe) returned true alongside the 3-day timelock. getThreshold() returned 6 for 9 owners, with no enabled modules and no guard. The verified implementation 0xe4031e271809d20074e4bef1caeefec5f710e8a6 gates the parameter setters and role grants by that role.",
+        "sources": [
+          {
+            "label": "Ethereum fxSAVE contract",
+            "url": "https://etherscan.io/address/0x7743e50f534a7f9f1791dde7dcd89f7783eefc39"
+          },
+          {
+            "label": "SavingFxUSD admin Safe",
+            "url": "https://etherscan.io/address/0xa0fb1b11cca5871fb0225b64308e249b97804e99"
+          }
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688784
       }
     ],
     "upgradeability": {

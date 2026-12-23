@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "none-resolved-mint",
     "confidence": "manual-review",
-    "summary": "Wintermute USDC Select mints deposit-backed USDC shares and may accrue fee shares. Owner, curator, three allocators and one sentinel control strategy parameters. Seven borrower markets include Wildcat debt-token wrapper v-wmtUSDC and 3Jane USD3; parent USDC mint and freeze powers remain inherited.",
+    "summary": "Wintermute USDC Select mints deposit-backed USDC shares and may accrue fee shares. Owner, curator, two externally owned allocators, two allocator helper contracts (a Morpho public allocator and a rebalancing multicall) and one sentinel control strategy parameters. Seven borrower markets include Wildcat debt-token wrapper v-wmtUSDC and 3Jane USD3; parent USDC mint and freeze powers remain inherited.",
     "headline": "Deposit-backed shares inherit USDC controls; owner, curator and allocators retain strategy powers, with signer custody undisclosed.",
     "inheritedFrom": "usdc-circle",
     "economicCapSemantics": "bounded",
@@ -124,7 +124,7 @@
             "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "evidence": "Ethereum block 26197390 (2026-10-15T10:43:11Z): owner Safe threshold=4 and owners=7, superseding the October 3 six-owner census. getModulesPaginated(0x1,100) returned [] with terminal next=0x1; guard storage is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Owner can replace curator and sentinels without a configured timelock. Curator-sensitive additions, removals, absolute/relative cap increases and timelock increases have 604800-second delays; sendAssetsGate setter has 259200 seconds. Fee setters, fee recipients, allocator changes and penalty setter have zero delay. Current performance and management fees and active-adapter force-deallocation penalty are zero. Signer independence, operational key custody and executable fallback noninterference remain unestablished.",
+        "evidence": "Ethereum block 26197390 (2026-10-15T10:43:11Z): owner Safe threshold=4 and owners=7, superseding the October 3 six-owner census. getModulesPaginated(0x1,100) returned [] with terminal next=0x1; guard storage is zero and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Owner can replace curator and sentinels without a configured timelock. Curator-sensitive adapter additions and removals and timelock increases have 604800-second delays; absolute and relative cap increases have a 259200-second delay (lowered from 604800 at block 26384566, 2026-11-10); sendAssetsGate setter has 259200 seconds. Fee setters, fee recipients, allocator changes and penalty setter have zero delay. Current performance and management fees and active-adapter force-deallocation penalty are zero. Signer independence, operational key custody and executable fallback noninterference remain unestablished.",
         "failureDomainKeys": [
           "safe:ethereum:0xb83a77677c51aaf6c45b0b64199eae6938559e5e"
         ],
@@ -221,17 +221,32 @@
       },
       {
         "chain": "ethereum",
-        "address": "0x12f6e7646808aa948ba7a625ef6e02f55efc684b",
+        "address": "0x00b8e1509398ed692c3f326cbaf1694f9a881e27",
         "deploymentRefs": ["ethereum:0xa2eaad0d586cf9fd73bb2c09cf6a7e3e187d68cd"],
-        "label": "Wintermute USDC Select DeallocateProxy allocator",
+        "label": "Wintermute USDC Select BluePublicAllocator allocator",
         "role": "other",
         "authorityType": "contract",
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197390,
-        "sources": [{"label": "Complete role census and current code, Ethereum block 26197390, 2026-10-15T10:43:11Z", "url": "https://eth-mainnet.g.alchemy.com/v2/"}, {"label": "Exact DeallocateProxy source", "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x12f6e7646808aa948ba7a625ef6e02f55efc684b"}],
-        "evidence": "Current isAllocator=true. Exact published DeallocateProxy source checks caller vault.isAllocator and vault.isAdapter before calling deallocate, bounded by supplied assets and market liquidity. It has no share mint function. Source inspection and current code are recorded; independent compiler/runtime correspondence for this helper is not established.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688830,
+        "sources": [{"label": "Allocator role read, Ethereum block 26688830", "url": "https://etherscan.io/block/26688830"}, {"label": "Verified BluePublicAllocator source", "url": "https://sourcify.dev/server/v2/contract/1/0x00b8e1509398ed692c3f326cbaf1694f9a881e27"}],
+        "evidence": "Allocator since block 26384921 (2026-11-10). Vault allocators set its public caps, pull flags and penalty; anyone may then reallocate between Morpho markets inside those caps. All public absolute caps read 0 at block 26688830, so no public reallocation is possible at that block. It cannot mint shares or USDC.",
+        "canRaiseCap": false
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x4d0ec6cf3d8b659416dc25cf817a562fec285165",
+        "deploymentRefs": ["ethereum:0xa2eaad0d586cf9fd73bb2c09cf6a7e3e187d68cd"],
+        "label": "Wintermute USDC Select RebalanceMulticall allocator",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "parameter-only",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688780,
+        "sources": [{"label": "Allocator role read, Ethereum block 26688780", "url": "https://etherscan.io/block/26688780"}, {"label": "Verified RebalanceMulticall source", "url": "https://sourcify.dev/server/v2/contract/1/0x4d0ec6cf3d8b659416dc25cf817a562fec285165"}],
+        "evidence": "Allocator since block 26450906 (2026-11-19). rebalance() and deallocate() revert unless the caller is itself a vault allocator, so it adds batching, not a new human authority. It cannot mint shares or USDC.",
         "canRaiseCap": false
       },
       {

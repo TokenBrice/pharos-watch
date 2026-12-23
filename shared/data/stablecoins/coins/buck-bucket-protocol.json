@@ -7,8 +7,8 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "SUI, BTC, ETH, LSTs, LP tokens, stables via CDPs; USDC/USDT via PSM",
-  "pegMechanism": "Legacy BUCK used overcollateralized CDPs, collateral redemption, a USDC/USDT Peg Stability Module, and Tank liquidations. Bucket now offers fee-free 1:1 BUCK-to-USDB migration; its documented phase 2 is exit-only with BUCK minting disabled.",
+  "collateral": "SUI, BTC, ETH, LSTs, LP tokens, stables via CDPs; mainly USDB and stable-swap LP tokens in the legacy PSM reservoirs",
+  "pegMechanism": "Legacy BUCK used overcollateralized CDPs, collateral redemption, a USDC/USDT Peg Stability Module, and Tank liquidations. Bucket now offers fee-free 1:1 BUCK-to-USDB migration; its documented phase 2 is exit-only with new CDP borrowing closed, although the V1 PSM contracts can still mint BUCK against deposits.",
   "mechanismArchetype": "cdp",
   "llamaId": "154",
   "detailProvider": "defillama",
@@ -41,8 +41,8 @@
     {
       "type": "info",
       "title": "Legacy V1 token in exit-only migration to USDB",
-      "message": "Bucket Protocol disabled new BUCK minting in September 2025 and placed V1 CDPs in exit-only mode. Holders can migrate BUCK 1:1 into USDB with no protocol fee and no announced deadline.",
-      "asOf": "2026-11-26",
+      "message": "Bucket Protocol closed new BUCK borrowing and placed V1 CDPs in exit-only mode, although BUCK can still be minted against deposits through the V1 PSM contracts. Holders can migrate BUCK 1:1 into USDB with no protocol fee and no announced deadline.",
+      "asOf": "2026-12-22",
       "sources": [
         {
           "label": "Bucket: USDB migration",

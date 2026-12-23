@@ -8,7 +8,7 @@
       "reviewer": "Sol v10.02 D14/D29 sweep (U12aWrapperCapReviews)",
       "sources": [
         {
-          "label": "Verified current local mint implementation/source",
+          "label": "StakedUSDai v1.14 implementation source, as reviewed 2026-10-03",
           "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x4637193852df85b7ac05dd052b187460d81551f6"
         },
         {
@@ -31,7 +31,7 @@
         "0x0b2b2b2076d95dda7817e785989fe353fe955ef9"
       ],
       "implementationAddresses": [
-        "0x4637193852df85b7ac05dd052b187460d81551f6"
+        "0x175b180afb56642a7511ef73bff87bbe7b38d710"
       ],
       "adminAddresses": [
         "0x0b3296b6f50611b28d466a6d5a49754dad4d8d9f"
@@ -39,16 +39,16 @@
       "canChangeMintLogic": true,
       "delaySec": 172800,
       "controlRef": "sUSDai Arbitrum ProxyAdmin timelock",
-      "observedAt": "2026-10-01",
-      "observedBlock": 510720428,
+      "observedAt": "2026-12-22",
+      "observedBlock": 535788951,
       "sources": [
         {
           "label": "Arbitrum sUSDai proxy",
           "url": "https://arbitrum.blockscout.com/address/0x0b2b2b2076d95dda7817e785989fe353fe955ef9?tab=contract"
         },
         {
-          "label": "Arbitrum verified StakedUSDai v1.14 implementation",
-          "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x4637193852df85b7ac05dd052b187460d81551f6"
+          "label": "Arbitrum verified StakedUSDai v1.18 implementation",
+          "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x175b180afb56642a7511ef73bff87bbe7b38d710"
         },
         {
           "label": "USD.AI StakedUSDai source",
@@ -77,12 +77,12 @@
         "failureDomainKeys": [
           "contract:arbitrum:0x0b2b2b2076d95dda7817e785989fe353fe955ef9"
         ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 510584190,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535788951,
         "sources": [
           {
             "label": "Arbitrum verified StakedUSDai implementation",
-            "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xef07186d90ca00107c4fc73a6fbfcb5ec3d3860d"
+            "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x175b180afb56642a7511ef73bff87bbe7b38d710"
           },
           {
             "label": "USD.AI StakedUSDai source",
@@ -93,7 +93,7 @@
             "url": "https://docs.usd.ai/app-guide/buy-stake"
           }
         ],
-        "evidence": "At Arbitrum block 510584190 on 2026-10-01, the proxy resolved to verified StakedUSDai 1.13 implementation 0xef07186d90ca00107c4fc73a6fbfcb5ec3d3860d, replacing the implementation observed on 2026-08-16. asset() returned USDai 0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef and paused() returned false. The current verified source pulls USDai through safeTransferFrom during deposit issuance and restricts mint(address,uint256) to the immutable bridge adapter while decrementing bridgedSupply. ProxyAdmin and its 172800-second timelock owner were independently re-verified at the same block. Satellite mint/burn controls remain in bridgeRouteRisk."
+        "evidence": "At Arbitrum block 510584190 on 2026-10-01, the proxy resolved to verified StakedUSDai 1.13 implementation 0xef07186d90ca00107c4fc73a6fbfcb5ec3d3860d, replacing the implementation observed on 2026-08-16. asset() returned USDai 0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef and paused() returned false. The current verified source pulls USDai through safeTransferFrom during deposit issuance and restricts mint(address,uint256) to the immutable bridge adapter while decrementing bridgedSupply. ProxyAdmin and its 172800-second timelock owner were independently re-verified at the same block. Satellite mint/burn controls remain in bridgeRouteRisk. On 2026-12-22 (Arbitrum block 535788951) the proxy resolved to verified StakedUSDai 1.18 0x175b180afb56642a7511ef73bff87bbe7b38d710; deposit-backed share minting and the adapter-only return mint are unchanged."
       },
       {
         "chain": "arbitrum",
@@ -173,6 +173,50 @@
           }
         ],
         "evidence": "At Arbitrum block 495160622, this Safe remained the DVNTimelock's sole proposer and canceller and also held executor authority. Safe reads returned the same three owners, threshold 3, and one enabled Zodiac Delay module at 0x0f01365579158FBe041FAe1c7b7005E622d396c4. The Safe can schedule a mint-logic upgrade, but execution remains subject to the downstream 172800-second DVNTimelock delay."
+      },
+      {
+        "chain": "arbitrum",
+        "address": "0x3a32e198cafeb0fcd061ac0c9d8a2256bccab872",
+        "deploymentRefs": [
+          "arbitrum:0x0b2b2b2076d95dda7817e785989fe353fe955ef9"
+        ],
+        "label": "USD.AI sUSDai pause-admin Safe",
+        "role": "other",
+        "authorityType": "safe",
+        "directMintAbility": "none",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Can pause and unpause sUSDai deposits, share mints, withdrawals, redemptions, redemption requests and bridge mint and burn on Arbitrum, and bridge mint and burn on the Arc representation, with no delay. It cannot mint or upgrade.",
+        "safe": {
+          "owners": [
+            "0x986868c921075f31514015E6ecdbB4A6526579b2",
+            "0xD1Affe275f09cD11bfDf38F3c9b85c016F47b75e",
+            "0xe982B3F68981eFEA221F5B4F843757dEd2c0a69C"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "observedBlock": 535791057,
+          "source": "onchain"
+        },
+        "failureDomainKeys": [
+          "safe:arbitrum:0x3a32e198cafeb0fcd061ac0c9d8a2256bccab872"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535791057,
+        "sources": [
+          {
+            "label": "Arbitrum pause-admin Safe",
+            "url": "https://arbitrum.blockscout.com/address/0x3a32e198cafeb0fcd061ac0c9d8a2256bccab872"
+          },
+          {
+            "label": "Exact-match StakedUSDai v1.18 source",
+            "url": "https://sourcify.dev/server/v2/contract/42161/0x175b180afb56642a7511ef73bff87bbe7b38d710?fields=abi,sources"
+          }
+        ],
+        "evidence": "On 2026-12-22 hasRole(PAUSE_ADMIN_ROLE) returned true for this Safe on Arbitrum (block 535791525) and Arc (block 37767131). getThreshold() returned 2 with three owners, no enabled module and no guard on both chains. In the verified source, pause() and unpause() require PAUSE_ADMIN_ROLE."
       }
     ],
     "economicCapSemantics": "raiseable",
@@ -180,7 +224,7 @@
     "supervision": "none",
     "review": {
       "sources": [
-        {"label": "Verified current local mint implementation/source", "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x4637193852df85b7ac05dd052b187460d81551f6"},
+        {"label": "StakedUSDai v1.14 implementation source, as reviewed 2026-10-03", "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x4637193852df85b7ac05dd052b187460d81551f6"},
         {"label": "arbitrum D14 observation block 511381065, hash 0x742a908012ae932727a3051c4789339771dbeaa342de71120780231622544950", "url": "https://arb1.arbitrum.io/rpc"},
         {
           "label": "Arbitrum verified StakedUSDai implementation",

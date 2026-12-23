@@ -407,7 +407,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     outputAssetType: "nav",
     unresolvedOutputAssetKeys: ["usdc-circle", "usdg-paxos"],
     costModel: undisclosedReviewedFee(
-      "On-chain mGLO RedemptionVaultSwappers on Base, Ethereum, and Robinhood Chain pause fiat redemption (fnPaused(redeemFiatRequest)=true; configured fiatAdditionalFee=10 bps plus 30 mGLO flat fee) while leaving standard token requests unpaused with 0 bps configured token fee (USDC on Base/Ethereum, USDG on Robinhood Chain) and 50 bps instant fee; no offering prospectus establishing binding all-in fees or settlement deadlines was recovered because Midas web pages returned HTTP 403.",
+      "On-chain mGLO redemption vaults keep fiat redemption paused (configured 10 bps plus 30 mGLO flat fee) and leave instant redemption and standard token requests open to greenlisted holders (USDC; USDG on Robinhood Chain). Vaults price redemptions off a separate, lower Midas redemption feed, 2% below the published NAV when read on 2026-12-22. Instant redemption also charges a 50 bps fee, about 2.5% under NAV in total, subject to available vault liquidity. Standard requests carry no configured token fee, and a vault admin sets the final rate at approval. No offering prospectus establishing binding all-in fees or settlement deadlines was recovered.",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
@@ -431,7 +431,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       sourceRef("Ethereum mGLO RedemptionVaultSwapper", "https://eth.blockscout.com/address/0x55f3ab43e49ffb6b1fff5e2b310c21278bdaf0f5", ["route", "fees", "access"]),
     ],
     notes: [
-      "mGLO is a NAV-accreting Midas strategy certificate whose on-chain RedemptionVaultSwappers keep fiat redemption paused while exposing chain-specific token redemption requests (USDC on Base and Ethereum, USDG on Robinhood Chain). Because no single unified payout token or readable offering prospectus establishes binding settlement, capacity, and all-in fee terms, the payout identity stays unresolved rather than defaulting to fiat USD.",
+      "mGLO is a NAV-accreting Midas strategy certificate whose on-chain redemption vaults keep fiat redemption paused while offering instant redemption and token redemption requests to greenlisted holders (USDG on Robinhood Chain, USDC on Base, Ethereum, X Layer, Optimism and Monad). Because no single unified payout token or readable offering prospectus establishes binding settlement, capacity, and all-in fee terms, the payout identity stays unresolved rather than defaulting to fiat USD.",
     ],
   },
   "wtgxx-wisdomtree": {
@@ -462,7 +462,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     routeStatus: "open",
     costModel: fixedFee(
       5,
-      "OpenEden TBILL docs publish a 5 bps transaction fee on subscriptions and redemptions (paid in USDC); annualized 35 bps TER accrues separately in NAV.",
+      "OpenEden TBILL docs publish a 5 bps transaction fee on subscriptions and redemptions (paid in USDC); the vault's on-chain fee manager charges 10 bps on either while the operator-set weekend flag is on (weekends and some holidays); annualized 35 bps TER accrues separately in NAV.",
     ),
     docs: [
       sourceRef("OpenEden TBILL Redemptions", "https://docs.openeden.com/tbill/redemptions", [
@@ -482,7 +482,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
       ]),
     ],
     notes: [
-      "KYC-whitelisted accredited/professional investors redeem TBILL for USDC via the FIFO vault redemption queue (minimum 1 USDC), typically processed on the next U.S. business day at prevailing NAV net of the 5 bps transaction fee.",
+      "KYC-whitelisted accredited/professional investors redeem TBILL for USDC via the FIFO vault redemption queue (minimum 1 USDC), typically processed on the next U.S. business day at prevailing NAV net of the transaction fee (5 bps, or 10 bps while the vault's weekend flag is on).",
     ],
   },
   "vbill-vaneck": {

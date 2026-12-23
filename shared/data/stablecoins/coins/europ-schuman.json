@@ -2,7 +2,7 @@
   "id": "europ-schuman",
   "name": "Schuman EUROP",
   "symbol": "EUROP",
-  "oneLiner": "EUROP is Schuman Financial's MiCA-licensed euro stablecoin, redeemable 1:1 and backed by euro cash at EU banks with an additional reserve buffer.",
+  "oneLiner": "EUROP is Schuman Financial's MiCA-licensed euro stablecoin, redeemable 1:1 and backed by euro cash and cash equivalents held at EU banks.",
   "marketAvailability": "market-traded",
   "mechanismArchetype": "fiat-cash",
   "flags": {
@@ -10,7 +10,7 @@
     "pegCurrency": "EUR",
     "governance": "centralized"
   },
-  "collateral": "Euro cash and cash equivalents held at EU banks including Société Générale, with an additional 2% reserve fund",
+  "collateral": "Euro cash and cash equivalents held at EU banks including Société Générale; the issuer states an additional 2% reserve, which the June 2026 KPMG report does not show once XRPL supply is counted",
   "pegMechanism": "Direct 1:1 redemption through Schuman Financial",
   "llamaId": "247",
   "detailProvider": "defillama",
@@ -27,7 +27,7 @@
       "publishedAt": "2026-07-03",
       "assuranceMethod": "attestation",
       "scope": "assets-and-liabilities",
-      "liabilityReconciliation": "full",
+      "liabilityReconciliation": "partial",
       "reviewer": "PoR verification sweep 2026-08 (Q2 PDF read: KPMG negative assurance stating it is neither an audit nor a review - method corrected from attestation; composition review advanced in lockstep)",
       "confidence": "verified",
       "sources": [

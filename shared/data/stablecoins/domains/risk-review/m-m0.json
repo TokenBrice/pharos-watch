@@ -75,13 +75,13 @@
         "url": "https://api.mainnet-beta.solana.com"
       }
     ],
-    "evidence": "M remains Upstream on its full eligible-collateral category, not a currently measured97.9% UMB allocation. The M0 API retrieval2026-10-19 reports $193,516,539.864742 collateral with source date2026-09-21T15:32:11Z; the protocol documents offchain approved collateral held through eligible custody structures. Internal cash/Treasury/token and provider weights are unavailable, so100% is categorical custody exposure, not a fresh constituent-level audit. Ethereum MToken0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b is immutable, mint/burn restricted to immutable MinterGateway0xf7f9638cb444d65e5a40bf5ff98ebe4ff319f04e; gateway burnM burns caller tokens, not arbitrary holders. Sources https://eth.blockscout.com/api/v2/smart-contracts/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b and https://raw.githubusercontent.com/m0-platform/protocol/main/src/MinterGateway.sol. Solana mint mzerokyEX9TNDoK4o2YZQBDmMzjokAeN6M2g2S3pLJo at finalized458738579 has freezeAuthority=null and no default frozen-state extension; transferHook has null program but retained update authority. Solana7.4146% and Monad8.721% are sub-material under the census; their dormant hook/upgrade surfaces do not set the asset verdict. Only Ethereum82.9139% is material and has no direct holder-control surface. No declared parent; full collateral category qualifies upstream. Exact historical UMB concentration is not refreshed.",
+    "evidence": "M remains Upstream on its full eligible-collateral category, not a currently measured97.9% UMB allocation. The M0 API retrieval2026-10-19 reports $193,516,539.864742 collateral with source date2026-09-21T15:32:11Z; the protocol documents offchain approved collateral held through eligible custody structures. Internal cash/Treasury/token and provider weights are unavailable, so100% is categorical custody exposure, not a fresh constituent-level audit. Ethereum MToken0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b is immutable, mint/burn restricted to immutable MinterGateway0xf7f9638cb444d65e5a40bf5ff98ebe4ff319f04e; gateway burnM burns caller tokens, not arbitrary holders. Sources https://eth.blockscout.com/api/v2/smart-contracts/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b and https://raw.githubusercontent.com/m0-platform/protocol/main/src/MinterGateway.sol. Solana mint mzerokyEX9TNDoK4o2YZQBDmMzjokAeN6M2g2S3pLJo at finalized458738579 has freezeAuthority=null and no default frozen-state extension; transferHook has null program but retained update authority. Solana7.4146% and Monad8.721% are sub-material under the census; their dormant hook/upgrade surfaces do not set the asset verdict. Ethereum M has no direct holder-control surface. The current Solana M mint mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH was not covered by this census: it has a freeze authority and a permanent delegate, both held by the earn program, accounts default to frozen, and the program's recover_m instruction is callable by its 3-of-5 admin vault 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW. Its status is under review. No declared parent; full collateral category qualifies upstream. Exact historical UMB concentration is not refreshed.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "M0 has one native issuer on Ethereum; its other reviewed deployments, including Solana, are bridge representations. M Portals use Ethereum hub lock/release and spoke mint/burn; current Portal V2 documentation lists Wormhole, Hyperlane, and LayerZero bridge adapters, while the Solana Portal uses Wormhole NTT. The Solana 1-of-2 inbound mint multisig and Portal program upgrade EOA are route-scoped Bridge Risk controls, not native M mint authority; the remaining EVM route machinery stays represented by the reviewed route inventory.",
+    "summary": "M0 has one native issuer on Ethereum; its other reviewed deployments, including Solana, are bridge representations. M Portals use Ethereum hub lock/release and spoke mint/burn; current Portal V2 documentation lists Wormhole, Hyperlane, and LayerZero bridge adapters, while Solana receives messages through the Portal V2 Wormhole adapter. The Solana Portal V2 program authority that mints M, the legacy 1-of-2 mint multisig and the 3-of-5 Squads upgrade and admin authorities are route-scoped Bridge Risk controls, not native M mint authority. EVM Portal admin, operator, pauser and spoke M upgrade controls are recorded per route.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint-bridge-boundary migration",
     "confidence": "verified",
@@ -249,10 +249,10 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "M0's Solana documentation identifies this exact Token-2022 M mint and Portal program mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY as the Wormhole NTT gateway. It specifies release_inbound_mint_multisig for inbound mints; M0's Portal architecture documents Ethereum hub lock/release and spoke mint/burn. Finalized Solana RPC at slot 434087588 returns name 'M by M0', symbol 'M', 6 decimals, and metadata linking the mint to Ethereum M 0x866A2BF4E572CbcF37D5071A7a58503Bfb36be1b.",
+        "reviewNote": "Legacy Token-2022 M mint, still outstanding. Its mint authority is a 1-of-2 SPL multisig. Program mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY, which M0's Solana documentation still describes as the Wormhole NTT Portal, is now the Portal V2 Wormhole adapter and its published interface has no instruction for minting this token. The current M mint is mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
-        "observedBlock": 434087588,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484757691,
         "sourceChain": "ethereum",
         "canonicalChain": "ethereum",
         "controllerChain": "solana",
@@ -280,16 +280,26 @@
         "id": "solana:mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH",
         "destinationChain": "solana",
         "contractAddress": "mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH",
-        "protocol": "M0 Solana scaled Token-2022 mint",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "M0's extension client identifies this mint as M. Finalized Solana metadata confirms M by M0, symbol M, six decimals and a scaled UI amount. The legacy mint's controls do not establish this mint's bridge path or authorities. Its share of issuance remains unresolved.",
-        "observedAt": "2026-12-12",
-        "observedBlock": 480625032,
+        "protocol": "M0 Portal V2 (Wormhole adapter)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Current M mint on Solana. M0 Portal V2 mints it through a program authority on messages from Ethereum; the earn program mz2vDzjbQDUDXBH6FPF5s4odCJ4y8YLE5QWaZ8XdZ9Z holds freeze and permanent-delegate authority and accounts default to frozen. Both programs are administered by the 3-of-5 Squads vault 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW with no timelock and upgradeable by the 3-of-5, 72-hour Squads vault HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484757697,
+        "sourceChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "controllerChain": "solana",
+        "controllerAddress": "MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:solana:MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce",
+          "contract:solana:mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY"
+        ],
         "sources": [
           {
             "label": "M0 Solana extension client",
@@ -298,6 +308,10 @@
           {
             "label": "Scaled M mint on Solscan",
             "url": "https://solscan.io/token/mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH"
+          },
+          {
+            "label": "Solana public JSON-RPC",
+            "url": "https://solana-rpc.publicnode.com"
           }
         ]
       },
@@ -759,11 +773,11 @@
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "lockboxOrEscrow": "Solana M is a spoke deployment bridged from Ethereum M; base supply remains governed by the Ethereum MinterGateway.",
-          "trustedPeerOrRemote": "The SPL mint authority is a 1-of-2 SPL multisig whose signers are off-curve PDAs controlled by M0 portal/allied programs.",
+          "trustedPeerOrRemote": "The SPL mint authority is a 1-of-2 SPL multisig whose signers are PDAs of the Wormhole adapter program and of a closed program.",
           "caps": "Effective Solana mint capacity is bounded by the portal route and base M supply, not by an immutable Solana token cap.",
-          "pausersAdminsUpgraders": "M0 Solana programs share upgrade authority 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW; extension authorities point to the same EOA where checked."
+          "pausersAdminsUpgraders": "Token extension authorities are held by the 3-of-5 Squads vault 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW with no timelock. The Portal programs are upgradeable by HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB."
         },
-        "capDescription": "Solana M is a spoke deployment bridged from Ethereum M through the M0 portal/transceiver design; base supply remains governed by the Ethereum MinterGateway. The SPL Token-2022 mintAuthority is a 1-of-2 SPL multisig (ms2SCrTYioPuumF6oBvReXoVRizEW5qYkiVuUEak7Th) whose two signers are off-curve PDAs controlled by M0 Portal and allied programs; all programs share upgrade authority 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW.",
+        "capDescription": "Solana M is a spoke deployment of Ethereum M. The legacy mint authority is a 1-of-2 SPL multisig (ms2SCrTYioPuumF6oBvReXoVRizEW5qYkiVuUEak7Th). One signer is a PDA of program mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY, now the Portal V2 Wormhole adapter, whose published interface has no instruction for minting this token; the other is a PDA of a closed program. Restoring a mint path would take an upgrade of the adapter program by the 3-of-5, 72-hour Squads vault HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB.",
         "canRaiseCap": false,
         "observedAt": "2026-10-01",
         "observedBlock": 452226596,
@@ -781,7 +795,7 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At finalized Solana slot 452226596 on 2026-10-01, the M Token-2022 mint reported this 1-of-2 SPL multisig as mintAuthority, with numRequiredSigners = 1 and numValidSigners = 2; its signers were 9vSE2CHNE54ENdAVG3r8dkthXNVWtEyZdXXEFnVN1a8H and BQdqsDuByTYYeDp92ar7guMFD1P4FTWXJPP1WMq2rUXm. The first signer corrects a case-sensitive transcription in the earlier evidence text. The mint had null freezeAuthority and metadata linking it to Ethereum M 0x866A2BF4E572CbcF37D5071A7a58503Bfb36be1b. Historical route analysis treats these signers as program-derived authorities constrained by Portal execution; that cap interpretation is retained without claiming a newly measured limit. The separately observed Portal ProgramData upgrade authority remains 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW."
+        "evidence": "At finalized Solana slot 452226596 on 2026-10-01, the M Token-2022 mint reported this 1-of-2 SPL multisig as mintAuthority, with numRequiredSigners = 1 and numValidSigners = 2; its signers were 9vSE2CHNE54ENdAVG3r8dkthXNVWtEyZdXXEFnVN1a8H and BQdqsDuByTYYeDp92ar7guMFD1P4FTWXJPP1WMq2rUXm. The first signer corrects a case-sensitive transcription in the earlier evidence text. The mint had null freezeAuthority and metadata linking it to Ethereum M 0x866A2BF4E572CbcF37D5071A7a58503Bfb36be1b. Historical route analysis treats these signers as program-derived authorities constrained by Portal execution; that cap interpretation is retained without claiming a newly measured limit. At finalized slot 484757691 the ProgramData upgrade authority was HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB."
       },
       {
         "id": "m0-solana-portal-upgrade-authority",
@@ -793,20 +807,25 @@
           "upgrade"
         ],
         "controllerChain": "solana",
-        "controllerAddress": "9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW",
+        "controllerAddress": "HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB",
         "failureDomainKeys": [
           "protocol:m0-portal",
           "contract:solana:mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY",
-          "contract:solana:ms2SCrTYioPuumF6oBvReXoVRizEW5qYkiVuUEak7Th"
+          "contract:solana:ms2SCrTYioPuumF6oBvReXoVRizEW5qYkiVuUEak7Th",
+          "upgrade-authority:solana:HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB"
         ],
-        "authorityType": "eoa",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 259200,
         "modulesOrGuardsStatus": "not-applicable",
         "canRaiseCap": true,
         "bypassSurfaces": [
-          "The Solana Portal upgrade authority can replace bridge logic and alter or bypass current inbound mint constraints without an independent delay."
+          "The upgrade authority can replace the bridge programs after a 72-hour Squads time lock.",
+          "The program admin, the 3-of-5 Squads vault 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW, can change the Wormhole peer and bridge paths with no delay."
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 439805516,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484757691,
         "sources": [
           {
             "label": "M0 Solana Portal program",
@@ -817,7 +836,2721 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At finalized Solana slot 439805516, the Portal program account mzp1q2j5Hr1QuLC3KFBCAUz5aUckT6qyuZKZ3WJnMmY resolved to ProgramData GBcoKgAkTQ5ZYJM2PzsjhRnDfkwBcgx7hapcAJjrcu5n, whose upgradeable-loader state named this EOA as authority. It can replace the Portal logic and thereby change or bypass current Solana route constraints, so canRaiseCap is true for the bridge route; this is bridge upgrade authority, not Ethereum native M mint authority."
+        "evidence": "At finalized Solana slot 484757691, ProgramData GBcoKgAkTQ5ZYJM2PzsjhRnDfkwBcgx7hapcAJjrcu5n named HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB as upgrade authority, vault 0 of Squads V4 multisig E57YnXh1LBFDiDh1TrqnfxrVLbzDHXbu5Nuu88zZsC5L (3 of 5, 259,200-second time lock; members 2xFgavdAAB85vgNhHVtmJ1MdMgrkKAVoUP5fBbFdDPXg, 4eViBET8GaNq7VN3E59YbaHusuyTsSgrit4TwrV2cGHS, 7LVWMx8sbia3qpNZtf6bw1EB19JhFaB5SK9iukDU1dGx, 9ncsvn1SboBGm8hoNCK4TshGPVPaKfa15LEuSvrMPqhs, GhwWtBVhZiE4PCort3kSv5sEx3DmC6BpajqHSmwNpW2V)."
+      },
+      {
+        "id": "m0-solana-portal-v2-admin",
+        "label": "Solana Portal V2 and earn admin",
+        "routeRefs": [
+          "solana:mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH"
+        ],
+        "capabilities": [
+          "admin",
+          "peer-config",
+          "bridge-mint"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:solana:MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce",
+          "contract:solana:mz2vDzjbQDUDXBH6FPF5s4odCJ4y8YLE5QWaZ8XdZ9Z",
+          "multisig:solana:9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW"
+        ],
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Administers the Portal V2, Wormhole adapter and earn programs and can change the Wormhole peer and bridge paths with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484757697,
+        "sources": [
+          {
+            "label": "M0 Solana Portal V2 program",
+            "url": "https://solscan.io/account/MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce"
+          },
+          {
+            "label": "Solana public JSON-RPC",
+            "url": "https://solana-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At finalized Solana slot 484757697, the Portal V2 and earn programs both named 9QpF8a9TDM9DMiQ556bjEAyAx3WRunzW9HfiDcAPNyJW as admin, vault 0 of Squads V4 multisig BKEgAKFUBAYee5JuTAf6HjMHAiFLqvNtAKxxZb5aay5F (3 of 5, no time lock)."
+      },
+      {
+        "id": "m0-solana-portal-v2-upgrade-authority",
+        "label": "Solana Portal V2 and earn upgrade authority",
+        "routeRefs": [
+          "solana:mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:solana:MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce",
+          "contract:solana:mz2vDzjbQDUDXBH6FPF5s4odCJ4y8YLE5QWaZ8XdZ9Z",
+          "upgrade-authority:solana:HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB"
+        ],
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 259200,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Replaces the Portal V2 and earn programs after a 72-hour Squads time lock. The delay does not cover the program admin.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484757697,
+        "sources": [
+          {
+            "label": "M0 Solana Portal V2 program",
+            "url": "https://solscan.io/account/MzBrgc8yXBj4P16GTkcSyDZkEQZB9qDqf3fh9bByJce"
+          },
+          {
+            "label": "Solana public JSON-RPC",
+            "url": "https://solana-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At finalized Solana slot 484757697, the ProgramData of Portal V2 and of the earn program both named HvqnLUwfrhjEvxHLsBgwFmNi84tfZG16A3JGnSZHqmmB as upgrade authority, vault 0 of Squads V4 multisig E57YnXh1LBFDiDh1TrqnfxrVLbzDHXbu5Nuu88zZsC5L (3 of 5, 259,200-second time lock)."
+      },
+      {
+        "id": "m0-arbitrum-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "arbitrum:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:arbitrum:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:arbitrum:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 535798746
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535798746,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Arbitrum public JSON-RPC",
+            "url": "https://arb1.arbitrum.io/rpc"
+          }
+        ],
+        "evidence": "At Arbitrum block 535798746 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-base-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "base:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:base:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:base:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 73941048
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73941048,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Base public JSON-RPC",
+            "url": "https://mainnet.base.org"
+          }
+        ],
+        "evidence": "At Base block 73941048 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-hyperevm-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "hyperevm:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "hyperliquid:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:hyperevm:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:hyperevm:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 54616709
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54616709,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "HyperEVM public JSON-RPC",
+            "url": "https://rpc.hyperliquid.xyz/evm"
+          }
+        ],
+        "evidence": "At HyperEVM block 54616709 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-bsc-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "bsc:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:bsc:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:bsc:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 140912981
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140912981,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "BSC public JSON-RPC",
+            "url": "https://bsc-dataseed.binance.org"
+          }
+        ],
+        "evidence": "At BSC block 140912981 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-linea-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "linea:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "linea",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:linea:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:linea:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 32965312
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32965312,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Linea public JSON-RPC",
+            "url": "https://rpc.linea.build"
+          }
+        ],
+        "evidence": "At Linea block 32965312 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-soneium-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "soneium:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "soneium",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:soneium:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:soneium:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 32421913
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421913,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Soneium public JSON-RPC",
+            "url": "https://rpc.soneium.org"
+          }
+        ],
+        "evidence": "At Soneium block 32421913 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-citrea-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "citrea:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "citrea",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:citrea:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:citrea:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 16938009
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 16938009,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Citrea public JSON-RPC",
+            "url": "https://rpc.mainnet.citrea.xyz"
+          }
+        ],
+        "evidence": "At Citrea block 16938009 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-monad-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "monad:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:monad:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:monad:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 133133737
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133133737,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Monad public JSON-RPC",
+            "url": "https://rpc.monad.xyz"
+          }
+        ],
+        "evidence": "At Monad block 133133737 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-rise-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "rise:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "rise",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:rise:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:rise:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 30372824
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 30372824,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "RISE public JSON-RPC",
+            "url": "https://rpc.risechain.com"
+          }
+        ],
+        "evidence": "At RISE block 30372824 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-0g-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "0g:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "0g",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:0g:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:0g:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 53677667
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 53677667,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "0G public JSON-RPC",
+            "url": "https://evmrpc.0g.ai"
+          }
+        ],
+        "evidence": "At 0G block 53677667 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-fluent-portal-operator-safe",
+        "label": "Portal OPERATOR Safe",
+        "routeRefs": [
+          "fluent:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config"
+        ],
+        "controllerChain": "fluent",
+        "controllerAddress": "0xcfb72f136102559008e960aa33b94b2da94f3f88",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:fluent:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:fluent:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 10,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 24208746
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 24208746,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Fluent public JSON-RPC",
+            "url": "https://rpc.fluent.xyz"
+          }
+        ],
+        "evidence": "At Fluent block 24208746 on 2026-12-22, hasRole(OPERATOR_ROLE,0xcfb72f136102559008e960aa33b94b2da94f3f88) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 2, ten owners, version 1.4.1, no enabled modules and a zero guard. On the Ethereum hub Portal the admin Safe is 3 of 5 and the operator Safe is 3 of 8 (owners 0x028aecb628506ceb931792c89a90d45dec690a67, 0x578ceb2aa7d6a02469450e4121eb4aec827f31cc, 0x9c60f4847d1181855bfeeec2d58ad04425975543, 0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687, 0xa10f81bcaa44135fd15f15446b4e7531b753e698, 0xcf4d90c0ce49e0db337b3bd8042916145d5387be, 0xe5fec89a4b9d7901d5a911692f72ad616e439a8a, 0xf11ca45830fd412e1e150754a14b5596a217e414)."
+      },
+      {
+        "id": "m0-arbitrum-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "arbitrum:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:arbitrum:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:arbitrum:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 535798746
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535798746,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Arbitrum public JSON-RPC",
+            "url": "https://arb1.arbitrum.io/rpc"
+          }
+        ],
+        "evidence": "At Arbitrum block 535798746 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-base-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "base:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:base:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:base:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 73941048
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73941048,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Base public JSON-RPC",
+            "url": "https://mainnet.base.org"
+          }
+        ],
+        "evidence": "At Base block 73941048 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-hyperevm-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "hyperevm:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "hyperliquid:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:hyperevm:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:hyperevm:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 54616709
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54616709,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "HyperEVM public JSON-RPC",
+            "url": "https://rpc.hyperliquid.xyz/evm"
+          }
+        ],
+        "evidence": "At HyperEVM block 54616709 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-bsc-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "bsc:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:bsc:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:bsc:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 140912981
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140912981,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "BSC public JSON-RPC",
+            "url": "https://bsc-dataseed.binance.org"
+          }
+        ],
+        "evidence": "At BSC block 140912981 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-linea-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "linea:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "linea",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:linea:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:linea:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 32965312
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32965312,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Linea public JSON-RPC",
+            "url": "https://rpc.linea.build"
+          }
+        ],
+        "evidence": "At Linea block 32965312 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-soneium-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "soneium:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "soneium",
+        "controllerAddress": "0x8c645e201dd944677864479357f8255ea943b18b",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:soneium:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:soneium:0x8c645e201dd944677864479357f8255ea943b18b"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 32421913
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421913,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Soneium public JSON-RPC",
+            "url": "https://rpc.soneium.org"
+          }
+        ],
+        "evidence": "At Soneium block 32421913 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x8c645e201dd944677864479357f8255ea943b18b) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-citrea-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "citrea:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "citrea",
+        "controllerAddress": "0x8c645e201dd944677864479357f8255ea943b18b",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:citrea:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:citrea:0x8c645e201dd944677864479357f8255ea943b18b"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 16938009
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 16938009,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Citrea public JSON-RPC",
+            "url": "https://rpc.mainnet.citrea.xyz"
+          }
+        ],
+        "evidence": "At Citrea block 16938009 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x8c645e201dd944677864479357f8255ea943b18b) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-monad-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "monad:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:monad:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:monad:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 133133737
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133133737,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Monad public JSON-RPC",
+            "url": "https://rpc.monad.xyz"
+          }
+        ],
+        "evidence": "At Monad block 133133737 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-rise-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "rise:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "rise",
+        "controllerAddress": "0x8c645e201dd944677864479357f8255ea943b18b",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:rise:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:rise:0x8c645e201dd944677864479357f8255ea943b18b"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 30372824
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 30372824,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "RISE public JSON-RPC",
+            "url": "https://rpc.risechain.com"
+          }
+        ],
+        "evidence": "At RISE block 30372824 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x8c645e201dd944677864479357f8255ea943b18b) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-0g-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "0g:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "0g",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:0g:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:0g:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 53677667
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 53677667,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "0G public JSON-RPC",
+            "url": "https://evmrpc.0g.ai"
+          }
+        ],
+        "evidence": "At 0G block 53677667 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-fluent-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "fluent:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "fluent",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:fluent:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:fluent:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 24208746
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 24208746,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Fluent public JSON-RPC",
+            "url": "https://rpc.fluent.xyz"
+          }
+        ],
+        "evidence": "At Fluent block 24208746 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-plasma-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "plasma:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "plasma",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:plasma:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:plasma:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x02490F751d7d69115d2466239391FAAd0a00B650",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 41002077
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 41002077,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Plasma public JSON-RPC",
+            "url": "https://rpc.plasma.to"
+          }
+        ],
+        "evidence": "At Plasma block 41002077 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+      },
+      {
+        "id": "m0-mantra-portal-admin-safe",
+        "label": "Portal admin Safe",
+        "routeRefs": [
+          "mantra:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "mantra",
+        "controllerAddress": "0x8c645e201dd944677864479357f8255ea943b18b",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:mantra:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:mantra:0x8c645e201dd944677864479357f8255ea943b18b"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x02490F751d7d69115d2466239391FAAd0a00B650",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0x0e9b9509C0e6E6F816f31d23140db8fe6B9A22F0",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "observedAt": "2026-12-22",
+          "observedBlock": 20697313
+        },
+        "modulesOrGuardsStatus": "unknown",
+        "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 20697313,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "MANTRA public JSON-RPC",
+            "url": "https://evm.mantrachain.io"
+          }
+        ],
+        "evidence": "At MANTRA block 20697313 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x8c645e201dd944677864479357f8255ea943b18b) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners. Its modules and guard were not read."
+      },
+      {
+        "id": "m0-arbitrum-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "arbitrum:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:arbitrum:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:arbitrum:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535798746,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Arbitrum public JSON-RPC",
+            "url": "https://arb1.arbitrum.io/rpc"
+          }
+        ],
+        "evidence": "At Arbitrum block 535798746 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-base-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "base:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:base:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:base:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73941048,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Base public JSON-RPC",
+            "url": "https://mainnet.base.org"
+          }
+        ],
+        "evidence": "At Base block 73941048 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-hyperevm-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "hyperevm:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "hyperliquid:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:hyperevm:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:hyperevm:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 54616709,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "HyperEVM public JSON-RPC",
+            "url": "https://rpc.hyperliquid.xyz/evm"
+          }
+        ],
+        "evidence": "At HyperEVM block 54616709 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-bsc-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "bsc:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:bsc:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:bsc:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 140912981,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "BSC public JSON-RPC",
+            "url": "https://bsc-dataseed.binance.org"
+          }
+        ],
+        "evidence": "At BSC block 140912981 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-linea-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "linea:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "linea",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:linea:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:linea:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 32965312,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Linea public JSON-RPC",
+            "url": "https://rpc.linea.build"
+          }
+        ],
+        "evidence": "At Linea block 32965312 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-soneium-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "soneium:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "soneium",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:soneium:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:soneium:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421913,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Soneium public JSON-RPC",
+            "url": "https://rpc.soneium.org"
+          }
+        ],
+        "evidence": "At Soneium block 32421913 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-citrea-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "citrea:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "citrea",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:citrea:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:citrea:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 16938009,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Citrea public JSON-RPC",
+            "url": "https://rpc.mainnet.citrea.xyz"
+          }
+        ],
+        "evidence": "At Citrea block 16938009 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-monad-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "monad:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:monad:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:monad:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133133737,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Monad public JSON-RPC",
+            "url": "https://rpc.monad.xyz"
+          }
+        ],
+        "evidence": "At Monad block 133133737 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-rise-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "rise:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "rise",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:rise:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:rise:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 30372824,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "RISE public JSON-RPC",
+            "url": "https://rpc.risechain.com"
+          }
+        ],
+        "evidence": "At RISE block 30372824 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-0g-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "0g:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "0g",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:0g:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:0g:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 53677667,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "0G public JSON-RPC",
+            "url": "https://evmrpc.0g.ai"
+          }
+        ],
+        "evidence": "At 0G block 53677667 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-fluent-portal-pauser-eoa",
+        "label": "Portal pauser EOA",
+        "routeRefs": [
+          "fluent:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "fluent",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:fluent:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:fluent:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop and restart send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native M issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 24208746,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Fluent public JSON-RPC",
+            "url": "https://rpc.fluent.xyz"
+          }
+        ],
+        "evidence": "At Fluent block 24208746 on 2026-12-22, hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was false on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-plasma-portal-operator-pauser-eoa",
+        "label": "Portal operator and pauser EOA",
+        "routeRefs": [
+          "plasma:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "plasma",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:plasma:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:plasma:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter. The same key can stop and restart send and receive.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 41002077,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Plasma public JSON-RPC",
+            "url": "https://rpc.plasma.to"
+          }
+        ],
+        "evidence": "At Plasma block 41002077 on 2026-12-22, 0xf2f1acbe0ba726fee8d75f3e32900526874740bb held OPERATOR_ROLE and PAUSER_ROLE on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-mantra-portal-operator-pauser-eoa",
+        "label": "Portal operator and pauser EOA",
+        "routeRefs": [
+          "mantra:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "mantra",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:mantra:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "eoa:mantra:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "OPERATOR_ROLE on the Portal and its configured adapters. It can add or change supported and default bridge adapters, adapter peers and bridging paths with no delay, and the Portal mints local M on messages from any supported adapter. The same key can stop and restart send and receive.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 20697313,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "MANTRA public JSON-RPC",
+            "url": "https://evm.mantrachain.io"
+          }
+        ],
+        "evidence": "At MANTRA block 20697313 on 2026-12-22, 0xf2f1acbe0ba726fee8d75f3e32900526874740bb held OPERATOR_ROLE and PAUSER_ROLE on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. No timelock applies."
+      },
+      {
+        "id": "m0-base-spoke-m-upgrade-timelock",
+        "label": "Spoke M upgrade timelock",
+        "routeRefs": [
+          "base:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
+        "failureDomainKeys": [
+          "contract:base:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "timelock:base:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:base:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 73941048
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Replaces the local M logic after 72 hours. Anyone can execute a matured proposal. The delay does not cover the Portal, which mints local M and can be upgraded by its 3-of-5 admin Safe or repointed by its 2-of-10 operator Safe with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 73941048,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "Base public JSON-RPC",
+            "url": "https://mainnet.base.org"
+          }
+        ],
+        "evidence": "At Base block 73941048 on 2026-12-22, M migrationAdmin() returned TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
+      },
+      {
+        "id": "m0-hyperevm-spoke-m-upgrade-timelock",
+        "label": "Spoke M upgrade timelock",
+        "routeRefs": [
+          "hyperevm:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "hyperliquid:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "hyperevm",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
+        "failureDomainKeys": [
+          "contract:hyperevm:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "timelock:hyperevm:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:hyperevm:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 54616709
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Replaces the local M logic after 72 hours. Anyone can execute a matured proposal. The delay does not cover the Portal, which mints local M and can be upgraded by its 3-of-5 admin Safe or repointed by its 2-of-10 operator Safe with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 54616709,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "HyperEVM public JSON-RPC",
+            "url": "https://rpc.hyperliquid.xyz/evm"
+          }
+        ],
+        "evidence": "At HyperEVM block 54616709 on 2026-12-22, M migrationAdmin() returned TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
+      },
+      {
+        "id": "m0-bsc-spoke-m-upgrade-timelock",
+        "label": "Spoke M upgrade timelock",
+        "routeRefs": [
+          "bsc:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
+        "failureDomainKeys": [
+          "contract:bsc:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "timelock:bsc:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:bsc:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 140912981
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Replaces the local M logic after 72 hours. Anyone can execute a matured proposal. The delay does not cover the Portal, which mints local M and can be upgraded by its 3-of-5 admin Safe or repointed by its 2-of-10 operator Safe with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140912981,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "BSC public JSON-RPC",
+            "url": "https://bsc-dataseed.binance.org"
+          }
+        ],
+        "evidence": "At BSC block 140912981 on 2026-12-22, M migrationAdmin() returned TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
+      },
+      {
+        "id": "m0-linea-spoke-m-upgrade-timelock",
+        "label": "Spoke M upgrade timelock",
+        "routeRefs": [
+          "linea:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "linea",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
+        "failureDomainKeys": [
+          "contract:linea:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "timelock:linea:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:linea:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 32965312
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Replaces the local M logic after 72 hours. Anyone can execute a matured proposal. The delay does not cover the Portal, which mints local M and can be upgraded by its 3-of-5 admin Safe or repointed by its 2-of-10 operator Safe with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32965312,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "Linea public JSON-RPC",
+            "url": "https://rpc.linea.build"
+          }
+        ],
+        "evidence": "At Linea block 32965312 on 2026-12-22, M migrationAdmin() returned TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
+      },
+      {
+        "id": "m0-soneium-spoke-m-upgrade-timelock",
+        "label": "Spoke M upgrade timelock",
+        "routeRefs": [
+          "soneium:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "soneium",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
+        "failureDomainKeys": [
+          "contract:soneium:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "timelock:soneium:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:soneium:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 32421913
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Replaces the local M logic after 72 hours. Anyone can execute a matured proposal. The delay does not cover the Portal, which mints local M and can be upgraded by its 3-of-5 admin Safe or repointed by its 2-of-10 operator Safe with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 32421913,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "Soneium public JSON-RPC",
+            "url": "https://rpc.soneium.org"
+          }
+        ],
+        "evidence": "At Soneium block 32421913 on 2026-12-22, M migrationAdmin() returned TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
+      },
+      {
+        "id": "m0-citrea-spoke-m-upgrade-timelock",
+        "label": "Spoke M upgrade timelock",
+        "routeRefs": [
+          "citrea:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "citrea",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
+        "failureDomainKeys": [
+          "contract:citrea:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "timelock:citrea:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:citrea:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 16938009
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Replaces the local M logic after 72 hours. Anyone can execute a matured proposal. The delay does not cover the Portal, which mints local M and can be upgraded by its 3-of-5 admin Safe or repointed by its 2-of-10 operator Safe with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 16938009,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "Citrea public JSON-RPC",
+            "url": "https://rpc.mainnet.citrea.xyz"
+          }
+        ],
+        "evidence": "At Citrea block 16938009 on 2026-12-22, M migrationAdmin() returned TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
+      },
+      {
+        "id": "m0-monad-spoke-m-upgrade-timelock",
+        "label": "Spoke M upgrade timelock",
+        "routeRefs": [
+          "monad:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
+        "failureDomainKeys": [
+          "contract:monad:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "timelock:monad:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:monad:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 133133737
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Replaces the local M logic after 72 hours. Anyone can execute a matured proposal. The delay does not cover the Portal, which mints local M and can be upgraded by its 3-of-5 admin Safe or repointed by its 2-of-10 operator Safe with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 133133737,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "Monad public JSON-RPC",
+            "url": "https://rpc.monad.xyz"
+          }
+        ],
+        "evidence": "At Monad block 133133737 on 2026-12-22, M migrationAdmin() returned TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
+      },
+      {
+        "id": "m0-rise-spoke-m-upgrade-timelock",
+        "label": "Spoke M upgrade timelock",
+        "routeRefs": [
+          "rise:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "rise",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
+        "failureDomainKeys": [
+          "contract:rise:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "timelock:rise:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:rise:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 30372824
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Replaces the local M logic after 72 hours. Anyone can execute a matured proposal. The delay does not cover the Portal, which mints local M and can be upgraded by its 3-of-5 admin Safe or repointed by its 2-of-10 operator Safe with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 30372824,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "RISE public JSON-RPC",
+            "url": "https://rpc.risechain.com"
+          }
+        ],
+        "evidence": "At RISE block 30372824 on 2026-12-22, M migrationAdmin() returned TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
+      },
+      {
+        "id": "m0-0g-spoke-m-upgrade-timelock",
+        "label": "Spoke M upgrade timelock",
+        "routeRefs": [
+          "0g:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "0g",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
+        "failureDomainKeys": [
+          "contract:0g:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "timelock:0g:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:0g:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 53677667
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Replaces the local M logic after 72 hours. Anyone can execute a matured proposal. The delay does not cover the Portal, which mints local M and can be upgraded by its 3-of-5 admin Safe or repointed by its 2-of-10 operator Safe with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 53677667,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "0G public JSON-RPC",
+            "url": "https://evmrpc.0g.ai"
+          }
+        ],
+        "evidence": "At 0G block 53677667 on 2026-12-22, M migrationAdmin() returned TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
+      },
+      {
+        "id": "m0-fluent-spoke-m-upgrade-timelock",
+        "label": "Spoke M upgrade timelock",
+        "routeRefs": [
+          "fluent:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "fluent",
+        "controllerAddress": "0xcacc556744a9c8de12a627d570156aaa156edf4b",
+        "failureDomainKeys": [
+          "contract:fluent:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "timelock:fluent:0xcacc556744a9c8de12a627d570156aaa156edf4b",
+          "safe:fluent:0xcfb72f136102559008e960aa33b94b2da94f3f88"
+        ],
+        "authorityType": "timelock",
+        "threshold": 2,
+        "signerCount": 10,
+        "timelockDelaySec": 259200,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x028aecb628506ceb931792c89a90d45dec690a67",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0x578ceb2aa7d6a02469450e4121eb4aec827f31cc",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0x9c60f4847d1181855bfeeec2d58ad04425975543",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687",
+            "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0xe5fec89a4b9d7901d5a911692f72ad616e439a8a",
+            "0xf11ca45830fd412e1e150754a14b5596a217e414"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 24208746
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Replaces the local M logic after 72 hours. Anyone can execute a matured proposal. The delay does not cover the Portal, which mints local M and can be upgraded by its 3-of-5 admin Safe or repointed by its 2-of-10 operator Safe with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 24208746,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "Fluent public JSON-RPC",
+            "url": "https://rpc.fluent.xyz"
+          }
+        ],
+        "evidence": "At Fluent block 24208746 on 2026-12-22, M migrationAdmin() returned TimelockController 0xcacc556744a9c8de12a627d570156aaa156edf4b with getMinDelay() = 259200 seconds. The proposer and canceller is the 2-of-10 Safe 0xcfb72f136102559008e960aa33b94b2da94f3f88 and execution is open to any address."
+      },
+      {
+        "id": "m0-plasma-spoke-m-upgrade-safe",
+        "label": "Spoke M upgrade Safe",
+        "routeRefs": [
+          "plasma:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "plasma",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "contract:plasma:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "safe:plasma:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x02490F751d7d69115d2466239391FAAd0a00B650",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "version": "1.4.1",
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 41002077
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Can replace the local M logic with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 41002077,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "Plasma public JSON-RPC",
+            "url": "https://rpc.plasma.to"
+          }
+        ],
+        "evidence": "At Plasma block 41002077 on 2026-12-22, M migrationAdmin() returned the 3-of-5 Portal admin Safe 0x48670b46380fe1645f0e3e821a25162db2589d19. No timelock applies."
+      },
+      {
+        "id": "m0-mantra-spoke-m-upgrade-safe",
+        "label": "Spoke M upgrade Safe",
+        "routeRefs": [
+          "mantra:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "mantra",
+        "controllerAddress": "0xd819a8b27040264dde3090aea6aec920a4c56848",
+        "failureDomainKeys": [
+          "contract:mantra:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "safe:mantra:0xd819a8b27040264dde3090aea6aec920a4c56848"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0xdf8f818ed953ddd6f0bfe67db9f636ae7f53b5f2",
+            "0x0e9b9509c0e6e6f816f31d23140db8fe6b9a22f0",
+            "0xaa7e412bcd98bb85f27eba51e2d4358e9df3fb67",
+            "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
+            "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "version": "1.4.1",
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 20697313
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Can replace the local M logic with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 20697313,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "MANTRA public JSON-RPC",
+            "url": "https://evm.mantrachain.io"
+          }
+        ],
+        "evidence": "At MANTRA block 20697313 on 2026-12-22, M migrationAdmin() returned this Safe, 3 of 5 with no enabled modules and a zero guard. No timelock applies."
+      },
+      {
+        "id": "m0-plume-spoke-m-upgrade-eoa",
+        "label": "Spoke M upgrade EOA",
+        "routeRefs": [
+          "plume:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "plume",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "contract:plume:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "eoa:plume:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "This single key can migrate the local M to any logic with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 114091461,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "Plume public JSON-RPC",
+            "url": "https://rpc.plume.org"
+          }
+        ],
+        "evidence": "At Plume block 114091461 on 2026-12-22, M migrationAdmin() returned 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, an account with no code. No timelock applies."
+      },
+      {
+        "id": "m0-sei-spoke-m-upgrade-eoa",
+        "label": "Spoke M upgrade EOA",
+        "routeRefs": [
+          "sei:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "upgrade"
+        ],
+        "controllerChain": "sei",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "contract:sei:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "eoa:sei:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "This single key can migrate the local M to any logic with no delay.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 250286532,
+        "sources": [
+          {
+            "label": "M0 Migratable source",
+            "url": "https://github.com/m0-platform/common/blob/489fae6daecd227616155e4f8cacfd17aeb3e2a1/src/Migratable.sol"
+          },
+          {
+            "label": "Sei public JSON-RPC",
+            "url": "https://evm-rpc.sei-apis.com"
+          }
+        ],
+        "evidence": "At Sei block 250286532 on 2026-12-22, M migrationAdmin() returned 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, an account with no code. No timelock applies."
+      },
+      {
+        "id": "m0-plume-portal-owner-safe",
+        "label": "Portal owner Safe",
+        "routeRefs": [
+          "plume:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "plume",
+        "controllerAddress": "0x658f3465d58518105c051c5b5f981a1038d6f5b6",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:plume:0x36f586a30502ae3afb555b8aa4dcc05d233c2ece",
+          "safe:plume:0x658f3465d58518105c051c5b5f981a1038d6f5b6"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 3,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x61a771a8a4ed092cd9254c504847483df0163d4c",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0xc13604a9be6bb4d3781a7f84b39f92d59ea84789"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "version": "1.3.0",
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 114091461
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Owner of the earlier Plume Portal, which mints local M. Two signers can replace the Portal logic and change its bridge, paths and peers with no delay. The Portal is paused.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 114091461,
+        "sources": [
+          {
+            "label": "M0 Portal Lite source",
+            "url": "https://github.com/m0-platform/m-portal/blob/main/src/Portal.sol"
+          },
+          {
+            "label": "Plume public JSON-RPC",
+            "url": "https://rpc.plume.org"
+          }
+        ],
+        "evidence": "At Plume block 114091461 on 2026-12-22, M portal() returned 0x36f586a30502ae3afb555b8aa4dcc05d233c2ece, whose owner() returned this Safe and whose paused() was true. The Safe returned threshold 2, three owners, version 1.3.0, no enabled modules and a zero guard. M totalSupply() was 0.068041."
+      },
+      {
+        "id": "m0-sei-portal-owner-safe",
+        "label": "Portal owner Safe",
+        "routeRefs": [
+          "sei:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "sei",
+        "controllerAddress": "0xda333ae022da0f65c5d3f9af0f064d4a86b0ea53",
+        "failureDomainKeys": [
+          "protocol:m0-portal",
+          "contract:sei:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "safe:sei:0xda333ae022da0f65c5d3f9af0f064d4a86b0ea53"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 4,
+        "safe": {
+          "source": "onchain",
+          "owners": [
+            "0x61a771a8a4ed092cd9254c504847483df0163d4c",
+            "0x8c9b09eb2312311bcabc4069ea2329c734e770cd",
+            "0xbb65b21e72be9d01a6f34173076d74797fa51867",
+            "0xc13604a9be6bb4d3781a7f84b39f92d59ea84789"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "version": "1.4.1",
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedAt": "2026-12-22",
+          "observedBlock": 250286532
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "Owner of the Sei Portal, a Wormhole NTT manager that mints local M. Two signers can upgrade it and change its peers and transceivers with no delay. The Portal is paused.",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 250286532,
+        "sources": [
+          {
+            "label": "Wormhole NTT manager source",
+            "url": "https://github.com/wormhole-foundation/native-token-transfers/tree/main/evm/src/NttManager"
+          },
+          {
+            "label": "Sei public JSON-RPC",
+            "url": "https://evm-rpc.sei-apis.com"
+          }
+        ],
+        "evidence": "At Sei block 250286532 on 2026-12-22, M portal() returned 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, which reported NTT_MANAGER_VERSION() 1.1.0, getMode() 1 and isPaused() true, and whose owner() returned this Safe. The Safe returned threshold 2, four owners, version 1.4.1, no enabled modules and a zero guard. M totalSupply() was 3.002717."
       }
     ]
   }

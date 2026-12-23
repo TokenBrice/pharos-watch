@@ -112,7 +112,7 @@ function buildRedemptionTelemetry(
     routeStatus: routeOpen ? "open" : "degraded",
     routeStatusSource: "onchain",
     routeStatusReason: routeOpen
-      ? `Reserve Protocol RToken redemptionAvailable() throttle read returned ${redemptionAvailable} raw units; capacity is capped by totalSupply() at ${capacityRaw} raw units`
+      ? `Reserve Protocol RToken redemptionAvailable() throttle read returned ${redemptionAvailable} raw units; capacity is the lower of that and totalSupply(), ${capacityRaw} raw units`
       : `Reserve Protocol RToken redemptionAvailable() throttle read returned ${redemptionAvailable} raw units, while basket status is ${basketStatus} and fullyCollateralized() is ${fullyCollateralized}`,
     holderEligibility: "any-holder",
     settlementDelaySec: 0,

@@ -49,9 +49,9 @@
           "ethereum:0x9d1a7a3191102e9f900faa10540837ba84dcbae7"
         ],
         "label": "EURI token owner (Ethereum and BSC)",
-        "role": "minter-admin",
+        "role": "direct-minter",
         "authorityType": "eoa",
-        "directMintAbility": "can-authorize",
+        "directMintAbility": "direct",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "not-applicable",
         "keyCustodyAttestation": {

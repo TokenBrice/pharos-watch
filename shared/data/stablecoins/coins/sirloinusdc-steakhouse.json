@@ -12,7 +12,7 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
-  "collateral": "USDC held idle or supplied through a MorphoMarketV1AdapterV2. The pinned book is concentrated in USDe-backed lending, with mGLO, cbXRP, cbBTC, cbZEC, cbETH, cbHYPE and JitoSOL collateral securing the other loans; these are borrower collateral, not assets held directly by the vault.",
+  "collateral": "USDC held idle or supplied through a MorphoMarketV1AdapterV2. As of December 22 2026, USDe-backed lending was the largest position, followed by mGLO, with cbBTC, Hastra PRIME, Wrapped FalconX, cbZEC, JitoSOL, cbETH, PAXG, cbHYPE, cbXRP and sUSDe collateral securing the other loans; these are borrower collateral, not assets held directly by the vault.",
   "pegMechanism": "ERC-4626 shares represent a proportional USDC-denominated lending position. Interest and fee-share accrual change assets per share; bad debt reduces NAV. Ordinary withdrawals burn shares for idle USDC plus liquidity available through the selected adapter. Force-deallocation is a separate exit with a configurable penalty; maxWithdraw and maxRedeem deliberately return zero and do not measure available liquidity. At the reviewed pin, the current adapter's force-deallocation penalty is 0.001% of assets deallocated; this separate route still requires market liquidity and is not an ordinary withdrawal fee.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,

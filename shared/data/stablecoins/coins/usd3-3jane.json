@@ -13,7 +13,7 @@
   },
   "pegReferenceId": "usdc-circle",
   "collateral": "USDC deposited into 3Jane's senior credit strategy. Idle liquidity is held as USDC or Aave waUSDC, while deployed capital finances pooled fintech receivables and crypto credit lines through MorphoCredit. The junior sUSD3 tranche is designed to absorb credit losses before USD3.",
-  "pegMechanism": "ERC-4626 NAV share rather than a fixed $1 token: permissionless USDC deposits mint USD3 shares, interest accrues into the share price, and fee-free withdrawals return USDC when the strategy's idle and Aave liquidity is available.",
+  "pegMechanism": "ERC-4626 NAV share rather than a fixed $1 token: permissionless USDC deposits mint USD3 shares, interest accrues into the share price, and fee-free withdrawals return USDC only from unborrowed liquidity left after a ring-fenced reserve that 3Jane management controls, so exits can be unavailable when that reserve covers the whole buffer.",
   "mechanismArchetype": "rwa-credit-fund",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

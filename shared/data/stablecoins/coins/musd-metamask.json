@@ -83,6 +83,11 @@
       "chain": "monad",
       "address": "0xaca92e438df0b2401ff60da7e4337b687a2435da",
       "decimals": 6
+    },
+    {
+      "chain": "bsc",
+      "address": "0xaca92e438df0b2401ff60da7e4337b687a2435da",
+      "decimals": 6
     }
   ],
   "custodyModel": "institutional-regulated",
@@ -122,7 +127,8 @@
       "rpcUrl": "https://ethereum.publicnode.com",
       "additionalDeployments": [
         { "chain": "linea", "rpcUrl": "https://rpc.linea.build" },
-        { "chain": "monad", "rpcUrl": "https://rpc.monad.xyz" }
+        { "chain": "monad", "rpcUrl": "https://rpc.monad.xyz" },
+        { "chain": "bsc", "rpcUrl": "https://bsc-dataseed.binance.org" }
       ]
     }
   },

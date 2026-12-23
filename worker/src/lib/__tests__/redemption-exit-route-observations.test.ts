@@ -696,12 +696,19 @@ describe("derived supply-model route observations", () => {
     });
   });
 
-  it.each(["xdai-gnosis", "weusd-picwe", "fusd-freedom-dollar", "hchf-hedera-swiss-franc"])(
+  it.each(["weusd-picwe", "hchf-hedera-swiss-franc"])(
     "does not project eventual %s supply into an atomic fill", async (id) => {
       const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!,
         100_000_000, null, Date.UTC(2026, 11, 18) / 1000, { reserveSnapshotMetadata: null, exitExecutionReviews: [] });
       expect(entry.capacityProfile?.eventualUsd).toBe(100_000_000);
       expect(entry.capacityProfile?.exitRouteObservations ?? []).toEqual([]);
+    },
+  );
+
+  it.each(["xdai-gnosis", "fusd-freedom-dollar"])(
+    "gives a retained atomic %s row no same-request fill", (stablecoinId) => {
+      expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, settlementModel: "atomic" }, now)).not.toBeNull();
+      expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, stablecoinId, settlementModel: "atomic" }, now)).toBeNull();
     },
   );
 

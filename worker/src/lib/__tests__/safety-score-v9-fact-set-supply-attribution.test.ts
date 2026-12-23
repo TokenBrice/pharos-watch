@@ -166,9 +166,9 @@ describe("M0 provider allocation", () => {
       [legacy, active].map(address => ({ chain: "solana", address, decimals: 6 })),
     );
     expect(meta.bridgeRouteRisk!.routes!.find(r => r.id === `solana:${active}`)).toMatchObject({
-      contractAddress: active, reviewDisposition: "unresolved", issuanceModel: "unknown",
+      contractAddress: active, reviewDisposition: "reviewed", issuanceModel: "bridge-representation",
     });
-    expect(meta.bridgeRouteRisk!.controls!.flatMap(c => c.routeRefs)).not.toContain(`solana:${active}`);
+    expect(meta.bridgeRouteRisk!.controls!.flatMap(c => c.routeRefs)).toContain(`solana:${active}`);
     const fixed = m0FactSetFixedInput();
     expect(hasCompleteEligibleProviderSupply(fixed, assetId, meta)).toBe(false);
     const baseline = buildSafetyScoreV9BaselineExtension(fixed);

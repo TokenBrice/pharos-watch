@@ -2,7 +2,7 @@
   "id": "pyusd-paypal",
   "name": "PayPal USD",
   "symbol": "PYUSD",
-  "oneLiner": "PYUSD is PayPal's regulated dollar stablecoin issued by Paxos, redeemable 1:1 and backed by U.S. Treasury reverse repos and cash deposits.",
+  "oneLiner": "PYUSD is PayPal's regulated dollar stablecoin issued by Paxos, redeemable 1:1 and backed by U.S. Treasury reverse repos, Treasury bills and cash deposits.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized"

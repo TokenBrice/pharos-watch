@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Sovryn Dollar DLLR",
-      "pct": 89.4,
+      "pct": 41.95,
       "risk": "medium",
       "coinId": "dllr-sovryn",
       "depType": "collateral",
@@ -18,8 +18,44 @@
       "sourceKey": "evm-branch-balances:rootstock:0xc1411567d2670e24d9c4daaa7cda95686e1250aa"
     },
     {
+      "name": "BNB bridge USDTbs",
+      "pct": 17.72,
+      "risk": "low",
+      "coinId": "usdt-tether",
+      "depType": "collateral",
+      "blacklistable": true,
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Tether and the BabelFish BNB Chain bridge",
+      "riskFactors": [
+        "counterparty",
+        "smart-contract",
+        "custody",
+        "liquidity"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "evm-branch-balances:rootstock:0xff4299bca0313c20a61dc5ed597739743bef3f6d"
+    },
+    {
+      "name": "Ethereum bridge USDTes",
+      "pct": 10.49,
+      "risk": "low",
+      "coinId": "usdt-tether",
+      "depType": "collateral",
+      "blacklistable": true,
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Tether and the BabelFish Ethereum bridge",
+      "riskFactors": [
+        "counterparty",
+        "smart-contract",
+        "custody",
+        "liquidity"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "evm-branch-balances:rootstock:0xd9665ea8f5ff70cf97e1b1cd1b4cd0317b0976e8"
+    },
+    {
       "name": "Rootstock Bridged USDT",
-      "pct": 9.7,
+      "pct": 7.04,
       "risk": "low",
       "coinId": "usdt-tether",
       "depType": "collateral",
@@ -36,8 +72,78 @@
       "sourceKey": "evm-branch-balances:rootstock:0xef213441a85df4d7acbdae0cf78004e1e486bb96"
     },
     {
+      "name": "BNB bridge USDCbs",
+      "pct": 6.61,
+      "risk": "low",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "blacklistable": true,
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Circle and the BabelFish BNB Chain bridge",
+      "riskFactors": [
+        "counterparty",
+        "smart-contract",
+        "custody",
+        "liquidity"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "evm-branch-balances:rootstock:0x91edcee9567cd5612c9dedeaae24d5e574820af1"
+    },
+    {
+      "name": "Ethereum bridge USDCes",
+      "pct": 6.3,
+      "risk": "low",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "blacklistable": true,
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Circle and the BabelFish Ethereum bridge",
+      "riskFactors": [
+        "counterparty",
+        "smart-contract",
+        "custody",
+        "liquidity"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "evm-branch-balances:rootstock:0x8d1f7cbc6391d95e2774380e80a666febf655d6b"
+    },
+    {
+      "name": "BNB bridge DAIbs",
+      "pct": 4.97,
+      "risk": "low",
+      "coinId": "dai-makerdao",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Sky (MakerDAO) and the BabelFish BNB Chain bridge",
+      "riskFactors": [
+        "counterparty",
+        "smart-contract",
+        "custody",
+        "liquidity"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "evm-branch-balances:rootstock:0x6a42ff12215a90f50866a5ce43a9c9c870116e76"
+    },
+    {
+      "name": "Ethereum bridge DAIes",
+      "pct": 4.92,
+      "risk": "low",
+      "coinId": "dai-makerdao",
+      "depType": "collateral",
+      "assetClass": "stablecoin",
+      "issuerOrObligor": "Sky (MakerDAO) and the BabelFish Ethereum bridge",
+      "riskFactors": [
+        "counterparty",
+        "smart-contract",
+        "custody",
+        "liquidity"
+      ],
+      "liquidityHorizon": "unknown",
+      "sourceKey": "evm-branch-balances:rootstock:0x1a37c482465e78e6dabe1ec77b9a24d4236d2a11"
+    },
+    {
       "name": "Dollar on Chain DOC",
-      "pct": 0.9,
+      "pct": 0,
       "risk": "medium",
       "coinId": "doc-money-on-chain",
       "depType": "collateral",
@@ -68,7 +174,7 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-07-15",
+    "reviewedAt": "2026-12-22",
     "reviewer": "OpenAI Codex backing review",
     "confidence": "verified",
     "sources": [
@@ -105,11 +211,11 @@
         "url": "https://rootstock.blockscout.com/tx/0xf34c76dd9c4e113ea46ce0514f6a88ad2e8c996a1bd6fb14afbc3902ff89292c"
       }
     ],
-    "rationale": "The independent BabelFish adapter read the configured Rootstock reserve-contract balances at the exact capture. Normalizing the three positive dollar-pegged balances produced 89.4% DLLR, 9.7% bridged USDT, and 0.9% DOC; configured USDC and DAI balances were zero. Incident annotation reviewed 2026-11-12: the Sovryn XUSD/WRBTC pair was delisted on November 2 following the November 1 attack. Separately, the November 4 BabelFish ownership stop removed the conversion manager's XUSD mint/burn authority, stopping minting and redemption. Current pinned owner reads retain the containment multisig. The November 8 attack disclosure records 69,381.254896 XUSD debited from reward inventory, with examined DOC/DLLR principal returned; it expressly does not establish an equal backing shortfall for remaining XUSD holders or certify liquidity. The November 9 recovery manifest retains the stop and gives no restart date. Editorial choice: keep active monitoring with a conversion-halt notice and review hold because permanent failure or discontinuation is not established. This annotation does not renew the July composition/review dates, percentages, bridge valuation or whole-book coverage. Scoped metadata classification 2026-11-23: adds a pct 0 metadata-only row keyed to evm-branch-balances:rootstock:0x2d919f19d4892381d58edebeca66d5642cef1a1f for Legacy RIF Dollar RDOC, preserving the July 15 composition/review dates and weights. At pinned Rootstock block 9437737 (hash 0x333d41547680b2a8e5327a96d5cb35036a69f9dce3355d80844868a2606d27cf, 2026-11-23T23:19:47Z), contract 0x2d919f19d4892381d58edebeca66d5642cef1a1f returns name() RIF Dollar on Chain and symbol() RDOC, with balanceOf(BabelFish 0x1440d19436bEEaf8517896bffB957A88ec95a00F) = 0.9620017253309172 RDOC against XUSD totalSupply 761,359.4966534296. Money on Chain's official RDOC-Contract repository confirms RDOC is a RIF-collateralized USD stablecoin (untracked in Pharos), with unknown liquidityHorizon.",
-    "compositionBasis": "Exact live Rootstock reserve-contract balances captured on 2026-07-15",
-    "compositionAsOf": "2026-07-15",
+    "rationale": "The independent BabelFish adapter read the configured Rootstock reserve-contract balances at the exact capture. The July 15 split of 89.4% DLLR, 9.7% bridged USDT and 0.9% DOC left out the USDT, USDC and DAI bridge tokens; at block 9052831 DLLR was 47.7% of supply. The December 22 split at Rootstock block 9519442 counts every basket token at a nominal $1 against XUSD supply of 761,359.4967. Incident annotation reviewed 2026-11-12: the Sovryn XUSD/WRBTC pair was delisted on November 2 following the November 1 attack. Separately, the November 4 BabelFish ownership stop removed the conversion manager's XUSD mint/burn authority, stopping minting and redemption. Current pinned owner reads retain the containment multisig. The November 8 attack disclosure records 69,381.254896 XUSD debited from reward inventory, with examined DOC/DLLR principal returned; it expressly does not establish an equal backing shortfall for remaining XUSD holders or certify liquidity. The November 9 recovery manifest retains the stop and gives no restart date. Editorial choice: keep active monitoring with a conversion-halt notice and review hold because permanent failure or discontinuation is not established. This annotation did not renew bridge valuation or whole-book coverage. Scoped metadata classification 2026-11-23: adds a pct 0 metadata-only row keyed to evm-branch-balances:rootstock:0x2d919f19d4892381d58edebeca66d5642cef1a1f for Legacy RIF Dollar RDOC, preserving the July 15 composition/review dates and weights. At pinned Rootstock block 9437737 (hash 0x333d41547680b2a8e5327a96d5cb35036a69f9dce3355d80844868a2606d27cf, 2026-11-23T23:19:47Z), contract 0x2d919f19d4892381d58edebeca66d5642cef1a1f returns name() RIF Dollar on Chain and symbol() RDOC, with balanceOf(BabelFish 0x1440d19436bEEaf8517896bffB957A88ec95a00F) = 0.9620017253309172 RDOC against XUSD totalSupply 761,359.4966534296. Money on Chain's official RDOC-Contract repository confirms RDOC is a RIF-collateralized USD stablecoin (untracked in Pharos), with unknown liquidityHorizon.",
+    "compositionBasis": "Reserve-contract balances of every basket token at a nominal $1, read at Rootstock block 9519442 on 2026-12-22",
+    "compositionAsOf": "2026-12-22",
     "scope": "full-composition",
-    "knownUnknownExposure": "The historical July 15 three-row composition is fully linked for its original observation only. Source recovery recorded 2026-10-09T11:41:39Z by Sol curation campaign 2026-10-09 (W2L22Spark): the canonical Rootstock explorer token-balances endpoint for the issuer-documented manager returned twelve positive ERC-20 balances: DLLR, RUSDT, DOC, USDTbs, DAIes, USDCbs, DAIbs, USDCes, USDTes, BUSDbs, RDOC and ZUSD. These are unpinned explorer balances, not an exhaustive admitted backing census or whole-liability USD valuation. In particular, BIP-0011's BUSD deposit/swap removal does not establish a zero legacy BUSD balance. Several receipts lack quoted USD valuation, and the manager-to-whole-liability join remains unproved. The mandated helper has no registered Rootstock endpoint. No new percentages, zero-tail finding, liability coverage or composition date are asserted. knownUnknownExposurePct 0 belongs only to the retained historical review. November 12 incident annotation: the 89.4% DLLR row is a historical July weight, not current measured exposure to the halted Mynt book. Basket balances and positive XUSD totalSupply do not prove executable redemption. The independent BabelFish conversion path is itself stopped; no remaining-holder loss percentage is inferred from the reward-inventory debit.",
+    "knownUnknownExposure": "Every basket token above zero in the December 22 split is linked. The split uses nominal token units and does not value the bridge tokens for bridge or custody losses. Source recovery recorded 2026-10-09T11:41:39Z by Sol curation campaign 2026-10-09 (W2L22Spark): the canonical Rootstock explorer token-balances endpoint for the issuer-documented manager returned twelve positive ERC-20 balances: DLLR, RUSDT, DOC, USDTbs, DAIes, USDCbs, DAIbs, USDCes, USDTes, BUSDbs, RDOC and ZUSD. These are unpinned explorer balances, not an exhaustive admitted backing census or whole-liability USD valuation. In particular, BIP-0011's BUSD deposit/swap removal does not establish a zero legacy BUSD balance. Several receipts lack quoted USD valuation, and the manager-to-whole-liability join remains unproved. The mandated helper has no registered Rootstock endpoint. That recovery asserted no percentages or liability coverage. November 12 incident annotation: Basket balances and positive XUSD totalSupply do not prove executable redemption. The independent BabelFish conversion path is itself stopped; no remaining-holder loss percentage is inferred from the reward-inventory debit.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {

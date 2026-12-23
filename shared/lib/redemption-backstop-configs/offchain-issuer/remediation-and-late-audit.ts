@@ -407,21 +407,21 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
   "ctusd-citrea": {
     ...issuerBase,
     settlementModel: "days",
-    capacityModel: { kind: "reserve-sync-metadata" },
+    capacityModel: { kind: "unquantified" },
     costModel: fixedFee(
       0,
       "MoonPay Stablecoin Terms section 4.1: MoonPay does not currently charge fees for redeeming Stablecoins. This is the issuer fee only; bank, processor, network, and ecosystem charges may still apply",
     ),
-    reviewedAt: "2026-08-31",
+    reviewedAt: "2026-12-22",
     docs: [
       sourceRefRouteCapacity("Citrea", "https://citrea.xyz/"),
       sourceRef("Citrea documentation", "https://docs.citrea.xyz/", ["route"]),
       sourceRef("MoonPay Stablecoin Terms sections 3.3 and 4.1 (reviewed 2026-12-18)", "https://www.moonpay.com/legal/stablecoin_terms", ["fees", "settlement"]),
     ],
     notes: [
-      "Fiat-backed via MoonPay; reserves cryptographically attested on-chain by M0 Validators before minting",
+      "Fiat-backed via MoonPay; an authorized issuer account mints and burns ctUSD through M0's IssuerGateway, and the token contract holds no reserve asset",
       "MoonPay commits to commercially reasonable efforts and schedules processing after compliance checks without a completed payout deadline.",
-      "Live reserve metadata reads the M balance held by the ctUSD extension and verifies the configured M0 SwapFacility identity. This is direct backing evidence, not fiat-USD redemption capacity; a separately documented and enrolled ctUSD-to-M execution path would require its own exact output and execution proof.",
+      "Holders have no on-chain redemption call: the IssuerGateway burns only the balance of an account with the issuer role. Eligible customers redeem through their MoonPay account under MoonPay's terms.",
     ],
   },
   "xo-exodus": {
@@ -438,7 +438,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["settlement"],
       rationale:
-        "MoonPay Stablecoin Terms retain the documented 0 bps redemption charge but refer to an unpublished redemption schedule and expose no publication/update date; the 2026-09-04 re-open found no dated end-to-end settlement SLA, so settlement remains withheld.",
+        "MoonPay Stablecoin Terms (last modified January 25, 2026) retain the documented 0 bps redemption charge but refer to an unpublished redemption schedule; no dated end-to-end settlement SLA was found, so settlement remains withheld.",
       reviewedAt: "2026-09-04",
       docs: [
         sourceRef("MoonPay Stablecoin Terms", "https://www.moonpay.com/legal/stablecoin_terms", [
@@ -472,7 +472,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       sourceRef("M0 Dashboard", "https://dashboard.m0.org/", ["capacity"]),
     ],
     notes: [
-      "Solana SPL Token-2022 wrapper around M (M0); mint/redeem gated by KAST app and licensed payment partners",
+      "Solana SPL Token-2022 wrapper around M (M0). Direct wrap and unwrap are limited to allowlisted authorities. Any holder can swap USDK 1:1 into other M0 extensions through the M0 Swap Facility (MSwapi3WhNKMUGm9YrxGhypgUEt7wYQH3ZgG32XoWzH) with no program fee, but cannot unwrap to M there. Cash redemption is mediated by the KAST app and licensed partners.",
       "The reviewed KAST terms and M0 product description give no deadline for a holder to receive M after requesting USDK redemption.",
     ],
   },

@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "bounded-admin",
     "confidence": "verified",
-    "summary": "HBD is created at the Hive protocol layer through a HIVE<->HBD conversion mechanism; supply expands when HIVE is converted to HBD, bounded by a 20% print stop (DHF exempt) and a 30% haircut. At irreversible block 108364554, consensus-counted HBD debt was 25.25345% after excluding treasury-held HBD, so hbd_print_rate was 0 while HBD-to-HIVE conversion still paid the full nominal amount.",
+    "summary": "HBD is created at the Hive protocol layer through a HIVE<->HBD conversion mechanism; supply expands when HIVE is converted to HBD, bounded by a 20% print stop (DHF funding and savings interest exempt) and a 30% haircut. At irreversible block 108364554, consensus-counted HBD debt was 25.25345% after excluding treasury-held HBD, so hbd_print_rate was 0 while HBD-to-HIVE conversion still paid the full nominal amount.",
     "upgradeability": {
       "model": "custom",
       "canChangeMintLogic": true,
@@ -29,7 +29,7 @@
         "authorityType": "contract",
         "directMintAbility": "cap-limited",
         "chain": "hive",
-        "capDescription": "HBD is minted via on-chain HIVE-to-HBD conversion using the 3.5-day median price. Consensus stops new HBD printing for rewards and conversions at a 20% debt ratio; DHF payouts are exempt. At block 108364554 the treasury-adjusted ratio was 25.25345%, so printing was halted but the nominal conversion payout was not haircut.",
+        "capDescription": "HBD is minted via collateralized HIVE-to-HBD conversion: HBD is paid immediately against half the posted HIVE at the lowest price in the 3.5-day feed window, and the HIVE consumed is settled 3.5 days later at the median price, with a 5% fee applied in both steps. Consensus stops new HBD printing for rewards and conversions at a 20% debt ratio; DHF funding and savings interest are exempt. At block 108364554 the treasury-adjusted ratio was 25.25345%, so printing was halted but the nominal conversion payout was not haircut.",
         "canRaiseCap": true,
         "evidence": "Hive API state at irreversible block 108364554 reported 32,394,046.860 total HBD, 23,179,590.895 treasury HBD, 568,196,982.317 HIVE, and a 0.048 HBD/HIVE median feed. The implementation subtracts treasury HBD, producing 9,214,455.965 counted HBD and a 25.25345% debt ratio. hbd_print_rate=0 therefore reflects the 20% print stop, while the feed remained above the 30% hard-cap minimum. No permissioned minter exists: conversion is consensus-enforced and open to all users.",
         "failureDomainKeys": [

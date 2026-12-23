@@ -37,7 +37,7 @@
       "sourceKey": "usdai-proof-of-reserves:deal",
       "name": "GPU-backed infrastructure loans (NVIDIA hardware)",
       "pct": 42.884633856583,
-      "maturityDaysMax": 1095,
+      "maturityDaysMax": 1096,
       "risk": "high",
       "assetClass": "private-credit",
       "issuerOrObligor": "USD.AI borrower SPVs financing NVIDIA GPU compute (21 share-bearing loan positions in the reviewed reserve index)",
@@ -92,7 +92,7 @@
         "reserveName": "GPU-backed infrastructure loans (NVIDIA hardware)",
         "pct": 42.884633856583,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "GPU infrastructure loans are private-credit positions, not tracked stablecoin dependencies. The 2026-12-06 issuer reserve API publishes documentId, borrower, term in seconds, remaining amounts and share per loan: the maximum term among the 21 share-bearing active loans is 94,608,000 seconds (1,095 days). That disclosed maximum is the whole-slice maturity bound recorded on the slice; it does not establish borrower credit quality, appraisal, insurance, or enforceability."
+        "rationale": "GPU infrastructure loans are private-credit positions, not tracked stablecoin dependencies. The 2026-12-06 issuer reserve API publishes documentId, borrower, term in seconds, remaining amounts and share per loan: the maximum term among the 21 share-bearing active loans is 94,608,000 seconds (1,095 days). That disclosed maximum is the whole-slice maturity bound recorded on the slice; it does not establish borrower credit quality, appraisal, insurance, or enforceability. A 2026-12-22 read shows a loan originated on 2026-12-18 with a contractual term of 94,694,400 seconds (1,096 days), which is now the slice maximum."
       }
     ]
   },

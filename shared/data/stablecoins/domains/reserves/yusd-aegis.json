@@ -140,16 +140,12 @@
       {
         "name": "Fireblocks",
         "role": "custodian"
-      },
-      {
-        "name": "CEFFU",
-        "role": "custodian"
       }
     ],
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-01",
+    "reviewedAt": "2026-12-22",
     "reviewer": "Sol curation pass 2026-10-01 (CurB21YUSD)",
     "confidence": "verified",
     "sources": [
@@ -160,9 +156,13 @@
       {
         "label": "Accountable YUSD reserve deployment dashboard",
         "url": "https://aegis.accountable.capital:10443/dashboard/YUSD"
+      },
+      {
+        "label": "Aegis due diligence pack",
+        "url": "https://aegis.im/due-diligence"
       }
     ],
-    "uncertainty": "Aegis names Copper, Fireblocks, and CEFFU as custodian partners and describes off-exchange settlement. The dashboard identifies Copper and Fireblocks deployment balances, not legal asset segregation, bankruptcy remoteness, reuse terms, or CEFFU's current reserve allocation. No protective legal safeguard or provider share is inferred.",
+    "uncertainty": "Aegis names Copper and Fireblocks as the custodians of YUSD collateral and describes off-exchange settlement of the Copper balance. The dashboard identifies Copper and Fireblocks deployment balances, not legal asset segregation, bankruptcy remoteness or reuse terms. No protective legal safeguard or provider share is inferred.",
     "knownUnknownExposurePct": 100
   }
 }

@@ -30,6 +30,8 @@ export interface AssuranceProfileBase {
    * UA), so a profile whose index host rejects the default supplies its own.
    */
   indexHeaders?: Record<string, string>;
+  /** Issuance chains the report leaves out of its liabilities. While set, no collateralization ratio is published. */
+  omittedLiabilityChains?: readonly string[];
   /** Only AUDX has a reviewed bounded retry policy. */
   retryAfter429?: true;
 }

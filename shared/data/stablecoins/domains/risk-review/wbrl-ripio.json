@@ -32,7 +32,7 @@
         "url": "https://rpc.hyperliquid.xyz/evm"
       }
     ],
-    "evidence": "Re-reviewed 2026-10-19. wBRL is natively issued on eight chains; totalSupply at the pinned reads totals 16,677,452.10 wBRL. Ethereum block 26224803: 7,191,964.22 (43.12%); Celo block 80490220: 3,845,577.95 (23.06%); HyperEVM block 48936544: 2,624,366.24 (15.74%); Base block 52800815: 2,271,615.30 (13.62%); World Chain 457,152.38 (2.74%); BSC 208,310.62 (1.25%); Polygon 45,465.55 (0.27%); Gnosis 32,999.84 (0.20%). The census omits Celo and HyperEVM, so both were measured directly; each exceeds the 10% materiality threshold. Ethereum, Base and World Chain run the pause-only LatamStable revision: PAUSER_ROLE is held by Ripio EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and paused() returned false. Celo and HyperEVM run the compliance revision (verified source at Celo implementation 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d): COMPLIANCE_ROLE-gated blockUser(address)/unblockUser(address) and setEnforceBlocklist(bool), with _update rejecting blocked senders or recipients when enforcement is enabled. At the pinned Celo and HyperEVM blocks enforceBlocklist() returned false, but Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds COMPLIANCE_ROLE (granted at initialization, never revoked), so a named holder can be blocked and enforcement enabled by that same authority. A holder-targeted denylist is therefore live on material deployments and the status is Yes. The Ethereum/Base global pause is a Possible-level control and does not independently establish Yes.",
+    "evidence": "Re-reviewed 2026-10-19. wBRL is natively issued on nine EVM chains; totalSupply at the pinned October reads of eight of them, without Arc, totals 16,677,452.10 wBRL. Ethereum block 26224803: 7,191,964.22 (43.12%); Celo block 80490220: 3,845,577.95 (23.06%); HyperEVM block 48936544: 2,624,366.24 (15.74%); Base block 52800815: 2,271,615.30 (13.62%); World Chain 457,152.38 (2.74%); BSC 208,310.62 (1.25%); Polygon 45,465.55 (0.27%); Gnosis 32,999.84 (0.20%). The census omits Celo and HyperEVM, so both were measured directly; each exceeds the 10% materiality threshold. Ethereum, Base and World Chain run the pause-only LatamStable revision: PAUSER_ROLE is held by Ripio EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b and paused() returned false. BNB Chain, Polygon, Gnosis, Celo, HyperEVM and Arc run the compliance revision (verified source at Celo implementation 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d): COMPLIANCE_ROLE-gated blockUser(address), unblockUser(address) and setEnforceBlocklist(bool), with _update rejecting blocked senders or recipients when enforcement is enabled. enforceBlocklist() returned false on all six on 2026-12-22. COMPLIANCE_ROLE is held by EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f on BNB Chain, Polygon and Gnosis and by Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 on Celo, HyperEVM and Arc, so a named holder can be blocked and enforcement enabled by the same authority. A holder-targeted denylist is therefore live on material deployments and the status is Yes. The Ethereum/Base global pause is a Possible-level control and does not independently establish Yes.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -336,6 +336,28 @@
           {
             "label": "CoinGecko brazilian-real platform metadata",
             "url": "https://api.coingecko.com/api/v3/coins/brazilian-real"
+          }
+        ]
+      },
+      {
+        "id": "tempo:0x20c000000000000000000000300f15a4e574af99",
+        "destinationChain": "tempo",
+        "contractAddress": "0x20c000000000000000000000300f15a4e574af99",
+        "protocol": "Ripio-listed deployment (transfer controls unreviewed)",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "Ripio lists this separate TIP-20 token. At Tempo block 55160411 it read symbol wBRL, 6 decimals and a total supply of 4 wBRL. Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds its default admin role. Mint and transfer controls remain unreviewed.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 55160411,
+        "sources": [
+          {
+            "label": "Ripio local stablecoins: supported networks",
+            "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
           }
         ]
       }

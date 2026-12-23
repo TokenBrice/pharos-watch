@@ -68,11 +68,6 @@
       "decimals": 18
     },
     {
-      "chain": "hyperliquid",
-      "address": "0x84533b1512a3a23f0c9668d88fdf86feffdbb11a",
-      "decimals": 18
-    },
-    {
       "chain": "scroll",
       "address": "0x03569cc076654f82679c4ba2124d64774781b01d",
       "decimals": 18
@@ -80,6 +75,16 @@
     {
       "chain": "berachain",
       "address": "0xf05a207442f14e446b0e32b12d2043bfc68cb1c9",
+      "decimals": 18
+    },
+    {
+      "chain": "plasma",
+      "address": "0xe09b197f8c517ba8ea9440c31a8ddcd049cf7ccc",
+      "decimals": 18
+    },
+    {
+      "chain": "swellchain",
+      "address": "0x1a17b22d762c8cf2ca0f07e2b3c32e7481bb0d8c",
       "decimals": 18
     }
   ],

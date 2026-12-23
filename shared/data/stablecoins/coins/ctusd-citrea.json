@@ -2,7 +2,7 @@
   "id": "ctusd-citrea",
   "name": "Citrea USD",
   "symbol": "ctUSD",
-  "oneLiner": "ctUSD is Citrea's native USD stablecoin issued by MoonPay on M0 Protocol, backed by U.S. Treasuries and cash with on-chain reserve attestations.",
+  "oneLiner": "ctUSD is Citrea's native USD stablecoin issued by MoonPay on M0 Protocol, with reserves that Citrea describes as U.S. Treasuries and cash.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized",
@@ -11,15 +11,15 @@
   "infrastructures": [
     "m0"
   ],
-  "collateral": "The direct onchain backing is M held by the ctUSD extension on Citrea. Citrea describes the underlying reserves as cash and short-term U.S. Treasury bills; MoonPay's stablecoin terms provide for reserve assets held for token holders in segregated accounts apart from corporate funds. These sources do not establish a ctUSD-specific SPV or a token-specific GENIUS authorization.",
-  "pegMechanism": "1:1 fiat-backed mint and redemption via MoonPay using M0 Protocol infrastructure; reserves cryptographically attested on-chain by independent M0 Validators before minting; fiat on/off ramp via Visa, Mastercard, Apple Pay, Google Pay, and PayPal through MoonPay's 30M+ verified user base",
+  "collateral": "The ctUSD contract holds no reserve asset; it held M0's M token until a December 10, 2026 upgrade. Citrea's documentation, which predates that upgrade, describes the reserves as cash and short-term U.S. Treasury bills; MoonPay's stablecoin terms provide for reserve assets held for token holders in segregated accounts apart from corporate funds. These sources do not establish a ctUSD-specific SPV or a token-specific GENIUS authorization, and Pharos has not located on-chain proof of the current reserves.",
+  "pegMechanism": "1:1 fiat-backed mint and redemption via MoonPay for eligible onboarded customers; an authorized issuer account mints and burns ctUSD through M0's IssuerGateway, with a delay and rate limit on issuer mints; fiat on/off ramp via Visa, Mastercard, Apple Pay, Google Pay, and PayPal through MoonPay's 30M+ verified user base",
   "mechanismArchetype": "fiat-cash",
   "archetypeOverride": true,
   "mechanismArchetypeReview": {
     "disposition": "resolved",
     "reviewedAt": "2026-10-03",
     "reviewer": "Unknown-wave W1R67 exact holder-claim review",
-    "rationale": "Citrea defines ctUSD as a fixed 1:1 dollar stablecoin issued by MoonPay, not a variable-NAV investment fund share. MoonPay terms 1.2 state that holders receive no returns or appreciation; 3.2 specifies one-for-one USD redemption. Its direct M wrapper dependency and the parent's Treasury backing remain recorded separately and are not a fund-share right of ctUSD holders.",
+    "rationale": "Citrea defines ctUSD as a fixed 1:1 dollar stablecoin issued by MoonPay, not a variable-NAV investment fund share. MoonPay terms 1.2 state that holders receive no returns or appreciation; 3.2 specifies one-for-one USD redemption. The former M wrapper was removed by the December 10, 2026 upgrade, and the reserves described for ctUSD are not a fund-share right of its holders.",
     "sources": [
       {
         "label": "Exact ctUSD issuer and fixed dollar denomination",
@@ -37,13 +37,6 @@
   "llamaId": "350",
   "detailProvider": "defillama",
   "geckoId": "citrea-usd",
-  "proofOfReserves": {
-    "type": "real-time",
-    "url": "https://dashboard.m0.org/",
-    "provider": "M0 Protocol",
-    "attestorTier": "niche",
-    "cadence": "real-time"
-  },
   "links": [
     {
       "label": "Website",
@@ -76,41 +69,5 @@
   "custodyModel": "institutional-regulated",
   "governanceQuality": "regulated-entity",
   "collateralQuality": "rwa",
-  "liveReservesConfig": {
-    "adapter": "m0-wrapper-underlying",
-    "version": 1,
-    "semantics": "single-asset",
-    "breakerScope": "ctusd-citrea",
-    "display": {
-      "url": "https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd",
-      "label": "Citrea USD documentation"
-    },
-    "inputs": {
-      "primary": {
-        "kind": "onchain-evm",
-        "chain": "citrea",
-        "rpcMode": "public-rpc"
-      }
-    },
-    "params": {
-      "mode": "m-extension",
-      "wrapperAddress": "0x8D82c4E3c936C7B5724A382a9c5a4E6Eb7aB6d5D",
-      "expectedMTokenAddress": "0x866A2BF4E572CbcF37D5071A7a58503Bfb36be1b",
-      "expectedSwapFacilityAddress": "0xB6807116b3B1B321a390594e31ECD6e0076f6278",
-      "swapperAddress": "0x4743A4e199E3d5a86fDd2d3E3A1653b9BE9d4c7a",
-      "slice": {
-        "name": "M token held by Citrea USD",
-        "risk": "low",
-        "coinId": "m-m0",
-        "depType": "wrapper"
-      },
-      "sourceUrls": [
-        "https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd",
-        "https://docs.m0.org/protocol/extensions",
-        "https://explorer.mainnet.citrea.xyz/tx/0xc118b7e5fc92d0835123fed959346775b041192f7dec47040cd3636a87f93c06"
-      ],
-      "rpcUrl": "https://rpc.mainnet.citrea.xyz"
-    }
-  },
   "launchDate": "2026-01-27"
 }

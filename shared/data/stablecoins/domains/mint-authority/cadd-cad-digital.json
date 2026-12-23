@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "CADD's reviewed ERC20F deployments on Ethereum, Base and Arc issue natively through the same MINTER_ROLE and DEFAULT_ADMIN_ROLE addresses, with no cap, timelock or proven multisig behind any of them. Ethereum and Base share the UPGRADER_ROLE holder modeled in the structured upgradeability block; on Arc at the November 29 review, UPGRADER_ROLE was empty and DEFAULT_ADMIN_ROLE could grant it without a timelock. Per-chain issuance is unbounded and operator-mediated, with no contract conserving supply between the chains, while Tetra publishes periodic CSAE 3000 attestations of its pooled trust reserve and is prudentially supervised in Alberta.",
+    "summary": "CADD's ERC20F deployments on Ethereum, Base and Arc issue natively through the same MINTER_ROLE and DEFAULT_ADMIN_ROLE addresses. The Tempo TIP-20, which carried most of the supply at the December 22, 2026 review, shares that administrator but uses a separate issuer key, and the Solana mint is controlled by a single wallet that also holds freeze and permanent-delegate authority. No cap, timelock or proven multisig sits behind any of them. Ethereum and Base share the UPGRADER_ROLE holder modeled in the structured upgradeability block; on Arc at the November 29 review, UPGRADER_ROLE was empty and DEFAULT_ADMIN_ROLE could grant it without a timelock. Per-chain issuance is unbounded and operator-mediated, with no contract conserving supply between the chains, while Tetra publishes periodic CSAE 3000 attestations of its pooled trust reserve and is prudentially supervised in Alberta.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -256,6 +256,80 @@
         "observedAt": "2026-11-29",
         "observedBlock": 33671774,
         "evidence": "At Arc block 33671774 (2026-11-29T00:30:54Z) this account holds DEFAULT_ADMIN_ROLE and has empty runtime code. getRoleAdmin returns DEFAULT_ADMIN_ROLE for both MINTER_ROLE and UPGRADER_ROLE. The deployment-to-pin role history contains zero upgrader grants. The default admin's only transaction through the pin granted BURNER_ROLE at block 21178864. The unpaused proxy lets this admin grant MINTER_ROLE or UPGRADER_ROLE without a timelock, enabling new issuance or replacement of the mint logic. Signer custody is undisclosed."
+      },
+      {
+        "chain": "tempo",
+        "address": "0x23bc48ebb04cfabdd09869aa28c832d57a0f174a",
+        "label": "CADD ISSUER_ROLE holder (Tempo)",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "deploymentRefs": [
+          "tempo:0x20c000000000000000000000d65b4808c85dbb81"
+        ],
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "sources": [
+          {
+            "label": "CADD Tempo token",
+            "url": "https://explorer.tempo.xyz/address/0x20c000000000000000000000d65b4808c85dbb81"
+          },
+          {
+            "label": "TIP-20 role semantics",
+            "url": "https://docs.tempo.xyz/protocol/tip20/spec"
+          }
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 55156941,
+        "evidence": "At Tempo block 55156941, hasRole returned true for ISSUER_ROLE on this account and false for the minter shared by Ethereum, Base and Arc (0x4b37dd8b672ba9f738d888e43ecfaf946cdcadd9). The TIP-20 supply cap is uint128 max, so there is no effective on-chain cap. The account carries the EIP-7702 indicator for the Fireblocks UniversalGaslessDelegate; signer custody is undisclosed."
+      },
+      {
+        "chain": "tempo",
+        "address": "0xb3a77dd7c30cdf4f30ae515f73d96f3f41593fce",
+        "label": "CADD DEFAULT_ADMIN_ROLE holder (Tempo)",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "deploymentRefs": [
+          "tempo:0x20c000000000000000000000d65b4808c85dbb81"
+        ],
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "sources": [
+          {
+            "label": "CADD Tempo token",
+            "url": "https://explorer.tempo.xyz/address/0x20c000000000000000000000d65b4808c85dbb81"
+          },
+          {
+            "label": "TIP-20 role semantics",
+            "url": "https://docs.tempo.xyz/protocol/tip20/spec"
+          }
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 55156941,
+        "evidence": "At Tempo block 55156941, hasRole returned true for DEFAULT_ADMIN_ROLE on this account, the same administrator as on Ethereum, Base and Arc. It can grant ISSUER_ROLE and other TIP-20 roles and set the supply cap and transfer policy; no timelock was observed. PAUSE_ROLE and UNPAUSE_ROLE are held by EOA 0x47a5059be8e1876346f4b854377baaa3c0e0d4eb. The token is a protocol-native TIP-20, so no contract upgrade role applies."
+      },
+      {
+        "chain": "solana",
+        "address": "8of6bngvXeTW17TR9EgYEi3kJMX1FAd2Uj4b375YyoU2",
+        "label": "CADD Solana mint, freeze and permanent-delegate authority",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "deploymentRefs": [
+          "solana:Az9eyxEaiZD9AX4j5nP19Cm79eyfNriTuddMSQmLNEBm"
+        ],
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "sources": [
+          {
+            "label": "CADD Solana mint",
+            "url": "https://solscan.io/token/Az9eyxEaiZD9AX4j5nP19Cm79eyfNriTuddMSQmLNEBm"
+          }
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484758288,
+        "evidence": "At Solana slot 484758288, the Token-2022 mint returned this address as mint, freeze, permanent-delegate, pause, mint-close, transfer-hook and transfer-fee authority. It is a System Program wallet with no data, not a multisig account. It can mint without a cap, freeze accounts, move or burn any holder balance, and pause transfers. Its off-chain signing arrangement is undisclosed."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -296,7 +370,7 @@
           "url": "https://tetradg.com/cadd-reserve-attestations/"
         }
       ],
-      "evidence": "Canonical-boundary review at Ethereum block 25774447 (2026-08-17T11:16:59Z): the Ethereum proxy resolves to implementation 0x0f25045d15c163478bb67c56c5d9d602628f4f62, and current hasRole calls confirm 0x4b37dd8b holds MINTER_ROLE, 0xb3a77dd7 holds DEFAULT_ADMIN_ROLE, and 0x9367b51c holds UPGRADER_ROLE on the canonical Ethereum deployment. The verified ERC20F source exposes direct mint(address,uint256) behind MINTER_ROLE and UUPS _authorizeUpgrade() behind UPGRADER_ROLE, with no numeric mint cap. Tetra's terms state that each CADD issued is backed by CAD$1.00 held in trust and that redemptions burn CADD at a Burn Address on the applicable Supported Blockchain; Tetra lists Ethereum and Base with the same address. Those primary materials do not prove that Base maintains an independently reconciled reserve/liability ledger or disclose a bridge endpoint, adapter, peer, lockbox, validator, or supply-conservation mechanism. Under the conservative reopened determination, only Ethereum remains in Mint Authority as native issuance; the Base role, administration, upgrade, and pause surfaces are authored in Bridge Risk. The EIP-7702 role accounts delegate to Fireblocks' UniversalGaslessDelegate, but the private-key custody policy remains undisclosed. The registry records Alberta Treasury Board and Finance under Alberta's Loan and Trust Corporations Act as the named prudential regulator. Resolved 2026-08-18. The June 2026 Baker Tilly WM CSAE 3000 report defines CADD in Circulation as the total CADD token supply on the Base, Tempo and Ethereum chains against a single pooled trust reserve, so Base liabilities are reconciled at the aggregate level; there is no per-chain sub-ledger and none is required for the aggregate attestation to cover Base. No cross-chain mechanism binds Base minting to Ethereum burns: the eight-role AccessControl graph is identical on both chains, the same MINTER_ROLE holder was confirmed on both at 2026-08-18, no bridge adapter holds MINTER_ROLE on Base, and Base mints are overwhelmingly unpaired with Ethereum burns. Base is therefore native issuance and its role holders are authored here rather than under Bridge Risk. Tempo supply is not publicly readable and whether the issuer keeps an internal per-chain sub-ledger is undisclosed; neither bears on the questions this review had left open.",
+      "evidence": "Canonical-boundary review at Ethereum block 25774447 (2026-08-17T11:16:59Z): the Ethereum proxy resolves to implementation 0x0f25045d15c163478bb67c56c5d9d602628f4f62, and current hasRole calls confirm 0x4b37dd8b holds MINTER_ROLE, 0xb3a77dd7 holds DEFAULT_ADMIN_ROLE, and 0x9367b51c holds UPGRADER_ROLE on the canonical Ethereum deployment. The verified ERC20F source exposes direct mint(address,uint256) behind MINTER_ROLE and UUPS _authorizeUpgrade() behind UPGRADER_ROLE, with no numeric mint cap. Tetra's terms state that each CADD issued is backed by CAD$1.00 held in trust and that redemptions burn CADD at a Burn Address on the applicable Supported Blockchain; Tetra lists Ethereum and Base with the same address. Those primary materials do not prove that Base maintains an independently reconciled reserve/liability ledger or disclose a bridge endpoint, adapter, peer, lockbox, validator, or supply-conservation mechanism. Under the conservative reopened determination, only Ethereum remains in Mint Authority as native issuance; the Base role, administration, upgrade, and pause surfaces are authored in Bridge Risk. The EIP-7702 role accounts delegate to Fireblocks' UniversalGaslessDelegate, but the private-key custody policy remains undisclosed. The registry records Alberta Treasury Board and Finance under Alberta's Loan and Trust Corporations Act as the named prudential regulator. Resolved 2026-08-18. The June 2026 Baker Tilly WM CSAE 3000 report defines CADD in Circulation as the total CADD token supply on the Base, Tempo and Ethereum chains against a single pooled trust reserve, so Base liabilities are reconciled at the aggregate level; there is no per-chain sub-ledger and none is required for the aggregate attestation to cover Base. No cross-chain mechanism binds Base minting to Ethereum burns: the eight-role AccessControl graph is identical on both chains, the same MINTER_ROLE holder was confirmed on both at 2026-08-18, no bridge adapter holds MINTER_ROLE on Base, and Base mints are overwhelmingly unpaired with Ethereum burns. Base is therefore native issuance and its role holders are authored here rather than under Bridge Risk. Tempo supply is readable through TIP-20 totalSupply(); whether the issuer keeps an internal per-chain sub-ledger is undisclosed, and neither bears on the questions this review had left open.",
       "reviewer": "Codex mint/bridge boundary reopened verification",
       "reviewedAt": "2026-08-18",
       "disposition": "scoreable"

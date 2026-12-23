@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "unknown",
-    "summary": "WCOP has seven tracked and reviewed independent native issuance deployments on Ethereum, Base, Worldchain, BSC, Polygon, Gnosis and Celo, with separate issuer-operated burn/mint transfer machinery. The first six retain the reviewed issuer EOA and Safe controls. On Celo the 4-of-7 Safe directly holds native MINTER, DEFAULT_ADMIN and UPGRADER roles, while the native LimitedMinter supplies a separately raiseable daily-limited facility. Celo native issuance is not a conserved bridge-only representation; LimitedMinterBridge and BridgeDeposit capabilities remain exclusively in Bridge Risk. Ripio also announced WCOP live on Arc on September 16, 2026; its exact deployment, issuance controls and liability census remain unresolved, so these seven reviewed deployments are not a complete asset-wide census.",
+    "summary": "WCOP has seven reviewed independent native issuance deployments on Ethereum, Base, Worldchain, BSC, Polygon, Gnosis and Celo, with separate issuer-operated burn/mint transfer machinery. The first six retain the reviewed issuer EOA and Safe controls. On Celo the 4-of-7 Safe directly holds native MINTER, DEFAULT_ADMIN and UPGRADER roles, while the native LimitedMinter supplies a separately raiseable daily-limited facility. Celo native issuance is not a conserved bridge-only representation; LimitedMinterBridge and BridgeDeposit capabilities remain exclusively in Bridge Risk. Ripio also lists wCOP on Arc and HyperEVM at 0x8a1d45e102e886510e891d2ec656a708991e2d76 and on Tempo at 0x20c000000000000000000000e96cb1de9791e2e8; their issuance controls remain unreviewed, so these seven reviewed deployments are not a complete asset-wide census.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -229,7 +229,7 @@
     "review": {
       "disposition": "unresolved",
       "unresolvedQuestions": [
-        "Ripio announced WCOP live on Arc on September 16, 2026; establish the exact Arc deployment, native-versus-representation issuance, mint and upgrade authorities, and liability census before claiming complete asset-wide coverage."
+        "Ripio lists wCOP on Arc, HyperEVM and Tempo; establish native-versus-representation issuance, mint and upgrade authorities, and liability census on each before claiming complete asset-wide coverage."
       ],
       "sources": [
         {

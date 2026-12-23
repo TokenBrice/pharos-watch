@@ -17,12 +17,12 @@
         "0x69edf9fa820df057e493635ed1db6b9e5f8124a0"
       ],
       "adminAddresses": [
-        "0x564fd647254ec3e0bd704c463c1d4494307e88b4"
+        "0xdf81440e9ef1266baa106eca2a6047f2b2e9a1a6"
       ],
       "canChangeMintLogic": true,
       "controlRef": "SOFID UPGRADER_ROLE (EOA)",
-      "observedAt": "2026-10-01",
-      "observedBlock": 26095798,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688744,
       "sources": [
         {
           "label": "SOFID contract on Blockscout",
@@ -100,16 +100,16 @@
         "label": "SOFID UPGRADER_ROLE (EOA)",
         "role": "minter-admin",
         "authorityType": "eoa",
-        "address": "0x564fd647254ec3e0bd704c463c1d4494307e88b4",
+        "address": "0xdf81440e9ef1266baa106eca2a6047f2b2e9a1a6",
         "chain": "ethereum",
         "directMintAbility": "upgrade-only",
         "deploymentRefs": [
           "ethereum:0x0cb6d03b0ac88a463f67b7ad99f9f3ec4678092e"
         ],
         "canRaiseCap": true,
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095798,
-        "evidence": "At Ethereum block 25770993, hasRole(UPGRADER_ROLE, 0x564fd647254ec3e0bd704c463c1d4494307e88b4) returned true and eth_getCode returned no bytecode. UPGRADER_ROLE = 0xcf6f9f892731e14b8859835f2ff35575f447fb501f46243c4eb8bac19e31a050 and can upgrade the UUPS proxy implementation without an independent timelock.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688744,
+        "evidence": "At Ethereum block 26688744, hasRole(UPGRADER_ROLE, 0xdf81440e9ef1266baa106eca2a6047f2b2e9a1a6) returned true and eth_getCode returned no bytecode. UPGRADER_ROLE = 0x189ab7a9244df0848122154315af71fe140f3db0fe014031783b0946b8c9d2e3 and can upgrade the UUPS proxy implementation without an independent timelock.",
         "sources": [
           {
             "label": "SOFID contract on Etherscan",
@@ -145,6 +145,33 @@
         "evidence": "At Ethereum block 23997691, MinterConfigured set this native minter's daily mint and burn limits to 500000000000000 base units. At block 25747120, MinterLimitUsed recorded this address with isBridge=false, a 1000000-unit mint, and 499999999000000 units remaining. A current eth_call simulation of mint succeeded, and the address returned no bytecode, confirming the direct native MINTER_ROLE EOA."
       },
       {
+        "chain": "ethereum",
+        "address": "0x70da16c7795a2c8c59d17638e575877b4995233e",
+        "label": "SOFID second native MINTER_ROLE EOA",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "cap-limited",
+        "deploymentRefs": [
+          "ethereum:0x0cb6d03b0ac88a463f67b7ad99f9f3ec4678092e"
+        ],
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Configured with a 500000000000000-base-unit daily mint and burn limit; the contract-wide mint cap is 100000000000000 base units per transaction. This EOA cannot raise its own limit; MASTER_MINTER_ROLE, DEFAULT_ADMIN, or an implementation upgrade can change the issuance constraints.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688795,
+        "sources": [
+          {
+            "label": "SOFID contract on Blockscout",
+            "url": "https://eth.blockscout.com/address/0x0CB6d03B0aC88A463F67B7Ad99f9f3ec4678092E"
+          },
+          {
+            "label": "SOFID Stablecoin implementation on Blockscout",
+            "url": "https://eth.blockscout.com/address/0x69edf9fa820df057e493635ed1db6b9e5f8124a0"
+          }
+        ],
+        "evidence": "At Ethereum block 26688795, hasRole(MINTER, 0x70da16c7795a2c8c59d17638e575877b4995233e) returned true with MINTER = 0xf0887ba65ee2024ea881d91b74c2450ef19e1557f03bed3ea9f16b037cbe2dc9, mintingMaxLimitOf and burningMaxLimitOf for native minting each returned 500000000000000, and eth_getCode returned no bytecode. MASTER_MINTER_ROLE granted the role at block 26356918 on 2026-11-06."
+      },
+      {
         "chain": "solana",
         "address": "ApCJFZLJa6ZKW5i599AQcsJbRuePvX9f8hLNzC6zq81t",
         "label": "SOFID Solana Token-2022 mint-authority multisig",
@@ -178,7 +205,7 @@
     "reconciliation": "periodic",
     "supervision": "prudential",
     "review": {
-      "evidence": "At Ethereum block 25770993, the ERC1967 UUPS proxy 0x0CB6d03B...678092E pointed to the verified Stablecoin implementation 0x69edf9fa820df057e493635ed1db6b9e5f8124a0; its EIP-1967 admin slot was zero. DEFAULT_ADMIN_ROLE = EOA 0xd84519fc... (no bytecode confirmed), MASTER_MINTER_ROLE = EOA 0x06720dec... (no bytecode confirmed, hasRole true), and UPGRADER_ROLE = EOA 0x564fd... (no bytecode confirmed, hasRole true). MASTER_MINTER_ROLE configures native minters and their limits but is not itself the native mint caller; the current native MINTER_ROLE EOA 0x0B4a0152...cE6 is cap-limited at 500000000000000 base units per day, with an isBridge=false usage observation. At finalized Solana slot 439738944, the Token-2022 deployment APhcqtz...HfS had a live 1-of-2 mint-authority multisig with the two recorded signers. Both authored deployments are native issuance routes for SoFi Bank, N.A.; no bridge representation or configured bridge machinery was identified. The Ethereum implementation's generic BRIDGE_MINTER code path is not treated as a bridge route without a configured role and representation. Economic-posture fields remain: BitGo-operated issuance and upgrade EOAs can mint or replace mint logic without an independent timelock, SoFi's official materials describe 1:1 backing and recurring independent monthly reports, but those periodic reports do not establish real-time whole-supply reconciliation, and the OCC supervises issuer SoFi Bank, N.A.",
+      "evidence": "At Ethereum block 25770993, the ERC1967 UUPS proxy 0x0CB6d03B...678092E pointed to the verified Stablecoin implementation 0x69edf9fa820df057e493635ed1db6b9e5f8124a0; its EIP-1967 admin slot was zero. DEFAULT_ADMIN_ROLE = EOA 0xd84519fc... (no bytecode confirmed), MASTER_MINTER_ROLE = EOA 0x06720dec... (no bytecode confirmed, hasRole true), and UPGRADER_ROLE = EOA 0xdf81440e9ef1266baa106eca2a6047f2b2e9a1a6 (no bytecode confirmed, hasRole true). MASTER_MINTER_ROLE configures native minters and their limits but is not itself the native mint caller; the native MINTER_ROLE EOAs 0x0b4a0152e0d720cc64ab1b8cd8cea7b0bbacbce6 and 0x70da16c7795a2c8c59d17638e575877b4995233e are each cap-limited at 500000000000000 base units per day, with an isBridge=false usage observation for the first. At finalized Solana slot 439738944, the Token-2022 deployment APhcqtz...HfS had a live 1-of-2 mint-authority multisig with the two recorded signers. Both authored deployments are native issuance routes for SoFi Bank, N.A.; no bridge representation or configured bridge machinery was identified. The Ethereum implementation's generic BRIDGE_MINTER code path is not treated as a bridge route without a configured role and representation. Economic-posture fields remain: BitGo-operated issuance and upgrade EOAs can mint or replace mint logic without an independent timelock, SoFi's official materials describe 1:1 backing and recurring independent monthly reports, but those periodic reports do not establish real-time whole-supply reconciliation, and the OCC supervises issuer SoFi Bank, N.A.",
       "reviewer": "Claude Phase 0c continuation; Sol economic-posture batch 2026-08-15; Codex Wave 2 external research 2026-08-15; Codex mint-bridge-boundary migration 2026-08-16",
       "reviewedAt": "2026-08-16",
       "sources": [

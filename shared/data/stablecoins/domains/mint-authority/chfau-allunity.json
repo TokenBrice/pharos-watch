@@ -4,19 +4,23 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "CHFAU is issuer-native on Ethereum, Polygon, Base, Tempo, Solana, and Arc. Ethereum, Polygon, and Base share a UUPS implementation; Arc uses a different implementation. The same minter/admin addresses hold the respective roles on all four EVM chains. Solana mint and freeze authority is program-owned; its program administration remains unresolved. Tempo role members and Arc upgrade authorization remain unresolved.",
+    "summary": "CHFAU is issuer-native on Ethereum, Polygon, Base, Tempo, Solana, and Arc. All four EVM proxies are UUPS. Ethereum, Polygon, and Arc run functionally equivalent code; Base was upgraded on 1 October 2026 to an implementation that adds signed-authorization transfers and has no verified source. The same minter/admin addresses hold the respective roles on all four EVM chains. Solana mint and freeze authority is held by an AllUnity program that one wallet administers and can upgrade, with one wallet listed as minter. On Tempo the same admin EOA manages roles and two EOAs hold the issuer role (the EVM minter and the EVM burner). The same admin EOA can upgrade the Arc proxy with no delay.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
         "base:0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
         "ethereum:0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
-        "polygon:0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78"
+        "polygon:0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
+        "arc:0xc6df1b92a6ae61a27059c41e541a91ce8dcb1605"
       ],
       "proxyAddresses": [
-        "0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78"
+        "0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
+        "0xc6df1b92a6ae61a27059c41e541a91ce8dcb1605"
       ],
       "implementationAddresses": [
-        "0x5cad3aaaef687009665d15fed23ded57862ee003"
+        "0x5cad3aaaef687009665d15fed23ded57862ee003",
+        "0x0957a5b68b614f22b2dd8bd9d6879858beaaa6a0",
+        "0xa5a15c2f23daf75563355f9397ab51ca320ce7e5"
       ],
       "adminAddresses": [
         "0xddaca43e3ae3a1485880a835edbf8924ab142b5f"
@@ -24,8 +28,8 @@
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "CHFAU EVM default admin",
-      "observedAt": "2026-07-21",
-      "observedBlock": 25584014,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688938,
       "sources": [
         {
           "label": "CHFAU Ethereum UUPS proxy",
@@ -46,6 +50,14 @@
         {
           "label": "CHFAU Polygon UUPS proxy",
           "url": "https://polygonscan.com/address/0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78#code"
+        },
+        {
+          "label": "CHFAU Base implementation (source not verified)",
+          "url": "https://basescan.org/address/0x0957a5b68b614f22b2dd8bd9d6879858beaaa6a0#code"
+        },
+        {
+          "label": "Arc mainnet pinned JSON-RPC",
+          "url": "https://rpc.mainnet.arc.io"
         }
       ]
     },
@@ -57,7 +69,8 @@
           "ethereum:0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
           "base:0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
           "polygon:0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
-          "arc:0xc6df1b92a6ae61a27059c41e541a91ce8dcb1605"
+          "arc:0xc6df1b92a6ae61a27059c41e541a91ce8dcb1605",
+          "tempo:0x20c00000000000000000000042109aef2f8b28e1"
         ],
         "label": "CHFAU EVM MINTER_ROLE holder",
         "role": "direct-minter",
@@ -73,11 +86,15 @@
           {
             "label": "CHFAU Ethereum implementation",
             "url": "https://etherscan.io/address/0x5cad3aaaef687009665d15fed23ded57862ee003#code"
+          },
+          {
+            "label": "Tempo RPC",
+            "url": "https://rpc.tempo.xyz"
           }
         ],
         "observedAt": "2026-07-21",
         "observedBlock": 25584014,
-        "evidence": "hasRole(MINTER_ROLE, 0xd443f046...) returned true on Ethereum block 25584014, Base block 48941293, and Polygon block 90644625. eth_getCode on Ethereum returned no bytecode, resolving the shared active EVM minter as an EOA."
+        "evidence": "hasRole(MINTER_ROLE, 0xd443f046...) returned true on Ethereum block 25584014, Base block 48941293, and Polygon block 90644625. eth_getCode on Ethereum returned no bytecode, resolving the shared active EVM minter as an EOA. At Tempo block 55157747, hasRole(0xd443f0460c39194faaa06bcd018422fcc70178dd, ISSUER_ROLE) also returned true."
       },
       {
         "chain": "ethereum",
@@ -86,7 +103,8 @@
           "ethereum:0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
           "base:0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
           "polygon:0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
-          "arc:0xc6df1b92a6ae61a27059c41e541a91ce8dcb1605"
+          "arc:0xc6df1b92a6ae61a27059c41e541a91ce8dcb1605",
+          "tempo:0x20c00000000000000000000042109aef2f8b28e1"
         ],
         "label": "CHFAU EVM default admin",
         "role": "minter-admin",
@@ -98,11 +116,37 @@
           {
             "label": "CHFAU Ethereum token",
             "url": "https://etherscan.io/address/0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78#readContract"
+          },
+          {
+            "label": "Tempo RPC",
+            "url": "https://rpc.tempo.xyz"
           }
         ],
         "observedAt": "2026-07-21",
         "observedBlock": 25584014,
-        "evidence": "hasRole(DEFAULT_ADMIN_ROLE, 0xddaca43e...) returned true on Ethereum block 25584014, Base block 48941293, and Polygon block 90644625. Each proxy's EIP-1967 implementation slot resolved to 0x5cad3aaa..., and eth_getCode on Ethereum returned no bytecode for the admin. The verified UUPS token interface gates upgrades through DEFAULT_ADMIN_ROLE with no separate on-chain delay."
+        "evidence": "hasRole(DEFAULT_ADMIN_ROLE, 0xddaca43e...) returned true on Ethereum block 25584014, Base block 48941293, and Polygon block 90644625. Each proxy's EIP-1967 implementation slot resolved to 0x5cad3aaa..., and eth_getCode on Ethereum returned no bytecode for the admin. The verified UUPS token interface gates upgrades through DEFAULT_ADMIN_ROLE with no separate on-chain delay. At Tempo block 55157747 the same address held DEFAULT_ADMIN_ROLE and can grant ISSUER_ROLE without delay. The Base proxy was upgraded on 2026-10-01 at block 52036240 to implementation 0x0957a5b68b614f22b2dd8bd9d6879858beaaa6a0, which has no verified source on Basescan or Sourcify (read 2026-12-22); its external interface adds only ERC-3009, and the same admin gates its upgrades by simulation. At Arc block 37766898 the same admin alone could upgrade the Arc proxy."
+      },
+      {
+        "chain": "tempo",
+        "address": "0xb1b84dbd56883ffe998ca1fd0b0e2e4beccd37d7",
+        "deploymentRefs": [
+          "tempo:0x20c00000000000000000000042109aef2f8b28e1"
+        ],
+        "label": "CHFAU Tempo second ISSUER_ROLE holder",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 55157747,
+        "sources": [
+          {
+            "label": "Tempo RPC",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ],
+        "evidence": "At Tempo block 55157747, hasRole(0xb1b84dbd56883ffe998ca1fd0b0e2e4beccd37d7, ISSUER_ROLE) returned true, a mint simulation from this codeless address succeeded, and supplyCap() was 2^128-1. On Ethereum the same address holds BURNER_ROLE and not MINTER_ROLE."
       },
       {
         "chain": "solana",
@@ -116,8 +160,8 @@
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-10-01",
-        "observedBlock": 452213349,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484757589,
         "sources": [
           {
             "label": "AllUnity CHFAU deployment disclosure",
@@ -128,7 +172,51 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At finalized Solana slot 452213349, one getMultipleAccounts response confirmed the issuer-listed CHFAU Token-2022 mint has 6 decimals and mint/freeze authority APJqyTzEng2jeLoyvRSZYgTpaZDBdxMetkvUSmvRMbTP. The same response showed that authority account is owned by program Go6xKqsTwEWCsnzpW3ZLj9PYnPnZypFdqambKzGBP9J5. The account also holds permanent-delegate and pause authority; program administration, signer threshold, and issuance constraints have not been resolved."
+        "evidence": "APJqyTzEng2jeLoyvRSZYgTpaZDBdxMetkvUSmvRMbTP is the Config PDA of AllUnity's program Go6xKqsTwEWCsnzpW3ZLj9PYnPnZypFdqambKzGBP9J5, whose source has not been matched to a verified build. At finalized slot 484757589 the program upgrade authority was the single wallet DVTG4gHAAod4SVz69Li49tJ47myXtnixCVo6Ucn2N262, with no multisig or timelock, and the same wallet was the only entry in the program admin list. The program's instruction names include ModifyAdminList, ModifyFreezerList, ModifyBurnerList and RegisterMint. Minter list: 3JMw8eJdR49mDgBDwq3VUcFFj5hYWPi4Vjonc6Gaz4Sw, which alone signed the latest mint (slot 452258807). Burner list: 6VFbVeWvfo8hbhtJBmxuqa1mZZk2S6Mi3ZyPQBdgRoJ2. Freezer list: BSMYZwNZd3Ahq1pVqBXfFW1YgcjhoGjKvTqUmUjBdj8t. The lists are program-wide across five AllUnity mints. Separately, wallet H4VeZpuWiACqjbMEAWK5pLVnrVTJAzjkoZLNiybmX89q holds the Token-2022 confidential-transfer and transfer-fee authorities (fee 0 bps, maximum 0 at that read)."
+      },
+      {
+        "chain": "solana",
+        "address": "DVTG4gHAAod4SVz69Li49tJ47myXtnixCVo6Ucn2N262",
+        "deploymentRefs": [
+          "solana:3GJfXJvPcjuAu6VQZmcs9pAXQau8nz3z88CCpBztgQSv"
+        ],
+        "label": "CHFAU Solana program admin and upgrade authority",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484757589,
+        "sources": [
+          {
+            "label": "Solana finalized account reads",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "Upgrade authority of program Go6xKqsTwEWCsnzpW3ZLj9PYnPnZypFdqambKzGBP9J5 and sole entry in its admin list; a single wallet with no on-chain delay."
+      },
+      {
+        "chain": "solana",
+        "address": "3JMw8eJdR49mDgBDwq3VUcFFj5hYWPi4Vjonc6Gaz4Sw",
+        "deploymentRefs": [
+          "solana:3GJfXJvPcjuAu6VQZmcs9pAXQau8nz3z88CCpBztgQSv"
+        ],
+        "label": "CHFAU Solana program minter",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484757586,
+        "sources": [
+          {
+            "label": "Solana finalized account reads",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "Sole entry in the program minter list; a single wallet that alone signed the latest MintTo at slot 452258807."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -173,7 +261,7 @@
           "url": "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/markets-crypto-assets-regulation-mica"
         }
       ],
-      "evidence": "On 2026-07-21, Ethereum block 25584014, Base block 48941293, and Polygon block 90644625 each resolved the CHFAU proxy to implementation 0x5cad3aaa... and confirmed the same active EOA MINTER_ROLE (0xd443f046...) and DEFAULT_ADMIN_ROLE (0xddaca43e...). AllUnity's live CHFAU page identifies those three deterministic EVM deployments plus native Tempo TIP-20 0x20c000...b28e1; the Tempo token reported symbol CHFAU, 6 decimals, and zero supply at block 31095212, while standard EVM role enumeration is unavailable. No independent attestor, cadence, or dated reserve report is public; AllUnity's Trust Center still says the reserve audit report is coming soon. The ESMA MiCA register and BaFin authorization match AllUnity GmbH as the EMI and CHFAU EMT issuer, so prudential supervision is present but independent reconciliation remains unknown. Economic-posture fields reviewed 2026-08-15: issuer EOAs can mint or replace mint logic without delay, no dated whole-supply reserve attestation is published, and BaFin supervises the authorized EMI issuer. The 2026-10-20 review relied on CHFAU whitepaper v1.2, last amended 2026-06-09, F.4(2)(ii), printed page 43, describing daily reconciliations of outstanding CHFAU at CHF par against CHFAU Reserve Assets. B.12 identifies Ethereum, Solana, Base, Tempo, Polygon and Arc, matching the six exact deployments listed on the issuer's CHFAU page and retained in this asset's route inventory.",
+      "evidence": "On 2026-07-21, Ethereum block 25584014, Base block 48941293, and Polygon block 90644625 each resolved the CHFAU proxy to implementation 0x5cad3aaa... and confirmed the same active EOA MINTER_ROLE (0xd443f046...) and DEFAULT_ADMIN_ROLE (0xddaca43e...). AllUnity's live CHFAU page identifies those three deterministic EVM deployments plus native Tempo TIP-20 0x20c000...b28e1; the Tempo token reported symbol CHFAU, 6 decimals, and zero supply at block 31095212, and its role holders are readable through hasRole and RoleMembershipUpdated logs. As of 2026-12-22 AllUnity's Trust Center lists Deloitte independent auditor reports for July to October 2026, whose CHFAU coverage has not been reviewed. The ESMA MiCA register and BaFin authorization match AllUnity GmbH as the EMI and CHFAU EMT issuer, so prudential supervision is present but independent reconciliation remains unknown. Economic-posture fields reviewed 2026-08-15: issuer EOAs can mint or replace mint logic without delay, no dated whole-supply reserve attestation has been confirmed for CHFAU, and BaFin supervises the authorized EMI issuer. The 2026-10-20 review relied on CHFAU whitepaper v1.2, last amended 2026-06-09, F.4(2)(ii), printed page 43, describing daily reconciliations of outstanding CHFAU at CHF par against CHFAU Reserve Assets. B.12 identifies Ethereum, Solana, Base, Tempo, Polygon and Arc, matching the six exact deployments listed on the issuer's CHFAU page and retained in this asset's route inventory.",
       "reviewer": "Codex SOL-V mint-tier research; Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-10-20"
     }

@@ -91,5 +91,82 @@
         "url": "https://docs.midas.app/resources/smart-contracts-registry"
       }
     ]
+  },
+  "bridgeRouteRisk": {
+    "tier": "issuer-native-burn-mint",
+    "summary": "mGLOBAL is issued natively by Midas on Ethereum and Avalanche. Each deployment has its own DepositVault and mint operator, and no bridge adapter held a mint role on either chain, so supply is additive across both deployments.",
+    "reviewedAt": "2026-12-22",
+    "reviewer": "Pharos data accuracy review 2026-12-22",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Midas contracts deployment registry",
+        "url": "https://github.com/midas-apps/contracts/blob/main/config/constants/addresses.ts"
+      }
+    ],
+    "routes": [
+      {
+        "id": "ethereum:0x7433806912eae67919e66aea853d46fa0aef98a8",
+        "destinationChain": "ethereum",
+        "canonicalChain": "ethereum",
+        "contractAddress": "0x7433806912eae67919e66aea853d46fa0aef98a8",
+        "protocol": "Midas native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native mGLOBAL issuance on Ethereum. Replayed RoleGranted history shows M_GLOBAL_MINT_OPERATOR_ROLE granted only to operator EOA 0x76e350c5a674db787918e5f728466c7356d4d361 and DepositVault proxy 0xce29c36c6d4556f2d01d79414c1354b968dddef1; no bridge adapter holds it.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688764,
+        "failureDomainKeys": [
+          "safe:ethereum:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89",
+          "eoa:ethereum:0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227"
+        ],
+        "sources": [
+          {
+            "label": "mGLOBAL token proxy",
+            "url": "https://eth.blockscout.com/address/0x7433806912eae67919e66aea853d46fa0aef98a8"
+          },
+          {
+            "label": "Pinned Ethereum RPC reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ]
+      },
+      {
+        "id": "avalanche:0x25c2067d8b04931a6e2eb078ea8d65c8b8500031",
+        "destinationChain": "avalanche",
+        "canonicalChain": "avalanche",
+        "contractAddress": "0x25c2067d8b04931a6e2eb078ea8d65c8b8500031",
+        "protocol": "Midas native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native mGLOBAL issuance on Avalanche with dust supply (5 mGLOBAL at block 103837133). Replayed RoleGranted history shows M_GLOBAL_MINT_OPERATOR_ROLE granted only to operator EOA 0x76e350c5a674db787918e5f728466c7356d4d361 and DepositVault proxy 0x14a17abb809a52b8a52c4f47a51bf46edfbd33db; no bridge adapter holds it.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103837133,
+        "failureDomainKeys": [
+          "safe:avalanche:0xb60842e9dabcd1c52e354ac30e82a97661cb7e89",
+          "eoa:avalanche:0xd4195cf4df289a4748c1a7b6ddbe770e27ba1227"
+        ],
+        "sources": [
+          {
+            "label": "Midas contracts deployment registry",
+            "url": "https://github.com/midas-apps/contracts/blob/main/config/constants/addresses.ts"
+          },
+          {
+            "label": "Pinned Avalanche RPC reads",
+            "url": "https://api.avax.network/ext/bc/C/rpc"
+          }
+        ]
+      }
+    ]
   }
 }

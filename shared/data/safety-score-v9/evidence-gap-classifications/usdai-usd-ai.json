@@ -6,7 +6,7 @@
       "assetId": "usdai-usd-ai",
       "scope": {
         "pillar": "control",
-        "componentKey": "control:bridge-meta:usdai-usd-ai:ef5cc6055fa025b8ec75",
+        "componentKey": "control:bridge-meta:usdai-usd-ai:70ca8b975a90945d45f4",
         "factorKey": "executionScope",
         "routeKey": null,
         "exposureId": "solana:USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A",
@@ -25,7 +25,7 @@
         "surface:7c9c55010ba7e205879a3c96",
         "surface:8ddea6f667460fb40ef9c2b3"
       ],
-      "rationale": "Re-verified at finalized Solana slot 478405175 (2026-12-07T01:43:22Z). The USDai Solana bridge controls (solana-usdai-spl-minter and solana-console-oft-upgrade) are governed by Squads v4 3-of-3 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj via vault PDA GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi, which can invoke arbitrary Solana CPIs without an on-chain timelock. USD.AI's published contract registry omits this Squads multisig, its signer custody, and any exhaustive Solana target/liability census, and Pharos's conservative-maximal arbitrary-call closure schema is EVM-only; residual executionScope closure is therefore researched nondisclosure while retaining the documented unbounded zero-delay mint and upgrade reach."
+      "rationale": "Re-verified at finalized Solana slot 478405175 (2026-12-07T01:43:22Z). The USDai Solana bridge controls (solana-usdai-spl-minter and solana-console-oft-upgrade) are governed by Squads v4 3-of-4 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj via vault PDA GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi, which can invoke arbitrary Solana CPIs only after a 48-hour (172800-second) multisig time lock, as re-read on 2026-12-22 at slot 484756987. USD.AI's published contract registry omits this Squads multisig, its signer custody, and any exhaustive Solana target/liability census, and Pharos's conservative-maximal arbitrary-call closure schema is EVM-only; residual executionScope closure is therefore researched nondisclosure while retaining the documented unbounded mint and upgrade reach behind that time lock. A separate 3-of-4 Squads vault with the same members and no time lock (CrzPtmcfAGwkCsDfnoEbGHSRsWPiVEiPmryXShy9sfsz) administers the OFT peers, DVN configuration and rate limits."
     }
   ],
   "sourceObservations": [

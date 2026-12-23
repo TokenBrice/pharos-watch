@@ -128,6 +128,69 @@
       "chain": "tempo",
       "address": "0x20c000000000000000000000ae247a1130450f09",
       "decimals": 6
+    },
+    {
+      "chain": "algorand",
+      "address": "3396725536",
+      "decimals": 6
+    },
+    {
+      "chain": "hedera",
+      "address": "0.0.7273724",
+      "decimals": 6
+    },
+    {
+      "chain": "xrpl",
+      "address": "SBC.rHtJEVsiCqpMjYmoJZd176RBnQJNtCEj3Y",
+      "decimals": null,
+      "amountEncoding": {
+        "kind": "xrpl-issued-currency"
+      }
+    },
+    {
+      "chain": "tron",
+      "address": "TTtio3akxYxbeZvagGk1zPUyDPQeA5Lkv4",
+      "decimals": 6
+    },
+    {
+      "chain": "monad",
+      "address": "0xcab3f6cd6a2786cc8b2018224f48437a27506e35",
+      "decimals": 6
+    },
+    {
+      "chain": "pulsechain",
+      "address": "0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e",
+      "decimals": 6
+    },
+    {
+      "chain": "aptos",
+      "address": "0xba87fcf485aa6549e4967b7665a5b9124ac4023b02816f07e7ce6b5ed846eb74",
+      "decimals": 6
+    },
+    {
+      "chain": "starknet",
+      "address": "0x01a1bb8223881162b1688b75936cb08608f2d856cf1a40db02f389f8c6874f38",
+      "decimals": 6
+    },
+    {
+      "chain": "robinhood",
+      "address": "0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e",
+      "decimals": 6
+    },
+    {
+      "chain": "cardano",
+      "address": "e102a5c79164c057b24b5172eb909bdbdee6023f84d339024c7c5b1f0014df10534243",
+      "decimals": 6
+    },
+    {
+      "chain": "arc",
+      "address": "0xfc5121b35df8b4c1fb4ae81f643b178b22f1a4dc",
+      "decimals": 6
+    },
+    {
+      "chain": "worldchain",
+      "address": "0x139e9c51e37fbdfd1e61100fbf843bd3f7274f3e",
+      "decimals": 6
     }
   ],
   "custodyModel": "institutional-regulated",

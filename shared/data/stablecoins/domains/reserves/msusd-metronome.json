@@ -46,7 +46,7 @@
     "compositionBasis": "Historical eligible collateral envelope; supported-assets and July 30 underbacking post-mortem re-read 2026-09-30, without a new measured composition",
     "compositionAsOf": "2026-08-08",
     "scope": "selected-slices",
-    "knownUnknownExposure": "A complete current msUSD-only collateral allocation is not established by the reviewed sources. Cross-margin multi-synth pooling prevents treating raw DepositToken supplies as msUSD-only composition. The July 2026 post-mortem documented approximately 4.57 million msUSD without matching debt positions; the September 16 issuer update reports that shortfall closed and a surplus established. Neither historical amount is treated as a current measured collateral allocation.",
+    "knownUnknownExposure": "A complete current msUSD-only collateral allocation is not established by the reviewed sources. Cross-margin multi-synth pooling prevents treating raw DepositToken supplies as msUSD-only composition. The July 2026 post-mortem documented approximately 4.57 million msUSD without matching debt positions; the September 16 issuer update reports that shortfall closed and a surplus established. Neither historical amount is treated as a current measured collateral allocation. On December 22, 2026, collateral deposited in the Ethereum, Optimism and Base pools was worth about $3.9 million, and it also secures other synths. msUSD debt positions totalled about 1.1 million msUSD against a supply of about 45 million, and about 27.6 million msUSD was recorded as AMO issuance. Deposited CDP collateral therefore covers only a small part of msUSD supply, and the backing of the rest has not been reconciled.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
@@ -85,7 +85,7 @@
         "url": "https://docs.metronome.io/metronome-synth/contracts"
       }
     ],
-    "uncertainty": "Collateral is pooled per asset in non-custodial DepositToken contracts with per-user debt tracked separately; plain assets (ETH, WBTC, USDC, DAI, FRAX) sit idle in those contracts, while Vesper va-token collateral (vaETH, vaUSDC, vaFRAX, and similar) represents positions whose underlying Vesper pools deploy capital into yield strategies by design, hence conditional reuse. The 2026-10-01 protocol and deployment-documentation review establishes technical per-asset contract separation, but did not establish enforceable legal segregation or bankruptcy-remoteness rights under ruling D09. Legal rehypothecation terms and a primary-source custody agreement were not located in that review.",
+    "uncertainty": "Collateral is accounted per asset in non-custodial DepositToken contracts and held in one Treasury contract per pool, with per-user debt tracked separately; plain assets (ETH, WBTC, USDC, DAI, FRAX) sit idle in the Treasury, while Vesper va-token collateral (vaETH, vaUSDC, vaFRAX, and similar) represents positions whose underlying Vesper pools deploy capital into yield strategies by design, hence conditional reuse. The 2026-10-01 protocol and deployment-documentation review establishes technical per-asset contract separation, but did not establish enforceable legal segregation or bankruptcy-remoteness rights under ruling D09. Legal rehypothecation terms and a primary-source custody agreement were not located in that review.",
     "knownUnknownExposurePct": 100
   }
 }

@@ -71,10 +71,6 @@
           },
           {
             "assetId": "bold-liquity",
-            "routeId": "hyperliquid:0x84533b1512a3a23f0c9668d88fdf86feffdbb11a"
-          },
-          {
-            "assetId": "bold-liquity",
             "routeId": "optimism:0x03569cc076654f82679c4ba2124d64774781b01d"
           },
           {

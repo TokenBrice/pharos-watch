@@ -30,8 +30,8 @@
       }
     ]
   },
-  "collateral": "1:1 backed by USDC deposited into a Nucleus BoringVault",
-  "pegMechanism": "Mint/redeem at 1:1 for USDC on Ethereum or Plume with no protocol fees. Cross-chain redemption can take up to 12 hours; the issuer documents a predicate-proxy mint gateway with off-chain compliance checks.",
+  "collateral": "1:1 backed by native USDC and legacy bridged USDC.e held in Plume-managed Nucleus BoringVaults on Ethereum and Plume",
+  "pegMechanism": "Mint/redeem at 1:1 for USDC on Ethereum or Plume with no protocol fees. The current route runs through an issuer compliance proxy that requires an off-chain attestation; instant redemption is limited to the native USDC held on that chain, and the issuer documents that redemption can take up to 12 hours.",
   "llamaId": "266",
   "detailProvider": "defillama",
   "geckoId": "plume-usd",

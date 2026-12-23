@@ -12,7 +12,7 @@
     "navToken": true
   },
   "collateral": "iTRY deposited into the Brix staking wrapper, backed by regulated Turkish-lira money-market funds and related TRY cash/liquidity instruments",
-  "pegMechanism": "wiTRY appreciates against iTRY as fund yield is minted into the staking contract and vests over time; users can unstake through a cooldown or use Fast Redeem for a fee, while final TRY exposure inherits iTRY issuer and local-currency risk",
+  "pegMechanism": "wiTRY appreciates against iTRY as fund yield is minted into the staking contract and vests over time; holders can unstake through a short cooldown or use Fast Redeem to receive iTRY immediately, for an admin-set fee of up to 20% (zero as of December 2026), while final TRY exposure inherits iTRY issuer and local-currency risk",
   "mechanismArchetype": "tbill",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

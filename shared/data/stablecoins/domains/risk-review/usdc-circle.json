@@ -2748,6 +2748,27 @@
             "url": "https://elysium.kinetiq.xyz/address/0x5DC84e4Cb0F9082246E92a5585C5395592B1aF1f"
           }
         ]
+      },
+      {
+        "id": "canton:usdc-admin::1220c1db488129c2daccd3c272d176a80a5b4b06e0079d6c0f2c4068bbba53019b75",
+        "destinationChain": "canton",
+        "contractAddress": "usdc-admin::1220c1db488129c2daccd3c272d176a80a5b4b06e0079d6c0f2c4068bbba53019b75",
+        "protocol": "Circle native USDC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "reviewNote": "Canton USDC has no contract address. Circle identifies it by the instrument admin party recorded here and the instrument ID USDC. Circle's registry returns symbol USDC and 6 decimals. These reads do not establish mint, burn or pause signers.",
+        "sources": [
+          {
+            "label": "Circle USDC mainnet contract addresses",
+            "url": "https://developers.circle.com/stablecoins/usdc-contract-addresses"
+          }
+        ]
       }
     ]
   }
