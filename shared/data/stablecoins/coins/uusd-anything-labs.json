@@ -9,7 +9,7 @@
     "governance": "centralized-dependent"
   },
   "collateral": "Undisclosed; Anything Labs markets UUSD as reserve-backed but publishes no collateral composition, reserve assets, or attestation in the whitepaper, site, or repo",
-  "pegMechanism": "Undisclosed; the whitepaper and docs describe no peg-maintenance mechanism. On-chain, UUSD is an upgradeable Ownable proxy ERC-20 on BNB Chain and Robinhood Chain with owner-controlled mint and burn (owner Safe: 5-of-7 on BNB Chain, 4-of-7 on Robinhood Chain)",
+  "pegMechanism": "Undisclosed; the whitepaper and docs describe no peg-maintenance mechanism. On-chain, UUSD is an Ownable ERC-20 behind a proxy on BNB Chain and Robinhood Chain whose implementation cannot be replaced, with owner-controlled mint and burn (owner Safe: 5-of-7 on BNB Chain, 4-of-7 on Robinhood Chain)",
   "detailProvider": "defillama",
   "geckoId": "unity-usd",
   "llamaId": "407",

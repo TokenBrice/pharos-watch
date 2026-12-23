@@ -117,7 +117,33 @@
             "url": "https://rpc.mainnet.arc.io"
           }
         ],
-        "evidence": "At Arc block 26080279 (2026-10-15T10:44:09Z), curator()=0x26a17b96e9ca28d84c4e78f22b83a1ccea28ad21, isAllocator(curator)=true and eth_getCode(curator)=0x. The Morpho API lists this sole allocator. Allocation/deallocation, liquidity-adapter configuration and maxRate remain within reviewed contract permissions; no arbitrary share mint or parent USDC mint is exposed. The curator submits adapter, cap, fee, gate and allocator changes and may reduce caps/revoke pending changes. addAdapter and cap-increase delays=604800 seconds; fee and force-deallocation-penalty setters=0 seconds. Current adapter/collateral/market caps are uint128-max absolute and 100% relative; they are allocation controls, not fixed total-supply limits. Three transfer/withdrawal gate setters and the adapter-registry setter are abdicated; deposit gating remains mutable. Current force-deallocation penalty=5000000000000000 WAD (0.5%)."
+        "evidence": "At Arc block 26080279 (2026-10-15T10:44:09Z), curator()=0x26a17b96e9ca28d84c4e78f22b83a1ccea28ad21, isAllocator(curator)=true and eth_getCode(curator)=0x. The Morpho API listed this as the sole allocator at that read; a Morpho Midnight adapter contract received the role on 2026-12-18. Allocation/deallocation, liquidity-adapter configuration and maxRate remain within reviewed contract permissions; no arbitrary share mint or parent USDC mint is exposed. The curator submits adapter, cap, fee, gate and allocator changes and may reduce caps/revoke pending changes. addAdapter and cap-increase delays=604800 seconds; fee and force-deallocation-penalty setters=0 seconds. Current adapter/collateral/market caps are uint128-max absolute and 100% relative; they are allocation controls, not fixed total-supply limits. Three transfer/withdrawal gate setters and the adapter-registry setter are abdicated; deposit gating remains mutable. Current force-deallocation penalty=5000000000000000 WAD (0.5%)."
+      },
+      {
+        "chain": "arc",
+        "address": "0xbcacb3a6f59f92a9afb9ddc028730f2cf3e0a5a5",
+        "deploymentRefs": [
+          "arc:0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123"
+        ],
+        "label": "Keyrock Prime USDC Morpho Midnight adapter with allocator role",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 37787334,
+        "sources": [
+          {
+            "label": "Arc block 37787334, 2026-12-23T00:47:02Z; allocator role and parent vault reads",
+            "url": "https://rpc.mainnet.arc.io"
+          },
+          {
+            "label": "Pinned VaultV2 primary source, allocator permissions",
+            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+          }
+        ],
+        "evidence": "At Arc block 37787334 (2026-12-23T00:47:02Z), isAllocator(address)=true and parentVault() returned the Keyrock Prime USDC vault. The role was granted at block 37020926 on 2026-12-18. An allocator may allocate, deallocate and set the liquidity adapter and maxRate within the configured caps; it cannot mint shares. The contract is not yet a registered adapter: adaptersLength()=1, and its pending addAdapter call becomes executable at 2026-12-25T14:20:17Z."
       },
       {
         "chain": "arc",
@@ -272,7 +298,7 @@
           "url": "https://sourcify.dev/server/v2/contract/8453/0x812b71c33ae5eafebae967c5670e37eca3cab0ac?fields=sources,compilation,runtimeBytecode"
         }
       ],
-      "evidence": "At Arc block 26080279 (hash 0xd45fba23210a5662823d06f1e292ca0e0798748413f29663b523b30568b955cf; 2026-10-15T10:44:09Z), owner and curator remain the identified EOAs; Morpho's complete role roster has one allocator (the curator) and two sentinels, independently confirmed by role getters and empty controller code. The second sentinel was appointed on 2026-10-14. The selector census confirms seven-day adapter/cap-increase delays, zero-delay fees and force-deallocation penalty, and permanent abdication of three holder-transfer/withdrawal gate setters plus setAdapterRegistry. Runtime SHA-256 over the RPC hex string remains 785aabab2906e799636c4b424bb35c04fd2d74bf35b5dff761b492b3f0afb274, matching the existing exact-deployment execution review; ERC-1967 implementation and beacon slots are zero. Retain the independently reproduced 2026-10-03 functional correspondence to Sourcify VaultV2 reference chain 8453 address 0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c (solc 0.8.28, viaIR, optimizer 100000): 21808-byte target, compiler-declared asset/decimals/virtualShares immutable masks and 12-byte CBOR tail only, normalized SHA-256 cf17ab0161388ea9277000e692e929216da2618e441c54bcd677def1000dd12e. The one-adapter runtime retains corresponding MorphoMarketV1AdapterV2 reference 0x812b71c33ae5eafebae967c5670e37eca3cab0ac: 11784 bytes, declared factory/parentVault/asset/morpho/adapterId/adaptiveCurveIrm immutable masks plus 12-byte CBOR only, normalized SHA-256 355d973d7a246e5d4c02bb68e7415b9d62bf584a57f6101357b57c5d2fc40113. This is retained historical functional correspondence, not newly asserted complete target creation-metadata verification or financial assurance. Current accounting supports deposit-backed/fee-share minting without arbitrary local supply authority. Exact-key human independence, custody and signing procedures remain scoped questions for each of the four controllers. Local prudential supervision and financial reconciliation are not inherited from Circle.",
+      "evidence": "At Arc block 26080279 (hash 0xd45fba23210a5662823d06f1e292ca0e0798748413f29663b523b30568b955cf; 2026-10-15T10:44:09Z), owner and curator remain the identified EOAs; Morpho's complete role roster at that read had one allocator (the curator) and two sentinels, independently confirmed by role getters and empty controller code. The second sentinel was appointed on 2026-10-14. The selector census confirms seven-day adapter/cap-increase delays, zero-delay fees and force-deallocation penalty, and permanent abdication of three holder-transfer/withdrawal gate setters plus setAdapterRegistry. Runtime SHA-256 over the RPC hex string remains 785aabab2906e799636c4b424bb35c04fd2d74bf35b5dff761b492b3f0afb274, matching the existing exact-deployment execution review; ERC-1967 implementation and beacon slots are zero. Retain the independently reproduced 2026-10-03 functional correspondence to Sourcify VaultV2 reference chain 8453 address 0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c (solc 0.8.28, viaIR, optimizer 100000): 21808-byte target, compiler-declared asset/decimals/virtualShares immutable masks and 12-byte CBOR tail only, normalized SHA-256 cf17ab0161388ea9277000e692e929216da2618e441c54bcd677def1000dd12e. The one-adapter runtime retains corresponding MorphoMarketV1AdapterV2 reference 0x812b71c33ae5eafebae967c5670e37eca3cab0ac: 11784 bytes, declared factory/parentVault/asset/morpho/adapterId/adaptiveCurveIrm immutable masks plus 12-byte CBOR only, normalized SHA-256 355d973d7a246e5d4c02bb68e7415b9d62bf584a57f6101357b57c5d2fc40113. This is retained historical functional correspondence, not newly asserted complete target creation-metadata verification or financial assurance. Current accounting supports deposit-backed/fee-share minting without arbitrary local supply authority. Exact-key human independence, custody and signing procedures remain scoped questions for each of the four controllers. Local prudential supervision and financial reconciliation are not inherited from Circle.",
       "reviewer": "Sol batch64 review (Rev_KrusdcKeyrock)",
       "reviewedAt": "2026-10-15",
       "unresolvedQuestions": [],

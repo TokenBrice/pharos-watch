@@ -116,21 +116,21 @@
         "signerCount": 7,
         "safe": {
           "owners": [
-            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
-            "0x7a823623b18335a9c1284ac45315fe89972fd421",
-            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7",
             "0x6dfa1a32604088eb969242aaffb92420f78373f6",
-            "0xd53ffb2db125015ab4d461bad3fa959ef1a1e685",
-            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa",
-            "0x383965940c950008a4b67bfaa477fdf6ac91a7f7"
+            "0x7a823623b18335a9c1284ac45315fe89972fd421",
+            "0x7d9d48d577e64a8cc8ff8b8c3328c27d8ab697f3",
+            "0xcc30e7d9dfbc29613e2a1e272cd624afc3abe1e9",
+            "0xdadb38219425c761dd0f3a4d684fc36f533af7bd",
+            "0xfd4691dfa327adb0d6f3c7b4224b3cc881d4f6fa"
           ],
           "threshold": 4,
           "enabledModules": [],
           "guard": null,
           "fallbackHandler": null,
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 26506658,
-          "observedAt": "2026-11-27",
+          "observedBlock": 26689483,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "observedAt": "2026-11-27",
@@ -149,7 +149,7 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At finalized Ethereum block 26506658, Safe 0x80608f852d152024c0a2087b16939235fec2400c reports 4-of-7 owners, terminal empty modules, zero guard, and masterCopy 0x41675c099f32341bf84bfc5382af534df5c7461a. It is the sole Core PROPOSER_ROLE member for Long Timelock 0x3d18480cc32b6ab3b833dcabd80e76cfd41c48a9 (getMinDelay() = 604800 seconds), which holds Core GOVERNOR alongside FluidRewardsClaimer 0xd0ec80032c0da717bd78b9569321d9069365241e. GOVERNOR can call StakedToken.setYieldSharing(), grant/revoke FINANCE_MANAGER, and upgrade YieldSharing, while the Safe also holds Core PAUSE, UNPAUSE, ACCRUE_YIELD, and MINOR_ROLES_MANAGER. It cannot mint unbacked siUSD shares."
+        "evidence": "At finalized Ethereum block 26506658, Safe 0x80608f852d152024c0a2087b16939235fec2400c reports 4-of-7 owners, terminal empty modules, zero guard, and masterCopy 0x41675c099f32341bf84bfc5382af534df5c7461a. It is the sole Core PROPOSER_ROLE member for Long Timelock 0x3d18480cc32b6ab3b833dcabd80e76cfd41c48a9 (getMinDelay() = 604800 seconds), which holds Core GOVERNOR alongside FluidRewardsClaimer 0xd0ec80032c0da717bd78b9569321d9069365241e. GOVERNOR can call StakedToken.setYieldSharing(), grant/revoke FINANCE_MANAGER, and upgrade YieldSharing, while the Safe also holds Core PAUSE, UNPAUSE, ACCRUE_YIELD, and MINOR_ROLES_MANAGER. StakedToken shares are only issued against iUSD, but the Safe can cause new iUSD, and siUSD staked from it, to be created without USDC through the Base and Monad outpost reconciliation, which it controls with no timelock."
       }
     ],
     "review": {

@@ -228,23 +228,25 @@
         "deploymentRefs": [
           "ethereum:0x1e33e98af620f1d563fcd3cfd3c75ace841204ef"
         ],
-        "label": "Makina Security Council - 2-of-4 Safe (guardian, recovery mode, slashing)",
+        "label": "Makina Security Council - 3-of-6 Safe (guardian, recovery mode, slashing)",
         "role": "governor",
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
-        "threshold": 2,
-        "signerCount": 4,
+        "threshold": 3,
+        "signerCount": 6,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "present",
         "safe": {
           "owners": [
-            "0xbd414c655afee5e010cc6f0e8e2c4ea1f159fafd",
-            "0x814c56f5358e3c485632efe412ceef905ce33812",
+            "0x08a4c6f7edfa6a93d9dfa63dd14d1fb041e1dea9",
             "0x27c858d6d14c68db22835eb0319b59d4a3681ac7",
-            "0x7140ca96f2633134b6cb04bc903ce2642d72565c"
+            "0x72faa01f6b24ed63b93cc3114acd98da5967a05f",
+            "0x814c56f5358e3c485632efe412ceef905ce33812",
+            "0xba084ce3c26a2039159f4e447c784a912897f04b",
+            "0xbd414c655afee5e010cc6f0e8e2c4ea1f159fafd"
           ],
-          "threshold": 2,
+          "threshold": 3,
           "enabledModules": [
             "0xeec7919bab68876e14737970fe4965ab9737cd29"
           ],
@@ -252,19 +254,19 @@
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
           "version": "1.4.1",
-          "observedBlock": 25637903,
-          "observedAt": "2026-07-29",
+          "observedBlock": 26689439,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-07-29",
-        "observedBlock": 25637903,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689439,
         "failureDomainKeys": [
           "eoa:ethereum:0xaa1e36165b3ac105f25549c06e1f06d573a40be3",
           "module:ethereum:0xeec7919bab68876e14737970fe4965ab9737cd29",
           "safe:ethereum:0x89faa3b02ef5ab185b8ace489af62748acb50afc"
         ],
         "bypassSurfaces": [
-          "RecoveryModeTriggerModule 0xeec7919bab68876e14737970fe4965ab9737cd29 lets executor 0xaa1e36165b3ac105f25549c06e1f06d573a40be3 bypass the Safe's 2-of-4 threshold with zero delay only to request setRecoveryMode(true); it cannot disable Recovery Mode, rotate itself, mint DUSD, raise the share cap, or upgrade code."
+          "RecoveryModeTriggerModule 0xeec7919bab68876e14737970fe4965ab9737cd29 lets executor 0xaa1e36165b3ac105f25549c06e1f06d573a40be3 bypass the Safe's 3-of-6 threshold with zero delay only to request setRecoveryMode(true); it cannot disable Recovery Mode, rotate itself, mint DUSD, raise the share cap, or upgrade code."
         ],
         "sources": [
           {
@@ -284,7 +286,7 @@
             "url": "https://etherscan.io/address/0x89faa3b02ef5ab185b8ace489af62748acb50afc"
           }
         ],
-        "evidence": "At Ethereum block 25637903 the Machine's securityCouncil() returns this address; getOwners() returned four listed EOAs, getThreshold() returned 2, VERSION() returned 1.4.1, getModulesPaginated() returned enabled module 0xeec7919bab68876e14737970fe4965ab9737cd29, the guard slot was zero, fallbackHandler() returned 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99, and the singleton slot returned 0x41675c099f32341bf84bfc5382af534df5c7461a. The module is verified as RecoveryModeTriggerModule: its immutable SAFE is this Security Council and its only operational path lets the unattributed EOA executor 0xaa1e36165b3ac105f25549c06e1f06d573a40be3 ask the Safe to call setRecoveryMode(true) on a Machine endpoint; only the Safe can replace that executor. The broad Safe path remains 2-of-4, while this narrow module path is effectively 1-of-1 and zero-delay. At block 25638710 the DUSD AsyncRedeemer reported isWhitelistEnabled() = true, finalizationDelay() = 43,200 seconds, nextRequestId() = 343, and lastFinalizedRequestId() = 342. Makina classifies the Security Council as fully trusted: it cannot mint shares, but it can trigger Recovery Mode, force an AUM update past the share-price rate limit (which changes the price at which shares mint and redeem), cancel operations where it actually has guardian or canceller authority, and slash the Security Module. The Security Module is a strategy-level, optional first-loss mechanism whose slashing is authorized but discretionary; any module-first absorption is bounded by current stake and slash parameters, and the reviewed terms and team answer do not establish Operator recourse, treasury recapitalization, an external guarantor, binding replenishment, or an enforceable holder loss waterfall."
+        "evidence": "At Ethereum block 26689439 the Machine's securityCouncil() returns this address; getOwners() returned six owners (five EOAs and the 2-of-6 Safe 0x08a4c6f7edfa6a93d9dfa63dd14d1fb041e1dea9), getThreshold() returned 3, VERSION() returned 1.4.1, getModulesPaginated() returned enabled module 0xeec7919bab68876e14737970fe4965ab9737cd29 and the guard slot was zero. At block 25637903, fallbackHandler() returned 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99, and the singleton slot returned 0x41675c099f32341bf84bfc5382af534df5c7461a. The module is verified as RecoveryModeTriggerModule: its immutable SAFE is this Security Council and its only operational path lets the unattributed EOA executor 0xaa1e36165b3ac105f25549c06e1f06d573a40be3 ask the Safe to call setRecoveryMode(true) on a Machine endpoint; only the Safe can replace that executor. The broad Safe path is 3-of-6, while this narrow module path is effectively 1-of-1 and zero-delay. At block 25638710 the DUSD AsyncRedeemer reported isWhitelistEnabled() = true, finalizationDelay() = 43,200 seconds, nextRequestId() = 343, and lastFinalizedRequestId() = 342. Makina classifies the Security Council as fully trusted: it cannot mint shares, but it can trigger Recovery Mode, force an AUM update past the share-price rate limit (which changes the price at which shares mint and redeem), cancel operations where it actually has guardian or canceller authority, and slash the Security Module. The Security Module is a strategy-level, optional first-loss mechanism whose slashing is authorized but discretionary; any module-first absorption is bounded by current stake and slash parameters, and the reviewed terms and team answer do not establish Operator recourse, treasury recapitalization, an external guarantor, binding replenishment, or an enforceable holder loss waterfall."
       }
     ],
     "review": {

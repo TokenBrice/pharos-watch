@@ -2,7 +2,7 @@
   "id": "cusd-cap",
   "name": "Cap cUSD",
   "symbol": "CUSD",
-  "oneLiner": "CUSD is Cap's USD stablecoin minted against regulated stablecoins and tokenized money-market funds, with borrower guarantees via shared security networks.",
+  "oneLiner": "CUSD is Cap's USD stablecoin minted against USDC, with borrower guarantees via shared security networks.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized-dependent",

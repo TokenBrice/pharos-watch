@@ -240,17 +240,17 @@
         "deploymentRefs": [
           "optimism:0xdfa46478f9e5ea86d57387849598dbfb2e964b02"
         ],
-        "label": "QiDao admin Safe (Optimism MAI owner, 2/4)",
+        "label": "QiDao admin Safe (Optimism MAI owner, 2/5)",
         "role": "minter-admin",
         "authorityType": "safe",
         "directMintAbility": "direct",
         "threshold": 2,
-        "signerCount": 4,
+        "signerCount": 5,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "present",
         "capDescription": "The Optimism MAI owner Safe can authorize or revoke native mint paths and change owner-gated issuance parameters; current vault inventory and new-issuance status are not independently established.",
-        "observedAt": "2026-08-16",
-        "observedBlock": 155662088,
+        "observedAt": "2026-12-22",
+        "observedBlock": 161193878,
         "sources": [
           {
             "label": "Optimism MAI token",
@@ -261,21 +261,22 @@
             "url": "https://optimism-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Optimism block 155662088, owner() on the MAI deployment returned 0xb1a8d1d6dc07ca0e1e78a0004aa0bb034fa73d60, a 2-of-4 Safe. getOwners() returned four signers and getModulesPaginated() returned enabled modules 0x7433a4844fc7339a7458792e30136c6782f09e46 and 0xc6dbceb5789635bd7e894e7f7401e7e7766e08fb; getGuard() reverted on this Safe implementation. This is the chain-local native issuer owner, not a bridge controller; current vault activity remains unresolved.",
+        "evidence": "At Optimism block 155662088, owner() on the MAI deployment returned 0xb1a8d1d6dc07ca0e1e78a0004aa0bb034fa73d60, a 2-of-4 Safe. getOwners() returned four signers and getModulesPaginated() returned enabled modules 0x7433a4844fc7339a7458792e30136c6782f09e46 and 0xc6dbceb5789635bd7e894e7f7401e7e7766e08fb; getGuard() reverted on this Safe implementation. This is the chain-local native issuer owner, not a bridge controller; current vault activity remains unresolved. At block 161193878 on 2026-12-22 the Safe was 2-of-5: signer 0x985a29e88e75394dbdae41a269409f701ccf6a43 had been added, and the same two modules were enabled.",
         "safe": {
           "owners": [
             "0x22cfae74ed0b44eecd9b0cba30d74b47ee13dbff",
             "0xbfef4bf4cb89b414e1fb2357b2b763e240890059",
             "0x86fe8d6d4c8a007353617587988552b6921514cb",
-            "0xa475af18a0d5f3de67a498d91dab86f6eccbf843"
+            "0xa475af18a0d5f3de67a498d91dab86f6eccbf843",
+            "0x985a29e88e75394dbdae41a269409f701ccf6a43"
           ],
           "threshold": 2,
           "enabledModules": [
             "0x7433a4844fc7339a7458792e30136c6782f09e46",
             "0xc6dbceb5789635bd7e894e7f7401e7e7766e08fb"
           ],
-          "observedBlock": 155662088,
-          "observedAt": "2026-08-16",
+          "observedBlock": 161193878,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         }
       },
@@ -547,21 +548,38 @@
         "threshold": 2,
         "signerCount": 4,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "present",
         "capDescription": "The BSC MAI owner Safe can authorize or revoke native mint paths and change owner-gated issuance parameters; current vault inventory and new-issuance status are not independently established.",
-        "observedAt": "2026-08-16",
-        "observedBlock": 116360515,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140927048,
         "sources": [
           {
             "label": "BSC MAI token",
             "url": "https://bscscan.com/address/0x3f56e0c36d275367b8c502090edf38289b3dea0d"
+          },
+          {
+            "label": "Thena task module verified source",
+            "url": "https://sourcify.dev/server/v2/contract/56/0x48d368369109d5958046d69ac6d34d8b81eb455f"
           }
         ],
-        "evidence": "At BSC block 116360515, owner() on the MAI deployment returned 0xff34fdcf12174293a518e585807c9b60decf5843, a 2-of-4 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity or Safe module/guard state.",
+        "evidence": "At BSC block 116360515, owner() on the MAI deployment returned 0xff34fdcf12174293a518e585807c9b60decf5843, a 2-of-4 Safe. This is the chain-local native issuer owner, not a bridge controller; the reviewed evidence does not establish current vault activity. At block 140927048 the Safe was still 2-of-4 with a zero guard. Three immutable Thena task modules are enabled; their code issues only reward-claim, lock-extension, vote and transfer-to-revenue-manager calls and does not reach MAI minting.",
         "safe": {
+          "owners": [
+            "0x22cfae74ed0b44eecd9b0cba30d74b47ee13dbff",
+            "0x86fe8d6d4c8a007353617587988552b6921514cb",
+            "0xa475af18a0d5f3de67a498d91dab86f6eccbf843",
+            "0xbfef4bf4cb89b414e1fb2357b2b763e240890059"
+          ],
           "threshold": 2,
-          "observedAt": "2026-08-16",
-          "source": "manual"
+          "enabledModules": [
+            "0x48d368369109d5958046d69ac6d34d8b81eb455f",
+            "0x2f3e6ac848e3ba59658bc0e01094297441031930",
+            "0x4fc1af0eb2058cee4486cfd45ceec8ed8e2daf6a"
+          ],
+          "guard": null,
+          "observedBlock": 140927048,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
         }
       },
       {

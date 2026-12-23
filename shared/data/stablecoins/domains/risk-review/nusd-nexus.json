@@ -55,7 +55,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "liquidity-or-intent-route",
-    "summary": "NUSD has one canonical native issuance route on Ethereum: its fixed LPToken is minted by the Nexus SwapFlashLoan pool against deposited pool assets. The twelve non-Ethereum SynapseERC20 deployments are bridge representations with route-scoped MINTER_ROLE controls; those controls and their DEFAULT_ADMIN_ROLE relationship belong to Bridge Risk rather than global Mint Authority. The Harmony route is now reviewed against the official Synapse deployment and a current Harmony role read.",
+    "summary": "NUSD has one canonical native issuance route on Ethereum: its fixed LPToken is minted by the Nexus SwapFlashLoan pool against deposited pool assets. The twelve non-Ethereum SynapseERC20 deployments are bridge representations with route-scoped MINTER_ROLE controls; those controls and their DEFAULT_ADMIN_ROLE relationship belong to Bridge Risk rather than global Mint Authority. The Harmony route is now reviewed against the official Synapse deployment and a current Harmony role read. On the eleven satellite chains read on 22 December 2026 (Blast could not be read), the SynapseBridge contracts holding MINTER_ROLE are upgradeable through 180-second timelocks run by 2-of-3 multisigs. A LayerZero adapter can trigger bridge mints on Optimism, BNB Chain, Polygon, Arbitrum, Avalanche, Metis and Harmony, and a single externally owned account can on Cronos, Aurora, Boba, Fantom, Metis and Harmony.",
     "reviewedAt": "2026-09-04",
     "reviewer": "Codex Harmony route-controller refresh",
     "confidence": "manual-review",
@@ -579,10 +579,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At Optimism block 155661384 on 2026-08-16, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At Optimism block 161192961, the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 multisig 0x2431CBdc0792F5485c4cb0a9bEf06C4f21541D52 as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0x003107b3aeee133804eabe7d1df200ddfbb51dce (180-second minimum delay), with 2-of-3 multisig 0x2431CBdc0792F5485c4cb0a9bEf06C4f21541D52 as proposer and executor. Bridge mints are triggered by NODEGROUP_ROLE, held only by the LayerZero SynapseBridgeAdapter 0x5Ba000Bb06230E0582e111F08e1f2F2F200005BA, whose owner 2-of-3 0x2431CBdc0792F5485c4cb0a9bEf06C4f21541D52 can set its peers. Bridge DEFAULT_ADMIN_ROLE is also held by 2-of-3 Safe 0x993432b7943458e2600891ae09256546bA3506B6."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 155661384,
+        "observedAt": "2026-12-22",
+        "observedBlock": 161192961,
         "sources": [
           {
             "label": "SynapseERC20 source",
@@ -593,7 +593,7 @@
             "url": "https://optimism-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Optimism block 155661384 on 2026-08-16, fixed EIP-1167 representation 0x67c10c397dd0ba417329543c1a40eb48aaa7cd00 reported MINTER_ROLE for controller 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At Optimism block 161192961 on 2026-12-22, fixed EIP-1167 representation 0x67c10c397dd0ba417329543c1a40eb48aaa7cd00 reported MINTER_ROLE for controller 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 multisig 0x2431CBdc0792F5485c4cb0a9bEf06C4f21541D52 as its holder."
       },
       {
         "id": "nusd-cronos-minter-role",
@@ -615,10 +615,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At Cronos block 88619918 on 2026-08-16, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At Cronos block 113524125, the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 multisig 0x7f91f3111b2009eC7c079Be213570330a37e8aeC as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0xf07d1c752fab503e47fef309bf14fbdd3e867089 (180-second minimum delay), with 2-of-3 multisig 0x7f91f3111b2009eC7c079Be213570330a37e8aeC as proposer and executor. NODEGROUP_ROLE (who can trigger bridge mints) is held only by the single EOA 0x230A1AC45690B9Ae1176389434610B9526d2f21b."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 88619918,
+        "observedAt": "2026-12-22",
+        "observedBlock": 113524125,
         "sources": [
           {
             "label": "SynapseERC20 source",
@@ -629,7 +629,7 @@
             "url": "https://evm.cronos.org"
           }
         ],
-        "evidence": "At Cronos block 88619918 on 2026-08-16, fixed EIP-1167 representation 0x396c9c192dd323995346632581bef92a31ac623b reported MINTER_ROLE for controller 0xe27bff97ce92c3e1ff7aa9f86781fdd6d48f5ee9. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At Cronos block 113524125 on 2026-12-22, fixed EIP-1167 representation 0x396c9c192dd323995346632581bef92a31ac623b reported MINTER_ROLE for controller 0xe27bff97ce92c3e1ff7aa9f86781fdd6d48f5ee9. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 multisig 0x7f91f3111b2009eC7c079Be213570330a37e8aeC as its holder."
       },
       {
         "id": "nusd-bsc-minter-role",
@@ -651,10 +651,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At BSC block 116357386 on 2026-08-16, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At BNB Chain block 140926578, the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 Safe 0xA316d83e67EEfD136f4C077de1cD4163A681F8A8 as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0x5b01dd15658eba8cd294ac5dd59176d57d97d50c (180-second minimum delay), with 2-of-3 Safe 0xA316d83e67EEfD136f4C077de1cD4163A681F8A8 as proposer and executor. Bridge mints are triggered by NODEGROUP_ROLE, held only by the LayerZero SynapseBridgeAdapter 0x5Ba000Bb06230E0582e111F08e1f2F2F200005BA, whose owner 2-of-3 0xA316d83e67EEfD136f4C077de1cD4163A681F8A8 can set its peers."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 116357386,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140926578,
         "sources": [
           {
             "label": "SynapseERC20 source",
@@ -665,7 +665,7 @@
             "url": "https://bsc-rpc.publicnode.com"
           }
         ],
-        "evidence": "At BSC block 116357386 on 2026-08-16, fixed EIP-1167 representation 0x23b891e5c62e0955ae2bd185990103928ab817b3 reported MINTER_ROLE for controller 0xd123f70ae324d34a9e76b67a27bf77593ba8749f. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At BNB Chain block 140926578 on 2026-12-22, fixed EIP-1167 representation 0x23b891e5c62e0955ae2bd185990103928ab817b3 reported MINTER_ROLE for controller 0xd123f70ae324d34a9e76b67a27bf77593ba8749f. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 Safe 0xA316d83e67EEfD136f4C077de1cD4163A681F8A8 as its holder."
       },
       {
         "id": "nusd-polygon-minter-role",
@@ -687,10 +687,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At Polygon block 92144351 on 2026-08-16, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At Polygon block 99519450, the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 Safe 0xBdD38B2eaae34C9FCe187909e81e75CBec0dAA7A as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0xa12a034fe81a17d11593c1f85930d20090ec1747 (180-second minimum delay), with 2-of-3 Safe 0xBdD38B2eaae34C9FCe187909e81e75CBec0dAA7A as proposer and executor. Bridge mints are triggered by NODEGROUP_ROLE, held only by the LayerZero SynapseBridgeAdapter 0x5Ba000Bb06230E0582e111F08e1f2F2F200005BA, whose owner 2-of-3 0xBdD38B2eaae34C9FCe187909e81e75CBec0dAA7A can set its peers. MINTER_ROLE has a second member, contract 0xd123f70AE324d34A9E76b67a27bf77593bA8749f, whose source is not verified, so its mint path is unknown."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 92144351,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99519450,
         "sources": [
           {
             "label": "SynapseERC20 source",
@@ -701,7 +701,7 @@
             "url": "https://polygon-bor-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Polygon block 92144351 on 2026-08-16, fixed EIP-1167 representation 0xb6c473756050de474286bed418b77aeac39b02af reported MINTER_ROLE for controller 0x8f5bbb2bb8c2ee94639e55d5f41de9b4839c1280. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At Polygon block 99519450 on 2026-12-22, fixed EIP-1167 representation 0xb6c473756050de474286bed418b77aeac39b02af reported MINTER_ROLE for controller 0x8f5bbb2bb8c2ee94639e55d5f41de9b4839c1280. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 Safe 0xBdD38B2eaae34C9FCe187909e81e75CBec0dAA7A as its holder."
       },
       {
         "id": "nusd-fantom-minter-role",
@@ -723,10 +723,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At Fantom block 122919163 on 2026-08-16, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At Fantom block 124490145, the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 Safe 0x224002428cF0BA45590e0022DF4b06653058F22F as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0x003107b3aeee133804eabe7d1df200ddfbb51dce (180-second minimum delay), with 2-of-3 Safe 0x224002428cF0BA45590e0022DF4b06653058F22F as proposer and executor. NODEGROUP_ROLE (who can trigger bridge mints) is held only by the single EOA 0x230A1AC45690B9Ae1176389434610B9526d2f21b. That 2-of-3 also holds MINTER_ROLE on the token and can mint directly."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 122919163,
+        "observedAt": "2026-12-22",
+        "observedBlock": 124490145,
         "sources": [
           {
             "label": "SynapseERC20 source",
@@ -737,7 +737,7 @@
             "url": "https://rpcapi.fantom.network"
           }
         ],
-        "evidence": "At Fantom block 122919163 on 2026-08-16, fixed EIP-1167 representation 0xed2a7edd7413021d440b09d654f3b87712abab66 reported MINTER_ROLE for controller 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At Fantom block 124490145 on 2026-12-22, fixed EIP-1167 representation 0xed2a7edd7413021d440b09d654f3b87712abab66 reported MINTER_ROLE for controller 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 Safe 0x224002428cF0BA45590e0022DF4b06653058F22F as its holder."
       },
       {
         "id": "nusd-boba-minter-role",
@@ -759,10 +759,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At Boba block 37958358 on 2026-08-16, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At Boba block 43489932, the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 multisig 0xbb227Fcf45F9Dc5deF87208C534EAB1006d8Cc8d as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0x84a420459cd31c3c34583f67e0f0fb191067d32f (180-second minimum delay), with 2-of-3 multisig 0xbb227Fcf45F9Dc5deF87208C534EAB1006d8Cc8d as proposer and executor. NODEGROUP_ROLE (who can trigger bridge mints) is held only by the single EOA 0x230A1AC45690B9Ae1176389434610B9526d2f21b."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 37958358,
+        "observedAt": "2026-12-22",
+        "observedBlock": 43489932,
         "sources": [
           {
             "label": "SynapseERC20 source",
@@ -773,7 +773,7 @@
             "url": "https://mainnet.boba.network"
           }
         ],
-        "evidence": "At Boba block 37958358 on 2026-08-16, fixed EIP-1167 representation 0x6b4712ae9797c199edd44f897ca09bc57628a1cf reported MINTER_ROLE for controller 0x432036208d2717394d2614d6697c46df3ed69540. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At Boba block 43489932 on 2026-12-22, fixed EIP-1167 representation 0x6b4712ae9797c199edd44f897ca09bc57628a1cf reported MINTER_ROLE for controller 0x432036208d2717394d2614d6697c46df3ed69540. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 multisig 0xbb227Fcf45F9Dc5deF87208C534EAB1006d8Cc8d as its holder."
       },
       {
         "id": "nusd-metis-minter-role",
@@ -795,10 +795,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At Metis block 23043238 on 2026-08-16, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At Metis block 23573791, the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 multisig 0xEAEC50eBe1c2A981ED8be02C36b0863Fae322975 as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0x911766fa1a425cb7cccb0377bc152f37f276f8d6 (180-second minimum delay), with 2-of-3 multisig 0xEAEC50eBe1c2A981ED8be02C36b0863Fae322975 as proposer and executor. NODEGROUP_ROLE (who can trigger bridge mints) is held by the LayerZero SynapseBridgeAdapter 0x5Ba000Bb06230E0582e111F08e1f2F2F200005BA (owner 2-of-3 0xEAEC50eBe1c2A981ED8be02C36b0863Fae322975) and also by the single EOA 0x230A1AC45690B9Ae1176389434610B9526d2f21b."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 23043238,
+        "observedAt": "2026-12-22",
+        "observedBlock": 23573791,
         "sources": [
           {
             "label": "SynapseERC20 source",
@@ -809,7 +809,7 @@
             "url": "https://metis-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Metis block 23043238 on 2026-08-16, fixed EIP-1167 representation 0x961318fc85475e125b99cc9215f62679ae5200ab reported MINTER_ROLE for controller 0x06fea8513ff03a0d3f61324da709d4cf06f42a5c. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At Metis block 23573791 on 2026-12-22, fixed EIP-1167 representation 0x961318fc85475e125b99cc9215f62679ae5200ab reported MINTER_ROLE for controller 0x06fea8513ff03a0d3f61324da709d4cf06f42a5c. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 multisig 0xEAEC50eBe1c2A981ED8be02C36b0863Fae322975 as its holder."
       },
       {
         "id": "nusd-arbitrum-minter-role",
@@ -831,10 +831,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At Arbitrum block 495291025 on 2026-08-16, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At Arbitrum block 535821060, the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 multisig 0x940279D22EB27415F2b0A0Ee6287749b5B19F43D and 2-of-3 Safe 0x1d9Bfc24d9e7EeDa4119Ceca11EaF4c24E622E62 as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0xa67b7147dce20d6f25fd9abfbcb1c3ca74e11f0b (180-second minimum delay), with 2-of-3 multisig 0x940279D22EB27415F2b0A0Ee6287749b5B19F43D as proposer and executor. Bridge mints are triggered by NODEGROUP_ROLE, held only by the LayerZero SynapseBridgeAdapter 0x5Ba000Bb06230E0582e111F08e1f2F2F200005BA, whose owner 2-of-3 0x1d9Bfc24d9e7EeDa4119Ceca11EaF4c24E622E62 can set its peers."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 495291025,
+        "observedAt": "2026-12-22",
+        "observedBlock": 535821060,
         "sources": [
           {
             "label": "SynapseERC20 source",
@@ -845,7 +845,7 @@
             "url": "https://arbitrum-one-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Arbitrum block 495291025 on 2026-08-16, fixed EIP-1167 representation 0x2913e812cf0dcca30fb28e6cac3d2dcff4497688 reported MINTER_ROLE for controller 0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At Arbitrum block 535821060 on 2026-12-22, fixed EIP-1167 representation 0x2913e812cf0dcca30fb28e6cac3d2dcff4497688 reported MINTER_ROLE for controller 0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 multisig 0x940279D22EB27415F2b0A0Ee6287749b5B19F43D and 2-of-3 Safe 0x1d9Bfc24d9e7EeDa4119Ceca11EaF4c24E622E62 as its holders."
       },
       {
         "id": "nusd-avalanche-minter-role",
@@ -867,10 +867,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At Avalanche block 92981687 on 2026-08-16, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At Avalanche block 103844831, the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 multisig 0xd7aDA77aa0f82E6B3CF5bF9208b0E5E1826CD79C as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0xa4666f8e6dbf504bbc2db7b005743ce7d8efacbb (180-second minimum delay), with 2-of-3 multisig 0xd7aDA77aa0f82E6B3CF5bF9208b0E5E1826CD79C as proposer and executor. Bridge mints are triggered by NODEGROUP_ROLE, held only by the LayerZero SynapseBridgeAdapter 0x5Ba000Bb06230E0582e111F08e1f2F2F200005BA, whose owner 2-of-3 0xE9530411510c4D6CF699712904bECA2849488176 can set its peers. That multisig also holds MINTER_ROLE (see the legacy multisig control), and bridge DEFAULT_ADMIN_ROLE is also held by 2-of-3 Safe 0xE9530411510c4D6CF699712904bECA2849488176."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 92981687,
+        "observedAt": "2026-12-22",
+        "observedBlock": 103844831,
         "sources": [
           {
             "label": "SynapseERC20 source",
@@ -881,7 +881,7 @@
             "url": "https://avalanche-c-chain-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Avalanche block 92981687 on 2026-08-16, fixed EIP-1167 representation 0xcfc37a6ab183dd4aed08c204d1c2773c0b1bdf46 reported MINTER_ROLE for controller 0xc05e61d0e7a63d27546389b7ad62fdff5a91aace. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At Avalanche block 103844831 on 2026-12-22, fixed EIP-1167 representation 0xcfc37a6ab183dd4aed08c204d1c2773c0b1bdf46 reported MINTER_ROLE for controller 0xc05e61d0e7a63d27546389b7ad62fdff5a91aace. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 multisig 0xd7aDA77aa0f82E6B3CF5bF9208b0E5E1826CD79C as its holder."
       },
       {
         "id": "nusd-avalanche-legacy-multisig-minter-admin",
@@ -990,10 +990,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At Aurora block 211644407 on 2026-08-16, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the RPC response did not return a block timestamp, and exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At Aurora block 230251815, the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 multisig 0xbb227Fcf45F9Dc5deF87208C534EAB1006d8Cc8d as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0x9508bf380c1e6f751d97604732ef1bae6673f299 (180-second minimum delay), with 2-of-3 multisig 0xbb227Fcf45F9Dc5deF87208C534EAB1006d8Cc8d as proposer and executor. NODEGROUP_ROLE (who can trigger bridge mints) is held only by the single EOA 0x230A1AC45690B9Ae1176389434610B9526d2f21b. That 2-of-3 also holds MINTER_ROLE on the token and can mint directly."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 211644407,
+        "observedAt": "2026-12-22",
+        "observedBlock": 230251815,
         "sources": [
           {
             "label": "SynapseERC20 source",
@@ -1004,7 +1004,7 @@
             "url": "https://mainnet.aurora.dev"
           }
         ],
-        "evidence": "At Aurora block 211644407 on 2026-08-16, fixed EIP-1167 representation 0x07379565cd8b0cae7c60dc78e7f601b34af2a21c reported MINTER_ROLE for controller 0xaed5b25be1c3163c907a471082640450f928ddfe. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the RPC response did not return a block timestamp, and the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At Aurora block 230251815 on 2026-12-22, fixed EIP-1167 representation 0x07379565cd8b0cae7c60dc78e7f601b34af2a21c reported MINTER_ROLE for controller 0xaed5b25be1c3163c907a471082640450f928ddfe. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 multisig 0xbb227Fcf45F9Dc5deF87208C534EAB1006d8Cc8d as its holder."
       },
       {
         "id": "nusd-harmony-minter-role",
@@ -1026,10 +1026,10 @@
         "canRaiseCap": true,
         "routeChecks": {
           "caps": "SynapseERC20 source exposes MINTER_ROLE-controlled mint and burn without an aggregate or per-call mint ceiling; route-level liquidity/settlement conservation is a separate unresolved question.",
-          "pausersAdminsUpgraders": "At Harmony block 93360067 on 2026-09-04, the controller held MINTER_ROLE and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; exact current DEFAULT_ADMIN_ROLE holder(s) were not enumerable by the reviewed AccessControl implementation."
+          "pausersAdminsUpgraders": "At Harmony block 93624312 (dated 2026-09-10, the latest block public nodes served in December 2026), the controller held MINTER_ROLE and getRoleMember enumeration returned 2-of-3 Safe 0x0172e7190Bbc0C2Aa98E4d1281d41D0c07178605 as token DEFAULT_ADMIN_ROLE. The SynapseBridge controller is an upgradeable proxy whose ProxyAdmin is owned by TimelockController 0x003107b3aeee133804eabe7d1df200ddfbb51dce (180-second minimum delay), with 2-of-3 Safe 0x0172e7190Bbc0C2Aa98E4d1281d41D0c07178605 as proposer and executor. NODEGROUP_ROLE (who can trigger bridge mints) is held by the LayerZero SynapseBridgeAdapter 0x5Ba000Bb06230E0582e111F08e1f2F2F200005BA (owner 2-of-3 0x0172e7190Bbc0C2Aa98E4d1281d41D0c07178605) and also by the single EOA 0x230A1AC45690B9Ae1176389434610B9526d2f21b. That 2-of-3 also holds MINTER_ROLE on the token and can mint directly."
         },
-        "observedAt": "2026-09-04",
-        "observedBlock": 93360067,
+        "observedAt": "2026-09-10",
+        "observedBlock": 93624312,
         "sources": [
           {
             "label": "Synapse nUSD Harmony deployment",
@@ -1044,7 +1044,687 @@
             "url": "https://api.harmony.one"
           }
         ],
-        "evidence": "At Harmony block 93360067 on 2026-09-04, fixed EIP-1167 representation 0xed2a7edd7413021d440b09d654f3b87712abab66 reported MINTER_ROLE for controller 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE; the current default-role holder(s) were not enumerable in this read."
+        "evidence": "At Harmony block 93624312 on 2026-09-10, fixed EIP-1167 representation 0xed2a7edd7413021d440b09d654f3b87712abab66 reported MINTER_ROLE for controller 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b. getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE, and getRoleMember enumeration returned 2-of-3 Safe 0x0172e7190Bbc0C2Aa98E4d1281d41D0c07178605 as its holder."
+      },
+      {
+        "id": "nusd-aurora-multisig-direct-minter",
+        "label": "NUSD Aurora 2-of-3 multisig direct minter and token role administrator",
+        "routeRefs": [
+          "aurora:0x07379565cd8b0cae7c60dc78e7f601b34af2a21c"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin"
+        ],
+        "controllerChain": "aurora",
+        "controllerAddress": "0xbb227fcf45f9dc5def87208c534eab1006d8cc8d",
+        "failureDomainKeys": [
+          "multisig:aurora:0xbb227fcf45f9dc5def87208c534eab1006d8cc8d",
+          "contract:aurora:0x07379565cd8b0cae7c60dc78e7f601b34af2a21c",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "multisig",
+        "threshold": 2,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "pausersAdminsUpgraders": "At Aurora block 230251815, this 2-of-3 held DEFAULT_ADMIN_ROLE and MINTER_ROLE on the token. Its owners were 0x381f401acab6736389ebf01452cc8c62b817d601, 0x6ef17a2bc5537dde7275d461c01a62a12cf81f75 and 0x9ce9dc8b12e264f00e80f35326040c75201c38f3. No signer independence or key custody is asserted.",
+          "caps": "Holds MINTER_ROLE and DEFAULT_ADMIN_ROLE on the Aurora nUSD token and can mint without a numeric ceiling."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 230251815,
+        "sources": [
+          {
+            "label": "SynapseERC20 source",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseERC20.sol"
+          },
+          {
+            "label": "Aurora JSON-RPC pinned role and owner reads, 2026-12-22",
+            "url": "https://mainnet.aurora.dev"
+          }
+        ],
+        "evidence": "At Aurora block 230251815, getRoleMember enumeration of MINTER_ROLE and DEFAULT_ADMIN_ROLE on 0x07379565cd8b0cae7c60dc78e7f601b34af2a21c returned 0xbb227fcf45f9dc5def87208c534eab1006d8cc8d, and its threshold and owner reads returned 2 of 3."
+      },
+      {
+        "id": "nusd-fantom-multisig-direct-minter",
+        "label": "NUSD Fantom 2-of-3 Safe direct minter and token role administrator",
+        "routeRefs": [
+          "fantom:0xed2a7edd7413021d440b09d654f3b87712abab66"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin"
+        ],
+        "controllerChain": "fantom",
+        "controllerAddress": "0x224002428cf0ba45590e0022df4b06653058f22f",
+        "failureDomainKeys": [
+          "safe:fantom:0x224002428cf0ba45590e0022df4b06653058f22f",
+          "contract:fantom:0xed2a7edd7413021d440b09d654f3b87712abab66",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 3,
+        "safe": {
+          "version": "1.2.0",
+          "owners": [
+            "0x381f401acab6736389ebf01452cc8c62b817d601",
+            "0x9ce9dc8b12e264f00e80f35326040c75201c38f3",
+            "0xb3dad3c24a861b84fdf380b212662620627d4e15"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 124490330,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "pausersAdminsUpgraders": "At Fantom block 124490145, this 2-of-3 held DEFAULT_ADMIN_ROLE and MINTER_ROLE on the token. Its owners were 0x381f401acab6736389ebf01452cc8c62b817d601, 0x9ce9dc8b12e264f00e80f35326040c75201c38f3 and 0xb3dad3c24a861b84fdf380b212662620627d4e15. No signer independence or key custody is asserted.",
+          "caps": "Holds MINTER_ROLE and DEFAULT_ADMIN_ROLE on the Fantom nUSD token and can mint without a numeric ceiling."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 124490145,
+        "sources": [
+          {
+            "label": "SynapseERC20 source",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseERC20.sol"
+          },
+          {
+            "label": "Fantom JSON-RPC pinned role and owner reads, 2026-12-22",
+            "url": "https://rpcapi.fantom.network"
+          }
+        ],
+        "evidence": "At Fantom block 124490145, getRoleMember enumeration of MINTER_ROLE and DEFAULT_ADMIN_ROLE on 0xed2a7edd7413021d440b09d654f3b87712abab66 returned 0x224002428cf0ba45590e0022df4b06653058f22f, and its threshold and owner reads returned 2 of 3."
+      },
+      {
+        "id": "nusd-harmony-multisig-direct-minter",
+        "label": "NUSD Harmony 2-of-3 Safe direct minter and token role administrator",
+        "routeRefs": [
+          "harmony:0xed2a7edd7413021d440b09d654f3b87712abab66"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin"
+        ],
+        "controllerChain": "harmony",
+        "controllerAddress": "0x0172e7190bbc0c2aa98e4d1281d41d0c07178605",
+        "failureDomainKeys": [
+          "safe:harmony:0x0172e7190bbc0c2aa98e4d1281d41d0c07178605",
+          "contract:harmony:0xed2a7edd7413021d440b09d654f3b87712abab66",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 3,
+        "safe": {
+          "version": "1.2.0",
+          "owners": [
+            "0x0d745ad687f2b1e1941569f09f612f60ad4ad5bc",
+            "0x9ce9dc8b12e264f00e80f35326040c75201c38f3",
+            "0xb3dad3c24a861b84fdf380b212662620627d4e15"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": null,
+          "observedBlock": 93624312,
+          "observedAt": "2026-09-10",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "routeChecks": {
+          "pausersAdminsUpgraders": "At Harmony block 93624312, this 2-of-3 held DEFAULT_ADMIN_ROLE and MINTER_ROLE on the token. Its owners were 0x0d745ad687f2b1e1941569f09f612f60ad4ad5bc, 0x9ce9dc8b12e264f00e80f35326040c75201c38f3 and 0xb3dad3c24a861b84fdf380b212662620627d4e15. No signer independence or key custody is asserted.",
+          "caps": "Holds MINTER_ROLE and DEFAULT_ADMIN_ROLE on the Harmony nUSD token and can mint without a numeric ceiling."
+        },
+        "observedAt": "2026-09-10",
+        "observedBlock": 93624312,
+        "sources": [
+          {
+            "label": "SynapseERC20 source",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseERC20.sol"
+          },
+          {
+            "label": "Harmony JSON-RPC pinned role and owner reads, 2026-12-22",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseERC20.sol"
+          }
+        ],
+        "evidence": "At Harmony block 93624312, getRoleMember enumeration of MINTER_ROLE and DEFAULT_ADMIN_ROLE on 0xed2a7edd7413021d440b09d654f3b87712abab66 returned 0x0172e7190bbc0c2aa98e4d1281d41d0c07178605, and its threshold and owner reads returned 2 of 3."
+      },
+      {
+        "id": "nusd-cronos-bridge-operator-eoa",
+        "label": "NUSD Cronos SynapseBridge single-account mint operator",
+        "routeRefs": [
+          "cronos:0x396c9c192dd323995346632581bef92a31ac623b"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "cronos",
+        "controllerAddress": "0x230a1ac45690b9ae1176389434610b9526d2f21b",
+        "failureDomainKeys": [
+          "eoa:0x230a1ac45690b9ae1176389434610b9526d2f21b",
+          "contract:cronos:0xe27bff97ce92c3e1ff7aa9f86781fdd6d48f5ee9",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "caps": "A single externally owned account holds NODEGROUP_ROLE on the SynapseBridge and can mint nUSD on this route with no numeric ceiling."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 113524125,
+        "sources": [
+          {
+            "label": "SynapseBridge source",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseBridge.sol"
+          },
+          {
+            "label": "Cronos JSON-RPC pinned role reads, 2026-12-22",
+            "url": "https://evm.cronos.org"
+          }
+        ],
+        "evidence": "At Cronos block 113524125, getRoleMember enumeration of NODEGROUP_ROLE on SynapseBridge 0xe27bff97ce92c3e1ff7aa9f86781fdd6d48f5ee9 returned 0x230a1ac45690b9ae1176389434610b9526d2f21b, which has no contract code."
+      },
+      {
+        "id": "nusd-aurora-bridge-operator-eoa",
+        "label": "NUSD Aurora SynapseBridge single-account mint operator",
+        "routeRefs": [
+          "aurora:0x07379565cd8b0cae7c60dc78e7f601b34af2a21c"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "aurora",
+        "controllerAddress": "0x230a1ac45690b9ae1176389434610b9526d2f21b",
+        "failureDomainKeys": [
+          "eoa:0x230a1ac45690b9ae1176389434610b9526d2f21b",
+          "contract:aurora:0xaed5b25be1c3163c907a471082640450f928ddfe",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "caps": "A single externally owned account holds NODEGROUP_ROLE on the SynapseBridge and can mint nUSD on this route with no numeric ceiling."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 230251815,
+        "sources": [
+          {
+            "label": "SynapseBridge source",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseBridge.sol"
+          },
+          {
+            "label": "Aurora JSON-RPC pinned role reads, 2026-12-22",
+            "url": "https://mainnet.aurora.dev"
+          }
+        ],
+        "evidence": "At Aurora block 230251815, getRoleMember enumeration of NODEGROUP_ROLE on SynapseBridge 0xaed5b25be1c3163c907a471082640450f928ddfe returned 0x230a1ac45690b9ae1176389434610b9526d2f21b, which has no contract code."
+      },
+      {
+        "id": "nusd-boba-bridge-operator-eoa",
+        "label": "NUSD Boba SynapseBridge single-account mint operator",
+        "routeRefs": [
+          "boba:0x6b4712ae9797c199edd44f897ca09bc57628a1cf"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "boba",
+        "controllerAddress": "0x230a1ac45690b9ae1176389434610b9526d2f21b",
+        "failureDomainKeys": [
+          "eoa:0x230a1ac45690b9ae1176389434610b9526d2f21b",
+          "contract:boba:0x432036208d2717394d2614d6697c46df3ed69540",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "caps": "A single externally owned account holds NODEGROUP_ROLE on the SynapseBridge and can mint nUSD on this route with no numeric ceiling."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 43489932,
+        "sources": [
+          {
+            "label": "SynapseBridge source",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseBridge.sol"
+          },
+          {
+            "label": "Boba JSON-RPC pinned role reads, 2026-12-22",
+            "url": "https://mainnet.boba.network"
+          }
+        ],
+        "evidence": "At Boba block 43489932, getRoleMember enumeration of NODEGROUP_ROLE on SynapseBridge 0x432036208d2717394d2614d6697c46df3ed69540 returned 0x230a1ac45690b9ae1176389434610b9526d2f21b, which has no contract code."
+      },
+      {
+        "id": "nusd-fantom-bridge-operator-eoa",
+        "label": "NUSD Fantom SynapseBridge single-account mint operator",
+        "routeRefs": [
+          "fantom:0xed2a7edd7413021d440b09d654f3b87712abab66"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "fantom",
+        "controllerAddress": "0x230a1ac45690b9ae1176389434610b9526d2f21b",
+        "failureDomainKeys": [
+          "eoa:0x230a1ac45690b9ae1176389434610b9526d2f21b",
+          "contract:fantom:0xaf41a65f786339e7911f4acdad6bd49426f2dc6b",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "caps": "A single externally owned account holds NODEGROUP_ROLE on the SynapseBridge and can mint nUSD on this route with no numeric ceiling."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 124490145,
+        "sources": [
+          {
+            "label": "SynapseBridge source",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseBridge.sol"
+          },
+          {
+            "label": "Fantom JSON-RPC pinned role reads, 2026-12-22",
+            "url": "https://rpcapi.fantom.network"
+          }
+        ],
+        "evidence": "At Fantom block 124490145, getRoleMember enumeration of NODEGROUP_ROLE on SynapseBridge 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b returned 0x230a1ac45690b9ae1176389434610b9526d2f21b, which has no contract code."
+      },
+      {
+        "id": "nusd-metis-bridge-operator-eoa",
+        "label": "NUSD Metis SynapseBridge single-account mint operator",
+        "routeRefs": [
+          "metis:0x961318fc85475e125b99cc9215f62679ae5200ab"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "metis",
+        "controllerAddress": "0x230a1ac45690b9ae1176389434610b9526d2f21b",
+        "failureDomainKeys": [
+          "eoa:0x230a1ac45690b9ae1176389434610b9526d2f21b",
+          "contract:metis:0x06fea8513ff03a0d3f61324da709d4cf06f42a5c",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "caps": "A single externally owned account holds NODEGROUP_ROLE on the SynapseBridge and can mint nUSD on this route with no numeric ceiling."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 23573791,
+        "sources": [
+          {
+            "label": "SynapseBridge source",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseBridge.sol"
+          },
+          {
+            "label": "Metis JSON-RPC pinned role reads, 2026-12-22",
+            "url": "https://metis-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Metis block 23573791, getRoleMember enumeration of NODEGROUP_ROLE on SynapseBridge 0x06fea8513ff03a0d3f61324da709d4cf06f42a5c returned 0x230a1ac45690b9ae1176389434610b9526d2f21b, which has no contract code."
+      },
+      {
+        "id": "nusd-harmony-bridge-operator-eoa",
+        "label": "NUSD Harmony SynapseBridge single-account mint operator",
+        "routeRefs": [
+          "harmony:0xed2a7edd7413021d440b09d654f3b87712abab66"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "harmony",
+        "controllerAddress": "0x230a1ac45690b9ae1176389434610b9526d2f21b",
+        "failureDomainKeys": [
+          "eoa:0x230a1ac45690b9ae1176389434610b9526d2f21b",
+          "contract:harmony:0xaf41a65f786339e7911f4acdad6bd49426f2dc6b",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "caps": "A single externally owned account holds NODEGROUP_ROLE on the SynapseBridge and can mint nUSD on this route with no numeric ceiling."
+        },
+        "observedAt": "2026-09-10",
+        "observedBlock": 93624312,
+        "sources": [
+          {
+            "label": "SynapseBridge source",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseBridge.sol"
+          },
+          {
+            "label": "Harmony JSON-RPC pinned role reads, 2026-12-22",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseERC20.sol"
+          }
+        ],
+        "evidence": "At Harmony block 93624312, getRoleMember enumeration of NODEGROUP_ROLE on SynapseBridge 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b returned 0x230a1ac45690b9ae1176389434610b9526d2f21b, which has no contract code."
+      },
+      {
+        "id": "nusd-ethereum-layerzero-bridge-adapter",
+        "label": "NUSD Ethereum LayerZero SynapseBridgeAdapter",
+        "routeRefs": [
+          "ethereum:0x1b84765de8b7566e4ceaf4d0fd3c5af52d3dde4f"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "escrow",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+        "failureDomainKeys": [
+          "contract:ethereum:0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+          "contract:ethereum:0x2796317b0ff8538f253012862c06787adfb8ceb6",
+          "protocol:layerzero-peers",
+          "protocol:layerzero-dvns",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "attestorQuorum": "The receive paths read require two DVNs.",
+          "caps": "Inbound messages release locked NUSD on Ethereum.",
+          "pausersAdminsUpgraders": "At Ethereum block 26689443, 2-of-3 multisig 0x67f60b0891ebd842ebe55e4ccca1098d7aac1a55 owned the adapter and can change its peers and DVN settings."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689443,
+        "sources": [
+          {
+            "label": "Ethereum JSON-RPC pinned role, owner and endpoint reads, 2026-12-22",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Ethereum block 26689443, LayerZero OApp 0x5ba000bb06230e0582e111f08e1f2f2f200005ba held NODEGROUP_ROLE on SynapseBridge 0x2796317b0ff8538f253012862c06787adfb8ceb6. Inbound messages mint NUSD on satellites and release locked NUSD on Ethereum."
+      },
+      {
+        "id": "nusd-optimism-layerzero-bridge-adapter",
+        "label": "NUSD Optimism LayerZero SynapseBridgeAdapter",
+        "routeRefs": [
+          "optimism:0x67c10c397dd0ba417329543c1a40eb48aaa7cd00"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "peer-config"
+        ],
+        "controllerChain": "optimism",
+        "controllerAddress": "0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+        "failureDomainKeys": [
+          "contract:optimism:0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+          "contract:optimism:0xaf41a65f786339e7911f4acdad6bd49426f2dc6b",
+          "protocol:layerzero-peers",
+          "protocol:layerzero-dvns",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "attestorQuorum": "The receive paths read require two DVNs.",
+          "caps": "Inbound messages mint NUSD on this chain.",
+          "pausersAdminsUpgraders": "At Optimism block 161192961, 2-of-3 multisig 0x2431cbdc0792f5485c4cb0a9bef06c4f21541d52 owned the adapter and can change its peers and DVN settings."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 161192961,
+        "sources": [
+          {
+            "label": "Optimism JSON-RPC pinned role, owner and endpoint reads, 2026-12-22",
+            "url": "https://optimism-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Optimism block 161192961, LayerZero OApp 0x5ba000bb06230e0582e111f08e1f2f2f200005ba held NODEGROUP_ROLE on SynapseBridge 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b. Inbound messages mint NUSD on satellites and release locked NUSD on Ethereum."
+      },
+      {
+        "id": "nusd-bsc-layerzero-bridge-adapter",
+        "label": "NUSD BNB Chain LayerZero SynapseBridgeAdapter",
+        "routeRefs": [
+          "bsc:0x23b891e5c62e0955ae2bd185990103928ab817b3"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "peer-config"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+        "failureDomainKeys": [
+          "contract:bsc:0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+          "contract:bsc:0xd123f70ae324d34a9e76b67a27bf77593ba8749f",
+          "protocol:layerzero-peers",
+          "protocol:layerzero-dvns",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "attestorQuorum": "The receive paths read require two DVNs.",
+          "caps": "Inbound messages mint NUSD on this chain.",
+          "pausersAdminsUpgraders": "At BNB Chain block 140926578, 2-of-3 multisig 0xa316d83e67eefd136f4c077de1cd4163a681f8a8 owned the adapter and can change its peers and DVN settings."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 140926578,
+        "sources": [
+          {
+            "label": "BNB Chain JSON-RPC pinned role, owner and endpoint reads, 2026-12-22",
+            "url": "https://bsc-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At BNB Chain block 140926578, LayerZero OApp 0x5ba000bb06230e0582e111f08e1f2f2f200005ba held NODEGROUP_ROLE on SynapseBridge 0xd123f70ae324d34a9e76b67a27bf77593ba8749f. Inbound messages mint NUSD on satellites and release locked NUSD on Ethereum."
+      },
+      {
+        "id": "nusd-polygon-layerzero-bridge-adapter",
+        "label": "NUSD Polygon LayerZero SynapseBridgeAdapter",
+        "routeRefs": [
+          "polygon:0xb6c473756050de474286bed418b77aeac39b02af"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "peer-config"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+        "failureDomainKeys": [
+          "contract:polygon:0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+          "contract:polygon:0x8f5bbb2bb8c2ee94639e55d5f41de9b4839c1280",
+          "protocol:layerzero-peers",
+          "protocol:layerzero-dvns",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "attestorQuorum": "The receive paths read require two DVNs.",
+          "caps": "Inbound messages mint NUSD on this chain.",
+          "pausersAdminsUpgraders": "At Polygon block 99519450, 2-of-3 multisig 0xbdd38b2eaae34c9fce187909e81e75cbec0daa7a owned the adapter and can change its peers and DVN settings."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 99519450,
+        "sources": [
+          {
+            "label": "Polygon JSON-RPC pinned role, owner and endpoint reads, 2026-12-22",
+            "url": "https://polygon-bor-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Polygon block 99519450, LayerZero OApp 0x5ba000bb06230e0582e111f08e1f2f2f200005ba held NODEGROUP_ROLE on SynapseBridge 0x8f5bbb2bb8c2ee94639e55d5f41de9b4839c1280. Inbound messages mint NUSD on satellites and release locked NUSD on Ethereum."
+      },
+      {
+        "id": "nusd-arbitrum-layerzero-bridge-adapter",
+        "label": "NUSD Arbitrum LayerZero SynapseBridgeAdapter",
+        "routeRefs": [
+          "arbitrum:0x2913e812cf0dcca30fb28e6cac3d2dcff4497688"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "peer-config"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+        "failureDomainKeys": [
+          "contract:arbitrum:0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+          "contract:arbitrum:0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9",
+          "protocol:layerzero-peers",
+          "protocol:layerzero-dvns",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "attestorQuorum": "The receive paths read require two DVNs.",
+          "caps": "Inbound messages mint NUSD on this chain.",
+          "pausersAdminsUpgraders": "At Arbitrum block 535821060, 2-of-3 multisig 0x1d9bfc24d9e7eeda4119ceca11eaf4c24e622e62 owned the adapter and can change its peers and DVN settings."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 535821060,
+        "sources": [
+          {
+            "label": "Arbitrum JSON-RPC pinned role, owner and endpoint reads, 2026-12-22",
+            "url": "https://arbitrum-one-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Arbitrum block 535821060, LayerZero OApp 0x5ba000bb06230e0582e111f08e1f2f2f200005ba held NODEGROUP_ROLE on SynapseBridge 0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9. Inbound messages mint NUSD on satellites and release locked NUSD on Ethereum."
+      },
+      {
+        "id": "nusd-avalanche-layerzero-bridge-adapter",
+        "label": "NUSD Avalanche LayerZero SynapseBridgeAdapter",
+        "routeRefs": [
+          "avalanche:0xcfc37a6ab183dd4aed08c204d1c2773c0b1bdf46"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "peer-config"
+        ],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+        "failureDomainKeys": [
+          "contract:avalanche:0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+          "contract:avalanche:0xc05e61d0e7a63d27546389b7ad62fdff5a91aace",
+          "protocol:layerzero-peers",
+          "protocol:layerzero-dvns",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "attestorQuorum": "The receive paths read require two DVNs.",
+          "caps": "Inbound messages mint NUSD on this chain.",
+          "pausersAdminsUpgraders": "At Avalanche block 103844831, 2-of-3 multisig 0xe9530411510c4d6cf699712904beca2849488176 owned the adapter and can change its peers and DVN settings."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 103844831,
+        "sources": [
+          {
+            "label": "Avalanche JSON-RPC pinned role, owner and endpoint reads, 2026-12-22",
+            "url": "https://avalanche-c-chain-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Avalanche block 103844831, LayerZero OApp 0x5ba000bb06230e0582e111f08e1f2f2f200005ba held NODEGROUP_ROLE on SynapseBridge 0xc05e61d0e7a63d27546389b7ad62fdff5a91aace. Inbound messages mint NUSD on satellites and release locked NUSD on Ethereum."
+      },
+      {
+        "id": "nusd-metis-layerzero-bridge-adapter",
+        "label": "NUSD Metis LayerZero SynapseBridgeAdapter",
+        "routeRefs": [
+          "metis:0x961318fc85475e125b99cc9215f62679ae5200ab"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "peer-config"
+        ],
+        "controllerChain": "metis",
+        "controllerAddress": "0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+        "failureDomainKeys": [
+          "contract:metis:0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+          "contract:metis:0x06fea8513ff03a0d3f61324da709d4cf06f42a5c",
+          "protocol:layerzero-peers",
+          "protocol:layerzero-dvns",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "attestorQuorum": "The receive paths read require two DVNs.",
+          "caps": "Inbound messages mint NUSD on this chain.",
+          "pausersAdminsUpgraders": "At Metis block 23573791, 2-of-3 multisig 0xeaec50ebe1c2a981ed8be02c36b0863fae322975 owned the adapter and can change its peers and DVN settings."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 23573791,
+        "sources": [
+          {
+            "label": "Metis JSON-RPC pinned role, owner and endpoint reads, 2026-12-22",
+            "url": "https://metis-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Metis block 23573791, LayerZero OApp 0x5ba000bb06230e0582e111f08e1f2f2f200005ba held NODEGROUP_ROLE on SynapseBridge 0x06fea8513ff03a0d3f61324da709d4cf06f42a5c. Inbound messages mint NUSD on satellites and release locked NUSD on Ethereum."
+      },
+      {
+        "id": "nusd-harmony-layerzero-bridge-adapter",
+        "label": "NUSD Harmony LayerZero SynapseBridgeAdapter",
+        "routeRefs": [
+          "harmony:0xed2a7edd7413021d440b09d654f3b87712abab66"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "peer-config"
+        ],
+        "controllerChain": "harmony",
+        "controllerAddress": "0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+        "failureDomainKeys": [
+          "contract:harmony:0x5ba000bb06230e0582e111f08e1f2f2f200005ba",
+          "contract:harmony:0xaf41a65f786339e7911f4acdad6bd49426f2dc6b",
+          "protocol:layerzero-peers",
+          "protocol:layerzero-dvns",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "attestorQuorum": "The receive paths read require two DVNs.",
+          "caps": "Inbound messages mint NUSD on this chain.",
+          "pausersAdminsUpgraders": "At Harmony block 93624312, 2-of-3 multisig 0x0172e7190bbc0c2aa98e4d1281d41d0c07178605 owned the adapter and can change its peers and DVN settings."
+        },
+        "observedAt": "2026-09-10",
+        "observedBlock": 93624312,
+        "sources": [
+          {
+            "label": "Harmony JSON-RPC pinned role, owner and endpoint reads, 2026-12-22",
+            "url": "https://github.com/synapsecns/synapse-contracts/blob/master/contracts/bridge/SynapseERC20.sol"
+          }
+        ],
+        "evidence": "At Harmony block 93624312, LayerZero OApp 0x5ba000bb06230e0582e111f08e1f2f2f200005ba held NODEGROUP_ROLE on SynapseBridge 0xaf41a65f786339e7911f4acdad6bd49426f2dc6b. Inbound messages mint NUSD on satellites and release locked NUSD on Ethereum."
+      },
+      {
+        "id": "nusd-ethereum-synapse-bridge-escrow",
+        "label": "NUSD Ethereum SynapseBridge escrow",
+        "routeRefs": [
+          "ethereum:0x1b84765de8b7566e4ceaf4d0fd3c5af52d3dde4f"
+        ],
+        "capabilities": [
+          "escrow",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x2796317b0ff8538f253012862c06787adfb8ceb6",
+        "failureDomainKeys": [
+          "contract:ethereum:0x2796317b0ff8538f253012862c06787adfb8ceb6",
+          "safe:ethereum:0x67f60b0891ebd842ebe55e4ccca1098d7aac1a55",
+          "synapse:nusd-liquidity"
+        ],
+        "authorityType": "contract",
+        "routeChecks": {
+          "lockboxOrEscrow": "The Ethereum SynapseBridge escrows the NUSD that backs satellite representations.",
+          "pausersAdminsUpgraders": "At Ethereum block 26689443, the bridge was upgradeable through a 180-second timelock run by 2-of-3 Safe 0x67f60b0891ebd842ebe55e4ccca1098d7aac1a55, which also administered its roles."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689443,
+        "sources": [
+          {
+            "label": "Ethereum SynapseBridge",
+            "url": "https://etherscan.io/address/0x2796317b0ff8538f253012862c06787adfb8ceb6"
+          },
+          {
+            "label": "Ethereum JSON-RPC pinned role, timelock and Safe reads, 2026-12-22",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Ethereum block 26689443, SynapseBridge 0x2796317b0ff8538f253012862c06787adfb8ceb6 was a proxy whose ProxyAdmin belonged to a 180-second timelock with 2-of-3 Safe 0x67f60b0891ebd842ebe55e4ccca1098d7aac1a55 as proposer and executor."
       }
     ]
   }

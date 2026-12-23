@@ -116,7 +116,7 @@ describe("active profile descriptions", () => {
   it("never cuts a series, keeps facts beside a tighter hook, and names only verified attestors", () => {
     const d = (id: string) => descriptionOf(trackedCoin(id));
     expect(d("usx-solstice")).toContain("Treasuries, and delta-neutral hedged positions.");
-    expect(d("frax-frax") + d("lisusd-lista")).toMatch(/exposure\. Safety Score & reserves\..*Lending\. Safety Score & reserves\./);
+      expect(d("frax-frax") + d("lisusd-lista")).toMatch(/liquidity\. Safety Score, reserves & freeze risk\..*PSM\. Safety Score & reserves\./);
     expect(d("usdt-tether")).toContain("short-term U.S. Treasuries.");
     expect(d("srusd-reservoir") + d("dusd-dialectic") + d("cadc-cad-coin") + d("euri-banking-circle")).not.toMatch(/RWA\.|entry\.|Trust\.|Ernst/);
   });

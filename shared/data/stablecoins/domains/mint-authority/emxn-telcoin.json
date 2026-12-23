@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "eMXN is issued by Telcoin LLC on Polygon under the eXYZ terms, separately from Telcoin Digital Asset Bank's eUSD. The token's proxy upgrade and mint roles are controlled by Safe multisigs; at the reviewed block the primary minter is 3-of-6, the default-admin/minter is 2-of-7, and the proxy-admin owner is 3-of-6.",
+    "summary": "eMXN is issued by Telcoin LLC on Polygon under the eXYZ terms, separately from Telcoin Digital Asset Bank's eUSD. The token's proxy upgrade and mint roles are controlled by Safe multisigs; at the reviewed block the primary minter is 3-of-6, the default-admin/minter is 2-of-7, and the proxy-admin owner is 3-of-10.",
     "upgradeability": {
       "model": "transparent-proxy",
       "proxyAddresses": [
@@ -19,7 +19,7 @@
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
-      "controlRef": "TransparentUpgradeableProxy admin Safe (6/3)",
+      "controlRef": "TransparentUpgradeableProxy admin Safe (10/3)",
       "observedAt": "2026-07-21",
       "observedBlock": 90613186,
       "sources": [
@@ -118,35 +118,39 @@
         "address": "0xbf58e5b1ed34031579341c79913cdcb81f76415c"
       },
       {
-        "label": "TransparentUpgradeableProxy admin Safe (6/3)",
+        "label": "TransparentUpgradeableProxy admin Safe (10/3)",
         "role": "proxy-admin",
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "threshold": 3,
-        "signerCount": 6,
+        "signerCount": 10,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "observedBlock": 94755383,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99515748,
         "safe": {
           "owners": [
-            "0xb315918fbe976e5493e65f3c64451311784b1193",
             "0x16857591a56a018e8fb14aa61a899e8e0952565e",
+            "0x1ead523d6f03f407ea6216421f6bbcc7a408d74b",
             "0x2a599e1d40e30acf2ed52b0882530008d414dd53",
+            "0x728d9f079b6430fb5653197ab54c57d3215f18dd",
             "0x774e8870e8a2ecef2dc65427ce983d424a03d1aa",
+            "0xb315918fbe976e5493e65f3c64451311784b1193",
+            "0xcecc70bd817e651465d8a99586e99da78e0a68fe",
+            "0xe361b7d6f5180cde18754726b601afeef3d0483f",
             "0xf5b3944629f9303fa94670b2a6611ee1b11cd538",
-            "0xe361b7d6f5180cde18754726b601afeef3d0483f"
+            "0xfecee4ab07127fff4ee4a3ba61df5fd7b906f84c"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
-          "version": "1.3.0",
-          "observedBlock": 94755383,
-          "observedAt": "2026-10-01",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "version": "1.4.1",
+          "observedBlock": 99515748,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "evidence": "Verified on-chain 2026-07-20: the eMXN TransparentUpgradeableProxy admin slot holds ProxyAdmin 0x3964801c5eeb37da8604e1cfaa996704200bd998, whose owner() is this Safe 0x6eaa439f204bfe1a4ca8a0b186a9930ca80d76a2 (getThreshold() = 3, getOwners() = 6).",
+        "evidence": "At Polygon block 99515748 on 2026-12-22 the eMXN TransparentUpgradeableProxy admin slot holds ProxyAdmin 0x3964801c5eeb37da8604e1cfaa996704200bd998, whose owner() is this Safe 0x6eaa439f204bfe1a4ca8a0b186a9930ca80d76a2. VERSION() returned 1.4.1, getThreshold() returned 3 and getOwners() returned ten owners, adding 0x1ead523d6f03f407ea6216421f6bbcc7a408d74b, 0x728d9f079b6430fb5653197ab54c57d3215f18dd, 0xcecc70bd817e651465d8a99586e99da78e0a68fe and 0xfecee4ab07127fff4ee4a3ba61df5fd7b906f84c. No enabled modules or guard were found.",
         "sources": [
           {
             "label": "eMXN contract on Polygonscan",

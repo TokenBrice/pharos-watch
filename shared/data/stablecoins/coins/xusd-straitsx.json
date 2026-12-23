@@ -84,6 +84,11 @@
       "decimals": 6
     },
     {
+      "chain": "monad",
+      "address": "0x53f13b7be518589169efa98170e19554f91e8e5c",
+      "decimals": 6
+    },
+    {
       "chain": "solana",
       "address": "4UbvZiomFvXDnZSz6vdHiDNiHozH2ykTEqjhhbVHiv9z",
       "decimals": 6

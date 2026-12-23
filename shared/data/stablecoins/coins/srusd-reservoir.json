@@ -11,7 +11,7 @@
     "rwa": true,
     "navToken": true
   },
-  "collateral": "Yield-bearing Reservoir savings token backed by the Reservoir balance sheet: stablecoin PSM liquidity, RWA allocations, Morpho/Euler lending vaults, and governance-approved credit strategies monitored through Reservoir's on-chain proof-of-reserves endpoint",
+  "collateral": "Yield-bearing Reservoir savings token backed by the Reservoir balance sheet: mainly on-chain lending vaults (Curvance, and Morpho vaults curated by Rockaway and Gauntlet), with a small allocation to tokenized real-world credit (Hastra PRIME and AUTO) and a small stablecoin PSM buffer, reported by Reservoir's proof-of-reserves endpoint",
   "pegMechanism": "srUSD accrues protocol yield against rUSD. Holders can exit srUSD to rUSD, while rUSD is minted and redeemed through Reservoir's PSM against supported stablecoins subject to protocol liquidity and risk controls.",
   "detailProvider": "coingecko",
   "geckoId": "reservoir-srusd",

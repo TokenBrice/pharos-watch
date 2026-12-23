@@ -4,27 +4,27 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "ONYC mint authority is PDA AbpE5YLpdpxj2jRczG9P341Jicf67NvZsaZYrATbMnNX, owned by the OnRe program onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe. At finalized Solana slot 452212758, the program remained upgradeable through Squads v4 vault FvmhydbpHGQzMUp51GmhB1fwsrkyfmnRsTg7oPwDe25f; at slot 484754533 its autonomous multisig 2AD4x72wXvjZVxSQPCt77NYZGXNdMbFvtD5F3mcUAtcN requires 4-of-8 signatures and a six-hour execution timelock. Ethereum ONyc is issued separately by the OnRe Diamond 0xf199fc4f70a020745c41aa452a0dc43db9a2ca2d; two 3-of-5 Safes administer and upgrade the Ethereum contracts without a timelock.",
+    "summary": "On Solana, ONYC mint authority is PDA AbpE5YLpdpxj2jRczG9P341Jicf67NvZsaZYrATbMnNX, owned by the OnRe program onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe. The program is upgradeable through Squads v4 vault FvmhydbpHGQzMUp51GmhB1fwsrkyfmnRsTg7oPwDe25f; its autonomous multisig 2AD4x72wXvjZVxSQPCt77NYZGXNdMbFvtD5F3mcUAtcN requires 4-of-8 signatures and a six-hour execution timelock. Separately, the program boss is Squads v4 vault 45YnzauhsBM8CpUz96Djf8UG5vqq2Dua62wuW9H3jaJ5, a 3-of-6 multisig with no timelock, which can mint ONyc directly, move the mint authority to itself and freeze token accounts. A separate Ethereum ERC-20 is minted by the OnRe Diamond 0xf199FC4f70a020745c41aa452A0dc43DB9a2ca2D; a 3-of-5 Safe administers both contracts and can upgrade the token with no timelock.",
     "upgradeability": {
       "model": "custom",
-      "deploymentRefs": [
-        "solana:5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5"
-      ],
       "proxyAddresses": [
-        "onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe"
+        "onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe",
+        "0xad6cbfc79da040713bffb939f16927c15badc837"
       ],
       "implementationAddresses": [
-        "91o8wFyxszM4DeQ5R6X6wJdyn9e8VRnsreVBTLb7Yrpg"
+        "91o8wFyxszM4DeQ5R6X6wJdyn9e8VRnsreVBTLb7Yrpg",
+        "0x796d89c8f37d3df6c91a0ece637cc340c9fbeaf8"
       ],
       "adminAddresses": [
         "FvmhydbpHGQzMUp51GmhB1fwsrkyfmnRsTg7oPwDe25f",
-        "2AD4x72wXvjZVxSQPCt77NYZGXNdMbFvtD5F3mcUAtcN"
+        "2AD4x72wXvjZVxSQPCt77NYZGXNdMbFvtD5F3mcUAtcN",
+        "0xbd590530dc8ad7427a526bd071e4f3b6047b605e"
       ],
       "canChangeMintLogic": true,
-      "delaySec": 21600,
-      "controlRef": "OnRe program upgrade Squads v4 multisig",
-      "observedAt": "2026-10-01",
-      "observedBlock": 452212758,
+      "delaySec": 0,
+      "controlRef": "ONyc Ethereum Boss Safe (token and Diamond administrator, 3-of-5)",
+      "observedAt": "2026-12-22",
+      "observedBlock": 26689449,
       "sources": [
         {
           "label": "Solana RPC",
@@ -45,14 +45,19 @@
         {
           "label": "OnRe Squads multisig",
           "url": "https://explorer.solana.com/address/2AD4x72wXvjZVxSQPCt77NYZGXNdMbFvtD5F3mcUAtcN"
+        },
+        {
+          "label": "ONyc Ethereum token proxy",
+          "url": "https://etherscan.io/address/0xad6cbfc79da040713bffb939f16927c15badc837"
         }
+      ],
+      "deploymentRefs": [
+        "solana:5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5",
+        "ethereum:0xad6cbfc79da040713bffb939f16927c15badc837"
       ]
     },
     "controls": [
       {
-        "deploymentRefs": [
-          "solana:5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5"
-        ],
         "label": "OnRe program PDA (mint authority)",
         "role": "direct-minter",
         "authorityType": "contract",
@@ -77,14 +82,14 @@
             "label": "OnRe program on Solana Explorer",
             "url": "https://explorer.solana.com/address/onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe"
           }
+        ],
+        "deploymentRefs": [
+          "solana:5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5"
         ]
       },
       {
         "chain": "solana",
         "address": "FvmhydbpHGQzMUp51GmhB1fwsrkyfmnRsTg7oPwDe25f",
-        "deploymentRefs": [
-          "solana:5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5"
-        ],
         "label": "OnRe program upgrade Squads v4 multisig",
         "role": "proxy-admin",
         "authorityType": "multisig",
@@ -95,7 +100,7 @@
         "timelockDelaySec": 21600,
         "modulesOrGuardsStatus": "not-applicable",
         "observedAt": "2026-12-22",
-        "observedBlock": 484754533,
+        "observedBlock": 484795042,
         "failureDomainKeys": [
           "solana:2AD4x72wXvjZVxSQPCt77NYZGXNdMbFvtD5F3mcUAtcN"
         ],
@@ -117,51 +122,71 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At finalized Solana slot 452212758, ProgramData 91o8wFyxszM4DeQ5R6X6wJdyn9e8VRnsreVBTLb7Yrpg retained Squads vault FvmhydbpHGQzMUp51GmhB1fwsrkyfmnRsTg7oPwDe25f as upgrade authority. Squads-owned multisig 2AD4x72wXvjZVxSQPCt77NYZGXNdMbFvtD5F3mcUAtcN decoded to threshold 4, seven members each with permission mask 7, time_lock 21600 seconds, and zero config_authority. Members were 2HGJuU5LhHoxn1oaRiQWc9wAsVaFSRubrgtMcomu4dJH, 5xmqRUqK33A2oBRxjyG36HgMjjM19NRt8gYEBT9u78s6, 8dk5KyDAttJYT4pa9nSQYqLEK85w7ZbcHZdZjBMHoAhz, 96yg1uazqtxT4R4mTKPDcLSfbp3AAJiXJFMKZj28bsSk, DiNi78eqjYxVdwXiAiran2Fh4sPAbvQA4oDTq2a6mDQe, HqJPgqx5x9vjBDShuedaxW4KKktJ6qftRDknkK3xbf3y, and J7nrqDcSuL77TPr1Vz7n8RC4VUeN4pXfx6Xx9E4SA59e. Historical July evidence was 3-of-6 without delay. A separate finalized read at slot 452214263 confirmed the Squads v4 ProgramData has no upgrade authority. At finalized Solana slot 484754533 the multisig had eight members and threshold 4; 7fwxsoNUsG8m2G7ma7H5xvQq3qdbGiSJqwEUbkWKU8ih was added since the 2026-10-01 read. The 21600-second time lock and absence of a config authority were unchanged."
+        "evidence": "At finalized Solana slot 484795042, ProgramData 91o8wFyxszM4DeQ5R6X6wJdyn9e8VRnsreVBTLb7Yrpg retained Squads vault FvmhydbpHGQzMUp51GmhB1fwsrkyfmnRsTg7oPwDe25f as upgrade authority. Squads-owned multisig 2AD4x72wXvjZVxSQPCt77NYZGXNdMbFvtD5F3mcUAtcN decoded to threshold 4, eight voting members, time_lock 21600 seconds, and zero config_authority. At slot 452212758 it had seven members; historical July evidence was 3-of-6 without delay. A separate finalized read at slot 452214263 confirmed the Squads v4 ProgramData has no upgrade authority.",
+        "deploymentRefs": [
+          "solana:5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5"
+        ]
       },
       {
-        "chain": "ethereum",
-        "address": "0xf199fc4f70a020745c41aa452a0dc43db9a2ca2d",
-        "deploymentRefs": [
-          "ethereum:0xad6cbfc79da040713bffb939f16927c15badc837"
-        ],
-        "label": "OnRe Diamond (Ethereum minter)",
-        "role": "direct-minter",
-        "authorityType": "contract",
+        "chain": "solana",
+        "address": "45YnzauhsBM8CpUz96Djf8UG5vqq2Dua62wuW9H3jaJ5",
+        "label": "OnRe program boss and ONyc freeze authority (Squads v4 vault, 3-of-6)",
+        "role": "minter-admin",
+        "authorityType": "multisig",
         "directMintAbility": "direct",
+        "threshold": 3,
+        "signerCount": 6,
         "timelockDelaySec": 0,
+        "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-12-22",
-        "observedBlock": 26688687,
         "failureDomainKeys": [
-          "ethereum:0xf199fc4f70a020745c41aa452a0dc43db9a2ca2d"
+          "multisig:solana:922xY8imV8NC1FXbaR9VFtNZV7RxQiq19gC42fQG5AfR"
         ],
-        "evidence": "minterCount() = 1 and isMinter(Diamond) = true; maxSupply() and maxMintAmount() are 0, meaning no cap. The Diamond mints against USDC or USDG at its onchain NAV schedule.",
+        "capDescription": "Program administrator: mint_to mints ONyc to the boss account without a deposit (subject only to the configurable caps, both unset, and the kill switch), can move the SPL mint authority to itself, sets the caps and offer prices, and holds the freeze authority.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484795042,
+        "evidence": "At finalized Solana slot 484795042, the OnRe program state named vault 45YnzauhsBM8CpUz96Djf8UG5vqq2Dua62wuW9H3jaJ5 as boss, and its multisig 922xY8imV8NC1FXbaR9VFtNZV7RxQiq19gC42fQG5AfR decoded to threshold 3, six voting members and time_lock 0. The ONYC mint's freeze authority is the same vault.",
         "sources": [
           {
-            "label": "OnRe token configuration and reference",
-            "url": "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md"
+            "label": "OnRe program",
+            "url": "https://explorer.solana.com/address/onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe"
           },
           {
-            "label": "OnRe Diamond (Ethereum minter)",
-            "url": "https://etherscan.io/address/0xf199fc4f70a020745c41aa452a0dc43db9a2ca2d"
+            "label": "OnRe boss Squads vault",
+            "url": "https://explorer.solana.com/address/45YnzauhsBM8CpUz96Djf8UG5vqq2Dua62wuW9H3jaJ5"
+          },
+          {
+            "label": "OnRe boss Squads multisig",
+            "url": "https://explorer.solana.com/address/922xY8imV8NC1FXbaR9VFtNZV7RxQiq19gC42fQG5AfR"
           }
+        ],
+        "deploymentRefs": [
+          "solana:5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5"
         ]
       },
       {
         "chain": "ethereum",
-        "address": "0xbd590530dc8ad7427a526bd071e4f3b6047b605e",
-        "deploymentRefs": [
-          "ethereum:0xad6cbfc79da040713bffb939f16927c15badc837"
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689449,
+        "sources": [
+          {
+            "label": "OnRe token configuration: Ethereum contracts",
+            "url": "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md"
+          },
+          {
+            "label": "Etherscan",
+            "url": "https://etherscan.io/address/0xbD590530dC8AD7427a526Bd071e4f3B6047B605E"
+          }
         ],
-        "label": "OnRe Boss Safe (Ethereum)",
+        "address": "0xbd590530dc8ad7427a526bd071e4f3b6047b605e",
+        "label": "ONyc Ethereum Boss Safe (token and Diamond administrator, 3-of-5)",
         "role": "minter-admin",
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
-        "canRaiseCap": true,
         "threshold": 3,
         "signerCount": 5,
         "timelockDelaySec": 0,
+        "canRaiseCap": true,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "version": "1.5.0",
@@ -174,41 +199,73 @@
           ],
           "threshold": 3,
           "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
+          "guard": null,
+          "observedBlock": 26689449,
           "observedAt": "2026-12-22",
-          "observedBlock": 26688699,
           "source": "onchain"
         },
-        "observedAt": "2026-12-22",
-        "observedBlock": 26688699,
+        "capDescription": "DEFAULT_ADMIN on the ONyc token and the OnRe Diamond: can grant the mint role to any address, change mint limits, set the buffer controller and upgrade the token, with no timelock.",
         "failureDomainKeys": [
-          "ethereum:0xbd590530dc8ad7427a526bd071e4f3b6047b605e"
+          "safe:ethereum:0xbd590530dc8ad7427a526bd071e4f3b6047b605e"
         ],
-        "evidence": "Holds DEFAULT_ADMIN_ROLE and UPGRADER_ROLE on the ONyc token and DEFAULT_ADMIN_ROLE on the Diamond, so it can add minters, set mint limits, set the NAV schedule and upgrade the token.",
-        "sources": [
-          {
-            "label": "OnRe token configuration and reference",
-            "url": "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md"
-          },
-          {
-            "label": "OnRe Boss Safe (Ethereum)",
-            "url": "https://etherscan.io/address/0xbd590530dc8ad7427a526bd071e4f3b6047b605e"
-          }
+        "evidence": "At Ethereum block 26689449, this Safe held DEFAULT_ADMIN on ONyc token 0xad6cbfc79da040713bffb939f16927c15badc837 and OnRe Diamond 0xf199fc4f70a020745c41aa452a0dc43db9a2ca2d and was the token proxy admin.",
+        "deploymentRefs": [
+          "ethereum:0xad6cbfc79da040713bffb939f16927c15badc837"
         ]
       },
       {
         "chain": "ethereum",
-        "address": "0x7ef04d8026b553d7ab16c6d4f91878f5345e142b",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689449,
+        "sources": [
+          {
+            "label": "OnRe token configuration: Ethereum contracts",
+            "url": "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md"
+          },
+          {
+            "label": "Etherscan",
+            "url": "https://etherscan.io/address/0xf199FC4f70a020745c41aa452A0dc43DB9a2ca2D"
+          }
+        ],
+        "address": "0xf199fc4f70a020745c41aa452a0dc43db9a2ca2d",
+        "label": "ONyc Ethereum OnRe Diamond (sole token minter)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Only address with the token mint role. Mints through administrator-configured offers against incoming assets; the token has no supply cap or per-mint limit set.",
+        "failureDomainKeys": [
+          "contract:ethereum:0xf199fc4f70a020745c41aa452a0dc43db9a2ca2d"
+        ],
+        "evidence": "At Ethereum block 26689449, the Diamond was the only holder of the ONyc token's mint role, and the token had no cap or per-mint limit set.",
         "deploymentRefs": [
           "ethereum:0xad6cbfc79da040713bffb939f16927c15badc837"
+        ]
+      },
+      {
+        "chain": "ethereum",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689449,
+        "sources": [
+          {
+            "label": "OnRe token configuration: Ethereum contracts",
+            "url": "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md"
+          },
+          {
+            "label": "Etherscan",
+            "url": "https://etherscan.io/address/0x7EF04d8026b553D7AB16C6D4f91878F5345E142b"
+          }
         ],
-        "label": "OnRe Upgrade Authority Safe (Ethereum)",
+        "address": "0x7ef04d8026b553d7ab16c6d4f91878f5345e142b",
+        "label": "ONyc Ethereum Diamond upgrade Safe (3-of-5)",
         "role": "proxy-admin",
         "authorityType": "safe",
         "directMintAbility": "upgrade-only",
         "threshold": 3,
         "signerCount": 5,
         "timelockDelaySec": 0,
+        "canRaiseCap": true,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "version": "1.5.0",
@@ -221,26 +278,18 @@
           ],
           "threshold": 3,
           "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
+          "guard": null,
+          "observedBlock": 26689449,
           "observedAt": "2026-12-22",
-          "observedBlock": 26688699,
           "source": "onchain"
         },
-        "observedAt": "2026-12-22",
-        "observedBlock": 26688699,
+        "capDescription": "Can replace the facets of the sole minter with no timelock. The Boss Safe, as Diamond default administrator, can grant itself the same role.",
         "failureDomainKeys": [
-          "ethereum:0x7ef04d8026b553d7ab16c6d4f91878f5345e142b"
+          "safe:ethereum:0x7ef04d8026b553d7ab16c6d4f91878f5345e142b"
         ],
-        "evidence": "Holds the Diamond ONRE_UPGRADER_ROLE; diamondCut has no delay.",
-        "sources": [
-          {
-            "label": "OnRe token configuration and reference",
-            "url": "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md"
-          },
-          {
-            "label": "OnRe Upgrade Authority Safe (Ethereum)",
-            "url": "https://etherscan.io/address/0x7ef04d8026b553d7ab16c6d4f91878f5345e142b"
-          }
+        "evidence": "At Ethereum block 26689449, this Safe held the OnRe Diamond upgrade role.",
+        "deploymentRefs": [
+          "ethereum:0xad6cbfc79da040713bffb939f16927c15badc837"
         ]
       }
     ],

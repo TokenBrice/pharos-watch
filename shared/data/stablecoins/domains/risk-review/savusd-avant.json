@@ -129,7 +129,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-08-16 at Avalanche block 92981175: the canonical Staked avUSD ERC-4626 vault (asset() = avUSD 0x24dE8771bC5DdB3362Db529Fc3358F2df3A0E346) mints shares against deposits; its CCIP Lock-and-Release pool 0x8FcC42c414E29e8e3dBFa1628CF45E8ed80C999D is owned by 0xf4c7e640eda248ef95972845a62bdc74237805db, and the LayerZero OFT adapter is 0x3524609C4D8111d45aFC912bf1e1270Cd5A1bd85. These are cross-chain machinery and do not mint canonical supply. Native vault issuance.",
+        "reviewNote": "On-chain 2026-08-16 at Avalanche block 92981175: the canonical Staked avUSD ERC-4626 vault (asset() = avUSD 0x24dE8771bC5DdB3362Db529Fc3358F2df3A0E346) mints shares against deposits; its CCIP Lock-and-Release pool 0x8FcC42c414E29e8e3dBFa1628CF45E8ed80C999D is owned by 0xd4d23209aae8630bf386b7393763a5b7865e57cb (CCIP router 0xf4c7e640eda248ef95972845a62bdc74237805db), and the LayerZero OFT adapter is 0x3524609C4D8111d45aFC912bf1e1270Cd5A1bd85. These are cross-chain machinery and do not mint canonical supply. Native vault issuance.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-16",
         "observedBlock": 92981175,

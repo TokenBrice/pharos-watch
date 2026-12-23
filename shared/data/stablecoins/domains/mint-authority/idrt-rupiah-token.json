@@ -4,15 +4,15 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "IDRT is a non-upgradeable Ownable ERC20 on Ethereum, BSC, and Polygon. Each active native token owner() is a distinct chain-local 4-of-6 Safe with the same six-signatory set. The owner controls mint and burn. Harmony 1IDRT is excluded from native issuance because it is a legacy bridge representation, reviewed separately in Bridge Risk; the Harmony network remains RPC-reachable.",
+    "summary": "IDRT is an Ownable ERC20 behind upgradeable ZeppelinOS proxies on Ethereum, BSC, and Polygon. Each active native token owner() is a distinct chain-local Safe with the same six-signatory set (3-of-6 on Ethereum, 4-of-6 on BSC and Polygon) that controls mint, burn, pause, and blacklisting. A separate path can replace token logic with no timelock: on Ethereum, a ProxyAdmin owned by a custom 2-of-3 multisig wallet whose upgrade calls also need finalization by a super-owner EOA (changing the proxy admin does not); on BSC and Polygon, a 3-of-6 Safe that is the proxy admin. Harmony 1IDRT is excluded from native issuance because it is a legacy bridge representation, reviewed separately in Bridge Risk; the Harmony network remains RPC-reachable.",
     "controls": [
       {
-        "label": "PT Rupiah Token Indonesia — 4-of-6 Safe (Ethereum)",
+        "label": "PT Rupiah Token Indonesia 3-of-6 Safe (Ethereum)",
         "role": "direct-minter",
         "authorityType": "safe",
         "directMintAbility": "direct",
         "canRaiseCap": true,
-        "threshold": 4,
+        "threshold": 3,
         "signerCount": 6,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
@@ -24,30 +24,30 @@
             "0x3dd6ea51cd6e78d868f5d3d33deda5c1308f0ba4",
             "0xf042bfbdd15caf27a592b0159f648721b3c2d659"
           ],
-          "threshold": 4,
+          "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0x0000000000000000000000000000000000000000",
           "version": "1.3.0",
-          "observedBlock": 25571083,
+          "observedBlock": 26688430,
           "source": "onchain"
         },
-        "evidence": "Re-verified 2026-07-20: at Ethereum block 25571083, IDRT (0x998ffe...) owner() = 0x109046f16d512843138218f061232f2cc7d7c9d7 (171-byte Safe proxy; getThreshold() = 4; getOwners() = 6 EOAs: 0xf18c1ca6..., 0x41fad55c..., 0x031f9a3c..., 0xed4e4310..., 0x3dd6ea51..., 0xf042bfbd...). At BSC block 111014993 owner() = 0x0e8b655e51d8166dad044f45f22e8d4eff652ea4 (171-byte Safe proxy, threshold 4, identical 6-owner set). At Polygon block 90540824 owner() = 0xa1f0fc535ad0ebcae0ef81b2990fcd75465ad7ae (171-byte Safe proxy, threshold 4, identical set). Prior review (Ethereum block 25295025, 2026-07-15) established Safe v1.3.0, no modules, no guard, and non-upgradeable Ownable ERC20 tokens on all three chains; owner() controls mint and burn. Harmony excluded (legacy bridge representation, dormant, see bridgeRouteRisk).",
+        "evidence": "Re-verified 2026-12-22. Ethereum block 26688430: IDRT 0x998ffe1e43facffb941dc337dd0468d52ba5b48a owner() = 0x109046f16d512843138218f061232f2cc7d7c9d7 (Safe 1.3.0, threshold 3 of 6, lowered from 4 at block 26304383 on 2026-10-30). BSC block 140899642: owner() = 0x0e8b655e51d8166dad044f45f22e8d4eff652ea4 (threshold 4 of 6). Polygon block 99511375: owner() = 0xa1f0fc535ad0ebcae0ef81b2990fcd75465ad7ae (threshold 4 of 6). Same six EOA owners, no modules, no guard. The owner controls mint, burn, allowance-based burnFrom, pause and blacklist. All three tokens are ZeppelinOS AdminUpgradeabilityProxy contracts, so upgrade authority is held separately (see the proxy admin controls). Harmony excluded (legacy bridge representation, dormant, see bridgeRouteRisk).",
         "sources": [
           {
             "label": "IDRT Ethereum token",
             "url": "https://etherscan.io/address/0x998ffe1e43facffb941dc337dd0468d52ba5b48a"
           },
           {
-            "label": "IDRT Ethereum owner Safe (probed 2026-07-20)",
+            "label": "IDRT Ethereum owner Safe (probed 2026-12-22)",
             "url": "https://etherscan.io/address/0x109046f16d512843138218f061232f2cc7d7c9d7"
           },
           {
-            "label": "IDRT BSC owner Safe (probed 2026-07-20)",
+            "label": "IDRT BSC owner Safe (probed 2026-12-22)",
             "url": "https://bscscan.com/address/0x0e8b655e51d8166dad044f45f22e8d4eff652ea4"
           },
           {
-            "label": "IDRT Polygon owner Safe (probed 2026-07-20)",
+            "label": "IDRT Polygon owner Safe (probed 2026-12-22)",
             "url": "https://polygonscan.com/address/0xa1f0fc535ad0ebcae0ef81b2990fcd75465ad7ae"
           }
         ],
@@ -58,23 +58,250 @@
         ],
         "failureDomainKeys": [
           "issuer:pt-rupiah-token-indonesia",
-          "safe:ethereum:0x109046f16d512843138218f061232f2cc7d7c9d7",
-          "safe:bsc:0x0e8b655e51d8166dad044f45f22e8d4eff652ea4",
+          "safe:ethereum:0x109046f16d512843138218f061232f2cc7d7c9d7"
+        ],
+        "observedAt": "2026-12-22"
+      },
+      {
+        "label": "PT Rupiah Token Indonesia 4-of-6 Safe (BSC)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 4,
+        "signerCount": 6,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x031f9a3ccc3fa27331d0c87d622e73bf59a37073",
+            "0x3dd6ea51cd6e78d868f5d3d33deda5c1308f0ba4",
+            "0x41fad55c32c44cc6e2b36de870c70292bb6f935e",
+            "0xed4e43105417d30ca59f5234a1396e79e3377395",
+            "0xf042bfbdd15caf27a592b0159f648721b3c2d659",
+            "0xf18c1ca6d004bee88752c5170488c915fba9a603"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.3.0",
+          "observedBlock": 140944499,
+          "source": "onchain"
+        },
+        "evidence": "At BSC block 140944499 (2026-12-23), two RPC providers agreed that IDRT owner() is this Safe 1.3.0 with threshold 4 of 6, no modules and a zero guard. The owner controls mint, burn, pause and blacklist on BSC. Upgrade authority is held by a separate Safe.",
+        "sources": [
+          {
+            "label": "IDRT BSC token",
+            "url": "https://bscscan.com/address/0x66207e39bb77e6b99aab56795c7c340c08520d83"
+          },
+          {
+            "label": "IDRT BSC owner Safe",
+            "url": "https://bscscan.com/address/0x0e8b655e51d8166dad044f45f22e8d4eff652ea4"
+          }
+        ],
+        "chain": "bsc",
+        "address": "0x0e8b655e51d8166dad044f45f22e8d4eff652ea4",
+        "deploymentRefs": [
+          "bsc:0x66207e39bb77e6b99aab56795c7c340c08520d83"
+        ],
+        "failureDomainKeys": [
+          "issuer:pt-rupiah-token-indonesia",
+          "safe:bsc:0x0e8b655e51d8166dad044f45f22e8d4eff652ea4"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 140944499
+      },
+      {
+        "label": "PT Rupiah Token Indonesia 4-of-6 Safe (Polygon)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "threshold": 4,
+        "signerCount": 6,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x031f9a3ccc3fa27331d0c87d622e73bf59a37073",
+            "0x3dd6ea51cd6e78d868f5d3d33deda5c1308f0ba4",
+            "0x41fad55c32c44cc6e2b36de870c70292bb6f935e",
+            "0xed4e43105417d30ca59f5234a1396e79e3377395",
+            "0xf042bfbdd15caf27a592b0159f648721b3c2d659",
+            "0xf18c1ca6d004bee88752c5170488c915fba9a603"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.3.0",
+          "observedBlock": 99524830,
+          "source": "onchain"
+        },
+        "evidence": "At Polygon block 99524830 (2026-12-23), two RPC providers agreed that IDRT owner() is this Safe 1.3.0 with threshold 4 of 6, no modules and a zero guard. The owner controls mint, burn, pause and blacklist on Polygon. Upgrade authority is held by a separate Safe.",
+        "sources": [
+          {
+            "label": "IDRT Polygon token",
+            "url": "https://polygonscan.com/address/0x554cd6bdd03214b10aafa3e0d4d42de0c5d2937b"
+          },
+          {
+            "label": "IDRT Polygon owner Safe",
+            "url": "https://polygonscan.com/address/0xa1f0fc535ad0ebcae0ef81b2990fcd75465ad7ae"
+          }
+        ],
+        "chain": "polygon",
+        "address": "0xa1f0fc535ad0ebcae0ef81b2990fcd75465ad7ae",
+        "deploymentRefs": [
+          "polygon:0x554cd6bdd03214b10aafa3e0d4d42de0c5d2937b"
+        ],
+        "failureDomainKeys": [
+          "issuer:pt-rupiah-token-indonesia",
           "safe:polygon:0xa1f0fc535ad0ebcae0ef81b2990fcd75465ad7ae"
         ],
-        "observedAt": "2026-07-20"
+        "observedAt": "2026-12-23",
+        "observedBlock": 99524830
+      },
+      {
+        "label": "IDRT Ethereum proxy upgrader (2-of-3 IDRTWallet via ProxyAdmin)",
+        "role": "proxy-admin",
+        "authorityType": "multisig",
+        "directMintAbility": "upgrade-only",
+        "threshold": 2,
+        "signerCount": 3,
+        "modulesOrGuardsStatus": "not-applicable",
+        "evidence": "At Ethereum block 26688430, the ZeppelinOS admin slot of the IDRT proxy resolved to ProxyAdmin 0x72a97a354ff74abd28645dbc086b108d0ed64dfe, owned by this custom 2-of-3 wallet with owners 0x47c7a99f10e50cca0049c5bff61f5908fda4628e, 0xd12662a3d58041dd7357eba8077c9c73d6a2d5ff and 0x45d65fee4580a860d2e1140882a5f44ea8902e21. The same ProxyAdmin administers the wallet's own proxy. Upgrade calls need 2 of 3 owners plus finalization by superOwner EOA 0xb470654df8f0ad78126458544ed1eb810a7ac152. In the verified source ProxyAdmin.changeProxyAdmin is not on the finalization list, so 2 of 3 alone can move the proxy admin. There is no timelock.",
+        "sources": [
+          {
+            "label": "IDRTWallet on Ethereum",
+            "url": "https://etherscan.io/address/0x9ea4786e9230ebf690e507fa6517625e3a4b82bb"
+          },
+          {
+            "label": "IDRT ProxyAdmin on Ethereum",
+            "url": "https://etherscan.io/address/0x72a97a354ff74abd28645dbc086b108d0ed64dfe"
+          }
+        ],
+        "chain": "ethereum",
+        "address": "0x9ea4786e9230ebf690e507fa6517625e3a4b82bb",
+        "deploymentRefs": [
+          "ethereum:0x998ffe1e43facffb941dc337dd0468d52ba5b48a"
+        ],
+        "failureDomainKeys": [
+          "issuer:pt-rupiah-token-indonesia",
+          "multisig:ethereum:0x9ea4786e9230ebf690e507fa6517625e3a4b82bb"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430
+      },
+      {
+        "label": "IDRT BSC proxy admin (3-of-6 Safe)",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "threshold": 3,
+        "signerCount": 6,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x031f9a3ccc3fa27331d0c87d622e73bf59a37073",
+            "0x145447e63c6470b18573436bf01778348cfdbac5",
+            "0x3dd6ea51cd6e78d868f5d3d33deda5c1308f0ba4",
+            "0x41fad55c32c44cc6e2b36de870c70292bb6f935e",
+            "0xd292c502515ed6b7831e7186aa3d50bf7f7f3e38",
+            "0xed4e43105417d30ca59f5234a1396e79e3377395"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.3.0",
+          "observedBlock": 140899642,
+          "source": "onchain"
+        },
+        "evidence": "At BSC block 140899642, the ZeppelinOS admin slot of the IDRT proxy resolved to this Safe 1.3.0: getThreshold = 3, getOwners = 6, no modules and a zero guard. It can replace the token implementation with no timelock. It is separate from the BSC owner Safe.",
+        "sources": [
+          {
+            "label": "IDRT BSC proxy admin Safe",
+            "url": "https://bscscan.com/address/0x3071f631277ac3de8c885ad528b073689a6f35bd"
+          }
+        ],
+        "chain": "bsc",
+        "address": "0x3071f631277ac3de8c885ad528b073689a6f35bd",
+        "deploymentRefs": [
+          "bsc:0x66207e39bb77e6b99aab56795c7c340c08520d83"
+        ],
+        "failureDomainKeys": [
+          "issuer:pt-rupiah-token-indonesia",
+          "safe:bsc:0x3071f631277ac3de8c885ad528b073689a6f35bd"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 140899642
+      },
+      {
+        "label": "IDRT Polygon proxy admin (3-of-6 Safe)",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "threshold": 3,
+        "signerCount": 6,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "owners": [
+            "0x031f9a3ccc3fa27331d0c87d622e73bf59a37073",
+            "0x145447e63c6470b18573436bf01778348cfdbac5",
+            "0x3dd6ea51cd6e78d868f5d3d33deda5c1308f0ba4",
+            "0x41fad55c32c44cc6e2b36de870c70292bb6f935e",
+            "0xd292c502515ed6b7831e7186aa3d50bf7f7f3e38",
+            "0xed4e43105417d30ca59f5234a1396e79e3377395"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "version": "1.3.0",
+          "observedBlock": 99511375,
+          "source": "onchain"
+        },
+        "evidence": "At Polygon block 99511375, the ZeppelinOS admin slot of the IDRT proxy resolved to this Safe 1.3.0: getThreshold = 3, getOwners = 6, no modules and a zero guard. It can replace the token implementation with no timelock. It is separate from the Polygon owner Safe.",
+        "sources": [
+          {
+            "label": "IDRT Polygon proxy admin Safe",
+            "url": "https://polygonscan.com/address/0xf3e779ead78186d725ae236d4defb1176c6fde6b"
+          }
+        ],
+        "chain": "polygon",
+        "address": "0xf3e779ead78186d725ae236d4defb1176c6fde6b",
+        "deploymentRefs": [
+          "polygon:0x554cd6bdd03214b10aafa3e0d4d42de0c5d2937b"
+        ],
+        "failureDomainKeys": [
+          "issuer:pt-rupiah-token-indonesia",
+          "safe:polygon:0xf3e779ead78186d725ae236d4defb1176c6fde6b"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 99511375
       }
     ],
     "upgradeability": {
-      "model": "immutable",
-      "implementationAddresses": [
+      "model": "transparent-proxy",
+      "deploymentRefs": [
+        "ethereum:0x998ffe1e43facffb941dc337dd0468d52ba5b48a",
+        "bsc:0x66207e39bb77e6b99aab56795c7c340c08520d83",
+        "polygon:0x554cd6bdd03214b10aafa3e0d4d42de0c5d2937b"
+      ],
+      "proxyAddresses": [
         "0x998ffe1e43facffb941dc337dd0468d52ba5b48a",
         "0x66207e39bb77e6b99aab56795c7c340c08520d83",
         "0x554cd6bdd03214b10aafa3e0d4d42de0c5d2937b"
       ],
-      "canChangeMintLogic": false,
-      "observedAt": "2026-07-20",
-      "observedBlock": 25571083,
+      "implementationAddresses": [
+        "0xc61fddd0adc21f99b6a05d830e2ca996c25ee089",
+        "0xa765238ba01b32a36a9a6cd7de303ebaffdf1da3",
+        "0x1d5d344999160378db99e59fdb7022b6e5975a21"
+      ],
+      "adminAddresses": [
+        "0x72a97a354ff74abd28645dbc086b108d0ed64dfe",
+        "0x3071f631277ac3de8c885ad528b073689a6f35bd",
+        "0xf3e779ead78186d725ae236d4defb1176c6fde6b"
+      ],
+      "canChangeMintLogic": true,
+      "controlRef": "IDRT Ethereum proxy upgrader (2-of-3 IDRTWallet via ProxyAdmin)",
+      "observedAt": "2026-12-22",
+      "observedBlock": 26688430,
       "sources": [
         {
           "label": "IDRT Ethereum token",
@@ -94,7 +321,7 @@
     "reconciliation": "periodic",
     "supervision": "attestation-only",
     "review": {
-      "evidence": "At Ethereum block 25295025, BSC block 103628780, Polygon block 88323921: IDRT is a non-upgradeable Ownable ERC20 on each chain. Owner is a 4-of-6 Safe (v1.3.0) with identical signer set across Ethereum (0x109046f...), BSC (0x0e8b655...), and Polygon (0xa1f0fc5...), all 6 EOA signers match. No modules or guard on any Safe. Harmony deployment excluded from native issuance as a bridge representation; the earlier chain-inactive description is corrected by live Harmony RPC observations at block 93624315 on 2026-10-01. No proxy; no separate minter role. Mint-tier review (2026-07-15): Johannes Juara & Rekan issued a monthly agreed-upon-procedures report for 2026-01-31, signed 2026-02-09, but the expected subsequent monthly reports are absent as of 2026-07-15; current recurring reconciliation is therefore not established. Bappebti crypto-asset recognition and trading oversight do not constitute prudential supervision of PT Rupiah Token Indonesia as a stablecoin issuer. Economic-posture fields reviewed 2026-08-15: issuer Safe can mint without a firm cap, independent AUP evidence exists but recurring whole-supply reconciliation and prudential supervision are not established. Wave 2 external research reviewed 2026-08-15: the issuer's live attestation index publishes monthly AUP reports through June 2026, and the reports reconcile collateral bank balances to Ethereum IDRT, legacy IDRTB, BSC IDRT, and Polygon IDRT circulation, establishing periodic whole-supply reconciliation for the active deployments.",
+      "evidence": "Re-checked 2026-12-22: IDRT on Ethereum, BSC and Polygon is an Ownable ERC20 behind a ZeppelinOS upgradeable proxy. The owner is a Safe 1.3.0 with the same six EOA signers on each chain (3-of-6 on Ethereum since 2026-10-30, 4-of-6 on BSC and Polygon), no modules or guard. Proxy admin is separate: ProxyAdmin 0x72a97a354ff74abd28645dbc086b108d0ed64dfe (owned by 2-of-3 IDRTWallet 0x9ea4786e9230ebf690e507fa6517625e3a4b82bb) on Ethereum and 3-of-6 Safes on BSC and Polygon. No separate minter role. Harmony deployment excluded from native issuance as a bridge representation; the earlier chain-inactive description is corrected by live Harmony RPC observations at block 93624315 on 2026-10-01. Mint-tier review (2026-07-15): Johannes Juara & Rekan issued a monthly agreed-upon-procedures report for 2026-01-31, signed 2026-02-09, but the expected subsequent monthly reports are absent as of 2026-07-15; current recurring reconciliation is therefore not established. Bappebti crypto-asset recognition and trading oversight do not constitute prudential supervision of PT Rupiah Token Indonesia as a stablecoin issuer. Economic-posture fields reviewed 2026-08-15: issuer Safe can mint without a firm cap, independent AUP evidence exists but recurring whole-supply reconciliation and prudential supervision are not established. Wave 2 external research reviewed 2026-08-15: the issuer's live attestation index publishes monthly AUP reports through June 2026, and the reports reconcile collateral bank balances to Ethereum IDRT, legacy IDRTB, BSC IDRT, and Polygon IDRT circulation, establishing periodic whole-supply reconciliation for the active deployments.",
       "reviewer": "Codex SOL-V mint-tier research; Kimi P2 control cohort dc-8 (lead usdy-ondo-finance); Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15",
       "sources": [

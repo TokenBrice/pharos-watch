@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "AUDF issuer-native minting is controlled by the Admin Safe at 0x6929fd915b0755efdc255ea841b68a263a362c5a. Current Ethereum, Polygon, and Base reads show a 2-of-5 Safe, while the separate Avalanche Safe at the same address is 2-of-3. Current Polygon and Base reads do not give the formerly recorded operational EOA MINT_ROLE. The August Redbelly observation remains historical: that Safe held DEFAULT_ADMIN_ROLE with MINT_ROLE unassigned. The Ethereum LayerZero OFT adapter is bridge machinery assessed only under Bridge Risk.",
+    "summary": "AUDF issuer-native minting is controlled by the Admin Safe at 0x6929fd915b0755efdc255ea841b68a263a362c5a, which holds MINT_ROLE on Ethereum, Polygon, Base, Redbelly and Arc as a 2-of-5 Safe and on Avalanche as a separate 2-of-3 Safe at the same address. On Avalanche an issuer Wallet contract at 0x7cf327ab41927941b1ad47e79cb62c7c9f452965 also holds MINT_ROLE and can be called by a 2-of-4 Safe or the Admin Safe. LayerZero OFT adapters on Ethereum, Polygon, Base and Redbelly hold MINT_ROLE as bridge machinery assessed only under Bridge Risk. The formerly recorded operational EOA holds no role on any of the six chains.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -12,7 +12,8 @@
         "polygon:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
         "avalanche:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
         "base:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
-        "redbelly:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b"
+        "redbelly:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+        "arc:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b"
       ],
       "proxyAddresses": [
         "0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b"
@@ -45,7 +46,8 @@
           "ethereum:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
           "polygon:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
           "base:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
-          "redbelly:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b"
+          "redbelly:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+          "arc:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b"
         ],
         "label": "AUDF Admin Safe (DEFAULT_ADMIN + MINT_ROLE, multichain)",
         "role": "minter-admin",
@@ -81,7 +83,7 @@
             "url": "https://safe-transaction-mainnet.safe.global/api/v1/safes/0x6929Fd915b0755EfDC255eA841B68a263A362C5A/"
           }
         ],
-        "evidence": "At Ethereum block 25573497, Safe reads returned version 1.3.0, the listed five owners, threshold 2, and no enabled modules; prior reviewed Safe state records a zero guard. Confirmed DEFAULT_ADMIN_ROLE and MINT_ROLE on Ethereum, Polygon, and Base via role logs; on Avalanche confirmed DEFAULT_ADMIN_ROLE and MINT_ROLE via hasRole; on Redbelly the Safe holds DEFAULT_ADMIN_ROLE while MINT_ROLE is currently unassigned. ProxyAdmin on Ethereum (0x2dcafce3b4fc7aba1b822637b12d6156fc85edd9) is owned by this Safe, and the shared implementation/proxy-admin pattern is re-confirmed on Ethereum, Polygon, and Avalanche at the current review blocks. The Ethereum OFT adapter is not part of this native control."
+        "evidence": "At Ethereum block 25573497, Safe reads returned version 1.3.0, the listed five owners, threshold 2, and no enabled modules; prior reviewed Safe state records a zero guard. Confirmed DEFAULT_ADMIN_ROLE and MINT_ROLE on Ethereum, Polygon, and Base via role logs; on Avalanche confirmed DEFAULT_ADMIN_ROLE and MINT_ROLE via hasRole; on Redbelly the Safe holds DEFAULT_ADMIN_ROLE and MINT_ROLE (Redbelly block 3313811, 2026-12-22); on Arc it holds both roles (Arc block 37778551). ProxyAdmin on Ethereum (0x2dcafce3b4fc7aba1b822637b12d6156fc85edd9) is owned by this Safe, and the shared implementation/proxy-admin pattern is re-confirmed on Ethereum, Polygon, and Avalanche at the current review blocks. The Ethereum OFT adapter is not part of this native control."
       },
       {
         "address": "0xfd5d8237da011a140949eb23517fbbb9edf142ce",
@@ -146,6 +148,30 @@
         "chain": "avalanche",
         "observedBlock": 96511532,
         "observedAt": "2026-10-01"
+      },
+      {
+        "chain": "avalanche",
+        "address": "0x7cf327ab41927941b1ad47e79cb62c7c9f452965",
+        "deploymentRefs": [
+          "avalanche:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b"
+        ],
+        "label": "AUDF issuer Wallet contract (Avalanche minter)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Wallet.mint calls the token mint function with no limit of its own. It can be called by a 2-of-4 Safe or by the 2-of-3 Avalanche Admin Safe.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103842328,
+        "sources": [
+          {
+            "label": "AUDF issuer Wallet on Snowtrace",
+            "url": "https://snowtrace.io/address/0x7cf327ab41927941b1ad47e79cb62c7c9f452965"
+          }
+        ],
+        "evidence": "At Avalanche block 103842328, this transparent proxy (implementation 0xb1eb5a86ed8c43afeb58e989fe66da2a1c3478dd, ProxyAdmin 0x748db196f737bca90cf5fe66af29787f73a16d7f owned by the Admin Safe) holds MINT_ROLE on AUDF. Its own MINT_ROLE holders are Safe 0x1befa9a84dea66f55ee5c88db2e342bb6bdfca2c (1.3.0, threshold 2 of 4, no modules, zero guard) and the Admin Safe. AUDF supply on Avalanche was 0. The implementation source is verified on Ethereum; the Avalanche bytecode matches it."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -174,7 +200,7 @@
           "url": "https://redbelly.routescan.io/token/0xd2a530170D71a9Cfe1651Fb468E2B98F7Ed7456b"
         }
       ],
-      "evidence": "On 2026-10-01, pinned reads reconfirmed the AUDF implementation and ProxyAdmin on Ethereum, Polygon, Base, and Avalanche. ProxyAdmin owner() names the Admin Safe. The Ethereum, Polygon, and Base Safe has five owners and threshold 2; Avalanche has three owners and threshold 2 and is now represented separately. The previous operational EOA mint claim confused BLACKLIST_ROLE hash 0x22435ed... with MINT_ROLE hash 0x154c008...; current MINT_ROLE reads on Polygon and Base return false for that EOA. Redbelly control facts retain their prior August scope because its endpoint was not recovered in this session. Direct Safe issuance and mutable ProxyAdmin powers remain adverse controls; no economic-cap or supervision tier is upgraded.",
+      "evidence": "On 2026-10-01, pinned reads reconfirmed the AUDF implementation and ProxyAdmin on Ethereum, Polygon, Base, and Avalanche. ProxyAdmin owner() names the Admin Safe. The Ethereum, Polygon, and Base Safe has five owners and threshold 2; Avalanche has three owners and threshold 2 and is now represented separately. The previous operational EOA mint claim confused BLACKLIST_ROLE hash 0x22435ed... with MINT_ROLE hash 0x154c008...; current MINT_ROLE reads on Polygon and Base return false for that EOA. Reads on 2026-12-22 show the 2-of-5 Admin Safe holding DEFAULT_ADMIN_ROLE and MINT_ROLE on Redbelly (block 3313811) and Arc (block 37778551). Direct Safe issuance and mutable ProxyAdmin powers remain adverse controls; no economic-cap or supervision tier is upgraded.",
       "reviewer": "Codex FIX-09 mint-bridge-boundary migration",
       "reviewedAt": "2026-08-16",
       "disposition": "scoreable"

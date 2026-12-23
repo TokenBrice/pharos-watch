@@ -2,13 +2,13 @@
   "id": "lisusd-lista",
   "name": "Lista USD",
   "symbol": "lisUSD",
-  "oneLiner": "lisUSD is Lista DAO's BNB Chain stablecoin; the CDP that mints it is winding down by 2026-10-31 as positions move to Lista Lending.",
+  "oneLiner": "lisUSD is Lista DAO's BNB Chain stablecoin; its CDP was retired in 2026 and it now circulates via Lista Lending and a USDT PSM.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "BNB, ETH, liquid-staking tokens, BTCB and additional issuer-listed GemJoin assets support CDPs. Issuer PSM documentation names USDT and USDC for nominal 1:1 minting; FDUSD is separately listed as CDP collateral. D3M is a distinct credit-based direct-deposit exposure.",
-  "pegMechanism": "PSM enabling 1:1 swaps with centralized stablecoins; CDP overcollateralization and liquidation",
+  "collateral": "Borrowing against slisBNB, with smaller BTCB, wBETH and BNB positions, on Lista Lending, where a protocol-owned account supplies the lisUSD, plus USDT held by the Peg Stability Module. The legacy CDP vaults are retired.",
+  "pegMechanism": "USDT Peg Stability Module with 1:1 minting and fee-bearing, daily-capped redemption; overcollateralized borrowing and liquidation on Lista Lending",
   "mechanismArchetype": "cdp",
   "llamaId": "79",
   "detailProvider": "defillama",
@@ -41,18 +41,6 @@
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "governanceQuality": "multisig",
   "notices": [
-    {
-      "type": "info",
-      "title": "Do not deposit slisBNB in temporary migration CDP",
-      "message": "Lista DAO keeps a temporary CDP market open only for partner migration after the legacy lisUSD CDP sunset. Holders should not deposit slisBNB into that temporary CDP market; use Lista Lending or the PSM instead.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Lista DAO: sunset complete",
-          "url": "https://x.com/lista_dao/status/2122160705562358240"
-        }
-      ]
-    },
     {
       "type": "info",
       "title": "Legacy lisUSD CDP sunset completed",

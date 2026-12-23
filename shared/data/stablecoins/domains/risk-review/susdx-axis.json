@@ -38,13 +38,17 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "The canonical V2 sUSDx vault is deployed only on Ethereum. Issuer docs publish no other-chain V2 deployment, and the legacy Plasma staking system is a different V1 instrument. No active sUSDx bridge route is authored.",
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Batch-64 review 2026-10-15 (Rev_SusdxAxis)",
+    "summary": "The canonical V2 sUSDx vault is deployed only on Ethereum. A Chainlink CCIP lane to X Layer is live in dust amounts: Ethereum shares are locked in a lockbox and a bridged sUSDx token is minted on X Layer. Each gateway carries a 1,000-token daily limit that the governance Safe can change without delay; upgrades pass a two-day timelock on each chain. The legacy Plasma staking system is a different V1 instrument. The issuer roster did not list the X Layer deployment on December 23, 2026.",
+    "reviewedAt": "2026-12-22",
+    "reviewer": "X Layer lane review 2026-12-22",
     "confidence": "probable",
     "sources": [
       { "label": "Axis canonical V2 and legacy V1 contract roster", "url": "https://docs.axis.to/reference/contract-addresses.md" },
-      { "label": "Axis V2 single-contract vault without V1 silo", "url": "https://docs.axis.to/reference/staking-contracts.md" }
+      { "label": "Axis V2 single-contract vault without V1 silo", "url": "https://docs.axis.to/reference/staking-contracts.md" },
+      {
+        "label": "X Layer token of the live CCIP lane",
+        "url": "https://www.oklink.com/x-layer/token/0xb42ab4a22d5405ebb19c2cbbd75959a1099e6144"
+      }
     ]
   }
 }

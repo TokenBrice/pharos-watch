@@ -2,12 +2,12 @@
   "id": "frax-frax",
   "name": "Legacy Frax Dollar",
   "symbol": "FRAX",
-  "oneLiner": "FRAX is Frax's dollar stablecoin, backed by protocol-owned stable liquidity, tokenized cash/T-bill/MMF assets, and strategy exposure.",
+  "oneLiner": "FRAX is Frax's legacy dollar stablecoin, backed mainly by Frax's own tokens and protocol-owned liquidity, with smaller frxUSD, USDe and volatile exposures.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Frax balance-sheet assets include protocol-owned FRAX, frxUSD, sFRAX, and sfrxUSD liquidity; tokenized cash, T-bill, and money-market assets such as WTGXX, USTB, and BUIDL; plus smaller USDe and other strategy or volatile exposures.",
+  "collateral": "Frax's separate Legacy FRAX balance sheet is mostly protocol-owned FRAX, sFRAX, and LFRAX, with smaller frxUSD, USDe, frxETH-family, and other strategy or volatile exposures. The tokenized money-market and T-bill funds on Frax's combined balance sheet (WTGXX, BUIDL, USTB) are held as frxUSD reserves.",
   "pegMechanism": "AMO smart contracts and governance attempt to maintain ≥100% collateralization; the USD peg uses Chainlink oracles and governance-approved reference rates. FRAX holders have no guaranteed right to redeem for reserve assets.",
   "llamaId": "6",
   "detailProvider": "defillama",
@@ -123,6 +123,11 @@
     {
       "chain": "blast",
       "address": "0x909dbde1ebe906af95660033e478d59efe831fed",
+      "decimals": 18
+    },
+    {
+      "chain": "fraxtal",
+      "address": "0xff000000000000000000000000000000000001fd",
       "decimals": 18
     }
   ],

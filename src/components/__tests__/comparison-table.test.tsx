@@ -134,9 +134,9 @@ describe("ComparisonTable", () => {
   });
 
   it.each([
-    ["usdu-usdu-finance", "Self-referential claim (Morpho USDU Core vault shares) 61% of scoped reserve report"],
+    ["usdu-usdu-finance", "Self-referential claim (Curve LP in USDU/EURU and USDU/CHFU pools (CurveSeedAdapterV1)) 85% · 4 slices"],
     ["alusd-alchemix", "InfiniFi siUSD position (Ethereum MYT) 37% of scoped reserve report"],
-    ["lisusd-lista", "slisBNB (Lista BNB LST) GemJoin 98% of scoped reserve report"],
+    ["lisusd-lista", "slisBNB-backed Lista Lending loans 94% of scoped reserve report"],
     ["nusd-nexus", "USDT in the Ethereum Synapse nexus pool 57% of nominal pool balances"],
     ["satusd-river", "Prime Vault custodial BTC collateral (bfBTC on BNB Chain, uniBTC on Base and BOB) 63% of gross product deposits"],
     ["xo-exodus", "Allocation unavailable"],

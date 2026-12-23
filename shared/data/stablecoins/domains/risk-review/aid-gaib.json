@@ -16,13 +16,13 @@
         "url": "https://ethereum-rpc.publicnode.com"
       }
     ],
-    "evidence": "Reviewed 2026-10-19. Ethereum holds 99.917% of observed circulating AID; Base 0.0496%, Arbitrum 0.0216% and BSC 0.0117% are sub-threshold and do not set this verdict. Ethereum block 26224761 (2026-10-19T06:14:23Z) confirms implementation 0x2db74834f556e1f19ed397e5f935a983e4c2f38b, unchanged from block 26095946. The current verified implementation exposes addToDenyList(address[]) under DENY_LIST_GUARD_ROLE and _update rejects denied senders while intentionally allowing denied recipients. At the current pin, Safe 0x32793f6b11820fa9c7039dfa640b751f491a027d has both DENY_LIST_GUARD_ROLE and DEFAULT_ADMIN_ROLE. Current adminBurn(address,uint256) also permits that active admin to burn an arbitrary holder's balance without allowance, while ordinary redemption burn remains allowance-constrained. DEFAULT_ADMIN_ROLE additionally controls pause and upgrades. Therefore active blacklist and arbitrary-holder burn on a material deployment establish direct Yes, not merely a possibility of role admission or an inference from centralized backing. No declared parent exists. Reserve-based classification is not needed to reach the direct verdict; the declared book contains USDC/USDT plus GPU-financing private credit rather than a measured freezable-token majority.",
+    "evidence": "Reviewed 2026-10-19. Ethereum holds 99.917% of observed circulating AID; Base 0.0496%, Arbitrum 0.0216% and BSC 0.0117% are sub-threshold and do not set this verdict. Ethereum block 26224761 (2026-10-19T06:14:23Z) confirms implementation 0x2db74834f556e1f19ed397e5f935a983e4c2f38b, unchanged from block 26095946. The current verified implementation exposes addToDenyList(address[]) under DENY_LIST_GUARD_ROLE and _update rejects denied senders while intentionally allowing denied recipients. At that pin and at block 26689442, Safe 0x32793f6b11820fa9c7039dfa640b751f491a027d and EOA 0x3885be006eba7a7f5d555b4f78f237536700d1b1 each have both DENY_LIST_GUARD_ROLE and DEFAULT_ADMIN_ROLE. Current adminBurn(address,uint256) also permits that active admin to burn an arbitrary holder's balance without allowance, while ordinary redemption burn remains allowance-constrained. DEFAULT_ADMIN_ROLE additionally controls pause and upgrades. Therefore active blacklist and arbitrary-holder burn on a material deployment establish direct Yes, not merely a possibility of role admission or an inference from centralized backing. No declared parent exists. Reserve-based classification is not needed to reach the direct verdict; the declared book contains USDC/USDT plus GPU-financing private credit rather than a measured freezable-token majority.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "AID's only native issuance route is Ethereum, where its MINTER_ROLE and DEFAULT_ADMIN_ROLE controls are reviewed in Mint Authority. Arbitrum, Base, and BNB Chain are LayerZero OFT burn/mint representations at the same address; their local token controllers, external-validated-network tier, and messaging failure domain remain Bridge Risk rather than native issuance authority.",
+    "summary": "AID is issued natively on Ethereum, Arbitrum, Base, and BNB Chain, where a StablecoinMinter holding MINTER_ROLE mints 1:1 against USDC (USDT on BNB Chain). The same token also moves between all four chains as a LayerZero OFT: a shared mint/burn contract holds BRIDGE_MINTER_ROLE and the OFT adapter is owned by a single EOA. Those bridge controls, the external-validated-network tier, and the messaging failure domain remain Bridge Risk.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex Safety Score V9 BRDG curation; Codex mint/bridge boundary migration",
     "confidence": "verified",
@@ -161,8 +161,8 @@
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "bsc",
-        "controllerAddress": "0x18f52b3fb465118731d9e0d276d4eb3599d57596",
-        "observedAt": "2026-07-14",
+        "controllerAddress": "0x3885be006eba7a7f5d555b4f78f237536700d1b1",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "GAIB AID launch blog",

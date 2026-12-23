@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "EURQ is issuer-minted by Quantoz across Ethereum (3/5 HadronMultisig owner, 3/5 proxy admin), Polygon (3/5 HadronMultisig owner, 3/5 proxy admin), XRPL (single master-key issuer account), and Algorand (single manager account) under the original pinned reviews. Supplemental issuer-identity research on 2026-10-20 confirms Stellar native EURQ issuance; its signing topology and key custody are not established. The issuer also lists Xahau, an unsupported Pharos chain, so the authored inventory is not an exhaustive all-network control census.",
+    "summary": "EURQ is issuer-minted by Quantoz on Ethereum (3/5 HadronMultisig owner, 3/5 proxy admin), XRPL (single master-key issuer account), Algorand (single manager account) and Stellar (single master-key issuer account). Polygon supply arrives over Quantoz's LayerZero adapters, which lock EURQ on Ethereum and mint on Polygon through an ElevatedMinterBurner contract that holds the mint and burn roles. The 3/5 Polygon proxy-admin multisig owns that contract and can also mint directly; the 3/5 Polygon token owner administers the roles. Off-chain key custody is not established. The issuer also lists Xahau, an unsupported Pharos chain, so the authored inventory is not an exhaustive all-network control census.",
     "controls": [
       {
         "chain": "ethereum",
@@ -56,53 +56,6 @@
           }
         ],
         "evidence": "At Ethereum block 26095940 on 2026-10-01, the EURQ EIP-1967 admin slot returned this address; required() returned 3 and getOwners() returned 5 owners."
-      },
-      {
-        "chain": "polygon",
-        "address": "0x84e8d731fcbe186b803db51e9e58142083417929",
-        "deploymentRefs": [
-          "polygon:0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
-        ],
-        "label": "EURQ Polygon owner mint authority",
-        "role": "direct-minter",
-        "authorityType": "multisig",
-        "directMintAbility": "direct",
-        "threshold": 3,
-        "signerCount": 5,
-        "canRaiseCap": "unknown",
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 94756101,
-        "sources": [
-          {
-            "label": "Polygon EURQ token",
-            "url": "https://polygonscan.com/address/0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
-          }
-        ],
-        "evidence": "At Polygon block 94756101 on 2026-10-01, EURQ owner() returned this address; required() returned 3 and getOwners() returned 5 owners."
-      },
-      {
-        "chain": "polygon",
-        "address": "0x2f875fa20c2b65fb7c6dc2671b870f2e7b84d7b8",
-        "deploymentRefs": [
-          "polygon:0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
-        ],
-        "label": "EURQ Polygon EIP-1967 proxy admin",
-        "role": "proxy-admin",
-        "authorityType": "multisig",
-        "directMintAbility": "upgrade-only",
-        "threshold": 3,
-        "signerCount": 5,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 94756101,
-        "sources": [
-          {
-            "label": "Polygon EURQ token",
-            "url": "https://polygonscan.com/address/0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
-          }
-        ],
-        "evidence": "At Polygon block 94756101 on 2026-10-01, the EURQ EIP-1967 admin slot returned this address; required() returned 3 and getOwners() returned 5 owners."
       },
       {
         "deploymentRefs": [
@@ -209,12 +162,10 @@
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
-        "ethereum:0x8df723295214ea6f21026eeeb4382d475f146f9f",
-        "polygon:0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
+        "ethereum:0x8df723295214ea6f21026eeeb4382d475f146f9f"
       ],
       "adminAddresses": [
-        "0xa6724f792002D5677a7Bc370986E1B580b8773E7",
-        "0x2f875fa20c2b65fb7c6dc2671b870f2e7b84d7b8"
+        "0xa6724f792002D5677a7Bc370986E1B580b8773E7"
       ],
       "canChangeMintLogic": true,
       "controlRef": "EURQ Ethereum EIP-1967 proxy admin",
@@ -223,10 +174,6 @@
         {
           "label": "Ethereum EURQ token",
           "url": "https://etherscan.io/address/0x8df723295214ea6f21026eeeb4382d475f146f9f"
-        },
-        {
-          "label": "Polygon EURQ token",
-          "url": "https://polygonscan.com/address/0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
         },
         {
           "label": "Quantoz EURQ/USDQ",

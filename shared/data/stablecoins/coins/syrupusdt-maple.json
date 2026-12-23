@@ -2,7 +2,7 @@
   "id": "syrupusdt-maple",
   "name": "Maple syrupUSDT",
   "symbol": "syrupUSDT",
-  "oneLiner": "syrupUSDT is Maple's ERC-4626 receipt for USDT lent to institutional borrowers as overcollateralized fixed-rate loans; withdrawals served by a FIFO queue.",
+  "oneLiner": "syrupUSDT is Maple's ERC-4626 receipt for USDT in overcollateralized institutional loans and supporting strategies; withdrawals served by a FIFO queue.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized-dependent",
@@ -12,7 +12,7 @@
   "pegReferenceId": "usdt-tether",
   "variantOf": "usdt-tether",
   "variantKind": "strategy-vault",
-  "collateral": "USDT deployed to overcollateralized institutional loans, US Treasuries and basis/DEX strategies",
+  "collateral": "USDT deployed to overcollateralized institutional loans, Aave V3 lending, a Maple-labelled US Treasuries allocation held in RLUSD, and DEX liquidity",
   "pegMechanism": "ERC-4626 vault; USDT deposited into Maple lending pools, NAV appreciates with accrued interest; protocol withdrawals are requested onchain and serviced through a FIFO queue as liquidity becomes available",
   "mechanismArchetypeReview": {
     "disposition": "unresolved",
@@ -149,7 +149,7 @@
     {
       "type": "warning",
       "title": "Multi-day exit queues and self-lending scrutiny",
-      "message": "syrupUSDT carries institutional credit risk with no first-loss cover, and FIFO withdrawals averaged 79 hours in October and November 2026. A November 19 Bitquery report documented Maple wallet self-borrowing (about one-third of pool loans) and 44% depositor concentration in Aave, alongside executive exits; Maple's $1.89B check is not an audit.",
+      "message": "syrupUSDT carries institutional credit risk with no first-loss cover. FIFO withdrawals usually clear fast, but requests made on October 30, 2026 waited a median of 79 hours. A November 19 Bitquery report documented Maple wallet self-borrowing (about one-third of pool loans) and 44% depositor concentration in Aave, alongside executive exits; Maple's $1.89B check is not an audit.",
       "asOf": "2026-11-26",
       "sources": [
         {

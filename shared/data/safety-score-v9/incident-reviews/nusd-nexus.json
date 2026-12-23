@@ -67,7 +67,12 @@
         "source:7014980d95df5c6a99e7516c"
       ],
       "reviewedAt": "2026-10-11T07:39:21Z",
-      "windowEndSec": 1791704361
+      "windowEndSec": 1791704361,
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on polygon beside the minter this review searched. The added controls were not part of this search."
+      }
     },
     {
       "_order": 472,
@@ -100,7 +105,12 @@
         "source:7014980d95df5c6a99e7516c"
       ],
       "reviewedAt": "2026-10-11T07:39:21Z",
-      "windowEndSec": 1791704361
+      "windowEndSec": 1791704361,
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on boba beside the minter this review searched. The added controls were not part of this search."
+      }
     },
     {
       "_order": 473,
@@ -133,7 +143,12 @@
         "source:7014980d95df5c6a99e7516c"
       ],
       "reviewedAt": "2026-10-11T07:39:21Z",
-      "windowEndSec": 1791704361
+      "windowEndSec": 1791704361,
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on metis beside the minter this review searched. The added controls were not part of this search."
+      }
     },
     {
       "_order": 583,
@@ -171,7 +186,12 @@
         "source:cbc2c438ba7c79b3bb0ed1fe",
         "source:72848a0b5e534074a2cea4aa",
         "source:4347146e3f22799aa231b573"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on arbitrum beside the minter this review searched. The added controls were not part of this search."
+      }
     },
     {
       "_order": 584,
@@ -209,7 +229,12 @@
         "source:cbc2c438ba7c79b3bb0ed1fe",
         "source:72848a0b5e534074a2cea4aa",
         "source:1d507d102e7b5f13e9ad8ca7"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on optimism beside the minter this review searched. The added controls were not part of this search."
+      }
     },
     {
       "_order": 585,
@@ -245,7 +270,12 @@
         "source:72848a0b5e534074a2cea4aa",
         "source:e80b0a33461ad7400fa33336",
         "source:7d41ba65f5bd915073557870"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on bsc beside the minter this review searched. The added controls were not part of this search."
+      }
     },
     {
       "_order": 622,
@@ -279,7 +309,12 @@
         "source:d8c4ad681890cf41e462c88a",
         "source:ef04c6d7541d4702089889c0",
         "source:3b0974777a22ee63ef39d5fc"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "nUSD bridge control correction 2026-12-22",
+        "reason": "The control set changed: the 2026-12-22 role enumeration added the DEFAULT_ADMIN_ROLE holders on aurora beside the minter this review searched. The added controls were not part of this search."
+      }
     }
   ],
   "sourceObservations": [

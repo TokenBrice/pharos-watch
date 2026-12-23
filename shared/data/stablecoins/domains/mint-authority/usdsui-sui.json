@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USDsui is issued through Bridge's Open Issuance platform on Sui. The TreasuryCap was wrapped at deploy into Bridge's shared TokenAuthority contract (0xd4fc1ca0b...) via stablecoin_manager::register_stablecoin. Minting requires MinterRole, held by Bridge operational address 0xb1e7dc9a5... The TokenAuthority is shared (no single owner) with Bridge controlling AdminRole and MinterRole.",
+    "summary": "USDsui is issued through Bridge's Open Issuance platform on Sui. The TreasuryCap was wrapped at deploy into Bridge's shared TokenAuthority contract (0xd4fc1ca0b...) via stablecoin_manager::register_stablecoin. Minting requires MinterRole, held by two single-key operational addresses (0xb1e7dc9a5... and 0xba9019c62...), each with an allowance that only AdminRole can set or reset. The TokenAuthority is shared (no single owner); AdminRole is held by two single keys (0xb7fec6160... and 0x33ac2b7e8...) and can grant further minter roles.",
     "upgradeability": {
       "model": "custom",
       "implementationAddresses": [
@@ -103,6 +103,66 @@
           {
             "label": "Sui Explorer: Bridge mint-package UpgradeCap",
             "url": "https://suiscan.xyz/mainnet/object/0x6b5accd5473c2f194c84a7ca6ac422729d9ef4d8c9f4275823a24f0295b1c8d1"
+          }
+        ]
+      },
+      {
+        "label": "Bridge MinterRole holder (0xba9019c6...)",
+        "role": "direct-minter",
+        "directMintAbility": "direct",
+        "address": "0xba9019c62367c710811a215b89eb89c2545687daffa127b4ed1050627876b0ee",
+        "canRaiseCap": "unknown",
+        "capDescription": "AdminRole-set allowance, not time-windowed: MinterRole<USDSUI> max 10,000,000 USDsui and MinterRole<RESERVE_LEDGER> max 100,000,000 at checkpoint 358895583; AdminRole can reset or raise it.",
+        "evidence": "At Sui checkpoint 358895583, the TokenAuthority roles table contains MinterRole<USDSUI> and MinterRole<RESERVE_LEDGER> entries for this address, granted by 0xb7fec616... on 2026-12-10 (transaction 4KCkuD2WAGgd5rZyaji7ghAK2aEGmer9eXLfoPpX6in4 and siblings).",
+        "authorityType": "eoa",
+        "chain": "sui",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 358895583,
+        "sources": [
+          {
+            "label": "Bridge TokenAuthority on Suiscan",
+            "url": "https://suiscan.xyz/mainnet/object/0xd4fc1ca0b4a21bc15bacd5d21bf0e0964dfe17e90fc1a1a8294a2e9f4991f407"
+          }
+        ]
+      },
+      {
+        "label": "Bridge AdminRole key (0xb7fec616...)",
+        "role": "minter-admin",
+        "directMintAbility": "can-authorize",
+        "address": "0xb7fec6160bbb02eed26e2ffd24c458e1a391c88cd47018e973ef82d2d7519423",
+        "canRaiseCap": true,
+        "capDescription": "Can grant minter roles and set or reset their allowances with no delay. The same key holds the mint-package UpgradeCap.",
+        "evidence": "At Sui checkpoint 358895583, the TokenAuthority roles table contains an AdminRole entry for this address.",
+        "authorityType": "eoa",
+        "chain": "sui",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 358895583,
+        "sources": [
+          {
+            "label": "Bridge TokenAuthority on Suiscan",
+            "url": "https://suiscan.xyz/mainnet/object/0xd4fc1ca0b4a21bc15bacd5d21bf0e0964dfe17e90fc1a1a8294a2e9f4991f407"
+          }
+        ]
+      },
+      {
+        "label": "Second AdminRole key (0x33ac2b7e...)",
+        "role": "minter-admin",
+        "directMintAbility": "can-authorize",
+        "address": "0x33ac2b7e83b1b2025381c0670ed5afe7d28b5744b00f9f991fd6e37b2ad6f606",
+        "canRaiseCap": true,
+        "capDescription": "Can grant minter roles and set or reset their allowances with no delay.",
+        "evidence": "At Sui checkpoint 358895583, the TokenAuthority roles table contains an AdminRole entry for this address, granted by 0xb7fec616... on 2026-12-10.",
+        "authorityType": "eoa",
+        "chain": "sui",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 358895583,
+        "sources": [
+          {
+            "label": "Bridge TokenAuthority on Suiscan",
+            "url": "https://suiscan.xyz/mainnet/object/0xd4fc1ca0b4a21bc15bacd5d21bf0e0964dfe17e90fc1a1a8294a2e9f4991f407"
           }
         ]
       }

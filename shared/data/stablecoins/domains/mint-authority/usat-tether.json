@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "Ethereum HadronToken and Celo CeloOFTExtension expose independent owner-only mint and redeem functions. Each token and its transparent ProxyAdmin are controlled immediately by a local legacy 3-of-5 multisig, with the same five signer addresses on both chains. Celo's separate OFT-authorized crosschain mint/burn and messaging controls are reviewed under Bridge Risk, not substituted for the native owner-only mint.",
+    "summary": "Ethereum HadronToken, Celo CeloOFTExtension and Avalanche TetherTokenOFTExtension expose owner-only mint and redeem functions. Each token and its transparent ProxyAdmin are controlled immediately by a local legacy 3-of-5 multisig, with the same five signer addresses on all three chains. Avalanche USAT is classified as a bridge representation, so its owner mint is recorded with the bridge controls. The OFT-authorized crosschain mint/burn and messaging controls on Celo and Avalanche are reviewed under Bridge Risk, not substituted for the native owner-only mint.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": ["ethereum:0x07041776f5007aca2a54844f50503a18a72a8b68"],

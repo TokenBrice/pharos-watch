@@ -6,7 +6,7 @@
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
     "headline": "USDhl mints only against deposited M, while Felix's three-of-six Safe can upgrade the wrapper proxy with no timelock.",
-    "summary": "USDhl inherits base M issuance from reviewed m-m0 and wraps M 1:1 on HyperEVM via verified MExtension logic (wrap/unwrap with zero fee, plus permissionless claimYield() for accrued excess M). However, the USDhl token (0xb50a9625) is an EIP-1967 Transparent Upgradeable Proxy whose ProxyAdmin (0x9f834dd9) is owned without a timelock by the Felix 3-of-6 Gnosis Safe (0x699090e7), which also holds DEFAULT_ADMIN_ROLE on the token.",
+    "summary": "USDhl inherits base M issuance from reviewed m-m0 and wraps M 1:1 on HyperEVM via verified MExtension logic (wrap/unwrap with zero fee, plus permissionless claimYield(), which sends accrued excess M to the yield recipient without minting). However, the USDhl token (0xb50a9625) is an EIP-1967 Transparent Upgradeable Proxy whose ProxyAdmin (0x9f834dd9) is owned without a timelock by the Felix 3-of-6 Gnosis Safe (0x699090e7), which also holds DEFAULT_ADMIN_ROLE on the token.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -106,7 +106,7 @@
         "directMintAbility": "none",
         "modulesOrGuardsStatus": "not-applicable",
         "canRaiseCap": false,
-        "capDescription": "Current verified USDHL/MExtension implementation mints USDhl only after transferring equal M0 M (0x866a2bf4...) via wrap(), or via permissionless claimYield() limited strictly to M.balanceOf(USDhl) minus USDhl.totalSupply().",
+        "capDescription": "Current verified USDHL/MExtension implementation mints USDhl only after transferring equal M0 M (0x866a2bf4...) via wrap(). The permissionless claimYield() mints no USDhl: it transfers M above USDhl.totalSupply() to yieldRecipient().",
         "observedAt": "2026-11-27",
         "observedBlock": 52378224,
         "sources": [
@@ -119,7 +119,7 @@
             "url": "https://usefelix.gitbook.io/usdhl/usdhl-architecture"
           }
         ],
-        "evidence": "Verified Solidity source for 0xdb170bfe627a39145147e6ff9b258bdb59e6b4e8 inherits MExtension and Blacklistable: wrap(recipient, amount) pulls M before minting USDhl 1:1, unwrap(recipient, amount) burns USDhl before transferring M 1:1, and claimYield() mints only excess accrued M backing to yieldRecipient(). At block 52378224, M.balanceOf(USDhl) was 327,843.601117 M against 327,573.275619 USDhl total supply (exact 270.325498 M excess = yield())."
+        "evidence": "Verified Solidity source for 0xdb170bfe627a39145147e6ff9b258bdb59e6b4e8 inherits MExtension and Blacklistable: wrap(recipient, amount) pulls M before minting USDhl 1:1, unwrap(recipient, amount) burns USDhl before transferring M 1:1, and claimYield() transfers only excess accrued M backing to yieldRecipient() and mints no USDhl. At block 52378224, M.balanceOf(USDhl) was 327,843.601117 M against 327,573.275619 USDhl total supply (exact 270.325498 M excess = yield())."
       },
       {
         "chain": "hyperevm",

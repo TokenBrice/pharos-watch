@@ -2,21 +2,13 @@
   "id": "hbusdt-hyperbeat",
   "reserves": [
     {
-      "name": "Dynamic Hyperbeat hbUSDT strategy portfolio",
+      "name": "Hyperbeat USD+ (masterUSD) vault shares held by the hbUSDT deposit receiver",
       "pct": 100,
       "risk": "high",
       "coinId": "usdt-tether",
       "depType": "wrapper",
-      "intermediary": {
-        "kind": "bridge",
-        "label": "USDT0 (HyperEVM)",
-        "chain": "hyperevm",
-        "contract": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
-        "verified": false,
-        "sourceUrl": "https://docs.usdt0.to/technical-documentation/deployments"
-      },
       "assetClass": "protocol-position",
-      "issuerOrObligor": "Hyperbeat, Midas, and allocated HyperEVM strategy protocols",
+      "issuerOrObligor": "Hyperbeat USD+ (masterUSD) vault 0x9065e3153b1393bb5f76520cdc1e08e49eb04b03 and its lending markets",
       "riskFactors": [
         "credit",
         "liquidity",
@@ -29,10 +21,11 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-09-30",
-    "reviewer": "Pharos dependency-map evidence review",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos on-chain re-read 2026-12-23",
     "confidence": "probable",
     "sources": [
+      {"label": "Hyperbeat USD+ vault documentation", "url": "https://docs.hyperbeat.org/hyperbeat-earn/usd+.md"},
       {"label": "USDT0 exact HyperEVM deployment registry (accessed 2026-09-30)", "url": "https://docs.usdt0.to/technical-documentation/deployments"},
       {"label": "Hyperbeat exact hbUSDT vault and redemption documentation (accessed 2026-09-30)", "url": "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault"},
       {"label": "HyperEVM depositor asset() probe at block 47265526 (2026-09-30)", "url": "https://rpc.hyperliquid.xyz/evm"},
@@ -65,26 +58,22 @@
         "url": "https://api.hyperbeat.org/api/v1/vault-allocations"
       }
     ],
-    "rationale": "Current issuer documentation identifies tracked hbUSDT 0x5e105266db42f78fa814322bce7f388b4c2e61eb as its automated USDT strategy vault and describes instant and two-day classic exits. The previously pinned deposit-token review at HyperEVM block 40439370 identified USDT0, not direct USDT; USDT0's current deployment registry confirms HyperEVM token 0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb. A fresh asset() probe on the depositor 0x6261f30144b259c74243d5f5d9230941186ac936 reverted at block 47265526 and does not supersede that deposit-token identity. The reserve row expresses the retained whole strategy-vault claim under D3, with an unverified USDT0 intermediary annotation; it does not quantify idle USDT0 or any constituent allocation. Canonical escrow coverage and current venue/position weights remain unreconciled.",
-    "compositionBasis": "Issuer exact vault/exit documentation and USDT0 deployment registry accessed 2026-09-30, with historical deposit-token identity at HyperEVM block 40439370",
+    "rationale": "At HyperEVM block 54622856 (2026-12-23), the hbUSDT deposit receiver 0xfd1fd829e4e89cae8190596698e84754c3fec16c held 1,153,143.745644 USD+ (masterUSD) and 5 USDT0, so the backing is effectively all USD+ vault shares. USDT0 is neither an accepted deposit, because deposits are paused, nor a redemption output. USD+ is a Hyperbeat lending vault that Pharos does not track. The usdt-tether link is the existing parent link of the retained strategy claim; it does not mean the vault holds USDT.",
+    "compositionBasis": "HyperEVM block 54622856 (2026-12-23): masterUSD and USDT0 balances of the hbUSDT deposit receiver 0xfd1fd829e4e89cae8190596698e84754c3fec16c",
     "scope": "dependency-relationships",
-    "knownUnknownExposure": "Whole-book strategy weights, look-through assets, custody-provider shares and USDT0 canonical escrow coverage remain unreconciled. New first-layer issuer API research on 2026-10-20 identifies exact hbUSDT holdings valued at USD 1,452,572.43 in masterUSD, USD 148,802.37 through an hbUSDT-HL Hyperlend value proxy and USD 10 USDT0, totaling USD 1,601,384.80. Its last_scan value has no timezone and it supplies no hbUSDT supply, pending-claim or liability denominator; these are diagnostic issuer portfolio observations, not a current full-composition or financial reconciliation claim. No API percentages replace authored reserve weights, and the September relationship/composition clocks remain unchanged. The parent link describes settlement lineage only.",
+    "knownUnknownExposure": "Look-through weights inside the USD+ vault are not reviewed.",
     "knownUnknownExposurePct": 0,
-    "compositionAsOf": "2026-09-30"
+    "compositionAsOf": "2026-12-23"
   },
   "custodyProfile": {
     "providers": [
       {
-        "name": "Hyperbeat Insurance Contract and Redemption Contract",
+        "name": "Hyperbeat hbUSDT DepositReceiver contract (controlled by the Hyperbeat 3-of-5 Safe)",
         "role": "other",
         "jurisdiction": "HyperEVM"
       },
       {
-        "name": "Morpho and HyperEVM strategy protocols",
-        "role": "other"
-      },
-      {
-        "name": "Midas",
+        "name": "Hyperbeat USD+ (masterUSD) vault and its lending markets",
         "role": "other"
       }
     ],
@@ -104,6 +93,6 @@
         "url": "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault"
       }
     ],
-    "uncertainty": "Hyperbeat identifies on-chain insurance and redemption contracts and names Midas as the vault provider, but smart contracts are not legal custodians and the reviewed sources do not establish legal segregation, bankruptcy remoteness, rehypothecation terms, or current strategy-provider shares."
+    "uncertainty": "At HyperEVM block 54622856 (2026-12-23) the backing is USD+ (masterUSD) vault shares held in the hbUSDT deposit receiver contract. Smart contracts are not legal custodians, and the reviewed sources do not establish legal segregation, bankruptcy remoteness, rehypothecation terms or the current shares of the USD+ lending markets."
   }
 }

@@ -35,7 +35,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "EURQ is Quantoz-issued across multiple ledgers, and the reviewed issuer materials present it as a regulated fiat-backed EMT rather than a third-party bridge wrapper. The route is classified as issuer-native issuance/redemption.",
+    "summary": "EURQ is Quantoz-issued natively on Ethereum, XRPL, Algorand and Stellar. Polygon supply is locked on Ethereum and minted on Polygon through Quantoz-owned LayerZero adapters.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-6 (lead usde-ethena)",
     "confidence": "probable",
@@ -82,16 +82,16 @@
         "id": "polygon:0xd571edb2ef29df10fcd6200fd6d0ed2389983db3",
         "destinationChain": "polygon",
         "contractAddress": "0xd571edb2ef29df10fcd6200fd6d0ed2389983db3",
-        "protocol": "Quantoz native EURQ",
-        "issuanceModel": "native-issuance",
-        "routeClass": "native",
-        "riskTier": "issuer-native-burn-mint",
-        "semantics": "native-mint",
+        "protocol": "LayerZero OFT (Quantoz lockbox and mint-burn adapters)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-lock-mint",
+        "semantics": "lock-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on Polygon at block 90537833: EURQ token 0xd571edb2ef29df10fcd6200fd6d0ed2389983db3 is Quantoz's EIP-1967 upgradeable ERC-20 (symbol EURQ, 6 decimals; implementation 0x27858f66e09fe117f3c1d2ed98d8d6ca1a1d907c, proxy admin 0x2f875fa20c2b65fb7c6dc2671b870f2e7b84d7b8), owner() = 0x84e8d731fcbe186b803db51e9e58142083417929, a 5-owner multisig with required() = 3 (same signer set as the Ethereum EURQ multisig). Quantoz's EURQ page lists this address as the official Polygon issuance.",
+        "reviewNote": "EURQ on Polygon is backed by EURQ locked in Quantoz's Ethereum adapter 0x681e68b9e70882d461f3b65e1cfe09e1f251494d (owner: Ethereum proxy-admin 3/5 multisig 0xa6724f792002d5677a7bc370986e1b580b8773e7) and minted through adapter 0xcc1759221c2ef0c069514f789d730508fea1da96 and minter-burner 0x6083876b5Da3CA19f452944EDE213865C7133777 (owner: 3/5 multisig 0x2F875fa20c2b65fb7c6dc2671b870F2E7B84D7B8), with 2 required LayerZero DVNs.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sourceChain": "ethereum",
         "canonicalChain": "ethereum",
         "sources": [
@@ -102,9 +102,19 @@
           {
             "label": "EURQ on Polygonscan (verified 2026-07-20)",
             "url": "https://polygonscan.com/address/0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
+          },
+          {
+            "label": "EURQ Ethereum LayerZero adapter source",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x681e68b9e70882d461f3b65e1cfe09e1f251494d?fields=sources"
           }
         ],
-        "observedBlock": 90537833
+        "observedBlock": 99511375,
+        "providerKeys": [
+          "layerzero"
+        ],
+        "failureDomainKeys": [
+          "protocol:layerzero"
+        ]
       },
       {
         "id": "xrpl:EURQ.rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs",
@@ -196,6 +206,116 @@
             "url": "https://developers.stellar.org/docs/learn/fundamentals/stellar-data-structures/assets"
           }
         ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "eurq-polygon-elevated-minter-burner",
+        "label": "EURQ Polygon ElevatedMinterBurner (MINTER_ROLE and BURNER_ROLE)",
+        "routeRefs": [
+          "polygon:0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x6083876b5Da3CA19f452944EDE213865C7133777",
+        "failureDomainKeys": [
+          "protocol:layerzero"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99511375,
+        "sources": [
+          {
+            "label": "EURQ Polygon ElevatedMinterBurner",
+            "url": "https://polygonscan.com/address/0x6083876b5Da3CA19f452944EDE213865C7133777"
+          },
+          {
+            "label": "ElevatedMinterBurner verified source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x6083876b5Da3CA19f452944EDE213865C7133777?fields=sources"
+          }
+        ],
+        "evidence": "At Polygon block 99511375, this contract held MINTER_ROLE and BURNER_ROLE on EURQ. Its operator is LayerZero adapter 0xcc1759221c2ef0c069514f789d730508fea1da96 and its owner is 3-of-5 HadronMultisig 0x2F875fa20c2b65fb7c6dc2671b870F2E7B84D7B8 (owners 0x0674cd4cc43764dfce39cd08dd30ddab128e649a, 0x083aa04c8106c42986261cf4ffed3067898009b6, 0x3f5af3c2ea1cfad9c34e5189fe5246ff4939079b, 0x52126765ff90fa2d1ff341c25ce7a3285606b525 and 0xb924ba8f0b6ef038eb95546464370caf0c5319db), with no delay."
+      },
+      {
+        "id": "eurq-polygon-proxy-admin",
+        "label": "EURQ Polygon proxy admin, minter-burner owner and bridge owner",
+        "routeRefs": [
+          "polygon:0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
+        ],
+        "providerKey": "layerzero",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin",
+          "peer-config"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x2F875fa20c2b65fb7c6dc2671b870F2E7B84D7B8",
+        "failureDomainKeys": [
+          "protocol:layerzero"
+        ],
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99511375,
+        "sources": [
+          {
+            "label": "EURQ Polygon proxy admin multisig",
+            "url": "https://polygonscan.com/address/0x2F875fa20c2b65fb7c6dc2671b870F2E7B84D7B8"
+          },
+          {
+            "label": "Polygon EURQ token",
+            "url": "https://polygonscan.com/address/0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
+          }
+        ],
+        "evidence": "At Polygon block 99511375, the EURQ EIP-1967 admin slot returned this address, and it owned both ElevatedMinterBurner 0x6083876b5Da3CA19f452944EDE213865C7133777 and LayerZero adapter 0xcc1759221c2ef0c069514f789d730508fea1da96. required() returned 3 and getOwners() returned five owners. As minter-burner owner it can mint EURQ directly, with no delay."
+      },
+      {
+        "id": "eurq-polygon-token-owner",
+        "label": "EURQ Polygon owner and role admin",
+        "routeRefs": [
+          "polygon:0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
+        ],
+        "capabilities": [
+          "admin"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x84e8d731fcbe186b803db51e9e58142083417929",
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "observedAt": "2026-12-22",
+        "observedBlock": 99511375,
+        "sources": [
+          {
+            "label": "EURQ Polygon token owner multisig",
+            "url": "https://polygonscan.com/address/0x84e8d731fcbe186b803db51e9e58142083417929"
+          },
+          {
+            "label": "Polygon EURQ token",
+            "url": "https://polygonscan.com/address/0xd571edb2ef29df10fcd6200fd6d0ed2389983db3"
+          },
+          {
+            "label": "QuantozTokenLZ verified source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x27858f66e09fe117f3c1d2ed98d8d6ca1a1d907c?fields=sources"
+          }
+        ],
+        "evidence": "At Polygon block 99511375, this 3/5 HadronMultisig is owner() and holds DEFAULT_ADMIN_ROLE. QuantozTokenLZ gates mint and burn by MINTER_ROLE and BURNER_ROLE, which it does not hold; it can grant them without delay and can block addresses."
       }
     ]
   }

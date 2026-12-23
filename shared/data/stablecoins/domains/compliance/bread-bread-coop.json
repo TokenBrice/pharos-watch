@@ -20,7 +20,7 @@
   "genius": {
     "applicability": "unclear",
     "applicabilityBasis": {
-      "summary": "BREAD is a fixed-balance 1:1 wrapper around Gnosis Chain xDAI with permissionless on-chain mint() and burn() returning native xDAI rather than U.S. dollars. Section 2(22) of the GENIUS Act excludes redemption into another fixed-value digital asset from the monetary-redemption limb, and public sources do not identify a legal issuer obligated to redeem BREAD for fixed fiat monetary value. Because a 5-of-10 Bread Cooperative Safe retains proxy upgrade authority, categorical issuerless exemption is not asserted and applicability remains unclear.",
+      "summary": "BREAD is a fixed-balance 1:1 wrapper around Gnosis Chain xDAI with permissionless on-chain mint() and burn() returning native xDAI rather than U.S. dollars. Section 2(22) of the GENIUS Act excludes redemption into another fixed-value digital asset from the monetary-redemption limb, and public sources do not identify a legal issuer obligated to redeem BREAD for fixed fiat monetary value. Because a 5-of-11 Bread Cooperative Safe retains proxy upgrade authority, categorical issuerless exemption is not asserted and applicability remains unclear.",
       "references": [
         {
           "label": "GENIUS Act: payment stablecoin definition (Public Law 119-27, Section 2(22))",

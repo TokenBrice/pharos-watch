@@ -90,7 +90,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "syrupUSDT is minted and redeemed on Ethereum; Plasma, BNB Chain, Mantle and Ink carry CCIP lock-mint representations. At Ethereum block 26095800 on 2026-10-01, TokenAdminRegistry still resolves to LockReleaseTokenPool 1.5.1 at 0xde76a096c5eadddf97af3fe15ee49d32aeda9822, holding 60,582,051.552172 syrupUSDT against 220,891,134.621320 total vault shares. Its four remote token/pool pairs match the authored deployments; remote pools report BurnMintTokenPool 1.5.1, or 1.6.1 on Ink. These remain claims on locked Ethereum shares. Maple announced a chain-by-chain CCIP 2.0 pool migration beginning 2026-09-29 through Q4; token addresses remain unchanged and future native mint/redeem is not yet live. Pinned reads still identify the existing pools, so no completed migration is assumed. July quantities in individual route notes are historical observations.",
+    "summary": "syrupUSDT is minted and redeemed on Ethereum; Plasma, BNB Chain, Mantle, Ink and X Layer carry CCIP lock-mint representations. The CCIP 2.0 migration completed on 9 December 2026: TokenAdminRegistry resolves to LockReleaseTokenPool 2.0.0 at 0x79209C183527bB0f1a8B51CD3c1a885D0021D429, escrowed shares sit in ERC20 lockbox 0x55d5CD350527A43b5061dc0dbdfcD3592560FADb, and the remote pools run BurnMintTokenPool 2.0.0. Retired remote pools still hold the token mint and burn roles. Pool addresses and July quantities in individual route notes predate the migration.",
     "reviewedAt": "2026-10-01",
     "reviewer": "Sol curation pass 2026-10-01 (CurA42syrupUSDT)",
     "confidence": "verified",
@@ -99,19 +99,19 @@
         "source": "explorer",
         "name": "Chainlink CCIP (LockReleaseTokenPool on Ethereum, BurnMintTokenPool on remotes)",
         "slug": "chainlink-ccip",
-        "url": "https://etherscan.io/address/0xDE76A096C5eadDdf97Af3fE15ee49d32AEDa9822",
+        "url": "https://etherscan.io/address/0x79209C183527bB0f1a8B51CD3c1a885D0021D429",
         "bridgeTypes": [
           "lock-mint",
           "burn-mint",
           "external-validated-network"
         ],
-        "note": "Ethereum TokenAdminRegistry 1.5.0 (0xb22764f98dD05c789929716D677382Df22C05Cb6) getPool(syrupUSDT) returns 0xDE76A096C5eadDdf97Af3fE15ee49d32AEDa9822, whose typeAndVersion() is 'LockReleaseTokenPool 1.5.1' and getToken() is the Ethereum vault. The pool's getSupportedChains() enumerates exactly four lanes and its getRemotePools()/getRemoteToken() pair each lane to the deployment recorded below. Remote pool typeAndVersion() is 'BurnMintTokenPool 1.5.1' on Plasma, BNB Chain and Mantle and 'BurnMintTokenPool 1.6.1' on Ink. Because the home leg locks rather than burns, the repository's own tier rule (lockAndMint outranks burnAndMint in suggestBridgeRouteRiskTierFromL2BeatProtocol, shared/lib/chains/l2beat-interop.ts) places this route at external-lock-mint rather than external-validated-network."
+        "note": "Ethereum TokenAdminRegistry resolves syrupUSDT to LockReleaseTokenPool 2.0.0 0x79209C183527bB0f1a8B51CD3c1a885D0021D429, whose escrow is ERC20 lockbox 0x55d5CD350527A43b5061dc0dbdfcD3592560FADb. Lanes pair to BurnMintTokenPool 2.0.0 on Plasma, BNB Chain, Mantle, Ink and X Layer. Because the home leg locks rather than burns, the route stays external-lock-mint."
       }
     ],
     "sources": [
       {
-        "label": "Ethereum CCIP LockReleaseTokenPool 1.5.1 for syrupUSDT",
-        "url": "https://etherscan.io/address/0xDE76A096C5eadDdf97Af3fE15ee49d32AEDa9822"
+        "label": "Ethereum CCIP LockReleaseTokenPool 2.0.0 for syrupUSDT",
+        "url": "https://etherscan.io/address/0x79209C183527bB0f1a8B51CD3c1a885D0021D429"
       },
       {
         "label": "Ethereum CCIP TokenAdminRegistry 1.5.0",
