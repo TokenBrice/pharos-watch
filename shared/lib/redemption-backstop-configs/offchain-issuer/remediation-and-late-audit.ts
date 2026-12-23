@@ -504,16 +504,17 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     v9RouteReviewTerms: {
       settlementModel: "days",
       scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["settlement", "cost"],
-      rationale: "Anchorage's USAT client policy promises only commercially reasonable processing and settlement efforts, permits delay/restriction/refusal and publishes no completed-payout duration. The covered-stablecoin schedule omits USAT, so neither a numeric fee maximum nor fee zero is established.",
-      reviewedAt: "2026-10-07",
+      missingScoringFields: ["settlement"],
+      rationale: "Anchorage's USAT client policy promises only commercially reasonable processing and settlement efforts, permits delay/restriction/refusal and publishes no completed-payout duration. The USAT Fee Schedule (effective October 9, 2026) sets a 10 bps redemption fee and no issuance fee.",
+      reviewedAt: "2026-12-23",
       docs: [
         sourceRef("Anchorage USAT client policy (updated 2026-08-21; reviewed 2026-10-07)", "https://www.anchorage.com/usat-policies-disclosures", ["route", "fees", "settlement"]),
-        sourceRef("Anchorage covered-stablecoin fee schedule: USAT not listed", "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule", ["fees"]),
+        sourceRef("Anchorage USAT Fee Schedule (effective 2026-10-09)", "https://www.anchorage.com/usat-fee-schedule-anchorage-digital", ["fees"]),
       ],
     },
-    costModel: undisclosedReviewedFee(
-      "Anchorage's USAT client policy provides 1:1 USD redemption net of disclosed fees; the current covered-stablecoin fee schedule omits USAT, so no numeric USAT issuer fee is established.",
+    costModel: fixedFee(
+      10,
+      "Anchorage's USAT Fee Schedule (effective October 9, 2026) charges no issuance fee and 10 bps of the USAT amount redeemed.",
     ),
     docs: [
       sourceRefRouteCapacity("USA₮ homepage", "https://usat.io/"),
@@ -523,9 +524,9 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       ),
       sourceRef("USA₮ website terms", "https://usat.io/terms/", ["access"]),
       sourceRef("Anchorage USAT client policy (updated 2026-08-21; reviewed 2026-10-07)", "https://www.anchorage.com/usat-policies-disclosures", ["route", "fees", "settlement"]),
-      sourceRef("Anchorage covered-stablecoin fee schedule: USAT not listed", "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule", ["fees"]),
+      sourceRef("Anchorage USAT Fee Schedule (effective 2026-10-09)", "https://www.anchorage.com/usat-fee-schedule-anchorage-digital", ["fees"]),
     ],
-    notes: ["This route is scoped to Anchorage's USAT Clients, not Tether USDt redemption terms. Commercially reasonable efforts and 1:1 value do not establish same-day completion, a guaranteed payout maximum or issuer fee zero."],
+    notes: ["This route is scoped to Anchorage's USAT Clients, not Tether USDt redemption terms. Commercially reasonable efforts and 1:1 value do not establish same-day completion or a guaranteed payout maximum. Redemption carries a 10 bps issuer fee."],
   },
   "moveusd-cfx": {
     ...issuerBase,

@@ -6,34 +6,6 @@ import { documentedVariableFee, fixedFee, issuerBase, sourceRef, undisclosedRevi
  * but neither that confidence nor current supply proves immediate executable capacity.
  * Each route withholds scoring for its explicitly missing executable terms. */
 export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBackstopConfig> = {
-  "rcusd-r25": {
-    ...issuerBase,
-    capacityModel: { kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" },
-    reviewedAt: "2026-12-18",
-    holderEligibility: "verified-customer",
-    settlementModel: "days",
-    executionModel: "opaque",
-    outputAssets: ["usdc-circle"],
-    costModel: undisclosedReviewedFee("The rcUSD redemption agreement publishes no numeric redemption fee or complete all-in cost bound; USDC is paid at the issuer-published USD/USDC exchange rate."),
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
-      rationale: "The exact rcUSD agreement obligates RiftWriter Company Limited to pay the $1 token face value in USDC after satisfactory token delivery and KYC. It establishes neither funded same-notional capacity, a completed-payout deadline nor a numeric all-in fee bound. The days category is diagnostic only. The separate six-hour purchase-delivery term does not bound redemption settlement.",
-      reviewedAt: "2026-11-15",
-      docs: [
-        sourceRef("rcUSD redemption agreement, October 15 2025, sections 1.1-1.3 and 2.7", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/3.%20rcUSD%20Redemption%20Agreement.pdf", ["route", "access", "settlement", "fees"]),
-      ],
-    },
-    docs: [
-      sourceRef("rcUSD redemption agreement on aggregate face value of delivered tokens (October 15 2025)", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/3.%20rcUSD%20Redemption%20Agreement.pdf", ["route", "capacity", "access", "settlement", "fees"]),
-      sourceRef("rcUSD purchase agreement, October 15 2025", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/2.%20rcUSD%20Purchase%20Agreement.pdf", ["route", "access"]),
-    ],
-    notes: [
-      "Eligibility requires non-US status, permitted jurisdiction and issuer-satisfaction KYC. Token delivery must also satisfy the issuer. A transferee's token balance alone does not establish redemption access.",
-      "The agreement specifies USDC payout but no chain or exact payout deployment. No permissionless on-chain execution, unconditional USDC parity, minimum redemption amount or zero fee is inferred.",
-      "The purchase agreement states that tokens are not secured by issuer assets. Current reserves, staked rcUSDp TVL and total circulating rcUSD do not establish executable USDC capacity. The aggregate face value of eligible tenders supports eventual capacity.",
-    ],
-  },
   "usd-dinari": {
     ...issuerBase,
     capacityModel: { kind: "unquantified" },
@@ -200,33 +172,33 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
   "zaru-blocktower": {
     ...issuerBase,
     capacityModel: { kind: "supply-full", confidence: "documented-bound", basis: "issuer-term-redemption" },
-    reviewedAt: "2026-10-11",
+    reviewedAt: "2026-12-23",
     holderEligibility: "whitelisted-primary",
     settlementModel: "days",
     executionModel: "opaque",
     outputAssetType: "stable-single",
-    costModel: undisclosedReviewedFee("ZARU Terms section 12 permits advance-disclosed issuer charges and holder-paid bank fees; Platform section 17 also makes network fees holder-paid. No complete numeric deduction ceiling is published."),
+    costModel: undisclosedReviewedFee("Schedule 1 of the Platform User Agreement sets a minimum fee of R20 per redemption instruction and no maximum. ZARU Terms section 12 also permits advance-disclosed issuer charges and holder-paid bank fees; Platform section 17 also makes network fees holder-paid. No complete numeric deduction ceiling is published."),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
-      rationale: "The retrieved September 16 holder terms establish a transferable conditional 1 ZAR per issuer-minted ZARU redemption claim for an eligible BlockTower account holder; Platform section 17 describes delivery to the issuer-provided burn wallet and payment to the holder's recorded bank account. This supplies an eventual legal ceiling only, not funded current same-notional capacity or a USD payout. Direct institutional access, ongoing account/compliance gates and banking processes remain binding. Platform section 11 expressly provides no guaranteed redemption processing period, so the whitepaper's commercially reasonable five-business-day wording is not a completed-payment SLA. Advance-disclosed issuer fees, bank deductions and network costs have no complete published numeric maximum. All three scoring factors remain withheld.",
-      reviewedAt: "2026-10-11",
+      rationale: "The holder terms updated September 16, 2026 establish a transferable conditional 1 ZAR per issuer-minted ZARU redemption claim for an eligible BlockTower account holder; section 17 of the Platform User Agreement updated October 27, 2026 describes delivery to the issuer-provided burn wallet and payment to the holder's recorded bank account. This supplies an eventual legal ceiling only, not funded current same-notional capacity or a USD payout. Direct institutional access, ongoing account/compliance gates and banking processes remain binding. Platform section 11 expressly provides no guaranteed redemption processing period, so the whitepaper's commercially reasonable five-business-day wording is not a completed-payment SLA. Advance-disclosed issuer fees, bank deductions and network costs have no complete published numeric maximum. All three scoring factors remain withheld.",
+      reviewedAt: "2026-12-23",
       docs: [
         sourceRef("ZARU binding holder terms, updated September 16, 2026", "https://blocktower.tech/legal/zaru-terms-of-use", ["route", "capacity", "access", "fees", "settlement"]),
-        sourceRef("BlockTower binding Platform User Agreement, updated September 16, 2026", "https://blocktower.tech/legal/platform-user-agreement", ["route", "capacity", "access", "fees", "settlement"]),
+        sourceRef("BlockTower binding Platform User Agreement, updated October 27, 2026", "https://blocktower.tech/legal/platform-user-agreement", ["route", "capacity", "access", "fees", "settlement"]),
         sourceRef("BlockTower October 2026 issuance platform and current native-network scope", "https://blocktower.tech/issuance", ["route", "access"]),
       ],
     },
     docs: [
       sourceRef("ZARU whitepaper updated July 21, 2026", "https://framerusercontent.com/assets/pbLBuQ5dcf9LCfFb3DHZ9qgc.pdf", ["route", "access", "settlement"]),
       sourceRef("ZARU binding holder terms, updated September 16, 2026", "https://blocktower.tech/legal/zaru-terms-of-use", ["route", "capacity", "access", "fees", "settlement"]),
-      sourceRef("BlockTower binding Platform User Agreement, updated September 16, 2026", "https://blocktower.tech/legal/platform-user-agreement", ["route", "capacity", "access", "fees", "settlement"]),
+      sourceRef("BlockTower binding Platform User Agreement, updated October 27, 2026", "https://blocktower.tech/legal/platform-user-agreement", ["route", "capacity", "access", "fees", "settlement"]),
       sourceRef("BlockTower October 2026 issuance platform and current native-network scope", "https://blocktower.tech/issuance", ["route", "access"]),
     ],
     notes: [
-      "Reviewed by Sol curation campaign 2026-10-11 (G27UTY), observed 2026-10-11T08:42:39Z. Retrieved binding holder and Platform terms replace the prior source-unestablished rationale; their evidence date is September 16, not the October retrieval date.",
+      "First reviewed 2026-10-11, when both the holder terms and the Platform User Agreement were dated September 16, 2026. Re-read 2026-12-23: the holder terms are unchanged, and the Platform User Agreement was updated October 27, 2026; its Schedule 1 states the minimum and fee.",
       "Eligibility: Verified approved institutional BlockTower account in good standing, supported jurisdiction, ongoing KYC/AML and lawful funds; payment goes only to the holder's recorded bank account. Retail normally uses network partners; the whitepaper contingency right does not guarantee retail account acceptance.",
-      "Minimum: Partner-defined thresholds remain unquantified. No numerical issuer redemption minimum is inferred from a portal demonstration.",
+      "Minimum: R10,000 per redemption instruction, under Schedule 1 of the Platform User Agreement updated October 27, 2026. Smaller instructions are not processed.",
       "Output is fiat South African rand at the stated conditional 1 ZAR per token rate, not USD, USDC or another tracked stablecoin. No outputAssets token identifier or nominal USD parity is invented; current ZAR FX and route-output admission remain required.",
       "The October issuance page explicitly says portal mint/redeem is live on Solana, while Circle Arc portal support is forthcoming. General supported-chain holder rights do not prove current Ethereum, Base or Arc portal execution. Demonstration balances, wallet fragments and example transactions are not measured capacity or payout observations.",
       "Supply-full is an eventual eligible-holder legal ceiling only. Funded immediate capacity, guaranteed completed bank credit and complete all-in costs remain unavailable; the historical Moore reserve coverage ratio supplies none of these factors.",

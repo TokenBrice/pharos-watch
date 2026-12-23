@@ -86,7 +86,7 @@ const MIDAS_LYT_VAULTS: readonly {
     id: "mglobal-midas-fasanara", ticker: "mGLOBAL", productUrl: "https://midas.app/mglobal",
     feeDisclosure: {
       statement:
-        "Standard redemption, settled monthly at the official NAV with no fee; this does not apply to instant-liquidity routes.",
+        "Standard redemption, settled monthly at the official NAV with no fee; this does not apply to instant-liquidity routes. When read on December 23, 2026, instant redemption for greenlisted holders priced off a separate Midas feed at 93% of NAV and charged a 50 bps fee, about 7.5% under NAV in total.",
       feeBpsMax: 0,
       label: "Midas mGLOBAL Aave Horizon launch (2026-06-23; reviewed 2026-10-03)",
       url: "https://blog.midas.app/mglobal-is-now-live-on-the-aave-horizon-rwa-market/",
@@ -451,38 +451,6 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     ],
     notes: [
       "Same-day settlement depends on U.S. trading-day cutoffs; 24/7 dealer settlement is modeled as platform primary-market access, not independent on-chain liquidity.",
-    ],
-  },
-  "tbill-openeden": {
-    ...issuerBase,
-    ...documentedBoundSupplyFull("2026-11-27"),
-    settlementModel: "days",
-    outputAssetType: "stable-single",
-    outputAssets: ["usdc-circle"],
-    routeStatus: "open",
-    costModel: fixedFee(
-      5,
-      "OpenEden TBILL docs publish a 5 bps transaction fee on subscriptions and redemptions (paid in USDC); the vault's on-chain fee manager charges 10 bps on either while the operator-set weekend flag is on (weekends and some holidays); annualized 35 bps TER accrues separately in NAV.",
-    ),
-    docs: [
-      sourceRef("OpenEden TBILL Redemptions", "https://docs.openeden.com/tbill/redemptions", [
-        "route",
-        "capacity",
-        "settlement",
-      ]),
-      sourceRef("OpenEden TBILL Fees", "https://docs.openeden.com/tbill/fees", ["fees"]),
-      sourceRef("OpenEden TBILL FAQ", "https://docs.openeden.com/tbill/faq", [
-        "capacity",
-        "fees",
-        "access",
-        "settlement",
-      ]),
-      sourceRef("OpenEden TBILL Investor Onboarding", "https://docs.openeden.com/tbill/investor-onboarding", [
-        "access",
-      ]),
-    ],
-    notes: [
-      "KYC-whitelisted accredited/professional investors redeem TBILL for USDC via the FIFO vault redemption queue (minimum 1 USDC), typically processed on the next U.S. business day at prevailing NAV net of the transaction fee (5 bps, or 10 bps while the vault's weekend flag is on).",
     ],
   },
   "vbill-vaneck": {

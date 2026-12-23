@@ -593,7 +593,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
       reviewedAt: "2026-12-18",
-      rationale: "Instant redemptions are capped at 20% daily and 10% per wallet against each chain's reserve capacity high-water mark, with a maximum of 1,000,000 reUSD per transaction. Remaining allowances and spendable inventory require onchain verification. The pro rata queue has no guaranteed completion time and the protocol fee leaves total costs unknown.",
+      rationale: "Instant redemptions are capped at 20% daily and 10% per wallet against each chain's reserve capacity high-water mark, with a maximum of $1,000,000 of reUSD value per transaction. Remaining allowances and spendable inventory require onchain verification. The pro rata queue has no guaranteed completion time and the protocol fee leaves total costs unknown.",
       docs: [
         sourceRefFull("Re Protocol about reUSD", "https://docs.re.xyz/products/about-reusd"),
         sourceRefFull("Re Protocol redemptions guide", "https://docs.re.xyz/minting-and-redemptions/redemptions"),
@@ -662,6 +662,19 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     reviewedAt: "2026-12-22",
     settlementModel: "days",
     executionModel: "rules-based-nav",
+    routeStatus: "suspended",
+    routeSuspension: {
+      routeId: "redemption:susd1plus-lorenzo:queue-redeem",
+      channel: "Lorenzo sUSD1+ queued withdrawal into USD1",
+      suspendedAt: "2026-12-23",
+      reviewedAt: "2026-12-23",
+      reviewer: "Pharos Lorenzo redemption review",
+      reason: "Lorenzo has not posted a Unit NAV on BNB Chain since November 6, 2026, so withdrawals requested since November 3 cannot be claimed. At block 140991625 on December 23 the vault held 570 USD1. This is an on-chain observation as of the date shown, not an issuer announcement or an inferred onset. DEX trading is separate.",
+      sources: [{
+        url: "https://bscscan.com/address/0x972c27ee69b19d7648cef365700c22713a9a31fd#code",
+        quote: "should wait more than two periods",
+      }],
+    },
     outputAssetType: "stable-single",
     outputAssets: ["usd1-world-liberty-financial"],
     capacityModel: { kind: "unquantified" },
@@ -677,7 +690,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
     notes: [
       "The March 27, 2026 redemption guide describes bulk settlement in the next NAV cycle, normally 3-6 days. On chain, no Unit NAV has been posted since November 6, 2026 (checked December 22, 2026), so requests made since November 3, 2026 cannot be claimed, and the vault held about 570 USD1 to pay claims.",
-      "Requested shares remain visible but unusable while pending and burn at settlement; holders receive USD1 at settlement-day Unit NAV. The request-screen USD1 amount is an estimate, not a fixed payout quote.",
+      "Requested shares remain visible but unusable while pending. After two further NAV postings the holder claims with withdraw(), which burns the shares and pays USD1 at the Unit NAV first posted after the request. The request-screen USD1 amount is an estimate, not a fixed payout quote.",
       "The guide discloses 35% management/performance fees separately from withdrawal fees and a non-exhaustive, mutable geographical exclusion list. No unrestricted access, committed full-supply capacity, or measured stress-notional unwind is inferred.",
     ],
   }),
@@ -721,7 +734,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   }),
   "susde-ethena": erc4626ReserveTelemetryQueueConfig({
     reviewedAt: REVIEWED_WRAPPER_QUEUE_AT,
-    accessModel: "whitelisted-onchain",
+    accessModel: "permissionless-onchain",
     settlementModel: "days",
     costModel: fixedFee(
       0,
@@ -747,7 +760,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
     notes: [
       "With a nonzero cooldown, sUSDe burns immediately into a claim on underlying USDe that the user can withdraw only after the cooldown window has elapsed; when cooldownDuration() is zero, StakedUSDeV2 disables the cooldown path and eligible holders redeem sUSDe directly for USDe through ERC-4626 withdraw or redeem",
-      "Ethena staking includes jurisdictional and sanctions-based restrictions on the staking contract itself, so the wrapper route is modeled as whitelisted-onchain rather than fully permissionless",
+      "The staking contract has no holder allowlist, so any address can redeem unless Ethena has fully restricted it. A soft restriction blocks new deposits only.",
     ],
     telemetrySubject: "the staking contract's USDe holdings",
     settlementConstraint: "the live cooldownDuration() value published by reserve sync (rather than a fixed 7-day assumption)",
@@ -817,6 +830,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "Fast redeem through the instant redeem forwarder 0x1311052a008bf737ca3d0ce749a5cf8703a7ab8f pays iTRY in the same transaction, without the cooldown, while the Brix admin keeps it enabled. On Ethereum the receiver must be whitelisted for iTRY. cooldownShares/unstake remains the fallback path.",
       "iTRY redemption is whitelist-gated. On 2026-12-22 the Fast Access Vault was empty with a zero target. In that state a redemption burns iTRY onchain and emits a custodian transfer request, so payment depends on the custodian rather than the contract. The empty vault does not establish exhaustion of other issuer resources.",
       "The tracked iTRY payout is TRY-denominated. USD capacity requires a same-path valuation and executable liquidity.",
+      "The whitelist applies to iTRY on Ethereum. On MegaETH, iTRY was open to any address that is not blacklisted on 2026-12-23.",
       "MegaETH redemption additionally requires the Ethereum composer and return bridge; canonical cooldown release does not bound cross-chain completion.",
     ],
   }),
@@ -857,7 +871,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   }),
   "cgusd-cygnus-finance": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
     outputAssets: ["usdc-circle"],
-    settlementModel: "days",
+    settlementModel: "queued",
     reviewedAt: "2026-12-22",
     costModel: fixedFee(0, "The Base withdrawal queue charges no fee (getWithdrawFeeRate() is 0 and no fee collector is set); the Cygnus withdrawals FAQ still quotes 35 bps, and the owner can set up to 100 bps."),
     docs: [
@@ -884,14 +898,14 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   "uty-xsy": defineQueueRedeemConfig({
     outputAssets: ["usdc-circle"],
     settlementModel: "days",
-    capacityModel: { kind: "supply-ratio", ratio: 0.3, confidence: "heuristic", basis: "strategy-buffer" },
+    capacityModel: { kind: "unquantified" },
     costModel: fixedFee(0, "The verified Base UTY vault charges no redemption fee and pays USDC 1:1. Holders on other chains also pay bridge costs to reach Base. The vault is upgradeable, so a fee could be added."),
     reviewedAt: "2026-10-02",
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
       rationale:
-        "The Base UTY vault identifies USDC and a current 604800-second minimum unlock delay, not a guaranteed completion deadline. Claiming still requires a funded on-chain USDC buffer; the existing 30% capacity heuristic does not establish executable same-notional capacity, and the zero vault fee does not bound the all-in cost for holders who must bridge to Base.",
+        "The Base UTY vault identifies USDC and a current 604800-second minimum unlock delay, not a guaranteed completion deadline. Claiming still requires a funded on-chain USDC buffer; no executable same-notional capacity is established, and the zero vault fee does not bound the all-in cost for holders who must bridge to Base.",
       reviewedAt: "2026-10-02",
       docs: [
         sourceRef(
@@ -929,19 +943,21 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "Output re-reviewed 2026-10-02: current YieldPoint documentation and the Base UTY vault's asset() identify Base USDC (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) as the payout asset. UTY-to-USDC redemption is Base-only; spoke holders must bridge UTY to Base before requesting redemption.",
       "The current getBondingPeriod() is 604800 seconds (7 days), establishing the async request's minimum unlock delay, not a guaranteed completion SLA. redeemById pays from the on-chain USDC buffer; current executable capacity remains unverified; the verified vault code charges no redemption fee. The small-amount instant extension does not establish a same-notional stress exit.",
-      "The 30% ratio is a reviewed heuristic for a managed strategy buffer, not a published instant-liquidity floor; current asset and hedge composition is not itemized",
+      "Capacity is unquantified: at Base block 74127468 (2026-12-23) the vault held about 1,242 USDC above pending requests, the instant path was off, and redemptions wait seven days for the operator to fund them. Current asset and hedge composition is not itemized.",
     ],
   }),
   "avusd-avant": defineReviewedQueueRedeemConfig(REVIEWED_QUEUE_REDEMPTION_AT, {
     outputAssets: ["usdc-circle"],
+    accessModel: "issuer-api",
+    holderEligibility: "any-holder",
     settlementModel: "days",
     costModel: documentedVariableFee(
       "Avant's avUSD redemption interface displayed a 0.05% (5 bps) redemption fee when reviewed 2026-10-05. The fee docs require checking the current frontend quote before confirmation. This is an observed issuer fee, not a perpetual ceiling or fixed all-in cost; request applicability, current fee and network gas still require producer observation.", "documented-variable",
     ),
     docs: [
       sourceRef(
-        "Avant redeeming avAssets",
-        "https://docs.avantprotocol.com/overview/using-avant-protocol/redeeming-avassets.md",
+        "Avant withdrawing Base tokens",
+        "https://docs.avant.capital/overview/using-avant-protocol/withdraw-base-tokens.md",
         ["route", "settlement", "fees", "capacity"],
       ),
       sourceRefRouteCapacity("Avant core tokens", "https://docs.avantprotocol.com/overview/core-tokens"),
@@ -951,23 +967,23 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["settlement"],
-      rationale: "The redemption guide's seven-day waiting period depends on market liquidity and other conditions. Completion requires a separate action once redeemable; the guide and governing terms do not establish an unconditional maximum to completed USDC receipt.",
-      reviewedAt: "2026-10-09",
+      rationale: "The withdrawal guide's period of up to seven days depends on liquidity and other conditions. Settlement is automatic once Avant processes the request; the guide and governing terms do not establish an unconditional maximum to completed USDC receipt.",
+      reviewedAt: "2026-12-23",
       docs: [
         sourceRef(
-          "Avant redeeming avAssets (reviewed 2026-10-09)",
-          "https://docs.avantprotocol.com/overview/using-avant-protocol/redeeming-avassets.md",
+          "Avant withdrawing Base tokens (reviewed 2026-12-23)",
+          "https://docs.avant.capital/overview/using-avant-protocol/withdraw-base-tokens.md",
           ["route", "settlement"],
         ),
         sourceRef(
-          "Avant governing terms (reviewed 2026-10-09)",
+          "Avant governing terms (reviewed 2026-12-23)",
           "https://docs.avantprotocol.com/legal-and-risk/terms-of-use.md",
           ["settlement"],
         ),
       ],
     },
     notes: [
-      "Avant documents avUSD redemption into USDC through a request followed by completion from Active Redemptions once redeemable; its stated waiting period can take up to seven days depending on market liquidity and other conditions",
+      "Avant documents avUSD redemption into USDC through a signed request that Avant processes and settles automatically, often within hours and taking up to seven days depending on liquidity and other conditions; the avUSD must stay in the holder's wallet until then",
       "The conditional waiting period is not an independently proven maximum to completed same-notional output. V9 retains an explicit settlement gap",
     ],
   }),
@@ -1061,6 +1077,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "KYC-gated, whitelist-only mint and redeem on Stacks; backing is a mixed book of preferred shares, STRCx, unitemized Copper positions and a small USDC reserve, reported monthly",
       "The 10% ratio is a reviewed heuristic reflecting typical delta-neutral protocol cash buffers rather than a published Hermetica-specific figure",
+      "On Stacks, whitelisted wallets redeem for USDCx in one transaction, paid from a reserve contract that held 8,547.88 USDCx on 2026-12-23. The contract's redemption fee was zero, and Hermetica can change it or set a price adjustment of up to 10% per wallet.",
     ],
   }),
   "usdrif-rif": defineReviewedQueueRedeemConfig(REVIEWED_PHASE_4_COVERAGE_AT, {
@@ -1099,7 +1116,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
   }),
   "apyusd-apyx": defineReviewedQueueRedeemConfig("2026-12-22", {
-    accessModel: "whitelisted-onchain",
+    accessModel: "permissionless-onchain",
     settlementModel: "queued",
     executionModel: "rules-based-nav",
     outputAssets: ["apxusd-apyx"],
@@ -1143,6 +1160,8 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: [
       "The specialized observer bounds newly funded UnlockReceipts from currently idle apxUSD, excluding existing receipt escrow and vested yield. Owner claims begin after the current three-day minimum; the current zero receipt-fee target is 20 days. Governance curve changes also apply to existing receipts, with a hard 90-day maximum. This is queued, not atomic, and all-in gas and downstream apxUSD valuation remain unproven.",
       "Failed receipt guards or unavailable same-run apxUSD valuation leave direct capacity unavailable; generic asynchronous reserve idle cash is not a fallback.",
+      "Any holder can redeem apyUSD for apxUSD through the queue; only deny-listed addresses are refused. Redeeming apxUSD itself with the issuer still needs approval.",
+      "UnlockReceipt, which holds the apxUSD of pending redemptions, is upgradeable. On 2026-12-23 the 4-of-6 Apyx admin Safe could reassign its upgrade permission with no enforced delay, while the same change on the vault carries a three-day delay.",
     ],
   }),
   "savusd-avant": erc4626ReserveTelemetryQueueConfig({
@@ -1163,6 +1182,9 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
           "https://docs.avantprotocol.com/overview/using-avant-protocol/unstaking-savassets.md",
           ["settlement", "capacity"],
         ),
+      ],
+      notes: [
+        "The one-day cooldown is set by the vault admin, who can change it to any length up to 90 days and has repeatedly shortened it to 60 seconds for brief windows in December 2026. Holders cannot rely on the shorter wait.",
       ],
       telemetrySubject: "the staking vault's idle avUSD balance",
       settlementConstraint: "the one-day cooldown",
@@ -1347,6 +1369,74 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "Any USDV holder may queue direct market redemptions on a 24-hour epoch cycle; requests in the final 12 hours of an epoch settle in the next epoch (up to ~48 hours).",
       "Per-24h caps apply (Stablecoin market: 5 to 50,000 USDV/tx, 150,000/wallet, 250,000 global; HYPE market: 100 to 10,000 USDV/tx, 50,000/wallet and global). A separate USDC PSM (25 bps) serves instant exits only up to its idle HyperEVM buffer (~$20.9K at the 2026-11-27 review).",
       "Redemption fills only against positions in the chosen market; the HYPE/kHYPE market had no borrowers at the 2026-12-22 check, so no WHYPE or kHYPE could be redeemed.",
+    ],
+  }),
+  "rcusd-r25": defineQueueRedeemConfig({
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "whitelisted-primary",
+    settlementModel: "queued",
+    executionModel: "deterministic-onchain",
+    outputAssets: ["usdc-circle"],
+    capacityModel: { kind: "supply-full", confidence: "documented-bound" },
+    reviewedAt: "2026-12-23",
+    costModel: fixedFee(0, "R25's Sui whitelist vault burns rcUSD and releases USDC 1:1 with no deducted fee; Sui gas is not declared zero"),
+    v9RouteReviewTerms: {
+      scoringDisposition: "bounded-terms-gap",
+      missingScoringFields: ["capacity", "settlement"],
+      rationale: "R25's Sui whitelist vault redeems rcUSD 1:1 for USDC with no deducted fee. Payout is instant within a per-wallet daily allowance (10,000 rcUSD on 2026-12-23), the vault-wide instant quota and the vault's USDC balance. Otherwise it issues a claim ticket that matures at 07:00 UTC the next day, or a day later for requests made at or after 07:00 UTC, and pays only if the vault is funded. The redemption agreement binds no payout deadline, and the vault holds a small fraction of supply.",
+      reviewedAt: "2026-12-23",
+      docs: [
+        sourceRef("rcUSD redemption agreement, October 15 2025, sections 1.1-1.3 and 2.7", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/3.%20rcUSD%20Redemption%20Agreement.pdf", ["route", "access", "settlement", "fees"]),
+        sourceRef("R25 rcUSD whitelist vault on Sui (read 2026-12-23)", "https://suiscan.xyz/mainnet/object/0xa3e3a3b7d65a72aeb89f49547d770f0320e4fc3c61e03915c258f3efc489202c", ["route", "access", "settlement", "fees"]),
+      ],
+    },
+    docs: [
+      sourceRef("rcUSD redemption agreement on aggregate face value of delivered tokens (October 15 2025)", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/3.%20rcUSD%20Redemption%20Agreement.pdf", ["route", "capacity", "access", "settlement", "fees"]),
+      sourceRef("rcUSD purchase agreement, October 15 2025", "https://r25-public.oss-cn-hongkong.aliyuncs.com/docs/2.%20rcUSD%20Purchase%20Agreement.pdf", ["route", "access"]),
+      sourceRef("R25 rcUSD whitelist vault on Sui (read 2026-12-23)", "https://suiscan.xyz/mainnet/object/0xa3e3a3b7d65a72aeb89f49547d770f0320e4fc3c61e03915c258f3efc489202c", ["route", "access", "settlement", "fees"]),
+    ],
+    notes: [
+      "Eligibility requires non-US status, permitted jurisdiction and issuer-satisfaction KYC. Token delivery must also satisfy the issuer. A transferee's token balance alone does not establish redemption access.",
+      "Redemption executes on Sui: whitelisted wallets burn rcUSD in R25's vault contract for USDC 1:1, with no deducted fee. On 2026-12-23 the contract set no minimum and capped instant payout at 10,000 rcUSD per wallet per day; R25 can change both. Requests above the instant limits become a claim ticket that matures at 07:00 UTC on a later day.",
+      "The purchase agreement states that tokens are not secured by issuer assets. Current reserves, staked rcUSDp TVL and total circulating rcUSD do not establish executable USDC capacity. The aggregate face value of eligible tenders supports eventual capacity.",
+    ],
+  }),
+  "tbill-openeden": defineQueueRedeemConfig({
+    ...documentedBoundSupplyFull("2026-11-27"),
+    accessModel: "whitelisted-onchain",
+    holderEligibility: "whitelisted-primary",
+    settlementModel: "days",
+    outputAssetType: "stable-single",
+    outputAssets: ["usdc-circle"],
+    routeStatus: "open",
+    costModel: {
+      ...documentedVariableFee(
+        "OpenEden TBILL docs publish a 5 bps transaction fee on subscriptions and redemptions (paid in USDC); the vault's on-chain fee manager charges 10 bps on either while the operator-set weekend flag is on (weekends and some holidays); annualized 35 bps TER accrues separately in NAV.",
+        "documented-variable",
+      ),
+      feeBpsMin: 5,
+      feeBpsMax: 10,
+    },
+    docs: [
+      sourceRef("OpenEden TBILL Redemptions", "https://docs.openeden.com/tbill/redemptions", [
+        "route",
+        "capacity",
+        "access",
+        "settlement",
+      ]),
+      sourceRef("OpenEden TBILL Fees", "https://docs.openeden.com/tbill/fees", ["fees"]),
+      sourceRef("OpenEden TBILL FAQ", "https://docs.openeden.com/tbill/faq", [
+        "capacity",
+        "fees",
+        "access",
+        "settlement",
+      ]),
+      sourceRef("OpenEden TBILL Investor Onboarding", "https://docs.openeden.com/tbill/investor-onboarding", [
+        "access",
+      ]),
+    ],
+    notes: [
+      "KYC-whitelisted accredited/professional investors redeem TBILL for USDC via the FIFO vault redemption queue (minimum 1 USDC), typically processed on the next U.S. business day at prevailing NAV net of the transaction fee (5 bps, or 10 bps while the vault's weekend flag is on).",
     ],
   }),
 };
