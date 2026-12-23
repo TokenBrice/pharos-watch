@@ -1,19 +1,20 @@
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
 import type { CgPool } from "../../lib/coingecko-onchain";
+import { rethrowIfAborted } from "../../lib/abort";
 import { isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
 import { parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
 import type { ParsedPool } from "../dex-liquidity/crawl-helpers";
 import {
   capPoolValueUsd,
-  fetchIndependentTokenPrices,
   independentPriceKeys,
+  loadIndependentTokenPrices,
   type PoolValueLeg,
 } from "../dex-liquidity/independent-pool-value";
 import type { SymbolLookups } from "../dex-liquidity/types";
 
 /** Smaller pools keep CoinGecko's reserve: reading their balances would cost more than it corrects. */
-const CG_POOL_VALUE_MIN_RESERVE_USD = 100_000;
+export const CG_POOL_VALUE_MIN_RESERVE_USD = 100_000;
 
 export function needsCgPoolValue(chain: string, parsed: Pick<ParsedPool, "dexId" | "tvlUsd">): boolean {
   return parsed.tvlUsd >= CG_POOL_VALUE_MIN_RESERVE_USD &&
@@ -34,6 +35,7 @@ export function cgTokenBalance(value: unknown): number {
 
 /** One valuer per discovery run: every token is priced at most once. */
 export function createCgPoolValuer(
+  db: D1Database,
   loadTrackedPrices: () => Promise<DexValuationPrices | undefined>,
   chainAddressToId: SymbolLookups["chainAddressToId"],
 ): CgPoolValuer {
@@ -57,7 +59,11 @@ export function createCgPoolValuer(
       legsByPool.set(parsed.poolAddress, { publishedUsd: parsed.tvlUsd, legs, keys: independentPriceKeys(parsed.tvlUsd, legs) });
     }
     const missing = [...legsByPool.values()].flatMap(({ keys }) => keys).filter((key) => !prices.has(key));
-    for (const [key, priceUsd] of await fetchIndependentTokenPrices(missing, signal) ?? []) prices.set(key, priceUsd);
+    const loaded = await loadIndependentTokenPrices(db, new Set(missing), signal).catch((error) => {
+      rethrowIfAborted(error, signal);
+      return null; // pools that need one of these prices report null below
+    });
+    for (const [key, priceUsd] of loaded ?? []) prices.set(key, priceUsd);
     for (const [address, { publishedUsd, legs, keys }] of legsByPool) {
       values.set(address, keys.every((key) => prices.has(key)) ? capPoolValueUsd(publishedUsd, legs, prices) : null);
     }

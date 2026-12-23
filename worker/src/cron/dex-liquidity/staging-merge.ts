@@ -5,11 +5,14 @@ import type { StagedPool } from "../dex-discovery/types";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
+import { CG_POOL_VALUE_MIN_RESERVE_USD } from "../dex-discovery/coingecko-pool-value";
 import {
+  CG_POOL_REVIEW_VERSION,
   TEZOS_POOL_IDENTITY_REVIEW_VERSION,
   DIRECT_POOL_REVIEW_VERSION,
   REVIEWED_DIRECT_POOL_TYPE_PATTERN,
   STAGED_POOL_CONFIDENCE_HORIZON_HOURS,
+  STAGED_POOL_FRESH_HOURS,
   STAGED_POOL_MAX_TVL_USD,
   stagedPoolConfidence,
   stagedPoolMaturityDays,
@@ -93,6 +96,7 @@ export type StagedPoolSkipReason =
   | "malformed_identity"
   | "unreviewed_direct_value"
   | "shared_exchange_balance"
+  | "unvalued_reserve"
   | "invalid_tvl"
   | "below_reserve_floor"
   | "invalid_price"
@@ -122,12 +126,12 @@ function toStagedPool(row: StagedPoolRow): StagedPool {
   const refreshedAt = coerceFiniteNumber(row.refreshed_at) ?? 0;
   const horizonMarketClock = row.source === "horizon" ? getHorizonValuationAt(row.raw_json, refreshedAt) : null;
   const poolId = canonicalExitRouteScopedKey(row.chain, row.pool_id);
-  // Rows remembered from an endpoint without the fee field are classed again from the
-  // pool name, so they agree with the rows of the same pool that carry the fee.
-  const reclassified = row.fee_tier == null && (row.source === "cg_onchain" || row.source === "gecko_terminal")
+  // Remembered rows are classed again from the pool name, which carries the fee even
+  // where the endpoint omitted it, so every row of one pool has the current class.
+  const reclassified = row.source === "cg_onchain" || row.source === "gecko_terminal"
     ? classifyCgPool({ dexId: row.dex_id ?? row.protocol, poolName: row.symbol }, {})
     : null;
-  const cgProfile = row.source === "cg_onchain" ? reclassified : null;
+  const cgProfile = row.source === "cg_onchain" && row.fee_tier == null ? reclassified : null;
   const withholdTezosRatioPrice = row.source === "tezos" && (
     row.pool_type === "tezos-flat-curve" ||
     (poolId.startsWith("tezos:") && isReviewedYouvesPoolAddress(poolId.slice("tezos:".length)))
@@ -455,18 +459,27 @@ function resolveStagedPoolProfile(stagedPool: StagedPool): {
   };
 }
 
+function hasReviewVersion(pool: StagedPool, version: string): boolean {
+  try {
+    return readRecord(JSON.parse(pool.rawJson ?? "null"))?.identityReviewVersion === version;
+  } catch {
+    return false;
+  }
+}
+
 function hasUnreviewedPoolIdentity(pool: StagedPool): boolean {
   const expectedVersion = pool.source === "tezos"
     ? TEZOS_POOL_IDENTITY_REVIEW_VERSION
     : pool.source === "direct_api" && REVIEWED_DIRECT_POOL_TYPE_PATTERN.test(pool.poolType ?? "")
       ? DIRECT_POOL_REVIEW_VERSION
       : null;
-  if (!expectedVersion) return false;
-  try {
-    return readRecord(JSON.parse(pool.rawJson ?? "null"))?.identityReviewVersion !== expectedVersion;
-  } catch {
-    return true;
-  }
+  return expectedVersion != null && !hasReviewVersion(pool, expectedVersion);
+}
+
+/** A large CoinGecko row from before the v7.68 value read counts for the one day in which discovery reads it again. */
+function isUnvaluedReserve(pool: StagedPool, nowSec: number): boolean {
+  return pool.source === "cg_onchain" && (pool.tvlUsd ?? 0) >= CG_POOL_VALUE_MIN_RESERVE_USD &&
+    nowSec - pool.refreshedAt > STAGED_POOL_FRESH_HOURS * 3600 && !hasReviewVersion(pool, CG_POOL_REVIEW_VERSION);
 }
 
 function hasInvalidTvl(stagedPool: StagedPool): boolean {
@@ -755,6 +768,11 @@ export async function mergeStagedPools(
     if (isSharedExchangeBalance(stagedPool.chain, stagedPool.dexId)) {
       skippedCount++;
       incrementSkipDimension(skipDimensions, "shared_exchange_balance", stagedPool);
+      continue;
+    }
+    if (isUnvaluedReserve(stagedPool, registryEvaluatedAtSec)) {
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "unvalued_reserve", stagedPool, { threshold: CG_POOL_VALUE_MIN_RESERVE_USD });
       continue;
     }
     const ticker = stagedPool.source === "cg_tickers";

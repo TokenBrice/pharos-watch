@@ -12,6 +12,7 @@ import {
   type StalePoolRefreshDependencies,
 } from "../refresh-stale-pools";
 import { coinGeckoPool, stagedPool } from "./discovery.test-support";
+import { COINGECKO_FLOOR_CAPTURES, COINGECKO_VALUE_CAPTURES } from "../../dex-liquidity/__tests__/fixtures/pool-value-captures";
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); });
@@ -140,28 +141,19 @@ describe("refreshStaleRegistryPools", () => {
 
   it("stores what the balances are worth at independent prices and withholds Tempo exchange pairs", async () => {
     const { sqlite, db } = fixtures.open();
-    // CoinGecko pools/multi rows and DefiLlama prices recorded 2026-12-23.
-    const recorded = [
-      { chain: "bsc", usdt: "0x55d398326f99059ff775485246999027b3197955", other: "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c", dex: "pancakeswap-v3-bsc",
-        pool: "0x46cf1cf8c69595804ba91dfdd8d6b960c9b0a7c4", reserve: "13052142.5926", balances: ["2187381.68812248", "229.270719633418"], price: 47_678.3261354414 },
-      { chain: "celo", usdt: "0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e", other: "0xc5ebea9984c485ec5d58ca5a2d376620d93af871", dex: "uniswap_v3_celo",
-        pool: "0x899f68521196b4db5e3525e8ce1695efa9b05533", reserve: "4712969.3671", balances: ["70.991335", "56.819510132438"], price: 1.1585263380690185 },
-      { chain: "tempo", usdt: "0x20c0000000000000000000000000000000000000", other: "0x20c0000000000000000000006a37da5c996874be", dex: "tempo",
-        pool: "0x0e97fc372f446f247f99ba27614fb2ec87a502a765dedf7e20890909189eed2f", reserve: "4781613.2659", balances: ["631169.530644", "4150655.143102"], price: 1 },
-    ];
     const read = async (pricesUp: boolean) => {
-      await seed(db, recorded.map(({ chain, pool }) => ({
+      await seed(db, COINGECKO_VALUE_CAPTURES.map(({ chain, pool }) => ({
         poolId: `${chain}:${pool}`, chain, stablecoinId: "usdt-tether", tvlUsd: 5_000_000, refreshedAt: NOW - 30 * HOUR,
       })));
-      vi.stubGlobal("fetch", vi.fn(async () => pricesUp ? Response.json({ coins: Object.fromEntries(recorded.map(({ chain, other, price }) =>
+      vi.stubGlobal("fetch", vi.fn(async () => pricesUp ? Response.json({ coins: Object.fromEntries(COINGECKO_VALUE_CAPTURES.map(({ chain, other, price }) =>
         [`${chain}:${other}`, { decimals: 18, symbol: "T", price, timestamp: NOW, confidence: 0.99 }])) }) : new Response("", { status: 404 })));
       const { failures } = await refreshStaleRegistryPools({
         db, cgApiKey: "key", nowSec: NOW, deadlineMs: Date.now() + 60_000,
-        stablecoins: [{ id: "usdt-tether", contracts: recorded.map(({ chain, usdt }) => ({ chain, address: usdt })) }],
-        valuePools: createCgPoolValuer(async () => new Map([["usdt-tether", 1]]),
-          new Map(recorded.map(({ chain, usdt }) => [`${chain}:${usdt}`, "usdt-tether"]))),
+        stablecoins: [{ id: "usdt-tether", contracts: COINGECKO_VALUE_CAPTURES.map(({ chain, usdt }) => ({ chain, address: usdt })) }],
+        valuePools: createCgPoolValuer(db, async () => new Map([["usdt-tether", 1]]),
+          new Map(COINGECKO_VALUE_CAPTURES.map(({ chain, usdt }) => [`${chain}:${usdt}`, "usdt-tether"]))),
         dependencies: makeDeps(async (_network, [address]) => {
-          const row = recorded.find(({ pool }) => pool === address)!;
+          const row = COINGECKO_VALUE_CAPTURES.find(({ pool }) => pool === address)!;
           const pool = coinGeckoPool({ address, baseToken: row.usdt, quoteToken: row.other, reserve: row.reserve, volume: "0", dex: row.dex });
           Object.assign(pool.attributes, { base_token_balance: row.balances[0], quote_token_balance: row.balances[1] });
           return { transportOk: true, schemaDegraded: false, pools: [pool as CgPool] };
@@ -177,29 +169,22 @@ describe("refreshStaleRegistryPools", () => {
     expect(await read(true)).toEqual({ transport: 0, tempo: 1, tvl: [13_052_143, 137, 5_000_000] });
   });
 
-  it("records a reserve below the floor and ignores a zero that its own balances contradict", async () => {
+  it("records a reserve below the floor and ignores a zero that either side's balance contradicts", async () => {
     const { sqlite, db } = fixtures.open();
-    // CoinGecko pools/multi rows recorded 2026-12-23: address, tracked token, other token, reserve, balances, tracked price.
-    const recorded = [
-      ["robinhood", "0xdbf45b6369ed6d0a31156ebca6ddf5d31caf878360972b89fea603c03ef40fd3", "0x5fc5360d0400a0fd4f2af552add042d716f1d168", "0xbeab932cf167c4e1e72d3655f5f23411265229e3", "0.0", "0.0", "1.0016141683"],
-      ["robinhood", "0xa5620c013c8bd1f01d03c08f783f92295ca7ea290041a592c71af0947dd56f8f", "0x5fc5360d0400a0fd4f2af552add042d716f1d168", "0xc8a7d9eb15d4ff437a21dd7fd2469b30b82e918c", "32.5283", "17.269545", "1.00063859841491"],
-      ["rise", "0xcbc0c0d2782f97077a6309e28b9b70dc73a934d2", "0xe436820ba0c69702c1d3e601d421c0ef38262739", "0x62b7f5a5be488ea58f660c5aff465647213bc6e9", "0.0", "3969981.432831", "0.934509866258757"],
-      ["rise", addr("ad", 1), "0xe436820ba0c69702c1d3e601d421c0ef38262739", addr("ee", 1), null, "0.0", "1"],
-    ] as const;
-    await seed(db, recorded.map(([chain, pool]) => ({ poolId: `${chain}:${pool}`, chain, tvlUsd: 5_000_000, refreshedAt: NOW - 30 * HOUR })));
+    await seed(db, COINGECKO_FLOOR_CAPTURES.map(([chain, pool]) => ({ poolId: `${chain}:${pool}`, chain, tvlUsd: 5_000_000, refreshedAt: NOW - 30 * HOUR })));
     const summary = await refreshStaleRegistryPools({
       db, cgApiKey: "key", nowSec: NOW, deadlineMs: Date.now() + 60_000,
-      stablecoins: [{ id: "usdc-circle", contracts: recorded.map(([chain, , address]) => ({ chain, address })) }],
-      dependencies: makeDeps(async (_network, addresses) => ({ transportOk: true, schemaDegraded: false, pools: recorded
+      stablecoins: [{ id: "usdc-circle", contracts: COINGECKO_FLOOR_CAPTURES.map(([chain, , address]) => ({ chain, address })) }],
+      dependencies: makeDeps(async (_network, addresses) => ({ transportOk: true, schemaDegraded: false, pools: COINGECKO_FLOOR_CAPTURES
         .filter(([, address]) => addresses.includes(address)).map(([, address, baseToken, quoteToken, reserve, held, basePrice]) => {
           const pool = coinGeckoPool({ address, baseToken, quoteToken, basePrice, volume: "0.0" });
-          Object.assign(pool.attributes, { reserve_in_usd: reserve, base_token_balance: held, quote_token_balance: held });
+          Object.assign(pool.attributes, { reserve_in_usd: reserve, base_token_balance: held[0], quote_token_balance: held[1] });
           return pool as CgPool;
         }) })),
     });
-    expect(summary).toMatchObject({ rowsWritten: 2, failures: { minTvl: 4 } });
+    expect(summary).toMatchObject({ rowsWritten: 2, failures: { minTvl: 5 } });
     expect(new Map(registryRows(sqlite).map((row) => Object.values(row as object)).map(([id, , tvl]) => [id, tvl])))
-      .toEqual(new Map(recorded.map(([chain, pool], index) => [`${chain}:${pool}`, [0, 32.5283, 5_000_000, 5_000_000][index]])));
+      .toEqual(new Map(COINGECKO_FLOOR_CAPTURES.map(([chain, pool], index) => [`${chain}:${pool}`, [0, 32.5283][index] ?? 5_000_000])));
   });
 
   it("refreshes direct Aero rows on CoinGecko networks and leaves Arc unsupported", async () => {

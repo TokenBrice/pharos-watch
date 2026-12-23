@@ -10,6 +10,7 @@ import { mockCircuitOutcomeRecord } from "../../../test-helpers/cron";
 import { crawlDexScreenerPoolsStage, createDexScreenerDiscoveryRunState } from "../crawl-dexscreener-pools";
 import { classifyDexDeploymentOutcomes } from "../deployment-outcomes";
 import { discoveryContext } from "./discovery.test-support";
+import { CURVE_THREE_POOL } from "../../dex-liquidity/__tests__/fixtures/pool-value-captures";
 import type { DexDeploymentProviderCheck } from "../types";
 
 // Real parser -> crawler -> classifier: only the HTTP transport is mocked.
@@ -69,7 +70,7 @@ describe("DexScreener census completeness", () => {
 
   it("counts the three-token 3pool once at its whole value and leaves other dashed ids alone", async () => {
     // Pair rows of 0xbebc... captured 2026-12-23; DefiLlama values the pool at $161.3M.
-    const POOL = "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7", USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+    const { THREE_POOL: POOL, USDC, USDT } = CURVE_THREE_POOL;
     const view = (quote: string, liquidity: object, priceUsd: string, h24: number) => pair({
       dexId: "curve", pairAddress: `${POOL}-${DEPLOYMENT.address}-${quote}`, quoteToken: { address: quote, name: "q", symbol: "Q" },
       liquidity, priceUsd, volume: { h24, h6: 0, h1: 0, m5: 0 },

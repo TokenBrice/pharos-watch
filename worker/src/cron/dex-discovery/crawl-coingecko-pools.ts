@@ -28,9 +28,9 @@ import {
   createPoolPriceCoherenceAdmissionGate,
   type PoolPriceCoherenceAdmissionGate,
 } from "../dex-liquidity/pool-price-coherence";
-import { needsCgPoolValue, type CgPoolValuer, type CgPoolValues } from "./coingecko-pool-value";
-import { DISCOVERY_STAGE_TIMEOUT_MS, type CrawlStageContext, toStagedPool } from "./staged-pool";
-import { makeDexDeploymentProviderCheck, type DexDeploymentProviderCheck, type StagedPool } from "./types";
+import { CG_POOL_VALUE_MIN_RESERVE_USD, needsCgPoolValue, type CgPoolValuer, type CgPoolValues } from "./coingecko-pool-value";
+import { DISCOVERY_STAGE_TIMEOUT_MS, type CrawlStageContext, knownPoolIdKey, toStagedPool } from "./staged-pool";
+import { CG_POOL_REVIEW_VERSION, makeDexDeploymentProviderCheck, type DexDeploymentProviderCheck, type StagedPool } from "./types";
 
 export interface CoinGeckoPoolsStageResult {
   unresolvedChains: string[];
@@ -220,12 +220,17 @@ export function buildCgStagedPool(
     quoteToken: parsed.quoteTokenAddress,
     quoteSymbol: null,
     lockedLiqPct: lockedLiquidityPct,
-    rawJson: null,
+    rawJson: (reading.tvlUsd ?? 0) >= CG_POOL_VALUE_MIN_RESERVE_USD
+      ? JSON.stringify({ identityReviewVersion: CG_POOL_REVIEW_VERSION }) : null,
     ...reading,
   });
 }
 
-/** The token-pools endpoint has no balances, so its large pools are read again by address, with composition. */
+/**
+ * The token-pools endpoint has no balances, so its large pools are read again by
+ * address, with composition. A pool missing from that answer has no value. One
+ * returned without a composition has more than two tokens and keeps its reserve.
+ */
 async function readLargePoolValues({ chain, cgNetwork, pools, apiKey, context, valuePools, dependencies }: {
   chain: string;
   cgNetwork: string;
@@ -246,16 +251,15 @@ async function readLargePoolValues({ chain, cgNetwork, pools, apiKey, context, v
     else batches.push([parsed.poolAddress]);
   }
   for (const batch of batches) {
+    for (const address of batch) values.set(address, null);
     await dependencies.sleepWithSignal(RATE_LIMITS.COINGECKO_ONCHAIN_MS, context.signal);
     const read = await dependencies.fetchCgPoolsByAddressesWithStatus(
       cgNetwork, batch, context.buildStageSignal(DISCOVERY_STAGE_TIMEOUT_MS.cgOnchain), apiKey,
       { maxRetries: 0, timeoutMs: DISCOVERY_STAGE_TIMEOUT_MS.cgOnchain },
     );
-    if (read.transportOk) {
-      for (const [address, value] of await valuePools(chain, read.pools, context.signal)) values.set(address, value);
-    } else {
-      for (const address of batch) values.set(address, null);
-    }
+    if (!read.transportOk) continue;
+    for (const pool of read.pools) values.delete(parseCgPool(pool, chain)?.poolAddress ?? "");
+    for (const [address, value] of await valuePools(chain, read.pools, context.signal)) values.set(address, value);
   }
   return values;
 }
@@ -337,6 +341,8 @@ export async function crawlCoinGeckoPoolsStage({
       // Readable rows naming the tracked leg, counted before known-pool dedupe and
       // admission: Pharos rejecting every returned pool is not a provider-empty census.
       let providerReturnedRows = 0;
+      let withheldPools = false;
+      let valueUnavailable = false;
       for (const pool of result.pools) {
         let parsed: ParsedPool | null;
         try {
@@ -369,7 +375,15 @@ export async function crawlCoinGeckoPoolsStage({
           coherence: coherenceRejections,
           valueUsd: values?.get(parsed.poolAddress),
         });
-        if (!("pool" in admission)) continue;
+        if (!("pool" in admission)) {
+          if (admission.reason === "value-unavailable" || admission.reason === "shared-exchange-balance") {
+            // The pool exists but nothing bounds its value: later providers must not stage their own unbounded reading.
+            withheldPools = true;
+            valueUnavailable ||= admission.reason === "value-unavailable";
+            context.knownPoolIds.add(knownPoolIdKey(context.stablecoinId, poolId));
+          }
+          continue;
+        }
         const stagedPool = admission.pool;
 
         context.addPool(stagedPool);
@@ -378,8 +392,11 @@ export async function crawlCoinGeckoPoolsStage({
           context.hasUsablePoolPrice = true;
         }
       }
-      const classification = classifyCoinGeckoResult({ ...result, schemaDegraded });
+      let classification = classifyCoinGeckoResult({ ...result, schemaDegraded });
       await dependencies.recordOutcome(db, CIRCUIT_SOURCE.CG_ONCHAIN, classification.retryable !== true);
+      if (classification.status === "success" && valueUnavailable) {
+        classification = { status: "degraded", error: "coingecko-pool-value-unavailable" };
+      }
       providerChecks.push({
         ...makeDexDeploymentProviderCheck(
           { chain, address },
@@ -388,6 +405,7 @@ export async function crawlCoinGeckoPoolsStage({
           {
             retryable: classification.retryable,
             paginationComplete: result.complete,
+            withheldPools,
             // A failed or degraded read is no row count (R1).
             ...(classification.status === "success" ? { providerReturnedRows } : {}),
           },

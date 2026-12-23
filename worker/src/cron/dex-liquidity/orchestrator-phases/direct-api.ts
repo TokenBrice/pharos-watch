@@ -74,7 +74,10 @@ export interface DexPoolSourceAdapter {
   censusScope: DirectApiCensusScope;
   fn: (signal?: AbortSignal) => Promise<PaginatedDexApiFetchResult>;
 }
-export type DirectApiFetcher = DexPoolSourceAdapter;
+export interface DirectApiFetcher extends DexPoolSourceAdapter {
+  /** Bounds the fetched pools at DefiLlama prices, outside the provider's circuit: a failure there fails the source, not the provider. */
+  boundValues?: (pools: DexApiPool[], signal?: AbortSignal) => Promise<void>;
+}
 
 
 export interface DirectApiFetchPhaseEntry {
@@ -409,13 +412,11 @@ export function buildDexDirectApiFetchers(params: {
   ];
   return adapters.map((adapter) => ({
     ...adapter,
-    fn: async (signal) => {
-      const result = await adapter.fn(signal);
-      // Shadow pools never publish a TVL.
-      if (adapter.normalizedProtocol === "uniswap-v3-shadow") return result;
-      await capDirectApiPoolValues(params.db, result.pools, params, params.stablecoinPriceById, signal);
-      return result;
-    },
+    // Shadow pools never publish a TVL.
+    ...(adapter.normalizedProtocol === "uniswap-v3-shadow" ? {} : {
+      boundValues: (pools: DexApiPool[], signal?: AbortSignal) =>
+        capDirectApiPoolValues(params.db, pools, params, params.stablecoinPriceById, signal),
+    }),
   }));
 }
 
@@ -428,7 +429,7 @@ export async function runDirectApiFetchPhase(
   const entries = await mapWithConcurrency(
     fetchers,
     DIRECT_API_FETCH_PHASE_CONCURRENCY,
-    async ({ name, circuitKey, normalizedProtocol, supportedChains, censusScope, fn }) => {
+    async ({ name, circuitKey, normalizedProtocol, supportedChains, censusScope, fn, boundValues }) => {
       const failedSources: string[] = [];
       const degradedSources: string[] = [];
       const fallbackSignals: string[] = [];
@@ -460,6 +461,8 @@ export async function runDirectApiFetchPhase(
         const result = execution.value;
         const event = directApiCircuitEventFromOutcome(circuitKey, execution.circuitOutcome);
         if (event) circuitEvents.push(event);
+        const valueTimeout = AbortSignal.timeout(DIRECT_API_PROVIDER_TIMEOUT_MS);
+        await boundValues?.(result.pools, signal ? AbortSignal.any([signal, valueTimeout]) : valueTimeout);
         sourceWarnings.push(...(result.warnings ?? []).map((warning) => `${circuitKey}: ${warning}`));
         if (result.degraded) {
           sourceWarnings.push(...result.errors.map((error) => `${circuitKey}: ${error}`));

@@ -11,6 +11,8 @@ export const TEZOS_POOL_IDENTITY_REVIEW_VERSION = "tezos-reviewed-v1";
  */
 export const DIRECT_POOL_REVIEW_VERSION = "direct-pool-v2";
 export const REVIEWED_DIRECT_POOL_TYPE_PATTERN = /slipstream|^raydium-|^aero-/;
+/** CoinGecko rows whose pool value liquidity v7.68 bounded, or could not bound for lack of a two-token composition. */
+export const CG_POOL_REVIEW_VERSION = "cg-pool-v1";
 
 /**
  * Raw pool observation written to dex_pool_registry, one row per (stablecoin, pool, source). Discovery owns its own families;
@@ -88,6 +90,8 @@ export interface DexDeploymentProviderCheck {
    * Pharos rejected the provider's pools, not that the provider went empty.
    */
   providerReturnedRows?: number;
+  /** The provider returned a pool whose value could not be read, so no empty answer certifies the scope. */
+  withheldPools?: boolean;
   /** Timeout, 429, or other transport miss — do not persist as a hard provider outage. */
   retryable?: boolean;
   /**
@@ -102,7 +106,7 @@ export function makeDexDeploymentProviderCheck(
   target: Pick<ContractDeployment, "chain" | "address">,
   provider: DexDeploymentProviderCheck["provider"],
   status: DexDeploymentProviderCheck["status"],
-  extras?: Pick<DexDeploymentProviderCheck, "observedPoolCount" | "providerReturnedRows" | "retryable" | "paginationComplete">,
+  extras?: Pick<DexDeploymentProviderCheck, "observedPoolCount" | "providerReturnedRows" | "withheldPools" | "retryable" | "paginationComplete">,
 ): DexDeploymentProviderCheck {
   return {
     chain: target.chain,
@@ -111,6 +115,7 @@ export function makeDexDeploymentProviderCheck(
     status,
     ...(extras?.observedPoolCount !== undefined ? { observedPoolCount: extras.observedPoolCount } : {}),
     ...(extras?.providerReturnedRows !== undefined ? { providerReturnedRows: extras.providerReturnedRows } : {}),
+    ...(extras?.withheldPools ? { withheldPools: true } : {}),
     ...(extras?.retryable === true ? { retryable: true } : {}),
     ...(extras?.paginationComplete !== undefined ? { paginationComplete: extras.paginationComplete } : {}),
   };

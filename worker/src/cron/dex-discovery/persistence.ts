@@ -16,6 +16,7 @@ import { tryParseJson } from "../../lib/json-parse";
 import {
   STAGED_POOL_CONFIDENCE_HORIZON_HOURS,
   TEZOS_POOL_IDENTITY_REVIEW_VERSION,
+  CG_POOL_REVIEW_VERSION,
   DIRECT_POOL_REVIEW_VERSION,
   STAGED_POOL_MAX_TVL_USD,
   type DiscoveryMeta,
@@ -107,6 +108,8 @@ const STAGING_EVIDENCE_ENVELOPE_SQL = `CASE WHEN json_valid(raw_json) THEN
     WHEN source = 'direct_api' AND (instr(pool_type, 'slipstream') > 0 OR pool_type GLOB 'raydium-*' OR pool_type GLOB 'aero-*')
       AND json_extract(raw_json, '$.identityReviewVersion') = '${DIRECT_POOL_REVIEW_VERSION}'
       THEN json_object('identityReviewVersion', '${DIRECT_POOL_REVIEW_VERSION}')
+    WHEN source = 'cg_onchain' AND json_extract(raw_json, '$.identityReviewVersion') = '${CG_POOL_REVIEW_VERSION}'
+      THEN json_object('identityReviewVersion', '${CG_POOL_REVIEW_VERSION}')
     ELSE NULL END
   ELSE NULL END`;
 const RUN_SEQ_KEY = "discovery_run_seq";

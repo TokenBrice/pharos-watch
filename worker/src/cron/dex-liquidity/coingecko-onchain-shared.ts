@@ -2,6 +2,7 @@ import { QUALITY_MULTIPLIERS } from "../../lib/dex-cron-constants";
 import type { CgPool, CgPoolAttributes } from "../../lib/coingecko-onchain";
 import { parseCgPoolVolume } from "../../lib/coingecko-onchain";
 import type { ParsedPool } from "./crawl-helpers";
+import { classifyClPoolType } from "./direct-source-helpers";
 import { parseGtShapedPool } from "./geckoterminal-shared";
 import { getGtDexQuality } from "./pool-normalization";
 
@@ -51,8 +52,13 @@ export function classifyCgPool(
         : feePercentage <= 0.3
           ? "30bp"
           : null;
+    // Venues with their own fee tiers get the class their direct source gives the same fee.
+    const venue = parsed.dexId.startsWith("pancakeswap-v3")
+      ? "pancakeswap" as const
+      : parsed.dexId.includes("slipstream") ? "aero-slipstream" as const : null;
+    const qualityClass = venue ? classifyClPoolType(venue, feePercentage * 100) : `uniswap-v3-${tier}`;
     return {
-      qualityMultiplier: QUALITY_MULTIPLIERS[tier ? `uniswap-v3-${tier}` : "generic"]!,
+      qualityMultiplier: QUALITY_MULTIPLIERS[qualityClass] ?? QUALITY_MULTIPLIERS["generic"]!,
       poolType: tier ? `cg-cl-${tier}` : "cg-wide-fee",
       feePercentage,
       lockedLiquidityPct,

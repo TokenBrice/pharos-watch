@@ -40,6 +40,7 @@ import {
   type KnownPoolIdentityIndex,
 } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { makeStagedPoolRow as staged } from "./staging-merge.test-support";
+import { CURVE_THREE_POOL, REF_FINANCE_VIEW_CAPTURES, REGISTRY_FEE_CAPTURES } from "./fixtures/pool-value-captures";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import * as cronLogger from "../../../lib/cron-logger";
 
@@ -323,15 +324,10 @@ describe("mergeStagedPools", () => {
     expect(rows).toHaveLength(0);
   });
 
-  // Registry rows of 3pool, refv1-1910, Carbon and Ekubo, captured 2026-12-22.
-  const THREE_POOL = "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7", DAI = "0x6b175474e89094c44da98b954eedeac495271d0f", USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+  const { THREE_POOL, DAI, USDC, USDT } = CURVE_THREE_POOL;
   const pairView = (quote_token: string, tvl_usd: number, extra: Partial<StagedPoolRow> = {}) => staged({
     pool_id: `ethereum:${THREE_POOL}-${DAI}-${quote_token}`, stablecoin_id: "dai-makerdao", source: "dexscreener", protocol: "curve", dex_id: "curve",
     pool_type: "ds-amm", fee_tier: null, base_token: DAI, quote_token, tvl_usd, ...extra,
-  });
-  const nearView = (pool_id: string, base_token: string, tvl_usd: number) => staged({
-    pool_id, chain: "near", stablecoin_id: "dai-makerdao", source: "cg_onchain", protocol: "rhea-finance", dex_id: "rhea-finance",
-    base_token, quote_token: "6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near", tvl_usd,
   });
   const other = (pool_id: string, dex_id: string) => pairView(USDC, 1e5, { pool_id: `ethereum:${pool_id}`, protocol: dex_id, dex_id });
   const EKUBO = "0x00000000000014aa86c5d3c41765bb24e11bd701";
@@ -339,7 +335,7 @@ describe("mergeStagedPools", () => {
     ["drops pair rows of a live pool", [pairView(USDC, 46_326_396.35), pairView(USDT, 137_392_207.97)], [`ethereum:${THREE_POOL}`], []],
     ["prefers the whole-pool row", [pairView(USDT, 137_392_207.97), pairView(USDC, 161_708_819.69, { pool_id: `ethereum:${THREE_POOL}`, source: "cg_onchain", refreshed_at: NOW - 3600 })], [], [[`ethereum:${THREE_POOL}`, 161_708_819.69]]],
     ["keeps the largest pair as a lower bound", [pairView(USDC, 46_326_396.35), pairView(USDT, 137_392_207.97)], [], [[`ethereum:${THREE_POOL}`, 137_392_207.97]]],
-    ["reads Ref Finance views as one pool", [nearView("near:refv1-1910:1", "dac17f958d2ee523a2206206994597c13d831ec7.factory.bridge.near", 1_289_542.76), nearView("near:refv1-1910:2", "a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.factory.bridge.near", 1_301_281.13)], [], [["near:refv1-1910", 1_301_281.13]]],
+    ["reads Ref Finance views as one pool", REF_FINANCE_VIEW_CAPTURES.map((row) => staged({ ...row, source: "cg_onchain" })), [], [["near:refv1-1910", 1_301_281.13]]],
     ["never folds a suffix that is not the row's own token", [pairView(USDC, 1e5, { quote_token: USDT })], [], [[`ethereum:${THREE_POOL}-${DAI}-${USDC}`, 1e5]]],
     ["keeps Carbon and Ekubo ids apart", ["1", "2"].flatMap((n) => [other(`0x6619871118d144c1c28ec3b23036fc1f0829ed3a-${n}`, "carbon-defi-celo"), other(`${EKUBO}-0x${n.repeat(64)}`, "ekubo")]), [],
       ["1", "2"].flatMap((n) => [[`ethereum:${EKUBO}-0x${n.repeat(64)}`, 1e5], [`ethereum:0x6619871118d144c1c28ec3b23036fc1f0829ed3a-${n}`, 1e5]] as [string, number][])],
@@ -492,23 +488,11 @@ describe("mergeStagedPools", () => {
   });
 
   it("re-reads the multiplier of remembered rows stored without a fee and values the counterparty by address", async () => {
-    const OUSD = "0xb2000000000000000000002feb517dfec7415344";
-    const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
-    const row = (overrides: Partial<StagedPoolRow>) => staged({ source: "cg_onchain", chain: "bsc", fee_tier: null, is_stable: null, ...overrides });
-    const usd1 = { pool_id: "bsc:0x9c4ee895e4f6ce07ada631c508d1306db7502cce", dex_id: "pancakeswap-v3-bsc", symbol: "USD1 / USDT 0.01%", tvl_usd: 5_232_547.3519, quality_multiplier: 0.5 };
+    const { usd1, uusd, ousd } = REGISTRY_FEE_CAPTURES;
+    const row = (overrides: Partial<StagedPoolRow>) => staged({ source: "cg_onchain", fee_tier: null, is_stable: null, ...overrides });
     const { metrics } = await runMerge([
-      row({ ...usd1, pool_type: "cg-concentrated" }),
-      row({ ...usd1, stablecoin_id: "usd1-world-liberty-financial", source: "gecko_terminal" }),
-      row({
-        stablecoin_id: "uusd-anything-labs", pool_id: "bsc:0xa56961d2ea267b318640d9407be5bee7a600b8dc", dex_id: "pancakeswap_v2",
-        symbol: "META / UUSD", tvl_usd: 7_968_330.6613, quality_multiplier: 0.5, pool_type: "cg-amm",
-      }),
-      row({
-        stablecoin_id: USDC_ID, pool_id: "base:0xdf5bde0fc414fcd1f803c9d1b52ebbb4db5982d8dca5316ae06b467e06fc429a", chain: "base",
-        dex_id: "uniswap-v4-base", symbol: "OUSD / USDC 0.01%", tvl_usd: 5_964_258.0041, quality_multiplier: 0.3, pool_type: "cg-concentrated",
-        base_token: OUSD, quote_token: BASE_USDC,
-      }),
-    ], { tracked: new Map([[`base:${OUSD}`, "ousd-open-standard"], [`base:${BASE_USDC}`, USDC_ID]]) });
+      row({ ...usd1, pool_type: "cg-concentrated" }), row({ ...usd1, stablecoin_id: "usd1-world-liberty-financial", source: "gecko_terminal" }), row(uusd), row(ousd),
+    ], { tracked: new Map([[`base:${ousd.base_token}`, "ousd-open-standard"], [`base:${ousd.quote_token}`, USDC_ID]]) });
     const read = (id: string) => metrics.get(id)?.pools.map(({ poolType, extra }) => [poolType, extra?.feeTier, extra?.qualityAdjustedTvl, extra?.pairQuality]);
 
     expect(read(USDT_ID)).toEqual([["cg-cl-1bp", 1, 5_755_802, 1]]);
@@ -627,6 +611,16 @@ describe("mergeStagedPools", () => {
       staged({ pool_id: `ethereum:${SECOND_ADDR}`, source: "direct_api", protocol: "raydium", pool_type: "raydium-clmm", raw_json }),
     ]);
     expect(result.mergedCount).toBe(raw_json === JSON.stringify(directReview) ? 2 : 0);
+  });
+
+  it("counts a large CoinGecko row without a value read for one day only", async () => {
+    const row = (n: string, hours: number, overrides: Partial<StagedPoolRow> = {}) =>
+      staged({ pool_id: `ethereum:${hex(n)}`, source: "cg_onchain", raw_json: null, refreshed_at: NOW - hours * 3600, ...overrides });
+    const { usdt, result } = await runMerge([
+      row("a1", 24), row("a2", 25), row("a3", 25, { tvl_usd: 99_999 }), row("a4", 25, { raw_json: JSON.stringify({ identityReviewVersion: "cg-pool-v1" }) }),
+    ]);
+    expect(usdt!.pools.map((pool) => pool.poolId)).toEqual(["a1", "a3", "a4"].map((n) => `ethereum:${hex(n)}`));
+    expect(result.skipDimensions).toEqual([expect.objectContaining({ reason: "unvalued_reserve", count: 1, threshold: 100_000 })]);
   });
 
   it("withholds other rows of an unreviewed direct pool and Tempo pairs that carry the whole exchange balance", async () => {

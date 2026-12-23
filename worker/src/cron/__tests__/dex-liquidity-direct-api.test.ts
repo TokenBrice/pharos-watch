@@ -13,6 +13,7 @@ import {
   makeOrcaPool,
   orcaRoute,
 } from "./dex-liquidity-direct-api.test-support";
+import { RAYDIUM_CAPTURES as recorded, SOLANA_TRX, SOLANA_USDC } from "../dex-liquidity/__tests__/fixtures/pool-value-captures";
 import { acknowledgeDexSourcePagination } from "../dex-liquidity/source-pagination-state";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../dex-liquidity/orchestrator-phases/authoritative";
 import { buildDexDirectApiFetchers, runDirectApiFetchPhase } from "../dex-liquidity/orchestrator-phases/direct-api";
@@ -385,37 +386,22 @@ describe("direct API pool value", () => {
     mockFetch = createFetchMock([], { requireMatch: true });
   });
 
-  const USDC = { address: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", decimals: 6 };
-  const TRX = { address: "GbbesPbaYh5uiAZSYNXTc7w9jty1rpg3P9L4JeN4LkKc", symbol: "TRX", decimals: 6 };
-  // Recorded from the live list on 2026-12-23. HOME, XRP and SLX have no DefiLlama price.
-  const recorded = [
-    { id: "HUu2bkwKjnoHXvGXFLYfjrysbxAnDLwTiY2FnhFWh2UX", tvl: 73_732_020.37, mintAmountA: 9_974_923_807.40311, mintAmountB: 19_547.651552,
-      mintA: { address: "AVdJMMUi4MmdiAZaQGCQ6xCUYY1F53XQqhtXCi1wwpGK", symbol: "HOME", decimals: 6 }, mintB: USDC },
-    { id: "HpgV2jnzgrGfrZjeZGkHgTnEgRFAhtzCVuk3BRFTFJwk", tvl: 11_940_166.53, mintAmountA: 1_505_996.517393, mintAmountB: 32_856_887.404484,
-      mintA: USDC, mintB: TRX },
-    { id: "F9vVRg1uMyh2a3gHcpfuCGcTePRsNi7H7cvKgB8D48gN", tvl: 1_133_861.34, mintAmountA: 816_247.754007, mintAmountB: 2_245.674654,
-      mintA: { address: "Wy4hiznF7n8sR64mUxSijWZawxTWzM27aEpYBsNt4W5", symbol: "XRP", decimals: 6 }, mintB: USDC },
-    { id: "CjEgLVLZ4VrXz4cogfwmNrx9khyp93NYpwqdCYpwjKko", tvl: 8_543.01, mintAmountA: 998_589_831.265746, mintAmountB: 8_543.013084,
-      mintA: { address: "4nPfmJQFA6SU2DsBGVYGG3o4ywr9mCBFMW16UvLVXQK4", symbol: "SLX", decimals: 6 }, mintB: USDC },
-  ];
-
-  it("caps Raydium pools at independent prices and rides out a price outage on the last good read", async () => {
+  it("caps Raydium pools at independent prices and keeps a day-old price when the answer lacks it", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: 1_797_985_388_000 });
-    const { db } = fixtures.open();
+    const { db, sqlite } = fixtures.open();
     const lookups = {
-      chainAddressToId: new Map([[`solana:${USDC.address}`, "usdc-circle"]]),
+      chainAddressToId: new Map([[`solana:${SOLANA_USDC.address}`, "usdc-circle"]]),
       symbolToChainScopedIds: new Map(), contractMetaByChainAddress: new Map(),
     };
     const raydium = buildDexDirectApiFetchers({
       db, graphApiKey: null, ...lookups, stablecoinPriceById: new Map([["usdc-circle", 1]]),
     }).filter(({ name }) => name === "Raydium");
-    let pricesUp = true;
+    const quote = { decimals: 6, symbol: "TRX", price: 0.31707374606647976, timestamp: 1_797_985_386, confidence: 0.99 };
+    let coins: object | null = { [`solana:${SOLANA_TRX.address}`]: quote };
     mockFetch.mockImplementation(async (input) => {
       const url = String(input);
       if (url.startsWith("https://coins.llama.fi/prices/current/")) {
-        return pricesUp ? jsonResponse({ coins: {
-          [`solana:${TRX.address}`]: { decimals: 6, symbol: "TRX", price: 0.31707374606647976, timestamp: 1_797_985_386, confidence: 0.99 },
-        } }) : jsonResponse({}, 503);
+        return coins ? jsonResponse({ coins }) : jsonResponse({}, 503);
       }
       return raydiumPage(url.includes("poolType=standard") ? [makeRaydiumPool({ id: "standard" })] : recorded.map(makeRaydiumPool));
     });
@@ -434,11 +420,14 @@ describe("direct API pool value", () => {
       confirmed: [`solana:${recorded[0]!.id}`, `solana:${recorded[1]!.id}`, "solana:standard"],
     };
     expect(await read()).toEqual(valued);
-    pricesUp = false;
-    vi.setSystemTime(Date.now() + 23 * 3_600_000);
-    expect(await read()).toEqual(valued);
-    vi.setSystemTime(Date.now() + 2 * 3_600_000);
+    // An empty answer, one without TRX and an outage all leave the priced token its first reading and clock.
+    for (coins of [{}, { [`solana:${recorded[0]!.mintA.address}`]: { ...quote, confidence: 0 } }, null]) {
+      vi.setSystemTime(Date.now() + 7 * 3_600_000);
+      expect(await read()).toEqual(valued);
+    }
+    vi.setSystemTime(Date.now() + 4 * 3_600_000);
     expect(await read()).toEqual({ failed: ["raydium-api"], tvl: [], confirmed: [] });
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:raydium-api'").get()).toEqual({ value: expect.stringContaining('"consecutiveFailures":0') });
   });
 });
 

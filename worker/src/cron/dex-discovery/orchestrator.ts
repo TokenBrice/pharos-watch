@@ -585,7 +585,7 @@ export async function syncDexDiscovery(
         logWorkerEventArgs("handler", "warn", "DEX market marks unavailable", toErrorMessage(err));
         return undefined;
       });
-    const valuePools = createCgPoolValuer(loadMarketPrices, buildSymbolLookups().chainAddressToId);
+    const valuePools = createCgPoolValuer(db, loadMarketPrices, buildSymbolLookups().chainAddressToId);
     deploymentOutcomesWritten += await upsertDexDeploymentOutcomes(
       db,
       buildStaticInaccessibleDeploymentOutcomes(nowSec),

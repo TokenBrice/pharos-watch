@@ -45,7 +45,7 @@ export interface PoolValueLeg {
   trackedPriceUsd: number | null;
 }
 
-/** null: DefiLlama answered without a price at the confidence floor. */
+/** null: DefiLlama gives the token no price at the confidence floor. */
 export type IndependentTokenPrices = ReadonlyMap<string, number | null>;
 
 function independentPriceKey({ chain, address }: Pick<PoolValueLeg, "chain" | "address">): string {
@@ -66,9 +66,11 @@ export function independentPriceKeys(publishedUsd: number, legs: readonly PoolVa
 }
 
 /**
- * The published value, bounded by what the pool's tokens are worth at prices
- * that do not come from the pool. Tokens without such a price count together
- * for no more than the priced side.
+ * The published value, bounded by what the pool's tokens are worth at prices the
+ * pool's own source did not supply: Pharos's for a tracked coin, DefiLlama's for
+ * the rest. DefiLlama can derive a rare token's price from this same pool, which
+ * its confidence floor limits but does not exclude. Tokens without a price count
+ * together for no more than the priced side.
  */
 export function capPoolValueUsd(
   publishedUsd: number,
@@ -87,15 +89,18 @@ export function capPoolValueUsd(
 }
 
 /**
- * Serial DefiLlama contract prices. Returns null when any batch fails: a failed
- * read is not an unpriced token. It stays off the shared `DL_COINS` circuit so
- * long-tail token reads can never stop stablecoin pricing.
+ * Serial DefiLlama contract prices; a token missing from the answer is missing
+ * here. Returns null when any batch fails: a failed read is not an unpriced
+ * token, and neither is an empty answer for tokens that had a price. It stays
+ * off the shared `DL_COINS` circuit so long-tail token reads can never stop
+ * stablecoin pricing.
  */
-export async function fetchIndependentTokenPrices(
-  keys: Iterable<string>,
+async function fetchIndependentTokenPrices(
+  keys: ReadonlySet<string>,
+  hadPrice: (key: string) => boolean,
   signal?: AbortSignal,
 ): Promise<IndependentTokenPrices | null> {
-  const requested = [...new Set(keys)];
+  const requested = [...keys];
   const prices = new Map<string, number | null>();
   for (let offset = 0; offset < requested.length; offset += INDEPENDENT_PRICE_BATCH_SIZE) {
     throwIfAborted(signal);
@@ -107,7 +112,9 @@ export async function fetchIndependentTokenPrices(
     ).catch(() => null);
     throwIfAborted(signal);
     if (!result?.success || !result.response.ok) return null;
+    if (Object.keys(result.body.coins).length === 0 && batch.some(hadPrice)) return null;
     for (const key of batch) {
+      if (!(key in result.body.coins)) continue;
       const quote = DLPriceEntrySchema.safeParse(result.body.coins[key]).data;
       prices.set(key, quote && quote.price > 0 && (quote.confidence ?? 0) >= INDEPENDENT_PRICE_MIN_CONFIDENCE
         ? quote.price : null);
@@ -117,26 +124,29 @@ export async function fetchIndependentTokenPrices(
 }
 
 /**
- * Current independent prices, or on a failed read the last good answers of the
- * past 24 hours. Throws when a needed token has neither, so the source fails and
- * its accepted rows are retained instead of being capped or republished unproven.
+ * Current independent prices. A token without an answer keeps its last good price
+ * of the past 24 hours, under the clock of that read. Throws when a failed read
+ * leaves a needed token without one, so the source fails and its accepted rows
+ * are retained instead of being capped or republished unproven.
  */
-async function loadIndependentTokenPrices(
+export async function loadIndependentTokenPrices(
   db: D1Database,
   keys: ReadonlySet<string>,
   signal?: AbortSignal,
 ): Promise<IndependentTokenPrices> {
   if (keys.size === 0) return new Map();
-  const current = await fetchIndependentTokenPrices(keys, signal);
   const nowSec = Math.floor(Date.now() / 1000);
   const cached = await getCache(db, LAST_GOOD_PRICES_CACHE_KEY, signal);
   const lastGood = new Map(Object.entries(
     LastGoodPricesSchema.catch({}).parse(tryParseJson(cached?.value, "dex independent token prices")),
   ).filter(([, [, readAtSec]]) => nowSec - readAtSec <= LAST_GOOD_PRICES_MAX_AGE_SEC));
+  const current = await fetchIndependentTokenPrices(keys, (key) => lastGood.get(key)?.[0] != null, signal);
   if (current) {
-    for (const [key, priceUsd] of current) lastGood.set(key, [priceUsd, nowSec]);
+    for (const key of keys) {
+      const priceUsd = current.get(key);
+      if (priceUsd !== undefined || lastGood.get(key)?.[0] == null) lastGood.set(key, [priceUsd ?? null, nowSec]);
+    }
     await setCache(db, LAST_GOOD_PRICES_CACHE_KEY, JSON.stringify(Object.fromEntries(lastGood)), signal);
-    return current;
   }
   return new Map([...keys].map((key) => {
     const entry = lastGood.get(key);

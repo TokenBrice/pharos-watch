@@ -56,6 +56,7 @@ import {
   finalizeDexScreenerDiscoveryRun,
 } from "../crawl-dexscreener-pools";
 import { createCrawlStageContext, knownPoolIdKey } from "../staged-pool";
+import { classifyDexDeploymentOutcomes } from "../deployment-outcomes";
 import { crawlTokenPools } from "../../dex-liquidity/crawl-helpers";
 import { dsRateLimit, fetchDsTokenPairsWithStatus, fetchDsTokenPoolsWithStatus } from "../../../lib/dexscreener";
 import { fetchCgTokenPoolsWithStatus } from "../../../lib/coingecko-onchain";
@@ -393,23 +394,29 @@ describe("crawlCoin DexScreener hardening", () => {
     );
   });
 
-  it("reads large pools again with their composition and keeps the retained row when that read fails", async () => {
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue(cgPools([
-      coinGeckoPool({ address: "0xLarge", reserve: "4712969.3671" }), coinGeckoPool({ address: "0xSmall", reserve: "52313" }),
-    ]));
-    const stage = async (transportOk: boolean) => {
-      const context = createCoinGeckoStageContext();
-      const fetchCgPoolsByAddressesWithStatus = vi.fn(async () => ({ transportOk, schemaDegraded: false, pools: [] }));
-      await crawlCoinGeckoPoolsStage({
-        db: createMockDb(), coinTargets: [at("ethereum", "0xabc", 6)], cgApiKey: "test-key", context,
-        valuePools: async () => new Map([["0xlarge", 137]]),
+  it("reads large pools again with their composition and claims nothing about a pool whose value is missing", async () => {
+    const stage = async (transportOk: boolean, answered: boolean, value: number | null, chain = "ethereum") => {
+      const large = coinGeckoPool({ address: "0xLarge", reserve: "4712969.3671", dex: chain === "tempo" ? "tempo" : undefined });
+      vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue(cgPools(value ? [large, coinGeckoPool({ address: "0xSmall", reserve: "52313" })] : [large]));
+      const context = createCoinGeckoStageContext(), target = at(chain, "0xabc", 6);
+      const fetchCgPoolsByAddressesWithStatus = vi.fn(async () => ({ transportOk, schemaDegraded: false, pools: answered ? [large as never] : [] }));
+      const { providerChecks } = await crawlCoinGeckoPoolsStage({
+        db: createMockDb(), coinTargets: [target], cgApiKey: "test-key", context,
+        valuePools: async (_chain, pools) => new Map(pools.map(() => ["0xlarge", value])),
         dependencies: { shouldAttemptFetch, recordOutcome, fetchCgTokenPoolsWithStatus, fetchCgPoolsByAddressesWithStatus, sleepWithSignal: async () => {} },
       });
-      expect(fetchCgPoolsByAddressesWithStatus.mock.calls).toEqual([["eth", ["0xlarge"], expect.any(AbortSignal), "test-key", expect.any(Object)]]);
-      return context.pools.map((pool) => [pool.poolId, pool.tvlUsd]);
+      if (chain === "ethereum") expect(fetchCgPoolsByAddressesWithStatus.mock.calls).toEqual([["eth", ["0xlarge"], expect.any(AbortSignal), "test-key", expect.any(Object)]]);
+      const [outcome] = classifyDexDeploymentOutcomes({
+        stablecoinId: "usdc-circle", deployments: [target], pools: context.pools, nowSec: 1, providerChecks: [...providerChecks, { ...target, provider: "dexscreener", status: "success", observedPoolCount: 0 }],
+      });
+      return [providerChecks[0]!.status, outcome!.outcome, context.pools.map((pool) => pool.tvlUsd), context.knownPoolIds.has(knownPoolIdKey("usdc-circle", `${chain}:0xlarge`))];
     };
-    expect(await stage(true)).toEqual([["ethereum:0xlarge", 137], ["ethereum:0xsmall", 52_313]]);
-    expect(await stage(false)).toEqual([["ethereum:0xsmall", 52_313]]);
+    expect(await stage(true, true, 137)).toEqual(["success", "observed_pools", [137, 52_313], true]);
+    // The pool stays known, so no later source stages its own unbounded reading of it.
+    for (const [transportOk, answered] of [[true, true], [true, false], [false, false]] as const) {
+      expect(await stage(transportOk, answered, null)).toEqual(["degraded", "provider_inaccessible", [], true]);
+    }
+    expect(await stage(true, true, null, "tempo")).toEqual(["success", "provider_inaccessible", [], true]);
   });
 
   it("preserves non-EVM CoinGecko pool and token identities from provider ingress", async () => {

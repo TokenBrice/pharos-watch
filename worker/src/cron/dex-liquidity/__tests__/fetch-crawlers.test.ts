@@ -123,6 +123,9 @@ describe("CoinGecko onchain shared helpers", () => {
     ["kumbaya", "stcUSD / USDm 0.05%", "0.05", 0.85, "cg-cl-5bp"],
     ["uniswap-v4-unichain", "⨎₤¥ / USD0 99.9%", "99.9", 0.3, "cg-wide-fee"],
     ["pancakeswap_v2", "META / UUSD", null, 0.3, "cg-amm"],
+    // The class the PancakeSwap and Slipstream readers give the same fee.
+    ["pancakeswap-v3-ethereum", "apyUSD / apxUSD 0.25%", "0.25", 0.7, "cg-cl-30bp"],
+    ["aerodrome-slipstream", "WETH / USDC 1%", "1", 0.4, "cg-wide-fee"],
   ])("classifies %s %s alike from both endpoints", (dexId, name, fee, qualityMultiplier, poolType) => {
     const parsed = parseCgPool(makeCgPool({ dexId, name }) as never, "bsc")!;
     const multi = classifyCgPool(parsed, { pool_fee_percentage: fee });

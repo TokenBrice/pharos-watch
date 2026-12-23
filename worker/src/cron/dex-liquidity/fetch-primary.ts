@@ -3,7 +3,7 @@ import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
 import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { mapWithConcurrency } from "../../lib/concurrency";
-import { setCache } from "../../lib/db-cache";
+import { getCache, setCache } from "../../lib/db-cache";
 import { USER_AGENT, CIRCUIT_SOURCE } from "../../lib/constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";
@@ -48,6 +48,7 @@ import {
   type KnownPoolIdentityIndex,
 } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { resolveTrackedStablecoinId } from "../../lib/dex-liquidity-token-resolution";
+import { tryParseJson } from "../../lib/json-parse";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { resolveLlamaPoolStablecoinMatches } from "./pool-match-resolution";
 import { logWorkerEvent } from "../../lib/structured-log";
@@ -73,6 +74,9 @@ import { parseStrictFiniteDecimal } from "./direct-api-json";
 import { DEX_CURVE_FETCH_CONCURRENCY } from "@shared/lib/cron-jobs";
 const PRIMARY_SOURCE_JSON_TIMEOUT_MS = 30_000;
 const POOL_IDENTITY_PHASE_BUDGET_MS = 30_000;
+/** DeFiLlama pool UUID → physical pool id. The pair never changes, so an entry has no expiry. */
+const POOL_IDENTITIES_CACHE_KEY = "dex-defillama-pool-identities";
+const PoolIdentitiesSchema = z.record(z.string(), z.string());
 
 /**
  * Per-source body caps for the primary DEX sources. Measured 2026-09-23 against
@@ -214,6 +218,39 @@ async function attachRemainingPoolIdentities(
     metadata: { projectCount: projects.length, attachedPoolCount, failedProjects },
   });
   return failedProjects;
+}
+
+/**
+ * Name the pools of a failed identity read from the last good join, so they do not
+ * count again beside their direct or remembered rows. `uuids` holds the provider id
+ * each row arrived with. The row is written only when a listed pool is new or changed.
+ */
+async function recallPoolIdentities(
+  db: D1Database,
+  pools: LlamaPool[],
+  uuids: readonly string[],
+  failedProjects: ReadonlySet<string>,
+  signal?: AbortSignal,
+): Promise<void> {
+  const cached = await getCache(db, POOL_IDENTITIES_CACHE_KEY, signal);
+  const known = PoolIdentitiesSchema.catch({}).parse(tryParseJson(cached?.value, "dex pool identities"));
+  const current: Record<string, string> = {};
+  let changed = false;
+  pools.forEach((pool, index) => {
+    const uuid = uuids[index]!;
+    if (pool.pool === uuid && failedProjects.has(pool.project)) pool.pool = known[uuid] ?? uuid;
+    // Curve has its own join and outage hold.
+    if (pool.pool === uuid || pool.project === "curve-dex") return;
+    current[uuid] = pool.pool;
+    changed ||= known[uuid] !== pool.pool;
+  });
+  if (!changed) return;
+  try {
+    await setCache(db, POOL_IDENTITIES_CACHE_KEY, JSON.stringify(current), signal);
+  } catch (cacheError) {
+    if (signal?.aborted) throw cacheError;
+    // Non-critical: this run already has the names it needs, and the next one writes again.
+  }
 }
 
 /** Fetch DeFiLlama Yields, Protocols list, and Curve API data. Returns null only on truly catastrophic failure. */
@@ -396,6 +433,8 @@ export async function fetchDataSources(
   }
   llamaResult = null;
 
+  const uuids = pools.map((pool) => pool.pool);
+  const poolIdentityFailedProjects: string[] = [];
   // One bounded serial identity request after both DL bodies have been consumed.
   // DL rounds V4 fee metadata (5 pips becomes "0.00%"); UUID joins recover
   // physical pool IDs without guessing fees, ticks, hooks, or pool measurements.
@@ -409,6 +448,7 @@ export async function fetchDataSources(
     const attachedPoolCount = identities?.response.ok
       ? attachDefiLlamaPoolIdentities(pools, "uniswap-v4", identities.body)
       : 0;
+    if (attachedPoolCount === 0) poolIdentityFailedProjects.push("uniswap-v4");
     logWorkerEvent({
       scope: "lib", job: "sync-dex-liquidity", level: attachedPoolCount > 0 ? "info" : "warn",
       event: "defillama-v4-identities", message: "Joined exact DeFiLlama V4 pool identities",
@@ -556,7 +596,8 @@ export async function fetchDataSources(
     });
   }
 
-  const poolIdentityFailedProjects = await attachRemainingPoolIdentities(pools, dexProjects, signal);
+  poolIdentityFailedProjects.push(...await attachRemainingPoolIdentities(pools, dexProjects, signal));
+  await recallPoolIdentities(db, pools, uuids, new Set(poolIdentityFailedProjects), signal);
 
   // DeFiLlama bodies are consumed before Curve opens its bounded request batch.
   let curvePayloads: (CurveApiPayload | null)[];

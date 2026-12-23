@@ -108,6 +108,7 @@ import { buildSymbolLookups } from "../dex-liquidity/pool-helpers";
 import { processPoolMetrics as procMetrics } from "../dex-liquidity/process-pools";
 import { mergeStagedPools as mergeStaged } from "../dex-liquidity/staging-merge";
 import * as regPersist from "../dex-discovery/persistence";
+import { stagedPool } from "../dex-discovery/__tests__/discovery.test-support";
 import { readDexSourcePaginationState as readPag } from "../dex-liquidity/source-pagination-state";
 
 const vm = vi.mocked, js = JSON.stringify, jp = JSON.parse, nowS = () => Math.floor(Date.now() / 1e3);
@@ -575,6 +576,14 @@ describe("dex liquidity stage same-hour recovery", () => {
     vm(loadGenId).mockResolvedValue(`dex-liquidity-${Math.floor(schedMs / 1e3)}`);
     for (const slot of [cSlot, hSlot]) { const r = await consume(undefined, slot); expect(r.status).toBe("skipped_neutral"); expect(readMeta(r).reason).toBe("liquidity-cadence-reuse"); }
     expect(persistScores).toHaveBeenCalledOnce(); expect(markConsumed).toHaveBeenCalledOnce(); expect(ref).toHaveBeenCalledOnce();
+  });
+
+  it.each([["old", "degraded", "raydium-api-unavailable"], ["direct-pool-v2", "ok", null]])("holds the accepted generation when Raydium fails and its remembered rows are all %s", async (identityReviewVersion, status, reason) => {
+    const refreshedAt = sSlot - 7200;
+    await regPersist.upsertStagedPools(h.db, [stagedPool({ poolId: "solana:pool", source: "direct_api", chain: "solana", poolType: "raydium-clmm", rawJson: js({ identityReviewVersion }), refreshedAt })]);
+    vm(fetchRay).mockResolvedValueOnce(apiRes([], { ok: false, degraded: true, errors: ["down"] }));
+    await stageHr(); const res = await consume();
+    expect([res.status, readMeta(res).persistence.skippedReason]).toEqual([status, reason]);
   });
 
   it("reuses accepted output when the consumed marker failed without rescoring", async () => {

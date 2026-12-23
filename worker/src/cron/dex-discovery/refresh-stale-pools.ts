@@ -624,17 +624,18 @@ export async function refreshStaleRegistryPools({
 }
 
 /**
- * CoinGecko read the pool and put its reserve below the floor. It also reports
- * zero for a pool it could not price, so the tracked side's own balance must
- * agree. A missing reserve is no reading.
+ * CoinGecko read the pool and put its reserve below the floor, and the tracked
+ * side's own balance agrees. It also reports zero for a pool it could not price,
+ * so a zero needs both sides to agree. A missing reserve is no reading.
  */
 function isBelowFloorReading({ attributes }: CgPool, parsed: ParsedPool, trackedAddress: string): boolean {
   if (!(parsed.tvlUsd >= 0 && parsed.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD)) return false;
-  const [held, priceUsd] = trackedAddress === parsed.baseTokenAddress
-    ? [cgTokenBalance(attributes.base_token_balance), parsed.baseTokenPriceUsd]
-    : [cgTokenBalance(attributes.quote_token_balance), parsed.quoteTokenPriceUsd];
-  if (Number.isNaN(held)) return parsed.tvlUsd > 0;
-  return held === 0 || (priceUsd > 0 && held * priceUsd < CG_ONCHAIN_MIN_RESERVE_USD);
+  const base = [cgTokenBalance(attributes.base_token_balance), parsed.baseTokenPriceUsd];
+  const quote = [cgTokenBalance(attributes.quote_token_balance), parsed.quoteTokenPriceUsd];
+  const sides = parsed.tvlUsd === 0 ? [base, quote] : [trackedAddress === parsed.baseTokenAddress ? base : quote];
+  if (sides.some(([held]) => Number.isNaN(held))) return parsed.tvlUsd > 0;
+  const heldUsd = sides.reduce((sum, [held, priceUsd]) => sum + (held === 0 ? 0 : priceUsd! > 0 ? held! * priceUsd! : Infinity), 0);
+  return heldUsd < CG_ONCHAIN_MIN_RESERVE_USD;
 }
 
 /**

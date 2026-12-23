@@ -17,6 +17,7 @@ import { createD1CostTracker } from "../../lib/d1-cost";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { loadPriceValidationReferences } from "../../lib/price-validation";
 import { upsertStagedPools } from "../dex-discovery/persistence";
+import { DIRECT_POOL_REVIEW_VERSION, STAGED_POOL_FRESH_HOURS } from "../dex-discovery/types";
 import {
   STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC,
 } from "./staged-pool-writeback";
@@ -115,7 +116,13 @@ import { DEX_D1_COST_EXCLUSIONS } from "./lifecycle/d1-cost";
 import type { DexLiquidityStageRecoveryOutcome } from "./lifecycle/recovery";
 import { dexLiquidityStageReadyDeadlineMs } from "./lifecycle/source-slot";
 
-const DEX_LIQUIDITY_PERSISTENCE_BLOCKING_FAILURES = new Set(["defillama-yields", "defillama-protocols"]);
+/** Direct sources whose remembered rows count only with the v7.68 value marker, by `pool_type` GLOB. */
+const REVIEWED_DIRECT_POOL_TYPES: Readonly<Record<string, string>> = {
+  [CIRCUIT_SOURCE.RAYDIUM_API]: "raydium-*",
+  [CIRCUIT_SOURCE.AERODROME_SLIPSTREAM_API]: "aerodrome-slipstream-*",
+  [CIRCUIT_SOURCE.AERO_SLIPSTREAM_API]: "aero-slipstream-*",
+  [CIRCUIT_SOURCE.AERO_BASIC_API]: "aero-[sv][^l]*",
+};
 const CronMetadataRecordSchema = z.record(z.string(), z.unknown());
 
 export function filterPrimaryPoolsPreferDirectApi(
@@ -612,13 +619,25 @@ function buildDexLiquidityScoringSourceState(
   };
 }
 
-function getPersistenceSkipReason(criticalSourceFailures: string[]): string | null {
-  for (const source of criticalSourceFailures) {
-    if (DEX_LIQUIDITY_PERSISTENCE_BLOCKING_FAILURES.has(source)) {
-      return `${source}-unavailable`;
-    }
-  }
-  return null;
+function getPersistenceSkipReason([source]: string[]): string | null {
+  return source ? `${source}-unavailable` : null;
+}
+
+/**
+ * A failed direct source normally falls back on its remembered rows. Until it has
+ * written one with the v7.68 value marker those rows are all rejected, so the
+ * failure would publish the coverage loss as liquidity. The accepted generation
+ * stands instead, for as long as the old rows would still count in full.
+ */
+async function hasOnlyUnvaluedDirectRows(db: D1Database, source: string, nowSec: number): Promise<boolean> {
+  const poolTypes = REVIEWED_DIRECT_POOL_TYPES[source];
+  if (!poolTypes) return false;
+  const rows = await db.prepare(
+    `SELECT COUNT(*) AS remembered, COALESCE(SUM(instr(raw_json, ?) > 0), 0) AS valued
+       FROM dex_pool_registry WHERE source = 'direct_api' AND pool_type GLOB ? AND refreshed_at >= ?`,
+  ).bind(DIRECT_POOL_REVIEW_VERSION, poolTypes, nowSec - STAGED_POOL_FRESH_HOURS * 3600)
+    .first<{ remembered: number; valued: number }>();
+  return rows != null && rows.remembered > 0 && rows.valued === 0;
 }
 
 function logDirectApiSourceSummary(
@@ -861,6 +880,9 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   // Preserve the established primary/subgraph/direct diagnostic ordering even
   // though direct sources now execute first to bound peak memory.
   failedSources.push(...directApiPhase.failedSources);
+  for (const source of directApiPhase.failedSources) {
+    if (await hasOnlyUnvaluedDirectRows(ctx.db, source, ctx.syncStartSec)) criticalSourceFailures.push(source);
+  }
   fallbackSignals.push(...directApiPhase.fallbackSignals);
 
   mergeDexPriceObservationMap(priceObservations, subgraphEnrichment.uniV3PriceObs);
