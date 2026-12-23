@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "Macropod centrally mints AUDM for approved clients: Ethereum, Base, and Redbelly share the same UUPS implementation and code-empty DEFAULT_ADMIN and MINTER_ROLE EOAs, while the Solana Token-2022 mint has a distinct System Program-owned wallet as mint authority.",
+    "summary": "Macropod centrally mints AUDM for approved clients: Ethereum, Base, and Redbelly share the same UUPS implementation and code-empty DEFAULT_ADMIN and MINTER_ROLE EOAs, separate EOAs hold the upgrade role on Ethereum and Redbelly and the contract-admin role that can replace the trusted meta-transaction forwarder, while the Solana Token-2022 mint has a distinct System Program-owned wallet as mint authority.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -20,9 +20,11 @@
         "0xebadaf3d0ee4bbaa94717bd9029244b1df2f47aa"
       ],
       "adminAddresses": [
-        "0x999071576cc6d7feadb908bede992ab9e19212cf"
+        "0x999071576cc6d7feadb908bede992ab9e19212cf",
+        "0x1fc3c19da3c7d2ae6cc438890af5f10fa002f26b"
       ],
       "canChangeMintLogic": true,
+      "delaySec": 0,
       "controlRef": "AUDM DEFAULT_ADMIN (Ethereum + Base + Redbelly)",
       "observedAt": "2026-07-14",
       "observedBlock": 25531408,
@@ -90,7 +92,7 @@
         "canRaiseCap": true,
         "observedAt": "2026-10-01",
         "observedBlock": 26095809,
-        "evidence": "At Ethereum block 25531408, Base block 48624542, and Redbelly block 3061849, hasRole(DEFAULT_ADMIN_ROLE, 0x999071576cc6d7feadb908bede992ab9e19212cf) returned true on each AUDM UUPS proxy. Exact-block eth_getCode returned no bytecode for this address on all three chains, confirming one shared EOA control identity. On Redbelly, getRoleAdmin(UPGRADER_ROLE) and getRoleAdmin(MINTER_ROLE) both returned DEFAULT_ADMIN_ROLE. The verified implementation gates UUPS upgrades with UPGRADER_ROLE, so this DEFAULT_ADMIN holder can grant the upgrade role and change mint logic.",
+        "evidence": "At Ethereum block 25531408, Base block 48624542, and Redbelly block 3061849, hasRole(DEFAULT_ADMIN_ROLE, 0x999071576cc6d7feadb908bede992ab9e19212cf) returned true on each AUDM UUPS proxy. Exact-block eth_getCode returned no bytecode for this address on all three chains, confirming one shared EOA control identity. On Redbelly, getRoleAdmin(UPGRADER_ROLE) and getRoleAdmin(MINTER_ROLE) both returned DEFAULT_ADMIN_ROLE. The verified implementation gates UUPS upgrades with UPGRADER_ROLE. On Ethereum and Redbelly a separate EOA 0x1fc3c19da3c7d2ae6cc438890af5f10fa002f26b holds that role; on Base it is unheld, and on all three chains this DEFAULT_ADMIN holder can grant it.",
         "sources": [
           {
             "label": "Ethereum Blockscout AUDM contract",
@@ -133,6 +135,89 @@
         "observedAt": "2026-10-01",
         "observedBlock": 26095809,
         "evidence": "At Ethereum block 25531408, Base block 48624542, and Redbelly block 3061849, hasRole(MINTER_ROLE=0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6, 0x3529a9f8193cce36df81123b59cdb4250219db39) returned true on each AUDM proxy. Exact-block eth_getCode returned no bytecode for this holder on all three chains, confirming the same EOA directly controls minting across the three EVM deployments. On Redbelly, getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE.",
+        "sources": [
+          {
+            "label": "Ethereum Blockscout AUDM contract",
+            "url": "https://eth.blockscout.com/address/0x081599e4936d12c46bd48913b2329115cd26cbdd"
+          },
+          {
+            "label": "Base Blockscout AUDM contract",
+            "url": "https://base.blockscout.com/address/0xeded6ae915b129b67a4ad49901518f2736427063"
+          },
+          {
+            "label": "AUDM verified UUPS implementation",
+            "url": "https://eth.blockscout.com/address/0xebadaf3d0ee4bbaa94717bd9029244b1df2f47aa"
+          },
+          {
+            "label": "Official Redbelly mainnet environment",
+            "url": "https://vine.redbelly.network/environments/"
+          },
+          {
+            "label": "Redbelly mainnet RPC",
+            "url": "https://governors.mainnet.redbelly.network"
+          },
+          {
+            "label": "Redbelly Routescan AUDM contract",
+            "url": "https://redbelly.routescan.io/address/0x081599e4936d12c46bd48913b2329115cd26cbdd"
+          }
+        ]
+      },
+      {
+        "label": "AUDM UPGRADER_ROLE holder (Ethereum + Redbelly)",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "address": "0x1fc3c19da3c7d2ae6cc438890af5f10fa002f26b",
+        "deploymentRefs": [
+          "ethereum:0x081599e4936d12c46bd48913b2329115cd26cbdd",
+          "redbelly:0x081599e4936d12c46bd48913b2329115cd26cbdd"
+        ],
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689287,
+        "evidence": "hasRole(UPGRADER_ROLE, 0x1fc3c19da3c7d2ae6cc438890af5f10fa002f26b) returned true at Ethereum blocks 25531408 and 26689287 and at Redbelly blocks 3061849 and 3313814, read from one Redbelly operator. The address has no code. The verified implementation gates _authorizeUpgrade with UPGRADER_ROLE, so this key can replace mint logic with no delay. On Base no account holds the role.",
+        "sources": [
+          {
+            "label": "Ethereum Blockscout AUDM contract",
+            "url": "https://eth.blockscout.com/address/0x081599e4936d12c46bd48913b2329115cd26cbdd"
+          },
+          {
+            "label": "AUDM verified UUPS implementation",
+            "url": "https://eth.blockscout.com/address/0xebadaf3d0ee4bbaa94717bd9029244b1df2f47aa"
+          },
+          {
+            "label": "Official Redbelly mainnet environment",
+            "url": "https://vine.redbelly.network/environments/"
+          },
+          {
+            "label": "Redbelly mainnet RPC",
+            "url": "https://governors.mainnet.redbelly.network"
+          },
+          {
+            "label": "Redbelly Routescan AUDM contract",
+            "url": "https://redbelly.routescan.io/address/0x081599e4936d12c46bd48913b2329115cd26cbdd"
+          }
+        ]
+      },
+      {
+        "label": "AUDM CONTRACT_ADMIN_ROLE holder (trusted-forwarder setter)",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "address": "0xc43cdc49941767f39ac0de048a8e0617e8bcd2c5",
+        "deploymentRefs": [
+          "base:0xeded6ae915b129b67a4ad49901518f2736427063",
+          "ethereum:0x081599e4936d12c46bd48913b2329115cd26cbdd",
+          "redbelly:0x081599e4936d12c46bd48913b2329115cd26cbdd"
+        ],
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689290,
+        "evidence": "At Ethereum block 26689290, hasRole(CONTRACT_ADMIN_ROLE, 0xc43cdc49941767f39ac0de048a8e0617e8bcd2c5) returned true, and Base and Redbelly reads returned the same holder. The verified implementation lets this role replace the ERC-2771 trusted forwarder with no delay. The token attributes calls relayed by the trusted forwarder to the sender that forwarder reports.",
         "sources": [
           {
             "label": "Ethereum Blockscout AUDM contract",

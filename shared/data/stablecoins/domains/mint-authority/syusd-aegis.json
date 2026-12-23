@@ -94,7 +94,7 @@
         "directMintAbility": "none",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The BSC sYUSD wrapper mints shares through ERC-4626 deposit/mint flows against YUSD asset 0xab3dbcd9b096c3ff76275038bf58eac10d22c61f and burns shares during withdrawal/cooldown; this local share accounting cannot create base YUSD supply. ADMIN_ROLE/DEFAULT_ADMIN_ROLE controls pause, cooldown, and rescue settings but does not bypass the deposit-bound accounting in the reviewed implementation.",
+        "capDescription": "The BSC sYUSD wrapper mints shares through ERC-4626 deposit/mint flows against YUSD asset 0xab3dbcd9b096c3ff76275038bf58eac10d22c61f and burns shares during withdrawal/cooldown; this local share accounting cannot create base YUSD supply. ADMIN_ROLE (held by the Aegis Safe) controls pause and cooldown settings; DEFAULT_ADMIN_ROLE (held by the deployer EOA 0x84fe172c15bb030baa0dd497d30dd436c6b750e9) controls ADMIN_ROLE membership and rescueTokens. Neither role bypasses the deposit-bound accounting in the reviewed implementation.",
         "sources": [
           {
             "label": "sYUSD BSC proxy (BscScan)",
@@ -111,7 +111,7 @@
         ],
         "observedAt": "2026-08-16",
         "observedBlock": 116365876,
-        "evidence": "At BSC block 116365876, the proxy returned name() = Staked YUSD, symbol() = sYUSD, 18 decimals, asset() = 0xab3dbcd9b096c3ff76275038bf58eac10d22c61f, implementation 0x42940c329e2a4d0bd0e828b7815c90111065415e, and EIP-1967 admin 0x87696e700eb66a4c807731f68ad33d9dba2036a8. The verified contracts/sYUSD.sol implementation mints shares through local ERC-4626 deposit/mint flows only after the wrapper receives YUSD and burns shares during withdrawal/cooldown. Its ADMIN_ROLE/DEFAULT_ADMIN_ROLE controls pause, cooldown, and rescue surfaces, but no arbitrary or cross-chain mint function is exposed."
+        "evidence": "At BSC block 116365876, the proxy returned name() = Staked YUSD, symbol() = sYUSD, 18 decimals, asset() = 0xab3dbcd9b096c3ff76275038bf58eac10d22c61f, implementation 0x42940c329e2a4d0bd0e828b7815c90111065415e, and EIP-1967 admin 0x87696e700eb66a4c807731f68ad33d9dba2036a8. The verified contracts/sYUSD.sol implementation mints shares through local ERC-4626 deposit/mint flows only after the wrapper receives YUSD and burns shares during withdrawal/cooldown. Its ADMIN_ROLE controls pause and cooldown and its DEFAULT_ADMIN_ROLE controls role membership and rescue, but no arbitrary or cross-chain mint function is exposed."
       },
       {
         "chain": "bsc",
@@ -142,7 +142,7 @@
           "observedBlock": 116365876,
           "source": "onchain"
         },
-        "capDescription": "Transparent BSC sYUSD proxy; EIP-1967 admin slot = ProxyAdmin 0x87696e700eb66a4c807731f68ad33d9dba2036a8; ProxyAdmin owner() = Safe 0x4fe78ef65bd8edded480efab030ba680646503c8 (3/5). The Safe also holds the BSC wrapper's ADMIN_ROLE, so it can replace local share-mint logic and administer pause, cooldown, and rescue settings; this is native wrapper administration, not bridge control.",
+        "capDescription": "Transparent BSC sYUSD proxy; EIP-1967 admin slot = ProxyAdmin 0x87696e700eb66a4c807731f68ad33d9dba2036a8; ProxyAdmin owner() = Safe 0x4fe78ef65bd8edded480efab030ba680646503c8 (3/5). The Safe also holds the BSC wrapper's ADMIN_ROLE (pause and cooldown settings), so it can replace local share-mint logic and administer those settings. DEFAULT_ADMIN_ROLE on the BSC wrapper was never handed to the Safe: it sits with the deployer EOA 0x84fe172c15bb030baa0dd497d30dd436c6b750e9, which can grant or revoke ADMIN_ROLE and is the only account that can call rescueTokens. This is native wrapper administration, not bridge control.",
         "sources": [
           {
             "label": "sYUSD BSC proxy (BscScan)",
@@ -205,6 +205,33 @@
         "observedAt": "2026-08-16",
         "observedBlock": 116345704,
         "evidence": "Inherited from reviewed yusd-aegis mintAuthority. At BSC block 116345704, YUSD 0xab3dbcd9b096c3ff76275038bf58eac10d22c61f.minter() = AegisMinting 0x02bf8f0e046F471709E578b1E633077096ce65CF, and AegisMinting.owner()/defaultAdmin() and AegisConfig.owner() returned the common Aegis admin Safe 0x4Fe78eF65BD8EDDED480efaB030BA680646503c8. BSC AegisConfig 0xB9f1E8417ABaedF6Fd838212267cA8260c4ca9da trustedSigner() returned 0xb28c97E348C3078fC1F6Fcc61b79c8a0DA35008e; the native mint(Order,signature) path requires that single signer plus the collateral/order checks. The 600-second, 210,000e18 BSC mint limit is configurable and raiseable, not a permanent supply ceiling. This is inherited native YUSD issuance for the BSC sYUSD wrapper, not a bridge route."
+      },
+      {
+        "chain": "bsc",
+        "address": "0x84fe172c15bb030baa0dd497d30dd436c6b750e9",
+        "deploymentRefs": [
+          "bsc:0x24db057b19241eefb9b522e8627c293ed8f93af2"
+        ],
+        "label": "Aegis sYUSD BSC DEFAULT_ADMIN_ROLE holder (deployer EOA)",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "none",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds DEFAULT_ADMIN_ROLE on the BSC sYUSD wrapper: grants and revokes ADMIN_ROLE (pause and cooldown settings) and can rescue non-asset tokens. It cannot mint or upgrade.",
+        "sources": [
+          {
+            "label": "sYUSD BSC proxy (BscScan)",
+            "url": "https://bscscan.com/address/0x24db057b19241eefb9b522e8627c293ed8f93af2#code"
+          },
+          {
+            "label": "sYUSD BSC implementation (BscScan)",
+            "url": "https://bscscan.com/address/0x42940c329e2a4d0bd0e828b7815c90111065415e#code"
+          }
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 140927037,
+        "evidence": "At BSC block 140927037, hasRole(DEFAULT_ADMIN_ROLE) returned true for this address and false for the Aegis Safe, while ADMIN_ROLE was held by the Safe and not by this address. The address has no bytecode."
       }
     ],
     "economicCapSemantics": "unbounded",

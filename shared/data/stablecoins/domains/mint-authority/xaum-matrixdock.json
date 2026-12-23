@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "XAUm MToken minting is operator- or receipt-NFT-controlled and budget-limited by reserve/mint-budget accounting; the owner can change the operator. Ethereum and Sui State controls confirmed: owner EOA and operator verified on both chains.",
+    "summary": "XAUm minting is operator- or receipt-NFT-controlled and budget-limited per chain, but the budget is not an independent reserve check: the Ethereum reserve feed is written by the operator EOA, and on Arc, Solana and Stellar the operator sets its own mint budget directly; the owner can change the operator. Ethereum and Sui State controls confirmed: owner EOA and operator verified on both chains.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -140,6 +140,148 @@
           {"label": "Contract instance and account state at one ledger", "url": "https://soroban-rpc.mainnet.stellar.gateway.fm"}
         ],
         "evidence": "At ledger 64756409 the contract owner is GDOHHMOKYZGMNIMWZLPGEA4P6CRDJ2I73IWYTOJCUAF5XJI7ITJD6V72, with account thresholds bytes 01000000 and no additional signers. Verified request_upgrade/upgrade can replace current WASM after Delay (14400 seconds); set_operator can replace the mint/budget administrator after the same delay. Owner transfer uses GovDelay (86400 seconds). forced_transfer is owner-authorized. These native issuance/admin powers are retained rather than erased when correcting the deployment from unknown bridge representation to issuer-native Soroban issuance."
+      },
+      {
+        "chain": "arc",
+        "address": "0x89Bb23E4a82E04a253d9f11767feDf321C127799",
+        "deploymentRefs": [
+          "arc:0x178b01f61cbea1d2a5581fe1621be607835ec349"
+        ],
+        "label": "XAUm Arc operator and mint-budget setter",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 14400,
+        "observedAt": "2026-12-23",
+        "observedBlock": 37788008,
+        "sources": [
+          {
+            "label": "Arc block 37788008, 2026-12-23T00:52:39Z; operator, messenger, budget and delay reads",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "At Arc block 37788008 (2026-12-23T00:52:39Z), operator() returned this address, messenger() was zero, mintBudget() was 0 and delay() was 14400 seconds. The operator sets the mint budget with changeMintBudget(int112), with no reserve feed and no matching cross-chain transfer, then mints after the request delay. The Arc implementation source is not verified; the behaviour was confirmed by simulation."
+      },
+      {
+        "chain": "arc",
+        "address": "0xb573c94260582f0715FC477928B04A2708dd36D7",
+        "deploymentRefs": [
+          "arc:0x178b01f61cbea1d2a5581fe1621be607835ec349"
+        ],
+        "label": "Matrixdock Arc token owner",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 14400,
+        "observedAt": "2026-11-23",
+        "observedBlock": 32810997,
+        "sources": [
+          {
+            "label": "Arc block 32810997 owner, delay and proxy reads (2026-11-23)",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "At Arc block 32810997 (2026-11-23T23:18:56Z), owner() returned this zero-code account, which also owns the Ethereum and HyperEVM tokens. It can replace the operator, bind a messenger or upgrade the UUPS implementation after the 14400-second delay."
+      },
+      {
+        "chain": "solana",
+        "address": "GRyh4i34dsFwk7FZHd2v6fg2C4fEW1gkMTZi7Pi25okU",
+        "deploymentRefs": [
+          "solana:5aLhp9VnUEKcsdtkfsf2DUgpJfomx7GmYVny24dHUZoB"
+        ],
+        "label": "XAUm Solana operator and mint-budget setter",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 3600,
+        "observedAt": "2026-12-23",
+        "observedBlock": 484803141,
+        "sources": [
+          {
+            "label": "Solana slot 484803141, 2026-12-23T00:43:04Z; mint, state and ProgramData accounts",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Matrixdock RWA contracts, Solana program source",
+            "url": "https://github.com/Matrixdock-RWA/RWA-Contracts"
+          }
+        ],
+        "evidence": "At Solana slot 484803141 (2026-12-23T00:43:04Z), the program state account named this key as operator and revoker. It raises its own mint budget with ChangeMintBudget, without a reserve check, and mints after a 3600-second request delay."
+      },
+      {
+        "chain": "solana",
+        "address": "A9Wouw7PbWqMz3iStApJKgYSvK4b6NYyw1ewyvjVXova",
+        "deploymentRefs": [
+          "solana:5aLhp9VnUEKcsdtkfsf2DUgpJfomx7GmYVny24dHUZoB"
+        ],
+        "label": "XAUm Solana state owner and program upgrade authority",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "observedBlock": 484803141,
+        "sources": [
+          {
+            "label": "Solana slot 484803141, 2026-12-23T00:43:04Z; mint, state and ProgramData accounts",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Matrixdock RWA contracts, Solana program source",
+            "url": "https://github.com/Matrixdock-RWA/RWA-Contracts"
+          }
+        ],
+        "evidence": "At Solana slot 484803141 (2026-12-23T00:43:04Z), this single key was the state owner and the upgrade authority of program ArqCcQEbTopc3N8us8pQghwgVaim2pjbknkr87bWBVUz. That program's PDA is the Token-2022 mint, freeze, permanent delegate and pause authority. No on-chain delay applies to program upgrades."
+      },
+      {
+        "chain": "sui",
+        "address": "0x567d08ac6939ad0fbe0bdf60a3cbe97568b4becf2ca225fd665b9ad3bf0b6fb8",
+        "deploymentRefs": [
+          "sui:0x9d297676e7a4b771ab023291377b2adfaa4938fb9080b8d12430e4b108b836a9::xaum::XAUM"
+        ],
+        "label": "XAUm Sui owner and package upgrader",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-23",
+        "sources": [
+          {
+            "label": "Sui State and UpgradeCap objects, read 2026-12-23",
+            "url": "https://suiscan.xyz/mainnet/object/0x9429033f56b8a4b9601b62386075a87e1c943bd45e4c09e0db863e3fae0d96c4"
+          }
+        ],
+        "evidence": "Read 2026-12-23: this single Ed25519 key is the State owner and directly holds UpgradeCap 0x235a339bdabf40e231999c2378bd31aef459d50c08c4f58e41442ec93ba7e778 with compatible policy, so it can upgrade the mint package without the 14400-second State delay."
+      },
+      {
+        "chain": "sui",
+        "address": "0xdb0769b530e4425b9872de332a9e17104128cafde3dd5fdf80ea881b4134aee2",
+        "deploymentRefs": [
+          "sui:0x9d297676e7a4b771ab023291377b2adfaa4938fb9080b8d12430e4b108b836a9::xaum::XAUM"
+        ],
+        "label": "XAUm Sui operator",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 14400,
+        "observedAt": "2026-12-23",
+        "sources": [
+          {
+            "label": "Sui State and UpgradeCap objects, read 2026-12-23",
+            "url": "https://suiscan.xyz/mainnet/object/0x9429033f56b8a4b9601b62386075a87e1c943bd45e4c09e0db863e3fae0d96c4"
+          }
+        ],
+        "evidence": "Read 2026-12-23: the State object names this single Ed25519 key as operator. It requests mints within the State mint budget, executed after the 14400-second State delay."
       }
     ],
     "economicCapSemantics": "unbounded",

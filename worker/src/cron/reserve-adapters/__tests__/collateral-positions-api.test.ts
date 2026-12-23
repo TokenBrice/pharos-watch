@@ -311,7 +311,7 @@ const BRIDGE_INVENTORY: Array<{
   { label: "EURT", bridge: "0x2353d16869f717bfcd22dabc0adbf4dca62c609f", token: "0xc581b735a1688071a1746c968e0798d642ede491", decimals: 6, inventoryRaw: 1_000_000n },
   { label: "EURS", bridge: "0x73f38ca06b27eaefb1612d062d885f58924f5897", token: "0xdb25f211ab05b1c97d595516f45794528a807ad8", decimals: 2, inventoryRaw: 51n },
   { label: "VEUR", bridge: "0x76d8f514554a4a8e5d6103875f2dd7a67543692b", token: "0x6ba75d640bebfe5da1197bb5a2aff3327789b5d3", decimals: 18, inventoryRaw: 2n * 10n ** 18n },
-  { label: "EURC", bridge: "0xb4ff7412f08c22d7381885e8bda9ee9825092fd1", token: "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c", decimals: 6, inventoryRaw: 100_250_000n },
+  { label: "EURC", bridge: "0xdcc4835b34b4c05eb28b8defac4d03d00842c2df", token: "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c", decimals: 6, inventoryRaw: 100_250_000n },
   { label: "EURR", bridge: "0x20b0a153ff16c7b1e962fd3d3352a00cf019f1a7", token: "0x50753cfaf86c094925bf976f218d043f8791e408", decimals: 6, inventoryRaw: 500_000n },
   { label: "EUROP", bridge: "0x3ef3d03efcc1338d6210946f8cf5fb1a8b630341", token: "0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51", decimals: 6, inventoryRaw: 10_000_000n },
   { label: "EURI", bridge: "0xb66a40934a996373fa7602de9820c6bf3e8c9afe", token: "0x9d1a7a3191102e9f900faa10540837ba84dcbae7", decimals: 18, inventoryRaw: 3n * 10n ** 18n },

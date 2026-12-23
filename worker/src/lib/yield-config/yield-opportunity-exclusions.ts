@@ -73,6 +73,15 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
     since: "2026-11-18", reviewedAt: "2026-12-19", nextReviewAt: "2027-01-02", owner: "ops",
     reason: "On 2026-12-19 at finalized Ethereum block 26664492, the sBOLD vault remained paused with 4.779790 BOLD against 4.372e19 shares and convertToAssets(1e18) returned zero. https://yields.llama.fi/pools listed no k3 rows. Keep the hold until verified vault reopening, backing reconciliation and an exact-vault holder rate. The owner awaits K3's recovery outcome under #2106 without a fixed lifecycle deadline. https://etherscan.io/block/26664492 https://x.com/i/article/2123376353923764224",
   },
+  {
+    projects: ["yearn-finance"],
+    assetSources: {
+      stablecoinId: "ybold-yearn",
+      sourceKeys: ["price-derived", "4c29f645-12db-461f-a1d7-16900d624271"],
+    },
+    since: "2026-12-23", reviewedAt: "2026-12-23", nextReviewAt: "2027-01-06", owner: "ops",
+    reason: "On 2026-12-22 DefiLlama quoted the staked yBOLD vault's 30-day return (38.67%) as yBOLD's current APY, while the vault returned 13.90% over the last 7 days and unstaked yBOLD returned nothing. The yBOLD price does not measure the staked return either. Keep both on hold so a failed Yearn read shows no yield instead of a different window. Remove the hold when DefiLlama states the window and the staked vault. https://yields.llama.fi/chart/4c29f645-12db-461f-a1d7-16900d624271 https://kong.yearn.fi/api/gql",
+  },
 ];
 
 export function findReviewedYieldSourceExclusion(params: {

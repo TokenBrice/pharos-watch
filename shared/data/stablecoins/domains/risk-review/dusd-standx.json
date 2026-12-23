@@ -334,17 +334,17 @@
         "controllerAddress": "0xc6a6e3fade16c747dd8ac4d794a3976b70dc79cb",
         "failureDomainKeys": [
           "contract:bsc:0x90bb5bdc6acd166237640c8707a694f1fc3aab84",
-          "contract:bsc:0xc6a6e3fade16c747dd8ac4d794a3976b70dc79cb"
+          "eoa:bsc:0xc6a6e3fade16c747dd8ac4d794a3976b70dc79cb"
         ],
-        "authorityType": "contract",
+        "authorityType": "eoa",
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
-          "trustedPeerOrRemote": "The BSC Highway state at block 116363031 reported this address as VALIDATOR_ROLE holder for the issuer-operated remote-call route.",
+          "trustedPeerOrRemote": "The BSC Highway state at block 140927341 reported this address as VALIDATOR_ROLE holder for the issuer-operated remote-call route.",
           "onchainAmountBounds": "The validator participates in Highway message validation before audited DUSD balance transfers; no independent supply-conservation proof or aggregate validator limit was verified."
         },
         "capDescription": "The Highway validator is part of the route's message-validation failure domain; it does not hold the native DUSD MINTER_ROLE.",
-        "observedAt": "2026-08-16",
-        "observedBlock": 116363031,
+        "observedAt": "2026-12-22",
+        "observedBlock": 140927341,
         "sources": [
           {
             "label": "BSC Highway on BscScan",
@@ -355,7 +355,7 @@
             "url": "https://bsc-dataseed.binance.org"
           }
         ],
-        "evidence": "At BSC block 116363031, Highway state reported 0xc6a6e3fade16c747dd8ac4d794a3976b70dc79cb as VALIDATOR_ROLE holder. The official EVM audit describes the validator/message checks preceding remote-call acknowledgement transfers."
+        "evidence": "At BSC blocks 116363031 and 140927341, Highway state reported 0xc6a6e3fade16c747dd8ac4d794a3976b70dc79cb as VALIDATOR_ROLE holder. The official EVM audit describes the validator/message checks preceding remote-call acknowledgement transfers. The address has no bytecode, so it is a single externally owned key."
       },
       {
         "id": "dusd-bsc-highway-message-signer",
@@ -461,7 +461,7 @@
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "lockboxOrEscrow": "At finalized slot 439739800, this enabled Highway controller state included the DUSD mint. The official SVM audit says successful remote-call acknowledgement transfers from the Highway ATA after checking the DUSD mint.",
-          "unsupportedReason": "Current public IDL/source evidence does not map every controller field to validator, vault, and signer semantics. Official wallet docs list Solana Highway Vault 2pBsToyWZjp4Kpkb2LxbYNhHSvKcAwxXeJyHneNhnxmi, but the finalized RPC read at slot 452230743 on 2026-10-01 returned null; its current custody/settlement role remains unresolved."
+          "unsupportedReason": "Current public IDL/source evidence does not map every controller field to validator and signer semantics. The documented Solana Highway Vault 2pBsToyWZjp4Kpkb2LxbYNhHSvKcAwxXeJyHneNhnxmi is vault 2 of Squads multisig 9GZPRnJV4jJyZ56Sg4SR6zEYjWo7ZrZosUVkxn67crTP (2-of-3, no timelock)."
         },
         "capDescription": "The Solana Highway controller is an issuer-operated custody/settlement state for the native DUSD route; its exact validator, signer, and vault configuration is not fully decoded.",
         "canRaiseCap": "unknown",
@@ -482,6 +482,43 @@
           }
         ],
         "evidence": "At finalized Solana slot 439739800, controller 64TDz8bnvNb6RwKmJxZ24sQLTwJGLdw3T6Bmqs2F8JpK was enabled and its raw state included the tracked DUSD mint. The state is owned by Highway program STANDjrnkxme4tKsZSnW3WUQ9iKxbhJQj33dbW2F9sZ; the public audit describes transfer-from-Highway-ATA acknowledgement rather than a second minting representation."
+      },
+      {
+        "id": "dusd-solana-highway-vault-custody",
+        "label": "StandX Solana Highway Vault custody Squads vault",
+        "routeRefs": [
+          "solana:DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM"
+        ],
+        "capabilities": [
+          "escrow"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "2pBsToyWZjp4Kpkb2LxbYNhHSvKcAwxXeJyHneNhnxmi",
+        "failureDomainKeys": [
+          "multisig:solana:9GZPRnJV4jJyZ56Sg4SR6zEYjWo7ZrZosUVkxn67crTP"
+        ],
+        "authorityType": "multisig",
+        "threshold": 2,
+        "signerCount": 3,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "lockboxOrEscrow": "StandX wallet-operation documentation identifies this address as the Solana Highway Vault. At finalized slot 484795748 its token account 5bGEXW6J... held 300,250 DUSD."
+        },
+        "capDescription": "The Solana vault is the issuer-controlled DUSD custody endpoint for Highway settlement; its signer quorum is material to route liquidity and recovery.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484795748,
+        "sources": [
+          {
+            "label": "StandX wallet operation",
+            "url": "https://docs.standx.com/standx-api/wallet-operation"
+          },
+          {
+            "label": "StandX Solana vault Squads multisig",
+            "url": "https://explorer.solana.com/address/9GZPRnJV4jJyZ56Sg4SR6zEYjWo7ZrZosUVkxn67crTP"
+          }
+        ],
+        "evidence": "At finalized Solana slot 484795748, 2pBsToyWZjp4Kpkb2LxbYNhHSvKcAwxXeJyHneNhnxmi was vault 2 of Squads v4 multisig 9GZPRnJV4jJyZ56Sg4SR6zEYjWo7ZrZosUVkxn67crTP, which had threshold 2 and zero time_lock. Its three voting members were 7QT4d8VscLvahSQTYpCXxnfGDdPP8KHg31mR9njomi2M, FpAMQzyjYhFbvxC8ffDNCURioW9n7A9UTqw5Ss4eQekZ and HHRvDn1SjmizPP5Xwj6VHgBW3MWx6uvhUHvgWYMh4ysm; a fourth member, 6CEAfsdogeCehXPXq6pNVKH3iJbDZvZm25qZHVq1BKV, could only initiate."
       },
       {
         "id": "dusd-solana-highway-upgrade-authority",

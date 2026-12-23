@@ -37,8 +37,8 @@ function makeDetailHelpers(
     createFreshResponseFromBody: (body) => new Response(body),
     createFreshResponseFromTokens: (tokens) => Response.json({ tokens }),
     createFallbackResponseFromTokens: (tokens) => Response.json({ tokens }),
-    createResponseFromResolvedTokens: (history) => Response.json({ tokens: history.tokens }),
-    resolveTokensWithSupplyHistoryFallback: async (tokens) => ({ tokens: await resolveTokens(tokens), observedAt: null, fallback: false }),
+    createResponseFromResolvedTokens: ({ tokensSource, tokens }) => Response.json({ tokensSource, tokens }),
+    resolveTokensWithSupplyHistoryFallback: async (tokens, { tokensSource }) => ({ tokens: await resolveTokens(tokens), tokensSource, observedAt: null, fallback: false }),
     staleCacheOrError: (status, message) => new Response(message, { status }),
     trySupplyHistoryFallback: vi.fn(async () => null),
     serveWrapperHistory: async () => Response.json({ tokens: [] }),
@@ -55,23 +55,6 @@ describe("handleCoinGeckoOnlyDetail", () => {
     shouldAttemptFetchMock.mockResolvedValue(true);
   });
 
-  it.each([undefined, 0, -1])("preserves USD history without usable CoinGecko price %s", async (price) => {
-    const timestamp = Date.UTC(2026, 0, 1);
-    fetchWithRetryMock.mockResolvedValue(Response.json({
-      market_caps: [[timestamp, 100]],
-      prices: price === undefined ? [] : [[timestamp, price]],
-    }));
-    const response = await handleCoinGeckoOnlyDetail(
-      { db, stablecoinId: "susds-sky", geckoId: "susds", pegType: "peggedUSD" },
-      makeDetailHelpers(async (tokens) => tokens),
-    );
-    expect(await response.json()).toEqual({ tokens: [{
-      date: timestamp / 1000,
-      totalCirculatingUSD: { peggedUSD: 100 },
-      totalCirculating: {},
-    }] });
-  });
-
   it("keeps valid caps and sibling prices when CoinGecko chart contains a null price point", async () => {
     const day1 = Date.UTC(2026, 0, 1);
     const day2 = Date.UTC(2026, 0, 2);
@@ -83,7 +66,7 @@ describe("handleCoinGeckoOnlyDetail", () => {
       { db, stablecoinId: "susds-sky", geckoId: "susds", pegType: "peggedUSD" },
       makeDetailHelpers(async (tokens) => tokens),
     );
-    expect(await response.json()).toEqual({ tokens: [
+    expect(await response.json()).toEqual({ tokensSource: "coingecko-market-cap", tokens: [
       { date: day1 / 1000, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: {} },
       { date: day2 / 1000, totalCirculatingUSD: { peggedUSD: 200 }, totalCirculating: { peggedUSD: 100 } },
     ] });

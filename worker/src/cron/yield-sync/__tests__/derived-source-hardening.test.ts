@@ -31,7 +31,7 @@ vi.mock("../sources-optional", async (importOriginal) => {
 });
 
 const now = 1790467200;
-const excluded = ["vbill-vaneck", "stkgho-umbrella-aave", "eutbl-spiko"];
+const excluded = ["vbill-vaneck", "stkgho-umbrella-aave", "eutbl-spiko", "aa-falconx-mev-capital"];
 const frozenExcluded = ["usdb-blast", "usda-avalon"];
 
 function benchmarks() {
@@ -138,12 +138,12 @@ describe("derived source admission", () => {
       expect(result.resolved.some((entry) => entry.id === id && entry.yield?.dataSource === "price-derived")).toBe(false);
       expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === id)).toBeUndefined();
     }
-    expect(result.resolved.find((entry) => entry.id === "aa-falconx-mev-capital" && entry.yield?.dataSource === "price-derived")?.yield?.currentApy).toBeCloseTo((Math.pow(price, 365.25 / 30) - 1) * 100);
+    expect(result.resolved.find((entry) => entry.id === "earnusd-lido" && entry.yield?.dataSource === "price-derived")?.yield?.currentApy).toBeCloseTo((Math.pow(price, 365.25 / 30) - 1) * 100);
     // stusd-stoneyield is quarantined, so it leaves active yield resolution and the adapter manifest.
     expect(result.resolved.some((entry) => entry.id === "stusd-stoneyield")).toBe(false);
     expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "stusd-stoneyield")).toBeUndefined();
     expect(isPriceDerivedYieldEligible("usda-avalon")).toBe(false);
-    expect(isPriceDerivedYieldEligible("aa-falconx-mev-capital", INTENTIONAL_GAP_REASONS["stkgho-umbrella-aave"])).toBe(false);
+    expect(isPriceDerivedYieldEligible("earnusd-lido", INTENTIONAL_GAP_REASONS["stkgho-umbrella-aave"])).toBe(false);
   });
 
   it.each([true, false])("does not mistake gold USD movement for xGLD return (RPC available: %s)", async (rpcAvailable) => {

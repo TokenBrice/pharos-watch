@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "BUIDL is uncapped across all reviewed issuance deployments. Seven EVM token and trust-service pairs, including both Ethereum share classes, share one immediate EOA master/upgrader. Solana issuance uses an issuer-signed PDA path whose three mint-critical programs share a separate immediate EOA upgrade key. Aptos issuance is controlled by an issuer and a master/package-owner account with compatible immediate upgrades.",
+    "summary": "BUIDL is uncapped across all reviewed issuance deployments. Eight EVM token and trust-service pairs, including both Ethereum share classes and Tempo, share one immediate EOA master/upgrader. Solana issuance uses an issuer-signed PDA path whose three mint-critical programs share a separate immediate EOA upgrade key. Aptos issuance is controlled by an issuer and a master/package-owner account with compatible immediate upgrades.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -16,7 +16,8 @@
         "ethereum:0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041",
         "optimism:0xa1cdab15bba75a80df4089cafba013e376957cf5",
         "polygon:0x2893ef551b6dd69f661ac00f11d93e5dc5dc0e99",
-        "solana:GyWgeqpy5GueU2YbkE8xqUeVEokCMMCEeUrfbtMw6phr"
+        "solana:GyWgeqpy5GueU2YbkE8xqUeVEokCMMCEeUrfbtMw6phr",
+        "tempo:0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24"
       ],
       "proxyAddresses": [
         "0x7712c34205737192402172409a8f7ccef8aa2aec",
@@ -36,7 +37,10 @@
         "3g6fUgMsJQhjPUYxNjEU5PyzGf8DerbDx8p5Qh4yMnRR",
         "7tXjmbkZVY3Gmg9kDBebcNXT1yC5pyoxxXVLwdbv9tvP",
         "FsE8mCJyvgMzqJbfHbJQm3iuf3cRZC6n2vZi1Q8rQCy2",
-        "0x50038be55be5b964cfa32cf128b5cf05f123959f286b4cc02b86cafd48945f89"
+        "0x50038be55be5b964cfa32cf128b5cf05f123959f286b4cc02b86cafd48945f89",
+        "0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24",
+        "0x8c92BCF3a1c3952C3C625c858f12a28836126C1e",
+        "0xb8294aFABd406Bf66ae8C61187b988C0B1b8eBEC"
       ],
       "implementationAddresses": [
         "0x603BB6909BE14F83282E03632280D91bE7fB83b2",
@@ -56,7 +60,10 @@
         "9hWb9yPMRXSzUrfzMoM5FoxYfRBfdePCidTwC3gtAHtz",
         "7u9rE6ESU4c831q4tGQBDA12zpVjRruEHYjT25mKN7V1",
         "49VkXT8UniLy3Tw69FDeHZz4a3Hv58pomU9Vug3ne8hP",
-        "0x4de5876d8a8e2be7af6af9f3ca94d9e4fafb24b5f4a5848078d8eb08f08e808a"
+        "0x4de5876d8a8e2be7af6af9f3ca94d9e4fafb24b5f4a5848078d8eb08f08e808a",
+        "0x04f1577ec8a8f46f2aecf7dfcf8342f1e55fc30b",
+        "0x72ea01f7f7f3cdd571273c8f53e9390a7c54ecb9",
+        "0x7fb8d788988feacfaf0fe98aea23ee78f4b837ff"
       ],
       "adminAddresses": [
         "0xe01605f6b6dC593b7d2917F4a0940db2A625b09e",
@@ -99,6 +106,10 @@
         {
           "label": "Aptos BUIDL metadata",
           "url": "https://explorer.aptoslabs.com/account/0x50038be55be5b964cfa32cf128b5cf05f123959f286b4cc02b86cafd48945f89?network=mainnet"
+        },
+        {
+          "label": "Tempo BUIDL token",
+          "url": "https://explore.tempo.xyz/address/0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24"
         }
       ]
     },
@@ -112,7 +123,8 @@
           "ethereum:0x7712c34205737192402172409a8f7ccef8aa2aec",
           "ethereum:0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041",
           "optimism:0xa1cdab15bba75a80df4089cafba013e376957cf5",
-          "polygon:0x2893ef551b6dd69f661ac00f11d93e5dc5dc0e99"
+          "polygon:0x2893ef551b6dd69f661ac00f11d93e5dc5dc0e99",
+          "tempo:0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24"
         ],
         "label": "BUIDL EVM master and upgrade owner",
         "role": "minter-admin",
@@ -157,9 +169,13 @@
           {
             "label": "BUIDL I-class verified implementation and UUPS authority",
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9e2693f54831f6f52b0bb952c2935d26919a3626"
+          },
+          {
+            "label": "Tempo BUIDL token",
+            "url": "https://explore.tempo.xyz/address/0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24"
           }
         ],
-        "evidence": "The 2026-10-01 pinned reads reconfirmed this zero-code EOA as token owner and trust-service MASTER across seven EVM deployments: Ethereum block 26095798 (both share classes), BSC 125056624, Optimism 157619411, Arbitrum 510584254, Avalanche 96511200, and Polygon 94755207. Token cap() reads were zero; the BSC and Polygon cap observations were at earlier same-session blocks 125055838 and 94754979. The I-class token's implementation was 0x9e2693f54831f6f52b0bb952c2935d26919a3626 and trust service was 0x712244c054244432d0f9ea16a56121598eba7a2c, whose getRole(master) returned 1. Its verified UUPS source permits the owner or MASTER to replace mint logic immediately. observedBlock records the Ethereum observation; other chain pins are listed here."
+        "evidence": "The 2026-10-01 pinned reads reconfirmed this zero-code EOA as token owner and trust-service MASTER across seven EVM deployments: Ethereum block 26095798 (both share classes), BSC 125056624, Optimism 157619411, Arbitrum 510584254, Avalanche 96511200, and Polygon 94755207. Token cap() reads were zero; the BSC and Polygon cap observations were at earlier same-session blocks 125055838 and 94754979. The I-class token's implementation was 0x9e2693f54831f6f52b0bb952c2935d26919a3626 and trust service was 0x712244c054244432d0f9ea16a56121598eba7a2c, whose getRole(master) returned 1. Its verified UUPS source permits the owner or MASTER to replace mint logic immediately. observedBlock records the Ethereum observation; other chain pins are listed here. On Tempo (block 55172949, 2026-12-22) the same EOA is token owner and MASTER of trust service 0x8c92BCF3a1c3952C3C625c858f12a28836126C1e; the Tempo implementation 0x04f1577ec8a8f46f2aecf7dfcf8342f1e55fc30b has no cap() and its source was not found on public verifiers."
       },
       {
         "chain": "solana",
@@ -283,7 +299,8 @@
           "ethereum:0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041",
           "optimism:0xa1cdab15bba75a80df4089cafba013e376957cf5",
           "polygon:0x2893ef551b6dd69f661ac00f11d93e5dc5dc0e99",
-          "solana:GyWgeqpy5GueU2YbkE8xqUeVEokCMMCEeUrfbtMw6phr"
+          "solana:GyWgeqpy5GueU2YbkE8xqUeVEokCMMCEeUrfbtMw6phr",
+          "tempo:0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24"
         ],
         "label": "BUIDL deployment-wide immediate upgrade authorities",
         "role": "proxy-admin",
@@ -311,7 +328,7 @@
             "url": "https://explorer.aptoslabs.com/account/0x4de5876d8a8e2be7af6af9f3ca94d9e4fafb24b5f4a5848078d8eb08f08e808a?network=mainnet"
           }
         ],
-        "evidence": "This umbrella registry record preserves three independent immediate upgrade domains solely because the current upgradeability schema accepts one controlRef. It does not represent one shared signer or quorum: the seven EVM deployments share EOA 0xe016...b09e, Solana's three programs share EOA 8d36...qzbB6, and the Aptos package is controlled by account 0x9184...977b."
+        "evidence": "This umbrella registry record preserves three independent immediate upgrade domains solely because the current upgradeability schema accepts one controlRef. It does not represent one shared signer or quorum: the eight EVM deployments, Tempo included, share EOA 0xe016...b09e, Solana's three programs share EOA 8d36...qzbB6, and the Aptos package is controlled by account 0x9184...977b."
       }
     ],
     "economicCapSemantics": "unbounded",

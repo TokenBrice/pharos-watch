@@ -2,15 +2,15 @@
   "id": "cgusd-cygnus-finance",
   "name": "Cygnus Finance Global USD",
   "symbol": "cgUSD",
-  "oneLiner": "cgUSD is Cygnus Finance's rebasing USD stablecoin on Base, backed by short-term U.S. Treasuries and stablecoins, with daily rebases reflecting NAV.",
+  "oneLiner": "cgUSD is Cygnus Finance's rebasing USD stablecoin on Base, backed by short-term U.S. Treasuries and stablecoins, with rebases reflecting issuer-reported NAV.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized",
     "yieldBearing": true,
     "rwa": true
   },
-  "collateral": "Off-chain U.S. Treasury exposure and on-chain stablecoins, with actual holdings and weights undisclosed in the reviewed issuer pages; supply rebases on New York banking days to portfolio NAV including interest. Native Base minting deposits USDC.",
-  "pegMechanism": "Daily rebase on New York banking days aligns supply with portfolio NAV; USDC redemption uses Cygnus's Request + Claim withdrawal flow, normally taking 5-7 days. The withdrawal FAQ quotes a 35-basis-point fee and warns that Treasury price fluctuations can reduce the claimable amount.",
+  "collateral": "Off-chain U.S. Treasury exposure and on-chain stablecoins, with actual holdings and weights undisclosed in the reviewed issuer pages; supply rebases to issuer-reported portfolio NAV including interest when a report is posted (documented as every New York banking day, with none posted between October 5 and December 22, 2026). Native Base minting deposits USDC.",
+  "pegMechanism": "Rebases align supply with the issuer-reported portfolio NAV; Cygnus documents one every New York banking day, but none had been posted on chain between October 5 and December 22, 2026. USDC redemption uses Cygnus's Request + Claim withdrawal flow, documented at 5-7 days, and requests are finalized only when a NAV report is posted. The withdrawal FAQ quotes a 35-basis-point fee, while the queue contract charged none as of December 22, 2026, and Treasury price fluctuations can reduce the claimable amount.",
   "mechanismArchetype": "tbill",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

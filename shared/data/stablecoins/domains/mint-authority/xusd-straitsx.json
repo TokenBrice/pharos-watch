@@ -4,24 +4,28 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "StraitsX XUSD uses Circle-style MasterMinter paths on Ethereum and BNB Chain with separate chain-local 3/5 owner and master-minter Safes. Both tokens are legacy ZeppelinOS proxies: Ethereum has a separate 2/5 legacy multisig proxy admin, and BNB Chain a separate 3/5 Safe proxy admin. The Solana mint/freeze authority is a 3/11 SPL Token multisig.",
+    "summary": "StraitsX XUSD uses Circle-style MasterMinter paths on Ethereum, BNB Chain and Monad with chain-local 3/5 owner and master-minter Safes. Direct minters are three allowance-capped wallets on Ethereum (two 2/9 Safes and a 2/5 legacy multisig), a 2/9 Safe on BNB Chain and a 2/8 Safe on Monad, and Chainlink CCIP burn/mint pools on Ethereum and Monad also hold capped allowances. All three tokens are upgradeable proxies with no delay: Ethereum and Monad have 3/5 Safe proxy admins and BNB Chain a separate 3/5 Safe proxy admin. The Solana mint/freeze authority is a 3/11 SPL Token multisig.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
         "bsc:0xf81ac2e1a0373dde1bce01e2fe694a9b7e3bfcb9",
-        "ethereum:0xc08e7e23c235073c6807c2efe7021304cb7c2815"
+        "ethereum:0xc08e7e23c235073c6807c2efe7021304cb7c2815",
+        "monad:0x53f13b7be518589169efa98170e19554f91e8e5c"
       ],
       "proxyAddresses": [
         "0xc08e7e23c235073c6807c2efe7021304cb7c2815",
-        "0xf81ac2e1a0373dde1bce01e2fe694a9b7e3bfcb9"
+        "0xf81ac2e1a0373dde1bce01e2fe694a9b7e3bfcb9",
+        "0x53f13b7be518589169efa98170e19554f91e8e5c"
       ],
       "implementationAddresses": [
         "0x671ac667a0a7677fe3fd5768a66f788d093203e8",
-        "0xCD6c1A317222F51FD406D84c31B921Df7F49A599"
+        "0xCD6c1A317222F51FD406D84c31B921Df7F49A599",
+        "0xba17a9f3c074d381d53d605590eb13dde2d176a9"
       ],
       "adminAddresses": [
-        "0x5daab87246b8f8556e159a54f1b21832e1376951",
-        "0xf4c8B80ff929b15A21A89B0cA754D176D88F5a14"
+        "0xfe17f36be6be61fdd64a6a3b974ce2ada12f4b45",
+        "0xf4c8B80ff929b15A21A89B0cA754D176D88F5a14",
+        "0xdcd8ba97818036583b602b879df32075726a7586"
       ],
       "canChangeMintLogic": true,
       "controlRef": "BNB Chain XUSD legacy proxy-admin Safe",
@@ -41,8 +45,12 @@
           "url": "https://explorer.solana.com/address/4UbvZiomFvXDnZSz6vdHiDNiHozH2ykTEqjhhbVHiv9z"
         },
         {
-          "label": "Ethereum XUSD legacy proxy admin (2-of-5 multisig)",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5daab87246b8f8556e159a54f1b21832e1376951"
+          "label": "Ethereum XUSD proxy-admin Safe",
+          "url": "https://etherscan.io/address/0xfe17f36be6be61fdd64a6a3b974ce2ada12f4b45"
+        },
+        {
+          "label": "Monad XUSD token",
+          "url": "https://monadscan.com/address/0x53f13b7be518589169efa98170e19554f91e8e5c"
         }
       ]
     },
@@ -332,31 +340,413 @@
       },
       {
         "chain": "ethereum",
-        "address": "0x5daab87246b8f8556e159a54f1b21832e1376951",
+        "address": "0xfe17f36be6be61fdd64a6a3b974ce2ada12f4b45",
         "deploymentRefs": [
           "ethereum:0xc08e7e23c235073c6807c2efe7021304cb7c2815"
         ],
-        "label": "Ethereum XUSD legacy proxy-admin multisig",
+        "label": "Ethereum XUSD proxy-admin Safe",
         "role": "proxy-admin",
-        "authorityType": "multisig",
+        "authorityType": "safe",
         "directMintAbility": "upgrade-only",
-        "threshold": 2,
+        "threshold": 3,
         "signerCount": 5,
         "canRaiseCap": true,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095805,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "sources": [
           {
-            "label": "Ethereum XUSD legacy proxy admin verified source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5daab87246b8f8556e159a54f1b21832e1376951"
-          },
-          {
-            "label": "Ethereum pinned Dwellir RPC",
-            "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
+            "label": "Ethereum XUSD proxy-admin Safe",
+            "url": "https://etherscan.io/address/0xfe17f36be6be61fdd64a6a3b974ce2ada12f4b45"
           }
         ],
-        "evidence": "At Ethereum block 26095805, the token legacy ZeppelinOS implementation slot resolved 0x671ac667a0a7677fe3fd5768a66f788d093203e8 and legacy admin slot resolved this multisig. getOwners() returned five addresses and required() returned 2. The verified MultiSigWalletWithDailyLimit source is not a Safe; calls with nonempty calldata require the configured confirmation threshold."
+        "evidence": "At Ethereum block 26688430, the legacy Zeppelinos admin slot resolved to this address and the implementation slot to 0x671ac667a0a7677fe3fd5768a66f788d093203e8. The admin is a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard; it can replace mint and access-control logic without a delay."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x92d271c7cc0c18239222774f59a31dc4c7dc2fee",
+        "deploymentRefs": [
+          "ethereum:0xc08e7e23c235073c6807c2efe7021304cb7c2815"
+        ],
+        "label": "XUSD live minter Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 9,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 2,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x67efa88a6c078b35ed8fd8d5d0bf3e8ef24b60c0",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xb5d6f50e2233f2a073026dcaf6f34f38727754f7",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0x29107e4d2e76e97fb8c1d7ee8eff7c2447640e09",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "capDescription": "Holds an XUSD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate MasterMinter Safe can reconfigure it.",
+        "sources": [
+          {
+            "label": "XUSD live minter Safe",
+            "url": "https://etherscan.io/address/0x92d271c7cc0c18239222774f59a31dc4c7dc2fee"
+          }
+        ],
+        "evidence": "At Ethereum block 26688430, isMinter() returned true for this address. It is a 2-of-9 Safe v1.4.1 with no enabled modules and guard 0x29107e4d2e76e97fb8c1d7ee8eff7c2447640e09."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x8bce18dbf9aafa484336fdf32904389c90c71212",
+        "deploymentRefs": [
+          "ethereum:0xc08e7e23c235073c6807c2efe7021304cb7c2815"
+        ],
+        "label": "XUSD second live minter Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 9,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 2,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x67efa88a6c078b35ed8fd8d5d0bf3e8ef24b60c0",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xb5d6f50e2233f2a073026dcaf6f34f38727754f7",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0xd141991b2fa29bb2bcca8a7d52142b12168b8f2a",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "capDescription": "Holds an XUSD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate MasterMinter Safe can reconfigure it.",
+        "sources": [
+          {
+            "label": "XUSD second live minter Safe",
+            "url": "https://etherscan.io/address/0x8bce18dbf9aafa484336fdf32904389c90c71212"
+          }
+        ],
+        "evidence": "At Ethereum block 26688430, isMinter() returned true for this address. It is a 2-of-9 Safe v1.4.1 with no enabled modules and guard 0xd141991b2fa29bb2bcca8a7d52142b12168b8f2a."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xc20ab20c85aa882ffd836a2248bee7160e16e88c",
+        "deploymentRefs": [
+          "ethereum:0xc08e7e23c235073c6807c2efe7021304cb7c2815"
+        ],
+        "label": "XUSD live minter legacy multisig",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 5,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "capDescription": "Holds an XUSD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate MasterMinter Safe can reconfigure it.",
+        "sources": [
+          {
+            "label": "XUSD live minter legacy multisig",
+            "url": "https://etherscan.io/address/0xc20ab20c85aa882ffd836a2248bee7160e16e88c"
+          }
+        ],
+        "evidence": "At Ethereum block 26688430, isMinter() returned true for this address. required() returned 2 and getOwners() returned five owners: 0x9aee798a488ce2a86bcab22360266ffc1fbc9ab4, 0x406dd026ee0c802cf9bc50421c9741d69e59bb41, 0xb147ec6d057497abcf238d6e08990a1bb1529cce, 0x7ddeb8aee3499190990f7636d2bcedd42151c701 and 0x985bc995998668b5053f195ef45c160c8d747c87."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xbf9661c40b9462400f81b0d8fde5941e2137be28",
+        "deploymentRefs": [
+          "ethereum:0xc08e7e23c235073c6807c2efe7021304cb7c2815"
+        ],
+        "label": "XUSD Chainlink CCIP burn/mint pool",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
+        "capDescription": "100,000 XUSD configured minter allowance; the CCIP lane to Monad is rate-limited to 100,000 XUSD capacity refilling at 100 XUSD per second. The MasterMinter Safe sets the allowance and the pool owner Safe sets lanes and limits.",
+        "sources": [
+          {
+            "label": "XUSD Chainlink CCIP burn/mint pool",
+            "url": "https://etherscan.io/address/0xbf9661c40b9462400f81b0d8fde5941e2137be28"
+          }
+        ],
+        "evidence": "At Ethereum block 26688430, isMinter() returned true for this BurnMintTokenPool 1.6.1. It mints XUSD for messages arriving over Chainlink CCIP and burns XUSD on the way out; its lane connects to Monad. Its owner is the 3-of-7 Safe 0x4544df58fb44dfec62dc8e40ea213da6c9bf6ca3, which can change lanes and rate limits with no timelock. The sender allowlist is off."
+      },
+      {
+        "chain": "bsc",
+        "address": "0x7948941aeaa1be9081c8976a2912f8500875dae9",
+        "deploymentRefs": [
+          "bsc:0xf81ac2e1a0373dde1bce01e2fe694a9b7e3bfcb9"
+        ],
+        "label": "BNB Chain XUSD live minter Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 9,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 2,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x67efa88a6c078b35ed8fd8d5d0bf3e8ef24b60c0",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xb5d6f50e2233f2a073026dcaf6f34f38727754f7",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0xfb41166c545d9c3b46d3bfc1aa73537f3c6565bc",
+          "observedBlock": 140899642,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 140899642,
+        "capDescription": "Holds an XUSD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate MasterMinter Safe can reconfigure it.",
+        "sources": [
+          {
+            "label": "BNB Chain XUSD live minter Safe",
+            "url": "https://bscscan.com/address/0x7948941aeaa1be9081c8976a2912f8500875dae9"
+          }
+        ],
+        "evidence": "At BNB Chain block 140899642, isMinter() returned true for this address. It is a 2-of-9 Safe v1.4.1 with no enabled modules and guard 0xfb41166c545d9c3b46d3bfc1aa73537f3c6565bc."
+      },
+      {
+        "chain": "monad",
+        "address": "0x68cef340b767d9673c553e5cf88ff123ff0e394c",
+        "deploymentRefs": [
+          "monad:0x53f13b7be518589169efa98170e19554f91e8e5c"
+        ],
+        "label": "XUSD Monad live minter Safe",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "cap-limited",
+        "threshold": 2,
+        "signerCount": 8,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 2,
+          "owners": [
+            "0x056b0a301d0595d9f39369ca0a9e36b5cb4be5ac",
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x26eab3e93d156c77b39ab4893d178c4867b83404",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0xb5d6f50e2233f2a073026dcaf6f34f38727754f7",
+            "0xc1eb5968ab4f53698b3f4a096309ecbe2208253c",
+            "0xda6e08eca946c891902b583af2b883b3b69a5804"
+          ],
+          "enabledModules": [],
+          "guard": "0x7c58c5f8f10daa701288d94576d25ab8df42d9b0",
+          "observedBlock": 133142000,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "capDescription": "Configured with a 200,000,000 XUSD minter allowance that mints draw down. The minter cannot raise its own allowance; the separate Monad MasterMinter can reconfigure it.",
+        "sources": [
+          {
+            "label": "XUSD Monad live minter Safe",
+            "url": "https://monadscan.com/address/0x68cef340b767d9673c553e5cf88ff123ff0e394c"
+          }
+        ],
+        "evidence": "At Monad block 133142000, isMinter() returned true for this address. It is a 2-of-8 Safe v1.4.1 with no enabled modules and guard 0x7c58c5f8f10daa701288d94576d25ab8df42d9b0."
+      },
+      {
+        "chain": "monad",
+        "address": "0x3bcd717632d8e309d0208d9f0d8e4373a53fe79b",
+        "deploymentRefs": [
+          "monad:0x53f13b7be518589169efa98170e19554f91e8e5c"
+        ],
+        "label": "XUSD Monad Chainlink CCIP burn/mint pool",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "capDescription": "100,000 XUSD configured minter allowance; the CCIP lane to Ethereum is rate-limited to 100,000 XUSD capacity refilling at 100 XUSD per second. The MasterMinter Safe sets the allowance and the pool owner Safe sets lanes and limits.",
+        "sources": [
+          {
+            "label": "XUSD Monad Chainlink CCIP burn/mint pool",
+            "url": "https://monadscan.com/address/0x3bcd717632d8e309d0208d9f0d8e4373a53fe79b"
+          }
+        ],
+        "evidence": "At Monad block 133142000, isMinter() returned true for this BurnMintTokenPool 1.6.1. It mints XUSD for messages arriving over Chainlink CCIP and burns XUSD on the way out; its lane connects to Ethereum. Its owner is the 3-of-7 Safe 0x4544df58fb44dfec62dc8e40ea213da6c9bf6ca3, which can change lanes and rate limits with no timelock. The sender allowlist is off."
+      },
+      {
+        "chain": "monad",
+        "address": "0x0f88cb162f0368c5a3fb526ed2b72349bb6c31f4",
+        "deploymentRefs": [
+          "monad:0x53f13b7be518589169efa98170e19554f91e8e5c"
+        ],
+        "label": "XUSD Monad MasterMinter Safe",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x1647abd62e70595c972717995714c02d2f78a11b",
+            "0x6ba8c6793c376c04730f76f854d5a59eed93754b",
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b"
+          ],
+          "enabledModules": [],
+          "guard": "0x786acf83b825e46e85c899ad0369f99175abd8a4",
+          "observedBlock": 133142000,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "sources": [
+          {
+            "label": "XUSD Monad MasterMinter Safe",
+            "url": "https://monadscan.com/address/0x0f88cb162f0368c5a3fb526ed2b72349bb6c31f4"
+          }
+        ],
+        "evidence": "At Monad block 133142000, masterMinter() returned this address, a 3-of-5 Safe v1.4.1 with no enabled modules and guard 0x786acf83b825e46e85c899ad0369f99175abd8a4. It can configure or remove Monad token minters and raise their allowances."
+      },
+      {
+        "chain": "monad",
+        "address": "0x0c56ad3c43585406209fa634117fb335ca9d3562",
+        "deploymentRefs": [
+          "monad:0x53f13b7be518589169efa98170e19554f91e8e5c"
+        ],
+        "label": "XUSD Monad token owner Safe",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 133142000,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "sources": [
+          {
+            "label": "XUSD Monad token owner Safe",
+            "url": "https://monadscan.com/address/0x0c56ad3c43585406209fa634117fb335ca9d3562"
+          }
+        ],
+        "evidence": "At Monad block 133142000, owner() returned this address, a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard. The token owner can replace the MasterMinter and other privileged issuance roles."
+      },
+      {
+        "chain": "monad",
+        "address": "0xdcd8ba97818036583b602b879df32075726a7586",
+        "deploymentRefs": [
+          "monad:0x53f13b7be518589169efa98170e19554f91e8e5c"
+        ],
+        "label": "XUSD Monad proxy admin Safe",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "threshold": 3,
+        "signerCount": 5,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "threshold": 3,
+          "owners": [
+            "0x7ddeb8aee3499190990f7636d2bcedd42151c701",
+            "0x97d0299f9c945393ae415b85d8adb3a577e810ba",
+            "0x99c1f7dfea0e4c0c089752e113be840aba869468",
+            "0xa5149891595b6a693a5aeae40b3ab399d77ded3b",
+            "0xec0f004a0b57df88e617b913b246dcc44d646e9c"
+          ],
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 133142000,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 133142000,
+        "sources": [
+          {
+            "label": "XUSD Monad proxy admin Safe",
+            "url": "https://monadscan.com/address/0xdcd8ba97818036583b602b879df32075726a7586"
+          }
+        ],
+        "evidence": "At Monad block 133142000, the legacy Zeppelinos admin slot resolved to this address and the implementation slot to 0xba17a9f3c074d381d53d605590eb13dde2d176a9. The admin is a 3-of-5 Safe v1.4.1 with no enabled modules and a zero guard; it can replace mint and access-control logic without a delay."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -387,9 +777,13 @@
         {
           "label": "MAS Financial Institutions Directory - StraitsX",
           "url": "https://eservices.mas.gov.sg/fid/institution?term=StraitsX"
+        },
+        {
+          "label": "Monad XUSD token",
+          "url": "https://monadscan.com/address/0x53f13b7be518589169efa98170e19554f91e8e5c"
         }
       ],
-      "evidence": "Pinned 2026-10-01 reads re-confirmed Ethereum and BNB Chain token owner and MasterMinter controls as separate 3-of-5 Safes. Standard EIP-1967 slots were zero on both tokens, but legacy ZeppelinOS slots resolved live implementations and separate proxy admins: Ethereum is controlled by a 2-of-5 MultiSigWalletWithDailyLimit, and BNB Chain by a 3-of-5 Safe. Solana finalized slot 452213986 identified a new 3-of-11 SPL Token mint/freeze authority. KK Yap & Associates performs recurring reserve examinations; the latest fetched report covers 31 August 2026, was signed 28 September 2026, and reconciles USD46,182,310 XUSD circulation against USD46,324,677 cash.",
+      "evidence": "Pinned 2026-10-01 reads re-confirmed Ethereum and BNB Chain token owner and MasterMinter controls as separate 3-of-5 Safes. Standard EIP-1967 slots were zero on both tokens, but legacy ZeppelinOS slots resolved live implementations and separate proxy admins: Ethereum is controlled by a 2-of-5 MultiSigWalletWithDailyLimit, and BNB Chain by a 3-of-5 Safe. Solana finalized slot 452213986 identified a new 3-of-11 SPL Token mint/freeze authority. KK Yap & Associates performs recurring reserve examinations; the latest fetched report covers 31 August 2026, was signed 28 September 2026, and reconciles USD46,182,310 XUSD circulation against USD46,324,677 cash. Reads on 2026-12-22 found the Ethereum proxy admin reassigned to a 3-of-5 Safe, four allowance-capped Ethereum minters (two 2-of-9 Safes, a 2-of-5 legacy multisig and a Chainlink CCIP burn/mint pool), a 2-of-9 minter Safe on BNB Chain, and a native Monad deployment with its own 2-of-8 minter Safe, CCIP pool and 3-of-5 admin Safes.",
       "reviewer": "Sol curation pass 2026-10-01 (CurB13XUSD)",
       "reviewedAt": "2026-10-01"
     }

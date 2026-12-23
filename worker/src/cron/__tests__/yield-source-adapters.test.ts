@@ -18,6 +18,7 @@ import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
 import { ENOSYS_SP_CONFIG, LIQUITY_V2_SP_CONFIG, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, type LiquityV2SpSourceConfig } from "../yield-sync/sources-optional-onchain";
 import { fetchBeefySources, fetchMorphoVaultSources, fetchPendleMarketSources, fetchYearnKongSources, fetchYearnYboldSource } from "../yield-sync/sources-optional-vaults";
 import { fetchHashnoteUsycSource, fetchReProtocolReusdSource } from "../yield-sync/sources-optional-nav";
+import { computeYieldCandidateStatistics } from "../yield-sync/candidate-statistics";
 
 function cleanupYieldSourceTest(): void {
   vi.restoreAllMocks();
@@ -1142,122 +1143,65 @@ describe("fetchYearnKongSources", () => {
 
 describe("fetchYearnYboldSource", () => {
   const YBOLD_VAULT = "0x9F4330700a36B29952869fac9b33f45EEdd8A3d8";
-  const YSYBOLD_VAULT = "0x23346B04a7f55b8760E5860AA5A77383D63491cD";
-  const BOLD_TOKEN = "0x6440f144b7e50D6a8439336510312d2F54beB01D";
+  const NOW_SEC = 1_797_988_561;
+  // Recorded from kong.yearn.fi on 2026-12-23, trimmed to the queried fields.
+  const ybold = {
+    address: YBOLD_VAULT,
+    asset: { address: "0x6440f144b7e50D6a8439336510312d2F54beB01D" },
+    tvl: { close: 9_594_808.057747766 },
+    meta: { isRetired: false },
+  };
+  const staked = {
+    address: "0x23346B04a7f55b8760E5860AA5A77383D63491cD",
+    asset: { address: YBOLD_VAULT },
+    apy: { net: 0.38181960960335415, weeklyNet: 0.13905424243652442, monthlyNet: 0.38181960960335415, blockTime: "1797987599" },
+    meta: { isRetired: false },
+  };
 
-  function ydaemonRoutes(overrides?: { ybold?: unknown; ysybold?: unknown }) {
-    return [
-      {
-        match: `ydaemon.yearn.fi/1/vaults/${YSYBOLD_VAULT.toLowerCase()}`,
-        body: overrides?.ysybold ?? {
-          address: YSYBOLD_VAULT,
-          token: { address: YBOLD_VAULT },
-          tvl: { tvl: 5_696_768.16 },
-          apr: { netAPR: 0.07073882937691378 },
-          info: { isRetired: false },
-        },
-      },
-      {
-        match: `ydaemon.yearn.fi/1/vaults/${YBOLD_VAULT.toLowerCase()}`,
-        body: overrides?.ybold ?? {
-          address: YBOLD_VAULT,
-          token: { address: BOLD_TOKEN },
-          tvl: { tvl: 5_783_996.57 },
-          apr: { netAPR: 0 },
-          info: { isRetired: false },
-        },
-      },
-    ];
-  }
-
+  beforeEach(() => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW_SEC * 1000);
+  });
   afterEach(cleanupYieldSourceTest);
 
-  it("publishes the yBOLD vault TVL with the staked ysyBOLD net APR", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(1_790_121_600_000);
-    mockFetch(ydaemonRoutes());
+  it("publishes the staked vault's 7-day and 30-day returns as the figures they are", async () => {
+    mockFetch([{ match: "kong.yearn.fi/api/gql", body: { data: { ybold, staked } } }]);
 
-    await expect(fetchYearnYboldSource()).resolves.toEqual(
-      expect.objectContaining({
-        currentApy: expect.closeTo(7.073882937691378, 10),
-        apyBase: expect.closeTo(7.073882937691378, 10),
-        apyReward: null,
-        sourcePool: YBOLD_VAULT.toLowerCase(),
-        sourceTvlUsd: 5_783_996.57,
-        dataSource: "protocol-api",
-        exchangeRate: null,
-        sourceKey: "protocol-api:yearn:ybold",
-        yieldSource: "Yearn yBOLD Stability Pool vault",
-        yieldType: "lending-vault",
-        sourceObservedAt: null,
-        sourceFetchedAt: 1_790_121_600,
-      }),
-    );
+    const source = await fetchYearnYboldSource();
+    // No history yet.
+    expect(computeYieldCandidateStatistics(source, [], false, NOW_SEC, NOW_SEC - 7 * 86_400, "fresh")).toMatchObject({
+      apy7d: expect.closeTo(13.905424243652442, 10),
+      apy30d: expect.closeTo(38.181960960335415, 10),
+      apy30dSampleMean: expect.closeTo(13.905424243652442, 10),
+    });
+    expect(source).toMatchObject({
+      currentApy: expect.closeTo(13.905424243652442, 10),
+      apyBase: expect.closeTo(13.905424243652442, 10),
+      apyReward: null,
+      sourcePool: YBOLD_VAULT.toLowerCase(),
+      sourceTvlUsd: 9_594_808.057747766,
+      dataSource: "protocol-api",
+      sourceKey: "protocol-api:yearn:ybold",
+      yieldSource: "Yearn staked yBOLD (ysyBOLD); unstaked yBOLD earns 0%",
+      sourceObservedAt: 1_797_987_599,
+      sourceFetchedAt: NOW_SEC,
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    {
-      name: "fails closed when the staked vault no longer wraps the tracked yBOLD vault",
-      ysybold: {
-        address: YSYBOLD_VAULT,
-        token: { address: "0x0000000000000000000000000000000000000001" },
-        tvl: { tvl: 5_696_768.16 },
-        apr: { netAPR: 0.07 },
-        info: { isRetired: false },
-      },
-    },
-    {
-      name: "fails closed when the yBOLD vault no longer wraps BOLD",
-      ybold: {
-        address: YBOLD_VAULT,
-        token: { address: "0x0000000000000000000000000000000000000002" },
-        tvl: { tvl: 5_783_996.57 },
-        apr: { netAPR: 0 },
-        info: { isRetired: false },
-      },
-    },
-    {
-      name: "returns null when Yearn retires the staked vault",
-      ysybold: {
-        address: YSYBOLD_VAULT,
-        token: { address: YBOLD_VAULT },
-        tvl: { tvl: 5_696_768.16 },
-        apr: { netAPR: 0.07 },
-        info: { isRetired: true },
-      },
-    },
-    {
-      name: "returns null when Yearn reports no staked return",
-      ysybold: {
-        address: YSYBOLD_VAULT,
-        token: { address: YBOLD_VAULT },
-        tvl: { tvl: 5_696_768.16 },
-        apr: { netAPR: 0 },
-        info: { isRetired: false },
-      },
-    },
-    {
-      name: "returns null when the yBOLD vault TVL is below the publication floor",
-      ybold: {
-        address: YBOLD_VAULT,
-        token: { address: BOLD_TOKEN },
-        tvl: { tvl: 1_000 },
-        apr: { netAPR: 0 },
-        info: { isRetired: false },
-      },
-    },
-    {
-      name: "returns null when the reported APR exceeds the accepted envelope",
-      ysybold: {
-        address: YSYBOLD_VAULT,
-        token: { address: YBOLD_VAULT },
-        tvl: { tvl: 5_696_768.16 },
-        apr: { netAPR: 2.5 },
-        info: { isRetired: false },
-      },
-    },
-  ])("$name", async (overrides) => {
-    mockFetch(ydaemonRoutes(overrides));
-    await expect(fetchYearnYboldSource()).resolves.toBeNull();
+    ["no response", null, "request failed"],
+    ["a GraphQL error", { errors: [{ message: "down" }], data: { ybold, staked: null } }, "malformed"],
+    ["a staked vault that wraps another token", { data: { ybold, staked: { ...staked, asset: { address: "0x0000000000000000000000000000000000000001" } } } }, "identity"],
+    ["a yBOLD vault that wraps another token", { data: { ybold: { ...ybold, asset: { address: "0x0000000000000000000000000000000000000002" } }, staked } }, "identity"],
+    ["a retired staked vault", { data: { ybold, staked: { ...staked, meta: { isRetired: true } } } }, "retired"],
+    ["no 7-day return", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, weeklyNet: null } } } }, "malformed"],
+    ["a 7-day return above the envelope", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, weeklyNet: 2.5 } } } }, "7-day return"],
+    ["a 30-day return above the envelope", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, monthlyNet: 2.5 } } } }, "30-day return"],
+    ["a TVL below the publication floor", { data: { ybold: { ...ybold, tvl: { close: 1_000 } }, staked } }, "TVL"],
+    ["an observation from the future", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, blockTime: "1798988561" } } } }, "observation time"],
+  ])("fails loudly on %s", async (_name, body, message) => {
+    mockFetch([{ match: "kong.yearn.fi/api/gql", ...(body ? { body } : { respond: () => new Response("", { status: 503 }) }) }]);
+    await expect(fetchYearnYboldSource()).rejects.toThrow(message);
   });
 });
 

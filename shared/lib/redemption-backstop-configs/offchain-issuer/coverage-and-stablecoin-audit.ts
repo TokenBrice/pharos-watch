@@ -203,7 +203,7 @@ const SPIKO_FUNDS: readonly {
     id: "ustbl-spiko",
     ticker: "USTBL",
     shareClassId: "USTBL",
-    note: "Modeled as account-gated fund-share redemption at NAV; cutoff times and bank rails make the backstop slower than on-chain stablecoin liquidity.",
+    note: "Modeled as account-gated fund-share redemption at NAV; cutoff times and bank rails make the backstop slower than on-chain stablecoin liquidity. On Ethereum, Spiko's MultiATM 0xBD6AD96f51E8d732811587468d0E2F9EFa55f605 also lets any allowlisted wallet (PermissionManager group 6) swap USTBL for USDC atomically, with no fee on 2026-12-22, priced at the lower of the last two NAV oracle rounds and capped by the USDC the contract holds. That balance is not modeled as immediate capacity here.",
     settlementReview: () => ({
       ...spikoProspectusSettlementReview(),
       rationale: "The September 1, 2026 SICAV prospectus p21 settles USTBL redemptions on D for registered-share orders cleared before 11:30 Paris time; later orders roll to the next business day. France/US holidays and Paris/New York exchange closures defer clearing/NAV. Electronic-money-token transfer may not start on centralization day and may be refused in favor of bank transfer. The discretionary 10% net-assets gate and suspensions can defer requests; unexecuted orders carry forward without priority. Ordinary D settlement is conditional, and no matching reviewed calendar or unconditional final-receipt scalar is established.",
@@ -525,7 +525,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     ],
     notes: [
       "Qualified purchasers redeem fund shares at NAV through Securitize's primary market.",
-      "Current public terms impose a 72-hour postissuance transfer/redemption hold. This is an eligibility condition, not a 72-hour settlement guarantee; potential third-party smart-contract liquidity is not funded same-notional capacity.",
+      "Current public terms impose a 72-hour postissuance transfer/redemption hold. This is an eligibility condition, not a 72-hour settlement guarantee. On Ethereum, registered investor wallets can also swap VBILL for RLUSD atomically at NAV through Securitize's off-ramp contract 0x1ed617529d80ae87e6611f11d8de8532eced42bc; it charged no fee when read on 2026-12-22 and is limited to the RLUSD a single liquidity wallet has approved (about 11.8 million), so it is not full-supply capacity.",
     ],
   },
   "jtrsy-anemoy": {
@@ -650,7 +650,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     routeStatus: "open",
     executionModel: "opaque",
     costModel: undisclosedReviewedFee(
-      "KRWQ materials expose a Mint/Redeem flow and KYC-gated institutional controls; public materials reviewed do not publish one fixed redemption fee",
+      "KRWQ materials expose a Mint/Redeem flow and KYC-gated institutional controls; fees charged by partner platforms are not published. The on-chain custodian redemption fee is 25 bps (redeemFee = 2.5e15) on both the USDC and frxUSD custodians, for whitelisted callers only, and the 3-of-5 owner Safe can change it",
     ),
     docs: [
       sourceRefFull("KRWQ homepage", "https://www.krwq.cash/"),

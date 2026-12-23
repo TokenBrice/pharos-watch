@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "GGBR is minted exclusively through the GoldfishTokenFactory (MINT_OPERATOR_ROLE + DEFAULT_ADMIN held by a single issuer EOA). Token DEFAULT_ADMIN and SUPPLY_MANAGER roles moved to a TimelockController (172800s delay) proposed by the 2-of-3 Safe. Redemptions burn through the same factory.",
+    "summary": "GGBR is minted on Ethereum exclusively through the GoldfishTokenFactory, whose mint, burn and admin roles are held by a TimelockController (172800s delay) proposed by the 2-of-3 Safe. The same timelock holds the token DEFAULT_ADMIN and SUPPLY_MANAGER roles. Redemptions burn through the same factory. On Base, the CCIP token has its default admin on the same 2-of-3 Safe with no delay.",
     "upgradeability": {
       "model": "uups",
       "proxyAddresses": [
@@ -30,49 +30,48 @@
           "label": "GoldfishToken DEFAULT_ADMIN TimelockController",
           "url": "https://eth.blockscout.com/address/0xe7a2eb2ad0a168ec287c5dec64b333adafa587c5"
         }
+      ],
+      "deploymentRefs": [
+        "ethereum:0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a"
       ]
     },
     "controls": [
       {
-        "label": "GoldfishTokenFactory (minterContract) — issuer EOA operator",
+        "label": "GoldfishTokenFactory (minterContract)",
         "role": "direct-minter",
-        "authorityType": "eoa",
+        "authorityType": "contract",
         "directMintAbility": "direct",
-        "canRaiseCap": "unknown",
-        "capDescription": "At Ethereum block 26,097,123, maxSupply is 1,000,000,000 GGBR. Both ordinary issuance and staking-reward issuance enter the token mint() guard. The factory EOA has factory mint and upgrade roles but neither the token SUPPLY_MANAGER_ROLE nor token DEFAULT_ADMIN_ROLE. Its broad indirect cap capability remains unknown; no protective cap credit is inferred. The token Safe can no longer raise the ceiling; SUPPLY_MANAGER_ROLE moved to the timelock. The asset-wide economic cap remains unbounded.",
-        "bypassSurfaces": [
-          "Factory DEFAULT_ADMIN_ROLE can upgrade its UUPS minting implementation.",
-          "Factory mintStakingRewards accepts the configured StakeMyGold contract in addition to the issuer MINT_OPERATOR_ROLE path."
-        ],
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095795,
-        "evidence": "At Ethereum block 26,095,795 on 2026-10-01, minterContract() returns factory 0x765c0af86952604f1576ca3b5beb75420d75ff62, whose EIP-1967 implementation is 0x05a106559954a372baad1af06fe644f8c4796ed1. hasRole(MINT_OPERATOR_ROLE, 0xd22d50e306b439015a5b01be65bb8e7ebc0bc2f4) and hasRole(DEFAULT_ADMIN_ROLE, the same EOA) return true. Verified factory code allows its DEFAULT_ADMIN to authorize UUPS upgrades and exposes an additional mintStakingRewards path through stakingContract 0xd0a21f885e53f53b0947f8699677c09dae32523b. The EOA does not hold the token's SUPPLY_MANAGER_ROLE; cap changes require that role, which the timelock holds. These calls do not enumerate all role holders.",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The only contract that can mint the Ethereum token, within the token maxSupply. Its DEFAULT_ADMIN_ROLE, MINT_OPERATOR_ROLE and BURN_OPERATOR_ROLE are held by the TimelockController, so ordinary issuance waits 172800 seconds. The asset-wide economic cap remains unbounded because the timelock can raise maxSupply.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689413,
         "sources": [
           {
-            "label": "GoldfishToken on Etherscan",
-            "url": "https://etherscan.io/address/0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a"
-          },
-          {
-            "label": "GoldfishTokenFactory implementation (Blockscout)",
-            "url": "https://eth.blockscout.com/address/0x05a106559954a372baad1af06fe644f8c4796ed1"
+            "label": "GoldfishTokenFactory on Etherscan",
+            "url": "https://etherscan.io/address/0xeed4c1ab31bbb95f53c66dcf40c58880f6f070a6"
           }
         ],
+        "evidence": "At Ethereum block 26689413 (2026-12-22), GoldfishToken.minterContract() returns this factory. hasRole() for DEFAULT_ADMIN_ROLE, MINT_OPERATOR_ROLE and BURN_OPERATOR_ROLE is true for TimelockController 0xe7a2eb2ad0a168ec287c5dec64b333adafa587c5 and false for the former operator wallet 0xd22d50e306b439015a5b01be65bb8e7ebc0bc2f4. It replaced factory 0x765c0af86952604f1576ca3b5beb75420d75ff62.",
         "chain": "ethereum",
-        "address": "0xd22d50e306b439015a5b01be65bb8e7ebc0bc2f4",
+        "address": "0xeed4c1ab31bbb95f53c66dcf40c58880f6f070a6",
         "failureDomainKeys": [
-          "eoa:ethereum:0xd22d50e306b439015a5b01be65bb8e7ebc0bc2f4",
-          "contract:ethereum:0x765c0af86952604f1576ca3b5beb75420d75ff62"
+          "contract:ethereum:0xeed4c1ab31bbb95f53c66dcf40c58880f6f070a6",
+          "contract:ethereum:0xe7a2eb2ad0a168ec287c5dec64b333adafa587c5"
+        ],
+        "deploymentRefs": [
+          "ethereum:0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a"
         ]
       },
       {
         "label": "GoldfishToken TimelockController — admin and cap",
         "role": "proxy-admin",
         "authorityType": "timelock",
-        "directMintAbility": "can-authorize",
+        "directMintAbility": "direct",
         "canRaiseCap": true,
         "timelockDelaySec": 172800,
-        "capDescription": "The TimelockController holds SUPPLY_MANAGER_ROLE and DEFAULT_ADMIN_ROLE; after 172800 seconds it may raise maxSupply, rotate minterContract and upgrade the token. The 2-of-3 Safe is its sole proposer and holds FREEZER_ROLE.",
-        "evidence": "At Ethereum blocks 26,112,974-26,113,087 on 2026-10-03, DEFAULT_ADMIN_ROLE and SUPPLY_MANAGER_ROLE were granted to TimelockController 0xe7a2eb2ad0a168ec287c5dec64b333adafa587c5 and revoked from Safe 0xd0022c3ed6a11bf6791ba2c9d0b394021a6096e4; no later role events through block 26,307,534. getMinDelay is 172800s and the Safe is the sole proposer. Verified token code restricts setMinterContract and UUPS _authorizeUpgrade to DEFAULT_ADMIN and setMaxSupply to SUPPLY_MANAGER_ROLE.",
+        "capDescription": "The TimelockController holds SUPPLY_MANAGER_ROLE and DEFAULT_ADMIN_ROLE on the token and DEFAULT_ADMIN_ROLE, MINT_OPERATOR_ROLE and BURN_OPERATOR_ROLE on the factory; after 172800 seconds it may mint or burn through the factory, raise maxSupply, rotate minterContract and upgrade either contract. The 2-of-3 Safe is its sole proposer and holds FREEZER_ROLE and PAUSER_ROLE on the token.",
+        "evidence": "At Ethereum blocks 26,112,974-26,113,087 on 2026-10-03, DEFAULT_ADMIN_ROLE and SUPPLY_MANAGER_ROLE were granted to TimelockController 0xe7a2eb2ad0a168ec287c5dec64b333adafa587c5 and revoked from Safe 0xd0022c3ed6a11bf6791ba2c9d0b394021a6096e4; no later role events through block 26,307,534. getMinDelay is 172800s and the Safe is the sole proposer. Verified token code restricts setMinterContract and UUPS _authorizeUpgrade to DEFAULT_ADMIN and setMaxSupply to SUPPLY_MANAGER_ROLE. At Ethereum block 26689416 (2026-12-22) the timelock also holds the DEFAULT_ADMIN, MINT_OPERATOR and BURN_OPERATOR roles on factory 0xeed4c1ab31bbb95f53c66dcf40c58880f6f070a6; the delay is still 172800 seconds and any address may execute a matured proposal.",
         "sources": [
           {
             "label": "GoldfishToken DEFAULT_ADMIN TimelockController (Blockscout)",
@@ -81,10 +80,13 @@
         ],
         "chain": "ethereum",
         "address": "0xe7a2eb2ad0a168ec287c5dec64b333adafa587c5",
-        "observedAt": "2026-10-19",
-        "observedBlock": 26224768,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689416,
         "failureDomainKeys": [
           "contract:ethereum:0xe7a2eb2ad0a168ec287c5dec64b333adafa587c5"
+        ],
+        "deploymentRefs": [
+          "ethereum:0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a"
         ]
       }
     ],
@@ -92,7 +94,7 @@
     "reconciliation": "unknown",
     "supervision": "none",
     "review": {
-      "evidence": "Historical review at Ethereum block 25295025 identified the factory operator EOA, token admin Safe and factory mint path. The August 15, 2026 review called reconciliation continuous because a designated collateral wallet could be compared with total GGBR supply. Under owner ruling D22, wallet totals alone do not document reserve-to-liability procedures for the exact token. The collateral and support pages rechecked October 1, 2026 advertise live totals and issuer-stated in-situ gold but do not publish a dated token-specific reconciliation engagement; current reconciliation is unknown, not absent. At block 26097123, both active implementations are unchanged, the factory EOA holds factory mint/admin roles but not token supply-manager/admin roles, and the token Safe holds SUPPLY_MANAGER_ROLE. Ordinary issuance and staking rewards enter the token cap guard; the Safe can raise that ceiling without a reserve-posting condition. D14 therefore retains the adverse asset-wide unbounded cap semantics while the EOA's broad indirect cap capability remains unknown.",
+      "evidence": "At Ethereum block 26689413 (2026-12-22), minterContract() is factory 0xeed4c1ab31bbb95f53c66dcf40c58880f6f070a6 and the 48-hour timelock holds its mint, burn and admin roles, so the operator wallet described below can no longer mint. Historical review at Ethereum block 25295025 identified the factory operator EOA, token admin Safe and factory mint path. The August 15, 2026 review called reconciliation continuous because a designated collateral wallet could be compared with total GGBR supply. Under owner ruling D22, wallet totals alone do not document reserve-to-liability procedures for the exact token. The collateral and support pages rechecked October 1, 2026 advertise live totals and issuer-stated in-situ gold but do not publish a dated token-specific reconciliation engagement; current reconciliation is unknown, not absent. At block 26097123, both active implementations are unchanged, the factory EOA holds factory mint/admin roles but not token supply-manager/admin roles, and the token Safe holds SUPPLY_MANAGER_ROLE. Ordinary issuance and staking rewards enter the token cap guard; the Safe can raise that ceiling without a reserve-posting condition. D14 therefore retains the adverse asset-wide unbounded cap semantics while the EOA's broad indirect cap capability remains unknown.",
       "reviewer": "Claude Phase 0c continuation; Kimi P2 control cohort dc-4 (lead dai-makerdao); Sol economic-posture batch 2026-08-15",
       "reviewedAt": "2026-08-15",
       "sources": [

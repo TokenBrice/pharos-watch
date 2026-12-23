@@ -280,8 +280,8 @@ describe("handleStablecoinDetail", () => {
     const { ctx } = makeCtx();
     const res = await handleStablecoinDetail(db, "reusd-resupply", ctx);
 
-    const body = (await readJsonResponse(res, 200)) as { address?: string };
-    expect(body.address).toBe("0x57ab1e0003f623289cd798b1824be09a793e4bec");
+    const body = await readJsonResponse(res, 200);
+    expect(body).toMatchObject({ address: "0x57ab1e0003f623289cd798b1824be09a793e4bec", tokensSource: "defillama" });
   });
 
   it("applies curated detail address overrides to fresh cache hits", async () => {
@@ -399,6 +399,7 @@ describe("handleStablecoinDetail", () => {
     expect(response.headers.get("Warning")).toMatch(/^110 /);
     const body = await response.json() as { tokens: unknown[] };
     expect(body).toMatchObject({
+      tokensSource: rescue ? "supply-history" : "defillama",
       pegMechanism: "fiat-backed", _meta: { updatedAt: observedAt, status: "stale", reason: "detail-history-fallback" },
     });
     expect(body.tokens).toEqual(rescue

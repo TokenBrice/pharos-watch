@@ -4,7 +4,7 @@
     "mintPath": "wrapped-or-variant-inherited",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "autoUSD is a Tokemak (AUTO Finance) Autopool USDC strategy-vault share token: shares mint only through the permissionless ERC-4626 deposit flow (Etherscan-verified AutopoolETH implementation 0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695, compiler v0.8.24; live asset/totalAssets/maxDeposit/factory reads 2026-07-20), and the transparent-proxy upgrade path is controlled by a 6-of-11 Safe. Durable base USDC issuance remains inherited from Circle.",
+    "summary": "autoUSD is a Tokemak (AUTO Finance) Autopool USDC strategy-vault share token: holder shares are issued through the permissionless ERC-4626 deposit flow; the verified AutopoolETH implementation also mints profit-locking shares to the vault and can mint fee shares to a fee sink set by Auto Finance role-holding Safes (fees are zero and no sink is set at block 26689488) (Etherscan-verified AutopoolETH implementation 0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695, compiler v0.8.24; live asset/totalAssets/maxDeposit/factory reads 2026-07-20), and the transparent-proxy upgrade path is controlled by a 6-of-11 Safe. Durable base USDC issuance remains inherited from Circle.",
     "inheritedFrom": "usdc-circle",
     "economicCapSemantics": "unbounded",
     "reconciliation": "not-applicable",
@@ -53,7 +53,7 @@
         "directMintAbility": "none",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "No admin mint surface is exposed on the live proxy; share supply grows only through ERC-4626 deposits (maxDeposit bound observed positive 2026-07-20).",
+        "capDescription": "No arbitrary admin mint function is exposed. Share supply grows through ERC-4626 deposits, through profit-locking shares minted to the vault, and through fee shares if fee-setter roles enable a sink and rate (periodic fee capped at 10% a year; streaming fee on profit must be below 100%). Fees are zero at block 26689488.",
         "sources": [
           {
             "label": "Auto Finance contract addresses",
@@ -78,7 +78,7 @@
         ],
         "observedAt": "2026-07-20",
         "observedBlock": 25539960,
-        "evidence": "Etherscan now carries the fully verified source of the deployed implementation: contract name AutopoolETH, compiler v0.8.24+commit.e11b9ed9, with a complete ERC-4626 surface (deposit/mint/withdraw/redeem) and Tokemak Autopool machinery (checked 2026-07-20). Live reads the same day: asset() returns USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, totalAssets() ~8.72M USDC-units coherent with totalSupply at the share price, maxDeposit() positive, factory() = Tokemak AutopoolFactory 0x2b2ca9b783a04eba9c220898a6aeed4df81ceb72, isShutdown() = false, and MINTER_ROLE/DEFAULT_ADMIN_ROLE calls revert. Shares mint only through the permissionless ERC-4626 deposit flow; no separate admin/role mint surface exists."
+        "evidence": "Etherscan now carries the fully verified source of the deployed implementation: contract name AutopoolETH, compiler v0.8.24+commit.e11b9ed9, with a complete ERC-4626 surface (deposit/mint/withdraw/redeem) and Tokemak Autopool machinery (checked 2026-07-20). Live reads the same day: asset() returns USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, totalAssets() ~8.72M USDC-units coherent with totalSupply at the share price, maxDeposit() positive, factory() = Tokemak AutopoolFactory 0x2b2ca9b783a04eba9c220898a6aeed4df81ceb72, isShutdown() = false, and MINTER_ROLE/DEFAULT_ADMIN_ROLE calls revert. No arbitrary admin mint function exists. Besides ERC-4626 deposits, the implementation mints profit-locking shares to itself and fee shares to a configured fee sink; AccessController roles can set sink and rate (both zero at block 26689488)."
       },
       {
         "chain": "ethereum",
@@ -137,6 +137,109 @@
         "observedAt": "2026-07-20",
         "observedBlock": 25573280,
         "evidence": "At Ethereum block 25539960, ProxyAdmin 0x84a317... getProxyImplementation(autoUSD) returned 0xfb2ebded..., getProxyAdmin(autoUSD) returned itself, and owner() returned this Safe. The Safe returned 11 owners, threshold 6, version 1.3.0, and no enabled modules. Its Safe Transaction Service record reported zero guard and module guard, fallback handler 0xf48f..., and master copy 0xd9db.... A fixed-block follow-up at Ethereum block 25573280 reconfirmed owner() = this Safe, getOwners() = the listed 11 EOAs, getThreshold() = 6, and getModulesPaginated() = []. An eth_call to ProxyAdmin.upgrade(autoUSD, currentImplementation) from the Safe address succeeded. 2026-07-21 mint-authority classification note: the deployed implementation has no on-chain MINTER_ROLE/grant mechanism (confirmed reverting), so this Safe's only mint-adjacent capability is that its unrestricted proxy-upgrade power can introduce or change mint logic at will; recorded here as can-authorize rather than a distinct on-chain role grant."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x8b4334d4812c530574bd4f2763fcd22de94a969b",
+        "label": "Auto Finance AccessController fee and pool admin Safe (6-of-11)",
+        "role": "governor",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "threshold": 6,
+        "signerCount": 11,
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.1.1",
+          "owners": [
+            "0x0979f633ac8b35f17e2dd4a50ccbfab30ab25993",
+            "0x106b86d14f7febef29436d14f9ef7ccc5a2c4699",
+            "0x2d975be27dc534dca48d423c2e8a0d61f9b72b61",
+            "0x460eab9041d85be2ab8512896c5df9a8932d5b50",
+            "0x4ab8ec9dc7ffae83551cddc3778da21a94497332",
+            "0x4dbbdbd5a047200ea98546ce3531c0f7e4e4dcb2",
+            "0x575f7a57fce3567709f9e0a4b066a1d2835e5f4e",
+            "0x668193b5c71d22207e32e8b54d699c97c39dc9a8",
+            "0x8969ff7a0140dc935fd75d7ba27acd42793143f2",
+            "0xa9fae4d613adb44f23839a4c52c9ca6af25bbb4a",
+            "0xaec19b0bd5ea526b01862a3d766337e32a0c829e"
+          ],
+          "threshold": 6,
+          "enabledModules": [
+            "0xcfbfac74c26f8647cbdb8c5caf80bb5b32e43134"
+          ],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 26689488,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "capDescription": "Can set the fee sink and fee rate, which lets the vault mint fee shares, and can shut the vault down. It has no arbitrary mint function.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689488,
+        "sources": [
+          {
+            "label": "Auto Finance AccessController",
+            "url": "https://etherscan.io/address/0x37767cbff88cb623e9404e959560984f7d742df6"
+          },
+          {
+            "label": "Ethereum AutopoolETH verified implementation",
+            "url": "https://eth.blockscout.com/address/0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695"
+          }
+        ],
+        "evidence": "At Ethereum block 26689488, AccessController 0x37767cbff88cb623e9404e959560984f7d742df6 listed this Safe under DEFAULT_ADMIN, AUTO_POOL_FEE_SETTER, AUTO_POOL_PERIODIC_FEE_SETTER, AUTO_POOL_ADMIN and EMERGENCY_PAUSER. The Safe returned threshold 6, 11 owners, version 1.1.1, enabled AllowanceModule 0xcfbfac74c26f8647cbdb8c5caf80bb5b32e43134 and a zero guard. No timelock sits in front of it. The fee sinks and rates were zero."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xa9900b2d550c406d1cf58da27228feeef21d447b",
+        "label": "Auto Finance AccessController fee and pool admin Safe (6-of-14)",
+        "role": "governor",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "threshold": 6,
+        "signerCount": 14,
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x0979f633ac8b35f17e2dd4a50ccbfab30ab25993",
+            "0x106b86d14f7febef29436d14f9ef7ccc5a2c4699",
+            "0x2d975be27dc534dca48d423c2e8a0d61f9b72b61",
+            "0x32e2753cdc2bd3b7518fd844eab622e72e517c1d",
+            "0x460eab9041d85be2ab8512896c5df9a8932d5b50",
+            "0x4ab8ec9dc7ffae83551cddc3778da21a94497332",
+            "0x4dbbdbd5a047200ea98546ce3531c0f7e4e4dcb2",
+            "0x57ad073dd17f69d558bd1ba43d4a39ebb131f3ec",
+            "0x668193b5c71d22207e32e8b54d699c97c39dc9a8",
+            "0x6859e4d86efa211eced3ee11b56709125208a643",
+            "0x8969ff7a0140dc935fd75d7ba27acd42793143f2",
+            "0xa9fae4d613adb44f23839a4c52c9ca6af25bbb4a",
+            "0xaec19b0bd5ea526b01862a3d766337e32a0c829e",
+            "0xe9b0fc83983400a6aa3a8ea775f8a3069e4949aa"
+          ],
+          "threshold": 6,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 26689488,
+          "observedAt": "2026-12-22",
+          "source": "onchain"
+        },
+        "capDescription": "Can set the fee sink and fee rate, which lets the vault mint fee shares, and can shut the vault down. It has no arbitrary mint function.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689488,
+        "sources": [
+          {
+            "label": "Auto Finance AccessController",
+            "url": "https://etherscan.io/address/0x37767cbff88cb623e9404e959560984f7d742df6"
+          },
+          {
+            "label": "Ethereum AutopoolETH verified implementation",
+            "url": "https://eth.blockscout.com/address/0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695"
+          }
+        ],
+        "evidence": "At Ethereum block 26689488, AccessController 0x37767cbff88cb623e9404e959560984f7d742df6 listed this Safe under DEFAULT_ADMIN, AUTO_POOL_FEE_SETTER, AUTO_POOL_ADMIN and EMERGENCY_PAUSER. The Safe returned threshold 6, 14 owners, version 1.4.1, no enabled modules and a zero guard. No timelock sits in front of it. The fee sinks and rates were zero."
       }
     ],
     "review": {
@@ -166,7 +269,7 @@
           "url": "https://ethereum-rpc.publicnode.com"
         }
       ],
-      "evidence": "At Ethereum block 25539960, autoUSD was an active USDC wrapper behind transparent proxy 0xa7569a44f348d3d70d8ad5889e50f78e33d80d35, whose ProxyAdmin is owned by the observed 6-of-11 Safe and can replace the implementation without a contract-enforced delay. The retained Tokemak commit is not source-aligned with deployed implementation 0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695. It is a different Solidity version and its deposit/mint call graph differs. The on-chain topology is preserved here, but it does not establish the deployed share-mint predicate. Durable base USDC issuance remains inherited from Circle. 2026-07-20 (Kimi P2 dc-2): the live share-mint predicate is established behaviorally. The proxy exposes a working ERC-4626 surface (asset() = USDC, totalAssets() ~8.72M USDC units coherent with totalSupply at the share price, maxDeposit() positive, factory() = Tokemak AutopoolFactory 0x2b2ca9b7..., isShutdown() = false; MINTER_ROLE/DEFAULT_ADMIN_ROLE/owner() all revert through the proxy), and the implementation self-identifies as 'autopoolUSDCTemplate Token'. No privileged mint outside the deposit flow is exposed; the sole privileged path is the 6-of-11 Safe's proxy upgrade authority. The implementation's unverified source remains a residual caveat, so confidence is manual-review. 2026-07-20 follow-up: the implementation source is now Etherscan-verified (AutopoolETH, v0.8.24), closing the source-alignment question from the 2026-07-15 review; live ERC-4626 reads confirm the deposit-only share-mint predicate.",
+      "evidence": "At Ethereum block 25539960, autoUSD was an active USDC wrapper behind transparent proxy 0xa7569a44f348d3d70d8ad5889e50f78e33d80d35, whose ProxyAdmin is owned by the observed 6-of-11 Safe and can replace the implementation without a contract-enforced delay. The retained Tokemak commit is not source-aligned with deployed implementation 0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695. It is a different Solidity version and its deposit/mint call graph differs. The on-chain topology is preserved here, but it does not establish the deployed share-mint predicate. Durable base USDC issuance remains inherited from Circle. 2026-07-20 (Kimi P2 dc-2): the live share-mint predicate is established behaviorally. The proxy exposes a working ERC-4626 surface (asset() = USDC, totalAssets() ~8.72M USDC units coherent with totalSupply at the share price, maxDeposit() positive, factory() = Tokemak AutopoolFactory 0x2b2ca9b7..., isShutdown() = false; MINTER_ROLE/DEFAULT_ADMIN_ROLE/owner() all revert through the proxy), and the implementation self-identifies as 'autopoolUSDCTemplate Token'. No arbitrary mint function is exposed. The 6-of-11 Safe holds proxy upgrade authority; separately, AccessController 0x37767cbff88cb623e9404e959560984f7d742df6 roles held by Safes 0x8b4334d4812c530574bd4f2763fcd22de94a969b (6-of-11) and 0xa9900b2d550c406d1cf58da27228feeef21d447b (6-of-14) can enable fee-share minting and shut the vault down, and four EMERGENCY_PAUSER accounts can pause transfers. The implementation's unverified source remains a residual caveat, so confidence is manual-review. 2026-07-20 follow-up: the implementation source is now Etherscan-verified (AutopoolETH, v0.8.24), closing the source-alignment question from the 2026-07-15 review; live ERC-4626 reads confirm that holder shares are issued against deposits.",
       "reviewer": "P2 mint-free cohort",
       "reviewedAt": "2026-07-20",
       "disposition": "scoreable"

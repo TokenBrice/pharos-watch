@@ -7,7 +7,7 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Adapter-held positions include Curve LP in the USDU/CHFU, USDU/EURU and USDU/USDC pools, USDU-denominated Morpho/TermMax claims, and reviewed USDC/USDT ERC-4626 positions in SwapBridgeMorphoV1 modules. The issuer's legacy backing API does not establish a complete all-module allocation.",
+  "collateral": "Adapter-held positions are Curve LP in the USDU/EURU and USDU/CHFU pools, paired with the protocol's own EURU and CHFU, shares of the USDU-denominated Morpho Core vault, and only about two dollars of USDC/USDT vault shares in the SwapBridgeMorphoV1 modules. The issuer does not publish a complete all-module allocation.",
   "pegMechanism": "Protocol-minted via DAO-approved adapters; secondary-market conversion and reviewed USDC/USDT swap modules provide liquidity-dependent exits with nominal-parity accounting.",
   "llamaId": "304",
   "detailProvider": "defillama",
@@ -37,9 +37,9 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Conflicting issuance docs and incomplete backing",
-      "message": "USDU Finance's transparency reporting covers only legacy Curve, TermMax, and Morpho modules and conflicts with its protocol-minting documentation. Residual modules and total liabilities are not reconciled, so reported collateralization is not a verified whole-book measure.",
-      "asOf": "2026-11-26",
+      "title": "Conflicting issuance docs and self-referential backing",
+      "message": "USDU Finance no longer publishes a backing report. On chain, about 85% of USDU supply was minted into Curve pools that pair it with the protocol's own EURU and CHFU, and almost all of the rest sits unlent in the protocol's own Morpho vault, so there is practically no external collateral. This conflicts with the protocol-minting documentation, which describes lending-market collateral.",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "USDU: protocol minting docs",

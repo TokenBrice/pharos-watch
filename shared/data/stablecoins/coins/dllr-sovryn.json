@@ -33,6 +33,16 @@
       "chain": "rootstock",
       "address": "0xc1411567d2670e24d9c4daaa7cda95686e1250aa",
       "decimals": 18
+    },
+    {
+      "chain": "ethereum",
+      "address": "0xbdbb63f938c8961af31ead3deba5c96e6a323dd1",
+      "decimals": 18
+    },
+    {
+      "chain": "bob",
+      "address": "0xf3107eec1e6f067552c035fd87199e1a5169cb20",
+      "decimals": 18
     }
   ],
   "collateralQuality": "alt-lst-bridged-or-mixed",

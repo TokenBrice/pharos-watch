@@ -200,7 +200,7 @@ export async function handleDetailSnapshotInputs(db: D1Database, url: URL): Prom
           entries.push(boundSnapshotEntry({
             id,
             status: "available",
-            liveSummary: projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(overlaid.detail), id, now),
+            liveSummary: projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(overlaid.detail), id, now, WORKER_TRACKED_META_BY_ID.get(id)?.detailProvider),
             supplyHistory,
             updatedAt: { liveSummary: liveSummaryUpdatedAt, supplyHistory: supplyHistoryUpdatedAt },
             freshness: {
@@ -275,7 +275,7 @@ export async function handleDetailSnapshotInputs(db: D1Database, url: URL): Prom
       entries.push(boundSnapshotEntry({
         id,
         status: "available",
-        liveSummary: projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(detail), id, now),
+        liveSummary: projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(detail), id, now, WORKER_TRACKED_META_BY_ID.get(id)?.detailProvider),
         supplyHistory,
         updatedAt: { liveSummary: liveSummaryUpdatedAt, supplyHistory: supplyHistoryUpdatedAt },
         freshness: {

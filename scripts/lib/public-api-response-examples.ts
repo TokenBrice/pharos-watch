@@ -467,6 +467,7 @@ export const PUBLIC_API_RESPONSE_EXAMPLES: Record<
         pegType: "peggedUSD",
         pegMechanism: "fiat-backed",
         price: 1.0,
+        tokensSource: "defillama",
         tokens: [{ date: SAMPLE_DAY_TS, circulating: { peggedUSD: 58_400_000_000 } }],
       },
     },

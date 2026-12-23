@@ -164,10 +164,10 @@ describe("AI summary editorial corrections", () => {
     expect(usdf.reviewedBy).toBeUndefined();
   });
 
-  it("does not claim that Hubble's borrow app works", () => {
+  it("states that Hubble's borrowing is switched off", () => {
     const hubble = summaries["usdh-hubble"].text;
     expect(hubble).not.toMatch(/borrow app remains (?:live|operational)/);
-    expect(hubble).toContain("Pharos has not verified that borrowing or redemption works");
+    expect(hubble).toContain("Hubble governance switched off new borrowing and collateral deposits on December 18, 2026");
   });
 
   it("drops RedCoin's superseded no-disclosure claims", () => {

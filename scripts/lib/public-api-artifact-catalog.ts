@@ -297,7 +297,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     referenceOrder: 2,
     responseSchema: "StablecoinDetailResponse",
     summary: "Stablecoin detail",
-    description: "Full current/historical per-coin analytics dossier for a canonical Pharos stablecoin ID. Nominal references follow the [pricing v6.38 contract](https://pharos.watch/api/reference/#get-api-stablecoins); optional `priceDerivation` accompanies only an overlaid canonical quote.",
+    description: "Full current/historical per-coin analytics dossier for a canonical Pharos stablecoin ID. Nominal references follow the [pricing v6.38 contract](https://pharos.watch/api/reference/#get-api-stablecoins); optional `priceDerivation` accompanies only an overlaid canonical quote. `tokensSource` names the series in `tokens[]`, which can measure a different quantity from `currentCirculatingUSD`; use `GET /api/supply-history` for the supply Pharos accepted each day.",
     tags: ["Stablecoins"],
     parameters: [STABLECOIN_ID_PARAM],
   },

@@ -82,6 +82,44 @@
           }
         ],
         "evidence": "At block 125055866, owner() on MINT-role contract 0x56f237297306220ebc062b7c0348418c9cdccbdb still returns this empty-code address. USDA hasRole(MINT, this address) and hasRole(DEFAULT_ADMIN_ROLE, this address) both return false. Historical block 112274230 recorded an owner-gated expand-minter path, but the source-unverified downstream caller policy was not reconstructed in this review. No key custody or threshold is disclosed."
+      },
+      {
+        "label": "USDA MINT role holder — APChain minter contract",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "chain": "apchain",
+        "address": "0x5a6f32de275bf7b02cdca8da7c9dbe654356deb3",
+        "modulesOrGuardsStatus": "unknown",
+        "capDescription": "This contract holds MINT on APChain USDA with no on-chain amount cap. Its source is not verified.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 16555824,
+        "sources": [
+          {
+            "label": "APChain RPC; USDA role and owner reads",
+            "url": "https://rpc.apchain.io"
+          }
+        ],
+        "evidence": "At APChain block 16555824 on 2026-12-23, hasRole(MINT, this address) returned true on APChain USDA 0xa4c4714a89a499074282f6fc7d136330c76804b7. Chain access was limited to the issuer-run RPC."
+      },
+      {
+        "label": "USDA DEFAULT_ADMIN_ROLE holder — APChain",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "chain": "apchain",
+        "address": "0xcbc91a2904dcec3993d9b60999eb99edfcc52d95",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "This account can grant or revoke MINT on APChain USDA and owns the MINT-role contract there.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 16555824,
+        "sources": [
+          {
+            "label": "APChain RPC; USDA role and owner reads",
+            "url": "https://rpc.apchain.io"
+          }
+        ],
+        "evidence": "At APChain block 16555824 on 2026-12-23, hasRole(DEFAULT_ADMIN_ROLE, this address) returned true on APChain USDA and owner() of the MINT-role contract returned this address. Its code is empty and no delay was found."
       }
     ],
     "economicCapSemantics": "unbounded",

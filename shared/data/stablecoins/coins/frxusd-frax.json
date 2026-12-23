@@ -8,7 +8,7 @@
     "governance": "centralized-dependent",
     "rwa": true
   },
-  "collateral": "Tokenized cash-equivalent reserves held by governance-approved enshrined custodians, each of which mints and redeems frxUSD against its backing asset subject to caps and fees. The official balance sheet at 2026-10-01T07:43:47Z reports WTGXX, USTB, BUIDL, Agora AUSD, USDC, a small Bridge USDB balance, and the Erebor Bank FBO frxUSD reserve account. WTGXX is held both in the redemption contract and in Frax Inc's BitGo Trust Account. Governance approval alone does not establish a current balance for other eligible assets.",
+  "collateral": "Tokenized cash-equivalent reserves and a bank reserve account. Governance-approved enshrined custodian contracts mint and redeem frxUSD against the asset each one holds, subject to caps and fees; reserves held outside those contracts, including most of the WTGXX, cannot be redeemed through them. The official balance sheet at 2026-10-01T07:43:47Z reports WTGXX, USTB, BUIDL, Agora AUSD, USDC, a small Bridge USDB balance, and the Erebor Bank FBO frxUSD reserve account. WTGXX is held both in the redemption contract and in Frax Inc's BitGo Trust Account. Governance approval alone does not establish a current balance for other eligible assets.",
   "pegMechanism": "1:1 mint and redemption through governance-approved enshrined custodians; each custodian holds provable on-chain reserves and can mint or burn frxUSD 1:1; redeemable from any custodian with available collateral",
   "mechanismArchetype": "tbill",
   "llamaId": "235",
@@ -204,6 +204,11 @@
       "chain": "somnia",
       "address": "0x00000000d61733e7a393a10a5b48c311abe8f1e5",
       "decimals": 18
+    },
+    {
+      "chain": "robinhood",
+      "address": "0x00000000d61733e7a393a10a5b48c311abe8f1e5",
+      "decimals": 18
     }
   ],
   "custodyModel": "mixed",
@@ -229,11 +234,11 @@
     {
       "type": "warning",
       "title": "Abstract in limited operational mode",
-      "message": "Abstract entered limited operational mode on December 15, 2026. Official routes cover ETH via the native bridge and USDC and PENGU via Stargate. Check the migration hub for a frxUSD route and bridge off while the chain remains operational. Other-network frxUSD deployments are unaffected.",
+      "message": "Abstract entered limited operational mode on December 15, 2026. Official routes cover ETH via the native bridge and USDC and PENGU via Stargate. Frax removed frxUSD's LayerZero bridge peers for Abstract in October 2026, so frxUSD has no Frax bridge route off the chain; holders should swap into an asset with a supported route or contact Frax. Other-network frxUSD deployments are unaffected.",
       "chains": [
         "abstract"
       ],
-      "asOf": "2026-12-16",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "Abstract: limited operations",

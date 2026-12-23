@@ -20,6 +20,7 @@ import { getCompletedSupplySnapshot } from "../../lib/supply-snapshot-completion
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isCommodityPeg } from "@shared/lib/filter-tags";
 import type { PegCurrency } from "@shared/types/core";
+import type { DetailTokensSource } from "@shared/types/supply";
 
 export const CACHE_TTL_SECONDS = PER_COIN_CACHE_TTL_SECONDS;
 export const DETAIL_UPSTREAM_TIMEOUT_MS = 12_000;
@@ -57,7 +58,12 @@ export function admitCommodityDetailCache(
 
 type DetailCacheEntry = { value: string; updatedAt: number } | null;
 type DetailTokens = Record<string, unknown>[];
-type ResolvedDetailHistory = { tokens: DetailTokens; observedAt: number | null; fallback: boolean };
+type ResolvedDetailHistory = {
+  tokens: DetailTokens;
+  tokensSource: DetailTokensSource;
+  observedAt: number | null;
+  fallback: boolean;
+};
 type DefiLlamaCoinChartPricePoint = { timestamp: number; price: number };
 
 interface DefiLlamaCoinChartEntry {
@@ -72,11 +78,11 @@ export interface DetailResponseHelpers {
   cached: DetailCacheEntry;
   createFreshResponseFromBody(body: string): Response;
   createFreshResponseFromTokens(tokens: DetailTokens): Response;
-  createFallbackResponseFromTokens(tokens: DetailTokens, observedAt: number | null): Response;
+  createFallbackResponseFromTokens(tokens: DetailTokens, observedAt: number | null, body?: Record<string, unknown>): Response;
   createResponseFromResolvedTokens(history: ResolvedDetailHistory, body?: Record<string, unknown>): Response;
   resolveTokensWithSupplyHistoryFallback(
     tokens: DetailTokens,
-    reasons: { emptyReason: string; staleReason: string },
+    options: { tokensSource: DetailTokensSource; emptyReason: string; staleReason: string },
   ): Promise<ResolvedDetailHistory>;
   staleCacheOrError(status: number, message: string): Response;
   trySupplyHistoryFallback(reason: string, latestTokenDate?: number | null): Promise<Response | null>;
@@ -249,6 +255,7 @@ export function createDetailResponseHelpers(config: {
   const cacheKey = `detail:${config.stablecoinId}`;
   const cached = admitCommodityDetailCache(config.stablecoinId, config.cached);
   const historyVersion = { commodityHistoryVersion: commodityHistoryVersion(config.stablecoinId) };
+  const supplyHistoryBody = { ...historyVersion, tokensSource: "supply-history" satisfies DetailTokensSource };
   // Failed/oversized cache writes used to vanish into sampled console logs,
   // leaving flagship coins on a synchronous-refetch-per-request path for
   // weeks. A small marker row makes the failure visible to the staleness
@@ -322,7 +329,7 @@ export function createDetailResponseHelpers(config: {
   ): Promise<Response | null> => {
     const tokens = await loadSupplyHistoryFallback(reason, latestTokenDate);
     if (tokens.length === 0) return null;
-    return createFallbackResponseFromTokens(tokens, getLatestDetailTokenDate(tokens), historyVersion);
+    return createFallbackResponseFromTokens(tokens, getLatestDetailTokenDate(tokens), supplyHistoryBody);
   };
 
   const createFreshResponseFromBody = (body: string): Response => {
@@ -347,10 +354,12 @@ export function createDetailResponseHelpers(config: {
   const createResponseFromResolvedTokens = (
     history: ResolvedDetailHistory,
     body?: Record<string, unknown>,
-  ): Response =>
-    history.fallback || !isDetailHistoryFresh(history.tokens)
-      ? createFallbackResponseFromTokens(history.tokens, history.observedAt, { ...body, ...historyVersion })
-      : createFreshResponseFromBody(JSON.stringify({ ...body, ...historyVersion, tokens: history.tokens }));
+  ): Response => {
+    const detail = { ...body, ...historyVersion, tokensSource: history.tokensSource };
+    return history.fallback || !isDetailHistoryFresh(history.tokens)
+      ? createFallbackResponseFromTokens(history.tokens, history.observedAt, detail)
+      : createFreshResponseFromBody(JSON.stringify({ ...detail, tokens: history.tokens }));
+  };
 
   const serveWrapperHistory = async (): Promise<Response> => {
     const tokens = await loadSupplyHistoryFallback("wrapper-history").catch((error) => {
@@ -359,9 +368,9 @@ export function createDetailResponseHelpers(config: {
     });
     const observedAt = tokens.reduce((latest, token) => Math.max(latest, Number(token.supplyObservedAt)), 0);
     if (observedAt <= 0) return createWrapperDetailUnavailableResponse();
-    const body = JSON.stringify({ ...historyVersion, commodityHistoryObservedAt: observedAt, tokens });
+    const body = JSON.stringify({ ...supplyHistoryBody, commodityHistoryObservedAt: observedAt, tokens });
     if (!isDetailHistoryFresh([{ date: observedAt }])) {
-      return createFallbackResponseFromTokens(tokens, observedAt, { ...historyVersion, commodityHistoryObservedAt: observedAt });
+      return createFallbackResponseFromTokens(tokens, observedAt, { ...supplyHistoryBody, commodityHistoryObservedAt: observedAt });
     }
     queueCacheWrite(body);
     config.onFreshAcquisition?.();
@@ -372,21 +381,21 @@ export function createDetailResponseHelpers(config: {
 
   const resolveTokensWithSupplyHistoryFallback = async (
     tokens: DetailTokens,
-    reasons: { emptyReason: string; staleReason: string },
+    options: { tokensSource: DetailTokensSource; emptyReason: string; staleReason: string },
   ): Promise<ResolvedDetailHistory> => {
-    if (tokens.length === 0) {
-      const fallbackTokens = await loadSupplyHistoryFallback(reasons.emptyReason);
-      const resolved = fallbackTokens.length > 0 ? fallbackTokens : tokens;
-      return { tokens: resolved, observedAt: getLatestDetailTokenDate(resolved), fallback: true };
-    }
+    const { tokensSource } = options;
+    const resolveFallback = (fallbackTokens: DetailTokens): ResolvedDetailHistory => {
+      const rescued = fallbackTokens.length > 0;
+      const resolved = rescued ? fallbackTokens : tokens;
+      return {
+        tokens: resolved, tokensSource: rescued ? "supply-history" : tokensSource,
+        observedAt: getLatestDetailTokenDate(resolved), fallback: true,
+      };
+    };
+    if (tokens.length === 0) return resolveFallback(await loadSupplyHistoryFallback(options.emptyReason));
 
     if (!isDetailHistoryFresh(tokens)) {
-      const fallbackTokens = await loadSupplyHistoryFallback(
-        reasons.staleReason,
-        getLatestDetailTokenDate(tokens),
-      );
-      const resolved = fallbackTokens.length > 0 ? fallbackTokens : tokens;
-      return { tokens: resolved, observedAt: getLatestDetailTokenDate(resolved), fallback: true };
+      return resolveFallback(await loadSupplyHistoryFallback(options.staleReason, getLatestDetailTokenDate(tokens)));
     }
 
     if (config.stablecoinId === "xaut-tether") {
@@ -404,7 +413,7 @@ export function createDetailResponseHelpers(config: {
           nativeSupplySource: checkpoint.nativeSupplySource, nativeSupplyObservedAt: checkpoint.nativeSupplyObservedAt } : token;
       });
     }
-    return { tokens, observedAt: getLatestDetailTokenDate(tokens), fallback: false };
+    return { tokens, tokensSource, observedAt: getLatestDetailTokenDate(tokens), fallback: false };
   };
 
   return {

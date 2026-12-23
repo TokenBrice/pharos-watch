@@ -29,13 +29,13 @@ const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(ca
 
 describe("ERC-4626 deployment parity", () => {
   it("preserves every rate field in deterministic source order, including Axis and independent precisions", () => {
-    // 70 ERC-4626/Axis/XGLD entries plus the four reviewed Wave 3B custom readers
-    // (fxSAVE nav, asUSDF exchangePrice, FalconX virtualPrice(AA), sUSD1+ unit NAV).
+    // 70 ERC-4626/Axis/XGLD entries plus the three reviewed Wave 3B custom readers
+    // (fxSAVE nav, asUSDF exchangePrice, sUSD1+ unit NAV).
     // STBT and USDN add two fixed-share rebase readers.
     // Five standalone staking vaults join the existing Theo reader.
-    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(81);
-    // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn).
-    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("c9b70013b7435d779a489d071bf91d166ddefe288f4c5f33526b4d30611edbef");
+    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(80);
+    // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn, wsrusd-reservoir).
+    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("9009fcc6980ddf2d67245696385071b9885c63850090a9eee541cb642679653c");
   });
 
   it("preserves every NAV deployment triple, trust flag and route order", () => {

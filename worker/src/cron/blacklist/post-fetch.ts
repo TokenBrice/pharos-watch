@@ -1,12 +1,14 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { buildBlacklistContractBalanceKey, getBlacklistPriceAssetId } from "@shared/lib/blacklist";
 import { blacklistEventOrderSql } from "@shared/lib/blacklist-event-order";
+import { canonicalBlacklistAddress } from "@shared/lib/tron-address";
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import { D1_BATCH_SIZE } from "../../lib/constants";
 import { buildInClause, D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../../lib/db";
 import { type RateLimitedFetch } from "../../lib/evm-logs";
 import { type ChainRpcConfig } from "../../lib/chain-registry";
 import {
+  enqueueCurrentBalanceDebt,
   MAX_SCAN_PHASE_BALANCE_CAPTURES,
   syncCurrentBalanceCacheForRows,
   type SyncCurrentBalanceCacheResult,
@@ -46,6 +48,13 @@ interface ProcessFetchedBlacklistRowsOptions {
   runBudget: BlacklistRunBudget;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
+  /** Cursor before this scan; rows at or below it come from the event-index re-read. */
+  previousCursor: number;
+}
+
+export function isRereadBlacklistRow(row: BlacklistRow, previousCursor: number): boolean {
+  // Tron rows keep whole seconds, the cursor milliseconds: the cursor's own second counts as new.
+  return (row.chain_id === "tron" ? row.timestamp * 1000 + 999 : row.block_number) <= previousCursor;
 }
 
 async function filterNewBlacklistRows(
@@ -149,8 +158,10 @@ export async function processFetchedBlacklistRows(
 }> {
   const newRows = await filterNewBlacklistRows(options.db, options.rows, options.signal);
   const newRowIds = new Set(newRows.map((row) => row.id));
-  const duplicateRows = options.rows.filter((row) => !newRowIds.has(row.id));
-  const duplicateCount = options.rows.length - newRows.length;
+  const isReread = (row: BlacklistRow) => isRereadBlacklistRow(row, options.previousCursor);
+  // A stored row behind the cursor was already synced; only an unfinished run leaves one ahead of it.
+  const duplicateRows = options.rows.filter((row) => !newRowIds.has(row.id) && !isReread(row));
+  const duplicateCount = duplicateRows.length;
   if (duplicateCount > 0) {
     logWorkerEventArgs("handler", "info",
       `[sync-blacklist] Skipping ${duplicateCount} previously ingested row(s) before enrichment/cache sync`,
@@ -226,8 +237,17 @@ export async function processFetchedBlacklistRows(
     `[sync-blacklist] enrichRowBalances (${options.chainLabel}): attempted=${enrichCounters.attempted} succeeded=${enrichCounters.succeeded} failed=${enrichCounters.failed}`,
   );
 
+  // A late row whose address also has an event ahead of the cursor is part of that ordinary sequence.
+  const freshAddresses = new Set(newRows.filter((row) => !isReread(row))
+    .map((row) => canonicalBlacklistAddress(row.chain_id, row.address)));
+  const isLate = (row: BlacklistRow) =>
+    isReread(row) && !freshAddresses.has(canonicalBlacklistAddress(row.chain_id, row.address));
+  // Any other late row may precede stored ones, so the debt lane settles its address from the full stored
+  // history. No later scan retries it: the debt must exist before the row does.
+  const lateRows = filterCacheRepairLedgerRows(newRows.filter(isLate));
+  if (lateRows.length > 0) await enqueueCurrentBalanceDebt(options.db, lateRows);
   const insertedRows = await insertBlacklistRows(options.db, newRows, options.signal);
-  const ledgerRows = newRows.filter((row) => row.suppression_reason == null);
+  const ledgerRows = newRows.filter((row) => row.suppression_reason == null && !isLate(row));
   const duplicateLedgerRows = filterCacheRepairLedgerRows(duplicateRows);
   const latestKnownRepairRows = await fetchLatestKnownRepairRows(options.db, duplicateLedgerRows, options.signal);
   const cacheSyncRows = [...ledgerRows, ...duplicateLedgerRows];

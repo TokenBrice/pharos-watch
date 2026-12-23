@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "USYC has materially unbounded native issuer issuance on Ethereum and Solana: Ethereum max-allowance minters and immediate token-owner upgrade control, plus Solana program-controlled mint and upgrade surfaces. BSC USYC is an issuer-operated Cross Chain Teller representation sourced from Ethereum; its bridge minter, Entitlements/admin, shared allowance, and token upgrade controls are scored under bridgeRouteRisk, not canonical Mint Authority.",
+    "summary": "USYC has materially unbounded native issuer issuance on Ethereum and Solana: Ethereum max-allowance minters, immediate token-owner upgrade control, and separate EOA keys that can upgrade the Teller and PriceReporter minter proxies without delay, plus Solana program-controlled mint and upgrade surfaces. BSC USYC is an issuer-operated Cross Chain Teller representation sourced from Ethereum; its bridge minter, Entitlements/admin, shared allowance, and token upgrade controls are scored under bridgeRouteRisk, not canonical Mint Authority.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -245,6 +245,58 @@
           }
         ],
         "evidence": "At Ethereum block 25526129, this zero-code EOA was token owner. The UUPS implementation's _authorizeUpgrade is onlyOwner, so the account could replace native mint logic immediately with no on-chain delay. The current implementation still requires minterAllowance and does not give the owner a direct mint path by itself."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x8b1a2015758578669e1ddbd98242648130a3a55b",
+        "deploymentRefs": [
+          "ethereum:0x136471a34f6ef19fe571effc1ca711fdb8e49f2b"
+        ],
+        "label": "USYC Ethereum Teller upgrade owner",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "eoa:evm:0x8b1a2015758578669e1ddbd98242648130a3a55b"
+        ],
+        "capDescription": "Can replace the Teller implementation immediately, which would remove the USDC subscription condition on a max-allowance minter.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689452,
+        "sources": [
+          {
+            "label": "USYC Teller verified implementation",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xb69ecb156dc0028198028c501340d5367845ca72"
+          }
+        ],
+        "evidence": "At Ethereum block 26689452, owner() on Teller proxy 0xeE35F963BFC71b51eC95147f26c030D674ea30e6 returned this address, which has no bytecode. The verified UUPS implementation lets only the owner authorize an upgrade, with no delay, and the proxy's USYC minterAllowance was uint256.max."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x0a18ae6fc841226d611931d38ecec8893ac89f5a",
+        "deploymentRefs": [
+          "ethereum:0x136471a34f6ef19fe571effc1ca711fdb8e49f2b"
+        ],
+        "label": "USYC Ethereum PriceReporter upgrade owner",
+        "role": "proxy-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "eoa:evm:0x0a18ae6fc841226d611931d38ecec8893ac89f5a"
+        ],
+        "capDescription": "Can replace the PriceReporter implementation, a max-allowance minter, immediately and so mint USYC.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689452,
+        "sources": [
+          {
+            "label": "USYC PriceReporter verified implementation",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x88bd154df6ab08f71443e845841727162d88f65b"
+          }
+        ],
+        "evidence": "At Ethereum block 26689452, owner() on PriceReporter proxy 0x9fde717a21c5b272B8956d3AA0c3551E1FFd23D7 returned this address, which has no bytecode. The verified UUPS implementation lets only the owner authorize an upgrade, with no delay, and the proxy's USYC minterAllowance was uint256.max."
       },
       {
         "chain": "solana",

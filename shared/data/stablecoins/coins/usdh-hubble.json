@@ -8,7 +8,7 @@
     "governance": "centralized-dependent"
   },
   "collateral": "The Peg Stability Module accounts for 94.5801% of issuance in USDC. The remaining 5.4199% comes from CDPs backed by mSOL, SOL, daoSOL, USDH and USDC in the deprecated Kamino kUSDH-USDC vault, and other collateral including impaired Sollet soBTC.",
-  "pegMechanism": "Borrowers mint USDH against overcollateralized Solana vaults, while the Peg Stability Module supports zero-slippage USDH/USDC conversion and holds deposited USDC as direct backing",
+  "pegMechanism": "The Peg Stability Module mints USDH for USDC with no fee and redeems it for USDC at a 50 bps fee, holding the deposited USDC as direct backing; existing overcollateralized Solana vaults remain, but Hubble governance switched off new borrowing and collateral deposits on December 18, 2026",
   "mechanismArchetype": "cdp",
   "mechanismArchetypeReview": {
     "disposition": "resolved",
@@ -58,8 +58,8 @@
     {
       "type": "info",
       "title": "Small float and dormant trading",
-      "message": "Hubble USDH has a small circulating float and dormant secondary trading. Hubble's documentation domain (docs.hubbleprotocol.io) no longer resolves, and Pharos has not verified borrowing or redemption on the remaining web app. The May 2026 cemetery entry is a historical assessment, not a current exclusion.",
-      "asOf": "2026-11-26",
+      "message": "Hubble USDH has a small circulating float and dormant secondary trading. Hubble governance switched off new borrowing and collateral deposits on December 18, 2026, and vault redemption is disabled, while Peg Stability Module redemptions to USDC were still executing on chain on December 22, 2026. Hubble's documentation domain (docs.hubbleprotocol.io) no longer resolves. The May 2026 cemetery entry is a historical assessment, not a current exclusion.",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "Hubble Protocol: web app",

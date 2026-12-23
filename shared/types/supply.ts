@@ -36,6 +36,11 @@ const StablecoinDetailTokenSchema = z.object({
   circulating: PegBucketsSchema.optional(),
 }).passthrough();
 
+const DetailTokensSourceSchema = z.enum([
+  "defillama", "defillama-protocol-tvl", "coingecko-market-cap", "supply-history", "stablecoins-cache",
+]);
+export type DetailTokensSource = z.infer<typeof DetailTokensSourceSchema>;
+
 /** Public per-coin detail response; provider-specific fields intentionally pass through. */
 export const StablecoinDetailResponseSchema = z.object({
   price: z.number().nullable().optional(),
@@ -71,6 +76,7 @@ export const StablecoinDetailResponseSchema = z.object({
    * dated history for current unavailable supply.
    */
   currentSupplyUnavailableReason: SupplyUnavailableReasonSchema.optional(),
+  tokensSource: DetailTokensSourceSchema.optional().describe("Series served in tokens[]. A provider series can measure a different quantity from currentCirculatingUSD, most often coingecko-market-cap. GET /api/supply-history serves the supply Pharos accepted each day, with its source per row. Absent when tokens[] is empty or on a response cached before this field existed."),
   tokens: z.array(StablecoinDetailTokenSchema).optional(),
 }).passthrough();
 export type StablecoinDetailResponse = z.infer<typeof StablecoinDetailResponseSchema>;

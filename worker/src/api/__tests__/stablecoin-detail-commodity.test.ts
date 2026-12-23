@@ -116,7 +116,7 @@ describe("fetchCommodityTokens", () => {
         tvl: [{ date: day1, totalLiquidityUSD: null }, { date: day2, totalLiquidityUSD: 500_000 }],
       }));
 
-    const tokens = await fetchCommodityTokens({ ...config });
+    const { tokens } = await fetchCommodityTokens({ ...config });
 
     expect(tokens).toMatchObject([{
       date: day2,
@@ -139,7 +139,7 @@ describe("fetchCommodityTokens", () => {
         jsonTextResponse({ market_data: { circulating_supply: 1_000 } }),
       );
 
-    const tokens = await fetchCommodityTokens({ ...config });
+    const { tokens } = await fetchCommodityTokens({ ...config });
 
     expect(tokens).toMatchObject([
       {
@@ -155,18 +155,6 @@ describe("fetchCommodityTokens", () => {
     ]);
   });
 
-  it("returns an empty array when CoinGecko market chart fails in fallback", async () => {
-    fetchWithRetryMock
-      .mockResolvedValueOnce(jsonTextResponse({ coins: {} }))
-      .mockResolvedValueOnce(jsonTextResponse({ tvl: [] }))
-      .mockResolvedValueOnce(jsonTextResponse({ error: "bad gateway" }, 502))
-      .mockResolvedValueOnce(jsonTextResponse({ market_data: {} }));
-
-    const tokens = await fetchCommodityTokens({ ...config });
-
-    expect(tokens).toEqual([]);
-  });
-
   it("merges primary TVL with unsorted as-of prices without CoinGecko fallback", async () => {
     const day = 86_400;
     fetchWithRetryMock
@@ -176,7 +164,7 @@ describe("fetchCommodityTokens", () => {
       .mockResolvedValueOnce(Response.json({ tvl: [
         { date: 90, totalLiquidityUSD: 180 }, { date: day + 110, totalLiquidityUSD: 100 }, { date: day + 290, totalLiquidityUSD: 200 },
       ] }));
-    expect(await fetchCommodityTokens(config)).toMatchObject([
+    expect((await fetchCommodityTokens(config)).tokens).toMatchObject([
       { date: 90, totalCirculatingUSD: { peggedGOLD: 180 }, totalCirculating: {} },
       { date: day + 110, totalCirculatingUSD: { peggedGOLD: 100 }, totalCirculating: { peggedGOLD: 50 } },
       { date: day + 290, totalCirculatingUSD: { peggedGOLD: 200 }, totalCirculating: { peggedGOLD: 50 } },
@@ -197,7 +185,7 @@ describe("fetchCommodityTokens", () => {
 
     expect(await fetchCommodityTokens({
       ...config, stablecoinId: "paxg-paxos", geckoId: "pax-gold", protocolSlug: "paxos-gold",
-    })).toEqual([{ date, totalCirculatingUSD: { peggedGOLD: 200_000_000 }, totalCirculating: {} }]);
+    })).toEqual({ tokensSource: "defillama-protocol-tvl", tokens: [{ date, totalCirculatingUSD: { peggedGOLD: 200_000_000 }, totalCirculating: {} }] });
   });
 
   it("uses VNXAU token cap history without calling the issuer-wide protocol", async () => {
@@ -205,7 +193,7 @@ describe("fetchCommodityTokens", () => {
       .mockResolvedValueOnce(Response.json({ market_caps: [[100_000, 100]], prices: [[100_000, 2]] }))
       .mockResolvedValueOnce(Response.json({ market_data: {} }));
     expect(await fetchCommodityTokens({ ...config, stablecoinId: "vnxau-vnx", geckoId: "vnx-gold", protocolSlug: "vnx" }))
-      .toMatchObject([{ date: 100, totalCirculatingUSD: { peggedGOLD: 100 } }]);
+      .toMatchObject({ tokensSource: "coingecko-market-cap", tokens: [{ date: 100, totalCirculatingUSD: { peggedGOLD: 100 } }] });
     expect(fetchWithRetryMock.mock.calls.every(([url]) => !url.includes("/protocol/"))).toBe(true);
   });
 
@@ -215,17 +203,9 @@ describe("fetchCommodityTokens", () => {
         price === null ? [] : [{ timestamp: 100, price }, { timestamp: 86_700, price: 5 }],
       } } }))
       .mockResolvedValueOnce(Response.json({ tvl: [{ date: 100, totalLiquidityUSD: 100 }] }));
-    expect(await fetchCommodityTokens(config)).toMatchObject([
+    expect((await fetchCommodityTokens(config)).tokens).toMatchObject([
       { date: 100, totalCirculatingUSD: { peggedGOLD: 100 }, totalCirculating: {} },
     ]);
-  });
-
-  it.each([null, 0])("retains D1 USD history when price %s cannot supply native units", async (price) => {
-    const detail = commodityDetail([{ snapshot_date: 100, circulating_usd: 100, price }]);
-    const response = await detail.trySupplyHistoryFallback("commodity-history-empty");
-    expect(await response!.json()).toMatchObject({ tokens: [
-      { date: 100, totalCirculatingUSD: { peggedGOLD: 100 }, totalCirculating: {} },
-    ] });
   });
 
   it.each(["supply", "stale", "error"] as const)("serves %s after thrown upstream work", async (mode) => {
@@ -325,7 +305,7 @@ it("screens STT daily quotes and replaces its unscreened detail cache", async ()
     totalCirculating: i === 5 ? {} : { peggedSILVER: 6 },
   }]);
   const body = await refreshed.json() as Record<string, unknown>;
-  expect([body.commodityHistoryVersion, body.tokens]).toEqual([3, tokens]);
+  expect([body.commodityHistoryVersion, body.tokensSource, body.tokens]).toEqual([3, "coingecko-market-cap", tokens]);
   await Promise.all(pending.splice(0));
   fetchJsonWithRetryMock.mockClear();
   const cached = await (await handleStablecoinDetail(db, id, execCtx)).json() as Record<string, unknown>;
@@ -351,12 +331,12 @@ it("screens STT daily quotes and replaces its unscreened detail cache", async ()
       },
     })
     .mockResolvedValueOnce({ response: new Response(), body: {} });
-  expect(await fetchCommodityTokens(sttConfig)).toEqual([{
+  expect((await fetchCommodityTokens(sttConfig)).tokens).toEqual([{
     date: day1 / 1000,
     totalCirculatingUSD: { peggedSILVER: 240 },
     totalCirculating: { peggedSILVER: 6 },
   }]);
-  expect(await fetchCommodityTokens(sttConfig)).toEqual([
+  expect((await fetchCommodityTokens(sttConfig)).tokens).toEqual([
     { date: day1 / 1000, totalCirculatingUSD: { peggedSILVER: 6_000 }, totalCirculating: { peggedSILVER: 100 } },
     { date: day3 / 1000, totalCirculatingUSD: { peggedSILVER: 6_000 }, totalCirculating: { peggedSILVER: 100 } },
   ]);

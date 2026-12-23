@@ -73,7 +73,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "DLLR exists only on Rootstock; Sovryn's Mynt aggregator mints DLLR 1:1 against accepted bAsset stablecoins on Rootstock. No cross-chain route.",
+    "summary": "DLLR is issued natively on Rootstock, where Sovryn's Mynt aggregator mints it 1:1 against accepted bAsset stablecoins. Bridged copies also exist: eDLLR on Ethereum (0xbdBb63F938c8961AF31eaD3deBa5C96e6A323DD1), minted by the Sovryn token bridge against DLLR locked on Rootstock, and DLLR on BOB (0xf3107eEC1e6F067552C035FD87199e1A5169CB20), minted by the BOB standard bridge against eDLLR locked on Ethereum.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-6 (lead usde-ethena)",
     "confidence": "verified",
@@ -85,6 +85,10 @@
       {
         "label": "Sovryn docs",
         "url": "https://wiki.sovryn.com/"
+      },
+      {
+        "label": "Sovryn wiki: BOB bridged assets",
+        "url": "https://wiki.sovryn.com/en/bob/description"
       }
     ],
     "routes": [
@@ -100,7 +104,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on Rootstock at block 9071400: DLLR token 0xc1411567d2670e24d9c4daaa7cda95686e1250aa (symbol DLLR). Minting runs through the Mynt MassetManager 1:1 bAsset aggregator per the verified mint-authority review; Sovryn GovernorAlpha (48h Timelock) administers the basket. Native single-chain deployment; no bridge mints this token.",
+        "reviewNote": "Verified on Rootstock at block 9071400: DLLR token 0xc1411567d2670e24d9c4daaa7cda95686e1250aa (symbol DLLR). Minting runs through the Mynt MassetManager 1:1 bAsset aggregator per the verified mint-authority review; Sovryn GovernorAlpha (48h Timelock) administers the basket. No bridge mints this token; the Sovryn token bridge locks it at 0x1ccad820b6d031b41c54f1f3da11c0d48b399581 to back the Ethereum copy.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "observedBlock": 9071400,
@@ -114,6 +118,112 @@
             "url": "https://wiki.sovryn.com/"
           }
         ]
+      },
+      {
+        "id": "ethereum:0xbdbb63f938c8961af31ead3deba5c96e6a323dd1",
+        "sourceChain": "rootstock",
+        "destinationChain": "ethereum",
+        "canonicalChain": "rootstock",
+        "contractAddress": "0xbdbb63f938c8961af31ead3deba5c96e6a323dd1",
+        "protocol": "Sovryn token bridge",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "eDLLR is minted by the Sovryn token bridge against DLLR locked at 0x1ccad820b6d031b41c54f1f3da11c0d48b399581 on Rootstock. At Ethereum block 26689701 (2026-12-23T01:03:47Z) its supply was 4,067.746576420845702438, equal to the locked balance read at Rootstock block 9519684. Bridge 0x33c0d33a0d4312562ad622f91d12b0ac47366ee1 uses federation 0xd77b76a65a19715bdcb5ee223928af2919836a3e, which requires 3 of 5 members.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xd77b76a65a19715bdcb5ee223928af2919836a3e",
+        "failureDomainKeys": [
+          "protocol:sovryn-token-bridge",
+          "contract:ethereum:0x33c0d33a0d4312562ad622f91d12b0ac47366ee1",
+          "contract:ethereum:0xd77b76a65a19715bdcb5ee223928af2919836a3e"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 26689701,
+        "sources": [
+          {
+            "label": "eDLLR token on Ethereum",
+            "url": "https://etherscan.io/address/0xbdbb63f938c8961af31ead3deba5c96e6a323dd1"
+          },
+          {
+            "label": "Sovryn token bridge federation",
+            "url": "https://etherscan.io/address/0xd77b76a65a19715bdcb5ee223928af2919836a3e"
+          }
+        ]
+      },
+      {
+        "id": "bob:0xf3107eec1e6f067552c035fd87199e1a5169cb20",
+        "sourceChain": "ethereum",
+        "destinationChain": "bob",
+        "canonicalChain": "rootstock",
+        "contractAddress": "0xf3107eec1e6f067552c035fd87199e1a5169cb20",
+        "protocol": "BOB standard bridge",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "canonical-rollup-bridge",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "DLLR on BOB is minted by the BOB standard bridge against eDLLR locked in 0x3f6ce1b36e5120bbc59d0cfe8a5ac8b6464ac1f7 on Ethereum, so it also depends on the Sovryn token bridge. At BOB block 42562947 (2026-12-23T01:04:41Z) REMOTE_TOKEN() returned eDLLR, BRIDGE() returned 0x4200000000000000000000000000000000000010 and supply was about 1,539.32.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "controllerChain": "bob",
+        "controllerAddress": "0x4200000000000000000000000000000000000010",
+        "failureDomainKeys": [
+          "protocol:bob-standard-bridge",
+          "protocol:sovryn-token-bridge",
+          "contract:ethereum:0x3f6ce1b36e5120bbc59d0cfe8a5ac8b6464ac1f7"
+        ],
+        "observedAt": "2026-12-23",
+        "observedBlock": 42562947,
+        "sources": [
+          {
+            "label": "Sovryn wiki: BOB bridged assets",
+            "url": "https://wiki.sovryn.com/en/bob/description"
+          },
+          {
+            "label": "DLLR token on BOB",
+            "url": "https://explorer.gobob.xyz/address/0xf3107eec1e6f067552c035fd87199e1a5169cb20"
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "dllr-ethereum-sovryn-bridge-federation",
+        "label": "Sovryn token bridge federation",
+        "routeRefs": [
+          "ethereum:0xbdbb63f938c8961af31ead3deba5c96e6a323dd1"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xd77b76a65a19715bdcb5ee223928af2919836a3e",
+        "failureDomainKeys": [
+          "protocol:sovryn-token-bridge",
+          "contract:ethereum:0xd77b76a65a19715bdcb5ee223928af2919836a3e"
+        ],
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "attestorQuorum": "required() returned 3 and getMembers() returned five members.",
+          "lockboxOrEscrow": "DLLR is locked at 0x1ccad820b6d031b41c54f1f3da11c0d48b399581 on Rootstock."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 26689701,
+        "sources": [
+          {
+            "label": "Sovryn token bridge federation",
+            "url": "https://etherscan.io/address/0xd77b76a65a19715bdcb5ee223928af2919836a3e"
+          }
+        ],
+        "evidence": "At Ethereum block 26689701 (2026-12-23T01:03:47Z), bridge 0x33c0d33a0d4312562ad622f91d12b0ac47366ee1 getFederation() returned this contract, required() returned 3 and getMembers() returned 0xa420512b06b23d14beb25bae524a9b5f8789c45c, 0xcd1b561207e20a7ccbcf004bb0a4bc897ba8f2ee, 0x778898877a3277f7306b19879f426a86d078e115, 0x5e7847e22dfb937672815cdfe28724bbdf5773fd and 0x8a2241ce21afa71515a73f82d09e690b85603f35."
       }
     ]
   }

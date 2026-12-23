@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "MXNB uses an upgradeable FiatToken fork. Existing Ethereum/Arbitrum reviews identify owner/masterMinter and proxy-admin EOAs. Arc block 25087646 independently confirms those same role addresses on Arc. Verified Arc source permits arbitrary minter allowances, implementation replacement and a hardcoded ownership-reset bypass; these are unbounded native issuance paths, not bridge mint controls.",
+    "summary": "MXNB uses an upgradeable FiatToken fork on six EVM chains and a Token-2022 mint on Solana. One EOA is owner and master minter on all six EVM chains and another is proxy admin. The owner EOA also controls LayerZero OFT adapters that hold minter rights on all six, and on Polygon, Avalanche, Base and Arc a hardcoded function lets it take ownership back at any time. Minter allowances and implementation replacement have no on-chain bound, and on Arbitrum a minter can burn blacklisted balances. On Solana one wallet can mint, freeze and move or burn any balance.",
     "controls": [
       {
         "label": "MXNB masterMinter / owner (Ethereum, Arbitrum — EOA)",
@@ -106,12 +106,150 @@
           }
         ],
         "evidence": "Sol curation campaign 2026-10-11 (L35MXNB): admin() returns this address at Arc block 25087646; its pinned eth_getCode returns 0x, establishing no deployed runtime code at that block but not beneficial key custody. Arc verified AdminUpgradeabilityProxy exposes upgradeTo(address) and upgradeToAndCall(address,bytes) gated only by the admin address. An arbitrary replacement implementation can change native mint logic and bypass allowance constraints; no on-chain economic cap, timelock or independent approval is enforced in this path. The existing Ethereum/Arbitrum authorities are not used as evidence for Arc."
+      },
+      {
+        "label": "MXNB LayerZero OFT adapter minter (Ethereum)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "chain": "ethereum",
+        "address": "0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+        "deploymentRefs": [
+          "ethereum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "canRaiseCap": true,
+        "capDescription": "The adapter held a minter allowance of about 100 billion MXNB. The masterMinter EOA can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689374,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Ethereum",
+            "url": "https://etherscan.io/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          }
+        ],
+        "evidence": "At Ethereum block 26689374, isMinter(this address) returned true on the token. The verified FiatTokenMintBurnOFTAdapter mints on LayerZero messages from peer chains and burns on outgoing transfers. Its owner() and LayerZero delegate are EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, which is also masterMinter. Each EVM receive route requires 4 DVNs and no optional DVN."
+      },
+      {
+        "label": "MXNB LayerZero OFT adapter minter (Polygon)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "chain": "polygon",
+        "address": "0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+        "deploymentRefs": [
+          "polygon:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "canRaiseCap": true,
+        "capDescription": "The adapter held a minter allowance of about 500 billion MXNB. The masterMinter EOA can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 99518938,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Polygon",
+            "url": "https://polygonscan.com/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          }
+        ],
+        "evidence": "At Polygon block 99518938, isMinter(this address) returned true on the token. The verified FiatTokenMintBurnOFTAdapter mints on LayerZero messages from peer chains and burns on outgoing transfers. Its owner() and LayerZero delegate are EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, which is also masterMinter. Each EVM receive route requires 4 DVNs and no optional DVN."
+      },
+      {
+        "label": "MXNB LayerZero OFT adapter minter (Arbitrum)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "chain": "arbitrum",
+        "address": "0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+        "deploymentRefs": [
+          "arbitrum:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "canRaiseCap": true,
+        "capDescription": "The adapter held a minter allowance of about 100 billion MXNB. The masterMinter EOA can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 535818312,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Arbitrum",
+            "url": "https://arbiscan.io/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          }
+        ],
+        "evidence": "At Arbitrum block 535818312, isMinter(this address) returned true on the token. The verified FiatTokenMintBurnOFTAdapter mints on LayerZero messages from peer chains and burns on outgoing transfers. Its owner() and LayerZero delegate are EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, which is also masterMinter. Each EVM receive route requires 4 DVNs and no optional DVN."
+      },
+      {
+        "label": "MXNB LayerZero OFT adapter minter (Avalanche)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "chain": "avalanche",
+        "address": "0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e",
+        "deploymentRefs": [
+          "avalanche:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "canRaiseCap": true,
+        "capDescription": "The adapter held a minter allowance of about 100 billion MXNB. The masterMinter EOA can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 103843940,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Avalanche",
+            "url": "https://snowtrace.io/address/0xbe86b9f53a50dd04afb087900a85c1b11ba3c26e"
+          }
+        ],
+        "evidence": "At Avalanche block 103843940, isMinter(this address) returned true on the token. The verified FiatTokenMintBurnOFTAdapter mints on LayerZero messages from peer chains and burns on outgoing transfers. Its owner() and LayerZero delegate are EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, which is also masterMinter. Each EVM receive route requires 4 DVNs and no optional DVN."
+      },
+      {
+        "label": "MXNB LayerZero OFT adapter minter (Base)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "chain": "base",
+        "address": "0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+        "deploymentRefs": [
+          "base:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "canRaiseCap": true,
+        "capDescription": "The adapter held a minter allowance of about 500 billion MXNB. The masterMinter EOA can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73967832,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Base",
+            "url": "https://basescan.org/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          }
+        ],
+        "evidence": "At Base block 73967832, isMinter(this address) returned true on the token. The verified FiatTokenMintBurnOFTAdapter mints on LayerZero messages from peer chains and burns on outgoing transfers. Its owner() and LayerZero delegate are EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, which is also masterMinter. Each EVM receive route requires 4 DVNs and no optional DVN."
+      },
+      {
+        "label": "MXNB LayerZero OFT adapter minter (Arc)",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "chain": "arc",
+        "address": "0xeb53dcd00cb466f11158870a89cdaa1bea3159b3",
+        "deploymentRefs": [
+          "arc:0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
+        ],
+        "canRaiseCap": true,
+        "capDescription": "The adapter held a minter allowance of about 500 billion MXNB. The masterMinter EOA can raise it.",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 37781569,
+        "sources": [
+          {
+            "label": "MXNB LayerZero OFT adapter on Arc",
+            "url": "https://explorer.arc.io/address/0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
+          }
+        ],
+        "evidence": "At Arc block 37781569, isMinter(this address) returned true on the token. The verified FiatTokenMintBurnOFTAdapter mints on LayerZero messages from peer chains and burns on outgoing transfers. Its owner() and LayerZero delegate are EOA 0xcf3783abaf4a11da1382f0c49748fa87a1b6b739, which is also masterMinter. Each EVM receive route requires 4 DVNs and no optional DVN."
       }
     ],
     "reconciliation": "periodic",
     "supervision": "prudential",
     "review": {
-      "evidence": "MXNB on Ethereum and Arbitrum is an upgradeable FiatToken-fork proxy. masterMinter() and owner() both resolve to EOA 0xcf3783...b739 on both chains. The proxy admin slot also resolves to an EOA 0x4d64a2...05ca. All confirmed via eth_call and eth_getCode at blocks 25295171 (ETH) and 472412264 (ARB). The same contract address 0xf197ffc... is used on all five listed chains. Mint-tier review (2026-07-15): BDO Mexico, through Castillo Miranda y Compania, performs quarterly independent reserve reconciliation; the latest report covers 2026-03-31 and was published 2026-06-23. El Salvador CNAD's issuer registry exactly matches Nvio Pagos El Salvador, S.A. de C.V. as stablecoin issuer EME-0005, providing prudential issuer supervision. Re-verified at Ethereum block 25575167 on 2026-07-20: MXNB 0xf197ffc28c23e0309b5559e7a166f2c6164c80aa still returns owner() = masterMinter() = 0xCf3783ABaF4A11da1382F0c49748Fa87a1b6b739. This is a FiatTokenProxy using the legacy zeppelinos storage slots rather than EIP-1967: the implementation slot 0x7050c9e0…f8c3 resolves to 0x72beddf7032eec58f199857b79a8e37020c14e42 and the admin slot 0x10d6a54a…390b resolves to the EOA 0x4d64a2ccfed1a162c8b1d7a3d8fffeccab3305ca, while both EIP-1967 slots read zero. Economic-control adjudication: because the masterMinter EOA can configure any minter with an arbitrary allowance and the separate proxy-admin EOA can swap the implementation outright, with no multisig, timelock, or independent on-chain bound, the mint cap is economically unbounded even though CNAD registration and the quarterly BDO Mexico attestation constrain the issuer off-chain.",
+      "evidence": "MXNB on Ethereum and Arbitrum is an upgradeable FiatToken-fork proxy. masterMinter() and owner() both resolve to EOA 0xcf3783...b739 on both chains. The proxy admin slot also resolves to an EOA 0x4d64a2...05ca. All confirmed via eth_call and eth_getCode at blocks 25295171 (ETH) and 472412264 (ARB). The same contract address 0xf197ffc... is used on all five listed chains. Mint-tier review (2026-07-15): BDO Mexico, through Castillo Miranda y Compania, performs quarterly independent reserve reconciliation; the latest report covers 2026-03-31 and was published 2026-06-23. El Salvador CNAD's issuer registry exactly matches Nvio Pagos El Salvador, S.A. de C.V. as stablecoin issuer EME-0005, providing prudential issuer supervision. Re-verified at Ethereum block 25575167 on 2026-07-20: MXNB 0xf197ffc28c23e0309b5559e7a166f2c6164c80aa still returns owner() = masterMinter() = 0xCf3783ABaF4A11da1382F0c49748Fa87a1b6b739. This is a FiatTokenProxy using the legacy zeppelinos storage slots rather than EIP-1967: the implementation slot 0x7050c9e0…f8c3 resolves to 0x72beddf7032eec58f199857b79a8e37020c14e42 and the admin slot 0x10d6a54a…390b resolves to the EOA 0x4d64a2ccfed1a162c8b1d7a3d8fffeccab3305ca, while both EIP-1967 slots read zero. Economic-control adjudication: because the masterMinter EOA can configure any minter with an arbitrary allowance and the separate proxy-admin EOA can swap the implementation outright, with no multisig, timelock, or independent on-chain bound, the mint cap is economically unbounded even though CNAD registration and the quarterly BDO Mexico attestation constrain the issuer off-chain. Re-read 2026-12-22 at Ethereum block 26689374: the implementation is 0x72beddf7032eec58f199857b79a8e37020c14e42 on Ethereum, Polygon, Base and Arc, 0x1a4bd4e4ffcb0cf4c73f0dd4ebb570d290bb3255 on Arbitrum (adds burnFromBlacklisted) and 0xeb53dcd00cb466f11158870a89cdaa1bea3159b3 on Avalanche. LayerZero OFT adapters hold minter rights on all six EVM deployments.",
       "reviewer": "Codex SOL-V mint-tier research; Claude V9 Phase 3 curation lane cur-14 (economic-control fields, 2026-07-20)",
       "reviewedAt": "2026-07-20",
       "sources": [
@@ -152,15 +290,17 @@
         "0xf197ffc28c23e0309b5559e7a166f2c6164c80aa"
       ],
       "implementationAddresses": [
-        "0x72beddf7032eec58f199857b79a8e37020c14e42"
+        "0x72beddf7032eec58f199857b79a8e37020c14e42",
+        "0x1a4bd4e4ffcb0cf4c73f0dd4ebb570d290bb3255",
+        "0xeb53dcd00cb466f11158870a89cdaa1bea3159b3"
       ],
       "adminAddresses": [
         "0x4d64a2ccfed1a162c8b1d7a3d8fffeccab3305ca"
       ],
       "canChangeMintLogic": true,
       "controlRef": "MXNB proxy admin (Ethereum and Arbitrum — EOA)",
-      "observedAt": "2026-07-20",
-      "observedBlock": 25575167,
+      "observedAt": "2026-12-22",
+      "observedBlock": 26689374,
       "sources": [
         {
           "label": "MXNB token on Etherscan",

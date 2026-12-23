@@ -21,10 +21,11 @@ import { getNominalBlockIntervalSec, resolveChainId } from "@shared/types/chain-
 import { getChainRpc, logScanRpcEndpoints, type ChainRpcConfig, type RpcEndpoint } from "../../lib/chain-registry";
 import {
   fetchEvmLogsForTopicWithCompleteness,
+  MAX_RECURSION_DEPTH,
   type EtherscanLogEntry,
   type RateLimitedFetch,
 } from "../../lib/evm-logs";
-import { buildBlacklistRow, type BlacklistRow, type BlacklistScanCoverageOutcome } from "../../lib/blacklist/shared";
+import { BLACKLIST_INDEX_REREAD_SEC, buildBlacklistRow, type BlacklistRow, type BlacklistScanCoverageOutcome } from "../../lib/blacklist/shared";
 import {
   blacklistRuntimeBudgetReached,
   blacklistShouldStopBeforeNextConfig,
@@ -221,10 +222,14 @@ export function shouldPreferRpcLogScan(chainId: string): boolean {
   return RPC_LOG_SCAN_CHAIN_IDS.has(chainId);
 }
 
-export function getEvmSafeHead(evmChainId: number, chainHead: number): number {
+function nominalBlocks(evmChainId: number, seconds: number): number {
   const chainId = resolveChainId(evmChainId);
   const blockTime = (chainId ? getNominalBlockIntervalSec(chainId) : null) ?? UNKNOWN_CHAIN_BLOCK_INTERVAL_SEC;
-  return Math.max(0, chainHead - Math.ceil(INDEXING_SAFETY_SEC / blockTime));
+  return Math.ceil(seconds / blockTime);
+}
+
+export function getEvmSafeHead(evmChainId: number, chainHead: number): number {
+  return Math.max(0, chainHead - nominalBlocks(evmChainId, INDEXING_SAFETY_SEC));
 }
 
 
@@ -467,7 +472,7 @@ export async function fetchEvmEventsIncremental(
       return { ...merged, incomplete: true, coverageOutcome: "incomplete" };
     }
     const result = await scanEvmEventRange(db, config, apiKey, cursor, timestampCache, runBudget, rateLimit,
-      signal, chainRpcs, chainHead, ceiling, admission);
+      signal, chainRpcs, chainHead, ceiling, admission, merged == null);
     // Conflicts may implicate a previous bootstrap window. Do not commit either copy.
     if (result.coverageOutcome === "incomplete" && result.scannedToBlock == null) {
       return { ...result, maxBlock: fromBlock - 1, scannedToBlock: fromBlock - 1,
@@ -495,6 +500,7 @@ async function scanEvmEventRange(
   knownChainHead: number | null | undefined,
   ceilingBlock: number | null,
   { admit, observe }: ReturnType<typeof createLogAdmission>,
+  rereadIndex: boolean,
 ): Promise<FetchEvmEventsIncrementalResult> {
   const evmChainId = config.chain.evmChainId;
   if (evmChainId == null) {
@@ -516,6 +522,10 @@ async function scanEvmEventRange(
     };
   }
 
+  // Rows found below `fromBlock` are returned; coverage and the cursor still start at `fromBlock`.
+  const explorerFromBlock = rereadIndex
+    ? Math.min(fromBlock, Math.max(config.startBlock ?? 0, fromBlock - nominalBlocks(evmChainId, BLACKLIST_INDEX_REREAD_SEC)))
+    : fromBlock;
   const allRows: BlacklistRow[] = [];
   let apiError = false;
   let chainHead: number | null = knownChainHead ?? null;
@@ -652,11 +662,20 @@ async function scanEvmEventRange(
         noRangeRequired = true;
         topicScannedToBlock = fromBlock - 1;
       } else {
-        const fetchedLogs = await fetchEvmLogsForTopicWithCompleteness(
-          evmChainId, config.contractAddress, query.topicHash, apiKey, fromBlock, scanToBlock,
-          0, rateLimit, runBudget.subrequestBudget, signal, undefined, query.indexedTopic, runBudget.deadlineMs,
+        const fetchFrom = (startBlock: number, depth: number) => fetchEvmLogsForTopicWithCompleteness(
+          evmChainId, config.contractAddress, query.topicHash, apiKey, startBlock, scanToBlock,
+          depth, rateLimit, runBudget.subrequestBudget, signal, undefined, query.indexedTopic, runBudget.deadlineMs,
         );
+        // The widened request never splits: past the result cap only the blocks ahead of the cursor are read.
+        const widened = explorerFromBlock < fromBlock;
+        let fetchedLogs = await fetchFrom(explorerFromBlock, widened ? MAX_RECURSION_DEPTH : 0);
         providerCalls += fetchedLogs.calls;
+        if (widened && fetchedLogs.failureReason === "max-recursion-depth") {
+          fetchedLogs = await fetchFrom(fromBlock, 0);
+          providerCalls += fetchedLogs.calls;
+        } else if (widened) {
+          fetchedLogs = { ...fetchedLogs, maxDepth: 0 };
+        }
         maxSplitDepth = Math.max(maxSplitDepth, fetchedLogs.maxDepth);
         if (fetchedLogs.failureReason && failureSamples.length < 4) {
           failureSamples.push(fetchedLogs.failureReason.slice(0, 120));
@@ -681,15 +700,19 @@ async function scanEvmEventRange(
         const intakeComplete = fetchedLogs.complete || (fetchedLogs.validatedToBlock != null && !malformedHeld);
         if (intakeComplete && fetchedLogs.validatedToBlock != null) providerScannedToBlock = Math.min(fetchedLogs.validatedToBlock, scanToBlock);
         if (providerScannedToBlock >= fromBlock) {
-          const accepted = admit(fetchedLogs.logs, { from: fromBlock, to: scanToBlock, queries: [query], rpc: false });
+          const accepted = admit(fetchedLogs.logs, { from: explorerFromBlock, to: scanToBlock, queries: [query], rpc: false });
           if (accepted.invalid) return failedRange("invalid-log-identity");
           const contiguousLogs = accepted.logs.filter((log) => Number(log.blockNumber) <= providerScannedToBlock);
-          const parsed = await parseEvmLogsWithRetry(db, config, contiguousLogs, runBudget.deadlineMs);
+          const ahead = contiguousLogs.filter((log) => Number(log.blockNumber) >= fromBlock);
+          const parsed = await parseEvmLogsWithRetry(db, config, ahead, runBudget.deadlineMs);
+          // An unusable log behind the cursor cannot hold the blocks ahead of it.
+          const late = ahead.length === contiguousLogs.length ? null : await parseEvmLogsWithRetry(db, config,
+            contiguousLogs.filter((log) => Number(log.blockNumber) < fromBlock), runBudget.deadlineMs);
           failureSamples.push(...parsed.failures.slice(0, 4 - failureSamples.length).map((failure) => failure.reason));
           if (parsed.coverageCeiling != null && parsed.failures.length === 0 && failureSamples.length < 4) {
             failureSamples.push("missing-block-timestamp");
           }
-          rows = parsed.rows;
+          rows = [...(late?.rows ?? []), ...parsed.rows];
           fetched = true;
           topicScannedToBlock =
             parsed.coverageCeiling == null

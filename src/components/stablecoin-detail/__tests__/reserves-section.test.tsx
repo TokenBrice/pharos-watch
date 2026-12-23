@@ -84,12 +84,12 @@ beforeEach(installNoopResizeObserver);
 afterEach(cleanupFrontendTest);
 
 describe("ReservesSection", () => {
-  it("labels the three verified USDU claims in the ranked reserve rows", () => {
+  it("labels the two verified USDU claims in the ranked reserve rows", () => {
     const coin = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("usdu-usdu-finance")!);
     renderSection({ coin, qualitySummary: coin.reserveQualitySummary });
     const labels = rankedList().getAllByText(/^Self-referential claim \(/);
     expect(labels.map((l) => l.textContent)).toEqual(coin.reserves!.filter((r) => r.name.startsWith("Self-referential claim (")).map((r) => r.name));
-    expect(labels).toHaveLength(3);
+    expect(labels).toHaveLength(2);
   });
 
   it.each(["zaru-blocktower", "stusd-stoneyield"])("keeps selected historical slices contextual rather than whole-basket quality (%s)", (id) => {

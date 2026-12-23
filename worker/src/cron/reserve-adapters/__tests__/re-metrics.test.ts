@@ -764,7 +764,7 @@ describe("adaptQuantozTransparency", () => {
     const result = adaptQuantozTransparency(QUANTOZ_HTML, "EURQ");
 
     expect(result.slices).toEqual([
-      expectedSlice("quantoz-transparency:government-bonds", "Government bonds (Netherlands, Germany, and US)", 70, "very-low"),
+      expectedSlice("quantoz-transparency:government-bonds", "Government bonds (Netherlands and Germany)", 70, "very-low"),
       expectedSlice("quantoz-transparency:cash", "Cash deposits at Tier 1 European banks", 30, "very-low"),
     ]);
     expect(result.metadata).toMatchObject({
@@ -782,6 +782,7 @@ describe("adaptQuantozTransparency", () => {
   it("emits a degraded warning when the reserve ratio is below threshold", () => {
     const result = adaptQuantozTransparency(QUANTOZ_HTML.replace("100.67%", "99.00%"), "USDQ");
 
+    expect(result.slices.map((slice) => slice.name)).toContain("US Treasuries");
     expectWarnings(result, ["reserve-undercollateralized"]);
   });
 
@@ -789,7 +790,7 @@ describe("adaptQuantozTransparency", () => {
     const result = adaptQuantozTransparency(LIVE_QUANTOZ_HTML, "EURQ");
 
     expect(result.slices).toEqual([
-      expectedSlice("quantoz-transparency:government-bonds", "Government bonds (Netherlands, Germany, and US)", 66, "very-low"),
+      expectedSlice("quantoz-transparency:government-bonds", "Government bonds (Netherlands and Germany)", 66, "very-low"),
       expectedSlice("quantoz-transparency:cash", "Cash deposits at Tier 1 European banks", 33, "very-low"),
     ]);
     expect(result.metadata).toMatchObject({

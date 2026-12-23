@@ -6,7 +6,8 @@ import { fetchJsonWithRetry } from "./fetch-retry";
 import { logWorkerEvent } from "./structured-log";
 import { FetchRequestNotStartedError, throwIfAborted } from "./abort";
 
-const MAX_RECURSION_DEPTH = 8;
+/** A request started at this depth never splits: past the result cap it reports `max-recursion-depth`. */
+export const MAX_RECURSION_DEPTH = 8;
 const ETHERSCAN_MAX_RESULTS = 1000;
 
 /** Etherscan v2 proxy replies are raw JSON-RPC envelopes; only the hex quantity is read here. */

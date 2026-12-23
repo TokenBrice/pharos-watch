@@ -35,25 +35,29 @@
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "threshold": 3,
-        "signerCount": 5,
+        "signerCount": 6,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197360,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688430,
         "safe": {
-          "owners": ["0xae89fd944a412a3e1f6a8dec586f9a040e8d69a3", "0x79170f93ca5d2d3cb56c3cdff84015960259c41a", "0x5cf29d864b929f4388ae1bdef5aef0e10c0c639e", "0xf43778acc624f04bbb3499f13694e9d1b728ac57", "0x73a50922f75a2e4a7cdb949489738f23251b7fb7"],
+          "owners": ["0x18417ee98f4b46c15e324ba1e0a4f2cb9fad0013", "0x5cf29d864b929f4388ae1bdef5aef0e10c0c639e", "0x73a50922f75a2e4a7cdb949489738f23251b7fb7", "0x79170f93ca5d2d3cb56c3cdff84015960259c41a", "0xae89fd944a412a3e1f6a8dec586f9a040e8d69a3", "0xf43778acc624f04bbb3499f13694e9d1b728ac57"],
           "threshold": 3,
           "enabledModules": [],
           "guard": null,
-          "observedBlock": 26297271,
-          "observedAt": "2026-10-29",
+          "observedBlock": 26688430,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "sources": [
           { "label": "Axis vault privileged parameters", "url": "https://docs.axis.to/reference/access-control.md" },
           { "label": "Axis vault accounting restrictions", "url": "https://docs.axis.to/reference/staking-contracts.md" },
-          { "label": "Complete deployment-to-block-26197360 vault-role census and Safe observation, 2026-10-15T10:37:11Z", "url": "https://etherscan.io/block/26197360" }
+          { "label": "Complete deployment-to-block-26197360 vault-role census and Safe observation, 2026-10-15T10:37:11Z", "url": "https://etherscan.io/block/26197360" },
+          {
+            "label": "Six-owner Safe observation, 2026-12-22",
+            "url": "https://etherscan.io/block/26688430"
+          }
         ],
-        "evidence": "Complete RoleGranted/RoleRevoked history from vault deployment block 25597991 through block 26197360 contains 17 events: the Safe is sole DEFAULT_ADMIN_ROLE, PAUSER_ROLE and RESTRICTION_ROLE holder; REWARD_MANAGER_ROLE has the Safe and 0x14de0d47605e16bd6db3a8f0f95dfb26329de38e; REDEMPTION_SERVICER_ROLE has the Safe and 0x714ed1a0ea47ba4afb59165e0a72f6c5c57646f1. Every active membership and the deployer's absence from all five roles were corroborated with hasRole. redemptionControls.serviceAuthority still names the deployer but is metadata, not an authorization check. The Safe remains 3-of-5 with an empty modules list ending at the sentinel and zero standard guard. Its fallback handler is the standard Safe 1.4.1 CompatibilityFallbackHandler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99; the parent USDx review of this same Safe at the same pin found its runtime equal to verified source, with FallbackManager calling rather than delegating to it and no persistent unquorummed execution path. Signer independence remains unverified. Non-upgrade parameter actions are immediate."
+        "evidence": "Complete RoleGranted/RoleRevoked history from vault deployment block 25597991 through block 26197360 contains 17 events: the Safe is sole DEFAULT_ADMIN_ROLE, PAUSER_ROLE and RESTRICTION_ROLE holder; REWARD_MANAGER_ROLE has the Safe and 0x14de0d47605e16bd6db3a8f0f95dfb26329de38e; REDEMPTION_SERVICER_ROLE has the Safe and 0x714ed1a0ea47ba4afb59165e0a72f6c5c57646f1. Every active membership and the deployer's absence from all five roles were corroborated with hasRole. redemptionControls.serviceAuthority still names the deployer but is metadata, not an authorization check. The Safe remains 3-of-5 with an empty modules list ending at the sentinel and zero standard guard. Its fallback handler is the standard Safe 1.4.1 CompatibilityFallbackHandler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99; the parent USDx review of this same Safe at the same pin found its runtime equal to verified source, with FallbackManager calling rather than delegating to it and no persistent unquorummed execution path. Signer independence remains unverified. Non-upgrade parameter actions are immediate. At Ethereum block 26688430 on 2026-12-22, the Safe was 3-of-6 after a sixth owner was added, with no modules and a zero guard."
       },
       {
         "chain": "ethereum",
@@ -113,7 +117,7 @@
       "scopedQuestions": [
         {
           "controlRef": "Axis StakedUSDx parameter governance Safe",
-          "question": "Axis discloses that the governance Safe's multisig signer keys are held in cold storage on hardware wallets, with a geographically distributed 3-of-5 set inside and outside Axis Labs. What independent evidence binds the five observed signer addresses to separate operators and specifies their recovery and approval policy? Hardware-wallet custody is public but is not an MPC or HSM attestation.",
+          "question": "\"Axis discloses that the governance Safe's multisig signer keys are held in cold storage on hardware wallets, with a geographically distributed set inside and outside Axis Labs. What independent evidence binds the six observed signer addresses to separate operators and specifies their recovery and approval policy? Hardware-wallet custody is public but is not an MPC or HSM attestation.\"",
           "subject": "key-custody-independence",
           "reviewedAt": "2026-10-15",
           "reviewer": "Batch-64 review 2026-10-15 (Rev_SusdxAxis)",

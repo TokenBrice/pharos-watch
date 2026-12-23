@@ -15,6 +15,7 @@ import {
 import { loadActiveSafetyScoreCohort, type ActiveSafetyScoreCohort } from "../../lib/safety-score-active-source";
 import { digestSafetyContextFromSource } from "../../lib/digest-safety-context";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { isTrailingSevenDayReturn } from "../../lib/yield-utils";
 import {
   collectorDegraded,
   collectorOk,
@@ -547,6 +548,42 @@ export async function collectGradeTransitions(
   }
 }
 
+/**
+ * Where the published 7-day figure is a return, it equals the current APY and
+ * cannot be its own cooling baseline. That baseline stays the mean of the
+ * source's admitted samples over the last 7 days, without bootstrap seeds.
+ */
+async function loadSevenDaySampleAverages(
+  ctx: CollectorContext,
+  candidates: readonly { stablecoinId: string; returnSourceKey: string | null }[],
+  degradedReasons: string[],
+): Promise<Map<string, number>> {
+  const targets = candidates.flatMap(({ stablecoinId, returnSourceKey }) =>
+    returnSourceKey != null ? [{ id: stablecoinId, key: returnSourceKey }] : []);
+  if (targets.length === 0) return new Map();
+  try {
+    const rows = await ctx.db
+      .prepare(
+        `SELECT /* pharos:daily-digest:yield-7d-average */ h.stablecoin_id, AVG(h.apy) AS average
+         FROM json_each(?) AS targets
+         CROSS JOIN yield_history h
+           ON h.stablecoin_id = json_extract(targets.value, '$.id')
+          AND h.source_key = json_extract(targets.value, '$.key')
+          AND h.recorded_at >= ?
+         WHERE (h.publication_generation_id IS NULL OR h.publication_state = 'published')
+           AND NOT (h.exchange_rate IS NOT NULL AND h.apy = 0 AND h.apy_base IS NULL)
+         GROUP BY h.stablecoin_id`,
+      )
+      .bind(JSON.stringify(targets), ctx.nowSec - 7 * DAY_SECONDS)
+      .all<{ stablecoin_id: string; average: number }>();
+    return new Map((rows.results ?? []).map((row) => [row.stablecoin_id, Math.round(row.average * 100) / 100]));
+  } catch (error) {
+    degradedReasons.push("yield-average-query");
+    logWorkerEventArgs("handler", "error", "[daily-digest] Failed to read 7-day yield averages:", error);
+    return new Map();
+  }
+}
+
 export async function collectYieldAnomalies(
   ctx: CollectorContext,
 ): Promise<CollectorResult<DigestInputData["yieldAnomalies"]>> {
@@ -559,11 +596,13 @@ export async function collectYieldAnomalies(
         // stale anomaly prints repeated across editions were a corpus defect.
         `SELECT stablecoin_id, symbol, current_apy, apy_7d, apy_30d, warning_signals,
                 yield_source, source_tvl_usd, apy_base, apy_reward, excess_yield,
+                source_key, data_source, exchange_rate,
                 (served.generation_id IS NULL OR trim(served.generation_id) = '') AS generation_unavailable
          FROM (SELECT ${YIELD_SERVED_GENERATION_SQL} AS generation_id) AS served
          LEFT JOIN (
            SELECT stablecoin_id, symbol, current_apy, apy_7d, apy_30d, warning_signals, publication_generation_id,
-                  yield_source, source_tvl_usd, apy_base, apy_reward, excess_yield
+                  yield_source, source_tvl_usd, apy_base, apy_reward, excess_yield,
+                  source_key, data_source, exchange_rate
            FROM yield_data
            WHERE is_best = 1 AND publication_state = 'published' AND updated_at > ?
          ) AS selected ON selected.publication_generation_id = served.generation_id
@@ -582,6 +621,9 @@ export async function collectYieldAnomalies(
         apy_base: number | null;
         apy_reward: number | null;
         excess_yield: number | null;
+        source_key: string;
+        data_source: string;
+        exchange_rate: number | null;
         generation_unavailable: 0 | 1;
       } | { stablecoin_id: null; generation_unavailable: 0 | 1 }>();
 
@@ -633,13 +675,21 @@ export async function collectYieldAnomalies(
           apyBase: pct(row.apy_base),
           apyReward: pct(row.apy_reward),
           excessYield: pct(row.excess_yield),
+          returnSourceKey: isTrailingSevenDayReturn({
+            dataSource: row.data_source, exchangeRate: row.exchange_rate, apyReward: row.apy_reward, sourceKey: row.source_key,
+          }) ? row.source_key : null,
         };
       })
       .filter((row): row is NonNullable<typeof row> => row !== null)
       .sort((a, b) => b.mcapUsd * b.warnings.length - a.mcapUsd * a.warnings.length)
       .slice(0, 5);
 
-    return collectorResult(candidates.length > 0 ? candidates : undefined, degradedReasons);
+    const averages = await loadSevenDaySampleAverages(ctx, candidates, degradedReasons);
+    const anomalies = candidates.map(({ returnSourceKey, ...anomaly }) => ({
+      ...anomaly,
+      ...(returnSourceKey != null ? { apy7dAverage: averages.get(anomaly.stablecoinId) ?? null } : {}),
+    }));
+    return collectorResult(anomalies.length > 0 ? anomalies : undefined, degradedReasons);
   } catch (error) {
     degradedReasons.push("yield-anomalies-query");
     logWorkerEventArgs("handler", "error", "[daily-digest] Failed to collect yield anomalies:", error);

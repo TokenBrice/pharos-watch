@@ -915,7 +915,8 @@ describe("evaluateYieldSourcesCooperative", () => {
     const [source] = result.evaluatedSources;
     // Both seeds are inside the 7d window, but only the anchored observation counts.
     expect(source?.apy30d).toBeCloseTo(5.5, 4);
-    expect(source?.apy7d).toBeCloseTo(5.5, 4);
+    // The on-chain figure is already the 7-day share-price return, so it is not averaged again.
+    expect(source?.apy7d).toBeCloseTo(onchain ? 6 : 5.5, 4);
     expect(source?.apyMin30d).toBe(5);
   });
 
@@ -1638,6 +1639,20 @@ describe("computeYieldCandidateStatistics", () => {
     expect(source).toMatchObject({ apy30dSampleMean: 5.75, apy30dAnchorObservedAt: startSec - 29 * DAY_SECONDS,
       anomalies: expect.arrayContaining(["source-zero-vs-history"]), warnings: expect.arrayContaining(["zero-yield"]) });
     expect(source.stdDev30d).toBeCloseTo(Math.sqrt((3.25 ** 2 + 0.25 ** 2 + 2.25 ** 2 + 5.75 ** 2) / 4), 10);
+  });
+
+  it("publishes the last 7 days as apy7d where the current APY already is that return", () => {
+    // thBILL on 2026-12-22: 1.81% over the last 7 days; its 7-day samples averaged 39.18%.
+    const thbill = { ...onchain, currentApy: 1.81 };
+    for (const [y, expected] of [
+      [thbill, 1.81],
+      [{ ...thbill, dataSource: "protocol-api", sourceKey: "linked-variant:ybold-yearn:protocol-api:yearn:ybold" }, 1.81],
+      [{ ...thbill, apyReward: 1 }, 39.18],
+      [{ ...thbill, exchangeRate: null }, 39.18],
+    ] as const) {
+      expect(computeYieldCandidateStatistics(y, [row(6, 40, 1), row(1, 75.73, 1)], false, startSec, startSec - 7 * DAY_SECONDS, "fresh").apy7d)
+        .toBeCloseTo(expected, 8);
+    }
   });
 
   it.each([

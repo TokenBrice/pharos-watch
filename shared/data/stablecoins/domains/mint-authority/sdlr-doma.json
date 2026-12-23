@@ -108,7 +108,7 @@
         "canRaiseCap": true,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "Immutable VaultContract holding 17,972.094165 troy oz of ERC-3643 SReserve (15,318.008958 troy oz locked against 476,443.336249 SDLR). Its DEFAULT_ADMIN_ROLE EOA (0x0ce7754ea0f48dca986117b0f3bc99284bad20cb) can immediately whitelist up to 15 ERC-3643 tokens and conversion rates via addWhitelistedToken.",
+        "capDescription": "Immutable VaultContract holding the ERC-3643 SReserve (SLVR, one token per troy ounce) that SDLR mints lock at 1 g per token. Its DEFAULT_ADMIN_ROLE EOA (0x0ce7754ea0f48dca986117b0f3bc99284bad20cb) can immediately whitelist up to 15 ERC-3643 tokens and conversion rates via addWhitelistedToken.",
         "observedAt": "2026-11-27",
         "observedBlock": 26506037,
         "failureDomainKeys": [

@@ -2,7 +2,7 @@
   "id": "senpyusdmwin-sentora",
   "name": "Sentora mWIN Main",
   "symbol": "senPYUSDmWIN",
-  "oneLiner": "senPYUSDmWIN is Sentora's PYUSD vault lending against mWIN on Morpho; interest accrues to shares, with withdrawals limited by liquidity.",
+  "oneLiner": "senPYUSDmWIN is Sentora's PYUSD vault on Morpho built to lend against mWIN; since December 2026 its mWIN market cap is zero and the PYUSD is held idle.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
@@ -12,7 +12,7 @@
   "variantOf": "pyusd-paypal",
   "variantKind": "strategy-vault",
   "pegReferenceId": "pyusd-paypal",
-  "collateral": "PYUSD held idle in an immutable Morpho Vault V2 and supplied through a MorphoMarketV1AdapterV2 to a mWIN-collateralized lending market. Sentora describes mWIN as tokenized Wellington-managed structured credit, including bonds, CLOs and asset-backed credit. Those assets are borrower collateral, not directly owned reserves of the vault-share holder. Allocations can change under curator controls.",
+  "collateral": "PYUSD held in an immutable Morpho Vault V2 built to supply a mWIN-collateralized lending market through a MorphoMarketV1AdapterV2. On December 1, 2026 the curator set that market's cap to zero, leaving the PYUSD idle apart from dust. Sentora describes mWIN as tokenized Wellington-managed structured credit, including bonds, CLOs and asset-backed credit. Those assets would be borrower collateral, not directly owned reserves of the vault-share holder. Allocations can change under curator controls, and raising a cap carries a three-day delay.",
   "pegMechanism": "ERC-4626 shares convert to PYUSD at the current assets-per-share rate. Interest, fees and recognized losses change share value. At Ethereum block 26197000, liquidityAdapter() was zero, so ordinary cash redemptions used idle PYUSD unless assets were first deallocated. Permissionless forceDeallocate carries a 1% penalty on deallocated assets; an in-kind lending-position exit is not guaranteed cash redemption. VaultV2 maxWithdraw and maxRedeem deliberately return zero as conservative underestimates, not measurements of available exit liquidity.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,

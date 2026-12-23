@@ -91,7 +91,7 @@
     "tier": "privileged-internal-pricing",
     "role": "coin-price-feed",
     "branchModel": "single-path",
-    "summary": "OnRe identifies ONyc mint 5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5 and program onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe. Canonical mint/redemption NAV derives from contract base-price, rate and time parameters; Pyth/Chainlink feeds serve downstream integrations rather than issuance/redemption. The issuer-linked source at c0490831 restricts pricing-vector updates to the State boss signer. Deterministic accrual therefore does not establish independent valuation authority. Current boss identity, signing threshold, parameter values and deployed-binary correspondence remain unverified.",
+    "summary": "OnRe identifies ONyc mint 5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5 and program onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe. Canonical mint/redemption NAV derives from contract base-price, rate and time parameters; Pyth/Chainlink feeds serve downstream integrations rather than issuance/redemption. The issuer-linked source at c0490831 restricts pricing-vector updates to the State boss signer. Deterministic accrual therefore does not establish independent valuation authority. On 2026-12-22 the State boss was Squads vault 45YnzauhsBM8CpUz96Djf8UG5vqq2Dua62wuW9H3jaJ5, a 3-of-6 multisig with no timelock. Parameter values and deployed-binary correspondence remain unverified.",
     "branchApplicability": {
       "disposition": "top-level-only",
       "reviewedAt": "2026-10-25",

@@ -16,7 +16,7 @@
     "m0"
   ],
   "collateral": "Streamflow describes Treasury-backed M0 infrastructure; its published Solana integration routes USD+ through an M vault. USD+-specific legal reserve ownership, custody-provider shares and independent reserve-to-liability assurance remain unverified.",
-  "pegMechanism": "USD+ targets one U.S. dollar. Streamflow's published integration describes M-vault wrap and unwrap paths, while the public interface routes swaps through on-chain pools and third parties. Holders receive variable Treasury-derived yield as additional USD+ tokens daily. Market liquidity is an exit path; accessible issuer materials do not establish direct fiat redemption eligibility, settlement deadlines, minimums or fees. The published integration is not proof that every deployed mint path enforces a fixed-unit M claim.",
+  "pegMechanism": "USD+ targets one U.S. dollar. Streamflow's published integration describes M-vault wrap and unwrap paths, while the public interface routes swaps through on-chain pools and third parties. Variable Treasury-derived yield is meant to reach holders daily as additional USD+ tokens: an operator wallet claims the M-vault surplus and transfers it to holders. Those holder transfers failed every day from 2026-12-15 through 2026-12-22. Market liquidity is an exit path; accessible issuer materials do not establish direct fiat redemption eligibility, settlement deadlines, minimums or fees. The published integration is not proof that every deployed mint path enforces a fixed-unit M claim.",
   "mechanismArchetype": "tbill",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

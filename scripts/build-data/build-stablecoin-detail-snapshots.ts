@@ -523,7 +523,7 @@ export async function generateSnapshots(
     }
     return {
       id,
-      liveSummary: detail ? projectStablecoinLiveSummary(detail.data, id, assessedAtSec) : null,
+      liveSummary: detail ? projectStablecoinLiveSummary(detail.data, id, assessedAtSec, TRACKED_META_BY_ID.get(id)?.detailProvider) : null,
       supplyHistory: history?.data ?? null,
       updatedAt: {
         ...(detail?.updatedAt != null ? { liveSummary: detail.updatedAt } : {}),

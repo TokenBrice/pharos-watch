@@ -4,8 +4,8 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "headline": "Two issuer-controlled native minters have uncapped issuance power; reserve reconciliation and independent signing controls remain undisclosed.",
-    "summary": "Two codeless EOAs hold native Etherlink MINTER_ROLE, and the default-admin EOA also controls the transparent proxy administrator. Native issuance has no reserve-gated numeric cap. MPC remains an issuer claim without disclosed signer independence or threshold. The additional adapter-only minter/burner and satellite representations are reviewed separately under Bridge Risk.",
+    "headline": "One issuer-controlled externally owned account has uncapped issuance power; reserve reconciliation and independent signing controls remain undisclosed.",
+    "summary": "One codeless EOA, the default administrator, holds native Etherlink MINTER_ROLE alongside the adapter-only bridge middleware, and it also controls the transparent proxy administrator. Native issuance has no reserve-gated numeric cap. MPC remains an issuer claim without disclosed signer independence or threshold. The adapter-only minter/burner and satellite representations are reviewed separately under Bridge Risk.",
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
@@ -15,15 +15,15 @@
         "0x6bde51212203ae5d592cc5180da2abbd41c922de"
       ],
       "implementationAddresses": [
-        "0x7089856110b005a40e8d16da1da31313b0f60561"
+        "0x985572bf88d45849b9c35bb8712f9b5ac050978f"
       ],
       "adminAddresses": [
         "0xb31865ef2a9a1cf842f79f53e3aa868ad7eabe2b"
       ],
       "canChangeMintLogic": true,
       "controlRef": "USDSM Etherlink proxy owner",
-      "observedAt": "2026-10-15",
-      "observedBlock": 55662309,
+      "observedAt": "2026-12-22",
+      "observedBlock": 61044594,
       "sources": [
         {
           "label": "Stable Mint current deployment and interoperability roster",
@@ -35,7 +35,7 @@
         },
         {
           "label": "Etherlink verified deployed implementation",
-          "url": "https://explorer.etherlink.com/api/v2/smart-contracts/0x7089856110b005a40e8d16da1da31313b0f60561"
+          "url": "https://explorer.etherlink.com/api/v2/smart-contracts/0x985572bf88d45849b9c35bb8712f9b5ac050978f"
         },
         {
           "label": "Etherlink RPC",
@@ -121,7 +121,7 @@
           },
           {
             "label": "Etherlink verified deployed implementation",
-            "url": "https://explorer.etherlink.com/api/v2/smart-contracts/0x7089856110b005a40e8d16da1da31313b0f60561"
+            "url": "https://explorer.etherlink.com/api/v2/smart-contracts/0x985572bf88d45849b9c35bb8712f9b5ac050978f"
           },
           {
             "label": "Etherlink RPC",
@@ -132,24 +132,7 @@
             "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
           }
         ],
-        "evidence": "At Etherlink block 55662309 (2026-10-15T10:44:04Z), EIP-1967 implementation is 0x7089856110b005a40e8d16da1da31313b0f60561 and admin is ProxyAdmin 0xb31865ef2a9a1cf842f79f53e3aa868ad7eabe2b. ProxyAdmin.owner() returns this issuer EOA. No mint-logic timelock is established; the token's seven-day default-admin transfer delay does not delay ProxyAdmin upgrades."
-      },
-      {
-        "chain": "etherlink",
-        "address": "0xab42b550b6d757f3d17eac8e045af095961d75bc",
-        "deploymentRefs": ["etherlink:0x6bde51212203ae5d592cc5180da2abbd41c922de"],
-        "label": "USDSM additional Etherlink native minter",
-        "role": "direct-minter",
-        "authorityType": "eoa",
-        "directMintAbility": "direct",
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 55662309,
-        "sources": [
-          {"label": "Indexed MINTER_ROLE grant census through Etherlink block 55662309", "url": "https://explorer.etherlink.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=55662309&address=0x6bde51212203ae5d592cc5180da2abbd41c922de&topic0=0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d&topic1=0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6&topic0_1_opr=and"},
-          {"label": "Exact native implementation", "url": "https://explorer.etherlink.com/api/v2/smart-contracts/0x7089856110b005a40e8d16da1da31313b0f60561"}
-        ],
-        "evidence": "Indexed MINTER_ROLE grant/revoke history through Etherlink block 55662309 identifies this active additional native minter, first granted at block 7589392. Pinned hasRole is true and eth_getCode returns 0x. BURNER_ROLE is also true; BLACKLIST_ROLE and WHITELIST_ROLE are false for this address. The former middleware minter was revoked at block 44157250 and pinned hasRole is false. mint(address,uint256,string) has no reserve-gated economic ceiling. Independent signing quorum, operator independence and key-recovery evidence remain unavailable."
+        "evidence": "At Etherlink block 55662309 (2026-10-15T10:44:04Z), EIP-1967 implementation is 0x7089856110b005a40e8d16da1da31313b0f60561 and admin is ProxyAdmin 0xb31865ef2a9a1cf842f79f53e3aa868ad7eabe2b. ProxyAdmin.owner() returns this issuer EOA. No mint-logic timelock is established; the token's seven-day default-admin transfer delay does not delay ProxyAdmin upgrades. On December 16, 2026 (block 60543874) the proxy was upgraded to 0x985572bf88d45849b9c35bb8712f9b5ac050978f."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -224,17 +207,6 @@
           "sources": [
             { "label": "Issuer MPC and administration disclosure", "url": "https://stablemintpublicdocs.blob.core.windows.net/docs/StableMint_Whitepaper_USD.html" },
             { "label": "Pinned Etherlink native observations", "url": "https://node.mainnet.etherlink.com" }
-          ]
-        },
-        {
-          "controlRef": "USDSM additional Etherlink native minter",
-          "question": "What independently evidenced signing quorum, operator independence and key-recovery policy governs this additional codeless native minter? No such policy was established by the complete role census.",
-          "subject": "key-custody-independence",
-          "reviewedAt": "2026-10-03",
-          "reviewer": "Pharos calibration v2 2026-10-03 (Refine01)",
-          "sources": [
-            { "label": "Exact native implementation and minter permissions", "url": "https://explorer.etherlink.com/api/v2/smart-contracts/0x7089856110b005a40e8d16da1da31313b0f60561" },
-            { "label": "Issuer MPC disclosure", "url": "https://stablemintpublicdocs.blob.core.windows.net/docs/StableMint_Whitepaper_USD.html" }
           ]
         }
       ]

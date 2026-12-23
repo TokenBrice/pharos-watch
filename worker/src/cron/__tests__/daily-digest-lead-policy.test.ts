@@ -189,6 +189,10 @@ describe("triggers, lifecycle flags, cause context, and standing ledger", () => 
     const triggers = buildNextTriggers(input, null);
     expect(triggers.find((t) => t.metric === "yield-apy")).toMatchObject({ symbol: "USD1", comparator: "lte" });
     expect(triggers.find((t) => t.metric === "liquidity-score")).toMatchObject({ symbol: "USDF", thresholdValue: 36 });
+    for (const [apy7dAverage, thresholdValue] of [[20, 24], [null, undefined]] as const) {
+      const anomaly = { ...input.yieldAnomalies![0]!, apy7d: 25.6, apy7dAverage };
+      expect(buildNextTriggers({ ...input, yieldAnomalies: [anomaly] }, null).find((t) => t.metric === "yield-apy")?.thresholdValue).toBe(thresholdValue);
+    }
   });
 
   it("classifies depeg lifecycle flags and builds cause context + standing ledger", async () => {

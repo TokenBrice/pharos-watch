@@ -165,7 +165,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Runtime corresponds to verified bridgedBRLVRouter source outside only compiler-declared UUPS self immutables. Router token() binds this TIP-20 and canonicalDomain() equals the Base gateway. Base chainConfigs(0xfc75aee1e37da5cf86eb3eb80408060d947f30118a282b71c82ccbec47e090c1) is enabled and names this exact TIP-20. All 14 Base mint requests match Tempo completions by canonical transaction hash, recipient and amount scaled by 10^12; all four Tempo burns match Base completions at the paired pins. TIP-20's entire mint/burn Transfer history matches the router, net 48800000 raw units equals current supply, and no in-flight request remains at these pins. This is an observed reconciliation, not a trustless conservation guarantee: MINTER_ROLE supplies an arbitrary amount/hash, a single-transaction replay key still cannot distinguish batched requests, and zero-delay administrators can change roles, cap and router logic. Incident search covered Crown docs/newsroom, issuer/social-indexed reports, Rekt and the Cantina audit; no realized Tempo bridge incident was identified, and no audit-fixed label is imported as a deployed-fix claim.",
+        "reviewNote": "The router was upgraded on December 14, 2026 to verified bridgedBRLVRouter implementation 0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5. Router token() binds this TIP-20 and canonicalDomain() equals the Base gateway. Base chainConfigs(0xfc75aee1e37da5cf86eb3eb80408060d947f30118a282b71c82ccbec47e090c1) is enabled and names this exact TIP-20. At the October 2026 pins, all 14 Base mint requests match Tempo completions by canonical transaction hash, recipient and amount scaled by 10^12; all four Tempo burns match Base completions at the paired pins. TIP-20's entire mint/burn Transfer history matches the router, net 48800000 raw units equals current supply, and no in-flight request remains at these pins. This is an observed reconciliation, not a trustless conservation guarantee: MINTER_ROLE supplies an arbitrary amount/hash, the replay key now pairs the transaction hash with the log index, so batched requests are distinguished, and zero-delay administrators can change roles, cap and router logic. Incident search covered Crown docs/newsroom, issuer/social-indexed reports, Rekt and the Cantina audit; no realized Tempo bridge incident was identified, and no audit-fixed label is imported as a deployed-fix claim.",
         "mappingVersion": "bridge-route-facts-v2",
         "observedAt": "2026-10-05",
         "sourceChain": "base",
@@ -191,8 +191,8 @@
             "url": "https://rpc.tempo.xyz"
           },
           {
-            "label": "Exact Tempo router implementation source",
-            "url": "https://contracts.tempo.xyz/v2/contract/4217/0x3b3f2e2aa07460a9ba95ffd06ad9597398bbbab7?fields=all"
+            "label": "Tempo router implementation source (since 2026-12-14)",
+            "url": "https://contracts.tempo.xyz/v2/contract/4217/0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5?fields=all"
           },
           {
             "label": "Canonical gateway domain, counterpart and amount-accounting source",

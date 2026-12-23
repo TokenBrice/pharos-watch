@@ -2,7 +2,7 @@
   "id": "zys-zephyr-protocol",
   "name": "Zephyr Yield Share",
   "symbol": "ZYS",
-  "oneLiner": "ZYS is Zephyr Protocol's yield-share wrapper over ZSD, with its NAV moving as protocol yield accrues into the underlying ZSD yield reserve.",
+  "oneLiner": "ZYS is Zephyr Protocol's yield-share wrapper over ZSD; its NAV rises only while the ZEPH reserve ratio is above 200%.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "decentralized",
@@ -13,7 +13,7 @@
   "variantKind": "savings-passthrough",
   "pegReferenceId": "zsd-zephyr-protocol",
   "collateral": "ZSD held in the Zephyr Protocol yield reserve; each ZYS share represents a claim on the protocol's ZSD yield reserve balance",
-  "pegMechanism": "ZYS is a NAV-style yield-share token rather than a flat one-dollar stablecoin. Its share price moves against ZSD as protocol yield accrues into the ZSD yield reserve.",
+  "pegMechanism": "ZYS is a NAV-style yield-share token rather than a flat one-dollar stablecoin. Its share price moves against ZSD as protocol yield accrues into the ZSD yield reserve. Consensus pays that yield only while both the spot and moving-average ZEPH reserve ratios are above 200%; otherwise the price moves only with conversion fees retained in the reserve.",
   "mechanismArchetype": "cdp",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

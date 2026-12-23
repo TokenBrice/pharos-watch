@@ -59,16 +59,16 @@
       },
       {
         "label": "BabelFish proxy admin multisig (2-of-5 Gnosis Safe, 0x37a706)",
-        "role": "minter-admin",
+        "role": "proxy-admin",
         "authorityType": "safe",
-        "directMintAbility": "can-authorize",
-        "canRaiseCap": true,
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": false,
         "chain": "rootstock",
         "address": "0x37a706259f5201c03f6cb556a960f30f86842d01",
         "threshold": 2,
         "signerCount": 5,
-        "observedAt": "2026-10-01",
-        "observedBlock": 9287974,
+        "observedAt": "2026-12-22",
+        "observedBlock": 9519647,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
@@ -83,10 +83,10 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0x0000000000000000000000000000000000000000",
           "version": "legacy-gnosis-multisig",
-          "observedBlock": 9287974,
+          "observedBlock": 9519647,
           "source": "onchain"
         },
-        "evidence": "Re-verified at Rootstock block 9287974 on 2026-10-01: the masset-manager EIP-1967 admin slot returns 0x37a706259f5201c03f6cb556a960f30f86842d01, whose getOwners() returns the five recorded signers and required() returns 2. The 2-of-5 upgrade authority is observed adverse control evidence, not an unresolved quorum assumption. This is the recorded legacy Gnosis multisig pattern; no Safe-v1 module or guard verification is claimed by these reads."
+        "evidence": "Re-verified at Rootstock block 9287974 on 2026-10-01: the masset-manager EIP-1967 admin slot returns 0x37a706259f5201c03f6cb556a960f30f86842d01, whose getOwners() returns the five recorded signers and required() returns 2. The 2-of-5 upgrade authority is observed adverse control evidence, not an unresolved quorum assumption. This is the recorded legacy Gnosis multisig pattern; no Safe-v1 module or guard verification is claimed by these reads. At Rootstock block 9519647 on 2026-12-22 the XUSD token was owned by the 3-of-6 multisig 0xbd687d470a7e8b36c666968bb79376904725e4dd, so this 2-of-5 authority can only upgrade the masset manager. Upgrading it does not restore mint authority unless the 3-of-6 multisig returns XUSD ownership to the manager."
       }
     ],
     "upgradeability": {
@@ -100,10 +100,10 @@
       "adminAddresses": [
         "0x37a706259f5201c03f6cb556a960f30f86842d01"
       ],
-      "canChangeMintLogic": true,
+      "canChangeMintLogic": false,
       "controlRef": "BabelFish proxy admin multisig (2-of-5 Gnosis Safe, 0x37a706)",
-      "observedAt": "2026-07-21",
-      "observedBlock": 9075576,
+      "observedAt": "2026-12-22",
+      "observedBlock": 9519647,
       "sources": [
         {
           "label": "Rootstock explorer: XUSD masset manager",
