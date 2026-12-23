@@ -37,9 +37,17 @@
         {
           "label": "Indigo redemption documentation (live iAsset collateral redemptions)",
           "url": "https://docs.indigoprotocol.io/readme/redemptions.md"
+        },
+        {
+          "label": "Indigo analytics assets endpoint (peg-stability pool balances)",
+          "url": "https://analytics.indigoprotocol.io/api/v3/assets"
+        },
+        {
+          "label": "Koios iUSD asset supply",
+          "url": "https://api.koios.rest/api/v1/asset_info?_asset_policy=f66d78b4a3cb3d37afa0ec36461e51ecbde00f26c8f0a68f94b69880&_asset_name=69555344"
         }
       ],
-      "notes": "Measured 2026-07-27 from Indigo's own indexer (journaled evidence: shared/data/safety-score-v9/mechanism-measurements/iusd-indigo-protocol/2026-07-27-slots-193599175-193604114.json): 197 open iUSD CDPs (189 ADA-branch, 8 NIGHT-branch) carry 1,303,554.235717 iUSD of debt; collateral of 14,529,187.554757 ADA and 649,246.056942 NIGHT valued at the protocol's live Pyth inverse oracle prices (slots 193604111-193604114) totals 2,323,686.06 iUSD, a collateralizationRatio of 1.783 (down from 1.93 on 2026-07-21 via ADA price movement). The iUSD Stability Pool datum at slot 193599175 reports 419,947.538698 iUSD of deposits, independently reproduced to 0.006% by applying the SDK's getAccountFund math over all 684 SP accounts, giving a liquidationCapacityRatio of 0.322 against CDP debt. V3 docs establish pair-specific liquidation/maintenance/redemption ratios but no public endpoint exposes current numeric values, so collateralizationParameters is limited. The documented two-step freeze-then-liquidate flow with the SP burning iUSD against debt and distributing seized collateral grades liquidationMechanics adequate; the measured 32.2% SP coverage with no separate recapitalization layer grades backstop adequate. Per-pair oracles and parameters with one shared iUSD Stability Pool spanning the ADA and NIGHT branches grade branchIsolation limited; no documented SP-exhaustion cure, global shutdown path, or residual-debt handling grades shutdownAndBadDebt limited; iAsset collateral redemptions exist but require the protocol redeemer signer, controlled by the Indigo Foundation; open holder redemption runs through the peg-stability modules, limited to their balances (Cardano block 14364099, 2026-12-22). The structuralRedemption rating of adequate predates that read.",
+      "notes": "Measured 2026-07-27 from Indigo's own indexer (journaled evidence: shared/data/safety-score-v9/mechanism-measurements/iusd-indigo-protocol/2026-07-27-slots-193599175-193604114.json): 197 open iUSD CDPs (189 ADA-branch, 8 NIGHT-branch) carry 1,303,554.235717 iUSD of debt; collateral of 14,529,187.554757 ADA and 649,246.056942 NIGHT valued at the protocol's live Pyth inverse oracle prices (slots 193604111-193604114) totals 2,323,686.06 iUSD, a collateralizationRatio of 1.783 (down from 1.93 on 2026-07-21 via ADA price movement). The iUSD Stability Pool datum at slot 193599175 reports 419,947.538698 iUSD of deposits, independently reproduced to 0.006% by applying the SDK's getAccountFund math over all 684 SP accounts, giving a liquidationCapacityRatio of 0.322 against CDP debt. V3 docs establish pair-specific liquidation/maintenance/redemption ratios but no public endpoint exposes current numeric values, so collateralizationParameters is limited. The documented two-step freeze-then-liquidate flow with the SP burning iUSD against debt and distributing seized collateral grades liquidationMechanics adequate; the measured 32.2% SP coverage with no separate recapitalization layer grades backstop adequate. Per-pair oracles and parameters with one shared iUSD Stability Pool spanning the ADA and NIGHT branches grade branchIsolation limited; no documented SP-exhaustion cure, global shutdown path, or residual-debt handling grades shutdownAndBadDebt limited; iAsset collateral redemptions exist but require the protocol redeemer signer, controlled by the Indigo Foundation; open holder redemption runs through the peg-stability modules, limited to their balances. structuralRedemption is therefore limited (component review dated 2026-12-23). The stored metrics are the 2026-07-27 values. A later reading was taken on 2026-12-23 at Cardano block 14365751: 217 open iUSD CDPs (185 ADA, 32 NIGHT) carry 736,399.567498 iUSD of debt against 9,206,366.271043 ADA and 8,345,412.760860 NIGHT, a collateralizationRatio of 2.020 at Indigo oracle prices of 7.856092722005 ADA and 26.442854347469 NIGHT per iUSD. The iUSD Stability Pool held 286,728.491080 iUSD, a liquidationCapacityRatio of 0.389.",
       "metrics": {
         "collateralizationRatio": 1.783,
         "liquidationCapacityRatio": 0.322
@@ -61,7 +69,27 @@
           "quality": "limited"
         },
         "structuralRedemption": {
-          "quality": "adequate"
+          "applicability": "measured",
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-23T08:51:55Z",
+            "reviewer": "Pharos Indigo mechanism component review 2026-12-23",
+            "rationale": "At Cardano block 14365825 (2026-12-23), redeeming iUSD against CDP collateral still required the protocol redeemer signature, which the Indigo Foundation controls. Open holder redemption runs through the peg-stability pools, which held 517,377.86 USDCx and 20,414.24 USDrf against 1,274,191.66 iUSD of supply, or 42.2%. The open route covers less than half of supply, so the rating is limited.",
+            "sources": [
+              {
+                "label": "Indigo redemption documentation (live iAsset collateral redemptions)",
+                "url": "https://docs.indigoprotocol.io/readme/redemptions.md"
+              },
+              {
+                "label": "Indigo analytics assets endpoint (peg-stability pool balances)",
+                "url": "https://analytics.indigoprotocol.io/api/v3/assets"
+              },
+              {
+                "label": "Koios iUSD asset supply",
+                "url": "https://api.koios.rest/api/v1/asset_info?_asset_policy=f66d78b4a3cb3d37afa0ec36461e51ecbde00f26c8f0a68f94b69880&_asset_name=69555344"
+              }
+            ]
+          }
         }
       }
     }

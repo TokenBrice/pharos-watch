@@ -170,7 +170,7 @@
         "url": "https://api.data.kava.io/kava/cdp/v1beta1/cdps?pagination.limit=10000"
       }
     ],
-    "uncertainty": "Collateral is held non-custodially in the on-chain Kava x/cdp module account and individual CDP vaults. No legal custodian, statutory segregation, insolvency remoteness, or rehypothecation terms apply at the protocol layer; each underlying collateral asset carries its own issuer/custody risk.",
+    "uncertainty": "Collateral is held non-custodially in the on-chain Kava x/cdp module account and individual CDP vaults. No legal custodian, statutory segregation, insolvency remoteness, or rehypothecation terms apply at the protocol layer; each underlying collateral asset carries its own issuer/custody risk. The largest collateral, HBTC, has a single issuer account on Kava, a 2-of-3 multisig that can issue, redeem and block the asset (read 2026-12-23).",
     "knownUnknownExposurePct": 0
   }
 }

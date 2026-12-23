@@ -19,7 +19,7 @@
     },
     {
       "sourceKey": "erc4626-single-asset:ethereum:0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9:deployed",
-      "name": "Sky staked-vault deployed strategy positions",
+      "name": "stUSDS rate accrued but not yet paid into the vault",
       "pct": 0.0003479811397,
       "risk": "high",
       "assetClass": "protocol-position",
@@ -78,7 +78,7 @@
     "nonLinkDispositions": [
       {
         "reserveIndex": 1,
-        "reserveName": "Sky staked-vault deployed strategy positions",
+        "reserveName": "stUSDS rate accrued but not yet paid into the vault",
         "pct": 0.0003479811397,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The ERC-4626 remainder is stUSDS totalAssets accounting above the vault's direct USDS balance. The pinned contract identifies this as projected rate accrual and Sky protocol accounting, not a separately held tracked stablecoin or standalone token reserve."

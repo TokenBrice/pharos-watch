@@ -2,98 +2,63 @@
   "id": "susd-solayer",
   "reserves": [
     {
-      "name": "OpenEden cUSDO tokenized U.S. Treasury bill reserve",
+      "name": "USDC held in the Solayer sUSD program vault (sunset redemption pool)",
       "pct": 100,
       "risk": "low",
-      "coinId": "cusdo-openeden",
+      "coinId": "usdc-circle",
       "depType": "collateral",
       "assetClass": "stablecoin",
-      "issuerOrObligor": "OpenEden Digital Ltd (cUSDO issuer); underlying U.S. Treasury obligations managed by Adam Eve Capital",
+      "issuerOrObligor": "Circle (USDC); held by the Solayer sUSD program",
       "riskFactors": [
-        "credit",
         "counterparty",
         "custody",
         "smart-contract",
-        "liquidity",
-        "legal"
+        "liquidity"
       ],
       "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-03",
-    "reviewer": "Claude curation campaign 2026-09-21 (Resv08); Pharos W1R27 claim-classification review 2026-10-03",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos on-chain re-read 2026-12-23",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Solayer sUSD product page (published 2026-09-21)",
-        "url": "https://solayer.org/product/susd"
+        "label": "Solayer sUSD program USDC vault (slot 484929731, 2026-12-23)",
+        "url": "https://solscan.io/account/DN2KzAeiHFnndVpjWSTw8UkwF9PZaFSthSnVoW1MVThQ"
       },
       {
-        "label": "Solayer RFQ stakeholders (cUSDO transition and issuer details)",
-        "url": "https://docs.solayer.org/susd/decentralized-rfq-protocol/stakeholders"
-      },
-      {
-        "label": "OpenEden cUSDO launch on Solana",
-        "url": "https://openeden.com/news/openeden-launches-cusdo-yield-bearing-stablecoin-on-solana/"
-      },
-      {
-        "label": "OpenEden USDO FAQ (reserve and SAC structure)",
-        "url": "https://docs.openeden.com/usdo/faq"
-      },
-      {
-        "label": "OpenEden cUSDO token: wrapped USDO claim, not a directly held Treasury security",
-        "url": "https://docs.openeden.com/usdo/cusdo-token"
+        "label": "Solayer sUSD sunset record (slot 484929731, 2026-12-23)",
+        "url": "https://solscan.io/account/EtKFLi9f8HnUpDbc9y8KeaA1dbYeYgUq34ruAJ9P2cZh"
       }
     ],
-    "rationale": "Solayer's sUSD product page published 2026-09-21 states that sUSD is fully collateralized by tokenized U.S. Treasury bills. Solayer's RFQ stakeholder disclosure identifies cUSDO as the exclusive reserve instrument after the 2025-11-02 migration, states that prior Solana TBILL positions were upgraded to cUSDO, and names OpenEden Digital Ltd as issuer with Adam Eve Capital managing the Treasury investments. OpenEden's cUSDO launch disclosure and USDO FAQ support the tokenized-Treasury backing and segregated-account issuer structure. The exact Treasury-fund mix and QLP balances remain undisclosed, but the complete direct reserve asset and obligor are identified. W1R27 classification-only research on 2026-10-03 confirms the direct cUSDO reserve claim is a wrapped USDO stablecoin, not a Treasury security held directly by sUSD. OpenEden documents cUSDO as a compounding wrapper of USDO and permits conversion between the two; underlying Treasury maturities must not be assigned to the wrapped stablecoin claim. Historical composition weights and composition date are unchanged.",
-    "compositionBasis": "Solayer sUSD product disclosure published 2026-09-21 and RFQ stakeholder cUSDO transition disclosure, cross-checked against OpenEden cUSDO reserve and custody disclosures",
-    "compositionAsOf": "2026-09-21",
+    "rationale": "sUSD has been in sunset since 2026-10-23. The on-chain sunset record fixes 707,958.346338 USDC against 616,890.721093 raw sUSD, so holders redeem pro rata at 1.147624 USDC per raw token. At Solana slot 484929731 (2026-12-23) vault DN2KzAeiHFnndVpjWSTw8UkwF9PZaFSthSnVoW1MVThQ held 624,162.762002 USDC. The raw supply of 544,379.929659 is owed about 624,743 USDC, so the vault covers about 99.91%.",
+    "compositionBasis": "Program vault balance and sunset record read at Solana slot 484929731 (2026-12-23)",
+    "compositionAsOf": "2026-12-23",
     "scope": "full-composition",
-    "knownUnknownExposure": "The precise mix of underlying Treasury funds, maturities, qualified custodians, and QLP balances is not published; the current cUSDO reserve asset and issuer are identified.",
+    "knownUnknownExposure": "The vault balance and the fixed redemption ratio are readable on chain. The issuer does not explain the gap of about 581 USDC between them.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {
     "providers": [
       {
-        "name": "Solayer sUSD program and qualified liquidity providers (QLPs)",
+        "name": "Solayer sUSD program (on-chain USDC vault, authority FhVcYNEe58SMtxpZGnTu2kpYJrTu2vwCZDGpPLqbd2yG)",
         "role": "other"
-      },
-      {
-        "name": "OpenEden Digital Ltd / Adam Eve Capital segregated custodial accounts",
-        "role": "other",
-        "jurisdiction": "Bermuda / Singapore"
-      },
-      {
-        "name": "BitGo (underlying cUSDO reserve custody; not verified as direct sUSD custodian)",
-        "role": "custodian"
-      },
-      {
-        "name": "Coinbase Prime (underlying cUSDO reserve custody; not verified as direct sUSD custodian)",
-        "role": "custodian"
       }
     ],
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol curation pass 2026-10-01 (RuleC25)",
+    "reviewedAt": "2026-12-23",
+    "reviewer": "Pharos on-chain re-read 2026-12-23",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Solayer RFQ stakeholders",
-        "url": "https://docs.solayer.org/susd/decentralized-rfq-protocol/stakeholders"
-      },
-      {
-        "label": "OpenEden USDO FAQ (segregated-account issuer)",
-        "url": "https://docs.openeden.com/usdo/faq"
-      },
-      {
-        "label": "OpenEden cUSDO launch on Solana",
-        "url": "https://openeden.com/news/openeden-launches-cusdo-yield-bearing-stablecoin-on-solana/"
+        "label": "Solayer sUSD program USDC vault (slot 484929731, 2026-12-23)",
+        "url": "https://solscan.io/account/DN2KzAeiHFnndVpjWSTw8UkwF9PZaFSthSnVoW1MVThQ"
       }
     ],
-    "uncertainty": "Source-scope correction 2026-10-20; the original 2026-10-01 review start is retained. OpenEden names BitGo and Coinbase Prime for underlying cUSDO reserve assets and describes USDO segregated accounts. Solayer's stakeholder page describes cUSDO self-custody by QLPs, while its Transparency & Security page describes program-derived market-maker vaults. These indirect provider and technical-account statements do not establish enforceable segregation of the immediate sUSD holder claim, complete direct custodian coverage, provider shares, insolvency priority or reuse rights. OpenEden's USDO safeguards cannot be promoted to sUSD holder rights; segregation, bankruptcy remoteness and rehypothecation therefore remain unknown for sUSD.",
+    "uncertainty": "The reserve is USDC in a token account owned by the Solayer sUSD program, which a 3-of-5 Squads multisig can upgrade without delay. On-chain custody does not establish legal segregation, insolvency priority or reuse limits for sUSD holders.",
     "knownUnknownExposurePct": 100
   }
 }

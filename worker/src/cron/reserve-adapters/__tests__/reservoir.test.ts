@@ -467,8 +467,8 @@ describe("adaptReservoirReserves", () => {
       {} as D1Database, "srusd-reservoir", getRedemptionBackstopConfig("srusd-reservoir")!,
       95, null, now, { reserveSnapshotMetadata: reservoirSnapshot(result, now, "srusd-reservoir") },
     );
-    expect(entry.immediateCapacityUsd).toBe(95 * 0.0025);
-    expect(entry.capacityConfidence).toBe("documented-bound");
+    expect(entry.immediateCapacityUsd).toBeNull();
+    expect(entry.resolutionState).not.toBe("resolved");
   });
 
   it("falls back to neutral API headers when browser-style headers fail", async () => {

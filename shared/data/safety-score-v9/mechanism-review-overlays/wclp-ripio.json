@@ -19,11 +19,11 @@
           "url": "https://www.ripio.com/es/wfiat"
         },
         {
-          "label": "Published wCLP certification with unresolved period/currency inconsistencies",
-          "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wCLP%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+          "label": "Published wCLP certification as of 2026-09-30 with a currency inconsistency in its conclusion",
+          "url": "https://statics.ripio.com/wfiat-attestations/Token%20wCLP%2009.30.2026%20Certification.pdf"
         }
       ],
-      "notes": "The original 2026-08-08 claimAndSegregation weak grade is retained. The Chile wallet terms describe a customer custodial mandate (clause 9.3.2) and disclaim responsibility for financial-institution insolvency (clause 16); they do not independently identify the wCLP reserve book or its custody-continuity arrangements. Source-scope correction verified 2026-10-20 withdraws only the custodyContinuity weak grade: no named reserve providers, failure/replacement arrangements, successor custody or anti-rehypothecation protections are established, so that component is unavailable rather than measured weak. Source-scoped correction. Original overlay/component review starts and sibling adverse facts are preserved, without renewal or favorable custody credit. The published wCLP certification headed June 30, 2026 and signed July 28 continues to mix a March 31 liability procedure with June 30 reserve statements and CLP/ARS/Argentine-peso wording; assurance remains unavailable pending clarification. Its existence is verified, but no unambiguous matched CLP reserve/liability balance is inferred.",
+      "notes": "The original 2026-08-08 claimAndSegregation weak grade is retained. The Chile wallet terms describe a customer custodial mandate (clause 9.3.2) and disclaim responsibility for financial-institution insolvency (clause 16); they do not independently identify the wCLP reserve book or its custody-continuity arrangements. Source-scope correction verified 2026-10-20 withdraws only the custodyContinuity weak grade: no named reserve providers, failure/replacement arrangements, successor custody or anti-rehypothecation protections are established, so that component is unavailable rather than measured weak. Source-scoped correction. Original overlay/component review starts and sibling adverse facts are preserved, without renewal or favorable custody credit. The published wCLP certification as of September 30, 2026, signed October 16, states its reserves in Chilean pesos but concludes that the backing is in Argentine pesos; assurance remains unavailable pending clarification. Its existence is verified, but no unambiguous matched CLP reserve/liability balance is inferred.",
       "metrics": {},
       "components": {
         "claimAndSegregation": {
@@ -51,8 +51,8 @@
         },
         "assuranceAndReconciliation": {
           "applicability": "unavailable",
-          "rationale": "A wCLP-specific certification is published, headed June 30, 2026 and signed July 28, 2026. Its liability procedure instead names March 31 and its reserve statements mix Chilean pesos with ARS and Argentine pesos. The report therefore does not establish an unambiguous matched CLP assets/liabilities reconciliation; issuer/accountant clarification is required.",
-          "sourceUrl": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wCLP%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+          "rationale": "A wCLP-specific certification as of September 30, 2026, signed October 16, reconciles 66,565,100 issued wCLP on seven networks to CLP 67,402,553 in Chilean bank accounts and financial institutions. Its concluding statement says the backing is in Argentine pesos, and it states that it is not an audit or review. It therefore does not establish an unambiguous matched CLP assets and liabilities position without issuer or accountant clarification.",
+          "sourceUrl": "https://statics.ripio.com/wfiat-attestations/Token%20wCLP%2009.30.2026%20Certification.pdf"
         }
       }
     }

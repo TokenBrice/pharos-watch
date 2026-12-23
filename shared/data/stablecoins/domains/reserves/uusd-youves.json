@@ -4,7 +4,7 @@
     {
       "name": "USDt (Tether on Tezos)",
       "sourceKey": "youves-tezos:usdt",
-      "pct": 95.59179212,
+      "pct": 91.3014,
       "risk": "low",
       "coinId": "usdt-tether",
       "depType": "collateral",
@@ -22,7 +22,7 @@
     {
       "name": "SIRS (XTZ/tzBTC LP tokens)",
       "sourceKey": "youves-tezos:sirs",
-      "pct": 2.60534637,
+      "pct": 5.5301,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Youves SIRS liquidity-pool tokens (XTZ/tzBTC)",
@@ -37,7 +37,7 @@
     {
       "name": "XTZ (Tezos)",
       "sourceKey": "youves-tezos:xtz",
-      "pct": 0.97560694,
+      "pct": 2.3734,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Tezos native asset locked in Youves vault engines",
@@ -51,7 +51,7 @@
     {
       "name": "tzBTC (wrapped Bitcoin)",
       "sourceKey": "youves-tezos:tzbtc",
-      "pct": 0.82725457,
+      "pct": 0.7951,
       "risk": "medium",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "tzBTC wrapped Bitcoin on Tezos",
@@ -102,8 +102,8 @@
         "url": "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,tether&vs_currencies=usd"
       }
     ],
-    "rationale": "Current Tezos vault contexts at the 2026-08-20 head contain 630,593.314303 XTZ, 10,486,199 SIRS, 1.61999584 tzBTC in the active tzBTC engine plus 0.00069433 tzBTC in the legacy engine, and 13,408,639.257002 USDt. The current SIRS LP oracle reports 1,271,655,876 tzBTC atomic units against 26,125,307 SIRS, or 0.0000004867525101 tzBTC per SIRS; TzKT's head quote reports XTZ at $0.2168773476 and current BTC/USD and USDt/USD quotes normalize the balances to $13,400,138.18 USDt, $365,219.66 SIRS, $136,761.41 XTZ, and $115,965.24 tzBTC. The resulting full-composition weights are 95.59179212/2.60534637/0.97560694/0.82725457.",
-    "compositionBasis": "Historical 2026-08-20 market-normalized composition. At Tezos level 15181100 on 2026-10-01, token administrator bigmap 7705 identifies nine authorized uUSD engines; the eight-engine live adapter omits KT1TcCSR24TmDvwTfHkyWbwMB111gtNYxEcA and KT1H2514Wb6G38fmgU3vpAwkWEpFC9sq7HPH and includes a different legacy tzBTC engine. A full refresh requires reconciling that census and validating fresh market quotes plus SIRS LP unit normalization. The compositionAsOf remains 2026-08-20.",
+    "rationale": "Tezos vault contexts at level 14583835 (2026-08-20) for all nine token_id 0 engines contain 1,606,176.066998 XTZ, 11,719,648 SIRS, 1.63079774 tzBTC and 13,408,639.257002 USDt. The SIRS pool then held 4,146,994.295532 XTZ and 12.71686244 tzBTC against 26,125,307 SIRS, so both sides give about $0.06926 per SIRS at XTZ $0.2168773476 and the BTC quote used in the original read. That values the collateral at $13,400,138.18 USDt, $811,648.98 SIRS, $348,343.21 XTZ and $116,688.47 tzBTC, for weights of 91.3014/5.5301/2.3734/0.7951.",
+    "compositionBasis": "Historical 2026-08-20 market-normalized composition. At Tezos level 15181100 on 2026-10-01, token administrator bigmap 7705 identifies nine authorized uUSD engines; the eight-engine live adapter omits KT1TcCSR24TmDvwTfHkyWbwMB111gtNYxEcA and KT1H2514Wb6G38fmgU3vpAwkWEpFC9sq7HPH and includes a different legacy tzBTC engine.",
     "compositionAsOf": "2026-08-20",
     "scope": "full-composition",
     "knownUnknownExposure": "All active uUSD engine vault contexts and collateral balances are identified; SIRS is represented as the protocol's LP token with its current on-chain tzBTC-per-SIRS reserve ratio. Savings-pool uUSD is a holder claim rather than reserve collateral and is excluded.",
@@ -112,21 +112,21 @@
       {
         "reserveIndex": 1,
         "reserveName": "SIRS (XTZ/tzBTC LP tokens)",
-        "pct": 2.60534637,
+        "pct": 5.5301,
         "disposition": "untracked-exogenous-asset",
         "rationale": "SIRS is a Tezos-native LP token rather than a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 2,
         "reserveName": "XTZ (Tezos)",
-        "pct": 0.97560694,
+        "pct": 2.3734,
         "disposition": "untracked-exogenous-asset",
         "rationale": "XTZ is an exogenous Layer-1 cryptoasset rather than a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 3,
         "reserveName": "tzBTC (wrapped Bitcoin)",
-        "pct": 0.82725457,
+        "pct": 0.7951,
         "disposition": "untracked-exogenous-asset",
         "rationale": "tzBTC is a wrapped-Bitcoin cryptoasset rather than a tracked stablecoin dependency."
       }
