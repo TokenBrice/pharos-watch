@@ -122,31 +122,32 @@
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "threshold": 3,
-        "signerCount": 8,
+        "signerCount": 9,
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
             "0x1710932cf538f38e7bcfc30aaae389b24dd004f6",
-            "0x1936552b58be97ffd9c7c1dd28e675b7b022f16d",
+            "0xfb3e98b5d59505ceb259e9874b4553fd27fcce3c",
             "0x44e6e4152a60d594c175bfed42e68ad62ffb5871",
-            "0x4c23e86a9d8506a43046c15be1b7fa0b6f3427de",
-            "0x5868aaa8d66023137365adae9634a9d8834d488d",
+            "0x1936552b58be97ffd9c7c1dd28e675b7b022f16d",
             "0x7307bf07641a794fdbc2391d0983a7f1cfa36e4b",
             "0xd824031d4a115590e6ff26e4e23fc346ab4cb2db",
-            "0xfb3e98b5d59505ceb259e9874b4553fd27fcce3c"
+            "0x4c23e86a9d8506a43046c15be1b7fa0b6f3427de",
+            "0x5868aaa8d66023137365adae9634a9d8834d488d",
+            "0x1dc4354b39554251d4a2c4b571906e7ebae535a3"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "observedBlock": 73935000,
-          "observedAt": "2026-12-22",
+          "observedBlock": 62967570,
+          "observedAt": "2026-11-27",
           "source": "onchain"
         },
-        "observedAt": "2026-12-22",
-        "observedBlock": 73935000,
+        "observedAt": "2026-11-27",
+        "observedBlock": 62967570,
         "sources": [
           {
             "label": "Base block 62967570, 2026-11-27T12:51:29Z; exact vault, controller, Safe, and adapter census",
@@ -155,13 +156,9 @@
           {
             "label": "Exact verified VaultV2 source (base, 0xbeef0e0834849acc03f0089f01f4f1eeb06873c9)",
             "url": "https://sourcify.dev/server/v2/contract/8453/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9?fields=all"
-          },
-          {
-            "label": "Base block 73935000, 2026-12-22T22:09:35Z; Steakhouse Safe and vault role reads",
-            "url": "https://basescan.org/block/73935000"
           }
         ],
-        "evidence": "At Base block 73935000 (2026-12-22T22:09:35Z), getOwners() and getThreshold() establish 3-of-8 cryptographic owners; getModulesPaginated(0x1,100) is terminal and empty, guard and moduleGuard slots are zero, and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Curator schedules adapters, allocation caps, gates, fees, and allocators: adapter and cap increases wait 604,800 seconds, while fee and allocator changes have zero delay. Parameter authority cannot create native USDC; human signer independence and key custody remain unestablished."
+        "evidence": "At Base block 62967570 (2026-11-27T12:51:29Z), getOwners() and getThreshold() establish 3-of-9 cryptographic owners; getModulesPaginated(0x1,100) is terminal and empty, guard and moduleGuard slots are zero, and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Curator schedules adapters, allocation caps, gates, fees, and allocators: adapter and cap increases wait 604,800 seconds, while fee and allocator changes have zero delay. Parameter authority cannot create native USDC; human signer independence and key custody remain unestablished."
       },
       {
         "chain": "base",
@@ -174,32 +171,33 @@
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "threshold": 5,
-        "signerCount": 9,
+        "signerCount": 10,
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
+            "0xc04f9610694a9e07e0d6a361bec53abeadf9cf9e",
             "0x005398827d00c2951ffb52bd91164ef402bcf105",
-            "0x21c1e5be991bf1544ca9759a601f66dc60083f7d",
             "0x2e8c25a6f7f7f34666b998813abf97d8b617f111",
-            "0x32e5cb1a68761a0cff88d4baa21e398422b5166e",
-            "0x394e6ef80c6f4ad14a891a3987d8bd1387afa0b1",
             "0x5571a6fef340a9d26f1428684b9e893ea84b46ac",
-            "0x86bd534a95fb2cc36d526ba149464c4477315c32",
+            "0x32e5cb1a68761a0cff88d4baa21e398422b5166e",
+            "0x21c1e5be991bf1544ca9759a601f66dc60083f7d",
             "0x9a86713145f38cd688969c0ecc87b314b23254b2",
-            "0xc04f9610694a9e07e0d6a361bec53abeadf9cf9e"
+            "0xbc27046213d34d4a153cf57a48c74d74239e8968",
+            "0x394e6ef80c6f4ad14a891a3987d8bd1387afa0b1",
+            "0x86bd534a95fb2cc36d526ba149464c4477315c32"
           ],
           "threshold": 5,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "observedBlock": 73935000,
-          "observedAt": "2026-12-22",
+          "observedBlock": 62967570,
+          "observedAt": "2026-11-27",
           "source": "onchain"
         },
-        "observedAt": "2026-12-22",
-        "observedBlock": 73935000,
+        "observedAt": "2026-11-27",
+        "observedBlock": 62967570,
         "sources": [
           {
             "label": "Base block 62967570, 2026-11-27T12:51:29Z; exact vault, controller, Safe, and adapter census",
@@ -208,13 +206,9 @@
           {
             "label": "Steakhouse Supervisor v2 action delays and Guardian veto",
             "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
-          },
-          {
-            "label": "Base block 73935000, 2026-12-22T22:09:35Z; Steakhouse Safe and vault role reads",
-            "url": "https://basescan.org/block/73935000"
           }
         ],
-        "evidence": "At Base block 73935000 (2026-12-22T22:09:35Z), getOwners() and getThreshold() establish 5-of-9 cryptographic owners; getModulesPaginated(0x1,100) is terminal and empty, guard and moduleGuard slots are zero, and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Controls VaultV2Supervisor with 14-day delay on vault ownership transfer and Guardian removal, and immediate curator replacement. Parameter authority cannot create native USDC; human signer independence and offchain custody remain unestablished."
+        "evidence": "At Base block 62967570 (2026-11-27T12:51:29Z), getOwners() and getThreshold() establish 5-of-10 cryptographic owners; getModulesPaginated(0x1,100) is terminal and empty, guard and moduleGuard slots are zero, and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Controls VaultV2Supervisor with 14-day delay on vault ownership transfer and Guardian removal, and immediate curator replacement. Parameter authority cannot create native USDC; human signer independence and offchain custody remain unestablished."
       },
       {
         "chain": "base",
@@ -264,91 +258,9 @@
           {
             "label": "Exact Sourcify verification for SteakhouseOperator on Base",
             "url": "https://sourcify.dev/server/v2/contract/8453/0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef?fields=compilation"
-          },
-          {
-            "label": "Base block 73935000, 2026-12-22T22:09:35Z; Steakhouse Safe and vault role reads",
-            "url": "https://basescan.org/block/73935000"
           }
         ],
-        "evidence": "Pinned isAllocator(0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef)=true at Base block 62967570. Sourcify-verified SteakhouseOperator EIP-2535 diamond. At Base block 73935000, owner() is the curator Safe 0x827e86072b06674a077f592a531dce4590adecdb (3-of-8), pendingOwner is zero, and the owner can add, replace or remove facets through diamondCut with no delay in the diamond. Ten accounts hold role bit 1 (RolesUpdated history and rolesOf at the pin): 0x2feed49b6b2d6c4bd6874a35a9152bb4a4f0194d, 0x3feed05a5462f2737ab48147fa06bc4cb23f5bf8, 0x4feed17213ee646f4c039082bea71135ae9ea3f0, 0x5feedece88ae69749dda1f93765b2f9246caca70, 0x70543391a4fca3844e5f46f05f085131ee253580, 0x7a175fdd0727228c66a985928c9b27104b964e8d, 0xadc33e147ddc92e03a2f9818dbededbae56829df, 0xbbf1ad10455eed600cd78a1702f7aca41c9abceb, 0xd08d6224930251acda0c2aa8e1e891a5bdcb65a4, 0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827. No verified facet source was found, so the exact powers of that role are not established. Every parent operation remains bounded by the VaultV2 allocator role and immutable core; facet reachability is not treated as closed execution-scope evidence."
-      },
-      {
-        "chain": "base",
-        "address": "0xbbf1ad10455eed600cd78a1702f7aca41c9abceb",
-        "deploymentRefs": [
-          "base:0xbeef0e0834849acc03f0089f01f4f1eeb06873c9"
-        ],
-        "label": "steakUSDC (Base) direct allocator 0xbbf1",
-        "role": "other",
-        "authorityType": "eoa",
-        "directMintAbility": "parameter-only",
-        "canRaiseCap": false,
-        "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-12-22",
-        "observedBlock": 73935000,
-        "sources": [
-          {
-            "label": "Base block 73935000, 2026-12-22T22:09:35Z; Steakhouse Safe and vault role reads",
-            "url": "https://basescan.org/block/73935000"
-          },
-          {
-            "label": "Verified BatchExecutor delegate",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0xbeef1d6cf4f7bd10c1f2cd45864a7ce53888beef?fields=all"
-          }
-        ],
-        "evidence": "Direct vault allocator since 2026-12-16 (block 71336326). EIP-7702 account delegated to BatchExecutor 0xbeef1d6cf4f7bd10c1f2cd45864a7ce53888beef; the signing key is the principal. It can allocate and deallocate within curator caps and choose the liquidity adapter, with no multisig or delay. It also holds role bit 1 on SteakhouseOperator 0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef. It cannot raise caps or mint native USDC."
-      },
-      {
-        "chain": "base",
-        "address": "0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827",
-        "deploymentRefs": [
-          "base:0xbeef0e0834849acc03f0089f01f4f1eeb06873c9"
-        ],
-        "label": "steakUSDC (Base) direct allocator 0xfc58",
-        "role": "other",
-        "authorityType": "eoa",
-        "directMintAbility": "parameter-only",
-        "canRaiseCap": false,
-        "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-12-22",
-        "observedBlock": 73935000,
-        "sources": [
-          {
-            "label": "Base block 73935000, 2026-12-22T22:09:35Z; Steakhouse Safe and vault role reads",
-            "url": "https://basescan.org/block/73935000"
-          },
-          {
-            "label": "Verified BatchExecutor delegate",
-            "url": "https://sourcify.dev/server/v2/contract/8453/0xbeef1d6cf4f7bd10c1f2cd45864a7ce53888beef?fields=all"
-          }
-        ],
-        "evidence": "Direct vault allocator since 2026-12-16 (block 71336326). EIP-7702 account delegated to BatchExecutor 0xbeef1d6cf4f7bd10c1f2cd45864a7ce53888beef; the signing key is the principal. It can allocate and deallocate within curator caps and choose the liquidity adapter, with no multisig or delay. It also holds role bit 1 on SteakhouseOperator 0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef. It cannot raise caps or mint native USDC."
-      },
-      {
-        "chain": "base",
-        "address": "0x07d8519062a9abb445895dcf7af1ef5e02c09a89",
-        "deploymentRefs": [
-          "base:0xbeef0e0834849acc03f0089f01f4f1eeb06873c9"
-        ],
-        "label": "steakUSDC (Base) MidnightAdapter allocator",
-        "role": "other",
-        "authorityType": "contract",
-        "directMintAbility": "parameter-only",
-        "canRaiseCap": false,
-        "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-12-22",
-        "observedBlock": 73935000,
-        "sources": [
-          {
-            "label": "Base block 73935000, 2026-12-22T22:09:35Z; Steakhouse Safe and vault role reads",
-            "url": "https://basescan.org/block/73935000"
-          },
-          {
-            "label": "Verified MidnightAdapter",
-            "url": "https://basescan.org/address/0x07d8519062a9abb445895dcf7af1ef5e02c09a89#code"
-          }
-        ],
-        "evidence": "Vault allocator since 2026-12-16 (block 71336326). Etherscan-verified MidnightAdapter bound to this vault, with a zero EIP-1967 implementation slot. Its source uses the allocator role to allocate and deallocate vault USDC while Midnight offers are filled; taking offers and approving ratifiers is limited to vault allocators. It cannot raise vault caps or mint native USDC. At Base block 73935000 it held no assets and was not yet an admitted adapter."
+        "evidence": "Pinned isAllocator(0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef)=true at Base block 62967570. Sourcify-verified SteakhouseOperator diamond has owner() equal to the 3-of-9 curator Safe (0x827e86072b06674a077f592a531dce4590adecdb). Every parent operation remains bounded by the VaultV2 allocator role and immutable core; facet reachability is not treated as closed execution-scope evidence."
       }
     ],
     "review": {
@@ -376,13 +288,9 @@
         {
           "label": "Base block 62967570, 2026-11-27T12:51:29Z; exact vault, controller, Safe, and adapter census",
           "url": "https://basescan.org/block/62967570"
-        },
-        {
-          "label": "Base block 73935000, 2026-12-22T22:09:35Z; Steakhouse Safe and vault role reads",
-          "url": "https://basescan.org/block/73935000"
         }
       ],
-      "evidence": "Pinned Base block 62967570 (2026-11-27T12:51:29Z; hash 0x8bbf4b8ae78175d5ff06b8bd91b66f1cbc7f7cc5deb8f3fe11b63be4fb9740c1) verifies Sourcify-matched immutable VaultV2 and MorphoMarketV1AdapterV2 runtimes, zero EIP-1967 slots, deposit-backed user share minting, zero current performance and management fees, 0.001% forceDeallocatePenalty, owner VaultV2Supervisor (0x639bfa26472906ccd40513408284a8ad292bc5d6, also sentinel), 3-of-9 curator Safe (0x827e86072b06674a077f592a531dce4590adecdb), 5-of-10 supervisor-owner Safe (0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd), and Supervisor Guardian Aragon DAO proxy (0x6439fe614fe981225c4fe91a9681169af2467e6f, not a vault sentinel). Selector-specific (delay seconds, abdicated) census: {\"addAdapter(address)\":[604800,0],\"increaseAbsoluteCap(bytes,uint256)\":[604800,0],\"increaseRelativeCap(bytes,uint256)\":[604800,0],\"removeAdapter(address)\":[604800,0],\"setAdapterRegistry(address)\":[604800,1],\"setForceDeallocatePenalty(address,uint256)\":[0,0],\"setIsAllocator(address,bool)\":[0,0],\"setManagementFee(uint256)\":[0,0],\"setPerformanceFee(uint256)\":[0,0],\"setReceiveAssetsGate(address)\":[604800,1],\"setReceiveSharesGate(address)\":[604800,1],\"setSendAssetsGate(address)\":[604800,0],\"setSendSharesGate(address)\":[604800,1]}. Direct onchain isAllocator/isSentinel checks against known Steakhouse Base addresses confirmed BluePublicAllocator and SteakhouseOperator as active allocators and Supervisor as active sentinel; a full creation-to-pin historical SetIsAllocator/SetIsSentinel log replay was not completed because Base archive log indexers were unavailable during this pass, so additional non-mint allocators or sentinels remain possible within immutable core caps. Independent human signer custody and maximal controller execution scope remain unestablished. Role update at Base block 73935000 (2026-12-22T22:09:35Z): the curator Safe is 3-of-8 and the supervisor-owner Safe 5-of-9. Active allocators read true are BluePublicAllocator 0xaed282b8ad9257bb1272e93ae63a32a53621e412, SteakhouseOperator 0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef, 0xbbf1ad10455eed600cd78a1702f7aca41c9abceb, 0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827 and MidnightAdapter 0x07d8519062a9abb445895dcf7af1ef5e02c09a89; the last three were granted on 2026-12-16.",
+      "evidence": "Pinned Base block 62967570 (2026-11-27T12:51:29Z; hash 0x8bbf4b8ae78175d5ff06b8bd91b66f1cbc7f7cc5deb8f3fe11b63be4fb9740c1) verifies Sourcify-matched immutable VaultV2 and MorphoMarketV1AdapterV2 runtimes, zero EIP-1967 slots, deposit-backed user share minting, zero current performance and management fees, 0.001% forceDeallocatePenalty, owner VaultV2Supervisor (0x639bfa26472906ccd40513408284a8ad292bc5d6, also sentinel), 3-of-9 curator Safe (0x827e86072b06674a077f592a531dce4590adecdb), 5-of-10 supervisor-owner Safe (0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd), and Supervisor Guardian Aragon DAO proxy (0x6439fe614fe981225c4fe91a9681169af2467e6f, not a vault sentinel). Selector-specific (delay seconds, abdicated) census: {\"addAdapter(address)\":[604800,0],\"increaseAbsoluteCap(bytes,uint256)\":[604800,0],\"increaseRelativeCap(bytes,uint256)\":[604800,0],\"removeAdapter(address)\":[604800,0],\"setAdapterRegistry(address)\":[604800,1],\"setForceDeallocatePenalty(address,uint256)\":[0,0],\"setIsAllocator(address,bool)\":[0,0],\"setManagementFee(uint256)\":[0,0],\"setPerformanceFee(uint256)\":[0,0],\"setReceiveAssetsGate(address)\":[604800,1],\"setReceiveSharesGate(address)\":[604800,1],\"setSendAssetsGate(address)\":[604800,0],\"setSendSharesGate(address)\":[604800,1]}. Direct onchain isAllocator/isSentinel checks against known Steakhouse Base addresses confirmed BluePublicAllocator and SteakhouseOperator as active allocators and Supervisor as active sentinel; a full creation-to-pin historical SetIsAllocator/SetIsSentinel log replay was not completed because Base archive log indexers were unavailable during this pass, so additional non-mint allocators or sentinels remain possible within immutable core caps. Independent human signer custody and maximal controller execution scope remain unestablished.",
       "reviewer": "Pharos Listing Policy v2 PR-3 primary-source review",
       "reviewedAt": "2026-11-27",
       "disposition": "scoreable",
@@ -390,7 +298,7 @@
       "scopedQuestions": [
         {
           "controlRef": "base:0x827e86072b06674a077f592a531dce4590adecdb",
-          "question": "For steakUSDC (Base) curator (base:0x827e86072b06674a077f592a531dce4590adecdb): Safe signer independence and offchain key-custody attestations are not published; onchain 3-of-8 ownership and empty modules do not resolve those facts.",
+          "question": "For steakUSDC (Base) curator (base:0x827e86072b06674a077f592a531dce4590adecdb): Safe signer independence and offchain key-custody attestations are not published; onchain 3-of-9 ownership and empty modules do not resolve those facts.",
           "subject": "key-custody-independence",
           "reviewedAt": "2026-11-27",
           "reviewer": "Pharos Listing Policy v2 PR-3 primary-source review",
@@ -403,7 +311,7 @@
         },
         {
           "controlRef": "base:0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd",
-          "question": "For steakUSDC (Base) ultimate supervisor-owner Safe (base:0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd): Safe signer independence and offchain key-custody attestations are not published; onchain 5-of-9 ownership and empty modules do not resolve those facts.",
+          "question": "For steakUSDC (Base) ultimate supervisor-owner Safe (base:0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd): Safe signer independence and offchain key-custody attestations are not published; onchain 5-of-10 ownership and empty modules do not resolve those facts.",
           "subject": "key-custody-independence",
           "reviewedAt": "2026-11-27",
           "reviewer": "Pharos Listing Policy v2 PR-3 primary-source review",

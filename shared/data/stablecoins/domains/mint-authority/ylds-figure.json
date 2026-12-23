@@ -28,7 +28,7 @@
         }
       ]
     },
-    "summary": "YLDS has native issuer-controlled issuance on Provenance, Stellar and Tempo. Provenance marker uylds.fcc has five direct ACCESS_MINT accounts plus a zero-delay 4-of-6 group policy, and enabled chain governance can change marker supply controls or native marker logic after the documented fastest 86,400-second expedited vote. The Stellar issuer account has no on-chain issuance cap. On Tempo, a single EOA holds both the token admin and issuer roles, with no timelock and an effectively unlimited supply cap. The previously cataloged Solana and Ethereum identities are the distinct Hastra wYLDS instrument and were removed from Figure YLDS contracts and deployment reviews on 2026-10-03.",
+    "summary": "YLDS has native issuer-controlled issuance on Provenance and Stellar. Provenance marker uylds.fcc has five direct ACCESS_MINT accounts plus a zero-delay 4-of-6 group policy, and enabled chain governance can change marker supply controls or native marker logic after the documented fastest 86,400-second expedited vote. The Stellar issuer account has no on-chain issuance cap. The previously cataloged Solana and Ethereum identities are the distinct Hastra wYLDS instrument and were removed from Figure YLDS contracts and deployment reviews on 2026-10-03.",
     "controls": [
       {
         "label": "YLDS Provenance 4-of-6 marker admin and mint policy",
@@ -289,37 +289,6 @@
           }
         ],
         "evidence": "At Horizon ledger 63985854 on 2026-08-16, issuer account GAC7MOPTQLQUM3KC24AW4GHS3RLF72LPEZO54AH7EZ6TSMGRB5SOAVH3 had AUTH_REQUIRED, AUTH_REVOCABLE, and AUTH_CLAWBACK_ENABLED; AUTH_IMMUTABLE was false. Its low, medium, and high thresholds were all zero with only the account itself as a weight-1 signer, so Stellar issuance is directly controlled by the issuer account without an on-chain cap. The ledger does not establish legal key custody, signer-rotation policy, or off-chain Figure reconciliation."
-      },
-      {
-        "label": "YLDS Tempo admin and issuer EOA",
-        "role": "direct-minter",
-        "authorityType": "eoa",
-        "chain": "tempo",
-        "address": "0xba423a8fb0af94a1cc751224201a56a5475794f0",
-        "deploymentRefs": [
-          "tempo:0x20c0000000000000000000003337951a5a9d94b2"
-        ],
-        "directMintAbility": "direct",
-        "canRaiseCap": true,
-        "timelockDelaySec": 0,
-        "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The TIP-20 supply cap is the uint128 maximum, so it does not limit issuance, and this account can change it.",
-        "observedAt": "2026-12-22",
-        "observedBlock": 55161108,
-        "failureDomainKeys": [
-          "tempo:0xba423a8fb0af94a1cc751224201a56a5475794f0"
-        ],
-        "sources": [
-          {
-            "label": "Tempo RPC role, code and supply-cap reads at block 55161108",
-            "url": "https://rpc.tempo.xyz"
-          },
-          {
-            "label": "Official Tempo Mainnet token list",
-            "url": "https://tokenlist.tempo.xyz/list/4217"
-          }
-        ],
-        "evidence": "At Tempo block 55161108 on 2026-12-22, this address holds DEFAULT_ADMIN_ROLE and ISSUER_ROLE on 0x20c0000000000000000000003337951a5a9d94b2 and has no contract code. Role events since token creation leave it as the only holder, including the pause, unpause and burn-blocked roles; the creator revoked its own admin role at block 38790409. supplyCap() is the uint128 maximum. On-chain state does not attest key custody."
       }
     ],
     "economicCapSemantics": "unbounded",
