@@ -50,6 +50,8 @@ export function projectStablecoinLiveSummary(
   detail: StablecoinDetailResponse,
   stablecoinId = "",
   nowSec = Math.floor(Date.now() / 1000),
+  /** The coin's own provider, which names the series when a response cached before `tokensSource` omits it. */
+  detailProvider?: string,
 ): StablecoinLiveSummary {
   const datedTokens = (detail.tokens ?? []).filter(
     (token): token is typeof token & { date: number } => token.date != null,
@@ -140,7 +142,8 @@ export function projectStablecoinLiveSummary(
     && NATIVE_SUPPLY_BASELINE_SOURCES.has(detail.currentSupplySource);
   // CoinGecko can count issuer wallets (JPYC) or miss chains (EURQ), so a change against it needs a matching newest row.
   const latestNative = sumPegBucketsOrNull(latest?.totalCirculating);
-  const historyCountsOtherQuantity = hasCurrentSupply && detail.tokensSource === "coingecko-market-cap" && currentNative != null
+  const historyIsMarketCap = detail.tokensSource === undefined ? detailProvider === "coingecko" : detail.tokensSource === "coingecko-market-cap";
+  const historyCountsOtherQuantity = hasCurrentSupply && historyIsMarketCap && currentNative != null
     && (latestNative == null || Math.abs(latestNative - currentNative) > currentNative * MARKET_CAP_HISTORY_MAX_GAP_RATIO);
   const priorNative = (window: "week" | "month", prior: Record<string, number>, targetDate: number) => {
     if (usesNativeSupplyBaselines) {

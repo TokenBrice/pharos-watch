@@ -595,7 +595,8 @@ async function readRateBatch(
     single: false,
   }));
   const evmChainId = CHAIN_META[chain]?.evmChainId;
-  const unresolved = (read: RpcWord) => read.raw == null || read.raw === 0n;
+  // A zero rate is a failed read; zero `totalAssets` is an empty vault.
+  const unresolved = (read: RpcWord) => read.raw == null || (read.raw === 0n && read.data !== ERC4626_TOTAL_ASSETS_SELECTOR);
   for (const { endpoint, single } of routes) {
     const pending = reads.filter(unresolved);
     const options = requestOptions(budget);
@@ -650,7 +651,7 @@ async function readRateBatch(
     const raw = await fetchEtherscanUint256AtBlock(evmChainId, read.config.contract, read.data, block, {
       signal: budget.signal, timeoutMs: options.timeoutMs, apiKey: etherscanApiKey,
     }).catch(() => null);
-    if (raw) read.raw = raw;
+    if (raw != null && !unresolved({ ...read, raw })) read.raw = raw;
     else if (requestOptions(budget)) read.failure = `${rpcStatus}|${raw === 0n ? "etherscan-zero-rate" : "etherscan-empty"}`;
     if (!requestOptions(budget)) break;
   }
@@ -764,11 +765,12 @@ export async function fetchOnChainRates(
     }
     if (read.explorerAttempted) explorerResolvedCount++;
     const { config, tvl } = read;
-    if (tvl && !tvl.failure && !tvl.raw) tvlDeadlineCount++;
+    if (tvl && !tvl.failure && tvl.raw == null) tvlDeadlineCount++;
     rates.set(config.stablecoinId, {
       sourceObservedAt: read.sourceObservedAt,
       rate: Number(read.raw) / 10 ** config.decimals,
-      sourceTvlUsd: tvl?.raw && config.tvlRead ? yieldTokenTvlUsd(tvl.raw, config.tvlRead.decimals, tvl.evidence) : null,
+      sourceTvlUsd: tvl?.raw === 0n ? 0
+        : tvl?.raw && config.tvlRead ? yieldTokenTvlUsd(tvl.raw, config.tvlRead.decimals, tvl.evidence) : null,
     });
   }
   if (tvlDeadlineCount) failureCounts["tvl-deadline-exceeded"] = tvlDeadlineCount;

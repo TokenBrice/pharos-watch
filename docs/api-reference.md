@@ -568,21 +568,11 @@ On `https://api.pharos.watch`, these routes require `X-API-Key` unless marked `A
 
 `GET /api/stablecoin/{stablecoinId}` supply-history/stablecoins-cache fallbacks publish `_meta`: newest served token source time, response assessment time, 72-hour history budgets and stale floor `detail-history-fallback`. They emit `Warning: 110`, `Cache-Control: no-store`, and neither enqueue detail-cache publication nor renew old rows. Invalid/missing history clocks stay null/unknown with the timestamp-admission reason. Stale external history without fresher D1 rescue uses this same contract. The site-only live-summary projection forwards that machine reason in `X-Data-Freshness-Reason`; the stale floor means "not a live detail snapshot", so readers age the served row against the published 72-hour budget instead of reading every fallback as past it.
 
-DefiLlama detail history is admitted only with a required `tokens` array, valid observation dates within the shared 60-second future-skew allowance, and at least one finite nonnegative observed supply bucket per checkpoint. Either USD or native observations suffice; both are not required. Malformed/missing history tries admitted D1 supply history and retained detail cache before returning an unavailable error. Empty or obsolete upstream history also uses the shared fallback path; it never becomes a newly fresh detail-cache publication. Legitimate provider passthrough fields survive admitted responses.
+DefiLlama detail history is admitted only with a required `tokens` array, valid observation dates within the shared 60-second future-skew allowance, and at least one finite nonnegative observed supply bucket per checkpoint. USD or native observations suffice. Malformed/missing history tries admitted D1 supply history and retained detail cache before an unavailable error. Empty or obsolete upstream history uses the same fallback and is never cached as fresh. Legitimate provider passthrough fields survive admitted responses.
 
-`tokensSource` names the series in `tokens[]`:
+`tokensSource` names the `tokens[]` series: `defillama`, `defillama-protocol-tvl`, `coingecko-market-cap`, `supply-history` or `stablecoins-cache`. Provider series can count another quantity than `currentCirculatingUSD`; don't compare them.
 
-| Value | Rows |
-| --- | --- |
-| `defillama` | DefiLlama stablecoin history |
-| `defillama-protocol-tvl` | DefiLlama protocol TVL, for dedicated single-token gold protocols. XAUT rows with `nativeSupplySource` carry a Pharos native checkpoint beside the TVL |
-| `coingecko-market-cap` | CoinGecko market cap divided by its price for native units |
-| `supply-history` | Daily supply accepted by Pharos |
-| `stablecoins-cache` | Day, week and month checkpoints from the current list |
-
-A provider series can count another quantity than `currentCirculatingUSD` in the same response. On 2026-12-23 JPYC's CoinGecko history ended at $80.3M, including issuer-held tokens, beside a $14.3M headline. Do not compute a change between the two. `GET /api/supply-history` serves the supply Pharos accepted each day, with each row's source in `supplyProvenance`. The field is absent when `tokens[]` is empty and on responses cached before Pricing v7.67.
-
-For all peg currencies, including USD, native `circulating` aliases normalize to `totalCirculating`, while observed `totalCirculatingUSD` and native buckets remain independent. Missing unit representations stay unavailable: today's detail price and nominal peg parity never revalue historical observations or fill their gaps. Canonical current-list supply enrichment is unchanged.
+For all peg currencies, including USD, native `circulating` aliases normalize to `totalCirculating`, while observed `totalCirculatingUSD` and native buckets remain independent. Missing unit representations stay unavailable: today's detail price and nominal peg parity never revalue historical observations or fill their gaps.
 
 `GET /api/mint-burn-flows` aggregate/per-coin `_meta` preserves the confirmed-output lookup verdict through cached fallbacks. Missing/failed lookup cannot substitute attempt/event-hour clocks for `sync.lastSuccessfulSyncAt`; unavailable metadata and headers retain their machine-readable reason.
 

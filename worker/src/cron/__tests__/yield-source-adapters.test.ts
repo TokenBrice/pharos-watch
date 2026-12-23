@@ -18,6 +18,7 @@ import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
 import { ENOSYS_SP_CONFIG, LIQUITY_V2_SP_CONFIG, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, type LiquityV2SpSourceConfig } from "../yield-sync/sources-optional-onchain";
 import { fetchBeefySources, fetchMorphoVaultSources, fetchPendleMarketSources, fetchYearnKongSources, fetchYearnYboldSource } from "../yield-sync/sources-optional-vaults";
 import { fetchHashnoteUsycSource, fetchReProtocolReusdSource } from "../yield-sync/sources-optional-nav";
+import { computeYieldCandidateStatistics } from "../yield-sync/candidate-statistics";
 
 function cleanupYieldSourceTest(): void {
   vi.restoreAllMocks();
@@ -1162,10 +1163,17 @@ describe("fetchYearnYboldSource", () => {
   });
   afterEach(cleanupYieldSourceTest);
 
-  it("publishes the staked vault's 7-day return, not Yearn's 30-day net figure", async () => {
+  it("publishes the staked vault's 7-day and 30-day returns as the figures they are", async () => {
     mockFetch([{ match: "kong.yearn.fi/api/gql", body: { data: { ybold, staked } } }]);
 
-    await expect(fetchYearnYboldSource()).resolves.toMatchObject({
+    const source = await fetchYearnYboldSource();
+    // No history yet.
+    expect(computeYieldCandidateStatistics(source, [], false, NOW_SEC, NOW_SEC - 7 * 86_400, "fresh")).toMatchObject({
+      apy7d: expect.closeTo(13.905424243652442, 10),
+      apy30d: expect.closeTo(38.181960960335415, 10),
+      apy30dSampleMean: expect.closeTo(13.905424243652442, 10),
+    });
+    expect(source).toMatchObject({
       currentApy: expect.closeTo(13.905424243652442, 10),
       apyBase: expect.closeTo(13.905424243652442, 10),
       apyReward: null,
@@ -1188,6 +1196,7 @@ describe("fetchYearnYboldSource", () => {
     ["a retired staked vault", { data: { ybold, staked: { ...staked, meta: { isRetired: true } } } }, "retired"],
     ["no 7-day return", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, weeklyNet: null } } } }, "malformed"],
     ["a 7-day return above the envelope", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, weeklyNet: 2.5 } } } }, "7-day return"],
+    ["a 30-day return above the envelope", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, monthlyNet: 2.5 } } } }, "30-day return"],
     ["a TVL below the publication floor", { data: { ybold: { ...ybold, tvl: { close: 1_000 } }, staked } }, "TVL"],
     ["an observation from the future", { data: { ybold, staked: { ...staked, apy: { ...staked.apy, blockTime: "1798988561" } } } }, "observation time"],
   ])("fails loudly on %s", async (_name, body, message) => {

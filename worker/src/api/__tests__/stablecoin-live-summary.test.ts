@@ -223,7 +223,7 @@ describe("site-only stablecoin live summary", () => {
       .toMatchObject({ circulatingPrevWeek: {}, circulatingPrevMonth: {} });
   });
 
-  it("uses supplyChangeBaselines native anchors for native-supply sources without altering provider-history coins", () => {
+  it("uses supplyChangeBaselines native anchors for native-supply sources without altering provider-history coins", async () => {
     // EURS has no reviewed native plan, so every native source is admitted (state-clocked plans admit only onchain-*).
     const postCutover = Date.parse("2026-12-10T12:00:00Z") / 1000;
     const providerTokens = [
@@ -240,14 +240,20 @@ describe("site-only stablecoin live summary", () => {
       expect(native(source)).toEqual({ current: 459_466_721, prevWeek: null, prevMonth: null });
     }
     // 2026-12-23: CoinGecko counts JPYC's issuer wallets; SBC really moved.
-    for (const [tokensSource, current, week, month, last, kept] of [
-      ["coingecko-market-cap", 2_308_150_532, 14_075_482_436, 12_975_482_436, 12_975_482_436, false], // JPYC
-      ["coingecko-market-cap", 5_401_357, 5_250_357, 5_250_355, 5_250_357, true], // AUDF
-      ["defillama", 19_222_850, 8_885_239, 10_822_768, 14_254_976, true], // SBC
-    ] as const) expect(project({
-      currentCirculatingUSD: { peggedVAR: 1 }, currentCirculatingNative: current, currentSupplyObservedAt: NOW, tokensSource,
-      tokens: [[30, month], [7, week], [0, last]].map(([days, native]) => ({ date: NOW - days! * DAY, totalCirculating: { peggedVAR: native! } })),
-    }).nativeSupply).toEqual({ current, prevWeek: kept ? week : null, prevMonth: kept ? month : null });
+    // A response cached before the field existed follows the coin's own detail provider.
+    for (const [id, tokensSource, current, week, month, last, kept] of [
+      ["jpyc-jpyc", "coingecko-market-cap", 2_308_150_532, 14_075_482_436, 12_975_482_436, 12_975_482_436, false],
+      ["jpyc-jpyc", undefined, 2_308_150_532, 14_075_482_436, 12_975_482_436, 12_975_482_436, false],
+      ["audf-forte", "coingecko-market-cap", 5_401_357, 5_250_357, 5_250_355, 5_250_357, true],
+      ["sbc-brale", "defillama", 19_222_850, 8_885_239, 10_822_768, 14_254_976, true],
+      ["sbc-brale", undefined, 19_222_850, 8_885_239, 10_822_768, 14_254_976, true],
+    ] as const) {
+      resolveDetail.mockResolvedValue(resolved({
+        currentCirculatingUSD: { peggedVAR: 1 }, currentCirculatingNative: current, currentSupplyObservedAt: NOW, tokensSource,
+        tokens: [[30, month], [7, week], [0, last]].map(([days, native]) => ({ date: NOW - days! * DAY, totalCirculating: { peggedVAR: native! } })),
+      }));
+      expect(await (await live(id)).json(), id).toMatchObject({ nativeSupply: { current, prevWeek: kept ? week : null, prevMonth: kept ? month : null } });
+    }
     // Non-native provider sources carrying partial/null baselines keep same-producer token history.
     for (const source of ["defillama", "coingecko-fallback"] as const) {
       expect(native(source, { week: week(498_000_000, null), month: null })).toEqual({ current: 459_466_721, prevWeek: 455_654_193, prevMonth: 450_000_000 });

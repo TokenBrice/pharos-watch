@@ -287,7 +287,7 @@ export function YieldIntelligenceMethodologySection() {
                   <p>
                     The size of an on-chain vault source is the vault&apos;s own assets at their observed USD price. A
                     curated pool&apos;s size is used only when that read is unavailable. The yBOLD rate is the 7-day return
-                    of staked yBOLD (ysyBOLD); unstaked yBOLD earns 0%.
+                    of staked yBOLD (ysyBOLD), and its score uses Yearn&apos;s 30-day return; unstaked yBOLD earns 0%.
                   </p>
                   <p>{YIELD_REVIEWED_HOLD_DESCRIPTION}</p>
                   <p>

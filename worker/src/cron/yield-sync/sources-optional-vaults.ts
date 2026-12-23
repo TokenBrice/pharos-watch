@@ -44,7 +44,7 @@ const KongYboldResponseSchema = z.object({
     ybold: z.object({ ...KongYboldVaultFields, tvl: z.object({ close: z.number() }) }),
     staked: z.object({
       ...KongYboldVaultFields,
-      apy: z.object({ weeklyNet: z.number(), blockTime: z.string().regex(/^[0-9]+$/) }),
+      apy: z.object({ weeklyNet: z.number(), monthlyNet: z.number(), blockTime: z.string().regex(/^[0-9]+$/) }),
     }),
   }),
 });
@@ -61,8 +61,8 @@ const YEARN_YBOLD_MAX_APY_PERCENT = 100;
  * yBOLD itself holds a flat 1.0 price-per-share: Yearn routes the Liquity V2
  * Stability Pool return to holders who stake yBOLD into `ysyBOLD`, so the
  * published yield is the staked vault's and unstaked yBOLD earns nothing.
- * `weeklyNet` is the staked share price's 7-day return; Kong's `net` repeats
- * the 30-day one. TVL stays the yBOLD vault's own TVL.
+ * `weeklyNet` is the staked share price's 7-day return and `monthlyNet` its
+ * 30-day one. TVL stays the yBOLD vault's own TVL.
  *
  * Every unusable answer throws, so the run records the source as failed. The
  * identity checks stop a Yearn restructure from publishing an unrelated
@@ -77,7 +77,7 @@ export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<Resol
       body: JSON.stringify({
         query: `query($chainId: Int!, $ybold: String!, $staked: String!) {
   ybold: vault(chainId: $chainId, address: $ybold) { address asset { address } tvl { close } meta { isRetired } }
-  staked: vault(chainId: $chainId, address: $staked) { address asset { address } apy { weeklyNet blockTime } meta { isRetired } }
+  staked: vault(chainId: $chainId, address: $staked) { address asset { address } apy { weeklyNet monthlyNet blockTime } meta { isRetired } }
 }`,
         variables: { chainId: 1, ybold: YEARN_YBOLD_VAULT, staked: YEARN_YSYBOLD_VAULT },
       }),
@@ -100,6 +100,8 @@ export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<Resol
   if (sourceTvlUsd < YEARN_YBOLD_MIN_TVL_USD) throw new Error(`Yearn yBOLD TVL ${sourceTvlUsd} is below the publication floor`);
   const apy = staked.apy.weeklyNet * 100;
   if (apy < 0 || apy > YEARN_YBOLD_MAX_APY_PERCENT) throw new Error(`Yearn staked yBOLD 7-day return ${apy}% is outside the accepted range`);
+  const providerApy30d = staked.apy.monthlyNet * 100;
+  if (providerApy30d < 0 || providerApy30d > YEARN_YBOLD_MAX_APY_PERCENT) throw new Error(`Yearn staked yBOLD 30-day return ${providerApy30d}% is outside the accepted range`);
   const sourceFetchedAt = Math.floor(Date.now() / 1000);
   const sourceObservedAt = Number(staked.apy.blockTime);
   if (sourceObservedAt <= 0 || sourceObservedAt > sourceFetchedAt) throw new Error("Yearn staked yBOLD observation time is invalid");
@@ -108,6 +110,7 @@ export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<Resol
     currentApy: apy,
     apyBase: apy,
     apyReward: null,
+    providerApy30d,
     sourcePool: YEARN_YBOLD_VAULT,
     sourceTvlUsd,
     dataSource: "protocol-api",

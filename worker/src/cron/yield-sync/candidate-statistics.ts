@@ -110,7 +110,7 @@ export function computeYieldCandidateStatistics(
   // sample mean, so a share-price figure never changes what they compare.
   const apy30dSampleMean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
   const sharePrice = resolveSharePriceApy30d(y, historyRows, usedLegacyHistory, startSec, sevenDaysAgoSec);
-  const apy30d = sharePrice?.apy ?? apy30dSampleMean;
+  const apy30d = y.providerApy30d ?? sharePrice?.apy ?? apy30dSampleMean;
   // B5: score the same variance the read path re-derives from the 2-dp rounded
   // `yieldStability` (computeYieldStability rounds), so the served PYS cannot
   // diverge from the published one and emit a phantom ±1 `pysDelta`.

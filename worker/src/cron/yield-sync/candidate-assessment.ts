@@ -313,7 +313,7 @@ export function assessYieldSourceGroup(
       currentApy,
     });
     const sourceOverdue = "sourceOverdue" in quote ? quote.sourceOverdue : quote.warnings.includes("aging");
-    const prevTvlUsd = vaultQuote ? vaultQuote.prevTvlUsd : usedLegacyHistory
+    const prevTvlUsd = vaultQuote ? vaultQuote.prevTvlUsd : y.sourceTvlFromPool ? null : usedLegacyHistory
       ? (input.legacyPrevTvlById.get(stablecoinId) ?? null)
       : (input.prevTvlBySource.get(buildHistoryKey(stablecoinId, sourceKey)) ?? null);
     const excessYield = benchmarkRate == null ? null : apy30d - benchmarkRate;
@@ -422,6 +422,7 @@ export function assessYieldSourceGroup(
       apyReward: y.apyReward,
       sourcePool: y.sourcePool,
       sourceTvlUsd: y.sourceTvlUsd,
+      sourceTvlFromPool: y.sourceTvlFromPool,
       venueProtocol: y.project ?? null,
       venueChain: y.chain ?? null,
       sourceRisk,

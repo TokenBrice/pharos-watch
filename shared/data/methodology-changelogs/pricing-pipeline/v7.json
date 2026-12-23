@@ -1,9 +1,9 @@
 [
   {
-    "version": "7.67",
+    "version": "7.68",
     "title": "Restore four native headlines and withhold mismatched supply changes",
     "date": "2026-12-23",
-    "effectiveAt": 1797987600,
+    "effectiveAt": 1798027200,
     "summary": "The coin pages of WTGXX, JLTXX, TBILL and CETES show their current supply again. A 7-day or 30-day native supply change is withheld when CoinGecko's market-cap history counts a different quantity from the headline.",
     "impact": [
       "A reviewed native supply packet stays valid when a chain leg has no day, week or month comparison yet. The missing comparison had emptied the detail and live-summary headline for WTGXX ($704.0M), JLTXX ($608.6M), TBILL ($285.1M) and CETES ($2.9M), and blocked the restore of the same rows after a failed read. The published list values were unaffected.",

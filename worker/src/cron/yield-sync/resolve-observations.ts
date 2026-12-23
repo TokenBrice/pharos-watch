@@ -41,7 +41,7 @@ function resolveMeasuredSourceTvlUsd(params: {
 }): number | null {
   // The vault's own assets win: a pinned pool can describe another product or a slice of this one.
   const onChainTvl = params.onChainTvlUsd;
-  if (typeof onChainTvl === "number" && Number.isFinite(onChainTvl) && onChainTvl > 0) {
+  if (typeof onChainTvl === "number" && Number.isFinite(onChainTvl) && onChainTvl >= 0) {
     return onChainTvl;
   }
   if (params.nativePoolId) {
@@ -256,6 +256,7 @@ export async function resolveTrackedYieldSources(params: {
       });
       if (observation.source) {
         const source = observation.source;
+        if (rateConfig.tvlRead && onChainRate.sourceTvlUsd == null && sourceTvlUsd != null) source.sourceTvlFromPool = true;
         if (rateConfig.wrapper) {
           source.yieldType = "lending-opportunity";
           source.yieldSource = rateConfig.wrapper.yieldSource;

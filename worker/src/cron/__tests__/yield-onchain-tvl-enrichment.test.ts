@@ -7,19 +7,14 @@ import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-s
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 
 vi.mock("@shared/lib/stablecoins/registry", () => {
+  const flags = { pegCurrency: "USD", backing: "crypto-backed", yieldBearing: true, navToken: false, governance: "decentralized" };
   const stablecoins = [
     {
       id: "susde-ethena",
       name: "sUSDe",
       symbol: "sUSDe",
       geckoId: "ethena-staked-usde",
-      flags: {
-        pegCurrency: "USD",
-        backing: "crypto-backed",
-        yieldBearing: true,
-        navToken: false,
-        governance: "decentralized",
-      },
+      flags,
       yieldConfig: {
         yieldSource: "Ethena staking",
         yieldType: "nav-appreciation",
@@ -31,13 +26,7 @@ vi.mock("@shared/lib/stablecoins/registry", () => {
       name: "stUSDS",
       symbol: "stUSDS",
       geckoId: "staked-usds",
-      flags: {
-        pegCurrency: "USD",
-        backing: "crypto-backed",
-        yieldBearing: true,
-        navToken: false,
-        governance: "decentralized",
-      },
+      flags,
       yieldConfig: {
         yieldSource: "Sky stUSDS Rate",
         yieldType: "lending-vault",
@@ -59,24 +48,13 @@ vi.mock("../../lib/yield-config/yield-config-explicit-pools", () => ({ EXPLICIT_
 vi.mock("../../lib/yield-config/yield-config-rate-sources", async (importOriginal) => ({
   ...await importOriginal<typeof YieldRateSourcesConfig>(),
   ON_CHAIN_RATE_CONFIGS: [
-    {
-      stablecoinId: "susde-ethena",
-      chain: "ethereum",
-      contract: "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497",
-      selector: "0x07a2d13a",
-      decimals: 18,
-      inputAmount: "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000",
-    },
-    {
-      stablecoinId: "stusds-sky",
-      chain: "ethereum",
-      contract: "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9",
-      selector: "0x07a2d13a",
-      decimals: 18,
-      inputAmount: "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000",
-      tvlRead: { kind: "erc4626-total-assets", decimals: 18 },
-    },
-  ],
+    ["susde-ethena", "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497"],
+    ["stusds-sky", "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9"],
+  ].map(([stablecoinId, contract]) => ({
+    stablecoinId, chain: "ethereum", contract, selector: "0x07a2d13a", decimals: 18,
+    inputAmount: "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000",
+    tvlRead: { kind: "erc4626-total-assets", decimals: 18 },
+  })),
   PRICE_DERIVED_FALLBACK_IDS: new Set(),
   RATE_DERIVED_CONFIGS: [],
 }));
@@ -106,10 +84,14 @@ vi.mock("../../lib/evm-rpc", () => ({
   fetchEvmCallHexAtBlock: vi.fn(),
 }));
 
-import { fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
+import { fetchEtherscanUint256AtBlock, fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
+import { evaluateYieldSourcesCooperative } from "../yield-sync/evaluation";
+import { buildHistoryKey } from "../yield-sync/history-evidence";
+import { buildYieldStorageRows } from "../yield-sync/publication-rows";
 import { resolveTrackedYieldSources } from "../yield-sync/resolve-observations";
 import { fetchOnChainRates } from "../yield-sync/sources-rpc";
 import type { DlPool } from "../yield-sync/types";
+import { baseEvaluationInput } from "./yield-evaluation.test-support";
 
 const mockFetchEvmUint256AtBlock = vi.mocked(fetchEvmUint256AtBlock);
 
@@ -129,32 +111,10 @@ function makeDb(prevExchangeRate = 1.0) {
   const recordedAt = nowSec - 8 * 86_400;
   return mockD1(
     [
-      matchRows("yield_history", [
-        {
-          stablecoin_id: "susde-ethena",
-          source_key: "onchain:susde-ethena",
-          recorded_at: recordedAt,
-          is_best: 1,
-          apy: 5,
-          source_tvl_usd: null,
-          data_source: "onchain",
-          yield_source: null,
-          yield_type: null,
-          exchange_rate: prevExchangeRate,
-        },
-        {
-          stablecoin_id: "stusds-sky",
-          source_key: "onchain:stusds-sky",
-          recorded_at: recordedAt,
-          is_best: 1,
-          apy: 5,
-          source_tvl_usd: null,
-          data_source: "onchain",
-          yield_source: null,
-          yield_type: null,
-          exchange_rate: prevExchangeRate,
-        },
-      ]),
+      matchRows("yield_history", ["susde-ethena", "stusds-sky"].map((id) => ({
+        stablecoin_id: id, source_key: `onchain:${id}`, recorded_at: recordedAt, is_best: 1, apy: 5, source_tvl_usd: null,
+        data_source: "onchain", yield_source: null, yield_type: null, exchange_rate: prevExchangeRate,
+      }))),
       { match: "supply_history", rows: [] },
     ],
   );
@@ -170,11 +130,12 @@ describe("on-chain measured TVL enrichment", () => {
   });
 
   it.each([
-    // sGHO on 2026-12-22.
-    ["the vault's own assets over a contradicting pool", 7_770_000, 203_890_000, 203_890_000],
-    ["the pinned pool when the vault read failed", 7_770_000, null, 7_770_000],
-    ["null when neither is measured", null, null, null],
-  ] as const)("publishes %s", async (_label, poolTvlUsd, onChainTvlUsd, expected) => {
+    // sGHO on 2026-12-22, then sfrxUSD and sUSDS on 2026-12-23.
+    ["the vault's own assets over a contradicting pool", 7_770_000, 203_890_000, 203_890_000, 203_890_000, false],
+    ["the pinned pool when the vault read failed, without an outflow", 21_325_824, null, 21_325_824, 29_784_350, false],
+    ["a vault that reads zero as empty", 3_160_000_000, 0, 0, 3_160_000_000, true],
+    ["null when neither is measured", null, null, null, 29_784_350, false],
+  ] as const)("publishes %s", async (_label, poolTvlUsd, onChainTvlUsd, expected, lastWeekTvlUsd, outflow) => {
     const nowSec = Math.floor(Date.now() / 1000);
     const result = await resolveTrackedYieldSources({
       db: makeDb(),
@@ -187,9 +148,7 @@ describe("on-chain measured TVL enrichment", () => {
       riskFreeRates: {} as never,
     });
 
-    const entry = result.resolved.find(
-      (row) => row.id === "susde-ethena" && row.yield?.dataSource === "onchain",
-    );
+    const entry = result.resolved.find((row) => row.id === "susde-ethena" && row.yield?.dataSource === "onchain");
     expect(entry?.yield).toMatchObject({
       sourcePool: "pool-susde-native",
       sourceTvlUsd: expected,
@@ -198,28 +157,19 @@ describe("on-chain measured TVL enrichment", () => {
       comparisonAnchorObservedAt: nowSec - 8 * 86_400,
     });
     expect(entry?.yield?.currentApy).toBeGreaterThan(0);
-  });
 
-  it("uses on-chain tvlRead residual when no pinned DL pool is available", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    const result = await resolveTrackedYieldSources({
-      db: makeDb(),
+    const { evaluatedSources } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+      resolved: [entry!],
       startSec: nowSec,
-      sevenDaysAgoSec: nowSec - 7 * 86_400,
-      dlPools: [],
-      onChainRates: new Map([["stusds-sky", { rate: 1.001, sourceObservedAt: nowSec, sourceTvlUsd: 88_000_000 }]]),
-      safetyScores: new Map(),
-      riskFreeRates: {} as never,
+      prevTvlBySource: new Map([[buildHistoryKey("susde-ethena", "onchain:susde-ethena"), lastWeekTvlUsd]]),
+    }));
+    expect(evaluatedSources[0]).toMatchObject({ sourceTvlUsd: expected });
+    expect(evaluatedSources[0]?.warnings.includes("tvl-outflow")).toBe(outflow);
+    const { historyRows } = buildYieldStorageRows({
+      evaluatedSources, anchorOnlySources: [{ ...entry!, yield: { ...entry!.yield!, observationKind: "anchor-only" } }],
+      publicationViews: new Map(), startSec: nowSec, generationId: "test",
     });
-
-    const entry = result.resolved.find(
-      (row) => row.id === "stusds-sky" && row.yield?.dataSource === "onchain",
-    );
-    expect(entry?.yield).toMatchObject({
-      sourcePool: null,
-      sourceTvlUsd: 88_000_000,
-      dataSource: "onchain",
-    });
+    expect(historyRows.map((row) => row.source_tvl_usd)).toEqual([onChainTvlUsd, onChainTvlUsd]);
   });
 
   it("never adds a symbol-matched third-party pool to a coin whose yield is read on-chain", async () => {
@@ -252,7 +202,7 @@ describe("fetchOnChainRates optional ERC-4626 tvlRead", () => {
     vi.clearAllMocks();
   });
 
-  const readRates = () => fetchOnChainRates(undefined, makeChainRpcs(), undefined, {
+  const readRates = (etherscanApiKey?: string) => fetchOnChainRates(undefined, makeChainRpcs(), etherscanApiKey, {
     prices: new Map([["usds-sky", {
       price: 0.98, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
       priceObservedAtMode: "upstream", priceUpdatedAt: null,
@@ -273,28 +223,24 @@ describe("fetchOnChainRates optional ERC-4626 tvlRead", () => {
     ]);
   }
 
-  it("fails open to null sourceTvlUsd when totalAssets read errors", async () => {
-    mockFetchEvmUint256AtBlock.mockImplementation(async (_chain, _to, data) => {
-      // convertToAssets rate call succeeds; totalAssets fails closed to null.
-      if (data === "0x01e1d114") return null;
-      return 1_050_000_000_000_000_000n;
-    });
+  it.each([
+    ["null when totalAssets errors", null, null],
+    ["zero when the vault is empty", 0n, 0],
+    ["250M USDS at its observed price", 250_000_000n * 10n ** 18n, 245_000_000],
+  ])("reads %s", async (_label, raw, expected) => {
+    mockFetchEvmUint256AtBlock.mockImplementation(async (_chain, _to, data) =>
+      data === "0x01e1d114" ? raw : 1_050_000_000_000_000_000n);
 
     const result = await readRates();
     const stusds = result.rates.get("stusds-sky");
     expect(stusds?.rate).toBeCloseTo(1.05, 6);
-    expect(stusds?.sourceTvlUsd ?? null).toBeNull();
-  });
+    expect(stusds?.sourceTvlUsd).toBe(expected);
+    expect(result.failureBreakdown?.["tvl-deadline-exceeded"]).toBeUndefined();
 
-  it("populates sourceTvlUsd from totalAssets for configured residual vaults", async () => {
-    mockFetchEvmUint256AtBlock.mockImplementation(async (_chain, _to, data) => {
-      if (data === "0x01e1d114") return 250_000_000_000_000_000_000_000_000n; // 250M @ 18 decimals
-      return 1_020_000_000_000_000_000n;
-    });
-
-    const result = await readRates();
-    const stusds = result.rates.get("stusds-sky");
-    expect(stusds?.rate).toBeCloseTo(1.02, 6);
-    expect(stusds?.sourceTvlUsd).toBeCloseTo(245_000_000, 0);
+    // The explorer fallback answers the same.
+    mockFetchEvmUint256AtBlock.mockResolvedValue(null);
+    vi.mocked(fetchEtherscanUint256AtBlock).mockImplementation(async (_chain, _to, data) =>
+      data === "0x01e1d114" ? raw : 1_050_000_000_000_000_000n);
+    expect((await readRates("key")).rates.get("stusds-sky")?.sourceTvlUsd).toBe(expected);
   });
 });

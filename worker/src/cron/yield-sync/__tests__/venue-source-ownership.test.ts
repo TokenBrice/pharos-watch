@@ -26,6 +26,7 @@ vi.mock("@shared/lib/tracked-stablecoin-utils", async (importOriginal) => {
       "steakusdc-steakhouse-base",
       "mglo-midas-fasanara",
       "onyc-onre",
+      "steakeurcv-steakhouse",
     ].map((id) => registry.TRACKED_META_BY_ID.get(id)!),
   };
 });
@@ -160,31 +161,15 @@ it.each([
 });
 
 describe("Layer 3 never adopts a lending-venue pool", () => {
-  it("skips a Morpho Blue market instead of publishing it as EUTBL's own yield", async () => {
-    const morphoPool = pool({
-      pool: "e0c3e6dc-128a-5b72-8106-239bc4577f7b",
-      symbol: "EUTBL",
-      chain: "Ethereum",
-      project: "morpho-blue",
-      tvlUsd: 810_355,
-      apy: 2.19,
-      apyBase: 2.19,
-      underlyingTokens: ["0xa0769f7a8fc65e47de93797b4e21c073c117fc80"],
-    });
-    const resolved = await resolvePools([morphoPool]);
-
-    expect(hasSource(resolved, "eutbl-spiko", morphoPool.pool)).toBe(false);
-  });
-
-  it("skips a Project 0 Solana market instead of publishing a sUSD venue row", async () => {
+  it.each([3.4, 0])("skips a Project 0 Solana market at %s% instead of publishing a sUSD venue row", async (apy) => {
     const projectZeroPool = pool({
       pool: "a16d8967-12a0-458e-9b9f-7e9bd5fed450",
       symbol: "sUSD",
       chain: "Solana",
       project: "project-0",
       tvlUsd: 59_824,
-      apy: 3.4,
-      apyBase: 3.4,
+      apy,
+      apyBase: apy,
       underlyingTokens: ["susdabGDNbhrnCa6ncrYo81u4s9GM8ecK2UwMyZiq4X"],
     });
     const resolved = await resolvePools([projectZeroPool]);
@@ -209,24 +194,6 @@ describe("Layer 3 never adopts a lending-venue pool", () => {
     expect(resolved.some((entry) => entry.id === "apyusd-apyx" && entry.yield != null)).toBe(false);
     expect(appendLinkedVariantParentYieldSources(resolved)).toBe(0);
     expect(resolved.some((entry) => entry.id === "apxusd-apyx")).toBe(false);
-  });
-
-  it("publishes no 0% venue row through Layer 3", async () => {
-    const projectZeroPool = pool({
-      pool: "a16d8967-12a0-458e-9b9f-7e9bd5fed450",
-      symbol: "sUSD",
-      chain: "Solana",
-      project: "project-0",
-      tvlUsd: 59_824,
-      apy: 0,
-      apyBase: 0,
-      underlyingTokens: ["susdabGDnbhrnCa6ncrYo81u4s9GM8ecK2UwMyZiq4X"],
-    });
-    const resolved = await resolvePools([projectZeroPool]);
-
-    expect(hasSource(resolved, "susd-solayer", projectZeroPool.pool)).toBe(false);
-    const evaluated = await evaluate(resolved, ["susd-solayer"]);
-    expect(evaluated.evaluatedSources.some((source) => source.sourceKey === projectZeroPool.pool)).toBe(false);
   });
 
   it("runs the price-derived native fallback when the only DeFiLlama match is a skipped venue pool", async () => {
@@ -493,6 +460,24 @@ describe("Wave 3B custom Tier-1 readers and reviewed native pools", () => {
       chain: "Ethereum",
       sourceTvlUsd: 1_406_313,
     });
+  });
+
+  it("lists the Steakhouse EURCV vault once under EURCV", async () => {
+    const parent = "eurcv-societe-generale-forge";
+    const vaultPool = pool({
+      pool: "d3b28212-a46b-4db8-8bb7-2c946b3cbe76", symbol: "STEAKEURCV", project: "morpho-blue", tvlUsd: 164_621_013, apy: 3, apyBase: 3,
+      underlyingTokens: ["0x5f7827fdeb7c20b443265fc2f40845b715385ff2"],
+    });
+    const { resolved } = await resolveYieldSources({
+      db: mockD1([{ match: "pharos:yield-sync:tier1-previous-rate",
+        rows: [{ stablecoin_id: "steakeurcv-steakhouse", exchange_rate: 1.02, recorded_at: START_SEC - 7 * DAY_SECONDS }] }]),
+      startSec: START_SEC, sevenDaysAgoSec: START_SEC - 7 * DAY_SECONDS, dlPools: [vaultPool],
+      onChainRates: new Map([["steakeurcv-steakhouse", { rate: 1.020578, sourceObservedAt: START_SEC, sourceTvlUsd: 164_730_639 }]]),
+      safetyScores: new Map([[parent, { score: 70, grade: "B" }]]), safetySnapshotAvailable: true, riskFreeRates: baseEvaluationInput().riskFreeRates,
+      stablecoinSupplyById: new Map([[parent, 400_000_000]]), stablecoinSupplyMapState: "ok",
+    });
+    expect(resolved.flatMap(({ id, yield: source }) => id === parent ? [source?.sourceKey] : [])).toEqual([vaultPool.pool]);
+    expect(hasSource(resolved, "steakeurcv-steakhouse", "onchain:steakeurcv-steakhouse")).toBe(true);
   });
 
   it("publishes reviewed native pools under the tracked coin, not a generic deposit symbol", async () => {

@@ -162,4 +162,8 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   //             at Base block 67056570; the sibling Base STEAKUSDC pools
   //             81ae8812-... ($92.5M) and 7820bd3c-... ($7.8M) do not match.
   "steakusdc-steakhouse-base": "ba68527f-8ec2-4c55-827a-8f4673ae047c",
+  // steakEURCV - Steakhouse EURCV Morpho vault, Ethereum, $164.6M TVL. EURCV's
+  //              lending override lists the same pool, so the shared UUID keeps
+  //              the vault's on-chain row from adding a second EURCV row.
+  "steakeurcv-steakhouse": "d3b28212-a46b-4db8-8bb7-2c946b3cbe76",
 };
