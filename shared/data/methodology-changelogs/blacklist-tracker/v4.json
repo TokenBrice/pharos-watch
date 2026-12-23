@@ -3,7 +3,7 @@
     "version": "4.71",
     "title": "Read the last day of the event index again on every scan",
     "date": "2026-12-23",
-    "effectiveAt": 1797984000,
+    "effectiveAt": 1798005600,
     "summary": "Each explorer or TronGrid event scan now reads again the 24 hours before its saved position, so an event the index listed late is still recorded.",
     "impact": [
       "An index can answer with no events before it has listed a new one. Six Ethereum USDT freezes from June and July 2026 are missing although the scan moved past their blocks. A guarded replay must add them separately.",
