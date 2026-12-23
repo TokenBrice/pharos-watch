@@ -3,7 +3,7 @@
     "version": "7.68",
     "title": "Value pools at prices their own source did not supply",
     "date": "2026-12-23",
-    "effectiveAt": 1797991200,
+    "effectiveAt": 1798009200,
     "summary": "Liquidity v7.68 stops counting pool value that no independent price supports. It also drops pools the provider no longer lists, counts a pool once when two sources report it, and gives a pool the same quality class whichever source reported it.",
     "impact": [
       "A direct-API pool, and a CoinGecko onchain pool of $100K or more, now counts for no more than its balances are worth at token prices its own source did not supply. Tracked coins use the price Pharos already holds and other tokens use DefiLlama prices with confidence of at least 0.9. For a rare token the DefiLlama price can itself come from that pool. The confidence floor limits this but does not rule it out. A pool with at least 45% of its published value in a tracked coin keeps that value. If a token has no independent price, the pool counts for at most twice its priced side. Pools without readable balances are unchanged. If a price cannot be read or is missing from the answer, the last good price is used for up to 24 hours. After a failed read without one, the source fails and its accepted data is retained. A CoinGecko pool of $100K or more whose value could not be read is not added, and an earlier unbounded reading counts for at most 24 hours.",
