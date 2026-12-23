@@ -45,7 +45,7 @@
         }
       ]
     },
-    "summary": "PAXG's Ethereum token retains PAXG V2 and the same UUPS SupplyControl implementation. Two native controller EOAs retain 177,000-PAXG capacity and 50-PAXG-per-second refill. The immediate controller-manager EOA still adds controllers and raises limits, but no longer holds token or SupplyControl DEFAULT_ADMIN. Those roles now belong to TimelockController 0x6d8b8f7ebd9860e80694665f05033df06ddc3acc; the outer proxy admin is separate TimelockController 0x4a515afe11581fd87ba90d6459dc93db6591f5e3. Verified deployed source, complete role-event histories, and pinned state establish a 24-hour delay on both upgrade/admin paths. Each timelock is self-administered, with sole proposer, executor, and canceller EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b. The delay does not constrain that EOA's separate immediate controller-manager role. Base has its own SupplyControl with the same two issuer EOAs, the same immediate controller-manager EOA, and separate 24-hour TimelockControllers for the token and SupplyControl admin and for the token proxy admin. Solana's Token-2022 mint authority is a threshold-one multisig (vrmi2ELTKnUYZnNMiv6nkZv5SKptA2uu9nFSYrehgj1, five signers) with Paxos admin, two native controller PDAs, the LayerZero OFT store and a PDA of the Paxos PATH messenger program. Bridge controls remain separately assessed under Bridge Risk.",
+    "summary": "PAXG's Ethereum token retains PAXG V2 and the same UUPS SupplyControl implementation. Two native controller EOAs retain 177,000-PAXG capacity and 50-PAXG-per-second refill. The immediate controller-manager EOA still adds controllers and raises limits, but no longer holds token or SupplyControl DEFAULT_ADMIN. Those roles now belong to TimelockController 0x6d8b8f7ebd9860e80694665f05033df06ddc3acc; the outer proxy admin is separate TimelockController 0x4a515afe11581fd87ba90d6459dc93db6591f5e3. Verified deployed source, complete role-event histories, and pinned state establish a 24-hour delay on both upgrade/admin paths. Each timelock is self-administered, with sole proposer, executor, and canceller EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b. The delay does not constrain that EOA's separate immediate controller-manager role. Base has its own SupplyControl with the same two issuer EOAs, the same immediate controller-manager EOA, and separate 24-hour TimelockControllers for the token and SupplyControl admin and for the token proxy admin. Robinhood Chain follows the same pattern with its own SupplyControl and TimelockControllers. Solana's Token-2022 mint authority is a threshold-one multisig (vrmi2ELTKnUYZnNMiv6nkZv5SKptA2uu9nFSYrehgj1, five signers) with Paxos admin, two native controller PDAs, the LayerZero OFT store and a PDA of the Paxos PATH messenger program. Bridge controls remain separately assessed under Bridge Risk.",
     "controls": [
       {
         "chain": "ethereum",
@@ -408,6 +408,134 @@
           }
         ],
         "evidence": "At Base block 73947596 (2026-12-22), the token and SupplyControl DEFAULT_ADMIN was this TimelockController; getMinDelay() returned 86400. The full role log contains only the constructor grants: the contract administers itself and EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller, with no open executor."
+      },
+      {
+        "chain": "robinhood",
+        "address": "0xcaf73d4da67603107350beeec4e63398ed7cf5a1",
+        "deploymentRefs": [
+          "robinhood:0x121bbe58fe4684057fb66d2dd535a19e16b4f66f"
+        ],
+        "label": "PAXG Robinhood Chain SupplyControl two-controller native mint surface",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "EOA 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 has an 88,500-PAXG capacity with a 25-PAXG-per-second refill and EOA 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 a 177,000-PAXG capacity with a 50-PAXG-per-second refill. The controller-manager EOA can change controller membership and these bounds immediately; the LayerZero and PATH limits are recorded only in Bridge Risk.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144451524,
+        "failureDomainKeys": [
+          "robinhood:0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7",
+          "robinhood:0x2fb074fa59c9294c71246825c1c9a0c7782d41a4"
+        ],
+        "sources": [
+          {
+            "label": "PAXG Robinhood Chain SupplyControl",
+            "url": "https://robinhoodchain.blockscout.com/address/0xcaf73d4da67603107350beeec4e63398ed7cf5a1"
+          },
+          {
+            "label": "Paxos SupplyControl source",
+            "url": "https://github.com/paxosglobal/paxos-token-contracts/blob/ac239fd78bb4330e94c78e306bc1539db9544e16/contracts/SupplyControl.sol"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144451524 (2026-12-22), SupplyControl returned a capacity of 88,500 PAXG with a 25 PAXG per second refill for 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 and 177,000 PAXG with a 50 PAXG per second refill for 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4."
+      },
+      {
+        "chain": "robinhood",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "deploymentRefs": [
+          "robinhood:0x121bbe58fe4684057fb66d2dd535a19e16b4f66f"
+        ],
+        "label": "PAXG Robinhood Chain controller-manager EOA",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144451524,
+        "failureDomainKeys": [
+          "robinhood:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "sources": [
+          {
+            "label": "Paxos controller-manager EOA on Robinhood Chain",
+            "url": "https://robinhoodchain.blockscout.com/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          },
+          {
+            "label": "Paxos SupplyControl source",
+            "url": "https://github.com/paxosglobal/paxos-token-contracts/blob/ac239fd78bb4330e94c78e306bc1539db9544e16/contracts/SupplyControl.sol"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144451524 (2026-12-22), this EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0xcaf73d4da67603107350beeec4e63398ed7cf5a1, which allows immediate controller and limit changes."
+      },
+      {
+        "chain": "robinhood",
+        "address": "0xa95d34110bbb2f28cafc7bc7b973a9404e2d2185",
+        "deploymentRefs": [
+          "robinhood:0x121bbe58fe4684057fb66d2dd535a19e16b4f66f"
+        ],
+        "label": "PAXG Robinhood Chain outer token proxy administrator contract",
+        "role": "proxy-admin",
+        "authorityType": "contract",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144451524,
+        "failureDomainKeys": [
+          "robinhood:0xa95d34110bbb2f28cafc7bc7b973a9404e2d2185"
+        ],
+        "bypassSurfaces": [
+          "Controller-manager EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b keeps immediate native controller-membership and rate-limit changes; this delay does not bound issuance."
+        ],
+        "sources": [
+          {
+            "label": "PAXG Robinhood Chain token proxy-admin TimelockController",
+            "url": "https://robinhoodchain.blockscout.com/address/0xa95d34110bbb2f28cafc7bc7b973a9404e2d2185"
+          },
+          {
+            "label": "Paxos SupplyControl source",
+            "url": "https://github.com/paxosglobal/paxos-token-contracts/blob/ac239fd78bb4330e94c78e306bc1539db9544e16/contracts/SupplyControl.sol"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144451524 (2026-12-22), the token proxy admin was this TimelockController; getMinDelay() returned 86400. EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller."
+      },
+      {
+        "chain": "robinhood",
+        "address": "0x87c8dfa826ac0237a8099200dfe92d7f30baf835",
+        "deploymentRefs": [
+          "robinhood:0x121bbe58fe4684057fb66d2dd535a19e16b4f66f"
+        ],
+        "label": "PAXG Robinhood Chain token and SupplyControl DEFAULT_ADMIN contract",
+        "role": "minter-admin",
+        "authorityType": "contract",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 144451524,
+        "failureDomainKeys": [
+          "robinhood:0x87c8dfa826ac0237a8099200dfe92d7f30baf835"
+        ],
+        "bypassSurfaces": [
+          "Controller-manager EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b keeps immediate native controller-membership and rate-limit changes; this delay does not bound issuance."
+        ],
+        "sources": [
+          {
+            "label": "PAXG Robinhood Chain default-admin TimelockController",
+            "url": "https://robinhoodchain.blockscout.com/address/0x87c8dfa826ac0237a8099200dfe92d7f30baf835"
+          },
+          {
+            "label": "Paxos SupplyControl source",
+            "url": "https://github.com/paxosglobal/paxos-token-contracts/blob/ac239fd78bb4330e94c78e306bc1539db9544e16/contracts/SupplyControl.sol"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144451524 (2026-12-22), the token and SupplyControl DEFAULT_ADMIN was this TimelockController; getMinDelay() returned 86400. EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller."
       }
     ],
     "economicCapSemantics": "unbounded",

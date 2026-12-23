@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "concentrated-admin",
     "confidence": "verified",
-    "summary": "WTGXX has eight independently mint-capable native deployments across Arbitrum, Avalanche, Base, Ethereum, Optimism, Plume, Stellar, and Solana. Each EVM token gates mint/burn through REGISTRAR_ROLE held by 0x726D3b3e18e301719b383FdE4F99A5d31B9438e5, while DEFAULT_ADMIN_ROLE held by 0x6257759edD99f677052727f7Ef3a055029DFA58a administers roles and upgrades the local custom beacon. Stellar WTGX (anchored to WTGXX per stellar.toml) issues directly under the issuer master/operational Ed25519 signers. Solana Token-2022 mint Em46fxxwgY2RRoUbBMSbEjJwY62x3ESMNdhnsGpEKewm has a program-derived mint authority driven by WisdomTree's mint program, which a single-key registrar calls and a single key can upgrade.",
+    "summary": "WTGXX has nine independently mint-capable native deployments across Arbitrum, Avalanche, Base, Ethereum, Optimism, Plume, Stellar, Solana, and Tempo. Each beacon-proxy EVM token gates mint/burn through REGISTRAR_ROLE held by 0x726D3b3e18e301719b383FdE4F99A5d31B9438e5, while DEFAULT_ADMIN_ROLE held by 0x6257759edD99f677052727f7Ef3a055029DFA58a administers roles and upgrades the local custom beacon. On Tempo, the same two addresses hold ISSUER_ROLE and DEFAULT_ADMIN_ROLE on the TIP-20 token. Stellar WTGX (anchored to WTGXX per stellar.toml) issues directly under the issuer master/operational Ed25519 signers. Solana Token-2022 mint Em46fxxwgY2RRoUbBMSbEjJwY62x3ESMNdhnsGpEKewm has a program-derived mint authority driven by WisdomTree's mint program, which a single-key registrar calls and a single key can upgrade.",
     "upgradeability": {
       "model": "beacon",
       "deploymentRefs": [
@@ -515,6 +515,58 @@
           }
         ],
         "evidence": "On-curve address recorded as upgrade authority in program data 57HHHHux74Fb4jin53DZy2ZGrzHVeDe6Vct4qEqit5mg of mint program 84DsTNmtmRMUCwZ7JqNJiLbcvWWxd1LMwcsjfaToMBKw (last deployed at slot 395346939). It can replace the mint logic with no loader delay. Key custody is not visible on chain."
+      },
+      {
+        "chain": "tempo",
+        "address": "0x726D3b3e18e301719b383FdE4F99A5d31B9438e5",
+        "deploymentRefs": [
+          "tempo:0x20c000000000000000000000529e2e73b496eb54"
+        ],
+        "label": "WTGXX Tempo ISSUER_ROLE holder",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 55161772,
+        "sources": [
+          {
+            "label": "Tempo token list",
+            "url": "https://tokenlist.tempo.xyz/list/4217"
+          },
+          {
+            "label": "Tempo mainnet JSON-RPC",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ],
+        "evidence": "At Tempo block 55161772 (2026-12-22), hasRole confirms ISSUER_ROLE and BURN_BLOCKED_ROLE for this address, eth_getCode returned 0x, and it administers whitelist transfer policy 641. supplyCap() is the uint128 maximum, so no effective cap applies."
+      },
+      {
+        "chain": "tempo",
+        "address": "0x6257759edD99f677052727f7Ef3a055029DFA58a",
+        "deploymentRefs": [
+          "tempo:0x20c000000000000000000000529e2e73b496eb54"
+        ],
+        "label": "WTGXX Tempo DEFAULT_ADMIN_ROLE holder",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": "unknown",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 55161772,
+        "sources": [
+          {
+            "label": "Tempo token list",
+            "url": "https://tokenlist.tempo.xyz/list/4217"
+          },
+          {
+            "label": "Tempo mainnet JSON-RPC",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ],
+        "evidence": "At Tempo block 55161772 (2026-12-22), hasRole confirms DEFAULT_ADMIN_ROLE for this address and eth_getCode returned 0x; it can grant the issuer role without an observed delay."
       }
     ],
     "economicCapSemantics": "unbounded",

@@ -328,10 +328,10 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     outputAssetType: "stable-single",
     costModel: {
       ...documentedVariableFee(
-        "OnRe charges a minimum 30 bps service fee plus a state-dependent convex liquidity haircut; quote_swap_sell gives the executable USDG output",
+        "OnRe charges a minimum 20 bps fee on instant redemptions on Solana and Ethereum, with a flat minimum of 5 ONyc on Solana and 1.5 ONyc on Ethereum, plus a state-dependent convex liquidity haircut; quote_swap_sell (Solana) or previewExecution (Ethereum) gives the executable USDG output",
         "formula",
       ),
-      feeBpsMin: 30,
+      feeBpsMin: 20,
     },
     v9RouteReviewTerms: {
       settlementModel: "atomic",
@@ -353,7 +353,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "The prior monthly 2.5%-of-NAV capacity and 30-day queue terms are not the current primary channel. The approximately 15% capital liquidity reserve is a changeable management target, not an executable capacity bound.",
       "Current quotes depend on vault balance, pressure-adjusted liquidity and demand. Global kill switch, offer/pair enablement and sufficient vault liquidity must be checked; no favorable capacity or all-in cost is inferred without that read.",
       "Executable USDG liquidity is unquantified, not an observed zero balance; the OnRe holdings adapter has no redeemable-capacity telemetry.",
-      "Correction, retrieved 2026-10-20: the current Redemptions and Onchain Liquidity and Fees and Commissions pages both state 30 bps (0.30%), superseding the historical 25 bps floor. This is not a maximum fee or measured same-notional quote; capacity and cost remain withheld, and the original review start is unchanged.",
+      "Observed 2026-12-22: the onchain instant-redemption fee is 20 bps on Solana and Ethereum, matching the 0.20% minimum on the issuer's Fees and Commissions page and superseding the 30 bps recorded on 2026-10-20. The separate queued request path on Solana is configured at 25 bps. This is not a maximum fee or measured same-notional quote; capacity and cost remain withheld, and the original review start is unchanged.",
     ],
   }),
   "usd3-3jane": erc4626InstantConfig({
@@ -494,15 +494,16 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     outputAssets: ["usdc-circle"],
     settlementModel: "immediate",
     executionModel: "rules-based-nav",
-    capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.2, basis: "strategy-buffer" },
+    capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.06, basis: "strategy-buffer" },
     costModel: fixedFee(
-      0,
-      "YO docs state protocol deposit and withdrawal fees are currently set to 0; instant redemptions depend on the available liquidity buffer.",
+      0.1,
+      "YoVault feeOnWithdraw is 0.001% (0.1 bps) on Base, Ethereum and Arbitrum and stays in the vault because no fee recipient is set; deposit fee is 0. Instant redemptions depend on the available liquidity buffer.",
     ),
     reviewedAt: "2026-04-16",
     notes: [
-      "The 20% ratio is a reviewed heuristic reflecting ERC-4626 vault liquidity-buffer behavior rather than a published instant-liquidity floor",
-      "Fresh ERC-4626 reserve telemetry reads the vault's idle underlying balance as current direct redemption capacity; the prior reviewed 20% heuristic is retained only as fallback when live metadata is unavailable.",
+      "Shares redeem only on the chain where they are held, so idle USDC on Base, Ethereum and Arbitrum is never one combined exit. At 2026-12-22 the vaults held 95,532 USDC on Base (block 73921025), 880,595 on Ethereum (26688599) and 2,788 on Arbitrum (535783413).",
+      "Live reserve telemetry reads only the Base vault's idle USDC as current direct redemption capacity, while circulating supply counts all three vaults, so the live figure is the Base limit and not an all-chain total.",
+      "The 6% fallback applies only when live metadata is unavailable. It approximates the largest single-chain idle balance, about 6.2% of the three-vault NAV at 2026-12-22, and is not a published instant-liquidity floor.",
     ],
   }),
   "wsrusd-reservoir": RESERVOIR_REDEEM_CONFIGS["wsrusd-reservoir"]!,

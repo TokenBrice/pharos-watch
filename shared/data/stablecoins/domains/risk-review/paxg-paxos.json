@@ -22,7 +22,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "opaque-or-unknown",
-    "summary": "PAXG has reviewed issuer-native deployments on Ethereum, Solana, and Base; KPMG's September 2026 examination counts 235 Base PAXG among redeemable tokens. A LayerZero adapter on Base and the Paxos PATH messenger on Ethereum, Base and Solana also hold mint and burn rights and are recorded as separate controls below. At Ethereum block 26095800 the LayerZero adapter retains owner 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, implementation 0xc54ca36efe594e4c774ba8463adf67ba3de1236f, and SupplyController capacity 13,320 PAXG with 0.155 PAXG-per-second refill. endpoint() and the configured peers(30168) value are observed, while the complete DVN/validator configuration and burn/mint conservation remain unresolved. Solana mint-authority attribution is confirmed by the finalized multisig read, but bridge authorization is still assessed conservatively as opaque-or-unknown.",
+    "summary": "PAXG has reviewed issuer-native deployments on Ethereum, Solana, Base, and Robinhood Chain; KPMG's September 2026 examination counts 235 Base PAXG among redeemable tokens. LayerZero adapters on Base and Robinhood Chain and the Paxos PATH messenger on Ethereum, Base, Solana and Robinhood Chain also hold mint and burn rights and are recorded as separate controls below. At Ethereum block 26095800 the LayerZero adapter retains owner 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, implementation 0xc54ca36efe594e4c774ba8463adf67ba3de1236f, and SupplyController capacity 13,320 PAXG with 0.155 PAXG-per-second refill. endpoint() and the configured peers(30168) value are observed, while the complete DVN/validator configuration and burn/mint conservation remain unresolved. Solana mint-authority attribution is confirmed by the finalized multisig read, but bridge authorization is still assessed conservatively as opaque-or-unknown.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex FIX-09 mint-bridge-boundary migration",
     "confidence": "manual-review",
@@ -160,6 +160,32 @@
             "url": "https://base.blockscout.com/api/v2/smart-contracts/0xe904aea5e1b110c9174728fa2effc8aed19e98ef"
           }
         ]
+      },
+      {
+        "id": "robinhood:0x121bbe58fe4684057fb66d2dd535a19e16b4f66f",
+        "destinationChain": "robinhood",
+        "contractAddress": "0x121bbe58fe4684057fb66d2dd535a19e16b4f66f",
+        "protocol": "Paxos PAXG native Robinhood Chain deployment",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Paxos lists this exact PAXG contract (18 decimals) on Robinhood Chain, and KPMG's November 2026 PAXG examination counts the chain. Its own Paxos SupplyControl mints it, so its supply (10.000802 PAXG at block 144498115) is issuer-native. It also has two bridge mint paths, a LayerZero OFTWrapper (0x9795f78b7c549508506b572f5afACBAdc5241E60, 4,440 PAXG capacity) and the Paxos PATH messenger (0xB1d84E3fE81Ed394677FDa105bF966288287d656, 7,500 PAXG capacity).",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "sources": [
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          },
+          {
+            "label": "PAXG on Robinhood Chain",
+            "url": "https://robinhoodchain.blockscout.com/address/0x121bbe58fe4684057fb66d2dd535a19e16b4f66f"
+          }
+        ],
+        "observedBlock": 144498115
       }
     ],
     "controls": [
@@ -450,6 +476,95 @@
           }
         ],
         "evidence": "At Solana slot 484772538 (2026-12-22), PATH messenger PDA 6R6zRZFntspps31cCJEFwWuM6o8G9exMSDbkt5tbFGoV was one of the five signers of the threshold-one PAXG mint multisig. It signed PAXG mints in PATH CompleteSend (slot 484756396)."
+      },
+      {
+        "id": "paxg-robinhood-layerzero-adapter",
+        "label": "PAXG Robinhood Chain LayerZero adapter SupplyController",
+        "routeRefs": [
+          "robinhood:0x121bbe58fe4684057fb66d2dd535a19e16b4f66f",
+          "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:layerzero-stargate-paxg",
+          "contract:robinhood:0x9795f78b7c549508506b572f5afacbadc5241e60",
+          "eoa:robinhood:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 4,440 PAXG rolling capacity with a 0.052 PAXG-per-second refill for the adapter at Robinhood Chain block 144498115, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Robinhood Chain block 144498115, peers(30101) is the Ethereum adapter 0xd09ede557ef195983c9544a5724046fbd6e8a3c6, whose peers(30416) is this adapter. The DVN configuration was not read.",
+          "rateLimits": "At Robinhood Chain block 144498115, the adapter had a 4,440 PAXG rolling capacity with a 0.052 PAXG-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Robinhood Chain block 144498115, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The adapter is a proxy that this EOA can upgrade immediately."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 144498115,
+        "sources": [
+          {
+            "label": "PAXG Robinhood Chain LayerZero adapter",
+            "url": "https://robinhoodchain.blockscout.com/address/0x9795f78b7c549508506b572f5afACBAdc5241E60"
+          },
+          {
+            "label": "Paxos token and SupplyControl source",
+            "url": "https://github.com/paxosglobal/paxos-token-contracts"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144498115 (2026-12-23), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x9795f78b7c549508506b572f5afACBAdc5241E60 as a supply controller with a 4,440 PAXG rolling capacity with a 0.052 PAXG-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "paxg-robinhood-path-messenger",
+        "label": "PAXG Robinhood Chain Paxos PATH messenger",
+        "routeRefs": [
+          "robinhood:0x121bbe58fe4684057fb66d2dd535a19e16b4f66f"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:robinhood:0xb1d84e3fe81ed394677fda105bf966288287d656",
+          "eoa:robinhood:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second for the messenger at Robinhood Chain block 144498115, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Robinhood Chain block 144498115, the messenger had a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Robinhood Chain the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-23",
+        "observedBlock": 144498115,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Robinhood Chain",
+            "url": "https://robinhoodchain.blockscout.com/address/0xB1d84E3fE81Ed394677FDa105bF966288287d656"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Robinhood Chain block 144498115 (2026-12-23), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xB1d84E3fE81Ed394677FDa105bF966288287d656 as a PAXG supply controller with a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second and any mint or burn address. sendTo is open to anyone."
       }
     ]
   }

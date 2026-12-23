@@ -18,7 +18,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "ONYC source materials describe a Solana tokenized reinsurance product, and the registry has only a Solana deployment. The row was reviewed as single-chain/native with no material bridge route.",
+    "summary": "ONyc is issued natively on Solana and Ethereum. OnRe documents separate supplies with no bridge between the two chains, and the only Ethereum minter is OnRe's own issuance contract, so no material bridge route exists.",
     "reviewedAt": "2026-06-13",
     "reviewer": "Codex bridge route review",
     "confidence": "verified",
@@ -30,6 +30,60 @@
       {
         "label": "ONYC transparency",
         "url": "https://app.onre.finance/earn/transparency"
+      }
+    ],
+    "routes": [
+      {
+        "id": "solana:5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5",
+        "destinationChain": "solana",
+        "contractAddress": "5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5",
+        "protocol": "OnRe native ONyc",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At finalized Solana slot 452212758 the mint authority was the OnRe program PDA, so ONyc is issued directly by the OnRe program. OnRe documents separate Solana and Ethereum supplies with no bridge between them.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-10-01",
+        "observedBlock": 452212758,
+        "sources": [
+          {
+            "label": "OnRe token configuration and reference",
+            "url": "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md"
+          },
+          {
+            "label": "OnRe ONyc token page",
+            "url": "https://docs.onre.finance/introduction/onre-tokenized-reinsurance-onyc.md"
+          }
+        ]
+      },
+      {
+        "id": "ethereum:0xad6cbfc79da040713bffb939f16927c15badc837",
+        "destinationChain": "ethereum",
+        "contractAddress": "0xad6cbfc79da040713bffb939f16927c15badc837",
+        "protocol": "OnRe native ONyc",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Ethereum block 26688687, symbol() returned ONyc, decimals() returned 9, and the OnRe Diamond 0xf199fc4f70a020745c41aa452a0dc43db9a2ca2d was the only minter. It mints against USDC or USDG. OnRe documents separate Solana and Ethereum supplies with no bridge between them.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688687,
+        "sources": [
+          {
+            "label": "OnRe token configuration and reference",
+            "url": "https://docs.onre.finance/technical-resources/token-configuration-and-reference.md"
+          },
+          {
+            "label": "OnRe ONyc token page",
+            "url": "https://docs.onre.finance/introduction/onre-tokenized-reinsurance-onyc.md"
+          }
+        ]
       }
     ]
   },

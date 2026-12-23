@@ -101,6 +101,11 @@
       "chain": "zilliqa",
       "address": "zil1zu72vac254htqpg3mtywdcfm84l3dfd9qzww8t",
       "decimals": 6
+    },
+    {
+      "chain": "xlayer",
+      "address": "0x9cac1a7f151427f790ec2569f775d65b0b6d1fee",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",

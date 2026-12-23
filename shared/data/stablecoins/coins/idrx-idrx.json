@@ -79,6 +79,11 @@
       "chain": "celo",
       "address": "0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
       "decimals": 2
+    },
+    {
+      "chain": "monad",
+      "address": "0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+      "decimals": 2
     }
   ],
   "custodyModel": "institutional-unregulated",

@@ -83,6 +83,11 @@
       "chain": "solana",
       "address": "Em46fxxwgY2RRoUbBMSbEjJwY62x3ESMNdhnsGpEKewm",
       "decimals": 9
+    },
+    {
+      "chain": "tempo",
+      "address": "0x20c000000000000000000000529e2e73b496eb54",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",
@@ -123,8 +128,8 @@
     {
       "type": "info",
       "title": "Eligibility and multi-chain issuance",
-      "asOf": "2026-11-27",
-      "message": "WTGXX represents digital shares of WisdomTree's SEC-registered government money market fund, restricted to onboarded WisdomTree Connect and WisdomTree Prime holders across Arbitrum, Avalanche, Base, Ethereum, Optimism, Plume, Solana, and Stellar. Pharos aggregates native on-chain supply across all eight deployments and tracks reserve freshness through Chainlink's WTGXX NAV feed.",
+      "asOf": "2026-12-22",
+      "message": "WTGXX represents digital shares of WisdomTree's SEC-registered government money market fund, restricted to onboarded WisdomTree Connect and WisdomTree Prime holders across Arbitrum, Avalanche, Base, Ethereum, Optimism, Plume, Solana, Stellar, and Tempo. Pharos aggregates native on-chain supply across all nine deployments and tracks reserve freshness through Chainlink's WTGXX NAV feed.",
       "sources": [
         {
           "label": "WisdomTree WTGXX product page",
@@ -133,6 +138,10 @@
         {
           "label": "WisdomTree Stellar identity (WTGX anchor_asset WTGXX)",
           "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml"
+        },
+        {
+          "label": "WisdomTree WTGXX FAQ",
+          "url": "https://dataspanapi.wisdomtree.com/pdr/documents/WEBSITE_FUND_DETAILS/WDT/US/EN-US/WTGXX_3/"
         }
       ]
     }

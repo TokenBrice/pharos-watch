@@ -3,7 +3,7 @@
   "name": "Real MXN",
   "symbol": "MXNe",
   "brand": "Brale",
-  "oneLiner": "MXNe is Brale's Mexican peso stablecoin issued in partnership with Etherfuse, backed by Etherfuse Stablebonds (CETES exposure) on Base, Solana, and Stellar.",
+  "oneLiner": "MXNe is Brale's Mexican peso stablecoin, backed by partner Etherfuse's Stablebonds (CETES exposure) on Base, Celo, Polygon, Solana, and Stellar.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "MXN",
@@ -81,6 +81,16 @@
     {
       "chain": "base",
       "address": "0x269cae7dc59803e5c596c95756faeebb6030e0af",
+      "decimals": 6
+    },
+    {
+      "chain": "celo",
+      "address": "0x5dbe3ff971090450dbe4eac90b1e5580206522f5",
+      "decimals": 6
+    },
+    {
+      "chain": "polygon",
+      "address": "0x615c2f42919c7fed56a44a5c62d5ef73f748fd0f",
       "decimals": 6
     },
     {

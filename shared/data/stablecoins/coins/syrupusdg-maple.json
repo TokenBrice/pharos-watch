@@ -126,6 +126,11 @@
       "chain": "solana",
       "address": "CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f",
       "decimals": 6
+    },
+    {
+      "chain": "xlayer",
+      "address": "0x2fd3eb40826fd396d6fc24c2dca83e5f56828faf",
+      "decimals": 6
     }
   ],
   "jurisdiction": {

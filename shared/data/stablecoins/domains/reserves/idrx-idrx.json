@@ -187,68 +187,62 @@
       {
         "name": "GHP Consulting Pte. Ltd. (ORI030 account confirmation; underlying custodian undisclosed)",
         "role": "other",
-        "sharePct": 16.593052382467484,
+        "sharePct": 25.01717445494797,
         "jurisdiction": "Singapore"
       },
       {
         "name": "PT Bank Ina Perdana Tbk",
         "role": "bank",
-        "sharePct": 69.34270706087149,
+        "sharePct": 12.958064323432813,
         "jurisdiction": "Indonesia"
       },
       {
         "name": "PT Bank Nationalnobu Tbk",
         "role": "bank",
-        "sharePct": 0.28077929296015475,
-        "jurisdiction": "Indonesia"
-      },
-      {
-        "name": "PT Bank Rakyat Indonesia (Persero) Tbk",
-        "role": "bank",
-        "sharePct": 0.04243500513673491,
+        "sharePct": 40.9138861517363,
         "jurisdiction": "Indonesia"
       },
       {
         "name": "PT Bank Mandiri (Persero) Tbk",
         "role": "bank",
-        "sharePct": 0.04177413704600561,
+        "sharePct": 3.7847770369918656,
         "jurisdiction": "Indonesia"
       },
       {
         "name": "PT Kharisma Catur Mandala",
         "role": "other",
-        "sharePct": 6.644502401711431,
+        "sharePct": 6.424776826724829,
         "jurisdiction": "Indonesia"
       },
       {
         "name": "PT Pintu Kemana Saja",
         "role": "other",
-        "sharePct": 4.126574546677933,
+        "sharePct": 6.2377360010317435,
         "jurisdiction": "Indonesia"
       },
       {
         "name": "PT Indodax Nasional Indonesia",
         "role": "other",
-        "sharePct": 2.928175173128774,
+        "sharePct": 4.6635852051344795,
         "jurisdiction": "Indonesia"
       }
     ],
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-09",
-    "reviewer": "Sol curation campaign 2026-10-09 (Lane19Sygnum)",
+    "reviewedAt": "2026-12-22",
+    "reviewer": "Pharos custody share alignment 2026-12-22 (October 29 reserve basis)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "KAP Jojo Sunarjo & Rekan IDRX September 30, 2026 AUP reserve table and signed pages 3–4; signed October 7, 2026",
-        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf"
+        "label": "Crowe Teramihardja, Pradhono & Chandra IDRX Reserve Account Report, cut-off October 29, 2026; report 0008/TPC-AS/TBD/26, signed November 6, 2026",
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Account%20IDRX%20as%20of%20Oct%2028%2C%202026.pdf"
       },
       {
-        "label": "IDRX public document index record 19; published October 9, 2026 at 03:14:33Z",
+        "label": "IDRX public document index record 21; record created November 11, 2026 at 05:20:49Z",
         "url": "https://idrx.co/api/documents?page=1&take=100"
       }
     ],
-    "uncertainty": "Provider shares follow the September 30 reported balances only. GHP supplies an account confirmation, not identified underlying ORI030 custody. The AUP report establishes neither holder segregation, bankruptcy remoteness nor anti-rehypothecation protections, and does not state reserve realization or redemption settlement bounds."
+    "uncertainty": "Provider shares follow the October 29, 2026 reported balances only. GHP supplies an account confirmation, not identified underlying ORI030 custody. The limited-assurance report establishes neither holder segregation, bankruptcy remoteness nor anti-rehypothecation protections, and does not state reserve realization or redemption settlement bounds."
   }
 }

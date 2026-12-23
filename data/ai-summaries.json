@@ -949,7 +949,7 @@
   },
   "syrupusdg-maple": {
     "title": "Maple credit exposure in USDG",
-    "text": "syrupUSDG gives holders a proportional claim on Maple’s USDG Segregated Portfolio 1, a Cayman pool of institutional loans and supporting yield strategies, so the share’s value is net asset value, not a fixed dollar. Interest increases share value, while impairments and borrower defaults can reduce principal, and the pool carries no first-loss cover. Maple documents statutory ring-fencing and portfolio-limited recourse, but the issuer is a single SPC whose portfolios are not separate legal entities, and lenders share its losses. Withdrawals are served first-in, first-out as liquidity allows, with no guaranteed maximum wait. Any holder can currently request redemption on chain, but the pool delegate and protocol admins can change the pool permission bitmaps, remove queued requests or force manual withdrawal, so an existing holder can still be denied redemption. Share accounting runs through an upgradeable PoolManager that a 3-of-6 security-admin Safe can upgrade without the governor’s delay when a factory upgrade path is enabled. Robinhood, Arbitrum, Ink and Solana add CCIP lock-and-mint representations. Maple’s independent collateral dashboard covers only syrupUSDC and syrupUSDT, so syrupUSDG has no published look-through reconciliation. A holder underwrites a loan book they cannot see through, depends on Maple to process the withdrawal queue and can leave only as liquidity allows, and that record earns a {{grade}} overall grade.",
+    "text": "syrupUSDG gives holders a proportional claim on Maple’s USDG Segregated Portfolio 1, a Cayman pool of institutional loans and supporting yield strategies, so the share’s value is net asset value, not a fixed dollar. Interest increases share value, while impairments and borrower defaults can reduce principal, and the pool carries no first-loss cover. Maple documents statutory ring-fencing and portfolio-limited recourse, but the issuer is a single SPC whose portfolios are not separate legal entities, and lenders share its losses. Withdrawals are served first-in, first-out as liquidity allows, with no guaranteed maximum wait. Any holder can currently request redemption on chain, but the pool delegate and protocol admins can change the pool permission bitmaps, remove queued requests or force manual withdrawal, so an existing holder can still be denied redemption. Share accounting runs through an upgradeable PoolManager that a 3-of-6 security-admin Safe can upgrade without the governor’s delay when a factory upgrade path is enabled. Robinhood, Arbitrum, Ink, Solana and X Layer add CCIP lock-and-mint representations. Maple’s independent collateral dashboard covers only syrupUSDC and syrupUSDT, so syrupUSDG has no published look-through reconciliation. A holder underwrites a loan book they cannot see through, depends on Maple to process the withdrawal queue and can leave only as liquidity allows, and that record earns a {{grade}} overall grade.",
     "updatedAt": "2026-12-22",
     "authoredBy": "ai",
     "model": "claude-opus-5-6",
@@ -959,7 +959,7 @@
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-07"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
@@ -2577,17 +2577,17 @@
   },
   "xsgd-straitsx": {
     "title": "MAS-licensed Singapore dollar token",
-    "text": "XSGD is StraitsX's Singapore dollar stablecoin, issued by a MAS-licensed Major Payment Institution and redeemable 1:1 for SGD directly through the issuer. Its {{grade}} overall grade rests on a well-documented reserve: segregated accounts held on trust for token holders and explicitly excluded from the issuer's unsecured-creditor estate, with KK Yap & Associates examining the position twice a month. The latest examination Pharos holds, as of 31 August 2026, reconciled the reserve against circulation on every chain. The disclosure gap sits in the second half of the book. Roughly half the reserve is cash, and the rest sits in a category of short-dated MAS or government bills or overnight reverse repos that the report does not split, so that slice is described by the bucket it may occupy rather than what it holds. StraitsX names three Singapore banks it may use but publishes no provider shares or rehypothecation terms. Exit rests on direct par redemption. Economic control sits with issuer multisigs and allowance-capped minters spread across nine native deployments. The peg's only recorded depeg event dates to March 2023. The durable constraint is that holders see the reserve category, not the instruments inside it.",
-    "updatedAt": "2026-11-14",
+    "text": "XSGD is StraitsX's Singapore dollar stablecoin, issued by a MAS-licensed Major Payment Institution and redeemable 1:1 for SGD directly through the issuer. Its {{grade}} overall grade rests on a well-documented reserve: segregated accounts held on trust for token holders and explicitly excluded from the issuer's unsecured-creditor estate, with KK Yap & Associates examining the position twice a month. The latest examination Pharos holds, as of 31 October 2026, reconciled the reserve against circulation on every chain. The disclosure gap sits in the second half of the book. Roughly half the reserve is cash, and the rest sits in a category of short-dated MAS or government bills or overnight reverse repos that the report does not split, so that slice is described by the bucket it may occupy rather than what it holds. StraitsX names three Singapore banks it may use but publishes no provider shares or rehypothecation terms. Exit rests on direct par redemption. Economic control sits with issuer multisigs and allowance-capped minters spread across its native deployments. The peg's only recorded depeg event dates to March 2023. The durable constraint is that holders see the reserve category, not the instruments inside it.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-11-14",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-11-14"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
@@ -3081,17 +3081,17 @@
   },
   "usat-tether": {
     "title": "Tether goes domestic",
-    "text": "Tether's USA-T is a GENIUS-era U.S. dollar issued 1:1 by Anchorage Digital Bank under an OCC federal charter, backed by cash and {{term:treasury}}Treasury{{/term}}-collateralized overnight reverse repos with Cantor Fitzgerald {{term:custody}}custody{{/term}} and monthly Deloitte {{term:attestation}}attestation{{/term}} reports. Deloitte's August 2026 examination put about nine-tenths of reserves in repo with a single broker-dealer and the rest in bank cash, mostly uninsured, with a small surplus over redeemable tokens. The report leaves that repo counterparty unnamed, along with the deposit banks. The {{grade}} overall grade rests on backing and economic control pillars that lead the card and a peg that has held at par since launch. Exit is the softest pillar: {{term:redemption}}redemption{{/term}} at par runs through Anchorage for onboarded clients, net of fees and the bank's terms. Supply sits almost entirely on Ethereum, with a small Celo deployment linked by a LayerZero lock-and-mint route, and owner-only minting and upgrades stay with the issuer. Its legal issuer is a different entity from Tether International, which issues USDT. The durable constraint is distribution: one bank, one dominant chain, and a track record still under two years.",
-    "updatedAt": "2026-10-19",
+    "text": "Tether's USA-T is a GENIUS-era U.S. dollar issued 1:1 by Anchorage Digital Bank under an OCC federal charter, backed by cash and {{term:treasury}}Treasury{{/term}}-collateralized overnight reverse repos with Cantor Fitzgerald {{term:custody}}custody{{/term}} and monthly Deloitte {{term:attestation}}attestation{{/term}} reports. Deloitte's August 2026 examination put about nine-tenths of reserves in repo with a single broker-dealer and the rest in bank cash, mostly uninsured, with a small surplus over redeemable tokens. The report leaves that repo counterparty unnamed, along with the deposit banks. The {{grade}} overall grade rests on backing and economic control pillars that lead the card and a peg that has held at par since launch. Exit is the softest pillar: {{term:redemption}}redemption{{/term}} at par runs through Anchorage for onboarded clients, net of fees and the bank's terms. Most supply sits on Ethereum, with Avalanche and Celo deployments linked by LayerZero lock-and-mint routes, and owner-only minting and upgrades stay with the issuer. Its legal issuer is a different entity from Tether International, which issues USDT. The durable constraint is distribution: one bank, one dominant chain, and a track record still under two years.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
@@ -3409,17 +3409,17 @@
   },
   "yousd-yield-optimizer": {
     "title": "A USDC aggregator whose NAV carries venue losses",
-    "text": "A USDC-only yield aggregator on Base whose NAV moves with strategy outcomes rather than tracking a fixed dollar claim.\n\nYO Protocol's yoUSD automates what DeFi power users do manually: rebalancing USDC across 50+ yield sources on Ethereum, Base, Arbitrum, and Unichain, ranked by risk scores with per-pool and per-protocol concentration caps. That diversification still leaves holders exposed to venue and allocator risk. The card has no current estimate of how quickly the deployed strategy positions could return to cash. The March 22, 2026 Resolv exploit reached yoUSD through its RLP strategy exposure. YO briefly imposed a 2.95% withdrawal fee (removed on April 16) before distributing recovered USDC and quarterly-vesting RESOLV on June 11, and that realized drawdown caps the {{grade}} overall grade. Instant redemptions run only up to the vault's liquidity buffer, and larger withdrawals can take up to a day while cross-chain positions unwind. The durable constraint is that the yield and the losses come from the same set of venues, and both flow through the NAV.",
-    "updatedAt": "2026-11-26",
+    "text": "A USDC-only yield aggregator on Base, Ethereum and Arbitrum whose NAV moves with strategy outcomes rather than tracking a fixed dollar claim.\n\nYO Protocol's yoUSD automates what DeFi power users do manually: rebalancing USDC across approved yield sources, ranked by risk scores with per-pool concentration caps. That diversification still leaves holders exposed to venue and allocator risk. The card has no current estimate of how quickly the deployed strategy positions could return to cash. The March 22, 2026 Resolv exploit reached yoUSD through its RLP strategy exposure. YO briefly imposed a 2.95% withdrawal fee (removed on April 16) before distributing recovered USDC and quarterly-vesting RESOLV on June 11, and that realized drawdown caps the {{grade}} overall grade. Instant redemptions run only up to the vault's liquidity buffer, and larger withdrawals can take up to a day while cross-chain positions unwind. The durable constraint is that the yield and the losses come from the same set of venues, and both flow through the NAV.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "gemini-4-neon-xhigh",
-    "factsAsOf": "2026-11-26",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-11-26"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
@@ -3890,17 +3890,17 @@
   },
   "idrx-idrx": {
     "title": "Rupiah rails with accountant reports",
-    "text": "IDRX is PT IDRX Indo Inovasi's rupiah stablecoin, backed 1:1 by IDR held across Indonesian bank deposits, balances at local exchanges and a payment firm, and an Indonesian government bond, with KYC-gated mint and {{term:redemption}}redemption{{/term}} through the issuer. A September 2026 agreed-upon-procedures report from a registered public accountant itemised eight reserve balances slightly exceeding reported circulation, though it is explicitly not an audit opinion and its chain list does not establish full multichain liability coverage. Backing is nonetheless the weakest pillar on the {{grade}} report card, held back by where the money sits: more than two-thirds at a single bank, Bank Ina Perdana, with segregation and bankruptcy remoteness unestablished. Exit leads the card, with a permissionless route out. The control surface is centralized: minting is issuer-controlled through per-chain Safes, an ops key holds the admin role that can regrant minter and upgrader rights without delay, and the issuer runs its own burn-and-mint bridge across its deployments with no third-party validator. The peg record is close to spotless. The durable constraint is that every reconciliation runs through the issuer.",
-    "updatedAt": "2026-10-19",
+    "text": "IDRX is PT IDRX Indo Inovasi's rupiah stablecoin, backed 1:1 by IDR held across Indonesian bank deposits, balances at local exchanges and a payment firm, and an Indonesian government bond, with KYC-gated mint and {{term:redemption}}redemption{{/term}} through the issuer. A September 2026 agreed-upon-procedures report from a registered public accountant itemised eight reserve balances slightly exceeding reported circulation, though it is explicitly not an audit opinion and its chain list does not establish full multichain liability coverage. Backing is nonetheless the weakest pillar on the {{grade}} report card, held back by where the money sits: more than half in deposits at three Indonesian banks (Bank Mandiri, Bank Nationalnobu and Bank Ina Perdana), with segregation and bankruptcy remoteness unestablished. Exit leads the card, with a permissionless route out. The control surface is centralized: minting is issuer-controlled through per-chain Safes, an ops key holds the admin role that can regrant minter and upgrader rights without delay, and the issuer runs its own burn-and-mint bridge across its deployments with no third-party validator. The peg record is close to spotless. The durable constraint is that every reconciliation runs through the issuer.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
@@ -5410,11 +5410,11 @@
   },
   "onyc-onre": {
     "title": "The reinsurance NAV token",
-    "text": "ONYC is a Solana NAV token tied to OnRe-managed structured insurance and reinsurance yield rather than a par-value payment stablecoin with cash in a bank account. Its value is meant to accrue from insurance-market collateral returns, with monthly Apex agreed-upon-procedures NAV statements and OnRe's Bermuda segregated-account licensing providing the institutional wrapper. The reserve picture is more conventional than the reinsurance label suggests: OnRe's October 2026 schedule of assets puts more than half the collateral in short-term Treasury bills and just under a quarter in USDG, with the remainder spread across sUSDS, syrupUSDC, Kamino lending positions, sUSDe, USCC and smaller stablecoin and cash balances, while the bound reinsurance contracts sit on top as contingent obligations rather than extra assets. The mint surface runs through an upgradeable Solana program whose upgrade authority is a 4-of-7 Squads multisig with a six-hour timelock. Pharos tracks ONYC as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Redemption runs through OnRe's platform terms at the program's internal NAV, and the Apex report recomputes that NAV from management-provided amounts without verifying the complete native mint or funded redemption capacity, so Pharos cannot establish a same-notional exit. The durable constraint is an issuer-priced exit with no measured redemption depth.",
-    "updatedAt": "2026-12-06",
+    "text": "ONYC is a NAV token on Solana and Ethereum tied to OnRe-managed structured insurance and reinsurance yield rather than a par-value payment stablecoin with cash in a bank account. Its value is meant to accrue from insurance-market collateral returns, with monthly Apex agreed-upon-procedures NAV statements and OnRe's Bermuda segregated-account licensing providing the institutional wrapper. The reserve picture is more conventional than the reinsurance label suggests: OnRe's October 2026 schedule of assets puts more than half the collateral in short-term Treasury bills and just under a quarter in USDG, with the remainder spread across sUSDS, syrupUSDC, Kamino lending positions, sUSDe, USCC and smaller stablecoin and cash balances, while the bound reinsurance contracts sit on top as contingent obligations rather than extra assets. The mint surface runs through two upgradeable contracts: a Solana program whose upgrade authority is a 4-of-8 Squads multisig with a six-hour timelock, and an Ethereum contract administered and upgraded by 3-of-5 Safes with no timelock. Pharos tracks ONYC as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Instant redemption is an atomic onchain sale for USDG, priced at the contract NAV less a fee and a liquidity haircut that grows with size, and limited to the USDG held in OnRe's redemption vaults. The Apex report recomputes NAV from management-provided amounts without verifying the complete native mint or funded redemption capacity, so Pharos cannot establish a same-notional exit. The durable constraint is an issuer-priced exit whose depth Pharos does not measure.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "glm-5.4",
-    "factsAsOf": "2026-12-06"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22"
   },
   "apyusd-apyx": {
     "title": "Apyx savings share",
@@ -5698,17 +5698,17 @@
   },
   "qcad-stablecorp": {
     "title": "Regulated CAD stablecoin",
-    "text": "QCAD is Stablecorp's Canadian-dollar stablecoin, minted and redeemed at 1 CAD by qualified holders through Stablecorp or authorized partners. Its regulatory scaffolding is heavier than most small fiat tokens carry: FINTRAC registration, an Ontario Securities Commission order creating the QCAD Digital Trust, and monthly reasonable-assurance {{term:attestation}}attestations{{/term}} from Davidson & Company. Stablecorp's balances API also gives Pharos live supply and reserve totals. The gaps sit in the fine print. Tokens issued before November 20, 2025 fall outside the trust and hold reserves separately, and the reviewed attestations cover only the trust's Ethereum book, not the Base and Solana deployments, so Pharos cannot yet tell how much of the circulating supply the trust wrapper covers. No source publishes instrument weights for the reserve basket, and Pharos maps no exit that handles size at par beyond the issuer, so the report card reads {{grade}}. Control is conventional for an issuer token: 3-of-6 Safes own the contracts and their upgrades, and the code can block addresses and pause transfers.",
-    "updatedAt": "2026-10-19",
+    "text": "QCAD is Stablecorp's Canadian-dollar stablecoin, minted and redeemed at 1 CAD by qualified holders through Stablecorp or authorized partners. Its regulatory scaffolding is heavier than most small fiat tokens carry: FINTRAC registration, an Ontario Securities Commission order creating the QCAD Digital Trust, and monthly reasonable-assurance {{term:attestation}}attestations{{/term}} from Davidson & Company. Stablecorp's balances API also gives Pharos live supply and reserve totals. The gaps sit in the fine print. Tokens issued before November 20, 2025 fall outside the trust and hold reserves separately, and the reviewed attestations cover only the trust's Ethereum book, not the Base and Solana deployments, so Pharos cannot yet tell how much of the circulating supply the trust wrapper covers. No source publishes instrument weights for the reserve basket, and Pharos maps no exit that handles size at par beyond the issuer, so the report card reads {{grade}}. Control on the EVM chains runs through two layers: 3-of-6 Safes own the contracts, their upgrades and the pause, while a single externally owned key can mint without an on-chain cap and block addresses. The owner Safe can replace that key.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
@@ -5826,11 +5826,11 @@
   },
   "wtgxx-wisdomtree": {
     "title": "WisdomTree's dealer-traded Treasury fund",
-    "text": "WTGXX is the digital share class of WisdomTree's SEC-registered Treasury Money Market Digital Fund, a Rule 2a-7 '40 Act government {{term:money-market-fund}}money market fund{{/term}} maintaining a stable $1.00 NAV with SEC-approved dealer trading. Subscriptions and {{term:redemption}}redemptions{{/term}} run through WisdomTree Connect and WisdomTree Prime via USDC dealer settlement or USD wire, backed by short-duration U.S. {{term:treasury}}Treasury bills{{/term}}, floating-rate notes, and tri-party repos. Tracked by Pharos as a tokenized fund outside core stablecoin totals and Safety Score grades, WTGXX aggregates native supply across eight deployments (Ethereum, Arbitrum, Stellar, Avalanche, Solana, Base, Plume, and Optimism) and reads Chainlink's WTGXX NAV feed for live reserve freshness. Primary access remains restricted to onboarded platform holders, and issuance stays uncapped under issuer-controlled EVM registrar and admin keys, Stellar issuer signers, and a Solana Token-2022 mint authority alongside SEC fund oversight.",
-    "updatedAt": "2026-11-27",
+    "text": "WTGXX is the digital share class of WisdomTree's SEC-registered Treasury Money Market Digital Fund, a Rule 2a-7 '40 Act government {{term:money-market-fund}}money market fund{{/term}} maintaining a stable $1.00 NAV with SEC-approved dealer trading. Subscriptions and {{term:redemption}}redemptions{{/term}} run through WisdomTree Connect and WisdomTree Prime via USDC dealer settlement or USD wire, backed by short-duration U.S. {{term:treasury}}Treasury bills{{/term}}, floating-rate notes, and tri-party repos. Tracked by Pharos as a tokenized fund outside core stablecoin totals and Safety Score grades, WTGXX aggregates native supply across nine deployments (Ethereum, Arbitrum, Stellar, Avalanche, Solana, Base, Plume, Optimism, and Tempo) and reads Chainlink's WTGXX NAV feed for live reserve freshness. Primary access remains restricted to onboarded platform holders, and issuance stays uncapped under issuer-controlled EVM registrar and admin keys, Stellar issuer signers, and a Solana Token-2022 mint authority alongside SEC fund oversight.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22"
   },
   "vbill-vaneck": {
     "title": "VanEck's Securitize-administered Treasury share",
@@ -6682,17 +6682,17 @@
   },
   "mxne-real-mxn": {
     "title": "Brale and Etherfuse's MXN rail",
-    "text": "MXNe is a Mexican peso token issued by Brale in partnership with Etherfuse, deployed on Base, Solana, and Stellar with issuer-managed mint and {{term:redemption}}redemption{{/term}} through Brale onboarding. The backing is the tracked Etherfuse CETES Stablebond, a token over short-duration Mexican federal Treasury bills held at regulated Mexican {{term:custody}}custodians{{/term}}, mostly BBVA Mexico, through INDEVAL. BHR Mexico publishes periodic reasonable-assurance {{term:attestation}}attestations{{/term}} reconciling CETES tokens in circulation to backing assets, though that examination covers Etherfuse's whole CETES program rather than an MXNe-specific ledger, so Pharos links the CETES dependency without an MXNe-only balance claim. The {{grade}} overall grade reflects an exit pillar constrained by KYC-gated redemption for onboarded customers. Control risk is concrete: on each chain a single issuer-controlled key holds mint and admin rights, and the Base contract is an upgradeable proxy under that key. The durable constraint is that reserve assurance belongs to Etherfuse while the token liability belongs to Brale.",
-    "updatedAt": "2026-11-27",
+    "text": "MXNe is a Mexican peso token issued by Brale in partnership with Etherfuse, deployed on Base, Celo, Polygon, Solana, and Stellar with issuer-managed mint and {{term:redemption}}redemption{{/term}} through Brale onboarding. The backing is the tracked Etherfuse CETES Stablebond, a token over short-duration Mexican federal Treasury bills held at regulated Mexican {{term:custody}}custodians{{/term}}, mostly BBVA Mexico, through INDEVAL. BHR Mexico publishes periodic reasonable-assurance {{term:attestation}}attestations{{/term}} reconciling CETES tokens in circulation to backing assets, though that examination covers Etherfuse's whole CETES program rather than an MXNe-specific ledger, so Pharos links the CETES dependency without an MXNe-only balance claim. The {{grade}} overall grade reflects an exit pillar constrained by KYC-gated redemption for onboarded customers. Control risk is concrete: on each chain a single issuer-controlled key holds mint and admin rights, and the Base contract is an upgradeable proxy under that key. The durable constraint is that reserve assurance belongs to Etherfuse while the token liability belongs to Brale.",
+    "updatedAt": "2026-12-22",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-22",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-11-27"
+        "factsAsOf": "2026-12-22"
       }
     ]
   },
