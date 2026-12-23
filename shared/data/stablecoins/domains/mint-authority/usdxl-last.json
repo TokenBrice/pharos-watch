@@ -171,7 +171,7 @@
         "signerCount": 3,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "none-detected",
-        "capDescription": "Administers and can upgrade the USDT0 PSM facilitator through ProxyAdmin 0x582668b6aa564bdb6380d5c4f80a59c49c65ca83, with no timelock.",
+        "capDescription": "Administers and can upgrade the USDT0 PSM facilitator through ProxyAdmin 0x582668b6aa564bdb6380d5c4f80a59c49c65ca83, and can move the tokens the PSM holds, with no timelock.",
         "safe": {
           "owners": [
             "0xae04ce2f38377b3cc7273231cfafcbe1ca831545",
@@ -185,15 +185,43 @@
           "observedAt": "2026-12-22",
           "source": "onchain"
         },
-        "observedAt": "2026-12-22",
-        "observedBlock": 54620150,
+        "observedAt": "2026-12-23",
+        "observedBlock": 54653564,
         "sources": [
           {
             "label": "USDT0 PSM ProxyAdmin on HyperEVM",
             "url": "https://www.hyperevmscan.io/address/0x582668b6aa564bdb6380d5c4f80a59c49c65ca83"
+          },
+          {
+            "label": "GsmWithHyFiPool verified implementation",
+            "url": "https://sourcify.dev/server/v2/contract/999/0xdc6ed7834f8693fc2691e1b70ea0ccec557c8f26?fields=sources"
           }
         ],
-        "evidence": "At HyperEVM block 54620150, the USDT0 PSM facilitator proxy is administered by ProxyAdmin 0x582668b6aa564bdb6380d5c4f80a59c49c65ca83, which this 2-of-3 Safe owns."
+        "evidence": "At HyperEVM block 54653564, the USDT0 PSM facilitator proxy is administered by ProxyAdmin 0x582668b6aa564bdb6380d5c4f80a59c49c65ca83, which this 2-of-3 Safe owns. The Safe also holds DEFAULT_ADMIN_ROLE on the PSM (GSM) 0xcb17105f6a7a75d1f1c91317a4621d9aaafe96fd. Under the verified implementation, that role can transfer any token the module holds through rescueTokens, including the hyUSDT0 receipts that back USDT0 redemptions."
+      },
+      {
+        "label": "HypurrFi / Last USDT0 PSM configurator",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "chain": "hyperevm",
+        "deploymentRefs": [
+          "hyperevm:0xca79db4b49f608ef54a5cb813fbed3a6387bc645"
+        ],
+        "address": "0x096f03ae4c33e9c9c0ec0dcba29645382c38896b",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Holds CONFIGURATOR_ROLE on the PSM: can set its exposure cap, fee strategy and treasury address. It cannot raise the USDXL facilitator bucket.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 54654249,
+        "sources": [
+          {
+            "label": "GsmWithHyFiPool verified implementation",
+            "url": "https://sourcify.dev/server/v2/contract/999/0xdc6ed7834f8693fc2691e1b70ea0ccec557c8f26?fields=sources"
+          }
+        ],
+        "evidence": "At HyperEVM block 54654249, hasRole(CONFIGURATOR_ROLE) on PSM 0xcb17105f6a7a75d1f1c91317a4621d9aaafe96fd returns true for this address and eth_getCode is empty, so it is a single key with no multisig or timelock. The exposure cap limits how much USDT0 the PSM accepts. The bucket that bounds its minting is set by the 2-of-3 Safe."
       }
     ],
     "review": {

@@ -38,7 +38,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
-      "sha256": "524e2787b6d8935c975c48df98cddca408f54db8455d5d2a31a00e3111fb8f90"
+      "sha256": "b2d52220b7ccc886fcca9857d78f6940a194d2e51f7317b6c0ea3fa6479b4e25"
     },
     {
       "path": "shared/data/safety-score-v9/lane-screening-emitter-inventory-v1.json",
@@ -50,7 +50,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/mechanism-review-overlays-v1.json",
-      "sha256": "a3a05813a3953f3f57a52dd54e4d831903a25eebb2e2809576343d96411d22a3"
+      "sha256": "91d7f6d714af8c569dffaec460707e60506a38a3a50742abe0d1676cb3baa04a"
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
@@ -86,11 +86,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "7a18f01edf950afe450298341441437ee9d79d71cc20b9d08447897dd4298409"
+      "sha256": "4fa7c25201fa66d6524af8774f0fdd8a15cdb24bdd9e9d2dde6f938e4eb45ce9"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "2886931789ebc4168d598c951fde137d7ad8197c8df7ddad69cc72f0d4009ec3"
+      "sha256": "fce1ac87dd531b1eb51ac4ed8a53b215697fc36ca241e66318ed2d9cfdb75d9a"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
@@ -322,7 +322,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/collateral-redeem.ts",
-      "sha256": "45afca1ffb37a1648b494ca046e8d682f7721937a0def6a8289dcf83b313b0d2"
+      "sha256": "e5471abb09ffaa4d9e977b02d6657a4e9bcebcf492e6c1729cd6182310345ea2"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/factory.ts",
@@ -374,7 +374,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/psm-and-basket.ts",
-      "sha256": "b1af2e39f0370e72bce03eaa73a0a58fba9351cfdd6e5475ee9842045314d5f1"
+      "sha256": "ae5ab60abf5db8c3e7321829452586d4514a42b61d79bc097b66776b013d1590"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/queue-redeem.ts",
@@ -1427,7 +1427,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-22-block-26685352-shock-coverage.json.gz"
     }
   ],
-  "digest": "a758de0060523aa9a010f4031397961148a1bc18993803247e9e5577ea264220"
+  "digest": "b31c905e720847c3414180d58f05db21c96f3d002208a600e27144132fd6361e"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

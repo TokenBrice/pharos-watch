@@ -431,6 +431,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       notes: [
         "Modeled as a Liquity V2-style collateral redemption route on Flare; lowest-rate troves are redeemed first when CDP trades below peg.",
         "Output-only correction reviewed 2026-10-20 at Flare block 72587009 (2026-10-20T22:23:33Z; hash 0x5dbc01dcb1ef538f77ddf676f7d368e6d25c1b3725d5ef649a6dafc55f301af5; observed 2026-10-20T22:23:35.904Z): CollateralRegistry 0x9474206bc035d03d142264fd9913d1d51246d3ac retains verified implementation 0x9cbb9b5376f2ecf281ff66bba8fe2d70f48138f4. totalCollaterals() is 4 and getToken(0..3) returns the exact FXRP, WFLR, stXRP and sFLR collateral tokens. The original route review start is retained. Gross branch debt and collateral are diagnostics, not proof of eligible-Trove same-notional execution: the redemption loop filters redeemable branches, truncates requests to unbacked debt when nonzero, and is iteration-limited.",
+        "Pause control read 2026-12-23 at Flare block 77479491: a branch can be paused by its TroveManager owner (the 2-of-6 Safe 0xdedda08961216adb9ca09b88986d110127b24270 for FXRP and WFLR, EOA 0xfc75f3c7dba8decd0f5c923fe577bf2ff111bce4 for stXRP and sFLR) or, on FXRP and WFLR, by pauser EOA 0xd96cd8a2e83cb1617266627f3c2f9ed14690bab0. A registry redemption reverts as a whole when any part of it is allocated to a paused branch. No branch was paused at that block.",
       ],
     }),
     "ussd-sonic-labs": defineLiveCollateralConfig({
