@@ -77,6 +77,18 @@
         "docs/process/pinned-onchain-evidence.md"
       ],
       "origin": "Data-accuracy run instruction, 2026-12-22"
+    },
+    {
+      "id": "DEC-20261223-1",
+      "date": "2026-12-23",
+      "domain": "data-accuracy",
+      "question": "What may the 2026-12-23 review of calculated numbers change and release without a separate approval?",
+      "decision": "Merge and deploy code fixes for DEX liquidity, yield, detail history, supply history, freeze and depeg calculations once hosted CI, focused checks and a cross-model verdict pass. Lower published DEX totals, changed yield figures, and Safety Score or grade moves may ship when each follows from a finding that an independent challenger reproduced, together with the methodology versions and changelog entries the fixes require. Writes to the production database are not approved: stored-row repairs wait for a separate approval of the repair packet. Score weights, formulas and thresholds, authored coin facts, listings, lifecycle and supply definitions stay with the owner.",
+      "bindsTo": [
+        "docs/dex-liquidity.md",
+        "docs/yield-intelligence.md"
+      ],
+      "origin": "Calculated-numbers run instruction, 2026-12-23"
     }
   ]
 }
