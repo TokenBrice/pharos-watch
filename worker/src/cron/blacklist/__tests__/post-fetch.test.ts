@@ -63,6 +63,7 @@ function postFetchOptions(
     etherscanLimiter: async <T>(fn: () => Promise<T>) => fn(),
     tronLimiter: async <T>(fn: () => Promise<T>) => fn(),
     runBudget: makeRunBudget(),
+    previousCursor: 0,
     ...overrides,
   };
 }
@@ -171,6 +172,48 @@ describe("processFetchedBlacklistRows", () => {
         latestRows: [duplicateRow],
       }),
     );
+  });
+
+  it("ingests a late-found freeze through the debt lane without re-capturing stored rows", async () => {
+    const stored = makePendingBlacklistRow({ id: "ethereum-stored", block_number: 25_368_200 });
+    const freeze = makePendingBlacklistRow({
+      id: "ethereum-0x7cb9f8e6d729f46162c96b58be38dfeb5194aa9da8770cb581e25b68b7a0fbc5-0x171",
+      address: "0x80b40a60d5d706b7964a9a06960b34f937789c20", block_number: 25_368_241, timestamp: 1_782_072_287,
+    });
+    const db = mockD1([
+      matchRows("SELECT id FROM blacklist_events WHERE id IN", [{ id: stored.id }]),
+      matchRows("INSERT OR IGNORE INTO cache", []),
+    ]);
+    db.batch = (async (statements: D1PreparedStatement[]) =>
+      Promise.all(statements.map((statement) => statement.all()))) as D1Database["batch"];
+    const synced = { updated: 1, failed: 0, skippedDueBudget: 0, budgetExhausted: false, deferredToDebt: 0 };
+    vi.mocked(enrichRowBalances).mockResolvedValue({ attempted: 0, succeeded: 0, failed: 0 });
+    // The debt lane reads the address's whole stored history, so the debt must survive a run that dies after the insert.
+    vi.mocked(insertBlacklistRows).mockImplementation(async () => {
+      expect(db.getHistory().filter((entry) => entry.sql.includes("INSERT OR IGNORE INTO cache")).map((entry) => entry.binds[1]))
+        .toEqual([freeze.id]);
+      return 1;
+    });
+    vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue(synced);
+
+    const result = await processFetchedBlacklistRows(postFetchOptions(db, [stored, freeze], { previousCursor: 25_368_325 }));
+
+    expect(result.insertedRows).toBe(1);
+    expect(insertBlacklistRows).toHaveBeenCalledWith(db, [freeze], undefined);
+    expect(vi.mocked(syncCurrentBalanceCacheForRows).mock.calls.flatMap(([, , rows]) => rows)).toEqual([]);
+
+    // With a release ahead of the cursor, a late destroy keeps its snapshot, as when both are new.
+    const late = { ...freeze, id: "ethereum-late-destroy", event_type: "destroy" as const, block_number: 25_368_300,
+      amount_native: 155_842.608886, amount_source: "event" as const, amount_status: "resolved" as const };
+    const release = { ...late, id: "ethereum-new-release", event_type: "unblacklist" as const, block_number: 25_368_400, amount_native: null };
+    vi.mocked(insertBlacklistRows).mockResolvedValue(2);
+    const snapshots = [];
+    for (const previousCursor of [25_368_299, 25_368_325]) {
+      await processFetchedBlacklistRows(postFetchOptions(db, [late, release], { previousCursor }));
+      const [, , rows, { latestRows }] = vi.mocked(syncCurrentBalanceCacheForRows).mock.lastCall!;
+      snapshots.push({ rows, latestRows });
+    }
+    expect(snapshots[1]).toEqual(snapshots[0]);
   });
 
   it("returns canonical current-balance budget signals", async () => {

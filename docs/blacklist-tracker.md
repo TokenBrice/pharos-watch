@@ -4,7 +4,7 @@ FreezeWatch tracks observed stablecoin blacklist, freeze, release and destroy ev
 
 ## Methodology And Ownership
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-blacklist-tracker -->`v4.7`<!-- GENERATED-END: methodology-version-blacklist-tracker -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-blacklist-tracker -->`v4.71`<!-- GENERATED-END: methodology-version-blacklist-tracker -->
 - **Public changelog:** [Blacklist Tracker history](https://pharos.watch/methodology/blacklist-tracker-changelog/)
 
 ## Public Exposure Contract
@@ -155,6 +155,8 @@ Tron current-balance reads try JSON-RPC before REST; the REST fallback requires 
 ### Cursor State
 
 Scan progress uses EVM block numbers or Tron millisecond timestamps. A frontier advances only through contiguous complete evidence; partial progress cannot claim current coverage or renew full-coverage freshness.
+
+An event index can return a complete-looking answer before it has listed a new event. Each explorer or TronGrid event scan therefore also reads the 24 hours before its cursor again. An event found late is added at its own block and time, and stored events do not change. The cursor never moves back. An index that is more than 24 hours behind can still miss an event.
 
 ## Exposure Supply And Display
 
