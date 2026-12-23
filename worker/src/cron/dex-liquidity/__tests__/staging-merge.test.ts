@@ -1032,7 +1032,15 @@ describe("mergeStagedPools dead-pool floor (v6.92)", () => {
       poolId: quiet, project: "aerodrome", chain: "base", tvlUsd: 2_000_000, volumeUsd1d: 40_000,
       volumeReading: volumeReading(40_000, DEAD_NOW), source: "direct_api",
     });
-    metric.pools.push(livePool, measuredPool);
+    // MXNE-CETES on 2026-12-23: DeFiLlama had a week of volume and none for the day, Orca's reading was hours old.
+    // Only an in-window zero is taken: 6.5M would trip the 50x turnover guard and drop the pool.
+    const week = { volume24hUsd: null, volume7dUsd: 238.24, observedAtSec: DEAD_NOW };
+    const weekPools = ["C", "D", "E"].map((first) => makePool({
+      poolId: `solana:${first}zfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE`, project: "orca", chain: "solana",
+      tvlUsd: 119_831, volumeUsd1d: null, volumeReading: week, source: "dl",
+    }));
+    metric.pools.push(livePool, measuredPool, ...weekPools);
+    const orcaDays = [[6 * 3600, 0], [DEX_VOLUME_OBSERVATION_MAX_AGE_SEC + 1, 0], [6 * 3600, 6_500_000]];
     const counters = initLiquidityFallbackCounters();
     const slipstreamRow = {
       stablecoin_id: USDC_ID, source: "direct_api" as const, chain: "base", protocol: "aerodrome",
@@ -1046,16 +1054,23 @@ describe("mergeStagedPools dead-pool floor (v6.92)", () => {
       cgZeroRow(8, { dex_id: "aerodrome-slipstream", protocol: "aerodrome", tvl_usd: 22_551_139, refreshed_at: DEAD_NOW - 4 * 3600 }),
       staged({ ...slipstreamRow, pool_id: quiet, tvl_usd: 2_000_000 }),
       cgZeroRow(9, { dex_id: "aerodrome-slipstream", protocol: "aerodrome", tvl_usd: 2_000_000, volume_24h: 30_000 }),
+      ...orcaDays.map(([age, volume_24h], i) => staged({
+        ...slipstreamRow, chain: "solana", protocol: "orca", dex_id: "orca", pool_type: "orca-whirlpool", raw_json: null,
+        pool_id: weekPools[i]!.poolId, tvl_usd: 119_835, volume_24h, refreshed_at: DEAD_NOW - age!,
+      })),
     ], { metrics: new Map([[USDC_ID, metric]]), known: createKnownPoolIdentityIndex(), now: DEAD_NOW, tracked: makeTracked(), counters });
 
-    expect(result.skippedByExactIdentityCount).toBe(2);
-    expect(counters.stagedLiveVolumeBackfill).toBe(1);
+    expect(result.skippedByExactIdentityCount).toBe(5);
+    expect(counters.stagedLiveVolumeBackfill).toBe(2);
+    expect(weekPools.map((pool) => pool.volumeReading)).toEqual([
+      { ...week, volume24hUsd: 0, observedAtSec: DEAD_NOW - 6 * 3600, volume7dObservedAtSec: DEAD_NOW }, week, week,
+    ]);
     expect(livePool.volumeReading).toEqual({
       volume24hUsd: 0, volume7dUsd: null, observedAtSec: DEAD_NOW - 4 * 3600, deadPoolSignature: true,
     });
     expect(measuredPool.volumeReading).toEqual({ volume24hUsd: 40_000, volume7dUsd: null, observedAtSec: DEAD_NOW });
     expect(result.priceObservations.get(USDC_ID)?.map((o) => o.poolKey)).toEqual([quiet]);
-    expect(scoreRetained(metric)).toEqual([quiet]);
+    expect(scoreRetained(metric)).toEqual([quiet, ...weekPools.map((pool) => pool.poolId)]);
   });
 });
 
