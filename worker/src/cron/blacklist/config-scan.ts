@@ -18,7 +18,7 @@ import { TronJsonRpcReader } from "../../lib/tron-jsonrpc";
 import type { DwellirNativeCapability } from "../../lib/dwellir-native";
 import { fetchTronEventsWithRpc } from "./tron-rpc-source";
 import type { BlacklistScanResult, TronScanTelemetry } from "../../lib/blacklist/shared";
-import { processFetchedBlacklistRows } from "./post-fetch";
+import { isRereadBlacklistRow, processFetchedBlacklistRows } from "./post-fetch";
 import {
   blacklistShouldStopBeforeNextConfig,
   blacklistSubrequestBudgetReached,
@@ -436,6 +436,7 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       runBudget: args.runBudget,
       signal: args.signal,
       chainRpcs: args.chainRpcs,
+      previousCursor: lastBlock,
     });
     recordProcessedRows(state.counters, processed);
 
@@ -465,10 +466,11 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       });
     }
     await finalizeSuccessfulConfigScan(args.db, configState, args.attempt, result, state, args.signal);
-    state.totalFetchedEvents += result.rows.length;
+    const newEventCount = result.rows.filter((row) => !isRereadBlacklistRow(row, lastBlock)).length;
+    state.totalFetchedEvents += newEventCount;
     const syncLabel = config.chain.type === "tron" ? "ts" : "block";
     logWorkerEventArgs("handler", "info",
-      `[sync-blacklist] ${config.stablecoin} on ${config.chain.chainName}: ${result.rows.length} new events, ${syncLabel} ${result.latestCursor}`,
+      `[sync-blacklist] ${config.stablecoin} on ${config.chain.chainName}: ${newEventCount} new events, ${syncLabel} ${result.latestCursor}`,
     );
   } catch (err) {
     await recordConfigScanException(args, err);

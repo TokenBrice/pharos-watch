@@ -38,7 +38,7 @@
       "semanticDigest": "sha256:eda3fc44032549b5d62e5fa328494076eb875a2f315ebe3fd991212c6865e5ea"
     },
     "blacklist-tracker": {
-      "version": "v4.7",
+      "version": "v4.71",
       "semanticDigest": "sha256:ba10fb05e5d9c54a7199a7598b7921fe5dbed281de3b162376eac5d71c12407a"
     },
     "chain-health": {

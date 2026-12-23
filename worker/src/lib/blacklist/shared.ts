@@ -7,10 +7,15 @@ import type {
 import { computeBlacklistAmountUsdAtEvent } from "@shared/lib/blacklist";
 import { buildExplorerUrl } from "@shared/lib/explorer";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { DAY_SECONDS } from "@shared/lib/time-constants";
 import type { ChainConfig } from "../chain-config";
 import { blacklistCanonicalEventFilterSql } from "@shared/lib/blacklist-event-order";
 
 export const BLACKLIST_PUBLIC_EVENT_SQL = blacklistCanonicalEventFilterSql();
+
+/** Event indexes answer separately from the chain head, so an empty answer may be stale. Every scan
+ * re-reads this much history behind its cursor in the same request instead of trusting one answer. */
+export const BLACKLIST_INDEX_REREAD_SEC = DAY_SECONDS;
 
 /** Terminal reason for amountless Tron unblacklist events: transfer replay is freeze-only. */
 export const TRON_RELEASE_AMOUNT_NOT_TRACKED_REASON = "tron_release_amount_not_tracked" as const;
