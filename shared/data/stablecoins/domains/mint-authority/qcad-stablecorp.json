@@ -4,22 +4,53 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "QCAD token ownership and immediate proxy upgrades on Ethereum and Base use distinct chain-local 3/6 Safe instances. At Ethereum block 26095807 and Base block 52024171, the token-owner and proxy-admin Safes had identical six-owner sets, with no enabled modules or guard. The prior review recorded different signer compositions. Solana has a separate SPL-token mint authority and is not governed by these EVM Safe controls.",
+    "summary": "QCAD token ownership and immediate proxy upgrades on Ethereum and Base use distinct chain-local 3/6 Safe instances. At Ethereum block 26095807 and Base block 52024171, the token-owner and proxy-admin Safes had identical six-owner sets, with no enabled modules or guard. The prior review recorded different signer compositions. Solana has a separate SPL-token mint authority and is not governed by these EVM Safe controls. Arc uses the same two Safe addresses, each 3/6 with the same owners. On the EVM deployments, minting, whitelisting and blocking are held by one externally owned address, 0x2b6d816af9d8a36f7485b0e454120b621b49b648; the owner Safe can replace it.",
     "controls": [
       {
         "deploymentRefs": [
-          "base:0xa15705e6fc8b3e08e7253f3758de1a754baa0761",
-          "ethereum:0x3fa142dd3f384414e05e71ad0939274edc82ec0a",
           "solana:EeBX9JLdvsp4HnBbMgC1HnAjBkBQxgxtWxspcCLtT6ci"
         ],
         "label": "Stablecorp issuance backend (servicer to QCAD Digital Trust)",
         "role": "direct-minter",
         "authorityType": "issuer-backend",
         "directMintAbility": "direct",
-        "evidence": "Stablecorp administers issuance for the QCAD Program. The OSC trust framework establishes deposit-before-mint and qualified-holder redemption for prospectus-qualified liabilities only. Stablecorp separately services excluded legacy QCAD; the backend's deploymentRefs identify issuance reach, not proof that Trust protections or reserve reconciliation cover every referenced liability book."
+        "evidence": "Stablecorp administers issuance for the QCAD Program. The OSC trust framework establishes deposit-before-mint and qualified-holder redemption for prospectus-qualified liabilities only. Stablecorp separately services excluded legacy QCAD; the backend's deploymentRefs identify issuance reach, not proof that Trust protections or reserve reconciliation cover every referenced liability book. The Solana mint authority is 8386AjvCDAtuAWujQJt8RUkcGaMdDUEoTNL53dAhESeJ, a single System Program account rather than an on-chain multisig."
       },
       {
         "deploymentRefs": [
+          "arc:0xd70c2fa4232e054b373efaea98e4138511c2a309",
+          "base:0xa15705e6fc8b3e08e7253f3758de1a754baa0761",
+          "ethereum:0x3fa142dd3f384414e05e71ad0939274edc82ec0a"
+        ],
+        "label": "Stablecorp mint key (ADMIN_ROLE)",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "address": "0x2b6d816af9d8a36f7485b0e454120b621b49b648",
+        "directMintAbility": "direct",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "No on-chain supply cap or mint allowance.",
+        "failureDomainKeys": [
+          "ethereum:0x2b6d816af9d8a36f7485b0e454120b621b49b648",
+          "base:0x2b6d816af9d8a36f7485b0e454120b621b49b648",
+          "arc:0x2b6d816af9d8a36f7485b0e454120b621b49b648"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688687,
+        "evidence": "At Ethereum block 26688687, Base block 73926301 and Arc block 37764951, isAdmin() returned true for this address, which has no contract code on any of the three chains. ADMIN_ROLE gates uncapped minting to whitelisted recipients, burning from its own balance, and the whitelist and blocklist. The 3-of-6 owner Safe does not hold ADMIN_ROLE but holds DEFAULT_ADMIN_ROLE and can add or remove admins. Off-chain key custody and approval policy are not visible on chain.",
+        "sources": [
+          {
+            "label": "QCAD verified implementation source (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xa2b0b95310be62e67fc46d33610187f827c90890"
+          },
+          {
+            "label": "QCAD Ethereum token proxy",
+            "url": "https://etherscan.io/address/0x3fa142dd3f384414e05e71ad0939274edc82ec0a"
+          }
+        ]
+      },
+      {
+        "deploymentRefs": [
+          "arc:0xd70c2fa4232e054b373efaea98e4138511c2a309",
           "base:0xa15705e6fc8b3e08e7253f3758de1a754baa0761",
           "ethereum:0x3fa142dd3f384414e05e71ad0939274edc82ec0a"
         ],
@@ -32,7 +63,8 @@
         "modulesOrGuardsStatus": "none-detected",
         "failureDomainKeys": [
           "ethereum:0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9",
-          "base:0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9"
+          "base:0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9",
+          "arc:0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9"
         ],
         "safe": {
           "owners": [
@@ -53,7 +85,7 @@
         },
         "observedAt": "2026-10-01",
         "observedBlock": 26095807,
-        "evidence": "At Ethereum block 26095807 and Base block 52024171, both QCAD token proxies return owner() = 0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9. Each chain-local Safe returned the recorded six-owner set, threshold 3, version 1.4.1, no enabled modules, and zero guard. The fallback-handler value remains the historical Ethereum block 25295037 observation; it was not re-read in this pass.",
+        "evidence": "At Ethereum block 26095807 and Base block 52024171, both QCAD token proxies return owner() = 0x4ff9ace93dd7a18bd7014aa9a179117adf20f6a9. Each chain-local Safe returned the recorded six-owner set, threshold 3, version 1.4.1, no enabled modules, and zero guard. The fallback-handler value remains the historical Ethereum block 25295037 observation; it was not re-read in this pass. At Arc block 37764951, the Arc token returned the same owner(); at blocks 37764951 and 37764952 the Arc Safe was 3 of 6 with the same six owners, no modules and zero guard.",
         "sources": [
           {
             "label": "QCAD Ethereum token proxy",
@@ -67,10 +99,11 @@
       },
       {
         "deploymentRefs": [
+          "arc:0xd70c2fa4232e054b373efaea98e4138511c2a309",
           "base:0xa15705e6fc8b3e08e7253f3758de1a754baa0761",
           "ethereum:0x3fa142dd3f384414e05e71ad0939274edc82ec0a"
         ],
-        "label": "Proxy-admin upgrade authority — Ethereum and Base",
+        "label": "Proxy-admin upgrade authority — Ethereum, Base and Arc",
         "role": "minter-admin",
         "authorityType": "safe",
         "directMintAbility": "upgrade-only",
@@ -79,7 +112,8 @@
         "modulesOrGuardsStatus": "none-detected",
         "failureDomainKeys": [
           "ethereum:0x6c4c5c74a29b1985f08149fb422f5afa03b4f59e",
-          "base:0x6c4c5c74a29b1985f08149fb422f5afa03b4f59e"
+          "base:0x6c4c5c74a29b1985f08149fb422f5afa03b4f59e",
+          "arc:0x6c4c5c74a29b1985f08149fb422f5afa03b4f59e"
         ],
         "safe": {
           "version": "1.4.1",
@@ -100,7 +134,7 @@
         },
         "observedAt": "2026-10-01",
         "observedBlock": 26095807,
-        "evidence": "At Ethereum block 26095807 and Base block 52024171, the correct EIP-1967 admin slots resolve to ProxyAdmins 0xcf09e8de3086678557dca73d7e4de7763cfdbbdd and 0x3037bd16377c89fcdffe785bec945b8e383db599. Each ProxyAdmin is owned by its chain-local Safe at 0x6c4c5c74a29b1985f08149fb422f5afa03b4f59e. Both Safes returned threshold 3, six owners, no enabled modules, and zero guard. Their current signer sets match the token-owner Safe sets, replacing the historical different-second-signer observation.",
+        "evidence": "At Ethereum block 26095807 and Base block 52024171, the correct EIP-1967 admin slots resolve to ProxyAdmins 0xcf09e8de3086678557dca73d7e4de7763cfdbbdd and 0x3037bd16377c89fcdffe785bec945b8e383db599. Each ProxyAdmin is owned by its chain-local Safe at 0x6c4c5c74a29b1985f08149fb422f5afa03b4f59e. Both Safes returned threshold 3, six owners, no enabled modules, and zero guard. Their current signer sets match the token-owner Safe sets, replacing the historical different-second-signer observation. On Arc, ProxyAdmin 0x6eb94d7558bd143caaaf739dc5ac3e45db2cb577 is owned by the Safe at the same address, which was 3 of 6 with the same six owners, no modules and zero guard at blocks 37764951 and 37764952.",
         "sources": [
           {
             "label": "QCAD Ethereum proxy-admin owner",
@@ -154,24 +188,28 @@
     "upgradeability": {
       "model": "transparent-proxy",
       "deploymentRefs": [
+        "arc:0xd70c2fa4232e054b373efaea98e4138511c2a309",
         "base:0xa15705e6fc8b3e08e7253f3758de1a754baa0761",
         "ethereum:0x3fa142dd3f384414e05e71ad0939274edc82ec0a"
       ],
       "proxyAddresses": [
         "0x3fa142dd3f384414e05e71ad0939274edc82ec0a",
-        "0xa15705e6fc8b3e08e7253f3758de1a754baa0761"
+        "0xa15705e6fc8b3e08e7253f3758de1a754baa0761",
+        "0xd70c2fa4232e054b373efaea98e4138511c2a309"
       ],
       "implementationAddresses": [
         "0xa2b0b95310be62e67fc46d33610187f827c90890",
-        "0x4f5f7e6c5cda08ecca56b58340dbe13485db1ea9"
+        "0x4f5f7e6c5cda08ecca56b58340dbe13485db1ea9",
+        "0xcad6a665342d302c461c8f095a0738039a92d522"
       ],
       "adminAddresses": [
         "0xcf09e8de3086678557dca73d7e4de7763cfdbbdd",
-        "0x3037bd16377c89fcdffe785bec945b8e383db599"
+        "0x3037bd16377c89fcdffe785bec945b8e383db599",
+        "0x6eb94d7558bd143caaaf739dc5ac3e45db2cb577"
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
-      "controlRef": "Proxy-admin upgrade authority — Ethereum and Base",
+      "controlRef": "Proxy-admin upgrade authority — Ethereum, Base and Arc",
       "observedAt": "2026-10-01",
       "observedBlock": 26095807,
       "sources": [

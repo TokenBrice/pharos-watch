@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "GhoDirectFacilitator GSMs Mainnet",
-      "pct": 35.588856171305,
+      "pct": 34.713454,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Aave DAO mainnet GHO stability modules",
@@ -19,7 +19,7 @@
     },
     {
       "name": "CoreGhoDirectMinter",
-      "pct": 19.31330472103,
+      "pct": 19.014085,
       "risk": "medium",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Aave V3 Ethereum Core market",
@@ -33,7 +33,7 @@
     },
     {
       "name": "HorizonGhoDirectMinter",
-      "pct": 8.440629470672,
+      "pct": 4.929577,
       "risk": "medium",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Aave Horizon market",
@@ -47,7 +47,7 @@
     },
     {
       "name": "stataUSDT GSM",
-      "pct": 8.760213923857,
+      "pct": 6.926476,
       "risk": "low",
       "coinId": "usdt-tether",
       "depType": "collateral",
@@ -64,7 +64,7 @@
     },
     {
       "name": "GhoDirectFacilitator Plasma",
-      "pct": 7.153075822604,
+      "pct": 7.042254,
       "risk": "medium",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Aave V3 Plasma market",
@@ -78,7 +78,7 @@
     },
     {
       "name": "GhoDirectFacilitator GSM Arbitrum",
-      "pct": 7.153075822604,
+      "pct": 7.042254,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Aave DAO Arbitrum GHO Reserve and remote GSM",
@@ -93,7 +93,7 @@
     },
     {
       "name": "LidoGhoDirectMinter",
-      "pct": 6.437768240343,
+      "pct": 2.112676,
       "risk": "medium",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Aave V3 Lido market",
@@ -108,7 +108,7 @@
     {
       "sourceKey": "gho:0x0cb7c2a2ab38aed3e6096631d7dba3dabf237134",
       "name": "GhoDirectFacilitator GSM Monad",
-      "pct": 7.153075822604,
+      "pct": 7.042254,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Aave GHO facilitator",
@@ -118,7 +118,7 @@
     {
       "sourceKey": "gho:0x3a3868898305f04bec7fea77becff04c13444112",
       "name": "stataUSDC GSM",
-      "pct": 0.000000004981,
+      "pct": 2.022041,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -126,10 +126,25 @@
       "issuerOrObligor": "Circle (USDC issuer) held at Aave GHO Stability Module",
       "riskFactors": ["counterparty", "liquidity", "smart-contract", "custody"],
       "liquidityHorizon": "immediate"
+    },
+    {
+      "sourceKey": "gho:0x207b377b904d5e227337f7e708e27dfa34f6381a",
+      "name": "GhoDirectFacilitator GSM Avalanche",
+      "pct": 9.154929,
+      "risk": "high",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Aave GHO facilitator",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "smart-contract",
+        "custody"
+      ],
+      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
+    "reviewedAt": "2026-12-22",
     "reviewer": "Claude evidence renewal 2026-10-27 (D02 d02-l1)",
     "confidence": "verified",
     "sources": [
@@ -164,63 +179,74 @@
       {
         "label": "Verified Gsm4626 implementation ABI for UNDERLYING_ASSET (accessed 2026-09-30)",
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x320Be97B4d10b6d20a05cAE53a479Fa2A0187e8e"
+      },
+      {
+        "label": "Ethereum block 26689016",
+        "url": "https://etherscan.io/block/26689016"
       }
     ],
-    "rationale": "Pinned Ethereum block 26285175 (hash 0xa86483d8286713b73125b62e640f380b17af4c93a34cfd452f6bed94f27e9e4d, timestamp 2026-10-27T16:14:35Z) reconciles eight registered facilitator bucket levels (Core 135,000,000; Plasma 50,000,000; mainnet GSMs 310,000,000; Lido 45,000,000; Horizon 59,000,000; Arbitrum 50,000,000; Monad 50,000,000; FlashMinter 0) to the 699,000,000 GHO totalSupply. The facilitator registry still lists the same eight addresses. The reviewed address-book GSMs report positive getUsed plus getCurrentBacking excess: stataUSDT $61,233,895.327762 (used 61,230,772.260462 plus excess 3,123.0673) and stataUSDC $0.034817. Both are unfrozen and unseized. Module identities (Aave receipt claims on USDC and USDT, not idle issuer-token custody) are those verified at block 26088256 and were not re-resolved at this block. The adapter attributes measured claims only to their mainnet parent and retains the uncovered balance as unknown; the $248,766,104.637421 uncovered mainnet allocation cannot be resolved to further issuers from these reads. Weights are recomputed from this block; the stataUSDT claim rose from $18,999,688.174487 at block 26088256.",
-    "compositionBasis": "Same-block Ethereum facilitator bucket levels, totalSupply and tracked GSM getUsed/getCurrentBacking at block 26285175; adapter-derived parent-local issuance attribution",
-    "compositionAsOf": "2026-10-27",
+    "rationale": "Pinned Ethereum block 26689016 (2026-12-22) reconciles the registered facilitator bucket levels (Core 135,000,000; Plasma 50,000,000; mainnet GSMs 310,000,000; Lido 15,000,000; Horizon 35,000,000; Arbitrum 50,000,000; Monad 50,000,000; Avalanche 65,000,000; Aave Institutional 0; FlashMinter 0) to the 710,000,000 GHO totalSupply. The mainnet GSMs report used plus excess backing of $49,177,981.51 for stataUSDT and $14,356,495.53 for stataUSDC. The measured claims are attributed only to their mainnet parent; the remaining $246,465,522.96 of that bucket corresponds to unissued GHO in GhoReserve, net of accrued excess. Weights are bucket levels, not circulating GHO.",
+    "compositionBasis": "Same-block Ethereum facilitator bucket levels, totalSupply and tracked GSM getUsed/getCurrentBacking at block 26689016; adapter-derived parent-local issuance attribution",
+    "compositionAsOf": "2026-12-22",
     "scope": "full-composition",
-    "knownUnknownExposure": "Mainnet residual and remote Arbitrum/Monad issuance together remain 49.895007816512% unresolved at the constituent level. These are research surfaces, not proven issuer-specific holdings. Measured GSM holdings are linked; unmeasured submodule allocations are withheld. Issuer questionnaire pending.",
-    "knownUnknownExposurePct": 49.895007816512,
+    "knownUnknownExposure": "On the facilitator-bucket basis, the mainnet GSM remainder and the remote Arbitrum, Monad and Avalanche GSM buckets together are 57.952891% of issuance and are not linked to individual issuers here. The mainnet remainder is unissued GHO held in GhoReserve 0x54C58157DeF387A880AE62332D1445f03adbE7E9, not a reserve asset of unknown composition. The remote buckets are part unissued GHO and part GHO issued against Aave-wrapped stablecoins held by the remote GSMs.",
+    "knownUnknownExposurePct": 57.952891,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "GhoDirectFacilitator GSMs Mainnet",
-        "pct": 35.588856171305,
+        "pct": 34.713454,
         "disposition": "basket-needs-split",
-        "rationale": "Blocked on a reconciled inventory of the mainnet facilitator's reserve and downstream modules. The measured USDC and USDT GSM backing has already been deducted locally; the remaining issuance does not establish any additional issuer allocation."
+        "rationale": "The measured USDC and USDT GSM backing has already been deducted locally. The remainder reconciles to unissued GHO held in GhoReserve 0x54C58157DeF387A880AE62332D1445f03adbE7E9 (246,497,841.43 GHO at Ethereum block 26689016), so it has no issuer allocation."
       },
       {
         "reserveIndex": 1,
         "reserveName": "CoreGhoDirectMinter",
-        "pct": 19.31330472103,
+        "pct": 19.014085,
         "disposition": "not-applicable",
         "rationale": "This facilitator is an issuance path, not a stablecoin reserve token."
       },
       {
         "reserveIndex": 2,
         "reserveName": "HorizonGhoDirectMinter",
-        "pct": 8.440629470672,
+        "pct": 4.929577,
         "disposition": "not-applicable",
         "rationale": "This facilitator is an issuance path, not a stablecoin reserve token."
       },
       {
         "reserveIndex": 4,
         "reserveName": "GhoDirectFacilitator Plasma",
-        "pct": 7.153075822604,
+        "pct": 7.042254,
         "disposition": "not-applicable",
         "rationale": "This facilitator is an issuance path, not a stablecoin reserve token."
       },
       {
         "reserveIndex": 5,
         "reserveName": "GhoDirectFacilitator GSM Arbitrum",
-        "pct": 7.153075822604,
+        "pct": 7.042254,
         "disposition": "insufficient-evidence",
-        "rationale": "The remote facilitator is a funding/issuance path. No same-block remote reserve/module inventory was reconciled to its Ethereum bucket; eligible tokens cannot establish positive current holdings."
+        "rationale": "The Ethereum bucket reconciles to the remote side: 29,477,118.66 GHO is unissued in the Arbitrum GhoReserve 0xC912D64F9F649897dC0244da3835869d410d053e and 20,522,881.34 GHO was issued by GSM 0x1aEe7A618B0CC687cCED9aB796e464062f1508CA against Aave-wrapped USDC (Arbitrum block 535802702). The bucket mixes both, so it is not linked as one issuer exposure."
       },
       {
         "reserveIndex": 6,
         "reserveName": "LidoGhoDirectMinter",
-        "pct": 6.437768240343,
+        "pct": 2.112676,
         "disposition": "not-applicable",
         "rationale": "This facilitator is an issuance path, not a stablecoin reserve token."
       },
       {
         "reserveIndex": 7,
         "reserveName": "GhoDirectFacilitator GSM Monad",
-        "pct": 7.153075822604,
+        "pct": 7.042254,
         "disposition": "insufficient-evidence",
-        "rationale": "The observed facilitator has positive issuance but no reconciled remote reserve/module holdings in this research scope. No issuer weight is inferred."
+        "rationale": "The Ethereum bucket reconciles to the remote side: 20,175,869.23 GHO is unissued in the Monad GhoReserve 0x307707A53Cb51670a8bcC8a2808A349C65E1Fb92 and 29,824,130.77 GHO was issued by GSM 0x3Cf3779EEf770931543ACd2C7f6ECd1b37E35caB against Aave-wrapped USDC (Monad block 133137125). The bucket mixes both, so it is not linked as one issuer exposure."
+      },
+      {
+        "reserveIndex": 9,
+        "reserveName": "GhoDirectFacilitator GSM Avalanche",
+        "pct": 9.154929,
+        "disposition": "insufficient-evidence",
+        "rationale": "The Ethereum bucket reconciles to the remote side: 45,000,000 GHO is unissued in the Avalanche GhoReserve 0x15f22f39FD7b3612840cF0De49b6f9C4879Aa642 and 20,000,000 GHO was issued by GSM 0xF6b70344b92cAb2D23c96eA834bbb45ADbdd6c40 against Aave-wrapped USAT (Avalanche block 103839140). The bucket mixes both, so it is not linked as one issuer exposure."
       }
     ]
   }

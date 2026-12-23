@@ -230,7 +230,7 @@ describe("getRedemptionBackstopConfig", () => {
 
   it.each([
     ["apxusd-apyx", "usdc-circle"],
-    ["usx-solstice", "usdg-paxos"],
+    ["usx-solstice", "usdc-circle"],
   ])("does not invent a %s cost ceiling from payout identity or processing terms", (id, output) => {
     const config = getRedemptionBackstopConfig(id)!;
     expect(config.outputAssets).toEqual([output]);

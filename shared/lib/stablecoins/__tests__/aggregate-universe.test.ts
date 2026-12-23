@@ -210,7 +210,8 @@ describe("core stablecoin aggregate universe", () => {
   it("keeps each native cutover's first new-perimeter supply observation on the new perimeter", () => {
     // First admitted observation clocks read from production (#2417, #2425); fences compare observedAt.
     for (const [id, firstObservedAt] of [
-      ["wtgxx-wisdomtree", "2026-11-27T10:45:23Z"], ["tbill-openeden", "2026-11-27T10:45:23Z"],
+      // WTGXX left this list when its Tempo leg opened a later perimeter (Pricing v7.67).
+      ["tbill-openeden", "2026-11-27T10:45:23Z"],
       ["cetes-etherfuse", "2026-11-27T10:45:23Z"], ["jltxx-jpmorgan", "2026-11-27T10:43:35Z"],
       ["mglo-midas-fasanara", "2026-11-27T16:16:22Z"],
       ["cadd-cad-digital", "2026-11-28T14:15:47Z"], ["krwq-iq", "2026-11-28T14:15:47Z"],

@@ -4,18 +4,18 @@
       "_order": 273,
       "assetId": "usdh-hermetica",
       "archetype": "synthetic-delta-neutral",
-      "reviewedAt": "2026-09-30",
+      "reviewedAt": "2026-12-22",
       "sources": [
         {
-          "label": "Hermetica September 2026 report; snapshot September 30, published October 1",
-          "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
+          "label": "Hermetica November 2026 report; snapshot November 30, published December 3",
+          "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         },
         {
           "label": "Hermetica STRCx credit-instrument backing integration",
           "url": "https://blog.hermetica.fi/p/strcx-direct-tokenized-strc-exposure-for-usdh"
         }
       ],
-      "notes": "Scoped current backing review: September30 14:00UTC report published October1. STRCx is tokenized Strategy STRC preferred-stock / credit-instrument backing, $1,396,969.74 (67.103949% of stated assets), not spot BTC assumed delta-hedged. Copper aggregate BTC/USDT/USDC is $472,573.22; Ceffu $0; Ethereum Settlement Wallet is now 0x1046a6AD45B60264c83A4b93F6D2c6078C73c1d5. Total stated backing $2,081,799.60; supply $1,981,448.18. Reserve Fund USDC $100,148.12 is included in total assets and must not be counted twice as additional loss protection. Location totals differ by one cent. March venue shares, margin buffer, loss-buffer ratio and design-target hedgeCoverageRatio=1 are retired as current facts. Existing synthetic archetype remains the documented mixed mechanism; no exact cutover date or current BTC/perpetual notional is established. Unitemized settlement, Copper and Stacks exposures total28.085400%; venue balances do not establish hedge reconciliation, stressed liquidity, legal segregation or recovery. No invented hedge, margin or loss-absorption metrics.",
+      "notes": "Scoped current backing review: November 30 23:59 UTC report published December 3. STRCx is tokenized Strategy STRC preferred-stock / credit-instrument backing, $494,846.75 (17.896812% of stated assets), not spot BTC assumed delta-hedged. Clear Street holds STRC and SATA preferred shares net of a USD margin debit, $1,082,965.43. Copper aggregate assets are $1,029,457.67 without a breakdown; Ceffu $0. The Ethereum Settlement Wallet holds $547,251.90 including the STRCx. Total stated backing $2,764,999.44; supply $2,703,225.17. Reserve Fund USDC $100,105.95 is included in total assets and must not be counted twice as additional loss protection. March venue shares, margin buffer, loss-buffer ratio and design-target hedgeCoverageRatio=1 are retired as current facts. Existing synthetic archetype remains the documented mixed mechanism; no exact cutover date or current BTC/perpetual notional is established. Unitemized settlement, Copper and Stacks exposures total 39.315788%; venue balances do not establish hedge reconciliation, stressed liquidity, legal segregation or recovery. No invented hedge, margin or loss-absorption metrics.",
       "metrics": {
         "hedgeCoverageRatio": null,
         "marginBufferPct": null,
@@ -25,30 +25,31 @@
         "hedgeCoverageRatio": {
           "state": "unavailable",
           "rationale": "STRCx credit exposure is not a BTC hedge; current spot and short perpetual notionals for the remaining book are unitemized.",
-          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
+          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         },
         "marginBufferPct": {
           "state": "unavailable",
           "rationale": "Backing minus supply is not measured margin collateral or a liquidation buffer; venue leverage and margin requirements are undisclosed.",
-          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
+          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         },
         "lossAbsorptionShare": {
           "state": "unavailable",
           "rationale": "Reserve Fund USDC is disclosed inside total backing, but current loss waterfall and ring-fenced incremental coverage are not established.",
-          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
+          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         }
       },
       "analogousMetrics": {
-        "backingAssetsUsd": 2081799.6,
-        "usdhSupplyUsd": 1981448.18,
-        "strcxCreditInstrumentUsd": 1396969.74,
-        "reserveFundUsdcUsd": 100148.12,
-        "copperCustodiedAssetsUsd": 472573.22
+        "backingAssetsUsd": 2764999.44,
+        "usdhSupplyUsd": 2703225.17,
+        "strcxCreditInstrumentUsd": 494846.75,
+        "reserveFundUsdcUsd": 100105.95,
+        "copperCustodiedAssetsUsd": 1029457.67,
+        "clearStreetNetUsd": 1082965.43
       },
       "venueShares": [
         {
           "venueKey": "copper-custody",
-          "share": 0.22700226,
+          "share": 0.3723175,
           "failureDomains": [
             {
               "kind": "reserve-custodian",
@@ -58,7 +59,7 @@
         },
         {
           "venueKey": "ethereum-settlement-wallet",
-          "share": 0.72103087,
+          "share": 0.19792116,
           "failureDomains": [
             {
               "kind": "chain",
@@ -68,7 +69,7 @@
         },
         {
           "venueKey": "stacks-redeeming-reserve",
-          "share": 0.00386036,
+          "share": 0.00188734,
           "failureDomains": [
             {
               "kind": "chain",
@@ -78,11 +79,21 @@
         },
         {
           "venueKey": "ethereum-reserve-fund",
-          "share": 0.04810651,
+          "share": 0.03620469,
           "failureDomains": [
             {
               "kind": "chain",
               "key": "ethereum"
+            }
+          ]
+        },
+        {
+          "venueKey": "clear-street-custody",
+          "share": 0.39166931,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "clear-street"
             }
           ]
         }
@@ -95,27 +106,27 @@
         "hedgeReconciliation": {
           "applicability": "unavailable",
           "rationale": "Report contains STRCx credit-instrument backing and unitemized Copper positions, without current spot/short reconciliation.",
-          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
+          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         },
         "fundingBasisStress": {
           "applicability": "unavailable",
           "rationale": "Current BTC basis allocation, funding stress and hedge limits are not disclosed for the reported mixed book.",
-          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
+          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         },
         "marginAndLiquidation": {
           "applicability": "unavailable",
           "rationale": "Report provides no venue margin, leverage, liquidation headroom or credit-instrument stressed realization bound.",
-          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
+          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         },
         "unwindCapacity": {
           "applicability": "unavailable",
           "rationale": "Reported custody balances are not an executable stressed-unwind depth or time bound.",
-          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
+          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         },
         "lossAbsorption": {
           "applicability": "unavailable",
           "rationale": "Reserve Fund USDC alone does not establish current ring-fenced first-loss coverage or a loss waterfall.",
-          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-september-2026"
+          "sourceUrl": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         }
       }
     }

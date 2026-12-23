@@ -143,9 +143,13 @@
           {
             "label": "Steakhouse Supervisor v2 exact action delays and Guardian veto",
             "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "Pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z). addAdapter, increaseAbsoluteCap and increaseRelativeCap wait 604800 seconds; setPerformanceFee and setManagementFee have zero delay. Fee authority is local share economics, not USDC issuance. Share-send, share-receive and asset-receive gate setters are abdicated; the deposit sendAssetsGate setter remains live with 604800-second delay. The force-deallocation penalty is 10000000000000 WAD (0.001%), separate from ordinary withdraw/redeem. Owner is Supervisor v2, owned by 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd. Its fixed TIMELOCK=1209600 seconds applies to setOwner/removeGuardian; curator replacement is immediate. Guardians remain 0xf6fb282039fb4daae070902293d7934bc74df35e and 0x0000aeb716a0df7a9a1aad119b772644bc089da8. Guardian veto is separate from mint authority. isSentinel(0x4d7bd498bb24098ca281c05519629c605407f71d) is also true at block 26196563.",
+        "evidence": "Pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z). addAdapter, increaseAbsoluteCap and increaseRelativeCap wait 604800 seconds; setPerformanceFee and setManagementFee have zero delay. Fee authority is local share economics, not USDC issuance. Share-send, share-receive and asset-receive gate setters are abdicated; the deposit sendAssetsGate setter remains live with 604800-second delay. The force-deallocation penalty is 10000000000000 WAD (0.001%), separate from ordinary withdraw/redeem. Owner is Supervisor v2, owned by 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd. Its fixed TIMELOCK=1209600 seconds applies to setOwner/removeGuardian; curator replacement is immediate. Guardians at Ethereum block 26688800 are 0xe7daf24d17d12cd036e98afb853c6ad9257dc6bc and 0x0000aeb716a0df7a9a1aad119b772644bc089da8. The first replaced 0xf6fb282039fb4daae070902293d7934bc74df35e (removed 2026-11-20) and is an Aragon DAO 0xe7daf24d17d12cd036e98afb853c6ad9257dc6bc (EIP-1967 implementation 0x58c1f7bc62bb63fb137bc8f6d8ea6321a0501d29). hasPermission(DAO, 0xec756d3901c8dc835d96aee0447ce3d83c97c05e, EXECUTE_PERMISSION) is true for its LockToVote plugin (proxy implementation 0x7c6bfd85714d8caa669a8dfb10bfa116f9e99928); lockManager 0xbe944ca4540d763d3d7af3452103a8eaa77b1618 has token() equal to the vault share. getVotingSettings returns Standard mode, support threshold 500000/1000000, minimum participation 1/1000000, minimum approval zero, duration 86400 seconds and minimum proposer power 1e21 raw share units (1,000 shares). This is share-weighted lock-based voting, not a fixed multisig signer quorum. Guardian veto is separate from mint authority. isSentinel(0x4d7bd498bb24098ca281c05519629c605407f71d) is also true at block 26196563.",
         "deploymentRefs": [
           "ethereum:0xbeef00a59b577423653a1526c7009bde103f542b"
         ],
@@ -160,28 +164,27 @@
         "safe": {
           "owners": [
             "0x1710932cf538f38e7bcfc30aaae389b24dd004f6",
-            "0x44e6e4152a60d594c175bfed42e68ad62ffb5871",
-            "0xfb3e98b5d59505ceb259e9874b4553fd27fcce3c",
-            "0x7307bf07641a794fdbc2391d0983a7f1cfa36e4b",
             "0x1936552b58be97ffd9c7c1dd28e675b7b022f16d",
-            "0xd824031d4a115590e6ff26e4e23fc346ab4cb2db",
+            "0x44e6e4152a60d594c175bfed42e68ad62ffb5871",
             "0x4c23e86a9d8506a43046c15be1b7fa0b6f3427de",
             "0x5868aaa8d66023137365adae9634a9d8834d488d",
-            "0x1dc4354b39554251d4a2c4b571906e7ebae535a3"
+            "0x7307bf07641a794fdbc2391d0983a7f1cfa36e4b",
+            "0xd824031d4a115590e6ff26e4e23fc346ab4cb2db",
+            "0xfb3e98b5d59505ceb259e9874b4553fd27fcce3c"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "observedBlock": 26196563,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688800,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26196563,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "sources": [
           {
             "label": "Exact Morpho Vault V2 deployment",
@@ -214,11 +217,15 @@
           {
             "label": "Pinned Ethereum block 26196563 (2026-10-15T07:57:11Z)",
             "url": "https://etherscan.io/block/26196563"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "Pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z). addAdapter, increaseAbsoluteCap and increaseRelativeCap wait 604800 seconds; setPerformanceFee and setManagementFee have zero delay. Fee authority is local share economics, not USDC issuance. Share-send, share-receive and asset-receive gate setters are abdicated; the deposit sendAssetsGate setter remains live with 604800-second delay. The force-deallocation penalty is 10000000000000 WAD (0.001%), separate from ordinary withdraw/redeem. Complete current Safe roster is 3-of-9, replacing the previous 2-of-7 roster. Empty enabled-module pagination ends at sentinel 0x1; guard and module-guard storage are zero; fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Human independence and key custody remain undisclosed.",
+        "evidence": "Pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z). addAdapter, increaseAbsoluteCap and increaseRelativeCap wait 604800 seconds; setPerformanceFee and setManagementFee have zero delay. Fee authority is local share economics, not USDC issuance. Share-send, share-receive and asset-receive gate setters are abdicated; the deposit sendAssetsGate setter remains live with 604800-second delay. The force-deallocation penalty is 10000000000000 WAD (0.001%), separate from ordinary withdraw/redeem. Complete current Safe roster at Ethereum block 26688800 is 3-of-8 (one owner removed on 2026-12-08 from the earlier 3-of-9 roster). Empty enabled-module pagination ends at sentinel 0x1; guard and module-guard storage are zero; fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Human independence and key custody remain undisclosed.",
         "threshold": 3,
-        "signerCount": 9,
+        "signerCount": 8,
         "deploymentRefs": [
           "ethereum:0xbeef00a59b577423653a1526c7009bde103f542b"
         ],
@@ -232,32 +239,31 @@
         "authorityType": "safe",
         "safe": {
           "owners": [
-            "0xc04f9610694a9e07e0d6a361bec53abeadf9cf9e",
             "0x005398827d00c2951ffb52bd91164ef402bcf105",
-            "0x2e8c25a6f7f7f34666b998813abf97d8b617f111",
-            "0x5571a6fef340a9d26f1428684b9e893ea84b46ac",
-            "0x32e5cb1a68761a0cff88d4baa21e398422b5166e",
             "0x21c1e5be991bf1544ca9759a601f66dc60083f7d",
-            "0x9a86713145f38cd688969c0ecc87b314b23254b2",
-            "0xbc27046213d34d4a153cf57a48c74d74239e8968",
+            "0x2e8c25a6f7f7f34666b998813abf97d8b617f111",
+            "0x32e5cb1a68761a0cff88d4baa21e398422b5166e",
             "0x394e6ef80c6f4ad14a891a3987d8bd1387afa0b1",
-            "0x86bd534a95fb2cc36d526ba149464c4477315c32"
+            "0x5571a6fef340a9d26f1428684b9e893ea84b46ac",
+            "0x86bd534a95fb2cc36d526ba149464c4477315c32",
+            "0x9a86713145f38cd688969c0ecc87b314b23254b2",
+            "0xc04f9610694a9e07e0d6a361bec53abeadf9cf9e"
           ],
           "threshold": 5,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "moduleGuard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "observedBlock": 26196563,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688800,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         },
         "directMintAbility": "parameter-only",
         "threshold": 5,
-        "signerCount": 10,
+        "signerCount": 9,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26196563,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "sources": [
           {
             "label": "Pinned Ethereum block 26196563 (2026-10-15T07:57:11Z)",
@@ -266,9 +272,13 @@
           {
             "label": "Steakhouse Supervisor v2 exact action delays and Guardian veto",
             "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "Pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z), Supervisor owner remains the recorded 5-of-10 Safe with the same complete owner roster. Empty module pagination ends at sentinel 0x1, transaction guard and module guard remain zero, and fallback handler remains 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Supervisor setOwner/removeGuardian wait 14 days; setCurator is immediate. This identifies signing topology, not independent humans or operational key custody.",
+        "evidence": "At Ethereum block 26688800 (2026-12-22T22:02:47Z), the Supervisor owner is the same Safe, now 5-of-9 (0xbc27046213d34d4a153cf57a48c74d74239e8968 was removed on 2026-12-08). Empty module pagination ends at sentinel 0x1, transaction guard and module guard remain zero, and fallback handler remains 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Supervisor setOwner/removeGuardian wait 14 days; setCurator is immediate. This identifies signing topology, not independent humans or operational key custody.",
         "deploymentRefs": [
           "ethereum:0xbeef00a59b577423653a1526c7009bde103f542b"
         ],
@@ -277,14 +287,14 @@
       {
         "chain": "ethereum",
         "address": "0x0000aeb716a0df7a9a1aad119b772644bc089da8",
-        "label": "steakcUSDC allocator and sentinel Safe",
+        "label": "steakcUSDC sentinel and guardian Safe",
         "role": "other",
         "authorityType": "safe",
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26196563,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "sources": [
           {
             "label": "Pinned Ethereum block 26196563 (2026-10-15T07:57:11Z)",
@@ -293,27 +303,30 @@
           {
             "label": "Morpho share accounting and loss realization",
             "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26196563 (2026-10-15T07:57:11Z), isAllocator(0x0000aeb716a0df7a9a1aad119b772644bc089da8) is true on steakcUSDC 0xbeef00a59b577423653a1526c7009bde103f542b. getOwners/getThreshold return a 1-of-7 roster; getModulesPaginated(0x1,100) is empty with terminal cursor 0x1. isSentinel is also true, so it can revoke pending actions, decrease caps and deallocate. Allocators can allocate and deallocate within admitted adapters and caps and set liquidityAdapter/liquidityData and maxRate without delay; they cannot raise caps, appoint a curator, replace immutable share logic or create shares or USDC.",
+        "evidence": "At Ethereum block 26688800 (2026-12-22T22:02:47Z), isAllocator is false for this Safe (direct role removed on 2026-11-20). isSentinel is true, so it can revoke pending actions, decrease caps and deallocate, and it is one of two Supervisor guardians. In addition, it still holds OPERATOR_ROLE on allocator proxy 0xaad84c80b013c34d70e54fb343d0c2f309f635e7, which is a vault allocator, so it can still act on allocations through that proxy within admitted adapters and caps, without a delay. One signature of six is enough. It cannot raise caps, appoint a curator, replace immutable share logic or create shares or USDC. Module pagination is empty and the guard is zero.",
         "threshold": 1,
-        "signerCount": 7,
+        "signerCount": 6,
         "safe": {
           "owners": [
-            "0xfc615395336aade67fd853a0157001a215ea1279",
-            "0xe3fcee6b6cd564e073346f71394f60ec9adf5120",
-            "0x8ae8ee5ad6eae89836b0070ebc47af06e3d7422b",
-            "0xf83db716a1ff12f9005f98f678d8be97b8bc81d6",
             "0x0d61c8b6ca9669a36f351de3ae335e9689dd9c5b",
             "0x387cde8598e1cbb297fdc5baeba5e5c5c2735344",
-            "0xcc771952fde840e30c6802734e5ad20479c2959f"
+            "0x8ae8ee5ad6eae89836b0070ebc47af06e3d7422b",
+            "0xcc771952fde840e30c6802734e5ad20479c2959f",
+            "0xf83db716a1ff12f9005f98f678d8be97b8bc81d6",
+            "0xfc615395336aade67fd853a0157001a215ea1279"
           ],
           "threshold": 1,
           "guard": "0x0000000000000000000000000000000000000000",
           "enabledModules": [],
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "observedBlock": 26196563,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688800,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         }
       },
@@ -326,8 +339,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26196563,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "sources": [
           {
             "label": "Pinned Ethereum block 26196563 (2026-10-15T07:57:11Z)",
@@ -336,9 +349,13 @@
           {
             "label": "Morpho share accounting and loss realization",
             "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26196563 (2026-10-15T07:57:11Z), isAllocator(0xfeed46c11f57b7126a773eec6ae9ca7ae1c03c9a) is true on steakcUSDC 0xbeef00a59b577423653a1526c7009bde103f542b. The address has no code. Allocators can allocate and deallocate within admitted adapters and caps and set liquidityAdapter/liquidityData and maxRate without delay; they cannot raise caps, appoint a curator, replace immutable share logic or create shares or USDC."
+        "evidence": "At Ethereum block 26688800 (2026-12-22T22:02:47Z), isAllocator is false for this account (direct role removed on 2026-11-20), but it still holds OPERATOR_ROLE on allocator proxy 0xaad84c80b013c34d70e54fb343d0c2f309f635e7, which is a vault allocator, so it can still act on allocations through that proxy within admitted adapters and caps, without a delay. The address has no code, so one key is enough. It cannot raise caps or create shares or underlying tokens. Key custody is not established."
       },
       {
         "chain": "ethereum",
@@ -372,8 +389,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26196563,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "sources": [
           {
             "label": "Pinned Ethereum block 26196563 (2026-10-15T07:57:11Z)",
@@ -382,32 +399,13 @@
           {
             "label": "Morpho share accounting and loss realization",
             "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
-          }
-        ],
-        "evidence": "At Ethereum block 26196563 (2026-10-15T07:57:11Z), isAllocator(0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827) is true on steakcUSDC 0xbeef00a59b577423653a1526c7009bde103f542b. 23-byte EIP-7702 delegation code. Allocators can allocate and deallocate within admitted adapters and caps and set liquidityAdapter/liquidityData and maxRate without delay; they cannot raise caps, appoint a curator, replace immutable share logic or create shares or USDC."
-      },
-      {
-        "chain": "ethereum",
-        "address": "0xbbf1ad10455eed600cd78a1702f7aca41c9abceb",
-        "label": "steakcUSDC EIP-7702 bot allocator",
-        "role": "other",
-        "authorityType": "eoa",
-        "directMintAbility": "parameter-only",
-        "canRaiseCap": false,
-        "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26196563,
-        "sources": [
-          {
-            "label": "Pinned Ethereum block 26196563 (2026-10-15T07:57:11Z)",
-            "url": "https://etherscan.io/block/26196563"
           },
           {
-            "label": "Morpho share accounting and loss realization",
-            "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26196563 (2026-10-15T07:57:11Z), isAllocator(0xbbf1ad10455eed600cd78a1702f7aca41c9abceb) is true on steakcUSDC 0xbeef00a59b577423653a1526c7009bde103f542b. 23-byte EIP-7702 delegation code. Allocators can allocate and deallocate within admitted adapters and caps and set liquidityAdapter/liquidityData and maxRate without delay; they cannot raise caps, appoint a curator, replace immutable share logic or create shares or USDC."
+        "evidence": "At Ethereum block 26688800 (2026-12-22T22:02:47Z), isAllocator is false for this account (direct role removed on 2026-11-20), but it still holds OPERATOR_ROLE on allocator proxy 0xaad84c80b013c34d70e54fb343d0c2f309f635e7, which is a vault allocator, so it can still act on allocations through that proxy within admitted adapters and caps, without a delay. It also holds role bit 1 on SteakhouseOperator 0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef, a vault allocator. The account is an EIP-7702 delegated single-key account pointing to BatchExecutor 0xbeef1d6cf4f7bd10c1f2cd45864a7ce53888beef. It cannot raise caps or create shares or underlying tokens. Key custody is not established."
       },
       {
         "chain": "ethereum",
@@ -451,9 +449,13 @@
           {
             "label": "Morpho share accounting and loss realization",
             "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26196563 (2026-10-15T07:57:11Z), isAllocator(0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef) is true on steakcUSDC 0xbeef00a59b577423653a1526c7009bde103f542b. owner() is 0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827. Allocators can allocate and deallocate within admitted adapters and caps and set liquidityAdapter/liquidityData and maxRate without delay; they cannot raise caps, appoint a curator, replace immutable share logic or create shares or USDC."
+        "evidence": "At Ethereum block 26196563 (2026-10-15T07:57:11Z), isAllocator(0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef) is true on steakcUSDC 0xbeef00a59b577423653a1526c7009bde103f542b. At Ethereum block 26688800, owner() is the curator Safe 0x827e86072b06674a077f592a531dce4590adecdb (3-of-8), pendingOwner is zero, and the owner can add, replace or remove facets through diamondCut with no delay in the diamond. Ten accounts hold role bit 1 (RolesUpdated history and rolesOf at the pin): 0x2feed49b6b2d6c4bd6874a35a9152bb4a4f0194d, 0x3feed05a5462f2737ab48147fa06bc4cb23f5bf8, 0x4feed17213ee646f4c039082bea71135ae9ea3f0, 0x5feedece88ae69749dda1f93765b2f9246caca70, 0x70543391a4fca3844e5f46f05f085131ee253580, 0x7a175fdd0727228c66a985928c9b27104b964e8d, 0xadc33e147ddc92e03a2f9818dbededbae56829df, 0xbbf1ad10455eed600cd78a1702f7aca41c9abceb, 0xd08d6224930251acda0c2aa8e1e891a5bdcb65a4, 0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827. No verified facet source was found, so the exact powers of that role are not established. Ownership moved from 0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827 on 2026-11-17. Allocators can allocate and deallocate within admitted adapters and caps and set liquidityAdapter/liquidityData and maxRate without delay; they cannot raise caps, appoint a curator, replace immutable share logic or create shares or USDC."
       }
     ],
     "review": {
@@ -501,17 +503,21 @@
         },
         {
           "label": "Exact Guardian proxy code identity",
-          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf6fb282039fb4daae070902293d7934bc74df35e"
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe7daf24d17d12cd036e98afb853c6ad9257dc6bc"
+        },
+        {
+          "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+          "url": "https://etherscan.io/block/26688800"
         }
       ],
-      "evidence": "Current same-block source and RPC census establishes immutable USDC-funded share issuance, unchanged owner/curator addresses, current 3-of-9 curator and 5-of-10 Supervisor-owner Safe rosters, and exact action-specific delays. Pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z). addAdapter, increaseAbsoluteCap and increaseRelativeCap wait 604800 seconds; setPerformanceFee and setManagementFee have zero delay. Fee authority is local share economics, not USDC issuance. Share-send, share-receive and asset-receive gate setters are abdicated; the deposit sendAssetsGate setter remains live with 604800-second delay. The force-deallocation penalty is 10000000000000 WAD (0.001%), separate from ordinary withdraw/redeem. Complete SetIsAllocator/SetIsSentinel history from creation block 25351236 through block 26196563 was replayed and every candidate reconciled against current getters. Active allocators: 0x0000aeb716a0df7a9a1aad119b772644bc089da8, 0xfeed46c11f57b7126a773eec6ae9ca7ae1c03c9a, 0xaad84c80b013c34d70e54fb343d0c2f309f635e7, 0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827, 0xbbf1ad10455eed600cd78a1702f7aca41c9abceb, 0x00b8e1509398ed692c3f326cbaf1694f9a881e27, 0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef. Active sentinels: 0x4d7bd498bb24098ca281c05519629c605407f71d, 0x0000aeb716a0df7a9a1aad119b772644bc089da8. Revoked allocator 0x25fc16504b809ff3c730000544b8583011ee7545 is false. Allocators can select liquidityAdapter/liquidityData and maxRate and reallocate within caps; sentinels can revoke and reduce caps, not issue USDC. Guardian proxy implementation remains verified Aragon DAO 0x58c1f7bc62bb63fb137bc8f6d8ea6321a0501d29; exact voting-plugin permissions and depositor weighting remain unverified. No exact-vault statutory holder priority or independent financial assurance is established. Current allocation-cap census (raw USDC absolute amounts; relative WAD; allocation is stored accounting, not necessarily interest-accrued): {\"0xd73ce5700abe302a0830f83f0d6d7c276f7914c31e3376b1c81c78ab688f1f68\":{\"absoluteCap(bytes32)\":\"1000000000000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"35320180797549\"},\"0x13ff47043c4f28ff9eb52ff2a760b64b77707c842acabb83558f6415c9cb4797\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"25092856276781\"},\"0x71109d136235b43a57b1b4146bdddbdd1f958579ad3a562d87c03da118c9f3bd\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"25092856276781\"},\"0x7fec14a26d24d99916f8800202b21d034d3b543349fc0e6632a4bd78a2891a20\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"9931025048414\"},\"0xfc3a1d248c2407a65a8e1a46ccb548c691941d960c19e02bd31a0425b18904af\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"9931025048414\"},\"0xf0ddb417e582871da18d79b79974e52d1762a5d092c92b9e44d2c9932bb0c73a\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"296299472354\"},\"0xc747609c07378dfbe4ab86d5bf7ed379da36ce3f1b5c7c8b713888a479afdf89\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"296299472354\"}}.",
+      "evidence": "Current same-block source and RPC census establishes immutable USDC-funded share issuance, unchanged owner/curator addresses, current 3-of-8 curator and 5-of-9 Supervisor-owner Safe rosters (Ethereum block 26688800), and exact action-specific delays. Pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z). addAdapter, increaseAbsoluteCap and increaseRelativeCap wait 604800 seconds; setPerformanceFee and setManagementFee have zero delay. Fee authority is local share economics, not USDC issuance. Share-send, share-receive and asset-receive gate setters are abdicated; the deposit sendAssetsGate setter remains live with 604800-second delay. The force-deallocation penalty is 10000000000000 WAD (0.001%), separate from ordinary withdraw/redeem. Complete SetIsAllocator/SetIsSentinel history from creation block 25351236 through block 26196563 was replayed and every candidate reconciled against current getters. Active allocators at Ethereum block 26688800: 0xaad84c80b013c34d70e54fb343d0c2f309f635e7, 0x00b8e1509398ed692c3f326cbaf1694f9a881e27, 0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef. Active sentinels: 0x4d7bd498bb24098ca281c05519629c605407f71d, 0x0000aeb716a0df7a9a1aad119b772644bc089da8. Revoked allocator 0x25fc16504b809ff3c730000544b8583011ee7545 is false. Allocators can select liquidityAdapter/liquidityData and maxRate and reallocate within caps; sentinels can revoke and reduce caps, not issue USDC. Guardian proxy implementation remains verified Aragon DAO 0x58c1f7bc62bb63fb137bc8f6d8ea6321a0501d29; the voting plugin, its execute permission and voting settings are recorded in the owner control evidence, while shareholder concentration remains unverified. No exact-vault statutory holder priority or independent financial assurance is established. Current allocation-cap census (raw USDC absolute amounts; relative WAD; allocation is stored accounting, not necessarily interest-accrued): {\"0xd73ce5700abe302a0830f83f0d6d7c276f7914c31e3376b1c81c78ab688f1f68\":{\"absoluteCap(bytes32)\":\"1000000000000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"35320180797549\"},\"0x13ff47043c4f28ff9eb52ff2a760b64b77707c842acabb83558f6415c9cb4797\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"25092856276781\"},\"0x71109d136235b43a57b1b4146bdddbdd1f958579ad3a562d87c03da118c9f3bd\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"25092856276781\"},\"0x7fec14a26d24d99916f8800202b21d034d3b543349fc0e6632a4bd78a2891a20\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"9931025048414\"},\"0xfc3a1d248c2407a65a8e1a46ccb548c691941d960c19e02bd31a0425b18904af\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"9931025048414\"},\"0xf0ddb417e582871da18d79b79974e52d1762a5d092c92b9e44d2c9932bb0c73a\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"296299472354\"},\"0xc747609c07378dfbe4ab86d5bf7ed379da36ce3f1b5c7c8b713888a479afdf89\":{\"absoluteCap(bytes32)\":\"500000000000000\",\"relativeCap(bytes32)\":\"1000000000000000000\",\"allocation(bytes32)\":\"296299472354\"}}.",
       "reviewer": "Pharos batch-64 primary-evidence review (Rev_SteakcusdcSteakhouse)",
       "reviewedAt": "2026-10-15",
       "unresolvedQuestions": [],
       "scopedQuestions": [
         {
           "controlRef": "steakcUSDC curator",
-          "question": "At Ethereum block 26196563 the complete onchain roster and 3-of-9 threshold for 0x827e86072b06674a077f592a531dce4590adecdb are enumerated. What establishes human signer independence, operational key-custody procedures and current signing policy for this exact Safe?",
+          "question": "At Ethereum block 26688800 the complete onchain roster and 3-of-8 threshold for 0x827e86072b06674a077f592a531dce4590adecdb are enumerated. What establishes human signer independence, operational key-custody procedures and current signing policy for this exact Safe?",
           "subject": "key-custody-independence",
           "reviewedAt": "2026-10-15",
           "reviewer": "Pharos batch-64 primary-evidence review (Rev_SteakcusdcSteakhouse)",
@@ -528,7 +534,7 @@
         },
         {
           "controlRef": "steakcUSDC supervisor owner Safe",
-          "question": "At Ethereum block 26196563 the on-chain signing roster and 5-of-10 threshold for 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd are enumerated. What establishes human signer independence, operational key-custody procedures and current signing policy for this exact Safe?",
+          "question": "At Ethereum block 26688800 the on-chain signing roster and 5-of-9 threshold for 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd are enumerated. What establishes human signer independence, operational key-custody procedures and current signing policy for this exact Safe?",
           "subject": "key-custody-independence",
           "reviewedAt": "2026-10-15",
           "reviewer": "Pharos batch-64 primary-evidence review (Rev_SteakcusdcSteakhouse)",
@@ -544,8 +550,8 @@
           ]
         },
         {
-          "controlRef": "steakcUSDC allocator and sentinel Safe",
-          "question": "At Ethereum block 26196563 the 1-of-7 roster of 0x0000aeb716a0df7a9a1aad119b772644bc089da8 is enumerated. What establishes human signer independence, operational key custody and signing policy for this single-signature allocator and sentinel Safe?",
+          "controlRef": "steakcUSDC sentinel and guardian Safe",
+          "question": "At Ethereum block 26688800 the 1-of-6 roster of 0x0000aeb716a0df7a9a1aad119b772644bc089da8 is enumerated. What establishes human signer independence, operational key custody and signing policy for this single-signature sentinel, guardian and proxy-operator Safe?",
           "subject": "key-custody-independence",
           "reviewedAt": "2026-10-15",
           "reviewer": "Fam_SteakhouseClearstarMorphoV",

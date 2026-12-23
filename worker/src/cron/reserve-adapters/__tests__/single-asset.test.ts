@@ -125,7 +125,7 @@ describe("fetchSingleAssetReserves", () => {
     expect(result.metadata?.totalReserveUsd).toBeUndefined();
   });
 
-  it("keeps the pinned CAD book native and diagnoses ARC/missing Solana without a reserve clock", async () => {
+  it("keeps the pinned CAD book native and diagnoses missing Solana without a reserve clock", async () => {
     const { result } = await runJson("qcad-stablecorp", qcadSnapshot);
     expect(result.metadata).toMatchObject({
       freshnessMode: "unverified",
@@ -137,7 +137,7 @@ describe("fetchSingleAssetReserves", () => {
         liabilitySourceTimestamp: Math.floor(Date.parse(qcadSnapshot.chains[0].lastSyncedAt) / 1000),
         liabilityScopeComplete: false,
         missingLiabilityChains: ["solana"],
-        unreviewedLiabilityChains: ["arc"],
+        unreviewedLiabilityChains: [],
       },
     });
     for (const field of ["totalReserveUsd", "supplyUsd", "collateralizationRatio", "sourceTimestamp", "redemption"]) {
@@ -156,6 +156,7 @@ describe("fetchSingleAssetReserves", () => {
         { chain: "ETH", totalSupply: "60", lastSyncedAt: "2026-10-07T21:00:00Z" },
         { chain: "BASE", totalSupply: "40", lastSyncedAt: "2026-10-07T19:00:00Z" },
         { chain: "SOLANA", totalSupply: "0", lastSyncedAt: "2026-10-07T20:00:00Z" },
+        { chain: "ARC", totalSupply: "0", lastSyncedAt: "2026-10-07T20:00:00Z" },
       ],
     };
   }

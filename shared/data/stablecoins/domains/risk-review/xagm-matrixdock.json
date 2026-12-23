@@ -196,7 +196,7 @@
           "eoa:ethereum:0xb573c94260582f0715fc477928b04a2708dd36d7"
         ],
         "authorityType": "eoa",
-        "timelockDelaySec": 14400,
+        "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
         "routeChecks": {
           "trustedPeerOrRemote": "At Ethereum block 25771140, the MTokenMessenger proxy at 0xd389f627c30f5125cd1a36d51d71f3794102a899 had a LayerZero PeerSet for EID 30378 with peer 0x13775274fb7db2351b9ba471ff0c1a12f1beca757b54b9308533cb518a5177fa, the immutable Sui messenger_oapp package; LayerZero's official Sui documentation identifies EID 30378 as Sui mainnet. The reverse Sui messenger state read at checkpoint 311499433 has an EID 30101 entry for Ethereum.",
@@ -230,7 +230,7 @@
             "url": "https://docs.layerzero.network/v2/developers/sui/oft/overview"
           }
         ],
-        "evidence": "At Ethereum block 25771140 (2026-08-16), the XAGm MTokenMessenger proxy resolved to implementation 0x815cd16c1e3a8e1e0e9fc2fc5bcba5d48e7d6f76, owner() returned 0xb573c94260582f0715fc477928b04a2708dd36d7, ccClient() returned the XAGm proxy, getRouter() returned Chainlink CCIP Router 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d, endpoint() returned LayerZero V2 Endpoint 0x1a44076050125825900e736c501f859c50fe728c, delay() was 14,400 seconds, lzPaused() was false, and no upgrade was pending. PeerSet history recorded the Sui package peer for EID 30378. The verified source exposes messenger-only burn/mint and budget-transfer paths plus owner-controlled peer, pause, delegate, and upgrade surfaces; exact endpoint DVN/executor/confirmation and route-limit state remains unresolved."
+        "evidence": "At Ethereum block 25771140 (2026-08-16), the XAGm MTokenMessenger proxy resolved to implementation 0x815cd16c1e3a8e1e0e9fc2fc5bcba5d48e7d6f76, owner() returned 0xb573c94260582f0715fc477928b04a2708dd36d7, ccClient() returned the XAGm proxy, getRouter() returned Chainlink CCIP Router 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d, endpoint() returned LayerZero V2 Endpoint 0x1a44076050125825900e736c501f859c50fe728c, delay() was 14,400 seconds, lzPaused() was false, and no upgrade was pending. PeerSet history recorded the Sui package peer for EID 30378. The verified source exposes messenger-only burn/mint and budget-transfer paths plus owner-controlled peer, pause, delegate, and upgrade surfaces; exact endpoint DVN/executor/confirmation and route-limit state remains unresolved. Only upgradeToAndCall and setDelay wait the 14,400-second delay. The owner EOA 0xb573c94260582f0715fc477928b04a2708dd36d7 can change LayerZero peers (setPeer/lzSetPeer), CCIP allowed peers (setAllowedPeer), the LayerZero delegate and the LayerZero pause immediately, and inbound messages mint on Ethereum without a mintBudget check."
       },
       {
         "id": "xagm-sui-layerzero-messenger-owner",

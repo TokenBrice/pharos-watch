@@ -18,7 +18,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "USDGO's current issuer-listed Solana, Ethereum and Morph deployments are native issuer claims. Pinned EVM implementation and complete mint/manager/upgrader role enumeration identify issuer-controlled EOAs, not escrow or message-verifier representation contracts. Native EVM authorities are recorded in Mint Authority; this does not claim independent signer custody or remove their unbounded upgrade and cap-raising power.",
+    "summary": "USDGO's issuer-listed Solana, Ethereum and Morph deployments are native issuer claims, connected by a LayerZero OFT burn/mint rail. The EVM adapters require two DVNs (LayerZero Labs and Anchorage, no optional DVN). Issuer account 0xd93826bb299765c87d13aeba2a7e5d9b27a03956 is their default admin and LayerZero delegate and owns their proxy admins. On Solana the OFT store is one of two signers that can each mint alone, and its program is upgradeable by 8N2NFYQ5VMaoDGMAcUbfzdeJqvok6LQs2E9BxDK6mMAE; the Solana-side verifier configuration has not been reviewed. Native authorities are recorded in Mint Authority; this does not claim independent signer custody or remove their unbounded upgrade and cap-raising power.",
     "reviewedAt": "2026-10-03",
     "reviewer": "Unknown wave W1R09 pinned native-deployment review",
     "confidence": "manual-review",
@@ -50,12 +50,12 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Schedule I identifies this exact Solana contract as natively minted USDGO; finalized RPC state confirms its Token-2022 issuer mint authority.",
+        "reviewNote": "Schedule I identifies this exact Solana contract as natively minted USDGO; its mint authority is a 1-of-2 SPL multisig of issuer key C2QJ4HKLWzWRNprAmKoyd6YqXouVHFZuLKujdqtF4ZDt and LayerZero OFT store 3kBCBhjX1NvT89h9Pkb1Emz2rgKVwE6BcSHHqEe95f14.",
         "controllerChain": "solana",
-        "controllerAddress": "C2QJ4HKLWzWRNprAmKoyd6YqXouVHFZuLKujdqtF4ZDt",
+        "controllerAddress": "55c46an9jumh3PwXQZVs45FEf4xZn68zom6Cz84fQWfa",
         "failureDomainKeys": ["issuer:anchorage-digital-bank"],
-        "observedAt": "2026-10-01",
-        "observedBlock": 452212365,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484768818,
         "sources": [
           {
             "label": "USDGO August reserve report Schedule I",
@@ -79,9 +79,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Ethereum block 26114898 (0xacfd1635574095212e3ce1303b8b9d563339a7df9d9e22e32a1d08d80a248aaf), implementation 0xd8e25d31606e3f5b722396a936c76c028a8a72ab bytecode exactly matched verified AnchorageTokenV2. MINTER_BURNER_ROLE, MINTER_MANAGER_ROLE and UPGRADER_ROLE each had one EOA member, respectively 0x364366a7164fb518eafaa42af0c86eddab78e6f3, 0x42eed212815cbbbae09517cb13e6823a890da771 and 0x9341dc035608c77b3ace68662c0ef1bf8b568ff8; defaultAdmin was EOA 0xd93826bb299765c87d13aeba2a7e5d9b27a03956. This exact issuer-listed contract is native issuance, not external bridge representation.",
-        "observedAt": "2026-10-03",
-        "observedBlock": 26114898,
+        "reviewNote": "At Ethereum block 26114898 (0xacfd1635574095212e3ce1303b8b9d563339a7df9d9e22e32a1d08d80a248aaf), implementation 0xd8e25d31606e3f5b722396a936c76c028a8a72ab bytecode exactly matched verified AnchorageTokenV2. MINTER_BURNER_ROLE, MINTER_MANAGER_ROLE and UPGRADER_ROLE each had one EOA member, respectively 0x364366a7164fb518eafaa42af0c86eddab78e6f3, 0x42eed212815cbbbae09517cb13e6823a890da771 and 0x9341dc035608c77b3ace68662c0ef1bf8b568ff8; defaultAdmin was EOA 0xd93826bb299765c87d13aeba2a7e5d9b27a03956. This exact issuer-listed contract is native issuance, not external bridge representation. Update at Ethereum block 26688900 (2026-12-22): MINTER_MANAGER_ROLE and UPGRADER_ROLE each still have one member without code; MINTER_BURNER_ROLE has two members, 0x364366a7164fb518eafaa42af0c86eddab78e6f3 and LayerZero OFT adapter 0xd0c3a7d0d90adffddf97ed25d0e430e9b2e0b162.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688900,
         "sources": [
           {
             "label": "USDGO issuer deployment transparency",
@@ -104,9 +104,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Morph block 27764553 (0xe046966c8da6ebdd8b98eb0d0407f3a2f92ec96584dffdca2a8151ddca1ef640), implementation 0xd8e25d31606e3f5b722396a936c76c028a8a72ab bytecode exactly matched verified AnchorageTokenV2. Enumerated minter, manager and upgrader roles each had one EOA, matching Ethereum; defaultAdmin also matched. The issuer's current registry lists this exact native deployment. The older August-report address is historical and is not substituted for this reviewed contract.",
-        "observedAt": "2026-10-03",
-        "observedBlock": 27764553,
+        "reviewNote": "At Morph block 27764553 (0xe046966c8da6ebdd8b98eb0d0407f3a2f92ec96584dffdca2a8151ddca1ef640), implementation 0xd8e25d31606e3f5b722396a936c76c028a8a72ab bytecode exactly matched verified AnchorageTokenV2. Enumerated minter, manager and upgrader roles each had one EOA, matching Ethereum; defaultAdmin also matched. The issuer's current registry lists this exact native deployment. The older August-report address is historical and is not substituted for this reviewed contract. Update at Morph block 31822400 (2026-12-22): MINTER_MANAGER_ROLE and UPGRADER_ROLE each still have one member without code; MINTER_BURNER_ROLE has two members, 0x364366a7164fb518eafaa42af0c86eddab78e6f3 and LayerZero OFT adapter 0xcb25602a7a7795330bfb9b61517d782e3244ba04.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 31822400,
         "sources": [
           {
             "label": "USDGO issuer deployment transparency",

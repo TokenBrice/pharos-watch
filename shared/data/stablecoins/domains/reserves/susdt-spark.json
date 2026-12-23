@@ -122,9 +122,13 @@
       {
         "label": "Spark Documentation Portal",
         "url": "https://docs.spark.fi/"
+      },
+      {
+        "label": "Spark allocation proxies and the sUSDS held as spUSDT backing",
+        "url": "https://docs.spark.finance/dev/spark-liquidity-layer/spark-alm-controller"
       }
     ],
-    "uncertainty": "The pinned contract permits the taker to pull vault liquidity. The observed idle USDT remains in the vault, while non-idle accounting exposure has no reconciled spUSDT-specific downstream custody allocation, segregation, insolvency treatment or successor-custody disclosure. No provider percentage is assigned from the accounting remainder.",
+    "uncertainty": "The pinned contract permits the taker to pull vault liquidity. Idle USDT stays in the vault, and the non-idle balance is matched by sUSDS held in the dedicated spUSDT allocation proxy 0x982e90885e21cfDE0557A96bac1a65Fdafc0D29b on Ethereum, not by assets pledged to vault holders. Segregation, insolvency treatment and successor custody are not disclosed.",
     "knownUnknownExposurePct": 88.35563125451414
   }
 }

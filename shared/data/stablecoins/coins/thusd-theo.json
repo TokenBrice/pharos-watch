@@ -2,7 +2,7 @@
   "id": "thusd-theo",
   "name": "Theo thUSD",
   "symbol": "THUSD",
-  "oneLiner": "thUSD is Theo's dollar stablecoin, minted and redeemed 1:1 in USDC or USDT by whitelisted parties and backed by a delta-neutral gold carry trade and thBILL.",
+  "oneLiner": "thUSD is Theo's dollar stablecoin, minted and redeemed 1:1 in USDC or USDT by whitelisted parties, backed by gold carry, a silver lease book and thBILL.",
   "custodyModel": "mixed",
   "flags": {
     "backing": "rwa-backed",
@@ -10,7 +10,7 @@
     "rwa": true
   },
   "collateral": "Delta-neutral gold carry position (long leased physical gold, short CME gold futures, T-bill margin) plus a silver lease book, thBILL Treasuries and USDC/USDT redemption liquidity; Theo's December 4, 2026 transparency data shows thBILL about 42% and the gold lease book about 31% of reserves",
-  "pegMechanism": "Nominal 1:1 mint and redemption against USDC or USDT through ThUSDMinter using depositor-signed EIP-712 orders quoted by Theo and submitted by the privileged minter, with whitelist checks, per-block caps and one-sided on-chain amount checks (a mint never issues more thUSD than the collateral deposited, and a redemption never pays out more collateral than the thUSD burned); redemption is subject to a fee and available collateral in the Cash Wallet. Backing is deployed into gold carry, thBILL and stablecoin liquidity; yield accrues to sthUSD stakers, not thUSD holders. Secondary liquidity is concentrated in an Ethereum Uniswap v4 thUSD/USDC pool.",
+  "pegMechanism": "Nominal 1:1 mint and redemption against USDC or USDT through ThUSDMinter using depositor-signed EIP-712 orders quoted by Theo and submitted by the privileged minter, with whitelist checks, per-block caps and one-sided on-chain amount checks (a mint never issues more thUSD than the collateral deposited, and a redemption never pays out more collateral than the thUSD burned); redemption is subject to a fee and available collateral in the Cash Wallet. Backing is deployed into gold carry, a silver lease book, thBILL and stablecoin liquidity; yield accrues to sthUSD stakers, not thUSD holders. Secondary liquidity is concentrated in an Ethereum Uniswap v4 thUSD/USDC pool.",
   "mechanismArchetype": "synthetic-delta-neutral",
   "mechanismArchetypeReview": {
     "disposition": "resolved",
@@ -75,6 +75,16 @@
     },
     {
       "chain": "arbitrum",
+      "address": "0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+      "decimals": 6
+    },
+    {
+      "chain": "bsc",
+      "address": "0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+      "decimals": 6
+    },
+    {
+      "chain": "mantle",
       "address": "0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
       "decimals": 6
     }

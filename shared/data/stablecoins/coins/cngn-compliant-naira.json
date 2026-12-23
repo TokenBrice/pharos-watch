@@ -135,7 +135,7 @@
       }
     },
     "params": {
-      "label": "Nigerian naira bank deposits",
+      "label": "Naira reserve assets (money-market funds, bank deposits, fixed-term placements and government bills)",
       "risk": "medium"
     }
   },

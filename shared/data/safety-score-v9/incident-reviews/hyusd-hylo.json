@@ -16,7 +16,7 @@
         "category": "redemption",
         "blocker": "active-material-incident"
       },
-      "reviewedAt": "2026-12-12",
+      "reviewedAt": "2026-12-22",
       "reviewer": "Pharos Hylo incident review",
       "primarySources": [
         {
@@ -33,8 +33,8 @@
       "finding": "Hylo paused the exchange on December 11 at 22:29 UTC, suspending protocol redemption. The exchange pause flag changed from clear at Solana slot 480365000 to set at 480380000. The pause affects protocol exits and leaves the SPL mint’s null freeze authority unchanged.",
       "remediation": {
         "state": "in-progress",
-        "lastVerifiedAt": "2026-12-12",
-        "summary": "At finalized slot 480695318 the exchange remained paused. Recovery requires renewed evidence of operational redemption.",
+        "lastVerifiedAt": "2026-12-22",
+        "summary": "The protocol pause was lifted on December 15, 2026 and the last paused collateral pool reopened on December 21. At finalized slot 484777889 on December 22 the Earn Pool remained paused and no pool could quote hyUSD redemption, because every volatile pool was above a 150% collateral ratio and the USDC pool was empty. Closure requires renewed evidence of operational redemption.",
         "sources": [
           {
             "label": "Finalized Solana exchange state and hyUSD mint, slot 480695318 at 17:50:17 UTC",
@@ -45,6 +45,11 @@
             "label": "Hylo preliminary incident report, exchange-rate discrepancy and emergency pause",
             "url": "https://x.com/hylo_so/status/2131576253475946896",
             "publishedAt": "2026-12-12"
+          },
+          {
+            "label": "Hylo: markets reopened",
+            "url": "https://x.com/hylo_so/status/2133279388745572723",
+            "publishedAt": "2026-12-16"
           }
         ]
       }

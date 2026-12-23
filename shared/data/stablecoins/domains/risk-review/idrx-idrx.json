@@ -34,7 +34,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "IDRX's nine reviewed canonical deployments are issuer-native. The documented route is an issuer-operated burn/API/mint flow: a user burns on the source with burnBridge, submits txHashBurn plus source/destination chain IDs, amount, and bridge nonce to the IDRX API, and the issuer credits the destination through mint or mintBridge. Route-level conservation therefore depends on issuer nonce/accounting and operations; EVM MINTER_ROLE holders and generic mint() remain token-level unbounded native issuance and are not bounded by the bridge path. No third-party validator/DVN, escrow, peer, or rate-limit contract was evidenced. Structured controls below cover the observed EVM role/timelock surfaces and current Solana key; Gnosis, Etherlink, and Kaia role inventories plus API operator signing and reconciliation remain evidence gaps.",
+    "summary": "IDRX's ten reviewed canonical deployments are issuer-native. The documented route is an issuer-operated burn/API/mint flow: a user burns on the source with burnBridge, submits txHashBurn plus source/destination chain IDs, amount, and bridge nonce to the IDRX API, and the issuer credits the destination through mint or mintBridge. Route-level conservation therefore depends on issuer nonce/accounting and operations; EVM MINTER_ROLE holders and generic mint() remain token-level unbounded native issuance and are not bounded by the bridge path. No third-party validator/DVN, escrow, peer, or rate-limit contract was evidenced. Structured controls below cover the observed EVM role/timelock surfaces and current Solana key; Gnosis, Etherlink, Kaia, and Monad role inventories plus API operator signing and reconciliation remain evidence gaps.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint-bridge-boundary migration",
     "confidence": "verified",
@@ -279,6 +279,28 @@
           {
             "label": "Pinned Celo Dwellir RPC reads at block 84694343 (2026-12-06T22:11:41Z)",
             "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+          }
+        ]
+      },
+      {
+        "id": "monad:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "destinationChain": "monad",
+        "contractAddress": "0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "protocol": "IDRX (issuer-native multichain deployment by PT IDRX)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "IDRX's supported-chain page lists this address on Monad. At Monad block 133121359 the token returned symbol IDRX, 2 decimals, paused()=false and totalSupply() of 168,360.00 IDRX. Its EIP-1967 implementation is 0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693, the same as on Base, which mints through MINTER_ROLE and bridges by burn and mint with no lock. Generic mint() remains an unbounded native path.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 133121359,
+        "sources": [
+          {
+            "label": "IDRX supported chains and contract addresses",
+            "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address"
           }
         ]
       }

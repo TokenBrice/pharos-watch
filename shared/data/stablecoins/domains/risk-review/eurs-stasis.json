@@ -18,7 +18,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "EURS is issuer-minted natively by STASIS on Ethereum, Algorand, Stellar, and XDC. Polygon EURS is a Polygon PoS lock/mint representation, Arbitrum EURS is a Multichain lock/mint representation, and Gnosis EURS is a Gnosis OmniBridge lock/unlock-and-mint representation; their controllers and upgrade, validator, and limit domains are assessed in structured Bridge Risk controls rather than Mint Authority. DefiLlama additionally reports EURS supply under the raw chain label Everscale, which does not canonicalize to any CHAIN_META entry, a policy-maintainer-routed label pool, not fixable from coin data (verified 2026-07-30: Everscale is the only uncanonicalized label and its €1,587.58 equals the full unmatched-chain-label pool).",
+    "summary": "EURS is issuer-minted natively by STASIS on Ethereum, Algorand, Stellar, XDC, and XRPL. Polygon EURS is a Polygon PoS lock/mint representation, Arbitrum EURS is a Multichain lock/mint representation, and Gnosis EURS is a Gnosis OmniBridge lock/unlock-and-mint representation; their controllers and upgrade, validator, and limit domains are assessed in structured Bridge Risk controls rather than Mint Authority. DefiLlama additionally reports EURS supply under the raw chain label Everscale, which does not canonicalize to any CHAIN_META entry, a policy-maintainer-routed label pool, not fixable from coin data (verified 2026-07-30: Everscale is the only uncanonicalized label and its €1,587.58 equals the full unmatched-chain-label pool).",
     "reviewedAt": "2026-08-28",
     "reviewer": "Codex",
     "confidence": "verified",
@@ -260,6 +260,32 @@
           {
             "label": "Gnosis JSON-RPC",
             "url": "https://gnosis.publicnode.com"
+          }
+        ]
+      },
+      {
+        "id": "xrpl:4555525300000000000000000000000000000000.rs5hzzF7RzdV2Ub7Fv14Z1ShjuCrnL7FEX",
+        "destinationChain": "xrpl",
+        "contractAddress": "4555525300000000000000000000000000000000.rs5hzzF7RzdV2Ub7Fv14Z1ShjuCrnL7FEX",
+        "protocol": "STASIS native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At validated XRPL ledger 109171349 on 2026-12-22, the EURS issuer account had 9,999.998 EURS outstanding, a 3-of-7 signer list and a disabled master key; its domain is stasis.net and the STASIS transparency page lists XRPL. EURS is issuer-minted natively on this chain, not via a third-party bridge.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 109171349,
+        "sources": [
+          {
+            "label": "XRPL EURS issuer account",
+            "url": "https://livenet.xrpl.org/accounts/rs5hzzF7RzdV2Ub7Fv14Z1ShjuCrnL7FEX"
+          },
+          {
+            "label": "STASIS Transparency",
+            "url": "https://stasis.net/transparency"
           }
         ]
       }

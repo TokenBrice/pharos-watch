@@ -8,7 +8,7 @@
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "Cash, BUIDL fund shares, Goldman Sachs STBXX, and JPMorgan JLTXX held in segregated fiduciary trust accounts supporting USDGO.",
+  "collateral": "Cash and money market fund shares (JPMorgan JLTXX, Goldman Sachs STBXX and, when held, BlackRock BUIDL) in segregated fiduciary trust accounts supporting USDGO.",
   "pegMechanism": "1:1 USD redemption by onboarded Anchorage Digital Bank clients, net of fees and subject to the bank's redemption terms",
   "proofOfReserves": {
     "type": "independent-audit",

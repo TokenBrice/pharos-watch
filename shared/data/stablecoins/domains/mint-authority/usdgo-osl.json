@@ -4,24 +4,35 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "USDGO has issuer-native Solana, Ethereum and Morph deployments. Historical Solana Token-2022 mint/permanent-delegate and shared-program upgrade authorities remain recorded. Pinned EVM reads identify a cap-limited native minter, unrestricted limit manager, operational role administrator and UUPS upgrader on each chain; these EOAs and upgrade paths prevent treating configurable mint limits as immutable economic ceilings.",
+    "summary": "USDGO has issuer-native Solana, Ethereum and Morph deployments, connected by a LayerZero OFT burn/mint rail. On Solana the mint authority is a 1-of-2 multisig of the OFT program's store account and an issuer key that is also permanent delegate; the configuration key can upgrade the OFT program, and the shared Token-2022 program has its own upgrade authority. On each EVM chain an issuer minter key and the OFT adapter hold mint rights under configurable limits, with single-key limit manager, role administrator and upgraders. These keys and upgrade paths prevent treating the limits as immutable economic ceilings.",
     "upgradeability": {
       "model": "custom",
-      "deploymentRefs": ["solana:72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu"],
+      "deploymentRefs": ["solana:72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu", "ethereum:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5", "morph-l2:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5"],
       "proxyAddresses": [
-        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        "GJtAstw56DZNW6uqgyUEiNE18KKtWydH6tnAxLUZPxz6",
+        "0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5",
+        "0xd0c3a7d0d90adffddf97ed25d0e430e9b2e0b162",
+        "0xcb25602a7a7795330bfb9b61517d782e3244ba04"
       ],
       "implementationAddresses": [
-        "DoU57AYuPFu2QU514RktNPG22QhApEjnKxnBcu4BHDTY"
+        "DoU57AYuPFu2QU514RktNPG22QhApEjnKxnBcu4BHDTY",
+        "AbusnG1t24L7QxQsd6gGBV2BKSNeRU8c8WMZFTtBxXy",
+        "0xd8e25d31606e3f5b722396a936c76c028a8a72ab",
+        "0x0559fff83d7e54325631d9a0dbd0f4fdae7f1bff",
+        "0xb7a03d04c088d51c8d28b449bcd1271fcb8acb66"
       ],
       "adminAddresses": [
-        "AeLmXCbPaQHGWRLr2saFsEVfmMNuKnxRAbWCT9P5twgz"
+        "AeLmXCbPaQHGWRLr2saFsEVfmMNuKnxRAbWCT9P5twgz",
+        "8N2NFYQ5VMaoDGMAcUbfzdeJqvok6LQs2E9BxDK6mMAE",
+        "0x9341dc035608c77b3ace68662c0ef1bf8b568ff8",
+        "0xd93826bb299765c87d13aeba2a7e5d9b27a03956"
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
       "controlRef": "Solana Token-2022 shared-program upgrade authority",
-      "observedAt": "2026-10-01",
-      "observedBlock": 452212365,
+      "observedAt": "2026-12-22",
+      "observedBlock": 484783068,
       "sources": [
         {
           "label": "Solana RPC",
@@ -34,6 +45,14 @@
         {
           "label": "Token-2022 Neodyme audit",
           "url": "https://neodyme.io/reports/Token%202022%20-%202024.pdf"
+        },
+        {
+          "label": "Ethereum pinned RPC reads",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Morph pinned RPC",
+          "url": "https://rpc.morphl2.io"
         }
       ]
     },
@@ -41,15 +60,15 @@
       {
         "chain": "solana",
         "address": "C2QJ4HKLWzWRNprAmKoyd6YqXouVHFZuLKujdqtF4ZDt",
-        "label": "USDGO Token-2022 mint and permanent-delegate authority",
+        "label": "USDGO Token-2022 permanent delegate and mint-multisig signer",
         "deploymentRefs": ["solana:72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu"],
         "role": "direct-minter",
         "authorityType": "eoa",
         "directMintAbility": "direct",
         "capDescription": "No configured per-mint supply cap; the authority can mint up to Token-2022 integer bounds.",
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 452212365,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484768818,
         "failureDomainKeys": [
           "issuer:anchorage-digital-bank"
         ],
@@ -63,7 +82,7 @@
             "url": "https://explorer.solana.com/tx/2scWvDhJrCU3PbMii4sqhEiyP2pvLDfBLsLW4sYYzYj3rpBLms2xtYUfKo91nU4pBxMEgJzdbfwL4YJP19Ucavy"
           }
         ],
-        "evidence": "At finalized slot 452212365, getMultipleAccounts reconfirmed this system-owned address as USDGO mintAuthority and permanentDelegate. The prior successful mintToChecked at slot 432714040 remains historical signer evidence. No address-bound public evidence establishes whether the off-chain key uses MPC or HSM."
+        "evidence": "At finalized slot 452212365, getMultipleAccounts reconfirmed this system-owned address as USDGO mintAuthority and permanentDelegate. The prior successful mintToChecked at slot 432714040 remains historical signer evidence. No address-bound public evidence establishes whether the off-chain key uses MPC or HSM. At finalized slot 484768818 (2026-12-22) mintAuthority is SPL Token multisig 55c46an9jumh3PwXQZVs45FEf4xZn68zom6Cz84fQWfa, which needs 1 of 2 signatures: this address or LayerZero OFT store 3kBCBhjX1NvT89h9Pkb1Emz2rgKVwE6BcSHHqEe95f14. This address can still mint alone and remains permanentDelegate."
       },
       {
         "chain": "solana",
@@ -102,15 +121,16 @@
       {
         "chain": "solana",
         "address": "8N2NFYQ5VMaoDGMAcUbfzdeJqvok6LQs2E9BxDK6mMAE",
-        "label": "USDGO Token-2022 configuration authority",
+        "label": "USDGO Token-2022 configuration authority and OFT program upgrader",
         "deploymentRefs": ["solana:72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu"],
-        "role": "other",
+        "role": "proxy-admin",
         "authorityType": "eoa",
-        "directMintAbility": "parameter-only",
-        "canRaiseCap": false,
+        "directMintAbility": "upgrade-only",
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 452212365,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484768809,
         "failureDomainKeys": [
           "issuer:anchorage-digital-bank"
         ],
@@ -120,7 +140,7 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "System-owned, on-curve authority for metadata, transfer-fee configuration, confidential-transfer configuration, transfer-hook configuration, and mint closure; it is not mintAuthority."
+        "evidence": "System-owned, on-curve authority for metadata, transfer-fee configuration, confidential-transfer configuration, transfer-hook configuration, and mint closure; it is not mintAuthority. At finalized slot 484768809 (2026-12-22) it is also the upgrade authority of LayerZero OFT program GJtAstw56DZNW6uqgyUEiNE18KKtWydH6tnAxLUZPxz6 (ProgramData AbusnG1t24L7QxQsd6gGBV2BKSNeRU8c8WMZFTtBxXy), whose store 3kBCBhjX1NvT89h9Pkb1Emz2rgKVwE6BcSHHqEe95f14 is one of the two signers that can mint alone through multisig 55c46an9jumh3PwXQZVs45FEf4xZn68zom6Cz84fQWfa. A program upgrade can therefore create a mint path, with no timelock."
       },
       {
         "chain": "solana",
@@ -201,10 +221,10 @@
         "chain": "ethereum",
         "address": "0x364366a7164fb518eafaa42af0c86eddab78e6f3",
         "deploymentRefs": ["ethereum:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5"],
-        "observedAt": "2026-10-03",
-        "observedBlock": 26114898,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688900,
         "sources": [{"label":"AnchorageTokenV2 verified implementation","url":"https://eth.blockscout.com/address/0xd8e25d31606e3f5b722396a936c76c028a8a72ab?tab=contract"},{"label":"Ethereum pinned RPC","url":"https://ethereum-rpc.publicnode.com"}],
-        "evidence": "Pinned role enumeration returned exactly this EOA for MINTER_BURNER_ROLE. Native mint accepts an arbitrary recipient, subject to manager-raiseable per-minter and per-transaction limits; no escrow or cross-chain proof is checked. The separately recorded manager and upgrader can change this ceiling or implementation."
+        "evidence": "MINTER_BURNER_ROLE has two members: this EOA and the LayerZero OFT burn/mint adapter 0xd0c3a7d0d90adffddf97ed25d0e430e9b2e0b162. Native mint accepts an arbitrary recipient, subject to manager-raiseable per-minter and per-transaction limits; no escrow or cross-chain proof is checked. The separately recorded manager and upgrader can change this ceiling or implementation."
       },
       {
         "label": "USDGO Ethereum mint-limit manager",
@@ -257,10 +277,10 @@
         "chain": "morph-l2",
         "address": "0x364366a7164fb518eafaa42af0c86eddab78e6f3",
         "deploymentRefs": ["morph-l2:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5"],
-        "observedAt": "2026-10-03",
-        "observedBlock": 27764553,
+        "observedAt": "2026-12-22",
+        "observedBlock": 31822400,
         "sources": [{"label":"AnchorageTokenV2 verified implementation","url":"https://eth.blockscout.com/address/0xd8e25d31606e3f5b722396a936c76c028a8a72ab?tab=contract"},{"label":"Morph pinned RPC","url":"https://rpc.morphl2.io"}],
-        "evidence": "Pinned role enumeration returned exactly this EOA for MINTER_BURNER_ROLE. Implementation bytecode exactly matched the verified Ethereum implementation. Native arbitrary-recipient mint checks manager-raiseable limits, not escrow or cross-chain proof."
+        "evidence": "MINTER_BURNER_ROLE has two members: this EOA and the LayerZero OFT burn/mint adapter 0xcb25602a7a7795330bfb9b61517d782e3244ba04. Implementation bytecode exactly matched the verified Ethereum implementation. Native arbitrary-recipient mint checks manager-raiseable limits, not escrow or cross-chain proof."
       },
       {
         "label": "USDGO Morph mint-limit manager",
@@ -303,6 +323,211 @@
         "observedBlock": 27764553,
         "sources": [{"label":"AnchorageTokenV2 verified implementation","url":"https://eth.blockscout.com/address/0xd8e25d31606e3f5b722396a936c76c028a8a72ab?tab=contract"},{"label":"Morph pinned RPC","url":"https://rpc.morphl2.io"}],
         "evidence": "Exactly one UPGRADER_ROLE member, with empty bytecode. The bytecode-matched UUPS implementation grants unrestricted replacement without an enforced delay."
+      },
+      {
+        "chain": "solana",
+        "address": "55c46an9jumh3PwXQZVs45FEf4xZn68zom6Cz84fQWfa",
+        "label": "USDGO Solana mint authority (SPL multisig 1 of 2)",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "threshold": 1,
+        "signerCount": 2,
+        "timelockDelaySec": 0,
+        "directMintAbility": "direct",
+        "modulesOrGuardsStatus": "not-applicable",
+        "deploymentRefs": [
+          "solana:72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484768818,
+        "failureDomainKeys": [
+          "issuer:anchorage-digital-bank"
+        ],
+        "sources": [
+          {
+            "label": "Solana RPC",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "At finalized slot 484768818 the USDGO mint names this SPL Token multisig as mintAuthority. It needs one of two signers: issuer key C2QJ4HKLWzWRNprAmKoyd6YqXouVHFZuLKujdqtF4ZDt or LayerZero OFT store 3kBCBhjX1NvT89h9Pkb1Emz2rgKVwE6BcSHHqEe95f14, an account of upgradeable program GJtAstw56DZNW6uqgyUEiNE18KKtWydH6tnAxLUZPxz6. There is no timelock."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xd0c3a7d0d90adffddf97ed25d0e430e9b2e0b162",
+        "label": "USDGO Ethereum LayerZero OFT burn/mint adapter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "deploymentRefs": [
+          "ethereum:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688900,
+        "failureDomainKeys": [
+          "ethereum:0xd0c3a7d0d90adffddf97ed25d0e430e9b2e0b162",
+          "issuer:anchorage-digital-bank"
+        ],
+        "sources": [
+          {
+            "label": "Ethereum pinned RPC reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "LayerZero DVN registry",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          }
+        ],
+        "capDescription": "1,000,000 USDGO per 24 hours and 1,000,000 USDGO per transaction at the observation block. MINTER_MANAGER_ROLE holder 0x42eed212815cbbbae09517cb13e6823a890da771 can raise both.",
+        "evidence": "This transparent proxy (implementation 0x0559fff83d7e54325631d9a0dbd0f4fdae7f1bff) holds MINTER_BURNER_ROLE and mints USDGO on delivery of a LayerZero message from its Solana and Morph peers. Both directions require two DVNs, LayerZero Labs and Anchorage (0x589dedbd617e0cbcb916a9223f4d1300c294236b and 0x231a5c32e8792c327f4ecdc15aa3b6e82bc7f105), with no optional DVN. Issuer account 0xd93826bb299765c87d13aeba2a7e5d9b27a03956, which has no code, is its default admin and LayerZero delegate, can change peers and verifiers, and owns ProxyAdmin 0x832eea34290c739cd94648d2f43196ffe7373ac5, so it can replace the implementation without delay."
+      },
+      {
+        "chain": "morph-l2",
+        "address": "0xcb25602a7a7795330bfb9b61517d782e3244ba04",
+        "label": "USDGO Morph LayerZero OFT burn/mint adapter",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "deploymentRefs": [
+          "morph-l2:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 31822400,
+        "failureDomainKeys": [
+          "morph-l2:0xcb25602a7a7795330bfb9b61517d782e3244ba04",
+          "issuer:anchorage-digital-bank"
+        ],
+        "sources": [
+          {
+            "label": "Morph pinned RPC",
+            "url": "https://rpc.morphl2.io"
+          },
+          {
+            "label": "LayerZero DVN registry",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/dvns"
+          }
+        ],
+        "capDescription": "1,000,000 USDGO per 24 hours and 10,000,000 USDGO per transaction at the observation block. MINTER_MANAGER_ROLE holder 0x42eed212815cbbbae09517cb13e6823a890da771 can raise both.",
+        "evidence": "This transparent proxy (implementation 0xb7a03d04c088d51c8d28b449bcd1271fcb8acb66) holds MINTER_BURNER_ROLE and mints USDGO on delivery of a LayerZero message from its Ethereum and Solana peers. Both directions require two DVNs, LayerZero Labs and Anchorage (0x6788f52439aca6bff597d3eec2dc9a44b8fee842 and 0xa467bdcc0a2eca59a1f013884865fc8bc7c789db), with no optional DVN. Issuer account 0xd93826bb299765c87d13aeba2a7e5d9b27a03956, which has no code, is its default admin and LayerZero delegate, can change peers and verifiers, and owns ProxyAdmin 0x69b164303b324aaa947b69822e80ddb4b4b2a632, so it can replace the implementation without delay."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xc2a24919afb2328bab581dd7748e94906e480812",
+        "label": "USDGO Ethereum pause authority",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "deploymentRefs": [
+          "ethereum:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688900,
+        "failureDomainKeys": [
+          "issuer:anchorage-digital-bank"
+        ],
+        "sources": [
+          {
+            "label": "AnchorageTokenV2 verified implementation",
+            "url": "https://eth.blockscout.com/address/0xd8e25d31606e3f5b722396a936c76c028a8a72ab?tab=contract"
+          },
+          {
+            "label": "Ethereum pinned RPC reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "Only PAUSER_ROLE member, with no code. It can pause and unpause transfers, minting and burning. It cannot mint."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x8875b3fc7a66d48cdc1cba611a66b3a5ecd75d23",
+        "label": "USDGO Ethereum blocklist authority",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "deploymentRefs": [
+          "ethereum:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688900,
+        "failureDomainKeys": [
+          "issuer:anchorage-digital-bank"
+        ],
+        "sources": [
+          {
+            "label": "AnchorageTokenV2 verified implementation",
+            "url": "https://eth.blockscout.com/address/0xd8e25d31606e3f5b722396a936c76c028a8a72ab?tab=contract"
+          },
+          {
+            "label": "Ethereum pinned RPC reads",
+            "url": "https://ethereum-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "Only BLOCKLISTER_ROLE member, with no code. It can block and unblock accounts. It cannot mint."
+      },
+      {
+        "chain": "morph-l2",
+        "address": "0xc2a24919afb2328bab581dd7748e94906e480812",
+        "label": "USDGO Morph pause authority",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "deploymentRefs": [
+          "morph-l2:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 31822400,
+        "failureDomainKeys": [
+          "issuer:anchorage-digital-bank"
+        ],
+        "sources": [
+          {
+            "label": "AnchorageTokenV2 verified implementation",
+            "url": "https://eth.blockscout.com/address/0xd8e25d31606e3f5b722396a936c76c028a8a72ab?tab=contract"
+          },
+          {
+            "label": "Morph pinned RPC",
+            "url": "https://rpc.morphl2.io"
+          }
+        ],
+        "evidence": "Only PAUSER_ROLE member, with no code. It can pause and unpause transfers, minting and burning. It cannot mint."
+      },
+      {
+        "chain": "morph-l2",
+        "address": "0x8875b3fc7a66d48cdc1cba611a66b3a5ecd75d23",
+        "label": "USDGO Morph blocklist authority",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "deploymentRefs": [
+          "morph-l2:0x4cf5920df52f5b1f246e2e38e1786ae1cf03ecf5"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 31822400,
+        "failureDomainKeys": [
+          "issuer:anchorage-digital-bank"
+        ],
+        "sources": [
+          {
+            "label": "AnchorageTokenV2 verified implementation",
+            "url": "https://eth.blockscout.com/address/0xd8e25d31606e3f5b722396a936c76c028a8a72ab?tab=contract"
+          },
+          {
+            "label": "Morph pinned RPC",
+            "url": "https://rpc.morphl2.io"
+          }
+        ],
+        "evidence": "Only BLOCKLISTER_ROLE member, with no code. It can block and unblock accounts. It cannot mint."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -361,7 +586,7 @@
         {"label":"Morph RPC block 27764553","url":"https://rpc.morphl2.io"},
         {"label":"Anchorage USDGO reserve archive and issuer notices","url":"https://www.anchorage.com/platform/usdgo-reserve-attestations"}
       ],
-      "evidence": "Historical Solana signer and shared-program observations remain unchanged. On 2026-10-03, pinned Ethereum block 26114898/hash 0xacfd1635574095212e3ce1303b8b9d563339a7df9d9e22e32a1d08d80a248aaf and Morph block 27764553/hash 0xe046966c8da6ebdd8b98eb0d0407f3a2f92ec96584dffdca2a8151ddca1ef640 established matching verified AnchorageTokenV2 runtime and complete minter, manager and upgrader role enumeration, plus default administrator. All four authority addresses have empty code on both chains. Native EVM mint powers are retained here rather than misclassified as unknown representation controls. Existing independent monthly reserve examinations compare reserve assets with redeemable native USDGO liabilities; covered-stablecoin terms require daily aggregate backing. The 2026-02-10 through 2026-10-03 public incident review searched Anchorage/OSL announcements, reserve archive, OCC records and Rekt/SlowMist cross-checks alongside the exact current implementation/role inventory; no publicly reported USDGO mint/control compromise was located. This is reviewed public-history absence, not an undisclosed-incident guarantee or independent key-custody attestation.",
+      "evidence": "Historical Solana signer and shared-program observations remain unchanged. On 2026-10-03, pinned Ethereum block 26114898/hash 0xacfd1635574095212e3ce1303b8b9d563339a7df9d9e22e32a1d08d80a248aaf and Morph block 27764553/hash 0xe046966c8da6ebdd8b98eb0d0407f3a2f92ec96584dffdca2a8151ddca1ef640 established matching verified AnchorageTokenV2 runtime and complete minter, manager and upgrader role enumeration, plus default administrator. All four authority addresses have empty code on both chains. Native EVM mint powers are retained here rather than misclassified as unknown representation controls. Existing independent monthly reserve examinations compare reserve assets with redeemable native USDGO liabilities; covered-stablecoin terms require daily aggregate backing. The 2026-02-10 through 2026-10-03 public incident review searched Anchorage/OSL announcements, reserve archive, OCC records and Rekt/SlowMist cross-checks alongside the exact current implementation/role inventory; no publicly reported USDGO mint/control compromise was located. This is reviewed public-history absence, not an undisclosed-incident guarantee or independent key-custody attestation. 2026-12-22: MINTER_BURNER_ROLE now also includes OFT adapters 0xd0c3a7d0d90adffddf97ed25d0e430e9b2e0b162 (Ethereum) and 0xcb25602a7a7795330bfb9b61517d782e3244ba04 (Morph); Solana mintAuthority is SPL multisig 55c46an9jumh3PwXQZVs45FEf4xZn68zom6Cz84fQWfa (1 of 2: 3kBCBhjX1NvT89h9Pkb1Emz2rgKVwE6BcSHHqEe95f14, C2QJ4HKLWzWRNprAmKoyd6YqXouVHFZuLKujdqtF4ZDt).",
       "reviewer": "Unknown wave W1R09 native EVM and scoped public-incident review",
       "reviewedAt": "2026-10-03",
       "disposition": "scoreable"

@@ -31,6 +31,16 @@
       "chain": "pharos",
       "address": "0x25419e949b485d481bed4ea0c5a0496f6c7f7c63",
       "decimals": 18
+    },
+    {
+      "chain": "arbitrum",
+      "address": "0x2f0ef93ce562bd192f13db1acb32d3a8aa324974",
+      "decimals": 18
+    },
+    {
+      "chain": "solana",
+      "address": "GGoMsxScPGoHRrs8Mct9znPvokRgWPTHkGeiJgGUSXmi",
+      "decimals": 9
     }
   ],
   "mechanismArchetype": "protocol-position",

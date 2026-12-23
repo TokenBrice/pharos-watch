@@ -147,9 +147,13 @@
           {
             "label": "Ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z; pinned vault roles, Safe census, gates, runtime and eight-market inventory",
             "url": "https://api-ethereum-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26197050, owner() is this verified VaultV2Supervisor and supervisor.owner() is 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd. TIMELOCK is 1209600 seconds for vault ownership transfer and guardian removal, not curator replacement. Exact supervisor source permits immediate curator replacement and sentinel addition/removal. Vault addAdapter and increaseAbsoluteCap delays are 259200 seconds; performance/management fee setters each have zero delay. Current supervisor guardian is 0xf51bf81da64ea9ad8ba33e8b806c6416c0da9218. Parameter powers do not confer underlying USDC minting.",
+        "evidence": "At Ethereum block 26197050, owner() is this verified VaultV2Supervisor and supervisor.owner() is 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd. TIMELOCK is 1209600 seconds for vault ownership transfer and guardian removal, not curator replacement. Exact supervisor source permits immediate curator replacement and sentinel addition/removal. Vault addAdapter and increaseAbsoluteCap delays are 259200 seconds; performance/management fee setters each have zero delay. At Ethereum block 26688800 (2026-12-22T22:02:47Z), the sole supervisor guardian is 0x5414fA3B8Be3a10a2a6d76F3e087Aecf091Fa4bB. Parameter powers do not confer underlying USDC minting. The Supervisor has been the vault sentinel since 2026-10-17, replacing the earlier Revoker. Its verified source only forwards guardian revokes to the vault through revoke(address,bytes); it exposes no deallocation or cap-reduction call.",
         "deploymentRefs": [
           "ethereum:0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
         ],
@@ -165,26 +169,25 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26197050,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688800,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "owners": [
             "0x1710932cf538f38e7bcfc30aaae389b24dd004f6",
-            "0x44e6e4152a60d594c175bfed42e68ad62ffb5871",
-            "0xfb3e98b5d59505ceb259e9874b4553fd27fcce3c",
-            "0x7307bf07641a794fdbc2391d0983a7f1cfa36e4b",
             "0x1936552b58be97ffd9c7c1dd28e675b7b022f16d",
-            "0xd824031d4a115590e6ff26e4e23fc346ab4cb2db",
+            "0x44e6e4152a60d594c175bfed42e68ad62ffb5871",
             "0x4c23e86a9d8506a43046c15be1b7fa0b6f3427de",
             "0x5868aaa8d66023137365adae9634a9d8834d488d",
-            "0x1dc4354b39554251d4a2c4b571906e7ebae535a3"
+            "0x7307bf07641a794fdbc2391d0983a7f1cfa36e4b",
+            "0xd824031d4a115590e6ff26e4e23fc346ab4cb2db",
+            "0xfb3e98b5d59505ceb259e9874b4553fd27fcce3c"
           ],
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         },
         "directMintAbility": "parameter-only",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197050,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "sources": [
           {
             "label": "Exact Morpho Vault V2 deployment",
@@ -221,11 +224,15 @@
           {
             "label": "Ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z; pinned vault roles, Safe census, gates, runtime and eight-market inventory",
             "url": "https://api-ethereum-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "Pinned curator() at Ethereum block 26197050 identifies this Safe. getOwners returns nine owners, wholly changed from the October 3 seven-owner roster; getThreshold is 3, replacing 2. Complete getModulesPaginated(0x1,100) returns no modules and terminal next=0x1. Guard is zero; fallback handler remains 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This Safe also holds the sole DEFAULT_ADMIN_ROLE of allocator proxy 0xaad84c80b013c34d70e54fb343d0c2f309f635e7, including UUPS upgrade authority and operator management. Vault adapter addition and cap increases have 259200-second delays, but fee setters and allocator appointment have zero delay. Signer independence, key custody and fallback noninterference are not established.",
+        "evidence": "Pinned curator() at Ethereum block 26197050 identifies this Safe. At Ethereum block 26688800 (2026-12-22T22:02:47Z), getOwners returns eight owners (0x1dc4354b39554251d4a2c4b571906e7ebae535a3 was removed on 2026-12-08) and getThreshold is 3. Complete getModulesPaginated(0x1,100) returns no modules and terminal next=0x1. Guard is zero; fallback handler remains 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. This Safe also holds the sole DEFAULT_ADMIN_ROLE of allocator proxy 0xaad84c80b013c34d70e54fb343d0c2f309f635e7, including UUPS upgrade authority and operator management. Vault adapter addition and cap increases have 259200-second delays, but fee setters and allocator appointment have zero delay. Signer independence, key custody and fallback noninterference are not established.",
         "threshold": 3,
-        "signerCount": 9,
+        "signerCount": 8,
         "deploymentRefs": [
           "ethereum:0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
         ],
@@ -241,29 +248,28 @@
           "threshold": 5,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedBlock": 26197050,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688800,
+          "observedAt": "2026-12-22",
           "source": "onchain",
           "owners": [
-            "0xc04f9610694a9e07e0d6a361bec53abeadf9cf9e",
             "0x005398827d00c2951ffb52bd91164ef402bcf105",
-            "0x2e8c25a6f7f7f34666b998813abf97d8b617f111",
-            "0x5571a6fef340a9d26f1428684b9e893ea84b46ac",
-            "0x32e5cb1a68761a0cff88d4baa21e398422b5166e",
             "0x21c1e5be991bf1544ca9759a601f66dc60083f7d",
-            "0x9a86713145f38cd688969c0ecc87b314b23254b2",
-            "0xbc27046213d34d4a153cf57a48c74d74239e8968",
+            "0x2e8c25a6f7f7f34666b998813abf97d8b617f111",
+            "0x32e5cb1a68761a0cff88d4baa21e398422b5166e",
             "0x394e6ef80c6f4ad14a891a3987d8bd1387afa0b1",
-            "0x86bd534a95fb2cc36d526ba149464c4477315c32"
+            "0x5571a6fef340a9d26f1428684b9e893ea84b46ac",
+            "0x86bd534a95fb2cc36d526ba149464c4477315c32",
+            "0x9a86713145f38cd688969c0ecc87b314b23254b2",
+            "0xc04f9610694a9e07e0d6a361bec53abeadf9cf9e"
           ],
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99"
         },
         "directMintAbility": "parameter-only",
         "threshold": 5,
-        "signerCount": 10,
+        "signerCount": 9,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197050,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "sources": [
           {
             "label": "Exact Morpho Vault V2 deployment",
@@ -304,9 +310,13 @@
           {
             "label": "Ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z; pinned vault roles, Safe census, gates, runtime and eight-market inventory",
             "url": "https://api-ethereum-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26197050, supervisor.owner() remains this Safe with threshold 5 and ten enumerated owners. Complete modules pagination returns [] and terminal 0x1; guard is zero; fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Immediate curator replacement is available through the supervisor despite its 1209600-second vault-ownership/guardian-removal timelock. Human independence and operational key custody remain unestablished.",
+        "evidence": "At Ethereum block 26688800 (2026-12-22T22:02:47Z), supervisor.owner() remains this Safe with threshold 5 and nine enumerated owners. Complete modules pagination returns [] and terminal 0x1; guard is zero; fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. Immediate curator replacement is available through the supervisor despite its 1209600-second vault-ownership/guardian-removal timelock. Human independence and operational key custody remain unestablished.",
         "deploymentRefs": [
           "ethereum:0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
         ],
@@ -321,8 +331,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197050,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "sources": [
           {
             "label": "Complete SetIsAllocator history, terminal explorer page; membership independently pinned",
@@ -335,27 +345,30 @@
           {
             "label": "Verified allocator or delegate source",
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0000aeb716a0df7a9a1aad119b772644bc089da8"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26197050 isAllocator(address) is true. Exact VaultV2 source permits allocation/deallocation within admitted adapters and caps, liquidityAdapter/liquidityData replacement and maxRate changes; it does not grant arbitrary share or USDC minting. This distinct allocator Safe is one-of-seven, not the three-of-nine curator Safe. Complete modules pagination is empty/terminal 0x1; guard zero and the standard fallback handler are pinned. Signer independence and key custody remain unknown.",
+        "evidence": "At Ethereum block 26688800 (2026-12-22T22:02:47Z), isAllocator is false for this Safe (direct role removed on 2026-11-20), but it still holds OPERATOR_ROLE on allocator proxy 0xaad84c80b013c34d70e54fb343d0c2f309f635e7, which is a vault allocator, so it can still act on allocations through that proxy within admitted adapters and caps, without a delay. One signature of six is enough. It cannot raise caps or create shares or USDC. Module pagination is empty and the guard is zero. Signer independence and key custody remain unknown.",
         "threshold": 1,
-        "signerCount": 7,
+        "signerCount": 6,
         "safe": {
           "threshold": 1,
           "owners": [
-            "0xfc615395336aade67fd853a0157001a215ea1279",
-            "0xe3fcee6b6cd564e073346f71394f60ec9adf5120",
-            "0x8ae8ee5ad6eae89836b0070ebc47af06e3d7422b",
-            "0xf83db716a1ff12f9005f98f678d8be97b8bc81d6",
             "0x0d61c8b6ca9669a36f351de3ae335e9689dd9c5b",
             "0x387cde8598e1cbb297fdc5baeba5e5c5c2735344",
-            "0xcc771952fde840e30c6802734e5ad20479c2959f"
+            "0x8ae8ee5ad6eae89836b0070ebc47af06e3d7422b",
+            "0xcc771952fde840e30c6802734e5ad20479c2959f",
+            "0xf83db716a1ff12f9005f98f678d8be97b8bc81d6",
+            "0xfc615395336aade67fd853a0157001a215ea1279"
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "observedBlock": 26197050,
-          "observedAt": "2026-10-15",
+          "observedBlock": 26688800,
+          "observedAt": "2026-12-22",
           "source": "onchain"
         }
       },
@@ -463,9 +476,13 @@
           {
             "label": "Verified allocator or delegate source",
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26197050 isAllocator(address) is true. Exact VaultV2 source permits allocation/deallocation within admitted adapters and caps, liquidityAdapter/liquidityData replacement and maxRate changes; it does not grant arbitrary share or USDC minting. This verified SteakhouseOperator is an EIP-2535 diamond owned by 0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827. Its owner can replace non-core facets. This allocator was enabled at block 26184881 on 2026-10-13; mutable helper code does not make the share token itself upgradeable."
+        "evidence": "At Ethereum block 26197050 isAllocator(address) is true. Exact VaultV2 source permits allocation/deallocation within admitted adapters and caps, liquidityAdapter/liquidityData replacement and maxRate changes; it does not grant arbitrary share or USDC minting. This verified SteakhouseOperator is an EIP-2535 diamond. At Ethereum block 26688800, owner() is the curator Safe 0x827e86072b06674a077f592a531dce4590adecdb (3-of-8), pendingOwner is zero, and the owner can add, replace or remove facets through diamondCut with no delay in the diamond. Ten accounts hold role bit 1 (RolesUpdated history and rolesOf at the pin): 0x2feed49b6b2d6c4bd6874a35a9152bb4a4f0194d, 0x3feed05a5462f2737ab48147fa06bc4cb23f5bf8, 0x4feed17213ee646f4c039082bea71135ae9ea3f0, 0x5feedece88ae69749dda1f93765b2f9246caca70, 0x70543391a4fca3844e5f46f05f085131ee253580, 0x7a175fdd0727228c66a985928c9b27104b964e8d, 0xadc33e147ddc92e03a2f9818dbededbae56829df, 0xbbf1ad10455eed600cd78a1702f7aca41c9abceb, 0xd08d6224930251acda0c2aa8e1e891a5bdcb65a4, 0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827. No verified facet source was found, so the exact powers of that role are not established. Ownership moved from 0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827 on 2026-11-17. This allocator was enabled at block 26184881 on 2026-10-13; mutable helper code does not make the share token itself upgradeable."
       },
       {
         "chain": "ethereum",
@@ -503,8 +520,8 @@
         "directMintAbility": "parameter-only",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197050,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "sources": [
           {
             "label": "Complete SetIsAllocator history, terminal explorer page; membership independently pinned",
@@ -513,58 +530,32 @@
           {
             "label": "Ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z; pinned vault roles, Safe census, gates, runtime and eight-market inventory",
             "url": "https://api-ethereum-mainnet.n.dwellir.com"
-          }
-        ],
-        "evidence": "At Ethereum block 26197050 isAllocator(address) is true. Exact VaultV2 source permits allocation/deallocation within admitted adapters and caps, liquidityAdapter/liquidityData replacement and maxRate changes; it does not grant arbitrary share or USDC minting. The address has no code at the pin; no institutional signing policy or independent-key evidence is inferred."
-      },
-      {
-        "chain": "ethereum",
-        "address": "0x8b7bd5fbece284400992177b9461c1353c6158f3",
-        "label": "bbqUSDC Revoker sentinel",
-        "role": "other",
-        "authorityType": "contract",
-        "directMintAbility": "none",
-        "canRaiseCap": false,
-        "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197050,
-        "deploymentRefs": [
-          "ethereum:0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
-        ],
-        "sources": [
-          {
-            "label": "Ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z; pinned vault roles, Safe census, gates, runtime and eight-market inventory",
-            "url": "https://api-ethereum-mainnet.n.dwellir.com"
           },
           {
-            "label": "Verified controller contract",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8b7bd5fbece284400992177b9461c1353c6158f3"
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26197050: Pinned isSentinel is true. Verified Revoker only forwards revoke(bytes) when called by its sentinel 0xf51bf81da64ea9ad8ba33e8b806c6416c0da9218; it cannot exercise the full deallocate capability otherwise available to a generic vault sentinel."
+        "evidence": "At Ethereum block 26688800 (2026-12-22T22:02:47Z), isAllocator is false for this account (direct role removed on 2026-11-20), but it still holds OPERATOR_ROLE on allocator proxy 0xaad84c80b013c34d70e54fb343d0c2f309f635e7, which is a vault allocator, so it can still act on allocations through that proxy within admitted adapters and caps, without a delay. The address has no code, so one key is enough. It cannot raise caps or create shares or underlying tokens. Key custody is not established."
       },
       {
         "chain": "ethereum",
-        "address": "0xf51bf81da64ea9ad8ba33e8b806c6416c0da9218",
+        "address": "0x5414fa3b8be3a10a2a6d76f3e087aecf091fa4bb",
         "label": "bbqUSDC guardian DAO",
         "role": "other",
         "authorityType": "contract",
         "directMintAbility": "none",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "unknown",
-        "observedAt": "2026-10-15",
-        "observedBlock": 26197050,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
         "deploymentRefs": [
           "ethereum:0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
         ],
         "sources": [
           {
-            "label": "Ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z; pinned vault roles, Safe census, gates, runtime and eight-market inventory",
-            "url": "https://api-ethereum-mainnet.n.dwellir.com"
-          },
-          {
             "label": "Verified controller contract",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf51bf81da64ea9ad8ba33e8b806c6416c0da9218"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5414fa3b8be3a10a2a6d76f3e087aecf091fa4bb"
           },
           {
             "label": "Exact LockToVote implementation and voting thresholds",
@@ -572,10 +563,37 @@
           },
           {
             "label": "Exact share-lock manager and token identity",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa383dd605ab40dcf814192dcf9bdb0dc1cc5fc2e"
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbaeee36bacf3cdad8e84b77c27386b9ac7aed8e6"
+          },
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
           }
         ],
-        "evidence": "At Ethereum block 26197050 (2026-10-15T09:34:59Z), supervisor.getGuardians(vault) returns only this Aragon OSx DAO; the same address controls the Revoker sentinel. EIP-1967 implementation is verified DAO 0x58c1f7bc62bb63fb137bc8f6d8ea6321a0501d29. Current hasPermission(DAO,0x3ea6bf8461ba6d19e947a0078e576c45a07a1af5,EXECUTE_PERMISSION,empty) is true. That LockToVote proxy points to 0x7c6bfd85714d8caa669a8dfb10bfa116f9e99928 and uses LockManagerERC20 0xa383dd605ab40dcf814192dcf9bdb0dc1cc5fc2e with bbqUSDC shares as token(). getVotingSettings returns Standard mode, support threshold 500000/1000000 (yes must exceed no), minimum participation 1/1000000, minimum approval zero, duration 86400 seconds and minimum proposer power one raw share unit. This is share-weighted lock-based voting, not a fixed multisig signer quorum. Explorer grant history identifies the observed executor but is not an exhaustive installed-plugin or permission certificate. Current shareholder concentration, human independence, key custody, all DAO upgrade/permission paths and signing policy remain unestablished. Supervisor source grants guardian vetoes, not direct ownership replacement."
+        "evidence": "At Ethereum block 26688800 (2026-12-22T22:02:47Z), supervisor.getGuardians(vault) returns only this Aragon DAO 0x5414fa3b8be3a10a2a6d76f3e087aecf091fa4bb (EIP-1967 implementation 0x58c1f7bc62bb63fb137bc8f6d8ea6321a0501d29). hasPermission(DAO, 0x992cc837a84154396a95f455c280a0b01b77e32d, EXECUTE_PERMISSION) is true for its LockToVote plugin (proxy implementation 0x7c6bfd85714d8caa669a8dfb10bfa116f9e99928); lockManager 0xbaeee36bacf3cdad8e84b77c27386b9ac7aed8e6 has token() equal to the vault share. getVotingSettings returns Standard mode, support threshold 500000/1000000, minimum participation 1/1000000, minimum approval zero, duration 86400 seconds and minimum proposer power 1e21 raw share units (1,000 shares). This is share-weighted lock-based voting, not a fixed multisig signer quorum. The Supervisor is the vault sentinel, so the guardian can revoke pending vault actions through supervisor.revoke(vault,data) and can veto pending Supervisor ownership or guardian-removal actions; it cannot mint, allocate or replace the owner. Current shareholder concentration, human independence, key custody and all DAO upgrade and permission paths remain unestablished."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x9701e28ce9a92a7589cf0e9e91cb947eeac2a7a4",
+        "label": "bbqUSDC MidnightAdapter allocator",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "unknown",
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688800,
+        "sources": [
+          {
+            "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+            "url": "https://etherscan.io/block/26688800"
+          },
+          {
+            "label": "Verified MidnightAdapterFactory",
+            "url": "https://etherscan.io/address/0xbe0d5e9092274210e12482f709b14782e0769699#code"
+          }
+        ],
+        "evidence": "At Ethereum block 26688800 (2026-12-22T22:02:47Z), isAllocator and isAdapter are true for this contract (allocator role granted on 2026-12-15). It is a Morpho Midnight fixed-term lending adapter bound to this vault: the Etherscan-verified MidnightAdapterFactory 0xBE0D5e9092274210e12482F709B14782E0769699 returns isCreated true for it. The adapter source uses the allocator role to allocate and deallocate vault USDC while Midnight offers are filled; taking offers and approving ratifiers is limited to vault allocators. It cannot raise vault caps or mint shares or USDC."
       }
     ],
     "review": {
@@ -620,9 +638,13 @@
         {
           "label": "Ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z; pinned vault roles, Safe census, gates, runtime and eight-market inventory",
           "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Ethereum block 26688800, 2026-12-22T22:02:47Z; Steakhouse Safe and vault role reads",
+          "url": "https://etherscan.io/block/26688800"
         }
       ],
-      "evidence": "Steakhouse High Yield USDC (bbqUSDC) at ethereum:0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757 is the current public ERC-4626 VaultV2 share over USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48. Deposits transfer underlying before minting; interest accrual can mint configured fee shares and recognizes adapter losses. Holder rights are residual proportional code-enforced NAV redemption, not beneficial ownership of Circle reserves or proven statutory segregation. The sole adapter 0xbfe734baab130048e20a64e800c4c2ec25756284 now accounts for eight markets at block 26197050; former cbBTC and syrupUSDC residual shares round to zero assets. At Ethereum block 26197050 (2026-10-15T09:34:59Z), receiveSharesGate, sendSharesGate and receiveAssetsGate were zero and all three setters were abdicated. Reviewed VaultV2 transfer/transferFrom and withdraw/redeem use these gates. sendAssetsGate was zero with its setter not abdicated; it governs deposit/mint, not direct withdrawal or transfer. Morpho's documented funded in-kind workflow supplies flash-loaned USDC directly to the underlying Morpho market before forceDeallocate and vault withdrawal. The root sendAssetsGate gates deposits into this vault, not that underlying-market supply, so it does not gate the documented direct-market-funded workflow. A path that actually deposits into the root vault remains subject to its deposit gate; no flash-loan availability or executable capacity is certified here. USDC freeze exposure is inherited from usdc-circle; this is not a direct share blacklist claim. Local fee/curator authority is not USDC issuer supervision or reserve-liability reconciliation. Calibration provenance (2026-10-03): original umbrella observations retained verbatim: [\"Independent human signers and key-custody procedures are not established.\", \"No exact-vault financial assurance or statutory holder priority was established.\"]. Human independence and key custody remain unverified and are priced by their dedicated control signals; financial/legal safeguards remain Backing-domain gaps. Calibration v2 (2026-10-03) reconsidered every prior removal and scoped move. Prior scoped observations retained verbatim: []. Genuine unknown implementation, controller authorization and unreadable execution state are retained as umbrella questions; identified-signer custody/independence is recorded per control, not asserted to be independently scored or resolved. Field re-justification: reconciliation=not-applicable concerns the bounded asset-backed native share-issuance path, not a declaration of independently audited financial reconciliation. Underlying USDC issuance/assurance remains inherited; supervision=none grants no prudential credit, and exact-vault financial assurance and statutory holder priority remain unverified in Backing evidence. Complete current vault role census: seven active allocators and one Revoker sentinel; the deployment helper 0x7e17ec774becd5f4f129fa5f150046dd0ece5bb0 is revoked. The curator is now three-of-nine; the separate allocator Safe is one-of-seven. Supervisor-owner remains five-of-ten. Nested allocator proxy administrator and ten operators are enumerated in its control evidence; Guardian DAO share-weighted LockToVote plugin, settings, locked share-token identity and positive execute permission are pinned; exhaustive DAO upgrade/permission paths and ultimate human concentration remain explicitly unresolved.",
+      "evidence": "Steakhouse High Yield USDC (bbqUSDC) at ethereum:0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757 is the current public ERC-4626 VaultV2 share over USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48. Deposits transfer underlying before minting; interest accrual can mint configured fee shares and recognizes adapter losses. Holder rights are residual proportional code-enforced NAV redemption, not beneficial ownership of Circle reserves or proven statutory segregation. The sole adapter 0xbfe734baab130048e20a64e800c4c2ec25756284 now accounts for eight markets at block 26197050; former cbBTC and syrupUSDC residual shares round to zero assets. At Ethereum block 26197050 (2026-10-15T09:34:59Z), receiveSharesGate, sendSharesGate and receiveAssetsGate were zero and all three setters were abdicated. Reviewed VaultV2 transfer/transferFrom and withdraw/redeem use these gates. sendAssetsGate was zero with its setter not abdicated; it governs deposit/mint, not direct withdrawal or transfer. Morpho's documented funded in-kind workflow supplies flash-loaned USDC directly to the underlying Morpho market before forceDeallocate and vault withdrawal. The root sendAssetsGate gates deposits into this vault, not that underlying-market supply, so it does not gate the documented direct-market-funded workflow. A path that actually deposits into the root vault remains subject to its deposit gate; no flash-loan availability or executable capacity is certified here. USDC freeze exposure is inherited from usdc-circle; this is not a direct share blacklist claim. Local fee/curator authority is not USDC issuer supervision or reserve-liability reconciliation. Calibration provenance (2026-10-03): original umbrella observations retained verbatim: [\"Independent human signers and key-custody procedures are not established.\", \"No exact-vault financial assurance or statutory holder priority was established.\"]. Human independence and key custody remain unverified and are priced by their dedicated control signals; financial/legal safeguards remain Backing-domain gaps. Calibration v2 (2026-10-03) reconsidered every prior removal and scoped move. Prior scoped observations retained verbatim: []. Genuine unknown implementation, controller authorization and unreadable execution state are retained as umbrella questions; identified-signer custody/independence is recorded per control, not asserted to be independently scored or resolved. Field re-justification: reconciliation=not-applicable concerns the bounded asset-backed native share-issuance path, not a declaration of independently audited financial reconciliation. Underlying USDC issuance/assurance remains inherited; supervision=none grants no prudential credit, and exact-vault financial assurance and statutory holder priority remain unverified in Backing evidence. Complete vault role census at Ethereum block 26688800: six active allocators (0xaad84c80b013c34d70e54fb343d0c2f309f635e7, 0x00b8e1509398ed692c3f326cbaf1694f9a881e27, 0xbeef5f9f39e684cf39e0770fa57a43fa46a3beef, 0xbbf1ad10455eed600cd78a1702f7aca41c9abceb, 0xfc580f2a77e85f1f47b60f096d36fdc97ce2d827, 0x9701e28ce9a92a7589cf0e9e91cb947eeac2a7a4) and the Supervisor 0x4d7bd498bb24098ca281c05519629c605407f71d as sentinel. The curator is three-of-eight; the separate one-of-six Safe is no longer a direct allocator and acts only through the allocator proxy. Supervisor-owner is five-of-nine. Nested allocator proxy administrator and ten operators are enumerated in its control evidence; Guardian DAO share-weighted LockToVote plugin, settings, locked share-token identity and positive execute permission are pinned; exhaustive DAO upgrade/permission paths and ultimate human concentration remain explicitly unresolved.",
       "reviewer": "Batch64 exact-deployment review (Rev_BbqusdcSteakhouseV2)",
       "reviewedAt": "2026-10-15",
       "unresolvedQuestions": [],
@@ -724,7 +746,7 @@
         {
           "controlRef": "bbqUSDC GnosisSafeProxy allocator",
           "subject": "key-custody-independence",
-          "question": "The exact one-of-seven allocator Safe has no publicly established independent human control, operational key custody or signing policy. Its owner census is not a custody attestation.",
+          "question": "The exact one-of-six Safe that operates the allocator proxy has no publicly established independent human control, operational key custody or signing policy. Its owner census is not a custody attestation.",
           "reviewedAt": "2026-10-15",
           "reviewer": "Batch64 exact-deployment review (Rev_BbqusdcSteakhouseV2)",
           "sources": [
@@ -736,6 +758,6 @@
         }
       ]
     },
-    "headline": "USDC-backed shares mint on deposit; a three-of-nine curator and supervisor control parameters, while Circle retains underlying issuance authority."
+    "headline": "USDC-backed shares mint on deposit; a three-of-eight curator and supervisor control parameters, while Circle retains underlying issuance authority."
   }
 }

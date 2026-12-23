@@ -11,7 +11,7 @@
         "role": "direct-minter",
         "authorityType": "contract",
         "directMintAbility": "cap-limited",
-        "capDescription": "AlToken.ceiling(AlchemistV2) is an administrator-set token mint ceiling; Alchemist collateral and LTV checks further constrain user issuance. The contract cannot raise its own ceiling.",
+        "capDescription": "AlToken.ceiling(AlchemistV2) is an administrator-set token mint ceiling; Alchemist collateral and LTV checks further constrain user issuance. The contract cannot raise its own ceiling. AlchemistV2 is currently not whitelisted (whiteList false), so it cannot mint unless an ADMIN_ROLE holder re-authorizes it.",
         "canRaiseCap": false,
         "evidence": "At Ethereum block 25770293, AlToken.ceiling(AlchemistV2) returned 1,000,000,000,000 alUSD and hasMinted returned 21,941,472.558855529... alUSD. The AlchemistV2 proxy used implementation 0x0f17d856ecc7c8ce9bd7d5b3e52a47eca5e8955a; its EIP-1967 admin slot resolved to ProxyAdmin 0xe0fc5cb7665041cda26969a2d1ceb5cd5046347d, whose owner is the separate 3-of-7 Safe 0x9e2b6378ee8ad2a4a95fe481d63caba8fb0ebbf9. The Alchemist cannot raise its own token ceiling; user issuance remains constrained by its collateral/LTV checks.",
         "sources": [
@@ -999,7 +999,7 @@
         "observedAt": "2026-10-09",
         "observedBlock": 513184751,
         "capDescription": "Borrower issuance is collateral-constrained in the pinned V3 implementation. The protocol-admin Safe can raise the MYT-share deposit cap; proxy upgrades can replace the constraint. A zero optional xBridge mint limit does not bound native minting to zero.",
-        "evidence": "At Arbitrum block 513184751 (2026-10-09T11:38:06Z, hash 0xe50e92218a9c6afcdd40e6808015235937a3aa1b230bf9443c7a923dfbdc8b04), debtToken() returned canonical alUSD, myt() returned 0xeba62b842081cef5a8184318dc5c4e4aaca9f651, depositCap is 2000000000000000000000000 raw MYT-share units and minimumCollateralization is 1111111111111111111 at 1e18 scale. The V3 Alchemist runtime is byte-identical to the fully verified Ethereum implementation: borrower _mint enforces collateralized debt, and the Alchemist cannot change its own token whitelist or optional xBridge limit. Token whitelisted(this Alchemist) is true, paused is false and mintingMaxLimitOf is zero. The October 5 verified token-source observation established that zero skips the optional xBridge rate-limit branch; its historical runtime pin remains separately cited. The known V2 minter is currently unwhitelisted. This resolves this V3 minter's mechanics, not the exhaustive historical whitelist census or upgrade authority constraints.",
+        "evidence": "At Arbitrum block 513184751 (2026-10-09T11:38:06Z, hash 0xe50e92218a9c6afcdd40e6808015235937a3aa1b230bf9443c7a923dfbdc8b04), debtToken() returned canonical alUSD, myt() returned 0xeba62b842081cef5a8184318dc5c4e4aaca9f651, depositCap is 2000000000000000000000000 raw MYT-share units and minimumCollateralization is 1111111111111111111 at 1e18 scale. The V3 Alchemist runtime is byte-identical to the fully verified Ethereum implementation: borrower _mint enforces collateralized debt, and the Alchemist cannot change its own token whitelist or optional xBridge limit. Token whitelisted(this Alchemist) is true, paused is false and mintingMaxLimitOf is zero. The October 5 verified token-source observation established that zero skips the optional xBridge rate-limit branch; its historical runtime pin remains separately cited. The known V2 minter is currently unwhitelisted. This resolves this V3 minter's mechanics, not the exhaustive historical whitelist census or upgrade authority constraints. Borrowing is paused on this Alchemist: loansPaused() was already true at block 510584266 (2026-10-01), and depositsPaused() was true by block 525377731 (2026-11-18). The admin Safe or a guardian can lift the borrowing pause.",
         "sources": [
           {
             "label": "Official Alchemix V3 Arbitrum contracts",
@@ -1260,7 +1260,9 @@
         "0x10294d57a419c8eb78c648372c5baa27fd1484af",
         "0x76b2e3c5a183970aaad2a48cf6ae79e3e16d3a0e",
         "0xcb8fa9a76b8e203d8c3797bf438d8fb81ea3326a",
-        "0xb67fa6defce4042070eb1ae1511dcd6dcc6a532e"
+        "0xb67fa6defce4042070eb1ae1511dcd6dcc6a532e",
+        "0xeb83112d925268bede86654c13d423a987587e3e",
+        "0x930750a3510e703535e943e826aba3c364ffc1de"
       ],
       "implementationAddresses": [
         "0x0f17d856ecc7c8ce9bd7d5b3e52a47eca5e8955a",
@@ -1269,14 +1271,19 @@
         "0xede1b73ad0518038f820fa57c15884898471fd84",
         "0x37704b70cba0ffd12eb039274ff46992544a1f16",
         "0x29ef9f2fa6f636eafe74e5fba057c7949a37ffa6",
-        "0x211c74db951c161c5a379363716ebdca5125ef59"
+        "0x211c74db951c161c5a379363716ebdca5125ef59",
+        "0xd5f26c90ead033554bf36227d0bbe993f6f76570",
+        "0x40ba0d16ec0a0df332de9fa394a4591b2264999e",
+        "0x031b6228a825e0e1a37653e153cea6c02b571385"
       ],
       "adminAddresses": [
         "0xe0fc5cb7665041cda26969a2d1ceb5cd5046347d",
         "0x990162afaa06f591c03dd36ecbda24a8a80f2d0c",
         "0xd4bd68da9bf9112cf2137d500c37bd9b842eae85",
         "0xf55db61d1e65718ac0d5a163b18cca3645791265",
-        "0xa44f69aeac480e23c0abfa9a55d99c9f098beac6"
+        "0xa44f69aeac480e23c0abfa9a55d99c9f098beac6",
+        "0xdf0dd1203a3a607d34ac01824abbd4f91367272b",
+        "0x31058ad1296f72203ec563f18b2f48764d7c380c"
       ],
       "canChangeMintLogic": true,
       "controlRef": "Alchemix AlchemistV2 ProxyAdmin owner Safe (0xe0fc5cb7)",

@@ -70,7 +70,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "MXNe is issuer-minted natively by Brale on Base (MINTER_ROLE verified on-chain), Solana, and Stellar; no bridge carries the claim.",
+    "summary": "MXNe is issuer-minted natively by Brale on Base, Celo, and Polygon (MINTER_ROLE verified on-chain), Solana, and Stellar; no bridge carries the claim.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-4 (lead dai-makerdao)",
     "confidence": "verified",
@@ -105,6 +105,50 @@
             "url": "https://brale.xyz/"
           }
         ]
+      },
+      {
+        "id": "celo:0x5dbe3ff971090450dbe4eac90b1e5580206522f5",
+        "destinationChain": "celo",
+        "contractAddress": "0x5dbe3ff971090450dbe4eac90b1e5580206522f5",
+        "protocol": "Brale native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "MXNe is issuer-minted natively on Celo (Brale MINTER_ROLE EOA covered by the reviewed mint-authority controls).",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "sources": [
+          {
+            "label": "Brale token contracts",
+            "url": "https://docs.brale.xyz/coverage/token-contracts"
+          }
+        ],
+        "observedBlock": 86084398
+      },
+      {
+        "id": "polygon:0x615c2f42919c7fed56a44a5c62d5ef73f748fd0f",
+        "destinationChain": "polygon",
+        "contractAddress": "0x615c2f42919c7fed56a44a5c62d5ef73f748fd0f",
+        "protocol": "Brale native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "MXNe is issuer-minted natively on Polygon (Brale MINTER_ROLE EOA covered by the reviewed mint-authority controls).",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-23",
+        "sources": [
+          {
+            "label": "Brale token contracts",
+            "url": "https://docs.brale.xyz/coverage/token-contracts"
+          }
+        ],
+        "observedBlock": 99519754
       },
       {
         "id": "solana:6zYgzrT7X2wi9a9NeMtUvUWLLmf2a8vBsbYkocYdB9wa",

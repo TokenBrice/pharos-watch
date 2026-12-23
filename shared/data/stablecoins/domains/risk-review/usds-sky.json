@@ -128,8 +128,8 @@
         ],
         "liquidationMechanism": "When a Vault becomes unsafe under its ilk's safety-adjusted Spot value, Dog.bark confiscates the position, assigns its debt to Vow, and promptly starts that ilk's Clipper Dutch auction; auction price decreases over time and can be reset under per-ilk parameters.",
         "liquidationDelaySec": 0,
-        "backstop": "Collateral-auction proceeds cancel the seized debt; residual system debt is recorded in Vow, can first be netted against protocol surplus, and can become eligible for the documented governance-token debt-auction mechanism after the debt-queue delay.",
-        "shutdownOrBadDebtBehavior": "Uncovered liquidation debt remains in Vow's debt queue and can mature into debt-auction-eligible bad debt. Sky's archived End documentation describes system caging and collateral settlement but marks End deprecated, so this profile does not treat emergency shutdown as a currently active guarantee.",
+        "backstop": "Collateral-auction proceeds cancel the seized debt; residual system debt is recorded in Vow and can be netted against protocol surplus. Debt auctions are disabled on chain (Vow.sump set to the maximum value since May 2025), so any SKY mint to recapitalize requires a governance action.",
+        "shutdownOrBadDebtBehavior": "Uncovered liquidation debt remains in Vow's debt queue; debt auctions are disabled, so it needs protocol surplus or a governance action to be covered. Sky's archived End documentation describes system caging and collateral settlement but marks End deprecated, so this profile does not treat emergency shutdown as a currently active guarantee.",
         "failureDomainKeys": [
           "sky-oracle-signers",
           "sky-governance",

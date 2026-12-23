@@ -123,6 +123,11 @@
       "chain": "arc",
       "address": "0x0dc6b79f3c3854e4d74514fd4d29be6c96beee39",
       "decimals": 6
+    },
+    {
+      "chain": "xlayer",
+      "address": "0xd503b0581aa504e75b345bf4cb8c359d8d1a042f",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",
