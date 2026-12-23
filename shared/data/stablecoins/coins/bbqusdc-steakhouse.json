@@ -62,6 +62,20 @@
   "collateralQuality": "exotic",
   "custodyModel": "onchain",
   "governanceQuality": "wrapper",
+  "notices": [
+    {
+      "type": "info",
+      "title": "Steakhouse lists this vault as legacy",
+      "message": "Steakhouse includes this Ethereum v1 vault in its Legacy Vaults list and recommends moving to its current product lines. It says legacy vaults continue to run and remain available.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Steakhouse: legacy vaults",
+          "url": "https://www.steakhouse.financial/docs/products/vault-products/legacy-vaults"
+        }
+      ]
+    }
+  ],
   "yieldConfig": {
     "yieldSource": "Smokehouse USDC MetaMorpho vault",
     "yieldType": "lending-vault"

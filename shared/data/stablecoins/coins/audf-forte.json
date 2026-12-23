@@ -19,7 +19,7 @@
     "url": "https://www.forteaud.com/transparency",
     "provider": "Horizon Nexus (Audit) Pty Ltd independent reasonable-assurance report on Forte's AUDF reserve bank-account balance",
     "attestorTier": "niche",
-    "cadence": "ad-hoc",
+    "cadence": "monthly",
     "attestorJurisdiction": "Australia",
     "latestReport": {
       "periodEnd": "2026-09-30",

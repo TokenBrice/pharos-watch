@@ -57,5 +57,19 @@
     }
   ],
   "collateralQuality": "alt-lst-bridged-or-mixed",
-  "governanceQuality": "dao-governance"
+  "governanceQuality": "dao-governance",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Part of HOLLAR supply has no collateral after an exploit",
+      "message": "An exploit on December 3, 2026 borrowed apyUSD out of Hydration's money market. Governance wrote off part of the loss by minting 1,293,000 HOLLAR, about 13% of supply, with no borrower collateral behind it.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Hydration referendum 475",
+          "url": "https://hydration.subsquare.io/referenda/475"
+        }
+      ]
+    }
+  ]
 }

@@ -13,7 +13,6 @@
   "mechanismArchetype": "cdp",
   "llamaId": "363",
   "detailProvider": "defillama",
-  "geckoId": "celo-japanese-yen",
   "proofOfReserves": {
     "type": "real-time",
     "url": "https://reserve.mento.org/",

@@ -8,7 +8,7 @@
     "governance": "centralized"
   },
   "collateral": "At the 2026-11-30 23:59 UTC snapshot (published 2026-12-03), Hermetica reported $2,764,999.44 total backing against $2,703,225.17 USDh across Clear Street ($1,082,965.43 net: $871,666.00 STRC, $324,936.00 SATA, and -$113,636.57 USD margin debit), Copper ($1,029,457.67 unitemized including unrealized P&L), Ethereum Settlement Wallet ($494,846.75 STRCx plus $52,405.15 unitemized), Reserve Fund ($100,105.95 USDC), and Stacks Redeeming Reserve ($5,218.50 unitemized); 39.32% remains unitemized.",
-  "pegMechanism": "Approved participants mint and redeem USDh against USDC or USDT through Hermetica's KYC-gated primary market. Documentation describes BTC spot and short-perpetual hedging, while recent monthly reserve reports identify substantial STRC/SATA and STRCx digital-credit exposure alongside unitemized Copper positions. Redemption can pause for unreliable valuation feeds, but current public disclosures do not establish the exact price-source topology.",
+  "pegMechanism": "Approved participants mint and redeem USDh against USDC or USDT through Hermetica's KYC-gated primary market. Documentation describes BTC spot and short-perpetual hedging, while recent monthly reserve reports identify substantial STRC/SATA and STRCx digital-credit exposure alongside unitemized Copper positions. Redemption can pause for unreliable valuation feeds; Hermetica does not disclose the feeds behind its off-chain valuation, while the Stacks contract prices USDCx at a fixed 1:1 and sBTC from Pyth.",
   "mechanismArchetype": "synthetic-delta-neutral",
   "implementationLaunchDate": "2024-09-19",
   "mechanismArchetypeReview": {

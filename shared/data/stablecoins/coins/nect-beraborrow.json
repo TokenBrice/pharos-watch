@@ -3,13 +3,13 @@
   "name": "Nectar",
   "symbol": "NECT",
   "brand": "Beraborrow",
-  "oneLiner": "NECT is Beraborrow's Liquity v2-style overcollateralized stablecoin on Berachain, minted against iBGT, WBERA, BTC/ETH variants, and Kodiak Island LPs.",
+  "oneLiner": "NECT is Beraborrow's CDP stablecoin on Berachain, mostly minted against everBTC, a receipt for BTC held elsewhere, and NECT liquidity positions.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Berachain-native Collateral Vault branches: iBGT (Infrared liquid staked BGT), iBERA, WBERA, pumpBTC, solvBTC, solvBTC.bbn, uniBTC, beraETH, Stakestone ETH, WETH, ylstETH, rsETH, and Kodiak Island LP pairs (WBTC-HONEY, WETH-HONEY, WETH-WBTC)",
-  "pegMechanism": "Overcollateralized CDP with redemption for collateral at $1 face value (Liquity-style); operates on Berachain (not Ethereum or a Stage 1 L2)",
+  "collateral": "Mostly everBTC (a Beraborrow-issued receipt for BTC held elsewhere) and NECT liquidity positions (uniBTC-NECT, WBTC-NECT), plus smaller Berachain Collateral Vault branches such as OHM, WETH, Kodiak Island LPs, BTC and ETH derivatives, WBERA, iBGT and iBERA",
+  "pegMechanism": "Overcollateralized CDP with Liquity-style redemption at $1 face value against the DenManager branches only; the newer permissioned positions behind most NECT debt cannot be redeemed; operates on Berachain (not Ethereum or a Stage 1 L2)",
   "mechanismArchetype": "cdp",
   "llamaId": "329",
   "detailProvider": "defillama",
@@ -47,7 +47,7 @@
     "breakerScope": "nect-beraborrow",
     "display": {
       "url": "https://beraborrow.gitbook.io/docs/additional-resources/contract-addresses",
-      "label": "Beraborrow contracts"
+      "label": "Beraborrow contracts (13 original branches, not the full system)"
     },
     "inputs": {
       "primary": {

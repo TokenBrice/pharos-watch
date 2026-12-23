@@ -102,6 +102,22 @@
           "url": "https://www.mintscan.io/kava/proposals/222"
         }
       ]
+    },
+    {
+      "type": "warning",
+      "title": "Part of USDX supply has no collateral behind it",
+      "message": "On December 23, 2026, about 2.42 million of 7.71 million USDX (31%) was debt left by past liquidations with no collateral behind it. Kava starts auctions to cover such debt only above 100 million USDX, more than the whole supply.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Kava: CDP parameters",
+          "url": "https://api.data.kava.io/kava/cdp/v1beta1/params"
+        },
+        {
+          "label": "Kava: USDX principal by collateral",
+          "url": "https://api.data.kava.io/kava/cdp/v1beta1/totalPrincipal"
+        }
+      ]
     }
   ]
 }

@@ -2,14 +2,14 @@
   "id": "rusd-reservoir",
   "name": "Reservoir rUSD",
   "symbol": "rUSD",
-  "oneLiner": "rUSD is Reservoir's mintable dollar stablecoin, redeemable 1:1 for USDC, USDT, or USD1 and backed by a mixed RWA and digital-asset balance sheet.",
+  "oneLiner": "rUSD is Reservoir's dollar stablecoin, redeemable 1:1 for USDC through its Peg Stability Module and backed by a mixed RWA and digital-asset balance sheet.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized-dependent",
     "rwa": true
   },
   "collateral": "Reservoir protocol balance sheet of stablecoin PSM liquidity, RWA allocations, DeFi lending markets, and governance-approved credit strategies monitored through Reservoir's live reserve endpoint",
-  "pegMechanism": "Users can mint and redeem rUSD 1:1 against USDC, USDT, or USD1 through Reservoir's Peg Stability Module, while Credit Enforcer contracts constrain liquidity, solvency, and capital ratios before protocol asset reallocations.",
+  "pegMechanism": "Users mint rUSD 1:1 against USDC through the Credit Enforcer and the USDC Peg Stability Module, and can redeem it 1:1 for USDC while that module holds USDC. Minting through the USDT and USD1 modules is restricted to Reservoir roles. The Credit Enforcer does not currently enforce a ratio floor: its minimum liquidity, asset and equity ratios are set to zero on Ethereum.",
   "mechanismArchetype": "rwa-credit-fund",
   "llamaId": "217",
   "detailProvider": "defillama",
@@ -136,6 +136,21 @@
     },
     {
       "chain": "pharos",
+      "address": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+      "decimals": 18
+    },
+    {
+      "chain": "plasma",
+      "address": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+      "decimals": 18
+    },
+    {
+      "chain": "megaeth",
+      "address": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
+      "decimals": 18
+    },
+    {
+      "chain": "xdc",
       "address": "0x09d4214c03d01f49544c0448dbe3a27f768f2b34",
       "decimals": 18
     }

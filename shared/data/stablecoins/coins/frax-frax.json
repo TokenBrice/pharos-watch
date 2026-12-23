@@ -7,7 +7,7 @@
     "backing": "rwa-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Frax's separate Legacy FRAX balance sheet is mostly protocol-owned FRAX, sFRAX, and LFRAX, with smaller frxUSD, USDe, frxETH-family, and other strategy or volatile exposures. The tokenized money-market and T-bill funds on Frax's combined balance sheet (WTGXX, BUIDL, USTB) are held as frxUSD reserves.",
+  "collateral": "Frax's separate Legacy FRAX balance sheet is mostly protocol-owned FRAX, sFRAX, and LFRAX, with smaller frxUSD, USDe, frxETH-family, and other strategy or volatile exposures. On December 23, 2026 that sheet listed about $106.4 million of assets against $121.3 million of liabilities, and reported $29.1 million of locked liquidity separately. The tokenized money-market and T-bill funds on Frax's combined balance sheet (WTGXX, BUIDL, USTB) are held as frxUSD reserves.",
   "pegMechanism": "AMO smart contracts and governance attempt to maintain ≥100% collateralization; the USD peg uses Chainlink oracles and governance-approved reference rates. FRAX holders have no guaranteed right to redeem for reserve assets.",
   "llamaId": "6",
   "detailProvider": "defillama",

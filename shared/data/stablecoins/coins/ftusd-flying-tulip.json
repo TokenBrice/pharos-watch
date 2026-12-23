@@ -2,7 +2,7 @@
   "id": "ftusd-flying-tulip",
   "name": "Flying Tulip USD",
   "symbol": "ftUSD",
-  "oneLiner": "ftUSD is Flying Tulip's non-yielding base dollar; Ethereum and Sonic lend stablecoins and run borrow-and-stake carry, while sftUSD receives yield.",
+  "oneLiner": "ftUSD is Flying Tulip's non-yielding base dollar; Ethereum, Sonic and BSC lend stablecoins and run borrow-and-stake carry, while sftUSD receives yield.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"

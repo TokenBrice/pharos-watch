@@ -74,8 +74,8 @@
     {
       "type": "danger",
       "title": "Active allowance-sweep exploit on token contract",
-      "message": "Any HCHF allowance a holder approves can be taken by bots within seconds. HLiquity's immutable wrapper inherits an ungated transferFrom function, and 10 holders lost 5,907.60 HCHF across four waves through October 3, 2026. Direct transfers and Stability Pool exits still work, but redemptions need an atomic HIP-551 batch that Hedera plans to retire around March 2027 with no replacement deployed.",
-      "asOf": "2026-11-26",
+      "message": "Any HCHF allowance a holder grants to HLiquity's contracts, which redemptions require, can be taken by bots within seconds. HLiquity's immutable wrapper inherits an ungated transferFrom function, and 10 holders lost 5,907.60 HCHF across four waves through October 3, 2026. Smaller sweeps followed October 22 and December 16. Direct transfers and Stability Pool exits still work, but redemptions need an atomic HIP-551 batch that Hedera plans to retire around March 2027 with no replacement deployed.",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "HLiquity: security advisory",

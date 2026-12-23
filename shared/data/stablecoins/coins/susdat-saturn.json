@@ -162,6 +162,18 @@
           "url": "https://app.saturn.credit/api/analytics/reserves"
         }
       ]
+    },
+    {
+      "type": "warning",
+      "title": "3% fee on deposits and on redemptions",
+      "message": "The sUSDat contract charged 3% on deposits and 3% on processed redemptions on December 23, 2026, while its Elevated market mode was on. The redemption fee is set when a request is processed, not when it is made.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "sUSDat contract on Ethereum",
+          "url": "https://etherscan.io/address/0xd166337499e176bbc38a1fbd113ab144e5bd2df7"
+        }
+      ]
     }
   ]
 }

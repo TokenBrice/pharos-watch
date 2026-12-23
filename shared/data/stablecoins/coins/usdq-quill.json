@@ -38,6 +38,24 @@
   "infrastructures": [
     "liquity-v2"
   ],
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Shut-down SCR market leaves USDQ about 50% backed",
+      "message": "On December 23, 2026, Quill's collateral was worth about $59,600 against about 118,550 USDQ of debt, because the SCR market that shut down in April 2026 still carries about 89,700 USDQ of debt with almost no collateral. Normal redemption draws only on the three open markets, which carry about 24% of the debt.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "Quill CollateralRegistry on Scroll",
+          "url": "https://scrollscan.com/address/0x358d90036e70542ae24b3813c0efecc1f8811442"
+        },
+        {
+          "label": "Quill SCR TroveManager on Scroll",
+          "url": "https://scrollscan.com/address/0x862ec870184a66fd3ed6bd7e122bc18355002076"
+        }
+      ]
+    }
+  ],
   "liveReservesConfig": {
     "adapter": "liquity-v2-branches",
     "version": 2,

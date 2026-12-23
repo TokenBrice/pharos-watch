@@ -209,6 +209,11 @@
       "chain": "robinhood",
       "address": "0x00000000d61733e7a393a10a5b48c311abe8f1e5",
       "decimals": 18
+    },
+    {
+      "chain": "celo",
+      "address": "0x00000000d61733e7a393a10a5b48c311abe8f1e5",
+      "decimals": 18
     }
   ],
   "custodyModel": "mixed",

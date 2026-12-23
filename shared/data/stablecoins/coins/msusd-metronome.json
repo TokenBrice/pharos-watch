@@ -9,7 +9,7 @@
     "governance": "centralized-dependent"
   },
   "collateral": "USDC (including USDC.e), USDT (Hemi), DAI, ETH, WBTC, OP, sfrxETH, and Vesper Finance yield-bearing tokens (vaUSDC, vaETH, vaSTETH, vaWSTETH, vaOP, vaRETH, vaCBETH); FRAX and vaFRAX accepted but currently inactive; collateral factors range 70 to 85%",
-  "pegMechanism": "Collateralized CDP: users deposit crypto collateral to mint msUSD and repay debt to reclaim collateral, with no direct holder redemption of collateral. Metronome's September 16, 2026 recovery update reports that treasury-funded buybacks and an $8 million USDC loan closed the July underbacking. Metronome describes the synth swap as closed indefinitely, but on December 22, 2026 the Ethereum, Optimism and Base contracts still allowed swaps between msUSD and msETH at a 10% fee. Treasury buybacks and MetBasis liquidity support peg recovery.",
+  "pegMechanism": "Collateralized CDP: users deposit crypto collateral to mint msUSD and repay debt to reclaim collateral, with no direct holder redemption of collateral. A separate AMO contract can mint msUSD without CDP collateral; on December 23, 2026 it accounted for about 82% of the Ethereum supply, part of it held in a vault. Metronome's September 16, 2026 recovery update reports that treasury-funded buybacks and an $8 million USDC loan closed the July underbacking. Metronome describes the synth swap as closed indefinitely, but on December 22, 2026 the Ethereum, Optimism and Base contracts still allowed swaps between msUSD and msETH at a 10% fee. Treasury buybacks and MetBasis liquidity support peg recovery.",
   "mechanismArchetype": "cdp",
   "llamaId": "326",
   "detailProvider": "defillama",

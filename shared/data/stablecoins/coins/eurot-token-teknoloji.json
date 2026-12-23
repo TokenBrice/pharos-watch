@@ -58,5 +58,23 @@
   ],
   "custodyModel": "institutional-unregulated",
   "governanceQuality": "single-entity",
-  "launchDate": "2023-08-28"
+  "launchDate": "2023-08-28",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "All EUROT sits in the issuer's own wallet",
+      "message": "On December 23, 2026, the issuer's own address held the entire on-chain EUROT supply: 160,000 on Avalanche, with none on Ethereum or Polygon. Turkey's Capital Markets Board lists Token Teknoloji among crypto-asset service providers in liquidation.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "EUROT on Avalanche",
+          "url": "https://snowscan.xyz/address/0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c"
+        },
+        {
+          "label": "Capital Markets Board of Turkey: providers in liquidation",
+          "url": "https://spk.gov.tr/kurumlar/kripto-varlik-hizmet-saglayicilar/tasfiye-surecinde-olanlar-listesi"
+        }
+      ]
+    }
+  ]
 }

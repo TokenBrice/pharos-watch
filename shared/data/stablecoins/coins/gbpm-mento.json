@@ -49,7 +49,7 @@
   ],
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "custodyModel": "onchain",
-  "governanceQuality": "multisig",
+  "governanceQuality": "dao-governance",
   "liveReservesConfig": {
     "adapter": "mento",
     "version": 3,

@@ -13,7 +13,7 @@
   "variantOf": "usdc-circle",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdc-circle",
-  "collateral": "USDC held idle or supplied on Base through a sole MorphoMarketV1AdapterV2. As of 2026-11-27, the book is concentrated in cbBTC-backed lending alongside WETH, cbETH, and wstETH borrower markets; these are borrower collateral, not assets held directly by the vault.",
+  "collateral": "USDC held idle or supplied on Base through its MorphoMarketV1AdapterV2. As of 2026-11-27, the book is concentrated in cbBTC-backed lending alongside WETH, cbETH, and wstETH borrower markets; these are borrower collateral, not assets held directly by the vault.",
   "pegMechanism": "ERC-4626 shares represent a proportional USDC-denominated lending position on Base. Interest and fee-share accrual change assets per share; bad debt reduces NAV. Ordinary withdrawals burn shares for idle USDC plus liquidity available through the selected liquidity adapter (currently pointing to the cbBTC/USDC market). VaultV2 maxWithdraw and maxRedeem deliberately return zero as conservative underestimates, not measurements of available exit liquidity. As of 2026-11-27, the current adapter's force-deallocation penalty is 0.001% of assets deallocated; this separate route still requires market liquidity and is not an ordinary withdrawal fee.",
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,

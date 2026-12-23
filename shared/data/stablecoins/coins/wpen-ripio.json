@@ -10,7 +10,7 @@
     "pegCurrency": "PEN",
     "governance": "centralized"
   },
-  "collateral": "Ripio describes wPEN as a 1:1 Peruvian-sol token backed by local-currency liquid instruments under its wFIAT framework. The reviewed public archive publishes token-specific certifications for wARS, wBRL, wCOP, and wMXN, but no wPEN-specific report or instrument split was found there on 2026-10-01. A September 16 issuer announcement claims independently attested collateral for the full suite without linking a wPEN report.",
+  "collateral": "Ripio describes wPEN as a 1:1 Peruvian-sol token backed by local-currency liquid instruments under its wFIAT framework. An accountant certification signed on October 16, 2026 reports 132,950 wPEN outstanding on September 30, 2026, backed by 134,559.76 in soles deposited with an unnamed institution in Colombia. It is not an audit or review and gives no instrument split. A September 16 issuer announcement claims independently attested collateral for the full suite without linking a wPEN report.",
   "pegMechanism": "Fiat-backed PEN stablecoin under Ripio's wFIAT framework: a Ripio subsidiary mints and burns supply via role-based access control against PEN collateral, targeting 1 WPEN = 1 PEN through markets or available ramps. The wFIAT whitepaper expressly denies token holders any issuer redemption right or claim to funds.",
   "mechanismArchetype": "fiat-cash",
   "geckoId": "peruvian-sol",
@@ -71,6 +71,16 @@
       "chain": "hyperevm",
       "address": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
       "decimals": 18
+    },
+    {
+      "chain": "arc",
+      "address": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+      "decimals": 18
+    },
+    {
+      "chain": "tempo",
+      "address": "0x20c0000000000000000000003f814455136426e3",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",
@@ -79,17 +89,17 @@
   "notices": [
     {
       "type": "info",
-      "title": "No per-token reserve attestation published",
-      "message": "Ripio publishes per-token reserve certifications for other wFIAT regional stablecoins, but no dedicated reserve attestation is published for WPEN.",
-      "asOf": "2026-11-26",
+      "title": "Reserve certification is not an audit",
+      "message": "Ripio publishes an accountant certification for wPEN as of September 30, 2026. It reports full backing in soles at an unnamed institution in Colombia and states that it is not an audit or review.",
+      "asOf": "2026-12-23",
       "sources": [
         {
-          "label": "Ripio: local stablecoins",
-          "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+          "label": "Ripio: wFIAT attestations",
+          "url": "https://www.ripio.com/en/wfiat-attestations"
         },
         {
-          "label": "Ripio: wFIAT whitepaper",
-          "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf"
+          "label": "wPEN certification, September 30, 2026",
+          "url": "https://statics.ripio.com/wfiat-attestations/Token%20wPEN%2009.30.2026%20Certification.pdf"
         }
       ]
     }

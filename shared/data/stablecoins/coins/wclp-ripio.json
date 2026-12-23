@@ -90,9 +90,13 @@
     {
       "type": "info",
       "title": "Reserve certification requires clarification",
-      "message": "Ripio's latest published June 30, 2026 reserve certification contains unresolved scope ambiguities and does not establish an independent per-chain liability reconciliation for WCLP.",
-      "asOf": "2026-11-26",
+      "message": "Ripio's accountant certification as of September 30, 2026 reports 66,565,100 wCLP against CLP 67,402,553, but its concluding statement says the backing is in Argentine pesos. It is not an audit or review and gives no per-chain breakdown.",
+      "asOf": "2026-12-23",
       "sources": [
+        {
+          "label": "wCLP certification as of September 30, 2026",
+          "url": "https://statics.ripio.com/wfiat-attestations/Token%20wCLP%2009.30.2026%20Certification.pdf"
+        },
         {
           "label": "Ripio: local stablecoins",
           "url": "https://www.ripio.com/en/cryptos/local-stablecoins"

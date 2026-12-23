@@ -97,6 +97,24 @@
       }
     }
   },
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Redemptions not settling",
+      "message": "Lorenzo has not posted a new sUSD1+ Unit NAV on BNB Chain since November 6, 2026, so the NAV has stayed at 1.0356 and withdrawals requested since November 3 cannot be claimed. On December 23, 2026 the vault held about 570 USD1 to pay claims.",
+      "asOf": "2026-12-23",
+      "sources": [
+        {
+          "label": "BscScan: sUSD1+ vault",
+          "url": "https://bscscan.com/address/0x4f2760b32720f013e900dc92f65480137391199b"
+        },
+        {
+          "label": "BscScan: last Unit NAV posting",
+          "url": "https://bscscan.com/tx/0xe5699f2bbe5a5b736959bf7fbc932bb0d460d23ecede6137cd1a5b88257102d3"
+        }
+      ]
+    }
+  ],
   "launchDate": "2025-07-18",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

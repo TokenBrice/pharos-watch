@@ -31,7 +31,7 @@
     "navToken": false
   },
   "collateral": "R25 describes a portfolio of tokenized money-market funds and stablecoins. Current fund identities, allocation weights, custodians and an independently reconciled reserve report are not established. The purchase agreement identifies RiftWriter Company Limited as issuer and states that rcUSD is not secured by the issuer's assets.",
-  "pegMechanism": "The purchase agreement prices rcUSD at $1 per token, payable in USDC. Eligible holders may deliver rcUSD to RiftWriter Company Limited for a face-value payment in USDC at the issuer-published USD/USDC exchange rate after satisfactory KYC and token delivery. Transfer and jurisdiction restrictions apply. Redemption capacity, fees and a completed-payout deadline are undisclosed; the six-hour delivery term concerns purchases, not redemption. Staking produces the separate yield-bearing rcUSDp receipt.",
+  "pegMechanism": "The purchase agreement prices rcUSD at $1 per token, payable in USDC. On Sui, wallets that R25 has whitelisted after KYC mint and redeem rcUSD 1:1 against USDC through R25's vault contract, which deducts no fee. A redemption pays instantly within a daily wallet allowance (10,000 rcUSD as of December 2026), a vault-wide instant quota and the vault's USDC balance; otherwise it issues a claim ticket that matures at 07:00 UTC on a later day (requests made before 07:00 UTC mature the next day) and pays if the vault is funded. The redemption agreement itself binds no payout deadline. Transfer and jurisdiction restrictions apply. Staking produces the separate yield-bearing rcUSDp receipt.",
   "llamaId": "464",
   "detailProvider": "defillama",
   "links": [
@@ -80,13 +80,17 @@
   "notices": [
     {
       "type": "info",
-      "title": "Reserve mix and redemption terms incomplete",
-      "message": "Published rcUSD agreements describe an unsecured issuer obligation with permissioned USDC redemption, while current reserve weights, custody, fees, and payout timing remain unverified with no reserve audit. rcUSDp is a separate staking receipt.",
-      "asOf": "2026-11-26",
+      "title": "Reserve mix and custody unverified",
+      "message": "Whitelisted wallets redeem rcUSD for USDC through R25's Sui vault contract, instantly within set limits and otherwise from the next day at the earliest if the vault is funded. Reserve weights and custody remain unverified, with no reserve audit.",
+      "asOf": "2026-12-23",
       "sources": [
         {
           "label": "R25: audit reports",
           "url": "https://docs.r25.xyz/docs/security/audit-reports"
+        },
+        {
+          "label": "R25 rcUSD whitelist vault on Sui",
+          "url": "https://suiscan.xyz/mainnet/object/0xa3e3a3b7d65a72aeb89f49547d770f0320e4fc3c61e03915c258f3efc489202c"
         }
       ]
     }
