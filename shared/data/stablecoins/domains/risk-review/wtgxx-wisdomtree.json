@@ -57,7 +57,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "WTGXX has eight verified native issuer deployments across Arbitrum, Avalanche, Base, Ethereum, Optimism, Plume, Stellar, and Solana. The six EVM contracts expose issuer REGISTRAR_ROLE mint/burn and DEFAULT_ADMIN_ROLE beacon-upgrade paths; Stellar WTGX (anchored to WTGXX per WisdomTree's stellar.toml) and Solana Token-2022 mint Em46fxxwgY2RRoUbBMSbEjJwY62x3ESMNdhnsGpEKewm are direct issuer-native deployments. No OFT/OToken adapter, lockbox, escrow, peer, validator, DVN, bridge pause, or route-specific rate-limit machinery was found; no representation route is verified.",
+    "summary": "WTGXX has nine verified native issuer deployments across Arbitrum, Avalanche, Base, Ethereum, Optimism, Plume, Stellar, Solana, and Tempo. The Tempo TIP-20 token mints through ISSUER_ROLE. The six beacon-proxy EVM contracts expose issuer REGISTRAR_ROLE mint/burn and DEFAULT_ADMIN_ROLE beacon-upgrade paths; Stellar WTGX (anchored to WTGXX per WisdomTree's stellar.toml) and Solana Token-2022 mint Em46fxxwgY2RRoUbBMSbEjJwY62x3ESMNdhnsGpEKewm are direct issuer-native deployments. No OFT/OToken adapter, lockbox, escrow, peer, validator, DVN, bridge pause, or route-specific rate-limit machinery was found; no representation route is verified.",
     "reviewedAt": "2026-11-27",
     "reviewer": "Pharos Listing Policy v2 PR-1B pinned 8-chain review",
     "confidence": "verified",
@@ -313,6 +313,33 @@
           {
             "label": "WTGXX Solana token metadata JSON",
             "url": "https://gateway.pinata.cloud/ipfs/bafkreihnnhylzhkciuwik5hn25mglaigxlsjeqvw5lmpmpu3ioyoe32y74"
+          }
+        ]
+      },
+      {
+        "id": "tempo:0x20c000000000000000000000529e2e73b496eb54",
+        "destinationChain": "tempo",
+        "canonicalChain": "tempo",
+        "contractAddress": "0x20c000000000000000000000529e2e73b496eb54",
+        "protocol": "WisdomTree native WTGXX issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native WTGXX TIP-20 deployment (6 decimals, 1,500,007 supply at Tempo block 55161772 on 2026-12-22). ISSUER_ROLE holder 0x726D3b3e18e301719b383FdE4F99A5d31B9438e5 mints directly; no bridge adapter, peer or escrow was identified.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 55161772,
+        "sources": [
+          {
+            "label": "WisdomTree WTGXX FAQ (lists Tempo)",
+            "url": "https://dataspanapi.wisdomtree.com/pdr/documents/WEBSITE_FUND_DETAILS/WDT/US/EN-US/WTGXX_3/"
+          },
+          {
+            "label": "Tempo token list",
+            "url": "https://tokenlist.tempo.xyz/list/4217"
           }
         ]
       }

@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "EURC has nine native issuer deployments in Circle's current address registry and August 2026 examination, including Arc, Plasma, and Cronos. Seven EVM deployments expose chain-local MasterMinter and token-owner controls; Solana and Stellar retain 2-of-4 issuer multisigs. The previously reviewed five EVM proxy-admin paths have no on-chain delay. Arc and Plasma native role identities and custom proxy slots are now observed, while full proxy-admin execution and off-chain key-custody reviews remain incomplete. Polygon, Sonic, Tempo, and Cardano are bridge representations and remain outside Mint Authority.",
+    "summary": "EURC has nine native issuer deployments in Circle's current address registry and August 2026 examination, including Arc, Plasma, and Cronos, plus Ink, which the registry now lists. Seven EVM deployments expose chain-local MasterMinter and token-owner controls; Solana and Stellar retain 2-of-4 issuer multisigs. The previously reviewed five EVM proxy-admin paths have no on-chain delay. Arc and Plasma native role identities and custom proxy slots are now observed, while full proxy-admin execution and off-chain key-custody reviews remain incomplete. Ink's MasterMinter, owner and proxy-admin identities are not yet reviewed. Polygon, Sonic, Tempo, and Cardano are bridge representations and remain outside Mint Authority.",
     "controls": [
       {
         "chain": "ethereum",

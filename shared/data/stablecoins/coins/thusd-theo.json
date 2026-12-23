@@ -77,6 +77,16 @@
       "chain": "arbitrum",
       "address": "0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
       "decimals": 6
+    },
+    {
+      "chain": "bsc",
+      "address": "0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+      "decimals": 6
+    },
+    {
+      "chain": "mantle",
+      "address": "0x9aa9aa0530a6af70ee7bc47cf1240100f514b065",
+      "decimals": 6
     }
   ],
   "collateralQuality": "rwa",

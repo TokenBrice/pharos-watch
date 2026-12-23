@@ -22,7 +22,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "Circle's current EURC address registry and August 2026 examination identify nine native issuer deployments, including Arc, Plasma, and Cronos. Native issuance does not establish a CCTP route; the earlier zero-allowance CCTP observations remain historical evidence. Polygon and Sonic are reviewed bridge representations; Optimism is a third-party LayerZero OFT representation. Tempo's Stargate escrow pool, OFT, and owner are identified, while TIP-20 local role administration remains unresolved. Cardano's outstanding Wanchain representation is identified by its minting policy and token metadata; availability of new bridge mints remains uncertain.",
+    "summary": "Circle's current EURC address registry and August 2026 examination identify nine native issuer deployments, including Arc, Plasma, and Cronos. The registry now also lists a tenth, on Ink. Native issuance does not establish a CCTP route; the earlier zero-allowance CCTP observations remain historical evidence. Polygon and Sonic are reviewed bridge representations; Optimism is a third-party LayerZero OFT representation. Tempo's Stargate escrow pool, OFT, and owner are identified, while TIP-20 local role administration remains unresolved. Cardano's outstanding Wanchain representation is identified by its minting policy and token metadata; availability of new bridge mints remains uncertain.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex EURC mint-bridge-boundary migration",
     "confidence": "verified",
@@ -438,6 +438,28 @@
           {
             "label": "Deloitte EURC examination report - August 2026",
             "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/EURC%20Attestations/2026%20EURC_Examination%20Report%20August%2026.pdf"
+          }
+        ]
+      },
+      {
+        "id": "ink:0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f",
+        "destinationChain": "ink",
+        "contractAddress": "0x7956db5b0e49d12cf9f1216bbb8f60e2d719a63f",
+        "protocol": "Circle native EURC",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Circle's current address registry lists this Ink mainnet EURC deployment. At Ink block 64476216, symbol() returned EURC, decimals() returned 6, currency() returned EUR and paused() returned false. Total supply was 20,201,621.817273 EURC, fully explained by the token's own Mint and Burn events from authorized FiatToken minters 0x87a7a5326bf590c04e09085ed7f8ca043996b078 and 0x2222222d7164433c4c09b0b0d809a9b52c04c205. This establishes native issuer deployment identity, not a CCTP transfer path.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 64476216,
+        "sources": [
+          {
+            "label": "Circle current EURC contract addresses",
+            "url": "https://developers.circle.com/stablecoins/eurc-contract-addresses"
           }
         ]
       },

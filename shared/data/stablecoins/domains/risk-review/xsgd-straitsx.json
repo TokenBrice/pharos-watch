@@ -35,7 +35,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "XSGD has nine reviewed issuer-native issuance routes: Ethereum, Polygon, Arbitrum, Avalanche, Base, Solana, Hedera, XRPL, and Zilliqa. These are canonical native liabilities, not bridge representations. No third-party bridge, adapter, lockbox, peer, validator, or bridge-admin capability is evidenced; native issuer controls remain exclusively in Mint Authority.",
+    "summary": "XSGD has ten reviewed issuer-native issuance routes: Ethereum, Polygon, Arbitrum, Avalanche, Base, Solana, Hedera, XRPL, Zilliqa, and X Layer. These are canonical native liabilities, not bridge representations. No third-party bridge, adapter, lockbox, peer, validator, or bridge-admin capability is evidenced; native issuer controls remain exclusively in Mint Authority.",
     "reviewedAt": "2026-08-16",
     "reviewer": "OpenAI Codex mint-bridge boundary migration",
     "confidence": "verified",
@@ -245,6 +245,28 @@
           {
             "label": "StraitsX bank-funded native mint guide",
             "url": "https://www.straitsx.com/blog-post/mint-xsgd-bank-blockchain-address"
+          }
+        ]
+      },
+      {
+        "id": "xlayer:0x9cac1a7f151427f790ec2569f775d65b0b6d1fee",
+        "destinationChain": "xlayer",
+        "contractAddress": "0x9cac1a7f151427f790ec2569f775d65b0b6d1fee",
+        "protocol": "StraitsX native issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "masterMinter()=0xdc0dfc4ef28ac9f40f328843059cd29d486a4c7c, owner()=0x98555f05b473688ca6cfa5cbba4e2a35e26e55e6 read on X Layer block 79206592; the first supply was a FiatToken mint by issuer minter 0xcfcafbe8e14bb1837f9a7abb5574606380867953 at block 65767720. XSGD is issuer-minted natively on this chain, not via a third-party bridge.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-22",
+        "observedBlock": 79206592,
+        "sources": [
+          {
+            "label": "StraitsX XSGD SCS Reserve Account Report, 30 September 2026 (X Layer contract address)",
+            "url": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6ad973a1e88fb48cf516f04d_XSGD%20SCS%20Reserve%20Account%20Report%20(30%20September%202026).pdf"
           }
         ]
       }
