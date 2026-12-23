@@ -14,7 +14,7 @@
   "variantKind": "bond-maturity",
   "pegReferenceId": "usd0-usual",
   "collateral": "Locked USD0 bond position backed by the Usual USD0 reserve stack; bUSD0 is the fixed-notional bond leg formerly known as USD0++",
-  "pegMechanism": "Depositing 1 USD0 mints 1 bUSD0 plus 1 rt-bUSD0 early-exit right; before June 11, 2028 par redemption requires both tokens, while bUSD0 alone redeems 1:1 for USD0 at maturity and may trade below par before then",
+  "pegMechanism": "Depositing 1 USD0 mints 1 bUSD0 plus 1 rt-bUSD0 early-exit right; before June 11, 2028 a holder gets 1 USD0 back by returning both tokens, or by returning bUSD0 and paying a governance-set USUAL fee, while bUSD0 alone redeems 1:1 for USD0 with no fee at maturity and may trade below par before then",
   "mechanismArchetype": "tbill",
   "detailProvider": "coingecko",
   "geckoId": "usd0-liquid-bond",
@@ -42,6 +42,11 @@
     {
       "chain": "arbitrum",
       "address": "0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f",
+      "decimals": 18
+    },
+    {
+      "chain": "tac",
+      "address": "0x1791baff6a5e2f2a1340e8b7c1ea2b0c1e2dd1ea",
       "decimals": 18
     }
   ],
@@ -93,8 +98,8 @@
     {
       "type": "info",
       "title": "Fixed-maturity bond maturing June 11, 2028",
-      "message": "bUSD0 is a fixed-maturity USD0 bond (replacing USD0++ under UIP-12) that redeems 1:1 for USD0 at maturity on June 11, 2028 and trades at a discount beforehand. Early par exit requires pairing equal rt-bUSD0 tokens.",
-      "asOf": "2026-11-26",
+      "message": "bUSD0 is a fixed-maturity USD0 bond (replacing USD0++ under UIP-12) that redeems 1:1 for USD0 at maturity on June 11, 2028 and trades at a discount beforehand. Early 1:1 exit requires either pairing equal rt-bUSD0 tokens or paying a governance-set fee in USUAL.",
+      "asOf": "2026-12-22",
       "sources": [
         {
           "label": "Usual: bUSD0 fact sheet",

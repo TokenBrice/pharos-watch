@@ -4,11 +4,16 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "USDA is issued through Anzens' centralized Cardano backend with KYC-verified minting and redemption. Current terms identify cash, cash equivalents, Treasury bills and Treasury-focused funds as reserves. BitGo customer-account services do not establish current whole-reserve custody, and the exact policy authorization threshold remains unresolved.",
+    "summary": "USDA is issued through Anzens' centralized Cardano backend with KYC-verified minting and redemption. On chain a single payment key has authorized every mint, with no multisig on issuance; a separate 3-of-7 multisig can rewrite the reference configuration that selects the mint and burn scripts. Current terms identify cash, cash equivalents, Treasury bills and Treasury-focused funds as reserves. BitGo customer-account services do not establish current whole-reserve custody.",
     "upgradeability": {
-      "model": "immutable",
-      "canChangeMintLogic": false,
-      "observedAt": "2026-08-08",
+      "model": "custom",
+      "canChangeMintLogic": true,
+      "controlRef": "USDA mint-logic governance multisig",
+      "deploymentRefs": [
+        "cardano:fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae45655534441"
+      ],
+      "observedAt": "2026-12-22",
+      "observedBlock": 14364019,
       "sources": [
         {
           "label": "Koios script_info: USDA minting policy plutusV2",
@@ -21,6 +26,10 @@
         {
           "label": "Koios policy_asset_list for USDA policy",
           "url": "https://api.koios.rest/api/v1/policy_asset_list?_asset_policy=fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae456"
+        },
+        {
+          "label": "Koios tx_cbor: USDA reference-config rewrite b91c80748190c7280be0a41da2b80fd9690af6e174bca2e388476f8eea200b86",
+          "url": "https://api.koios.rest/api/v1/tx_cbor"
         }
       ]
     },
@@ -30,10 +39,11 @@
         "role": "direct-minter",
         "authorityType": "issuer-backend",
         "directMintAbility": "direct",
+        "threshold": 1,
         "chain": "cardano",
         "canRaiseCap": "unknown",
-        "observedAt": "2026-10-01",
-        "observedBlock": 14008131,
+        "observedAt": "2026-12-22",
+        "observedBlock": 14364019,
         "sources": [
           {
             "label": "Anzens USDA homepage",
@@ -50,16 +60,42 @@
           {
             "label": "Koios tx_info: USDA mint c11effda… at block 14008131, referencing b91c8074…#0 (re-fetched 2026-10-01)",
             "url": "https://api.koios.rest/api/v1/tx_info"
+          },
+          {
+            "label": "Koios tx_cbor: USDA mint transactions with required_signers and vkey witnesses (read 2026-12-22)",
+            "url": "https://api.koios.rest/api/v1/tx_cbor"
           }
         ],
-        "evidence": "Anzens mints/burns USDA 1:1 against segregated USD reserves and Treasuries custodied at BitGo Trust, gated by KYC bank transfers; no permissionless or user-collateralized mint route exists on the Cardano native policy. On 2026-08-11, Koios policy_asset_list returned the single USDA asset under policy fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae456 with raw supply 4,452,382,510,000 at six decimals. A sampled mint transaction confirmed the PlutusV2 policy, an intent-spend script b09775cba66375b3287233c6f809036c066937d05254df82c2e4cfd3, and a reference datum containing key hashes b2136f4e7341a81ed5069cdf86f41a5e779498b6c97cab6496d1f358 and 57dc15b18a02c5ceedab40fc4c37dd4824a869983c7496c6e6516ba5. Koios returned no required_signers and no native script for either the mint or referenced setup transaction, so the datum alone does not establish which key authorizes minting, a threshold, or cap-changing power; canRaiseCap remains unknown rather than inferred. ODR-A6 lane Q re-read 2026-09-01 at Cardano tip block 13883821 / absolute slot 196691675 (epoch 652): policy_asset_list returns the same single asset 55534441 with raw supply 4,452,393,310,000 at six decimals, and the newest of 302 mint/burn events is 98b374560bb765e8993fe36abd3b6069058dbd7c56bacbe4ac4514fc4a8c4488 (+10.8 USDA, block 13826058, absolute slot 195514771, 2026-08-18). That transaction still spends the intent script b09775cba66375b3287233c6f809036c066937d05254df82c2e4cfd3, executes the USDA policy, and reads the same reference config b91c80748190c7280be0a41da2b80fd9690af6e174bca2e388476f8eea200b86#0; it exposes no required_signers and no native script, and its inline datum now decodes to a config map whose entry for key '0' is a single-signature constructor over key hash b2136f4e7341a81ed5069cdf86f41a5e779498b6c97cab6496d1f358 and whose entry for key '144' is a threshold constructor over the list [b2136f4e7341a81ed5069cdf86f41a5e779498b6c97cab6496d1f358, 57dc15b18a02c5ceedab40fc4c37dd4824a869983c7496c6e6516ba5] with the integer 1. The config also names a third executed script hash b14eef859117f48699d281d60e583f00881ba23a79ae6774c9ac1237, an auth asset class df1efbfea203d740ad1ac71b7a199f342568d667f2961a853a576c4c with empty name, and the trailing integers 600000 and 1. Reading those constructors as signature/threshold semantics would require decompiling the PlutusV2 policy, which is not reproducible from Koios alone, so the authorization threshold is still not established and canRaiseCap stays unknown; what the read does establish is that the on-chain configuration exposes at most a two-key set with a threshold integer of 1, which does not reproduce the issuer's claimed cold 3-of-7 arrangement. No numeric supply ceiling appears anywhere in the config, so the mint stays priced as unbounded."
+        "evidence": "Anzens mints/burns USDA 1:1 against U.S. dollar reserves custodied by BitGo Trust and Invesco short-duration government fund shares held directly by Anzens, gated by KYC bank transfers; no permissionless or user-collateralized mint route exists on the Cardano native policy. On 2026-08-11, Koios policy_asset_list returned the single USDA asset under policy fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae456 with raw supply 4,452,382,510,000 at six decimals. A sampled mint transaction confirmed the PlutusV2 policy, an intent-spend script b09775cba66375b3287233c6f809036c066937d05254df82c2e4cfd3, and a reference datum containing key hashes b2136f4e7341a81ed5069cdf86f41a5e779498b6c97cab6496d1f358 and 57dc15b18a02c5ceedab40fc4c37dd4824a869983c7496c6e6516ba5. Koios tx_info returned no required_signers for either the mint or referenced setup transaction, and the datum alone does not establish cap-changing power; canRaiseCap remains unknown rather than inferred. ODR-A6 lane Q re-read 2026-09-01 at Cardano tip block 13883821 / absolute slot 196691675 (epoch 652): policy_asset_list returns the same single asset 55534441 with raw supply 4,452,393,310,000 at six decimals, and the newest of 302 mint/burn events is 98b374560bb765e8993fe36abd3b6069058dbd7c56bacbe4ac4514fc4a8c4488 (+10.8 USDA, block 13826058, absolute slot 195514771, 2026-08-18). That transaction still spends the intent script b09775cba66375b3287233c6f809036c066937d05254df82c2e4cfd3, executes the USDA policy, and reads the same reference config b91c80748190c7280be0a41da2b80fd9690af6e174bca2e388476f8eea200b86#0; its tx_info shows no required_signers, and its inline datum decodes to a config map whose entry for key '0' is a single-signature constructor over key hash b2136f4e7341a81ed5069cdf86f41a5e779498b6c97cab6496d1f358 and whose entry for key '144' is a threshold constructor over the list [b2136f4e7341a81ed5069cdf86f41a5e779498b6c97cab6496d1f358, 57dc15b18a02c5ceedab40fc4c37dd4824a869983c7496c6e6516ba5] with the integer 1. The config also names a third executed script hash b14eef859117f48699d281d60e583f00881ba23a79ae6774c9ac1237, an auth asset class df1efbfea203d740ad1ac71b7a199f342568d667f2961a853a576c4c with empty name, and the trailing integers 600000 and 1. Every one of 173 USDA mints through 2026-11-19 carries a single vkey witness, key hash b2136f4e7341a81ed5069cdf86f41a5e779498b6c97cab6496d1f358, also listed in the transaction body as required_signers (visible in tx_cbor, not in tx_info). The reference config also lists a second key, 57dc15b18a02c5ceedab40fc4c37dd4824a869983c7496c6e6516ba5, which has signed no USDA mint or burn. The 3-of-7 arrangement is a separate native multisig that governs rewrites of the reference config, not mints. No numeric supply ceiling appears anywhere in the config, so the mint stays priced as unbounded."
+      },
+      {
+        "label": "USDA mint-logic governance multisig",
+        "role": "minter-admin",
+        "authorityType": "multisig",
+        "directMintAbility": "upgrade-only",
+        "chain": "cardano",
+        "threshold": 3,
+        "signerCount": 7,
+        "observedAt": "2026-12-22",
+        "observedBlock": 14364019,
+        "sources": [
+          {
+            "label": "Koios tx_cbor: USDA reference-config rewrite b91c80748190c7280be0a41da2b80fd9690af6e174bca2e388476f8eea200b86",
+            "url": "https://api.koios.rest/api/v1/tx_cbor"
+          },
+          {
+            "label": "Koios script_info: reference-config holder and native 3-of-7 scripts",
+            "url": "https://api.koios.rest/api/v1/script_info"
+          }
+        ],
+        "evidence": "A native 3-of-7 script (hash 24f5fe1c897b34180e6dcbc57fa7b2435b4d7cf6e8f3773a3edf0825; key hashes f800e7ea3e1312cccf402b957e568e0d29786efe3f9cb818caadc7e3, fcbb77e221db810dfcbb9c9684c9c23e7f4c25868a20ff0701bf619e, 2efaf69bb7551328bb8625684bc1cea922ebc5aeca48df09b7b83045, 0eaabc8286318f13f45d1eb7383e100964a94a01124b184bde55ba9a, 804ff6e71914f1ef08e31c86dc3ee7046424b464a6ee1536b38a04e3, 21c3bd0ab2357a1879a96b948145fee311015430a68617996901b8bb, d0730dfe0cb0140621dcdf751bbea7b1fb03c5eca57779c3fbc07f17) authorizes rewrites of the reference config b91c80748190c7280be0a41da2b80fd9690af6e174bca2e388476f8eea200b86#0, which names the mint and burn logic scripts. The only rewrite ran as propose (14d74d5e, 2024-12-17) then execute (b91c8074, 2024-12-19); no minimum delay is verified. The script that holds the config also embeds the 4, 5, 6 and 7-of-7 multisigs of the same seven keys and no lower tier; which action each tier allows is not decoded."
       }
     ],
     "economicCapSemantics": "unknown",
     "reconciliation": "periodic",
     "supervision": "attestation-only",
     "review": {
-      "evidence": "Anzens is the sole USDA issuance backend on Cardano; issuer materials describe centralized 1:1 mint/redemption via KYC bank transfers against BitGo Trust-custodied reserves. FinCEN MSB registration is not prudential product supervision. USDA policy fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae456 is an immutable PlutusV2 script. The retained independent Koios observations include mint 0450900785fa6608eb5f18b4f481939af82512f05b574bc8e5c3fdfea7d5f6fc (181.64 USDA), and the 2026-09-01 replay of mint 98b374560bb765e8993fe36abd3b6069058dbd7c56bacbe4ac4514fc4a8c4488 at block 13826058 / slot 195514771, pinned against tip block 13883821 / slot 196691675. Those mints spend intent script b09775cba66375b3287233c6f809036c066937d05254df82c2e4cfd3 and read reference config b91c80748190c7280be0a41da2b80fd9690af6e174bca2e388476f8eea200b86#0. The newest scoped 2026-10-01 re-read of mint c11effdaa66d31b7ed95c1cec5716490391baed46cdc144d28d336b218eced8f at block 14008131 retains that reference. Its datum contains key hashes b2136f4e7341a81ed5069cdf86f41a5e779498b6c97cab6496d1f358 and 57dc15b18a02c5ceedab40fc4c37dd4824a869983c7496c6e6516ba5 plus the integer 1; Koios exposes no required_signers or native script. Without independently reproduced Plutus constructor-to-signature semantics, that does not verify a threshold, legal-entity-to-key attribution, or the issuer's cold 3-of-7 claim. The scoped authorization question therefore stays open and canRaiseCap stays unknown. No verified construction bounds durable unbacked issuance, so economicCapSemantics stays unknown under A11 rather than asserting collateral-only issuance. The authored direct issuer-backend ability conservatively compiles to capSemantics unbounded, claimImpairment unbounded, and economicLossScope global-claim; its unknown threshold does not erase that issuance exposure. Queue convergence review 2026-10-03 re-read the Anzens homepage and the linked Anzens monthly-attestation post: the issuer explicitly describes an independent accountant's report examining management assertions and verifying every USDA token is fully backed and accounted for, published monthly. This supports the retained periodic reconciliation and attestation-only supervision as reviewed issuer disclosures, not an independently inspected current report or prudential assurance. With those economic-control facts, deriveV9MintPosture resolves the authored backend to unbounded-reconciled even while authorization and cap-construction evidence remain incomplete. The curated annotation is therefore unbounded-reconciled, matching the published derived posture; no cap review, quorum protection, governance delay, or new Cardano pin is claimed. The January 31 and newly recovered May 31 Network Firm AICPA examinations are genuine whole-USDA historical reports, but latest May 31 is 142 days old, signed June 22 and published June 24.",
+      "evidence": "Anzens is the sole USDA issuance backend on Cardano; issuer materials describe centralized 1:1 mint/redemption via KYC bank transfers against BitGo Trust-custodied reserves. FinCEN MSB registration is not prudential product supervision. USDA policy fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae456 is an immutable PlutusV2 script. The retained independent Koios observations include mint 0450900785fa6608eb5f18b4f481939af82512f05b574bc8e5c3fdfea7d5f6fc (181.64 USDA), and the 2026-09-01 replay of mint 98b374560bb765e8993fe36abd3b6069058dbd7c56bacbe4ac4514fc4a8c4488 at block 13826058 / slot 195514771, pinned against tip block 13883821 / slot 196691675. Those mints spend intent script b09775cba66375b3287233c6f809036c066937d05254df82c2e4cfd3 and read reference config b91c80748190c7280be0a41da2b80fd9690af6e174bca2e388476f8eea200b86#0. The newest scoped 2026-10-01 re-read of mint c11effdaa66d31b7ed95c1cec5716490391baed46cdc144d28d336b218eced8f at block 14008131 retains that reference. Its datum contains key hashes b2136f4e7341a81ed5069cdf86f41a5e779498b6c97cab6496d1f358 and 57dc15b18a02c5ceedab40fc4c37dd4824a869983c7496c6e6516ba5 plus the integer 1. Mints are authorized by one key (b2136f4e...). A native 3-of-7 multisig (24f5fe1c...) governs rewrites of the reference config b91c80748190c7280be0a41da2b80fd9690af6e174bca2e388476f8eea200b86#0, which names the mint and burn logic scripts. canRaiseCap stays unknown. No verified construction bounds durable unbacked issuance, so economicCapSemantics stays unknown under A11 rather than asserting collateral-only issuance. The authored direct issuer-backend ability conservatively compiles to capSemantics unbounded, claimImpairment unbounded, and economicLossScope global-claim; its one-key threshold does not reduce that issuance exposure. Queue convergence review 2026-10-03 re-read the Anzens homepage and the linked Anzens monthly-attestation post: the issuer explicitly describes an independent accountant's report examining management assertions and verifying every USDA token is fully backed and accounted for, published monthly. This supports the retained periodic reconciliation and attestation-only supervision as reviewed issuer disclosures, not an independently inspected current report or prudential assurance. With those economic-control facts, deriveV9MintPosture resolves the authored backend to unbounded-reconciled even while authorization and cap-construction evidence remain incomplete. The curated annotation is therefore unbounded-reconciled, matching the published derived posture; no cap review, quorum protection, governance delay, or new Cardano pin is claimed. Monthly Network Firm AICPA examinations are published at https://www.anzens.com/attestation; the latest read is as of November 30 2026, signed December 15 2026.",
       "reviewer": "Sol v10.02 posture-queue convergence (QueueResolve)",
       "reviewedAt": "2026-10-03",
       "sources": [
@@ -120,30 +156,7 @@
           "url": "https://anzensofficial.medium.com/feed"
         }
       ],
-      "disposition": "scoreable",
-      "scopedQuestions": [
-        {
-          "controlRef": "Anzens issuance backend",
-          "question": "What authorization semantics does the PlutusV2 policy assign to the visible reference configuration, and what threshold is independently reproducible? Re-fetched on 2026-10-01, mint c11effdaa66d31b7ed95c1cec5716490391baed46cdc144d28d336b218eced8f at Cardano block 14008131 still references b91c80748190c7280be0a41da2b80fd9690af6e174bca2e388476f8eea200b86#0. Its datum contains key hashes b2136f4e… and 57dc15b1… and the integer 1. Re-read 2026-10-29 against Koios tip block 14132352 (block_time 1793299020 = 2026-10-29T18:37:00Z): the issuer policy is still the immutable PlutusV2 script and the same mint transaction c11effda… (absolute slot 199214753) is returned; the reference-config datum bytes and constructor-to-signature semantics were not re-derived, so any cold 3-of-7 policy remains unverified without independently reproduced script semantics.",
-          "subject": "authority-semantics",
-          "reviewedAt": "2026-10-29",
-          "reviewer": "Pharos R-SCOPE-3 renewal 2026-10-29",
-          "sources": [
-            {
-              "label": "Koios tip block 14132352 at 2026-10-29T18:37:00Z (rollback-safe read)",
-              "url": "https://api.koios.rest/api/v1/tip"
-            },
-            {
-              "label": "Koios tx_info re-read 2026-10-29: USDA mint c11effda… at absolute slot 199214753",
-              "url": "https://api.koios.rest/api/v1/tx_info"
-            },
-            {
-              "label": "Koios script_info: USDA PlutusV2 minting policy (1955 bytes, created in 77f12059…)",
-              "url": "https://api.koios.rest/api/v1/script_info"
-            }
-          ]
-        }
-      ]
+      "disposition": "scoreable"
     }
   }
 }

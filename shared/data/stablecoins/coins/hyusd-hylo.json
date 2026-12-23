@@ -124,10 +124,9 @@
   "notices": [
     {
       "type": "danger",
-      "title": "Hylo paused after hyloSOL pricing exploit",
-      "message": "Hylo suspended minting and redemption on December 11, 2026. An attacker exploited a difference between live and stored hyloSOL exchange rates. The Earn Pool burned 9.86 million hyUSD, and Hylo estimates the attacker received $5.19 million. Bitquery recorded a hyUSD trade near $0.31. The protocol remained paused on December 12. Reopening and depositor recovery terms remain unconfirmed.",
-      "kind": "paused",
-      "asOf": "2026-12-12",
+      "title": "Hylo pools reopened after pricing exploit; Earn Pool still paused",
+      "message": "Hylo suspended minting and redemption on December 11, 2026 after an exploit of the gap between live and stored hyloSOL exchange rates. The Earn Pool burned 9.86 million hyUSD. The pause was lifted on December 15 and collateral pools were open by December 21. The Earn Pool was still paused on December 22. Volatile pools redeem hyUSD only at a post-trade ratio of 150% or less. All were above it and the USDC pool was empty, so direct redemption was unavailable. Recovery terms are unconfirmed.",
+      "asOf": "2026-12-22",
       "sources": [
         {
           "label": "Hylo: incident report",
@@ -144,6 +143,10 @@
         {
           "label": "Hylo: Earn Pool",
           "url": "https://docs.hylo.so/protocol-overview/earn-pool"
+        },
+        {
+          "label": "Hylo: markets reopened",
+          "url": "https://x.com/hylo_so/status/2133279388745572723"
         }
       ]
     }

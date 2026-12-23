@@ -56,7 +56,7 @@
         "url": "https://rpc.tempo.xyz"
       }
     ],
-    "evidence": "reUSD is Possible; an earlier review stated Yes. Ethereum proxy 0x5086bf358635b81d8c47c66d1c8b9e567db70c72 uses implementation 0xb5276c436f65913cd5332de745d04fedeb4a21d4. contracts/token/ShareToken.sol::burn(address,uint256) allows MINTER_ROLE to burn an arbitrary account without allowance. Current minter members, reconstructed from role-grant/revoke logs, are 0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465 (the pool burns only its own balance; granted at block 25,289,506), 0xa31deebb3680a3007120e74bcbdf4df36f042a40 (the redemption path first transferFroms user shares), and 0x4691c475be804fa85f91c2d6d0adf03114de3093 (the insurance layer checks allowance, transfers shares in, then burns its own balance). None has a verified no-allowance arbitrary-holder route. Former minter 0x0DfB42aA18CEed719617CD554304f6CA412a6B18 was revoked. Current DEFAULT_ADMIN_ROLE members are 0xF04422E68f55E7C25724128692C3063A775472f2, 0xF682E0E4288E9DB3229D6F8D9adF0bb1289E99eb, EOA 0x6C15B25E9750Dccb698C1a4023f34015bFe57649, and Timelock 0x69dDEa332723cF5407151aAF68B9b076557FCA93; Safe 0x8eec10616802Ef639CA55c98ac856553fAdEfBaD was revoked. The current EOA admin can grant MINTER_ROLE to an EOA with the arbitrary-burn path. The token also has UUPS upgrade authorization. Thus the active minters are incapable under the FreezeWatch decision procedure (docs/blacklist-tracker.md), but a current admin-grantable role makes the correct status Possible. Token and burn entry point: Ethereum proxy 0x5086bf358635B81D8C47C66d1C8b9E567Db70c72 resolves to verified ShareToken implementation 0xb5276c436f65913cd5332de745d04feDEb4a21D4. ShareToken.sol:120–122 (https://eth.blockscout.com/api/v2/smart-contracts/0xb5276c436f65913cd5332de745d04fedeb4a21d4) defines burn(address user, uint amount) with onlyRole(MINTER_ROLE) and calls _burn(user, amount) without allowance. Thus a minter could burn an arbitrary holder if it had a reachable path to supply that holder as user. Current minter-member event replay: MINTER_ROLE grants identify 0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465 (BurnWithFromMintTokenPool), granted at block 25,289,506; 0xa31deebb3680a3007120e74bcbdf4df36f042a40 (InstantRedemption); and 0x4691c475be804fa85f91c2d6d0adf03114de3093 (InsuranceCapitalLayer). The complete indexed RoleGranted/RoleRevoked responses show no revocation for those three; 0x0DfB42aA18CEed719617CD554304f6CA412a6B18 was revoked. Grant logs: https://eth.blockscout.com/api/v2/addresses/0x5086bf358635b81d8c47c66d1c8b9e567db70c72/logs?topic=0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d ; revocation logs: https://eth.blockscout.com/api/v2/addresses/0x5086bf358635b81d8c47c66d1c8b9e567db70c72/logs?topic=0xf6391f5c32d9c69d2a47ea670b442974b53935d1edc7fd64eb21e047a839171b . Reachable source paths are self/allowance-limited, not arbitrary-holder burns. BurnWithFromMintTokenPool._lockOrBurn calls burn(address(this), amount); the verified source is BurnWithFromMintTokenPool.sol:41 (https://eth.blockscout.com/api/v2/smart-contracts/0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465). InstantRedemption._processRedemption first safeTransferFrom(user, address(this), shares), then calls shareToken.burn(address(this), shares); the holder's allowance is required, so this is not an arbitrary-holder burn (verified source https://eth.blockscout.com/api/v2/smart-contracts/0xa31deebb3680a3007120e74bcbdf4df36f042a40, smart-contracts-public/src/redemption/InstantRedemption.sol::_processRedemption). InsuranceCapitalLayer.receiveShareTokens requires the redemption manager and allowance before transferring shares to itself; burnShareTokens calls shareToken.burn(address(this), amount) (verified source https://eth.blockscout.com/api/v2/smart-contracts/0x06d4acc104b974cd99bf22e4572f48a051e59670, contracts/InsuranceCapitalLayer.sol::receiveShareTokens and ::burnShareTokens). Admin/upgrade control: ShareToken inherits AccessControlUpgradeable, not OwnableUpgradeable; the OwnableUpgradeable import does not provide an owner() function here. The relevant control is DEFAULT_ADMIN_ROLE. AccessControl's default role-admin relationship lets that role grant MINTER_ROLE; the token is also UUPS-upgradeable. These controls make the result Possible under the FreezeWatch decision procedure (docs/blacklist-tracker.md), without converting it to a current reachable arbitrary-holder burn. The membership statement above is an indexed grant/revocation replay, not a newly fetched getter result.",
+    "evidence": "reUSD is Possible; an earlier review stated Yes. Ethereum proxy 0x5086bf358635b81d8c47c66d1c8b9e567db70c72 uses implementation 0xb5276c436f65913cd5332de745d04fedeb4a21d4. contracts/token/ShareToken.sol::burn(address,uint256) allows MINTER_ROLE to burn an arbitrary account without allowance. Current minter members, reconstructed from role-grant/revoke logs, are 0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465 (the pool burns only its own balance; granted at block 25,289,506), 0xa31deebb3680a3007120e74bcbdf4df36f042a40 (the redemption path first transferFroms user shares), and 0x4691c475be804fa85f91c2d6d0adf03114de3093 (the insurance layer checks allowance, transfers shares in, then burns its own balance). None has a verified no-allowance arbitrary-holder route. Former minter 0x0DfB42aA18CEed719617CD554304f6CA412a6B18 was revoked. The only current DEFAULT_ADMIN_ROLE member is the two-day Timelock 0x69dDEa332723cF5407151aAF68B9b076557FCA93; 0xF04422E68f55E7C25724128692C3063A775472f2, 0xF682E0E4288E9DB3229D6F8D9adF0bb1289E99eb and EOA 0x6C15B25E9750Dccb698C1a4023f34015bFe57649 were revoked in February 2026 and Safe 0x8eec10616802Ef639CA55c98ac856553fAdEfBaD on 2026-08-12. The Timelock can grant MINTER_ROLE, which carries the arbitrary-burn path, after its delay. The token also has UUPS upgrade authorization. Thus the active minters are incapable under the FreezeWatch decision procedure (docs/blacklist-tracker.md), but a current admin-grantable role makes the correct status Possible. Token and burn entry point: Ethereum proxy 0x5086bf358635B81D8C47C66d1C8b9E567Db70c72 resolves to verified ShareToken implementation 0xb5276c436f65913cd5332de745d04feDEb4a21D4. ShareToken.sol:120–122 (https://eth.blockscout.com/api/v2/smart-contracts/0xb5276c436f65913cd5332de745d04fedeb4a21d4) defines burn(address user, uint amount) with onlyRole(MINTER_ROLE) and calls _burn(user, amount) without allowance. Thus a minter could burn an arbitrary holder if it had a reachable path to supply that holder as user. Current minter-member event replay: MINTER_ROLE grants identify 0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465 (BurnWithFromMintTokenPool), granted at block 25,289,506; 0xa31deebb3680a3007120e74bcbdf4df36f042a40 (InstantRedemption); and 0x4691c475be804fa85f91c2d6d0adf03114de3093 (InsuranceCapitalLayer). The complete indexed RoleGranted/RoleRevoked responses show no revocation for those three; 0x0DfB42aA18CEed719617CD554304f6CA412a6B18 was revoked. Grant logs: https://eth.blockscout.com/api/v2/addresses/0x5086bf358635b81d8c47c66d1c8b9e567db70c72/logs?topic=0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d ; revocation logs: https://eth.blockscout.com/api/v2/addresses/0x5086bf358635b81d8c47c66d1c8b9e567db70c72/logs?topic=0xf6391f5c32d9c69d2a47ea670b442974b53935d1edc7fd64eb21e047a839171b . Reachable source paths are self/allowance-limited, not arbitrary-holder burns. BurnWithFromMintTokenPool._lockOrBurn calls burn(address(this), amount); the verified source is BurnWithFromMintTokenPool.sol:41 (https://eth.blockscout.com/api/v2/smart-contracts/0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465). InstantRedemption._processRedemption first safeTransferFrom(user, address(this), shares), then calls shareToken.burn(address(this), shares); the holder's allowance is required, so this is not an arbitrary-holder burn (verified source https://eth.blockscout.com/api/v2/smart-contracts/0xa31deebb3680a3007120e74bcbdf4df36f042a40, smart-contracts-public/src/redemption/InstantRedemption.sol::_processRedemption). InsuranceCapitalLayer.receiveShareTokens requires the redemption manager and allowance before transferring shares to itself; burnShareTokens calls shareToken.burn(address(this), amount) (verified source https://eth.blockscout.com/api/v2/smart-contracts/0x06d4acc104b974cd99bf22e4572f48a051e59670, contracts/InsuranceCapitalLayer.sol::receiveShareTokens and ::burnShareTokens). Admin/upgrade control: ShareToken inherits AccessControlUpgradeable, not OwnableUpgradeable; the OwnableUpgradeable import does not provide an owner() function here. The relevant control is DEFAULT_ADMIN_ROLE. AccessControl's default role-admin relationship lets that role grant MINTER_ROLE; the token is also UUPS-upgradeable. These controls make the result Possible under the FreezeWatch decision procedure (docs/blacklist-tracker.md), without converting it to a current reachable arbitrary-holder burn. The membership statement above is an indexed grant/revocation replay, not a newly fetched getter result.",
     "reviewer": "FreezeWatch full-dataset review 2026-10-19",
     "reviewedAt": "2026-10-19"
   },
@@ -93,7 +93,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "reUSD supports both local collateral-backed ICL deposits and Chainlink CCIP transfers. Issuer documentation and pinned minter-role reads identify native deposit paths on Ethereum, Avalanche, Arbitrum and Base, alongside their CCIP transfer pools. Reviewed CCIP controls retain Safe ownership, router/RMN validation, peer mappings and configurable rate limits. Solana's 1-of-2 mint multisig additionally permits its second member to authorize minting independently of the CCIP PDA. The legacy Tempo receive path is unresolved after pool-sender mint simulations revert Unauthorized; the current issuer-listed Tempo and MegaETH tokens also disagree with Ethereum's configured peers. Route re-review 2026-12-06: the issuer-listed Tempo TIP-20 token was classified as local-collateral native issuance through a DepositProcessor under the Re Safe's DEFAULT_ADMIN_ROLE and is currently paused with deposits disabled; the legacy Tempo token is now paused with no identifiable role holder, and the MegaETH token has zero supply, a 48-hour timelock admin and no identified minter, so both stay unresolved. This does not refresh the aggregate review date.",
+    "summary": "reUSD supports both local collateral-backed ICL deposits and Chainlink CCIP transfers. Issuer documentation and pinned minter-role reads identify native deposit paths on Ethereum, Avalanche, Arbitrum and Base, alongside their CCIP transfer pools. Reviewed EVM CCIP pools are owned by each chain's two-day timelock, keep router/RMN validation and peer mappings, and name the Safe as rate-limit admin, which can change limits without delay. Solana's 1-of-2 mint multisig additionally lets a 3-of-5 Squads vault with a two-day time lock mint independently of the CCIP PDA. The legacy Tempo receive path is unresolved after pool-sender mint simulations revert Unauthorized; the current issuer-listed Tempo token also disagrees with Ethereum's configured peer, and Ethereum configures no MegaETH lane. Route re-review 2026-12-06: the issuer-listed Tempo TIP-20 token was classified as local-collateral native issuance through a DepositProcessor under the Re Safe's DEFAULT_ADMIN_ROLE and is currently paused with deposits disabled; the legacy Tempo token is now paused with no identifiable role holder, and the MegaETH token has zero supply, a 48-hour timelock admin and no identified minter, so both stay unresolved. This does not refresh the aggregate review date.",
     "reviewedAt": "2026-10-01",
     "reviewer": "Sol curation pass 2026-10-01 (CurA41reUSD)",
     "confidence": "verified",
@@ -107,7 +107,7 @@
           "burnAndMint",
           "external-validated-network"
         ],
-        "note": "Reviewed CCIP pools implement conserved cross-chain transfer machinery alongside local native deposit issuance on Ethereum, Avalanche, Arbitrum and Base. Berachain and Monad pool identities and token mint roles are pinned. The legacy Tempo pool remains configured but its current executable mint path is unresolved; configured peer identity alone is not proof of mint authorization."
+        "note": "Reviewed CCIP pools implement conserved cross-chain transfer machinery alongside local native deposit issuance on Ethereum, Avalanche, Arbitrum and Base. Berachain and Monad pool identities are pinned; the BNB Smart Chain, Katana and Berachain pools lost MINTER_ROLE on 2026-10-26. The legacy Tempo pool remains configured but its current executable mint path is unresolved; configured peer identity alone is not proof of mint authorization."
       }
     ],
     "sources": [
@@ -187,7 +187,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Avalanche block 96511192, issuer-listed deposit ICL 0xb22a8533e6cd81598f82514a42f0b3161745fbe1 holds MINTER_ROLE on this token, so this deployment is not exclusively a CCIP representation. Current issuer documentation explicitly supports local ICL deposits. Pool 0xd75e543c68a80a05f281aacad649c18661719ddd still governs the CCIP transfer path. The native ICL is upgradeable; its two-day timelock holds admin/upgrader roles and the 3-of-5 Safe additionally holds ICL DEFAULT_ADMIN_ROLE, retaining an immediate authorization bypass.",
+        "reviewNote": "At Avalanche block 96511192, issuer-listed deposit ICL 0xb22a8533e6cd81598f82514a42f0b3161745fbe1 holds MINTER_ROLE on this token, so this deployment is not exclusively a CCIP representation. Current issuer documentation explicitly supports local ICL deposits. Pool 0xd75e543c68a80a05f281aacad649c18661719ddd still governs the CCIP transfer path. The native ICL is upgradeable and its two-day timelock holds the admin and upgrader roles; the Safe's former ICL admin bypass was revoked on 2026-10-27.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-01",
         "canonicalChain": "ethereum",
@@ -224,7 +224,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Arbitrum block 510584234, issuer-listed deposit ICL 0x802edbb1ec20548a4388abc337e4011718eb0291 holds MINTER_ROLE on this token, so this deployment is not exclusively a CCIP representation. Current issuer documentation explicitly supports local ICL deposits. Pool 0xd156a8e80a6593ddafa099f76754fdce0f808a55 still governs the CCIP transfer path. The native ICL is upgradeable; its two-day timelock holds admin/upgrader roles and the 3-of-5 Safe additionally holds ICL DEFAULT_ADMIN_ROLE, retaining an immediate authorization bypass.",
+        "reviewNote": "At Arbitrum block 510584234, issuer-listed deposit ICL 0x802edbb1ec20548a4388abc337e4011718eb0291 holds MINTER_ROLE on this token, so this deployment is not exclusively a CCIP representation. Current issuer documentation explicitly supports local ICL deposits. Pool 0xd156a8e80a6593ddafa099f76754fdce0f808a55 still governs the CCIP transfer path. The native ICL is upgradeable and its two-day timelock holds the admin and upgrader roles; the Safe's former ICL admin bypass was revoked on 2026-10-27.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-01",
         "canonicalChain": "ethereum",
@@ -298,7 +298,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on bsc 2026-07-20 (block 111012440): TokenAdminRegistry.getPool(reUSD) = 0x891b473fe15ccce37827dde41f70d6ed4d607dfe, whose typeAndVersion() = 'BurnWithFromMintTokenPool 2.0.0'; eth_call mint() simulation succeeds from the pool and reverts from other senders, so the CCIP pool is the mint/burn authority for this representation.",
+        "reviewNote": "Verified on bsc 2026-07-20 (block 111012440): TokenAdminRegistry.getPool(reUSD) = 0x891b473fe15ccce37827dde41f70d6ed4d607dfe, whose typeAndVersion() = 'BurnWithFromMintTokenPool 2.0.0'; eth_call mint() simulation succeeds from the pool and reverts from other senders, so the CCIP pool is the mint/burn authority for this representation. On 2026-10-26 the pool's MINTER_ROLE was revoked (block 129926212) and Ethereum outbound capacity to BNB Smart Chain is zero, so the pool can no longer mint on this chain. The token's burn function is also restricted to MINTER_ROLE, so transfers out through the pool are blocked too. The existing supply stays outstanding, and the token admin is a two-day timelock.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sourceChain": "ethereum",
@@ -401,7 +401,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on Katana 2026-07-20 (block 37777123): reUSD token 0xe08853433fdbc504240455e295b644e0f44c3b29 (symbol reUSD, EIP-1967 proxy to implementation 0xc84110aa47171452bacc2b6ca08ff2d862cbf968) is registered in the Katana CCIP TokenAdminRegistry 0x048B911A1AE5dD4f0aEE5241A30d3DEDa3501D54 with getPool() = 0xd156a8e80a6593ddafa099f76754fdce0f808a55, whose typeAndVersion() = 'BurnWithFromMintTokenPool 2.0.0' and whose getRemoteToken() mappings enumerate the reUSD CCIP mesh (ethereum, arbitrum, base, avalanche, bsc, ink, katana, berachain, tempo, monad, solana). The CCIP pool is the mint/burn authority for this representation.",
+        "reviewNote": "Verified on Katana 2026-07-20 (block 37777123): reUSD token 0xe08853433fdbc504240455e295b644e0f44c3b29 (symbol reUSD, EIP-1967 proxy to implementation 0xc84110aa47171452bacc2b6ca08ff2d862cbf968) is registered in the Katana CCIP TokenAdminRegistry 0x048B911A1AE5dD4f0aEE5241A30d3DEDa3501D54 with getPool() = 0xd156a8e80a6593ddafa099f76754fdce0f808a55, whose typeAndVersion() = 'BurnWithFromMintTokenPool 2.0.0' and whose getRemoteToken() mappings enumerate the reUSD CCIP mesh (ethereum, arbitrum, base, avalanche, bsc, ink, katana, berachain, tempo, monad, solana). The CCIP pool is the mint/burn authority for this representation. On 2026-10-26 the pool's MINTER_ROLE was revoked (block 46288209) and Ethereum outbound capacity to Katana is zero, so the pool can no longer mint on this chain. The token's burn function is also restricted to MINTER_ROLE, so transfers out through the pool are blocked too. The existing supply stays outstanding, and the token admin is a two-day timelock.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "katana",
         "controllerAddress": "0xd156a8e80a6593ddafa099f76754fdce0f808a55",
@@ -491,7 +491,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on solana 2026-08-19 (slot 440124852). The SPL mint 2uxaYT1f… has decimals 9, supply 7,454,015.258947373, no freeze authority set to a program (the freeze-authority account is an unfunded system address), and mintAuthority ALGjEEQcjtJS7aQXvDPoFTLdp74t1ub9w8rVwKbsSHB2, which is an SPL multisig with numRequiredSigners 1 and numValidSigners 2. A decoded mintTo in that slot shows the live path: CCIP OffRamp offqSMQWgQud6WJz694LRzkeN5kMYpCHTpXQr3Rkcjm invokes ARM proxy RmnXLft1mSEwDgMKu2okYuHkiazxntFFcZFrrcXxYg7 and BurnMintTokenPool 41FGToCmdaWa1dgZLKFAjvmx6e6AjVTX7SVRibvsMGVB, which signs mintTo through multisig member HgkgFRLz76rJA2FBjJQQo41GkViewDngS4tpUKwTkhfo (a PDA holding no lamports or data). All four program IDs match Chainlink's published solana-mainnet CCIP directory entries for lane.offRamp, armProxy, poolPrograms.BurnMintTokenPool and router. Every mintTo in the 12-signature window sampled at the mint authority was CCIP OffRamp-driven and signed by that PDA. Control caveat, and the reason this route is not equivalent to the eight EVM CCIP legs: the 1-of-2 threshold means the second member, funded system account EsX25TxVd8Uc4CFBdqQCZM86aHw7KxxCdgLhpwrArJ8E, can mint unilaterally without CCIP. The sampled history shows no such mint, but the capability is unrevoked and the sample is not exhaustive.",
+        "reviewNote": "Verified on solana 2026-08-19 (slot 440124852). The SPL mint 2uxaYT1f… has decimals 9, supply 7,454,015.258947373, freeze authority 8trS7JTXGHrHmzE5UUnV1iJ11ipK3tkFZESHdeK2JETn, and mintAuthority ALGjEEQcjtJS7aQXvDPoFTLdp74t1ub9w8rVwKbsSHB2, which is an SPL multisig with numRequiredSigners 1 and numValidSigners 2. A decoded mintTo in that slot shows the live path: CCIP OffRamp offqSMQWgQud6WJz694LRzkeN5kMYpCHTpXQr3Rkcjm invokes ARM proxy RmnXLft1mSEwDgMKu2okYuHkiazxntFFcZFrrcXxYg7 and BurnMintTokenPool 41FGToCmdaWa1dgZLKFAjvmx6e6AjVTX7SVRibvsMGVB, which signs mintTo through multisig member HgkgFRLz76rJA2FBjJQQo41GkViewDngS4tpUKwTkhfo (a PDA holding no lamports or data). All four program IDs match Chainlink's published solana-mainnet CCIP directory entries for lane.offRamp, armProxy, poolPrograms.BurnMintTokenPool and router. Every mintTo in the 12-signature window sampled at the mint authority was CCIP OffRamp-driven and signed by that PDA. Control caveat, and the reason this route is not equivalent to the eight EVM CCIP legs: the second member of the 1-of-2 mint multisig, EsX25TxVd8Uc4CFBdqQCZM86aHw7KxxCdgLhpwrArJ8E, is the vault of a Squads V4 multisig (3-of-5, two-day time lock) and can mint without CCIP once that approval and delay are met. The sampled history shows no such mint, but the capability is unrevoked and the sample is not exhaustive. The freeze authority 8trS7JTXGHrHmzE5UUnV1iJ11ipK3tkFZESHdeK2JETn is the vault of a Squads V4 multisig (3-of-5, no time lock) that can freeze holder token accounts.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-08-19",
         "sourceChain": "ethereum",
@@ -536,7 +536,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Berachain block 26911440 the issuer-listed token returns symbol reUSD and decimals 18. Pool 0x6022c05282477f1aba5547602a3b5e72a673cdb9 returns this token from getToken(), BurnWithFromMintTokenPool 2.0.0 from typeAndVersion(), and governance Safe ownership. The pool has MINTER_ROLE on this token; the Ethereum pool's selector 1294465214383781161 maps to the same token and pool.",
+        "reviewNote": "At Berachain block 26911440 the issuer-listed token returns symbol reUSD and decimals 18. Pool 0x6022c05282477f1aba5547602a3b5e72a673cdb9 returns this token from getToken(), BurnWithFromMintTokenPool 2.0.0 from typeAndVersion(), and governance Safe ownership. The pool has MINTER_ROLE on this token; the Ethereum pool's selector 1294465214383781161 maps to the same token and pool. On 2026-10-26 the pool's MINTER_ROLE was revoked (block 28008371). The token's burn function is also restricted to MINTER_ROLE, so transfers out through the pool are blocked too. At Berachain block 30482010 the pool is owned by the two-day timelock 0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f, supply is zero, and Ethereum outbound capacity to Berachain is zero.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "berachain",
         "controllerAddress": "0x6022c05282477f1aba5547602a3b5e72a673cdb9",
@@ -566,7 +566,7 @@
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Monad block 109541472 the issuer-listed token returns symbol reUSD and decimals 18. Pool 0x2ba4e08af6889c4803747a292f69a0ee9bf3dd0c returns this token from getToken(), BurnWithFromMintTokenPool 2.0.0 from typeAndVersion(), and governance Safe ownership. The pool has MINTER_ROLE on this token; the Ethereum pool's selector 8481857512324358265 maps to the same token and pool.",
+        "reviewNote": "At Monad block 109541472 the issuer-listed token returns symbol reUSD and decimals 18. Pool 0x2ba4e08af6889c4803747a292f69a0ee9bf3dd0c returns this token from getToken(), BurnWithFromMintTokenPool 2.0.0 from typeAndVersion(), and governance Safe ownership. The pool has MINTER_ROLE on this token; the Ethereum pool's selector 8481857512324358265 maps to the same token and pool. At Monad block 133134265 (2026-12-22) the pool is owned by the two-day timelock 0xd2e52e2480f26869c032520769cc2aee6a0f5e75 instead of the Safe and still holds MINTER_ROLE.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "monad",
         "controllerAddress": "0x2ba4e08af6889c4803747a292f69a0ee9bf3dd0c",
@@ -638,7 +638,7 @@
         "reviewDisposition": "unresolved",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-25",
-        "reviewNote": "Deployment verified 2026-10-25 against the issuer smart-contract inventory. At MegaETH block 30168945 (2026-10-25T22:05:56Z), this exact token returned Re Protocol reUSD/reUSD, 18 decimals and observed zero totalSupply. The prior Ethereum CCIP peer mapping names a different MegaETH token; that conflict is not resolved or overwritten by this identity addition. Native issuance, current transfer peers, controller closure, caps and incident state remain unresolved; observed zero is a stock observation, not a claim of no deployment or no authority. Re-read 2026-12-06 at MegaETH block 33751040 (hash 0x0c93cfa2d627c99f87cda0e387e6759a9856b09d9b58984c90bc9d6f1cd08187, 2026-12-06T09:07:31Z): the token is a 268-byte EIP-1967 proxy to ShareToken implementation 0x0a790e1f85594e27d8eb26907fe280f0e0f166de returning Re Protocol reUSD / reUSD / 18 decimals and totalSupply 0. DEFAULT_ADMIN_ROLE and UPGRADER_ROLE are held by the 48-hour TimelockController 0xd2e52e2480f26869c032520769cc2aee6a0f5e75 (getMinDelay 172800), on which the Re 3-of-5 Safe 0x8eec10616802ef639ca55c98ac856553fadefbad holds PROPOSER_ROLE, EXECUTOR_ROLE and CANCELLER_ROLE but not admin; the issuer documentation's statement that the Safe itself holds the token roles is therefore not what the pin shows. No probed address holds MINTER_ROLE: the CCIP pool identities used on other chains have no pool code on MegaETH (0xf00b3b06…, 0x6530660e… and 0xd156a8e8… hold no code, 0xd2e52e24… is the timelock and 0x2ba4e08a… reverts every pool getter), and neither the Safe nor the timelock is a minter. The issuer inventory lists this token and CRE NAV oracles at 0x9fa87bdca3d28163bdeb14abcea4fc3cbe2a380f and 0x7cbeb68f3c257d310418fef27d0d3e67c55f1043, but no local deposit ICL and no CCIP pool. With zero supply and no identified mint path, the native-versus-bridge issuance model stays unresolved; no route is invented.",
+        "reviewNote": "Deployment verified 2026-10-25 against the issuer smart-contract inventory. At MegaETH block 30168945 (2026-10-25T22:05:56Z), this exact token returned Re Protocol reUSD/reUSD, 18 decimals and observed zero totalSupply. Ethereum configures no CCIP lane to MegaETH; the selector earlier read as MegaETH (9027416829622342829) is Sei. Native issuance, current transfer peers, controller closure, caps and incident state remain unresolved; observed zero is a stock observation, not a claim of no deployment or no authority. Re-read 2026-12-06 at MegaETH block 33751040 (hash 0x0c93cfa2d627c99f87cda0e387e6759a9856b09d9b58984c90bc9d6f1cd08187, 2026-12-06T09:07:31Z): the token is a 268-byte EIP-1967 proxy to ShareToken implementation 0x0a790e1f85594e27d8eb26907fe280f0e0f166de returning Re Protocol reUSD / reUSD / 18 decimals and totalSupply 0. DEFAULT_ADMIN_ROLE and UPGRADER_ROLE are held by the 48-hour TimelockController 0xd2e52e2480f26869c032520769cc2aee6a0f5e75 (getMinDelay 172800), on which the Re 3-of-5 Safe 0x8eec10616802ef639ca55c98ac856553fadefbad holds PROPOSER_ROLE, EXECUTOR_ROLE and CANCELLER_ROLE but not admin; the issuer documentation's statement that the Safe itself holds the token roles is therefore not what the pin shows. No probed address holds MINTER_ROLE: the CCIP pool identities used on other chains have no pool code on MegaETH (0xf00b3b06…, 0x6530660e… and 0xd156a8e8… hold no code, 0xd2e52e24… is the timelock and 0x2ba4e08a… reverts every pool getter), and neither the Safe nor the timelock is a minter. The issuer inventory lists this token and CRE NAV oracles at 0x9fa87bdca3d28163bdeb14abcea4fc3cbe2a380f and 0x7cbeb68f3c257d310418fef27d0d3e67c55f1043, but no local deposit ICL and no CCIP pool. With zero supply and no identified mint path, the native-versus-bridge issuance model stays unresolved; no route is invented.",
         "observedBlock": 30168945,
         "sources": [
           {
@@ -729,7 +729,7 @@
     "controls": [
       {
         "id": "reusd-ethereum-ccip-pool-owner",
-        "label": "reUSD Ethereum CCIP pool governance Safe owner",
+        "label": "reUSD Ethereum CCIP pool owner timelock",
         "routeRefs": [
           "ethereum:0x5086bf358635b81d8c47c66d1c8b9e567db70c72"
         ],
@@ -739,6 +739,58 @@
           "admin",
           "rate-limit",
           "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x69ddea332723cf5407151aaf68b9b076557fca93",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:ethereum:0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465",
+          "safe:ethereum:0x8eec10616802ef639ca55c98ac856553fadefbad",
+          "contract:ethereum:0x69ddea332723cf5407151aaf68b9b076557fca93"
+        ],
+        "authorityType": "timelock",
+        "timelockDelaySec": 172800,
+        "routeChecks": {
+          "lockboxOrEscrow": "BurnWithFromMintTokenPool burns reUSD held by the pool on outbound transfers and mints only from releaseOrMint after CCIP validation; this is conserved bridge supply machinery, not a reserve lockbox or independent native collateral path.",
+          "trustedPeerOrRemote": "At Ethereum block 26688944, getSupportedChains() returns 13 selectors. getRemoteToken() confirms the authored Avalanche, Arbitrum, Base, BSC, Ink, Plasma, Katana, Solana, Berachain and Monad identities and still names the legacy Tempo token. Selector 9027416829622342829 is Sei and maps to token 0x0a790e1f85594e27d8eb26907fe280f0e0f166de and pool 0xd2e52e2480f26869c032520769cc2aee6a0f5e75. Selector 3016212468291539606 is X Layer and maps to token 0xd00c314005678e1610945d3616f623d7e160726c and pool 0x64189b9bb623f16df64a73fd4d0cc36e8fc60f80. No lane targets MegaETH. Peer mappings are owner-controlled.",
+          "attestorQuorum": "At Ethereum block 26095799, getDynamicConfig() returns Chainlink CCIP router 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d and getRmnProxy() returns 0x411de17f12d1a34ecc7f45f49844626267c75e81. RMNProxy getARM() returns 0x0b047953451a207743fb62541b21199b95190602; isCursed() is false.",
+          "rateLimits": "At Ethereum block 26688944, outbound capacity to Katana, Ink, Plasma, BNB Smart Chain, Berachain and Tempo is zero, so transfers from Ethereum to those chains are closed. Outbound buckets to Arbitrum, Avalanche, Base, Monad, Sei, Solana and X Layer have capacity 1000000000000000000000000 and rate 277777777777777777777; all 13 inbound buckets have capacity 1100000000000000000000000 and rate 305555555555555555555. setRateLimitConfig() can change these bounds and accepts the timelock owner or the rate-limit admin, which is the 3-of-5 governance Safe.",
+          "pausersAdminsUpgraders": "The Ethereum pool has deployed verified BurnWithFromMintTokenPool code, is not an EIP-1967 proxy, and exposes no pool-local pause or upgrade function. The two-day timelock 0x69ddea332723cf5407151aaf68b9b076557fca93 owns the pool and controls its remote-pool, finality, hook, and dynamic configuration surfaces. The 3-of-5 governance Safe 0x8eec10616802ef639ca55c98ac856553fadefbad is the pool rate-limit admin and can change rate limits without delay. Emergency halting is represented by the separate RMN curse control below; at block 26095799 the RMNProxy owner read was 0x44835bbba9d40deda9b64858095ecfb2693c9449 and its ARM implementation was 0x0b047953451a207743fb62541b21199b95190602."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26688944,
+        "sources": [
+          {
+            "label": "Verified reUSD BurnWithFromMintTokenPool",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465"
+          },
+          {
+            "label": "Ethereum fixed-block RPC reads",
+            "url": "https://eth.blockscout.com/api/eth-rpc"
+          },
+          {
+            "label": "reUSD governance Safe",
+            "url": "https://api.safe.global/tx-service/eth/api/v1/safes/0x8eec10616802Ef639CA55c98ac856553fAdEfBaD/"
+          },
+          {
+            "label": "Chainlink CCIP concepts",
+            "url": "https://docs.chain.link/ccip/concepts"
+          },
+          {
+            "label": "Chainlink chain selectors",
+            "url": "https://raw.githubusercontent.com/smartcontractkit/chain-selectors/main/selectors.yml"
+          }
+        ],
+        "evidence": "At Ethereum block 26688944 (2026-12-22) the pool owner() is the two-day timelock 0x69ddea332723cf5407151aaf68b9b076557fca93, which took ownership from the 3-of-5 Safe at block 26495521 (2026-11-25), and getDynamicConfig() names that Safe as rate-limit admin. getSupportedChains() returns 13 selectors. Outbound capacity to Katana, Ink, Plasma, BNB Smart Chain, Berachain and Tempo is zero; outbound buckets to Arbitrum, Avalanche, Base, Monad, Sei, Solana and X Layer have capacity 1000000000000000000000000 and rate 277777777777777777777; all 13 inbound buckets have capacity 1100000000000000000000000 and rate 305555555555555555555. No lane targets MegaETH. Pinned block 26095799 confirms token identity, BurnWithFromMintTokenPool 2.0.0, the configured Chainlink router and RMN proxy, and isCursed() false. Verified source exposes validated releaseOrMint/lockOrBurn; setRateLimitConfig() accepts the owner or the rate-limit admin and the other configuration functions accept only the owner."
+      },
+      {
+        "id": "reusd-ethereum-ccip-pool-rate-limit-admin",
+        "label": "reUSD Ethereum CCIP pool rate-limit admin Safe",
+        "routeRefs": [
+          "ethereum:0x5086bf358635b81d8c47c66d1c8b9e567db70c72"
+        ],
+        "capabilities": [
+          "rate-limit"
         ],
         "controllerChain": "ethereum",
         "controllerAddress": "0x8eec10616802ef639ca55c98ac856553fadefbad",
@@ -762,41 +814,24 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedAt": "2026-10-01",
-          "observedBlock": 26095799,
-          "source": "safe-api"
+          "observedAt": "2026-12-22",
+          "observedBlock": 26689041,
+          "source": "onchain"
         },
         "modulesOrGuardsStatus": "none-detected",
-        "routeChecks": {
-          "lockboxOrEscrow": "BurnWithFromMintTokenPool burns reUSD held by the pool on outbound transfers and mints only from releaseOrMint after CCIP validation; this is conserved bridge supply machinery, not a reserve lockbox or independent native collateral path.",
-          "trustedPeerOrRemote": "At Ethereum block 26095799, getSupportedChains() returns 12 selectors and getRemotePools() is non-empty for each. getRemoteToken() confirms the authored Avalanche, Arbitrum, Base, BSC, Ink, Plasma, Katana, Tempo, Solana, Berachain and Monad identities. The MegaETH selector 9027416829622342829 instead maps to 0x0a790e1f85594e27d8eb26907fe280f0e0f166de, which differs from the current issuer-listed MegaETH token and remains unresolved. Peer mappings are owner-controlled.",
-          "attestorQuorum": "At Ethereum block 26095799, getDynamicConfig() returns Chainlink CCIP router 0x80226fc0ee2b096224eeac085bb9a8cba1146f7d and getRmnProxy() returns 0x411de17f12d1a34ecc7f45f49844626267c75e81. RMNProxy getARM() returns 0x0b047953451a207743fb62541b21199b95190602; isCursed() is false.",
-          "rateLimits": "At Ethereum block 26095799, getCurrentRateLimiterState(selector,false) returns enabled outbound and inbound buckets for all 12 supported selectors. Outbound capacity is 1000000000000000000000000 and rate 277777777777777777777; inbound capacity is 1100000000000000000000000 and rate 305555555555555555555. This replaces the historical block 25770134 observation of disabled inbound buckets. The verified owner-controlled setRateLimitConfig() can change these bounds; getDynamicConfig() has zero separate rate-limit and fee admins.",
-          "pausersAdminsUpgraders": "The Ethereum pool has deployed verified BurnWithFromMintTokenPool code, is not an EIP-1967 proxy, and exposes no pool-local pause or upgrade function. The 3-of-5 governance Safe 0x8eec10616802ef639ca55c98ac856553fadefbad owns the pool and controls its remote-pool, rate-limit, finality, hook, and dynamic configuration surfaces. Emergency halting is represented by the separate RMN curse control below; the RMNProxy owner read was 0x44835bbba9d40deda9b64858095ecfb2693c9449 and its ARM implementation was 0x0b047953451a207743fb62541b21199b95190602."
-        },
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095799,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689041,
         "sources": [
           {
             "label": "Verified reUSD BurnWithFromMintTokenPool",
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465"
           },
           {
-            "label": "Ethereum fixed-block RPC reads",
-            "url": "https://eth.blockscout.com/api/eth-rpc"
-          },
-          {
             "label": "reUSD governance Safe",
             "url": "https://api.safe.global/tx-service/eth/api/v1/safes/0x8eec10616802Ef639CA55c98ac856553fAdEfBaD/"
-          },
-          {
-            "label": "Chainlink CCIP concepts",
-            "url": "https://docs.chain.link/ccip/concepts"
           }
         ],
-        "evidence": "Pinned Ethereum block 26095799 confirms pool ownership by the 3-of-5 Safe, token identity, BurnWithFromMintTokenPool 2.0.0, the configured Chainlink router and RMN proxy, and 12 supported selectors with non-empty remote pools. Verified source exposes validated releaseOrMint/lockOrBurn and owner-controlled configuration. All 12 standard-finality outbound buckets remain enabled at capacity 1000000000000000000000000 and rate 277777777777777777777; all 12 inbound buckets are now enabled at capacity 1100000000000000000000000 and rate 305555555555555555555, superseding their disabled state at historical block 25770134. The remote MegaETH token disagrees with the issuer's current token list and is not promoted. RMNProxy owner and ARM implementation are unchanged, and isCursed() is false."
+        "evidence": "getDynamicConfig() on pool 0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465 names this Safe as rate-limit admin, and verified setRateLimitConfig() accepts the owner or the rate-limit admin, so the Safe can change transfer limits without the two-day delay. It is also a proposer and executor on the pool-owner timelock."
       },
       {
         "id": "reusd-ethereum-ccip-rmn-emergency",
@@ -836,6 +871,35 @@
           }
         ],
         "evidence": "At pinned Ethereum block 26095799 the CCIP pool's getRmnProxy() returns 0x411de17f12d1a34ecc7f45f49844626267c75e81. RMNProxy getARM() returns 0x0b047953451a207743fb62541b21199b95190602 and isCursed() returns false. Re-fetched verified pool and RMN source preserve the same emergency curse path and controller identity."
+      },
+      {
+        "id": "reusd-solana-direct-mint-squads-vault",
+        "label": "reUSD Solana direct-mint Squads vault",
+        "routeRefs": [
+          "solana:2uxaYT1fVrp6Fg2BrxQcyKSW91hefM6dG9krpbeDiirT"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "EsX25TxVd8Uc4CFBdqQCZM86aHw7KxxCdgLhpwrArJ8E",
+        "failureDomainKeys": [
+          "multisig:solana:EsX25TxVd8Uc4CFBdqQCZM86aHw7KxxCdgLhpwrArJ8E"
+        ],
+        "authorityType": "multisig",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 172800,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484767065,
+        "sources": [
+          {
+            "label": "reUSD SPL mint on Solana (Solscan)",
+            "url": "https://solscan.io/account/2uxaYT1fVrp6Fg2BrxQcyKSW91hefM6dG9krpbeDiirT"
+          }
+        ],
+        "evidence": "The mint authority ALGjEEQcjtJS7aQXvDPoFTLdp74t1ub9w8rVwKbsSHB2 is a 1-of-2 SPL multisig, so this member can mint without the CCIP pool signer. EsX25TxVd8Uc4CFBdqQCZM86aHw7KxxCdgLhpwrArJ8E derives as vault 0 of Squads V4 multisig GdGXtkMcZsnprpEwUWHizx9qTszWZsb8nPwP3Rsp6w7f, which returns threshold 3, five members, time lock 172800 seconds and no config authority. Members: 4EeLm8a1ptp84yyPr3nkn2GFjgUJzDqQ4kgAUb22w3nF, BNs7wHDM2GSKcFN8xNGMMx1rpXNbtRrieCXjwMjTtY6U, BnmgKndeoZ7ktdW983JfhXA8dWaTkAGsWbvUxtA7Jxdw, DUi3LRvHniGCe5XRc8QUHR1NA5JP27jiXBNUa5cMAFpU, EKsw5v2fRTAqj7Rag4zqodcxn5CDkVaE7kox1RjCNZqP."
       }
     ]
   }

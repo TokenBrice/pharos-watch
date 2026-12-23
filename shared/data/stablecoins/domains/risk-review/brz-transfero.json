@@ -34,7 +34,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "BRZ is an issuer-managed multichain real-backed token. No third-party route control was resolved from issuer docs; reviewed evidence supports issuer mint/redeem operations across supported chains rather than wrapped bridge supply.",
+    "summary": "BRZ is an issuer-managed multichain real-backed token with native supply on each chain. Cross-chain transfers between Solana, Polygon, BSC, Base, Arbitrum and Avalanche also run through Transfero-owned Wormhole Native Token Transfers managers that burn on the source chain and mint on the destination, with a single Wormhole transceiver (threshold 1) and per-peer rate limits.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-7 (lead pyusd-paypal)",
     "confidence": "verified",
@@ -61,9 +61,9 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native BRZ: 2,227-byte EIP-1967 proxy, owner() = Transfero 2-of-3 Safe 0xaf24edebf7fdaed86d839be018647ba6279b9d7a (mint-authority review). DefiLlama records every BRZ chain as issued (native).",
+        "reviewNote": "Native BRZ: 2,227-byte EIP-1967 proxy, owner() = 24-hour timelock 0xa31f0b8b59d5ecd81aa686edbde4003174a6633d run by Transfero 2-of-5 Safe 0xaf24edebf7fdaed86d839be018647ba6279b9d7a (read 2026-12-22). DefiLlama records every BRZ chain as issued (native).",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Transfero",
@@ -83,9 +83,9 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native BRZ on Polygon: owner() = Transfero 2-of-3 Safe 0x4516065cf9583179af5384c8d894d42eb5005d79 (getOwners/getThreshold read 2026-07-20).",
+        "reviewNote": "Native BRZ on Polygon: owner() = 24-hour timelock 0x65dfe3f90b746da700d9e6714754976bd081ef87 run by 2-of-5 Safe 0x4516065cf9583179af5384c8d894d42eb5005d79 (read 2026-12-22). A Wormhole NTT manager also holds mint rights.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Transfero",
@@ -267,9 +267,9 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native BRZ on Gnosis: owner() = Transfero 2-of-3 Safe 0xde263e98f6f5572740a0d8e8686a49ad0a199114 (getOwners/getThreshold read 2026-07-20).",
+        "reviewNote": "Native BRZ on Gnosis: owner() = Transfero 2-of-5 Safe 0xde263e98f6f5572740a0d8e8686a49ad0a199114 (read 2026-12-22).",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Transfero",
@@ -289,9 +289,9 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native BRZ on Base: owner() = Transfero 2-of-3 Safe 0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d (getOwners/getThreshold read 2026-07-20).",
+        "reviewNote": "Native BRZ on Base: owner() = 24-hour timelock 0x5561a7add78d2e41ab74ad414315042375ea4966 run by 2-of-5 Safe 0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d (read 2026-12-22). A Wormhole NTT manager also holds mint rights.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Transfero",
@@ -311,9 +311,9 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native BRZ on Optimism: owner() = the same Transfero 2-of-3 Safe 0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d as Base (read 2026-07-20).",
+        "reviewNote": "Native BRZ on Optimism: owner() = Transfero 2-of-5 Safe 0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d with no timelock (read 2026-12-22).",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Transfero",
@@ -333,9 +333,9 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native BRZ on Arbitrum: owner() = Transfero 2-of-3 Safe 0xe9e529591cae6b645ad5363e062bfee02388a224 (getOwners/getThreshold read 2026-07-20).",
+        "reviewNote": "Native BRZ on Arbitrum: owner() = 24-hour timelock 0xd510828d2a8b499ece1062f6cf2b1571a3b74992 run by 2-of-5 Safe 0xe9e529591cae6b645ad5363e062bfee02388a224 (read 2026-12-22). A Wormhole NTT manager also holds mint rights.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-22",
         "sources": [
           {
             "label": "Transfero",
@@ -391,6 +391,467 @@
             "url": "https://transfero.com/brz-stablecoin"
           }
         ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "brz-polygon-ntt-validator",
+        "label": "BRZ Polygon Wormhole NTT mint path",
+        "routeRefs": [
+          "polygon:0x4ed141110f6eeeaba9a1df36d8c26f684d2475dc"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "validator"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x8469783edd405210a5438a4568ea4d0dbcc9cf7f",
+        "authorityType": "validator-quorum",
+        "threshold": 13,
+        "signerCount": 19,
+        "canRaiseCap": false,
+        "failureDomainKeys": [
+          "bridge:wormhole-guardians",
+          "bridge:brz-ntt"
+        ],
+        "routeChecks": {
+          "trustedPeerOrRemote": "Registered peers: the same manager address on BSC, Avalanche, Arbitrum, Base, and the Solana NTT program Ntt9XBuxWnz2a6HE7VZe5mPT72knSqTXaBq6s5CgEnH.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8. Wormhole core 0x7a4b5a56256163f07b2c80a7ca55abe66c4ec4d7 uses Guardian set 8 with 19 members; the standard quorum is 13.",
+          "rateLimits": "Limits refill over 86,400 seconds. Outbound limit 10,000,000 BRZ. Inbound capacity at the read block was 100,000 BRZ from Solana and 10,000,000 BRZ from Base. The owner can change these limits.",
+          "pausersAdminsUpgraders": "Manager and transceiver owner() is the 24-hour timelock 0x65dfe3f90b746da700d9e6714754976bd081ef87; pauser() on both is the 1-of-5 Safe 0x7aee5f58f093510ecb0533c5f810e7ca1b69ba7e."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 99515944,
+        "sources": [
+          {
+            "label": "Polygon RPC pinned control reads",
+            "url": "https://polygon-bor-rpc.publicnode.com"
+          },
+          {
+            "label": "Sourcify NttManager source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x8469783edd405210a5438a4568ea4d0dbcc9cf7f"
+          },
+          {
+            "label": "Wormhole Guardian quorum",
+            "url": "https://wormhole.com/docs/protocol/infrastructure/guardians/"
+          }
+        ],
+        "evidence": "On 2026-12-22, isMinter(0x8469783edd405210a5438a4568ea4d0dbcc9cf7f) returned true on the Polygon BRZ token. At Polygon block 99515944 the manager returned this token, getMode() = 1 (burning), getThreshold() = 1, one transceiver and isPaused() = false; its implementation was 0xefeb7d049b0cdec2e5ffd004f9fe26f8f8055eeb. Transfers burn BRZ on the source chain and mint it on the destination after a Wormhole message is verified."
+      },
+      {
+        "id": "brz-polygon-ntt-owner",
+        "label": "BRZ Polygon Wormhole NTT owner: 24-hour timelock run by a 2-of-5 Safe",
+        "routeRefs": [
+          "polygon:0x4ed141110f6eeeaba9a1df36d8c26f684d2475dc"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x65dfe3f90b746da700d9e6714754976bd081ef87",
+        "authorityType": "timelock",
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "safe:polygon:0x4516065cf9583179af5384c8d894d42eb5005d79",
+          "bridge:brz-ntt"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 99517334,
+        "sources": [
+          {
+            "label": "Polygon RPC pinned control reads",
+            "url": "https://polygon-bor-rpc.publicnode.com"
+          }
+        ],
+        "evidence": "At Polygon block 99517334 on 2026-12-22, owner() on the NTT manager's transceiver 0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8 returned this timelock, and owner() on the manager 0x8469783edd405210a5438a4568ea4d0dbcc9cf7f returned it at block 99515944. getMinDelay() = 86400; the only proposer, canceller and executor is the 2-of-5 Safe 0x4516065cf9583179af5384c8d894d42eb5005d79. After the delay it can upgrade both contracts and change peers, transceivers and limits."
+      },
+      {
+        "id": "brz-bsc-ntt-validator",
+        "label": "BRZ BSC Wormhole NTT mint path",
+        "routeRefs": [
+          "bsc:0x0295afd3d7e86068050d64509e515f2db71b4914"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "validator"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x8469783edd405210a5438a4568ea4d0dbcc9cf7f",
+        "authorityType": "validator-quorum",
+        "threshold": 13,
+        "signerCount": 19,
+        "canRaiseCap": false,
+        "failureDomainKeys": [
+          "bridge:wormhole-guardians",
+          "bridge:brz-ntt"
+        ],
+        "routeChecks": {
+          "trustedPeerOrRemote": "Registered peers: the same manager address on Polygon, Avalanche, Arbitrum, Base, and the Solana NTT program Ntt9XBuxWnz2a6HE7VZe5mPT72knSqTXaBq6s5CgEnH.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8. Wormhole core 0x98f3c9e6e3face36baad05fe09d375ef1464288b uses Guardian set 8 with 19 members; the standard quorum is 13.",
+          "rateLimits": "Limits refill over 86,400 seconds. Outbound limit 10,000,000 BRZ. Inbound capacity at the read block was 100,000 BRZ from Solana and 10,000,000 BRZ from Polygon. The owner can change these limits.",
+          "pausersAdminsUpgraders": "Manager and transceiver owner() is the 24-hour timelock 0xdb8df294a7b2b73bc51737d4793c911cfe7f5ea8; pauser() on both is the 1-of-5 Safe 0x7aee5f58f093510ecb0533c5f810e7ca1b69ba7e."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 140914894,
+        "sources": [
+          {
+            "label": "BSC RPC pinned control reads",
+            "url": "https://bsc-dataseed.binance.org"
+          },
+          {
+            "label": "Sourcify NttManager source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x8469783edd405210a5438a4568ea4d0dbcc9cf7f"
+          },
+          {
+            "label": "Wormhole Guardian quorum",
+            "url": "https://wormhole.com/docs/protocol/infrastructure/guardians/"
+          }
+        ],
+        "evidence": "On 2026-12-22, isMinter(0x8469783edd405210a5438a4568ea4d0dbcc9cf7f) returned true on the BSC BRZ token. At BSC block 140914894 the manager returned this token, getMode() = 1 (burning), getThreshold() = 1, one transceiver and isPaused() = false; its implementation was 0xefeb7d049b0cdec2e5ffd004f9fe26f8f8055eeb. Transfers burn BRZ on the source chain and mint it on the destination after a Wormhole message is verified."
+      },
+      {
+        "id": "brz-bsc-ntt-owner",
+        "label": "BRZ BSC Wormhole NTT owner: 24-hour timelock run by a 2-of-5 Safe",
+        "routeRefs": [
+          "bsc:0x0295afd3d7e86068050d64509e515f2db71b4914"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xdb8df294a7b2b73bc51737d4793c911cfe7f5ea8",
+        "authorityType": "timelock",
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "safe:bsc:0xd66f8ebda47ec5ec549ecc00fd4bbe102aa4989a",
+          "bridge:brz-ntt"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 140919526,
+        "sources": [
+          {
+            "label": "BSC RPC pinned control reads",
+            "url": "https://bsc-dataseed.binance.org"
+          }
+        ],
+        "evidence": "At BSC block 140919526 on 2026-12-22, owner() on the NTT manager's transceiver 0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8 returned this timelock, and owner() on the manager 0x8469783edd405210a5438a4568ea4d0dbcc9cf7f returned it at block 140914894. getMinDelay() = 86400; the only proposer, canceller and executor is the 2-of-5 Safe 0xd66f8ebda47ec5ec549ecc00fd4bbe102aa4989a. After the delay it can upgrade both contracts and change peers, transceivers and limits."
+      },
+      {
+        "id": "brz-base-ntt-validator",
+        "label": "BRZ Base Wormhole NTT mint path",
+        "routeRefs": [
+          "base:0xe9185ee218cae427af7b9764a011bb89fea761b4"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "validator"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x8469783edd405210a5438a4568ea4d0dbcc9cf7f",
+        "authorityType": "validator-quorum",
+        "threshold": 13,
+        "signerCount": 19,
+        "canRaiseCap": false,
+        "failureDomainKeys": [
+          "bridge:wormhole-guardians",
+          "bridge:brz-ntt"
+        ],
+        "routeChecks": {
+          "trustedPeerOrRemote": "Registered peers: the same manager address on BSC, Polygon, Avalanche, Arbitrum, and the Solana NTT program Ntt9XBuxWnz2a6HE7VZe5mPT72knSqTXaBq6s5CgEnH.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8. Wormhole core 0xbebdb6c8ddc678ffa9f8748f85c815c556dd8ac6 uses Guardian set 8 with 19 members; the standard quorum is 13.",
+          "rateLimits": "Limits refill over 86,400 seconds. Outbound limit 10,000,000 BRZ. Inbound capacity at the read block was 100,000 BRZ from Solana and 10,000,000 BRZ from Polygon. The owner can change these limits.",
+          "pausersAdminsUpgraders": "Manager and transceiver owner() is the 24-hour timelock 0x5561a7add78d2e41ab74ad414315042375ea4966; pauser() on both is the 1-of-5 Safe 0x7aee5f58f093510ecb0533c5f810e7ca1b69ba7e."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 73945355,
+        "sources": [
+          {
+            "label": "Base RPC pinned control reads",
+            "url": "https://mainnet.base.org"
+          },
+          {
+            "label": "Sourcify NttManager source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x8469783edd405210a5438a4568ea4d0dbcc9cf7f"
+          },
+          {
+            "label": "Wormhole Guardian quorum",
+            "url": "https://wormhole.com/docs/protocol/infrastructure/guardians/"
+          }
+        ],
+        "evidence": "On 2026-12-22, isMinter(0x8469783edd405210a5438a4568ea4d0dbcc9cf7f) returned true on the Base BRZ token. At Base block 73945355 the manager returned this token, getMode() = 1 (burning), getThreshold() = 1, one transceiver and isPaused() = false; its implementation was 0x63ec8803a0063d88c43a4c7206a955419a447d54. Transfers burn BRZ on the source chain and mint it on the destination after a Wormhole message is verified."
+      },
+      {
+        "id": "brz-base-ntt-owner",
+        "label": "BRZ Base Wormhole NTT owner: 24-hour timelock run by a 2-of-5 Safe",
+        "routeRefs": [
+          "base:0xe9185ee218cae427af7b9764a011bb89fea761b4"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x5561a7add78d2e41ab74ad414315042375ea4966",
+        "authorityType": "timelock",
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "safe:base:0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d",
+          "bridge:brz-ntt"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 73955781,
+        "sources": [
+          {
+            "label": "Base RPC pinned control reads",
+            "url": "https://mainnet.base.org"
+          }
+        ],
+        "evidence": "At Base block 73955781 on 2026-12-22, owner() on the NTT manager's transceiver 0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8 returned this timelock, and owner() on the manager 0x8469783edd405210a5438a4568ea4d0dbcc9cf7f returned it at block 73945355. getMinDelay() = 86400; the only proposer, canceller and executor is the 2-of-5 Safe 0x7c7377a1849a018d28d5a83be4b5e8d1cc9c3d8d. After the delay it can upgrade both contracts and change peers, transceivers and limits."
+      },
+      {
+        "id": "brz-arbitrum-ntt-validator",
+        "label": "BRZ Arbitrum Wormhole NTT mint path",
+        "routeRefs": [
+          "arbitrum:0xa8940698fda5a07abaef4a5ccdf2f1bb525b47a2"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "validator"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x8469783edd405210a5438a4568ea4d0dbcc9cf7f",
+        "authorityType": "validator-quorum",
+        "threshold": 13,
+        "signerCount": 19,
+        "canRaiseCap": false,
+        "failureDomainKeys": [
+          "bridge:wormhole-guardians",
+          "bridge:brz-ntt"
+        ],
+        "routeChecks": {
+          "trustedPeerOrRemote": "Registered peers: the same manager address on BSC, Polygon, Avalanche, Base, and the Solana NTT program Ntt9XBuxWnz2a6HE7VZe5mPT72knSqTXaBq6s5CgEnH.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8. Wormhole core 0xa5f208e072434bc67592e4c49c1b991ba79bca46 uses Guardian set 8 with 19 members; the standard quorum is 13.",
+          "rateLimits": "Limits refill over 86,400 seconds. Outbound limit 10,000,000 BRZ. Inbound capacity at the read block was 100,000 BRZ from Solana and 10,000,000 BRZ from Polygon. The owner can change these limits.",
+          "pausersAdminsUpgraders": "Manager and transceiver owner() is the 24-hour timelock 0xd510828d2a8b499ece1062f6cf2b1571a3b74992; pauser() on both is the 1-of-5 Safe 0x7aee5f58f093510ecb0533c5f810e7ca1b69ba7e."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 535802086,
+        "sources": [
+          {
+            "label": "Arbitrum RPC pinned control reads",
+            "url": "https://arb1.arbitrum.io/rpc"
+          },
+          {
+            "label": "Sourcify NttManager source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x8469783edd405210a5438a4568ea4d0dbcc9cf7f"
+          },
+          {
+            "label": "Wormhole Guardian quorum",
+            "url": "https://wormhole.com/docs/protocol/infrastructure/guardians/"
+          }
+        ],
+        "evidence": "On 2026-12-22, isMinter(0x8469783edd405210a5438a4568ea4d0dbcc9cf7f) returned true on the Arbitrum BRZ token. At Arbitrum block 535802086 the manager returned this token, getMode() = 1 (burning), getThreshold() = 1, one transceiver and isPaused() = false; its implementation was 0xefeb7d049b0cdec2e5ffd004f9fe26f8f8055eeb. Transfers burn BRZ on the source chain and mint it on the destination after a Wormhole message is verified."
+      },
+      {
+        "id": "brz-arbitrum-ntt-owner",
+        "label": "BRZ Arbitrum Wormhole NTT owner: 24-hour timelock run by a 2-of-5 Safe",
+        "routeRefs": [
+          "arbitrum:0xa8940698fda5a07abaef4a5ccdf2f1bb525b47a2"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0xd510828d2a8b499ece1062f6cf2b1571a3b74992",
+        "authorityType": "timelock",
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "safe:arbitrum:0xe9e529591cae6b645ad5363e062bfee02388a224",
+          "bridge:brz-ntt"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 535809775,
+        "sources": [
+          {
+            "label": "Arbitrum RPC pinned control reads",
+            "url": "https://arb1.arbitrum.io/rpc"
+          }
+        ],
+        "evidence": "At Arbitrum block 535809775 on 2026-12-22, owner() on the NTT manager's transceiver 0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8 returned this timelock, and owner() on the manager 0x8469783edd405210a5438a4568ea4d0dbcc9cf7f returned it at block 535802086. getMinDelay() = 86400; the only proposer, canceller and executor is the 2-of-5 Safe 0xe9e529591cae6b645ad5363e062bfee02388a224. After the delay it can upgrade both contracts and change peers, transceivers and limits."
+      },
+      {
+        "id": "brz-avalanche-ntt-validator",
+        "label": "BRZ Avalanche Wormhole NTT mint path",
+        "routeRefs": [
+          "avalanche:0x05539f021b66fd01d1fb1ff8e167cdd09bf7c2d0"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "validator"
+        ],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0x8469783edd405210a5438a4568ea4d0dbcc9cf7f",
+        "authorityType": "validator-quorum",
+        "threshold": 13,
+        "signerCount": 19,
+        "canRaiseCap": false,
+        "failureDomainKeys": [
+          "bridge:wormhole-guardians",
+          "bridge:brz-ntt"
+        ],
+        "routeChecks": {
+          "trustedPeerOrRemote": "Registered peers: the same manager address on BSC, Polygon, Arbitrum, Base, and the Solana NTT program Ntt9XBuxWnz2a6HE7VZe5mPT72knSqTXaBq6s5CgEnH.",
+          "attestorQuorum": "NTT threshold 1 over a single Wormhole transceiver 0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8. Wormhole core 0x54a8e5f9c4cba08f9943965859f6c34eaf03e26c uses Guardian set 8 with 19 members; the standard quorum is 13.",
+          "rateLimits": "Limits refill over 86,400 seconds. Outbound limit 10,000,000 BRZ. Inbound capacity at the read block was 100,000 BRZ from Solana and 10,000,000 BRZ from Polygon. The owner can change these limits.",
+          "pausersAdminsUpgraders": "Manager and transceiver owner() is the 24-hour timelock 0x5746ba04f887a2953be038e2b9a53c794e49d912; pauser() on both is the 1-of-5 Safe 0x7aee5f58f093510ecb0533c5f810e7ca1b69ba7e."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 103838980,
+        "sources": [
+          {
+            "label": "Avalanche RPC pinned control reads",
+            "url": "https://api.avax.network/ext/bc/C/rpc"
+          },
+          {
+            "label": "Sourcify NttManager source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x8469783edd405210a5438a4568ea4d0dbcc9cf7f"
+          },
+          {
+            "label": "Wormhole Guardian quorum",
+            "url": "https://wormhole.com/docs/protocol/infrastructure/guardians/"
+          }
+        ],
+        "evidence": "On 2026-12-22, isMinter(0x8469783edd405210a5438a4568ea4d0dbcc9cf7f) returned true on the Avalanche BRZ token. At Avalanche block 103838980 the manager returned this token, getMode() = 1 (burning), getThreshold() = 1, one transceiver and isPaused() = false; its implementation was 0xefeb7d049b0cdec2e5ffd004f9fe26f8f8055eeb. Transfers burn BRZ on the source chain and mint it on the destination after a Wormhole message is verified."
+      },
+      {
+        "id": "brz-avalanche-ntt-owner",
+        "label": "BRZ Avalanche Wormhole NTT owner: 24-hour timelock run by a 2-of-5 Safe",
+        "routeRefs": [
+          "avalanche:0x05539f021b66fd01d1fb1ff8e167cdd09bf7c2d0"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0x5746ba04f887a2953be038e2b9a53c794e49d912",
+        "authorityType": "timelock",
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "safe:avalanche:0xbc229aa9a821df7f69a9e00f343a9f94963430f2",
+          "bridge:brz-ntt"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 103841306,
+        "sources": [
+          {
+            "label": "Avalanche RPC pinned control reads",
+            "url": "https://api.avax.network/ext/bc/C/rpc"
+          }
+        ],
+        "evidence": "At Avalanche block 103841306 on 2026-12-22, owner() on the NTT manager's transceiver 0x337868e39d984aff7bd8b9f0668cc35d7d2d76c8 returned this timelock, and owner() on the manager 0x8469783edd405210a5438a4568ea4d0dbcc9cf7f returned it at block 103838980. getMinDelay() = 86400; the only proposer, canceller and executor is the 2-of-5 Safe 0xbc229aa9a821df7f69a9e00f343a9f94963430f2. After the delay it can upgrade both contracts and change peers, transceivers and limits."
+      },
+      {
+        "id": "brz-solana-ntt-validator",
+        "label": "BRZ Solana Wormhole NTT mint path",
+        "routeRefs": [
+          "solana:BRZbFNQDcWLfcdHmAkqEVnLHCAWKTRf6eHyEaWdZp3JN"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "validator"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "Ntt9XBuxWnz2a6HE7VZe5mPT72knSqTXaBq6s5CgEnH",
+        "authorityType": "validator-quorum",
+        "threshold": 13,
+        "signerCount": 19,
+        "canRaiseCap": false,
+        "failureDomainKeys": [
+          "bridge:wormhole-guardians",
+          "bridge:brz-ntt"
+        ],
+        "routeChecks": {
+          "attestorQuorum": "NTT threshold 1 with one registered transceiver, verified by the Wormhole Guardian network (19 Guardians, standard quorum 13).",
+          "pausersAdminsUpgraders": "The NTT config owner and the program upgrade authority are both 6L2wpGtfBxreB94qLPiWygZQo18pzTxxySvjBc1LXuGq, a vault of a 2-of-5 Squads multisig with no time lock."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 484779853,
+        "sources": [
+          {
+            "label": "Solana RPC pinned control reads",
+            "url": "https://api.mainnet-beta.solana.com"
+          },
+          {
+            "label": "Wormhole Guardian quorum",
+            "url": "https://wormhole.com/docs/protocol/infrastructure/guardians/"
+          }
+        ],
+        "evidence": "At Solana slot 484779853 on 2026-12-22, NTT config 49suX7G5t7P9vveGRQG7jKUGnzczN9WsycnQhTr3gdCS named the BRZ mint, burning mode, threshold 1, one transceiver and not paused. The program token authority EAV3JfBxdoLqdfZeMZ6vd9RS6HynU6rhvgTUedBQRpzm is one of the two signers of the 1-of-2 mint-authority multisig, so a verified Wormhole message is enough to mint."
+      },
+      {
+        "id": "brz-solana-ntt-owner",
+        "label": "BRZ Solana Wormhole NTT owner: 2-of-5 Squads multisig",
+        "routeRefs": [
+          "solana:BRZbFNQDcWLfcdHmAkqEVnLHCAWKTRf6eHyEaWdZp3JN"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "6L2wpGtfBxreB94qLPiWygZQo18pzTxxySvjBc1LXuGq",
+        "authorityType": "multisig",
+        "threshold": 2,
+        "signerCount": 5,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "squads:solana:HJYzkK3uG7yUYkH4UYzS6ZKx71NMupaNgeuyV79dtcR7",
+          "bridge:brz-ntt"
+        ],
+        "observedAt": "2026-12-22",
+        "observedBlock": 484770842,
+        "sources": [
+          {
+            "label": "Solana RPC pinned control reads",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "This address is vault 0 of Squads V4 multisig HJYzkK3uG7yUYkH4UYzS6ZKx71NMupaNgeuyV79dtcR7, which returned a threshold of 2, five voting members and no time lock at Solana slot 484770842 on 2026-12-22. It is the owner in the BRZ NTT config and the upgrade authority of the NTT program, so two members can replace the program that mints BRZ."
       }
     ]
   }

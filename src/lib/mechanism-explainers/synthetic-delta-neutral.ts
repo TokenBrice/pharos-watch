@@ -41,7 +41,7 @@ export const content: ArchetypeContent = {
     },
     {
       headline: "Redemption queue under stress",
-      body: "Most synthetic-delta-neutral tokens enforce a multi-day redemption cooldown so the protocol can unwind hedges in order. Ethena's sUSDe runs on a 1-to-7-day cooldown that adjusts to the share of backing held in liquid stablecoins versus perpetual positions. In a panic this is precisely when holders want instant exit, and the cooldown is what forces the redemption queue to clear in the order positions can be sold rather than in the order claims arrive.",
+      body: "Most synthetic-delta-neutral tokens enforce a multi-day redemption cooldown so the protocol can unwind hedges in order. Ethena's sUSDe cooldown is set by its admin anywhere from zero to 90 days and has been zero since 26 November 2026, so sUSDe currently redeems for USDe at once. In a panic instant exit is precisely what holders want, and a cooldown, where one is in force, is what makes the redemption queue clear in the order positions can be sold rather than in the order claims arrive.",
     },
   ],
   representativeCoins: [

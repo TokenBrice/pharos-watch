@@ -42,7 +42,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "The reviewed issuer-native routes cover Ethereum, Arbitrum, Solana, Stellar, X Layer and Stable. The September report also labels Polygon and Ink as natively minted; their current controller identities and route mappings require a separate review. Reviewed EVM/Tron expansion is PYUSD0 omnichain representation from Stargate Hydra (LayerZero) adapters or NativeOFT. The canonical Ethereum OFTWrapper's bridge mint/burn, owner, peer, and rate-limit powers are assessed as a separate Bridge Risk control, while native issuer controls remain in Mint Authority. Because the extended route surface includes external interoperability validation, Pharos scores the multichain route as external validated network risk.",
+    "summary": "The reviewed issuer-native routes cover Ethereum, Arbitrum, Solana, Stellar, X Layer and Stable. The September report also labels Polygon and Ink as natively minted; their current controller identities and route mappings require a separate review. Reviewed EVM/Tron expansion is PYUSD0 omnichain representation from Stargate Hydra (LayerZero) adapters or NativeOFT. Paxos-owned LayerZero OFTWrappers (Ethereum, Arbitrum, Stable, X Layer, Polygon and Ink), a LayerZero OFT store on Solana and the Paxos PATH messenger hold mint and burn rights on PYUSD and are assessed as separate Bridge Risk controls, while native issuer controls remain in Mint Authority. Because the extended route surface includes external interoperability validation, Pharos scores the multichain route as external validated network risk.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-7 (lead pyusd-paypal); migration FIX2-14",
     "confidence": "verified",
@@ -276,7 +276,7 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Name reads 'PayPal USD' (symbol PYUSD) but DefiLlama attributes the full $10.1M Polygon supply to the layerzero bridge and the token is the PaxosTokenV2-based PYUSD0 deployment (impl 0xd5d13b5b6c2caac5e8ea1485cec6f690dbfab69b). supplyControl 0x6f607843520585a9aced70e262a36f49b398a8c8 lists three supplyControllers: the LayerZero adapter 0x2292e82e7a53b1d055a64e4bdec4e9f91318d377 (endpoint() = canonical LZ V2 0x1a44076050125825900e736c501f859c50fe728c) plus two code-less Paxos operational EOAs 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 and 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 (issuer mint pipeline, owner 0x3af3e85f…024b), read 2026-07-20.",
+        "reviewNote": "Name reads 'PayPal USD' (symbol PYUSD) but DefiLlama attributes the full $10.1M Polygon supply to the layerzero bridge and the token is the PaxosTokenV2-based PYUSD0 deployment (impl 0xd5d13b5b6c2caac5e8ea1485cec6f690dbfab69b). supplyControl 0x6f607843520585a9aced70e262a36f49b398a8c8 lists three supplyControllers: the LayerZero adapter 0x2292e82e7a53b1d055a64e4bdec4e9f91318d377 (endpoint() = canonical LZ V2 0x1a44076050125825900e736c501f859c50fe728c) plus two code-less Paxos operational EOAs 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 and 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 (issuer mint pipeline, owner 0x3af3e85f…024b), read 2026-07-20. As of 2026-12-22 the list has five: Paxos EOA 0x835e20da02d830d6074ca2341e2928f438121691 and the Paxos PATH messenger were added.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "controllerChain": "polygon",
@@ -461,7 +461,7 @@
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Name reads 'PayPal USD' (symbol PYUSD, impl 0x866fd6af34bc7c9fb77eedd90bcfe9eed1088591); CoinGecko and DefiLlama both track this Ink deployment as PYUSD/PYUSD0 and DefiLlama attributes Ink supply to the layerzero bridge. supplyControl 0xd4704b3f25b929a3d1f4b1721955e049719feb60 lists three supplyControllers: the LayerZero adapter 0x2201c64071ebb4da0eac122d8877c7af24bf8d7e (endpoint() = Ink LZ V2 endpoint 0xca29f3a6f966cb2fc0de625f8f325c0c46dbe958) plus two code-less Paxos operational EOAs 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 and 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7, read 2026-07-20.",
+        "reviewNote": "Name reads 'PayPal USD' (symbol PYUSD, impl 0x866fd6af34bc7c9fb77eedd90bcfe9eed1088591); CoinGecko and DefiLlama both track this Ink deployment as PYUSD/PYUSD0 and DefiLlama attributes Ink supply to the layerzero bridge. supplyControl 0xd4704b3f25b929a3d1f4b1721955e049719feb60 lists three supplyControllers: the LayerZero adapter 0x2201c64071ebb4da0eac122d8877c7af24bf8d7e (endpoint() = Ink LZ V2 endpoint 0xca29f3a6f966cb2fc0de625f8f325c0c46dbe958) plus two code-less Paxos operational EOAs 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 and 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7, read 2026-07-20. As of 2026-12-22 the list has five: Paxos EOA 0x835e20da02d830d6074ca2341e2928f438121691 and the Paxos PATH messenger were added.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "controllerChain": "ink",
@@ -535,7 +535,7 @@
         "semantics": "native-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Reconciled 2026-11-27 at Stable block 48443477 (https://rpc.stable.xyz): 0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f is Paxos native Stable PayPal USD (PYUSD, 6 decimals, totalSupply 23,964,435.90 PYUSD, Sourcify exact PYUSDUUPS implementation 0xe13878e40f845253d06b24e7cd086af347f7c446, SupplyControl 0x4fa5f914c132bef506bc3afb583186211a3c0ea2 with three Paxos supply controllers and defaultAdmin 0xe9c7cc2da8ce6efee8015c9322e5f9891312ea07 behind a 10,800s defaultAdminDelay). Replaced the legacy Stargate Hydra PYUSD0 OFT representation (0x99af3eea856556646c98c8b9b2548fe815240750, totalSupply $1.14).",
+        "reviewNote": "Reconciled 2026-11-27 at Stable block 48443477 (https://rpc.stable.xyz): 0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f is Paxos native Stable PayPal USD (PYUSD, 6 decimals, totalSupply 23,964,435.90 PYUSD, Sourcify exact PYUSDUUPS implementation 0xe13878e40f845253d06b24e7cd086af347f7c446, SupplyControl 0x4fa5f914c132bef506bc3afb583186211a3c0ea2 with two Paxos issuer controllers and one LayerZero OFTWrapper (0x2eb79387fa1a6ef6dc8e25401c8fdc291cc542c7), and defaultAdmin 0xe9c7cc2da8ce6efee8015c9322e5f9891312ea07, a TimelockController with a 24h minimum delay). Replaced the legacy Stargate Hydra PYUSD0 OFT representation (0x99af3eea856556646c98c8b9b2548fe815240750, totalSupply $1.14).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "controllerChain": "stable",
@@ -780,7 +780,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Paxos's PYUSD mainnet address table lists this exact X Layer token together with a Paxos SupplyControl contract at 0x22474b19cee9131879619644e970a1127969c99e, i.e. issuer-operated mint/burn on X Layer rather than a bridge mint. OKLink shows live PYUSD transfers and GeckoTerminal reports 6 decimals and 2,015,116.843316 supply (2026-10-30). SupplyControl roles, limits and incident state were not read.",
+        "reviewNote": "Paxos's PYUSD mainnet address table lists this exact X Layer token together with a Paxos SupplyControl contract at 0x22474b19cee9131879619644e970a1127969c99e, i.e. issuer-operated mint/burn on X Layer rather than a bridge mint. OKLink shows live PYUSD transfers and GeckoTerminal reports 6 decimals and 2,015,116.843316 supply (2026-10-30). SupplyControl roles and limits were read on 2026-12-22 and are recorded in Mint Authority and in the bridge controls; incident state was not read.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-30",
         "sources": [
@@ -824,15 +824,15 @@
           "contract:ethereum:0xa2c323fe5a74adffad2bf3e007e36bb029606444"
         ],
         "authorityType": "eoa",
-        "capDescription": "SupplyControl recorded a 660,000,000 PYUSD rolling capacity with a 7,639 PYUSD-per-second refill for the OFTWrapper at block 26095810; the SupplyControl manager can change that route-level configuration.",
+        "capDescription": "SupplyControl recorded a 760,000,000 PYUSD rolling capacity with an 8,797 PYUSD-per-second refill for the OFTWrapper at block 26689040; the SupplyControl manager can change that route-level configuration.",
         "canRaiseCap": true,
         "routeChecks": {
           "trustedPeerOrRemote": "The verified LayerZero OFT Adapter ABI exposes endpoint(), peers(), isPeer(), setPeer(), delegate, enforced-option, pre-crime, and message-inspector machinery; the full current peer/EID/DVN state was not re-read in this screen.",
-          "rateLimits": "At Ethereum block 26095810, the wrapper's SupplyControl rolling capacity was 660,000,000 PYUSD with a 7,639 PYUSD-per-second refill. The Paxos SupplyControl manager can change the controller capacity and recipient policy.",
+          "rateLimits": "At Ethereum block 26689040, the wrapper's SupplyControl rolling capacity was 760,000,000 PYUSD with an 8,797 PYUSD-per-second refill. The Paxos SupplyControl manager can change the controller capacity and recipient policy.",
           "pausersAdminsUpgraders": "At Ethereum block 26095810, owner() on the verified OFTWrapper returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b. The wrapper is bridge machinery; its SupplyControl mint permission is canonical-side ingress/egress accounting and is not native Mint Authority."
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095810,
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689040,
         "sources": [
           {
             "label": "Ethereum verified PYUSD OFTWrapper",
@@ -847,7 +847,532 @@
             "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Ethereum block 26095810, the OFTWrapper at 0xa2c323fe5a74adffad2bf3e007e36bb029606444 returned the canonical PYUSD token and LayerZero V2 endpoint, with owner 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b. SupplyControl listed the wrapper with a 660,000,000 PYUSD rolling capacity and 7,639 PYUSD-per-second refill, increased from the historical 560,000,000 capacity and 6,482 refill observed at block 25711753. Bridge mint/burn and administrator exposure remains in Bridge Risk; native controller-manager powers remain in Mint Authority."
+        "evidence": "At Ethereum block 26095810 (2026-10-01), the OFTWrapper at 0xa2c323fe5a74adffad2bf3e007e36bb029606444 returned the canonical PYUSD token and LayerZero V2 endpoint, with owner 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b. At block 26689040 (2026-12-22), SupplyControl listed the wrapper with a 760,000,000 PYUSD rolling capacity and an 8,797 PYUSD-per-second refill, up from 660,000,000 and 7,639 at block 26095810 and 560,000,000 and 6,482 at block 25711753. Bridge mint/burn and administrator exposure remains in Bridge Risk; native controller-manager powers remain in Mint Authority."
+      },
+      {
+        "id": "pyusd-arbitrum-oft-wrapper",
+        "label": "PYUSD Arbitrum OFTWrapper bridge controller",
+        "routeRefs": [
+          "arbitrum:0x46850ad61c2b7d64d08c9c754f45254596696984"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:stargate-hydra-pyusd0",
+          "contract:arbitrum:0xfab5891ed867a1195303251912013b92c4fc3a1d",
+          "eoa:arbitrum:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 200,000,000 PYUSD rolling capacity with a 2,315 PYUSD-per-second refill for the wrapper at Arbitrum block 535803790, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "peers(30101) is the Ethereum wrapper 0xa2c323fe5a74adffad2bf3e007e36bb029606444. The DVN configuration was not read.",
+          "rateLimits": "At Arbitrum block 535803790, the wrapper had a 200,000,000 PYUSD rolling capacity with a 2,315 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Arbitrum block 535803790, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is not upgradeable."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 535803790,
+        "sources": [
+          {
+            "label": "PYUSD Arbitrum LayerZero wrapper",
+            "url": "https://arbiscan.io/address/0xfab5891ed867a1195303251912013b92c4fc3a1d"
+          },
+          {
+            "label": "Paxos PYUSD contract repository",
+            "url": "https://github.com/paxosglobal/pyusd-contract"
+          }
+        ],
+        "evidence": "At Arbitrum block 535803790 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0xfab5891ed867a1195303251912013b92c4fc3a1d as a supply controller with a 200,000,000 PYUSD rolling capacity with a 2,315 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "pyusd-stable-oft-wrapper",
+        "label": "PYUSD Stable OFTWrapper bridge controller",
+        "routeRefs": [
+          "stable:0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "stable",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:stargate-hydra-pyusd0",
+          "contract:stable:0x2eb79387fa1a6ef6dc8e25401c8fdc291cc542c7",
+          "eoa:stable:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 100,000,000 PYUSD rolling capacity with a 1,158 PYUSD-per-second refill for the wrapper at Stable block 51588528, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The peer configuration was not read. The DVN configuration was not read.",
+          "rateLimits": "At Stable block 51588528, the wrapper had a 100,000,000 PYUSD rolling capacity with a 1,158 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Stable block 51588528, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is a proxy that this EOA can upgrade immediately."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 51588528,
+        "sources": [
+          {
+            "label": "PYUSD Stable LayerZero wrapper",
+            "url": "https://stablescan.xyz/address/0x2eb79387fa1a6ef6dc8e25401c8fdc291cc542c7"
+          },
+          {
+            "label": "Paxos PYUSD contract repository",
+            "url": "https://github.com/paxosglobal/pyusd-contract"
+          }
+        ],
+        "evidence": "At Stable block 51588528 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x2eb79387fa1a6ef6dc8e25401c8fdc291cc542c7 as a supply controller with a 100,000,000 PYUSD rolling capacity with a 1,158 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "pyusd-xlayer-oft-wrapper",
+        "label": "PYUSD X Layer OFTWrapper bridge controller",
+        "routeRefs": [
+          "xlayer:0x87b4a8176b3df6b71e26cc095edcaf4db07506b4"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:stargate-hydra-pyusd0",
+          "contract:xlayer:0x3d032b9558044879621c043afd9ccab3f79fd09b",
+          "eoa:xlayer:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill for the wrapper at X Layer block 79210858, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The peer configuration was not read. The DVN configuration was not read.",
+          "rateLimits": "At X Layer block 79210858, the wrapper had a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At X Layer block 79210858, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is a proxy that this EOA can upgrade immediately."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 79210858,
+        "sources": [
+          {
+            "label": "PYUSD X Layer LayerZero wrapper",
+            "url": "https://www.oklink.com/xlayer/address/0x3D032b9558044879621C043AfD9cCaB3f79fD09B"
+          },
+          {
+            "label": "Paxos PYUSD contract repository",
+            "url": "https://github.com/paxosglobal/pyusd-contract"
+          }
+        ],
+        "evidence": "At X Layer block 79210858 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x3D032b9558044879621C043AfD9cCaB3f79fD09B as a supply controller with a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "pyusd-polygon-oft-wrapper",
+        "label": "PYUSD Polygon OFTWrapper bridge controller",
+        "routeRefs": [
+          "polygon:0x99af3eea856556646c98c8b9b2548fe815240750"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:stargate-hydra-pyusd0",
+          "contract:polygon:0x2292e82e7a53b1d055a64e4bdec4e9f91318d377",
+          "eoa:polygon:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill for the wrapper at Polygon block 99516246, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The peer configuration was not read. The DVN configuration was not read.",
+          "rateLimits": "At Polygon block 99516246, the wrapper had a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Polygon block 99516246, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is a proxy that this EOA can upgrade immediately."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 99516246,
+        "sources": [
+          {
+            "label": "PYUSD Polygon LayerZero wrapper",
+            "url": "https://polygonscan.com/address/0x2292E82E7a53B1d055A64e4bdeC4e9f91318D377"
+          },
+          {
+            "label": "Paxos PYUSD contract repository",
+            "url": "https://github.com/paxosglobal/pyusd-contract"
+          }
+        ],
+        "evidence": "At Polygon block 99516246 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x2292E82E7a53B1d055A64e4bdeC4e9f91318D377 as a supply controller with a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "pyusd-ink-oft-wrapper",
+        "label": "PYUSD Ink OFTWrapper bridge controller",
+        "routeRefs": [
+          "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "ink",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:stargate-hydra-pyusd0",
+          "contract:ink:0x2201c64071ebb4da0eac122d8877c7af24bf8d7e",
+          "eoa:ink:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "capDescription": "SupplyControl recorded a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill for the wrapper at Ink block 64481484, with any mint or burn address allowed; the SupplyControl manager can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The peer configuration was not read. The DVN configuration was not read.",
+          "rateLimits": "At Ink block 64481484, the wrapper had a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "At Ink block 64481484, owner() returned Paxos EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, which is also the SupplyControl manager. The wrapper is a proxy that this EOA can upgrade immediately."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 64481484,
+        "sources": [
+          {
+            "label": "PYUSD Ink LayerZero wrapper",
+            "url": "https://explorer.inkonchain.com/address/0x2201c64071ebb4Da0eac122D8877C7AF24Bf8D7e"
+          },
+          {
+            "label": "Paxos PYUSD contract repository",
+            "url": "https://github.com/paxosglobal/pyusd-contract"
+          }
+        ],
+        "evidence": "At Ink block 64481484 (2026-12-22), SupplyControl listed the Paxos-owned LayerZero OFTWrapper 0x2201c64071ebb4Da0eac122D8877C7AF24Bf8D7e as a supply controller with a 5,000,000 PYUSD rolling capacity with a 1,389 PYUSD-per-second refill and any mint or burn address. Its owner is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b."
+      },
+      {
+        "id": "pyusd-solana-layerzero-oft-store",
+        "label": "PYUSD Solana LayerZero OFT store",
+        "routeRefs": [
+          "solana:2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "AuVW19qwit2bxZqcspGZLsbq2ZiqosvryTNXE8UZSeGh",
+        "failureDomainKeys": [
+          "protocol:stargate-hydra-pyusd0",
+          "contract:solana:AuVW19qwit2bxZqcspGZLsbq2ZiqosvryTNXE8UZSeGh",
+          "contract:solana:paxosVkYuJBKUQoZGAidRA47Qt4uidqG5fAt5kmr1nR"
+        ],
+        "authorityType": "contract",
+        "capDescription": "OFT mint/burn is ungated at the Token-2022 mint (threshold-one multisig, six signers).",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "The Ethereum wrapper sets this store as peers(30168). The DVN configuration was not read.",
+          "signingModel": "The store is one of six signers of the threshold-one mint multisig DRXA1H9SjZPyPCEeuAWpfwk8GqVW6dZsKFAtdfpFwApX and can mint alone."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 484772538,
+        "sources": [
+          {
+            "label": "PYUSD Solana LayerZero OFT store",
+            "url": "https://solscan.io/account/AuVW19qwit2bxZqcspGZLsbq2ZiqosvryTNXE8UZSeGh"
+          },
+          {
+            "label": "PYUSD Solana mint",
+            "url": "https://solscan.io/token/2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo"
+          }
+        ],
+        "evidence": "At Solana slot 484772538 (2026-12-22), the PYUSD mint authority was the threshold-one Token-2022 multisig DRXA1H9SjZPyPCEeuAWpfwk8GqVW6dZsKFAtdfpFwApX, and LayerZero OFT store AuVW19qwit2bxZqcspGZLsbq2ZiqosvryTNXE8UZSeGh was one of its six signers."
+      },
+      {
+        "id": "pyusd-ethereum-path-messenger",
+        "label": "PYUSD Ethereum Paxos PATH messenger",
+        "routeRefs": [
+          "ethereum:0x6c3ea9036406852006290770bedfcaba0e23a0e8"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xdd05d7769c622ab60aed26318b2a5b0308b77683",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:ethereum:0x40d16a860e295fb4e096cdb5e99c32721194add4",
+          "eoa:ethereum:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+          "contract:ethereum:0xdd05d7769c622ab60aed26318b2a5b0308b77683"
+        ],
+        "authorityType": "contract",
+        "timelockDelaySec": 86400,
+        "capDescription": "SupplyControl recorded a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill for the messenger at Ethereum block 26689040, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b holds PAUSE_ROLE on the messenger and, as SupplyControl manager, can change its PYUSD limits immediately; the 24h delay covers only upgrades and signer changes."
+        ],
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Ethereum block 26689040, the messenger had a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Ethereum the default admin and signer manager is TimelockController 0xdd05d7769c622ab60aed26318b2a5b0308b77683 (24h; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller), so upgrades and signer changes wait 24h. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 26689040,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Ethereum",
+            "url": "https://etherscan.io/address/0x40D16A860e295fb4E096Cdb5e99C32721194add4"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Ethereum block 26689040 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x40D16A860e295fb4E096Cdb5e99C32721194add4 as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "pyusd-arbitrum-path-messenger",
+        "label": "PYUSD Arbitrum Paxos PATH messenger",
+        "routeRefs": [
+          "arbitrum:0x46850ad61c2b7d64d08c9c754f45254596696984"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:arbitrum:0x9db353112a0b78cc12aead618f792c826d5c679a",
+          "eoa:arbitrum:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill for the messenger at Arbitrum block 535803790, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Arbitrum block 535803790, the messenger had a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Arbitrum the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 535803790,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Arbitrum",
+            "url": "https://arbiscan.io/address/0x9DB353112A0b78cC12aEAD618f792c826D5C679A"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Arbitrum block 535803790 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x9DB353112A0b78cC12aEAD618f792c826D5C679A as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "pyusd-xlayer-path-messenger",
+        "label": "PYUSD X Layer Paxos PATH messenger",
+        "routeRefs": [
+          "xlayer:0x87b4a8176b3df6b71e26cc095edcaf4db07506b4"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:xlayer:0xbd600eb915d96830584833f722a7803b43575481",
+          "eoa:xlayer:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill for the messenger at X Layer block 79210858, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At X Layer block 79210858, the messenger had a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On X Layer the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 79210858,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on X Layer",
+            "url": "https://www.oklink.com/xlayer/address/0xbD600eb915D96830584833F722a7803b43575481"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At X Layer block 79210858 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0xbD600eb915D96830584833F722a7803b43575481 as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "pyusd-polygon-path-messenger",
+        "label": "PYUSD Polygon Paxos PATH messenger",
+        "routeRefs": [
+          "polygon:0x99af3eea856556646c98c8b9b2548fe815240750"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:polygon:0x33a1a8d1d7543943fb6e99f039dbefa42279feb3",
+          "eoa:polygon:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill for the messenger at Polygon block 99516246, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Polygon block 99516246, the messenger had a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Polygon the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 99516246,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Polygon",
+            "url": "https://polygonscan.com/address/0x33A1a8D1D7543943FB6e99F039DbefA42279feb3"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Polygon block 99516246 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x33A1a8D1D7543943FB6e99F039DbefA42279feb3 as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "pyusd-ink-path-messenger",
+        "label": "PYUSD Ink Paxos PATH messenger",
+        "routeRefs": [
+          "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "pause",
+          "rate-limit",
+          "upgrade",
+          "validator"
+        ],
+        "controllerChain": "ink",
+        "controllerAddress": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:ink:0x9a9165ebd450ac4c20f11e29bda5cbe141458058",
+          "eoa:ink:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "SupplyControl recorded a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill for the messenger at Ink block 64481484, with any mint or burn address allowed; EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b, as SupplyControl manager, can change these limits immediately.",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
+          "rateLimits": "At Ink block 64481484, the messenger had a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill, allowAnyMintAndBurnAddress=true.",
+          "pausersAdminsUpgraders": "On Ink the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 64481484,
+        "sources": [
+          {
+            "label": "Paxos PATH messenger on Ink",
+            "url": "https://explorer.inkonchain.com/address/0x9a9165Ebd450ac4C20f11e29bdA5CBe141458058"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Ink block 64481484 (2026-12-22), SupplyControl listed Paxos PATH CrossChainBridgeMessenger 0x9a9165Ebd450ac4C20f11e29bdA5CBe141458058 as a PYUSD supply controller with a 150,000,000 PYUSD rolling capacity with a 1,736 PYUSD-per-second refill and any mint or burn address. sendTo is open to anyone."
+      },
+      {
+        "id": "pyusd-solana-path-messenger",
+        "label": "PYUSD Solana Paxos PATH messenger",
+        "routeRefs": [
+          "solana:2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade"
+        ],
+        "controllerChain": "solana",
+        "controllerAddress": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
+        "failureDomainKeys": [
+          "protocol:paxos-path",
+          "contract:solana:PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y",
+          "authority:solana:2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+        ],
+        "authorityType": "eoa",
+        "timelockDelaySec": 0,
+        "capDescription": "PATH mint is ungated at the Token-2022 mint (threshold-one multisig, six signers).",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "signingModel": "Program PDA HVU44QhbeMGuMvmnqsjsoRmZiSB6iFp1z2rXEiJnpgEU signs the threshold-one mint multisig DRXA1H9SjZPyPCEeuAWpfwk8GqVW6dZsKFAtdfpFwApX alone. The Solana witness and attestor settings were not decoded.",
+          "pausersAdminsUpgraders": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk can upgrade program PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y without delay."
+        },
+        "observedAt": "2026-12-22",
+        "observedBlock": 484772538,
+        "sources": [
+          {
+            "label": "Paxos PATH program on Solana",
+            "url": "https://solscan.io/account/PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y"
+          },
+          {
+            "label": "PYUSD Solana mint",
+            "url": "https://solscan.io/token/2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo"
+          },
+          {
+            "label": "Paxos PATH supported networks",
+            "url": "https://docs.paxos.com/guides/path/supported-networks.md"
+          }
+        ],
+        "evidence": "At Solana slot 484772538 (2026-12-22), PATH messenger PDA HVU44QhbeMGuMvmnqsjsoRmZiSB6iFp1z2rXEiJnpgEU was one of the six signers of the threshold-one PYUSD mint multisig. It signed a 35,000,000 PYUSD mint in PATH CompleteSend (slot 483188526)."
       }
     ]
   }

@@ -45,7 +45,7 @@
         }
       ]
     },
-    "summary": "PAXG's Ethereum token retains PAXG V2 and the same UUPS SupplyControl implementation. Two native controller EOAs retain 177,000-PAXG capacity and 50-PAXG-per-second refill. The immediate controller-manager EOA still adds controllers and raises limits, but no longer holds token or SupplyControl DEFAULT_ADMIN. Those roles now belong to TimelockController 0x6d8b8f7ebd9860e80694665f05033df06ddc3acc; the outer proxy admin is separate TimelockController 0x4a515afe11581fd87ba90d6459dc93db6591f5e3. Verified deployed source, complete role-event histories, and pinned state establish a 24-hour delay on both upgrade/admin paths. Each timelock is self-administered, with sole proposer, executor, and canceller EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b. The delay does not constrain that EOA's separate immediate controller-manager role. Solana retains its Token-2022 1-of-4 multisig with Paxos admin, two native controller PDAs, and the LayerZero OFT store. Bridge controls remain separately assessed under Bridge Risk.",
+    "summary": "PAXG's Ethereum token retains PAXG V2 and the same UUPS SupplyControl implementation. Two native controller EOAs retain 177,000-PAXG capacity and 50-PAXG-per-second refill. The immediate controller-manager EOA still adds controllers and raises limits, but no longer holds token or SupplyControl DEFAULT_ADMIN. Those roles now belong to TimelockController 0x6d8b8f7ebd9860e80694665f05033df06ddc3acc; the outer proxy admin is separate TimelockController 0x4a515afe11581fd87ba90d6459dc93db6591f5e3. Verified deployed source, complete role-event histories, and pinned state establish a 24-hour delay on both upgrade/admin paths. Each timelock is self-administered, with sole proposer, executor, and canceller EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b. The delay does not constrain that EOA's separate immediate controller-manager role. Base has its own SupplyControl with the same two issuer EOAs, the same immediate controller-manager EOA, and separate 24-hour TimelockControllers for the token and SupplyControl admin and for the token proxy admin. Solana's Token-2022 mint authority is a threshold-one multisig (vrmi2ELTKnUYZnNMiv6nkZv5SKptA2uu9nFSYrehgj1, five signers) with Paxos admin, two native controller PDAs, the LayerZero OFT store and a PDA of the Paxos PATH messenger program. Bridge controls remain separately assessed under Bridge Risk.",
     "controls": [
       {
         "chain": "ethereum",
@@ -183,31 +183,33 @@
       },
       {
         "chain": "solana",
-        "address": "Ertp4yV6mJiQP5TyBaEkvza9fhh1pWo4CWtM6CdKmzfk",
+        "address": "vrmi2ELTKnUYZnNMiv6nkZv5SKptA2uu9nFSYrehgj1",
         "deploymentRefs": [
           "solana:5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW"
         ],
-        "label": "PAXG Solana Token-2022 1-of-4 mint multisig",
+        "label": "PAXG Solana Token-2022 1-of-5 mint multisig",
         "role": "direct-minter",
         "authorityType": "multisig",
         "directMintAbility": "direct",
         "threshold": 1,
-        "signerCount": 4,
+        "signerCount": 5,
         "canRaiseCap": true,
         "timelockDelaySec": 0,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "No token-level supply cap. Paxos minter-controller PDA 6NZcfjuC77uQbYBNB2QXPGu4z9s5N89tt1V5p2PXE4hQ authorizes EOA HJDzApv7os9GhYStrgobMjzh7guweq8SMRSip9AU3Jt3 under a 177,000-PAXG capacity and 50-PAXG-per-second refill (remaining 176,999.95 after the 2026-06-08 native mints). PDA 74EHGqcq48SoMbqnTZCjCiCdsH2d8G2KdgBhcCifhngj authorizes EOA 5gUuDFHswKi2QMA1qJHf6FEVhNCrHnyAdfWniMaUUPE4 under the same 177,000 / 50-per-second bounds and has never minted (remaining 0, last_refill_time 0). Threshold one lets Paxos admin 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk or LayerZero OFT store CdxPHbQjNbxyaDBjA92Bbka3YFC9t3JVyQ2cA1mSbNBR mint without either controller.",
-        "observedAt": "2026-08-18",
-        "observedBlock": 440115731,
+        "capDescription": "No token-level supply cap. Paxos minter-controller PDA 6NZcfjuC77uQbYBNB2QXPGu4z9s5N89tt1V5p2PXE4hQ authorizes EOA HJDzApv7os9GhYStrgobMjzh7guweq8SMRSip9AU3Jt3 under a 177,000-PAXG capacity and 50-PAXG-per-second refill (remaining 176,999.95 after the 2026-06-08 native mints). PDA 74EHGqcq48SoMbqnTZCjCiCdsH2d8G2KdgBhcCifhngj authorizes EOA 5gUuDFHswKi2QMA1qJHf6FEVhNCrHnyAdfWniMaUUPE4 under the same 177,000 / 50-per-second bounds and has never minted (remaining 0, last_refill_time 0). Threshold one lets Paxos admin 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk, the LayerZero OFT store CdxPHbQjNbxyaDBjA92Bbka3YFC9t3JVyQ2cA1mSbNBR or the PATH messenger PDA 6R6zRZFntspps31cCJEFwWuM6o8G9exMSDbkt5tbFGoV mint without either controller.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484760630,
         "failureDomainKeys": [
           "solana:2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk",
           "solana:6NZcfjuC77uQbYBNB2QXPGu4z9s5N89tt1V5p2PXE4hQ",
           "solana:74EHGqcq48SoMbqnTZCjCiCdsH2d8G2KdgBhcCifhngj",
-          "solana:CdxPHbQjNbxyaDBjA92Bbka3YFC9t3JVyQ2cA1mSbNBR"
+          "solana:CdxPHbQjNbxyaDBjA92Bbka3YFC9t3JVyQ2cA1mSbNBR",
+          "solana:6R6zRZFntspps31cCJEFwWuM6o8G9exMSDbkt5tbFGoV"
         ],
         "bypassSurfaces": [
-          "Signer 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk is an externally signable system account and satisfies the 1-of-4 multisig without either controller PDA or the OFT store.",
-          "Signer CdxPHbQjNbxyaDBjA92Bbka3YFC9t3JVyQ2cA1mSbNBR is the LayerZero OFT store and can mintTo/burn on LzReceive without the Paxos minter-controller PDAs; that path is also authored under Bridge Risk."
+          "Signer 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk is an externally signable system account and satisfies the 1-of-5 multisig without either controller PDA or the OFT store.",
+          "Signer CdxPHbQjNbxyaDBjA92Bbka3YFC9t3JVyQ2cA1mSbNBR is the LayerZero OFT store and can mintTo/burn on LzReceive without the Paxos minter-controller PDAs; that path is also authored under Bridge Risk.",
+          "Signer 6R6zRZFntspps31cCJEFwWuM6o8G9exMSDbkt5tbFGoV belongs to the Paxos PATH messenger program PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y, which 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk can upgrade with no delay."
         ],
         "sources": [
           {
@@ -243,7 +245,7 @@
             "url": "https://explorer.solana.com/tx/2ZjaHUwcRV7qRAVYqPsKTQEhdDa9yLyktq3pe2nKmXznJnTEH1LPf27iBSNWeUKxJZwJFbMW8MDiJnq3VHzqCWCS"
           }
         ],
-        "evidence": "At finalized Solana slot 440115731 on 2026-08-18, Token-2022 mint 5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW reported decimals 6, supply 382.341744 PAXG, mintAuthority Ertp4yV6mJiQP5TyBaEkvza9fhh1pWo4CWtM6CdKmzfk, and freeze/permanent-delegate/close/transfer-fee/confidential-transfer/transfer-hook/metadata authority 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk. getAccountInfo on the mint authority decoded as an initialized Token-2022 multisig with numRequiredSigners 1 and four signers: 2apBGM… (system-owned), 6NZcfju… and 74EHGqc… (Paxos minter_controller PDAs; program G1SRHec1Mig66xKJ169kmmVRy4WX81VLKCUfdExThQdo, whose GitHub declare_id matches and whose programData authority is None), and CdxPHbQ… (OFT store owned by paxosVkYuJBKUQoZGAidRA47Qt4uidqG5fAt5kmr1nR, programData authority None). Both controller PDAs decode to mint 5GgRAE…, admin 2apBGM…, and 177,000 PAXG / 50 PAXG-per-second limits, the same native bounds as the Ethereum PAXG controllers, not the 13,320 / 0.155 LayerZero adapter limit. Slot 424036776 (2026-06-03) initialized this exact 1-of-4. Slot 425176083 and 425176800 show Paxos MintToken via G1SRHec signed by HJDz… using signer 6NZcfju… for 0.001 then 0.05 PAXG with no LayerZero endpoint. Slot 439966894 shows LzReceive on paxosVkYu against endpoint 76y77prsiCMvXMjuoZ5VRrhG5qYBrUMYTE5WgHqgjEn6 minting 4.505618 PAXG with only CdxPHbQ as the multisig signer. This is independent native issuance plus a LayerZero OFT transfer rail, not a supply-conserving bridge executor alone."
+        "evidence": "At Solana slot 484760630 on 2026-12-22, the mint authority was vrmi2ELTKnUYZnNMiv6nkZv5SKptA2uu9nFSYrehgj1, a Token-2022 multisig with one required signer and five signers: 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk, 6NZcfjuC77uQbYBNB2QXPGu4z9s5N89tt1V5p2PXE4hQ, 74EHGqcq48SoMbqnTZCjCiCdsH2d8G2KdgBhcCifhngj, CdxPHbQjNbxyaDBjA92Bbka3YFC9t3JVyQ2cA1mSbNBR and 6R6zRZFntspps31cCJEFwWuM6o8G9exMSDbkt5tbFGoV. The last is a PDA of Paxos PATH messenger program PATHoSqtK84oEVFGj6vdrRx9dvh1vhDYuBqGmX3eC5Y and signed PAXG mints in PATH CompleteSend (slot 484756396). Earlier read: At finalized Solana slot 440115731 on 2026-08-18, Token-2022 mint 5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW reported decimals 6, supply 382.341744 PAXG, mintAuthority Ertp4yV6mJiQP5TyBaEkvza9fhh1pWo4CWtM6CdKmzfk, and freeze/permanent-delegate/close/transfer-fee/confidential-transfer/transfer-hook/metadata authority 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk. getAccountInfo on the mint authority decoded as an initialized Token-2022 multisig with numRequiredSigners 1 and four signers: 2apBGM… (system-owned), 6NZcfju… and 74EHGqc… (Paxos minter_controller PDAs; program G1SRHec1Mig66xKJ169kmmVRy4WX81VLKCUfdExThQdo, whose GitHub declare_id matches and whose programData authority is None), and CdxPHbQ… (OFT store owned by paxosVkYuJBKUQoZGAidRA47Qt4uidqG5fAt5kmr1nR, programData authority None). Both controller PDAs decode to mint 5GgRAE…, admin 2apBGM…, and 177,000 PAXG / 50 PAXG-per-second limits, the same native bounds as the Ethereum PAXG controllers, not the 13,320 / 0.155 LayerZero adapter limit. Slot 424036776 (2026-06-03) initialized this exact 1-of-4. Slot 425176083 and 425176800 show Paxos MintToken via G1SRHec signed by HJDz… using signer 6NZcfju… for 0.001 then 0.05 PAXG with no LayerZero endpoint. Slot 439966894 shows LzReceive on paxosVkYu against endpoint 76y77prsiCMvXMjuoZ5VRrhG5qYBrUMYTE5WgHqgjEn6 minting 4.505618 PAXG with only CdxPHbQ as the multisig signer. This is independent native issuance plus a LayerZero OFT transfer rail, not a supply-conserving bridge executor alone."
       },
       {
         "chain": "solana",
@@ -278,6 +280,134 @@
           }
         ],
         "evidence": "At finalized slot 440115731 this on-curve, system-owned account (owner 11111111111111111111111111111111, space 0) was one signer of the threshold-one PAXG mint multisig; admin of both Paxos minter-controller PDAs; and the mint's freeze, mint-close, permanent-delegate, confidential-transfer, transfer-hook, transfer-fee, metadata-pointer, and metadata-update authority. The same address is already reviewed as the Paxos Solana admin on USDP and as a PYUSD mint-multisig signer. It can mint directly, change mint authority, raise controller limits, freeze accounts, or move tokens as permanent delegate with no delay. Named human key-holders are not published; on-chain reuse across Paxos-issued Token-2022 mints attributes it as Paxos-internal, not a third-party custodian."
+      },
+      {
+        "chain": "base",
+        "address": "0x5aee3a6a3fe0c712bf6a6febdbee53fcc7d2a495",
+        "deploymentRefs": [
+          "base:0xe904aea5e1b110c9174728fa2effc8aed19e98ef"
+        ],
+        "label": "PAXG Base SupplyControl two-controller native mint surface",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "direct",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "EOA 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 has an 88,500-PAXG capacity and EOA 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4 a 177,000-PAXG capacity, each with a 50-PAXG-per-second refill. The controller-manager EOA can change controller membership and these bounds immediately; the LayerZero and PATH limits are recorded only in Bridge Risk.",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73947596,
+        "failureDomainKeys": [
+          "base:0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7",
+          "base:0x2fb074fa59c9294c71246825c1c9a0c7782d41a4"
+        ],
+        "sources": [
+          {
+            "label": "PAXG Base SupplyControl",
+            "url": "https://basescan.org/address/0x5aee3a6a3fe0c712bf6a6febdbee53fcc7d2a495"
+          },
+          {
+            "label": "Paxos SupplyControl source",
+            "url": "https://github.com/paxosglobal/paxos-token-contracts/blob/ac239fd78bb4330e94c78e306bc1539db9544e16/contracts/SupplyControl.sol"
+          }
+        ],
+        "evidence": "At Base block 73947596 (2026-12-22), SupplyControl returned a capacity of 88,500 PAXG for 0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7 and 177,000 PAXG for 0x2fb074fa59c9294c71246825c1c9a0c7782d41a4, each with a 50 PAXG per second refill."
+      },
+      {
+        "chain": "base",
+        "address": "0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b",
+        "deploymentRefs": [
+          "base:0xe904aea5e1b110c9174728fa2effc8aed19e98ef"
+        ],
+        "label": "PAXG Base controller-manager EOA",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73947596,
+        "failureDomainKeys": [
+          "base:0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+        ],
+        "sources": [
+          {
+            "label": "Paxos controller-manager EOA on Base",
+            "url": "https://basescan.org/address/0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b"
+          },
+          {
+            "label": "Paxos SupplyControl source",
+            "url": "https://github.com/paxosglobal/paxos-token-contracts/blob/ac239fd78bb4330e94c78e306bc1539db9544e16/contracts/SupplyControl.sol"
+          }
+        ],
+        "evidence": "At Base block 73947596 (2026-12-22), this EOA held SUPPLY_CONTROLLER_MANAGER_ROLE on SupplyControl 0x5aee3a6a3fe0c712bf6a6febdbee53fcc7d2a495, which allows immediate controller and limit changes."
+      },
+      {
+        "chain": "base",
+        "address": "0xc1f3480c3be434cc8a203c38d0eda4b6374a2ab9",
+        "deploymentRefs": [
+          "base:0xe904aea5e1b110c9174728fa2effc8aed19e98ef"
+        ],
+        "label": "PAXG Base outer token proxy administrator contract",
+        "role": "proxy-admin",
+        "authorityType": "contract",
+        "directMintAbility": "upgrade-only",
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73947596,
+        "failureDomainKeys": [
+          "base:0xc1f3480c3be434cc8a203c38d0eda4b6374a2ab9"
+        ],
+        "bypassSurfaces": [
+          "Controller-manager EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b keeps immediate native controller-membership and rate-limit changes; this delay does not bound issuance."
+        ],
+        "sources": [
+          {
+            "label": "PAXG Base token proxy-admin TimelockController",
+            "url": "https://basescan.org/address/0xc1f3480c3be434cc8a203c38d0eda4b6374a2ab9"
+          },
+          {
+            "label": "Paxos SupplyControl source",
+            "url": "https://github.com/paxosglobal/paxos-token-contracts/blob/ac239fd78bb4330e94c78e306bc1539db9544e16/contracts/SupplyControl.sol"
+          }
+        ],
+        "evidence": "At Base block 73947596 (2026-12-22), the token proxy admin was this TimelockController; getMinDelay() returned 86400. The full role log contains only the constructor grants: the contract administers itself and EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller, with no open executor."
+      },
+      {
+        "chain": "base",
+        "address": "0x31083c63ef02562186d1e231f8f334e310d9871d",
+        "deploymentRefs": [
+          "base:0xe904aea5e1b110c9174728fa2effc8aed19e98ef"
+        ],
+        "label": "PAXG Base token and SupplyControl DEFAULT_ADMIN contract",
+        "role": "minter-admin",
+        "authorityType": "contract",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "timelockDelaySec": 86400,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 73947596,
+        "failureDomainKeys": [
+          "base:0x31083c63ef02562186d1e231f8f334e310d9871d"
+        ],
+        "bypassSurfaces": [
+          "Controller-manager EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b keeps immediate native controller-membership and rate-limit changes; this delay does not bound issuance."
+        ],
+        "sources": [
+          {
+            "label": "PAXG Base default-admin TimelockController",
+            "url": "https://basescan.org/address/0x31083c63ef02562186d1e231f8f334e310d9871d"
+          },
+          {
+            "label": "Paxos SupplyControl source",
+            "url": "https://github.com/paxosglobal/paxos-token-contracts/blob/ac239fd78bb4330e94c78e306bc1539db9544e16/contracts/SupplyControl.sol"
+          }
+        ],
+        "evidence": "At Base block 73947596 (2026-12-22), the token and SupplyControl DEFAULT_ADMIN was this TimelockController; getMinDelay() returned 86400. The full role log contains only the constructor grants: the contract administers itself and EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b is proposer, executor and canceller, with no open executor."
       }
     ],
     "economicCapSemantics": "unbounded",

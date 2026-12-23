@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "Finalized Solana state at slot 452212543 keeps the MOVEUSD SPL mint and freeze authorities at the mint address, an off-curve program-derived address. Finalized transaction 4G6Asw...PE4wH3 at slot 432775304 proves that executable program EmiytJ3zWX9koH3emPsWDEs9RqNm6NNFp4CkMLoiA1KC can sign for that PDA and invoke MintToChecked. The program remains upgradeable; its current ProgramData names AiWGaHWRrSAizfXRPGypvxGoMgH714yr6cpRZgdKq2tr as upgrade authority, replacing the previously recorded 6fTsNdopg4K5nFBFoBhfiU7GnaEkVa3cvxHoVc1Q9Rw1. MOVEUSD retains a concentrated program-controlled mint route.",
+    "summary": "Finalized Solana state at slot 484762018 keeps the MOVEUSD SPL mint and freeze authorities at the mint address, an off-curve program-derived address that upgradeable program EmiytJ3zWX9koH3emPsWDEs9RqNm6NNFp4CkMLoiA1KC signs for. ProgramData names 6fTsNdopg4K5nFBFoBhfiU7GnaEkVa3cvxHoVc1Q9Rw1 as upgrade authority. A program admin key, H8e2NAcg9TjgVjDiW2oj1HkKYf8Nxty1qMFMa15uUawk, grants per-key operating permissions, and four other keys hold mint permission. MOVEUSD retains a concentrated program-controlled mint route.",
     "upgradeability": {
       "model": "custom",
       "proxyAddresses": [
@@ -14,12 +14,12 @@
         "DybKXmycEuZDF4u8EVxr21Ljza9dEHKF6CKJ9G91zMMY"
       ],
       "adminAddresses": [
-        "AiWGaHWRrSAizfXRPGypvxGoMgH714yr6cpRZgdKq2tr"
+        "6fTsNdopg4K5nFBFoBhfiU7GnaEkVa3cvxHoVc1Q9Rw1"
       ],
       "canChangeMintLogic": true,
       "controlRef": "MOVEUSD Solana program upgrade authority",
-      "observedAt": "2026-10-01",
-      "observedBlock": 452212543,
+      "observedAt": "2026-12-22",
+      "observedBlock": 484762018,
       "sources": [
         {
           "label": "Solana RPC program and ProgramData state",
@@ -55,18 +55,112 @@
         "authorityType": "eoa",
         "directMintAbility": "upgrade-only",
         "chain": "solana",
-        "address": "AiWGaHWRrSAizfXRPGypvxGoMgH714yr6cpRZgdKq2tr",
+        "address": "6fTsNdopg4K5nFBFoBhfiU7GnaEkVa3cvxHoVc1Q9Rw1",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 452212543,
+        "observedAt": "2026-12-22",
+        "observedBlock": 484762018,
         "sources": [
           {
             "label": "Solana RPC ProgramData and authority account state",
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "At finalized Solana slot 452212543, upgradeable-loader ProgramData DybKXmycEuZDF4u8EVxr21Ljza9dEHKF6CKJ9G91zMMY for program EmiytJ3zWX9koH3emPsWDEs9RqNm6NNFp4CkMLoiA1KC names AiWGaHWRrSAizfXRPGypvxGoMgH714yr6cpRZgdKq2tr as upgrade authority and records deployment slot 449520764. The authority account is owned by the System Program, is non-executable, and has zero data. This replaces the authority recorded at finalized slot 439729740, 6fTsNdopg4K5nFBFoBhfiU7GnaEkVa3cvxHoVc1Q9Rw1; no multisig, timelock, or key-custody protection is established by the current account read."
+        "evidence": "At finalized Solana slot 484762018, ProgramData DybKXmycEuZDF4u8EVxr21Ljza9dEHKF6CKJ9G91zMMY names 6fTsNdopg4K5nFBFoBhfiU7GnaEkVa3cvxHoVc1Q9Rw1 as upgrade authority since the 2026-11-07 handover from AiWGaHWRrSAizfXRPGypvxGoMgH714yr6cpRZgdKq2tr (slot 466576626); last deployment slot 482302951; single on-curve key with no multisig or timelock established."
+      },
+      {
+        "label": "MOVEUSD program permission admin",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "chain": "solana",
+        "address": "H8e2NAcg9TjgVjDiW2oj1HkKYf8Nxty1qMFMa15uUawk",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484766170,
+        "sources": [
+          {
+            "label": "MOVEUSD program IDL",
+            "url": "https://idl-one.vercel.app/api/idl?programId=EmiytJ3zWX9koH3emPsWDEs9RqNm6NNFp4CkMLoiA1KC&cluster=mainnet-beta"
+          },
+          {
+            "label": "Solana RPC transaction and account state",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "The program IDL fixes this on-curve key as admin_authority for creating, updating and destroying permission accounts, so it can grant mint permission to any key without a program upgrade. It signed CreateAuthority in finalized slot 474286921 (2026-11-26). No multisig or timelock is established. The constraint is read from the IDL and one successful use, not proven from bytecode."
+      },
+      {
+        "label": "MOVEUSD mint operator key 1",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "chain": "solana",
+        "address": "HAeqpi3coL6PCALPg1QkfdJexK2MBFfy2sx6FeVbxTN4",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484766170,
+        "sources": [
+          {
+            "label": "Solana RPC program permission accounts",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "This on-curve key holds a program permission account for the MOVEUSD token id with the mint flag set. No multisig, timelock or issuance cap is established."
+      },
+      {
+        "label": "MOVEUSD mint operator key 2",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "chain": "solana",
+        "address": "BXH5qh7DdAhZ9Bdt4KqTt8VvYDM9KEw8RtLyCebFJ8my",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484766170,
+        "sources": [
+          {
+            "label": "Solana RPC program permission accounts",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "This on-curve key holds a program permission account for the MOVEUSD token id with the mint flag set. No multisig, timelock or issuance cap is established."
+      },
+      {
+        "label": "MOVEUSD mint operator key 3",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "chain": "solana",
+        "address": "H1pN3N4LHNXaMx3WWDFgn4mG7puP4qiykm2bLgP7CuzT",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484766170,
+        "sources": [
+          {
+            "label": "Solana RPC program permission accounts",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "This on-curve key holds a program permission account for the MOVEUSD token id with the mint flag set. No multisig, timelock or issuance cap is established. It signed a program Mint in finalized slot 455724660 (2026-10-11)."
+      },
+      {
+        "label": "MOVEUSD mint operator key 4",
+        "role": "direct-minter",
+        "authorityType": "eoa",
+        "directMintAbility": "direct",
+        "chain": "solana",
+        "address": "HNKy6TGADeUYvoibkfApfk7Q2koh6p7zDBPXXhvQNChk",
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-22",
+        "observedBlock": 484766170,
+        "sources": [
+          {
+            "label": "Solana RPC program permission accounts",
+            "url": "https://api.mainnet-beta.solana.com"
+          }
+        ],
+        "evidence": "This on-curve key holds a program permission account for the MOVEUSD token id with the mint flag set. No multisig, timelock or issuance cap is established."
       }
     ],
     "economicCapSemantics": "unbounded",
