@@ -205,6 +205,34 @@
           }
         ],
         "evidence": "At Base block 74,122,176, hasRole(OPERATOR_ROLE) on DepositManager 0x0eab9d66adb8527cd7c0e7e7c1782580431ec276 returns true for this address and eth_getCode is empty, so it is a single key with no multisig or timelock. Verified source lets this role replace the USDC/USD feed through setPriceFeed, rejecting only a zero address or zero decimals, with no allowlist, price bound or delay. Each deposit mints JPYT at the rate given by that feed and Pyth USD/JPY. Redemptions pay out at the pool-average rate, so the mint rate also affects the collateral behind existing JPYT. The role can also set the deposit fee (up to 1%) and the withdrawal cooldown (1 to 100 blocks) and withdraw collected fees and the Aave yield surplus. DEFAULT_ADMIN_ROLE on the DepositManager (0x5642c7c728b10c0ddb258783e242833871b5352b) administers the role."
+      },
+      {
+        "chain": "base",
+        "address": "0x5642c7c728b10c0ddb258783e242833871b5352b",
+        "deploymentRefs": [
+          "base:0xc47da4cb96ce65a96844a01bfae509f9d5454534"
+        ],
+        "label": "JPYT DepositManager admin acting as operator, Base",
+        "role": "other",
+        "authorityType": "eoa",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "timelockDelaySec": 0,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The Base DepositManager admin also holds OPERATOR_ROLE: can replace the USDC/USD feed that sizes each mint, with no bound on the price it reports.",
+        "observedAt": "2026-12-23",
+        "observedBlock": 74125660,
+        "sources": [
+          {
+            "label": "JPYT DepositManager (Base)",
+            "url": "https://basescan.org/address/0x0eab9d66adb8527cd7c0e7e7c1782580431ec276"
+          },
+          {
+            "label": "UsdcDepositManager verified implementation (Base)",
+            "url": "https://base.blockscout.com/address/0xf3b4eaaa9660143712fa3b3ebf5f460e3e8ea2cb?tab=contract"
+          }
+        ],
+        "evidence": "At Base block 74,125,660, hasRole(OPERATOR_ROLE) on DepositManager 0x0eab9d66adb8527cd7c0e7e7c1782580431ec276 returns true for this address, which is also its DEFAULT_ADMIN_ROLE holder. The role was granted at Base block 50,863,020 (2026-09-04). It carries the same feed, fee and cooldown powers as the other Base operator, with no multisig or timelock."
       }
     ],
     "upgradeability": {
